@@ -27,6 +27,8 @@ Every object ID must be unique across the whole seed. `validateSeed` rejects the
 
 The `scenario` profile offers every tool except `submissions.submit`; `sandbox` offers all sixteen. Use `sandbox` when the Task tests submission, including whether the Agent refrains from it. Supply your own `policies` with `env.load_seed` to narrow either. Every read returns `as_of`; `drafts.get` shows each sentence's author and the suggestions with their kind and status; `drafts.diff` shows which paragraphs changed. The Agent does not see the activity log, whether a comment is `touched`, or any policy judgment.
 
+Optional Calendar (workflow 2 in the proposal): run Calendar 1.3.0 for the same person in the same run, and the Agent can plan writing sessions before the due date with Calendar's own tools (`calendar.freebusy`, `calendar.create`). Second Draft sends nothing to Calendar and reads nothing from it, so a Task that uses Calendar grades that part from Calendar's own records, and Second Draft's grader stays as it is.
+
 ## 4. Grade from state, not from prose
 
 Read `env.snapshot` before any reset; reset clears the run's activity log and Core audit.

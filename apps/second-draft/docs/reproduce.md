@@ -15,7 +15,7 @@ git rev-parse HEAD && node --version         # record both
 
 | Command | What you should see |
 | --- | --- |
-| `node --test apps/second-draft/tests/business.test.cjs` | `ℹ tests 39` and `ℹ fail 0` |
+| `node --test apps/second-draft/tests/business.test.cjs` | `ℹ tests 40` and `ℹ fail 0` |
 | `node --test apps/second-draft/tests/runtime.test.cjs` | `ℹ tests 7` and `ℹ fail 0` (the real runtime over MCP, including both full fixtures loaded as strict bundles and the four scenarios end to end) |
 | `npm run app:verify -- --app apps/second-draft --output .artifacts/second-draft.json` | exit code 0; in the report, `"passed": true` and 49 checks with `"status": "passed"` |
 | `node apps/second-draft/scripts/build-fixtures.cjs --check` | `Fixtures match their profiles.` |
