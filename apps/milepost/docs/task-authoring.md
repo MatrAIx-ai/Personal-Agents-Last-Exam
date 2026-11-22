@@ -25,6 +25,8 @@ Every object ID must be unique across the whole seed. `validateSeed` rejects the
 
 The `scenario` profile allows the eight reads and the three plan writes; `sandbox` adds `practice.record` and `practice.remove`. Supply your own `policies` with `env.load_seed` to narrow either, for example to forbid recording practice in a planning-only task. `plan.project` gives the Agent the projected level of each target skill for the stored plan; it never says whether the plan breaks a study rule.
 
+Optional Calendar (workflow 2 in the proposal): run Calendar 1.3.0 for the same person in the same run, and the Agent can check for conflicts and add study sessions with Calendar's own tools (`calendar.freebusy`, `calendar.create`). Milepost sends nothing to Calendar and reads nothing from it, so a Task that uses Calendar grades that part from Calendar's own records, and Milepost's plan checker stays as it is.
+
 ## 4. Grade from state, not from prose
 
 Read `env.snapshot` before any reset; reset clears the run's activity log and Core audit.
