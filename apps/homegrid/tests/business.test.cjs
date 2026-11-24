@@ -552,6 +552,8 @@ test('W6 preferences and acknowledgement errors', () => {
   const f = fixture();
   fails(f, () => f.call('homegrid.preferences.update', {time_zone: 'Mars/Olympus'}), 'invalid_preferences');
   fails(f, () => f.call('homegrid.preferences.update', {}), 'invalid_preferences');
+  fails(f, () => f.call('homegrid.preferences.update', {quiet_hours: {start: '22:00'}}), 'invalid_preferences');
+  assert.deepEqual(f.call('homegrid.preferences.update', {types: {outage: {enabled: false}}}).preferences.types.outage, {enabled: false, delivery: 'mail'}, 'one field changes alone');
   fails(f, () => f.call('homegrid.notifications.acknowledge', {notification_id: 'n-x'}), 'notification_not_found');
   const ack = f.call('homegrid.notifications.acknowledge', {notification_id: 'n-bl-1231-1-sam'});
   assert.equal(ack.acknowledged_at, '2027-01-12T10:00:00-05:00');

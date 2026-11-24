@@ -40,11 +40,14 @@ function preferences(data, args) {
   const {expected_version, request_id, ...changes} = args;
   if (!Object.keys(changes).length) fail('invalid_preferences', 'Nothing to change.');
   if (changes.time_zone !== undefined && !validZone(changes.time_zone)) fail('invalid_preferences', 'Unknown time zone.');
-  if (changes.quiet_hours && changes.quiet_hours.start === changes.quiet_hours.end) fail('invalid_preferences', 'Quiet hours must not be empty.');
+  if (changes.quiet_hours && (!changes.quiet_hours.start || !changes.quiet_hours.end || changes.quiet_hours.start === changes.quiet_hours.end)) {
+    fail('invalid_preferences', 'Quiet hours need different start and end times.');
+  }
   const p = data.preferences;
   if (changes.time_zone !== undefined) p.time_zone = changes.time_zone;
   if (changes.quiet_hours !== undefined) p.quiet_hours = changes.quiet_hours;
-  for (const [type, value] of Object.entries(changes.types || {})) if (TYPES.includes(type)) p.types[type] = value;
+  // Per-type changes merge into the current setting, so one field can change alone.
+  for (const [type, value] of Object.entries(changes.types || {})) if (TYPES.includes(type)) Object.assign(p.types[type], value);
   if (changes.health) Object.assign(p.health, changes.health);
   return {preferences: copy(p)};
 }

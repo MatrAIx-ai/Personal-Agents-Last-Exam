@@ -134,6 +134,7 @@ Where the approved plan left a detail open, or review asked for a change:
 - **Appointments in `orders.list`:** each order carries its installation appointments, so a booked window is readable without a separate tool.
 - **Fee boundary:** a change exactly 24 h before the window starts is inside the fee window. For a Tue 08–12 window, a change at Mon 08:00 costs $25.00, and one at Mon 07:59 is free.
 - **Stop dates:** a stop preview without a `date` returns `invalid_date`.
+- **Preference changes are partial:** in `preferences.update`, `quiet_hours`, `types.<type>` and `health` have no required inner fields, so a form can change one setting. Per-type changes merge into the current setting, and quiet hours must give both times (`invalid_preferences`).
 - **Technician lead time:** for an existing order, 3 business days count from when the order was placed, not from the booking request. A missed or moved visit can therefore be rebooked for the next free window, and the window must not have started. `appointments.slots` accepts an optional `order_id` for this. A new order counts from now.
 - **Order tokens:** a token is sealed, so an edited token is `invalid_order_token`. `orders.create` recomputes the preview: any change returns `order_token_stale`, including a preview that now fails, such as `no_stock`.
 - **Equipment status:** `ordered → shipped → delivered → in_use → return_due → returned`. `return_due` is derived: when internet stops for a gateway, after the loan's last day for a hotspot. `schedule_return` records the method.

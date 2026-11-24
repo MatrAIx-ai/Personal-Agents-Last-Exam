@@ -172,7 +172,8 @@ const tools = [
   tool('arrangements.request', 'Request a payment plan for a past-due bill (2-6 installments).', false,
     writeIn({bill_id: id, installments: int(1, 12)}, ['bill_id', 'installments']), writeOut({arrangement_id: id, installments: arr(obj({due_date: date, amount_cents: int(0)}), 6)})),
   tool('preferences.update', 'Change notification preferences, quiet hours or health-advisory delivery.', false,
-    writeIn({time_zone: text(64), quiet_hours: nullable(obj({start: hhmm, end: hhmm})), types: obj(Object.fromEntries(TYPES.map(t => [t, ref('type_pref')])), []),
+    // Nested fields are optional so a form can change one setting; the handler checks quiet hours are complete.
+    writeIn({time_zone: text(64), quiet_hours: nullable(obj({start: hhmm, end: hhmm}, [])), types: obj(Object.fromEntries(TYPES.map(t => [t, obj({enabled: bool, delivery}, [])])), []),
       health: obj({bypass_quiet_hours: bool, delivery}, [])}), writeOut({preferences: ref('preferences')})),
   tool('notifications.acknowledge', 'Mark a notification as read.', false, writeIn({notification_id: id}, ['notification_id']),
     writeOut({notification_id: id, acknowledged_at: time}))

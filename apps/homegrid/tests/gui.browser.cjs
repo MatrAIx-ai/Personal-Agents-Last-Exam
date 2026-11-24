@@ -83,6 +83,12 @@ async function main() {
     await page.getByRole('button', {name: 'Mark as read', exact: true}).click(); await form.waitFor(); await submit();
     record('Acknowledging a notice commits', (await snapshot()).notifications.find(n => n.notification_id === 'n-tr-1-0-sam').acknowledged_at);
 
+    // Notification settings: change only the quiet hours from the global form.
+    await page.getByRole('button', {name: 'Notification settings', exact: true}).click(); await form.waitFor();
+    await form.locator('[data-field="quiet_hours.start"]').fill('21:30'); await form.locator('[data-field="quiet_hours.end"]').fill('07:30'); await submit();
+    const prefs = (await snapshot()).preferences;
+    record('Changing quiet hours from the page commits and leaves the other settings', prefs.quiet_hours.start === '21:30' && prefs.types.order.delivery === 'mail');
+
     // App text is rendered as text, never as HTML.
     record('No script ran from App text', !(await page.evaluate(() => window.injected)));
     await page.setViewportSize({width: 390, height: 844}); await page.reload(); await page.locator('#records .record').first().waitFor();
