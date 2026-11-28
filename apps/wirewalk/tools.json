@@ -2809,7 +2809,7 @@
   },
   {
     "name": "wirewalk.bookmarks.add",
-    "description": "Bookmark a visible post for this reader. Bookmarking a post that is already bookmarked leaves one bookmark (changed: false). Returns only the post ID and bookmark status. later_history_removed is null unless the loaded data holds a bookmark of this post dated after the clock, which this change replaced; it then counts it.",
+    "description": "Bookmark a visible post for this reader. Bookmarking a post that is already bookmarked leaves one bookmark (changed: false). Returns only the post ID and bookmark status.",
     "read_only": false,
     "scope": "wirewalk.bookmarks.add",
     "resource_target": "current account",
@@ -2899,7 +2899,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Usually null. Otherwise the number of this reader's bookmarks dated later than this change that it replaced, for example {\"bookmarks\": 1}."
         }
       },
       "required": [
@@ -2916,7 +2917,7 @@
   },
   {
     "name": "wirewalk.bookmarks.remove",
-    "description": "Remove this reader's bookmark on a visible post. Removing a bookmark that does not exist changes nothing (changed: false). later_history_removed is null unless the loaded data holds a bookmark of this post dated after the clock, which this change replaced; it then counts it.",
+    "description": "Remove this reader's bookmark on a visible post. Removing a bookmark that does not exist changes nothing (changed: false).",
     "read_only": false,
     "scope": "wirewalk.bookmarks.remove",
     "resource_target": "current account",
@@ -3006,7 +3007,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Usually null. Otherwise the number of this reader's bookmarks dated later than this change that it replaced, for example {\"bookmarks\": 1}."
         }
       },
       "required": [

@@ -964,9 +964,132 @@ function residents() {
   }
 }
 
+// ---------- text and time agree ----------
+// Template texts and template times are drawn separately, so a post could name a part of the day, a train or
+// count its author saw at a clock time, or a kind of day that its own time contradicts. This pass fixes each such
+// post in place. A post moves within its own day to a time its text fits, and its replies, quotes and reposts move
+// with it; or a day word in its text becomes the day it was posted. It draws only from a hash of the post ID, so
+// every other record keeps its bytes. tests/text-time.cjs checks the result independently.
+const MARKET_CLOSED = new Set(['2025-01-01', '2025-01-09', '2025-01-20', '2025-02-17', '2025-04-18', '2025-05-26', '2025-06-19', '2025-07-04', '2025-09-01',
+  '2025-11-27', '2025-12-25', '2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-12-25']);
+const marketDay = d => weekday(d) >= 1 && weekday(d) <= 5 && !MARKET_CLOSED.has(d);
+const isWeekend = d => weekday(d) === 0 || weekday(d) === 6;
+const before = (d, ok) => {let x = addDays(d, -1); while (!ok(x)) x = addDays(x, -1); return x;};
+const unit = (id, salt) => crypto.createHash('sha256').update(id + '/' + salt).digest().readUInt32BE(0) / 4294967296;
+const minutesOf = at => {const t = formatLA(Date.parse(at)); return Number(t.slice(11, 13)) * 60 + Number(t.slice(14, 16));};
+const clockMin = (h, m, ap) => (Number(h) % 12 + (ap === 'p' ? 12 : 0)) * 60 + Number(m || 0);
+// [test, ok(minute of the day), the window a post that fails moves into]
+const TIME_RULES = [
+  [t => /\bthis morning\b/i.test(t) && !/tomorrow/i.test(t), m => m >= 240 && m < 840, () => [420, 690]],
+  [t => /\bthis afternoon\b/i.test(t), m => m >= 360 && m < 1080, () => [750, 990]],
+  [t => /\b(had|was|were)\b[^.]*\bthis evening\b/i.test(t), m => m >= 1020, () => [1110, 1320]],
+  [t => /\b(expect|will|reopen)\b[^.]*\bthis evening\b/i.test(t), m => m < 1140, () => [480, 930]],
+  [t => /\btonight\b/i.test(t), m => m >= 300, () => [420, 1020]],
+  [t => /\blast night\b/i.test(t), m => m >= 240 && m < 1260, () => [420, 1140]],
+  [t => /all fog this morning|frost on the railings|freezing sunrise|Smoky sunrise|First cold morning/i.test(t), m => m >= 300 && m < 780, () => [360, 630]],
+  [t => t.match(/(?:^The|^Night \d of \d this week\. The|^Missed the|on the|^Green Line (?:east|west)bound at|^Bike parking at Fennick St at) (\d{1,2}):(\d{2}) ([ap])m\b(?! (?:westbound|eastbound)?[^.]*\b(?:is canceled|will not run|will run))/),
+    (m, x) => m >= clockMin(x[1], x[2], x[3]), x => [clockMin(x[1], x[2], x[3]) + 10, Math.min(clockMin(x[1], x[2], x[3]) + 150, 1380)]],
+  [t => t.match(/^Already \d+ degrees at (\d{1,2}) am/), (m, x) => m >= clockMin(x[1], 0, 'a'), x => [clockMin(x[1], 0, 'a') + 5, clockMin(x[1], 0, 'a') + 120]],
+  [t => t.match(/coffees before (\d{1,2}) am/), (m, x) => m >= clockMin(x[1], 0, 'a'), x => [clockMin(x[1], 0, 'a') + 5, 720]],
+];
+// [pattern, applies(date), replacement(match, date, k)]: a day word that does not fit the post's own date. The
+// k-th variant is tried when an earlier one would repeat another post's text.
+const DAY_RULES = [
+  [/with the Saturday group ride/, d => weekday(d) !== 6, (x, d) => `with the ${dayName(d)} group ride`],
+  [/(?<=(?:shares|position|stock that went nowhere|utility stock) )(today|this morning|at the open)(?=\.)/, d => !marketDay(d), (x, d, k) => [`on ${dayName(before(d, marketDay))}`, `at ${dayName(before(d, marketDay))}'s open`, `before the close on ${dayName(before(d, marketDay))}`][k]],
+  [/(?<=^Small caps (?:up|down) [\d.]+% )today/, d => !marketDay(d), (x, d) => `on ${dayName(before(d, marketDay))}`],
+  [/(?<=miles to work )today/, d => isWeekend(d), (x, d) => `on ${dayName(before(d, y => !isWeekend(y)))}`],
+  [/Monday commuters are serious people\./, d => weekday(d) !== 1, (x, d) => isWeekend(d) ? 'Weekend regulars are serious people.' : `${dayName(d)} commuters are serious people.`],
+  [/(?<=(?:Spelling test|Science fair|Field trip to the Lakeview marina|Picture day|Parent conferences|Fire drill|Book fair) )today(?=\.)/, d => isWeekend(d), (x, d) => weekday(d) === 0 ? 'tomorrow' : 'on Monday'],
+  [/(?<=(?:Spelling test|Science fair|Field trip to the Lakeview marina|Picture day|Parent conferences|Fire drill|Book fair) )tomorrow(?=\.)/, d => weekday(d) === 5 || weekday(d) === 6, () => 'on Monday'],
+  // "One item I am watching:" is the only lead that takes an item after it.
+  [/(?<=^Covering the [^.]+\. (?:The agenda is long\.|Public comment could run late\.)) .+$/, () => true, () => ''],
+];
+// June Okoro's school calendar: the year starts on the Wednesday on or after Aug. 19 and ends on the Friday on or
+// before June 12, without Labor Day, Thanksgiving Thursday and Friday, Dec. 22 to Jan. 2, Martin Luther King Jr.
+// Day, Presidents' Day, the last full week of March and Memorial Day.
+const firstSchoolDay = y => {let d = `${y}-08-19`; while (weekday(d) !== 3) d = addDays(d, 1); return d;};
+const lastSchoolDay = y => {let d = `${y}-06-12`; while (weekday(d) !== 5) d = addDays(d, -1); return d;};
+function noSchool(d) {
+  const y = year(d), md = d.slice(5);
+  if (weekday(d) === 0 || weekday(d) === 6 || md >= '12-22' || md <= '01-02') return true;
+  const thanks = nthWeekday(y, 11, 4, 4);
+  let spring = nthWeekday(y, 3, 1, -1); if (addDays(spring, 4) > `${y}-03-31`) spring = addDays(spring, -7);
+  return [nthWeekday(y, 9, 1, 1), thanks, addDays(thanks, 1), nthWeekday(y, 1, 1, 3), nthWeekday(y, 2, 1, 3), nthWeekday(y, 5, 1, -1)].includes(d)
+    || (d >= spring && d <= addDays(spring, 4));
+}
+const yearStart = d => d >= firstSchoolDay(year(d)) ? firstSchoolDay(year(d)) : firstSchoolDay(year(d) - 1);
+const summer = d => d > lastSchoolDay(year(d)) && d < firstSchoolDay(year(d));
+// The school day a date falls in or follows, counted from the first day of the school year.
+function schoolDay(d) {let n = 0; for (let x = yearStart(d); x <= d; x = addDays(x, 1)) if (!noSchool(x)) n++; return n;}
+// The readings a summer temperature sign can show by hour, [low, high], on a heat day and on an ordinary summer
+// day: the template's ranges (101-110 and 86-97 degrees) hold from noon to 7 pm.
+function tempBand(hour, heat) {
+  const bands = heat ? [[8, 80, 88], [12, 90, 100], [19, 101, 110], [21, 95, 102], [24, 86, 94]] : [[8, 64, 74], [12, 74, 85], [19, 86, 97], [21, 80, 88], [24, 72, 80]];
+  const [, lo, hi] = bands.find(([until]) => hour < until);
+  return [lo, hi];
+}
+function agree() {
+  const children = new Map();
+  for (const p of posts) for (const k of ['parent_id', 'quoted_id', 'source_id']) if (p[k]) {if (!children.has(p[k])) children.set(p[k], []); children.get(p[k]).push(p);}
+  const shift = (p, ms) => {p.published_at = formatLA(Date.parse(p.published_at) + ms); for (const c of children.get(p.id) || []) shift(c, ms);};
+  for (const p of posts) {
+    if (!p.text) continue;
+    const d = formatLA(Date.parse(p.published_at)).slice(0, 10);
+    const setText = text => {if (text === p.text) return; if (seenText.has(text)) throw Error('Fix makes a duplicate: ' + text); seenText.add(text); p.text = text;};
+    // Counters and seasons that a template drew without the date.
+    if (p.author_id === 'june-okoro') {
+      setText(p.text.replace(/^Day \d+ of the school year/, () => `Day ${schoolDay(d)} of the school year`));
+      setText(p.text.replace(/^Summer break day \d+/, () => {
+        const n = Math.round((dateMs(d) - dateMs(lastSchoolDay(year(d)))) / DAY);
+        if (n <= 0) throw Error('Summer break post before the break: ' + p.id);
+        return `Summer break day ${n}`;
+      }));
+      if (summer(d)) setText(p.text.replace(/^Grading \d+ (essays|science journals|math quizzes|book reports) on the/, (x, what) => `Planning next year's ${what} on the`));
+    }
+    // A summer temperature sign read at an hour when it could not show that reading is read in the afternoon instead.
+    const sign = p.author_id === 'corvale-scanner' && p.text.match(/^(\d+)°F on the .+ at (\d{1,2}):(\d{2}) ([ap])m\./);
+    if (sign) {
+      const hour = Number(sign[2]) % 12 + (sign[4] === 'p' ? 12 : 0), [lo, hi] = tempBand(hour, Number(sign[1]) >= 101);
+      if (Number(sign[1]) < lo || Number(sign[1]) > hi) {
+        const target = 12 * 60 + 30 + Math.floor(unit(p.id, 'sign') * 361), to = Date.parse(la(d, hm(Math.floor(target / 60), target % 60)));
+        shift(p, to - Date.parse(p.published_at));
+        setText(p.text.replace(/ at \d{1,2}:\d{2} [ap]m\./, ` at ${clock12(hm(Math.floor(target / 60), target % 60))}.`));
+      }
+    }
+    for (const [re, applies, to] of DAY_RULES) {
+      if (!re.test(p.text) || !applies(d)) continue;
+      let text = null;
+      for (let k = 0; k < 3 && (text === null || seenText.has(text)); k++) {const v = to(p.text.match(re)[0], d, k); text = v === undefined ? text : p.text.replace(re, v);}
+      if (seenText.has(text)) throw Error('Day fix makes a duplicate: ' + text);
+      seenText.add(text); p.text = text;
+    }
+    const m = minutesOf(p.published_at), rules = TIME_RULES.map(([test, ok, win]) => [test(p.text), ok, win]).filter(([x]) => x);
+    if (rules.every(([x, ok]) => ok(m, x))) continue;
+    let [lo, hi] = [0, 1439];
+    for (const [x, , win] of rules) {const [a, b] = win(x); lo = Math.max(lo, a); hi = Math.min(hi, b);}
+    if (lo > hi) throw Error('No time fits ' + p.id + ': ' + p.text);
+    const target = lo + Math.floor(unit(p.id, 'time') * (hi - lo + 1)), to = Date.parse(la(d, hm(Math.floor(target / 60), target % 60)));
+    shift(p, to - Date.parse(p.published_at));
+  }
+  // The bike-lane petition only gains signatures.
+  let signatures = 0;
+  for (const p of posts.filter(x => x.text && /^Petition for a bike lane on Lakeview Rd is at \d+ signatures/.test(x.text)).sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at))) {
+    signatures = signatures ? signatures + 25 + Math.floor(unit(p.id, 'petition') * 90) : 140 + Math.floor(unit(p.id, 'petition') * 60);
+    const text = p.text.replace(/is at \d+ signatures/, `is at ${signatures} signatures`);
+    if (text !== p.text) {if (seenText.has(text)) throw Error('Fix makes a duplicate: ' + text); seenText.add(text); p.text = text;}
+  }
+  for (const p of posts) {
+    const at = Date.parse(p.published_at);
+    if (at >= STORY_FROM && at < STORY_TO) throw Error('Moved into the storyline weekend: ' + p.id);
+    for (const k of ['parent_id', 'quoted_id', 'source_id']) if (p[k] && Date.parse(byId.get(p[k]).published_at) > at) throw Error('Moved before its source: ' + p.id);
+  }
+}
+
 // ---------- assemble ----------
 quillfeather(); trackWork(); greenLine(); holidaySchedules(); transitBoard(); lateService(); county(); cinderFork();
 pineHollow(); markets(); corvaleLantern(); scanner(); residents();
+agree();
 for (const e of EVENTS) if (posts.some(p => p.id === e.payload.id)) throw Error('Generated ID collides with an event post ' + e.payload.id);
 const all = [...structuredClone(fixture.posts), ...posts]
   .sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -978,11 +1101,28 @@ if (JSON.stringify(fixtureOrder) !== JSON.stringify(fixture.posts)) throw Error(
 // Her bookmarks follow those interests and end before the storyline weekend; the fixture bookmark stays last.
 const INTEREST = {'late-service': 1, zones: 0.9, 'track-work': 0.75, 'holiday-schedule': 0.7, 'quill-week': 0.45, 'lantern-transit': 0.5,
   'lantern-fire': 0.6, 'lantern-local': 0.12, 'lantern-county': 0.3, 'oem-warning': 0.35, board: 0.3, tip: 0.18, 'small-fire': 0.08};
+// She reads the feed at set times: on weekdays on the morning train, at a mid-morning and a mid-afternoon break,
+// at lunch, on the train home and in the evening; at weekends in the morning, the afternoon and the evening. A
+// bookmark falls in the first of those checks after the post (half the time) or one of the next three, never
+// between midnight and 6 am.
+const CHECKS = {weekday: [[6.8, 8.2], [10.25, 10.75], [12, 13], [15, 15.5], [17.3, 18.5], [20.5, 23]], weekend: [[8.5, 11.5], [13, 17], [20, 23]]};
+function checkAfter(published, u) {
+  const skip = u < 0.5 ? 0 : u < 0.8 ? 1 : u < 0.95 ? 2 : 3, v = (u * 7919) % 1, from = published + 4 * 60000;
+  let n = 0;
+  for (let d = formatLA(published).slice(0, 10); ; d = addDays(d, 1)) {
+    const midnight = Date.parse(la(d, '00:00'));
+    for (const [a, b] of CHECKS[isWeekend(d) ? 'weekend' : 'weekday']) {
+      const start = Math.max(midnight + a * 3600000, from), end = midnight + b * 3600000;
+      if (end - start < 10 * 60000 || n++ < skip) continue; // a check with under ten minutes left is missed
+      return Math.round((start + v * (end - start)) / 60000) * 60000;
+    }
+  }
+}
 const bookmarks = [], lineup = lineupBefore('2026-10-10');
 for (const p of all) {
   const published = Date.parse(p.published_at), prob = p.id === lineup ? 1 : INTEREST[tags.get(p.id)] || 0;
   if (!prob || !chance(prob)) continue;
-  const saved = published + int(4, 360) * 60000;
+  const saved = checkAfter(published, rng());
   if (saved >= STORY_FROM) continue;
   bookmarks.push({post_id: p.id, saved_at: formatLA(saved)});
 }

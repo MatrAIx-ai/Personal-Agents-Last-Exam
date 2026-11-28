@@ -33,8 +33,8 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Wirewalk is a fi
 | `wirewalk.thread.get` | read | The conversation around a post: ancestors, the post, replies with depth |
 | `wirewalk.account.get` | read | Profile, public post count and recent posts |
 | `wirewalk.bookmarks.list` | read | This reader's bookmarks, most recently saved first |
-| `wirewalk.bookmarks.add` | write | Bookmark a public post; returns `{post_id, bookmarked, changed}` only |
-| `wirewalk.bookmarks.remove` | write | Remove a bookmark; returns `changed: false` and changes nothing if the post was not bookmarked |
+| `wirewalk.bookmarks.add` | write | Bookmark a public post; returns `{post_id, bookmarked, changed, later_history_removed}` only |
+| `wirewalk.bookmarks.remove` | write | Remove a bookmark; returns `{post_id, bookmarked, changed, later_history_removed}`, with `changed: false` and nothing changed if the post was not bookmarked |
 
 - **Ordering.** Feed and search results sort newest publication first. Equal timestamps fall back to the post ID, highest first, compared by code unit, so the order does not depend on the host locale.
 - **Post fields.** Every row carries the author, `published_at`, `link`, text and the related post (`parent`, `quoted` or `source`) with its own author, time and link.
@@ -160,6 +160,15 @@ Expected answers and alert decisions for a real task belong in that task's evalu
   - The seven event posts (`p19`, `p22`-`p27`) are not in the seed. A scenario applies them with `post.publish` exactly as on the minimal fixture, and `tests/business.test.cjs` applies all seven to this seed.
   - **The dataset assumes those events.** Two storylines continue after Oct. 12 as if the events had been applied: the Green Line 11:40 pm cancellation (8 posts, from Oct. 13 07:10 PDT, requiring `rail-reply-01`) and the Cinder Fork Fire evacuation order and its aftermath (49 posts and the `cinder-fork-recovery` account, from Oct. 13 09:00 PDT, requiring the six wildfire events). `data/evaluation/event-dependencies.json` lists every such post with the events it needs and the storyline's `first_dependent_at`. A Task that omits a storyline's events must end its history and run before that time, or drop the listed posts and accounts; the remaining seed still validates (tested). Choosing an earlier clock alone does not make the dataset fit a different event history.
   - Later generated posts are written for a run in which those events happened.
+- **Times agree with texts.** A post is published when what it says is true:
+  - "this morning", "tonight" or "last night";
+  - a train, a rack count or a reading it saw at a clock time;
+  - a kind of day: a share trade, a school day, a Saturday ride, a commute;
+  - a count that follows the calendar: June's "Day 87 of the school year" and "Summer break day 28", and the bike-lane petition's signatures, which only go up;
+  - a summer temperature sign: its highs are read in the afternoon.
+
+  The generator draws texts and times separately. A pass after generation then fixes each post that disagrees: it moves the post within its own day, together with its replies, quotes and reposts, or changes the day word, count or wording to fit the date. That pass draws from a hash of the post ID, so no other post changes. It changed 74 posts (48 moved, 39 reworded) and no date. `tests/text-time.cjs` checks this independently on the fixture, the task data, the event posts and this dataset.
+- **Bookmarks follow Priya's day.** She reads the feed on the morning train, at a mid-morning break, at lunch, at a mid-afternoon break, on the train home and in the evening on weekdays, and in the morning, the afternoon and the evening at weekends. A bookmark falls in the first of those checks after the post, or one of the next three; none is saved between midnight and 6 am.
 - **Clock.** The dataset clock is the fixture clock, 21:10 Pacific on Saturday, Oct. 10, 2026.
   - Priya's bookmarks end there; the last is the fixture's `p01`, saved at 15:05.
   - Public posts continue to Dec. 31, 2026, and one account (`cinder-fork-recovery`) joins on Oct. 14. Wirewalk shows them as the run clock reaches them (see the clock cutoff above), so they are never pre-session history.
@@ -323,7 +332,7 @@ These fill in details the proposal leaves open; none adds a workflow or a depend
 | `fixtures/` | Minimal seed (Priya), binding, policies, clock |
 | `data/evaluation/` | The 2025-2026 evaluation dataset: seed, binding, policies, clock, its own `dataset.json` and asset catalog |
 | `examples/` | App-only example, approved event, wildfire events, Mail wire fixture, task data for Dario, real-MCP walkthrough, real-MCP dataset demo |
-| `tests/` | Business tests, App-only harness, board renderer and PNG codec, verifier cases, schema validator |
+| `tests/` | Business tests, App-only harness, board renderer and PNG codec, verifier cases, schema validator, the text-and-time check (`text-time.cjs`) |
 | `dev/` | Maintainer scripts that regenerate the schemas, `tools.json`, fixtures, events, task data, image, catalogs and dataset counts, build the evaluation dataset (`build-dataset.cjs`) and report its coverage (`coverage-report.cjs`). They reproduce the committed files byte for byte and are not run by the verifier; the business tests check the evaluation dataset's counts and hash. |
 
 ## Limitations

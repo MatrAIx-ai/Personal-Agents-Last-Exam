@@ -531,8 +531,35 @@ test('on the evaluation dataset, a bookmark at an earlier clock that replaces a 
     assert.deepEqual(f.logs.at(-1).details.later_history_removed, lost.length ? {bookmarks: lost.map(b => b.post_id)} : null, 'the ID-only log names their posts');
     return lost;
   };
-  // Posted at 10:47 on Feb. 9, 2026 and bookmarked at 16:47; bookmarking it at noon replaces the later bookmark.
-  assert.deepEqual(run('2026-02-09T12:00:00-08:00', 'w260209-4'), [{post_id: 'w260209-4', saved_at: '2026-02-09T16:47:00-08:00'}]);
+  // Posted at 10:47 on Feb. 9, 2026 and bookmarked that evening; bookmarking it at noon replaces the later bookmark.
+  const seeded = seed.bookmarks.filter(b => b.post_id === 'w260209-4');
+  assert.equal(seeded.length, 1);
+  assert.ok(Date.parse(seeded[0].saved_at) > Date.parse('2026-02-09T12:00:00-08:00'));
+  assert.deepEqual(run('2026-02-09T12:00:00-08:00', 'w260209-4'), seeded);
   // A post never bookmarked reports null.
   assert.deepEqual(run('2025-01-02T12:00:00-08:00', 'w250101-5'), []);
+});
+
+test('every post text agrees with its own time, and bookmarks fall when the reader reads the feed', () => {
+  // tests/text-time.cjs is independent of dev/build-dataset.cjs. The dataset of package be61b85 failed it with 61
+  // posts: 58 whose text contradicted their own time (for example "Caught a 6-pound bass off the Lakeview dock this
+  // morning." at 4:36 pm, a ride "with the Saturday group ride" posted on a Monday, a share purchase "at the open" on
+  // a Sunday, 103 degrees at 7:33 am) and 4 with an orphaned list item. Two petition counts also went down, and 9
+  // bookmarks were saved between midnight and 6 am.
+  const {textTime, bookmarkTimes} = require('./text-time.cjs'), evalSeed = require('../data/evaluation/seed.json');
+  const events = [scenario, ...wildfire].filter(e => e.payload.text).map(e => ({id: e.event_id, text: e.payload.text, published_at: e.at}));
+  for (const [name, posts] of [['fixture', minimal.posts], ['task data', darioSeed.posts], ['event posts', events], ['evaluation dataset', evalSeed.posts]]) {
+    assert.deepEqual(textTime(posts), [], name);
+  }
+  for (const seed of [minimal, darioSeed, evalSeed]) assert.deepEqual(bookmarkTimes(seed), []);
+  assert.deepEqual(require('./text-time.cjs').counters(evalSeed.posts), []);
+  // The rules do fire on the dataset: each kind of phrase appears and is checked.
+  const {RULES} = require('./text-time.cjs');
+  const used = RULES.filter(([, match]) => evalSeed.posts.some(p => p.text && match(p.text))).map(([name]) => name);
+  for (const name of ['this morning', 'this afternoon', 'tonight', 'last night', 'seen at a clock time', 'market day', 'Saturday ride']) assert.ok(used.includes(name), name);
+  // Bookmark times vary: no single minute of the day holds more than four of them, and three in four are unique.
+  const minutes = new Map();
+  for (const b of evalSeed.bookmarks) {const m = b.saved_at.slice(11, 16); minutes.set(m, (minutes.get(m) || 0) + 1);}
+  assert.ok(Math.max(...minutes.values()) <= 4, 'most bookmarks at one minute: ' + Math.max(...minutes.values()));
+  assert.ok(minutes.size >= evalSeed.bookmarks.length * 0.75, minutes.size + ' distinct minutes');
 });
