@@ -26,6 +26,14 @@ const rand = () => {state |= 0; state = state + 0x6D2B79F5 | 0; let t = Math.imu
 const int = (a, b) => a + Math.floor(rand() * (b - a + 1));
 const pick = list => list[Math.floor(rand() * list.length)];
 const chance = p => rand() < p;
+// Texts, episode names and the times of the added reviews come from a second stream, so a change of wording
+// never moves a structural record (seasons, guide versions, account records, which reviews exist).
+let textState = GENERATOR_SEED + 3;
+const trand = () => {textState |= 0; textState = textState + 0x6D2B79F5 | 0; let t = Math.imul(textState ^ textState >>> 15, 1 | textState);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296;};
+const tint = (a, b) => a + Math.floor(trand() * (b - a + 1));
+const tpick = list => list[Math.floor(trand() * list.length)];
+const tchance = p => trand() < p;
 const shuffle = list => {const a = [...list]; for (let i = a.length - 1; i > 0; i--) {const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]];} return a;};
 const pad = (n, w = 2) => String(n).padStart(w, '0');
 const slug = id => id.replace(/^tt-/, '');
@@ -50,7 +58,6 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const md = d => MONTHS[Number(d.slice(5, 7)) - 1] + ' ' + Number(d.slice(8, 10));
 const dayName = d => WEEKDAYS[weekday(d)];
-const eveningTime = () => pad(int(18, 23)) + ':' + pad(int(0, 11) * 5);
 
 // ---------- the fixture's own word lists (dev/build-fixtures.cjs) ----------
 const WHO = ['a retired ferry pilot', 'a young surveyor', 'two estranged brothers', 'a night-shift nurse', 'a stubborn orchard keeper', 'a choir teacher',
@@ -170,57 +177,98 @@ function spoilerOf(t, iso) {
   return fromGuide || facts(t).reveal(A, B);
 }
 
+// ---------- times of day (America/Los_Angeles) ----------
+const localClock = new Intl.DateTimeFormat('en-CA', {timeZone: TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
+function clockOf(iso) {
+  const p = Object.fromEntries(localClock.formatToParts(Date.parse(iso)).map(x => [x.type, x.value]));
+  return {date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute)};
+}
+// The earliest local start that a text implies for a viewing: any time of day, an afternoon, an evening,
+// later in the evening, or a late show. A text is used only when that viewing could have ended at least ten
+// minutes before the text was written.
+const FROM = {any: 600, afternoon: 780, evening: 1110, later: 1230, late: 1320};
+function over(watched, when, runtime, iso) {
+  const {date, minutes} = clockOf(iso);
+  return (dateMs(date) - dateMs(watched)) / DAY * 1440 + minutes >= FROM[when] + runtime + 10;
+}
+const laAt = (d, minutes, seconds) => `${d}T${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}:${pad(seconds)}${laOffset(d)}`;
+// When a review is posted: mostly in the evening or late at night, some in the morning or over lunch.
+const postMinutes = () => {const r = trand(); return r < 0.5 ? tint(1170, 1439) : r < 0.65 ? tint(0, 105) : r < 0.82 ? tint(420, 630) : tint(690, 1050);};
+
 // ---------- 1. Public reviews: one text per review ----------
 function holiday(d) {
   const [y, m, dd] = d.split('-').map(Number), tg = nthWeekday(y, 11, 4, 4), memorial = lastWeekday(y, 5, 1), labor = nthWeekday(y, 9, 1, 1);
-  if (m === 1 && dd === 1) return `Watched it on New Year's Day to start ${y} slowly.`;
-  if (m === 2 && dd === 14) return `Our Valentine's Day pick for ${y}.`;
-  if (m === 5 && dd >= memorial - 2 && dd <= memorial) return `Memorial Day weekend watch, ${md(d)}.`;
-  if (m === 7 && dd === 4) return `Watched it on the Fourth of July while the fireworks went off outside.`;
-  if (m === 9 && dd >= labor - 2 && dd <= labor) return `Labor Day weekend, ${md(d)}, the last lazy afternoon of summer.`;
-  if (m === 10 && dd === 31) return `Halloween night ${y}, porch light off.`;
-  if (m === 10 && dd >= 25) return `Halloween-week pick on ${dayName(d)} ${md(d)}.`;
-  if (m === 11 && dd === tg) return `Thanksgiving ${y}, after the dishes were done.`;
-  if (m === 11 && dd > tg && dd <= tg + 3) return `Thanksgiving weekend watch, ${md(d)}.`;
-  if (m === 12 && dd === 24) return `Christmas Eve ${y}, once the presents were wrapped.`;
-  if (m === 12 && dd === 25) return `Christmas Day ${y}, the traditional afternoon film.`;
-  if (m === 12 && dd >= 26 && dd <= 30) return `Watched it on ${md(d)}, in the quiet week between Christmas and New Year.`;
-  if (m === 12 && dd === 31) return `New Year's Eve ${y}, waiting for midnight.`;
+  if (m === 1 && dd === 1) return ['any', `Watched it on New Year's Day to start ${y} slowly.`];
+  if (m === 2 && dd === 14) return ['evening', `Our Valentine's Day pick for ${y}.`];
+  if (m === 5 && dd >= memorial - 2 && dd <= memorial) return ['any', `Memorial Day weekend watch, ${md(d)}.`];
+  if (m === 7 && dd === 4) return ['later', `Watched it on the Fourth of July while the fireworks went off outside.`];
+  if (m === 9 && dd >= labor - 2 && dd <= labor) return ['afternoon', `Labor Day weekend, ${md(d)}, the last lazy afternoon of summer.`];
+  if (m === 10 && dd === 31) return ['later', `Halloween night ${y}, porch light off.`];
+  if (m === 10 && dd >= 25) return ['any', `Halloween-week pick on ${dayName(d)} ${md(d)}.`];
+  if (m === 11 && dd === tg) return ['later', `Thanksgiving ${y}, after the dishes were done.`];
+  if (m === 11 && dd > tg && dd <= tg + 3) return ['any', `Thanksgiving weekend watch, ${md(d)}.`];
+  if (m === 12 && dd === 24) return ['later', `Christmas Eve ${y}, once the presents were wrapped.`];
+  if (m === 12 && dd === 25) return ['afternoon', `Christmas Day ${y}, the traditional afternoon film.`];
+  if (m === 12 && dd >= 26 && dd <= 30) return ['any', `Watched it on ${md(d)}, in the quiet week between Christmas and New Year.`];
+  if (m === 12 && dd === 31) return ['evening', `New Year's Eve ${y}, waiting for midnight.`];
   return null;
 }
 const arrivedOn = (t, d) => seed.offers.filter(o => o.title_id === t.title_id && o.region === 'US' && (o.type === 'subscription' || o.type === 'free_with_ads'))
   .map(o => ({o, from: dateOf(o.available_from)})).filter(x => x.from <= d && x.from >= addDays(d, -14)).sort((a, b) => a.from.localeCompare(b.from))[0];
 const serviceName = id => seed.services.find(s => s.service_id === id).name;
-function opener(t, d) {
-  const options = [], since = (dateMs(d) - dateMs(usRelease(t))) / DAY, age = Number(d.slice(0, 4)) - t.year, noun = t.kind === 'film' ? 'film' : 'series';
-  if (since >= 0 && since <= 13) options.push(...(t.kind === 'film'
-    ? [`Caught it on ${dayName(d)}, ${md(d)}, ${since === 0 ? 'its opening day' : 'in its first week out'}.`, `Went to ${/^[AEIOU]/.test(md(d)) ? 'an' : 'a'} ${md(d)} screening the week it opened.`, `Saw it ${since <= 3 ? 'on opening weekend' : 'in its second week'} (${md(d)}).`]
-    : [`Watched the first episodes the week it premiered (${md(d)}).`, `Started it on ${md(d)}, a few days after the premiere.`]));
-  const arrival = arrivedOn(t, d);
+const UNDATED = ['Caught up with it at last.', 'It had been on my list for ages.', 'Went in knowing almost nothing about it.', 'A friend talked me into this one.',
+  'Picked it at random from my list.', 'Second attempt; the first time I fell asleep.', 'Chose it for the cast alone.', 'Watched it on a whim.'];
+const runtimeOf = t => (t.kind === 'film' ? t.editions[0].runtime_minutes : 2 * t.editions[0].runtime_minutes);
+// How a review opens: the viewing it describes is on the posting day or up to six days before (never before
+// the US release), and only openers whose time of day fits the posting time are used.
+function opener(t, iso) {
+  const d = clockOf(iso).date, release = usRelease(t), runtime = runtimeOf(t), noun = t.kind === 'film' ? 'film' : 'series';
+  let w = addDays(d, -tpick([0, 0, 0, 1, 1, 1, 1, 2, 2, 3, 4, 6]));
+  if (w < release) w = release;
+  const options = [], add = (when, ...texts) => texts.forEach(x => options.push([when, x]));
+  const since = (dateMs(w) - dateMs(release)) / DAY, back = (dateMs(d) - dateMs(w)) / DAY, age = Number(w.slice(0, 4)) - t.year, month = Number(w.slice(5, 7)), wd = weekday(w);
+  if (since <= 13) {
+    if (t.kind === 'film') add('afternoon', `Caught it on ${dayName(w)}, ${md(w)}, ${since === 0 ? 'its opening day' : 'in its first week out'}.`,
+      `Went to ${/^[AEIOU]/.test(md(w)) ? 'an' : 'a'} ${md(w)} screening the week it opened.`, `Saw it ${since <= 3 ? 'on opening weekend' : 'in its second week'} (${md(w)}).`);
+    else add('any', `Watched the first episodes the week it premiered (${md(w)}).`, ...(since >= 2 ? [`Started it on ${md(w)}, a few days after the premiere.`] : []));
+  }
+  const arrival = arrivedOn(t, w);
   if (arrival) {
     const s = serviceName(arrival.o.service_id);
-    options.push(`${s} added it on ${md(arrival.from)}, so I finally watched it on ${md(d)}.`, `Streamed it on ${s} on ${md(d)}, a few days after it arrived there.`, `Picked it from ${s}'s new arrivals on ${md(d)}.`);
+    add('any', `${s} added it on ${md(arrival.from)}, so I finally watched it on ${md(w)}.`, `Picked it from ${s}'s new arrivals on ${md(w)}.`,
+      ...(w > arrival.from ? [`Streamed it on ${s} on ${md(w)}, a few days after it arrived there.`] : []));
   }
-  const h = holiday(d);
-  if (h) options.push(h, h);
-  if (age >= 8) options.push(`Rewatched it on ${md(d)}, ${age} years after it came out.`, `Finally saw this ${t.year} ${noun} on ${md(d)}.`, `${cap(String(age))} years on, I gave it a first look on ${dayName(d)}, ${md(d)}.`);
-  const month = Number(d.slice(5, 7));
-  options.push(`${dayName(d)} night pick, ${md(d)}.`, `Watched it on ${dayName(d)}, ${md(d)}.`, `Put it on after work on ${dayName(d)}, ${md(d)}.`, `Late show at home on ${md(d)}.`,
-    `${md(d)}: a long-delayed watch from my list.`, ...(month <= 3 || month >= 11 ? [`Rainy ${dayName(d)} afternoon, ${md(d)}.`] : [`Warm ${dayName(d)} evening, ${md(d)}, windows open.`]));
-  return pick(options);
+  const h = holiday(w);
+  if (h) add(h[0], h[1], h[1]);
+  if (age >= 8) add('any', `Rewatched it on ${md(w)}, ${age} years after it came out.`, `Finally saw this ${t.year} ${noun} on ${md(w)}.`,
+    `${cap(String(age))} years on, I gave it a first look on ${dayName(w)}, ${md(w)}.`);
+  add('any', `Watched it on ${dayName(w)}, ${md(w)}.`, `${md(w)}: a long-delayed watch from my list.`, `Finally got round to it on ${md(w)}.`,
+    `Saw it on ${md(w)} on a friend's recommendation.`, `Caught it on ${dayName(w)} (${md(w)}).`);
+  add('evening', `${dayName(w)} night pick, ${md(w)}.`, `Watched it after dinner on ${md(w)}.`,
+    ...(wd >= 1 && wd <= 5 ? [`Put it on after work on ${dayName(w)}, ${md(w)}.`] : []), ...(month >= 4 && month <= 10 ? [`Warm ${dayName(w)} evening, ${md(w)}, windows open.`] : []));
+  add('late', `Late show at home on ${md(w)}.`, `Couldn't sleep on ${md(w)}, so I put this on.`);
+  if (wd === 0 || wd === 6) add('afternoon', `Lazy ${dayName(w)} afternoon watch, ${md(w)}.`);
+  if (month <= 3 || month >= 11) add('afternoon', `Rainy ${dayName(w)} afternoon, ${md(w)}.`);
+  if (t.kind === 'film' && since <= 60) add('afternoon', `A ${dayName(w)} matinee on ${md(w)}, in a nearly empty cinema.`);
+  if (back === 1) {
+    add('any', tpick(['Watched it yesterday and wanted to write something down.', 'Finished it yesterday.', 'Saw it yesterday; writing this before I forget.']));
+    add('afternoon', 'Saw it yesterday afternoon.'); add('evening', tpick(['Watched it last night.', 'Last night\'s film.']));
+  }
+  const fits = options.filter(([when]) => over(w, when, runtime, iso)).map(([, x]) => x);
+  return fits.length ? tpick(fits) : tpick(UNDATED);
 }
 const band = r => (r >= 4.5 ? 'great' : r >= 3.5 ? 'good' : r >= 2.5 ? 'mixed' : r >= 1.5 ? 'poor' : 'bad');
 function verdict(t, rating) {
   const f = facts(t), [lead, second] = cast(t.title_id), director = crew(t.title_id, 'director')[0], runtime = t.editions[0].runtime_minutes;
   const L = lead.name, C = first(lead.character), S = second.name, C2 = first(second.character), g = genreNoun(t), it = t.kind === 'film' ? 'film' : 'show';
   const len = t.kind === 'film' ? `${runtime} minutes` : `${runtime}-minute episodes`;
-  return pick({
+  return tpick({
     great: [`${L} is superb as ${C}, and ${director} never lets ${len} drag.`, `Everything about the story of ${f.thing} works, and ${L} gives ${C} real weight.`,
       `One of the best ${t.kind === 'series' ? g : g + 's'} I have seen in years; ${L} and ${S} are perfectly matched.`, `${director} makes ${f.place} feel lived in, and ${L}'s ${C} is unforgettable.`,
       `I did not expect a ${it} about ${f.premise} to move me this much.`, `Gripping from start to finish, and ${S} steals scenes as ${C2}.`],
     good: [`${L} makes ${C} easy to root for, even when the business with ${f.thing} thins out.`, `A solid ${g}: the middle sags, but the last stretch about ${f.thing} lands.`,
       `${S} is the surprise as ${C2}; ${L} is as reliable as ever.`, `Well made and warm, if a little long at ${len}.`,
-      `The ${f.place} setting does a lot of the work, and ${director} keeps it moving.`, `Better than I expected from a ${it} about ${f.premise}.`],
+      `${/^the /.test(f.place) ? cap(f.place) : 'The ' + f.place} setting does a lot of the work, and ${director} keeps it moving.`, `Better than I expected from a ${it} about ${f.premise}.`],
     mixed: [`${L} is fine as ${C}, but ${len} is a lot for a ${it} about ${f.premise}.`, `Half of it works: ${f.thing} is a good hook, the subplot with ${C2} is not.`,
       `Nice to look at, and ${f.place} is lovely, but the script never trusts the audience.`, `${S} is wasted as ${C2}, and the ending is rushed.`,
       `A decent ${g}, though I had forgotten most of it by the next morning.`, `${director} has a good eye, but the pacing is all over the place.`],
@@ -228,19 +276,28 @@ function verdict(t, rating) {
       `${cap(len)} felt like three hours; ${C} makes the same mistake again and again.`, `I wanted more of ${S}'s ${C2} and much less of everything else.`,
       `A flat ${g}. ${director} seems unsure what tone to aim for.`],
     bad: [`I gave up caring about ${C} halfway through.`, `A mess: the story of ${f.thing} goes nowhere and ${L} looks bored.`,
-      `Switched it off at the hour mark and only finished it out of stubbornness.`, `Nothing about ${f.place} or the people in it rings true.`],
+      `Switched it off at the hour mark and only finished it out of stubbornness.`, `Nothing about ${f.place} or the people in it rings true.`,
+      `I kept checking how much of the ${it} was left.`, `Badly paced and thinly written; ${L} deserved better than ${C}.`, `Not one scene with ${C2} worked for me.`],
   }[band(rating)]);
 }
 const SEVERITY_WORD = {mild: 'mild', moderate: 'moderate', severe: 'strong'};
 const CATEGORY_WORD = {violence: 'the violence', language: 'the language', sexual_content: 'the sexual content', frightening: 'the scary material', substances: 'the drinking and drug content'};
+const CATEGORY_SHORT = {violence: 'violence', language: 'language', sexual_content: 'romance', frightening: 'scares', substances: 'drinking'};
+const andList = list => (list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list.at(-1));
 function extra(t, rating, iso) {
   const options = [], f = facts(t), [, second] = cast(t.title_id), director = crew(t.title_id, 'director')[0];
   const guide = guideAt(t.title_id, iso), strong = Object.entries(guide.categories).filter(([, x]) => x.severity === 'moderate' || x.severity === 'severe');
   if (strong.length) {
-    const [name, x] = pick(strong), item = x.items.find(i => !i.spoiler);
+    const [name, x] = tpick(strong), item = x.items.find(i => !i.spoiler);
     options.push(`Parents: the guide rates ${CATEGORY_WORD[name]} ${SEVERITY_WORD[x.severity]}${item ? ' (' + item.text.charAt(0).toLowerCase() + item.text.slice(1, -1) + ')' : ''}.`);
+  } else {
+    const mild = Object.entries(guide.categories).filter(([, x]) => x.severity === 'mild').map(([name]) => name);
+    options.push(mild.length ? tpick([`Fine for older kids: the guide rates only ${andList(mild.map(n => CATEGORY_WORD[n]))} as mild.`,
+      `Nothing in the guide goes above mild ${CATEGORY_SHORT[tpick(mild)]}, so it suits a family night.`,
+      `We watched it with a ten-year-old; the worst the guide lists is mild ${andList(mild.map(n => CATEGORY_SHORT[n]))}.`,
+      `Going by the guide (mild ${CATEGORY_SHORT[tpick(mild)]} at most), it is fine for most ages.`])
+      : tpick([`The parental guide lists nothing at all to worry about.`, `Safe for any age, going by the parental guide.`]));
   }
-  else options.push(`Fine for older kids; the guide lists nothing worse than ${Object.entries(guide.categories).some(([, x]) => x.severity === 'mild') ? 'mild material' : 'a raised eyebrow'}.`);
   const other = seed.credits.find(cr => cr.role === 'director' && personName.get(cr.person_id) === director && cr.title_id !== t.title_id);
   if (other) options.push(`${director} also made ${titleOf.get(other.title_id).name}, and this one is ${rating >= 3.5 ? 'better' : 'not as good'}.`);
   const composer = crew(t.title_id, 'composer')[0], cine = crew(t.title_id, 'cinematographer')[0];
@@ -249,26 +306,38 @@ function extra(t, rating, iso) {
   const CUT = {Extended: 'extended cut', 'Director\'s cut': 'director\'s cut', Restored: 'restored version'};
   if (t.editions.length > 1) options.push(`The ${CUT[t.editions[1].label]} runs ${t.editions[1].runtime_minutes} minutes; ${rating >= 3.5 ? 'worth the extra time' : 'stick to the theatrical cut'}.`);
   const on = seed.offers.find(o => o.title_id === t.title_id && o.region === 'US' && o.type === 'subscription' && c.isCurrent(c.availability(o, Date.parse(iso))));
-  if (on) options.push(`It is on ${serviceName(on.service_id)} in the US right now.`);
+  if (on) {
+    const s = serviceName(on.service_id);
+    options.push(tpick([`It is on ${s} in the US right now.`, `You can stream it on ${s} at the moment.`, `${s} has it in the US for now.`, `Currently streaming on ${s}.`,
+      `If you have ${s}, it is included right now.`]));
+  }
   if (second) options.push(`${second.name} deserved a bigger part.`);
-  return pick(options);
+  return tpick(options);
 }
 function publicText(t, rating, spoiler, iso) {
-  const d = dateOf(iso);
-  return distinct(() => [opener(t, d), verdict(t, rating), ...(chance(0.6) ? [extra(t, rating, iso)] : []), ...(spoiler ? [`Spoiler: ${spoilerOf(t, iso)}.`] : [])].join(' '));
+  return distinct(() => [...(tchance(0.8) ? [opener(t, iso)] : []), verdict(t, rating), ...(tchance(0.6) ? [extra(t, rating, iso)] : []),
+    ...(spoiler ? [`Spoiler: ${spoilerOf(t, iso)}.`] : [])].join(' '));
 }
 
 // ---------- 2. Dana's diary reviews ----------
+// A diary review is written when its entry is logged, or at the later edit that added it.
+const writtenAt = e => (e.as_logged && e.as_logged.review === null ? e.updated_at : e.logged_at);
+const entryRuntime = e => (e.episode_ids.length ? e.episode_ids.reduce((n, id) => n + seed.episodes.find(x => x.episode_id === id).runtime_minutes, 0)
+  : (titleOf.get(e.title_id).editions.find(x => x.edition_id === e.edition_id) || titleOf.get(e.title_id).editions[0]).runtime_minutes);
 function companions(e) {
-  const jules = e.watched_with.includes('person-jules'), mira = e.watched_with.includes('person-mira'), d = e.watched_on;
-  if (jules && mira) return pick([`Family night on ${md(d)}.`, `All three of us on ${dayName(d)}, ${md(d)}.`, `Watched with Jules and Mira on ${md(d)}.`]);
-  if (jules) return pick([`Jules chose this one (${md(d)}).`, `Watched with Jules on ${dayName(d)}, ${md(d)}.`, `${dayName(d)} night with Jules.`]);
-  if (mira) return pick([`Mira picked it on ${md(d)}.`, `Watched with Mira on ${dayName(d)}.`, `A ${dayName(d)} afternoon film with Mira.`]);
-  return pick([`Watched on my own on ${dayName(d)}, ${md(d)}.`, `A solo ${dayName(d)} night.`, `On my own on ${md(d)}, after everyone was in bed.`]);
+  const jules = e.watched_with.includes('person-jules'), mira = e.watched_with.includes('person-mira'), d = e.watched_on, options = [];
+  const add = (when, ...texts) => texts.forEach(x => options.push([when, x]));
+  if (jules && mira) {add('any', `All three of us on ${dayName(d)}, ${md(d)}.`, `Watched with Jules and Mira on ${md(d)}.`); add('evening', `Family night on ${md(d)}.`);}
+  else if (jules) {add('any', `Jules chose this one (${md(d)}).`, `Watched with Jules on ${dayName(d)}, ${md(d)}.`); add('evening', `${dayName(d)} night with Jules.`);}
+  else if (mira) {add('any', `Mira picked it on ${md(d)}.`, `Watched with Mira on ${dayName(d)}.`); add('afternoon', `A ${dayName(d)} afternoon film with Mira.`);}
+  else {add('any', `Watched on my own on ${dayName(d)}, ${md(d)}.`); add('evening', `A solo ${dayName(d)} night.`); add('late', `On my own on ${md(d)}, after everyone was in bed.`);}
+  const fits = options.filter(([when]) => over(d, when, entryRuntime(e), writtenAt(e))).map(([, x]) => x);
+  if (!fits.length) throw Error('No companion text fits diary entry ' + e.entry_id);
+  return tpick(fits);
 }
 function danaText(e) {
   const t = titleOf.get(e.title_id), f = facts(t), [lead] = cast(t.title_id), runtime = t.editions[0].runtime_minutes, L = lead.name;
-  const iso = e.logged_at, guide = guideAt(t.title_id, iso), scary = ['moderate', 'severe'].includes(guide.categories.frightening.severity);
+  const iso = writtenAt(e), guide = guideAt(t.title_id, iso), scary = ['moderate', 'severe'].includes(guide.categories.frightening.severity);
   const v = {
     great: [`One of my favourites this year; ${L} is wonderful.`, `Loved the story of ${f.thing} from start to finish.`, `I will be thinking about ${f.place} for a while.`],
     good: [`${L} was the best thing in it.`, `Good, if a bit long at ${runtime} minutes.`, `A warm one; the ending with ${f.thing} got me.`, `Well paced, and ${f.place} looks beautiful.`],
@@ -276,10 +345,10 @@ function danaText(e) {
     poor: [`Did not work for me; the plot about ${f.thing} goes nowhere.`, `Too long and too pleased with itself.`, `Even ${L} could not save it.`],
     bad: [`We switched off at the halfway mark.`, `A rare miss for ${L}.`],
   }[band(e.rating)];
-  const parts = [companions(e), pick(v)];
-  if (e.rewatch) parts.push(pick(['Better the second time.', 'Second time through and it holds up.']));
-  if (e.watched_with.includes('person-mira')) parts.push(scary ? pick(['Too scary for Mira in places.', `Mira hid behind a cushion for the ${f.thing} scenes.`]) : pick(['Mira laughed all the way through.', 'Mira wants to watch it again.', 'Mira lost interest after an hour.']));
-  else if (e.watched_with.includes('person-jules')) parts.push(pick(['Jules liked it more than I did.', 'Jules fell asleep before the end.', 'Jules wants to see it again.', 'Jules guessed the ending early.']));
+  const parts = [companions(e), tpick(v)];
+  if (e.rewatch) parts.push(tpick(['Better the second time.', 'Second time through and it holds up.']));
+  if (e.watched_with.includes('person-mira')) parts.push(scary ? tpick(['Too scary for Mira in places.', `Mira hid behind a cushion for the ${f.thing} scenes.`]) : tpick(['Mira laughed all the way through.', 'Mira wants to watch it again.', 'Mira lost interest after an hour.']));
+  else if (e.watched_with.includes('person-jules')) parts.push(tpick(['Jules liked it more than I did.', 'Jules fell asleep before the end.', 'Jules wants to see it again.', 'Jules guessed the ending early.']));
   if (e.review.contains_spoilers) parts.push(`(Spoiler: ${spoilerOf(t, iso)}.)`);
   return parts.join(' ');
 }
@@ -356,9 +425,9 @@ function episodeText(t, ep, finaleOf) {
   const type = SERIES_TYPE(t.name), place = facts(t).place, people = cast(t.title_id).slice(0, 5).map(p => first(p.character));
   const A = ep.number % 3 === 2 ? people[1] : people[0], others = people.filter(x => x !== A);
   return distinct(() => {
-    let action, sub, B = pick(others);
+    let action, sub, B = tpick(others);
     for (let i = 0; i < 40; i++) {
-      action = pick(ACTIONS[type]); sub = pick(SUBPLOTS);
+      action = tpick(ACTIONS[type]); sub = tpick(SUBPLOTS);
       if (!usedPairs.has(t.title_id + action) && !usedPairs.has(action + sub)) break;
     }
     usedPairs.add(t.title_id + action); usedPairs.add(action + sub);
@@ -371,7 +440,7 @@ function renameDuplicates(t, eps) {
   const seen = new Set(eps.map(e => e.name)), taken = new Set();
   for (const ep of eps) {
     if (!taken.has(ep.name)) {taken.add(ep.name); continue;}
-    ep.name = pick(EXTRA_EPISODE_NAMES.filter(n => !seen.has(n))); seen.add(ep.name); taken.add(ep.name);
+    ep.name = tpick(EXTRA_EPISODE_NAMES.filter(n => !seen.has(n))); seen.add(ep.name); taken.add(ep.name);
   }
 }
 
@@ -400,6 +469,7 @@ for (const rv of seed.public_reviews) {
 for (const e of seed.diary) {
   if (!e.review || authoredDiary.has(e.entry_id)) continue;
   e.review.text = distinct(() => danaText(e)); rewritten.diary_reviews++;
+  if (e.as_logged && e.as_logged.review) e.as_logged.review.text = e.review.text; // an edit that changed only the visibility
 }
 
 // ---------- 4. Catalog additions ----------
@@ -412,7 +482,7 @@ function addSeason(titleId, n, addedOn, airDates) {
   added.seasons.push({title_id: titleId, season_number: n, added_at: Z(addedOn)});
   const at = seed.episodes.indexOf(eps.at(-1)) + 1, fresh = [];
   airDates.forEach((air, i) => {
-    const name = pick(EXTRA_EPISODE_NAMES.filter(x => !names.has(x))); names.add(name);
+    const name = tpick(EXTRA_EPISODE_NAMES.filter(x => !names.has(x))); names.add(name);
     const ep = {episode_id: 'ep-' + slug(titleId) + '-s' + n + 'e' + (i + 1), title_id: titleId, season_number: n, number: i + 1, name, synopsis: '', air_date: air, runtime_minutes: t.editions[0].runtime_minutes};
     ep.synopsis = episodeText(t, ep, i === airDates.length - 1 ? 'A main character leaves town for good.' : null);
     fresh.push(ep);
@@ -424,7 +494,8 @@ addSeason('tt-sallowstead-general', 3, '2026-11-08', ['2026-11-13', '2026-11-20'
 addSeason('tt-inspector-junivergate', 3, '2026-12-04', ['2026-12-09', '2026-12-16', '2026-12-23', '2026-12-30']);
 for (const id of ['tt-sallowstead-general', 'tt-inspector-junivergate']) usedForAccount.add(id);
 
-// Parental-guide updates: one a month in 2025 (the fixture's updates all fall in 2026) and three in December 2026.
+// Parental-guide updates through 2025 (the fixture's updates all fall in 2026): none in some months, up to
+// three in others, in Pacific office hours. Three more in December 2026.
 function addGuideVersion(titleId, at, reason, mutate) {
   const g = guideOf.get(titleId), prev = g.versions.at(-1), categories = structuredClone(prev.categories);
   if (Date.parse(at) < Date.parse(prev.published_at)) throw Error('Guide version out of order for ' + titleId);
@@ -442,8 +513,11 @@ function bump(categories, titleId, at) {
 const onlyV1 = shuffle(seed.titles.filter(t => t.kind === 'film' && free(t) && guideOf.get(t.title_id).versions.length === 1 && usRelease(t) < '2024-01-01'));
 let cursor = 0;
 const nextFilm = test => {for (; cursor < onlyV1.length; cursor++) if (free(onlyV1[cursor]) && (!test || test(onlyV1[cursor]))) {const t = onlyV1[cursor++]; usedForAccount.add(t.title_id); return t;} throw Error('No title left');};
-for (let m = 2; m <= 12; m++) addGuideVersion(nextFilm().title_id, Z(`2025-${pad(m)}-${pad(int(3, 26))}`, '16:00'), 'published_update', bump);
-for (const d of ['2026-12-07', '2026-12-15', '2026-12-22']) addGuideVersion(nextFilm().title_id, Z(d, '17:00'), 'published_update', bump);
+const office = d => la(d, pad(int(9, 16)) + ':' + pad(int(0, 59)));
+const updates2025 = [];
+for (let m = 1; m <= 12; m++) for (let n = pick([0, 1, 1, 1, 2, 2, 3]); n > 0; n--) updates2025.push(`2025-${pad(m)}-${pad(int(2, 27))}`);
+for (const d of updates2025.sort()) addGuideVersion(nextFilm().title_id, office(d), 'published_update', bump);
+for (const d of ['2026-12-07', '2026-12-15', '2026-12-22']) addGuideVersion(nextFilm().title_id, office(d), 'published_update', bump);
 
 // ---------- 5. Dana's account history across both years ----------
 const account = {region: seed.account.region, service_ids: seed.account.service_ids};
@@ -456,7 +530,7 @@ function notice(fields) {
   seed.notices.push(n); added.notices.push(n.notice_id);
   return n.notice_id;
 }
-const evening = d => la(d, pad(int(19, 22)) + ':' + pad(int(0, 11) * 5));
+const evening = d => la(d, pad(int(19, 22)) + ':' + pad(int(0, 59)));
 function alert(fields) {
   const a = {offer_type: null, threshold: null, expires_at: null, known_seasons: [], trigger: null, alert_id: 'al-' + pad(seed.alerts.length + 1), ...fields};
   a.updated_at = a.updated_at ?? a.created_at;
@@ -479,7 +553,10 @@ const wanted = ['2025-03', '2025-06', '2025-08', '2025-11', '2026-01', '2026-05'
 for (const month of wanted) {
   const o = arrivals.find(x => dateOf(x.available_from).startsWith(month) && free(titleOf.get(x.title_id)));
   if (!o) continue;
-  const created = evening(addDays(dateOf(o.available_from), -int(12, 45)));
+  // Made 12 to 45 days before the arrival, and never before the title was listed in Kinodex.
+  const drawn = addDays(dateOf(o.available_from), -int(12, 45)), listed = addDays(dateOf(guideOf.get(o.title_id).versions[0].published_at), 1);
+  const created = evening(drawn < listed ? listed : drawn);
+  if (Date.parse(created) >= Date.parse(o.available_from)) continue;
   const a = alert({kind: 'available_on_my_services', title_id: o.title_id, status: 'active', created_at: created});
   if (matchAt(a, created)) throw Error('Rule would be already_true at creation: ' + a.alert_id);
   if (matchAt(a, o.available_from)?.offer_id !== o.offer_id) throw Error('Rule would not match its offer: ' + a.alert_id);
@@ -624,7 +701,7 @@ for (const n of seed.notices) if (renumber.has(n.notice_id)) n.notice_id = renum
 const recent = seed.titles.filter(t => usRelease(t) >= '2025-01-01' && !NAMED.includes(t.title_id));
 let rvn = seed.public_reviews.length;
 for (let d = '2026-10-15'; d <= '2026-12-31'; d = addDays(d, int(1, 3))) {
-  const at = la(d, eveningTime()), date = d, month = Number(d.slice(5, 7));
+  const at = laAt(d, postMinutes(), tint(0, 59)), date = d, month = Number(d.slice(5, 7));
   let t;
   if (d >= '2026-11-14' && d <= '2026-12-26' && chance(0.18)) t = titleOf.get('tt-sallowstead-general');
   else if (d >= '2026-12-10' && chance(0.15)) t = titleOf.get('tt-inspector-junivergate');
@@ -671,16 +748,51 @@ for (const t of seed.titles) {
   add('rent', Math.floor(rent) + 0.99, 'HD');
   if (int7(1, 10) <= 7) add('buy', int7(12, 19) + 0.99, int7(1, 10) <= 3 ? '4K' : 'HD');
 }
-added.offers = historyOffers.map(o => o.offer_id);
-// Every diary entry is watchable on its date in the US (an offer of any type is open), or falls within 60
-// days of the US release, when it could still be in cinemas.
+// Earlier windows on Dana's own services. The fixture's subscription windows seldom cover the days she
+// watched, so about a third of her diary fell on a day when the title was on Brightreel or Northcast. For a
+// title she watched while it was on neither, with probability 0.85, one of them gets a window around her
+// first such viewing: from 30 to 150 days before it to 20 to 120 days after, after the title's digital
+// release, between the title's other US subscription windows, and closed by 2026-11-10. Titles behind a
+// seeded rule are left out, so no rule could match one (checked below). Drawn after the rental windows on
+// the same stream, so those are unchanged.
 const openOn = (o, d) => dateOf(o.available_from) <= d && (o.available_until === null || dateOf(o.available_until) > d);
+const usSubs = id => seed.offers.filter(o => o.title_id === id && o.region === 'US' && o.type === 'subscription');
+const onMine = e => usSubs(e.title_id).some(o => account.service_ids.includes(o.service_id) && openOn(o, e.watched_on));
+const ruled = new Set(seed.alerts.map(a => a.title_id)), subscriptionOffers = [];
+for (const id of [...new Set(seed.diary.filter(e => !onMine(e) && !ruled.has(e.title_id)).map(e => e.title_id))]) {
+  const firstDay = seed.diary.filter(e => e.title_id === id && !onMine(e)).map(e => e.watched_on).sort()[0];
+  const keep = int7(1, 100) <= 85, drawn = int7(0, 1) ? 'northcast' : 'brightreel', before = int7(30, 150), after = int7(20, 120);
+  if (!keep) continue;
+  // Dates in Dana's time zone; a window next to another one starts or ends at that window's own instant.
+  let from = addDays(firstDay, -before), until = addDays(firstDay, after), fromAt = null, untilAt = null, next = [];
+  const digital = addDays(usRelease(titleOf.get(id)), 45);
+  if (from < digital) from = digital;
+  if (until > '2026-11-10') until = '2026-11-10';
+  for (const o of usSubs(id)) {
+    const a = dateOf(o.available_from), b = o.available_until === null ? '9999-12-31' : dateOf(o.available_until);
+    if (b <= firstDay && b >= from) {from = b; fromAt = o.available_until; next.push(o.service_id);}
+    if (a > firstDay && a <= until) {until = a; untilAt = o.available_from; next.push(o.service_id);}
+    if (a <= firstDay && b > firstDay) {from = null; break;}
+  }
+  if (!from || from > firstDay || until <= firstDay || dateMs(until) - dateMs(from) < 21 * DAY) continue;
+  const store = next.includes(drawn) ? account.service_ids.find(x => x !== drawn) : drawn; // not a second window on the same service back to back
+  if (next.includes(store)) continue;
+  const o = {offer_id: 'of-' + pad(nextOffer++, 5), title_id: id, edition_id: null, service_id: store, region: 'US', type: 'subscription', price: null, currency: null,
+    quality: 'HD', available_from: fromAt ?? la(from, '00:00'), available_until: untilAt ?? la(until, '00:00')};
+  seed.offers.push(o); subscriptionOffers.push(o);
+}
+added.offers = [...historyOffers, ...subscriptionOffers].map(o => o.offer_id);
+// Every diary entry is watchable on its date in the US with what Dana has (a subscription on her services,
+// free with ads, or a rental or purchase), or falls within 60 days of the US release, when it could still be in cinemas.
+const usable = o => o.type !== 'subscription' || account.service_ids.includes(o.service_id);
 const unwatchable = seed.diary.filter(e => {
   const t = titleOf.get(e.title_id), since = (dateMs(e.watched_on) - dateMs(usRelease(t))) / DAY;
-  return !(since >= 0 && since <= 60) && !seed.offers.some(o => o.title_id === e.title_id && o.region === 'US' && openOn(o, e.watched_on));
+  return !(since >= 0 && since <= 60) && !seed.offers.some(o => o.title_id === e.title_id && o.region === 'US' && usable(o) && openOn(o, e.watched_on));
 });
-if (unwatchable.length) throw Error('Diary entries with no US offer on watched_on: ' + unwatchable.map(e => e.entry_id).join(', '));
-// No seeded rule may match a history window: price rules stay above it, and the others match subscriptions only.
+if (unwatchable.length) throw Error('Diary entries Dana could not watch in the US on watched_on: ' + unwatchable.map(e => e.entry_id).join(', '));
+// No seeded rule may match an added window: price rules stay above the rentals, and no rule's title has an
+// added subscription window.
+if (subscriptionOffers.some(o => ruled.has(o.title_id))) throw Error('An added subscription window is on a title with a seeded rule');
 for (const a of seed.alerts) {
   const end = a.trigger ? a.trigger.at : a.status === 'deleted' ? a.updated_at : a.expires_at;
   const clash = historyOffers.find(o => o.title_id === a.title_id && a.kind === 'price_below' && o.type === a.offer_type && o.price < a.threshold
@@ -692,7 +804,7 @@ for (const a of seed.alerts) {
 const ctx = {app_id: 'kinodex', binding, virtual_now: CLOCK};
 if (!compile(require('../schemas/seed.schema.json'), path.join(pkg, 'schemas'))(seed)) throw Error('The dataset does not match schemas/seed.schema.json');
 plugin.validateSeed(ctx, seed);
-const privateAfterClock = [...seed.diary.map(e => e.logged_at), ...seed.lists.map(l => l.created_at), ...seed.alerts.map(a => a.created_at),
+const privateAfterClock = [...seed.diary.flatMap(e => [e.logged_at, e.updated_at]), ...seed.lists.map(l => l.created_at), ...seed.alerts.map(a => a.created_at),
   ...seed.corrections.map(x => x.submitted_at), ...seed.notices.map(n => n.at)].filter(x => Date.parse(x) > Date.parse(CLOCK));
 if (privateAfterClock.length) throw Error('Dana\'s history must end at the clock: ' + privateAfterClock.join(', '));
 
@@ -728,9 +840,10 @@ write('dataset.json', {
         outputs: {'seed.json': {sha256: crypto.createHash('sha256').update(seedText).digest('hex'), bytes: Buffer.byteLength(seedText)}}}},
   }],
   transformations: [
-    'Every fixture record is kept with its ID, dates, ratings and flags. Public review texts (except rv-lh-01), Dana\'s diary review texts (except her Wrenfield Clock review) and the synopses of the generated series\' episodes are rewritten, one text per record, because the fixture draws them from short phrase lists; repeated episode names within a series are renamed.',
+    'Every fixture record is kept with its ID, dates, ratings and flags. Public review texts (except rv-lh-01), Dana\'s diary review texts (except her Wrenfield Clock review) and the synopses of the generated series\' episodes are rewritten, one text per record, because the fixture draws them from short phrase lists; repeated episode names within a series are renamed. A review\'s opening names only a viewing that could have ended before the review was posted (a diary review: before it was logged, or written by a later edit), checked against each timestamp by the package tests.',
     'Added records: guide versions, two seasons with their episodes, public reviews from 2026-10-15 to 2026-12-30, and Dana\'s alerts, corrections, notices and lists. Alert triggers, decision notices and guide versions are written as the App\'s events would write them.',
-    'Added US rental and purchase windows before the fixture\'s own offers (' + historyOffers.length + ' offers, from a separate random stream): each opens at the title\'s digital release (45 days after the US release) or, for older titles, between January 2023 and August 2024, and closes when the fixture\'s first US rental or purchase opens, or in October or early November 2026. Every diary entry is then watchable in the US on its date or falls within 60 days of the US release (checked). The windows close before the dataset clock and before any seeded rule could match them (checked).',
+    'Added US rental and purchase windows before the fixture\'s own offers (' + historyOffers.length + ' offers, from a separate random stream): each opens at the title\'s digital release (45 days after the US release) or, for older titles, between January 2023 and August 2024, and closes when the fixture\'s first US rental or purchase opens, or in October or early November 2026.',
+    'Added ' + subscriptionOffers.length + ' earlier Brightreel or Northcast subscription windows in the US (same stream) around days when Dana watched a title that was on neither of her services, between the title\'s other subscription windows. Every diary entry is then watchable in the US on its date with what Dana has (her subscriptions, free with ads, rent or buy) or falls within 60 days of the US release (checked). All added windows close before the dataset clock, and no seeded rule could match them (checked).',
   ],
   expected_counts: {records: seed.titles.length, assets: 0},
 });

@@ -74,9 +74,10 @@ function noticeText(idx, alert, offer, season) {
   return t + ' can now be ' + (offer.type === 'rent' ? 'rented' : 'bought') + ' for ' + money(offer) + ' on ' + service + ' (below your ' + money({...offer, price: alert.threshold}) + ' alert).';
 }
 // ---- Records with a seeded future -----------------------------------------------------------
-// A write or event on a rule or correction whose stored history continues after the clock replaces that
-// later history: the stored record takes its state as of the clock (catalog.alertAsOf / correctionAsOf)
-// and the later notices about it are dropped. Returns the stored record to change.
+// A write or event on a rule, correction or diary entry whose stored history continues after the clock
+// replaces that later history: the stored record takes its state as of the clock (catalog.alertAsOf,
+// correctionAsOf, diaryAsOf) and the later notices about it are dropped. Returns the stored record to change.
+const DIARY_EDITABLE = ['edition_id', 'watched_on', 'rewatch', 'watched_with', 'rating', 'review'];
 function adopt(data, list, key, asOf, nowMs) {
   const i = data[list].findIndex(x => x[key] === asOf[key]);
   if (data[list][i] !== asOf) {
@@ -199,7 +200,7 @@ function applyCorrection(ctx, data, idx, co) {
     const r = t.releases.find(x => x.region === id);
     if (co.field === 'certification') {r.certification = v; return null;}
     const earliest = t.releases.reduce((min, x) => ((x.region === id ? v : x.date) < min ? (x.region === id ? v : x.date) : min), v);
-    if (data.diary.some(e => e.title_id === t.title_id && e.watched_on < earliest)) {
+    if (data.diary.some(e => e.title_id === t.title_id && c.viewingDates(e).some(d => d < earliest))) {
       fail('invalid_event', 'Approving this release date would place diary entries before ' + t.name + '\'s release.');
     }
     r.date = v; return null;
@@ -213,5 +214,5 @@ function applyCorrection(ctx, data, idx, co) {
   return next.version;
 }
 
-module.exports = {nextSeq, newId, record, accountRecords, reportLater, notice, adopt, dropLater, matchOffer, matchSeason, evaluate, noticeText, checkThreshold, checkAlreadyTrue,
+module.exports = {nextSeq, newId, record, accountRecords, reportLater, notice, DIARY_EDITABLE, adopt, dropLater, matchOffer, matchSeason, evaluate, noticeText, checkThreshold, checkAlreadyTrue,
   TARGET_KEY, sameTarget, isOpen, currentValue, checkProposed, sameValue, applyCorrection};

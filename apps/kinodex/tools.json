@@ -1,7 +1,7 @@
 [
   {
     "name": "kinodex.titles.search",
-    "description": "Search the film and TV catalog by words in the title, synopsis or genres (case- and accent-insensitive; every query word must match the start of a word), with optional kind, genre and release-year filters. Returns up to limit (default 20) titles sorted by name, with the certification in the account's region and whether each is on the watchlist.",
+    "description": "Search the film and TV catalog by words in the title, synopsis or genres (case- and accent-insensitive; every query word must match the start of a word), with optional kind, genre and release-year filters. Returns total (the number of matches) and up to limit (default 20) titles sorted by name, starting after the first offset matches (default 0), with the certification in the account's region and whether each is on the watchlist.",
     "read_only": true,
     "scope": "kinodex.titles.search",
     "resource_target": "current account",
@@ -41,6 +41,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
         }
       },
       "required": [],

@@ -1019,6 +1019,92 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "as_logged": {
+            "type": "object",
+            "properties": {
+              "edition_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "watched_on": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "rewatch": {
+                "type": "boolean"
+              },
+              "watched_with": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "maxItems": 20,
+                "uniqueItems": true
+              },
+              "rating": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "review": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 5000
+                      },
+                      "contains_spoilers": {
+                        "type": "boolean"
+                      },
+                      "visibility": {
+                        "enum": [
+                          "private",
+                          "friends",
+                          "public"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "text",
+                      "contains_spoilers",
+                      "visibility"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "edition_id",
+              "watched_on",
+              "rewatch",
+              "watched_with",
+              "rating",
+              "review"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

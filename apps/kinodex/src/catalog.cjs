@@ -74,8 +74,8 @@ const currentGuide = g => g.versions[g.versions.length - 1];
 // alert from created_at, a correction from submitted_at, a notice from at, a season (and its episodes)
 // from added_at, and a later guide version from published_at. The watchlist and lists are not rewound:
 // they show their stored titles, less any not yet listed. Later transitions that keep their own time are
-// read as of the clock: a rule triggered or deleted later reads active, and a correction shows only the
-// decisions, amendment and withdrawal dated by then. Scheduled and descriptive dates (release and air
+// read as of the clock: a rule triggered or deleted later reads active, a correction shows only the
+// decisions, amendment and withdrawal dated by then, and a diary entry edited later reads as first logged. Scheduled and descriptive dates (release and air
 // dates, offer windows, expires_at) are not filtered. Nothing is stored for this: later records appear
 // when the clock reaches them, and records with nothing hidden keep their identity.
 const by = (nowMs, value) => instant(value) <= nowMs;
@@ -94,6 +94,15 @@ function correctionAsOf(co, nowMs) {
   return {...co, decisions, amended_at: amended ? co.amended_at : null, withdrawn_at: withdrawn ? co.withdrawn_at : null,
     status: last ? last[1] : 'submitted', updated_at: last ? last[0] : co.submitted_at};
 }
+// A diary entry keeps its editable fields as first logged in as_logged once it is edited; until its last
+// edit (updated_at) it reads with those values and updated_at = logged_at.
+function diaryAsOf(e, nowMs) {
+  if (!e.as_logged || by(nowMs, e.updated_at)) return e;
+  const {as_logged, ...entry} = e;
+  return {...entry, ...as_logged, updated_at: e.logged_at};
+}
+// Every watched_on an entry has had: as stored and, once edited, as first logged.
+const viewingDates = e => (e.as_logged ? [e.watched_on, e.as_logged.watched_on] : [e.watched_on]);
 function visible(data, now) {
   const nowMs = instant(now), shown = value => by(nowMs, value), laterSeasons = new Set();
   const unlisted = new Set(data.guides.filter(g => !shown(g.versions[0].published_at)).map(g => g.title_id));
@@ -111,7 +120,7 @@ function visible(data, now) {
     guides: listed(data.guides).map(g => (g.versions.every(firstAndShown) ? g : {...g, versions: g.versions.filter(firstAndShown)})),
     public_reviews: listed(data.public_reviews.filter(r => shown(r.posted_at))),
     watchlist: listedIds(data.watchlist),
-    diary: data.diary.filter(e => shown(e.logged_at)),
+    diary: data.diary.filter(e => shown(e.logged_at)).map(e => diaryAsOf(e, nowMs)),
     lists: data.lists.filter(l => shown(l.created_at)).map(listedIds),
     alerts: data.alerts.filter(a => shown(a.created_at)).map(a => alertAsOf(a, nowMs)),
     corrections: data.corrections.filter(co => shown(co.submitted_at)).map(co => correctionAsOf(co, nowMs)),
@@ -234,5 +243,5 @@ const latestInstantFirst = (list, key) => list.map((x, i) => [x, i]).sort(([a, i
   instant(b[key]) - instant(a[key]) || ib - ia).map(([x]) => x);
 
 module.exports = {DAY, LEAVING_MS, CATEGORIES, CURRENCY, REGIONS, region, CERTIFICATIONS, ID, instant, isDate, today, validZone, halfStar, index, title, earliestRelease,
-  currentGuide, alertAsOf, correctionAsOf, visible, availability, isCurrent, mine, mySubscriptions, offerView, alertStatus, alertView, spoilerPerson, boundary, episodeView,
+  currentGuide, alertAsOf, correctionAsOf, diaryAsOf, viewingDates, visible, availability, isCurrent, mine, mySubscriptions, offerView, alertStatus, alertView, spoilerPerson, boundary, episodeView,
   byEpisode, guideView, summary, fold, words, matches, byName, listItem, diaryView, latestFirst, latestInstantFirst, later};

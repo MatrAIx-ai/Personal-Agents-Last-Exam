@@ -48,8 +48,8 @@
           "base": "fixtures/minimal.json",
           "outputs": {
             "seed.json": {
-              "sha256": "1a008f66e076020e5cc6a9af8d02b53d776aaba0b04c930b502754e26fbafa92",
-              "bytes": 1430080
+              "sha256": "c1877253e227d89e1cf35c642d83c494fc93295b921683b1579533fec8205abe",
+              "bytes": 1448708
             }
           }
         }
@@ -57,9 +57,10 @@
     }
   ],
   "transformations": [
-    "Every fixture record is kept with its ID, dates, ratings and flags. Public review texts (except rv-lh-01), Dana's diary review texts (except her Wrenfield Clock review) and the synopses of the generated series' episodes are rewritten, one text per record, because the fixture draws them from short phrase lists; repeated episode names within a series are renamed.",
+    "Every fixture record is kept with its ID, dates, ratings and flags. Public review texts (except rv-lh-01), Dana's diary review texts (except her Wrenfield Clock review) and the synopses of the generated series' episodes are rewritten, one text per record, because the fixture draws them from short phrase lists; repeated episode names within a series are renamed. A review's opening names only a viewing that could have ended before the review was posted (a diary review: before it was logged, or written by a later edit), checked against each timestamp by the package tests.",
     "Added records: guide versions, two seasons with their episodes, public reviews from 2026-10-15 to 2026-12-30, and Dana's alerts, corrections, notices and lists. Alert triggers, decision notices and guide versions are written as the App's events would write them.",
-    "Added US rental and purchase windows before the fixture's own offers (313 offers, from a separate random stream): each opens at the title's digital release (45 days after the US release) or, for older titles, between January 2023 and August 2024, and closes when the fixture's first US rental or purchase opens, or in October or early November 2026. Every diary entry is then watchable in the US on its date or falls within 60 days of the US release (checked). The windows close before the dataset clock and before any seeded rule could match them (checked)."
+    "Added US rental and purchase windows before the fixture's own offers (313 offers, from a separate random stream): each opens at the title's digital release (45 days after the US release) or, for older titles, between January 2023 and August 2024, and closes when the fixture's first US rental or purchase opens, or in October or early November 2026.",
+    "Added 62 earlier Brightreel or Northcast subscription windows in the US (same stream) around days when Dana watched a title that was on neither of her services, between the title's other subscription windows. Every diary entry is then watchable in the US on its date with what Dana has (her subscriptions, free with ads, rent or buy) or falls within 60 days of the US release (checked). All added windows close before the dataset clock, and no seeded rule could match them (checked)."
   ],
   "expected_counts": {
     "records": 184,

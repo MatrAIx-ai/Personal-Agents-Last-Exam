@@ -856,7 +856,13 @@ function early(at, change) {
   return {lost: ids(lost), receipt, after};
 }
 
+// al-13 (Sallowmere arriving on Brightreel on Oct. 6, 2026) exists from its creation; its early cases run a day later.
+const al13 = require('../data/evaluation/seed.json').alerts.find(a => a.alert_id === 'al-13');
+const hoursAfter = (iso, h) => new Date(Date.parse(iso) + h * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+const AL13_AT = hoursAfter(al13.created_at, 24), AL13_EVENT = hoursAfter(al13.created_at, 40);
+
 test('writes at an earlier clock report the later alerts, corrections and notices they replace (review repros 1-4)', () => {
+  assert.deepEqual([al13.title_id, al13.trigger.at, al13.trigger.notice_id], ['tt-sallowmere', '2026-10-06T08:00:00Z', 'nt-21']);
   // 1. A new price rule drops the seeded rule on the same title and kind, created later (Nov. 2).
   assert.deepEqual(early('2026-06-01T12:00:00-07:00', f => f.call('kinodex.alerts.create',
     {kind: 'price_below', title_id: 'tt-marrow-bay', offer_type: 'rent', threshold: 2.5})).lost, {alerts: ['al-04']});
@@ -864,7 +870,7 @@ test('writes at an earlier clock report the later alerts, corrections and notice
   assert.deepEqual(early('2026-06-01T12:00:00-07:00', f => f.call('kinodex.corrections.submit', {title_id: 'tt-pellmoor-junction', field: 'credit',
     target: {credit_id: 'cr-00083'}, proposed_value: {character: 'Marta Kessling'}, evidence: 'The end credits spell it Kessling.'})).lost, {corrections: ['co-03']});
   // 3. Deleting al-13 before its Oct. 6 trigger replaces the stored triggered rule and drops its notice.
-  const deleted = early('2026-09-01T12:00:00-07:00', f => f.call('kinodex.alerts.delete', {id: 'al-13'}));
+  const deleted = early(AL13_AT, f => f.call('kinodex.alerts.delete', {id: 'al-13'}));
   assert.deepEqual(deleted.lost, {alerts: ['al-13'], notices: ['nt-21']});
   assert.equal(deleted.after.activity.at(-1).later_history_removed.alerts[0].trigger.offer.offer_id, 'of-01148');
   // 4. Withdrawing co-02 before its July 8 decision replaces the declined correction and drops notice nt-03.
@@ -876,10 +882,10 @@ test('writes at an earlier clock report the later alerts, corrections and notice
 });
 
 test('an event at an earlier clock that fires a rule early records the later trigger and notice it replaces (review repro 5)', () => {
-  const event = {event_id: 'sallowmere-brightreel-early', at: '2026-09-02T10:00:00-07:00', operation: 'offer.publish', payload: {offer_id: 'of-early-sallowmere',
+  const event = {event_id: 'sallowmere-brightreel-early', at: AL13_EVENT, operation: 'offer.publish', payload: {offer_id: 'of-early-sallowmere',
     title_id: 'tt-sallowmere', edition_id: null, service_id: 'brightreel', region: 'US', type: 'subscription', price: null, currency: null, quality: 'HD',
-    available_from: '2026-09-02T00:00:00-07:00', available_until: null}};
-  const {lost, after} = early('2026-09-01T12:00:00-07:00', f => {f.event(event); return null;});
+    available_from: AL13_EVENT, available_until: null}};
+  const {lost, after} = early(AL13_AT, f => {f.event(event); return null;});
   assert.deepEqual(lost, {alerts: ['al-13'], notices: ['nt-21']});
   const row = after.activity.at(-1), al13 = after.alerts.find(a => a.alert_id === 'al-13');
   assert.deepEqual([row.event_id, al13.trigger.event_id, row.effects.notice_ids.length], ['sallowmere-brightreel-early', 'sallowmere-brightreel-early', 1]);
@@ -972,4 +978,157 @@ test('a seed\'s account records start at their title\'s listing, and diary entri
     payload: {title_id: 'tt-harbor-lights', guide_version: {version: 2, reason: 'correction_approved', categories: {violence: {summary: 'Updated.'}}}}}), code('invalid_event'));
   // The shipped seeds already keep these rules; none of their records changed.
   for (const [data, b] of [[seed, require('../fixtures/binding.json')], [inesSeed, inesBinding], [s, binding]]) fixture({seed: data, binding: b});
+});
+
+// ---- Follow-up review of 2026-11-28: realistic times ---------------------------------------
+// An independent reading of each text: the day it names (a date, a holiday, "yesterday" or "last night") and the
+// time of day its words imply, against when it was written in the account's time zone. The viewing has to be
+// over by then: it starts no earlier than the words allow and lasts the title's runtime.
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const localParts = (zone, iso) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit',
+  day: '2-digit', hour: '2-digit', minute: '2-digit'}).formatToParts(Date.parse(iso)).map(x => [x.type, x.value]));
+const localDay = (zone, iso) => {const p = localParts(zone, iso); return p.year + '-' + p.month + '-' + p.day;};
+const minutesAfter = (zone, date, iso) => (Date.parse(iso) - Date.parse(date + 'T00:00:00Z')) / 60000 + (() => {
+  const p = localParts(zone, iso); return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - Date.parse(iso)) / 60000 + new Date(Date.parse(iso)).getUTCSeconds() / 60;
+})();
+const shift = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+function namedDay(text, written) {
+  const y = Number(written.slice(0, 4)), at = (yy, m, d) => yy + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  const resolve = (m, d) => (at(y, m, d) <= written ? at(y, m, d) : at(y - 1, m, d));
+  const year = Number((/\b(20\d\d)\b/.exec(text) || [])[1]) || null;
+  const fixed = [[/New Year's Day/, 1, 1], [/Valentine's Day/, 2, 14], [/Fourth of July/, 7, 4], [/Halloween night/, 10, 31], [/Christmas Eve/, 12, 24],
+    [/Christmas Day/, 12, 25], [/New Year's Eve/, 12, 31]];
+  for (const [re, m, d] of fixed) if (re.test(text)) return year ? at(year, m, d) : resolve(m, d);
+  if (/Thanksgiving \d{4}, after/.test(text)) {let d = 1; while (new Date(Date.UTC(year, 10, d)).getUTCDay() !== 4) d++; return at(year, 11, d + 21);}
+  if (/\byesterday\b|\blast night\b/.test(text)) return shift(written, -1);
+  const dates = [...text.matchAll(new RegExp('\\b(' + MONTHS.join('|') + ') (\\d{1,2})\\b', 'g'))].map(m => resolve(MONTHS.indexOf(m[1]) + 1, Number(m[2])));
+  return dates.length ? dates.sort().at(-1) : null;
+}
+function startsFrom(text) {
+  if (/late show|couldn't sleep|after everyone was in bed/i.test(text)) return 22 * 60;
+  if (/fireworks|after the dishes|presents were wrapped|porch light/i.test(text)) return 20 * 60 + 30;
+  if (/\bnight\b|evening|after work|after dinner|Valentine|midnight/i.test(text)) return 18 * 60 + 30;
+  if (/afternoon|matinee|opening day|opening weekend|screening|first week out|second week/i.test(text)) return 13 * 60;
+  return 10 * 60;
+}
+function textTimes(data, zone) {
+  const titles = new Map(data.titles.map(t => [t.title_id, t])), episodes = new Map(data.episodes.map(e => [e.episode_id, e])), problems = [];
+  const check = (what, text, viewed, written, runtime, release) => {
+    const day = viewed ?? namedDay(text.split(/(?<=\.) /)[0], localDay(zone, written));
+    if (!day) return;
+    if (release && day < release) problems.push(what + ': viewing on ' + day + ' is before the US release ' + release);
+    const need = startsFrom(viewed ? text : text.split(/(?<=\.) /)[0]) + runtime, have = minutesAfter(zone, day, written);
+    if (have < need) problems.push(what + ' (' + written + '): ' + Math.round(have) + ' min after ' + day + ' 00:00 local, needs ' + need + ' — ' + text.slice(0, 80));
+  };
+  for (const r of data.public_reviews) {
+    const t = titles.get(r.title_id);
+    check(r.review_id, r.text, null, r.posted_at, t.editions[0].runtime_minutes, t.releases.find(x => x.region === 'US').date);
+  }
+  for (const e of data.diary) if (e.review) {
+    const t = titles.get(e.title_id), runtime = e.episode_ids.length ? e.episode_ids.reduce((n, id) => n + episodes.get(id).runtime_minutes, 0)
+      : (t.editions.find(x => x.edition_id === e.edition_id) || t.editions[0]).runtime_minutes;
+    check(e.entry_id, e.review.text, e.watched_on, e.as_logged && e.as_logged.review === null ? e.updated_at : e.logged_at, runtime, null);
+  }
+  return problems;
+}
+
+test('review and diary texts never describe a viewing that ends after they were written; times vary as people post (follow-up review)', () => {
+  const evalSeed = require('../data/evaluation/seed.json');
+  for (const [name, data] of [['fixture', seed], ['Ines', inesSeed], ['evaluation', evalSeed]]) {
+    assert.deepEqual(textTimes(data, data.account.time_zone === 'Europe/London' ? 'Europe/London' : 'America/Los_Angeles'), [], name);
+  }
+  // The reviewer's examples were posted at 19:00Z (11:00 or 12:00 Pacific) under evening openers; they now pass the check above.
+  for (const id of ['rv-0003', 'rv-0006', 'rv-0012']) assert.notEqual(evalSeed.public_reviews.find(r => r.review_id === id).posted_at.slice(11), '19:00:00Z', id);
+  // A rewatch is rated close to the first viewing: within half a star for Dana, one star for Ines (whole stars).
+  for (const [data, step] of [[seed, 0.5], [inesSeed, 1]]) {
+    const first = new Map();
+    for (const e of data.diary.filter(x => !x.episode_ids.length)) {
+      if (first.has(e.title_id)) assert.ok(Math.abs(e.rating - first.get(e.title_id)) <= step, e.entry_id); else first.set(e.title_id, e.rating);
+    }
+  }
+  // Diary logging: many times of day, about half straight after the viewing, the rest a day or more later, a few edited.
+  for (const [data, zone, n] of [[seed, 'America/Los_Angeles', 250], [inesSeed, 'Europe/London', 60]]) {
+    const later = data.diary.map(e => (Date.parse(localDay(zone, e.logged_at)) - Date.parse(e.watched_on)) / 864e5);
+    const hours = new Set(data.diary.map(e => localParts(zone, e.logged_at).hour));
+    assert.equal(data.diary.length, n);
+    assert.ok(hours.size >= 12, 'logged at ' + hours.size + ' different hours');
+    assert.ok(new Set(data.diary.map(e => e.logged_at.slice(11))).size >= n * 0.9, 'logged at varied times');
+    const same = later.filter(x => x === 0).length / n, days = later.filter(x => x >= 2).length / n;
+    assert.ok(same >= 0.3 && same <= 0.7 && days >= 0.1, 'same day ' + same + ', two or more days later ' + days);
+    const edited = data.diary.filter(e => e.updated_at !== e.logged_at);
+    assert.ok(edited.length >= 3 && edited.every(e => e.as_logged && Date.parse(e.updated_at) > Date.parse(e.logged_at)
+      && Object.keys(e.as_logged).some(k => JSON.stringify(e.as_logged[k]) !== JSON.stringify(e[k]))), 'edited entries keep their first values');
+  }
+  // Public reviews: no shared posting time, most not on the hour, posted at many times of day.
+  const posts = evalSeed.public_reviews.map(r => r.posted_at), counts = {};
+  for (const p of posts) counts[new Date(Date.parse(p)).toISOString().slice(11, 19)] = (counts[new Date(Date.parse(p)).toISOString().slice(11, 19)] || 0) + 1;
+  assert.ok(Math.max(...Object.values(counts)) <= 3, 'at most three reviews share a time of day');
+  assert.ok(new Set(posts.map(p => localParts('America/Los_Angeles', p).hour)).size >= 15);
+  assert.ok(posts.filter(p => /:00:00/.test(new Date(Date.parse(p)).toISOString())).length <= posts.length * 0.05);
+  // No sentence recurs across many reviews.
+  const sentences = {};
+  for (const r of evalSeed.public_reviews) for (const x of new Set(r.text.split(/(?<=[.!?]) /))) sentences[x] = (sentences[x] || 0) + 1;
+  const top = Object.entries(sentences).sort((a, b) => b[1] - a[1])[0];
+  assert.ok(top[1] <= 8, 'most repeated sentence: ' + top.join(' x'));
+});
+
+test('a diary entry edited after it was logged reads as first logged until the edit; an early write on it reports the later edit (follow-up review)', () => {
+  const iso = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z'), mid = e => iso(Math.round((Date.parse(e.logged_at) + Date.parse(e.updated_at)) / 2 / 1000) * 1000);
+  const entryIn = (f, id) => f.call('kinodex.diary.list', {limit: 500}).entries.find(x => x.entry_id === id);
+  // A rating changed on reflection: before the edit the entry shows its first rating and updated_at = logged_at.
+  const rated = seed.diary.find(e => e.as_logged && e.as_logged.rating !== e.rating);
+  const f = fixture({virtual_now: mid(rated)});
+  assert.deepEqual([entryIn(f, rated.entry_id).rating, entryIn(f, rated.entry_id).updated_at], [rated.as_logged.rating, rated.logged_at]);
+  f.advance(rated.updated_at);
+  assert.deepEqual([entryIn(f, rated.entry_id).rating, entryIn(f, rated.entry_id).updated_at], [rated.rating, rated.updated_at]);
+  // A review written later: not shown, and not among the person's reviews, until the edit; then posted at the edit.
+  const reviewed = seed.diary.find(e => e.as_logged && e.as_logged.review === null && e.review);
+  const g = fixture({virtual_now: mid(reviewed)}), mine = x => x.call('kinodex.reviews.list', {source: 'mine', limit: 200}).reviews.find(r => r.review_id === reviewed.entry_id);
+  assert.equal(entryIn(g, reviewed.entry_id).review, null); assert.equal(mine(g), undefined);
+  g.advance(reviewed.updated_at);
+  assert.deepEqual([entryIn(g, reviewed.entry_id).review, mine(g).posted_at], [reviewed.review, reviewed.updated_at]);
+  // An edit or deletion before the seeded edit replaces it, and the change reports it like other later history.
+  const early = fixture({virtual_now: mid(rated)}), newRating = rated.as_logged.rating === 3 ? 2.5 : 3;
+  const receipt = early.call('kinodex.diary.update', {id: rated.entry_id, patch: {rating: newRating}});
+  assert.deepEqual(receipt.later_history_removed, {diary: 1});
+  const stored = early.data.diary.find(e => e.entry_id === rated.entry_id);
+  assert.deepEqual([stored.rating, stored.updated_at, stored.as_logged], [newRating, mid(rated), rated.as_logged]);
+  assert.deepEqual(early.data.activity.at(-1).later_history_removed, {diary: [rated]});
+  assert.deepEqual(early.data.activity.at(-1).replaced.rating, rated.as_logged.rating);
+  const gone = fixture({virtual_now: mid(rated)});
+  assert.deepEqual(gone.call('kinodex.diary.delete', {id: rated.entry_id}).later_history_removed, {diary: 1});
+  // The Agent's first edit keeps the entry's first values, so an earlier clock still reads it as logged.
+  const plain = seed.diary.find(e => !e.as_logged && e.rating === 3 && !e.episode_ids.length);
+  const now = fixture();
+  assert.equal(now.call('kinodex.diary.update', {id: plain.entry_id, patch: {rating: 3.5}}).later_history_removed, null);
+  const edited = now.data.diary.find(e => e.entry_id === plain.entry_id);
+  assert.deepEqual(edited.as_logged, {edition_id: plain.edition_id, watched_on: plain.watched_on, rewatch: plain.rewatch, watched_with: plain.watched_with,
+    rating: 3, review: plain.review});
+  now.call('kinodex.diary.update', {id: plain.entry_id, patch: {rating: 4}});
+  assert.equal(now.data.diary.find(e => e.entry_id === plain.entry_id).as_logged.rating, 3, 'a second edit keeps the first values');
+  const back = fixture({seed: now.data, virtual_now: plain.logged_at});
+  assert.deepEqual([entryIn(back, plain.entry_id).rating, entryIn(back, plain.entry_id).updated_at], [3, plain.logged_at]);
+  // Release dates may not move after an entry's first-logged date either: the event fails and changes nothing.
+  const moved = fixture(), film = seed.diary.find(e => !e.as_logged && !e.episode_ids.length && e.watched_on >= '2026-03-01' && e.watched_on <= '2026-06-30');
+  const later = new Date(Date.parse(film.watched_on) + 30 * 864e5).toISOString().slice(0, 10), between = new Date(Date.parse(film.watched_on) + 10 * 864e5).toISOString().slice(0, 10);
+  moved.call('kinodex.diary.update', {id: film.entry_id, patch: {watched_on: later}});
+  unchanged(moved, () => moved.event({event_id: 'release-after-first-viewing', at: moved.ctx.virtual_now, operation: 'title.update',
+    payload: {title_id: film.title_id, release_dates: ['US', 'UK', 'CA'].map(region => ({region, date: between}))}}), e => e.code === 'invalid_event' && /diary entries before/.test(e.message));
+  // A seed entry edited after it was logged needs its first values.
+  const bad = structuredClone(seed), b = bad.diary.find(e => e.entry_id === plain.entry_id);
+  b.updated_at = iso(Date.parse(b.logged_at) + 86400000);
+  assert.throws(() => fixture({seed: bad}), e => e.code === 'invalid_seed' && /has no as_logged values/.test(e.message));
+});
+
+test('titles.search pages through every match with offset; total counts all of them (follow-up review)', () => {
+  const f = fixture(), pages = [];
+  for (let offset = 0; ; offset += 100) {
+    const page = f.call('kinodex.titles.search', {limit: 100, offset});
+    assert.equal(page.total, seed.titles.length);
+    if (!page.titles.length) break;
+    pages.push(...page.titles.map(t => t.title_id));
+  }
+  assert.deepEqual([...pages].sort(), seed.titles.map(t => t.title_id).sort());
+  assert.equal(new Set(pages).size, seed.titles.length);
+  assert.deepEqual(f.call('kinodex.titles.search', {query: 'harbor', offset: 1}).titles, f.call('kinodex.titles.search', {query: 'harbor'}).titles.slice(1));
 });

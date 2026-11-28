@@ -82,7 +82,7 @@ function titleUpdate(ctx, data, event) {
     m.checkRelease(t, release, 'invalid_event');
     if (existing) Object.assign(existing, release); else t.releases.push(release);
   }
-  if (p.release_dates && data.diary.some(e => e.title_id === t.title_id && e.watched_on < c.earliestRelease(t))) {
+  if (p.release_dates && data.diary.some(e => e.title_id === t.title_id && c.viewingDates(e).some(d => d < c.earliestRelease(t)))) {
     fail('invalid_event', 'The new release dates would place diary entries before ' + t.name + '\'s release.');
   }
   let guideVersion = null;

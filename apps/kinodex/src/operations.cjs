@@ -21,7 +21,7 @@ function read(ctx, stored, name, args) {
         && (args.genre === undefined || t.genres.some(g => c.fold(g) === c.fold(args.genre)))
         && (args.year_from === undefined || t.year >= args.year_from) && (args.year_to === undefined || t.year <= args.year_to)
         && (args.on_watchlist === undefined || idx.watch.has(t.title_id) === args.on_watchlist) && c.matches(t, terms)).sort(c.byName);
-      return {total: found.length, titles: limit(found, args.limit, 20).map(t => c.summary(idx, data, t))};
+      return {total: found.length, titles: limit(found.slice(args.offset ?? 0), args.limit, 20).map(t => c.summary(idx, data, t))};
     }
     case 'kinodex.titles.get':
     case 'kinodex.episodes.list': {
@@ -120,7 +120,7 @@ function read(ctx, stored, name, args) {
       const source = args.source ?? 'all', hide = args.hide_spoilers === true, owner = ctx.binding.people.find(p => p.person_id === data.owner_person_id)?.name;
       const rows = [];
       if (source !== 'public') for (const e of data.diary) if (e.review) rows.push({review_id: e.entry_id, source: 'mine', title_id: e.title_id, author: owner || data.owner_person_id,
-        rating: e.rating, contains_spoilers: e.review.contains_spoilers, text: e.review.text, visibility: e.review.visibility, posted_at: e.logged_at});
+        rating: e.rating, contains_spoilers: e.review.contains_spoilers, text: e.review.text, visibility: e.review.visibility, posted_at: reviewedAt(e)});
       if (source !== 'mine') for (const p of data.public_reviews) rows.push({review_id: p.review_id, source: 'public', title_id: p.title_id, author: p.author,
         rating: p.rating, contains_spoilers: p.contains_spoilers, text: p.text, visibility: 'public', posted_at: p.posted_at});
       const shown = c.latestInstantFirst(rows.filter(x => args.title_id === undefined || x.title_id === args.title_id), 'posted_at');
@@ -154,6 +154,8 @@ function titlesExist(idx, ids) {for (const id of ids) c.title(idx, id);}
 // A new watchlist or list order from the Agent, followed by the stored titles it could not see because
 // they are not listed yet at the clock (catalog.visible). They are kept, not silently dropped.
 const keepUnlisted = (idx, stored, ids) => [...ids, ...stored.filter(id => !idx.titles.has(id) && !ids.includes(id))];
+// When a diary review was posted: at logging, or at the edit that wrote or changed it.
+const reviewedAt = e => (e.as_logged && JSON.stringify(e.as_logged.review) !== JSON.stringify(e.review) ? e.updated_at : e.logged_at);
 function diaryEntry(ctx, data, idx, entry) {
   checkDiaryEntry(idx, data, ctx.binding, entry, WRITE_CODES);
   const day = c.today(ctx.virtual_now, data.account.time_zone);
@@ -214,12 +216,15 @@ function write(ctx, data, name, args) {
       return {data, result: {id: entry.entry_id, entry: c.diaryView(idx, entry)}};
     }
     case 'kinodex.diary.update': {
-      const entry = idx.diary.get(args.id);
-      if (!entry) fail('not_found', 'Diary entry ' + args.id + ' does not exist.');
-      const next = {...copy(entry), ...copy(args.patch)}, changed = Object.keys(args.patch).filter(k => JSON.stringify(args.patch[k]) !== JSON.stringify(entry[k]));
+      const seen = idx.diary.get(args.id);
+      if (!seen) fail('not_found', 'Diary entry ' + args.id + ' does not exist.');
+      const next = {...copy(seen), ...copy(args.patch)}, changed = Object.keys(args.patch).filter(k => JSON.stringify(args.patch[k]) !== JSON.stringify(seen[k]));
       if (!changed.length) fail('no_change', 'The patch matches the entry as it is.');
       diaryEntry(ctx, data, idx, next);
-      const before = copy(entry);
+      // An entry that the seed edits after the clock loses that later edit (see rules.adopt). The first edit
+      // keeps the entry's values as first logged, so an earlier clock still reads it as logged.
+      const before = copy(seen), entry = r.adopt(data, 'diary', 'entry_id', seen, nowMs);
+      if (!entry.as_logged) entry.as_logged = Object.fromEntries(r.DIARY_EDITABLE.map(k => [k, copy(entry[k])]));
       Object.assign(entry, copy(args.patch)); entry.updated_at = now;
       r.record(ctx, data, {action: name, ...req, object_type: 'diary_entry', object_id: entry.entry_id, replaced: before});
       log(ctx, name, {entry_id: entry.entry_id, changed_fields: changed});

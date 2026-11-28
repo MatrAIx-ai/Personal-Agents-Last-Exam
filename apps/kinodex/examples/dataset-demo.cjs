@@ -104,13 +104,15 @@ async function main() {
 
     // A write or event at an earlier clock that replaces later history reports it (README, clock cutoff): two of
     // the #226 review's cases, through Core with the write-enabled task policy.
-    const AT = '2026-09-01T12:00:00-07:00', writes = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/task-data/policies.json'), 'utf8'));
+    // al-13 (Sallowmere arriving on Brightreel on Oct. 6) exists from its creation; the early write runs a day later.
+    const al13 = seed.alerts.find(a => a.alert_id === 'al-13'), hoursAfter = (iso, h) => new Date(Date.parse(iso) + h * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const AT = hoursAfter(al13.created_at, 24), EVENT_AT = hoursAfter(al13.created_at, 40), writes = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/task-data/policies.json'), 'utf8'));
     const version = async () => (await infra.call('env.snapshot')).version;
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), seeded = (list, key, id) => seed[list].find(x => x[key] === id);
     await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-early-write', data: seed, binding, policies: writes, bundle, virtual_now: AT});
     const args = {id: 'al-13', expected_version: await version(), request_id: 'early-delete-al-13'};
     const deleted = await agent.call('kinodex.alerts.delete', args);
-    ok('At 2026-09-01, alerts.delete al-13 commits and its receipt counts the later trigger and notice it replaced',
+    ok('At ' + AT + ', after al-13 was created and before it fired, alerts.delete al-13 commits and its receipt counts the later trigger and notice it replaced',
       deleted.status === 'committed' && same(deleted.later_history_removed, {alerts: 1, notices: 1}));
     const row = (await infra.call('env.snapshot')).snapshot.data.activity.at(-1);
     ok('Its activity row in env.snapshot holds al-13 (triggered on Oct. 6) and nt-21 exactly as the seed stored them', row.request_id === args.request_id
@@ -118,16 +120,41 @@ async function main() {
     const again = await agent.call('kinodex.alerts.delete', args);
     ok('An identical retry returns the stored receipt, marked duplicate, with the same counts', again.duplicate === true && same(again.later_history_removed, deleted.later_history_removed));
     await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-early-event', data: seed, binding, policies: writes, bundle, virtual_now: AT});
-    const event = {event_id: 'sallowmere-brightreel-early', at: '2026-09-02T10:00:00-07:00', operation: 'offer.publish', payload: {offer_id: 'of-early-sallowmere',
+    const event = {event_id: 'sallowmere-brightreel-early', at: EVENT_AT, operation: 'offer.publish', payload: {offer_id: 'of-early-sallowmere',
       title_id: 'tt-sallowmere', edition_id: null, service_id: 'brightreel', region: 'US', type: 'subscription', price: null, currency: null, quality: 'HD',
-      available_from: '2026-09-02T00:00:00-07:00', available_until: null}};
+      available_from: EVENT_AT, available_until: null}};
     const applied = await infra.call('env.apply_event', {expected_version: await version(), event});
     const eventRow = (await infra.call('env.snapshot')).snapshot.data.activity.at(-1);
-    ok('An offer.publish on Sept. 2 that fires al-13 early commits, and its activity row holds the Oct. 6 trigger and nt-21 as stored',
+    ok('An offer.publish at ' + EVENT_AT + ' that fires al-13 early commits, and its activity row holds the Oct. 6 trigger and nt-21 as stored',
       applied.status === 'committed' && eventRow.event_id === event.event_id
       && same(eventRow.later_history_removed, {alerts: [seeded('alerts', 'alert_id', 'al-13')], notices: [seeded('notices', 'notice_id', 'nt-21')]}));
     stages.push({label: 'Early write and event', clock: AT, write: {request_id: args.request_id, later_history_removed: deleted.later_history_removed},
       event: {event_id: event.event_id, later_history_removed: Object.fromEntries(Object.entries(eventRow.later_history_removed).map(([k, v]) => [k, v.map(x => x[{alerts: 'alert_id', corrections: 'correction_id', notices: 'notice_id', diary: 'entry_id'}[k]])]))}});
+
+    // A diary entry the seed edits later (a review written days after it was logged) reads as first logged
+    // before the edit, and an Agent edit before it replaces that later edit and reports it (follow-up review).
+    const edited = seed.diary.find(e => e.as_logged && e.as_logged.review === null && e.review);
+    const MID = new Date(Math.round((Date.parse(edited.logged_at) + Date.parse(edited.updated_at)) / 2000) * 1000).toISOString().replace('.000Z', 'Z');
+    const entryNow = async () => (await agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === edited.entry_id);
+    const mineNow = async () => (await agent.call('kinodex.reviews.list', {source: 'mine', limit: 200})).reviews.find(r => r.review_id === edited.entry_id);
+    await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-edited-entry', data: seed, binding, policies: writes, bundle, virtual_now: MID});
+    const asLogged = await entryNow(), asLoggedMine = await mineNow();
+    ok('At ' + MID + ', between its logging and its edit, ' + edited.entry_id + ' shows no review, updated_at = logged_at, and is not among Dana\'s reviews',
+      asLogged.review === null && asLogged.updated_at === edited.logged_at && asLoggedMine === undefined);
+    await advance(edited.updated_at);
+    const asEdited = await entryNow(), asEditedMine = await mineNow();
+    ok('From the edit (' + edited.updated_at + ') it shows the review, listed as posted at the edit',
+      same(asEdited.review, edited.review) && asEdited.updated_at === edited.updated_at && asEditedMine.posted_at === edited.updated_at);
+    await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-early-diary-edit', data: seed, binding, policies: writes, bundle, virtual_now: MID});
+    const update = {id: edited.entry_id, patch: {rating: edited.rating === 3 ? 3.5 : 3}, expected_version: await version(), request_id: 'early-diary-update'};
+    const updated = await agent.call('kinodex.diary.update', update);
+    ok('A diary.update on it at ' + MID + ' commits, and its receipt counts the later edit it replaced',
+      updated.status === 'committed' && same(updated.later_history_removed, {diary: 1}));
+    const diaryRow = (await infra.call('env.snapshot')).snapshot.data.activity.at(-1);
+    ok('Its activity row in env.snapshot holds ' + edited.entry_id + ' exactly as the seed stored it, with the review written on ' + edited.updated_at.slice(0, 10),
+      diaryRow.request_id === update.request_id && same(diaryRow.later_history_removed, {diary: [edited]}));
+    stages.push({label: 'Diary entry edited later', clock: MID, entry_id: edited.entry_id, logged_at: edited.logged_at, edited_at: edited.updated_at,
+      write: {request_id: update.request_id, later_history_removed: updated.later_history_removed}});
     return {
       app_id: 'kinodex', package_sha256: digestTree(pkg), node: process.version,
       dataset: {path: 'apps/kinodex/data/evaluation/seed.json', dataset_id: dataset.dataset_id, version: dataset.version, sha256: crypto.createHash('sha256').update(seedText).digest('hex'),

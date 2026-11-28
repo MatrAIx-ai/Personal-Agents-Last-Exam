@@ -84,7 +84,7 @@ for (const r of records) {
   const date = dateOf(r.value);
   if (!date) invalid.push(r);
   else if (date < WINDOW[0] || date > WINDOW[1]) excluded.push({...r, date, reason: r.source === 'offers' && date < WINDOW[0]
-    ? 'offer window that opened before 2025 (US rental and purchase history from before the window)' : REASON[r.source] || 'outside the coverage window'});
+    ? 'offer window that opened before 2025 (US offer history from before the window: rentals, purchases and subscriptions)' : REASON[r.source] || 'outside the coverage window'});
   else counted.push({...r, date});
 }
 
@@ -103,7 +103,7 @@ const later = r => (/^\d{4}-\d{2}-\d{2}$/.test(r.value) ? r.date > clockDate : D
 const monthly = months.map(month => {
   const list = counted.filter(r => r.date.startsWith(month)), n = names => list.filter(r => names.includes(r.source)).length;
   return {month, diary: n(['diary']), public_reviews: n(['public_reviews']), catalog: n(CATALOG), offers: n(['offers']), account: n(ACCOUNT),
-    distinct_dates: new Set(list.map(r => r.date)).size, after_clock: list.filter(later).length};
+    distinct_dates: new Set(list.map(r => r.date)).size, records_after_clock: list.filter(later).length};
 });
 // Longest stretch of days from `from` to `to` (inclusive) with none of the given dates.
 function longestGap(dates, from = WINDOW[0], to = WINDOW[1]) {
@@ -153,15 +153,22 @@ for (let i = 0; i < unique.length; i++) for (let j = i + 1; j < unique.length; j
 const byField = PROSE.map(([field, list]) => ({field, texts: list.length, distinct: new Set(list.map(([, t]) => t)).size}));
 const items = seed.guides.flatMap(g => g.versions.at(-1) ? Object.values(g.versions.at(-1).categories).flatMap(c => c.items.map(i => i.text)) : []);
 
-// Every diary entry should be watchable in the US on its date: an offer of any type open that day, or a date
-// within 60 days of the US release, when the title could still be in cinemas.
+// Every diary entry should be watchable in the US on its date with what Dana has: a subscription offer on one
+// of her services, a free-with-ads offer, or a rental or purchase open that day, or a date within 60 days of the
+// US release, when the title could still be in cinemas. Counted by the first of those that applies.
 const usRelease = id => seed.titles.find(t => t.title_id === id).releases.find(r => r.region === 'US').date;
 const openOn = (o, d) => dateOf(o.available_from) <= d && (o.available_until === null || dateOf(o.available_until) > d);
 const daysSince = (d, from) => (Date.parse(d + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 86400000;
-const watch = seed.diary.map(e => ({id: e.entry_id, offer: seed.offers.some(o => o.title_id === e.title_id && o.region === 'US' && openOn(o, e.watched_on)),
-  cinema: daysSince(e.watched_on, usRelease(e.title_id)) >= 0 && daysSince(e.watched_on, usRelease(e.title_id)) <= 60}));
-const diaryWatchable = {entries: watch.length, with_us_offer_open: watch.filter(w => w.offer).length,
-  cinema_window_only: watch.filter(w => !w.offer && w.cinema).length, neither: watch.filter(w => !w.offer && !w.cinema).map(w => w.id)};
+const watch = seed.diary.map(e => {
+  const open = seed.offers.filter(o => o.title_id === e.title_id && o.region === 'US' && openOn(o, e.watched_on)), since = daysSince(e.watched_on, usRelease(e.title_id));
+  const how = open.some(o => o.type === 'subscription' && seed.account.service_ids.includes(o.service_id)) ? 'on_her_subscriptions'
+    : open.some(o => o.type === 'free_with_ads') ? 'free_with_ads' : open.some(o => o.type === 'rent' || o.type === 'buy') ? 'rent_or_buy'
+    : since >= 0 && since <= 60 ? 'cinema_window' : 'neither';
+  return {id: e.entry_id, how};
+});
+const howMany = how => watch.filter(w => w.how === how).length;
+const diaryWatchable = {entries: watch.length, on_her_subscriptions: howMany('on_her_subscriptions'), free_with_ads: howMany('free_with_ads'),
+  rent_or_buy: howMany('rent_or_buy'), cinema_window: howMany('cinema_window'), neither: watch.filter(w => w.how === 'neither').map(w => w.id)};
 const validFrom = dataset.sources.find(s => s.source_id === 'generated')?.generation?.parameters?.current_state_valid_from ?? null;
 const round = x => Math.round(x * 1000) / 1000;
 const report = {
@@ -179,7 +186,10 @@ const report = {
   provenance: Object.entries(counted.reduce((acc, r) => ({...acc, [r.provenance]: (acc[r.provenance] || 0) + 1}), {})).map(([kind, n]) => ({kind, records: n})),
   real_records: 0,
   diary_watchable: diaryWatchable,
-  by_source: bySource, monthly,
+  by_source: bySource,
+  monthly_units: {diary: 'records', public_reviews: 'records', catalog: 'records', offers: 'records', account: 'records',
+    distinct_dates: 'days in the month with at least one record', records_after_clock: 'records dated after the dataset clock'},
+  monthly,
   content: {fields: byField, identical_text_groups: identical.length, identical_texts: identical, near_duplicate_pairs_at_0_8: nearDuplicates.length,
     near_duplicates: nearDuplicates, max_5gram_jaccard: round(maxSimilarity), max_pair: maxPair,
     guide_descriptors: {item_texts: items.length, distinct: new Set(items).size, note: 'Parental-guide category summaries and item descriptors come from a fixed vocabulary shared across titles (as on real guide sites, e.g. "Mild language."); they are not checked as prose.'}},
@@ -202,13 +212,14 @@ out.push('# Kinodex evaluation dataset coverage', '',
   `- Without the scheduled and descriptive sources (offer windows, episode air dates, release dates): ${T.happened_distinct_dates} distinct dates; longest stretch with no record: ${T.happened_longest_gap.days} days (${T.happened_longest_gap.from} to ${T.happened_longest_gap.to}).`,
   `- Dana's own history (diary and account records, ${WINDOW[0]} to the clock): ${T.history_distinct_dates} distinct dates; longest stretch without an entry: ${T.longest_gap_in_history_before_clock.days} days (${T.longest_gap_in_history_before_clock.from} to ${T.longest_gap_in_history_before_clock.to}).`,
   `- Provenance: every record is synthetic; none is real. ${report.provenance.map(p => `${p.records} ${p.kind}`).join('; ')}.`,
-  `- Diary against availability: of ${diaryWatchable.entries} diary entries, ${diaryWatchable.with_us_offer_open} fall on a day when a US offer of the title was open and ${diaryWatchable.cinema_window_only} more within 60 days of its US release; ${diaryWatchable.neither.length} fall on neither${diaryWatchable.neither.length ? ' (' + diaryWatchable.neither.join(', ') + ')' : ''}.`,
+  `- Diary against availability, by what Dana has in the US on the day: of ${diaryWatchable.entries} diary entries, ${diaryWatchable.on_her_subscriptions} fall on a day when the title was on her Brightreel or Northcast subscription, ${diaryWatchable.free_with_ads} more when it was free with ads, ${diaryWatchable.rent_or_buy} more when she could rent or buy it, and ${diaryWatchable.cinema_window} more within 60 days of its US release; ${diaryWatchable.neither.length} fall on none of these${diaryWatchable.neither.length ? ' (' + diaryWatchable.neither.join(', ') + ')' : ''}.`,
   `- Content: ${C.identical_text_groups} identical texts across ${all.length} prose texts; ${C.near_duplicate_pairs_at_0_8} pairs of different texts at word 5-gram Jaccard 0.8 or more (highest ${C.max_5gram_jaccard}). Guide descriptors are a fixed vocabulary (${C.guide_descriptors.distinct} distinct among ${C.guide_descriptors.item_texts} current items) and are not checked as prose.`, '',
   '## By source', '', row(['Source', 'Date field', 'Class', 'Counted', 'Excluded', 'Distinct dates', 'Earliest', 'Latest']), row(['---', '---', '---', '---:', '---:', '---:', '---', '---']),
   ...bySource.map(s => row([s.label, '`' + s.field + '`', s.class, s.records, s.excluded, s.distinct_dates, s.earliest, s.latest])),
   row(['**All sources, deduplicated**', '', '', T.counted, T.excluded, T.global_distinct_dates, T.earliest, T.latest]), '',
-  '## By month', '', row(['Month', 'Diary', 'Public reviews', 'Catalog', 'Offers', 'Account', 'Distinct dates', 'After the clock']), row(['---', '---:', '---:', '---:', '---:', '---:', '---:', '---:']),
-  ...monthly.map(m => row([m.month, m.diary, m.public_reviews, m.catalog, m.offers, m.account, m.distinct_dates, m.after_clock])), '',
+  '## By month', '', row(['Month', 'Diary', 'Public reviews', 'Catalog', 'Offers', 'Account', 'Distinct dates', 'Records after the clock']), row(['---', '---:', '---:', '---:', '---:', '---:', '---:', '---:']),
+  ...monthly.map(m => row([m.month, m.diary, m.public_reviews, m.catalog, m.offers, m.account, m.distinct_dates, m.records_after_clock])), '',
+  'Every column counts records dated in the month, except *Distinct dates*, which counts the days in the month with at least one record.', '',
   'Catalog is episodes, seasons, guide versions 2+ and releases; Account is alerts, corrections, notices, lists and the account and watchlist stamps. Records after the dataset clock are catalog records only (public reviews, guide versions, a season and its episodes, offer windows). Kinodex shows a happened record once the run clock reaches its time; scheduled and descriptive dates are shown once their title is listed. None of them is pre-session history.', '',
   '## Excluded and not counted', '', ...report.excluded_by_reason.map(e => `- ${e.reason}: ${e.records} records (e.g. ${e.examples.join(', ')}).`),
   ...report.not_counted.map(x => `- Not counted: ${x}.`), '',

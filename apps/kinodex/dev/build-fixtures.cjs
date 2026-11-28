@@ -26,6 +26,30 @@ const PT = (date, time = '00:00') => date + 'T' + time + ':00-08:00';
 const PDT = (date, time = '00:00') => date + 'T' + time + ':00-07:00';
 const CLOCK = '2026-12-01T09:00:00-08:00';
 
+// ---- Times of day ---------------------------------------------------------------------------
+// A second random stream, for the times below (when a diary entry was logged or edited, and when a public
+// review was posted), the few later edits and the rewatch rating swaps. The catalog, offers and the account
+// histories come from the first stream alone.
+const T = rng(GENERATOR_SEED + 1);
+const tInt = (lo, hi) => lo + Math.floor(T() * (hi - lo + 1));
+const tPick = list => list[Math.floor(T() * list.length)];
+const zoneParts = zone => new Intl.DateTimeFormat('en-US', {timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', second: '2-digit'});
+const offsetMs = (zone, ms) => {
+  const p = Object.fromEntries(zoneParts(zone).formatToParts(ms).map(x => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+};
+// The UTC instant of a wall-clock time: minutes (and seconds) after local midnight on date in zone.
+function wall(zone, date, minutes, seconds = 0) {
+  const local = Date.parse(date + 'T00:00:00Z') + minutes * 60000 + seconds * 1000;
+  let ms = local - offsetMs(zone, local);
+  ms = local - offsetMs(zone, ms);
+  return new Date(ms).toISOString().replace('.000Z', 'Z');
+}
+const localDate = (zone, iso) => new Intl.DateTimeFormat('en-CA', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'}).format(Date.parse(iso));
+// Morning before work, a lunch break, or an evening.
+const slot = () => {const r = T(); return r < 0.35 ? tInt(430, 580) : r < 0.6 ? tInt(720, 825) : tInt(1080, 1360);};
+
 // ---- Services -----------------------------------------------------------------------------
 const services = [
   {service_id: 'brightreel', name: 'Brightreel', regions: ['US', 'UK', 'CA'], offer_types: ['subscription', 'rent', 'buy']},
@@ -205,8 +229,16 @@ const addEpisode = (t, s, n, name, synopsis, air_date, runtime) =>
   episodes.push({episode_id: 'ep-' + t.title_id.slice(3) + '-s' + s + 'e' + n, title_id: t.title_id, season_number: s, number: n, name, synopsis, air_date, runtime_minutes: runtime});
 for (const [s, n, name, syn, date] of HARBOR_EPISODES) addEpisode(named['tt-harbor-lights'], s, n, name, syn, date, 52);
 for (const [s, n, name, syn, date] of COMET_EPISODES) addEpisode(named['tt-pocket-comets'], s, n, name, syn, date, 22);
+// One draw per episode whatever the list length, so a longer list changes only the names.
 const EP_NAMES = ['Arrivals', 'The Vote', 'Crosswind', 'Open House', 'Night Shift', 'Thaw', 'Inventory', 'The Long Table', 'Fault Lines', 'Homecoming',
-  'Dead Reckoning', 'The Audit', 'Lanterns', 'Second Chances', 'Close Call', 'Headwind'];
+  'Dead Reckoning', 'The Audit', 'Lanterns', 'Second Chances', 'Close Call', 'Headwind', 'Slipway', 'The Ferryman', 'Salt and Iron', 'Gull Rock',
+  'The Market Cross', 'Kettle Lane', 'Brass Bands', 'The Lock Keeper', 'Silt', 'A Wet Tuesday', 'The Tithe Barn', 'Shore Leave', 'Coal Dust', 'The Weir',
+  'Mooring Fees', 'Bank Holiday', 'The Spare Room', 'Ploughing Match', 'Old Bridge', 'The Night Bus', 'Feast Day', 'Last Ferry', 'Marsh Fire', 'The Lodger',
+  'Rough Crossing', 'Sea Fret', 'The Long Drop', 'Quarry Road', 'Frost Fair', 'The Bypass', 'Bell Ringers', 'Low Cloud', 'Smoke Signals', 'The Allotment',
+  'Pilot Light', 'Tied Cottage', 'The Regatta', 'Wrong Turn', 'Market Day', 'Floodplain', 'The Late Train', 'Copper Wire', 'Mill Race', 'The Jumble Sale',
+  'Off Season', 'Dark Water', 'Hayfield', 'The Inquest', 'Running Repairs', 'Hard Shoulder', 'Pier Lights', 'Cold Snap', 'The Recount', 'Tin Roof',
+  'Spring Clean', 'The Ferry Strike', 'Gorse', 'Undercurrent', 'Village Green', 'The Second Post', 'Night Fishing', 'Hedge Laying', 'The Clearing',
+  'Breakdown', 'Harvest Supper', 'Toll Road', 'The Wake', 'Snow Day', 'Ebb', 'Rear View', 'Eel Season', 'The Sandbar', 'Polling Day', 'Sea Wall'];
 let episodeBudget = 280;
 series.forEach((t, i) => {
   const remaining = series.length - i, seasons = Math.max(1, Math.min(3, Math.round(episodeBudget / remaining / 6)));
@@ -422,6 +454,12 @@ for (const o of offers) {
 }
 
 // ---- Public reviews -------------------------------------------------------------------------
+// When a review was posted, in US Pacific time: mostly in the evening or late at night, some in the morning or
+// over lunch. A review dated on the release day itself is posted that evening.
+function postedAt(date, releaseDay) {
+  const r = T(), minutes = releaseDay ? tInt(1230, 1430) : r < 0.5 ? tInt(1170, 1439) : r < 0.65 ? tInt(0, 105) : r < 0.82 ? tInt(420, 630) : tInt(690, 1050);
+  return wall('America/Los_Angeles', date, minutes, tInt(0, 59));
+}
 const publicReviews = [];
 for (const t of allTitles) {
   if (t.title_id === 'tt-pellmoor-junction' || chance(0.3)) continue;
@@ -429,7 +467,7 @@ for (const t of allTitles) {
     const spoiler = chance(0.12), released = t.releases[0].date;
     const posted = released > '2026-06-01' ? day(released, int(5, 60)) : day('2025-01-01', int(0, 650));
     publicReviews.push({review_id: 'rv-' + pad(publicReviews.length + 1, 4), title_id: t.title_id, author: pick(HANDLES), rating: int(2, 10) / 2,
-      text: spoiler ? pick(SPOILER_REVIEW) : pick(REVIEW_TEXT), contains_spoilers: spoiler, posted_at: Z(posted < released ? released : posted, '19:00')});
+      text: spoiler ? pick(SPOILER_REVIEW) : pick(REVIEW_TEXT), contains_spoilers: spoiler, posted_at: postedAt(posted < released ? released : posted, posted <= released)});
   }
 }
 publicReviews.push({review_id: 'rv-lh-01', title_id: 'tt-lantern-hill', author: 'quietrowseat', rating: 4,
@@ -476,10 +514,66 @@ function diary(owner, entries, bag, people, poolFilms, poolSeries, start, end, s
       const spoiler = chance(0.15);
       e.review = {text: spoiler ? pick(SPOILER_REVIEW) : pick(REVIEW_TEXT), contains_spoilers: spoiler, visibility: pick(['private', 'friends', 'public'])};
     }
-    e.logged_at = Z(day(e.watched_on, 1), '05:30'); e.updated_at = e.logged_at;
   });
+  for (const e of out) {e.logged_at = loggedAt(e, owner); e.updated_at = e.logged_at;}
   return out.map(e => ({entry_id: e.entry_id, title_id: e.title_id, episode_ids: e.episode_ids, edition_id: e.edition_id, watched_on: e.watched_on,
     rewatch: e.rewatch, watched_with: e.watched_with, rating: e.rating, review: e.review, logged_at: e.logged_at, updated_at: e.updated_at}));
+}
+// When a diary entry was logged, in the owner's time zone. The viewing starts on a weekday evening, or on a
+// weekend afternoon or evening, earlier when Mira watches. About half the entries are logged straight after
+// it, the rest the next day, a few days later or up to three weeks later, in the morning, at lunch or in
+// the evening. Nothing is logged after the clock.
+const ZONE = {'person-dana': 'America/Los_Angeles', 'person-ines': 'Europe/London'};
+function runtimeOf(e) {
+  const t = byId.get(e.title_id);
+  if (e.episode_ids.length) return e.episode_ids.reduce((n, id) => n + episodes.find(x => x.episode_id === id).runtime_minutes, 0);
+  return (t.editions.find(x => x.edition_id === e.edition_id) || t.editions[0]).runtime_minutes;
+}
+function loggedAt(e, owner) {
+  const zone = ZONE[owner], weekend = [0, 6].includes(new Date(e.watched_on + 'T12:00:00Z').getUTCDay()), child = e.watched_with.includes('person-mira');
+  const afternoon = weekend && T() < (child ? 0.6 : 0.35);
+  const start = afternoon ? tInt(780, 990) : child ? tInt(1050, 1150) : tInt(1140, 1305), end = start + runtimeOf(e);
+  const right = wall(zone, e.watched_on, end + tInt(3, 50), tInt(0, 59)), r = T();
+  const later = r < 0.5 ? right : wall(zone, day(e.watched_on, r < 0.78 ? 1 : r < 0.95 ? tInt(2, 6) : tInt(7, 20)), slot(), tInt(0, 59));
+  return Date.parse(later) <= Date.parse(CLOCK) ? later : right;
+}
+// A rewatch is rated close to the first viewing. When the two ratings differ by a star or more, the rewatch
+// swaps ratings with an entry for a title seen once whose rating is half a star from the first viewing's, so
+// the owner's ratings, and their mean, are unchanged. Hand-written entries keep their ratings.
+function steadyRewatches(entries, fixed) {
+  const films = entries.filter(e => !e.episode_ids.length), seen = new Map();
+  for (const e of films) (seen.get(e.title_id) || seen.set(e.title_id, []).get(e.title_id)).push(e);
+  const once = films.filter(e => seen.get(e.title_id).length === 1 && !fixed.has(e.title_id));
+  for (const views of seen.values()) {
+    if (views.length < 2 || fixed.has(views[0].title_id)) continue;
+    for (const e of views.slice(1)) {
+      if (Math.abs(e.rating - views[0].rating) < 1) continue;
+      const partners = once.filter(x => Math.abs(x.rating - views[0].rating) === 0.5 || (x.rating === views[0].rating && T() < 0.3));
+      if (!partners.length) continue;
+      const x = tPick(partners);
+      [x.rating, e.rating] = [e.rating, x.rating];
+    }
+  }
+}
+// A few entries were edited after they were logged: a rating changed on reflection, a review written later,
+// or a review shared more widely. as_logged keeps the edited fields as first logged (see catalog.diaryAsOf).
+function editSome(entries, owner, n, step, top) {
+  const zone = ZONE[owner], spare = entries.slice(0, -5).filter(e => !e.edition_id && !e.episode_ids.length);
+  const reviewed = spare.filter(e => e.review), chosen = new Map();
+  for (let tries = 0; chosen.size < n && tries < 1000; tries++) {
+    const e = chosen.size < Math.round(n / 3) && reviewed.length ? tPick(reviewed) : tPick(spare);
+    if (chosen.has(e)) continue;
+    const first = {edition_id: e.edition_id, watched_on: e.watched_on, rewatch: e.rewatch, watched_with: structuredClone(e.watched_with), rating: e.rating,
+      review: structuredClone(e.review)};
+    const kind = e.review && T() < 0.75 ? tPick(['review', 'visibility']) : 'rating';
+    if (kind === 'rating') first.rating = e.rating + (e.rating + step > top || (e.rating - step >= step && T() < 0.5) ? -step : step);
+    else if (kind === 'review') first.review = null;
+    else first.review.visibility = e.review.visibility === 'private' ? 'friends' : 'private';
+    const from = localDate(zone, e.logged_at), at = wall(zone, day(from, tInt(0, 8)), slot(), tInt(0, 59));
+    if (Date.parse(at) <= Date.parse(e.logged_at) + 30 * 60000 || Date.parse(at) > Date.parse(CLOCK)) continue;
+    chosen.set(e, [first, at]);
+  }
+  for (const [e, [first, at]] of chosen) {e.as_logged = first; e.updated_at = at;}
 }
 const danaFixed = [
   {title_id: 'tt-wrenfield-clock', episode_ids: [], edition_id: 'ed-wrenfield-clock-theatrical', watched_on: '2025-11-14', rewatch: false, watched_with: ['person-jules'], rating: 4,
@@ -494,11 +588,15 @@ const avoid = new Set([...NAMED.map(t => t.title_id), ...danaWatchlist]);
 const danaFilms = films.filter(t => !avoid.has(t.title_id)), danaSeriesPool = series.filter(t => !avoid.has(t.title_id));
 const danaDiary = diary('person-dana', danaFixed, danaBag, null, danaFilms, danaSeriesPool, '2025-01-03', '2026-11-22', 250,
   family => family ? (chance(0.7) ? ['person-jules', 'person-mira'] : ['person-mira']) : (chance(0.45) ? ['person-jules'] : []));
+steadyRewatches(danaDiary, new Set(danaFixed.map(e => e.title_id)));
+editSome(danaDiary, 'person-dana', 12, 0.5, 4.5);
 // Ines: 60 entries in whole stars, including 5s, mean about 3.8. She saw Salt Year's theatrical edition in 2025.
 const inesFixed = [{title_id: 'tt-salt-year', episode_ids: [], edition_id: 'ed-salt-year-theatrical', watched_on: '2025-06-21', rewatch: false, watched_with: ['person-tomas'], rating: 4, review: null}];
 const inesBag = ratingsBag({1: 1, 2: 3, 3: 16, 4: 25, 5: 14});
 const inesFilms = films.filter(t => !avoid.has(t.title_id) && !inesWatchlist.includes(t.title_id));
 const inesDiary = diary('person-ines', inesFixed, inesBag, null, inesFilms, danaSeriesPool, '2025-02-01', '2026-11-20', 60, () => (chance(0.4) ? ['person-tomas'] : []));
+steadyRewatches(inesDiary, new Set(inesFixed.map(e => e.title_id)));
+editSome(inesDiary, 'person-ines', 3, 1, 5);
 
 // ---- Dana's account state -----------------------------------------------------------------
 const of = (title, service, region, type) => offers.find(o => o.title_id === title && o.service_id === service && o.region === region && o.type === type);

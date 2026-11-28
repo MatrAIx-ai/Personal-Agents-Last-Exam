@@ -65,9 +65,12 @@ const PUBLIC_REVIEW = obj({review_id: SID, title_id: SID, author: text(60), rati
 const ACCOUNT = obj({region: REGION, time_zone: text(60), service_ids: arr(SID, 6, {uniqueItems: true}), settings_version: INT(1), updated_at: TIME});
 const WATCHLIST = obj({version: INT(1), title_ids: arr(SID, 500, {uniqueItems: true}), updated_at: TIME});
 const REVIEW = obj({text: text(5000), contains_spoilers: BOOL, visibility: VISIBILITY});
-const DIARY = obj({entry_id: SID, title_id: SID, episode_ids: arr(SID, 50, {uniqueItems: true}), edition_id: nullable(SID),
-  watched_on: DATE, rewatch: BOOL, watched_with: arr(SID, 20, {uniqueItems: true}), rating: nullable(NUM),
-  review: nullable(REVIEW), logged_at: TIME, updated_at: TIME});
+const DIARY_EDITABLE = {edition_id: nullable(SID), watched_on: DATE, rewatch: BOOL, watched_with: arr(SID, 20, {uniqueItems: true}), rating: nullable(NUM),
+  review: nullable(REVIEW)};
+// as_logged: the editable fields as first logged, kept once an entry is edited, so a clock before the edit
+// reads the entry as first logged (catalog.diaryAsOf). Optional: an entry never edited has none.
+const DIARY_FIELDS = {entry_id: SID, title_id: SID, episode_ids: arr(SID, 50, {uniqueItems: true}), ...DIARY_EDITABLE, logged_at: TIME, updated_at: TIME};
+const DIARY = obj({...DIARY_FIELDS, as_logged: obj(DIARY_EDITABLE)}, Object.keys(DIARY_FIELDS));
 const LIST = obj({list_id: SID, name: text(120), description: text(1000, 0), visibility: VISIBILITY, version: INT(1),
   title_ids: arr(SID, 500, {uniqueItems: true}), created_at: TIME, updated_at: TIME});
 const OFFER_SNAPSHOT = obj({offer_id: SID, service_id: SID, region: REGION, type: OFFER_TYPE, price: nullable(NUM),
@@ -177,8 +180,8 @@ const RECEIPT_ID = {id: SID};
 const tools = [
   // W1 titles, credits and guides
   tool('kinodex.titles.search',
-    'Search the film and TV catalog by words in the title, synopsis or genres (case- and accent-insensitive; every query word must match the start of a word), with optional kind, genre and release-year filters. Returns up to limit (default 20) titles sorted by name, with the certification in the account\'s region and whether each is on the watchlist.',
-    true, {query: text(200, 0), kind: {enum: ['film', 'series']}, genre: text(40), year_from: INT(1900, 2100), year_to: INT(1900, 2100), on_watchlist: BOOL, limit: LIMIT(100)},
+    'Search the film and TV catalog by words in the title, synopsis or genres (case- and accent-insensitive; every query word must match the start of a word), with optional kind, genre and release-year filters. Returns total (the number of matches) and up to limit (default 20) titles sorted by name, starting after the first offset matches (default 0), with the certification in the account\'s region and whether each is on the watchlist.',
+    true, {query: text(200, 0), kind: {enum: ['film', 'series']}, genre: text(40), year_from: INT(1900, 2100), year_to: INT(1900, 2100), on_watchlist: BOOL, limit: LIMIT(100), offset: INT(0, 5000)},
     {total: INT(0), titles: arr(TITLE_SUMMARY, 100)}, []),
   tool('kinodex.titles.get',
     'Open one title: synopsis, editions with runtimes, release dates and certifications per region, seasons and episodes, and the current parental guide. hide_spoilers: true keeps each guide category\'s severity and spoiler-safe summary but withholds items flagged as spoilers, and withholds the synopses of episodes after the furthest episode logged in the diary. The boundary is the bound person\'s own diary by default; as_of_person uses the diary entries whose watched_with includes that person.',

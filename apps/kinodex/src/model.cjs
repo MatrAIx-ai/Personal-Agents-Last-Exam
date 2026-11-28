@@ -159,6 +159,12 @@ function validateSeed(ctx, data) {
   for (const e of data.diary) {
     checkDiaryEntry(idx, data, ctx.binding, e, SEED_CODES);
     if (c.instant(e.updated_at) < c.instant(e.logged_at)) fail('invalid_seed', 'Diary entry ' + e.entry_id + ' was updated before it was logged.');
+    // An entry edited after it was logged keeps its values as first logged (as_logged), so an earlier clock
+    // reads it as logged (catalog.diaryAsOf). kinodex.diary.update writes them on the first edit.
+    if (e.as_logged) checkDiaryEntry(idx, data, ctx.binding, {...e, ...e.as_logged}, SEED_CODES);
+    else if (c.instant(e.updated_at) > c.instant(e.logged_at)) {
+      fail('invalid_seed', 'Diary entry ' + e.entry_id + ' was edited at ' + e.updated_at + ', after it was logged, but has no as_logged values to show before the edit.');
+    }
     fromListing('Diary entry ' + e.entry_id, e.logged_at, e.title_id);
     const t = idx.titles.get(e.title_id);
     for (const id of e.episode_ids) {
