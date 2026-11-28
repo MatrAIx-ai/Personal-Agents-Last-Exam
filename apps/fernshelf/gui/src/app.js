@@ -878,6 +878,10 @@ function addStyles(){
  for(let i=0;i<RULES.length;i++){const c=RULES[i];if(c==='{')depth++;else if(c==='}'){depth--;if(depth===0){sheet.insertRule(RULES.slice(start,i+1).trim(),sheet.cssRules.length);start=i+1;}}}
 }
 addStyles();
+// The page declares an icon so that browsers do not ask the Host for /favicon.ico (which it answers
+// 404). The Host's content policy allows images only from the page itself or blob: URLs (a data: URL
+// is refused), so the icon is an empty blob.
+document.head.append(Object.assign(document.createElement('link'),{rel:'icon',href:URL.createObjectURL(new Blob([],{type:'image/png'}))}));
 // The shared mount keeps its ui handle in a closure and passes it to load() on every refresh,
 // before anything is rendered; the module-level helpers use that handle.
 const load=config.load;
