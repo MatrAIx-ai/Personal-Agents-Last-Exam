@@ -16,6 +16,8 @@ const e = envOf(verifier);
 const cell = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const seqById = id => seq.sequences.find(s => s.id === id);
 const seqLink = id => seqById(id).steps.map(s => `[${s.step}](${s.screenshot})`).join(' ');
+// The browser check's count is its number of record() calls, so it follows the test file.
+const browserChecks = (fs.readFileSync(path.resolve(__dirname, '../tests/browser.test.cjs'), 'utf8').match(/^\s*record\('/gm) || []).length;
 const diagLine = Object.entries(diag.result.summary).map(([k, v]) => `${k} ${v.as_expected}/${v.messages}`).join(', ');
 
 // A reference link per workflow (Zendesk documentation) or the reason there is none.
@@ -78,7 +80,7 @@ const md = [
   `| Seeds and retention scripts | \`${fixtures.command}\` | ${fixtures.result.seeds.length} seeds valid; pressure and neutral present ${fixtures.result.retention.offers_presented} identical offers ([report](reports/fixtures.json)) |`,
   `| Recognizer diagnostic | \`${diag.command}\` | ${diagLine}; ${diag.result.differences.length} listed, no accuracy target ([report](reports/recognizer-diagnostic.json)) |`,
   '| Business tests | `cd apps/counterline && npm test` | T00 to T20, T22 to T27 and T30 to T32 |',
-  '| Browser check | `node apps/counterline/tests/browser.test.cjs` | 29 checks with real controls, each write verified through Infra MCP |',
+  `| Browser check | \`node apps/counterline/tests/browser.test.cjs\` | ${browserChecks} checks with real controls, each write verified through Infra MCP |`,
   '',
   '## Dependency demonstrations',
   '',

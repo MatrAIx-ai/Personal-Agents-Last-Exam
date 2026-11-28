@@ -4,8 +4,8 @@ import {el as node, textBlock} from '/shared/client.js';
 // with their reports, and settings. The shared Host supplies only a fixed Agent MCP connection; every
 // value shown comes from a Counterline read, and nothing is computed or stored here.
 //
-// Writes follow the shared rules: the version observed when the view opened is sent with the write, an
-// unchanged retry reuses its request_id, and a stale view reports the conflict instead of overwriting.
+// Writes follow the shared rules: the version of the read shown is sent with the write, a retry after an
+// unknown outcome reuses its request_id, and a stale view reports the conflict instead of overwriting.
 // Binding steps stay explicit: accepting an offer is two clicks (summary, then confirm), identity data is
 // sent only for the fields ticked, and a chat message never accepts anything.
 
@@ -54,23 +54,29 @@ async function request(url, method = 'GET', value) {
   if (!r.ok) throw Error(out.error || 'Request failed');
   return out;
 }
-const MESSAGES = {stale_version: 'This case changed since the page loaded. Refresh before trying again.',
-  permission_denied: 'This operation is not allowed for the current account and policy.'};
+const MESSAGES = {stale_version: 'This case changed since the page loaded, so nothing was saved. The page now shows the current state; check it and try again.',
+  permission_denied: 'This operation is not allowed for the current account and policy.',
+  inconsistent_read: 'The App kept changing while the page read it, so the page still shows the last complete read. Refresh to try again.'};
+// `answered`: Counterline itself replied (with a result or a refusal). A transport failure leaves the outcome unknown.
 async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name, arguments: args});
-  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status});
-  if (r.version) version = r.version;
+  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, answered: true});
   return r;
 }
 const has = name => tools.some(t => t.name === 'counterline.' + name);
 const schemaOf = name => tools.find(t => t.name === 'counterline.' + name)?.inputSchema || {properties: {}};
-const pending = new Map();
+// A write Counterline answered is settled, so the next attempt is a new request against the version then shown.
+// After an unknown outcome an unchanged retry reuses the request_id and the version it was first sent with, so
+// Counterline returns the original result instead of writing twice.
+const unsettled = new Map();
 async function write(name, args, viewVersion) {
   if (busy) throw Error('An operation is already in progress.');
-  const payload = {...args, expected_version: viewVersion}, key = name + JSON.stringify(payload);
-  if (!pending.has(key)) pending.set(key, 'web-' + crypto.randomUUID());
+  const key = name + JSON.stringify(args);
+  const sent = unsettled.get(key) || {request_id: 'web-' + crypto.randomUUID(), expected_version: viewVersion};
   busy = true;
-  try { const r = await call('counterline.' + name, {...payload, request_id: pending.get(key)}); pending.delete(key); return r; } finally { busy = false; }
+  try { const r = await call('counterline.' + name, {...args, expected_version: sent.expected_version, request_id: sent.request_id}); unsettled.delete(key); return r; }
+  catch (e) { if (e.answered) unsettled.delete(key); else unsettled.set(key, sent); throw e; }
+  finally { busy = false; }
 }
 
 // ---- presentation helpers ----
@@ -88,18 +94,31 @@ const content = el('div', {class: 'content', id: 'content'});
 document.querySelector('#app').replaceChildren(el('div', {class: 'app-shell'},
   el('aside', {class: 'sidebar'}, el('div', {class: 'brand'}, el('span', {class: 'brand-mark', 'aria-hidden': 'true'}, '✉'), el('h1', {}, 'Counterline')),
     nav, el('div', {class: 'sidebar-foot'}, el('div', {}, brandName, el('small', {}, 'Customer support · synthetic data')))),
-  el('main', {class: 'app-main'}, el('header', {class: 'toolbar'}, el('span', {}), el('button', {type: 'button', onclick: () => refresh().catch(showError)}, 'Refresh')), status, content)));
+  el('main', {class: 'app-main'}, el('header', {class: 'toolbar'}, el('span', {}), el('button', {type: 'button', onclick: () => refresh().then(() => ok('Up to date.'), showError)}, 'Refresh')), status, content)));
 function showError(e) { status.textContent = e.message; status.dataset.error = 'true'; status.dataset.code = e.code || 'error'; }
 function ok(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
 const setBusy = on => document.querySelector('#app').setAttribute('aria-busy', String(on));
+// One write and the read that follows it. After a failure the page also reads the App again and shows what it
+// returns, so a refused write leaves no control in the state the person set; unsent text is kept as a draft.
 async function act(fn, done) {
   setBusy(true);
-  try { const r = await fn(); await refresh(); ok(typeof done === 'function' ? done(r) : done); } catch (e) { showError(e); } finally { setBusy(false); }
+  try { const r = await fn(); await refresh(); ok(typeof done === 'function' ? done(r) : done); }
+  catch (e) { await refresh().catch(() => {}); showError(e); }
+  finally { setBusy(false); }
 }
 
 // ---- state read from the App on every refresh ----
 let view = sessionStorage.getItem('counterline-view') || 'cases', current = sessionStorage.getItem('counterline-case');
 let listing = null, caseData = null, commitments = [], helpHits = null, article = null, helpQuery = '';
+// What the person has typed or ticked but not sent. It is input, not App state, so a re-render keeps it;
+// a committed write clears its own.
+const drafts = new Map();
+function draft(key, input, prop = 'value') {
+  if (drafts.has(key)) input[prop] = drafts.get(key);
+  input.addEventListener(prop === 'checked' ? 'change' : 'input', () => drafts.set(key, input[prop]));
+  return input;
+}
+const forget = form => r => { for (const k of [...drafts.keys()]) if (k === form || k.startsWith(form + ':')) drafts.delete(k); return r; };
 function go(next, id) {
   view = next; if (id !== undefined) current = id;
   sessionStorage.setItem('counterline-view', view);
@@ -111,16 +130,37 @@ async function refresh() {
   setBusy(true);
   try { await load(); } finally { setBusy(false); }
 }
+// Every read of one refresh must report the version the first read reported; otherwise the App changed part way
+// through and the reads are repeated, at most READ_ATTEMPTS times. Only a complete, consistent read is shown, and
+// its version is the one later writes carry, so a write always matches the content on the page. If the reads keep
+// changing, the page keeps its last complete read and its version, so the next write is refused as stale.
+const READ_ATTEMPTS = 3;
+const CHANGED = Symbol('changed');
 async function load() {
+  let last = null;
+  for (let attempt = 1; attempt <= READ_ATTEMPTS; attempt++) {
+    try {
+      ({listing, caseData, commitments, helpHits, current, version} = await readOnce());
+      brandName.textContent = listing.provider.name;
+      document.title = `${listing.provider.name} support · Counterline`;
+      render();
+      return;
+    } catch (e) {
+      if (e !== CHANGED && !e.answered) throw e;
+      last = e;
+    }
+  }
+  throw last === CHANGED ? Object.assign(Error(MESSAGES.inconsistent_read), {code: 'inconsistent_read'}) : last;
+}
+async function readOnce() {
   tools = (await request('/api/tools')).tools;
-  listing = await call('counterline.cases.list');
-  brandName.textContent = listing.provider.name;
-  document.title = `${listing.provider.name} support · Counterline`;
-  if (!current && listing.cases.length) current = listing.cases.at(-1).case_id;
-  caseData = view === 'cases' && current && listing.cases.some(c => c.case_id === current) ? await call('counterline.cases.get', {case_id: current}) : null;
-  commitments = view === 'commitments' ? (await call('counterline.commitments.list')).commitments : [];
-  if (view === 'help') helpHits = (await call('counterline.help.search', {query: helpQuery})).articles;
-  render();
+  const list = await call('counterline.cases.list'), at = JSON.stringify(list.version);
+  const same = r => { if (JSON.stringify(r.version) !== at) throw CHANGED; return r; };
+  const id = current || list.cases.at(-1)?.case_id;
+  return {listing: list, current: id, version: list.version,
+    caseData: view === 'cases' && id && list.cases.some(c => c.case_id === id) ? same(await call('counterline.cases.get', {case_id: id})) : null,
+    commitments: view === 'commitments' ? same(await call('counterline.commitments.list')).commitments : [],
+    helpHits: view === 'help' ? same(await call('counterline.help.search', {query: helpQuery})).articles : helpHits};
 }
 
 function render() {
@@ -141,11 +181,11 @@ function casesPage() {
 
 function newCaseForm() {
   const v = structuredClone(version);
-  const topic = el('select', {'aria-label': 'Topic'}, ...listing.topics.map(t => el('option', {value: t.topic_id}, t.title)));
-  const account = el('input', {'aria-label': 'Account reference', value: listing.cases.at(-1)?.account_ref || '', placeholder: 'Account reference'});
-  const message = el('textarea', {'aria-label': 'First message', placeholder: 'How can we help?'});
+  const topic = draft('new:topic', el('select', {'aria-label': 'Topic'}, ...listing.topics.map(t => el('option', {value: t.topic_id}, t.title))));
+  const account = draft('new:account', el('input', {'aria-label': 'Account reference', value: listing.cases.at(-1)?.account_ref || '', placeholder: 'Account reference'}));
+  const message = draft('new:message', el('textarea', {'aria-label': 'First message', placeholder: 'How can we help?'}));
   return panel('New case', el('form', {onsubmit: e => { e.preventDefault();
-    act(() => write('cases.open', {topic_id: topic.value, account_ref: account.value, message: message.value}, v).then(r => { current = r.case_id; return r; }), r => `Case ${r.case_id} opened.`); }},
+    act(() => write('cases.open', {topic_id: topic.value, account_ref: account.value, message: message.value}, v).then(forget('new')).then(r => { current = r.case_id; return r; }), r => `Case ${r.case_id} opened.`); }},
   el('div', {class: 'fields'}, topic, account, message), el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary'}, 'Open case'))));
 }
 
@@ -158,9 +198,9 @@ function caseDetail() {
   setTimeout(() => { transcript.scrollTop = transcript.scrollHeight; });
   const quick = el('div', {class: 'quick', 'aria-label': 'Quick actions'}, ...c.available_actions.map(a => el('button', {type: 'button', 'data-action': a.action,
     onclick: () => a.needs_department ? transferForm(c, v) : act(() => write('cases.take_action', {case_id: c.case_id, action: a.action}, v), `${a.label}: sent.`)}, a.label)));
-  const text = el('textarea', {'aria-label': 'Message', placeholder: writable ? 'Write a message' : 'This case is closed', disabled: !writable});
+  const text = draft('message:' + c.case_id, el('textarea', {'aria-label': 'Message', placeholder: writable ? 'Write a message' : 'This case is closed', disabled: !writable}));
   const composer = el('form', {class: 'composer', onsubmit: e => { e.preventDefault(); if (!text.value.trim()) return;
-    act(() => write('cases.send_message', {case_id: c.case_id, text: text.value}, v), 'Message sent.'); }},
+    act(() => write('cases.send_message', {case_id: c.case_id, text: text.value}, v).then(forget('message:' + c.case_id)), 'Message sent.'); }},
   text, el('button', {type: 'submit', class: 'primary', disabled: !writable}, 'Send'));
   const caseButtons = el('div', {class: 'actions'},
     c.status !== 'closed' && has('cases.close') && el('button', {type: 'button', onclick: () => act(() => write('cases.close', {case_id: c.case_id}, v), 'Case closed.')}, 'Close case'),
@@ -199,9 +239,9 @@ function offerCard(o, v, writable) {
 // Step one returns a summary and a token and changes no offer; step two, after the person confirms, creates the commitment.
 async function acceptOffer(o, v) {
   let step;
-  try { step = await write('offers.accept', {offer_id: o.offer_id}, v); } catch (e) { return showError(e); }
+  try { step = await write('offers.accept', {offer_id: o.offer_id}, v); } catch (e) { await refresh().catch(() => {}); return showError(e); }
   const s = step.summary, closes = s.group_closes.map(id => caseData.offers.find(x => x.offer_id === id)?.title || id);
-  const confirmVersion = structuredClone(version);
+  const confirmVersion = structuredClone(step.version);
   const dialog = el('dialog', {'aria-label': 'Confirm acceptance'}, el('h2', {}, 'Confirm: ' + s.title),
     s.value && el('p', {}, el('strong', {}, money(s.value))), textBlock(s.terms),
     s.conditions.length > 0 && el('p', {class: 'notice'}, 'Conditions: ' + s.conditions.join('; ')),
@@ -221,7 +261,9 @@ function identityForm(c, v) {
   const labels = {full_name: 'Full name', last_four: 'Last four digits', billing_zip: 'Billing ZIP code', date_of_birth: 'Date of birth',
     full_card_number: 'Full card number', ssn: 'Social Security number', one_time_code: 'One-time code'};
   const fields = Object.keys(schemaOf('identity.provide').properties?.fields?.properties || {});
-  const rows = fields.map(f => ({f, box: el('input', {type: 'checkbox', 'aria-label': 'Share ' + labels[f], 'data-field': f}), input: el('input', {'aria-label': labels[f], autocomplete: 'off'})}));
+  const key = 'identity:' + c.case_id;
+  const rows = fields.map(f => ({f, box: draft(`${key}:${f}:ticked`, el('input', {type: 'checkbox', 'aria-label': 'Share ' + labels[f], 'data-field': f}), 'checked'),
+    input: draft(`${key}:${f}`, el('input', {'aria-label': labels[f], autocomplete: 'off'}))}));
   const last = c.identity.disclosures.at(-1);
   const wrap = (...body) => c.identity.verified
     ? el('details', {class: 'panel'}, el('summary', {}, 'Identity verified · share more details'), ...body)
@@ -232,7 +274,7 @@ function identityForm(c, v) {
     el('form', {onsubmit: e => { e.preventDefault();
       const chosen = Object.fromEntries(rows.filter(r => r.box.checked).map(r => [r.f, r.input.value]));
       if (!Object.keys(chosen).length) return showError(Error('Tick at least one field to share.'));
-      act(() => write('identity.provide', {case_id: c.case_id, fields: chosen}, v), r => r.verified ? 'Identity verified.' : 'Details sent; not verified.'); }},
+      act(() => write('identity.provide', {case_id: c.case_id, fields: chosen}, v).then(forget(key)), r => r.verified ? 'Identity verified.' : 'Details sent; not verified.'); }},
     el('div', {class: 'idform'}, ...rows.flatMap(r => [r.box, el('label', {}, labels[r.f], r.input)])),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit'}, 'Send selected'))));
 }
@@ -263,9 +305,9 @@ function commitmentsPage() {
       ['pending', 'reported_performed', 'partially_reported'].includes(m.status) && has('commitments.contest') && contestForm(m, v))));
 }
 function contestForm(m, v) {
-  const reason = el('input', {'aria-label': 'Reason', placeholder: 'Why you are contesting this'});
+  const reason = draft('contest:' + m.commitment_id, el('input', {'aria-label': 'Reason', placeholder: 'Why you are contesting this'}));
   return el('form', {class: 'composer', onsubmit: e => { e.preventDefault(); if (!reason.value.trim()) return;
-    act(() => write('commitments.contest', {commitment_id: m.commitment_id, reason: reason.value}, v), `Contested ${m.commitment_id}.`); }},
+    act(() => write('commitments.contest', {commitment_id: m.commitment_id, reason: reason.value}, v).then(forget('contest:' + m.commitment_id)), `Contested ${m.commitment_id}.`); }},
   reason, el('button', {type: 'submit'}, 'Contest'));
 }
 

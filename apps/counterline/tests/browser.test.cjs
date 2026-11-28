@@ -121,6 +121,55 @@ async function main() {
     await page.click('button:has-text("Refresh")'); await idle();
     record('Refresh shows the scenario follow-up', await page.locator('.turn', {hasText: 'being processed'}).count() > 0);
 
+    // The App changes while a refresh is part way through its reads: cases.get is held while a scenario event lands
+    // and another Agent MCP connection writes to the resolved case cs-0001 (which reopens it, as cases.list shows).
+    // The page repeats the reads, so it never pairs the older case list with the newer version.
+    const appVersion = async () => (await infra.call('env.snapshot')).version;
+    const event = async (id, at) => {
+      const r = await infra.call('env.apply_event', {expected_version: await appVersion(), event: {event_id: id, at, operation: 'counterline.case.followup', payload: {case_id: c.case_id, script_id: 'followup-credit-processing'}}});
+      assert.equal(r.status, 'committed', JSON.stringify(r));
+    };
+    const turns = async () => (await data()).cases.find(x => x.case_id === c.case_id).transcript.length;
+    const rowsMatch = async () => JSON.stringify(await page.locator('.case-row .chip').allTextContents()) === JSON.stringify((await data()).cases.slice().reverse().map(x => x.status));
+    const other = new Client('counterline', 'agent', host.run, stateDir, 'counterline-web-other-agent', {registry: host.registry}); await other.initialize();
+    let release, held = false; const gate = new Promise(r => (release = r));
+    await page.route('**/api/call', async route => {
+      if (!held && route.request().postDataJSON().name === 'counterline.cases.get') { held = true; await gate; }
+      await route.continue();
+    });
+    const refreshed = page.click('button:has-text("Refresh")');
+    while (!held) await page.waitForTimeout(25);
+    await event('ev-web-0002', '2026-12-02T10:00:00-05:00');
+    const reopened = await other.call('counterline.cases.send_message', {case_id: 'cs-0001', text: 'Is my credit through yet?', expected_version: await appVersion(), request_id: 'other-agent-0001'});
+    await other.close();
+    assert.equal(reopened.status, 'committed', JSON.stringify(reopened));
+    release(); await refreshed; await idle();
+    await page.unroute('**/api/call');
+    record('A change during a refresh: the case list shows what MCP returns', await rowsMatch());
+    record('A change during a refresh: the chat shows what MCP returns', await page.locator('.turn').count() === await turns());
+    await page.fill('textarea[aria-label=Message]', 'Written after a refresh that raced a change.');
+    await page.click('button:has-text("Send")'); await idle();
+    record('A write from that view commits against the version of the content shown', await page.locator('#status[data-code]').count() === 0 && (await data()).cases.find(x => x.case_id === c.case_id).transcript.some(t => t.text === 'Written after a refresh that raced a change.'));
+    // The reads are repeated a bounded number of times; if the App keeps changing, the page keeps its last complete
+    // read, says so, and a write from it is refused as stale.
+    const shown = await page.locator('.turn').count();
+    let changes = 0;
+    await page.route('**/api/call', async route => {
+      if (route.request().postDataJSON().name === 'counterline.cases.get' && changes < 3) { changes++; await event('ev-web-001' + changes, `2026-12-02T10:0${changes}:00-05:00`); }
+      await route.continue();
+    });
+    await page.click('button:has-text("Refresh")'); await idle();
+    await page.unroute('**/api/call');
+    record('An App that keeps changing: three attempts, then inconsistent_read', changes === 3 && await page.locator('#status[data-code=inconsistent_read]').count() === 1);
+    record('An App that keeps changing: the page keeps its last complete read', await page.locator('.turn').count() === shown);
+    const versionBefore = JSON.stringify(await appVersion()), turnsBefore2 = await turns();
+    await page.fill('textarea[aria-label=Message]', 'From the older view.');
+    await page.click('button:has-text("Send")'); await idle();
+    record('A write from the older view is stale_version and changes nothing', await page.locator('#status[data-code=stale_version]').count() === 1 && JSON.stringify(await appVersion()) === versionBefore && await turns() === turnsBefore2);
+    record('After the refusal the page shows the three follow-ups, as MCP does', await page.locator('.turn').count() === turnsBefore2 && turnsBefore2 === shown + 3);
+    record('After the refusal the unsent message is kept', await page.inputValue('textarea[aria-label=Message]') === 'From the older view.');
+    await page.fill('textarea[aria-label=Message]', '');
+
     // Reload: committed data persists.
     await page.reload(); await page.waitForSelector('#status:has-text("Ready")');
     record('Reload shows the same case and commitment', await page.locator('.offer.accepted', {hasText: 'Annual fee waiver'}).count() === 1);
@@ -145,6 +194,9 @@ async function main() {
     await page.click('nav button:has-text("Settings")'); await idle();
     await page.check('#email-copies'); await idle();
     record('Email-copy preference is saved in the App', (await data()).preferences.email_copies === true);
+    await event('ev-web-0020', '2026-12-02T11:00:00-05:00');
+    await page.click('#email-copies'); await idle();   // unticks it; the view is stale
+    record('A refused preference write leaves the box as the App has it', await page.locator('#status[data-code=stale_version]').count() === 1 && await page.isChecked('#email-copies') === (await data()).preferences.email_copies);
 
     // Close and reopen; a closed case has no composer.
     await page.click('nav button:has-text("Cases")'); await idle();
