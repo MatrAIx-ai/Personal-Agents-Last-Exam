@@ -194,7 +194,7 @@ These follow from the runtime or fill in details the proposal left open; none ch
 - Check (h): a clean-checkout reproduction by a second person who did not implement the flows (in progress).
 - A human read of every member and event row in Riverside and Hillcrest by Rohan Pandey (in progress; `dataset.json` review status stays `pending` until it is done).
 - The repository registry entry passes the full suite only once the runtime's clock test no longer pins seven Apps (see Deviations); waiting for a maintainer decision in #25.
-- Signed-in Meetup reference screens (RSVP and waitlist dialogs, organizer tools, a discussion post): to be captured by the author with a test account, personal data masked (see the evidence index).
+- Meetup organizer screens and the waitlist dialog are not captured (a paid Meetup subscription, and a real waitlist place); the signed-in RSVP and discussion screens and the edit-event help article are in `evidence/reference/` (see the evidence index).
 
 ## Dependencies
 
