@@ -221,6 +221,11 @@ function write(ctx, data, name, args, now) {
       const follow = a.followOf(data, me.member_id, show.show_id);
       if (!follow) fail('not_found', me.display_name + ' does not follow ' + show.title + '.');
       data.follows = data.follows.filter(f => f !== follow);
+      // The ended follow is kept as history, with its settings when it ended. (A follow started and ended at this
+      // same time replaces an earlier such record rather than duplicating it.)
+      const ended = {member_id: me.member_id, show_id: show.show_id, followed_at: follow.followed_at, unfollowed_at: now,
+        auto_download_count: follow.auto_download_count, auto_delete_days: follow.auto_delete_days};
+      data.past_follows = [...(data.past_follows || []).filter(f => !(f.member_id === ended.member_id && f.show_id === ended.show_id && f.followed_at === ended.followed_at)), ended];
       let kept = 0;
       for (const d of data.downloads) {
         if (d.member_id !== me.member_id || d.item_type !== 'episode' || d.removed_at || idx.episodes.get(d.item_id).show_id !== show.show_id) continue;

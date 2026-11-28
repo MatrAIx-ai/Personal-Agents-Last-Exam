@@ -72,6 +72,8 @@ const PROGRESS = obj({member_id: ID, episode_id: ID, state: PROGRESS_STATE, posi
   replaced: nullable(obj({state: PROGRESS_STATE, position_s: SECONDS}))});
 const PLAY = obj({member_id: ID, track_id: ID, count: int(1), last_played_at: TIME});
 const FOLLOW = obj({member_id: ID, show_id: ID, followed_at: TIME, auto_download_count: int(0, 10), auto_delete_days: nullable(int(1, 90))});
+// A follow that has ended: its settings when it ended. follows.remove writes one; a seed may hold earlier ones.
+const PAST_FOLLOW = obj({member_id: ID, show_id: ID, followed_at: TIME, unfollowed_at: TIME, auto_download_count: int(0, 10), auto_delete_days: nullable(int(1, 90))});
 const UPNEXT = obj({member_id: ID, list_version: int(1), updated_at: TIME, episode_ids: arr(ID, 100, {uniqueItems: true})});
 const DOWNLOAD = obj({download_id: ID, member_id: ID, device_id: ID, item_type: DOWNLOAD_TYPE, item_id: ID, bytes: int(1, 1e10),
   source: {enum: ['manual', 'auto']}, requested_at: TIME, completes_at: TIME, auto_delete_at: nullable(TIME),
@@ -89,18 +91,20 @@ const ACTIVITY_FIELDS = {seq: int(1), at: TIME, actor: {enum: ['agent', 'event']
   member_id: nullable(ID), replaced: ANY, request_id: nullable(ID), event_id: nullable(ID)};
 const ACTIVITY = obj({...ACTIVITY_FIELDS, later_history_removed: nullable({type: 'object', additionalProperties: {type: 'array'}})}, Object.keys(ACTIVITY_FIELDS));
 
+const SEED_FIELDS = {
+  account_id: ID, owner_person_id: ID,
+  family: obj({family_id: ID, name: text(100), created_at: TIME}),
+  members: arr(MEMBER, 50, {minItems: 1}), invitations: arr(INVITATION, 200),
+  plans: arr(PLAN, 3, {minItems: 3}), billing: BILLING,
+  artists: arr(ARTIST, 500), albums: arr(ALBUM, 1000), tracks: arr(TRACK, 5000), shows: arr(SHOW, 200), episodes: arr(EPISODE, 5000),
+  devices: arr(DEVICE, 50), sessions: arr(SESSION, 10000), progress: arr(PROGRESS, 10000), plays: arr(PLAY, 10000),
+  follows: arr(FOLLOW, 1000), upnext: arr(UPNEXT, 50), downloads: arr(DOWNLOAD, 5000), library: arr(SAVED, 5000),
+  playlists: arr(PLAYLIST, 500), notifications: arr(NOTICE, 5000), activity: arr(ACTIVITY, 20000), next_seq: int(1),
+};
+// past_follows is optional, so seeds written before it existed stay valid.
 const seed = {
   $schema: 'https://json-schema.org/draft/2020-12/schema', $id: 'urn:pale:tidepool:seed:1',
-  ...obj({
-    account_id: ID, owner_person_id: ID,
-    family: obj({family_id: ID, name: text(100), created_at: TIME}),
-    members: arr(MEMBER, 50, {minItems: 1}), invitations: arr(INVITATION, 200),
-    plans: arr(PLAN, 3, {minItems: 3}), billing: BILLING,
-    artists: arr(ARTIST, 500), albums: arr(ALBUM, 1000), tracks: arr(TRACK, 5000), shows: arr(SHOW, 200), episodes: arr(EPISODE, 5000),
-    devices: arr(DEVICE, 50), sessions: arr(SESSION, 10000), progress: arr(PROGRESS, 10000), plays: arr(PLAY, 10000),
-    follows: arr(FOLLOW, 1000), upnext: arr(UPNEXT, 50), downloads: arr(DOWNLOAD, 5000), library: arr(SAVED, 5000),
-    playlists: arr(PLAYLIST, 500), notifications: arr(NOTICE, 5000), activity: arr(ACTIVITY, 20000), next_seq: int(1),
-  }),
+  ...obj({...SEED_FIELDS, past_follows: arr(PAST_FOLLOW, 1000)}, Object.keys(SEED_FIELDS)),
 };
 
 // ---------------------------------------------------------------- events
@@ -191,7 +195,8 @@ const MEMBER_ID = {...ID, description: 'member_id of the family member this call
 // by family. Only counts: the receipt goes to the Agent, and those records can belong to other members or
 // describe the future. Their IDs and stored values are in the activity row. This happens only when a seed
 // that runs past its clock is loaded early.
-const LATER = nullable({type: 'object', additionalProperties: int(1)});
+const LATER = {...nullable({type: 'object', additionalProperties: int(1)}),
+  description: 'Usually null. Otherwise the number of the family\'s records dated later than this change (listening sessions, downloads, payments and so on) that it replaced or removed because they no longer fit with it, by kind, for example {"sessions": 12}.'};
 function tool(name, description, readOnly, input, output, required = Object.keys(input)) {
   const inputSchema = readOnly ? obj(input, required)
     : obj({...input, expected_version: VERSION, request_id: ID}, [...required, 'expected_version', 'request_id']);
@@ -317,7 +322,7 @@ const tools = [
       collaborators: arr(ID, 6, {uniqueItems: true})}, [])},
     {playlist_id: ID, name: text(100), visibility: VISIBILITY, collaborators: arr(ID, 6), replaced: {type: 'object'}}),
   tool('members.invite',
-    'Plan manager only: invite a person to the family. id is the invitee\'s person_id from the run binding. An open invitation holds a member slot (counted against the smaller plan while a downgrade is scheduled), so accepting it never exceeds the limit. Errors: already_member, already_invited, too_many_members, forbidden.',
+    'Plan manager only: invite a person to the family. id is the person_id of the person to invite (the same ID the user\'s other apps use for that person). An open invitation holds a member slot (counted against the smaller plan while a downgrade is scheduled), so accepting it never exceeds the limit. Errors: already_member, already_invited, too_many_members, forbidden.',
     false, {id: {...ID, description: 'person_id of the person to invite'}, explicit_filter: BOOL},
     {invitation_id: ID, person_id: ID, invitation_status: {const: 'open'}, slots: SLOTS}, ['id']),
   tool('members.remove',

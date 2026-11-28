@@ -38,6 +38,8 @@ const SOURCES = [
   ['downloads', seed.downloads, 'requested_at', d => d.download_id, () => 'downloads'],
   ['library', seed.library, 'saved_at', l => l.member_id + '/' + l.item_id, () => 'library saves'],
   ['follows', seed.follows, 'followed_at', f => f.member_id + '/' + f.show_id, () => 'follows'],
+  ['ended follows', seed.past_follows || [], 'followed_at', f => f.member_id + '/' + f.show_id + '/' + f.followed_at, () => 'ended follows (started)'],
+  ['unfollows', seed.past_follows || [], 'unfollowed_at', f => f.member_id + '/' + f.show_id + '/' + f.followed_at, () => 'ended follows (ended)'],
   ['playlists', seed.playlists, 'created_at', p => p.playlist_id, () => 'playlists created'],
   ['playlist entries', seed.playlists.flatMap(p => p.tracks.map(t => ({...t, playlist_id: p.playlist_id}))), 'added_at', t => t.playlist_id + '/' + t.track_id, () => 'playlist tracks added'],
   ['notifications', seed.notifications, 'created_at', n => n.notice_id, () => 'notifications'],
@@ -47,7 +49,7 @@ const SOURCES = [
   ['members', seed.members, 'joined_at', m => m.member_id, () => 'members joined'],
 ];
 const FIXTURE_LISTS = {episodes: fixture.episodes, albums: fixture.albums, sessions: fixture.sessions, payments: fixture.billing.payments, 'plan changes': fixture.billing.timeline,
-  downloads: fixture.downloads, library: fixture.library, follows: fixture.follows, playlists: fixture.playlists,
+  downloads: fixture.downloads, library: fixture.library, follows: fixture.follows, 'ended follows': fixture.past_follows || [], unfollows: fixture.past_follows || [], playlists: fixture.playlists,
   'playlist entries': fixture.playlists.flatMap(p => p.tracks.map(t => ({...t, playlist_id: p.playlist_id}))), notifications: fixture.notifications,
   devices: fixture.devices, 'check-ins': fixture.devices, 'up next': fixture.upnext, members: fixture.members};
 
@@ -55,7 +57,7 @@ const records = [];
 for (const [kind, list, field, key, label] of SOURCES) {
   const authored = new Map(FIXTURE_LISTS[kind].map(x => [key(x), JSON.stringify(x)]));
   for (const r of list) {
-    const k = key(r), provenance = authored.get(k) === JSON.stringify(r) ? 'synthetic (authored fixture)'
+    const k = key(r), provenance = authored.get(k) === JSON.stringify(r) ? 'synthetic (fixture)'
       : authored.has(k) ? 'synthetic (fixture record changed for the 2025 story)' : 'synthetic (generated)';
     records.push({kind, source: label(r), id: k, field, value: r[field], provenance});
   }

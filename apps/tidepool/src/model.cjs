@@ -25,6 +25,7 @@ function checkSession(idx, s, code) {
   if (!member) fail(code, 'Session ' + s.session_id + ' names an unknown member.');
   if (!device) fail(code, 'Session ' + s.session_id + ' names an unknown device.');
   if (device.member_id !== s.member_id) fail(code, 'Session ' + s.session_id + ' is not under the account signed in on ' + device.device_id + '.');
+  if (instant(s.started_at) < instant(device.registered_at)) fail(code, 'Session ' + s.session_id + ' starts before ' + device.device_id + ' was registered (' + device.registered_at + ').');
   const item = s.item_type === 'track' ? idx.tracks.get(s.item_id) : idx.episodes.get(s.item_id);
   if (!item) fail(code, 'Session ' + s.session_id + ' names an unknown ' + s.item_type + '.');
   if (s.start_position_s > s.end_position_s || s.end_position_s > item.duration_s) {
@@ -144,6 +145,35 @@ function validateSeed(ctx, data) {
   // Follows, Up Next, library.
   unique(data.follows, f => f.member_id + '/' + f.show_id, 'follow');
   for (const f of data.follows) if (!idx.members.has(f.member_id) || !idx.shows.has(f.show_id)) fail('invalid_seed', 'Follow names an unknown member or show.');
+  // Ended follows: a member follows a show at most once at a time, so a show's ended follows and its current
+  // follow do not overlap (one may start when the previous one ended).
+  const past = data.past_follows || [];
+  unique(past, f => f.member_id + '/' + f.show_id + '/' + f.followed_at, 'ended follow');
+  const spans = new Map();
+  for (const f of past) {
+    if (!idx.members.has(f.member_id) || !idx.shows.has(f.show_id)) fail('invalid_seed', 'Ended follow names an unknown member or show.');
+    if (instant(f.unfollowed_at) < instant(f.followed_at)) fail('invalid_seed', 'Ended follow of ' + f.show_id + ' by ' + f.member_id + ' ends before it starts.');
+  }
+  for (const f of [...past, ...data.follows]) {
+    const k = f.member_id + '/' + f.show_id;
+    spans.set(k, [...(spans.get(k) || []), [instant(f.followed_at), f.unfollowed_at ? instant(f.unfollowed_at) : Infinity]]);
+  }
+  for (const [k, list] of spans) {
+    list.sort((x, y) => x[0] - y[0]);
+    for (let i = 1; i < list.length; i++) if (list[i][0] < list[i - 1][1]) fail('invalid_seed', 'Follows of ' + k.replace('/', ' to ') + ' overlap.');
+  }
+  // Automatic downloads and new-episode notices come only from publishes while the member followed the show
+  // (episode.publish), so each falls within one of the member's follows of that show, its end included (an unfollow
+  // in the same instant as the publish). Settings are not dated, so auto-download being on is not checked.
+  const followed = (member, show, ts) => (spans.get(member + '/' + show) || []).some(([from, to]) => from <= instant(ts) && instant(ts) <= to);
+  for (const d of data.downloads) {
+    const e = d.source === 'auto' && d.item_type === 'episode' && idx.episodes.get(d.item_id);
+    if (e && !followed(d.member_id, e.show_id, d.requested_at)) fail('invalid_seed', 'Download ' + d.download_id + ' is automatic, but ' + d.member_id + ' did not follow ' + e.show_id + ' at ' + d.requested_at + '.');
+  }
+  for (const n of data.notifications) {
+    const e = n.kind === 'episode_published' && idx.episodes.get(n.object_id);
+    if (e && !followed(n.member_id, e.show_id, n.created_at)) fail('invalid_seed', 'Notice ' + n.notice_id + ' is about a new episode of ' + e.show_id + ', which ' + n.member_id + ' did not follow at ' + n.created_at + '.');
+  }
   unique(data.upnext, 'member_id', 'Up Next list');
   for (const u of data.upnext) {
     if (!idx.members.has(u.member_id) || u.episode_ids.some(id => !idx.episodes.has(id))) fail('invalid_seed', 'Up Next names an unknown member or episode.');
@@ -163,6 +193,7 @@ function validateSeed(ctx, data) {
     if (device.member_id !== d.member_id) fail('invalid_seed', 'Download ' + d.download_id + ' is on another member\'s device.');
     if (d.bytes !== itemBytes(idx, d.item_type, item)) fail('invalid_seed', 'Download ' + d.download_id + ' size differs from its item.');
     if (instant(d.completes_at) < instant(d.requested_at)) fail('invalid_seed', 'Download ' + d.download_id + ' completes before it was requested.');
+    if (instant(d.requested_at) < instant(device.registered_at)) fail('invalid_seed', 'Download ' + d.download_id + ' was requested before ' + d.device_id + ' was registered.');
     if ((d.removed_at === null) !== (d.removed_reason === null)) fail('invalid_seed', 'Download ' + d.download_id + ' removed_reason must match removed_at.');
     if (!d.removed_at) used.set(d.device_id, (used.get(d.device_id) || 0) + d.bytes);
   }
@@ -191,14 +222,14 @@ function validateSeed(ctx, data) {
   // later seeded records contradict drops the later family records instead (src/visible.cjs).
   const DATED = [['devices', 'registered_at', 'a device registered'], ['sessions', 'ended_at', 'a listening session ended'],
     ['progress', 'updated_at', 'episode progress updated'], ['plays', 'last_played_at', 'a track play count last played'],
-    ['follows', 'followed_at', 'a follow started'], ['upnext', 'updated_at', 'an Up Next list updated'],
+    ['follows', 'followed_at', 'a follow started'], ['past_follows', 'unfollowed_at', 'a follow ended'], ['upnext', 'updated_at', 'an Up Next list updated'],
     ['downloads', 'requested_at', 'a download requested'], ['library', 'saved_at', 'a library save'], ['notifications', 'created_at', 'a notice created']];
   for (const m of data.members) {
     if (m.status !== 'removed') continue;
     const t = instant(m.removed_at), after = ts => ts !== null && ts !== undefined && instant(ts) > t;
     const has = what => fail('invalid_seed', m.display_name + ' (' + m.member_id + ') was removed at ' + m.removed_at + ' but has ' + what + '.');
     for (const [family, key, what] of DATED) {
-      const x = data[family].find(r => r.member_id === m.member_id && after(r[key]));
+      const x = (data[family] || []).find(r => r.member_id === m.member_id && after(r[key]));
       if (x) has(what + ' at ' + x[key]);
     }
     for (const d of data.downloads) {

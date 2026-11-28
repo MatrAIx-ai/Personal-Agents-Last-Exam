@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "tidepool-family-listening-leila",
   "version": "1.0.0",
-  "description": "Hand-authored synthetic music and podcast catalog (the package catalog) and a one-member account, Leila Haddad, with listening history, downloads and billing from Jan. 15 to Nov. 24, 2026, and a declined November payment. Not a benchmark task.",
+  "description": "Synthetic music and podcast catalog written by hand (the package catalog) and a one-member account, Leila Haddad, with listening history, follows, downloads, notices and billing from Jan. 15 to Nov. 24, 2026, drawn by dev/build-fixtures.cjs from a seeded random stream, and a declined November payment. Not a benchmark task.",
   "record_source_ids": [
     "authored"
   ],
@@ -10,27 +10,37 @@
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Original fictional text authored for this package by @byshail. All artists, albums, tracks, shows, episodes, people, devices and prices are invented; no external catalogs, recordings, show notes or listening data were collected, translated or adapted.",
+      "description": "Original fictional records written for this package by @byshail: the catalog by hand, the families' history by dev/build-fixtures.cjs from seeded random streams. All artists, albums, tracks, shows, episodes, people, devices and prices are invented; no external catalogs, recordings, show notes or listening data were collected, translated or adapted.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "manual",
-        "tool": "PALE fixture authoring",
-        "tool_version": "1.1.0",
-        "seed": null,
-        "parameters": {}
+        "method": "scripted",
+        "tool": "dev/build-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": 20260103,
+        "parameters": {
+          "streams": {
+            "family": 20260103,
+            "publish_reach": 20260104,
+            "second_family": 20260115
+          },
+          "clock": "2026-11-24T19:00:00-08:00",
+          "time_zone": "America/Los_Angeles"
+        }
       }
     }
   ],
   "transformations": [
-    "Listening sessions are expanded from hand-written weekly routines by dev/build-fixtures.cjs using fixed arithmetic (no randomness); episode progress, track play counts and auto-download/auto-delete outcomes are derived from those sessions and follow settings.",
+    "The catalog (artists, albums, tracks, shows, episodes) is written by hand; episode durations and chapters follow fixed formulas.",
+    "Listening sessions are drawn by dev/build-fixtures.cjs from seeded random streams around each member's routines (Priya's train rides, Sam's runs and drives, Noor's school days, Kai's bedtimes, weekends, holidays and a week away), with the story's fixed facts placed by hand. Days, start times, gaps, buffering, skips and volume vary.",
+    "Episode progress, track play counts, automatic downloads, auto-deletes, released downloads and episode notices are derived from the sessions, follows and publishes as the App's own rules would write them (dev/download-history.cjs). Device check-ins follow each device's last activity, except Priya's phone (Oct. 31, from the approved scenario).",
     "Clean versions copy their explicit track's title, artist, album and duration; track and episode sizes are computed from duration at fixed bit rates.",
-    "The second family (examples/task-data) reuses the same catalog with its own member, history and billing."
+    "The second family (examples/task-data) reuses the same catalog with its own member, history and billing, drawn the same way."
   ],
   "expected_counts": {
-    "records": 315,
+    "records": 322,
     "assets": 0
   },
   "quality_policy": {

@@ -8,6 +8,7 @@
 // Usage, from the package directory: node dev/build-dataset.cjs
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), assert = require('node:assert/strict');
 const pkg = path.resolve(__dirname, '..');
+const downloadHistory = require('./download-history.cjs');
 const outDir = path.join(pkg, 'data/evaluation');
 const read = file => JSON.parse(fs.readFileSync(path.join(pkg, file), 'utf8'));
 const fixture = read('fixtures/minimal.json');
@@ -223,70 +224,102 @@ const episode = id => allEpisodes.find(e => e.episode_id === id);
 const ordered = list => [...list].sort((a, b) => Date.parse(a.published_at) - Date.parse(b.published_at) || a.episode_id.localeCompare(b.episode_id));
 
 // ---------- Priya's year on the Individual plan (2025) ----------
-// She streams on her old phone (no Tidepool downloads) and replaces it with the fixture phone on
-// Jan. 3, 2026, when the family joins. Harbor Hours on the commute, Kettle Theory while cooking,
-// Overtime Almanac at lunch, Static & Signal on Sunday evenings, albums on Saturday mornings.
-const OLD_PHONE = {device_id: 'dev-priya-oldphone', member_id: 'mem-priya', name: 'Priya\'s old phone', kind: 'phone', storage_cap_bytes: 0,
-  auto_download: false, last_checkin_at: la('2026-01-03', '08:30'), registered_at: la('2025-01-03', '08:10')};
+// She streams on her old phone and replaces it with the fixture phone on Jan. 3, 2026, when the family joins. Harbor
+// Hours on the commute, Kettle Theory while cooking, Overtime Almanac at lunch, Static & Signal on Sunday evenings,
+// albums on Saturday mornings, and from April to September Field Notes on weekend walks, downloaded first because the
+// trails have no signal. Days, times and buffering come from a second stream (T), so the episodes above keep theirs.
+let tstate = SEED + 1;
+const trng = () => {tstate |= 0; tstate = tstate + 0x6D2B79F5 | 0; let t = Math.imul(tstate ^ tstate >>> 15, 1 | tstate);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296;};
+const T = {int: (a, b) => a + Math.floor(trng() * (b - a + 1)), chance: p => trng() < p, pick: list => list[Math.floor(trng() * list.length)]};
+T.weighted = pairs => {let x = trng() * pairs.reduce((sum, [, w]) => sum + w, 0); for (const [v, w] of pairs) if ((x -= w) < 0) return v; return pairs.at(-1)[0];};
+const at = (d, minutes) => la(d, pad(Math.floor(minutes / 60)) + ':' + pad(minutes % 60) + ':' + pad(T.int(0, 59)));
+const OLD_PHONE = {device_id: 'dev-priya-oldphone', member_id: 'mem-priya', name: 'Priya\'s old phone', kind: 'phone', storage_cap_bytes: 2000000000,
+  auto_download: false, last_checkin_at: null, registered_at: at('2025-01-03', T.int(488, 495))};
 const VACATION = ['2025-08-02', '2025-08-17']; // two weeks away in August: nothing played
 const away = d => d >= VACATION[0] && d <= VACATION[1];
+const workday = d => weekday(d) > 0 && weekday(d) < 6 && !['2025-01-20', '2025-02-17', '2025-05-26', '2025-07-04', '2025-09-01', '2025-11-27', '2025-11-28', '2025-12-25', '2025-12-26'].includes(d);
 const tracks = new Map(fixture.tracks.map(t => [t.track_id, t]));
 const sessions = [];
-let sessionNo = 0;
-function listen(type, id, date, hm, start, end, reason, speed = 1, endReason) {
+const busyUntil = [];
+function listen(type, id, started, start, end, reason, speed = 1, endReason) {
   const item = type === 'episode' ? episode(id) : tracks.get(id);
-  const started = la(date, hm), listened = Math.ceil((end - start) / speed);
-  assert.ok(!away(date), 'nothing played on vacation');
-  const s = {session_id: 'ls-' + String(++sessionNo).padStart(4, '0'), member_id: 'mem-priya', device_id: OLD_PHONE.device_id, item_type: type, item_id: id,
+  assert.ok(!away(started.slice(0, 10)), 'nothing played on vacation');
+  const ended = plusSeconds(started, Math.ceil((end - start) / speed) + T.int(2, 25) + (T.chance(0.08) ? T.int(60, 480) : 0));
+  if (busyUntil.some(([a, b]) => Date.parse(started) < b && Date.parse(ended) > a)) return null;
+  busyUntil.push([Date.parse(started), Date.parse(ended)]);
+  const s = {session_id: null, member_id: 'mem-priya', device_id: OLD_PHONE.device_id, item_type: type, item_id: id,
     started_at: started, start_reason: reason, speed, start_position_s: start, end_position_s: end,
     end_reason: endReason || (type === 'episode' && end >= item.end_of_content_s ? 'completed' : end === item.duration_s ? 'completed' : 'paused'),
-    ended_at: plusSeconds(started, listened + 40), speaker_hint: null};
+    ended_at: ended, speaker_hint: null};
   sessions.push(s);
   return s;
 }
+const full = e => Math.min(e.duration_s, e.end_of_content_s + T.int(0, e.duration_s - e.end_of_content_s));
 const of2025 = slug => ordered(episodes.filter(e => e.show_id === 'show-' + slug && e.published_at < '2026'));
 const pubDate = e => e.published_at.slice(0, 10);
-// Harbor Hours: the morning after release on the commute; every third one over two mornings.
+const nextWorkday = d => {while (!workday(d) || away(d)) d = addDays(d, 1); return d;};
+// Harbor Hours: on the train a day or a few after release, over two rides when it runs long; the last one of the year
+// is left unfinished on Dec. 27.
 of2025('harborhours').forEach((e, i, list) => {
-  const day = addDays(pubDate(e), 1);
-  if (away(day) || away(addDays(day, 1))) return;
-  if (i === list.length - 1) {listen('episode', e.episode_id, addDays(pubDate(e), 4), '10:30', 0, 1320, 'user', 1, 'paused'); return;} // Dec. 27: unfinished
+  if (i === list.length - 1) {listen('episode', e.episode_id, at(addDays(pubDate(e), 4), T.int(620, 650)), 0, 1320, 'user', 1, 'paused'); return;}
   if (chance(0.08)) return;
-  if (i % 3 === 0) {
-    listen('episode', e.episode_id, day, '07:4' + int(0, 4), 0, 1500, 'user', 1, 'paused');
-    listen('episode', e.episode_id, addDays(day, 1), '07:4' + int(0, 4), 1500, e.end_of_content_s + 20, 'queue');
-  } else listen('episode', e.episode_id, day, '07:4' + int(0, 4), 0, e.end_of_content_s + 20, 'user', i % 4 === 1 ? 1.2 : 1);
+  const day = nextWorkday(addDays(pubDate(e), T.weighted([[1, 60], [2, 20], [3, 10], [6, 10]]))), speed = T.chance(0.2) ? 1.2 : 1;
+  const ride = Math.floor(T.int(34, 44) * 60 * speed);
+  if (e.end_of_content_s <= ride) {listen('episode', e.episode_id, at(day, T.int(442, 478)), 0, full(e), 'user', speed); return;}
+  if (listen('episode', e.episode_id, at(day, T.int(442, 478)), 0, ride, 'user', speed, 'paused')) {
+    const evening = T.chance(0.7);
+    listen('episode', e.episode_id, evening ? at(day, T.int(1042, 1098)) : at(nextWorkday(addDays(day, 1)), T.int(442, 478)), ride, full(e), 'queue', speed);
+  }
 });
-// Kettle Theory: the evening it comes out, while cooking; not on Thanksgiving or Christmas.
+// Kettle Theory: while cooking, usually the evening it comes out; not on Thanksgiving or Christmas.
 for (const e of of2025('kettletheory')) {
-  const day = pubDate(e);
+  const day = addDays(pubDate(e), T.weighted([[0, 60], [1, 15], [2, 10], [4, 5]]));
   if (away(day) || ['2025-11-27', '2025-12-25'].includes(day) || !chance(0.82)) continue;
-  listen('episode', e.episode_id, day, '18:' + pad(int(20, 40)), 0, e.duration_s, pick(['user', 'user', 'queue']));
+  listen('episode', e.episode_id, at(day, T.int(1060, 1150)), 0, full(e), pick(['user', 'user', 'queue']));
 }
-// Overtime Almanac: Thursday lunch; Static & Signal: Sunday evening, a couple left half-finished.
+// Overtime Almanac at weekday lunch; Static & Signal on Sunday evenings (or Saturday), a couple left half-finished.
 for (const e of of2025('overtimealmanac')) {
-  const day = addDays(pubDate(e), 3);
-  if (!away(day) && chance(0.76)) listen('episode', e.episode_id, day, '12:' + pad(int(10, 20)), 0, e.duration_s, 'user', pick([1, 1, 1.25]));
+  const day = nextWorkday(addDays(pubDate(e), T.int(1, 4)));
+  if (!away(day) && chance(0.76)) listen('episode', e.episode_id, at(day, T.int(722, 768)), 0, full(e), 'user', pick([1, 1, 1.25]));
 }
 of2025('staticsignal').forEach((e, i) => {
-  const day = addDays(pubDate(e), 4);
+  let day = addDays(pubDate(e), T.int(3, 5));
+  while (weekday(day) !== 0 && weekday(day) !== 6) day = addDays(day, 1);
   if (away(day) || !chance(0.72)) return;
   const half = i === 6 || i === 15;
-  listen('episode', e.episode_id, day, '21:' + pad(int(5, 15)), 0, half ? Math.floor(e.duration_s * 0.4) : e.duration_s, 'queue', 1, half ? 'paused' : undefined);
+  listen('episode', e.episode_id, at(day, T.int(1235, 1330)), 0, half ? Math.floor(e.duration_s * 0.4) : full(e), 'queue', 1, half ? 'paused' : undefined);
 });
-// Albums on Saturday mornings, and each new album she likes on its release weekend. Her fixture play
-// counts are left as they are: none of the tracks she later plays on the kitchen speaker appear here.
+// Field Notes, April to September: she followed it on April 12, downloaded each walk's episode that morning before
+// heading out, and unfollowed after the September walks. Played downloads were auto-deleted two days later.
+const FN_FOLLOW = at('2025-04-12', T.int(1240, 1290));
+const fnWalks = [];
+for (const e of of2025('fieldnotes').filter(e => e.published_at > FN_FOLLOW && e.published_at < '2025-09-28')) {
+  const day = addDays(pubDate(e), T.weighted([[0, 45], [1, 45], [7, 10]]));
+  if (away(day) || !T.chance(0.75)) continue;
+  const start = at(day, T.int(440, 600)), s = listen('episode', e.episode_id, start, 0, full(e), 'user');
+  if (s) fnWalks.push(['mem-priya', OLD_PHONE.device_id, 'episode', e.episode_id, plusSeconds(start, -T.int(600, 3600))]);
+}
+// Albums on Saturday mornings, and each new album she likes on its release weekend. None of the tracks she plays in
+// 2026 (the fixture) appear here, so the fixture's play counts stay as they are.
 const albums = new Map(fixture.albums.map(a => [a.album_id, a]));
 const fixturePlays = new Set(fixture.plays.filter(p => p.member_id === 'mem-priya').map(p => p.track_id));
 const TASTE = ['alb-lowtide-1', 'alb-halcyon-1', 'alb-juno-1', 'alb-juno-2', 'alb-marrow-1', 'alb-marrow-2', 'alb-mbali-1', 'alb-kestrel-1', 'alb-tamsin-1'];
 const playable = (albumId, date) => albums.get(albumId).released <= addDays(date, -1);
+const fixtureSaved = new Set(fixture.library.filter(l => l.member_id === 'mem-priya').map(l => l.item_id));
+const liked = []; // [track_id, played session] she saves (and adds to her Saturday playlist)
 function albumMorning(date, albumId, count) {
   const ids = albums.get(albumId).track_ids.filter(id => !fixturePlays.has(id) && !tracks.get(id).explicit);
-  let at = la(date, '09:' + pad(int(30, 55))), first = int(0, Math.max(0, ids.length - count));
+  if (!ids.length) return;
+  // After a walk that morning, the album waits until late morning.
+  let next = at(date, T.int(570, 600)), first = int(0, Math.max(0, ids.length - count));
   for (let k = 0; k < count && first + k < ids.length; k++) {
-    const t = tracks.get(ids[first + k]), skip = k > 0 && chance(0.12);
-    const s = listen('track', t.track_id, date, at.slice(11, 19), 0, skip ? Math.floor(t.duration_s / 2) : t.duration_s, k ? 'autoplay' : 'user', 1, skip ? 'skipped' : undefined);
-    at = plusSeconds(s.ended_at, 5);
+    const t = tracks.get(ids[first + k]), skip = k > 0 && chance(0.12), play = when => listen('track', t.track_id, when, 0,
+      skip ? Math.floor(t.duration_s / 2) : t.duration_s, k ? 'autoplay' : 'user', 1, skip ? 'skipped' : undefined);
+    const s = play(next) || (k === 0 ? play(next = at(date, T.int(665, 700))) : null);
+    if (!s) return;
+    if (!skip && !fixtureSaved.has(t.track_id) && !liked.some(([id]) => id === t.track_id) && T.chance(0.15)) liked.push([t.track_id, s]);
+    next = plusSeconds(s.ended_at, T.int(1, 6));
   }
 }
 const RELEASE_WEEKENDS = new Map(['alb-lowtide-1', 'alb-halcyon-1', 'alb-tamsin-1', 'alb-juno-2', 'alb-marrow-2']
@@ -296,14 +329,15 @@ for (let d = '2025-01-04'; d <= '2025-12-27'; d = addDays(d, 7)) {
   if (RELEASE_WEEKENDS.has(d)) {albumMorning(d, RELEASE_WEEKENDS.get(d), 5); continue;}
   if (Math.round((dateMs(d) - dateMs('2025-01-04')) / DAY / 7) % 2 === 1 || chance(0.2)) continue;
   const options = TASTE.filter(id => playable(id, d));
-  albumMorning(d, pick(options), int(2, 4));
+  albumMorning(T.chance(0.3) ? addDays(d, 1) : d, pick(options), int(2, 4));
 }
 sessions.sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
 sessions.forEach((s, i) => {s.session_id = 'ls-' + String(i + 1).padStart(4, '0');});
+OLD_PHONE.last_checkin_at = la('2026-01-03', '08:' + pad(T.int(20, 40)) + ':' + pad(T.int(0, 59)));
 
 // Progress and play counts follow from the sessions (latest session wins), as in dev/build-fixtures.cjs.
 const progress = new Map(), plays = new Map();
-for (const s of sessions) {
+for (const s of [...sessions].sort((a, b) => Date.parse(a.ended_at) - Date.parse(b.ended_at))) {
   if (s.item_type === 'track') {
     const key = s.member_id + '/' + s.item_id, p = plays.get(key) || {member_id: s.member_id, track_id: s.item_id, count: 0};
     p.count++; p.last_played_at = s.ended_at; plays.set(key, p);
@@ -314,6 +348,32 @@ for (const s of sessions) {
     updated_at: s.ended_at, played_at: played ? s.ended_at : null, set_by: 'session', replaced: null});
 }
 
+// ---------- 2025 follows, saves, a playlist, downloads and notices ----------
+// She followed Harbor Hours and Kettle Theory when she opened the account (the fixture's follows of both, which it
+// dates Jan. 3, 2026, start here instead) and Field Notes for the walking season.
+const OPENED = at('2025-01-03', T.int(500, 520));
+const followsFrom = {'show-harborhours': OPENED, 'show-kettletheory': plusSeconds(OPENED, T.int(30, 120))};
+const follows = fixture.follows.map(f => f.member_id === 'mem-priya' && followsFrom[f.show_id] ? {...f, followed_at: followsFrom[f.show_id]} : f);
+const lastWalk = fnWalks.map(w => w[4]).sort().at(-1);
+const fnFollow = {member_id: 'mem-priya', show_id: 'show-fieldnotes', followed_at: FN_FOLLOW, unfollowed_at: at('2025-10-04', T.int(1200, 1290)),
+  auto_download_count: 0, auto_delete_days: 2};
+const priya2025 = [{...fixture.members[0], joined_at: ACCOUNT_START}];
+const reached = new Map(episodes.map(e => [e.episode_id, plusSeconds(e.published_at, T.int(40, 700))]));
+const history2025 = downloadHistory({catalog: {episodes: allEpisodes, tracks: fixture.tracks, albums: fixture.albums, shows: fixture.shows},
+  fam: priya2025, devs: [OLD_PHONE], current: follows.filter(f => f.member_id === 'mem-priya' && followsFrom[f.show_id]), ended: [fnFollow],
+  list: sessions, manual: fnWalks, clock: FAMILY_START, reach: e => reached.get(e.episode_id) || e.published_at, idOf: (d, i) => 'dl-' + (1 + i)});
+assert.ok(history2025.downloads.length && history2025.downloads.every(d => d.removed_reason === 'auto_delete' && d.removed_at < fnFollow.unfollowed_at),
+  'every walk download was played and auto-deleted before she unfollowed');
+assert.ok(lastWalk < fnFollow.unfollowed_at);
+// Tracks she liked on album mornings: saved right after playing, and the first of them start a private playlist.
+const saves2025 = liked.map(([id, s]) => ({member_id: 'mem-priya', item_type: 'track', item_id: id, saved_at: plusSeconds(s.ended_at, T.int(5, 200))}))
+  .sort((a, b) => Date.parse(a.saved_at) - Date.parse(b.saved_at));
+const playlistEntries = saves2025.map(x => ({track_id: x.item_id, added_by: 'mem-priya', added_at: plusSeconds(x.saved_at, T.int(10, 90))}));
+const saturdays = {playlist_id: 'pl-priya-saturdays', owner_member_id: 'mem-priya', name: 'Saturday mornings', description: 'Slow starts.', visibility: 'private',
+  collaborators: [], tracks: playlistEntries, track_version: playlistEntries.length, created_at: playlistEntries[0].added_at,
+  updated_at: playlistEntries.at(-1).added_at, origin: 'seed'};
+assert.ok(playlistEntries.length >= 4, 'she liked a few tracks');
+
 // ---------- billing: twelve Individual invoices, one declined and paid two days later ----------
 const payments2025 = [], notices2025 = [];
 for (let m = 1; m <= 12; m++) {
@@ -321,19 +381,24 @@ for (let m = 1; m <= 12; m++) {
   if (m === 7) {
     const declined = la(date, '02:10'), grace = plusSeconds(declined, 7 * 86400);
     payments2025.push({invoice_id: id, outcome: 'declined', at: declined, amount_cents: 1099});
-    payments2025.push({invoice_id: id, outcome: 'paid', at: la('2025-07-05', '18:20'), amount_cents: 1099});
-    notices2025.push({notice_id: 'notice-h15', member_id: 'mem-priya', created_at: declined, kind: 'payment_declined',
+    payments2025.push({invoice_id: id, outcome: 'paid', at: at('2025-07-05', T.int(1090, 1130)), amount_cents: 1099});
+    notices2025.push({notice_id: null, member_id: 'mem-priya', created_at: declined, kind: 'payment_declined',
       text: `Payment of $10.99 for the period starting ${date} was declined. Pay by ${grace} to keep downloads available offline.`,
       object_type: 'invoice', object_id: id, event_id: 'history-charge-' + id});
   } else payments2025.push({invoice_id: id, outcome: 'paid', at: la(date, '02:10'), amount_cents: 1099});
 }
+// Her 2025 notices (new episodes of the shows she followed, the declined charge), numbered apart from the fixture's.
+const notices = [...history2025.notices, ...notices2025].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+notices.forEach((n, i) => {n.notice_id = 'notice-y' + (i + 1);});
 
 // ---------- assemble ----------
-// The three fixture records the 2025 story changes. Everything else is copied verbatim.
+// The fixture records the 2025 story changes. Everything else is copied verbatim, and 2025 adds its own records.
 const STORY_CHANGES = {
   'family.created_at': [fixture.family.created_at, ACCOUNT_START],
   'members[mem-priya].joined_at': [fixture.members[0].joined_at, ACCOUNT_START],
   'billing.anchor and billing.timeline': ['family from ' + FAMILY_START + ' (start)', 'individual from ' + ACCOUNT_START + ' (start), family from ' + FAMILY_START + ' (upgrade)'],
+  'follows[mem-priya/show-harborhours].followed_at': [fixture.follows.find(f => f.member_id === 'mem-priya' && f.show_id === 'show-harborhours').followed_at, followsFrom['show-harborhours']],
+  'follows[mem-priya/show-kettletheory].followed_at': [fixture.follows.find(f => f.member_id === 'mem-priya' && f.show_id === 'show-kettletheory').followed_at, followsFrom['show-kettletheory']],
 };
 assert.equal(fixture.members[0].member_id, 'mem-priya');
 const seed = {
@@ -350,8 +415,9 @@ const seed = {
   sessions: [...sessions, ...fixture.sessions],
   progress: [...progress.values(), ...fixture.progress],
   plays: [...plays.values(), ...fixture.plays],
-  follows: fixture.follows, upnext: fixture.upnext, downloads: fixture.downloads, library: fixture.library, playlists: fixture.playlists,
-  notifications: [...notices2025, ...fixture.notifications],
+  follows, past_follows: [fnFollow, ...fixture.past_follows], upnext: fixture.upnext, downloads: [...history2025.downloads, ...fixture.downloads],
+  library: [...saves2025, ...fixture.library], playlists: [saturdays, ...fixture.playlists],
+  notifications: [...notices, ...fixture.notifications],
   activity: fixture.activity, next_seq: fixture.next_seq,
 };
 
@@ -367,11 +433,14 @@ for (const s of sessions) {
   assert.ok(Date.parse(s.started_at) >= Date.parse(OLD_PHONE.registered_at) && Date.parse(s.ended_at) <= Date.parse(OLD_PHONE.last_checkin_at), 'old phone in use');
 }
 for (const [a, b] of sessions.slice(1).map((s, i) => [sessions[i], s])) assert.ok(!before(b.started_at, a.ended_at), 'sessions do not overlap: ' + b.session_id);
+for (const x of seed.downloads.slice(0, history2025.downloads.length)) assert.ok(x.requested_at >= OLD_PHONE.registered_at && Date.parse(x.completes_at) <= Date.parse(OLD_PHONE.last_checkin_at), 'old phone downloads');
+assert.ok(new Set(seed.downloads.map(d => d.download_id)).size === seed.downloads.length && new Set(seed.notifications.map(n => n.notice_id)).size === seed.notifications.length, 'IDs unique');
 for (const p of plays.keys()) assert.ok(!fixture.plays.some(x => x.member_id === 'mem-priya' && x.track_id === plays.get(p).track_id), 'fixture play counts unchanged');
 for (const p of progress.values()) assert.ok(!fixture.progress.some(x => x.member_id === p.member_id && x.episode_id === p.episode_id), 'fixture progress unchanged');
 // Family records end at the dataset clock; only episodes run on to the end of 2026.
 const familyTimes = [...seed.sessions.map(s => s.ended_at), ...seed.downloads.map(d => d.requested_at), ...seed.billing.payments.map(p => p.at),
-  ...seed.notifications.map(n => n.created_at), ...seed.devices.map(d => d.last_checkin_at), ...seed.library.map(l => l.saved_at)];
+  ...seed.notifications.map(n => n.created_at), ...seed.devices.map(d => d.last_checkin_at), ...seed.library.map(l => l.saved_at),
+  ...seed.follows.map(f => f.followed_at), ...seed.past_follows.map(f => f.unfollowed_at), ...seed.playlists.map(p => p.updated_at)];
 assert.ok(familyTimes.every(t => Date.parse(t) <= clock), 'family history ends at the dataset clock');
 assert.ok(seed.episodes.every(e => e.published_at.slice(0, 10) >= WINDOW[0] && e.published_at.slice(0, 10) <= WINDOW[1] || fixtureIds.has(e.episode_id)), 'episodes in the window');
 
@@ -393,19 +462,20 @@ write('policies.json', read('fixtures/policies.json'));
 const base = read('contribution/dataset.json');
 write('dataset.json', {
   ...base, dataset_id: 'tidepool-evaluation-2025-2026', version: DATASET_VERSION,
-  description: 'Synthetic evaluation seed for the Raman-Ellis family covering 2025-01-01 through 2026-12-31 (America/Los_Angeles): Priya\'s year on the Individual plan, the family\'s 2026 on the Family plan (the fixture history, verbatim), and the shows\' episodes on their schedules through December 2026. Loadable with env.load_seed at any clock in the window; Tidepool shows only records dated at or before the clock.',
+  description: 'Synthetic evaluation seed for the Raman-Ellis family covering 2025-01-01 through 2026-12-31 (America/Los_Angeles): Priya\'s year on the Individual plan, the family\'s 2026 on the Family plan (the fixture history, verbatim except two follows that start in 2025), and the shows\' episodes on their schedules through December 2026. Loadable with env.load_seed at any clock in the window; Tidepool shows only records dated at or before the clock.',
   record_source_ids: ['authored', 'generated'],
   sources: [base.sources[0], {
     source_id: 'generated', kind: 'synthetic',
-    description: 'Template-generated fictional episodes, listening sessions, payments and one notice written by dev/build-dataset.cjs on the fixture schedules. Shows, artists, albums, tracks and people are the fixture\'s; guests and narrators are invented personal names; nothing was collected from real services.',
+    description: 'Fictional episodes, listening sessions, follows, downloads, saves, a playlist, notices and payments written by dev/build-dataset.cjs on the fixture schedules from seeded random streams. Shows, artists, albums, tracks and people are the fixture\'s; guests and narrators are invented personal names; nothing was collected from real services.',
     uri: null, license: 'MIT', usage: 'permitted', collection: null,
     generation: {method: 'template', tool: 'dev/build-dataset.cjs', tool_version: DATASET_VERSION, seed: SEED,
-      parameters: {window: WINDOW, time_zone: 'America/Los_Angeles', clock: CLOCK, account_start: ACCOUNT_START,
+      parameters: {window: WINDOW, time_zone: 'America/Los_Angeles', clock: CLOCK, account_start: ACCOUNT_START, streams: {episodes_and_choices: SEED, times: SEED + 1},
         outputs: {'seed.json': {bytes: Buffer.byteLength(seedText), sha256: crypto.createHash('sha256').update(seedText).digest('hex')}}}},
   }],
   transformations: [
-    'Every fixture record is copied verbatim except three that the 2025 story extends: family.created_at and Priya\'s joined_at move to 2025-01-03 (the account opens on the Individual plan), and billing gains an Individual start on 2025-01-03 before the fixture\'s Family entry, which becomes an upgrade at the Jan. 3, 2026 renewal. The billing calendar (the 3rd of each month, 00:00 PST) and every 2026 invoice are unchanged. The upgrade carries no proration, as the fixture\'s paid 1799-cent February invoice requires; plan.confirm_change at exactly 00:00 on Jan. 3 would add 700 cents (it prorates the whole new period), one minute earlier 0.',
-    'Priya\'s 2025 sessions are expanded from weekly routines with a fixed random seed; her 2025 progress and play counts are derived from them and share no key with the fixture\'s.',
+    'Every fixture record is copied verbatim except five that the 2025 story extends: family.created_at and Priya\'s joined_at move to 2025-01-03 (the account opens on the Individual plan); billing gains an Individual start on 2025-01-03 before the fixture\'s Family entry, which becomes an upgrade at the Jan. 3, 2026 renewal; and Priya\'s Harbor Hours and Kettle Theory follows start when she opened the account. The billing calendar (the 3rd of each month, 00:00 PST) and every 2026 invoice are unchanged. The upgrade carries no proration, as the fixture\'s paid 1799-cent February invoice requires; plan.confirm_change at exactly 00:00 on Jan. 3 would add 700 cents (it prorates the whole new period), one minute earlier 0.',
+    'Priya\'s 2025 sessions are drawn around her routines (train rides, cooking, lunch, Sunday evenings, Saturday albums, weekend walks from April to September) from seeded streams; her 2025 progress and play counts are derived from them and share no key with the fixture\'s.',
+    'Her 2025 follows, the Field Notes follow that ended in October, the walk downloads (auto-deleted two days after each was played), and notices for every episode published while she followed its show follow from those sessions and follows as the App\'s rules write them (dev/download-history.cjs). Tracks she saved after album mornings also start a private playlist.',
     'Episodes extend each show\'s fixture cadence backwards to 2025-01-01 and forwards to 2026-12-31; Field Notes stops at 114 so that examples/events/fieldnotes-115-publish.json still applies.',
   ],
   expected_counts: {records: plugin.records(seed).length, assets: 0},

@@ -11,12 +11,15 @@ const {validateSeed} = require('./model.cjs');
 const KEYS = {
   members: m => m.member_id, invitations: i => i.invitation_id, devices: d => d.device_id, sessions: s => s.session_id,
   progress: p => p.member_id + '/' + p.episode_id, plays: p => p.member_id + '/' + p.track_id, follows: f => f.member_id + '/' + f.show_id,
+  past_follows: f => f.member_id + '/' + f.show_id + '/' + f.followed_at,
   upnext: u => u.member_id, downloads: d => d.download_id, library: l => l.member_id + '/' + l.item_type + '/' + l.item_id,
   playlists: p => p.playlist_id, notifications: n => n.notice_id,
   artists: x => x.artist_id, albums: x => x.album_id, tracks: x => x.track_id, shows: x => x.show_id, episodes: x => x.episode_id,
 };
 const BILLING_KEYS = {adjustments: a => a.adjustment_id, payments: p => p.invoice_id + '|' + p.outcome + '|' + p.at};
 
+// Follows the view shows from ended follows that were still running at the clock: follow key -> ended-follow key.
+const REVIVED = Symbol('tidepool.revived_follows');
 const latest = (...times) => times.filter(Boolean).reduce((a, b) => (instant(b) > instant(a) ? b : a));
 
 // The data as of `now`, as a fresh copy. `cut` is true when anything was hidden or shown as earlier state.
@@ -67,8 +70,9 @@ function view(stored, now) {
     if (!prev || instant(s.ended_at) >= instant(prev.ended_at)) lastSession.set(k, s);
     lastPlayed.set(s.device_id, latest(lastPlayed.get(s.device_id), s.ended_at));
   }
-  // Only the latest check-in is stored. When it is after the clock, the device's last check-in reads
-  // as the end of its latest visible session (a device checks in when it plays), or its registration.
+  // Only the latest check-in is stored. When it is after the clock, the device's last check-in reads as the end of its
+  // latest visible session or completed download (a device checks in when it plays or downloads), or its registration.
+  for (const x of stored.downloads) if (happened(x.completes_at)) lastPlayed.set(x.device_id, latest(lastPlayed.get(x.device_id), x.completes_at));
   for (const d of data.devices) if (!happened(d.last_checkin_at)) {d.last_checkin_at = latest(d.registered_at, lastPlayed.get(d.device_id)); masked++;}
   // Progress changed after the clock reads as the latest visible session left it (none: unplayed).
   data.progress = data.progress.flatMap(p => {
@@ -93,6 +97,17 @@ function view(stored, now) {
   }).filter(p => tracks.has(p.track_id));
 
   data.follows = keep(data.follows, f => happened(f.followed_at) && members.has(f.member_id), KEYS.follows);
+  // Ended follows (past_follows): one that had started and not yet ended at the clock reads as a follow with
+  // its settings; one that has ended stays history, which no tool lists; one that starts later is hidden.
+  const revived = new Map();
+  if (data.past_follows) {
+    data.past_follows = keep(data.past_follows, f => happened(f.followed_at) && members.has(f.member_id), KEYS.past_follows).filter(f => {
+      if (happened(f.unfollowed_at)) return true;
+      const {unfollowed_at, ...follow} = f;
+      data.follows.push(follow); revived.set(KEYS.follows(f), KEYS.past_follows(f)); masked++;
+      return false;
+    });
+  }
   // Up Next set after the clock: the earlier list is not stored, so the member has none yet.
   data.upnext = keep(data.upnext, u => happened(u.updated_at), KEYS.upnext);
   for (const u of data.upnext) u.episode_ids = u.episode_ids.filter(id => episodes.has(id));
@@ -120,6 +135,7 @@ function view(stored, now) {
   data.notifications = keep(data.notifications, n => happened(n.created_at), KEYS.notifications);
   // activity is written by the App and read by no tool; it is left as stored so new rows follow it.
   data[HIDDEN] = hidden;
+  data[REVIVED] = revived;
   return {data, cut: hidden.size > 0 || masked > 0};
 }
 
@@ -150,7 +166,18 @@ function replaceLater(list, base, mine, idKey, uniqueKey, active) {
 }
 function merge(stored, base, mine) {
   const out = {...mine};
-  for (const [name, key] of Object.entries(KEYS)) out[name] = mergeList(stored[name], base[name], mine[name], key);
+  for (const [name, key] of Object.entries(KEYS)) out[name] = mergeList(stored[name] || [], base[name] || [], mine[name] || [], key);
+  // A follow shown from an ended follow that the change altered or removed: its stored end belonged to a future
+  // without this change, so it goes (follows.remove stores the follow's own end in its place).
+  const shown = new Map(base.follows.map(f => [KEYS.follows(f), f])), now = new Map(mine.follows.map(f => [KEYS.follows(f), f]));
+  const own = new Set((mine.past_follows || []).map(KEYS.past_follows)), gone = new Set();
+  for (const [follow, ended] of base[REVIVED] || []) if (!(now.has(follow) && same(now.get(follow), shown.get(follow))) && !own.has(ended)) gone.add(ended);
+  // A new follow replaces the member's later ended follows of that show, as it replaces a later follow (same key):
+  // they described following it later, which this follow now covers.
+  const started = new Set(mine.follows.filter(f => !shown.has(KEYS.follows(f))).map(KEYS.follows));
+  const kept = new Set([...(base.past_follows || []).map(KEYS.past_follows), ...(base[REVIVED] || new Map()).values()]);
+  out.past_follows = out.past_follows.filter(f => !gone.has(KEYS.past_follows(f)) && !(started.has(KEYS.follows(f)) && !kept.has(KEYS.past_follows(f)) && !own.has(KEYS.past_follows(f))));
+  if (!stored.past_follows && !mine.past_follows) delete out.past_follows;
   out.downloads = replaceLater(out.downloads, base.downloads, mine.downloads, KEYS.downloads, d => d.device_id + '/' + d.item_type + '/' + d.item_id, d => !d.removed_at);
   out.invitations = replaceLater(out.invitations, base.invitations, mine.invitations, KEYS.invitations, i => i.person_id, i => i.status === 'open');
   out.billing = {...mine.billing, timeline: same(mine.billing.timeline, base.billing.timeline) ? stored.billing.timeline : mine.billing.timeline};
@@ -165,7 +192,7 @@ function merge(stored, base, mine) {
 function laterRemoved(stored, base, out) {
   const ids = {}, records = {};
   const note = (name, lost, key) => {if (lost.length) {ids[name] = lost.map(key); records[name] = copy(lost);}};
-  const lists = [...Object.entries(KEYS).map(([name, key]) => [name, stored[name], base[name], out[name], key]),
+  const lists = [...Object.entries(KEYS).map(([name, key]) => [name, stored[name] || [], base[name] || [], out[name] || [], key]),
     ...Object.entries(BILLING_KEYS).map(([name, key]) => ['billing.' + name, stored.billing[name], base.billing[name], out.billing[name], key])];
   for (const [name, list, shown, kept, key] of lists) {
     const before = new Map(shown.map(x => [key(x), x])), after = new Map(kept.map(x => [key(x), x]));

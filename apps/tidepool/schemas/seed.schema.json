@@ -1432,6 +1432,57 @@
     "next_seq": {
       "type": "integer",
       "minimum": 1
+    },
+    "past_follows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "show_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "followed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "unfollowed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "auto_download_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "auto_delete_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "member_id",
+          "show_id",
+          "followed_at",
+          "unfollowed_at",
+          "auto_download_count",
+          "auto_delete_days"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
     }
   },
   "required": [

@@ -52,13 +52,14 @@ test('fixtures: scale, consistency with listening history, clean versions and si
   assert.equal(minimal.tracks.length, 120); assert.equal(minimal.albums.length, 15); assert.equal(minimal.artists.length, 10);
   assert.equal(minimal.shows.length, 8); assert.equal(minimal.episodes.length, 150);
   assert.equal(minimal.tracks.filter(t => t.clean_version_id).length, 12);
-  assert.ok(minimal.sessions.length >= 190 && minimal.sessions.length <= 210);
-  assert.equal(minimal.members.length, 4); assert.equal(minimal.devices.length, 6);
+  assert.ok(minimal.sessions.length >= 400 && minimal.sessions.length <= 700, minimal.sessions.length + ' sessions');
+  assert.equal(minimal.members.length, 4); assert.equal(minimal.devices.length, 7);
+  for (const m of minimal.members) assert.ok(minimal.sessions.some(s => s.member_id === m.member_id), m.member_id + ' has listening history');
   // History starts on or after 2026-01-01 and ends before the fixture clock.
   const clock = Date.parse(require('../fixtures/clock.json').initial_time);
   for (const s of minimal.sessions) assert.ok(Date.parse(s.started_at) >= Date.parse('2026-01-01T00:00:00-08:00') && Date.parse(s.ended_at) <= clock);
   assert.ok(minimal.billing.payments.every(p => p.invoice_id >= 'inv-2026-01'));
-  for (const kind of ['smart_speaker', 'earbuds', 'phone', 'car']) assert.ok(minimal.devices.some(d => d.kind === kind));
+  for (const kind of ['smart_speaker', 'earbuds', 'phone', 'car', 'tablet']) assert.ok(minimal.devices.some(d => d.kind === kind));
   for (const reason of ['user', 'autoplay', 'queue', 'voice']) assert.ok(minimal.sessions.some(s => s.start_reason === reason));
   assert.ok(minimal.sessions.some(s => s.end_reason === 'paused'), 'partial sessions');
   // Recompute progress from sessions (latest session wins) and compare with the seeded progress.
@@ -334,7 +335,7 @@ test('T07b W3: auto-delete by time alone, follow settings, and unfollow keeps do
   assert.deepEqual(stored.map(d => [d.removed_reason, d.removed_at === d.auto_delete_at]), [['auto_delete', true], ['auto_delete', true]]);
   // Changing auto-delete reschedules pending deletions; unfollowing keeps downloads and cancels them.
   const upd = f.call('tidepool.follows.update_settings', {id: 'mem-priya', show_id: 'show-fieldnotes', patch: {auto_delete_days: 30}});
-  assert.deepEqual([upd.replaced, upd.downloads_scheduled_for_auto_delete], [{auto_download_count: 2, auto_delete_days: 2}, 1]);
+  assert.deepEqual([upd.replaced, upd.downloads_scheduled_for_auto_delete], [{auto_download_count: 0, auto_delete_days: 2}, 1]);
   const unf = f.call('tidepool.follows.remove', {id: 'mem-priya', show_id: 'show-fieldnotes'});
   assert.equal(unf.downloads_kept, 1);
   f.advance('2027-02-01T00:00:00-08:00');
@@ -384,15 +385,16 @@ test('T07d W3: a fresh download of an already-played episode keeps its full auto
 test('T07c W3: episode.publish queues auto-downloads within the newest n, records storage_full, and writes notices', () => {
   const f = fixture();
   f.event(ev('fieldnotes-115-publish'));
-  const priya = f.call('tidepool.downloads.list', {id: 'mem-priya', include_removed: true}).downloads;
-  assert.equal(priya.find(d => d.item_id === 'ep-fieldnotes-115').status, 'queued');
-  assert.deepEqual(priya.filter(d => /fieldnotes/.test(d.item_id) && d.status !== 'removed').map(d => d.item_id), ['ep-fieldnotes-115']);
+  // Priya's Field Notes follow has auto-download off: a notice, no download.
+  assert.ok(!f.data.downloads.some(d => d.member_id === 'mem-priya' && d.item_id === 'ep-fieldnotes-115'));
   const notice = f.call('tidepool.notifications.list', {id: 'mem-priya', limit: 1}).notifications[0];
-  assert.deepEqual([notice.kind, notice.object_id, notice.event_id], ['episode_published', 'ep-fieldnotes-115', 'fieldnotes-115-publish']);
-  assert.match(notice.text, /Downloading to Priya's phone/);
-  // Sam keeps the newest one: 114 is released for 115.
-  const sam = f.data.downloads.filter(d => d.member_id === 'mem-sam' && /fieldnotes/.test(d.item_id));
+  assert.deepEqual([notice.kind, notice.object_id, notice.event_id, notice.text], ['episode_published', 'ep-fieldnotes-115', 'fieldnotes-115-publish',
+    'New episode of Field Notes: Otters returning to the harbor.']);
+  // Sam auto-downloads the newest one: 114 is released for 115, and his notice says so.
+  const sam = f.data.downloads.filter(d => d.member_id === 'mem-sam' && ['ep-fieldnotes-114', 'ep-fieldnotes-115'].includes(d.item_id));
   assert.deepEqual(sam.map(d => [d.item_id, d.removed_reason]), [['ep-fieldnotes-114', 'auto_download_limit'], ['ep-fieldnotes-115', null]]);
+  assert.match(f.data.notifications.find(n => n.member_id === 'mem-sam' && n.object_id === 'ep-fieldnotes-115').text, /Downloading to Sam's phone/);
+  assert.equal(member('sam').call('tidepool.downloads.list', {id: 'mem-sam'}).downloads.filter(d => /fieldnotes/.test(d.item_id)).length, 1, 'before the publish Sam holds one');
   // A full phone records storage_full in the notice and changes no download.
   const g = fixture();
   g.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'album', item_id: 'alb-lowtide-1'});
@@ -698,19 +700,26 @@ test('a seed loaded before its latest record shows only what existed at the cloc
   assert.equal(hh.show.latest_episode_id, 'ep-harborhours-084');
   assert.equal(f.call('tidepool.catalog.search', {query: 'welders union'}).total, 0, 'Harbor Hours 86 is not searchable yet');
   unchanged(f, () => f.call('tidepool.catalog.get_item', {item_id: 'ep-harborhours-086'}), 'not_found');
-  assert.deepEqual(f.call('tidepool.downloads.list', {id, include_removed: true}).downloads.map(d => d.download_id), ['dl-leila-album']);
+  const sorted = list => [...list].sort();
+  assert.deepEqual(sorted(f.call('tidepool.downloads.list', {id, include_removed: true}).downloads.map(d => d.download_id)),
+    sorted(solo.downloads.filter(d => Date.parse(d.requested_at) <= now).map(d => d.download_id)));
+  assert.ok(!f.call('tidepool.downloads.list', {id}).downloads.some(d => /harborhours-08[678]/.test(d.item_id)));
   const family = f.call('tidepool.family.get', {});
   assert.deepEqual([family.billing.status, family.billing.current_invoice.invoice_id, family.billing.current_invoice.status, family.billing.payment_due],
     ['active', 'inv-2026-09-15', 'paid', null]);
-  assert.deepEqual(f.call('tidepool.notifications.list', {id}).notifications, []);
+  const notices = f.call('tidepool.notifications.list', {id, limit: 200}).notifications;
+  assert.deepEqual(notices.map(n => n.notice_id).sort(), solo.notifications.filter(n => Date.parse(n.created_at) <= now).map(n => n.notice_id).sort());
+  assert.ok(notices.every(n => n.kind === 'episode_published'), 'the declined-payment notice is later');
   assert.deepEqual(f.call('tidepool.upnext.get', {id}), {list_version: 1, updated_at: null, total_remaining_s: 0, entries: []});
   const sessions = f.call('tidepool.history.list', {id}).sessions;
   assert.equal(sessions.length, shown(solo.sessions.map(s => s.ended_at)).length);
   assert.ok(f.call('tidepool.progress.get', {id}).progress.every(p => Date.parse(p.updated_at) <= now));
-  // Only the latest check-in (Nov. 22) is stored; before it the phone reads as checked in when it last played,
-  // at the end of her Sept. 18 session, so the album she downloaded in September is still downloaded.
-  assert.equal(f.call('tidepool.devices.list', {id}).devices[0].last_checkin_at, '2026-09-18T12:54:36-04:00');
-  assert.equal(f.call('tidepool.downloads.list', {id}).downloads[0].status, 'downloaded');
+  // Only the latest check-in (November) is stored; before it the phone reads as checked in when it last played, so the
+  // album she downloaded in September is still downloaded.
+  const lastPlayed = [...solo.sessions.map(s => s.ended_at), ...solo.downloads.map(d => d.completes_at)].filter(t => Date.parse(t) <= now).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
+  assert.equal(f.call('tidepool.devices.list', {id}).devices[0].last_checkin_at, lastPlayed);
+  assert.ok(Date.parse(at) - Date.parse(lastPlayed) < 30 * 86400000);
+  assert.equal(f.call('tidepool.downloads.list', {id}).downloads.find(d => d.download_id === 'dl-leila-album').status, 'downloaded');
   // Writes on later records fail not_found and change nothing.
   unchanged(f, () => f.call('tidepool.downloads.remove', {id, download_id: 'dl-leila-086'}), 'not_found');
   unchanged(f, () => f.call('tidepool.progress.set', {id, episode_id: 'ep-harborhours-087', state: 'played'}), 'not_found');
@@ -722,7 +731,7 @@ test('a seed loaded before its latest record shows only what existed at the cloc
   assert.deepEqual(f.data, before);
   assert.equal(f.call('tidepool.downloads.list', {id}).downloads.length, 4);
   assert.equal(f.call('tidepool.family.get', {}).billing.payment_due.invoice_id, 'inv-2026-11-15');
-  assert.equal(f.call('tidepool.notifications.list', {id}).notifications.length, 1);
+  assert.equal(f.call('tidepool.notifications.list', {id, limit: 200}).notifications.length, solo.notifications.length);
   assert.deepEqual(f.call('tidepool.upnext.get', {id}).entries.map(e => e.episode_id), ['ep-harborhours-087', 'ep-harborhours-088']);
   assert.equal(f.call('tidepool.devices.list', {id}).devices[0].last_checkin_at, solo.devices[0].last_checkin_at);
   // An album exists from the start of its release day (in the billing anchor's offset). On Feb. 1 Saltline Arcade's
@@ -743,15 +752,19 @@ test('a seed loaded before its latest record shows only what existed at the cloc
 });
 
 test('at a mid-2026 clock a device that played recently reads as checked in then and keeps its downloads', () => {
-  // On June 15 every stored check-in is later (October and November). Priya's phone last played on June 11 and
-  // Sam's car on June 11, so neither is 30 days without a check-in and their downloads read downloaded.
-  const at = '2026-06-15T12:00:00-07:00', f = fixture({virtual_now: at}), before = f.data;
+  // On June 15 every stored check-in is later (October and November). Each device reads as checked in at the end of
+  // its latest session or completed download by then; Priya's phone and Sam's car were both in use within the last
+  // 30 days, so their downloads read downloaded.
+  const at = '2026-06-15T12:00:00-07:00', f = fixture({virtual_now: at}), before = f.data, now = Date.parse(at);
+  const lastPlayed = device => [...minimal.sessions.filter(s => s.device_id === device).map(s => s.ended_at), ...minimal.downloads.filter(d => d.device_id === device).map(d => d.completes_at)]
+    .filter(t => Date.parse(t) <= now).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1);
+  for (const device of ['dev-priya-phone', 'dev-family-car']) assert.ok(now - Date.parse(lastPlayed(device)) < 30 * 86400000, device + ' played recently');
   const phone = f.call('tidepool.devices.list', {id: 'mem-priya'}).devices.find(d => d.device_id === 'dev-priya-phone');
-  assert.deepEqual([phone.last_checkin_at, phone.offline_check_overdue], ['2026-06-11T13:02:23-07:00', false]);
+  assert.deepEqual([phone.last_checkin_at, phone.offline_check_overdue], [lastPlayed('dev-priya-phone'), false]);
   const priya = f.call('tidepool.downloads.list', {id: 'mem-priya'}).downloads;
   assert.ok(priya.length >= 5 && priya.every(d => d.status === 'downloaded'));
   const sam = fixture({seed: as('sam'), virtual_now: at});
-  assert.equal(sam.call('tidepool.devices.list', {id: 'mem-sam'}).devices.find(d => d.device_id === 'dev-family-car').last_checkin_at, '2026-06-11T17:38:14-07:00');
+  assert.equal(sam.call('tidepool.devices.list', {id: 'mem-sam'}).devices.find(d => d.device_id === 'dev-family-car').last_checkin_at, lastPlayed('dev-family-car'));
   assert.deepEqual(statuses(sam, 'mem-sam', {device_id: 'dev-family-car'}), {'alb-copperleaf-2': 'downloaded', 'alb-kestrel-1': 'downloaded'});
   // Nothing is stored for this: the stored check-ins read again once the clock passes them.
   f.advance(require('../fixtures/clock.json').initial_time);
@@ -766,7 +779,7 @@ test('a write before a seeded later record with the same key replaces it; other 
   assert.deepEqual(f.data.upnext, [{member_id: id, list_version: 2, updated_at: '2026-10-01T12:00:00-04:00', episode_ids: ['ep-kettletheory-050']}]);
   // Saving the album already saved changes nothing; the later downloads, charges and notice are still stored.
   assert.equal(f.call('tidepool.library.save', {id, item_type: 'album', item_id: 'alb-juno-2'}).changed, false);
-  assert.equal(f.data.downloads.length, 4);
+  assert.equal(f.data.downloads.length, solo.downloads.length);
   assert.equal(f.data.billing.payments.length, solo.billing.payments.length);
   f.advance('2026-11-24T19:00:00-08:00');
   assert.deepEqual(f.call('tidepool.upnext.get', {id}).entries.map(e => e.episode_id), ['ep-kettletheory-050']);
@@ -774,7 +787,7 @@ test('a write before a seeded later record with the same key replaces it; other 
 });
 
 test('a write that the later family records cannot coexist with drops them and keeps later episodes', () => {
-  // On April 1 Priya's phone has room for many albums, but at the fixture clock it holds 702.4 MB of later downloads.
+  // On April 1 Priya's phone has room for many albums, but by the fixture clock it holds about 700 MB of downloads.
   // While the albums still fit beside them the later records stay; the album that would overfill the phone in the
   // stored future drops the family records dated after April 1 (they described a future without these downloads).
   const at = '2026-04-01T12:00:00-07:00', f = fixture({virtual_now: at});
@@ -790,19 +803,20 @@ test('a write that the later family records cannot coexist with drops them and k
   for (const [list, key] of [[data.sessions, 'ended_at'], [data.downloads, 'requested_at'], [data.playlists, 'created_at'], [data.notifications, 'created_at'],
     [data.library, 'saved_at'], [data.billing.payments, 'at']]) assert.deepEqual(later(list, key, at), []);
   assert.equal(data.episodes.length, minimal.episodes.length, 'later episodes stay');
-  // The family is stored as it read on April 1: each device's last check-in is the end of its latest session by
-  // then (or its registration), so Priya's phone downloads still read downloaded or queued.
+  // The family is stored as it read on April 1: each device's last check-in is the end of its latest session or
+  // completed download by then (or its registration), so Priya's phone downloads still read downloaded or queued.
   for (const d of data.devices) {
-    const played = minimal.sessions.filter(s => s.device_id === d.device_id && Date.parse(s.ended_at) <= Date.parse(at)).map(s => s.ended_at)
-      .sort((x, y) => Date.parse(x) - Date.parse(y)).at(-1);
+    const played = [...minimal.sessions.filter(s => s.device_id === d.device_id).map(s => s.ended_at), ...minimal.downloads.filter(x => x.device_id === d.device_id).map(x => x.completes_at)]
+      .filter(t => Date.parse(t) <= Date.parse(at)).sort((x, y) => Date.parse(x) - Date.parse(y)).at(-1);
     assert.equal(d.last_checkin_at, played ?? d.registered_at, d.device_id);
   }
-  assert.equal(data.devices.find(d => d.device_id === 'dev-priya-phone').last_checkin_at, '2026-04-01T08:07:40-07:00');
   const phone = f.call('tidepool.downloads.list', {id: 'mem-priya', device_id: 'dev-priya-phone'}).downloads;
   assert.ok(phone.every(d => d.status === 'downloaded' || d.status === 'queued'));
   f.advance('2026-11-24T19:00:00-08:00');
   assert.equal(f.call('tidepool.shows.get_episodes', {show_id: 'show-harborhours', limit: 1}).episodes[0].episode_id, 'ep-harborhours-088');
-  assert.equal(f.call('tidepool.downloads.list', {id: 'mem-priya', device_id: 'dev-priya-phone'}).downloads.length, kept + 1 + 5);
+  // The phone keeps what it held on April 1 and the albums; its later downloads were dropped.
+  const held = minimal.downloads.filter(d => d.device_id === 'dev-priya-phone' && Date.parse(d.requested_at) <= Date.parse(at) && !d.removed_at).length;
+  assert.equal(f.call('tidepool.downloads.list', {id: 'mem-priya', device_id: 'dev-priya-phone'}).downloads.length, held + kept + 1);
 });
 
 test('before the account exists every tool returns not_found and family events are refused; catalog events apply', () => {
@@ -836,9 +850,9 @@ test('events count only visible records: playlist positions, newest-n auto-downl
   const noor = fixture({seed: as('noor'), virtual_now: '2026-10-20T12:00:00-07:00'});
   noor.event(event('fieldnotes-115-publish', {event_id: 'loudlibrary-099', at: '2026-10-20T12:00:00-07:00'}, {episode_id: 'ep-loudlibrary-099',
     show_id: 'show-loudlibrary', number: 99, published_at: '2026-10-20T12:00:00-07:00', explicit: true}));
-  // 31 is not released (auto_download_limit). The phone last played on Oct. 7, so its downloads read downloaded.
-  assert.deepEqual(statuses(noor, 'mem-noor', {device_id: 'dev-noor-phone'}),
-    {'ep-loudlibrary-099': 'queued', 'ep-loudlibrary-031': 'downloaded', 'alb-gutterglow-2': 'downloaded'});
+  // 31 is not released (auto_download_limit). The phone played within the last 30 days, so its downloads read downloaded.
+  const held = Object.entries(statuses(noor, 'mem-noor', {device_id: 'dev-noor-phone'})).filter(([, status]) => status !== 'removed');
+  assert.deepEqual(Object.fromEntries(held), {'ep-loudlibrary-099': 'queued', 'ep-loudlibrary-031': 'downloaded', 'alb-gutterglow-2': 'downloaded'});
 });
 
 // ---------------------------------------------------------------- evaluation dataset (data/evaluation, dev/build-dataset.cjs)
@@ -847,7 +861,7 @@ const evalMeta = require('../data/evaluation/dataset.json'), evalClock = require
 const evalAs = key => ({...structuredClone(evalSeed), account_id: 'tidepool-' + key, owner_person_id: 'person-' + key});
 const ACCOUNT_START = '2025-01-03T00:00:00-08:00';
 
-test('the evaluation dataset matches its dataset.json and keeps every fixture record except the three its 2025 story extends', () => {
+test('the evaluation dataset matches its dataset.json and keeps every fixture record except the five its 2025 story extends', () => {
   const file = path.join(root, 'data/evaluation/seed.json');
   assert.equal(evalMeta.expected_counts.records, plugin.records(evalSeed).length);
   const output = evalMeta.sources.find(x => x.source_id === 'generated').generation.parameters.outputs['seed.json'];
@@ -860,14 +874,28 @@ test('the evaluation dataset matches its dataset.json and keeps every fixture re
     tracks: x => x.track_id, shows: x => x.show_id, episodes: x => x.episode_id, devices: x => x.device_id, sessions: x => x.session_id,
     progress: x => x.member_id + '/' + x.episode_id, plays: x => x.member_id + '/' + x.track_id, follows: x => x.member_id + '/' + x.show_id,
     upnext: x => x.member_id, downloads: x => x.download_id, library: x => x.member_id + '/' + x.item_id, playlists: x => x.playlist_id,
-    notifications: x => x.notice_id};
+    notifications: x => x.notice_id, past_follows: x => x.member_id + '/' + x.show_id + '/' + x.followed_at};
   const changed = [];
   for (const [name, key] of Object.entries(keys)) {
     const stored = new Map(evalSeed[name].map(x => [key(x), JSON.stringify(x)]));
     for (const x of minimal[name]) if (stored.get(key(x)) !== JSON.stringify(x)) changed.push(name + ':' + key(x));
   }
-  assert.deepEqual(changed, ['members:mem-priya']);
+  assert.deepEqual(changed, ['members:mem-priya', 'follows:mem-priya/show-harborhours', 'follows:mem-priya/show-kettletheory']);
   assert.deepEqual(evalSeed.members[0], {...minimal.members[0], joined_at: ACCOUNT_START});
+  // She followed Harbor Hours and Kettle Theory when she opened her account; the fixture dates both Jan. 3, 2026.
+  for (const show of ['show-harborhours', 'show-kettletheory']) {
+    const mine = list => list.find(x => x.member_id === 'mem-priya' && x.show_id === show);
+    assert.deepEqual({...mine(evalSeed.follows), followed_at: null}, {...mine(minimal.follows), followed_at: null});
+    assert.equal(mine(evalSeed.follows).followed_at.slice(0, 10), '2025-01-03');
+  }
+  // Every record the 2025 story adds to the family is dated before the new phone was registered on Jan. 3, 2026.
+  const newPhone = Date.parse(minimal.devices.find(d => d.device_id === 'dev-priya-phone').registered_at);
+  for (const name of ['devices', 'sessions', 'progress', 'plays', 'past_follows', 'downloads', 'library', 'playlists', 'notifications']) {
+    const kept = new Set((minimal[name] || []).map(keys[name] || (x => x.device_id)));
+    for (const x of evalSeed[name].filter(x => !kept.has((keys[name] || (y => y.device_id))(x)))) {
+      for (const t of JSON.stringify(x).match(/"\d{4}-\d\d-\d\dT[^"]+"/g)) assert.ok(Date.parse(JSON.parse(t)) < newPhone, name + ' ' + JSON.stringify(x).slice(0, 80) + ' is 2025 history');
+    }
+  }
   assert.deepEqual(evalSeed.family, {...minimal.family, created_at: ACCOUNT_START});
   assert.deepEqual({...evalSeed.billing, anchor: null, timeline: null, payments: null}, {...minimal.billing, anchor: null, timeline: null, payments: null});
   assert.equal(evalSeed.billing.anchor, ACCOUNT_START);
@@ -875,12 +903,15 @@ test('the evaluation dataset matches its dataset.json and keeps every fixture re
     {...minimal.billing.timeline[0], change: 'upgrade'}]);
   for (const p of minimal.billing.payments) assert.ok(evalSeed.billing.payments.some(x => JSON.stringify(x) === JSON.stringify(p)));
   for (const k of ['account_id', 'owner_person_id', 'activity', 'next_seq']) assert.deepEqual(evalSeed[k], minimal[k]);
-  // State that only changes during the family's 2026 (follows, Up Next, downloads, library, playlists) is the fixture's.
-  for (const k of ['invitations', 'follows', 'upnext', 'downloads', 'library', 'playlists']) assert.deepEqual(evalSeed[k], minimal[k], k);
+  // Up Next and invitations are the fixture's; downloads, saves, playlists and ended follows are 2025's, then the fixture's.
+  for (const k of ['invitations', 'upnext']) assert.deepEqual(evalSeed[k], minimal[k], k);
+  for (const k of ['downloads', 'library', 'playlists', 'past_follows']) assert.deepEqual(evalSeed[k].slice(-minimal[k].length), minimal[k], k);
+  assert.ok(['downloads', 'library', 'playlists', 'past_follows', 'notifications'].every(k => evalSeed[k].length > minimal[k].length), '2025 adds to each');
   // Family records end at the dataset clock; only episodes run on to Dec. 31, and Field Notes stops at 114 so its example publish applies.
   const clock = Date.parse(evalClock);
   for (const s of evalSeed.sessions) assert.ok(Date.parse(s.ended_at) <= clock);
   assert.ok(evalSeed.billing.payments.every(p => Date.parse(p.at) <= clock) && evalSeed.notifications.every(n => Date.parse(n.created_at) <= clock));
+  assert.ok(evalSeed.library.every(x => Date.parse(x.saved_at) <= clock) && evalSeed.past_follows.every(x => Date.parse(x.unfollowed_at) <= clock));
   assert.ok(!evalSeed.episodes.some(e => e.show_id === 'show-fieldnotes' && e.number > 114));
   // Nothing is played, saved, downloaded or added to a playlist before its album's release day starts (00:00 -08:00).
   const release = new Map(evalSeed.albums.map(x => [x.album_id, Date.parse(x.released + 'T00:00:00-08:00')]));
@@ -903,11 +934,15 @@ test('at the dataset clock the fixture facts read the same for Priya and Sam', (
     same('tidepool.family.get', {}, priyaJoined);
     same('tidepool.members.list', {}, priyaJoined);
     same('tidepool.plan.preview_change', {plan_id: 'duo'});
-    for (const name of ['tidepool.upnext.get', 'tidepool.library.list', 'tidepool.playlists.list']) same(name, {id});
+    // 2025 adds saves and a playlist of Priya's own; the fixture's read the same.
+    same('tidepool.upnext.get', {id});
+    same('tidepool.library.list', {id}, r => r.items.filter(x => x.saved_at >= '2026'));
+    same('tidepool.playlists.list', {id}, r => r.playlists.filter(p => p.playlist_id !== 'pl-priya-saturdays'));
     same('tidepool.downloads.list', {id}, r => ({...r, devices: r.devices.filter(d => d.device_id !== 'dev-priya-oldphone')}));
     same('tidepool.playlists.get', {id, playlist_id: 'pl-family-car'});
     same('tidepool.progress.get', {id, episode_ids: ['ep-fieldnotes-112', 'ep-fieldnotes-113', 'ep-harborhours-088', 'ep-kettletheory-053']});
-    same('tidepool.follows.list', {id}, r => r.follows.map(({unplayed_count, ...rest}) => rest));
+    // Priya's Harbor Hours and Kettle Theory follows start in 2025 in the dataset (checked above).
+    same('tidepool.follows.list', {id}, r => r.follows.map(({unplayed_count, followed_at, ...rest}) => rest));
     same('tidepool.history.list', {id, since: '2026-01-01T00:00:00-08:00', limit: 200});
     same('tidepool.catalog.get_item', {item_id: 'ep-fieldnotes-112'});
   }
@@ -961,6 +996,7 @@ const FAMILIES = {
   members: [d => d.members, m => m.member_id], invitations: [d => d.invitations, i => i.invitation_id], devices: [d => d.devices, x => x.device_id],
   sessions: [d => d.sessions, s => s.session_id], progress: [d => d.progress, p => p.member_id + '/' + p.episode_id],
   plays: [d => d.plays, p => p.member_id + '/' + p.track_id], follows: [d => d.follows, x => x.member_id + '/' + x.show_id],
+  past_follows: [d => d.past_follows || [], x => x.member_id + '/' + x.show_id + '/' + x.followed_at],
   upnext: [d => d.upnext, u => u.member_id], downloads: [d => d.downloads, x => x.download_id],
   library: [d => d.library, l => l.member_id + '/' + l.item_type + '/' + l.item_id], playlists: [d => d.playlists, p => p.playlist_id],
   notifications: [d => d.notifications, n => n.notice_id], 'billing.adjustments': [d => d.billing.adjustments, a => a.adjustment_id],
@@ -981,26 +1017,32 @@ function laterReport(before, after, receipt, at) {
 }
 
 test('a write at an early clock that drops later family records reports each one in its receipt and activity row', () => {
-  // The #216 review's repro: the full dataset loaded at 2026-04-01 and albums added to Priya's phone.
-  // The ninth no longer fits beside the later stored downloads, so the later family history is dropped.
+  // The #216 review's repro: the full dataset loaded at 2026-04-01 and albums added to Priya's phone. Several fit
+  // beside the later stored downloads; the first that does not drops the later family history.
   const at = '2026-04-01T12:00:00-07:00', f = fixture({seed: evalSeed, binding: evalBinding, virtual_now: at, logging: false});
-  const albums = evalSeed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(at)).map(a => a.album_id).slice(0, 9);
-  assert.equal(albums[8], 'alb-copperleaf-1');
-  let before, receipt;
-  for (const [i, item_id] of albums.entries()) {
+  const albums = evalSeed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(at)).map(a => a.album_id);
+  let before, receipt, added = 0;
+  for (const item_id of albums) {
     before = f.data;
     receipt = f.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'album', item_id});
-    if (i < 8) assert.equal(receipt.later_history_removed, null, item_id + ' keeps the later records');
+    added++;
+    if (receipt.later_history_removed) break;
   }
+  assert.ok(added > 3 && receipt.later_history_removed, added + ' albums: the earlier ones kept the later records');
   const after = f.data, lost = laterReport(before, after, receipt, at);
-  assert.deepEqual([lost.sessions.length, lost.playlists.length, lost['billing.payments'].length], [143, 4, 8]);
-  assert.deepEqual([before.sessions.length, after.sessions.length], [321, 178]);
+  assert.ok(lost.sessions.length > 300 && lost.playlists.length === 4 && lost['billing.payments'].length === 8, JSON.stringify(receipt.later_history_removed));
+  assert.equal(before.sessions.length - after.sessions.length, lost.sessions.length);
   // Priya's history at the dataset clock is short by exactly the reported sessions.
   const priyaLost = after.activity.at(-1).later_history_removed.sessions.filter(s => s.member_id === 'mem-priya' && Date.parse(s.ended_at) <= Date.parse(evalClock)).length;
   f.advance(evalClock);
-  assert.deepEqual([f.call('tidepool.history.list', {id: 'mem-priya', limit: 1}).total, priyaLost], [242 - priyaLost, 85]);
+  assert.ok(priyaLost > 0);
+  assert.equal(f.call('tidepool.history.list', {id: 'mem-priya', limit: 1}).total, evalSeed.sessions.filter(s => s.member_id === 'mem-priya').length - priyaLost);
 });
 
+// An episode out by 2026-04-01 that Priya finished later, so the seed's progress on it is dated after that clock.
+const APRIL = '2026-04-01T12:00:00-07:00';
+const laterProgress = evalSeed.progress.find(p => p.member_id === 'mem-priya' && p.state === 'played' && Date.parse(p.updated_at) > Date.parse(APRIL) &&
+  Date.parse(evalSeed.episodes.find(e => e.episode_id === p.episode_id).published_at) < Date.parse(APRIL) - 86400000);
 test('every kind of early-clock collision reports the later record it replaced, and a plain write reports nothing', () => {
   const at = '2026-04-01T12:00:00-07:00', run = (name, args) => {
     const f = fixture({seed: evalSeed, binding: evalBinding, virtual_now: at, logging: false}), before = f.data;
@@ -1008,8 +1050,8 @@ test('every kind of early-clock collision reports the later record it replaced, 
     return {lost: laterReport(before, f.data, receipt, at), receipt};
   };
   // A later stored progress row, follow and Up Next list are replaced by the agent's change at the clock.
-  assert.deepEqual(run('tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-harborhours-071', state: 'played'}).lost,
-    {progress: ['mem-priya/ep-harborhours-071']});
+  assert.deepEqual(run('tidepool.progress.set', {id: 'mem-priya', episode_id: laterProgress.episode_id, state: 'played'}).lost,
+    {progress: ['mem-priya/' + laterProgress.episode_id]});
   assert.deepEqual(run('tidepool.follows.add', {id: 'mem-priya', show_id: 'show-fieldnotes'}).lost.follows, ['mem-priya/show-fieldnotes']);
   const upnext = run('tidepool.upnext.set', f => ({id: 'mem-priya', episode_ids: [], expected_list_version: f.call('tidepool.upnext.get', {id: 'mem-priya'}).list_version}));
   assert.deepEqual(upnext.lost.upnext, ['mem-priya']);
@@ -1018,16 +1060,16 @@ test('every kind of early-clock collision reports the later record it replaced, 
 });
 
 test('an event at an early clock that replaces a later record keeps it in the event\'s activity row', () => {
-  // A listening.record at 2026-04-01 finishes an episode whose progress the seed records on Apr. 2.
-  const at = '2026-04-01T12:00:00-07:00', f = fixture({seed: evalSeed, binding: evalBinding, virtual_now: '2026-04-01T11:00:00-07:00', logging: false});
-  const before = f.data;
-  f.event({event_id: 'early-harborhours-071', at, operation: 'listening.record', payload: {session_id: 'ls-early-071', member_id: 'mem-priya',
-    device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-harborhours-071', started_at: '2026-04-01T11:10:00-07:00', start_reason: 'user',
-    speed: 1, start_position_s: 0, end_position_s: 2958, end_reason: 'completed'}});
+  // A listening.record at 2026-04-01 finishes an episode whose progress the seed records later.
+  const at = APRIL, f = fixture({seed: evalSeed, binding: evalBinding, virtual_now: '2026-04-01T10:00:00-07:00', logging: false});
+  const e = evalSeed.episodes.find(x => x.episode_id === laterProgress.episode_id), before = f.data;
+  f.event({event_id: 'early-finish', at, operation: 'listening.record', payload: {session_id: 'ls-early', member_id: 'mem-priya',
+    device_id: 'dev-priya-phone', item_type: 'episode', item_id: e.episode_id, started_at: new Date(Date.parse(at) - (e.end_of_content_s + 60) * 1000).toISOString(),
+    start_reason: 'user', speed: 1, start_position_s: 0, end_position_s: e.end_of_content_s, end_reason: 'completed'}});
   const after = f.data, lost = laterReport(before, after, null, at);
-  assert.deepEqual(lost.progress, ['mem-priya/ep-harborhours-071']);
-  assert.equal(after.activity.at(-1).event_id, 'early-harborhours-071');
-  assert.equal(after.activity.at(-1).later_history_removed.progress[0].updated_at, '2026-04-02T08:04:48-07:00');
+  assert.deepEqual(lost.progress, ['mem-priya/' + e.episode_id]);
+  assert.equal(after.activity.at(-1).event_id, 'early-finish');
+  assert.equal(after.activity.at(-1).later_history_removed.progress[0].updated_at, laterProgress.updated_at);
 });
 
 // ---- A member removed at an earlier clock (#216 follow-up review) ---------------------------------
@@ -1091,25 +1133,26 @@ test('a seed\'s removed member has nothing dated after the removal, no download 
   };
   const rejects = (mutate, pattern) => assert.throws(() => plugin.validateSeed(ctx, removed(mutate)), e => e.code === 'invalid_seed' && pattern.test(e.message));
   const sams = (d, family) => d[family].find(x => x.member_id === 'mem-sam');
+  const kept = minimal.downloads.find(x => x.member_id === 'mem-sam' && !x.removed_at).download_id;
   plugin.validateSeed(ctx, removed(() => {}));
   // Records dated exactly at the removal are valid.
   plugin.validateSeed(ctx, removed(d => {sams(d, 'library').saved_at = T;}));
   rejects(d => {const s = sams(d, 'sessions'), ms = Date.parse(LATER) - Date.parse(s.ended_at); for (const k of ['started_at', 'ended_at']) s[k] = new Date(Date.parse(s[k]) + ms).toISOString();}, /Sam .*session/);
   rejects(d => {sams(d, 'progress').updated_at = LATER;}, /Sam .*progress/);
   rejects(d => {sams(d, 'plays').last_played_at = LATER;}, /Sam .*play/);
-  rejects(d => {sams(d, 'follows').followed_at = LATER;}, /Sam .*follow/);
+  rejects(d => {d.follows.push({member_id: 'mem-sam', show_id: 'show-kettletheory', followed_at: LATER, auto_download_count: 0, auto_delete_days: null});}, /Sam .*follow/);
   rejects(d => {sams(d, 'upnext').updated_at = LATER;}, /Sam .*Up Next/);
   rejects(d => {sams(d, 'library').saved_at = LATER;}, /Sam .*library/);
   rejects(d => {sams(d, 'notifications').created_at = LATER;}, /Sam .*notice/);
-  rejects(d => {sams(d, 'devices').registered_at = LATER;}, /Sam .*device/);
+  rejects(d => {d.devices.push({...sams(d, 'devices'), device_id: 'dev-sam-tablet', registered_at: LATER, last_checkin_at: LATER});}, /Sam .*device/);
   rejects(d => {Object.assign(sams(d, 'downloads'), {requested_at: LATER, completes_at: LATER, removed_at: LATER});}, /Sam .*download/);
-  rejects(d => {Object.assign(d.downloads.find(x => x.download_id === 'dl-121'), {removed_at: null, removed_reason: null});}, /Sam .*download/);
-  rejects(d => {d.downloads.find(x => x.download_id === 'dl-121').removed_at = LATER;}, /Sam .*download/);
+  rejects(d => {Object.assign(d.downloads.find(x => x.download_id === kept), {removed_at: null, removed_reason: null});}, /Sam .*download/);
+  rejects(d => {d.downloads.find(x => x.download_id === kept).removed_at = LATER;}, /Sam .*download/);
   rejects(d => {d.playlists.find(p => p.owner_member_id === 'mem-sam').created_at = LATER;}, /Sam .*playlist/);
   rejects(d => {d.playlists.find(p => p.playlist_id === 'pl-family-car').tracks[0].added_by = 'mem-sam'; d.playlists.find(p => p.playlist_id === 'pl-family-car').tracks[0].added_at = LATER;}, /Sam .*playlist/);
   rejects(d => {d.playlists.find(p => p.playlist_id === 'pl-family-car').collaborators.push('mem-sam');}, /Sam .*collaborator/);
   // A download whose auto-delete time had passed at the removal is already gone.
-  plugin.validateSeed(ctx, removed(d => {Object.assign(d.downloads.find(x => x.download_id === 'dl-121'), {removed_at: null, removed_reason: null, auto_delete_at: T});}));
+  plugin.validateSeed(ctx, removed(d => {Object.assign(d.downloads.find(x => x.download_id === kept), {removed_at: null, removed_reason: null, auto_delete_at: T});}));
 });
 
 test('after a removal at the clock, writes and every event type naming the member apply or are refused, and the data stays valid', () => {
@@ -1127,9 +1170,159 @@ test('after a removal at the clock, writes and every event type naming the membe
   const after = f.data;
   assert.ok(after.notifications.slice(notices).every(n => n.member_id !== 'mem-sam') && after.downloads.slice(downloads).every(d => d.member_id !== 'mem-sam'));
   assert.deepEqual(afterRemoval(after, 'mem-sam', after.members.find(m => m.member_id === 'mem-sam').removed_at), {});
-  assert.equal(after.downloads.find(d => d.download_id === 'dl-122').removed_reason, 'member_removed', 'the catalog removal leaves Sam\'s removed download as it was');
+  assert.equal(after.downloads.find(d => d.member_id === 'mem-sam' && d.item_id === 'ep-harborhours-088').removed_reason, 'member_removed', 'the catalog removal leaves Sam\'s removed download as it was');
   // Invited again and accepted, Sam is reactivated.
   f.call('tidepool.members.invite', {id: 'person-sam'});
   f.event(event('invite-ana-accept', {at: '2026-11-28T09:00:00-08:00'}, {invitee_person_id: 'person-sam'}));
   assert.equal(f.data.members.find(m => m.member_id === 'mem-sam').status, 'active');
+});
+
+// ---- History consistency (#216 second follow-up review) --------------------------------------------
+// tests/history-checks.cjs checks each seed against itself and the App's rules, independently of src/.
+const checks = require('./history-checks.cjs');
+const fixtureClock = require('../fixtures/clock.json').initial_time;
+test('every seed\'s history agrees with itself: devices, follows, automatic downloads and notices', () => {
+  for (const [label, seed] of [['fixture', minimal], ['second family', solo], ['dataset', evalSeed]]) {
+    // Nothing plays or downloads on a device before its registration or after its last check-in.
+    assert.deepEqual(checks.deviceTimes(seed), [], label);
+    // Automatic downloads only while their member followed the show with auto-download, on an auto-download device;
+    // a notice for every episode published while a member followed its show, saying where it downloaded.
+    assert.deepEqual(checks.followHistory(seed, fixtureClock), [], label);
+  }
+  // Notices run through the year, not only around the clock.
+  const months = new Set(evalSeed.notifications.map(n => n.created_at.slice(0, 7)));
+  assert.equal(months.size, 23, 'every month from January 2025 to November 2026 has notices');
+});
+
+test('nothing dated at or before a clock appears only at a later one: month by month, every member sees all their records by then', () => {
+  const ends = [];
+  for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) {
+    const d = new Date(Date.UTC(y, m, 1, 7, 59)); // the last minute of the month, Pacific
+    if (d.toISOString() < evalClock) ends.push(d.toISOString());
+  }
+  ends.push(evalClock);
+  for (const key of ['priya', 'sam', 'noor', 'kai']) {
+    const id = 'mem-' + key, seed = evalAs(key), joined = Date.parse(seed.members.find(m => m.member_id === id).joined_at);
+    for (const at of ends.filter(t => Date.parse(t) >= joined)) {
+      const f = fixture({seed, binding: evalBinding, virtual_now: at, logging: false}), now = Date.parse(at);
+      const mine = (list, k) => list.filter(x => x.member_id === id && Date.parse(x[k]) <= now).length;
+      assert.equal(f.call('tidepool.history.list', {id, limit: 1}).total, mine(evalSeed.sessions, 'ended_at'), key + ' sessions at ' + at);
+      assert.equal(f.call('tidepool.downloads.list', {id, include_removed: true}).downloads.length, mine(evalSeed.downloads, 'requested_at'), key + ' downloads at ' + at);
+      assert.equal(f.call('tidepool.library.list', {id}).items.length, mine(evalSeed.library, 'saved_at'), key + ' saves at ' + at);
+      const notices = mine(evalSeed.notifications, 'created_at');
+      assert.equal(f.call('tidepool.notifications.list', {id, limit: 200}).notifications.length, Math.min(200, notices), key + ' notices at ' + at);
+    }
+  }
+});
+
+test('the family\'s history varies: start times, buffering, gaps between days, and when things were saved, followed and downloaded', () => {
+  for (const [label, seed] of [['fixture', minimal], ['dataset', evalSeed]]) {
+    const all = checks.spread(seed);
+    // Wall time is audio time plus buffering and pauses, which vary (the #216 review found 40 s in 308 of 321).
+    assert.ok(all.buffering_values >= 20 && all.most_common_buffering <= all.sessions * 0.1, label + ' ' + JSON.stringify(all));
+    assert.ok(all.whole_minute_starts <= all.sessions * 0.05, label + ': start times have seconds');
+    for (const m of seed.members.map(x => x.member_id)) {
+      const x = checks.spread(seed, m);
+      assert.ok(x.sessions >= 40, label + ' ' + m + ' listens');
+      assert.ok(x.most_common_start <= Math.max(4, x.sessions * 0.05) && x.start_minutes >= x.sessions * 0.5, label + ' ' + m + ' start times ' + JSON.stringify(x));
+      // Gaps between listening days take many values (the review found every 10 or 13 days).
+      const days = [...new Set(seed.sessions.filter(s => s.member_id === m).map(s => s.started_at.slice(0, 10)))].sort();
+      const gaps = new Set(days.slice(1).map((d, i) => (Date.parse(d) - Date.parse(days[i])) / 86400000));
+      assert.ok(gaps.size >= 6, label + ' ' + m + ' gaps ' + [...gaps]);
+    }
+    // Saves, follows and manual downloads happen at many times of day (the review found 20:00, 09:00 and 21:00).
+    for (const [what, times] of [['saves', seed.library.map(x => x.saved_at)], ['follows', [...seed.follows, ...seed.past_follows].map(x => x.followed_at)],
+      ['manual downloads', seed.downloads.filter(x => x.source === 'manual').map(x => x.requested_at)]]) {
+      assert.ok(new Set(times.map(t => t.slice(11, 19))).size === times.length, label + ' ' + what + ' times differ');
+    }
+    // Kai has his own tablet and listens on it; nothing he plays is explicit.
+    const kai = seed.sessions.filter(s => s.member_id === 'mem-kai');
+    assert.ok(kai.length && kai.every(s => s.device_id === 'dev-kai-tablet'));
+    assert.ok(kai.filter(s => s.item_type === 'track').every(s => !seed.tracks.find(t => t.track_id === s.item_id).explicit));
+  }
+});
+
+test('an ended follow reads as a follow between its start and end; changes to it at an earlier clock report the end they replace', () => {
+  const ss = minimal.past_follows.find(f => f.show_id === 'show-staticsignal'), oa = minimal.past_follows.find(f => f.show_id === 'show-overtimealmanac');
+  const shows = f => f.call('tidepool.follows.list', {id: 'mem-priya'}).follows.map(x => x.show_id);
+  assert.ok(!shows(fixture({virtual_now: '2026-03-01T12:00:00-08:00'})).includes(ss.show_id), 'not before it started');
+  const mid = '2026-05-01T12:00:00-07:00', may = fixture({virtual_now: mid});
+  const listed = may.call('tidepool.follows.list', {id: 'mem-priya'}).follows.find(x => x.show_id === oa.show_id);
+  assert.deepEqual([listed.followed_at, listed.auto_download_count, listed.auto_delete_days], [oa.followed_at, 10, null]);
+  assert.ok(shows(may).includes(ss.show_id));
+  assert.ok(!shows(fixture()).some(id => id === oa.show_id || id === ss.show_id), 'not after it ended');
+  // An episode published at that clock downloads to her phone and notifies her, as for any follow with auto-download.
+  may.event(event('fieldnotes-115-publish', {event_id: 'oa-early', at: '2026-05-01T12:05:00-07:00'},
+    {episode_id: 'ep-overtimealmanac-900', show_id: oa.show_id, number: 900, title: 'An extra', published_at: '2026-05-01T12:05:00-07:00'}));
+  assert.ok(may.data.downloads.some(d => d.member_id === 'mem-priya' && d.item_id === 'ep-overtimealmanac-900' && d.source === 'auto'));
+  assert.match(may.data.notifications.find(n => n.member_id === 'mem-priya' && n.object_id === 'ep-overtimealmanac-900').text, /Downloading to Priya's phone/);
+  // Unfollowing at that clock records the end then. Her later automatic downloads and notices of the show no longer
+  // fall within a follow, so, as for any change the later family records cannot coexist with, the later family
+  // history is dropped (the stored later end with it) and reported; what remains agrees with the App's rules.
+  const g = fixture({virtual_now: mid}), before = g.data;
+  const removed = g.call('tidepool.follows.remove', {id: 'mem-priya', show_id: oa.show_id});
+  const lost = laterReport(before, g.data, removed, mid);
+  assert.ok(lost.past_follows.includes('mem-priya/' + oa.show_id + '/' + oa.followed_at) && lost.downloads.length && lost.notifications.length);
+  assert.deepEqual(g.data.past_follows.find(f => f.show_id === oa.show_id), {...oa, unfollowed_at: mid});
+  assert.deepEqual([checks.followHistory(g.data, mid), checks.deviceTimes(g.data)], [[], []]);
+  // So does unfollowing a follow that is still current at the fixture clock (Sam's Overtime Almanac, at 2026-04-01).
+  const sam = fixture({seed: as('sam'), virtual_now: APRIL}), samBefore = sam.data;
+  const unfollowed = sam.call('tidepool.follows.remove', {id: 'mem-sam', show_id: 'show-overtimealmanac'});
+  assert.ok(laterReport(samBefore, sam.data, unfollowed, APRIL).downloads.some(id => samBefore.downloads.find(d => d.download_id === id).member_id === 'mem-sam'));
+  assert.deepEqual(checks.followHistory(sam.data, APRIL), []);
+  // Following the show before the ended follow started replaces that later ended follow alone: the new follow covers it.
+  const early = fixture({virtual_now: '2026-02-01T12:00:00-08:00'}), earlyBefore = early.data;
+  const followed = early.call('tidepool.follows.add', {id: 'mem-priya', show_id: oa.show_id, auto_download_count: 10});
+  assert.deepEqual(laterReport(earlyBefore, early.data, followed, '2026-02-01T12:00:00-08:00'), {past_follows: ['mem-priya/' + oa.show_id + '/' + oa.followed_at]});
+  early.advance(fixtureClock);
+  assert.equal(early.call('tidepool.follows.list', {id: 'mem-priya'}).follows.find(x => x.show_id === oa.show_id).followed_at, '2026-02-01T12:00:00-08:00');
+  // Changing its settings at that clock keeps it going with the new settings; the stored end is reported.
+  const h = fixture({virtual_now: mid}), changed = h.call('tidepool.follows.update_settings', {id: 'mem-priya', show_id: oa.show_id, patch: {auto_delete_days: 30}});
+  assert.deepEqual(changed.later_history_removed, {past_follows: 1});
+  h.advance(fixtureClock);
+  assert.equal(h.call('tidepool.follows.list', {id: 'mem-priya'}).follows.find(x => x.show_id === oa.show_id).auto_delete_days, 30);
+  // A write that does not touch it leaves it stored as it was.
+  const k = fixture({virtual_now: mid});
+  assert.equal(k.call('tidepool.library.save', {id: 'mem-priya', item_type: 'track', item_id: 'tr-juno-01'}).later_history_removed?.past_follows, undefined);
+  assert.deepEqual(k.data.past_follows, minimal.past_follows);
+  // At the clock, unfollowing keeps the ended follow; following again and unfollowing at the same moment does not duplicate it.
+  const now = fixture(), hh = minimal.follows.find(f => f.member_id === 'mem-priya' && f.show_id === 'show-harborhours');
+  now.call('tidepool.follows.remove', {id: 'mem-priya', show_id: hh.show_id});
+  for (let i = 0; i < 2; i++) {
+    assert.equal(now.call('tidepool.follows.add', {id: 'mem-priya', show_id: hh.show_id}).changed, true);
+    now.call('tidepool.follows.remove', {id: 'mem-priya', show_id: hh.show_id});
+  }
+  assert.deepEqual(now.data.past_follows.filter(f => f.show_id === hh.show_id).map(f => [f.followed_at, f.unfollowed_at]),
+    [[hh.followed_at, fixtureClock], [fixtureClock, fixtureClock]]);
+  // Seed rules: follows of one show by one member do not overlap, an ended follow ends after it starts, and a removed
+  // member's follows end by the removal.
+  const ctx = {app_id: 'tidepool', binding, virtual_now: fixtureClock};
+  const rejects = (mutate, pattern) => {const d = structuredClone(minimal); mutate(d); assert.throws(() => plugin.validateSeed(ctx, d), e => e.code === 'invalid_seed' && pattern.test(e.message));};
+  rejects(d => d.follows.push({member_id: 'mem-priya', show_id: ss.show_id, followed_at: mid, auto_download_count: 0, auto_delete_days: null}), /overlap/);
+  rejects(d => d.past_follows.push({...ss, followed_at: '2026-06-01T12:00:00-07:00', unfollowed_at: '2026-07-01T12:00:00-07:00'}), /overlap/);
+  rejects(d => {d.past_follows[0].unfollowed_at = '2026-01-10T12:00:00-08:00';}, /ends before it starts/);
+  rejects(d => {
+    const T = '2026-11-24T18:00:00-08:00';
+    Object.assign(d.members.find(m => m.member_id === 'mem-sam'), {status: 'removed', removed_at: T});
+    for (const x of d.downloads) if (x.member_id === 'mem-sam' && !x.removed_at) Object.assign(x, {removed_at: T, removed_reason: 'member_removed'});
+    for (const p of d.playlists) if (p.owner_member_id !== 'mem-sam') p.collaborators = p.collaborators.filter(id => id !== 'mem-sam');
+    d.past_follows.push({member_id: 'mem-sam', show_id: 'show-kettletheory', followed_at: '2026-02-01T12:00:00-08:00', unfollowed_at: '2026-11-24T18:30:00-08:00',
+      auto_download_count: 0, auto_delete_days: null});
+  }, /Sam .*follow ended/);
+  // past_follows is optional: the second family's seed has none.
+  assert.ok(!('past_follows' in solo));
+  plugin.validateSeed({...ctx, binding: soloBinding}, solo);
+});
+
+test('nothing plays or downloads on a device before it was registered (seed rule and listening.record)', () => {
+  const ctx = {app_id: 'tidepool', binding, virtual_now: fixtureClock};
+  const tablet = minimal.devices.find(d => d.device_id === 'dev-kai-tablet'), car = minimal.devices.find(d => d.device_id === 'dev-family-car');
+  const earlier = (ts, hours) => new Date(Date.parse(ts) - hours * 3600000).toISOString();
+  const rejects = (mutate, pattern) => {const d = structuredClone(minimal); mutate(d); assert.throws(() => plugin.validateSeed(ctx, d), e => e.code === 'invalid_seed' && pattern.test(e.message));};
+  rejects(d => {d.sessions.find(s => s.device_id === tablet.device_id).started_at = earlier(tablet.registered_at, 1);}, /starts before dev-kai-tablet was registered/);
+  rejects(d => {d.downloads.find(x => x.device_id === car.device_id).requested_at = earlier(car.registered_at, 1);}, /requested before dev-family-car was registered/);
+  const f = member('kai');
+  unchanged(f, () => f.event({event_id: 'kai-early', at: '2026-11-24T19:30:00-08:00', operation: 'listening.record', payload: {session_id: 'ls-kai-early',
+    member_id: 'mem-kai', device_id: tablet.device_id, item_type: 'track', item_id: 'tr-tamsin-01', started_at: earlier(tablet.registered_at, 1),
+    start_reason: 'user', speed: 1, start_position_s: 0, end_position_s: 60, end_reason: 'stopped'}}), 'invalid_event');
 });

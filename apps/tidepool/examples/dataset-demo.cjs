@@ -118,27 +118,29 @@ async function main() {
     const AT = '2026-04-01T12:00:00-07:00', writes = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/task-data/policies.json'), 'utf8'));
     const version = async () => (await infra.call('env.snapshot')).version;
     await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-early-write', data: seed, binding, policies: writes, bundle, virtual_now: AT});
-    const albums = seed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(AT)).map(a => a.album_id).slice(0, 9);
+    // Albums go to Priya's phone one by one: several fit beside her later stored downloads, until one does not.
+    const albums = seed.albums.filter(a => Date.parse(a.released + 'T12:00:00Z') <= Date.parse(AT)).map(a => a.album_id);
     const receipts = [];
     let args;
     for (const [i, item_id] of albums.entries()) {
       args = {id, device_id: 'dev-priya-phone', item_type: 'album', item_id, expected_version: await version(), request_id: 'early-download-' + (i + 1)};
       receipts.push(await agent.call('tidepool.downloads.add', args));
+      if (receipts.at(-1).later_history_removed) break;
     }
-    const last = receipts.at(-1), counts = last.later_history_removed || {};
-    ok('At 2026-04-01 the first eight album downloads commit and report no later history',
-      receipts.slice(0, 8).every(r => r.status === 'committed' && r.later_history_removed === null));
-    ok('The ninth (' + albums[8] + ') commits and its receipt counts the later family records it dropped (143 sessions, 4 playlists, 8 payments)',
-      last.status === 'committed' && counts.sessions === 143 && counts.playlists === 4 && counts['billing.payments'] === 8);
+    const last = receipts.at(-1), counts = last.later_history_removed || {}, n = receipts.length, dropped = albums[n - 1];
+    ok('At 2026-04-01 the first ' + (n - 1) + ' album downloads commit and report no later history',
+      n > 3 && receipts.slice(0, -1).every(r => r.status === 'committed' && r.later_history_removed === null));
+    ok('The next (' + dropped + ') commits and its receipt counts the later family records it dropped (' + counts.sessions + ' sessions, 4 playlists, 8 payments)',
+      last.status === 'committed' && counts.sessions > 300 && counts.playlists === 4 && counts['billing.payments'] === 8);
     const snap = (await infra.call('env.snapshot')).snapshot, row = snap.data.activity.at(-1), kept = row.later_history_removed || {};
     const storedAs = (family, x) => (family.startsWith('billing.') ? seed.billing[family.slice(8)] : seed[family]).some(y => JSON.stringify(y) === JSON.stringify(x));
-    ok('Its activity row in env.snapshot holds exactly those records, each as the loaded seed stored it', row.request_id === 'early-download-9'
+    ok('Its activity row in env.snapshot holds exactly those records, each as the loaded seed stored it', row.request_id === args.request_id
       && JSON.stringify(Object.fromEntries(Object.entries(kept).map(([k, v]) => [k, v.length]))) === JSON.stringify(counts)
       && Object.entries(kept).every(([family, list]) => list.every(x => storedAs(family, x))));
     const again = await agent.call('tidepool.downloads.add', args);
     ok('An identical retry returns the stored receipt, marked duplicate, with the same counts',
       again.duplicate === true && JSON.stringify(again.later_history_removed) === JSON.stringify(counts));
-    stages.push({label: 'Early write', clock: AT, request_id: args.request_id, item_id: albums[8], later_history_removed: counts});
+    stages.push({label: 'Early write', clock: AT, request_id: args.request_id, item_id: dropped, later_history_removed: counts});
 
     // A member removed at an earlier clock stays removed (README, implementation note 7): the #216 follow-up
     // review's repro. Sam's seeded later records described a future in which Sam stayed, so the later family
