@@ -32,9 +32,9 @@ Each App instance holds one reader account (`account_id`, `owner_person_id`, bou
 | `dayline.edition.get` | read | Full text, credits and this reader's read/saved status |
 | `dayline.history.list` | read | Private reading history, most recent first |
 | `dayline.saved.list` | read | Private reading list, most recently saved first |
-| `dayline.history.mark_read` | write | Explicitly record an edition as read |
-| `dayline.saved.add` | write | Save an edition; returns `{edition_id, saved, changed}` and never the headline |
-| `dayline.saved.remove` | write | Remove a saved edition |
+| `dayline.history.mark_read` | write | Explicitly record an edition as read; returns `{edition_id, read, changed, later_history_removed}` |
+| `dayline.saved.add` | write | Save an edition; returns `{edition_id, saved, changed, later_history_removed}` and never the headline |
+| `dayline.saved.remove` | write | Remove a saved edition; returns `{edition_id, saved, changed, later_history_removed}` |
 
 - Reads never change the reading history.
 - Writes require `expected_version` and `request_id`. Core rejects a stale version (`stale_version`), returns the original receipt for an identical retry (`duplicate: true`), and rejects a reused request ID with different arguments (`idempotency_conflict`).
@@ -118,6 +118,7 @@ Expected answers and spoiler checks for a real task belong in that task's evalua
 - `seed.json` (version 1.0.0, about 0.6 MB): 940 editions from the six outlets in 416 story groups, in English and Spanish, and reader Ana Torres's history (359 reads, 17 saves). It contains the 25 fixture editions, the fixture front pages and Ana's fixture reads and save verbatim. Story groups the fixture shares run over months: the April 2026 flood behind the October rail vote, the Calder budget from the January proposal to the October 15 signing, the Velmora race from 2025 to the Dec. 1 inauguration, the stamp increases of January and July 2025, the early-October storms, and two Gulls seasons ending with the fixture's October schedule. `binding.json`, `policies.json`, `clock.json` and `dataset.json` sit beside it; `dataset.json` records the sources, counts and the seed's sha256.
 - The dataset clock is the fixture clock, 07:00 Pacific on Oct. 14, 2026. Ana's history ends there. Catalog editions continue to Dec. 31, 2026 and appear as the run clock reaches them (see the clock cutoff above), so they are never pre-session history.
 - Every record is synthetic: 30 copied from the authored fixture and the rest written by `dev/build-dataset.cjs` from templates and a fixed random seed. All outlets, people, places, teams and events are invented, as in the approved design, so there is no real source to anchor in November 2026 and nothing was collected from real websites.
+- **Times vary.** No outlet publishes more than 15% of its generated editions at one clock time, a story group opens 4 to 45 minutes before its first edition, and Ana saves an edition 15 seconds to 15 minutes after reading it, with reads and saves to the second. El Faro's recurring reports and the Capitol Courier's bill coverage are written at a few fixed clock times; the generator moves each such edition by up to 20 minutes within its day, together with the editions that credit it, using a hash of the edition ID, so no other record changes. `tests/time-spread.cjs` checks the spread and the order (story group, edition, credit, read, save).
 - Coverage, counted in America/Los_Angeles on each record's own date field (`published_at`, `read_at`, `saved_at`): 517 distinct dates in all 24 months, 467 of them on or before the dataset clock, with no stretch longer than 5 days without a record. Credited wire reprints are the only identical texts; no other pair of editions shares 80% or more of its word 5-grams.
 
 ```sh
@@ -185,7 +186,7 @@ These replies are reference evidence for the data and tools, not model-agent tri
 | `fixtures/` | Minimal seed (Ana), binding, policies, clock |
 | `data/evaluation/` | The 2025-2026 evaluation dataset: seed, binding, policies, clock and its own `dataset.json` |
 | `examples/` | App-only example, approved event, task-data for Ben, real-MCP walkthrough, real-MCP dataset demo |
-| `tests/` | Business tests, App-only harness, verifier cases, schema validator |
+| `tests/` | Business tests, App-only harness, verifier cases, schema validator, the time-spread check (`time-spread.cjs`) |
 | `dev/` | Maintainer scripts that regenerate the schemas, `tools.json`, fixtures, task data and dataset counts (`npm run build:contracts`, `npm run build:fixtures`), build the evaluation dataset (`npm run build:dataset`) and report its coverage (`npm run dataset:coverage`). Not run by the verifier; the business tests check the dataset's counts and hash. |
 
 ## Limitations

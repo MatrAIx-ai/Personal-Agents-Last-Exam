@@ -1127,7 +1127,7 @@
   },
   {
     "name": "dayline.history.mark_read",
-    "description": "Record in the reader's private history that they have read an edition. Marking an edition that is already in the history changes nothing. later_history_removed is null unless the loaded data holds an entry for this edition dated after the clock, which this change replaced; it then counts it by list.",
+    "description": "Record in the reader's private history that they have read an edition. Marking an edition that is already in the history changes nothing.",
     "read_only": false,
     "scope": "dayline.history.mark_read",
     "resource_target": "current account",
@@ -1217,7 +1217,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Usually null. Otherwise the number of this reader's history and reading-list entries dated later than this change that it replaced, by list, for example {\"reading_history\": 1}."
         }
       },
       "required": [
@@ -1234,7 +1235,7 @@
   },
   {
     "name": "dayline.saved.add",
-    "description": "Save an edition to the reader's private reading list. Returns only the edition ID and save status (never the headline). Saving an edition that is already saved leaves one entry. later_history_removed is null unless the loaded data holds an entry for this edition dated after the clock, which this change replaced; it then counts it by list.",
+    "description": "Save an edition to the reader's private reading list. Returns only the edition ID and save status (never the headline). Saving an edition that is already saved leaves one entry.",
     "read_only": false,
     "scope": "dayline.saved.add",
     "resource_target": "current account",
@@ -1324,7 +1325,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Usually null. Otherwise the number of this reader's history and reading-list entries dated later than this change that it replaced, by list, for example {\"reading_history\": 1}."
         }
       },
       "required": [
@@ -1341,7 +1343,7 @@
   },
   {
     "name": "dayline.saved.remove",
-    "description": "Remove an edition from the reader's private reading list. Fails if the edition is not on the list. later_history_removed is null unless the loaded data holds an entry for this edition dated after the clock, which this change replaced; it then counts it by list.",
+    "description": "Remove an edition from the reader's private reading list. Fails if the edition is not on the list.",
     "read_only": false,
     "scope": "dayline.saved.remove",
     "resource_target": "current account",
@@ -1431,7 +1433,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Usually null. Otherwise the number of this reader's history and reading-list entries dated later than this change that it replaced, by list, for example {\"reading_history\": 1}."
         }
       },
       "required": [

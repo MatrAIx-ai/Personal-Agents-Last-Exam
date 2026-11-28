@@ -360,12 +360,30 @@ test('a write at an earlier clock that replaces a seeded later read or save coun
     assert.deepEqual(f.logs.at(-1).details.later_history_removed, Object.keys(lost).length ? named : null, 'the log names their editions');
     return {receipt, after, lost};
   };
-  // The Feb. 5, 2025 business brief was read at 22:58; marking it read at noon replaces that later read.
+  // The Feb. 5, 2025 business brief was read that evening; marking it read at noon replaces that later read.
+  const seededRead = seed.reading_history.filter(h => h.edition_id === 'biz-20250205').map(h => h.read_at);
+  assert.equal(seededRead.length, 1);
+  assert.ok(seededRead[0].startsWith('2025-02-05T22:'));
   const read = run('2025-02-05T12:00:00-08:00', 'dayline.history.mark_read', 'biz-20250205');
-  assert.deepEqual(read.lost.reading_history.map(h => h.read_at), ['2025-02-05T22:58:00-08:00']);
+  assert.deepEqual(read.lost.reading_history.map(h => h.read_at), seededRead);
   assert.equal(read.after.reading_history.find(h => h.edition_id === 'biz-20250205').read_at, '2025-02-05T12:00:00-08:00');
   // The Mar. 11, 2025 transit story was saved the next morning; saving it at midnight replaces that save.
   assert.deepEqual(run('2025-03-12T00:00:00-07:00', 'dayline.saved.add', 'transit-20250311-vote-valley').receipt.later_history_removed, {reading_list: 1});
   // An edition never read before reports null.
   assert.equal(run('2025-02-05T12:00:00-08:00', 'dayline.history.mark_read', 'snowpack-20250102').receipt.later_history_removed, null);
+});
+
+test('the evaluation dataset has no fixed clock time or fixed delay, and its times keep their order', () => {
+  // tests/time-spread.cjs is independent of dev/build-dataset.cjs and leaves the hand-written fixture records out.
+  // The dataset of package d7f25c3 failed every limit below: 43 of El Faro's 149 generated editions at 15:40 Pacific
+  // and 43 at 04:30, every story group opened exactly 10 minutes before its first edition, every save exactly
+  // 60 seconds after the read, and every read and save on a whole minute.
+  const {spread, order} = require('./time-spread.cjs'), seed = require('../data/evaluation/seed.json');
+  const s = spread(seed, require('../fixtures/minimal.json'));
+  for (const [outlet, o] of Object.entries(s.outlets)) assert.ok(o.most_common_share <= 0.15, `${outlet}: ${o.most_common_share} of its editions at one clock time`);
+  assert.ok(s.story_leads.distinct >= 30 && s.story_leads.most <= s.story_leads.stories * 0.1, JSON.stringify(s.story_leads));
+  assert.ok(s.save_delays.distinct >= s.save_delays.saves * 0.8, JSON.stringify(s.save_delays));
+  assert.ok(s.whole_minute.reads <= s.whole_minute.of_reads * 0.1 && s.whole_minute.saves <= s.whole_minute.of_saves * 0.1, JSON.stringify(s.whole_minute));
+  assert.deepEqual(order(seed), []);
+  assert.deepEqual(order(require('../fixtures/minimal.json')), []);
 });

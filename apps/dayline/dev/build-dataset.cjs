@@ -19,6 +19,8 @@ const rng = () => {state |= 0; state = state + 0x6D2B79F5 | 0; let t = Math.imul
 const int = (a, b) => a + Math.floor(rng() * (b - a + 1));
 const pick = list => list[Math.floor(rng() * list.length)];
 const chance = p => rng() < p;
+// A fixed number in [0, 1) for a record ID, for choices that must not draw from the stream.
+const unit = (id, salt) => crypto.createHash('sha256').update(id + '/' + salt).digest().readUInt32BE(0) / 4294967296;
 const shuffle = list => {const a = [...list]; for (let i = a.length - 1; i > 0; i--) {const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]];} return a;};
 const pad = n => String(n).padStart(2, '0');
 const money = n => n.toLocaleString('en-US');
@@ -664,14 +666,6 @@ for (const [i, beat] of [gulls, transit, calder, calderAgencies, environment, co
 state = 20261014; // reading history
 for (const e of fixture.editions) {if (ids.has(e.edition_id)) throw Error('generated ID collides with fixture ' + e.edition_id); editions.push(structuredClone(e)); ids.add(e.edition_id);}
 for (const s of fixture.stories) if (!stories.has(s.story_id)) stories.set(s.story_id, {...s});
-// A story group exists from ten minutes before its first edition (or its fixture time, if earlier).
-for (const s of [...stories.values()]) {
-  const own = editions.filter(e => e.story_id === s.story_id).map(e => Date.parse(e.added_at));
-  if (!own.length) {stories.delete(s.story_id); continue;} // a group whose editions were all skipped
-  const fx = fixture.stories.find(x => x.story_id === s.story_id);
-  const first = Math.min(...own) - 10 * 60000;
-  s.created_at = fx && Date.parse(fx.created_at) <= first ? fx.created_at : formatLA(first);
-}
 editions.sort((a, b) => Date.parse(a.added_at) - Date.parse(b.added_at) || a.edition_id.localeCompare(b.edition_id));
 
 // Ana's history: the fixture reads and save stay verbatim; earlier reads follow her interests.
@@ -689,14 +683,71 @@ for (const e of editions) {
   let t = Date.parse(la(d, hm));
   if (t < added) t = added + int(5, 90) * 60000;
   if (t >= FIXTURE_START) continue;
-  reading_history.push({edition_id: e.edition_id, read_at: formatLA(t)}); readIds.add(e.edition_id);
+  // Seconds and the save delay come from a hash of the edition ID, so they draw nothing from the stream.
+  const read = t + Math.floor(unit(e.edition_id, 'read') * 60) * 1000;
+  reading_history.push({edition_id: e.edition_id, read_at: formatLA(read)}); readIds.add(e.edition_id);
   if (['transport', 'education', 'community', 'local-government', 'politics'].includes(e.section) && !savedIds.has(e.edition_id) && chance(0.12)) {
-    reading_list.push({edition_id: e.edition_id, saved_at: formatLA(t + 60000)}); savedIds.add(e.edition_id);
+    // She saves it for later while reading or soon after: 15 seconds to 15 minutes.
+    const saved = read + (15 + Math.floor(unit(e.edition_id, 'save') * 886)) * 1000;
+    if (saved >= FIXTURE_START) throw Error('save in the fixture window: ' + e.edition_id);
+    reading_list.push({edition_id: e.edition_id, saved_at: formatLA(saved)}); savedIds.add(e.edition_id);
   }
 }
 reading_history.sort((a, b) => Date.parse(a.read_at) - Date.parse(b.read_at));
 reading_history.push(...structuredClone(fixture.reading_history));
 reading_list.push(...structuredClone(fixture.reading_list));
+
+// ---------- fixed clock times vary ----------
+// El Faro's recurring reports and the Capitol Courier's bill coverage were written at a few fixed clock times (all
+// council votes at 15:40, all wind alerts at 04:30, the Courier at 06:15, 12:40, 17:30 or 19:05). Each such edition
+// now moves up to 20 minutes either way, with any edition that credits it, unless that would change a date, enter
+// the fixture window or come after a read of it. Offsets come from a hash of the edition ID and draw nothing from
+// the stream, so every other record keeps its bytes. The editions keep their order in the history above, because
+// reads always come at least 20 minutes after the edition.
+const FIXED = {'el-faro': new Set(['04:30', '05:10', '05:30', '06:00', '13:20', '15:40']), 'capitol-courier': new Set(['06:15', '12:40', '17:30', '19:05'])};
+const fixtureIds = new Set(fixture.editions.map(e => e.edition_id));
+const laClock = at => formatLA(Date.parse(at)).slice(11, 16);
+// Moves a timestamp, keeping its own offset (El Faro writes -03:00, the others Pacific time).
+const shiftAt = (at, ms) => at.endsWith('-03:00') ? new Date(Date.parse(at) + ms - 3 * 3600000).toISOString().slice(0, 19) + '-03:00' : formatLA(Date.parse(at) + ms);
+const readOf = new Map(reading_history.map(r => [r.edition_id, Date.parse(r.read_at)]));
+const crediting = new Map();
+for (const e of editions) for (const c of e.credits) {if (!crediting.has(c.edition_id)) crediting.set(c.edition_id, []); crediting.get(c.edition_id).push(e);}
+const moved = new Map();
+for (const e of editions) {
+  if (fixtureIds.has(e.edition_id) || !FIXED[e.outlet_id] || !FIXED[e.outlet_id].has(laClock(e.published_at))) continue;
+  const group = [e, ...(crediting.get(e.edition_id) || [])];
+  for (let k = 0; k < 6; k++) {
+    const minutes = Math.round((unit(e.edition_id, 'time-' + k) * 2 - 1) * 20), shift = minutes * 60000;
+    if (!minutes) continue;
+    const ok = group.every(x => {
+      const added = Date.parse(x.added_at) + shift, read = readOf.get(x.edition_id);
+      return formatLA(added).slice(0, 10) === x.added_at.slice(0, 10) && shiftAt(x.published_at, shift).slice(0, 10) === x.published_at.slice(0, 10)
+        && !(added >= FIXTURE_START && added <= Date.parse(CLOCK))
+        && (read === undefined || read > added) && !moved.has(x.edition_id);
+    });
+    if (!ok) continue;
+    for (const x of group) {
+      x.published_at = shiftAt(x.published_at, shift);
+      x.added_at = formatLA(Date.parse(x.added_at) + shift);
+      moved.set(x.edition_id, minutes);
+    }
+    break;
+  }
+}
+for (const e of editions) for (const c of e.credits) {
+  const source = editions.find(x => x.edition_id === c.edition_id);
+  if (source && Date.parse(source.published_at) > Date.parse(e.published_at)) throw Error('a credit precedes its source: ' + e.edition_id);
+}
+editions.sort((a, b) => Date.parse(a.added_at) - Date.parse(b.added_at) || a.edition_id.localeCompare(b.edition_id));
+
+// A story group exists from 4 to 45 minutes before its first edition (or from its fixture time, if earlier).
+for (const s of [...stories.values()]) {
+  const own = editions.filter(e => e.story_id === s.story_id).map(e => Date.parse(e.added_at));
+  if (!own.length) {stories.delete(s.story_id); continue;} // a group whose editions were all skipped
+  const fx = fixture.stories.find(x => x.story_id === s.story_id);
+  const first = Math.min(...own) - (4 + Math.floor(unit(s.story_id, 'created') * 42)) * 60000;
+  s.created_at = fx && Date.parse(fx.created_at) <= first ? fx.created_at : formatLA(first);
+}
 
 const seed = {account_id: fixture.account_id, owner_person_id: fixture.owner_person_id, outlets: fixture.outlets,
   stories: [...stories.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.story_id.localeCompare(b.story_id)),
