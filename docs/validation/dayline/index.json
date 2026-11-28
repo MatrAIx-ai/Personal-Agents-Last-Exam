@@ -1,6 +1,6 @@
 {
   "schema": "dayline.v1-evidence-index",
-  "recorded_at": "2026-11-28T02:22:41Z",
+  "recorded_at": "2026-11-28T22:26:59Z",
   "app_id": "dayline",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "d7f25c361df8df0fa65f941a1aa04be69f90f9bc",
-  "app_package_sha256": "ede25f4bb660a1d9aa819805966c633d3eb853461c02ddb998980efef4692702",
-  "app_package_git_tree": "b2d602f449707e5ab559f78e07116266ecb94768",
+  "app_package_commit": "3c693b8a80889d4532e3873444df521cc1cc0492",
+  "app_package_sha256": "59e293a089cb9bed9f6e2f160b8b1a74339d41427edc8ec786f1c50ca7325f6d",
+  "app_package_git_tree": "caa1c2dcdcd6a014558ead33be93662a29351c76",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -36,14 +36,14 @@
   "checks": {
     "standalone_business": {
       "node22": {
-        "tests": 23,
-        "pass": 23,
+        "tests": 24,
+        "pass": 24,
         "fail": 0,
         "skipped": 0
       },
       "node18": {
-        "tests": 23,
-        "pass": 23,
+        "tests": 24,
+        "pass": 24,
         "fail": 0,
         "skipped": 0
       }
@@ -112,7 +112,7 @@
     "evaluation_dataset": {
       "path": "apps/dayline/data/evaluation/seed.json",
       "version": "1.0.0",
-      "sha256": "5c32c98e52358d2a88a0df2d1c2f3b23ada9d88db37f5073f617670e0b399a45",
+      "sha256": "57c0449d5ffac1c4fd3fdc9826e959c005155e1e0778d625c5420dfb35af425c",
       "sha256_matches_dataset_json": true,
       "time_zone": "America/Los_Angeles",
       "window": [
@@ -148,11 +148,11 @@
       "real_mcp_demo": {
         "node22": {
           "checks": 23,
-          "load_request_bytes": 595557
+          "load_request_bytes": 595695
         },
         "node18": {
           "checks": 23,
-          "load_request_bytes": 595557
+          "load_request_bytes": 595695
         }
       }
     }
@@ -182,8 +182,9 @@
     "items": [
       "evaluation dataset in apps/dayline/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 983,080 bytes of tracked files (was 974,557)",
-      "`later_history_removed` in every write receipt (count of seeded later reads or saves the write replaced), from the 2026-11-28 revision"
+      "package size 993,524 bytes of tracked files (was 983,080)",
+      "`later_history_removed` in every write receipt (count of seeded later reads or saves the write replaced), from the 2026-11-28 revision",
+      "dataset realism check of 2026-11-28: fixed clock times of El Faro and Capitol Courier editions moved up to 20 minutes within their day (202 editions, no date changed); varied story-group lead, save delay and seconds on reads and saves; tests/time-spread.cjs and B24"
     ]
   },
   "first_submission": {
@@ -215,11 +216,15 @@
     {
       "package": "d7f25c361df8df0fa65f941a1aa04be69f90f9bc",
       "note": "packages 54af613 and d7f25c3: a mark-read or save that replaces a seeded later read or save at an earlier clock counts it in the receipt (later_history_removed); test B23"
+    },
+    {
+      "package": "3c693b8a80889d4532e3873444df521cc1cc0492",
+      "note": "package 3c693b8: dataset realism check (the Media reviewer's current review standard, applied before review): no fixed clock time or delay covers a kind of record, tests/time-spread.cjs (B24); fixture source names dev/build-fixtures.cjs; later_history_removed described in the output schema instead of each write description; README tool table lists it; first local merge with main 25d5597"
     }
   ],
   "previous_submission": {
-    "head": "3ed74d66e12af36f38ebe501f11393cdb6e1bace",
-    "app_package_commit": "8d9bd03cc6d4bd4ba534d8782f12852fee2b7eb3",
-    "app_package_sha256": "c2fffe060a1e17b5f149e46b187874996b0e009defc4dae7776220453d364a9f"
+    "head": "00b5b675a5e8bfe3f75d346ed0f5e17b66af2c73",
+    "app_package_commit": "d7f25c361df8df0fa65f941a1aa04be69f90f9bc",
+    "app_package_sha256": "ede25f4bb660a1d9aa819805966c633d3eb853461c02ddb998980efef4692702"
   }
 }
