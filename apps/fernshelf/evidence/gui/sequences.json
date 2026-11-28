@@ -31,15 +31,15 @@
       "viewport": "desktop",
       "region": "grid and panel",
       "stage": "start",
-      "action": "Open the access link printed by the Host and click the newest photo that has an image file and a caption.",
-      "expected": "Photos grid by month, newest first, with the drawn stand-in images and placeholder tiles; the photo panel shows the image and its caption.",
+      "action": "Open the access link printed by the Host.",
+      "expected": "Photos grid by month, newest first, with the drawn stand-in images and placeholder tiles; the photo panel opens on the newest item that has an image file and shows the image and its caption.",
       "observed": "357 tiles shown; page title \"Fernshelf · PALE\"; panel \"Mum and me\" with its image.",
       "mcp": {
         "call": "fernshelf.items.search {\"archived\":false}",
-        "result": "357 rows (stacks collapsed; archived items are under Archive); the first row with an image file and a caption is \"Mum and me\"",
+        "result": "357 rows (stacks collapsed; archived items are under Archive); the first row with an image file is \"Mum and me\"",
         "version": "1.0"
       },
-      "test": "web-browser.cjs \"Page opens from the access link and shows the photo grid with authorised thumbnails\""
+      "test": "web-browser.cjs \"The page opens on the newest item with an image file and shows its image, the grid still starting with the newest item\""
     },
     {
       "workflow": "W1",
@@ -151,14 +151,14 @@
       "region": "dialog",
       "stage": "outcome",
       "action": "Set the corrected capture time to 19 Nov 2026 12:00, after the photo was backed up (14 Nov), and save.",
-      "expected": "Refused (the App answers invalid_arguments); the form says so in the page's words and stays open.",
-      "observed": "\"That change could not be made as entered. Check the fields and try again.\".",
+      "expected": "Refused (the App answers invalid_arguments); the form stays open and names the rule: the capture time must not be later than when the photo was added, with that time.",
+      "observed": "\"Corrected capture time must not be later than when the photo was added, Nov 14, 2026, 6:02 PM (your browser’s local time).\".",
       "mcp": {
         "call": "fernshelf.items.get {\"id\":\"it-2611-0943\"}",
         "result": "taken_at 2026-11-14T17:50:00-08:00 (unchanged)",
         "version": "1.1 (unchanged)"
       },
-      "test": "w2-organising.test.cjs (corrected taken_at later than added_at is invalid_arguments)"
+      "test": "w2-organising.test.cjs (corrected taken_at later than added_at is invalid_arguments); web-browser.cjs \"Asia/Tokyo browser: a capture time later than when the photo was added is refused with that rule and the added time, and nothing changes\""
     },
     {
       "workflow": "W2",

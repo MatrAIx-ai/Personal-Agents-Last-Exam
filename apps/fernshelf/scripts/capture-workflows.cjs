@@ -145,14 +145,14 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
 
     // W1: library, search, a photo with who can see it, storage (read-only).
     let r = await mcp.call('fernshelf.items.search', {archived: false});
-    // The page opens on the newest item, which may have no image file or caption. The first frame shows
-    // the newest photo that has both: the first such row of the same newest-first search.
-    const featured = r.rows.find(x => x.kind === 'photo' && x.has_file && x.caption);
-    await select(featured.id);
-    await frame('W1', 'photos-grid', {union: {label: 'grid and panel', selectors: ['section.collection h2', '.detail .fs-media', '.detail h2 + *']}, stage: 'start', action: 'Open the access link printed by the Host and click the newest photo that has an image file and a caption.', expected: 'Photos grid by month, newest first, with the drawn stand-in images and placeholder tiles; the photo panel shows the image and its caption.',
+    // The page opens on the newest item that has an image file: the first such row of the same
+    // newest-first search.
+    const featured = r.rows.find(x => x.has_file);
+    await page.locator('.detail[data-selected-id="' + featured.id + '"] .fs-media.large img').waitFor(); await idle();
+    await frame('W1', 'photos-grid', {union: {label: 'grid and panel', selectors: ['section.collection h2', '.detail .fs-media', '.detail h2 + *']}, stage: 'start', action: 'Open the access link printed by the Host.', expected: 'Photos grid by month, newest first, with the drawn stand-in images and placeholder tiles; the photo panel opens on the newest item that has an image file and shows the image and its caption.',
       observed: (await page.locator('#records .fs-tile').count()) + ' tiles shown; page title ' + JSON.stringify(await page.title()) + '; panel ' + JSON.stringify(await page.locator('.detail h2').innerText()) + ' with ' + (await page.locator('.detail .fs-media.loaded img').count() ? 'its image' : 'no image') + '.',
-      mcp: {call: 'fernshelf.items.search {"archived":false}', result: r.total + ' rows (stacks collapsed; archived items are under Archive); the first row with an image file and a caption is ' + JSON.stringify(featured.caption), version: ver(r)},
-      test: 'web-browser.cjs "Page opens from the access link and shows the photo grid with authorised thumbnails"'});
+      mcp: {call: 'fernshelf.items.search {"archived":false}', result: r.total + ' rows (stacks collapsed; archived items are under Archive); the first row with an image file is ' + JSON.stringify(featured.caption), version: ver(r)},
+      test: 'web-browser.cjs "The page opens on the newest item with an image file and shows its image, the grid still starting with the newest item"'});
     await page.locator('.toolbar input[type=search]').fill('hall');
     await page.waitForTimeout(700); await idle(); await until('filtered', async () => (await page.locator('#records .fs-tile').count()) < 20);
     const filtered = await page.locator('#records .fs-tile').count();
@@ -199,9 +199,9 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     await submit();
     await dialog.locator('[role=alert][data-code=invalid_arguments], .form-error[data-code=invalid_arguments]').first().waitFor();
     r = await item('it-2611-0943');
-    await frame('W2', 'edit-details-invalid', {region: 'dialog', stage: 'outcome', action: 'Set the corrected capture time to 19 Nov 2026 12:00, after the photo was backed up (14 Nov), and save.', expected: 'Refused (the App answers invalid_arguments); the form says so in the page\'s words and stays open.',
+    await frame('W2', 'edit-details-invalid', {region: 'dialog', stage: 'outcome', action: 'Set the corrected capture time to 19 Nov 2026 12:00, after the photo was backed up (14 Nov), and save.', expected: 'Refused (the App answers invalid_arguments); the form stays open and names the rule: the capture time must not be later than when the photo was added, with that time.',
       observed: JSON.stringify(await dialog.locator('[data-code=invalid_arguments]').first().innerText()) + '.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'taken_at ' + r.item.taken_at + ' (unchanged)', version: ver(r) + ' (unchanged)'},
-      test: 'w2-organising.test.cjs (corrected taken_at later than added_at is invalid_arguments)'});
+      test: 'w2-organising.test.cjs (corrected taken_at later than added_at is invalid_arguments); web-browser.cjs "Asia/Tokyo browser: a capture time later than when the photo was added is refused with that rule and the added time, and nothing changes"'});
     await dialog.getByRole('button', {name: 'Cancel'}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
     await nav('Albums');
     await page.getByRole('button', {name: 'New album', exact: true}).click();

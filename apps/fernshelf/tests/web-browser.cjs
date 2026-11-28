@@ -79,6 +79,12 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     const sha = await page.locator('#records .fs-tile img').first().getAttribute('data-sha256');
     const catalog = require('../contribution/assets.catalog.json');
     check('Thumbnail bytes are the catalogued image (items.read)', catalog.assets.some(a => a.integrity.sha256 === sha));
+    // The first view opens the newest item that has an image file; the grid keeps newest-first order.
+    const photos = (await mcp.call('fernshelf.items.search', {limit: 200})).rows.filter(r => r.state === 'active' && !r.archived), opensOn = photos.find(r => r.has_file);
+    await page.locator('.detail[data-selected-id="' + opensOn.id + '"] .fs-media.large img').waitFor();
+    check('The page opens on the newest item with an image file and shows its image, the grid still starting with the newest item',
+      await page.locator('.detail').getAttribute('data-selected-id') === opensOn.id && opensOn.id !== photos[0].id && await page.locator('#records .fs-tile').first().getAttribute('data-record-id') === photos[0].id,
+      {opened: await page.locator('.detail').getAttribute('data-selected-id'), opensOn: opensOn.id, newest: photos[0].id});
     await shot('desktop-photos'); await readable(page, 'Photos');
 
     // Versions. The page reads its view as one batch at one version and never pairs those values
@@ -459,6 +465,42 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await staleOnConfirm('Delete forever drawn before the item was restored elsewhere', async () => (await dm.call('fernshelf.items.get', {id: binned})).item.state === 'active');
     await readable(q, 'Dialogs after conflicts');
     await dc.close();
+
+    // Edit details in a browser outside the account's zone (account: America/Los_Angeles). The
+    // capture-time hint, the field and the time sent are all the browser's; a capture time later than
+    // when the photo was added is refused, and the dialog names that rule with the added time.
+    const ZONE = 'Asia/Tokyo', zrun = 'browser-zone', zh = await start({app: 'fernshelf', registry, run: zrun, stateDir, profile: 'sandbox'}); hosts.push(zh);
+    const zm = patient(await open('agent', zrun)), zc = await browser.newContext({viewport: {width: 1280, height: 900}, timezoneId: ZONE}), z = await zc.newPage(); z.setDefaultTimeout(45000);
+    z.on('pageerror', e => errors.push('zone pageerror: ' + e.message));
+    z.on('console', m => { if (m.type() === 'error' && !/status of 400/.test(m.text())) errors.push('zone console: ' + m.text()); });
+    // Spaces are compared as plain spaces: ICU versions differ on the space before AM/PM.
+    const sp = t => t.replace(/[\s\u202f\u00a0]+/g, ' ');
+    const inZone = iso => sp(new Intl.DateTimeFormat('en-US', {timeZone: ZONE, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}).format(new Date(iso)));
+    const wall = iso => { const q = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).formatToParts(new Date(iso)).map(x => [x.type, x.value])); return q.year + '-' + q.month + '-' + q.day + 'T' + q.hour + ':' + q.minute; };
+    const zIdle = () => z.locator('#app[aria-busy=false]').waitFor(), zDialog = z.locator('dialog[open]'), zField = zDialog.locator('[data-field="patch.taken_at"]');
+    const zid = 'it-2611-0950', zitem = (await zm.call('fernshelf.items.get', {id: zid})).item;
+    const zEdit = async () => { await z.locator('.detail').getByRole('button', {name: 'Edit details', exact: true}).click(); await zField.waitFor(); };
+    await z.goto(zh.accessUrl); await zIdle(); await z.locator('#records .fs-tile').first().waitFor();
+    await z.locator('#records [data-record-id="' + zid + '"]').first().click(); await z.locator('.detail[data-selected-id="' + zid + '"]').waitFor(); await zIdle();
+    await zEdit();
+    const hint = sp(await zDialog.locator('label.field', {has: z.locator('[data-field="patch.taken_at"]')}).locator('small').innerText()), field = await zField.inputValue();
+    check(ZONE + ' browser: the capture-time hint and the field show the same time, in the browser\'s zone',
+      hint === 'Currently ' + inZone(zitem.taken_at) + '. In your browser’s local time.' && field === wall(zitem.taken_at), {hint, field, expected: [inZone(zitem.taken_at), wall(zitem.taken_at)]});
+    const earlier = new Date(Date.parse(zitem.taken_at) - 2 * 3600e3).toISOString();
+    await zField.fill(wall(earlier)); await zDialog.locator('button[type=submit]').click(); await zDialog.waitFor({state: 'hidden'}); await zIdle();
+    const corrected = (await zm.call('fernshelf.items.get', {id: zid})).item;
+    check(ZONE + ' browser: the corrected capture time is read back from the browser\'s zone (two hours earlier, same instant)', Date.parse(corrected.taken_at) === Date.parse(earlier), {sent: wall(earlier), stored: corrected.taken_at});
+    await zEdit();
+    await zField.fill(wall(new Date(Date.parse(zitem.added_at) + 86400e3).toISOString())); await zDialog.locator('button[type=submit]').click();
+    const zRefusal = zDialog.locator('.form-error[data-code=invalid_arguments]'); await zRefusal.waitFor();
+    const said = sp(await zRefusal.innerText());
+    check(ZONE + ' browser: a capture time later than when the photo was added is refused with that rule and the added time, and nothing changes',
+      said === 'Corrected capture time must not be later than when the photo was added, ' + inZone(zitem.added_at) + ' (your browser’s local time).' &&
+      (await zm.call('fernshelf.items.get', {id: zid})).item.taken_at === corrected.taken_at, said);
+    await z.screenshot({path: path.join(out, 'zone-capture-time-refused.png')}); report.screenshots.push('zone-capture-time-refused.png');
+    await readable(z, 'Capture time refused');
+    await zDialog.getByRole('button', {name: 'Cancel'}).click(); await zDialog.waitFor({state: 'hidden'});
+    await zc.close();
 
     // Restricted profile on a fresh run: no write controls, reads and images still work.
     const restricted = await start({app: 'fernshelf', registry, run: 'browser-restricted', stateDir, profile: 'scenario'}); hosts.push(restricted);

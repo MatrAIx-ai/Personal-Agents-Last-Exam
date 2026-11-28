@@ -163,6 +163,8 @@ function tile(item,{selectable=true,label,known=true}={}){
 // when the live Agent discovery lists its tool; a field a task policy denies is refused by Core
 // (permission_denied) and the form says so.
 const localInput=v=>{if(!v)return '';const d=new Date(v);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+// The same instant written in the browser's zone, as the datetime-local fields show and read it.
+const browserTime=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(v)):'—';
 const YESNO=[{value:'true',label:'Yes'},{value:'false',label:'No'}];
 const ROLES=[{value:'viewer',label:'Viewer'},{value:'contributor',label:'Contributor'}];
 function input(f){
@@ -173,15 +175,18 @@ function input(f){
  return n;
 }
 // open({title, submit, tool, load, fields, args}): `load` reads what the form shows and returns
-// {version, ...}; `fields(got)` lists the fields; `args(values, got)` builds the write.
-async function openForm({title,submit,tool,load,fields,args,intro}){
+// {version, ...}; `fields(got)` lists the fields; `args(values, got)` builds the write; `refused(e,
+// sent, got)`, if given, may name the rule a refusal broke (e.say) from what the form read.
+async function openForm({title,submit,tool,load,fields,args,intro,refused}){
  const got=await load();
  const list=fields(got),inputs={};
  const body=[...(intro?[intro(got)]:[]),...list.map(f=>{const n=inputs[f.key]=input(f);return el('label',{class:'field'},el('span',{},f.label+(f.required?' *':'')),f.help?el('small',{},f.help):null,n);})];
  const d=dialog(title,body,{confirm:submit,run:async()=>{
   const values={};
   for(const [k,n] of Object.entries(inputs))values[k]=n.type==='datetime-local'?(n.value?new Date(n.value).toISOString():''):n.value;
-  await write(tool,args(values,got),{version:got.version,form:true,wait:false});
+  const sent=args(values,got);
+  try{await write(tool,sent,{version:got.version,form:true,wait:false});}
+  catch(e){refused?.(e,sent,got);throw e;}
  }});
  d.querySelector('[data-field]')?.focus();
  return d;
@@ -197,7 +202,7 @@ function editDetails(id){
    {key:'caption',path:'patch.caption',label:'Caption',type:'textarea',max:2000,value:item.caption,help:'Leave empty to remove the caption.'},
    {key:'favorite',path:'patch.favorite',label:'Favourite',type:'select',options:YESNO,value:item.favorite},
    {key:'archived',path:'patch.archived',label:'Archived',type:'select',options:YESNO,value:item.archived},
-   {key:'taken_at',path:'patch.taken_at',label:'Corrected capture time',type:'datetime',value:item.taken_at,help:'Currently '+when(item.taken_at)+'. In your browser’s local time.'}],
+   {key:'taken_at',path:'patch.taken_at',label:'Corrected capture time',type:'datetime',value:item.taken_at,help:'Currently '+browserTime(item.taken_at)+'. In your browser’s local time.'}],
   args:(v,{item})=>{
    const patch={};
    if('caption' in v){const c=v.caption.trim()||null;if(c!==item.caption)patch.caption=c;}
@@ -205,6 +210,12 @@ function editDetails(id){
    if(v.taken_at&&Math.floor(Date.parse(v.taken_at)/60000)!==Math.floor(Date.parse(item.taken_at)/60000))patch.taken_at=v.taken_at;
    if(!Object.keys(patch).length)noChange();
    return {id,patch};
+  },
+  // The App refuses a capture time later than when the item was added; its message is written for
+  // the Agent, so the page compares the time sent with the added time it read and names that rule.
+  refused:(e,{patch},{item})=>{
+   if(e.code==='invalid_arguments'&&patch.taken_at&&Date.parse(patch.taken_at)>Date.parse(item.added_at))
+    e.say='Corrected capture time must not be later than when the '+(item.kind==='video'?'video':'photo')+' was added, '+browserTime(item.added_at)+' (your browser’s local time).';
   }});
 }
 function renameAlbum(id){
@@ -680,6 +691,15 @@ async function loadView(u){
  }
 }
 
+// ---------- first view ----------
+// The shared mount opens the first item of the view unless this tab already opened one. Fernshelf
+// opens the newest item that has an image file instead (items arrive newest first; with no such item
+// it opens the newest item): until the first item is shown, `sort` moves that item to the front of the
+// list the mount picks from, while the grid keeps the library's own order.
+let opening=null;
+try{if(!sessionStorage.getItem('fernshelf-selected'))opening=true;}catch{}
+const opened=()=>{opening=null;delete config.sort;};
+
 // ---------- App configuration for the shared mount ----------
 export const config={
  id:'fernshelf',title:'Fernshelf',description:'Your photo library: albums, sharing, removal requests, storage and trash.',
@@ -694,6 +714,7 @@ export const config={
   debounceSearch();
   loadingView=true;seen=null;queue.length=0;covers.clear();
   try{await loadView(u);}finally{loadingView=false;}
+  if(opening===true){opening=u.records.find(r=>r.state==='active'&&!r.archived&&r.has_file)?.id||null;if(!opening)opened();}
   const foot=document.querySelector('.sidebar-foot');
   if(foot&&A.account)foot.replaceChildren(el('span',{class:'avatar small','aria-hidden':'true'},A.account.display_name.split(' ').map(x=>x[0]).join('').slice(0,2)),el('div',{},el('strong',{},A.account.display_name),el('small',{},A.account.plan)));
   return A;
@@ -730,9 +751,11 @@ export const config={
   if(s==='requests')return requestsView();
   if(s==='storage')return storageView();
   if(s==='activity')return activityView();
+  if(config.sort){const keep=new Set(shown);shown=u.records.filter(r=>keep.has(r));}
   return libraryView(shown,u);
  },
- view:item=>photoView(item),
+ sort:(a,b)=>(b.id===opening)-(a.id===opening),
+ view:item=>{opened();return photoView(item);},
  emptyView:u=>el('div',{class:'empty'},el('h3',{},{albums:'Choose an album',sharing:'Who sees what',activity:'Activity',requests:'Removal requests'}[u.section]||'Nothing selected'),
   el('p',{},{albums:'Open an album to see its items, members and links.',sharing:'Open an album to change its members or links.',activity:'Open a notice to go to the album or request it is about.',requests:'Select a photo in a request to see where it is visible.'}[u.section]||'Select an item to see its details.')),
  sectionAfter:(tool,args,result)=>{report(tool,args,result);return tool===T.create?'album:'+result.id:null;}
