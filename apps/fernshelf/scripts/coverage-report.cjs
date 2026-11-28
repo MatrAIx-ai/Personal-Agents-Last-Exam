@@ -42,8 +42,8 @@ const FAMILIES = [
 ];
 // Stored due times: they say when something will happen, so they are not history.
 const SCHEDULED = [
-  {kind: 'purge_at', what: 'a trashed item is deleted for good', records: d => d.items.filter(i => i.state === 'trashed').map(i => ({id: i.id, at: i.purge_at}))},
-  {kind: 'expires_at', what: 'a share link stops working', records: d => d.links.filter(l => l.expires_at && !l.revoked_at).map(l => ({id: l.id, at: l.expires_at}))}
+  {kind: 'purge_at', label: ['purge date', 'purge dates'], what: 'a trashed item is deleted for good', records: d => d.items.filter(i => i.state === 'trashed').map(i => ({id: i.id, at: i.purge_at}))},
+  {kind: 'expires_at', label: ['link expiry', 'link expiries'], what: 'a share link stops working', records: d => d.links.filter(l => l.expires_at && !l.revoked_at).map(l => ({id: l.id, at: l.expires_at}))}
 ];
 // What each family's records are made of, from contribution/dataset.json.
 const PROVENANCE = {
@@ -96,8 +96,18 @@ function build() {
   const scheduled = SCHEDULED.map(s => {
     const recs = s.records(data).filter(r => Date.parse(r.at) > clockMs).map(r => ({id: r.id, at: r.at, date: localDate(r.at)})).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
     const byMonth = {}; for (const r of recs) byMonth[r.date.slice(0, 7)] = (byMonth[r.date.slice(0, 7)] || 0) + 1;
-    return {field: s.kind, meaning: s.what, records: recs.length, by_month: byMonth, dates: recs.map(r => r.date)};
+    return {field: s.kind, label: s.label, meaning: s.what, records: recs.length, by_month: byMonth, dates: recs.map(r => r.date)};
   });
+  // The clock as the account holder reads it, e.g. "2026-11-20 09:00".
+  const clockParts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'})
+    .formatToParts(new Date(clockMs)).map(x => [x.type, x.value]));
+  const clockLocal = clockParts.year + '-' + clockParts.month + '-' + clockParts.day + ' ' + clockParts.hour + ':' + clockParts.minute;
+  const clockMonth = clockDate.slice(0, 7), lastMonth = WINDOW.end.slice(0, 7);
+  const dueAfter = scheduled.map(s => ({field: s.field, label: s.label, meaning: s.meaning, records: s.records,
+    rest_of_clock_month: s.by_month[clockMonth] || 0, later_months: s.records - (s.by_month[clockMonth] || 0)}));
+  const laterMonths = months().filter(m => m > clockMonth && m <= lastMonth);
+  const laterName = laterMonths.length === 1 ? laterMonths[0] : laterMonths.length ? laterMonths[0] + ' to ' + laterMonths.at(-1) : 'no later month';
+  const dueText = dueAfter.map(s => s.records + ' ' + s.label[s.records === 1 ? 0 : 1] + ' (`' + s.field + '`, when ' + s.meaning + ': ' + s.rest_of_clock_month + ' in the rest of ' + clockMonth + ', ' + s.later_months + ' in ' + laterName + ')').join(' and ');
   const takenBefore = data.items.filter(i => localDate(i.taken_at) < WINDOW.start).length;
   const files = ['fixtures/reference.json', 'fixtures/clock.json', 'contribution/dataset.json', 'contribution/assets.catalog.json',
     'scripts/build-reference-fixture.cjs', 'scripts/reference-history.cjs', 'dev/places.cjs', 'dev/draw-images.cjs'];
@@ -122,11 +132,16 @@ function build() {
     dates: Object.fromEntries(dates.map(d => [d, {records: all.get(d).records, sources: [...all.get(d).sources]}])),
     after_clock: {
       clock,
+      clock_local: clockLocal + ' ' + zone,
+      clock_month: clockMonth,
       last_history_date: lastHistory,
       history_records_after_clock: sources.reduce((n, s) => n + s.records_after_clock, 0),
-      gap: 'No record of what happened exists after the clock (' + clock + '): from then to ' + WINDOW.end + ' the fixture holds only stored due times. ' +
-        'History dates in November 2026 end on ' + lastHistory + '; December 2026 has no history record.',
-      before_opening: 'The account was opened on ' + localDate(data.account.opened_at) + ', so ' + WINDOW.start + ' to the day before have no record.',
+      gap: 'The fixture clock is ' + clockLocal + ' (' + zone + '; `' + clock + '`). The part of the window after the clock, the rest of ' + clockMonth +
+        (laterMonths.length ? ' and all of ' + laterName : '') + ' (to ' + WINDOW.end + '), holds no history record: no record of what happened is dated after the clock, and history dates end on ' + lastHistory + '. ' +
+        'That part of the window is covered only by scheduled due times stored in the fixture: ' + dueText + '. These are counted from the fixture below and are not history.',
+      before_opening: 'The window starts on ' + WINDOW.start + ', but the account opens on ' + localDate(data.account.opened_at) + ', so ' + WINDOW.start + ' to ' +
+        localDate(new Date(Date.parse(data.account.opened_at) - 86400000).toISOString()) + ' hold no record.',
+      due_after_clock: dueAfter,
       scheduled
     },
     exclusions,
@@ -139,6 +154,9 @@ function build() {
       real_records: 0,
       statement: 'Every record is synthetic. Fernshelf is one fictional person\'s private photo library; no real account, website or photo was collected. ' +
         'The records were written by hand or generated from fixed seeds by the scripts named below, and the image files were drawn by a script.',
+      real_anchor: 'none',
+      split: 'Not computed per record: the fixture stores no source tag, and many records combine hand-written content with generated dates and history ' +
+        '(for example a hand-written item whose arrival time and edits come from scripts/reference-history.cjs). The "Generated by" column of the Sources table lists the sources that wrote records of each family.',
       sources: sourceInfo
     }
   };
@@ -157,6 +175,7 @@ function markdown(r) {
     '**, from ' + r.totals.earliest + ' to ' + r.totals.latest + '. Months with records: ' + r.totals.months_with_records + ' of 24' +
     (r.totals.months_without_records.length ? ' (none in ' + r.totals.months_without_records.join(', ') + ')' : '') + '.');
   p('- Provenance: ' + r.provenance.statement + ' Real records: ' + r.provenance.real_records + '.');
+  p('- Window edges: ' + r.after_clock.before_opening + ' After the clock (' + r.after_clock.clock_local + ') there is no history; see [Gaps and scheduled dates](#gaps-and-scheduled-dates).');
   p('- Exclusions: ' + (r.exclusions.length ? r.exclusions.length + ' (listed in report.json)' : 'none; every authoritative date is present, valid and inside the window') + '.');
   p('');
   p('## Sources');
@@ -178,13 +197,15 @@ function markdown(r) {
   p('');
   p('## Gaps and scheduled dates');
   p('');
-  p(r.after_clock.gap + ' History records dated after the clock: ' + r.after_clock.history_records_after_clock + '. ' + r.after_clock.before_opening);
+  p('- Before the account opened: ' + r.after_clock.before_opening);
+  p('- After the clock: ' + r.after_clock.gap + ' History records dated after the clock: ' + r.after_clock.history_records_after_clock + '.');
   p('');
-  p('Stored due times after the clock. They are scheduled, not history, and are not counted above:');
+  p('Stored due times after the clock, by family. They are scheduled, not history, and are not counted above:');
   p('');
-  p('| Field | Meaning | Count | By month | Dates |');
-  p('| --- | --- | ---: | --- | --- |');
-  for (const s of r.after_clock.scheduled) p('| `' + s.field + '` | ' + s.meaning + ' | ' + s.records + ' | ' + Object.entries(s.by_month).map(([m, n]) => m + ': ' + n).join(', ') + ' | ' + s.dates.join(', ') + ' |');
+  p('| Field | Meaning | Count | Rest of ' + r.after_clock.clock_month + ' | By month | Dates |');
+  p('| --- | --- | ---: | ---: | --- | --- |');
+  for (const s of r.after_clock.scheduled) p('| `' + s.field + '` | ' + s.meaning + ' | ' + s.records + ' | ' + (s.by_month[r.after_clock.clock_month] || 0) + ' | ' +
+    Object.entries(s.by_month).map(([m, n]) => m + ': ' + n).join(', ') + ' | ' + s.dates.join(', ') + ' |');
   p('');
   p('## Not counted');
   p('');
@@ -192,11 +213,16 @@ function markdown(r) {
   p('');
   p('## Provenance');
   p('');
+  p('All records are synthetic and there is no real anchor: real records: ' + r.provenance.real_records + ', and no real record anchors any part of the window, November 2026 included. ' +
+    r.provenance.statement.replace(/^Every record is synthetic\. /, ''));
+  p('');
+  p('Hand-written and generated records: ' + r.provenance.split);
+  p('');
   p('| Source ID | Kind | Method | Tool | Seed |');
   p('| --- | --- | --- | --- | --- |');
   for (const s of r.provenance.sources) p('| `' + s.source_id + '` | ' + s.kind + ' | ' + s.method + ' | `' + s.tool + '` | ' + (s.seed === null ? 'none (' + s.seed_note + ')' : s.seed) + ' |');
   p('');
-  p('What each source wrote is described in `contribution/dataset.json`. The fixture does not store a per-record source tag; the "Generated by" column above lists the sources that wrote records of each family.');
+  p('What each source wrote is described in `contribution/dataset.json`.');
   p('');
   p('## Files');
   p('');
