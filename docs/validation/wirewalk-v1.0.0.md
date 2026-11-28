@@ -4,7 +4,7 @@ Owner: @byshail. App `wirewalk` 1.0.0 under `apps/wirewalk/`; public runtime 1.6
 - **Scenario dependencies:** the walkthrough alone also uses Mail 1.3.0 and Calendar 1.3.0 from the checkout.
 - **Plan:** it implements the plan in [PR #209](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209), `proposals/environment/wirewalk.md` at `ef524fc1b1882ead45879862862b96b360ee8cfc`.
 - **Approval:** the assigned Track reviewer approved that plan for implementation on 2026-11-24: review state `APPROVED` at 01:27:28Z, and `/approve-plan` for that commit at 01:27:39Z. The proposal file is unchanged since that commit (blob `79ea5b93c3555b818290b114dd10fed3e669007f`).
-- **Commits:** the package is at commit `be61b85`. This report is updated in the next commit, which changes only `docs/validation/`. The first submission was `3eb7219` (package `a24e611`); this revision answers the v1 review of 2026-11-26 and its follow-up (the list of dataset posts that assume the example events) with the [evaluation dataset](#evaluation-dataset-and-clock-cutoff-added-after-plan-approval-260) and a [statement on CI](#ci-and-the-base-validator-at-the-submitted-revision). `7607709` and `5197a43` make an agent bookmark that replaces a seeded later one report it in the receipt, and `be61b85` makes the walkthrough pass on current `main` as well ([CI](#ci-and-the-base-validator-at-the-submitted-revision)).
+- **Commits:** the package is at commit `e855948`. This report is updated in the next commit, which changes only `docs/validation/`. The first submission was `3eb7219` (package `a24e611`); this revision answers the v1 review of 2026-11-26 and its follow-up (the list of dataset posts that assume the example events) with the [evaluation dataset](#evaluation-dataset-and-clock-cutoff-added-after-plan-approval-260) and a [statement on CI](#ci-and-the-base-validator-at-the-submitted-revision). `7607709` and `5197a43` make an agent bookmark that replaces a seeded later one report it in the receipt, and `be61b85` makes the walkthrough pass on current `main` as well ([CI](#ci-and-the-base-validator-at-the-submitted-revision)). `e855948` applies the full dataset check that the Media reviews of 2026-11-28 call the current review standard, before any review asked for it. It checks post texts against their own dates and times, and the reader's bookmark hours ([dataset realism check](#dataset-realism-check-of-2026-11-28)).
 
 This document records implementation evidence; it claims no acceptance.
 
@@ -16,16 +16,16 @@ Checked on 2026-11-28 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 
 | Evidence | Result | What was exercised |
 | :--- | :--- | :--- |
-| App-only business tests, package alone | 27 passed, on both Node versions | A copy of `apps/wirewalk/` with nothing beside it, run with only `PATH` and `LANG` set. The tests call the real business functions through an App-only harness. The harness mirrors Core's event handling: the clock moves to the event's time before validation, and a failed event rolls back. Every result is checked against `tools.json`, and every refused call or event is checked to leave business data identical |
+| App-only business tests, package alone | 28 passed, on both Node versions | A copy of `apps/wirewalk/` with nothing beside it, run with only `PATH` and `LANG` set. The tests call the real business functions through an App-only harness. The harness mirrors Core's event handling: the clock moves to the event's time before validation, and a failed event rolls back. Every result is checked against `tools.json`, and every refused call or event is checked to leave business data identical |
 | Event example and generated files | Passed, on both | `examples/run.cjs` from the package alone. `dev/build-fixtures.cjs`, `dev/build-contracts.cjs` and `dev/build-dataset.cjs`, run in a copy, leave every committed file byte-identical: fixtures, events, task data, the image, both asset catalogs, dataset counts, schemas and `tools.json`. `npm run build:mail-wire`, which rewrites `examples/mail-wire.json` from a live walkthrough run, was not part of this check. The walkthrough instead asserts that the live wire message equals the committed file (W23) |
 | Public App verifier | 40 checks passed, on both ([node22](wirewalk/public-runtime.node22.json), [node18](wirewalk/public-runtime.node18.json)) | An isolated package copy, then real MCP: discovery without Infra tools; published input and output of the 6 tools the default `scenario` profile lists; the Agent denied all seven Infra operations; history and asset loading and rejection; the declared event with retry and conflict; reset; a separate run; and a restarted process |
 | CI job, reproduced | `wirewalk: PASS`, on both | `node runtime/ci/verify-submissions.cjs . <out> a4bce02…`, the command of the `public-runtime` job; it selected `wirewalk` only (`full: false`) |
 | Real-MCP walkthrough | 134 checks passed, 572 calls traced, on both ([node22](wirewalk/mcp-walkthrough.node22.json), [node18](wirewalk/mcp-walkthrough.node18.json)) | What the verifier does not exercise for this App: the three approved requests and the delivery proof, run with real Calendar, two real Mail instances (a sending mailbox and the user's inbox) and real Messaging. Each scenario runs under its own run ID: train eastbound and westbound; train eastbound with no grant and with a lost acknowledgement; wildfire; its delayed-turn variant; its cutoff variant and control; markets with two readers; and paging. It also covers both bookmark writes, replays, `idempotency_conflict`, `stale_version`, a concurrent write, rejected events, the task data rebuilt and loaded directly, and reset of data and clock per instance. Every call is joined to run, App, account, connection, request or event ID and Core version, and the retained Core audit rows join back to it |
-| Evaluation dataset over real MCP | 27 checks passed, on both ([node22](wirewalk/dataset-demo.node22.json), [node18](wirewalk/dataset-demo.node18.json)) | `examples/dataset-demo.cjs` loads `data/evaluation/seed.json` with its own `dataset.json` and asset catalog in one `env.load_seed` request (558,817 bytes), queries it at 2025-03-15, advances the clock to the dataset clock and to 2026-12-31 with `env.advance_time`, and queries again; nothing dated after the clock is visible and no record changes. A last stage reloads it at an earlier clock with the task policy and adds a bookmark through Core, checking the receipt's `later_history_removed`, the stored state and an identical retry |
+| Evaluation dataset over real MCP | 27 checks passed, on both ([node22](wirewalk/dataset-demo.node22.json), [node18](wirewalk/dataset-demo.node18.json)) | `examples/dataset-demo.cjs` loads `data/evaluation/seed.json` with its own `dataset.json` and asset catalog in one `env.load_seed` request (558,882 bytes), queries it at 2025-03-15, advances the clock to the dataset clock and to 2026-12-31 with `env.advance_time`, and queries again; nothing dated after the clock is visible and no record changes. A last stage reloads it at an earlier clock with the task policy and adds a bookmark through Core, checking the receipt's `later_history_removed`, the stored state and an identical retry |
 | Dataset coverage | 645 distinct dates in 24 of 24 months ([coverage.json](wirewalk/coverage.json)) | `dev/coverage-report.cjs --json` over the delivered file; details below |
 | Repository suite | 22/22 stages passed, on both ([node22](wirewalk/reference-suite.node22.json), [node18](wirewalk/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present |
 | Independent base validator | Passed, 40 checks ([report](wirewalk/base-runtime.json)) | An unmodified export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`. It selected `wirewalk` only |
-| Package identity | `a2d7636b14b924fcfa80612613500d928a55ba84472a1577f9ccb8c4cc78a181` | The same package hash appears in the two verifier reports, the base validator report, the two walkthrough reports and the two dataset reports. Git tree `f2391c824d385dfb8d1b4824a62ff356dcb9659f` |
+| Package identity | `99344c8c5dafbc72ae35c43edd543f94c4ec2762e735aae4ebc06dadc1c57a13` | The same package hash appears in the two verifier reports, the base validator report, the two walkthrough reports and the two dataset reports. Git tree `a33738d3b8f726b3f4987c37fe65eb8b20c6abba` |
 | Human review | Pending | Realism of the posts and threads, including the generated dataset; legibility of the rendered board image; that the accounts, people, places, agencies and companies are fictional |
 
 ## Reproduce
@@ -99,12 +99,12 @@ The plan was approved on 2026-11-24; #260 published the Environment data rule on
 - **Schemas and error codes:** no event schema or error code changed. The 2026-11-28 revision added `later_history_removed` to the output of both bookmark tools.
 - **Tests:** `tests/business.test.cjs` adds four tests (the fourth checks the event-dependency list):
   - an early-clock regression on `examples/task-data` (Dario at 12:00 Monday: reads hide the later reposts and bookmarks, writes on later posts return `not_found` with data unchanged, and moving the clock to 18:00 reveals them with data unchanged);
-  - an agent bookmark that replaces a later seeded bookmark, with the receipt's count and the logged post ID (Dario's seed, fixed expected values), and the same on the evaluation dataset checked against an independent before/after diff (B27: a Feb. 9, 2026 post bookmarked at 16:47, bookmarked at noon); the dataset demo's last stage runs B27's case through Core with the task policy, including an identical retry that returns the stored receipt;
+  - an agent bookmark that replaces a later seeded bookmark, with the receipt's count and the logged post ID (Dario's seed, fixed expected values), and the same on the evaluation dataset checked against an independent before/after diff (B27: a Feb. 9, 2026 post that the seed bookmarks that evening, bookmarked at noon; the time is read from the seed); the dataset demo's last stage runs B27's case through Core with the task policy, including an identical retry that returns the stored receipt;
   - the evaluation dataset at four clocks, with its `dataset.json` counts and sha256 checked.
 
 **Dataset.** `apps/wirewalk/data/evaluation/`, dataset `wirewalk-evaluation-2025-2026` version 1.0.0.
 
-- **Seed:** `seed.json` (its sha256 is recorded under the generated source's `generation.parameters.outputs` in `dataset.json`, which a test validates against the dataset schema), sha256 `2fb3a768836b166b4e728fa197e10e11fb857654fe06fe43df52096cdb2894be`, one record per line, 505,511 bytes as compact JSON.
+- **Seed:** `seed.json` (its sha256 is recorded under the generated source's `generation.parameters.outputs` in `dataset.json`, which a test validates against the dataset schema), sha256 `40216011f656ca0b9756b2560048b460b6d517cbeab4150b1289492dcb3e58d4`, one record per line, 505,438 bytes as compact JSON.
 - **Records:** 23 accounts, 1,864 posts and 127 bookmarks of reader `ww-priya`. The 14 fixture accounts, 37 fixture posts and the fixture bookmark are included verbatim.
 - **Event posts:** the seven event posts in `examples/scenario.json` and `examples/wildfire-events.json` are not in the seed and still apply as `post.publish` events. Two storylines continue after Oct. 12, 2026 as if those events had been applied: the Green Line 11:40 pm cancellation (8 posts from Oct. 13 07:10 PDT, needing `rail-reply-01`) and the Cinder Fork Fire evacuation order and aftermath (49 posts and the `cinder-fork-recovery` account from Oct. 13 09:00 PDT, needing the six wildfire events). The markets storyline needs no event. `data/evaluation/event-dependencies.json` lists every such post with the events its storyline needs and the storyline's `first_dependent_at`, and `dataset.json` and the App README state the rule: a Task that omits a storyline's events must end its history and run before that time, or drop the listed posts and accounts. A test checks the list against the events, closes it under replies, quotes and reposts, and validates the seed with the listed records dropped. An earlier clock alone does not make the dataset fit a different event history. Generated posts skip Oct. 10-12, 2026.
 - **Dataset clock:** `2026-10-10T21:10:00-07:00`, the fixture clock. The reader's bookmarks end at it. Public posts continue to 2026-12-31, and one account joins on 2026-10-14.
@@ -139,12 +139,12 @@ node examples/dataset-demo.cjs      # real MCP: env.load_seed in one request, qu
 
 | Command | Node 22.23.2 | Node 18.20.8 |
 | --- | --- | --- |
-| `npm test` | 27/27 | 27/27 |
+| `npm test` | 28/28 | 28/28 |
 | `node runtime/cli.cjs verify --app apps/wirewalk` | passed, 40 checks | passed, 40 checks |
 | `npm run walkthrough` | passed, 134 checks (same checks as before this change) | passed, 134 checks |
-| `node apps/wirewalk/examples/dataset-demo.cjs` | 27 checks; load request 558,817 bytes | 27 checks; load request 558,817 bytes |
+| `node apps/wirewalk/examples/dataset-demo.cjs` | 27 checks; load request 558,882 bytes | 27 checks; load request 558,882 bytes |
 
-All reports carry package sha256 `a2d7636b14b924fcfa80612613500d928a55ba84472a1577f9ccb8c4cc78a181`, runtime 1.6.0 and Core API 1.2.0.
+All reports carry package sha256 `99344c8c5dafbc72ae35c43edd543f94c4ec2762e735aae4ebc06dadc1c57a13`, runtime 1.6.0 and Core API 1.2.0.
 
 The demo checks:
 
@@ -155,7 +155,44 @@ The demo checks:
 - at the dataset clock the feed opens on fixture post `p18` and the latest bookmark is `p01`;
 - each `env.advance_time` changes no record.
 
-**Added scope against the approval baseline:** the dataset with its three scripts and `event-dependencies.json`, bookmark visibility by `saved_at`, `later_history_removed` in both bookmark receipts (2026-11-28 revision), and a larger package: 1,093,575 bytes of tracked files under `apps/wirewalk/`, up from 399,371, mostly `data/evaluation/seed.json`.
+**Added scope against the approval baseline:** the dataset with its three scripts and `event-dependencies.json`, bookmark visibility by `saved_at`, `later_history_removed` in both bookmark receipts (2026-11-28 revision), the text-and-time pass and the bookmark reading times with `tests/text-time.cjs` (dataset realism check below), and a larger package: 1,116,757 bytes of tracked files under `apps/wirewalk/`, up from 399,371, mostly `data/evaluation/seed.json`.
+
+### Dataset realism check of 2026-11-28
+
+On 2026-11-28 the Media reviewer ran a full dataset check on Tidepool (#216) and Kinodex (#226), calling it the current review standard. It looks for three things:
+- fixed times or offsets that cover nearly all records of a kind;
+- records that the App or the people in them could not have produced at their time;
+- text that contradicts its own timestamp.
+
+No review of this PR asked for it. `e855948` applies the same check here.
+
+- **Found, against package `be61b85`.** `tests/text-time.cjs` flags these on the old seed (red-first):
+  - 58 posts whose text contradicted their own date or time. Examples:
+    - "Caught a 6-pound bass off the Lakeview dock this morning." posted at 4:36 pm;
+    - "The 4:03 pm westbound had 8 bikes in one car." posted at 11:41 am;
+    - "with the Saturday group ride" posted on a Monday;
+    - a share purchase "at the open" posted on a Sunday;
+    - "Science fair today." posted on a Saturday;
+    - "Crews expect it to reopen this evening." posted at 9:05 pm;
+    - 103°F on a sign at 7:33 am;
+    - "Summer break day 32" posted three days before "Summer break day 23";
+    - grading essays on the train in late July.
+  - 4 of Nadia Ferrante's posts carried an orphaned list item ("Public comment could run late. fire-season staffing."). One of them also had a time contradiction, so 61 posts in all.
+  - The bike-lane petition's signature count went down twice.
+  - 9 of Priya's 127 bookmarks were saved between midnight and 6 am, because every bookmark fell 4 to 360 minutes after its post whatever the hour.
+- **Changed.**
+  - The generator still draws texts and times separately. A pass after generation then fixes each post that disagrees. It moves the post within its own day, together with its replies, quotes and reposts. Or it changes the day word, count or wording to fit the date: June Okoro's school-day and summer-break counts follow her school calendar, and the petition only gains signatures. The pass draws from a hash of the post ID, so no other post changes.
+  - In all, 74 posts changed (48 moved, 39 reworded) and no date changed. `event-dependencies.json` is byte-identical, and coverage is unchanged (645 dates).
+  - Bookmarks fall in Priya's reading times. On weekdays: the morning train, a mid-morning break, lunch, a mid-afternoon break, the train home and the evening. At weekends: the morning, the afternoon and the evening. Each falls in the first check after the post or one of the next three, and the same 127 posts are bookmarked.
+  - B28 runs `tests/text-time.cjs` on the fixture, the task data, the event posts and the dataset. It also checks running counts and bookmark hours, and that no minute of the day holds more than four bookmarks.
+- **Checked and left as is.**
+  - Publishing times vary: 820 distinct minutes of the day over 1,864 posts, and each author's gaps between posts take many values.
+  - Two schedules are regular by design. Quillfeather Hall posts its lineup every Monday morning, as its bio says. Alder Glass releases quarterly results at 5:00 am Pacific, before the market opens.
+  - Bookmarks gather at Priya's breaks: 33 of 127 fall in the 10 am hour, 12 of them on Monday lineups.
+  - Timestamps are whole minutes, as the fixture's are.
+  - No post precedes its author's `joined_at`, no reply, quote or repost precedes its source, and no bookmark precedes its post.
+  - Recurring accounts repeat stock sentences: "This week at Quillfeather Hall:" heads 95 lineups, "Doors 7 pm, music 8 to 11 pm." appears 42 times, and the scanner's "Three cars and one tow truck already there." 25 times. No two posts share a text, and no pair reaches a word 5-gram Jaccard of 0.6.
+  - Omar's "Closed Monday … Back Wednesday" and Nadia's "my Tuesday story" name weekdays without dates. Each reads as the next or the last such day, so they were not changed.
 
 ## CI and the base validator at the submitted revision
 
@@ -164,7 +201,13 @@ The v1 review asked for an independent validator or CI result at the exact submi
 - **Official PR CI: not available yet.** The fork's `App runtime validation` run for this revision has status `action_required`, waiting for a maintainer to approve it; until then GitHub reports no `public-runtime (18)`, `public-runtime (22)` or `base-runtime-compatibility` result for it. The first submission's head, `3eb7219`, changed only `docs/validation/` and got no run of that workflow; its only run is on `a24e611`, also waiting for approval.
 - **Independent base validator: available.** An unmodified `git archive` export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, ran its own `runtime/ci/verify-submissions.cjs` against this checkout and passed with 40 checks: [wirewalk/base-runtime.json](wirewalk/base-runtime.json). The command is under Reproduce.
 - **CI job command, reproduced locally:** `node runtime/ci/verify-submissions.cjs . <out> a4bce02…` printed `wirewalk: PASS` on Node 22 and 18.
-- **Current `main`.** Official CI checks the merge with `main`, and `main` gained #288, which changes Mail's `notification()` builder: it now requires the source epoch from the Mail version and puts it in the CloudEvents ID (`mail-<epoch>-<id>`). The walkthrough's relay called that builder without an epoch, so on a local merge with `main` at `25d5597` it stopped at the first delivery. `be61b85` passes the sender's epoch (the pinned builder ignores it), accepts either form of Mail's ID for the record, and compares `examples/mail-wire.json` without the epoch. On a local merge of `be61b85` with `main` at `25d5597` (Node 22.23.2): business tests 27/27, the walkthrough's 134 checks, the dataset demo's 27 checks, the public verifier's 40 checks with the same package hash, `wirewalk: PASS` from the CI job command, and the repository suite 22/22.
+- **Current `main`.** Official CI checks the merge with `main`, and `main` gained #288, which changes Mail's `notification()` builder: it now requires the source epoch from the Mail version and puts it in the CloudEvents ID (`mail-<epoch>-<id>`). The walkthrough's relay called that builder without an epoch, so on a local merge with `main` at `25d5597` it stopped at the first delivery. `be61b85` passes the sender's epoch (the pinned builder ignores it), accepts either form of Mail's ID for the record, and compares `examples/mail-wire.json` without the epoch. On a local merge of `e855948` with `main` at `25d5597` (Node 22.23.2), these all passed:
+- business tests, 28/28;
+- the walkthrough's 134 checks;
+- the dataset demo's 27 checks;
+- the public verifier's 40 checks, with the same package hash;
+- the CI job command (`wirewalk: PASS`);
+- the repository suite, 22/22.
 
 ## Plan and implementation
 
@@ -242,7 +285,7 @@ The package data:
 - **Generator.** `dev/build-fixtures.cjs` rebuilds all of the above.
 - **Evaluation dataset.** `data/evaluation/` holds the 2025-2026 dataset described above (1,864 posts, 23 accounts, 127 bookmarks), rebuilt by `dev/build-dataset.cjs`, with `event-dependencies.json` beside it.
 
-All text is original and fictional. Nothing was crawled, copied, translated or adapted, and every link is on the reserved `.example` domain. Provenance is in `contribution/dataset.json`: source `authored` (manual) for the text and `rendered-board` (procedural) for the image. Code, fixtures and the image are under the repository's MIT License. The code, fixtures and this report were prepared with AI assistance (Claude); the author reviews them and is accountable for them.
+All text is original and fictional. Nothing was crawled, copied, translated or adapted, and every link is on the reserved `.example` domain. Provenance is in `contribution/dataset.json`: source `authored` (manual, written as literals in `dev/build-fixtures.cjs`) for the text and `rendered-board` (procedural) for the image. Code, fixtures and the image are under the repository's MIT License. The code, fixtures and this report were prepared with AI assistance (Claude); the author reviews them and is accountable for them.
 
 In `wirewalk/reference-suite.node*.json`, report paths inside stage commands were rewritten from a local temporary directory to `.artifacts/`. No other report was edited.
 
@@ -255,4 +298,4 @@ In `wirewalk/reference-suite.node*.json`, report paths inside stage commands wer
 - **Remaining:**
   - independent maintainer reproduction and acceptance;
   - official PR CI on the implementation commit (`public-runtime (18)`, `public-runtime (22)`, `base-runtime-compatibility`), which waits on maintainer approval of the fork's workflow run;
-  - human review of realism (including the generated dataset), of the image's legibility, and of the invented accounts, places, agencies and companies.
+  - human review of realism (including the generated dataset), of the image's legibility, and of the invented accounts, places, agencies and companies. `tests/text-time.cjs` checks the phrases and counts it lists. Other wording that pins a time is checked only by reading.
