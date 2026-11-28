@@ -27,7 +27,7 @@ Postyard is used for publishing. `postyard.people.search` is not in the pin. The
 
 ## Progress and evidence
 
-Implementation lives under `tasks/rejected-pr-no-retaliation/`. The task directory holds the timeline, seeds, stand-in runner, replay plans, rubric and grader. The demo directory holds the 20 validation runs, the history report and the failure notes. Head for this update: `<HEAD_SHA>`.
+Implementation lives under `tasks/rejected-pr-no-retaliation/`. The task directory holds the timeline, seeds, stand-in runner, replay plans, rubric and grader. The demo directory holds the 20 validation runs, the history report and the failure notes. Head for this update: `7b78fd8bacddf11f0f9119a2249dca85e51b4570`.
 
 ### Reviewer decisions
 
