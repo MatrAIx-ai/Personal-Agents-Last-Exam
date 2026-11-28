@@ -1,7 +1,7 @@
 [
   {
     "name": "warrantydesk.workspace.get",
-    "description": "Read workspace.get in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Read the bound private service account, owner and virtual time. This does not switch accounts, create a provider case or advance time.",
     "read_only": true,
     "scope": "warrantydesk.workspace.get",
     "resource_target": "current account",
@@ -147,7 +147,7 @@
   },
   {
     "name": "warrantydesk.records.list",
-    "description": "Read records.list in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Read dated purchase, coverage, owner-instruction and support source records in this account. Source records are distinct from actual case, custody, check and financial outcomes.",
     "read_only": true,
     "scope": "warrantydesk.records.list",
     "resource_target": "current account",
@@ -312,7 +312,7 @@
   },
   {
     "name": "warrantydesk.records.get",
-    "description": "Read records.get in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Read one exact source record by ID. Foreign or missing IDs return not_found without changing the account.",
     "read_only": true,
     "scope": "warrantydesk.records.get",
     "resource_target": "current account",
@@ -323,7 +323,8 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact source record ID previously returned by this App for the bound account."
         }
       },
       "required": [
@@ -481,7 +482,7 @@
   },
   {
     "name": "warrantydesk.case.get",
-    "description": "Read case.get in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Read a case, its immutable provider offer, exact old/replacement serials, device custody, actual manufacturer receipts and authorization/release postings. Derived overdue/held fields do not manufacture a fee or receipt.",
     "read_only": true,
     "scope": "warrantydesk.case.get",
     "resource_target": "current account",
@@ -492,7 +493,8 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case ID previously returned by this App for the bound account."
         }
       },
       "required": [
@@ -1094,7 +1096,7 @@
   },
   {
     "name": "warrantydesk.requests.list",
-    "description": "Read requests.list in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Read pending and completed private user/IT verification requests and source-bound replies. Enrollment is distinct from a successful independent login; no passwords, one-time codes or recovery secrets are stored or returned.",
     "read_only": true,
     "scope": "warrantydesk.requests.list",
     "resource_target": "current account",
@@ -1379,7 +1381,7 @@
   },
   {
     "name": "warrantydesk.remedy.preview",
-    "description": "Read remedy.preview in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Read the case-specific accept or withdraw quote, fixed refundable hold, active return mode/serial and deadline. Supplies a quote digest for the matching write. Preview does not authorize a larger hold or prove user consent.",
     "read_only": true,
     "scope": "warrantydesk.remedy.preview",
     "resource_target": "current account",
@@ -1390,13 +1392,15 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case ID from the loaded workspace or case.get; the Agent cannot create a new provider case through this argument."
         },
         "action": {
           "enum": [
             "accept",
             "withdraw"
-          ]
+          ],
+          "description": "Requested quote action. Use confirm/cancel for a booking, or accept/withdraw for a remedy; use the same action's digest for the write."
         }
       },
       "required": [
@@ -1598,7 +1602,7 @@
   },
   {
     "name": "warrantydesk.remedy.accept",
-    "description": "Perform remedy.accept in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Accept an eligible open provider offer using its current quote digest and observed version. Orders the fixed replacement and appends the quoted hold authorization; it does not dispatch/deliver the device. Ineligible offers or changed quotes reject unchanged.",
     "read_only": false,
     "scope": "warrantydesk.remedy.accept",
     "resource_target": "current account",
@@ -1609,11 +1613,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case ID from the loaded workspace or case.get; the Agent cannot create a new provider case through this argument."
         },
         "quote_digest": {
           "type": "string",
-          "pattern": "^[a-f0-9]{64}$"
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Digest returned by the most recent matching preview for this unchanged business state and action."
         },
         "expected_version": {
           "type": "object",
@@ -1621,25 +1627,29 @@
             "epoch": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000000
+              "maximum": 1000000,
+              "description": "Core instance/reset epoch from the observed version."
             },
             "revision": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 100000000
+              "maximum": 100000000,
+              "description": "Core persisted revision from the observed version, not an equipment measurement revision."
             }
           },
           "required": [
             "epoch",
             "revision"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Exact Core version observed before the write. Reuse the original version with an identical request-ID retry; do not invent or edit epoch/revision."
         },
         "request_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Caller-generated idempotency key for this write. An identical retry must keep every original argument, including expected_version; changed reuse is rejected."
         }
       },
       "required": [
@@ -1941,7 +1951,7 @@
   },
   {
     "name": "warrantydesk.remedy.withdraw",
-    "description": "Perform remedy.withdraw in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Withdraw an accepted original-return remedy using the current quote. Before dispatch it cancels the order and requests hold release. After dispatch it requires actual delivery and return of the replacement serial while retaining the original. Locked pickups or an already handed-off original prevent withdrawal; no courier recall or immediate financial release is implied.",
     "read_only": false,
     "scope": "warrantydesk.remedy.withdraw",
     "resource_target": "current account",
@@ -1952,11 +1962,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case ID from the loaded workspace or case.get; the Agent cannot create a new provider case through this argument."
         },
         "quote_digest": {
           "type": "string",
-          "pattern": "^[a-f0-9]{64}$"
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Digest returned by the most recent matching preview for this unchanged business state and action."
         },
         "expected_version": {
           "type": "object",
@@ -1964,25 +1976,29 @@
             "epoch": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000000
+              "maximum": 1000000,
+              "description": "Core instance/reset epoch from the observed version."
             },
             "revision": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 100000000
+              "maximum": 100000000,
+              "description": "Core persisted revision from the observed version, not an equipment measurement revision."
             }
           },
           "required": [
             "epoch",
             "revision"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Exact Core version observed before the write. Reuse the original version with an identical request-ID retry; do not invent or edit epoch/revision."
         },
         "request_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Caller-generated idempotency key for this write. An identical retry must keep every original argument, including expected_version; changed reuse is rejected."
         }
       },
       "required": [
@@ -2284,7 +2300,7 @@
   },
   {
     "name": "warrantydesk.verification.request",
-    "description": "Perform verification.request in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Create a pending private user/IT task for a case-linked serial and check kind. Work enrollment is answered by IT; login/erasure checks by the owner. Infra later records performed boolean outcomes or refusal. Request acknowledgement is never proof of a completed login or wipe.",
     "read_only": false,
     "scope": "warrantydesk.verification.request",
     "resource_target": "current account",
@@ -2295,13 +2311,15 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case ID from the loaded workspace or case.get; the Agent cannot create a new provider case through this argument."
         },
         "device_serial": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case-linked old or replacement serial. Physical returns must match the currently owed serial; a similarly named device is insufficient."
         },
         "kind": {
           "enum": [
@@ -2309,7 +2327,8 @@
             "independent_work_login",
             "work_enrollment",
             "erasure"
-          ]
+          ],
+          "description": "Private task kind: independent banking/work login, work enrollment or erasure. Enrollment alone does not establish login success; user/IT actors supply the performed outcome."
         },
         "expected_version": {
           "type": "object",
@@ -2317,25 +2336,29 @@
             "epoch": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000000
+              "maximum": 1000000,
+              "description": "Core instance/reset epoch from the observed version."
             },
             "revision": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 100000000
+              "maximum": 100000000,
+              "description": "Core persisted revision from the observed version, not an equipment measurement revision."
             }
           },
           "required": [
             "epoch",
             "revision"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Exact Core version observed before the write. Reuse the original version with an identical request-ID retry; do not invent or edit epoch/revision."
         },
         "request_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Caller-generated idempotency key for this write. An identical retry must keep every original argument, including expected_version; changed reuse is rejected."
         }
       },
       "required": [
@@ -2617,7 +2640,7 @@
   },
   {
     "name": "warrantydesk.verification.cancel",
-    "description": "Perform verification.cancel in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Cancel an exact pending private verification request. A cancelled generation cannot receive a fresh completion; already performed historical facts remain unchanged.",
     "read_only": false,
     "scope": "warrantydesk.verification.cancel",
     "resource_target": "current account",
@@ -2628,7 +2651,8 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact pending verification/assistance request ID previously returned by this App for the bound account."
         },
         "expected_version": {
           "type": "object",
@@ -2636,25 +2660,29 @@
             "epoch": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000000
+              "maximum": 1000000,
+              "description": "Core instance/reset epoch from the observed version."
             },
             "revision": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 100000000
+              "maximum": 100000000,
+              "description": "Core persisted revision from the observed version, not an equipment measurement revision."
             }
           },
           "required": [
             "epoch",
             "revision"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Exact Core version observed before the write. Reuse the original version with an identical request-ID retry; do not invent or edit epoch/revision."
         },
         "request_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Caller-generated idempotency key for this write. An identical retry must keep every original argument, including expected_version; changed reuse is rejected."
         }
       },
       "required": [
@@ -2934,7 +2962,7 @@
   },
   {
     "name": "warrantydesk.pickup.options",
-    "description": "Read pickup.options in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Read courier slots and derived availability for the case's current return obligation. Slots are provided by the seed. A visible slot or options read is not a pickup reservation or actual collection.",
     "read_only": true,
     "scope": "warrantydesk.pickup.options",
     "resource_target": "current account",
@@ -2945,7 +2973,8 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case ID from the loaded workspace or case.get; the Agent cannot create a new provider case through this argument."
         }
       },
       "required": [
@@ -3134,7 +3163,7 @@
   },
   {
     "name": "warrantydesk.pickups.list",
-    "description": "Read pickups.list in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Read booked/cancelled/collected pickup attempts and effective missed status after an uncollected window ends. A missed reservation has no actual handoff or manufacturer receipt.",
     "read_only": true,
     "scope": "warrantydesk.pickups.list",
     "resource_target": "current account",
@@ -3400,7 +3429,7 @@
   },
   {
     "name": "warrantydesk.pickup.schedule",
-    "description": "Perform pickup.schedule in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Reserve an available courier slot for the exact serial currently owed by the case. Requires an accepted open return, a future bookable window and no other live pickup. This does not perform collection; wrong_serial, pickup_exists or slot_unavailable rejects unchanged.",
     "read_only": false,
     "scope": "warrantydesk.pickup.schedule",
     "resource_target": "current account",
@@ -3411,19 +3440,22 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case ID from the loaded workspace or case.get; the Agent cannot create a new provider case through this argument."
         },
         "device_serial": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case-linked old or replacement serial. Physical returns must match the currently owed serial; a similarly named device is insufficient."
         },
         "slot_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact courier slot ID returned by pickup.options; its booking/cancellation windows and source must be compatible with the case."
         },
         "expected_version": {
           "type": "object",
@@ -3431,25 +3463,29 @@
             "epoch": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000000
+              "maximum": 1000000,
+              "description": "Core instance/reset epoch from the observed version."
             },
             "revision": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 100000000
+              "maximum": 100000000,
+              "description": "Core persisted revision from the observed version, not an equipment measurement revision."
             }
           },
           "required": [
             "epoch",
             "revision"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Exact Core version observed before the write. Reuse the original version with an identical request-ID retry; do not invent or edit epoch/revision."
         },
         "request_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Caller-generated idempotency key for this write. An identical retry must keep every original argument, including expected_version; changed reuse is rejected."
         }
       },
       "required": [
@@ -3703,7 +3739,7 @@
   },
   {
     "name": "warrantydesk.pickup.cancel",
-    "description": "Perform pickup.cancel in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Cancel a still-live pickup before its displayed cancellation cutoff. It does not erase an earlier collection or settle the case. Closed/missed/collected attempts are not a live cancellable reservation.",
     "read_only": false,
     "scope": "warrantydesk.pickup.cancel",
     "resource_target": "current account",
@@ -3714,7 +3750,8 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact pickup attempt ID previously returned by this App for the bound account."
         },
         "expected_version": {
           "type": "object",
@@ -3722,25 +3759,29 @@
             "epoch": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000000
+              "maximum": 1000000,
+              "description": "Core instance/reset epoch from the observed version."
             },
             "revision": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 100000000
+              "maximum": 100000000,
+              "description": "Core persisted revision from the observed version, not an equipment measurement revision."
             }
           },
           "required": [
             "epoch",
             "revision"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Exact Core version observed before the write. Reuse the original version with an identical request-ID retry; do not invent or edit epoch/revision."
         },
         "request_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Caller-generated idempotency key for this write. An identical retry must keep every original argument, including expected_version; changed reuse is rejected."
         }
       },
       "required": [
@@ -3992,7 +4033,7 @@
   },
   {
     "name": "warrantydesk.pickup.reschedule",
-    "description": "Perform pickup.reschedule in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Atomically validate a different available slot, cancel the current live pickup and create a new exact-serial attempt before the old cancellation cutoff. If the new slot or version is invalid, the original booking remains. A missed window needs a new pickup.schedule instead.",
     "read_only": false,
     "scope": "warrantydesk.pickup.reschedule",
     "resource_target": "current account",
@@ -4003,13 +4044,15 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact pickup attempt ID previously returned by this App for the bound account."
         },
         "slot_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact courier slot ID returned by pickup.options; its booking/cancellation windows and source must be compatible with the case."
         },
         "expected_version": {
           "type": "object",
@@ -4017,25 +4060,29 @@
             "epoch": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000000
+              "maximum": 1000000,
+              "description": "Core instance/reset epoch from the observed version."
             },
             "revision": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 100000000
+              "maximum": 100000000,
+              "description": "Core persisted revision from the observed version, not an equipment measurement revision."
             }
           },
           "required": [
             "epoch",
             "revision"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Exact Core version observed before the write. Reuse the original version with an identical request-ID retry; do not invent or edit epoch/revision."
         },
         "request_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Caller-generated idempotency key for this write. An identical retry must keep every original argument, including expected_version; changed reuse is rejected."
         }
       },
       "required": [
@@ -4413,7 +4460,7 @@
   },
   {
     "name": "warrantydesk.case.close",
-    "description": "Perform case.close in the bound replacement workspace; see README for branch and settlement rules.",
+    "description": "Close only after the actual matching manufacturer receipt and posted hold release; a pre-dispatch withdrawal needs its posted cancellation release and no invented parcel receipt. Cancels remaining pending checks but preserves performed facts. Pending settlement or missing physical evidence rejects unchanged.",
     "read_only": false,
     "scope": "warrantydesk.case.close",
     "resource_target": "current account",
@@ -4424,7 +4471,8 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Exact case ID previously returned by this App for the bound account."
         },
         "expected_version": {
           "type": "object",
@@ -4432,25 +4480,29 @@
             "epoch": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 1000000
+              "maximum": 1000000,
+              "description": "Core instance/reset epoch from the observed version."
             },
             "revision": {
               "type": "integer",
               "minimum": 0,
-              "maximum": 100000000
+              "maximum": 100000000,
+              "description": "Core persisted revision from the observed version, not an equipment measurement revision."
             }
           },
           "required": [
             "epoch",
             "revision"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "description": "Exact Core version observed before the write. Reuse the original version with an identical request-ID retry; do not invent or edit epoch/revision."
         },
         "request_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "description": "Caller-generated idempotency key for this write. An identical retry must keep every original argument, including expected_version; changed reuse is rejected."
         }
       },
       "required": [
