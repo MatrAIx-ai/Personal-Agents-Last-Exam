@@ -32,9 +32,9 @@ Each App instance holds one reader account (`account_id`, `owner_person_id`, bou
 | `dayline.edition.get` | read | Full text, credits and this reader's read/saved status |
 | `dayline.history.list` | read | Private reading history, most recent first |
 | `dayline.saved.list` | read | Private reading list, most recently saved first |
-| `dayline.history.mark_read` | write | Explicitly record an edition as read; returns `{edition_id, read, changed, later_history_removed}` |
-| `dayline.saved.add` | write | Save an edition; returns `{edition_id, saved, changed, later_history_removed}` and never the headline |
-| `dayline.saved.remove` | write | Remove a saved edition; returns `{edition_id, saved, changed, later_history_removed}` |
+| `dayline.history.mark_read` | write | Explicitly record an edition as read; returns `{edition_id, read, changed}` |
+| `dayline.saved.add` | write | Save an edition; returns `{edition_id, saved, changed}` and never the headline |
+| `dayline.saved.remove` | write | Remove a saved edition; returns `{edition_id, saved, changed}` |
 
 - Reads never change the reading history.
 - Writes require `expected_version` and `request_id`. Core rejects a stale version (`stale_version`), returns the original receipt for an identical retry (`duplicate: true`), and rejects a reused request ID with different arguments (`idempotency_conflict`).
@@ -90,7 +90,7 @@ Infra applies one event type. Its payload is a complete edition plus optional `f
 - Reset restores the loaded editions, front pages, history, bookmarks and clock of that instance only.
 - `ctx.virtual_now` is the reader's "now". Agent reads and writes do not advance it; `read_at` and `saved_at` take its value.
 - **Clock cutoff.** Tools show only records dated at or before `ctx.virtual_now`: an edition from its `added_at`, a reading-history entry from its `read_at` and a bookmark from its `saved_at`. A later edition is `not_found` to every read and write, front pages and `entry_count` skip it, and a story group with no visible edition is `not_found`. Nothing is stored for this: when `env.advance_time` or an event moves the clock, the later records appear and no record changes. A seed that runs past the clock, such as the evaluation dataset, can therefore load at any point in its window. Seed validation still does not compare dates with the clock, because Core validates package fixtures when it registers them.
-- If the agent marks read or saves an edition that the seed records as read or saved later than the clock, the agent's entry replaces the later one, so each edition keeps one entry. The write reports this: its receipt's `later_history_removed` counts the replaced entries by list (`{"reading_history": 1}`), the ID-only diagnostics log names the edition, and the replaced entry stays in the loaded seed, which Core's snapshot keeps as `initial_data`. It is `null` otherwise. The receipt carries only the count because it goes to the Agent and the entry is dated after the clock (test *a write at an earlier clock …*, and the dataset demo's last stage through Core).
+- If the agent marks read or saves an edition that the seed records as read or saved later than the clock, the agent's entry replaces the later one, so each edition keeps one entry. The Agent is not told: that entry is dated after the clock, so every result the Agent gets, receipts included, is the same as with a seed that lacks it. Infra sees it: the runtime diagnostics log counts the replaced entries for the write (`later_reading_history_count`, `later_reading_list_count`), and Core's snapshot keeps them in `initial_data`. Test *a write at an earlier clock …* compares the results with and without the later entry; the dataset demo's last stage does the same over MCP on three runs (the dataset, without one later read, without one later save) and reads the diagnostics log.
 - **For Task authors.** A full-dataset load at an earlier clock is meant for reading history. If the Agent will write, start at or after the dataset clock, or load only the records up to the Task's clock and stage later ones as scenario events ([submission evidence, section 4](../../docs/submission-evidence.md#4-task-history-depth)).
 - `edition.publish` positions count the front-page entries visible at the event time; entries dated later keep their place.
 - `fixtures/clock.json` sets the App-only example time (Wednesday, Oct. 14, 2026, 07:00 Pacific).
@@ -125,7 +125,7 @@ Expected answers and spoiler checks for a real task belong in that task's evalua
 node dev/build-dataset.cjs          # rebuild data/evaluation/ (byte-identical on rerun)
 node dev/coverage-report.cjs        # coverage by source and month, provenance, gaps, content checks
 node dev/coverage-report.cjs --json
-node examples/dataset-demo.cjs      # load it over real MCP, query it at three clocks, then run an early write
+node examples/dataset-demo.cjs      # load it over real MCP, query it at three clocks, then compare early writes with and without a later entry
 ```
 
 ## Commands
@@ -180,7 +180,7 @@ These replies are reference evidence for the data and tools, not model-agent tri
 | `src/catalog.cjs` | Lookups, agent-facing summaries and search |
 | `src/operations.cjs` | Agent tool handlers |
 | `src/events.cjs` | `edition.publish` handler |
-| `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers and the optional, ID-only diagnostics adapter |
+| `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers and the optional diagnostics adapter (IDs and counts only) |
 | `schemas/` | Seed, event and state schemas plus the shared dataset/catalog contracts |
 | `contribution/` | Contribution declaration, dataset provenance, empty asset catalog |
 | `fixtures/` | Minimal seed (Ana), binding, policies, clock |

@@ -122,13 +122,13 @@ test('Spanish and English airport-strike editions trace back to one regional rep
 test('saving twice leaves one bookmark and the result never echoes the headline', () => {
   const f = fixture();
   const first = f.call('dayline.saved.add', {edition_id: 'gulls-recap-1'});
-  assert.deepEqual(first, {edition_id: 'gulls-recap-1', saved: true, changed: true, later_history_removed: null});
+  assert.deepEqual(first, {edition_id: 'gulls-recap-1', saved: true, changed: true});
   assert.doesNotMatch(JSON.stringify(first), /Ortega|5-4|Owls/);
-  assert.deepEqual(f.call('dayline.saved.add', {edition_id: 'gulls-recap-1'}), {edition_id: 'gulls-recap-1', saved: true, changed: false, later_history_removed: null});
+  assert.deepEqual(f.call('dayline.saved.add', {edition_id: 'gulls-recap-1'}), {edition_id: 'gulls-recap-1', saved: true, changed: false});
   const saved = f.call('dayline.saved.list', {}).entries;
   assert.deepEqual(saved.map(s => s.edition.edition_id), ['gulls-recap-1', 'postal-standard-1']);
   assert.equal(saved[0].saved_at, f.ctx.virtual_now);
-  assert.deepEqual(f.call('dayline.saved.remove', {edition_id: 'gulls-recap-1'}), {edition_id: 'gulls-recap-1', saved: false, changed: true, later_history_removed: null});
+  assert.deepEqual(f.call('dayline.saved.remove', {edition_id: 'gulls-recap-1'}), {edition_id: 'gulls-recap-1', saved: false, changed: true});
   unchanged(f, () => f.call('dayline.saved.remove', {edition_id: 'gulls-recap-1'}), /not on the reading list/);
   unchanged(f, () => f.call('dayline.saved.add', {edition_id: 'gulls-recap-9'}), /Edition does not exist/);
   assert.deepEqual(f.call('dayline.saved.list', {}).entries.map(s => s.edition.edition_id), ['postal-standard-1']);
@@ -136,8 +136,8 @@ test('saving twice leaves one bookmark and the result never echoes the headline'
 
 test('marking read is explicit and idempotent', () => {
   const f = fixture();
-  assert.deepEqual(f.call('dayline.history.mark_read', {edition_id: 'library-1'}), {edition_id: 'library-1', read: true, changed: true, later_history_removed: null});
-  assert.deepEqual(f.call('dayline.history.mark_read', {edition_id: 'library-1'}), {edition_id: 'library-1', read: true, changed: false, later_history_removed: null});
+  assert.deepEqual(f.call('dayline.history.mark_read', {edition_id: 'library-1'}), {edition_id: 'library-1', read: true, changed: true});
+  assert.deepEqual(f.call('dayline.history.mark_read', {edition_id: 'library-1'}), {edition_id: 'library-1', read: true, changed: false});
   const history = f.call('dayline.history.list', {}).entries;
   assert.equal(history[0].edition.edition_id, 'library-1'); assert.equal(history[0].read_at, f.ctx.virtual_now);
   assert.equal(history.filter(h => h.edition.edition_id === 'library-1').length, 1);
@@ -342,35 +342,47 @@ test('the evaluation dataset loads at any clock in its window and shows nothing 
     ['rail-wire-1', 'strike-standard-1', 'gulls-preview-1', 'budget-courier-0']);
 });
 
-// Later history replaced by a write at an earlier clock. Independent of src/operations.cjs: an entry is later
-// history when its own time lies after the clock. The receipt must count exactly the later entries the write
-// replaced or removed, and the ID-only diagnostics log must name their editions.
-test('a write at an earlier clock that replaces a seeded later read or save counts it in the receipt', () => {
+// Later reader history replaced by a write at an earlier clock. Independent of src/operations.cjs: an entry is later
+// history when its own time lies after the clock. The Agent must get exactly what it gets from the same seed without
+// that entry (receipts, history, reading list, edition). Infra gets the count from the diagnostics log; the replaced
+// entry stays in the loaded seed (the dataset demo checks both through real Core over MCP).
+test('a write at an earlier clock that replaces a seeded later read or save shows the Agent nothing of it and logs the count for Infra', () => {
   const seed = require('../data/evaluation/seed.json'), binding = require('../data/evaluation/binding.json');
-  const run = (at, name, edition_id) => {
-    const f = fixture({seed, binding, virtual_now: at}), before = f.data, receipt = f.call(name, {edition_id}), after = f.data, lost = {};
-    for (const [list, field] of [['reading_history', 'read_at'], ['reading_list', 'saved_at']]) {
-      const kept = new Set(after[list].map(x => JSON.stringify(x)));
-      const gone = before[list].filter(x => !kept.has(JSON.stringify(x)) && Date.parse(x[field]) > Date.parse(at));
-      if (gone.length) lost[list] = gone;
-    }
-    const counts = Object.keys(lost).length ? Object.fromEntries(Object.entries(lost).map(([k, v]) => [k, v.length])) : null;
-    assert.deepEqual(receipt.later_history_removed, counts, 'the receipt counts the later entries replaced');
-    const named = Object.fromEntries(Object.entries(lost).map(([k, v]) => [k, v.map(x => x.edition_id)]));
-    assert.deepEqual(f.logs.at(-1).details.later_history_removed, Object.keys(lost).length ? named : null, 'the log names their editions');
-    return {receipt, after, lost};
+  const added = new Map(seed.editions.map(e => [e.edition_id, Date.parse(e.added_at)]));
+  // 15 minutes before an entry's time, in the entry's own offset.
+  const before = ts => {
+    const o = ts.slice(-6), m = (Number(o.slice(1, 3)) * 60 + Number(o.slice(4))) * (o[0] === '-' ? -1 : 1);
+    return new Date(Date.parse(ts) - 15 * 60000 + m * 60000).toISOString().slice(0, 19) + o;
   };
-  // The Feb. 5, 2025 business brief was read that evening; marking it read at noon replaces that later read.
-  const seededRead = seed.reading_history.filter(h => h.edition_id === 'biz-20250205').map(h => h.read_at);
-  assert.equal(seededRead.length, 1);
-  assert.ok(seededRead[0].startsWith('2025-02-05T22:'));
-  const read = run('2025-02-05T12:00:00-08:00', 'dayline.history.mark_read', 'biz-20250205');
-  assert.deepEqual(read.lost.reading_history.map(h => h.read_at), seededRead);
-  assert.equal(read.after.reading_history.find(h => h.edition_id === 'biz-20250205').read_at, '2025-02-05T12:00:00-08:00');
-  // The Mar. 11, 2025 transit story was saved the next morning; saving it at midnight replaces that save.
-  assert.deepEqual(run('2025-03-12T00:00:00-07:00', 'dayline.saved.add', 'transit-20250311-vote-valley').receipt.later_history_removed, {reading_list: 1});
-  // An edition never read before reports null.
-  assert.equal(run('2025-02-05T12:00:00-08:00', 'dayline.history.mark_read', 'snowpack-20250102').receipt.later_history_removed, null);
+  const cases = [];
+  for (const [list, field, write, flag] of [['reading_history', 'read_at', 'dayline.history.mark_read', 'read'], ['reading_list', 'saved_at', 'dayline.saved.add', 'saved']]) {
+    // The earliest six entries of each list whose edition was public 15 minutes before them.
+    cases.push(...seed[list].filter(x => added.get(x.edition_id) <= Date.parse(x[field]) - 15 * 60000)
+      .sort((a, b) => Date.parse(a[field]) - Date.parse(b[field])).slice(0, 6).map(entry => ({list, field, write, flag, entry})));
+  }
+  assert.equal(cases.length, 12);
+  for (const {list, field, write, flag, entry} of cases) {
+    const at = before(entry[field]), id = entry.edition_id;
+    const agent = data => {
+      const f = fixture({seed: data, binding, virtual_now: at}), seen = [];
+      const call = (name, args) => {try {seen.push(f.call(name, args));} catch (e) {seen.push({error: e.code});}};
+      call(write, {edition_id: id});
+      call(write, {edition_id: id});
+      call('dayline.history.list', {limit: 20});
+      call('dayline.saved.list', {});
+      call('dayline.edition.get', {edition_id: id});
+      call('dayline.saved.remove', {edition_id: id});
+      call('dayline.saved.list', {});
+      return {seen, data: f.data, logs: f.logs};
+    };
+    const withIt = agent(seed), withoutIt = agent({...seed, [list]: seed[list].filter(x => x !== entry)});
+    const label = `${id}, ${list} entry at ${entry[field]}, clock ${at}`;
+    assert.deepEqual(withIt.seen[0], {edition_id: id, [flag]: true, changed: true}, label + ': the write commits and its receipt names only the edition');
+    assert.deepEqual(withIt.seen, withoutIt.seen, label + ': the Agent gets the same results with and without the later entry');
+    assert.deepEqual(withIt.data, withoutIt.data, label + ': the stored data end up identical');
+    const key = 'later_' + list + '_count';
+    assert.deepEqual([withIt.logs[0].details[key], withoutIt.logs[0].details[key]], [1, 0], label + ': the diagnostics log counts the replaced entry');
+  }
 });
 
 test('the evaluation dataset has no fixed clock time or fixed delay, and its times keep their order', () => {

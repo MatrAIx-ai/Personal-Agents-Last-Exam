@@ -3,7 +3,9 @@
 // Loads the evaluation dataset (data/evaluation/) through the public runtime over real MCP and
 // queries it at three clocks: early in 2025, at the dataset clock and at the end of 2026. Shows
 // that the counted records are available through Dayline's tools, that nothing dated after the
-// clock is visible, and that advancing time changes no record. Prints a JSON report.
+// clock is visible, and that advancing time changes no record. Then shows that an Agent write at an earlier
+// clock gets the same MCP responses whether or not the seed has a later read or save of that edition.
+// Prints a JSON report.
 // Usage, from the repository root: node apps/dayline/examples/dataset-demo.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
@@ -86,23 +88,85 @@ async function main() {
     await look('End of 2026', '2026-12-31T23:59:00-08:00');
     ok('By the end of 2026 every edition is visible', stages[2].visible_editions === seed.editions.length);
 
-    // An Agent write at an earlier clock that replaces a seeded later read reports it (README, clock cutoff),
-    // through Core with the task policy, which allows mark_read.
-    const AT = '2025-02-05T12:00:00-08:00', version = async () => (await infra.call('env.snapshot')).version;
-    const SEEDED = seed.reading_history.find(h => h.edition_id === 'biz-20250205').read_at, SEEN = SEEDED.slice(11, 16);
-    await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-early-write', data: seed, binding, policies, bundle, virtual_now: AT});
-    const args = {edition_id: 'biz-20250205', expected_version: await version(), request_id: 'early-mark-read'};
-    const marked = await agent.call('dayline.history.mark_read', args);
-    ok(`At noon on Feb. 5, 2025, marking the business brief read commits and its receipt counts the seeded ${SEEN} read it replaced`,
-      marked.status === 'committed' && JSON.stringify(marked.later_history_removed) === JSON.stringify({reading_history: 1}));
-    const snap = (await infra.call('env.snapshot')).snapshot, mine = h => h.edition_id === 'biz-20250205';
-    ok(`The stored read is now dated noon, and the replaced ${SEEN} read is still in the loaded seed (initial_data)`,
-      JSON.stringify(snap.data.reading_history.filter(mine)) === JSON.stringify([{edition_id: 'biz-20250205', read_at: AT}])
-      && snap.initial_data.reading_history.filter(mine).map(h => h.read_at).join() === SEEDED);
-    const again = await agent.call('dayline.history.mark_read', args);
-    ok('An identical retry returns the stored receipt, marked duplicate, with the same count',
-      again.duplicate === true && JSON.stringify(again.later_history_removed) === JSON.stringify(marked.later_history_removed));
-    stages.push({label: 'Early write', clock: AT, request_id: args.request_id, edition_id: args.edition_id, later_history_removed: marked.later_history_removed});
+    // Agent writes at an earlier clock (README, clock cutoff). The edition is the first one the reader saved after
+    // reading it; the clock is 15 minutes before that read, so both the read and the save are later than the clock.
+    // Three fresh runs over MCP, with the task policy (which allows the writes) and the same Agent calls: the
+    // dataset, the dataset without that later read, and the dataset without that later save. The Agent gets the
+    // same responses from all three; only Infra sees the replaced entries.
+    const sv = seed.reading_list.find(s => {
+      const r = seed.reading_history.find(h => h.edition_id === s.edition_id), e = seed.editions.find(e => e.edition_id === s.edition_id);
+      return r && Date.parse(r.read_at) < Date.parse(s.saved_at) && Date.parse(e.added_at) <= Date.parse(r.read_at) - 15 * 60000;
+    });
+    const rd = seed.reading_history.find(h => h.edition_id === sv.edition_id), id = sv.edition_id;
+    const offset = rd.read_at.slice(-6), shift = (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(4))) * (offset[0] === '-' ? -1 : 1);
+    const AT = new Date(Date.parse(rd.read_at) - 15 * 60000 + shift * 60000).toISOString().slice(0, 19) + offset;
+    const without = entry => ({...seed, reading_history: seed.reading_history.filter(h => h !== entry), reading_list: seed.reading_list.filter(s => s !== entry)});
+    async function asOf(label, data) {
+      const state = fs.mkdtempSync(path.join(os.tmpdir(), 'dayline-as-of-'));
+      const opts = {registry: prepared.registry}, inf = new Client('dayline', 'infra', 'as-of', state, 'dayline-dataset-demo', opts);
+      clients.push(inf);
+      try {
+        await inf.initialize();
+        const version = async () => (await inf.call('env.snapshot')).version;
+        await inf.call('env.load_seed', {expected_version: await version(), request_id: 'load-as-of', data, binding, policies, bundle, virtual_now: AT});
+        const ag = new Client('dayline', 'agent', 'as-of', state, 'dayline-dataset-demo', opts);
+        clients.push(ag);
+        await ag.initialize();
+        // Everything the Agent receives: the whole MCP result of each call, text content included.
+        const seen = [], call = async (name, args = {}) => {
+          const r = await ag.request('tools/call', {name, arguments: args});
+          seen.push({name, result: r.result ?? r.error});
+          return r.result?.structuredContent;
+        };
+        await call('dayline.history.list', {limit: 20});
+        await call('dayline.saved.list');
+        await call('dayline.edition.get', {edition_id: id});
+        await call('dayline.saved.remove', {edition_id: id, expected_version: await version(), request_id: 'as-of-remove-first'});
+        const read = {edition_id: id, expected_version: await version(), request_id: 'as-of-read'};
+        await call('dayline.history.mark_read', read);
+        await call('dayline.history.mark_read', read);
+        const save = {edition_id: id, expected_version: await version(), request_id: 'as-of-save'};
+        await call('dayline.saved.add', save);
+        await call('dayline.saved.add', save);
+        await call('dayline.history.list', {limit: 20});
+        await call('dayline.saved.list');
+        await call('dayline.edition.get', {edition_id: id});
+        await call('dayline.saved.remove', {edition_id: id, expected_version: await version(), request_id: 'as-of-remove'});
+        await call('dayline.saved.list');
+        const snapshot = (await inf.call('env.snapshot')).snapshot;
+        // The runtime's diagnostics log (Infra side): the App's steps for the Agent's calls.
+        const log = fs.readFileSync(path.join(state, 'as-of', 'dayline.debug.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l))
+          .filter(r => r.origin === 'app' && r.actor === 'agent').map(r => ({step: r.step, details: r.details}));
+        await ag.close();
+        return {label, seen, snapshot, log};
+      } finally {
+        await inf.close();
+        fs.rmSync(state, {recursive: true, force: true});
+      }
+    }
+    const runs = [await asOf('dataset', seed), await asOf('without the later read', without(rd)), await asOf('without the later save', without(sv))];
+    const [full] = runs, firstDiff = r => r.seen.findIndex((x, i) => JSON.stringify(x) !== JSON.stringify(full.seen[i]));
+    for (const r of runs.slice(1)) {
+      assert.equal(firstDiff(r), -1, `Agent response ${firstDiff(r) + 1} (${full.seen[firstDiff(r)]?.name}) differs ${r.label}`);
+    }
+    ok(`At ${AT}, ${full.seen.length} Agent calls on ${id} (read, save, retries, removes and lists) get the same MCP responses from the dataset, the dataset without the reader's ${rd.read_at} read and the dataset without the ${sv.saved_at} save`,
+      runs.every(r => r.seen.length === full.seen.length && firstDiff(r) === -1));
+    const mine = e => e.edition_id === id, rows = (s, list) => JSON.stringify(s[list].filter(mine));
+    ok('The writes commit, the retries return the stored receipts marked duplicate, and the first remove is not_found because nothing was saved by the clock',
+      full.seen.filter(x => /mark_read|saved.add/.test(x.name)).map(x => x.result.structuredContent.duplicate === true).join() === 'false,true,false,true'
+      && full.seen[3].result.structuredContent.status === 'not_found' && full.seen.at(-2).result.structuredContent.status === 'committed');
+    ok('Infra sees the difference: the three loaded seeds (initial_data) differ in exactly those entries, and the stored data end up identical',
+      runs.map(r => rows(r.snapshot.initial_data, 'reading_history') + rows(r.snapshot.initial_data, 'reading_list')).join('|')
+        === [JSON.stringify([rd]) + JSON.stringify([sv]), '[]' + JSON.stringify([sv]), JSON.stringify([rd]) + '[]'].join('|')
+      && runs.every(r => JSON.stringify(r.snapshot.data) === JSON.stringify(full.snapshot.data))
+      && rows(full.snapshot.data, 'reading_history') === JSON.stringify([{edition_id: id, read_at: AT}]));
+    const counts = r => r.log.filter(x => x.step !== 'dayline.saved.remove' || x.details.later_reading_list_count !== undefined)
+      .map(x => x.step.split('.').slice(1).join('.') + '=' + (x.details.later_reading_history_count ?? x.details.later_reading_list_count)).join(' ');
+    ok('The runtime diagnostics log (Infra only) counts the replaced later entries for each write: 1 read and 1 save for the dataset, 0 for each removed entry',
+      runs.map(counts).join(' | ') === ['history.mark_read=1 saved.add=1 saved.remove=0', 'history.mark_read=0 saved.add=1 saved.remove=0',
+        'history.mark_read=1 saved.add=0 saved.remove=0'].join(' | '));
+    stages.push({label: 'Agent writes before a later read and save', clock: AT, edition_id: id, later_read: rd.read_at, later_save: sv.saved_at,
+      agent_calls: full.seen.map(x => x.name), infra_log: runs.map(r => ({run: r.label, counts: counts(r)}))});
     return {
       app_id: 'dayline', package_sha256: digestTree(pkg), node: process.version,
       dataset: {path: 'apps/dayline/data/evaluation/seed.json', sha256: crypto.createHash('sha256').update(seedText).digest('hex'),
