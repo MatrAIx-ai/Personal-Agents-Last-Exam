@@ -1,6 +1,6 @@
 {
   "schema": "dayline.v1-evidence-index",
-  "recorded_at": "2026-11-28T22:26:59Z",
+  "recorded_at": "2026-11-29T02:05:12Z",
   "app_id": "dayline",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "3c693b8a80889d4532e3873444df521cc1cc0492",
-  "app_package_sha256": "59e293a089cb9bed9f6e2f160b8b1a74339d41427edc8ec786f1c50ca7325f6d",
-  "app_package_git_tree": "caa1c2dcdcd6a014558ead33be93662a29351c76",
+  "app_package_commit": "196af038a66ae3f2cca7d67ecdee9767806aeab0",
+  "app_package_sha256": "41ad0901fadfcf2af859b1a1aa052d243d3df499c7b1214e8cecacf7775331fe",
+  "app_package_git_tree": "d903870bc88fecf35fba4c531ed5c8f1acb57e96",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -147,11 +147,11 @@
       },
       "real_mcp_demo": {
         "node22": {
-          "checks": 23,
+          "checks": 24,
           "load_request_bytes": 595695
         },
         "node18": {
-          "checks": 23,
+          "checks": 24,
           "load_request_bytes": 595695
         }
       }
@@ -182,8 +182,8 @@
     "items": [
       "evaluation dataset in apps/dayline/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 993,524 bytes of tracked files (was 983,080)",
-      "`later_history_removed` in every write receipt (count of seeded later reads or saves the write replaced), from the 2026-11-28 revision",
+      "package size 996,573 bytes of tracked files (was 983,080)",
+      "replacement of seeded later reads or saves by an Agent write at an earlier clock (2026-11-28 revision): since the re-review of 00b5b67 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_reading_history_count, later_reading_list_count) and Core's snapshot keeps the loaded seed in initial_data",
       "dataset realism check of 2026-11-28: fixed clock times of El Faro and Capitol Courier editions moved up to 20 minutes within their day (202 editions, no date changed); varied story-group lead, save delay and seconds on reads and saves; tests/time-spread.cjs and B24"
     ]
   },
@@ -220,6 +220,10 @@
     {
       "package": "3c693b8a80889d4532e3873444df521cc1cc0492",
       "note": "package 3c693b8: dataset realism check (the Media reviewer's current review standard, applied before review): no fixed clock time or delay covers a kind of record, tests/time-spread.cjs (B24); fixture source names dev/build-fixtures.cjs; later_history_removed described in the output schema instead of each write description; README tool table lists it; first local merge with main 25d5597"
+    },
+    {
+      "package": "196af038a66ae3f2cca7d67ecdee9767806aeab0",
+      "note": "package 196af03: re-review of 00b5b67 (Task evaluation): later_history_removed removed from every Agent receipt and output schema, because it revealed reader activity dated after the clock; the runtime diagnostics log counts replaced later entries for Infra; B23 compares every Agent result with and without the later entry on 12 dataset cases; the dataset demo's last stage does the same over MCP on three runs and reads the diagnostics log"
     }
   ],
   "previous_submission": {

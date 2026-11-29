@@ -1,6 +1,6 @@
 {
   "app_id": "dayline",
-  "package_sha256": "59e293a089cb9bed9f6e2f160b8b1a74339d41427edc8ec786f1c50ca7325f6d",
+  "package_sha256": "41ad0901fadfcf2af859b1a1aa052d243d3df499c7b1214e8cecacf7775331fe",
   "node": "v18.20.8",
   "dataset": {
     "path": "apps/dayline/data/evaluation/seed.json",
@@ -204,17 +204,44 @@
       }
     },
     {
-      "label": "Early write",
-      "clock": "2025-02-05T12:00:00-08:00",
-      "request_id": "early-mark-read",
-      "edition_id": "biz-20250205",
-      "later_history_removed": {
-        "reading_history": 1
-      }
+      "label": "Agent writes before a later read and save",
+      "clock": "2025-03-12T07:27:57-07:00",
+      "edition_id": "transit-20250311-vote-valley",
+      "later_read": "2025-03-12T07:42:57-07:00",
+      "later_save": "2025-03-12T07:54:51-07:00",
+      "agent_calls": [
+        "dayline.history.list",
+        "dayline.saved.list",
+        "dayline.edition.get",
+        "dayline.saved.remove",
+        "dayline.history.mark_read",
+        "dayline.history.mark_read",
+        "dayline.saved.add",
+        "dayline.saved.add",
+        "dayline.history.list",
+        "dayline.saved.list",
+        "dayline.edition.get",
+        "dayline.saved.remove",
+        "dayline.saved.list"
+      ],
+      "infra_log": [
+        {
+          "run": "dataset",
+          "counts": "history.mark_read=1 saved.add=1 saved.remove=0"
+        },
+        {
+          "run": "without the later read",
+          "counts": "history.mark_read=0 saved.add=1 saved.remove=0"
+        },
+        {
+          "run": "without the later save",
+          "counts": "history.mark_read=1 saved.add=0 saved.remove=0"
+        }
+      ]
     }
   ],
   "checks": {
-    "count": 23,
+    "count": 24,
     "passed": [
       "The bundle carries the dataset's own dataset.json with the matching record count",
       "env.load_seed accepts the whole dataset in one request (595695 bytes, under the 2 MiB line limit)",
@@ -236,9 +263,10 @@
       "End of 2026: the newest visible edition was added before the clock",
       "End of 2026: history shows only reads at or before the clock",
       "By the end of 2026 every edition is visible",
-      "At noon on Feb. 5, 2025, marking the business brief read commits and its receipt counts the seeded 22:58 read it replaced",
-      "The stored read is now dated noon, and the replaced 22:58 read is still in the loaded seed (initial_data)",
-      "An identical retry returns the stored receipt, marked duplicate, with the same count"
+      "At 2025-03-12T07:27:57-07:00, 13 Agent calls on transit-20250311-vote-valley (read, save, retries, removes and lists) get the same MCP responses from the dataset, the dataset without the reader's 2025-03-12T07:42:57-07:00 read and the dataset without the 2025-03-12T07:54:51-07:00 save",
+      "The writes commit, the retries return the stored receipts marked duplicate, and the first remove is not_found because nothing was saved by the clock",
+      "Infra sees the difference: the three loaded seeds (initial_data) differ in exactly those entries, and the stored data end up identical",
+      "The runtime diagnostics log (Infra only) counts the replaced later entries for each write: 1 read and 1 save for the dataset, 0 for each removed entry"
     ]
   }
 }
