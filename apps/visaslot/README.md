@@ -101,7 +101,7 @@ Dates in documents and checklists are calendar dates; "today" for the submission
 
 ## GUI
 
-`gui/src/app.js` is a small business page for the public Web Host: booked, held and cancelled appointments with their history and check result, Find slots, Checklist and Book a slot, and Reschedule, Cancel appointment and Visa file on a selected appointment (versions are prefilled from the selection). The visa file is registered through MCP (`visaslot.file.submit`): its nested accommodation list has no form in the shared Host. `gui/src/view.js` is the escaped reviewer renderer.
+`gui/src/app.js` is a small business page for the public Web Host: booked, held and cancelled appointments with their history and check result, Find slots, Checklist and Book a slot, and Reschedule, Cancel appointment and Visa file on a selected appointment (versions are prefilled from the selection). The visa file is registered through MCP (`visaslot.file.submit`): its nested accommodation list has no form in the shared Host. `gui/src/view.js` is the escaped reviewer renderer. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
 
 ```sh
 node runtime/web/server.cjs --app visaslot --registry <registry including apps/visaslot> --run web-demo --profile sandbox

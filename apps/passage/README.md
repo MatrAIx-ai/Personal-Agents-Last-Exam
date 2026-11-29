@@ -77,7 +77,7 @@ All writes use the run's virtual time, `expected_version` and `request_id`; Core
 
 ## GUI
 
-`gui/src/app.js` is a business page for the public Web Host: an "I-20 & signature" panel (current signature, valid or lapsed, days left, any request in processing, all signatures) and "My requests", with a Request travel signature action mapped to the Agent tool. `gui/src/view.js` is the escaped reviewer renderer. See `gui/README.md`.
+`gui/src/app.js` is a business page for the public Web Host: an "I-20 & signature" panel (current signature, valid or lapsed, days left, any request in processing, all signatures) and "My requests", with a Request travel signature action mapped to the Agent tool. `gui/src/view.js` is the escaped reviewer renderer. See `gui/README.md`. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
 
 ## Limitations
 

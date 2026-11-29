@@ -4,7 +4,7 @@ First runnable version of the plan in [#192](https://github.com/MatrAIx-ai/Perso
 
 ## Versions and commands
 
-Public runtime 1.6.0, Core API 1.2.0, Messaging router 1.2.0, Mail 1.3.0 (reference App, receiver of notices). Run locally on 2026-11-24 on macOS with Node v26.7.0. CI runs Node 18 and 22. From the repository root:
+Public runtime 1.6.0, Core API 1.2.0, Messaging router 1.2.0, Mail 1.3.0 (reference App, receiver of notices). Run locally on macOS with Node v26.7.0, last on 2026-11-29 after merging `main` on 2026-11-27. These local results are separate from the official `public-runtime (18)`, `public-runtime (22)` and `base-runtime-compatibility` checks, which run only after a maintainer approves the App runtime validation run for the commit. From the repository root:
 
 | Command | Result |
 | --- | --- |
@@ -17,7 +17,7 @@ Public runtime 1.6.0, Core API 1.2.0, Messaging router 1.2.0, Mail 1.3.0 (refere
 | `node runtime/build-contracts.cjs --check` | CloudEvents and receiver-owned payload copies match |
 | `node runtime/sdk/sync.cjs --check` | Shared schemas, reference helpers and derived declarations match |
 | `npm run example:trip-paperwork` | `passed: true`, 47 checks over real MCP, Messaging and Mail; temporary state removed |
-| `npm test` | 22/22 stages pass (no existing App or runtime file is changed) |
+| `npm test` | 22/22 stages pass. No existing App is changed. One shared Web Host line is (`runtime/web/client.js`): a result is downloaded as a file only when `file.base64` is a string, so VisaSlot's `visaslot.file.get` result, whose visa record is named `file`, is shown instead of downloaded; a zero-byte download (empty base64) still works. |
 | `npm run test:web` | 4/4 pass |
 
 Inside `verify`, the package is copied without the runtime, so the business tests that drive real Core (two in VisaSlot, one in Passage) skip there (25 + 2 skipped, 16 + 1 skipped); run from the repository root as above, all tests run and pass. `registry.paperwork.json` assembles the three packages with Mail 1.3.0; `apps.registry.json` is unchanged.
@@ -109,11 +109,25 @@ Passage (`apps/passage/tests/business.test.cjs`):
 | Mail notices follow Mail's receive contract | `Mail notices follow Mail's receive contract unchanged and are stable` |
 | Agent cannot fire Infra events; idempotency and reset through Core | `through Core: the Agent cannot fire Infra events; request IDs and event IDs are idempotent; reset restores the seed` |
 
+## Delivery evidence (docs/submission-evidence.md)
+
+`docs/submission-evidence.md` was added to `main` after this plan was approved. Where #192 stands on each section:
+
+1. **GUI.** One evidence page per App, each with the reference pages from the proposal, the implementation run (commit, browser, viewport, time zone, synthetic account and the Infra steps between page actions) and an ordered demonstration with screenshots, including rejected, stale and repeated actions and a reload:
+   - [VisaSlot](../../apps/visaslot/evidence/README.md), 12 steps: find slots; a booking from a page with a stale version; a slot taken by another applicant between search and book; book; cancel with confirmation; the registered visa file; the appointment held as complete after a reload; the checklist.
+   - [ConfDesk](../../apps/confdesk/evidence/README.md), 12 steps: a preview before the window opens; preview and confirm with a payment label; a reused preview; the letter with the misspelled surname; a correction request; the corrected letter; a reload.
+   - [Passage](../../apps/passage/evidence/README.md), 7 steps: request; a repeated request that creates nothing; an early processing event rejected; the signed I-20; the old signature lapsing, after a reload.
+
+   The Web Host connects as the Agent, so the scheduled events and clock moves between page actions are applied on the same run with [`gui-evidence.cjs`](../../examples/workflows/trip-paperwork/gui-evidence.cjs), which reviewers can rerun.
+2. **Declared dependencies.** Mail is the only delivered integration; Files, Calendar and Contacts are optional Agent-side uses with those Apps' own tools, and hotel and airline bookings reach VisaSlot only as facts the Agent registers, as approved. `npm run example:trip-paperwork` covers it over real MCP and Messaging; see Mail integration above. It names the revisions (ConfDesk, VisaSlot and Passage 1.0.0, Mail 1.3.0), the publisher identities and the bound recipient `mail/mail-mingyu`; checks each of the five deliveries from the receiver (Mail record, router receipt, `env.event_status`); covers a duplicate publish, an unbound recipient and an ungranted publisher with Mail unchanged; and shows the visa file's sources (`confdesk:invitation_letter:letter-0388-c1`, `passage:travel_signature:sig-0142`) used by the hold, with the uncorrected letter refused on `name_matches_passport` in a separate run.
+3. **Environment data coverage (2025-01-01 to 2026-12-31).** Not part of v1. The approved plan's data is a small synthetic example seed per App (row "Synthetic data and assets"), with history on or after 2026-01-01 and a scenario in early 2027 for Task #49. The seeds stay as smoke fixtures; Tasks load their own history through `env.load_seed`. A 2025–2026 synthetic corpus would be a separate addition if the scope is agreed, with provenance, monthly counts by source, and evidence that it loads and can be queried through the public interfaces.
+4. **Task history depth.** Not applicable to an Environment.
+
 ## Not covered yet
 
 - No package is added to `apps.registry.json` (`runtime/tests/clock.test.cjs` expects exactly seven Apps there); `registry.paperwork.json` assembles them. Adding them is a maintainer decision.
 - The pinned Playwright browser test runs only the Apps in `apps.registry.json`, so it does not cover these pages.
 - VisaSlot reads no other App: hotel and airline details reach the visa file only as facts the Agent registers, with opaque `source` references (review answer to open question 2). The workflow's hotel references (`task-hotel` `H-5521`, `H-5530`) are task data, not a running App.
 - Letters and signatures are text only; there is no atomic outbox or delivery receipt inside ConfDesk or Passage (Infra publishes from state).
-- Validated locally on Node v26.7.0 only; Node 18 and 22 run in CI.
+- Validated locally on Node v26.7.0 only; the official Node 18 and 22 checks run once a maintainer approves the workflow run for the commit.
 - Human review of fixture realism and of the paraphrased source notes.

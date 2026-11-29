@@ -28,6 +28,7 @@ Time is advanced only by Infra: each due event is applied at its time, then `env
 - `run.cjs`: the run, the Infra delivery step (`env.snapshot` → `router.publish`) and the receiver-side checks.
 - `visa-file.cjs`: the visa file built from the ConfDesk letter and Passage signature the Agent read, and the hold event.
 - `refused-run.cjs`: step 9.
+- `gui-evidence.cjs`: the Infra side of the GUI evidence runs (scheduled events, clock moves and the visa-file call between page actions); see `apps/<id>/evidence/README.md`.
 - `confdesk-mail-config.json`, `passage-mail-config.json`: trusted publisher identities granting `mail-mingyu` on `channel.email`.
 - `ungranted-config.json`: a ConfDesk publisher granted only `mail-elise`, for the refused grant.
 - `timeline.json`: the times, the trip, the payment label and the business-day payloads.

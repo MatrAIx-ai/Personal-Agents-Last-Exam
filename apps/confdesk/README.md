@@ -96,7 +96,7 @@ All writes use the run's virtual time. The paper, registration, letters, correct
 
 ## GUI
 
-`gui/src/app.js` is a business page for the public Web Host: a Registration view (window, rate, rules, paper and registration) and an Invitation letters view (due date, correction requests, letters as printed), with Preview registration, Confirm registration and Request letter correction mapped to the Agent tools. Payment labels are offered as choices. `gui/src/view.js` is the escaped reviewer renderer.
+`gui/src/app.js` is a business page for the public Web Host: a Registration view (window, rate, rules, paper and registration) and an Invitation letters view (due date, correction requests, letters as printed), with Preview registration, Confirm registration and Request letter correction mapped to the Agent tools. Payment labels are offered as choices. `gui/src/view.js` is the escaped reviewer renderer. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
 
 ## Limitations
 
