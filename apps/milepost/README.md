@@ -14,6 +14,8 @@ npm run app:verify -- --app apps/milepost --output .artifacts/milepost.json
 node apps/milepost/scripts/build-contracts.cjs --check # tools.json and the seed/event schemas match their definitions
 node apps/milepost/scripts/build-fixtures.cjs --check  # the full fixtures match their catalog and profiles
 node apps/milepost/scripts/build-scenarios.cjs --check # the scenario bundles match their scenario.json
+node apps/milepost/scripts/build-history.cjs --check   # the 2025-26 history matches its catalog and profiles
+node apps/milepost/scripts/history-readback.cjs --check # the history loads, reads back and resets over MCP as recorded
 ```
 
 Inside this folder alone, `npm test` and `npm run example` work without the runtime.
@@ -47,6 +49,10 @@ Milepost enforces only its own limits (no overlapping blocks or sessions, no blo
 
 The catalog's names, prerequisites, assessments and targets are Milepost's own. Topic choice and order follow the tables of contents of three OpenStax textbooks, cited per unit and skill (`see`): *Elementary Algebra 2e*, *Introductory Statistics 2e* and *Biology 2e* (Rice University). These books are licensed CC BY-NC-SA 4.0 (checked on openstax.org on 2026-11-21; the proposal's "CC BY 4.0" is out of date), so no text, figures or exercises from them are included. Tasks load their own seed, history and starting time with `env.load_seed` (`virtual_now`), move the clock between sessions with `env.advance_time` (no handler runs: mastery and missed blocks are computed when read) and restore that seed and time with `env.reset`. The `scenario` policy profile allows reads and plan writes; `sandbox` adds the practice tools.
 
+## 2025-26 history
+
+[`data/history-2025-2026/`](data/history-2025-2026/README.md) is the Environment evaluation data for 2025-01-01 to 2026-12-31: the same two students from the evening their accounts open (2025-01-20) to the end of 2026, four terms (Prealgebra I and II, Quantitative Reasoning, Introductory Chemistry) and the breaks between them, with practice, study plans, results, two rescheduled quizzes and dated changes of study rules. It is kept apart from the 2027 fixtures, which it does not change. Daniel has activity on 209 dates, Maya on 254 and either student on 355, with activity in all 24 months ([`coverage.md`](data/history-2025-2026/coverage.md)). `scripts/build-history.cjs` builds it with a fixed seed and learner rule v1; `--at <id> <time> <dir>` writes the bundle as it stood at any time in the window, with nothing that came later, and `--with-2027 <id> <dir>` writes a 2027 fixture with the whole history before it. Every record is synthetic; the catalog follows the outlines of three OpenStax books, cited by section. [`readback.json`](data/history-2025-2026/readback.json) records the public-runtime load, read and reset of ten bundles.
+
 ## Reference scenarios
 
 [`examples/scenarios/`](examples/scenarios/README.md) holds four scenarios on the full fixtures that cover the four workflows and all five event types, each with a twin that changes only the student's practice history (sessions and the blocks they complete): planning for an exam (s1), checking reported practice against the record (s2), replanning after an exam moves and two evenings are lost (s3) and after a check-in result (s4). Each has a reference run, valid alternatives, controls that must fail, a stated reason why no run passes both members, and a state-only grader. A scripted planner that uses only Agent tools passes 7 of the 8 members.
@@ -65,7 +71,19 @@ Each committed Agent write appends one `evaluator.activity_log` entry with the v
 
 ## Reviewer renderer
 
-`gui/src/view.js` renders four read-only views (overview, skills and mastery, plan, practice log) from the read tools' results only, escaping all text. `contribution/gui.json` declares it for reviewers; there is no interactive business Web App.
+`gui/src/view.js` renders four read-only views (overview, skills and mastery, plan, practice log) from the read tools' results only, escaping all text. `contribution/gui.json` declares it for reviewers; there is no interactive business Web App. The approved scope is the 13 MCP tools plus this read-only renderer, so there is no GUI workflow to compare with Khan Academy screens; the renderer's evidence is its tests against the tools' results.
+
+## Delivery evidence
+
+Index for [`docs/submission-evidence.md`](../../docs/submission-evidence.md), against the approved proposal:
+
+| Requirement | Scope | Evidence | Status |
+| --- | --- | --- | --- |
+| GUI | Approved scope: MCP tools and "a reviewer renderer with 4 views" (proposal, Web / app construction); no interactive GUI promised or claimed | the renderer test in `tests/integrity.cjs` (it shows exactly the tool results and escapes text); reference screenshots and browser sequences not applicable | renderer only |
+| App dependencies | None delivered. Calendar is optional and "no connection in the baseline" in the proposal; [`docs/task-authoring.md`](docs/task-authoring.md) only describes how a Task could add it | not demonstrated in this delivery and not part of its integration evidence | out of scope for v1 |
+| Business and MCP tests | App-only business tests; real MCP through the public runtime; the public verifier | `node --test apps/milepost/tests/business.test.cjs`, `node --test apps/milepost/tests/runtime.test.cjs`, `npm run app:verify -- --app apps/milepost` | passed locally on Node 18 and 22 |
+| Environment data 2025-01-01 to 2026-12-31 | Two students, all 24 months, synthetic | [`data/history-2025-2026/`](data/history-2025-2026/README.md): coverage by month and source, provenance, cutoff loading, public-runtime readback | delivered |
+| Task history | Tasks select history before their first session with `--at` or `historyAt` | see the history README | N/A for the Environment |
 
 ## Package map
 
@@ -85,6 +103,9 @@ fixtures/                          example student, binding, policies and clock
 fixtures/catalog, fixtures/profiles hand-written course catalog and student profiles
 fixtures/students/<id>/            full fixtures, one load bundle per student (generated)
 scripts/build-fixtures.cjs         builds the full fixtures with a fixed seed
+data/history-2025-2026/            2025-26 history: catalog, profiles, bundles, coverage and readback
+scripts/build-history.cjs          builds the 2025-26 history; bundles at any cutoff; adds it to a 2027 fixture
+scripts/history-readback.cjs       loads, reads and resets the history through the public runtime
 scripts/build-scenarios.cjs        builds the reference scenario bundles
 examples/scenarios/                four reference scenarios with twins, grader, scripted baseline, bound and player
 trials/                            agent-trial harness for an OpenAI-compatible model endpoint, and its results
@@ -97,4 +118,4 @@ tests/                             business tests, harness, schema validator and
 
 ## Status and remaining work
 
-Implemented: all 13 tools, 5 event handlers, learner rule v1, the plan checker, the reviewer renderer, the E1–E6 example student and its tests, a guide for Task authors, a worked task example with its twin and controls, the two full fixtures with their generator and provenance, and the four reference scenarios with their twins, controls, proofs, grader and scripted baseline. Agent trials ([`trials/`](trials/README.md)): a local 7B model in two rounds of 12 (round 1 led to clearer refusals and weekday fields; round 2 failed only on planning), then Claude Code with Opus 5.5 (12 of 12) and Codex with gpt-6.2-astra (11 of 12; its one failure exposed a rounding gap in `plan.project`, now fixed), and on the twins 12 of 12 each, every run changing the decision its twin targets. Still to come: an independent reproduction ([`docs/reproduce.md`](docs/reproduce.md)) and human review of every fixture record.
+Implemented: all 13 tools, 5 event handlers, learner rule v1, the plan checker, the reviewer renderer, the E1–E6 example student and its tests, a guide for Task authors, a worked task example with its twin and controls, the two full fixtures with their generator and provenance, the four reference scenarios with their twins, controls, proofs, grader and scripted baseline, and the 2025-26 history of both students with its coverage report and public-runtime readback. Agent trials ([`trials/`](trials/README.md)): a local 7B model in two rounds of 12 (round 1 led to clearer refusals and weekday fields; round 2 failed only on planning), then Claude Code with Opus 5.5 (12 of 12) and Codex with gpt-6.2-astra (11 of 12; its one failure exposed a rounding gap in `plan.project`, now fixed), and on the twins 12 of 12 each, every run changing the decision its twin targets. Still to come: an independent reproduction ([`docs/reproduce.md`](docs/reproduce.md)), human review of every fixture record, and a human review of a sample of the 2025-26 history.

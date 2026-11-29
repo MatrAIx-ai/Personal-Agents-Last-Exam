@@ -211,3 +211,14 @@ for (const spec of scenarios()) {
     assert.deepEqual([result.checks.filter(c => !c.pass).map(c => c.name), refused], [control.fails, control.expect_refused || 0], control.name);
   });
 }
+
+// The 2025-26 history through the public runtime: every bundle loads strictly, reads back as the App's own views
+// and resets; later history cannot change a read at a cutoff; the 2027 fixture reads the same with the history.
+// The committed readback.json must equal this run.
+test('2025-26 history: loads, reads back and resets over MCP exactly as data/history-2025-2026/readback.json says', async () => {
+  const {readback, target} = require('../scripts/history-readback.cjs');
+  const report = await readback();
+  assert.equal(report.passed, true);
+  assert.equal(report.cases.length, 10);
+  assert.equal(JSON.stringify(report, null, 2) + '\n', fs.readFileSync(target, 'utf8'));
+});

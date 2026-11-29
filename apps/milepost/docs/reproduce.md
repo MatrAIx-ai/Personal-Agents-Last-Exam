@@ -15,13 +15,15 @@ git rev-parse HEAD && node --version         # record both
 
 | Command | What you should see |
 | --- | --- |
-| `node --test apps/milepost/tests/business.test.cjs` | `ℹ tests 66` and `ℹ fail 0` |
-| `node --test apps/milepost/tests/runtime.test.cjs` | `ℹ tests 11` and `ℹ fail 0` (the real runtime over MCP, including the four scenarios end to end) |
+| `node --test apps/milepost/tests/business.test.cjs` | `ℹ tests 82` and `ℹ fail 0` |
+| `node --test apps/milepost/tests/runtime.test.cjs` | `ℹ tests 12` and `ℹ fail 0` (the real runtime over MCP, including the four scenarios end to end and the 2025-26 history) |
 | `npm run app:verify -- --app apps/milepost --output .artifacts/milepost.json` | exit code 0; in the report, `"passed": true` and 45 checks with `"status": "passed"` |
 | `node apps/milepost/scripts/build-fixtures.cjs --check` | `Full fixtures match their catalog and profiles.` |
 | `node apps/milepost/scripts/build-scenarios.cjs --check` | `Scenario bundles match their scenario.json and fixtures.` |
+| `node apps/milepost/scripts/build-history.cjs --check` | `The 2025-26 history matches its catalog and profiles.` |
+| `node apps/milepost/scripts/history-readback.cjs --check` | `readback.json matches a fresh run (passed: true).` |
 
-The two `--check` commands rebuild the students and scenario bundles from their hand-written sources and compare byte for byte, so they also show that the committed data comes from the committed scripts.
+The `build-*` `--check` commands rebuild the students, scenario bundles and 2025-26 history from their hand-written sources and compare byte for byte, so they also show that the committed data comes from the committed scripts. The readback check loads the history through the public runtime again and compares the result with the committed `readback.json`.
 
 ## 3. Reproduce one scenario by hand
 

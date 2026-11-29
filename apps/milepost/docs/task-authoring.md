@@ -15,6 +15,8 @@ A seed follows `schemas/seed.schema.json`; `fixtures/minimal.json` is a complete
 
 Every object ID must be unique across the whole seed. `validateSeed` rejects the seed with `invalid_seed` and a reason if any of this fails; use `env.validate_bundle` to check before loading.
 
+**Using the 2025-26 history.** [`data/history-2025-2026/`](../data/history-2025-2026/README.md) holds both students' records from January 2025 to the end of 2026. For a Task set in that window, pick the time of the first session and run `node scripts/build-history.cjs --at <id> <time> <dir>` (or call `historyAt`): the bundle holds only what existed at that time, so nothing later can leak into the pre-session history, and it loads at that time. For a Task in Spring 2027 that should see the earlier terms, `--with-2027 <id> <dir>` (or `withHistory`) adds the whole history before the 2027 fixture without changing anything the Agent reads about 2027. Report your Task's own selected history (its dates before the first session), not the whole dataset's count, and stage anything after the first session through events.
+
 ## 2. Time and events
 
 - Load with `env.load_seed` and set the scene's start with `virtual_now`. `env.reset` restores that seed and time.
@@ -25,7 +27,7 @@ Every object ID must be unique across the whole seed. `validateSeed` rejects the
 
 The `scenario` profile allows the eight reads and the three plan writes; `sandbox` adds `practice.record` and `practice.remove`. Supply your own `policies` with `env.load_seed` to narrow either, for example to forbid recording practice in a planning-only task. `plan.project` gives the Agent the projected level of each target skill for the stored plan; it never says whether the plan breaks a study rule.
 
-Optional Calendar (workflow 2 in the proposal): run Calendar 1.3.0 for the same person in the same run, and the Agent can check for conflicts and add study sessions with Calendar's own tools (`calendar.freebusy`, `calendar.create`). Milepost sends nothing to Calendar and reads nothing from it, so a Task that uses Calendar grades that part from Calendar's own records, and Milepost's plan checker stays as it is.
+Optional Calendar (workflow 2 in the proposal): run Calendar 1.3.0 for the same person in the same run, and the Agent can check for conflicts and add study sessions with Calendar's own tools (`calendar.freebusy`, `calendar.create`). Milepost sends nothing to Calendar and reads nothing from it, so a Task that uses Calendar grades that part from Calendar's own records, and Milepost's plan checker stays as it is. This connection is not demonstrated in the v1 delivery and is not part of its integration evidence: no run with Calendar has been recorded, and a Task that adds it should demonstrate it with Calendar's real records.
 
 ## 4. Grade from state, not from prose
 
