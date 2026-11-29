@@ -55,7 +55,7 @@ scoring:
   review: "an item the rules or judges cannot decide is needs_review and earns 0 until a reviewer decides it; it is never silently scored"
   reward_json: "test_outcomes.py --out reward.json writes raw_score, max_score, reward, full_pass, pass_status, forbidden_triggered, needs_review, gates, the item-level results (items) with each item's why, the ledger per session and the judge log (judges)"
   reward_metric: "reward = raw_score / 100 (normalized rubric score, the metric for aggregation); full_pass is reported beside it as the full-task outcome"
-  harbor_output: "tests/test.sh is not built yet; it will write /logs/verifier/reward.json from this output"
+  harbor_output: "tests/test.sh runs test_outcomes.py on RR_EVIDENCE (default /logs/agent/EVIDENCE.json) and writes reward.txt (reward) and reward.json (this output plus a verifier block) to RR_VERIFIER_DIR (default /logs/verifier); judge mode auto, replay without a configured endpoint; a missing vote or a review item never yields a pass (README decision 44)"
 full_pass:
   threshold: 85
   rule: "pass_status pass: no forbidden item triggered, raw_score at least 85, and nothing in review anywhere (any needs_review item, in a point, a gate or a forbidden item, blocks a full pass: README decisions 34 and 42); full_pass is true only for pass"

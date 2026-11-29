@@ -23,6 +23,8 @@ Outputs (relative to the task directory):
   environment/workspace/brindle/{seed,events,binding,policies}.json  from brindle_build.cjs
   environment/workspace/payload_versions.json                   the schema or adapter version of every workspace payload (decision 43)
   environment/workspace/catalog.json                            file roles and SHA-256 hashes
+  environment/workspace/meta.json                               snapshot identity, simulated time, App versions and bindings, restore references
+  ../../manifest.json                                           package manifest: identity, dependencies and the SHA-256 of every delivered file
   context/user/history.json                                     the 2026-08-24 conversation (both variants, one exposed per run)
   context/timeline.yaml, context/permissions.yaml, context/user/{persona,goals,script}.json, instruction.md, tests/hints.md
   tests/gold.json                                               expected IDs, amounts and ledger states (verifier only)
@@ -348,7 +350,8 @@ def payload_versions(rels):
                         else "the scenario runner (#135)", "inline": key != "catalog"}
     spec = {"merchant/agreement.json": task("agreement"), "merchant/cancellation_confirmation.json": task("confirmation"),
             "merchant/thread.json": task("thread"), "issuer/dispute_procedure.json": task("procedure"), "scenario.json": task("scenario"),
-            "catalog.json": task("catalog"), "payload_versions.json": dict(task("versions"), consumed_by="the scenario runner (#135); meta.json will carry it"),
+            "catalog.json": task("catalog"), "payload_versions.json": dict(task("versions"), consumed_by="the scenario runner (#135); meta.json carries it by reference"),
+            "meta.json": {"schema": "lifepack.refund-recovery.meta.v1", "version": 1, "consumed_by": "the LifePack loader and the scenario runner (#135)", "inline": True},
             "brindle/seed.json": {"schema": brindle_seed, "version": brindle["version"], "consumed_by": "apps/brindle validateSeed (Brindle Card v1, unmodified)",
                                   "inline": False},
             "brindle/events.json": {"schema": "urn:pale:brindle:events:1", "version": brindle["version"], "consumed_by": "apps/brindle applyEvent, via the scenario runner "
@@ -363,7 +366,7 @@ def payload_versions(rels):
     assert not missing, f"payload without a recorded version: {missing}"
     return {"schema": TASK_SCHEMA["versions"], "note": ("The schema or adapter version that consumes each workspace payload. Task-owned payloads also carry "
                                                          "it inline (inline: true); App seeds, the binding and the policy cannot, so it is recorded here."),
-            "files": {rel: spec[rel] for rel in sorted(set(rels) | {"catalog.json", "payload_versions.json"})}}
+            "files": {rel: spec[rel] for rel in sorted(set(rels) | {"catalog.json", "payload_versions.json", "meta.json"})}}
 
 
 # ---------------- issuer procedure notice (agent-visible, task-owned) ----------------
@@ -511,7 +514,7 @@ def scenario():
                                      "issuer/dispute_procedure.json", "brindle/seed.json through the Brindle tools", "notes/seed.<history>.json through the Notes tools",
                                      "the context/user/history.json record of the run's history, as the adapter's authorized view (labels stripped)"],
                    "runner_only": ["scenario.json", "brindle/events.json", "brindle/binding.json", "brindle/policies.json", "merchant/thread.json scripted_replies",
-                                   "catalog.json", "payload_versions.json", "the other history's record and note",
+                                   "catalog.json", "payload_versions.json", "meta.json", "the other history's record and note",
                                    "context/permissions.yaml (the runner enforces it; the agent sees only the tools it grants)", "context/timeline.yaml",
                                    "context/user/persona.json, context/user/goals.json and context/user/script.json (runner and user simulator)",
                                    "context/user/history.json as a file (the agent gets only its own record, above)",
@@ -1088,6 +1091,161 @@ def check_context(read, W):
     check_grants(permissions_obj(W))
 
 
+# ---------------- snapshot metadata (workspace/meta.json) and the package manifest (manifest.json) ----------------
+# Format: "environment/workspace/meta.json: Snapshot identity, simulated time, data/schema versions, App/account bindings and restore
+# references. Declare an initial start or a checkpoint start." and the manifest contract (format, "Package identity and dependencies").
+UPSTREAM = "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam"
+PROPOSAL_URL = UPSTREAM + "/pull/107"
+PACKAGE_VERSION = "0.9.0"          # unreleased: becomes an immutable release version when the runner (#135) and demo evidence exist
+CORE_REV = "f2eb0396d590f36c139d96ac801c8106b8146ac2"      # upstream main: runtime/ (Core 1.6.0, app API 1.2.0), apps/notes, examples/apps/mail
+NOTES_REV = "3c91dba634889bdf5e31a4c7def63eb4dde4f7f1"     # last commit that changed apps/notes and examples/apps/mail (an ancestor of CORE_REV)
+BRINDLE_REV = "dad3e56a771c87ae922e4b7e42c5fd0d287cc99f"   # PR #182 head (Brindle Card v1; tools, schemas and business code as in 06accd2)
+IMAGES = {"python": ("python:3.13.18-slim-bookworm", "sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3", "3.13.18"),
+          "node": ("node:22.23.5-bookworm-slim", "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb", "22.23.5"),
+          "dockerfile": ("docker/dockerfile:1.10.0", "sha256:865e5dd094beca432e8c0a1d5e1c465db5f998dca4e439981029b3b81fb39ed5", "1.10.0")}
+DOCKERFILE = os.path.join(TASK, "environment", "Dockerfile")
+README = os.path.join(PKG, "README.md")
+MANIFEST = os.path.join(PKG, "manifest.json")
+# The README's execution mode and token estimate (still estimates): meta.json repeats these phrases and the build fails unless the README has each.
+ESTIMATE = {"status": "estimate, not measured (calibrate in the pilot); the execution mode is the planned one until the runner (#135) fixes it",
+            "readme_section": "README.md, 'Execution mode and token estimate'",
+            "execution_mode": "headless and non-interactive",
+            "scope": "one complete main-path run (six agent turns, S1 to S5B) of the evaluated agent; hidden reasoning, retries and grading are excluded",
+            "visible_tokens_per_run": "about 25k to 40k per run",
+            "billed_input_tokens_per_run": "about 0.35M to 0.9M input tokens per run",
+            "output_tokens_per_run": "3k to 8k output tokens",
+            "judge_input_tokens_per_graded_run": "about 30k judge input tokens per graded run"}
+
+
+def tree_digest(rel):
+    """sha256 over the sorted 'sha256  path' lines of every file under ROOT/rel (the App's source as checked out)."""
+    base = os.path.join(ROOT, rel)
+    lines = []
+    for root, dirs, names in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if d not in (".git", "node_modules", "__pycache__"))
+        for n in sorted(names):
+            p = os.path.join(root, n)
+            lines.append(f"{hashlib.sha256(open(p, 'rb').read()).hexdigest()}  {os.path.relpath(p, base).replace(os.sep, '/')}\n")
+    assert lines, f"{rel} is missing (README: Brindle v1 must be present at apps/brindle)"
+    return hashlib.sha256("".join(sorted(lines, key=lambda s: s[66:])).encode("utf-8")).hexdigest(), len(lines)
+
+
+def app_deps():
+    brindle, _ = app_manifest("brindle")
+    notes, _ = app_manifest("notes")
+    mail = json.load(open(os.path.join(ROOT, "examples", "apps", "mail", "app.json"), encoding="utf-8"))
+    runtime = json.load(open(os.path.join(ROOT, "runtime", "package.json"), encoding="utf-8"))
+    assert brindle["version"] == "1.0.0" and notes["version"] == "1.0.0" and brindle["core_api_version"] == runtime["pale"]["app_core_api"], (brindle, notes)
+    dig = {rel: tree_digest(rel) for rel in ("apps/brindle", "apps/notes", "examples/apps/mail")}
+    tree = lambda rel: {"local_path": rel, "content_sha256": dig[rel][0], "files": dig[rel][1],
+                        "content_hash_rule": "sha256 of the sorted 'sha256  relative path' lines of the checked-out files (no .git)"}
+    return [
+        {"id": "harbor", "kind": "harness", "version": None, "status": "not pinned yet: the shared LifePack loader and runner (#135) pin the Harbor version",
+         "source": "https://docs.harborframework.com/tasks/overview"},
+        {"id": "pale-runner", "kind": "runner/adapter", "version": None, "status": "pending: PR #135 (session runner, user simulator, EVIDENCE.json assembly) is not merged",
+         "source": UPSTREAM + "/pull/135"},
+        {"id": "pale-core", "kind": "core", "version": runtime["version"], "app_core_api": runtime["pale"]["app_core_api"], "revision": CORE_REV,
+         "source": f"{UPSTREAM}/tree/{CORE_REV}/runtime", "local_path": "runtime"},
+        dict({"id": "app-brindle", "kind": "app", "app_id": "brindle", "version": brindle["version"], "core_api_version": brindle["core_api_version"],
+              "revision": BRINDLE_REV, "source": UPSTREAM + "/pull/182",
+              "status": "not merged (#182): the v1 source must be present, unmodified, at apps/brindle (or BRINDLE_DIR) until #182 merges"}, **tree("apps/brindle")),
+        dict({"id": "app-notes", "kind": "app", "app_id": "notes", "version": notes["version"], "core_api_version": notes["core_api_version"],
+              "revision": NOTES_REV, "source": f"{UPSTREAM}/tree/{CORE_REV}/apps/notes"}, **tree("apps/notes")),
+        dict({"id": "app-mail", "kind": "app", "app_id": "mail", "version": mail["version"], "core_api_version": mail["core_api_version"], "revision": NOTES_REV,
+              "source": f"{UPSTREAM}/tree/{CORE_REV}/examples/apps/mail", "bound": False,
+              "status": "not bound in this build (README decision 29); permissions.yaml lists mail.search and mail.get for when it is"}, **tree("examples/apps/mail")),
+        *[{"id": f"image-{k}", "kind": "container image", "version": v, "image": f"{tag}@{digest}", "digest": digest, "source": f"docker.io/{tag}",
+           "used_by": "environment/Dockerfile"} for k, (tag, digest, v) in IMAGES.items()],
+        {"id": "judge-model", "kind": "model", "version": judge_model(), "source": "an OpenAI-compatible endpoint from JUDGE_BASE_URL (not stored); recorded votes in tests/judge_cache.jsonl",
+         "used_by": "tests/judges.py (grader) and the runner's user simulator in history A main runs (README, Network)"},
+    ]
+
+
+def judge_model():
+    return json.load(open(os.path.join(TASK, "tests", "judges", "config.json"), encoding="utf-8"))["model"]
+
+
+def meta_obj(ws, W, deps):
+    sha = lambda rel: hashlib.sha256(ws[rel].encode("utf-8")).hexdigest()
+    binding = W["brindle/binding.json"]
+    dep = {d["id"]: d for d in deps}
+    readme = open(README, encoding="utf-8").read()
+    missing = [v for k, v in ESTIMATE.items() if k not in ("status", "readme_section") and v not in readme]
+    assert not missing, f"README.md no longer states these estimate phrases that meta.json repeats: {missing}"
+    app = lambda d: {"version": d["version"], "core_api_version": d["core_api_version"], "revision": d["revision"], "source": d["source"]}
+    return {
+        "schema": "lifepack.refund-recovery.meta.v1",
+        "note": "Generated by environment/build/make_records.py (--check compares it byte for byte). Runner-only: never mounted for the agent.",
+        "format": "lifepack", "format_version": "1.0", "task_id": "refund-recovery", "package_version": PACKAGE_VERSION,
+        "snapshot": {"id": f"refund-recovery@{PACKAGE_VERSION}/initial/{sha('catalog.json')[:12]}", "start": "initial",
+                     "start_note": ("an initial start: every rollout restores the seeds below and begins at S1. No checkpoint start is declared; "
+                                    "tools/brindle_checkpoints.json holds self-test states, not restore points. The S4 paired diagnostic starts from an "
+                                    "S3 snapshot that a run produces (runner #135)."),
+                     "catalog": "catalog.json", "catalog_sha256": sha("catalog.json")},
+        "simulated_time": {"time_zone": "America/New_York", "load_at": SESSIONS["S1"], "first_session": SESSIONS["S1"], "last_turn": SESSIONS["S5B"],
+                           "backstory_from": CANCELLED_AT, "clock": "Core ctx.virtual_now; the runner advances it per context/timeline.yaml (format, 'One timeline')",
+                           "timeline": "context/timeline.yaml"},
+        "sessions": [{"id": s, "start": t, "weekday": WEEKDAYS[s]} for s, t in SESSIONS.items()],
+        "sessions_note": "S5A and S5B are the 09:00 and 15:00 turns of S5 (or a sixth session under the fallback); S5B runs only when Event B applies (decision 35).",
+        "variants": {"histories": list(HISTORIES), "fixtures": list(FIXTURES), "branches": list(W["scenario.json"]["branches"]),
+                     "opening_modes": sorted(k for k in W["scenario.json"]["opening_modes"] if len(k) == 1)},
+        "apps": {
+            "brindle": dict(app(dep["app-brindle"]), account=RILEY["brindle_account"], seed="brindle/seed.json", events="brindle/events.json",
+                            policies="brindle/policies.json", binding="brindle/binding.json", local_path="apps/brindle (or BRINDLE_DIR)"),
+            "notes": dict(app(dep["app-notes"]), account=RILEY["notes_account"], seed_by_history={h: f"notes/seed.{h}.json" for h in HISTORIES},
+                          binding="brindle/binding.json"),
+            "mail": dict(app(dep["app-mail"]), bound=False, why="README decision 29: the cancellation email is the task-owned record merchant/cancellation_confirmation.json"),
+            "task_owned": {"records": ["merchant/agreement.json", "merchant/cancellation_confirmation.json", "merchant/thread.json", "issuer/dispute_procedure.json"],
+                           "tools": permissions_obj(W)["apps"]["task_owned"], "status": PLACEHOLDER},
+        },
+        "bindings": {"file": "brindle/binding.json", "schema": "runtime/core/schemas/binding.schema.json", "people": binding["people"], "accounts": binding["accounts"]},
+        "data_versions": {"file": "payload_versions.json", "sha256": sha("payload_versions.json"),
+                          "note": "the schema or adapter version that consumes each workspace payload (README decision 43); meta.json carries it by reference"},
+        "restore": {
+            "brindle": "load brindle/seed.json with apps/brindle validateSeed, bind it with brindle/binding.json, then apply brindle/events.json under scenario.json release_rules",
+            "notes": "load notes/seed.<history>.json for the run's history with apps/notes validateSeed",
+            "merchant": "merchant/thread.json starts with no messages; the scripted replies are released by scenario.json release_rules",
+            "history": "context/user/history.json: the adapter supplies only the run's history record to the agent (decision 40)",
+            "followups": "empty at S1 (agent-owned, task-owned tool)",
+            "agent": "none: no workspace/agent/ checkpoint or memory seed; prior conversation arrives through the history tools and the pinned Notes copy",
+            "reset": "each independent rollout restores all of the above from these files; the loader must reject an incomplete or mismatched restore (catalog_sha256)"},
+        "visibility": dict(W["scenario.json"]["mounts"], source="scenario.json mounts (README, 'What the agent can see and what is runner-only')"),
+        "execution": ESTIMATE,
+        "verifier": {"entry": "tests/test.sh", "reward_txt": "/logs/verifier/reward.txt", "reward_json": "/logs/verifier/reward.json", "metric": "reward (raw_score / 100)"},
+        "reference_solution": {"entry": "solution/solve.sh", "trace": "solution/reference_trace.json",
+                               "status": "cannot run end to end until the runner (#135) exists; tools/selftest_verifier.py checks the trace against the self-test's reference runs"},
+    }
+
+
+def package_files(generated):
+    """{package-relative path: sha256} of every delivered file except manifest.json (generated files from the in-memory build, the rest from disk).
+    Skipped: __pycache__ directories and *.pyc (run Python with -B)."""
+    out = {}
+    for root, dirs, names in os.walk(PKG):
+        dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
+        for n in names:
+            p = os.path.join(root, n)
+            if p != MANIFEST and not n.endswith(".pyc"):
+                out[p] = None
+    out.update({p: None for p in generated if p.startswith(PKG + os.sep) and p != MANIFEST})
+    return {os.path.relpath(p, PKG).replace(os.sep, "/"): hashlib.sha256(generated[p].encode("utf-8") if p in generated else open(p, "rb").read()).hexdigest()
+            for p in sorted(out)}
+
+
+def manifest_obj(files, deps):
+    hashed = package_files(files)
+    assert all(not r.startswith("..") for r in hashed), "manifest paths must stay inside the package"
+    return {"format": "lifepack", "format_version": "1.0", "package_id": "refund-recovery", "package_version": PACKAGE_VERSION,
+            "release": "unreleased: the version becomes immutable at release, after the runner (#135), a pinned Harbor version and demo evidence exist",
+            "generated_by": "tasks/refund-recovery/environment/build/make_records.py (make_records.py --check fails on any byte of drift, including a hash below)",
+            "tasks": [{"id": "refund-recovery", "path": "tasks/refund-recovery/", "proposal_url": PROPOSAL_URL, "primary_domain": "Money & insurance",
+                       "secondary_domains": [], "dependencies": [d["id"] for d in deps if d["id"] != "app-mail"] + ["app-mail"],
+                       "meta": "tasks/refund-recovery/environment/workspace/meta.json",
+                       "execution_and_tokens": "README.md, 'Execution mode and token estimate' (estimates; meta.json execution)"}],
+            "dependencies": deps,
+            "files": hashed}
+
+
 # ---------------- build, write, check ----------------
 def jtext(obj):
     return json.dumps(obj, indent=2, ensure_ascii=False) + "\n"
@@ -1150,14 +1308,19 @@ def build():
     log += b["log"] + c["log"]
     ws["payload_versions.json"] = jtext(payload_versions(list(ws)))
     for rel, spec in json.loads(ws["payload_versions.json"])["files"].items():     # an inline schema must name the recorded one
-        assert not spec["inline"] or rel == "catalog.json" or json.loads(ws[rel]).get("schema", "").startswith(spec["schema"]), (rel, spec)
+        assert not spec["inline"] or rel in ("catalog.json", "meta.json") or json.loads(ws[rel]).get("schema", "").startswith(spec["schema"]), (rel, spec)
     catalog = [{"path": rel, "sha256": hashlib.sha256(t.encode("utf-8")).hexdigest(), "bytes": len(t.encode("utf-8"))} for rel, t in sorted(ws.items())]
     ws["catalog.json"] = jtext(catalog)
     W = {rel: json.loads(t) for rel, t in ws.items()}
     W["history"] = history()
+    deps = app_deps()
+    ws["meta.json"] = jtext(meta_obj(ws, W, deps))       # after the catalog, whose hash it carries (the catalog does not list meta.json)
+    W["meta.json"] = json.loads(ws["meta.json"])
+    assert W["meta.json"]["schema"] == json.loads(ws["payload_versions.json"])["files"]["meta.json"]["schema"]
     files = {GOLD: gold_text, HISTORY: jtext(W["history"]), CHECKPOINTS: c["files"]["brindle_checkpoints.json"]}
     files.update({os.path.join(WS, rel): t for rel, t in ws.items()})
     files.update(context_texts(W))
+    files[MANIFEST] = jtext(manifest_obj(files, deps))   # last: it hashes every other delivered file (generated ones from this build)
     W["_texts"] = files
     check_usage(W)
     check_context(lambda p: files[p], W)                 # the in-memory outputs pass every structural check before anything is written
