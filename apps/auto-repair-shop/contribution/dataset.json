@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "auto-repair-shop-minimal",
+  "version": "1.0.0",
+  "description": "Synthetic default seed for one fictional repair and collision shop and one customer account: policy record, service types, a four-week slot calendar, three vehicles with six released repair orders dated from February 2025, one ready order with a balance, one open order awaiting authorization and one booked appointment. Not a benchmark task and not derived from any real shop, insurer, vehicle or customer record.",
+  "record_source_ids": [
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Written by the package's own generator from hand-authored fictional shop, policy, vehicle and visit definitions. Repair orders, estimates, coverage, invoices, ledger entries, notices and receipts are produced by running the App's own event and tool handlers in time order; no external collection, scraping, copied price list or real record.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "dev/generate-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Timestamps carry the shop's UTC offset on their date; record IDs are stable across regenerations."
+  ],
+  "expected_counts": {
+    "records": 283,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
