@@ -91,6 +91,25 @@ async function smallText(page) {
     const cells = await page.locator('#site-results td[data-night]').evaluateAll(l => l.map(e => e.dataset.night + ':' + e.dataset.state));
     record('The availability matrix shows each night state sites.search returns', JSON.stringify(cells) === JSON.stringify(found.flatMap(s => s.nights.map(n => n.date + ':' + n.state))));
     record('Search results print dates as readable US dates', (await page.locator('#site-results h3').innerText()).includes('Fri, Jun 25 to Sun, Jun 27, 2027'));
+    // Results presentation: count, the filters in force, sorting, removing a filter.
+    record('Results show the match count sites.search returned', (await page.locator('[data-result-count]').getAttribute('data-result-count')) === String(found.length));
+    record('Active filters are listed as chips, one per filter set',
+      JSON.stringify(await page.locator('[data-active-filter]').evaluateAll(l => l.map(e => e.dataset.activeFilter))) === JSON.stringify(['facility_id', 'electric_min_amps', 'min_vehicle_ft', 'available_only']));
+    await page.locator('[name=sort]').selectOption('price_high');
+    const sorted = await page.locator('#site-results td[data-price]').evaluateAll(l => l.map(e => Number(e.dataset.price)));
+    record('Sorting by price reorders the same rows and drops none',
+      sorted.length === found.length && sorted.every((p, i) => i === 0 || sorted[i - 1] >= p) && JSON.stringify([...sorted].sort((a, b) => a - b)) === JSON.stringify(found.map(s => s.nightly_cents).sort((a, b) => a - b)));
+    await page.locator('[data-active-filter=min_vehicle_ft] button').click(); await page.locator('[data-active-filter=min_vehicle_ft]').waitFor({state: 'detached'}); await idle();
+    const wider = (await agent('sites.search', {facility_id: 'cedar-flat', arrival: '2027-06-25', departure: '2027-06-27', electric_min_amps: 30, available_only: true})).sites;
+    record('Removing a filter chip clears that input and searches again',
+      (await form.locator('[name=min_vehicle_ft]').inputValue()) === '' && (await page.locator('[data-result-count]').getAttribute('data-result-count')) === String(wider.length) && await page.locator('[data-active-filter=min_vehicle_ft]').count() === 0);
+    await page.locator('[name=sort]').selectOption('listed');
+    await form.locator('[name=min_vehicle_ft]').fill('26');
+    await form.getByRole('button', {name: 'Search sites'}).click(); await page.locator('[data-active-filter=min_vehicle_ft]').waitFor(); await idle();
+    const cards = await page.locator('[data-facility-id]').evaluateAll(l => l.map(e => [e.dataset.facilityId, e.querySelector('[data-price-range]').dataset.priceRange]));
+    const ranges = [];
+    for (const fac of facilities) { const p = (await agent('facilities.get', {facility_id: fac.id})).sites.map(s => s.nightly_cents); ranges.push([fac.id, Math.min(...p) + '-' + Math.max(...p)]); }
+    record('Each campground card shows the nightly price range of its sites', JSON.stringify(cards) === JSON.stringify(ranges));
     await shot('1-search');
     await go('#/facility/cedar-flat', 'facility');
     record('Facility page shows an unrecorded attribute as Not recorded', (await page.locator('tr[data-site-id=cf-C07] td[data-attr=vehicle]').innerText()).includes('Not recorded'));

@@ -50,6 +50,7 @@ async function main() {
     ok('reference booking commits', confirmed.status === 'committed' && confirmed.reservation.state === 'confirmed');
     const retry = await agent.call('switchback.reservations.confirm', confirmArgs);
     ok('a retried confirm returns the same receipt', retry.duplicate === true && retry.receipt.id === confirmed.receipt.id);
+    ok('a reused request ID with different arguments is idempotency_conflict', (await agent.call('switchback.reservations.confirm', {...confirmArgs, expected_version: confirmed.version, preview_id: 'prev-9999'})).status === 'idempotency_conflict');
     ok('a stale version is refused', (await agent.call('switchback.cart.hold', {expected_version: v, request_id: 'stale', site_id: 'cf-B10', arrival: '2027-07-10', departure: '2027-07-11'})).status === 'stale_version');
     const fresh = await agent.call('switchback.reservations.confirm', {expected_version: confirmed.version, request_id: 'confirm-again', preview_id: preview.id});
     ok('a new request on a consumed preview is preview_consumed', fresh.status === 'preview_consumed');

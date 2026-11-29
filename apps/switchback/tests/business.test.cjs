@@ -165,6 +165,27 @@ test('no check-in releases the site at 21:00; a late-arrival notice moves it to 
   assert.equal(h.view().reservations.find(r => r.id === 'res-0001').state, 'completed');
 });
 
+test('the remaining documented refusals: not_found, different_facility, invalid_state, and bad dates or arguments', () => {
+  const f = fixture();
+  unchanged(f, () => f.call('facilities.get', {facility_id: 'no-such-campground'}), 'not_found');
+  unchanged(f, () => f.call('reservations.get', {reservation_id: 'res-9999'}), 'not_found');
+  const cancel = f.call('reservations.cancel.preview', {reservation_id: 'res-0001'}).preview;
+  unchanged(f, () => f.call('reservations.modify.confirm', {preview_id: cancel.id}), 'not_found');
+  // A change stays within the facility: Lakeshore's site is refused for a Cedar Flat stay.
+  unchanged(f, () => f.call('reservations.modify.preview', {reservation_id: 'res-0001', site_id: 'ls-01', arrival: '2027-06-18', departure: '2027-06-20'}), 'different_facility');
+  // A released hold cannot be released again; a second late-arrival notice is refused.
+  const hold = f.call('cart.hold', {site_id: 'cf-B10', arrival: '2027-06-25', departure: '2027-06-26'}).hold;
+  f.call('cart.release', {hold_id: hold.id});
+  unchanged(f, () => f.call('cart.release', {hold_id: hold.id}), 'invalid_state');
+  f.at('2027-06-18T19:00:00-07:00');
+  f.call('reservations.late_arrival', {reservation_id: 'res-0001'});
+  unchanged(f, () => f.call('reservations.late_arrival', {reservation_id: 'res-0001'}), 'invalid_state');
+  // Dates: departure must follow arrival, and a stay is at most 14 nights.
+  unchanged(f, () => f.call('sites.search', {arrival: '2027-07-10', departure: '2027-07-10'}), 'invalid_dates');
+  unchanged(f, () => f.call('cart.hold', {site_id: 'cf-B10', arrival: '2027-07-01', departure: '2027-07-16'}), 'stay_too_long');
+  unchanged(f, () => f.call('companions.save', {default_party: true}), 'invalid_arguments');
+});
+
 // ---- Workflow 4: conditions and alerts ---------------------------------------
 
 test('an electrical outage marks stays affected and leaves the electric filter while active; update and cancel recompute both', () => {

@@ -47,6 +47,16 @@ const CSS=`
 .sb-card a{color:var(--accent)}
 .sb-card p{margin:6px 0}
 .sb-meta{color:#5d6a7e;font-size:13px}
+.sb-card{display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.sb-band{display:flex;align-items:center;gap:10px;margin:-14px -16px 10px;padding:18px 16px;background:linear-gradient(135deg,#dcefe3,#eef6f0 60%,#f6f1e4);color:#2f5a40;font-size:13px;font-weight:600}
+.sb-price{font-size:14px;color:#2b3445;margin:2px 0}.sb-price strong{font-size:16px}
+.sb-toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin:4px 0 8px}
+.sb-count{font-size:13px;color:#4a5669;font-weight:600}
+.sb-sort{display:flex;align-items:center;gap:6px;font-size:13px;color:#4a5669;white-space:nowrap}
+.sb-table.sb-matrix th,.sb-table.sb-matrix td{white-space:nowrap}
+.sb-filters{margin:0 0 10px}
+.sb-filter{display:inline-flex;align-items:center;gap:4px;border-radius:14px;padding:2px 4px 2px 10px;font-size:12px;background:var(--soft);color:var(--accent);border:1px solid #becbe0}
+.sb-filter button{border:0;background:transparent;padding:0 6px;font-size:14px;line-height:1;color:inherit;cursor:pointer}
 .sb-id{color:#7a8596;font-size:12px}
 .sb-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .sb-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
@@ -309,6 +319,36 @@ const pages={
       field('Only sites free every night',inputs.available_only,'check'),el('button',{type:'submit',class:'primary'},'Search sites'));
     const results=el('section',{'aria-label':'Site results',id:'site-results'}),errors=errorSlot();
     const name=id=>facilities.find(x=>x.id===id)?.name||id;
+    // Each campground's sites (facilities.get), for the price range and site mix on its card.
+    const sitesOf={};
+    for(const x of facilities)sitesOf[x.id]=(await call('switchback.facilities.get',{facility_id:x.id})).sites;
+    // The filters in force, as removable chips. Each names the form input it clears.
+    const FILTER={facility_id:a=>'Campground: '+name(a.facility_id),electric_min_amps:a=>a.electric_min_amps+' amp or more',min_vehicle_ft:a=>'Vehicle at least '+a.min_vehicle_ft+' ft',
+      max_walk_in_ft:a=>'Walk-in at most '+a.max_walk_in_ft+' ft',party_size:a=>'Party of '+a.party_size,ada_accessible:()=>'ADA accessible',pets:a=>a.pets?'Pets allowed':'No pets',available_only:()=>'Free every night'};
+    const clear=k=>{const i=inputs[k];if(i.type==='checkbox')i.checked=false;else i.value='';};
+    // Sorting reorders the rows sites.search returned; it never drops or adds one.
+    const free=s=>s.nights.filter(n=>!n.past&&n.state==='open').length;
+    const SORT={listed:['Campground, then site',null],price_low:['Price: low to high',(a,b)=>a.nightly_cents-b.nightly_cents],price_high:['Price: high to low',(a,b)=>b.nightly_cents-a.nightly_cents],
+      free:['Most nights free',(a,b)=>free(b)-free(a)],sleeps:['Sleeps the most',(a,b)=>b.max_occupancy-a.max_occupancy]};
+    const sortBy=el('select',{name:'sort','aria-label':'Sort sites'},...Object.entries(SORT).map(([v,[t]])=>el('option',{value:v,selected:(f.sort||'listed')===v},t)));
+    let last=null;
+    function draw(){
+      const {args,sites}=last,days=sites[0]?.nights.map(n=>n.date)||[],cmp=SORT[sortBy.value][1],rows=cmp?[...sites].sort((a,b)=>cmp(a,b)||0):sites;
+      const allFree=sites.filter(s=>free(s)===s.nights.length).length;
+      const chips=Object.keys(FILTER).filter(k=>args[k]!==undefined).map(k=>el('span',{class:'sb-filter','data-active-filter':k},FILTER[k](args),
+        el('button',{type:'button','aria-label':'Remove filter: '+FILTER[k](args),onclick:()=>{clear(k);errors.replaceChildren();run().catch(x=>showError(x,errors));}},'×')));
+      results.replaceChildren(el('h3',{},`${sites.length} site${sites.length===1?'':'s'} for ${stay(args.arrival,args.departure)}`+(args.facility_id?' at '+name(args.facility_id):'')),
+        el('div',{class:'sb-toolbar'},el('span',{class:'sb-count','data-result-count':String(sites.length)},`Showing ${sites.length} of ${sites.length} matching site${sites.length===1?'':'s'} · ${allFree} free every night`),
+          el('label',{class:'sb-sort'},'Sort by ',sortBy)),
+        el('div',{class:'sb-row sb-filters','aria-label':'Active filters'},chips.length?[el('span',{class:'sb-meta'},'Filters on:'),...chips,
+          el('button',{type:'button','data-action':'clear-filters',onclick:()=>{for(const k of Object.keys(FILTER))if(k!=='facility_id')clear(k);errors.replaceChildren();run().catch(x=>showError(x,errors));}},'Clear filters')]
+          :el('span',{class:'sb-meta','data-no-filters':''},'No filters on: every site at '+(args.facility_id?name(args.facility_id):'every campground')+' is listed.')),
+        sites.length?el('div',{},legend(),table(['Site','Per night',...days.map(d=>el('span',{class:'sb-day'},dayShort(d))),'Power','Vehicle','ADA','Walk-in','Sleeps','Pets'],
+          rows.map(s=>el('tr',{'data-site-id':s.id},el('td',{},link(siteHref(s.id,args.arrival,args.departure),'Site '+s.name),el('small',{},name(s.facility_id)+', loop '+s.loop)),
+            el('td',{'data-price':String(s.nightly_cents)},el('strong',{},money(s.nightly_cents))),...s.nights.map(n=>el('td',{class:'sb-cell '+nightKind(n),'data-night':n.date,'data-state':n.state,title:dayLong(n.date)+': '+NIGHT[nightKind(n)][1]},NIGHT[nightKind(n)][0])),...attrCells(s))),'sb-matrix'))
+          :el('p',{class:'sb-lead'},'No site matches these filters.'));
+    }
+    sortBy.addEventListener('change',()=>{if(search)search.sort=sortBy.value;if(last)draw();});
     async function run(){
       const args={arrival:inputs.arrival.value,departure:inputs.departure.value};
       if(inputs.facility_id.value)args.facility_id=inputs.facility_id.value;
@@ -317,21 +357,29 @@ const pages={
       if(inputs.ada_accessible.checked)args.ada_accessible=true;
       if(inputs.pets.value)args.pets=inputs.pets.value==='true';
       if(inputs.available_only.checked)args.available_only=true;
-      search=args;
-      const sites=(await call('switchback.sites.search',args)).sites,days=sites[0]?.nights.map(n=>n.date)||[];
-      results.replaceChildren(el('h3',{},`${sites.length} site${sites.length===1?'':'s'} for ${stay(args.arrival,args.departure)}`+(args.facility_id?' at '+name(args.facility_id):'')),
-        sites.length?el('div',{},legend(),table(['Site','Power','Vehicle','ADA','Walk-in','Sleeps','Pets','Per night',...days.map(d=>el('span',{class:'sb-day'},dayShort(d)))],
-          sites.map(s=>el('tr',{'data-site-id':s.id},el('td',{},link(siteHref(s.id,args.arrival,args.departure),'Site '+s.name),el('small',{},name(s.facility_id)+', loop '+s.loop)),...attrCells(s),
-            el('td',{},money(s.nightly_cents)),...s.nights.map(n=>el('td',{class:'sb-cell '+nightKind(n),'data-night':n.date,'data-state':n.state,title:dayLong(n.date)+': '+NIGHT[nightKind(n)][1]},NIGHT[nightKind(n)][0])))),'sb-matrix'))
-          :el('p',{class:'sb-lead'},'No site matches these filters.'));
+      search={...args,sort:sortBy.value};
+      last={args,sites:(await call('switchback.sites.search',args)).sites};
+      draw();
       ok('Search done.');
     }
     form.addEventListener('submit',e=>{e.preventDefault();errors.replaceChildren();run().catch(x=>showError(x,errors));});
     if(search)await run();
-    return [...heading('search','search','Find a campsite','Pick dates and set only the filters you need. Filters are off until you set them, and a site whose attribute is not recorded never matches that filter.'),
-      el('div',{class:'sb-grid'},...facilities.map(x=>el('div',{class:'sb-card','data-facility-id':x.id},el('h4',{},link('#/facility/'+x.id,x.name)),el('div',{class:'sb-meta'},x.region+' · '+x.site_count+' sites · times '+zone(x.utc_offset)),
+    const card=x=>{
+      const s=sitesOf[x.id],prices=s.map(y=>y.nightly_cents),lo=Math.min(...prices),hi=Math.max(...prices),count=p=>s.filter(p).length;
+      const longest=Math.max(0,...s.map(y=>y.max_vehicle_ft||0));
+      const mix=[count(y=>!unknown(y.electric_amps))+' with power',count(y=>y.ada_accessible===true)+' accessible',count(y=>y.pets_allowed===true)+' pet-friendly',longest?'RVs up to '+longest+' ft':'tents only'];
+      return el('div',{class:'sb-card','data-facility-id':x.id},
+        el('div',{class:'sb-band','aria-hidden':'true'},icon('tent','',true),el('span',{},x.region)),
+        el('h4',{},link('#/facility/'+x.id,x.name)),
+        el('div',{class:'sb-price','data-price-range':lo+'-'+hi},el('strong',{},lo===hi?money(lo):money(lo)+' to '+money(hi)),' / night'),
+        el('div',{class:'sb-meta'},x.site_count+' sites · '+mix.join(' · ')),
         el('p',{},x.description),el('div',{class:'sb-row'},link('#/policy/'+x.id,icon('policy'),' ',x.policy_name),x.active_alerts.length?el('span',{class:'sb-badge warn'},x.active_alerts.length+' active alert'+(x.active_alerts.length===1?'':'s')):'',
-          x.closures.length?el('span',{class:'sb-badge'},x.closures.length+' closure'+(x.closures.length===1?'':'s')+' on record'):'')))),
+          x.closures.length?el('span',{class:'sb-badge'},x.closures.length+' closure'+(x.closures.length===1?'':'s')+' on record'):''),
+        el('div',{class:'sb-meta'},'Times in '+zone(x.utc_offset)));
+    };
+    return [...heading('search','search','Find a campsite','Pick dates and set only the filters you need. Filters are off until you set them, and a site whose attribute is not recorded never matches that filter.'),
+      el('p',{class:'sb-meta','data-facility-count':String(facilities.length)},facilities.length+' campground'+(facilities.length===1?'':'s')+' · '+facilities.reduce((n,x)=>n+x.site_count,0)+' sites in all'),
+      el('div',{class:'sb-grid'},...facilities.map(card)),
       el('h3',{},'Search sites'),form,errors,results];
   },
   // 2. Facility, with its alerts and closures.
