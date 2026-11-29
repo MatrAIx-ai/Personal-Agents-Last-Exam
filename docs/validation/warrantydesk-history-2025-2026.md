@@ -1,10 +1,9 @@
-# warrantydesk: continuous 2025–2026 account history, dataset 2.0.0
+# WarrantyDesk: irregular continuous history 3.0.0
 
-The revised [data and evidence index](../../datasets/warrantydesk/2025-2026/README.md) addresses the dataset review with three directly loadable per-account timelines, business variation, explicit synthetic provenance and a replayable pre-session cutoff export.
+The [dataset and reproduction index](../../datasets/warrantydesk/2025-2026/README.md) records the complete response to the 2026-11-28 dataset review: person-specific irregular source histories, coherent native prerequisites, corrected bindings, safe prefix/recount commands, actionable Task setup, MCP field documentation and refreshed current/base/isolated evidence.
 
-- Global distinct dates: 264; all 24 months covered **per account**; zero unresolved date errors.
-- Source/App hash: `f875affe5e5dd90938a263a8bd238151a116ab791726441bf5067e64ec58da39`. App, Core/runtime, schemas and approved proposal are unchanged.
-- Current, independent-base and isolated package-only MCP readback reports include the three full accounts and three valid Task-prefix accounts each.
-- The reviewer independently reproduced the underlying approved App. This supplement is submitted for renewed dataset review; final maintainer acceptance and Task model qualification are not claimed.
-
-The original on-time [App v0.1.0 evidence](warrantydesk-v0.1.0.md) remains available. Version 1.0.0's independent episode corpus is superseded by the continuous account histories; its totals are not the current evidence.
+- Global distinct dates: 168; account counts: warranty-eli 72, warranty-maya 62, warranty-ren 70. Zero unresolved date errors. Individual quiet months are retained where realistic.
+- App metadata revision: `b24aa3c67a958a3eed479b04eaeb39e33e93fef8`; package SHA256 `d2f10d9b8a7b7f0641cfcf846794e17e1445c25959740907492df75b31297c04`. Only `tools.json` descriptions change inside the App package. Business logic, tool names/input shapes, runtime and approved proposal are unchanged.
+- `content-audit.json` independently checks authored variation or support prerequisites. Business objects, actor replies and audit entries have separate counts; audit duplication is not an extra business fact.
+- Current/base/isolated MCP reports include three complete histories, three pre-session prefixes and a separately composed actionable Task baseline with retained history. Package-pinned App verifier/workflow reports are refreshed too.
+- The original [v0.1.0 App evidence](warrantydesk-v0.1.0.md) remains historical. This supplement awaits independent re-review and is not final acceptance or Task model qualification.
