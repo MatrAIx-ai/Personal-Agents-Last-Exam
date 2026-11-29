@@ -194,7 +194,9 @@ function workUpdate(ctx, data, payload, eventId) {
     if (report.eta !== undefined) line.part.eta = report.eta;
     // Ordered for an authorized line: from here a revoke of a special-order part costs the restocking fee.
     if (report.status !== 'not_ordered' && rec.authorized(line)) line.part.ordered = true;
-    told.push('part ' + line.id + ' ' + report.status.replace('_', ' ') + (line.part.eta ? ', expected ' + line.part.eta : ', no arrival date'));
+    // A part that has arrived has no arrival date left to state.
+    told.push('part ' + line.id + ' ' + report.status.replace('_', ' ')
+      + (report.status === 'received' ? '' : line.part.eta ? ', expected ' + line.part.eta : ', no arrival date'));
   }
   if (payload.promise_time !== undefined) {
     order.promise_time = payload.promise_time;

@@ -22,7 +22,24 @@ The page shows the same records an MCP client sees, for the same run and state d
 
 A button or form calls one business tool with the version the page last read. If the records changed in the meantime the App answers `stale_version` and the page says so instead of overwriting. A refused operation shows the App's own message, for example the outstanding balance an amount exceeds, and changes nothing; a form stays open with the refusal. A control whose tool the current profile does not allow is not shown.
 
-Amounts are shown in the shop's currency; the forms take amounts in cents, as the tools do. Timestamps are shown exactly as the App stores them, with their UTC offset, so a booked slot and an arrival time read the same in the page and through MCP. All App text is inserted as text.
+Amounts are shown in the shop's currency; the forms take amounts in cents, as the tools do. Timestamps are shown exactly as the App stores them, with the shop's UTC offset, so a booked slot and an arrival time read the same in the page and through MCP. The pickup form takes a time in the browser's own zone; the App stores the same instant with the shop's offset. All App text is inserted as text.
+
+## Checked in a real browser
+
+`tests/browser.walkthrough.cjs` opens the page in an installed Chrome, Chromium or Edge, works it with the mouse and the keyboard, and after every step reads the same run through an Agent MCP client and an Infra MCP client that the page does not use. Its record is in [../evidence/gui/README.md](../evidence/gui/README.md): three sequences, 28 frames, each with the action, the expected result, what the page showed and what MCP read back.
+
+```sh
+npm run test:browser       # run the sequences and compare with the record
+npm run evidence:browser   # rewrite the record and the frames
+```
+
+| Sequence | What it does in the page |
+| :--- | :--- |
+| Repair order | Authorize, decline, hold and revoke single lines; an alternative that can no longer be authorized; the diagnostic fee projected and waived; reload; a shop event applied outside the page and a refresh; a click on a stale page; an expired estimate, and a write sent although no button offers it |
+| Appointments | Reschedule with the form (and a form closed without sending), cancel, list slots for a service, book with the form (an empty required field, text with markup), the check-in event written before the run, an appointment whose slot has started |
+| Invoice & ledger | The ledger of a ready order, a payment preview, a refused over-payment, a payment whose answer is lost and the unchanged form sent again, a refused and a stored pickup, a release against the pickup, and a run with the read-only profile where management operations sent from the page are refused |
+
+Buttons are clicked with the mouse. Drop-downs and the date-and-time field are the browser's own controls and are filled with the keyboard. The sequences were run in Chrome 158, headless, on macOS; no other browser was tried.
 
 ## Not in v1
 
@@ -30,6 +47,6 @@ The approved plan delivers three of six views in v1; the three views need not ex
 
 - The garage view (service history and shop rules), the decision-review view and the activity view. In v1, `vehicle.history`, `estimate.get`, `activity.list` and `authorization.preview` are available through MCP; the order's own timeline appears in the Repair order view.
 - A set of several decisions in one submission with its preview, the return of replaced parts, and `warranty.request` from the page. All are available through MCP.
-- Recorded checks with a real browser: stale forms, an unchanged form sent again, denied Infra access, account and run isolation, and the same state through MCP and after reload. v1 checks these at HTTP level in `tests/runtime.integration.cjs` ("Web Host: the three views are served on the same records as MCP, and nothing else is exposed"). The views were also exercised by hand in a browser during development; no screenshot sequence is recorded yet.
+- Browser checks of those three views and of the actions above, and account and run isolation seen from the browser. Run isolation and the Host's access rules are checked at HTTP level in `tests/runtime.integration.cjs` ("Web Host: the three views are served on the same records as MCP, and nothing else is exposed").
 
 The page uses the shared stylesheet only; it has no images or other assets.

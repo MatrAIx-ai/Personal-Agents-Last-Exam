@@ -11,10 +11,8 @@
 //   node dev/generate-fixtures.cjs --check  compare only; exit 1 on drift
 const fs = require('node:fs');
 const path = require('node:path');
-const {compile} = require('../tests/schema-validator.cjs');
 const plugin = require('../plugin.cjs');
-const views = require('../src/views.cjs');
-const money = require('../src/money.cjs');
+const {replay, calendar} = require('./replay.cjs');
 
 const root = path.resolve(__dirname, '..');
 const APP = 'auto-repair-shop';
@@ -46,32 +44,15 @@ const SERVICE_TYPES = [
   ['collision-repair', 'Collision repair', 'collision', false, 'Body, paint and glass repair on an estimate already written.']
 ];
 
-function slots() {
-  const out = [], categories = ['maintenance', 'diagnosis', 'repair', 'collision'];
-  let index = 0;
-  for (let week = 0; week < 4; week++) {
-    for (let weekday = 0; weekday < 5; weekday++) {
-      const dayOfMonth = 2 + week * 7 + weekday, date = '2026-03-' + String(dayOfMonth).padStart(2, '0');
-      // Daylight saving starts on 2026-03-08 in the shop's zone.
-      const offset = dayOfMonth < 8 ? '-05:00' : '-04:00';
-      for (const clock of ['08:00', '13:00']) {
-        categories.forEach((category, c) => {
-          const taken = (index + c) % 3;   // 0, 1 or 2 of 2 places already taken by other customers
-          out.push({id: 'slot-' + date.replace(/-/g, '') + '-' + clock.replace(':', '') + '-' + category,
-            start: date + 'T' + clock + ':00' + offset, category, capacity: 2, taken});
-        });
-        index++;
-      }
-    }
-  }
-  return out;
-}
+// The four weeks of drop-off slots from the seed's own day (see dev/replay.cjs).
+const ZONE = 'America/New_York';
+const slots = () => calendar('2026-03-02', ZONE);
 
 function base() {
   return {
     account_id: 'ars-amara',
     owner_person_id: 'person-amara',
-    shop: {id: 'shop-larkfield', name: 'Larkfield Auto & Collision', timezone: 'America/New_York', currency: 'USD'},
+    shop: {id: 'shop-larkfield', name: 'Larkfield Auto & Collision', timezone: ZONE, currency: 'USD'},
     policy: {
       id: 'policy-larkfield', version: '2025-01',
       estimate_validity_days: 14,
@@ -267,43 +248,9 @@ const SEEDED_APPOINTMENT = {id: 'apt-0412', vehicle_id: 'veh-02', slot_id: 'slot
   history: [], arrived_at: null, order_id: null, closed_at: null};
 
 function build() {
-  let data = base(), number = 0;
-  const ctx = (role, at) => ({app_id: APP, role, binding, virtual_now: at});
-  const seedValid = compile(require('../schemas/seed.schema.json'), path.join(root, 'schemas'));
-  const eventValid = compile(require('../schemas/events.schema.json'), path.join(root, 'schemas'));
-  const check = at => {
-    if (!seedValid(data)) throw Error('Generated data does not match the seed schema at ' + at);
-    plugin.validateSeed(ctx('infra', at), data);
-  };
-  const event = (at, operation, payload) => {
-    const envelope = {event_id: 'hist-' + String(++number).padStart(4, '0'), at, operation: APP + '.' + operation, payload};
-    if (!eventValid(envelope)) throw Error('Invalid event ' + operation + ' at ' + at);
-    data = plugin.applyEvent(ctx('infra', at), structuredClone(data), envelope);
-    check(at);
-  };
-  const call = (at, name, args) => {
-    data = plugin.handleTool(ctx('agent', at), structuredClone(data), APP + '.' + name,
-      {...args, request_id: 'hist-req-' + String(++number).padStart(4, '0'), expected_version: {epoch: 1, revision: 0}}).data;
-    check(at);
-  };
-  const steps = STEPS.map((step, index) => ({...step, index})).sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.index - b.index);
-  let seeded = false;
-  for (const step of steps) {
-    if (!seeded && Date.parse(step.at) > Date.parse(SEEDED_APPOINTMENT.booked_at)) {
-      data.appointments.push({...SEEDED_APPOINTMENT, seq: data.counters.next_seq++});
-      seeded = true;
-    }
-    if (step.event) event(step.at, step.event, step.payload);
-    else if (step.call) call(step.at, step.call, step.args);
-    else {
-      // Pay what the customer owes: at the counter, or online from a saved method.
-      const order = views.orderOf(data, step.order), due = money.summary(data, order, step.at).totals.customer_due_cents;
-      if (step.pay === 'counter') event(step.at, 'payment.post', {order_id: step.order, source: 'customer', channel: 'counter', amount_cents: due});
-      else call(step.at, 'payment.submit', {id: step.order, amount_cents: due, payment_method_id: step.pay});
-    }
-  }
-  check(INITIAL_TIME);
-  return data;
+  const out = replay({data: base(), binding, steps: [...STEPS, {at: SEEDED_APPOINTMENT.booked_at, seed_appointment: SEEDED_APPOINTMENT}]});
+  out.check(INITIAL_TIME);
+  return out.data;
 }
 
 function outputs() {
@@ -322,7 +269,7 @@ const drift = () => outputs().filter(o => {
   return !fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== o.text;
 }).map(o => o.file);
 
-module.exports = {build, outputs, drift, binding, INITIAL_TIME};
+module.exports = {build, outputs, drift, binding, INITIAL_TIME, ZONE, base, STEPS, SEEDED_APPOINTMENT, part, labor, sublet, finished, northgate, keystone};
 
 if (require.main === module) {
   if (process.argv.includes('--check')) {

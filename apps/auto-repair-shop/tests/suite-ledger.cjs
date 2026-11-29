@@ -97,15 +97,16 @@ test('W4 pickup.set records, changes and clears the time and the person', () => 
   refused(f, () => pickup(f, '2026-03-08T10:00:00-04:00', 'ap-01'), 'outside_hours', /outside the shop's business hours/);   // Sunday
   refused(f, () => pickup(f, '2026-03-02T09:00:00-05:00', 'ap-01'), 'too_late');
   assert.deepEqual(pickup(f, '2026-03-03T18:00:00-05:00', 'ap-01').pickup.person, 'ap-01', 'closing time is still inside business hours');
-  // The same instant written in UTC is the same shop time.
-  assert.equal(pickup(f, '2026-03-07T14:00:00Z', 'ap-02').pickup.time, '2026-03-07T14:00:00Z');
+  // The same instant written in UTC is the same shop time, and is kept with the shop's own offset.
+  assert.equal(pickup(f, '2026-03-07T14:00:00Z', 'ap-02').pickup.time, '2026-03-07T09:00:00-05:00');
+  assert.equal(pickup(f, '2026-03-10T14:00:00.000Z', 'ap-02').pickup.time, '2026-03-10T10:00:00-04:00', 'after the clocks change');
   assert.deepEqual(pickup(f, null, 'ap-02').pickup, {time: null, person: 'ap-02', set_at: f.now});
   assert.equal(pickup(f, null, null).pickup, null);
   assert.equal(orderOf(f, 'ro-3001').pickup, null);
   // A time or a person that is left out is none: the call replaces the pickup.
   assert.deepEqual(f.call('pickup.set', {id: 'ro-3001', person: 'ap-01'}).pickup, {time: null, person: 'ap-01', set_at: f.now});
   assert.equal(f.call('pickup.set', {id: 'ro-3001'}).pickup, null);
-  assert.deepEqual(f.data.receipts.slice(-6).map(r => r.action), Array(6).fill('pickup.set'));
+  assert.deepEqual(f.data.receipts.slice(-7).map(r => r.action), Array(7).fill('pickup.set'));
   // An open order can plan its pickup; a released one cannot change it.
   f.call('pickup.set', {id: 'ro-2038', time: TUESDAY_10, person: 'account_holder'});
   refused(f, () => f.call('pickup.set', {id: 'ro-1377', time: TUESDAY_10, person: 'account_holder'}), 'invalid_state');

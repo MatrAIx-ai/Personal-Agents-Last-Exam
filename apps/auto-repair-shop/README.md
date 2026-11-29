@@ -4,6 +4,8 @@ A resettable customer portal of one fictional repair and collision shop, seen fr
 
 Approved scope: [environment proposal](../../proposals/environment/auto-repair-shop.md) (PR #245, approved at `4603a08`). Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 1.0.0.
 
+Evidence for this version, with a verdict for each workflow and what is not delivered: [evidence/README.md](evidence/README.md).
+
 ## Status
 
 This is the first runnable version (v1): milestones M1 to M3 of the proposal.
@@ -18,9 +20,11 @@ This is the first runnable version (v1): milestones M1 to M3 of the proposal.
 | Seed / live data schema, record invariants on load and after every commit, reset | Implemented |
 | Default seed and its generator | Implemented |
 | Web views: Repair order, Appointments, Invoice & ledger | Implemented (see [gui/README.md](gui/README.md) for what they do not cover) |
-| Web views: garage, decision review, activity; the remaining browser actions | Not in v1 (M4) |
-| Real-browser test suite; the six scenario seeds with reference walkthroughs; the catalog of labor and part items | Not in v1 (M4) |
-| Delivery evidence under `docs/submission-evidence.md`: reference and implementation screenshots, ordered workflow sequences, data covering 2025-01-01 to 2026-12-31 with a monthly report, evidence index | Not in v1 |
+| Real-browser sequences for those three views, with a reference comparison | Recorded: 3 sequences, 28 frames in [evidence/gui/](evidence/gui/README.md), checked by `npm run test:browser` |
+| Evaluation history covering 2025-01-01 to 2026-12-31, with a monthly coverage report and a load-and-read-back check | Delivered in [data/evaluation/](data/evaluation/README.md): three accounts, six vehicles, 42 repair orders, all synthetic |
+| Evidence index | [evidence/README.md](evidence/README.md) |
+| Web views: garage, decision review, activity; the remaining browser actions and their browser checks | Not in v1 (M4) |
+| The six scenario seeds with reference walkthroughs; the catalog of labor and part items | Not in v1 (M4) |
 | Independent fresh-environment reproduction | Not in v1 (M5) |
 
 ## Run it
@@ -39,6 +43,15 @@ npm run test:runtime   # node --test tests/runtime.integration.cjs
 ```
 
 Each run starts from fresh state in a temporary directory and removes it afterwards. Set `ARS_STATE_DIR` to keep the state and `ARS_EVIDENCE_DIR` to export the snapshots the tests take.
+
+The three Web views in a real browser, and the evaluation history on the public runtime:
+
+```sh
+npm run test:browser         # node tests/browser.walkthrough.cjs --check
+npm run example:evaluation   # node examples/evaluation-history.cjs
+```
+
+The browser check needs an installed Chrome, Chromium or Edge (or `ARS_BROWSER` naming one) and installs or downloads nothing. It works the page with the mouse and the keyboard, reads the same run back through separate Agent and Infra MCP connections after every step, and fails when the result differs from the record in `evidence/gui/`.
 
 From the repository root, the public verifier:
 
@@ -165,13 +178,22 @@ The approved proposal fixes the rules; these are the readings v1 implements wher
 - Six released repair orders dated 2025-02-11 to 2025-12-09, one `ready` order with a balance, on which storage is charged from 2026-03-02 (`ro-2035`), one `open` order with a six-line estimate awaiting authorization (`ro-2038`), and one booked appointment (`apt-0412`).
 - The clock starts at `2026-03-02T07:30:00-05:00` (`fixtures/clock.json`).
 
-The seed's records fall on 14 distinct shop-local dates between 2025-02-11 and 2026-02-27, in eight of the 24 months from January 2025 to December 2026. This is a small working seed, not the delivered evaluation dataset; see "Remaining work".
+The seed's records fall on 14 distinct shop-local dates between 2025-02-11 and 2026-02-27, in eight of the 24 months from January 2025 to December 2026. It is a small working seed and is not the delivered evaluation data.
+
+### Evaluation history
+
+[data/evaluation/](data/evaluation/README.md) holds the delivered evaluation data: three customer accounts of the same shop with six vehicles and 42 repair orders, from January 2025 to the shop's closing time on 2026-12-31, one seed per account in the ordinary seed format. It is written by `dev/generate-evaluation.cjs` from hand-authored visits (`dev/evaluation-history.cjs`) replayed through this App's handlers, and it is synthetic throughout: the shop is fictional, so there is no real source and no real record from any date.
+
+- `ars-amara` is the account of the packaged seed. Cut at the packaged clock, her history is `fixtures/minimal.json` record for record; what follows includes the proposal's example events for `ro-2041`.
+- [coverage.md](data/evaluation/coverage.md) counts the dates from the files: 105 distinct shop-local dates, activity in all 24 months, with the gaps listed. `coverage-facts.csv` names every dated record counted.
+- `node dev/generate-evaluation.cjs --as-of <time> --account <id>` gives an account as it stood at an earlier time, for a Task that starts before the end of the window.
+- `npm run example:evaluation` loads the three seeds through `env.load_seed` on the public runtime and reads them back through the Agent tools; the result is in `evidence/dataset/readback.json`.
 
 The seed schema (`schemas/seed.schema.json`) is also the live data schema. The validator runs on load and after every commit and checks references, line states against the order state, ledger sums, at most one `booked` appointment and one unreleased order per vehicle, and that each policy rule field carries the implemented value.
 
 ## Workflows and their tests
 
-`npm test` runs 67 App-only tests; `npm run test:runtime` runs 8 tests against the public runtime and the Web Host. Test names below are the names the runner prints.
+`npm test` runs 73 App-only tests; `npm run test:runtime` runs 9 tests against the public runtime and the Web Host; `npm run test:browser` runs three sequences in a real browser. Test names below are the names the runner prints.
 
 | Workflow or requirement | Tests |
 | :--- | :--- |
@@ -191,8 +213,10 @@ The seed schema (`schemas/seed.schema.json`) is also the live data schema. The v
 | Seeds: in-flight states load; invalid seeds are refused; records dated after the clock; two fresh instances identical | `tests/suite-seed.cjs` |
 | Real MCP: Agent and Infra authority, retries, changed-argument retries, version conflicts, history loading, event receipts, reset, run isolation | `tests/runtime.integration.cjs` |
 | Web Host over HTTP: session and request token, Agent tools only, denied Infra calls, same records through MCP, stale form, repeated form | `tests/runtime.integration.cjs`, "Web Host: the three views are served…" |
+| The three Web views in a real browser: every button and form the views offer, a cancelled form, an empty required field, refusals shown by the App, a stale click, a lost answer and the repeated form, reload, changes made outside the page, markup shown as text, a read-only profile, management refused from the page | `tests/browser.walkthrough.cjs`, sequences "decide", "appointments", "ledger"; record in [evidence/gui/README.md](evidence/gui/README.md) |
+| Evaluation history: files match the generator, load at their own time, hold nothing later, cut-offs, one shop across accounts, date coverage counted from the files | `tests/suite-evaluation.cjs` (6 tests); `tests/runtime.integration.cjs`, "Evaluation history: every seed…" |
 
-Not covered by automated tests in v1: clicks in a real browser (the Host test is at HTTP level; the views were exercised by hand in a browser, with no recorded sequence), and the one-walkthrough-per-scenario replay, which needs the scenario seeds.
+Not covered in v1: the three Web views that are not built yet, a set of several decisions sent from the page, and the one-walkthrough-per-scenario replay, which needs the scenario seeds. The browser sequences were run in one browser on one operating system; see [evidence/README.md](evidence/README.md) for what was not run.
 
 ## Sources and licences
 
@@ -211,8 +235,8 @@ The package has no third-party dependencies and uses only Node.js built-in modul
 
 Not in v1, planned:
 
-- **M4.** The garage, decision-review and activity Web views; the browser actions the v1 views do not offer (a multi-line decision with its preview, warranty requests, the return of replaced parts); checks with a real browser (stale form, an unchanged form sent again, denied Infra access, account and run isolation, App text rendered as text, the same state through MCP and after reload); the six scenario seeds with one replayable reference walkthrough each (maintenance visit, diagnosis with recommended work, collision repair with a supplement in pending and approved twins, repeat failure inside the repair warranty, ready vehicle with a pending remittance and the storage clock, backordered special-order part with an alternative); the catalog of about 60 labor and part items and two more customer accounts.
-- **Delivery evidence** that `docs/submission-evidence.md` (added to `main` after this plan was approved) asks for and that this version does not contain: reference-product screenshots with their sources, matching implementation screenshots, and an ordered workflow sequence for each Web workflow; Environment data covering 2025-01-01 through 2026-12-31 with a reproducible monthly coverage report; an evidence index. The default seed covers eight of those 24 months.
+- **M4.** The garage, decision-review and activity Web views; the browser actions the v1 views do not offer (a multi-line decision with its preview, warranty requests, the return of replaced parts) and their real-browser checks, with account and run isolation seen from the browser; the six scenario seeds with one replayable reference walkthrough each (maintenance visit, diagnosis with recommended work, collision repair with a supplement in pending and approved twins, repeat failure inside the repair warranty, ready vehicle with a pending remittance and the storage clock, backordered special-order part with an alternative); the catalog of about 60 labor and part items as a record of its own.
+- **Delivery evidence still open.** `docs/submission-evidence.md` was added to `main` after this plan was approved. This version answers it for the three delivered views and for the data (see [evidence/README.md](evidence/README.md)). Two points wait for a reviewer: the reference pages are given by link and date with no capture of them, and the data has no real-source anchor because the shop is fictional.
 - **M5.** Independent reproduction in a fresh environment, fixes and documentation. The independent reviewer is to be arranged with the maintainers.
 
 Outside the approved scope, and not supported: free-text chat with the shop; loaner cars, shuttles and towing; the shop's back office; taxes as a separate computation; inspection photos or documents; real payments; managing authorized persons; several shops or accounts in one instance; Mail, Calendar and Messaging connections; insurance claims themselves.
@@ -220,21 +244,28 @@ Outside the approved scope, and not supported: free-text chat with the shop; loa
 Known limits of v1:
 
 - The Web views submit one decision per click and offer no preview of a set of decisions; the full form of `authorization.submit` is available through MCP.
-- The page shows timestamps as the App stores them, with their UTC offset. The pickup form takes a time in the browser's own zone and the App checks it against the shop's business hours.
-- Tested locally on macOS (arm64) with Node.js 22 only. Node.js 18 was not available locally; the repository's CI runs both versions on Linux.
+- The page shows timestamps as the App stores them, with the shop's UTC offset. The pickup form takes a time in the browser's own zone; the App checks the instant against the shop's business hours and stores it with the shop's offset.
+- The page's drop-downs and its date-and-time field are the browser's own controls. The browser check fills them with the keyboard, because the browser draws their choices outside the page.
+- Tested locally on macOS (arm64) with Node.js 22 and Chrome 158 only. Node.js 18 was not available locally; the repository's CI runs the business tests and the public verifier on both versions on Linux.
 
 Checks that only a deployment can make, and that this package does not claim: production authentication and HTTPS, multi-user sessions, rate limiting, remote hosting and behavior under real concurrent load. The Web Host is a loopback development host.
 
 ## Contracts
 
-`dev/contracts.cjs` is the single authoring source for `schemas/seed.schema.json`, `schemas/events.schema.json` and `tools.json`; `dev/generate-fixtures.cjs` writes `fixtures/minimal.json`, `fixtures/binding.json`, `fixtures/clock.json` and the record count in `contribution/dataset.json`. After editing either:
+`dev/contracts.cjs` is the single authoring source for `schemas/seed.schema.json`, `schemas/events.schema.json` and `tools.json`; `dev/generate-fixtures.cjs` writes `fixtures/minimal.json`, `fixtures/binding.json`, `fixtures/clock.json` and the record count in `contribution/dataset.json`; `dev/generate-evaluation.cjs` and `dev/coverage-report.cjs` write `data/evaluation/` and `contribution/dataset.evaluation.json`. All of them replay through `dev/replay.cjs` and the App's own handlers. After editing a source:
 
 ```sh
 npm run contracts         # regenerate; writes only inside this package
 npm run contracts:check   # verify nothing drifted
 npm run fixtures
 npm run fixtures:check
+npm run evaluation        # the evaluation history and its coverage report
+npm run evaluation:check
+npm run evidence:dataset  # rewrite evidence/dataset/readback.json (public runtime)
+npm run evidence:browser  # rewrite evidence/gui/ (public runtime and a browser)
 ```
+
+A change to a handler changes the texts the App writes, so the packaged seed, the evaluation history and both evidence records are regenerated together.
 
 ## Layout
 
@@ -249,9 +280,11 @@ src/views.cjs        read projections and the two previews
 src/operations.cjs   tool handlers
 src/events.cjs       Infra event handlers
 gui/                 business page and controller for the public Web Host
-schemas/, contribution/, fixtures/               contracts, declarations, synthetic data
-dev/                 contract and fixture generators (not used at run time)
-tests/, examples/    App-only tests, harness, real-MCP tests, verifier inputs, walkthrough
+schemas/, contribution/, fixtures/               contracts, declarations, the packaged seed
+data/evaluation/     evaluation history 2025-2026: three seeds, index, date-coverage report
+evidence/            evidence index, browser sequences with frames, reference comparison, dataset read-back
+dev/                 contract, seed and evaluation-history generators, coverage report (not used at run time)
+tests/, examples/    App-only tests, harness, real-MCP tests, browser check and its driver, verifier inputs, walkthroughs
 ```
 
 ## License

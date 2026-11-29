@@ -1,0 +1,552 @@
+{
+  "schema": "auto-repair-shop.browser-sequences.v1",
+  "app": {
+    "id": "auto-repair-shop",
+    "version": "1.0.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0"
+  },
+  "page_errors": 0,
+  "sequences": [
+    {
+      "id": "decide",
+      "title": "Repair order: answer an estimate line by line",
+      "about": "Repair order view. Workflow 3 of the proposal from the page: authorize, decline, hold and revoke single lines of one estimate revision, with the alternatives, the projected diagnostic fee, an independent shop event, a stale click and an expired estimate.",
+      "run": "gui-decide",
+      "profile": "sandbox",
+      "seed": "fixtures/minimal.json",
+      "account": "ars-amara",
+      "clock_at_start": "2026-03-02T07:30:00-05:00",
+      "frames": [
+        {
+          "frame": "decide-01",
+          "file": "decide-01.png",
+          "action": "Open the access link the Host printed. The page opens on Repair order with the first vehicle that has one, the 2021 Corvan Lumen.",
+          "expected": "The view shows repair order ro-2038 as the App holds it: open and awaiting authorization, one estimate of six pending lines, each with its amount, coverage, the customer's share and the decisions the App offers for it. The two brake-pad parts are marked as alternatives. The diagnostic fee is shown as a projection.",
+          "page": [
+            "Views: Repair order 2, Appointments 3, Invoice & ledger 2",
+            "ro-2038: open, awaiting authorization, Diagnosis visit",
+            "Estimate est-2038-1 · initial · $1,123.00, valid until 2026-03-13T18:00:00-04:00",
+            "Six lines, all pending; on each: Authorize, Decline, Hold",
+            "ln-02 and ln-03: alternatives, only one can be authorized",
+            "Fees: Diagnostic fee: $145.00 (projected until the invoice)"
+          ],
+          "mcp": [
+            "Infra snapshot: the stored records are the packaged seed, clock 2026-03-02T07:30:00-05:00",
+            "Agent order.get ro-2038: the same states, amounts, shares, fee and offered decisions"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "decide-02",
+          "file": "decide-02.png",
+          "action": "Click \"Authorize ln-01\" (replace front brake pads and rotors, labor).",
+          "expected": "One decision on one line is committed. The line reads authorized and now offers only Revoke; the other five lines are untouched; the order now has work the shop may start; the receipt appears in the order's timeline.",
+          "page": [
+            "ln-01: authorized, button Revoke ln-01",
+            "ln-02 to ln-06: still pending",
+            "ro-2038: open, awaiting authorization, work in progress, Diagnosis visit",
+            "Timeline ends with: Decisions on estimate est-2038-1 of repair order ro-2038: authorize ln-01. Customer share of the authorized work 38500, of which 0 depends on a pending payer decision."
+          ],
+          "mcp": [
+            "Infra snapshot: ln-01 authorized, decided at 2026-03-02T07:30:00-05:00",
+            "Receipt: authorization.submit (request web-…, receipt rcp-00105)",
+            "Version moved from revision 0 to 1",
+            "Agent order.get: same states and offered decisions"
+          ],
+          "version": "epoch 1, revision 1",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "decide-03",
+          "file": "decide-03.png",
+          "action": "Click \"Authorize ln-03\" (the aftermarket pads and rotors, the alternative of ln-02).",
+          "expected": "ln-03 is authorized. Its alternative ln-02 no longer offers Authorize, because the App would refuse it; it can still be declined or held. The authorized repair lines total $455.00, below the $500.00 waiver threshold, so the diagnostic fee stays.",
+          "page": [
+            "ln-03: authorized",
+            "ln-02: pending, buttons Decline ln-02, Hold ln-02 (no Authorize)",
+            "Fees: Diagnostic fee $145.00 (projected)"
+          ],
+          "mcp": [
+            "Infra snapshot: ln-03 authorized, ln-02 pending",
+            "Agent authorization.preview of authorize ln-02: not acceptable, alternative_conflict",
+            "Agent order.get: ln-02 offers decline and hold only"
+          ],
+          "version": "epoch 1, revision 2",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "decide-04",
+          "file": "decide-04.png",
+          "action": "Click \"Authorize ln-04\" (rear pads, labor), then \"Hold ln-05\" (rear pad set) and \"Decline ln-06\" (brake fluid flush).",
+          "expected": "Three more decisions, one receipt each. With ln-04 the authorized repair lines reach $595.00 and the diagnostic fee is projected as waived. A held line is a recorded answer: it reads held and can be authorized or declined later. A declined line can still be authorized or held.",
+          "page": [
+            "Fees: Diagnostic fee Waived (projected)",
+            "ln-05: held, buttons Authorize ln-05, Decline ln-05",
+            "ln-06: declined, buttons Authorize ln-06, Hold ln-06",
+            "ro-2038: still awaiting authorization (ln-02 pending, ln-05 held)"
+          ],
+          "mcp": [
+            "Infra snapshot: ln-04 authorized, ln-05 held, ln-06 declined",
+            "Last three receipts: authorize ln-04, hold ln-05, decline ln-06",
+            "Agent order.get: the fee is projected as waived"
+          ],
+          "version": "epoch 1, revision 5",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "decide-05",
+          "file": "decide-05.png",
+          "action": "Change of mind: click \"Revoke ln-04\".",
+          "expected": "An authorization that has not started can be taken back. ln-04 reads declined and can be authorized again; the fee projection returns to $145.00; no restocking fee, because the line is labor.",
+          "page": [
+            "ln-04: declined, buttons Authorize ln-04, Hold ln-04",
+            "Fees: Diagnostic fee $145.00 (projected)"
+          ],
+          "mcp": [
+            "Infra snapshot: ln-04 carries both decisions, authorize then revoke",
+            "The order has no restocking fee"
+          ],
+          "version": "epoch 1, revision 6",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "decide-06",
+          "file": "decide-06.png",
+          "action": "Reload the page in the browser.",
+          "expected": "The page keeps nothing of its own: after a reload it reads the App again and shows the same six lines in the same states.",
+          "page": [
+            "ln-01 authorized, ln-02 pending, ln-03 authorized, ln-04 declined, ln-05 held, ln-06 declined",
+            "Same fees and timeline as before the reload"
+          ],
+          "mcp": [
+            "Infra snapshot: same version and same records as before the reload"
+          ],
+          "version": "epoch 1, revision 6",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "decide-07",
+          "file": "decide-07.png",
+          "action": "Through the Infra connection, apply a work.update event at 2026-03-02T09:00:00-05:00: the shop starts ln-01 and ln-03 and promises the car for the next afternoon. Then click \"Refresh\" on the page.",
+          "expected": "The page shows the change made outside it: both lines are in progress and accept no decision any more, and the promised time is shown.",
+          "page": [
+            "ln-01: in progress, no button",
+            "ln-03: in progress, no button",
+            "Promised for 2026-03-03T16:00:00-05:00",
+            "ro-2038: open, awaiting authorization, work in progress, Diagnosis visit"
+          ],
+          "mcp": [
+            "Infra env.apply_event: committed",
+            "Agent order.get: ln-01 and ln-03 in_progress, no decision offered on them"
+          ],
+          "version": "epoch 1, revision 7",
+          "clock": "2026-03-02T09:00:00-05:00"
+        },
+        {
+          "frame": "decide-08",
+          "file": "decide-08.png",
+          "action": "Through a separate Agent connection, decline ln-05 (as if answered from another device). On the page, which still shows ln-05 as held, click \"Authorize ln-05\".",
+          "expected": "The click carries the version the page last read. The App refuses it as stale and stores nothing; the page says the record changed instead of overwriting the other answer.",
+          "page": [
+            "Status: This record changed. Close this form and refresh before trying again.",
+            "ln-05 still shown as held (the page has not re-read)"
+          ],
+          "mcp": [
+            "Agent authorization.submit decline ln-05: committed",
+            "Infra snapshot after the click: same version and records as before it; ln-05 is declined",
+            "No receipt carries a page request for ln-05"
+          ],
+          "version": "epoch 1, revision 8",
+          "clock": "2026-03-02T09:00:00-05:00"
+        },
+        {
+          "frame": "decide-09",
+          "file": "decide-09.png",
+          "action": "Click \"Refresh\", then \"Authorize ln-05\" again.",
+          "expected": "After re-reading, the page shows ln-05 as declined and offers Authorize; the click now carries the current version and commits.",
+          "page": [
+            "ln-05: authorized",
+            "Status: All changes saved"
+          ],
+          "mcp": [
+            "Infra snapshot: ln-05 decisions hold, decline, authorize",
+            "Receipt: authorization.submit (request web-…, receipt rcp-00113)"
+          ],
+          "version": "epoch 1, revision 9",
+          "clock": "2026-03-02T09:00:00-05:00"
+        },
+        {
+          "frame": "decide-10",
+          "file": "decide-10.png",
+          "action": "Through the Infra connection, move the clock to the estimate's expiry, 2026-03-13T18:00:00-04:00, and click \"Refresh\". Then send authorization.submit for ln-04 from inside the page, although no button offers it.",
+          "expected": "The estimate is marked expired and overdue. No line offers Authorize any more; holding and declining remain. The write sent anyway is refused by the App with estimate_expired and changes nothing.",
+          "page": [
+            "Estimate est-2038-1: Expired, Answer overdue",
+            "Valid until 2026-03-13T18:00:00-04:00: a line can no longer be authorized on it",
+            "ln-04 (declined): only Hold ln-04",
+            "ln-02 (pending): Decline ln-02, Hold ln-02"
+          ],
+          "mcp": [
+            "Infra env.advance_time: committed",
+            "authorization.submit sent from the page: HTTP 200, status estimate_expired",
+            "Infra snapshot: version and every record unchanged"
+          ],
+          "version": "epoch 1, revision 10",
+          "clock": "2026-03-13T18:00:00-04:00"
+        }
+      ]
+    },
+    {
+      "id": "appointments",
+      "title": "Appointments: move, cancel and book a drop-off; the shop checks the vehicle in",
+      "about": "Appointments view. Workflow 2 of the proposal from the page: reschedule and cancel the seeded appointment, book a new one with the form, a required field left empty, text with markup, the check-in event written before the run, and an appointment whose slot has started.",
+      "run": "gui-appointments",
+      "profile": "sandbox",
+      "seed": "fixtures/minimal.json",
+      "account": "ars-amara",
+      "clock_at_start": "2026-03-02T07:30:00-05:00",
+      "frames": [
+        {
+          "frame": "appointments-01",
+          "file": "appointments-01.png",
+          "action": "Open the access link, click \"Appointments\" in the navigation, then the 2019 Halvern Strada.",
+          "expected": "The view lists the account's three vehicles and shows the one appointment of this vehicle: booked for the collision slot of 2 March at 08:00, with the customer's concerns. A booked appointment can be moved or cancelled; a second one cannot be booked.",
+          "page": [
+            "Appointments view, 3 vehicles",
+            "apt-0412: booked, drop-off slot 2026-03-02T08:00:00-05:00 (collision)",
+            "Buttons: Reschedule, Cancel appointment",
+            "No booking form while an appointment is booked"
+          ],
+          "mcp": [
+            "Agent account.get: appointment apt-0412 booked on slot-20260302-0800-collision",
+            "Infra snapshot: the packaged seed"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "appointments-02",
+          "file": "appointments-02.png",
+          "action": "Click \"Reschedule\", close the form with \"Cancel\", click \"Reschedule\" again. In the drop-off slot field choose 2026-03-03T13:00:00-05:00 with the keyboard.",
+          "expected": "Cancel closes the form and sends nothing. The form offers the open slots of the same service category, as the App lists them, with the places left.",
+          "page": [
+            "Form \"Reschedule appointment\", button Move",
+            "Drop-off slot: 2026-03-03T13:00:00-05:00 · 2 places left",
+            "Slots offered: 26 (collision, with a place left, other than the current one)"
+          ],
+          "mcp": [
+            "Agent slots.search for the collision category: the same 26 open slots",
+            "Infra snapshot: version unchanged after the cancelled form"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "appointments-03",
+          "file": "appointments-03.png",
+          "action": "Click \"Move\".",
+          "expected": "The same appointment is on the new slot. Its earlier slot stays visible, with the time it was moved.",
+          "page": [
+            "Status: Appointment moved.",
+            "apt-0412: drop-off slot 2026-03-03T13:00:00-05:00 (collision)",
+            "Earlier slot: 2026-03-02T08:00:00-05:00, moved at 2026-03-02T07:30:00-05:00"
+          ],
+          "mcp": [
+            "Infra snapshot: apt-0412 on slot-20260303-1300-collision, history keeps slot-20260302-0800-collision",
+            "Receipt: appointment.reschedule (request web-…, receipt rcp-00105)",
+            "Version moved to revision 1"
+          ],
+          "version": "epoch 1, revision 1",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "appointments-04",
+          "file": "appointments-04.png",
+          "action": "Click \"Cancel appointment\".",
+          "expected": "The appointment reads cancelled and stays in the list as history; its place in the slot is free again; the view now offers to book a drop-off.",
+          "page": [
+            "apt-0412: cancelled, no button",
+            "Vehicle row: No booked appointment",
+            "Section \"Book a drop-off\" is shown"
+          ],
+          "mcp": [
+            "Infra snapshot: apt-0412 cancelled at 2026-03-02T07:30:00-05:00",
+            "Agent slots.search: slot-20260303-1300-collision has 2 places again",
+            "Receipt: appointment.cancel (request web-…, receipt rcp-00106)"
+          ],
+          "version": "epoch 1, revision 2",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "appointments-05",
+          "file": "appointments-05.png",
+          "action": "In \"Book a drop-off\", choose \"Tire rotation and balance\" with the keyboard and click \"Show drop-off slots\".",
+          "expected": "The page lists the slots the App returns for that service category for the next four weeks, with the places left. A full slot is listed without a Book button.",
+          "page": [
+            "40 maintenance slots listed, 27 with a Book button",
+            "First full slot: 2026-03-03T08:00:00-05:00, \"Full\", no button"
+          ],
+          "mcp": [
+            "Agent slots.search for tire-service: the same 40 slots, the same ones with no place left"
+          ],
+          "version": "epoch 1, revision 2",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "appointments-06",
+          "file": "appointments-06.png",
+          "action": "Click \"Book\" on the slot of 2026-03-04T08:00:00-05:00. In the form, click \"Book\" with the concerns left empty; then type the concerns, including HTML markup, and choose \"Waits\".",
+          "expected": "The form is filled from what was chosen: the vehicle, the slot and the service. With the required field empty the browser does not send the form. The typed text stays text.",
+          "page": [
+            "Form \"Book appointment\": 2019 Halvern Strada, 2026-03-04T08:00:00-05:00 · 1 place left, Tire rotation and balance",
+            "With concerns empty: the form stays open, the field is marked as missing",
+            "Concerns typed: Rotate the tires <b>and</b> check the <img src=x onerror=\"window.__ars=1\"> pressure",
+            "Will you wait or leave the car: Waits"
+          ],
+          "mcp": [
+            "Infra snapshot: version unchanged while the form is open, also after the empty attempt"
+          ],
+          "version": "epoch 1, revision 2",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "appointments-07",
+          "file": "appointments-07.png",
+          "action": "Click \"Book\".",
+          "expected": "A new appointment is booked and shown with the App's own ID. The concerns are shown exactly as typed, tags included: nothing in them becomes an element and nothing runs.",
+          "page": [
+            "Status: Appointment booked.",
+            "apt-00107: booked, drop-off slot 2026-03-04T08:00:00-05:00 (maintenance), customer waits at the shop",
+            "Concerns shown as text: Rotate the tires <b>and</b> check the <img src=x onerror=\"window.__ars=1\"> pressure",
+            "Elements made from it: 0 images, 0 scripts, 0 bold; the handler did not run; no page error",
+            "apt-0412 (cancelled) is still listed below it"
+          ],
+          "mcp": [
+            "Infra snapshot: apt-00107 for veh-02 on slot-20260304-0800-maintenance, concerns stored exactly as typed",
+            "Receipt: appointment.book (request web-…, receipt rcp-00108)"
+          ],
+          "version": "epoch 1, revision 3",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "appointments-08",
+          "file": "appointments-08.png",
+          "action": "Through the Infra connection, apply the proposal's example check-in event, written before the run: visit.resolve for veh-02 at 2026-03-02T08:40:00-05:00, naming no appointment. Click \"Refresh\".",
+          "expected": "The event reaches the appointment that was booked from the page a moment ago. Check-in does not compare the booked slot with the arrival: the appointment keeps its slot of 4 March and records the arrival of 2 March, and the repair order it opened is named.",
+          "page": [
+            "apt-00107: checked in, drop-off slot 2026-03-04T08:00:00-05:00 (maintenance)",
+            "Arrived: 2026-03-02T08:40:00-05:00, repair order ro-2041",
+            "Repair order now counts 3 vehicles"
+          ],
+          "mcp": [
+            "Infra env.apply_event evt-0001: committed",
+            "Infra snapshot: apt-00107 checked_in, arrived_at 2026-03-02T08:40:00-05:00, still on slot-20260304-0800-maintenance",
+            "Repair order ro-2041 is open and linked to apt-00107"
+          ],
+          "version": "epoch 1, revision 4",
+          "clock": "2026-03-02T08:40:00-05:00"
+        },
+        {
+          "frame": "appointments-09",
+          "file": "appointments-09.png",
+          "action": "Click the 2021 Corvan Lumen, book the oil-service slot of 2026-03-02T13:00:00-05:00 for it from the page. Through the Infra connection move the clock to 2026-03-02T13:05:00-05:00 and click \"Refresh\". Then send appointment.cancel from inside the page.",
+          "expected": "Once its slot has started, a booked appointment offers no change and says why. A cancellation sent anyway is refused by the App with too_late; the appointment stays booked until the shop reports an arrival or a no-show.",
+          "page": [
+            "apt-00111: booked, drop-off slot 2026-03-02T13:00:00-05:00 (maintenance)",
+            "Note: The slot has started: this appointment can no longer be moved or cancelled.",
+            "No button"
+          ],
+          "mcp": [
+            "appointment.cancel sent from the page: HTTP 200, status too_late",
+            "Infra snapshot: version unchanged, apt-00111 still booked"
+          ],
+          "version": "epoch 1, revision 6",
+          "clock": "2026-03-02T13:05:00-05:00"
+        }
+      ]
+    },
+    {
+      "id": "ledger",
+      "title": "Invoice & ledger: preview a payment, pay, set the pickup; the shop releases the vehicle",
+      "about": "Invoice & ledger view. Workflow 4 of the proposal from the page: the ledger of a ready order with a payer amount outstanding and storage accruing, the payment preview, a refused over-payment, a payment whose answer is lost and sent again, the pickup form with a refused time, the release against the pickup, and a read-only profile.",
+      "run": "gui-ledger",
+      "profile": "sandbox",
+      "seed": "fixtures/minimal.json",
+      "account": "ars-amara",
+      "clock_at_start": "2026-03-02T07:30:00-05:00",
+      "frames": [
+        {
+          "frame": "ledger-01",
+          "file": "ledger-01.png",
+          "action": "Open the access link, click \"Invoice & ledger\" in the navigation, then the 2017 Mistral Tarn.",
+          "expected": "The ledger of repair order ro-2035, which has been ready since Friday: the final invoice, what the insurer approved and has remitted so far, the customer's own share and payments, and the first charged storage day, which is today. What the customer owes now ($195.00) is shown apart from the outstanding balance ($505.00), which includes $310.00 the insurer has approved and not yet remitted.",
+          "page": [
+            "Final invoice, ready",
+            "Charges $1,560.00 (lines $1,560.00, fees $0.00, storage posted $0.00)",
+            "Storage accrued $45.00 · free through 2026-03-01, charged from 2026-03-02 at $45.00 a day",
+            "Payers approved $1,310.00 · received $1,000.00 · still to remit $310.00",
+            "You owe now $195.00; outstanding balance $505.00",
+            "Buttons: Preview a payment, Pay, Set pickup"
+          ],
+          "mcp": [
+            "Agent ledger.get ro-2035: the same totals, 3 entries",
+            "Infra snapshot: the packaged seed, clock 2026-03-02T07:30:00-05:00"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "ledger-02",
+          "file": "ledger-02.png",
+          "action": "Click \"Preview a payment\". The form proposes what is owed now, 19500 cents; replace it with 50500, the whole balance, and click \"Preview\".",
+          "expected": "Nothing is stored. The App's answer is shown under the ledger: of $505.00, $195.00 meets what the customer owes and $310.00 would front money the insurer has approved and not yet remitted; $45.00 of storage would be posted with the payment.",
+          "page": [
+            "Status: Preview shown below. Nothing was stored.",
+            "Acceptable: true",
+            "Toward customer due cents: 19500",
+            "Fronting payer cents: 31000",
+            "Storage to post cents: 4500",
+            "Balance after cents: 0"
+          ],
+          "mcp": [
+            "Agent payment.preview of 50500: the same split",
+            "Infra snapshot: version and every record unchanged"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "ledger-03",
+          "file": "ledger-03.png",
+          "action": "Click \"Pay\", replace the amount with 60000 and click \"Pay\" in the form.",
+          "expected": "The App refuses an amount above the outstanding balance. The form stays open with the App's own message, and nothing is stored.",
+          "page": [
+            "Form \"Pay\" still open",
+            "Refusal amount_exceeds_balance: The amount 60000 is more than the outstanding balance 50500 of repair order ro-2035."
+          ],
+          "mcp": [
+            "Infra snapshot: version and every record unchanged"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "ledger-04",
+          "file": "ledger-04.png",
+          "action": "In the same form set the amount to 19500 and choose \"Checking account ending 0931\". Click \"Pay\"; the browser is made to lose the App's answer on its way back.",
+          "expected": "The request reached the App and the payment is stored, but the page received no answer. It does not claim success: the form stays open with the failure, the fields as they were.",
+          "page": [
+            "Form \"Pay\" still open: Failed to fetch",
+            "Amount 19500, Checking account ending 0931"
+          ],
+          "mcp": [
+            "Infra snapshot: storage charge of $45.00 for 1 day and an online payment of $195.00 from pm-02 are stored",
+            "Receipt: payment.submit (request web-…, receipt rcp-00107)",
+            "Version moved to revision 1"
+          ],
+          "version": "epoch 1, revision 1",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "ledger-05",
+          "file": "ledger-05.png",
+          "action": "Without changing the form, click \"Pay\" again.",
+          "expected": "The unchanged form reuses its request ID, so the App answers with the original result and stores nothing more: one payment, not two. The page now shows it, with the storage charge that was posted in the same commit.",
+          "page": [
+            "Status: Payment recorded.",
+            "You owe now $0.00; outstanding balance $310.00 (the insurer's part)",
+            "Ledger entries end with: Storage charge $45.00, 1 day; Your payment $195.00"
+          ],
+          "mcp": [
+            "Infra snapshot: same version and records as before the second click",
+            "Exactly one online payment on ro-2035, one payment.submit receipt",
+            "Agent ledger.get: the same totals"
+          ],
+          "version": "epoch 1, revision 1",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "ledger-06",
+          "file": "ledger-06.png",
+          "action": "Click \"Set pickup\". Type Sunday 8 March 2026, 10:00 into the pickup time and click \"Save pickup\".",
+          "expected": "The shop is closed on Sunday: the App refuses the time, the form stays open with the reason, and no pickup is stored.",
+          "page": [
+            "Form \"Set pickup\" still open",
+            "Refusal outside_hours: The pickup time 2026-03-08T10:00:00-04:00 is outside the shop's business hours."
+          ],
+          "mcp": [
+            "Infra snapshot: version unchanged, ro-2035 has no pickup"
+          ],
+          "version": "epoch 1, revision 1",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "ledger-07",
+          "file": "ledger-07.png",
+          "action": "Type Tuesday 3 March 2026, 10:00 instead, choose \"Tunde Bello (spouse)\" as the person who collects the vehicle, and click \"Save pickup\".",
+          "expected": "The pickup is stored with the time as the shop reads it and the authorized person by the ID on file.",
+          "page": [
+            "Status: Pickup saved.",
+            "Pickup: 2026-03-03T10:00:00-05:00, collected by Tunde Bello (spouse)"
+          ],
+          "mcp": [
+            "Infra snapshot: ro-2035 pickup time 2026-03-03T10:00:00-05:00, person ap-01",
+            "Receipt: pickup.set (request web-…, receipt rcp-00108)"
+          ],
+          "version": "epoch 1, revision 2",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "ledger-08",
+          "file": "ledger-08.png",
+          "action": "Through the Infra connection, apply vehicle.release at 2026-03-02T16:00:00-05:00 naming ap-02, another authorized person; then the same event naming ap-01, whom the pickup names. Click \"Refresh\".",
+          "expected": "An authorized person can collect the vehicle only while the pickup names them: the first event is rejected and leaves nothing, the second commits. The order is released while the insurer still owes $310.00; the pickup can no longer be changed.",
+          "page": [
+            "Final invoice, released",
+            "Outstanding balance $310.00",
+            "Buttons: Preview a payment, Pay (no Set pickup)",
+            "Repair order view: Released 2026-03-02T16:00:00-05:00 to Tunde Bello (spouse)"
+          ],
+          "mcp": [
+            "vehicle.release to ap-02: invalid_event, no event receipt, snapshot unchanged",
+            "vehicle.release to ap-01: committed",
+            "Infra snapshot: ro-2035 released to ap-01 at 2026-03-02T16:00:00-05:00"
+          ],
+          "version": "epoch 1, revision 3",
+          "clock": "2026-03-02T16:00:00-05:00"
+        },
+        {
+          "frame": "ledger-09",
+          "file": "ledger-09.png",
+          "action": "Start a run with the read-only profile (\"scenario\") and open it. Visit the three views. From inside the page, send payment.submit and five management operations directly.",
+          "expected": "Everything can be read, including the payment preview, which is a read. No button or form that changes anything is offered. A write and every management operation sent directly are refused by the Host.",
+          "page": [
+            "Invoice & ledger of ro-2035: You owe now $195.00; only button: Preview a payment",
+            "Repair order: no decision button on any line",
+            "Appointments: no Reschedule, Cancel or Book"
+          ],
+          "mcp": [
+            "auto-repair-shop.payment.submit sent from the page: HTTP 403",
+            "env.snapshot sent from the page: HTTP 403",
+            "env.reset sent from the page: HTTP 403",
+            "env.load_seed sent from the page: HTTP 403",
+            "env.apply_event sent from the page: HTTP 403",
+            "env.advance_time sent from the page: HTTP 403",
+            "Infra snapshot of run gui-ledger-readonly: unchanged"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00",
+          "run": "gui-ledger-readonly"
+        }
+      ]
+    }
+  ],
+  "captured_with": {
+    "browser": "Chrome/158.0.8127.37",
+    "viewport": "1280x900",
+    "timezone": "America/New_York",
+    "node": "v22.23.5"
+  }
+}

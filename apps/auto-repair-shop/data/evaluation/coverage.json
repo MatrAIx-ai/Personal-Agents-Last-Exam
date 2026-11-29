@@ -1,0 +1,832 @@
+{
+  "schema": "auto-repair-shop.evaluation-coverage.v1",
+  "scope": "The 3 seed files of data/evaluation/. The packaged seed fixtures/minimal.json is in no total.",
+  "window": {
+    "from": "2025-01-01",
+    "to": "2026-12-31"
+  },
+  "time_zone": "America/New_York",
+  "taken_at": "2026-12-31T18:00:00-05:00",
+  "generator": {
+    "tool": "dev/generate-evaluation.cjs",
+    "version": "1.0.0",
+    "input": "dev/evaluation-history.cjs",
+    "random_seed": null
+  },
+  "files": [
+    {
+      "file": "data/evaluation/ars-amara.json",
+      "account_id": "ars-amara",
+      "sha256": "21f93ca051214b07009c7db99685b1f628e9810319b1708f3a69258a51cd5ccb",
+      "records": 425
+    },
+    {
+      "file": "data/evaluation/ars-marisol.json",
+      "account_id": "ars-marisol",
+      "sha256": "81c4f212eafe47337d5771280824ac2c9900904474f06a379095a52b38ad6fc3",
+      "records": 411
+    },
+    {
+      "file": "data/evaluation/ars-henrik.json",
+      "account_id": "ars-henrik",
+      "sha256": "d85b66eaae743b15d0a43bc9f1eb512a945c927e091a33c242e336576207913d",
+      "records": 358
+    }
+  ],
+  "totals": {
+    "records": 1194,
+    "real_records": 0,
+    "synthetic_records": 1194,
+    "dated_facts": 1167,
+    "counted": 1167,
+    "before_the_window": 0,
+    "after_the_window": 0,
+    "unreadable_dates": 0,
+    "distinct_dates": 105,
+    "distinct_dates_in_activity_lists": 105,
+    "earliest": "2025-01-07",
+    "latest": "2026-12-30",
+    "months_with_activity": 24,
+    "months_in_window": 24,
+    "scheduled_values_not_counted": 569,
+    "scheduled_distinct_dates": 96
+  },
+  "by_account": {
+    "ars-amara": {
+      "facts": 421,
+      "distinct_dates": 39,
+      "earliest": "2025-02-11",
+      "latest": "2026-12-30"
+    },
+    "ars-henrik": {
+      "facts": 326,
+      "distinct_dates": 29,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-28"
+    },
+    "ars-marisol": {
+      "facts": 420,
+      "distinct_dates": 40,
+      "earliest": "2025-01-14",
+      "latest": "2026-12-22"
+    }
+  },
+  "by_source": {
+    "activity: notices": {
+      "facts": 262,
+      "distinct_dates": 83,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "activity: receipts": {
+      "facts": 107,
+      "distinct_dates": 80,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "appointments": {
+      "facts": 45,
+      "distinct_dates": 44,
+      "earliest": "2025-03-06",
+      "latest": "2026-12-29"
+    },
+    "coverage": {
+      "facts": 38,
+      "distinct_dates": 12,
+      "earliest": "2025-05-14",
+      "latest": "2026-09-02"
+    },
+    "estimates": {
+      "facts": 447,
+      "distinct_dates": 67,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "invoices": {
+      "facts": 42,
+      "distinct_dates": 42,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "ledger": {
+      "facts": 94,
+      "distinct_dates": 54,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "repair orders": {
+      "facts": 132,
+      "distinct_dates": 62,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    }
+  },
+  "by_actor": {
+    "customer": {
+      "facts": 354,
+      "distinct_dates": 83,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "payer": {
+      "facts": 43,
+      "distinct_dates": 21,
+      "earliest": "2025-05-14",
+      "latest": "2026-09-18"
+    },
+    "shop": {
+      "facts": 770,
+      "distinct_dates": 83,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    }
+  },
+  "by_field": {
+    "appointments[].arrived_at": {
+      "facts": 19,
+      "distinct_dates": 19,
+      "earliest": "2025-03-11",
+      "latest": "2026-12-29"
+    },
+    "appointments[].booked_at": {
+      "facts": 22,
+      "distinct_dates": 22,
+      "earliest": "2025-03-06",
+      "latest": "2026-12-28"
+    },
+    "appointments[].closed_at (cancelled)": {
+      "facts": 1,
+      "distinct_dates": 1,
+      "earliest": "2026-03-29",
+      "latest": "2026-03-29"
+    },
+    "appointments[].closed_at (no show)": {
+      "facts": 1,
+      "distinct_dates": 1,
+      "earliest": "2026-09-08",
+      "latest": "2026-09-08"
+    },
+    "appointments[].history[].replaced_at": {
+      "facts": 2,
+      "distinct_dates": 2,
+      "earliest": "2025-11-13",
+      "latest": "2026-10-22"
+    },
+    "coverage[].history[].at (payer or shop answer)": {
+      "facts": 34,
+      "distinct_dates": 12,
+      "earliest": "2025-05-14",
+      "latest": "2026-09-02"
+    },
+    "coverage[].requested_at": {
+      "facts": 4,
+      "distinct_dates": 2,
+      "earliest": "2026-02-10",
+      "latest": "2026-03-02"
+    },
+    "estimates[].issued_at": {
+      "facts": 43,
+      "distinct_dates": 43,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-29"
+    },
+    "estimates[].lines[].completed_at": {
+      "facts": 117,
+      "distinct_dates": 43,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "estimates[].lines[].decisions[].at": {
+      "facts": 170,
+      "distinct_dates": 49,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-29"
+    },
+    "estimates[].lines[].started_at": {
+      "facts": 117,
+      "distinct_dates": 47,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "invoices[].issued_at": {
+      "facts": 42,
+      "distinct_dates": 42,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "ledger_entries[].at (customer)": {
+      "facts": 41,
+      "distinct_dates": 40,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-22"
+    },
+    "ledger_entries[].at (payer)": {
+      "facts": 9,
+      "distinct_dates": 9,
+      "earliest": "2025-05-28",
+      "latest": "2026-09-18"
+    },
+    "ledger_entries[].at (shop charge)": {
+      "facts": 44,
+      "distinct_dates": 43,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "notices[].at": {
+      "facts": 262,
+      "distinct_dates": 83,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "orders[].fees[].at": {
+      "facts": 1,
+      "distinct_dates": 1,
+      "earliest": "2025-08-20",
+      "latest": "2025-08-20"
+    },
+    "orders[].opened_at": {
+      "facts": 42,
+      "distinct_dates": 42,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-29"
+    },
+    "orders[].pickup.set_at": {
+      "facts": 6,
+      "distinct_dates": 6,
+      "earliest": "2025-04-23",
+      "latest": "2026-12-30"
+    },
+    "orders[].ready_at": {
+      "facts": 42,
+      "distinct_dates": 42,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    },
+    "orders[].released_at": {
+      "facts": 41,
+      "distinct_dates": 41,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-22"
+    },
+    "receipts[].at": {
+      "facts": 107,
+      "distinct_dates": 80,
+      "earliest": "2025-01-07",
+      "latest": "2026-12-30"
+    }
+  },
+  "by_month": [
+    {
+      "month": "2025-01",
+      "distinct_dates": 2,
+      "facts": 49,
+      "by_actor": {
+        "customer": 14,
+        "shop": 35,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-henrik",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2025-02",
+      "distinct_dates": 2,
+      "facts": 40,
+      "by_actor": {
+        "customer": 10,
+        "shop": 30,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2025-03",
+      "distinct_dates": 4,
+      "facts": 52,
+      "by_actor": {
+        "customer": 17,
+        "shop": 35,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-henrik",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2025-04",
+      "distinct_dates": 3,
+      "facts": 25,
+      "by_actor": {
+        "customer": 8,
+        "shop": 17,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara"
+      ],
+      "repair_orders_opened": 1
+    },
+    {
+      "month": "2025-05",
+      "distinct_dates": 9,
+      "facts": 67,
+      "by_actor": {
+        "customer": 19,
+        "shop": 35,
+        "payer": 13
+      },
+      "accounts": [
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 1
+    },
+    {
+      "month": "2025-06",
+      "distinct_dates": 5,
+      "facts": 54,
+      "by_actor": {
+        "customer": 18,
+        "shop": 35,
+        "payer": 1
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-henrik",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2025-07",
+      "distinct_dates": 3,
+      "facts": 33,
+      "by_actor": {
+        "customer": 7,
+        "shop": 21,
+        "payer": 5
+      },
+      "accounts": [
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 1
+    },
+    {
+      "month": "2025-08",
+      "distinct_dates": 5,
+      "facts": 58,
+      "by_actor": {
+        "customer": 21,
+        "shop": 37,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-henrik",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2025-09",
+      "distinct_dates": 3,
+      "facts": 41,
+      "by_actor": {
+        "customer": 11,
+        "shop": 30,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-henrik"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2025-10",
+      "distinct_dates": 2,
+      "facts": 26,
+      "by_actor": {
+        "customer": 8,
+        "shop": 18,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 1
+    },
+    {
+      "month": "2025-11",
+      "distinct_dates": 4,
+      "facts": 46,
+      "by_actor": {
+        "customer": 13,
+        "shop": 33,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-henrik"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2025-12",
+      "distinct_dates": 6,
+      "facts": 58,
+      "by_actor": {
+        "customer": 17,
+        "shop": 38,
+        "payer": 3
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2026-01",
+      "distinct_dates": 4,
+      "facts": 49,
+      "by_actor": {
+        "customer": 16,
+        "shop": 33,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-henrik",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2026-02",
+      "distinct_dates": 5,
+      "facts": 73,
+      "by_actor": {
+        "customer": 20,
+        "shop": 45,
+        "payer": 8
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-henrik"
+      ],
+      "repair_orders_opened": 3
+    },
+    {
+      "month": "2026-03",
+      "distinct_dates": 10,
+      "facts": 73,
+      "by_actor": {
+        "customer": 31,
+        "shop": 36,
+        "payer": 6
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 1
+    },
+    {
+      "month": "2026-04",
+      "distinct_dates": 6,
+      "facts": 80,
+      "by_actor": {
+        "customer": 19,
+        "shop": 59,
+        "payer": 2
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-henrik",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 3
+    },
+    {
+      "month": "2026-05",
+      "distinct_dates": 3,
+      "facts": 31,
+      "by_actor": {
+        "customer": 9,
+        "shop": 21,
+        "payer": 1
+      },
+      "accounts": [
+        "ars-amara"
+      ],
+      "repair_orders_opened": 1
+    },
+    {
+      "month": "2026-06",
+      "distinct_dates": 3,
+      "facts": 52,
+      "by_actor": {
+        "customer": 17,
+        "shop": 35,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2026-07",
+      "distinct_dates": 3,
+      "facts": 46,
+      "by_actor": {
+        "customer": 16,
+        "shop": 30,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-henrik"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2026-08",
+      "distinct_dates": 2,
+      "facts": 22,
+      "by_actor": {
+        "customer": 6,
+        "shop": 16,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 1
+    },
+    {
+      "month": "2026-09",
+      "distinct_dates": 9,
+      "facts": 67,
+      "by_actor": {
+        "customer": 19,
+        "shop": 44,
+        "payer": 4
+      },
+      "accounts": [
+        "ars-henrik",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2026-10",
+      "distinct_dates": 3,
+      "facts": 25,
+      "by_actor": {
+        "customer": 8,
+        "shop": 17,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara"
+      ],
+      "repair_orders_opened": 1
+    },
+    {
+      "month": "2026-11",
+      "distinct_dates": 4,
+      "facts": 50,
+      "by_actor": {
+        "customer": 14,
+        "shop": 36,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-henrik",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    },
+    {
+      "month": "2026-12",
+      "distinct_dates": 5,
+      "facts": 50,
+      "by_actor": {
+        "customer": 16,
+        "shop": 34,
+        "payer": 0
+      },
+      "accounts": [
+        "ars-amara",
+        "ars-henrik",
+        "ars-marisol"
+      ],
+      "repair_orders_opened": 2
+    }
+  ],
+  "by_weekday": {
+    "MON": 11,
+    "TUE": 46,
+    "WED": 23,
+    "THU": 17,
+    "FRI": 7,
+    "SAT": 0,
+    "SUN": 1
+  },
+  "gaps_of_14_days_or_more": [
+    {
+      "from": "2025-01-15",
+      "to": "2025-02-10",
+      "days": 27
+    },
+    {
+      "from": "2025-02-19",
+      "to": "2025-03-05",
+      "days": 15
+    },
+    {
+      "from": "2025-03-26",
+      "to": "2025-04-21",
+      "days": 27
+    },
+    {
+      "from": "2025-06-18",
+      "to": "2025-07-07",
+      "days": 20
+    },
+    {
+      "from": "2025-07-10",
+      "to": "2025-07-23",
+      "days": 14
+    },
+    {
+      "from": "2025-07-25",
+      "to": "2025-08-18",
+      "days": 25
+    },
+    {
+      "from": "2025-09-10",
+      "to": "2025-09-29",
+      "days": 20
+    },
+    {
+      "from": "2025-10-15",
+      "to": "2025-11-03",
+      "days": 20
+    },
+    {
+      "from": "2025-12-19",
+      "to": "2026-01-12",
+      "days": 25
+    },
+    {
+      "from": "2026-01-21",
+      "to": "2026-02-09",
+      "days": 20
+    },
+    {
+      "from": "2026-05-20",
+      "to": "2026-06-02",
+      "days": 14
+    },
+    {
+      "from": "2026-06-17",
+      "to": "2026-07-13",
+      "days": 27
+    },
+    {
+      "from": "2026-07-22",
+      "to": "2026-08-24",
+      "days": 34
+    },
+    {
+      "from": "2026-09-25",
+      "to": "2026-10-18",
+      "days": 24
+    },
+    {
+      "from": "2026-11-18",
+      "to": "2026-12-20",
+      "days": 33
+    }
+  ],
+  "unreadable": [],
+  "dates": [
+    "2025-01-07",
+    "2025-01-14",
+    "2025-02-11",
+    "2025-02-18",
+    "2025-03-06",
+    "2025-03-11",
+    "2025-03-19",
+    "2025-03-25",
+    "2025-04-22",
+    "2025-04-23",
+    "2025-04-24",
+    "2025-05-08",
+    "2025-05-13",
+    "2025-05-14",
+    "2025-05-15",
+    "2025-05-16",
+    "2025-05-19",
+    "2025-05-20",
+    "2025-05-22",
+    "2025-05-28",
+    "2025-06-10",
+    "2025-06-11",
+    "2025-06-12",
+    "2025-06-13",
+    "2025-06-17",
+    "2025-07-08",
+    "2025-07-09",
+    "2025-07-24",
+    "2025-08-19",
+    "2025-08-20",
+    "2025-08-21",
+    "2025-08-22",
+    "2025-08-26",
+    "2025-09-04",
+    "2025-09-09",
+    "2025-09-30",
+    "2025-10-01",
+    "2025-10-14",
+    "2025-11-04",
+    "2025-11-10",
+    "2025-11-13",
+    "2025-11-18",
+    "2025-12-02",
+    "2025-12-03",
+    "2025-12-04",
+    "2025-12-08",
+    "2025-12-09",
+    "2025-12-18",
+    "2026-01-13",
+    "2026-01-14",
+    "2026-01-15",
+    "2026-01-20",
+    "2026-02-10",
+    "2026-02-23",
+    "2026-02-24",
+    "2026-02-25",
+    "2026-02-27",
+    "2026-03-02",
+    "2026-03-03",
+    "2026-03-04",
+    "2026-03-09",
+    "2026-03-10",
+    "2026-03-11",
+    "2026-03-12",
+    "2026-03-13",
+    "2026-03-24",
+    "2026-03-29",
+    "2026-04-07",
+    "2026-04-08",
+    "2026-04-14",
+    "2026-04-15",
+    "2026-04-21",
+    "2026-04-22",
+    "2026-05-06",
+    "2026-05-12",
+    "2026-05-19",
+    "2026-06-03",
+    "2026-06-09",
+    "2026-06-16",
+    "2026-07-14",
+    "2026-07-15",
+    "2026-07-21",
+    "2026-08-25",
+    "2026-08-26",
+    "2026-09-01",
+    "2026-09-02",
+    "2026-09-03",
+    "2026-09-04",
+    "2026-09-08",
+    "2026-09-09",
+    "2026-09-15",
+    "2026-09-18",
+    "2026-09-24",
+    "2026-10-19",
+    "2026-10-22",
+    "2026-10-27",
+    "2026-11-02",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-17",
+    "2026-12-21",
+    "2026-12-22",
+    "2026-12-28",
+    "2026-12-29",
+    "2026-12-30"
+  ]
+}

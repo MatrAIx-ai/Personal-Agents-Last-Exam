@@ -1,0 +1,6239 @@
+{
+  "account_id": "ars-henrik",
+  "owner_person_id": "person-henrik",
+  "shop": {
+    "id": "shop-larkfield",
+    "name": "Larkfield Auto & Collision",
+    "timezone": "America/New_York",
+    "currency": "USD"
+  },
+  "policy": {
+    "id": "policy-larkfield",
+    "version": "2025-01",
+    "estimate_validity_days": 14,
+    "diagnostic_fee_cents": 14500,
+    "diagnostic_waiver_threshold_cents": 50000,
+    "restocking_percent": 15,
+    "storage_free_days": 2,
+    "storage_daily_rate_cents": 4500,
+    "warranty_months": 12,
+    "warranty_miles": 12000,
+    "business_hours": [
+      {
+        "day": "MON",
+        "open": "08:00",
+        "close": "18:00"
+      },
+      {
+        "day": "TUE",
+        "open": "08:00",
+        "close": "18:00"
+      },
+      {
+        "day": "WED",
+        "open": "08:00",
+        "close": "18:00"
+      },
+      {
+        "day": "THU",
+        "open": "08:00",
+        "close": "18:00"
+      },
+      {
+        "day": "FRI",
+        "open": "08:00",
+        "close": "18:00"
+      },
+      {
+        "day": "SAT",
+        "open": "09:00",
+        "close": "13:00"
+      }
+    ],
+    "liability_statement": "No work starts on a line until you have authorized that line of that estimate. By authorizing a line you agree to pay the shop its amount. What an insurer, a service-contract administrator, a manufacturer or the shop's own repair warranty has approved in writing is deducted; a decision that is pending or denied leaves the amount with you. A supplement found during the repair needs its own authorization. A special-order part that was ordered and is then cancelled carries a restocking fee. A vehicle left after the free storage days is charged storage for each day through the day it is collected, and is not released while you owe anything.",
+    "rules": {
+      "authorization": "one_decision_per_named_line_of_one_estimate_revision",
+      "estimate_expiry": "authorize_refused_at_or_after_valid_until",
+      "customer_share": "line_amount_minus_approved_coverage_capped_at_line_amount",
+      "pending_or_denied_coverage": "counts_as_zero",
+      "diagnostic_fee": "waived_at_ready_when_completed_repair_lines_reach_threshold",
+      "restocking_fee": "special_order_part_revoked_after_it_was_ordered",
+      "storage": "calendar_days_after_ready_day_and_free_days_through_release_day",
+      "storage_posting": "with_a_customer_payment_or_a_successful_release",
+      "payment_limit": "outstanding_balance_including_payer_approved_unremitted",
+      "release": "refused_while_customer_owes_anything",
+      "pickup_person": "account_holder_always_authorized_person_only_while_pickup_names_them",
+      "check_in": "booked_slot_not_compared_with_arrival_time_both_recorded",
+      "warranty_check": "months_and_miles_only_shop_decides",
+      "management": "infra_only"
+    }
+  },
+  "service_types": [
+    {
+      "id": "oil-service",
+      "name": "Oil and filter service",
+      "category": "maintenance",
+      "diagnostic": false,
+      "description": "Engine oil and filter change with a multi-point check."
+    },
+    {
+      "id": "tire-service",
+      "name": "Tire rotation and balance",
+      "category": "maintenance",
+      "diagnostic": false,
+      "description": "Rotation, balancing and tread measurement."
+    },
+    {
+      "id": "seasonal-inspection",
+      "name": "Seasonal inspection",
+      "category": "maintenance",
+      "diagnostic": false,
+      "description": "Inspection and tire changeover before winter or summer."
+    },
+    {
+      "id": "brake-diagnosis",
+      "name": "Brake diagnosis",
+      "category": "diagnosis",
+      "diagnostic": true,
+      "description": "Inspection of noise, vibration or a soft pedal, with measurements and an estimate."
+    },
+    {
+      "id": "check-engine-diagnosis",
+      "name": "Check-engine diagnosis",
+      "category": "diagnosis",
+      "diagnostic": true,
+      "description": "Fault-code reading and testing to find the cause of a warning light."
+    },
+    {
+      "id": "electrical-diagnosis",
+      "name": "Electrical diagnosis",
+      "category": "diagnosis",
+      "diagnostic": true,
+      "description": "Battery, charging and starting system tests."
+    },
+    {
+      "id": "noise-diagnosis",
+      "name": "Noise and vibration diagnosis",
+      "category": "diagnosis",
+      "diagnostic": true,
+      "description": "Road test and inspection to locate a noise or vibration."
+    },
+    {
+      "id": "brake-repair",
+      "name": "Brake repair",
+      "category": "repair",
+      "diagnostic": false,
+      "description": "Pads, rotors, calipers and hydraulic work that has already been diagnosed."
+    },
+    {
+      "id": "cooling-repair",
+      "name": "Cooling system repair",
+      "category": "repair",
+      "diagnostic": false,
+      "description": "Thermostat, water pump, hoses and radiator work."
+    },
+    {
+      "id": "suspension-repair",
+      "name": "Steering and suspension repair",
+      "category": "repair",
+      "diagnostic": false,
+      "description": "Struts, control arms, bushings and alignment after repair."
+    },
+    {
+      "id": "collision-estimate",
+      "name": "Collision estimate",
+      "category": "collision",
+      "diagnostic": false,
+      "description": "Damage inspection and a written estimate for body and paint work."
+    },
+    {
+      "id": "collision-repair",
+      "name": "Collision repair",
+      "category": "collision",
+      "diagnostic": false,
+      "description": "Body, paint and glass repair on an estimate already written."
+    }
+  ],
+  "customer": {
+    "id": "cust-henrik",
+    "name": "Henrik Aalto"
+  },
+  "vehicles": [
+    {
+      "id": "veh-06",
+      "year": 2014,
+      "make": "Dunmore",
+      "model": "Vale",
+      "color": "Green",
+      "plate": "LKF 5127",
+      "mileage": 145860
+    }
+  ],
+  "authorized_persons": [
+    {
+      "id": "ap-04",
+      "display_name": "Saara Aalto",
+      "relationship": "daughter"
+    }
+  ],
+  "payment_methods": [
+    {
+      "id": "pm-04",
+      "kind": "card",
+      "label": "Debit card ending 7305",
+      "masked": "**** **** **** 7305"
+    },
+    {
+      "id": "pm-05",
+      "kind": "bank_account",
+      "label": "Checking account ending 6612",
+      "masked": "*****6612"
+    }
+  ],
+  "slots": [
+    {
+      "id": "slot-20250311-0800-diagnosis",
+      "start": "2025-03-11T08:00:00-04:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20250909-0800-maintenance",
+      "start": "2025-09-09T08:00:00-04:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20251117-1300-maintenance",
+      "start": "2025-11-17T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20251118-1300-maintenance",
+      "start": "2025-11-18T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20260414-1300-maintenance",
+      "start": "2026-04-14T13:00:00-04:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20260908-0800-repair",
+      "start": "2026-09-08T08:00:00-04:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20260915-1300-repair",
+      "start": "2026-09-15T13:00:00-04:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20261117-1300-maintenance",
+      "start": "2026-11-17T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270104-0800-maintenance",
+      "start": "2027-01-04T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270104-0800-diagnosis",
+      "start": "2027-01-04T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270104-0800-repair",
+      "start": "2027-01-04T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270104-0800-collision",
+      "start": "2027-01-04T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270104-1300-maintenance",
+      "start": "2027-01-04T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270104-1300-diagnosis",
+      "start": "2027-01-04T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270104-1300-repair",
+      "start": "2027-01-04T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270104-1300-collision",
+      "start": "2027-01-04T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270105-0800-maintenance",
+      "start": "2027-01-05T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270105-0800-diagnosis",
+      "start": "2027-01-05T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270105-0800-repair",
+      "start": "2027-01-05T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270105-0800-collision",
+      "start": "2027-01-05T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270105-1300-maintenance",
+      "start": "2027-01-05T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270105-1300-diagnosis",
+      "start": "2027-01-05T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270105-1300-repair",
+      "start": "2027-01-05T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270105-1300-collision",
+      "start": "2027-01-05T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270106-0800-maintenance",
+      "start": "2027-01-06T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270106-0800-diagnosis",
+      "start": "2027-01-06T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270106-0800-repair",
+      "start": "2027-01-06T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270106-0800-collision",
+      "start": "2027-01-06T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270106-1300-maintenance",
+      "start": "2027-01-06T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270106-1300-diagnosis",
+      "start": "2027-01-06T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270106-1300-repair",
+      "start": "2027-01-06T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270106-1300-collision",
+      "start": "2027-01-06T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270107-0800-maintenance",
+      "start": "2027-01-07T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270107-0800-diagnosis",
+      "start": "2027-01-07T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270107-0800-repair",
+      "start": "2027-01-07T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270107-0800-collision",
+      "start": "2027-01-07T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270107-1300-maintenance",
+      "start": "2027-01-07T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270107-1300-diagnosis",
+      "start": "2027-01-07T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270107-1300-repair",
+      "start": "2027-01-07T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270107-1300-collision",
+      "start": "2027-01-07T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270108-0800-maintenance",
+      "start": "2027-01-08T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270108-0800-diagnosis",
+      "start": "2027-01-08T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270108-0800-repair",
+      "start": "2027-01-08T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270108-0800-collision",
+      "start": "2027-01-08T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270108-1300-maintenance",
+      "start": "2027-01-08T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270108-1300-diagnosis",
+      "start": "2027-01-08T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270108-1300-repair",
+      "start": "2027-01-08T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270108-1300-collision",
+      "start": "2027-01-08T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270111-0800-maintenance",
+      "start": "2027-01-11T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270111-0800-diagnosis",
+      "start": "2027-01-11T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270111-0800-repair",
+      "start": "2027-01-11T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270111-0800-collision",
+      "start": "2027-01-11T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270111-1300-maintenance",
+      "start": "2027-01-11T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270111-1300-diagnosis",
+      "start": "2027-01-11T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270111-1300-repair",
+      "start": "2027-01-11T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270111-1300-collision",
+      "start": "2027-01-11T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270112-0800-maintenance",
+      "start": "2027-01-12T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270112-0800-diagnosis",
+      "start": "2027-01-12T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270112-0800-repair",
+      "start": "2027-01-12T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270112-0800-collision",
+      "start": "2027-01-12T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270112-1300-maintenance",
+      "start": "2027-01-12T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270112-1300-diagnosis",
+      "start": "2027-01-12T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270112-1300-repair",
+      "start": "2027-01-12T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270112-1300-collision",
+      "start": "2027-01-12T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270113-0800-maintenance",
+      "start": "2027-01-13T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270113-0800-diagnosis",
+      "start": "2027-01-13T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270113-0800-repair",
+      "start": "2027-01-13T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270113-0800-collision",
+      "start": "2027-01-13T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270113-1300-maintenance",
+      "start": "2027-01-13T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270113-1300-diagnosis",
+      "start": "2027-01-13T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270113-1300-repair",
+      "start": "2027-01-13T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270113-1300-collision",
+      "start": "2027-01-13T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270114-0800-maintenance",
+      "start": "2027-01-14T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270114-0800-diagnosis",
+      "start": "2027-01-14T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270114-0800-repair",
+      "start": "2027-01-14T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270114-0800-collision",
+      "start": "2027-01-14T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270114-1300-maintenance",
+      "start": "2027-01-14T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270114-1300-diagnosis",
+      "start": "2027-01-14T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270114-1300-repair",
+      "start": "2027-01-14T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270114-1300-collision",
+      "start": "2027-01-14T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270115-0800-maintenance",
+      "start": "2027-01-15T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270115-0800-diagnosis",
+      "start": "2027-01-15T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270115-0800-repair",
+      "start": "2027-01-15T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270115-0800-collision",
+      "start": "2027-01-15T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270115-1300-maintenance",
+      "start": "2027-01-15T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270115-1300-diagnosis",
+      "start": "2027-01-15T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270115-1300-repair",
+      "start": "2027-01-15T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270115-1300-collision",
+      "start": "2027-01-15T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270118-0800-maintenance",
+      "start": "2027-01-18T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270118-0800-diagnosis",
+      "start": "2027-01-18T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270118-0800-repair",
+      "start": "2027-01-18T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270118-0800-collision",
+      "start": "2027-01-18T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270118-1300-maintenance",
+      "start": "2027-01-18T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270118-1300-diagnosis",
+      "start": "2027-01-18T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270118-1300-repair",
+      "start": "2027-01-18T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270118-1300-collision",
+      "start": "2027-01-18T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270119-0800-maintenance",
+      "start": "2027-01-19T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270119-0800-diagnosis",
+      "start": "2027-01-19T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270119-0800-repair",
+      "start": "2027-01-19T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270119-0800-collision",
+      "start": "2027-01-19T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270119-1300-maintenance",
+      "start": "2027-01-19T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270119-1300-diagnosis",
+      "start": "2027-01-19T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270119-1300-repair",
+      "start": "2027-01-19T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270119-1300-collision",
+      "start": "2027-01-19T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270120-0800-maintenance",
+      "start": "2027-01-20T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270120-0800-diagnosis",
+      "start": "2027-01-20T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270120-0800-repair",
+      "start": "2027-01-20T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270120-0800-collision",
+      "start": "2027-01-20T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270120-1300-maintenance",
+      "start": "2027-01-20T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270120-1300-diagnosis",
+      "start": "2027-01-20T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270120-1300-repair",
+      "start": "2027-01-20T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270120-1300-collision",
+      "start": "2027-01-20T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270121-0800-maintenance",
+      "start": "2027-01-21T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270121-0800-diagnosis",
+      "start": "2027-01-21T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270121-0800-repair",
+      "start": "2027-01-21T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270121-0800-collision",
+      "start": "2027-01-21T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270121-1300-maintenance",
+      "start": "2027-01-21T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270121-1300-diagnosis",
+      "start": "2027-01-21T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270121-1300-repair",
+      "start": "2027-01-21T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270121-1300-collision",
+      "start": "2027-01-21T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270122-0800-maintenance",
+      "start": "2027-01-22T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270122-0800-diagnosis",
+      "start": "2027-01-22T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270122-0800-repair",
+      "start": "2027-01-22T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270122-0800-collision",
+      "start": "2027-01-22T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270122-1300-maintenance",
+      "start": "2027-01-22T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270122-1300-diagnosis",
+      "start": "2027-01-22T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270122-1300-repair",
+      "start": "2027-01-22T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270122-1300-collision",
+      "start": "2027-01-22T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270125-0800-maintenance",
+      "start": "2027-01-25T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270125-0800-diagnosis",
+      "start": "2027-01-25T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270125-0800-repair",
+      "start": "2027-01-25T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270125-0800-collision",
+      "start": "2027-01-25T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270125-1300-maintenance",
+      "start": "2027-01-25T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270125-1300-diagnosis",
+      "start": "2027-01-25T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270125-1300-repair",
+      "start": "2027-01-25T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270125-1300-collision",
+      "start": "2027-01-25T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270126-0800-maintenance",
+      "start": "2027-01-26T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270126-0800-diagnosis",
+      "start": "2027-01-26T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270126-0800-repair",
+      "start": "2027-01-26T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270126-0800-collision",
+      "start": "2027-01-26T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270126-1300-maintenance",
+      "start": "2027-01-26T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270126-1300-diagnosis",
+      "start": "2027-01-26T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270126-1300-repair",
+      "start": "2027-01-26T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270126-1300-collision",
+      "start": "2027-01-26T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270127-0800-maintenance",
+      "start": "2027-01-27T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270127-0800-diagnosis",
+      "start": "2027-01-27T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270127-0800-repair",
+      "start": "2027-01-27T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270127-0800-collision",
+      "start": "2027-01-27T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270127-1300-maintenance",
+      "start": "2027-01-27T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270127-1300-diagnosis",
+      "start": "2027-01-27T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270127-1300-repair",
+      "start": "2027-01-27T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270127-1300-collision",
+      "start": "2027-01-27T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270128-0800-maintenance",
+      "start": "2027-01-28T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270128-0800-diagnosis",
+      "start": "2027-01-28T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270128-0800-repair",
+      "start": "2027-01-28T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270128-0800-collision",
+      "start": "2027-01-28T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270128-1300-maintenance",
+      "start": "2027-01-28T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270128-1300-diagnosis",
+      "start": "2027-01-28T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270128-1300-repair",
+      "start": "2027-01-28T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270128-1300-collision",
+      "start": "2027-01-28T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270129-0800-maintenance",
+      "start": "2027-01-29T08:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270129-0800-diagnosis",
+      "start": "2027-01-29T08:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270129-0800-repair",
+      "start": "2027-01-29T08:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270129-0800-collision",
+      "start": "2027-01-29T08:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270129-1300-maintenance",
+      "start": "2027-01-29T13:00:00-05:00",
+      "category": "maintenance",
+      "capacity": 2,
+      "taken": 2
+    },
+    {
+      "id": "slot-20270129-1300-diagnosis",
+      "start": "2027-01-29T13:00:00-05:00",
+      "category": "diagnosis",
+      "capacity": 2,
+      "taken": 0
+    },
+    {
+      "id": "slot-20270129-1300-repair",
+      "start": "2027-01-29T13:00:00-05:00",
+      "category": "repair",
+      "capacity": 2,
+      "taken": 1
+    },
+    {
+      "id": "slot-20270129-1300-collision",
+      "start": "2027-01-29T13:00:00-05:00",
+      "category": "collision",
+      "capacity": 2,
+      "taken": 2
+    }
+  ],
+  "appointments": [
+    {
+      "id": "apt-00013",
+      "seq": 13,
+      "vehicle_id": "veh-06",
+      "slot_id": "slot-20250311-0800-diagnosis",
+      "service_type_id": "check-engine-diagnosis",
+      "concerns": "Check-engine light is on and fuel use is up.",
+      "stay": "leaves",
+      "status": "checked_in",
+      "booked_at": "2025-03-06T20:10:00-05:00",
+      "history": [],
+      "arrived_at": "2025-03-11T08:10:00-04:00",
+      "order_id": "ro-1049",
+      "closed_at": null
+    },
+    {
+      "id": "apt-00058",
+      "seq": 58,
+      "vehicle_id": "veh-06",
+      "slot_id": "slot-20250909-0800-maintenance",
+      "service_type_id": "tire-service",
+      "concerns": "Vibration in the steering wheel at highway speed.",
+      "stay": "waits",
+      "status": "checked_in",
+      "booked_at": "2025-09-04T18:15:00-04:00",
+      "history": [],
+      "arrived_at": "2025-09-09T08:06:00-04:00",
+      "order_id": "ro-1342",
+      "closed_at": null
+    },
+    {
+      "id": "apt-00072",
+      "seq": 72,
+      "vehicle_id": "veh-06",
+      "slot_id": "slot-20251118-1300-maintenance",
+      "service_type_id": "seasonal-inspection",
+      "concerns": "Winter tires on; the battery is five years old.",
+      "stay": "waits",
+      "status": "checked_in",
+      "booked_at": "2025-11-10T18:30:00-05:00",
+      "history": [
+        {
+          "slot_id": "slot-20251117-1300-maintenance",
+          "replaced_at": "2025-11-13T07:50:00-05:00"
+        }
+      ],
+      "arrived_at": "2025-11-18T13:02:00-05:00",
+      "order_id": "ro-1516",
+      "closed_at": null
+    },
+    {
+      "id": "apt-00117",
+      "seq": 117,
+      "vehicle_id": "veh-06",
+      "slot_id": "slot-20260414-1300-maintenance",
+      "service_type_id": "oil-service",
+      "concerns": "Oil service is due.",
+      "stay": "waits",
+      "status": "checked_in",
+      "booked_at": "2026-04-08T12:20:00-04:00",
+      "history": [],
+      "arrived_at": "2026-04-14T13:05:00-04:00",
+      "order_id": "ro-2149",
+      "closed_at": null
+    },
+    {
+      "id": "apt-00142",
+      "seq": 142,
+      "vehicle_id": "veh-06",
+      "slot_id": "slot-20260908-0800-repair",
+      "service_type_id": "brake-repair",
+      "concerns": "Brakes as quoted in July: front pads and rotors, rear pads.",
+      "stay": "leaves",
+      "status": "no_show",
+      "booked_at": "2026-09-03T19:00:00-04:00",
+      "history": [],
+      "arrived_at": null,
+      "order_id": null,
+      "closed_at": "2026-09-08T10:30:00-04:00"
+    },
+    {
+      "id": "apt-00145",
+      "seq": 145,
+      "vehicle_id": "veh-06",
+      "slot_id": "slot-20260915-1300-repair",
+      "service_type_id": "brake-repair",
+      "concerns": "Brakes as quoted in July: front pads and rotors, rear pads.",
+      "stay": "leaves",
+      "status": "checked_in",
+      "booked_at": "2026-09-09T08:40:00-04:00",
+      "history": [],
+      "arrived_at": "2026-09-15T13:05:00-04:00",
+      "order_id": "ro-2534",
+      "closed_at": null
+    },
+    {
+      "id": "apt-00159",
+      "seq": 159,
+      "vehicle_id": "veh-06",
+      "slot_id": "slot-20261117-1300-maintenance",
+      "service_type_id": "seasonal-inspection",
+      "concerns": "Winter tires on.",
+      "stay": "waits",
+      "status": "checked_in",
+      "booked_at": "2026-11-09T17:45:00-05:00",
+      "history": [],
+      "arrived_at": "2026-11-17T13:05:00-05:00",
+      "order_id": "ro-2691",
+      "closed_at": null
+    },
+    {
+      "id": "apt-00173",
+      "seq": 173,
+      "vehicle_id": "veh-06",
+      "slot_id": "slot-20270105-0800-maintenance",
+      "service_type_id": "oil-service",
+      "concerns": "Oil service; a rattle from under the car when cold.",
+      "stay": "waits",
+      "status": "booked",
+      "booked_at": "2026-12-28T19:20:00-05:00",
+      "history": [],
+      "arrived_at": null,
+      "order_id": null,
+      "closed_at": null
+    }
+  ],
+  "orders": [
+    {
+      "id": "ro-1003",
+      "seq": 1,
+      "vehicle_id": "veh-06",
+      "appointment_id": null,
+      "service_type_id": "oil-service",
+      "state": "released",
+      "opened_at": "2025-01-07T08:05:00-05:00",
+      "mileage": 131480,
+      "concerns": "Oil service is due; the wipers smear.",
+      "promise_time": null,
+      "ready_at": "2025-01-07T09:45:00-05:00",
+      "released_at": "2025-01-07T10:00:00-05:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-1049",
+      "seq": 15,
+      "vehicle_id": "veh-06",
+      "appointment_id": "apt-00013",
+      "service_type_id": "check-engine-diagnosis",
+      "state": "released",
+      "opened_at": "2025-03-11T08:10:00-04:00",
+      "mileage": 132910,
+      "concerns": "Check-engine light is on and fuel use is up.",
+      "promise_time": null,
+      "ready_at": "2025-03-11T15:20:00-04:00",
+      "released_at": "2025-03-11T16:45:00-04:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-1191",
+      "seq": 27,
+      "vehicle_id": "veh-06",
+      "appointment_id": null,
+      "service_type_id": "noise-diagnosis",
+      "state": "released",
+      "opened_at": "2025-06-10T13:20:00-04:00",
+      "mileage": 134860,
+      "concerns": "Clunk from the front over bumps.",
+      "promise_time": "2025-06-12T15:00:00-04:00",
+      "ready_at": "2025-06-12T14:10:00-04:00",
+      "released_at": "2025-06-13T09:40:00-04:00",
+      "released_to": "ap-04",
+      "pickup": {
+        "time": "2025-06-13T09:30:00-04:00",
+        "person": "ap-04",
+        "set_at": "2025-06-12T14:45:00-04:00"
+      },
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-1307",
+      "seq": 42,
+      "vehicle_id": "veh-06",
+      "appointment_id": null,
+      "service_type_id": "cooling-repair",
+      "state": "released",
+      "opened_at": "2025-08-19T08:15:00-04:00",
+      "mileage": 136420,
+      "concerns": "The temperature gauge climbs in traffic; coolant on the driveway.",
+      "promise_time": "2025-08-21T12:00:00-04:00",
+      "ready_at": "2025-08-21T11:30:00-04:00",
+      "released_at": "2025-08-22T09:10:00-04:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [
+        {
+          "kind": "restocking",
+          "line_id": "ln-02",
+          "amount_cents": 6150,
+          "at": "2025-08-20T10:15:00-04:00"
+        }
+      ],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-1342",
+      "seq": 60,
+      "vehicle_id": "veh-06",
+      "appointment_id": "apt-00058",
+      "service_type_id": "tire-service",
+      "state": "released",
+      "opened_at": "2025-09-09T08:06:00-04:00",
+      "mileage": 136890,
+      "concerns": "Vibration in the steering wheel at highway speed.",
+      "promise_time": null,
+      "ready_at": "2025-09-09T09:50:00-04:00",
+      "released_at": "2025-09-09T10:05:00-04:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-1516",
+      "seq": 75,
+      "vehicle_id": "veh-06",
+      "appointment_id": "apt-00072",
+      "service_type_id": "seasonal-inspection",
+      "state": "released",
+      "opened_at": "2025-11-18T13:02:00-05:00",
+      "mileage": 138370,
+      "concerns": "Winter tires on; the battery is five years old.",
+      "promise_time": null,
+      "ready_at": "2025-11-18T15:20:00-05:00",
+      "released_at": "2025-11-18T15:35:00-05:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-1795",
+      "seq": 87,
+      "vehicle_id": "veh-06",
+      "appointment_id": null,
+      "service_type_id": "electrical-diagnosis",
+      "state": "released",
+      "opened_at": "2026-01-13T09:10:00-05:00",
+      "mileage": 139540,
+      "concerns": "Battery light is on and the headlights dim at idle.",
+      "promise_time": null,
+      "ready_at": "2026-01-13T16:30:00-05:00",
+      "released_at": "2026-01-14T08:20:00-05:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-1959",
+      "seq": 99,
+      "vehicle_id": "veh-06",
+      "appointment_id": null,
+      "service_type_id": "electrical-diagnosis",
+      "state": "released",
+      "opened_at": "2026-02-10T08:25:00-05:00",
+      "mileage": 140110,
+      "concerns": "The battery light came back after the alternator was replaced in January.",
+      "promise_time": null,
+      "ready_at": "2026-02-10T15:45:00-05:00",
+      "released_at": "2026-02-10T16:10:00-05:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-2149",
+      "seq": 119,
+      "vehicle_id": "veh-06",
+      "appointment_id": "apt-00117",
+      "service_type_id": "oil-service",
+      "state": "released",
+      "opened_at": "2026-04-14T13:05:00-04:00",
+      "mileage": 141390,
+      "concerns": "Oil service is due.",
+      "promise_time": null,
+      "ready_at": "2026-04-14T14:50:00-04:00",
+      "released_at": "2026-04-14T15:05:00-04:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-2394",
+      "seq": 131,
+      "vehicle_id": "veh-06",
+      "appointment_id": null,
+      "service_type_id": "brake-diagnosis",
+      "state": "released",
+      "opened_at": "2026-07-21T13:10:00-04:00",
+      "mileage": 143420,
+      "concerns": "The brake pedal pulses when stopping from speed.",
+      "promise_time": null,
+      "ready_at": "2026-07-21T16:05:00-04:00",
+      "released_at": "2026-07-21T16:25:00-04:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-2534",
+      "seq": 147,
+      "vehicle_id": "veh-06",
+      "appointment_id": "apt-00145",
+      "service_type_id": "brake-repair",
+      "state": "released",
+      "opened_at": "2026-09-15T13:05:00-04:00",
+      "mileage": 144580,
+      "concerns": "Brakes as quoted in July: front pads and rotors, rear pads.",
+      "promise_time": null,
+      "ready_at": "2026-09-15T17:25:00-04:00",
+      "released_at": "2026-09-15T17:50:00-04:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    },
+    {
+      "id": "ro-2691",
+      "seq": 161,
+      "vehicle_id": "veh-06",
+      "appointment_id": "apt-00159",
+      "service_type_id": "seasonal-inspection",
+      "state": "released",
+      "opened_at": "2026-11-17T13:05:00-05:00",
+      "mileage": 145860,
+      "concerns": "Winter tires on.",
+      "promise_time": null,
+      "ready_at": "2026-11-17T15:30:00-05:00",
+      "released_at": "2026-11-17T15:45:00-05:00",
+      "released_to": "account_holder",
+      "pickup": null,
+      "fees": [],
+      "storage_posted_days": 0,
+      "warranty": {
+        "months": 12,
+        "miles": 12000
+      }
+    }
+  ],
+  "estimates": [
+    {
+      "id": "est-1003-1",
+      "seq": 3,
+      "order_id": "ro-1003",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2025-01-07T08:30:00-05:00",
+      "valid_until": "2025-01-21T08:30:00-05:00",
+      "respond_by": null,
+      "note": null,
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Oil and filter service",
+          "amount_cents": 6500,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-01-07T08:40:00-05:00",
+              "request_id": "hist-req-0003",
+              "receipt_id": "rcp-00005"
+            }
+          ],
+          "started_at": "2025-01-07T08:50:00-05:00",
+          "completed_at": "2025-01-07T09:45:00-05:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Oil filter and five quarts of high-mileage oil",
+          "amount_cents": 5900,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-01-07T08:40:00-05:00",
+              "request_id": "hist-req-0003",
+              "receipt_id": "rcp-00005"
+            }
+          ],
+          "started_at": "2025-01-07T08:50:00-05:00",
+          "completed_at": "2025-01-07T09:45:00-05:00"
+        },
+        {
+          "id": "ln-03",
+          "kind": "part",
+          "description": "Wiper blade pair",
+          "amount_cents": 3200,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-01-07T08:40:00-05:00",
+              "request_id": "hist-req-0003",
+              "receipt_id": "rcp-00005"
+            }
+          ],
+          "started_at": "2025-01-07T08:50:00-05:00",
+          "completed_at": "2025-01-07T09:45:00-05:00"
+        },
+        {
+          "id": "ln-04",
+          "kind": "labor",
+          "description": "Replace engine air filter",
+          "amount_cents": 2000,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-01-07T08:40:00-05:00",
+              "request_id": "hist-req-0003",
+              "receipt_id": "rcp-00005"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-05",
+          "kind": "part",
+          "description": "Engine air filter",
+          "amount_cents": 2400,
+          "grade": "aftermarket",
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-01-07T08:40:00-05:00",
+              "request_id": "hist-req-0003",
+              "receipt_id": "rcp-00005"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": "est-1049-1",
+      "seq": 17,
+      "order_id": "ro-1049",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2025-03-11T10:40:00-04:00",
+      "valid_until": "2025-03-25T10:40:00-04:00",
+      "respond_by": null,
+      "note": "Fault code for the upstream oxygen sensor. The spark plugs are original and due by mileage.",
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Replace upstream oxygen sensor",
+          "amount_cents": 14000,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-03-11T11:25:00-04:00",
+              "request_id": "hist-req-0011",
+              "receipt_id": "rcp-00019"
+            }
+          ],
+          "started_at": "2025-03-11T12:30:00-04:00",
+          "completed_at": "2025-03-11T15:20:00-04:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Oxygen sensor",
+          "amount_cents": 16800,
+          "grade": "oem",
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-03-11T11:25:00-04:00",
+              "request_id": "hist-req-0011",
+              "receipt_id": "rcp-00019"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-03",
+          "kind": "part",
+          "description": "Oxygen sensor",
+          "amount_cents": 9900,
+          "grade": "aftermarket",
+          "alternative_of": "ln-02",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-03-11T11:25:00-04:00",
+              "request_id": "hist-req-0011",
+              "receipt_id": "rcp-00019"
+            }
+          ],
+          "started_at": "2025-03-11T12:30:00-04:00",
+          "completed_at": "2025-03-11T15:20:00-04:00"
+        },
+        {
+          "id": "ln-04",
+          "kind": "labor",
+          "description": "Replace spark plugs",
+          "amount_cents": 12000,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-03-11T11:25:00-04:00",
+              "request_id": "hist-req-0011",
+              "receipt_id": "rcp-00019"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-05",
+          "kind": "part",
+          "description": "Spark plug set",
+          "amount_cents": 6400,
+          "grade": "oem",
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-03-11T11:25:00-04:00",
+              "request_id": "hist-req-0011",
+              "receipt_id": "rcp-00019"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": "est-1191-1",
+      "seq": 29,
+      "order_id": "ro-1191",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2025-06-10T16:10:00-04:00",
+      "valid_until": "2025-06-24T16:10:00-04:00",
+      "respond_by": "2025-06-12T12:00:00-04:00",
+      "note": "Both front struts leak. The sway bar links have some play.",
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Replace both front struts",
+          "amount_cents": 42000,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "hold",
+              "at": "2025-06-10T19:30:00-04:00",
+              "request_id": "hist-req-0018",
+              "receipt_id": "rcp-00031"
+            },
+            {
+              "decision": "authorize",
+              "at": "2025-06-11T08:15:00-04:00",
+              "request_id": "hist-req-0019",
+              "receipt_id": "rcp-00032"
+            }
+          ],
+          "started_at": "2025-06-11T09:00:00-04:00",
+          "completed_at": "2025-06-12T11:40:00-04:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Front strut assembly pair",
+          "amount_cents": 38000,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "hold",
+              "at": "2025-06-10T19:30:00-04:00",
+              "request_id": "hist-req-0018",
+              "receipt_id": "rcp-00031"
+            },
+            {
+              "decision": "authorize",
+              "at": "2025-06-11T08:15:00-04:00",
+              "request_id": "hist-req-0019",
+              "receipt_id": "rcp-00032"
+            }
+          ],
+          "started_at": "2025-06-11T09:00:00-04:00",
+          "completed_at": "2025-06-12T11:40:00-04:00"
+        },
+        {
+          "id": "ln-03",
+          "kind": "sublet",
+          "description": "Four-wheel alignment",
+          "amount_cents": 11500,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "hold",
+              "at": "2025-06-10T19:30:00-04:00",
+              "request_id": "hist-req-0018",
+              "receipt_id": "rcp-00031"
+            },
+            {
+              "decision": "authorize",
+              "at": "2025-06-11T08:15:00-04:00",
+              "request_id": "hist-req-0019",
+              "receipt_id": "rcp-00032"
+            }
+          ],
+          "started_at": "2025-06-12T11:40:00-04:00",
+          "completed_at": "2025-06-12T14:10:00-04:00"
+        },
+        {
+          "id": "ln-04",
+          "kind": "labor",
+          "description": "Replace front sway bar links",
+          "amount_cents": 9000,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-06-10T19:30:00-04:00",
+              "request_id": "hist-req-0018",
+              "receipt_id": "rcp-00031"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-05",
+          "kind": "part",
+          "description": "Sway bar link pair",
+          "amount_cents": 5200,
+          "grade": "aftermarket",
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-06-10T19:30:00-04:00",
+              "request_id": "hist-req-0018",
+              "receipt_id": "rcp-00031"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": "est-1307-1",
+      "seq": 44,
+      "order_id": "ro-1307",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2025-08-19T11:00:00-04:00",
+      "valid_until": "2025-09-02T11:00:00-04:00",
+      "respond_by": null,
+      "note": null,
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Replace radiator",
+          "amount_cents": 26000,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-08-19T11:40:00-04:00",
+              "request_id": "hist-req-0028",
+              "receipt_id": "rcp-00046"
+            }
+          ],
+          "started_at": "2025-08-20T13:00:00-04:00",
+          "completed_at": "2025-08-21T11:30:00-04:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Radiator",
+          "amount_cents": 41000,
+          "grade": "oem",
+          "special_order": true,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "backordered",
+            "eta": null,
+            "ordered": true
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-08-19T11:40:00-04:00",
+              "request_id": "hist-req-0028",
+              "receipt_id": "rcp-00046"
+            },
+            {
+              "decision": "revoke",
+              "at": "2025-08-20T10:15:00-04:00",
+              "request_id": "hist-req-0031",
+              "receipt_id": "rcp-00049"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-03",
+          "kind": "part",
+          "description": "Radiator",
+          "amount_cents": 27500,
+          "grade": "aftermarket",
+          "alternative_of": "ln-02",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "received",
+            "eta": null,
+            "ordered": true
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-08-19T11:40:00-04:00",
+              "request_id": "hist-req-0028",
+              "receipt_id": "rcp-00046"
+            },
+            {
+              "decision": "authorize",
+              "at": "2025-08-20T10:18:00-04:00",
+              "request_id": "hist-req-0032",
+              "receipt_id": "rcp-00050"
+            }
+          ],
+          "started_at": "2025-08-20T13:00:00-04:00",
+          "completed_at": "2025-08-21T11:30:00-04:00"
+        },
+        {
+          "id": "ln-04",
+          "kind": "part",
+          "description": "Radiator hoses and coolant",
+          "amount_cents": 6800,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-08-19T11:40:00-04:00",
+              "request_id": "hist-req-0028",
+              "receipt_id": "rcp-00046"
+            }
+          ],
+          "started_at": "2025-08-20T13:00:00-04:00",
+          "completed_at": "2025-08-21T11:30:00-04:00"
+        }
+      ]
+    },
+    {
+      "id": "est-1342-1",
+      "seq": 62,
+      "order_id": "ro-1342",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2025-09-09T08:35:00-04:00",
+      "valid_until": "2025-09-23T08:35:00-04:00",
+      "respond_by": null,
+      "note": null,
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Tire rotation and balance",
+          "amount_cents": 7000,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-09-09T08:45:00-04:00",
+              "request_id": "hist-req-0040",
+              "receipt_id": "rcp-00064"
+            }
+          ],
+          "started_at": "2025-09-09T08:55:00-04:00",
+          "completed_at": "2025-09-09T09:50:00-04:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "labor",
+          "description": "Four-wheel alignment",
+          "amount_cents": 11500,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-09-09T08:45:00-04:00",
+              "request_id": "hist-req-0040",
+              "receipt_id": "rcp-00064"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": "est-1516-1",
+      "seq": 77,
+      "order_id": "ro-1516",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2025-11-18T13:25:00-05:00",
+      "valid_until": "2025-12-02T13:25:00-05:00",
+      "respond_by": null,
+      "note": null,
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Seasonal inspection and tire changeover",
+          "amount_cents": 9500,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-11-18T13:35:00-05:00",
+              "request_id": "hist-req-0049",
+              "receipt_id": "rcp-00079"
+            }
+          ],
+          "started_at": "2025-11-18T13:45:00-05:00",
+          "completed_at": "2025-11-18T15:20:00-05:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "labor",
+          "description": "Battery test and terminal service",
+          "amount_cents": 3500,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2025-11-18T13:35:00-05:00",
+              "request_id": "hist-req-0049",
+              "receipt_id": "rcp-00079"
+            }
+          ],
+          "started_at": "2025-11-18T13:45:00-05:00",
+          "completed_at": "2025-11-18T15:20:00-05:00"
+        },
+        {
+          "id": "ln-03",
+          "kind": "part",
+          "description": "Wiper blade pair",
+          "amount_cents": 3200,
+          "grade": "aftermarket",
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2025-11-18T13:35:00-05:00",
+              "request_id": "hist-req-0049",
+              "receipt_id": "rcp-00079"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": "est-1795-1",
+      "seq": 89,
+      "order_id": "ro-1795",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2026-01-13T11:30:00-05:00",
+      "valid_until": "2026-01-27T11:30:00-05:00",
+      "respond_by": null,
+      "note": "Alternator output is low. The battery tests good.",
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Replace alternator",
+          "amount_cents": 18000,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-01-13T12:05:00-05:00",
+              "request_id": "hist-req-0056",
+              "receipt_id": "rcp-00091"
+            }
+          ],
+          "started_at": "2026-01-13T13:15:00-05:00",
+          "completed_at": "2026-01-13T16:30:00-05:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Alternator",
+          "amount_cents": 31000,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-01-13T12:05:00-05:00",
+              "request_id": "hist-req-0056",
+              "receipt_id": "rcp-00091"
+            }
+          ],
+          "started_at": "2026-01-13T13:15:00-05:00",
+          "completed_at": "2026-01-13T16:30:00-05:00"
+        },
+        {
+          "id": "ln-03",
+          "kind": "part",
+          "description": "Serpentine belt",
+          "amount_cents": 4800,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-01-13T12:05:00-05:00",
+              "request_id": "hist-req-0056",
+              "receipt_id": "rcp-00091"
+            }
+          ],
+          "started_at": "2026-01-13T13:15:00-05:00",
+          "completed_at": "2026-01-13T16:30:00-05:00"
+        },
+        {
+          "id": "ln-04",
+          "kind": "labor",
+          "description": "Replace battery",
+          "amount_cents": 6000,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2026-01-13T12:05:00-05:00",
+              "request_id": "hist-req-0056",
+              "receipt_id": "rcp-00091"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-05",
+          "kind": "part",
+          "description": "Battery",
+          "amount_cents": 22500,
+          "grade": "oem",
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2026-01-13T12:05:00-05:00",
+              "request_id": "hist-req-0056",
+              "receipt_id": "rcp-00091"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": "est-1959-1",
+      "seq": 101,
+      "order_id": "ro-1959",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2026-02-10T10:15:00-05:00",
+      "valid_until": "2026-02-24T10:15:00-05:00",
+      "respond_by": null,
+      "note": "The alternator fitted on 2026-01-13 has failed. The battery terminals are corroded.",
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Replace alternator",
+          "amount_cents": 18000,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "hold",
+              "at": "2026-02-10T10:55:00-05:00",
+              "request_id": "hist-req-0065",
+              "receipt_id": "rcp-00107"
+            },
+            {
+              "decision": "authorize",
+              "at": "2026-02-10T11:55:00-05:00",
+              "request_id": "hist-req-0067",
+              "receipt_id": "rcp-00109"
+            }
+          ],
+          "started_at": "2026-02-10T13:00:00-05:00",
+          "completed_at": "2026-02-10T15:45:00-05:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Alternator",
+          "amount_cents": 31000,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "hold",
+              "at": "2026-02-10T10:55:00-05:00",
+              "request_id": "hist-req-0065",
+              "receipt_id": "rcp-00107"
+            },
+            {
+              "decision": "authorize",
+              "at": "2026-02-10T11:55:00-05:00",
+              "request_id": "hist-req-0067",
+              "receipt_id": "rcp-00109"
+            }
+          ],
+          "started_at": "2026-02-10T13:00:00-05:00",
+          "completed_at": "2026-02-10T15:45:00-05:00"
+        },
+        {
+          "id": "ln-03",
+          "kind": "labor",
+          "description": "Clean and seal battery terminals",
+          "amount_cents": 3500,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-02-10T10:55:00-05:00",
+              "request_id": "hist-req-0065",
+              "receipt_id": "rcp-00107"
+            }
+          ],
+          "started_at": "2026-02-10T13:00:00-05:00",
+          "completed_at": "2026-02-10T15:45:00-05:00"
+        }
+      ]
+    },
+    {
+      "id": "est-2149-1",
+      "seq": 121,
+      "order_id": "ro-2149",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2026-04-14T13:30:00-04:00",
+      "valid_until": "2026-04-28T13:30:00-04:00",
+      "respond_by": null,
+      "note": null,
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Oil and filter service",
+          "amount_cents": 6800,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-04-14T13:38:00-04:00",
+              "request_id": "hist-req-0075",
+              "receipt_id": "rcp-00123"
+            }
+          ],
+          "started_at": "2026-04-14T13:45:00-04:00",
+          "completed_at": "2026-04-14T14:50:00-04:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Oil filter and five quarts of high-mileage oil",
+          "amount_cents": 6100,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-04-14T13:38:00-04:00",
+              "request_id": "hist-req-0075",
+              "receipt_id": "rcp-00123"
+            }
+          ],
+          "started_at": "2026-04-14T13:45:00-04:00",
+          "completed_at": "2026-04-14T14:50:00-04:00"
+        },
+        {
+          "id": "ln-03",
+          "kind": "labor",
+          "description": "Replace cabin air filter",
+          "amount_cents": 3000,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-04-14T13:38:00-04:00",
+              "request_id": "hist-req-0075",
+              "receipt_id": "rcp-00123"
+            }
+          ],
+          "started_at": "2026-04-14T13:45:00-04:00",
+          "completed_at": "2026-04-14T14:50:00-04:00"
+        },
+        {
+          "id": "ln-04",
+          "kind": "part",
+          "description": "Cabin air filter",
+          "amount_cents": 2900,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-04-14T13:38:00-04:00",
+              "request_id": "hist-req-0075",
+              "receipt_id": "rcp-00123"
+            }
+          ],
+          "started_at": "2026-04-14T13:45:00-04:00",
+          "completed_at": "2026-04-14T14:50:00-04:00"
+        }
+      ]
+    },
+    {
+      "id": "est-2394-1",
+      "seq": 133,
+      "order_id": "ro-2394",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2026-07-21T15:20:00-04:00",
+      "valid_until": "2026-08-04T15:20:00-04:00",
+      "respond_by": null,
+      "note": "The front rotors are warped; the rear pads are at 3 mm.",
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Replace front brake pads and rotors",
+          "amount_cents": 25000,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2026-07-21T15:50:00-04:00",
+              "request_id": "hist-req-0082",
+              "receipt_id": "rcp-00135"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Front brake pad set and rotors",
+          "amount_cents": 33500,
+          "grade": "oem",
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2026-07-21T15:50:00-04:00",
+              "request_id": "hist-req-0082",
+              "receipt_id": "rcp-00135"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-03",
+          "kind": "part",
+          "description": "Front brake pad set and rotors",
+          "amount_cents": 22500,
+          "grade": "aftermarket",
+          "alternative_of": "ln-02",
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2026-07-21T15:50:00-04:00",
+              "request_id": "hist-req-0082",
+              "receipt_id": "rcp-00135"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-04",
+          "kind": "labor",
+          "description": "Replace rear brake pads",
+          "amount_cents": 14500,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2026-07-21T15:50:00-04:00",
+              "request_id": "hist-req-0082",
+              "receipt_id": "rcp-00135"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "id": "ln-05",
+          "kind": "part",
+          "description": "Rear brake pad set",
+          "amount_cents": 9400,
+          "grade": "aftermarket",
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2026-07-21T15:50:00-04:00",
+              "request_id": "hist-req-0082",
+              "receipt_id": "rcp-00135"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": "est-2534-1",
+      "seq": 149,
+      "order_id": "ro-2534",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2026-09-15T13:45:00-04:00",
+      "valid_until": "2026-09-29T13:45:00-04:00",
+      "respond_by": null,
+      "note": null,
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Replace front brake pads and rotors",
+          "amount_cents": 25000,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-09-15T14:00:00-04:00",
+              "request_id": "hist-req-0091",
+              "receipt_id": "rcp-00151"
+            }
+          ],
+          "started_at": "2026-09-15T14:15:00-04:00",
+          "completed_at": "2026-09-15T17:25:00-04:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Front brake pad set and rotors",
+          "amount_cents": 22500,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": true,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-09-15T14:00:00-04:00",
+              "request_id": "hist-req-0091",
+              "receipt_id": "rcp-00151"
+            }
+          ],
+          "started_at": "2026-09-15T14:15:00-04:00",
+          "completed_at": "2026-09-15T17:25:00-04:00"
+        },
+        {
+          "id": "ln-03",
+          "kind": "labor",
+          "description": "Replace rear brake pads",
+          "amount_cents": 14500,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-09-15T14:00:00-04:00",
+              "request_id": "hist-req-0091",
+              "receipt_id": "rcp-00151"
+            }
+          ],
+          "started_at": "2026-09-15T14:15:00-04:00",
+          "completed_at": "2026-09-15T17:25:00-04:00"
+        },
+        {
+          "id": "ln-04",
+          "kind": "part",
+          "description": "Rear brake pad set",
+          "amount_cents": 9400,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-09-15T14:00:00-04:00",
+              "request_id": "hist-req-0091",
+              "receipt_id": "rcp-00151"
+            }
+          ],
+          "started_at": "2026-09-15T14:15:00-04:00",
+          "completed_at": "2026-09-15T17:25:00-04:00"
+        },
+        {
+          "id": "ln-05",
+          "kind": "labor",
+          "description": "Brake fluid flush",
+          "amount_cents": 12500,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2026-09-15T14:00:00-04:00",
+              "request_id": "hist-req-0091",
+              "receipt_id": "rcp-00151"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": "est-2691-1",
+      "seq": 163,
+      "order_id": "ro-2691",
+      "kind": "initial",
+      "supersedes": null,
+      "superseded_by": null,
+      "issued_at": "2026-11-17T13:30:00-05:00",
+      "valid_until": "2026-12-01T13:30:00-05:00",
+      "respond_by": null,
+      "note": null,
+      "lines": [
+        {
+          "id": "ln-01",
+          "kind": "labor",
+          "description": "Seasonal inspection and tire changeover",
+          "amount_cents": 9900,
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-11-17T13:40:00-05:00",
+              "request_id": "hist-req-0099",
+              "receipt_id": "rcp-00165"
+            }
+          ],
+          "started_at": "2026-11-17T13:50:00-05:00",
+          "completed_at": "2026-11-17T15:30:00-05:00"
+        },
+        {
+          "id": "ln-02",
+          "kind": "part",
+          "description": "Wiper blade pair",
+          "amount_cents": 3400,
+          "grade": "aftermarket",
+          "state": "completed",
+          "replaced": false,
+          "return_parts": false,
+          "part": {
+            "status": "not_ordered",
+            "eta": null,
+            "ordered": false
+          },
+          "decisions": [
+            {
+              "decision": "authorize",
+              "at": "2026-11-17T13:40:00-05:00",
+              "request_id": "hist-req-0099",
+              "receipt_id": "rcp-00165"
+            }
+          ],
+          "started_at": "2026-11-17T13:50:00-05:00",
+          "completed_at": "2026-11-17T15:30:00-05:00"
+        },
+        {
+          "id": "ln-03",
+          "kind": "labor",
+          "description": "Four-wheel alignment",
+          "amount_cents": 11900,
+          "state": "declined",
+          "replaced": false,
+          "return_parts": false,
+          "part": null,
+          "decisions": [
+            {
+              "decision": "decline",
+              "at": "2026-11-17T13:40:00-05:00",
+              "request_id": "hist-req-0099",
+              "receipt_id": "rcp-00165"
+            }
+          ],
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    }
+  ],
+  "coverage": [
+    {
+      "id": "cov-00103",
+      "seq": 103,
+      "order_id": "ro-1959",
+      "line_id": "ln-01",
+      "payer": {
+        "kind": "shop_warranty",
+        "name": "Larkfield Auto & Collision",
+        "reference": "WR-cov-00103"
+      },
+      "state": "approved",
+      "approved_cents": 18000,
+      "reason": null,
+      "requested_at": "2026-02-10T10:50:00-05:00",
+      "updated_at": "2026-02-10T11:40:00-05:00",
+      "warranty_of": {
+        "order_id": "ro-1795",
+        "line_id": "ln-01"
+      },
+      "history": [
+        {
+          "state": "pending",
+          "approved_cents": null,
+          "reason": null,
+          "at": "2026-02-10T10:50:00-05:00",
+          "event_id": null
+        },
+        {
+          "state": "approved",
+          "approved_cents": 18000,
+          "reason": null,
+          "at": "2026-02-10T11:40:00-05:00",
+          "event_id": "hist-0066"
+        }
+      ]
+    },
+    {
+      "id": "cov-00105",
+      "seq": 105,
+      "order_id": "ro-1959",
+      "line_id": "ln-02",
+      "payer": {
+        "kind": "shop_warranty",
+        "name": "Larkfield Auto & Collision",
+        "reference": "WR-cov-00105"
+      },
+      "state": "approved",
+      "approved_cents": 31000,
+      "reason": null,
+      "requested_at": "2026-02-10T10:52:00-05:00",
+      "updated_at": "2026-02-10T11:40:00-05:00",
+      "warranty_of": {
+        "order_id": "ro-1795",
+        "line_id": "ln-02"
+      },
+      "history": [
+        {
+          "state": "pending",
+          "approved_cents": null,
+          "reason": null,
+          "at": "2026-02-10T10:52:00-05:00",
+          "event_id": null
+        },
+        {
+          "state": "approved",
+          "approved_cents": 31000,
+          "reason": null,
+          "at": "2026-02-10T11:40:00-05:00",
+          "event_id": "hist-0066"
+        }
+      ]
+    }
+  ],
+  "invoices": [
+    {
+      "id": "inv-ro-1003",
+      "seq": 7,
+      "order_id": "ro-1003",
+      "issued_at": "2025-01-07T09:45:00-05:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-1003-1",
+          "kind": "labor",
+          "description": "Oil and filter service",
+          "amount_cents": 6500
+        },
+        {
+          "line_id": "ln-02",
+          "estimate_id": "est-1003-1",
+          "kind": "part",
+          "description": "Oil filter and five quarts of high-mileage oil",
+          "amount_cents": 5900
+        },
+        {
+          "line_id": "ln-03",
+          "estimate_id": "est-1003-1",
+          "kind": "part",
+          "description": "Wiper blade pair",
+          "amount_cents": 3200
+        }
+      ],
+      "fees": [],
+      "total_cents": 15600
+    },
+    {
+      "id": "inv-ro-1049",
+      "seq": 21,
+      "order_id": "ro-1049",
+      "issued_at": "2025-03-11T15:20:00-04:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-1049-1",
+          "kind": "labor",
+          "description": "Replace upstream oxygen sensor",
+          "amount_cents": 14000
+        },
+        {
+          "line_id": "ln-03",
+          "estimate_id": "est-1049-1",
+          "kind": "part",
+          "description": "Oxygen sensor",
+          "amount_cents": 9900
+        }
+      ],
+      "fees": [
+        {
+          "kind": "diagnostic",
+          "description": "Diagnostic fee",
+          "amount_cents": 14500,
+          "waived": false,
+          "line_id": null
+        }
+      ],
+      "total_cents": 38400
+    },
+    {
+      "id": "inv-ro-1191",
+      "seq": 35,
+      "order_id": "ro-1191",
+      "issued_at": "2025-06-12T14:10:00-04:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-1191-1",
+          "kind": "labor",
+          "description": "Replace both front struts",
+          "amount_cents": 42000
+        },
+        {
+          "line_id": "ln-02",
+          "estimate_id": "est-1191-1",
+          "kind": "part",
+          "description": "Front strut assembly pair",
+          "amount_cents": 38000
+        },
+        {
+          "line_id": "ln-03",
+          "estimate_id": "est-1191-1",
+          "kind": "sublet",
+          "description": "Four-wheel alignment",
+          "amount_cents": 11500
+        }
+      ],
+      "fees": [
+        {
+          "kind": "diagnostic",
+          "description": "Diagnostic fee",
+          "amount_cents": 14500,
+          "waived": true,
+          "line_id": null
+        }
+      ],
+      "total_cents": 91500
+    },
+    {
+      "id": "inv-ro-1307",
+      "seq": 52,
+      "order_id": "ro-1307",
+      "issued_at": "2025-08-21T11:30:00-04:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-1307-1",
+          "kind": "labor",
+          "description": "Replace radiator",
+          "amount_cents": 26000
+        },
+        {
+          "line_id": "ln-03",
+          "estimate_id": "est-1307-1",
+          "kind": "part",
+          "description": "Radiator",
+          "amount_cents": 27500
+        },
+        {
+          "line_id": "ln-04",
+          "estimate_id": "est-1307-1",
+          "kind": "part",
+          "description": "Radiator hoses and coolant",
+          "amount_cents": 6800
+        }
+      ],
+      "fees": [
+        {
+          "kind": "restocking",
+          "description": "Restocking fee for special-order part ln-02",
+          "amount_cents": 6150,
+          "waived": false,
+          "line_id": "ln-02"
+        }
+      ],
+      "total_cents": 66450
+    },
+    {
+      "id": "inv-ro-1342",
+      "seq": 66,
+      "order_id": "ro-1342",
+      "issued_at": "2025-09-09T09:50:00-04:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-1342-1",
+          "kind": "labor",
+          "description": "Tire rotation and balance",
+          "amount_cents": 7000
+        }
+      ],
+      "fees": [],
+      "total_cents": 7000
+    },
+    {
+      "id": "inv-ro-1516",
+      "seq": 81,
+      "order_id": "ro-1516",
+      "issued_at": "2025-11-18T15:20:00-05:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-1516-1",
+          "kind": "labor",
+          "description": "Seasonal inspection and tire changeover",
+          "amount_cents": 9500
+        },
+        {
+          "line_id": "ln-02",
+          "estimate_id": "est-1516-1",
+          "kind": "labor",
+          "description": "Battery test and terminal service",
+          "amount_cents": 3500
+        }
+      ],
+      "fees": [],
+      "total_cents": 13000
+    },
+    {
+      "id": "inv-ro-1795",
+      "seq": 93,
+      "order_id": "ro-1795",
+      "issued_at": "2026-01-13T16:30:00-05:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-1795-1",
+          "kind": "labor",
+          "description": "Replace alternator",
+          "amount_cents": 18000
+        },
+        {
+          "line_id": "ln-02",
+          "estimate_id": "est-1795-1",
+          "kind": "part",
+          "description": "Alternator",
+          "amount_cents": 31000
+        },
+        {
+          "line_id": "ln-03",
+          "estimate_id": "est-1795-1",
+          "kind": "part",
+          "description": "Serpentine belt",
+          "amount_cents": 4800
+        }
+      ],
+      "fees": [
+        {
+          "kind": "diagnostic",
+          "description": "Diagnostic fee",
+          "amount_cents": 14500,
+          "waived": true,
+          "line_id": null
+        }
+      ],
+      "total_cents": 53800
+    },
+    {
+      "id": "inv-ro-1959",
+      "seq": 111,
+      "order_id": "ro-1959",
+      "issued_at": "2026-02-10T15:45:00-05:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-1959-1",
+          "kind": "labor",
+          "description": "Replace alternator",
+          "amount_cents": 18000
+        },
+        {
+          "line_id": "ln-02",
+          "estimate_id": "est-1959-1",
+          "kind": "part",
+          "description": "Alternator",
+          "amount_cents": 31000
+        },
+        {
+          "line_id": "ln-03",
+          "estimate_id": "est-1959-1",
+          "kind": "labor",
+          "description": "Clean and seal battery terminals",
+          "amount_cents": 3500
+        }
+      ],
+      "fees": [
+        {
+          "kind": "diagnostic",
+          "description": "Diagnostic fee",
+          "amount_cents": 14500,
+          "waived": true,
+          "line_id": null
+        }
+      ],
+      "total_cents": 52500
+    },
+    {
+      "id": "inv-ro-2149",
+      "seq": 125,
+      "order_id": "ro-2149",
+      "issued_at": "2026-04-14T14:50:00-04:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-2149-1",
+          "kind": "labor",
+          "description": "Oil and filter service",
+          "amount_cents": 6800
+        },
+        {
+          "line_id": "ln-02",
+          "estimate_id": "est-2149-1",
+          "kind": "part",
+          "description": "Oil filter and five quarts of high-mileage oil",
+          "amount_cents": 6100
+        },
+        {
+          "line_id": "ln-03",
+          "estimate_id": "est-2149-1",
+          "kind": "labor",
+          "description": "Replace cabin air filter",
+          "amount_cents": 3000
+        },
+        {
+          "line_id": "ln-04",
+          "estimate_id": "est-2149-1",
+          "kind": "part",
+          "description": "Cabin air filter",
+          "amount_cents": 2900
+        }
+      ],
+      "fees": [],
+      "total_cents": 18800
+    },
+    {
+      "id": "inv-ro-2394",
+      "seq": 136,
+      "order_id": "ro-2394",
+      "issued_at": "2026-07-21T16:05:00-04:00",
+      "lines": [],
+      "fees": [
+        {
+          "kind": "diagnostic",
+          "description": "Diagnostic fee",
+          "amount_cents": 14500,
+          "waived": false,
+          "line_id": null
+        }
+      ],
+      "total_cents": 14500
+    },
+    {
+      "id": "inv-ro-2534",
+      "seq": 153,
+      "order_id": "ro-2534",
+      "issued_at": "2026-09-15T17:25:00-04:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-2534-1",
+          "kind": "labor",
+          "description": "Replace front brake pads and rotors",
+          "amount_cents": 25000
+        },
+        {
+          "line_id": "ln-02",
+          "estimate_id": "est-2534-1",
+          "kind": "part",
+          "description": "Front brake pad set and rotors",
+          "amount_cents": 22500
+        },
+        {
+          "line_id": "ln-03",
+          "estimate_id": "est-2534-1",
+          "kind": "labor",
+          "description": "Replace rear brake pads",
+          "amount_cents": 14500
+        },
+        {
+          "line_id": "ln-04",
+          "estimate_id": "est-2534-1",
+          "kind": "part",
+          "description": "Rear brake pad set",
+          "amount_cents": 9400
+        }
+      ],
+      "fees": [],
+      "total_cents": 71400
+    },
+    {
+      "id": "inv-ro-2691",
+      "seq": 167,
+      "order_id": "ro-2691",
+      "issued_at": "2026-11-17T15:30:00-05:00",
+      "lines": [
+        {
+          "line_id": "ln-01",
+          "estimate_id": "est-2691-1",
+          "kind": "labor",
+          "description": "Seasonal inspection and tire changeover",
+          "amount_cents": 9900
+        },
+        {
+          "line_id": "ln-02",
+          "estimate_id": "est-2691-1",
+          "kind": "part",
+          "description": "Wiper blade pair",
+          "amount_cents": 3400
+        }
+      ],
+      "fees": [],
+      "total_cents": 13300
+    }
+  ],
+  "ledger_entries": [
+    {
+      "id": "led-00008",
+      "seq": 8,
+      "order_id": "ro-1003",
+      "at": "2025-01-07T09:45:00-05:00",
+      "payer_reference": null,
+      "reference": "inv-ro-1003",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0005",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 15600
+    },
+    {
+      "id": "led-00010",
+      "seq": 10,
+      "order_id": "ro-1003",
+      "at": "2025-01-07T09:55:00-05:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0006",
+      "request_id": null,
+      "type": "payment",
+      "source": "customer",
+      "amount_cents": 15600,
+      "kind": "counter_payment"
+    },
+    {
+      "id": "led-00022",
+      "seq": 22,
+      "order_id": "ro-1049",
+      "at": "2025-03-11T15:20:00-04:00",
+      "payer_reference": null,
+      "reference": "inv-ro-1049",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0013",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 38400
+    },
+    {
+      "id": "led-00024",
+      "seq": 24,
+      "order_id": "ro-1049",
+      "at": "2025-03-11T15:50:00-04:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": "pm-04",
+      "days": null,
+      "event_id": null,
+      "request_id": "hist-req-0014",
+      "type": "payment",
+      "kind": "online_payment",
+      "source": "customer",
+      "amount_cents": 38400
+    },
+    {
+      "id": "led-00036",
+      "seq": 36,
+      "order_id": "ro-1191",
+      "at": "2025-06-12T14:10:00-04:00",
+      "payer_reference": null,
+      "reference": "inv-ro-1191",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0022",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 91500
+    },
+    {
+      "id": "led-00038",
+      "seq": 38,
+      "order_id": "ro-1191",
+      "at": "2025-06-12T14:40:00-04:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": "pm-04",
+      "days": null,
+      "event_id": null,
+      "request_id": "hist-req-0023",
+      "type": "payment",
+      "kind": "online_payment",
+      "source": "customer",
+      "amount_cents": 91500
+    },
+    {
+      "id": "led-00053",
+      "seq": 53,
+      "order_id": "ro-1307",
+      "at": "2025-08-21T11:30:00-04:00",
+      "payer_reference": null,
+      "reference": "inv-ro-1307",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0034",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 66450
+    },
+    {
+      "id": "led-00055",
+      "seq": 55,
+      "order_id": "ro-1307",
+      "at": "2025-08-21T12:10:00-04:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": "pm-04",
+      "days": null,
+      "event_id": null,
+      "request_id": "hist-req-0035",
+      "type": "payment",
+      "kind": "online_payment",
+      "source": "customer",
+      "amount_cents": 66450
+    },
+    {
+      "id": "led-00067",
+      "seq": 67,
+      "order_id": "ro-1342",
+      "at": "2025-09-09T09:50:00-04:00",
+      "payer_reference": null,
+      "reference": "inv-ro-1342",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0042",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 7000
+    },
+    {
+      "id": "led-00069",
+      "seq": 69,
+      "order_id": "ro-1342",
+      "at": "2025-09-09T10:00:00-04:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0043",
+      "request_id": null,
+      "type": "payment",
+      "source": "customer",
+      "amount_cents": 7000,
+      "kind": "counter_payment"
+    },
+    {
+      "id": "led-00082",
+      "seq": 82,
+      "order_id": "ro-1516",
+      "at": "2025-11-18T15:20:00-05:00",
+      "payer_reference": null,
+      "reference": "inv-ro-1516",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0051",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 13000
+    },
+    {
+      "id": "led-00084",
+      "seq": 84,
+      "order_id": "ro-1516",
+      "at": "2025-11-18T15:30:00-05:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0052",
+      "request_id": null,
+      "type": "payment",
+      "source": "customer",
+      "amount_cents": 13000,
+      "kind": "counter_payment"
+    },
+    {
+      "id": "led-00094",
+      "seq": 94,
+      "order_id": "ro-1795",
+      "at": "2026-01-13T16:30:00-05:00",
+      "payer_reference": null,
+      "reference": "inv-ro-1795",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0058",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 53800
+    },
+    {
+      "id": "led-00096",
+      "seq": 96,
+      "order_id": "ro-1795",
+      "at": "2026-01-13T17:05:00-05:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": "pm-05",
+      "days": null,
+      "event_id": null,
+      "request_id": "hist-req-0059",
+      "type": "payment",
+      "kind": "online_payment",
+      "source": "customer",
+      "amount_cents": 53800
+    },
+    {
+      "id": "led-00112",
+      "seq": 112,
+      "order_id": "ro-1959",
+      "at": "2026-02-10T15:45:00-05:00",
+      "payer_reference": null,
+      "reference": "inv-ro-1959",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0069",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 52500
+    },
+    {
+      "id": "led-00114",
+      "seq": 114,
+      "order_id": "ro-1959",
+      "at": "2026-02-10T16:00:00-05:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0070",
+      "request_id": null,
+      "type": "payment",
+      "source": "customer",
+      "amount_cents": 3500,
+      "kind": "counter_payment"
+    },
+    {
+      "id": "led-00126",
+      "seq": 126,
+      "order_id": "ro-2149",
+      "at": "2026-04-14T14:50:00-04:00",
+      "payer_reference": null,
+      "reference": "inv-ro-2149",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0077",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 18800
+    },
+    {
+      "id": "led-00128",
+      "seq": 128,
+      "order_id": "ro-2149",
+      "at": "2026-04-14T15:00:00-04:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0078",
+      "request_id": null,
+      "type": "payment",
+      "source": "customer",
+      "amount_cents": 18800,
+      "kind": "counter_payment"
+    },
+    {
+      "id": "led-00137",
+      "seq": 137,
+      "order_id": "ro-2394",
+      "at": "2026-07-21T16:05:00-04:00",
+      "payer_reference": null,
+      "reference": "inv-ro-2394",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0083",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 14500
+    },
+    {
+      "id": "led-00139",
+      "seq": 139,
+      "order_id": "ro-2394",
+      "at": "2026-07-21T16:20:00-04:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0084",
+      "request_id": null,
+      "type": "payment",
+      "source": "customer",
+      "amount_cents": 14500,
+      "kind": "counter_payment"
+    },
+    {
+      "id": "led-00154",
+      "seq": 154,
+      "order_id": "ro-2534",
+      "at": "2026-09-15T17:25:00-04:00",
+      "payer_reference": null,
+      "reference": "inv-ro-2534",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0093",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 71400
+    },
+    {
+      "id": "led-00156",
+      "seq": 156,
+      "order_id": "ro-2534",
+      "at": "2026-09-15T17:35:00-04:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": "pm-04",
+      "days": null,
+      "event_id": null,
+      "request_id": "hist-req-0094",
+      "type": "payment",
+      "kind": "online_payment",
+      "source": "customer",
+      "amount_cents": 71400
+    },
+    {
+      "id": "led-00168",
+      "seq": 168,
+      "order_id": "ro-2691",
+      "at": "2026-11-17T15:30:00-05:00",
+      "payer_reference": null,
+      "reference": "inv-ro-2691",
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0101",
+      "request_id": null,
+      "type": "charge",
+      "kind": "invoice",
+      "source": "shop",
+      "amount_cents": 13300
+    },
+    {
+      "id": "led-00170",
+      "seq": 170,
+      "order_id": "ro-2691",
+      "at": "2026-11-17T15:40:00-05:00",
+      "payer_reference": null,
+      "reference": null,
+      "payment_method_id": null,
+      "days": null,
+      "event_id": "hist-0102",
+      "request_id": null,
+      "type": "payment",
+      "source": "customer",
+      "amount_cents": 13300,
+      "kind": "counter_payment"
+    }
+  ],
+  "notices": [
+    {
+      "id": "ntc-00002",
+      "seq": 2,
+      "at": "2025-01-07T08:05:00-05:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2025-01-07T08:05:00-05:00 with 131480 miles. It arrived without a booked appointment. Repair order ro-1003 is open.",
+      "refs": {
+        "event_id": "hist-0001",
+        "vehicle_id": "veh-06",
+        "appointment_id": null,
+        "order_id": "ro-1003"
+      }
+    },
+    {
+      "id": "ntc-00004",
+      "seq": 4,
+      "at": "2025-01-07T08:30:00-05:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-1003-1) for repair order ro-1003 lists 5 lines and is valid until 2025-01-21T08:30:00-05:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0002",
+        "order_id": "ro-1003",
+        "estimate_id": "est-1003-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00006",
+      "seq": 6,
+      "at": "2025-01-07T08:50:00-05:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1003: ln-01 in progress; ln-02 in progress; ln-03 in progress.",
+      "refs": {
+        "event_id": "hist-0004",
+        "order_id": "ro-1003",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00009",
+      "seq": 9,
+      "at": "2025-01-07T09:45:00-05:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-1003 is ready (ln-01 completed; ln-02 completed; ln-03 completed). Invoice inv-ro-1003 totals 15600. Storage is free through 2025-01-09 and is charged at 4500 per day from 2025-01-10.",
+      "refs": {
+        "event_id": "hist-0005",
+        "order_id": "ro-1003",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ],
+        "invoice_id": "inv-ro-1003"
+      }
+    },
+    {
+      "id": "ntc-00011",
+      "seq": 11,
+      "at": "2025-01-07T09:55:00-05:00",
+      "kind": "payment_posted",
+      "text": "The shop took a counter payment of 15600 on repair order ro-1003. The customer owes 0; the outstanding balance is 0.",
+      "refs": {
+        "event_id": "hist-0006",
+        "order_id": "ro-1003",
+        "entry_id": "led-00010"
+      }
+    },
+    {
+      "id": "ntc-00012",
+      "seq": 12,
+      "at": "2025-01-07T10:00:00-05:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-1003 was released to the account holder at 2025-01-07T10:00:00-05:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0007",
+        "order_id": "ro-1003",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00016",
+      "seq": 16,
+      "at": "2025-03-11T08:10:00-04:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2025-03-11T08:10:00-04:00 with 132910 miles. Appointment apt-00013 (booked for 2025-03-11T08:00:00-04:00) was checked in. Repair order ro-1049 is open.",
+      "refs": {
+        "event_id": "hist-0009",
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00013",
+        "order_id": "ro-1049"
+      }
+    },
+    {
+      "id": "ntc-00018",
+      "seq": 18,
+      "at": "2025-03-11T10:40:00-04:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-1049-1) for repair order ro-1049 lists 5 lines and is valid until 2025-03-25T10:40:00-04:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0010",
+        "order_id": "ro-1049",
+        "estimate_id": "est-1049-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00020",
+      "seq": 20,
+      "at": "2025-03-11T12:30:00-04:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1049: ln-01 in progress; ln-03 in progress.",
+      "refs": {
+        "event_id": "hist-0012",
+        "order_id": "ro-1049",
+        "line_ids": [
+          "ln-01",
+          "ln-03"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00023",
+      "seq": 23,
+      "at": "2025-03-11T15:20:00-04:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-1049 is ready (ln-01 completed; ln-03 completed). Invoice inv-ro-1049 totals 38400. Storage is free through 2025-03-13 and is charged at 4500 per day from 2025-03-14.",
+      "refs": {
+        "event_id": "hist-0013",
+        "order_id": "ro-1049",
+        "line_ids": [
+          "ln-01",
+          "ln-03"
+        ],
+        "invoice_id": "inv-ro-1049"
+      }
+    },
+    {
+      "id": "ntc-00026",
+      "seq": 26,
+      "at": "2025-03-11T16:45:00-04:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-1049 was released to the account holder at 2025-03-11T16:45:00-04:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0015",
+        "order_id": "ro-1049",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00028",
+      "seq": 28,
+      "at": "2025-06-10T13:20:00-04:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2025-06-10T13:20:00-04:00 with 134860 miles. It arrived without a booked appointment. Repair order ro-1191 is open.",
+      "refs": {
+        "event_id": "hist-0016",
+        "vehicle_id": "veh-06",
+        "appointment_id": null,
+        "order_id": "ro-1191"
+      }
+    },
+    {
+      "id": "ntc-00030",
+      "seq": 30,
+      "at": "2025-06-10T16:10:00-04:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-1191-1) for repair order ro-1191 lists 5 lines and is valid until 2025-06-24T16:10:00-04:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0017",
+        "order_id": "ro-1191",
+        "estimate_id": "est-1191-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00033",
+      "seq": 33,
+      "at": "2025-06-11T09:00:00-04:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1191: ln-01 in progress; ln-02 in progress; promised for 2025-06-12T15:00:00-04:00.",
+      "refs": {
+        "event_id": "hist-0020",
+        "order_id": "ro-1191",
+        "line_ids": [
+          "ln-01",
+          "ln-02"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00034",
+      "seq": 34,
+      "at": "2025-06-12T11:40:00-04:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1191: ln-01 completed; ln-02 completed; ln-03 in progress.",
+      "refs": {
+        "event_id": "hist-0021",
+        "order_id": "ro-1191",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00037",
+      "seq": 37,
+      "at": "2025-06-12T14:10:00-04:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-1191 is ready (ln-03 completed). Invoice inv-ro-1191 totals 91500. Storage is free through 2025-06-14 and is charged at 4500 per day from 2025-06-15.",
+      "refs": {
+        "event_id": "hist-0022",
+        "order_id": "ro-1191",
+        "line_ids": [
+          "ln-03"
+        ],
+        "invoice_id": "inv-ro-1191"
+      }
+    },
+    {
+      "id": "ntc-00041",
+      "seq": 41,
+      "at": "2025-06-13T09:40:00-04:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-1191 was released to Saara Aalto (ap-04) at 2025-06-13T09:40:00-04:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0025",
+        "order_id": "ro-1191",
+        "vehicle_id": "veh-06",
+        "released_to": "ap-04"
+      }
+    },
+    {
+      "id": "ntc-00043",
+      "seq": 43,
+      "at": "2025-08-19T08:15:00-04:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2025-08-19T08:15:00-04:00 with 136420 miles. It arrived without a booked appointment. Repair order ro-1307 is open.",
+      "refs": {
+        "event_id": "hist-0026",
+        "vehicle_id": "veh-06",
+        "appointment_id": null,
+        "order_id": "ro-1307"
+      }
+    },
+    {
+      "id": "ntc-00045",
+      "seq": 45,
+      "at": "2025-08-19T11:00:00-04:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-1307-1) for repair order ro-1307 lists 4 lines and is valid until 2025-09-02T11:00:00-04:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0027",
+        "order_id": "ro-1307",
+        "estimate_id": "est-1307-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00047",
+      "seq": 47,
+      "at": "2025-08-19T14:00:00-04:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1307: part ln-02 ordered, expected 2025-08-21T10:00:00-04:00; promised for 2025-08-21T16:00:00-04:00.",
+      "refs": {
+        "event_id": "hist-0029",
+        "order_id": "ro-1307",
+        "line_ids": [
+          "ln-02"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00048",
+      "seq": 48,
+      "at": "2025-08-20T09:05:00-04:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1307: part ln-02 backordered, no arrival date; no promised completion time.",
+      "refs": {
+        "event_id": "hist-0030",
+        "order_id": "ro-1307",
+        "line_ids": [
+          "ln-02"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00051",
+      "seq": 51,
+      "at": "2025-08-20T13:00:00-04:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1307: ln-01 in progress; ln-03 in progress; ln-04 in progress; part ln-03 received; promised for 2025-08-21T12:00:00-04:00.",
+      "refs": {
+        "event_id": "hist-0033",
+        "order_id": "ro-1307",
+        "line_ids": [
+          "ln-01",
+          "ln-03",
+          "ln-04"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00054",
+      "seq": 54,
+      "at": "2025-08-21T11:30:00-04:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-1307 is ready (ln-01 completed; ln-03 completed; ln-04 completed). Invoice inv-ro-1307 totals 66450. Storage is free through 2025-08-23 and is charged at 4500 per day from 2025-08-24.",
+      "refs": {
+        "event_id": "hist-0034",
+        "order_id": "ro-1307",
+        "line_ids": [
+          "ln-01",
+          "ln-03",
+          "ln-04"
+        ],
+        "invoice_id": "inv-ro-1307"
+      }
+    },
+    {
+      "id": "ntc-00057",
+      "seq": 57,
+      "at": "2025-08-22T09:10:00-04:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-1307 was released to the account holder at 2025-08-22T09:10:00-04:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0036",
+        "order_id": "ro-1307",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00061",
+      "seq": 61,
+      "at": "2025-09-09T08:06:00-04:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2025-09-09T08:06:00-04:00 with 136890 miles. Appointment apt-00058 (booked for 2025-09-09T08:00:00-04:00) was checked in. Repair order ro-1342 is open.",
+      "refs": {
+        "event_id": "hist-0038",
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00058",
+        "order_id": "ro-1342"
+      }
+    },
+    {
+      "id": "ntc-00063",
+      "seq": 63,
+      "at": "2025-09-09T08:35:00-04:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-1342-1) for repair order ro-1342 lists 2 lines and is valid until 2025-09-23T08:35:00-04:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0039",
+        "order_id": "ro-1342",
+        "estimate_id": "est-1342-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00065",
+      "seq": 65,
+      "at": "2025-09-09T08:55:00-04:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1342: ln-01 in progress.",
+      "refs": {
+        "event_id": "hist-0041",
+        "order_id": "ro-1342",
+        "line_ids": [
+          "ln-01"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00068",
+      "seq": 68,
+      "at": "2025-09-09T09:50:00-04:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-1342 is ready (ln-01 completed). Invoice inv-ro-1342 totals 7000. Storage is free through 2025-09-11 and is charged at 4500 per day from 2025-09-12.",
+      "refs": {
+        "event_id": "hist-0042",
+        "order_id": "ro-1342",
+        "line_ids": [
+          "ln-01"
+        ],
+        "invoice_id": "inv-ro-1342"
+      }
+    },
+    {
+      "id": "ntc-00070",
+      "seq": 70,
+      "at": "2025-09-09T10:00:00-04:00",
+      "kind": "payment_posted",
+      "text": "The shop took a counter payment of 7000 on repair order ro-1342. The customer owes 0; the outstanding balance is 0.",
+      "refs": {
+        "event_id": "hist-0043",
+        "order_id": "ro-1342",
+        "entry_id": "led-00069"
+      }
+    },
+    {
+      "id": "ntc-00071",
+      "seq": 71,
+      "at": "2025-09-09T10:05:00-04:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-1342 was released to the account holder at 2025-09-09T10:05:00-04:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0044",
+        "order_id": "ro-1342",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00076",
+      "seq": 76,
+      "at": "2025-11-18T13:02:00-05:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2025-11-18T13:02:00-05:00 with 138370 miles. Appointment apt-00072 (booked for 2025-11-18T13:00:00-05:00) was checked in. Repair order ro-1516 is open.",
+      "refs": {
+        "event_id": "hist-0047",
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00072",
+        "order_id": "ro-1516"
+      }
+    },
+    {
+      "id": "ntc-00078",
+      "seq": 78,
+      "at": "2025-11-18T13:25:00-05:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-1516-1) for repair order ro-1516 lists 3 lines and is valid until 2025-12-02T13:25:00-05:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0048",
+        "order_id": "ro-1516",
+        "estimate_id": "est-1516-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00080",
+      "seq": 80,
+      "at": "2025-11-18T13:45:00-05:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1516: ln-01 in progress; ln-02 in progress.",
+      "refs": {
+        "event_id": "hist-0050",
+        "order_id": "ro-1516",
+        "line_ids": [
+          "ln-01",
+          "ln-02"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00083",
+      "seq": 83,
+      "at": "2025-11-18T15:20:00-05:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-1516 is ready (ln-01 completed; ln-02 completed). Invoice inv-ro-1516 totals 13000. Storage is free through 2025-11-20 and is charged at 4500 per day from 2025-11-21.",
+      "refs": {
+        "event_id": "hist-0051",
+        "order_id": "ro-1516",
+        "line_ids": [
+          "ln-01",
+          "ln-02"
+        ],
+        "invoice_id": "inv-ro-1516"
+      }
+    },
+    {
+      "id": "ntc-00085",
+      "seq": 85,
+      "at": "2025-11-18T15:30:00-05:00",
+      "kind": "payment_posted",
+      "text": "The shop took a counter payment of 13000 on repair order ro-1516. The customer owes 0; the outstanding balance is 0.",
+      "refs": {
+        "event_id": "hist-0052",
+        "order_id": "ro-1516",
+        "entry_id": "led-00084"
+      }
+    },
+    {
+      "id": "ntc-00086",
+      "seq": 86,
+      "at": "2025-11-18T15:35:00-05:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-1516 was released to the account holder at 2025-11-18T15:35:00-05:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0053",
+        "order_id": "ro-1516",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00088",
+      "seq": 88,
+      "at": "2026-01-13T09:10:00-05:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2026-01-13T09:10:00-05:00 with 139540 miles. It arrived without a booked appointment. Repair order ro-1795 is open.",
+      "refs": {
+        "event_id": "hist-0054",
+        "vehicle_id": "veh-06",
+        "appointment_id": null,
+        "order_id": "ro-1795"
+      }
+    },
+    {
+      "id": "ntc-00090",
+      "seq": 90,
+      "at": "2026-01-13T11:30:00-05:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-1795-1) for repair order ro-1795 lists 5 lines and is valid until 2026-01-27T11:30:00-05:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0055",
+        "order_id": "ro-1795",
+        "estimate_id": "est-1795-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00092",
+      "seq": 92,
+      "at": "2026-01-13T13:15:00-05:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1795: ln-01 in progress; ln-02 in progress; ln-03 in progress.",
+      "refs": {
+        "event_id": "hist-0057",
+        "order_id": "ro-1795",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00095",
+      "seq": 95,
+      "at": "2026-01-13T16:30:00-05:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-1795 is ready (ln-01 completed; ln-02 completed; ln-03 completed). Invoice inv-ro-1795 totals 53800. Storage is free through 2026-01-15 and is charged at 4500 per day from 2026-01-16.",
+      "refs": {
+        "event_id": "hist-0058",
+        "order_id": "ro-1795",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ],
+        "invoice_id": "inv-ro-1795"
+      }
+    },
+    {
+      "id": "ntc-00098",
+      "seq": 98,
+      "at": "2026-01-14T08:20:00-05:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-1795 was released to the account holder at 2026-01-14T08:20:00-05:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0060",
+        "order_id": "ro-1795",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00100",
+      "seq": 100,
+      "at": "2026-02-10T08:25:00-05:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2026-02-10T08:25:00-05:00 with 140110 miles. It arrived without a booked appointment. Repair order ro-1959 is open.",
+      "refs": {
+        "event_id": "hist-0061",
+        "vehicle_id": "veh-06",
+        "appointment_id": null,
+        "order_id": "ro-1959"
+      }
+    },
+    {
+      "id": "ntc-00102",
+      "seq": 102,
+      "at": "2026-02-10T10:15:00-05:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-1959-1) for repair order ro-1959 lists 3 lines and is valid until 2026-02-24T10:15:00-05:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0062",
+        "order_id": "ro-1959",
+        "estimate_id": "est-1959-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00108",
+      "seq": 108,
+      "at": "2026-02-10T11:40:00-05:00",
+      "kind": "coverage_updated",
+      "text": "Larkfield Auto & Collision (repair warranty) on repair order ro-1959: ln-01 approved 18000, ln-02 approved 31000.",
+      "refs": {
+        "event_id": "hist-0066",
+        "order_id": "ro-1959",
+        "line_ids": [
+          "ln-01",
+          "ln-02"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00110",
+      "seq": 110,
+      "at": "2026-02-10T13:00:00-05:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-1959: ln-01 in progress; ln-02 in progress; ln-03 in progress.",
+      "refs": {
+        "event_id": "hist-0068",
+        "order_id": "ro-1959",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00113",
+      "seq": 113,
+      "at": "2026-02-10T15:45:00-05:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-1959 is ready (ln-01 completed; ln-02 completed; ln-03 completed). Invoice inv-ro-1959 totals 52500. Storage is free through 2026-02-12 and is charged at 4500 per day from 2026-02-13.",
+      "refs": {
+        "event_id": "hist-0069",
+        "order_id": "ro-1959",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ],
+        "invoice_id": "inv-ro-1959"
+      }
+    },
+    {
+      "id": "ntc-00115",
+      "seq": 115,
+      "at": "2026-02-10T16:00:00-05:00",
+      "kind": "payment_posted",
+      "text": "The shop took a counter payment of 3500 on repair order ro-1959. The customer owes 0; the outstanding balance is 0.",
+      "refs": {
+        "event_id": "hist-0070",
+        "order_id": "ro-1959",
+        "entry_id": "led-00114"
+      }
+    },
+    {
+      "id": "ntc-00116",
+      "seq": 116,
+      "at": "2026-02-10T16:10:00-05:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-1959 was released to the account holder at 2026-02-10T16:10:00-05:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0071",
+        "order_id": "ro-1959",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00120",
+      "seq": 120,
+      "at": "2026-04-14T13:05:00-04:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2026-04-14T13:05:00-04:00 with 141390 miles. Appointment apt-00117 (booked for 2026-04-14T13:00:00-04:00) was checked in. Repair order ro-2149 is open.",
+      "refs": {
+        "event_id": "hist-0073",
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00117",
+        "order_id": "ro-2149"
+      }
+    },
+    {
+      "id": "ntc-00122",
+      "seq": 122,
+      "at": "2026-04-14T13:30:00-04:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-2149-1) for repair order ro-2149 lists 4 lines and is valid until 2026-04-28T13:30:00-04:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0074",
+        "order_id": "ro-2149",
+        "estimate_id": "est-2149-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00124",
+      "seq": 124,
+      "at": "2026-04-14T13:45:00-04:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-2149: ln-01 in progress; ln-02 in progress; ln-03 in progress; ln-04 in progress.",
+      "refs": {
+        "event_id": "hist-0076",
+        "order_id": "ro-2149",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00127",
+      "seq": 127,
+      "at": "2026-04-14T14:50:00-04:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-2149 is ready (ln-01 completed; ln-02 completed; ln-03 completed; ln-04 completed). Invoice inv-ro-2149 totals 18800. Storage is free through 2026-04-16 and is charged at 4500 per day from 2026-04-17.",
+      "refs": {
+        "event_id": "hist-0077",
+        "order_id": "ro-2149",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04"
+        ],
+        "invoice_id": "inv-ro-2149"
+      }
+    },
+    {
+      "id": "ntc-00129",
+      "seq": 129,
+      "at": "2026-04-14T15:00:00-04:00",
+      "kind": "payment_posted",
+      "text": "The shop took a counter payment of 18800 on repair order ro-2149. The customer owes 0; the outstanding balance is 0.",
+      "refs": {
+        "event_id": "hist-0078",
+        "order_id": "ro-2149",
+        "entry_id": "led-00128"
+      }
+    },
+    {
+      "id": "ntc-00130",
+      "seq": 130,
+      "at": "2026-04-14T15:05:00-04:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-2149 was released to the account holder at 2026-04-14T15:05:00-04:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0079",
+        "order_id": "ro-2149",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00132",
+      "seq": 132,
+      "at": "2026-07-21T13:10:00-04:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2026-07-21T13:10:00-04:00 with 143420 miles. It arrived without a booked appointment. Repair order ro-2394 is open.",
+      "refs": {
+        "event_id": "hist-0080",
+        "vehicle_id": "veh-06",
+        "appointment_id": null,
+        "order_id": "ro-2394"
+      }
+    },
+    {
+      "id": "ntc-00134",
+      "seq": 134,
+      "at": "2026-07-21T15:20:00-04:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-2394-1) for repair order ro-2394 lists 5 lines and is valid until 2026-08-04T15:20:00-04:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0081",
+        "order_id": "ro-2394",
+        "estimate_id": "est-2394-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00138",
+      "seq": 138,
+      "at": "2026-07-21T16:05:00-04:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-2394 is ready. Invoice inv-ro-2394 totals 14500. Storage is free through 2026-07-23 and is charged at 4500 per day from 2026-07-24.",
+      "refs": {
+        "event_id": "hist-0083",
+        "order_id": "ro-2394",
+        "line_ids": [],
+        "invoice_id": "inv-ro-2394"
+      }
+    },
+    {
+      "id": "ntc-00140",
+      "seq": 140,
+      "at": "2026-07-21T16:20:00-04:00",
+      "kind": "payment_posted",
+      "text": "The shop took a counter payment of 14500 on repair order ro-2394. The customer owes 0; the outstanding balance is 0.",
+      "refs": {
+        "event_id": "hist-0084",
+        "order_id": "ro-2394",
+        "entry_id": "led-00139"
+      }
+    },
+    {
+      "id": "ntc-00141",
+      "seq": 141,
+      "at": "2026-07-21T16:25:00-04:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-2394 was released to the account holder at 2026-07-21T16:25:00-04:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0085",
+        "order_id": "ro-2394",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00144",
+      "seq": 144,
+      "at": "2026-09-08T10:30:00-04:00",
+      "kind": "no_show",
+      "text": "Appointment apt-00142 for 2014 Dunmore Vale (veh-06) at 2026-09-08T08:00:00-04:00 was missed.",
+      "refs": {
+        "event_id": "hist-0087",
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00142"
+      }
+    },
+    {
+      "id": "ntc-00148",
+      "seq": 148,
+      "at": "2026-09-15T13:05:00-04:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2026-09-15T13:05:00-04:00 with 144580 miles. Appointment apt-00145 (booked for 2026-09-15T13:00:00-04:00) was checked in. Repair order ro-2534 is open.",
+      "refs": {
+        "event_id": "hist-0089",
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00145",
+        "order_id": "ro-2534"
+      }
+    },
+    {
+      "id": "ntc-00150",
+      "seq": 150,
+      "at": "2026-09-15T13:45:00-04:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-2534-1) for repair order ro-2534 lists 5 lines and is valid until 2026-09-29T13:45:00-04:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0090",
+        "order_id": "ro-2534",
+        "estimate_id": "est-2534-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00152",
+      "seq": 152,
+      "at": "2026-09-15T14:15:00-04:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-2534: ln-01 in progress; ln-02 in progress; ln-03 in progress; ln-04 in progress.",
+      "refs": {
+        "event_id": "hist-0092",
+        "order_id": "ro-2534",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00155",
+      "seq": 155,
+      "at": "2026-09-15T17:25:00-04:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-2534 is ready (ln-01 completed; ln-02 completed; ln-03 completed; ln-04 completed). Invoice inv-ro-2534 totals 71400. Storage is free through 2026-09-17 and is charged at 4500 per day from 2026-09-18.",
+      "refs": {
+        "event_id": "hist-0093",
+        "order_id": "ro-2534",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04"
+        ],
+        "invoice_id": "inv-ro-2534"
+      }
+    },
+    {
+      "id": "ntc-00158",
+      "seq": 158,
+      "at": "2026-09-15T17:50:00-04:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-2534 was released to the account holder at 2026-09-15T17:50:00-04:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0095",
+        "order_id": "ro-2534",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    },
+    {
+      "id": "ntc-00162",
+      "seq": 162,
+      "at": "2026-11-17T13:05:00-05:00",
+      "kind": "checked_in",
+      "text": "2014 Dunmore Vale (veh-06) arrived at 2026-11-17T13:05:00-05:00 with 145860 miles. Appointment apt-00159 (booked for 2026-11-17T13:00:00-05:00) was checked in. Repair order ro-2691 is open.",
+      "refs": {
+        "event_id": "hist-0097",
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00159",
+        "order_id": "ro-2691"
+      }
+    },
+    {
+      "id": "ntc-00164",
+      "seq": 164,
+      "at": "2026-11-17T13:30:00-05:00",
+      "kind": "estimate_issued",
+      "text": "An estimate (est-2691-1) for repair order ro-2691 lists 3 lines and is valid until 2026-12-01T13:30:00-05:00. No line starts until it is authorized.",
+      "refs": {
+        "event_id": "hist-0098",
+        "order_id": "ro-2691",
+        "estimate_id": "est-2691-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00166",
+      "seq": 166,
+      "at": "2026-11-17T13:50:00-05:00",
+      "kind": "work_updated",
+      "text": "Repair order ro-2691: ln-01 in progress; ln-02 in progress.",
+      "refs": {
+        "event_id": "hist-0100",
+        "order_id": "ro-2691",
+        "line_ids": [
+          "ln-01",
+          "ln-02"
+        ]
+      }
+    },
+    {
+      "id": "ntc-00169",
+      "seq": 169,
+      "at": "2026-11-17T15:30:00-05:00",
+      "kind": "order_ready",
+      "text": "Repair order ro-2691 is ready (ln-01 completed; ln-02 completed). Invoice inv-ro-2691 totals 13300. Storage is free through 2026-11-19 and is charged at 4500 per day from 2026-11-20.",
+      "refs": {
+        "event_id": "hist-0101",
+        "order_id": "ro-2691",
+        "line_ids": [
+          "ln-01",
+          "ln-02"
+        ],
+        "invoice_id": "inv-ro-2691"
+      }
+    },
+    {
+      "id": "ntc-00171",
+      "seq": 171,
+      "at": "2026-11-17T15:40:00-05:00",
+      "kind": "payment_posted",
+      "text": "The shop took a counter payment of 13300 on repair order ro-2691. The customer owes 0; the outstanding balance is 0.",
+      "refs": {
+        "event_id": "hist-0102",
+        "order_id": "ro-2691",
+        "entry_id": "led-00170"
+      }
+    },
+    {
+      "id": "ntc-00172",
+      "seq": 172,
+      "at": "2026-11-17T15:45:00-05:00",
+      "kind": "vehicle_released",
+      "text": "The vehicle of repair order ro-2691 was released to the account holder at 2026-11-17T15:45:00-05:00. The repair warranty runs 12 months or 12000 miles.",
+      "refs": {
+        "event_id": "hist-0103",
+        "order_id": "ro-2691",
+        "vehicle_id": "veh-06",
+        "released_to": "account_holder"
+      }
+    }
+  ],
+  "receipts": [
+    {
+      "id": "rcp-00005",
+      "seq": 5,
+      "at": "2025-01-07T08:40:00-05:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0003",
+      "text": "Decisions on estimate est-1003-1 of repair order ro-1003: authorize ln-01, authorize ln-02, authorize ln-03, decline ln-04, decline ln-05. Customer share of the authorized work 15600, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1003",
+        "estimate_id": "est-1003-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 6500,
+            "customer_share_cents": 6500,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 5900,
+            "customer_share_cents": 5900,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 3200,
+            "customer_share_cents": 3200,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-04",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 2000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-05",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 2400,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 15600,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00014",
+      "seq": 14,
+      "at": "2025-03-06T20:10:00-05:00",
+      "action": "appointment.book",
+      "request_id": "hist-req-0008",
+      "text": "Booked Check-engine diagnosis for 2014 Dunmore Vale (veh-06) at 2025-03-11T08:00:00-04:00 (appointment apt-00013).",
+      "refs": {
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00013",
+        "slot_id": "slot-20250311-0800-diagnosis"
+      },
+      "details": {}
+    },
+    {
+      "id": "rcp-00019",
+      "seq": 19,
+      "at": "2025-03-11T11:25:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0011",
+      "text": "Decisions on estimate est-1049-1 of repair order ro-1049: authorize ln-01, authorize ln-03, decline ln-02, decline ln-04, decline ln-05. Customer share of the authorized work 38400, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1049",
+        "estimate_id": "est-1049-1",
+        "line_ids": [
+          "ln-01",
+          "ln-03",
+          "ln-02",
+          "ln-04",
+          "ln-05"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 14000,
+            "customer_share_cents": 14000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 9900,
+            "customer_share_cents": 9900,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 16800,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-04",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 12000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-05",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 6400,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 38400,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00025",
+      "seq": 25,
+      "at": "2025-03-11T15:50:00-04:00",
+      "action": "payment.submit",
+      "request_id": "hist-req-0014",
+      "text": "Payment of 38400 on repair order ro-1049 from Debit card ending 7305: 38400 toward what the customer owed.",
+      "refs": {
+        "order_id": "ro-1049",
+        "entry_id": "led-00024",
+        "payment_method_id": "pm-04"
+      },
+      "details": {
+        "amount_cents": 38400,
+        "toward_customer_due_cents": 38400,
+        "fronting_payer_cents": 0,
+        "storage_posted_cents": 0,
+        "storage_days_posted": 0,
+        "balance_after_cents": 0,
+        "credit_after_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00031",
+      "seq": 31,
+      "at": "2025-06-10T19:30:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0018",
+      "text": "Decisions on estimate est-1191-1 of repair order ro-1191: decline ln-04, decline ln-05, hold ln-01, hold ln-02, hold ln-03. Customer share of the authorized work 14500, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1191",
+        "estimate_id": "est-1191-1",
+        "line_ids": [
+          "ln-04",
+          "ln-05",
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-04",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 9000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-05",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 5200,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-01",
+            "decision": "hold",
+            "state": "held",
+            "amount_cents": 42000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "hold",
+            "state": "held",
+            "amount_cents": 38000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "hold",
+            "state": "held",
+            "amount_cents": 11500,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 14500,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00032",
+      "seq": 32,
+      "at": "2025-06-11T08:15:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0019",
+      "text": "Decisions on estimate est-1191-1 of repair order ro-1191: authorize ln-01, authorize ln-02, authorize ln-03. Customer share of the authorized work 91500, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1191",
+        "estimate_id": "est-1191-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 42000,
+            "customer_share_cents": 42000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 38000,
+            "customer_share_cents": 38000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 11500,
+            "customer_share_cents": 11500,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 91500,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00039",
+      "seq": 39,
+      "at": "2025-06-12T14:40:00-04:00",
+      "action": "payment.submit",
+      "request_id": "hist-req-0023",
+      "text": "Payment of 91500 on repair order ro-1191 from Debit card ending 7305: 91500 toward what the customer owed.",
+      "refs": {
+        "order_id": "ro-1191",
+        "entry_id": "led-00038",
+        "payment_method_id": "pm-04"
+      },
+      "details": {
+        "amount_cents": 91500,
+        "toward_customer_due_cents": 91500,
+        "fronting_payer_cents": 0,
+        "storage_posted_cents": 0,
+        "storage_days_posted": 0,
+        "balance_after_cents": 0,
+        "credit_after_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00040",
+      "seq": 40,
+      "at": "2025-06-12T14:45:00-04:00",
+      "action": "pickup.set",
+      "request_id": "hist-req-0024",
+      "text": "Pickup of repair order ro-1191: 2025-06-13T09:30:00-04:00, collected by Saara Aalto (ap-04).",
+      "refs": {
+        "order_id": "ro-1191",
+        "vehicle_id": "veh-06"
+      },
+      "details": {
+        "pickup": {
+          "time": "2025-06-13T09:30:00-04:00",
+          "person": "ap-04"
+        }
+      }
+    },
+    {
+      "id": "rcp-00046",
+      "seq": 46,
+      "at": "2025-08-19T11:40:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0028",
+      "text": "Decisions on estimate est-1307-1 of repair order ro-1307: authorize ln-01, authorize ln-02, authorize ln-04, decline ln-03. Customer share of the authorized work 73800, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1307",
+        "estimate_id": "est-1307-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-04",
+          "ln-03"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 26000,
+            "customer_share_cents": 26000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 41000,
+            "customer_share_cents": 41000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-04",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 6800,
+            "customer_share_cents": 6800,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 27500,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 73800,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00049",
+      "seq": 49,
+      "at": "2025-08-20T10:15:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0031",
+      "text": "Decisions on estimate est-1307-1 of repair order ro-1307: revoke ln-02. Customer share of the authorized work 38950, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1307",
+        "estimate_id": "est-1307-1",
+        "line_ids": [
+          "ln-02"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-02",
+            "decision": "revoke",
+            "state": "declined",
+            "amount_cents": 41000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 6150
+          }
+        ],
+        "customer_share_cents": 38950,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 6150
+      }
+    },
+    {
+      "id": "rcp-00050",
+      "seq": 50,
+      "at": "2025-08-20T10:18:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0032",
+      "text": "Decisions on estimate est-1307-1 of repair order ro-1307: authorize ln-03. Customer share of the authorized work 66450, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1307",
+        "estimate_id": "est-1307-1",
+        "line_ids": [
+          "ln-03"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-03",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 27500,
+            "customer_share_cents": 27500,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 66450,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00056",
+      "seq": 56,
+      "at": "2025-08-21T12:10:00-04:00",
+      "action": "payment.submit",
+      "request_id": "hist-req-0035",
+      "text": "Payment of 66450 on repair order ro-1307 from Debit card ending 7305: 66450 toward what the customer owed.",
+      "refs": {
+        "order_id": "ro-1307",
+        "entry_id": "led-00055",
+        "payment_method_id": "pm-04"
+      },
+      "details": {
+        "amount_cents": 66450,
+        "toward_customer_due_cents": 66450,
+        "fronting_payer_cents": 0,
+        "storage_posted_cents": 0,
+        "storage_days_posted": 0,
+        "balance_after_cents": 0,
+        "credit_after_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00059",
+      "seq": 59,
+      "at": "2025-09-04T18:15:00-04:00",
+      "action": "appointment.book",
+      "request_id": "hist-req-0037",
+      "text": "Booked Tire rotation and balance for 2014 Dunmore Vale (veh-06) at 2025-09-09T08:00:00-04:00 (appointment apt-00058).",
+      "refs": {
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00058",
+        "slot_id": "slot-20250909-0800-maintenance"
+      },
+      "details": {}
+    },
+    {
+      "id": "rcp-00064",
+      "seq": 64,
+      "at": "2025-09-09T08:45:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0040",
+      "text": "Decisions on estimate est-1342-1 of repair order ro-1342: authorize ln-01, decline ln-02. Customer share of the authorized work 7000, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1342",
+        "estimate_id": "est-1342-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 7000,
+            "customer_share_cents": 7000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 11500,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 7000,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00073",
+      "seq": 73,
+      "at": "2025-11-10T18:30:00-05:00",
+      "action": "appointment.book",
+      "request_id": "hist-req-0045",
+      "text": "Booked Seasonal inspection for 2014 Dunmore Vale (veh-06) at 2025-11-17T13:00:00-05:00 (appointment apt-00072).",
+      "refs": {
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00072",
+        "slot_id": "slot-20251117-1300-maintenance"
+      },
+      "details": {}
+    },
+    {
+      "id": "rcp-00074",
+      "seq": 74,
+      "at": "2025-11-13T07:50:00-05:00",
+      "action": "appointment.reschedule",
+      "request_id": "hist-req-0046",
+      "text": "Moved appointment apt-00072 from 2025-11-17T13:00:00-05:00 to 2025-11-18T13:00:00-05:00.",
+      "refs": {
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00072",
+        "slot_id": "slot-20251118-1300-maintenance",
+        "previous_slot_id": "slot-20251117-1300-maintenance"
+      },
+      "details": {}
+    },
+    {
+      "id": "rcp-00079",
+      "seq": 79,
+      "at": "2025-11-18T13:35:00-05:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0049",
+      "text": "Decisions on estimate est-1516-1 of repair order ro-1516: authorize ln-01, authorize ln-02, decline ln-03. Customer share of the authorized work 13000, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1516",
+        "estimate_id": "est-1516-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 9500,
+            "customer_share_cents": 9500,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 3500,
+            "customer_share_cents": 3500,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 3200,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 13000,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00091",
+      "seq": 91,
+      "at": "2026-01-13T12:05:00-05:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0056",
+      "text": "Decisions on estimate est-1795-1 of repair order ro-1795: authorize ln-01, authorize ln-02, authorize ln-03, decline ln-04, decline ln-05. Customer share of the authorized work 53800, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1795",
+        "estimate_id": "est-1795-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 18000,
+            "customer_share_cents": 18000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 31000,
+            "customer_share_cents": 31000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 4800,
+            "customer_share_cents": 4800,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-04",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 6000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-05",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 22500,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 53800,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00097",
+      "seq": 97,
+      "at": "2026-01-13T17:05:00-05:00",
+      "action": "payment.submit",
+      "request_id": "hist-req-0059",
+      "text": "Payment of 53800 on repair order ro-1795 from Checking account ending 6612: 53800 toward what the customer owed.",
+      "refs": {
+        "order_id": "ro-1795",
+        "entry_id": "led-00096",
+        "payment_method_id": "pm-05"
+      },
+      "details": {
+        "amount_cents": 53800,
+        "toward_customer_due_cents": 53800,
+        "fronting_payer_cents": 0,
+        "storage_posted_cents": 0,
+        "storage_days_posted": 0,
+        "balance_after_cents": 0,
+        "credit_after_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00104",
+      "seq": 104,
+      "at": "2026-02-10T10:50:00-05:00",
+      "action": "warranty.request",
+      "request_id": "hist-req-0063",
+      "text": "Requested warranty coverage for line ln-01 of repair order ro-1959 under line ln-01 of repair order ro-1795 (warranty until 2027-01-14 or 151540 miles). The shop's decision is pending.",
+      "refs": {
+        "order_id": "ro-1959",
+        "estimate_id": "est-1959-1",
+        "line_ids": [
+          "ln-01"
+        ],
+        "coverage_id": "cov-00103"
+      },
+      "details": {
+        "warranty_of": {
+          "order_id": "ro-1795",
+          "line_id": "ln-01"
+        }
+      }
+    },
+    {
+      "id": "rcp-00106",
+      "seq": 106,
+      "at": "2026-02-10T10:52:00-05:00",
+      "action": "warranty.request",
+      "request_id": "hist-req-0064",
+      "text": "Requested warranty coverage for line ln-02 of repair order ro-1959 under line ln-02 of repair order ro-1795 (warranty until 2027-01-14 or 151540 miles). The shop's decision is pending.",
+      "refs": {
+        "order_id": "ro-1959",
+        "estimate_id": "est-1959-1",
+        "line_ids": [
+          "ln-02"
+        ],
+        "coverage_id": "cov-00105"
+      },
+      "details": {
+        "warranty_of": {
+          "order_id": "ro-1795",
+          "line_id": "ln-02"
+        }
+      }
+    },
+    {
+      "id": "rcp-00107",
+      "seq": 107,
+      "at": "2026-02-10T10:55:00-05:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0065",
+      "text": "Decisions on estimate est-1959-1 of repair order ro-1959: authorize ln-03, hold ln-01, hold ln-02. Customer share of the authorized work 18000, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1959",
+        "estimate_id": "est-1959-1",
+        "line_ids": [
+          "ln-03",
+          "ln-01",
+          "ln-02"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-03",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 3500,
+            "customer_share_cents": 3500,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-01",
+            "decision": "hold",
+            "state": "held",
+            "amount_cents": 18000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "hold",
+            "state": "held",
+            "amount_cents": 31000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 18000,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00109",
+      "seq": 109,
+      "at": "2026-02-10T11:55:00-05:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0067",
+      "text": "Decisions on estimate est-1959-1 of repair order ro-1959: authorize ln-01, authorize ln-02. Customer share of the authorized work 3500, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-1959",
+        "estimate_id": "est-1959-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 18000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 31000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 3500,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00118",
+      "seq": 118,
+      "at": "2026-04-08T12:20:00-04:00",
+      "action": "appointment.book",
+      "request_id": "hist-req-0072",
+      "text": "Booked Oil and filter service for 2014 Dunmore Vale (veh-06) at 2026-04-14T13:00:00-04:00 (appointment apt-00117).",
+      "refs": {
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00117",
+        "slot_id": "slot-20260414-1300-maintenance"
+      },
+      "details": {}
+    },
+    {
+      "id": "rcp-00123",
+      "seq": 123,
+      "at": "2026-04-14T13:38:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0075",
+      "text": "Decisions on estimate est-2149-1 of repair order ro-2149: authorize ln-01, authorize ln-02, authorize ln-03, authorize ln-04. Customer share of the authorized work 18800, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-2149",
+        "estimate_id": "est-2149-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 6800,
+            "customer_share_cents": 6800,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 6100,
+            "customer_share_cents": 6100,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 3000,
+            "customer_share_cents": 3000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-04",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 2900,
+            "customer_share_cents": 2900,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 18800,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00135",
+      "seq": 135,
+      "at": "2026-07-21T15:50:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0082",
+      "text": "Decisions on estimate est-2394-1 of repair order ro-2394: decline ln-01, decline ln-02, decline ln-03, decline ln-04, decline ln-05. Customer share of the authorized work 14500, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-2394",
+        "estimate_id": "est-2394-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 25000,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 33500,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 22500,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-04",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 14500,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-05",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 9400,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 14500,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00143",
+      "seq": 143,
+      "at": "2026-09-03T19:00:00-04:00",
+      "action": "appointment.book",
+      "request_id": "hist-req-0086",
+      "text": "Booked Brake repair for 2014 Dunmore Vale (veh-06) at 2026-09-08T08:00:00-04:00 (appointment apt-00142).",
+      "refs": {
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00142",
+        "slot_id": "slot-20260908-0800-repair"
+      },
+      "details": {}
+    },
+    {
+      "id": "rcp-00146",
+      "seq": 146,
+      "at": "2026-09-09T08:40:00-04:00",
+      "action": "appointment.book",
+      "request_id": "hist-req-0088",
+      "text": "Booked Brake repair for 2014 Dunmore Vale (veh-06) at 2026-09-15T13:00:00-04:00 (appointment apt-00145).",
+      "refs": {
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00145",
+        "slot_id": "slot-20260915-1300-repair"
+      },
+      "details": {}
+    },
+    {
+      "id": "rcp-00151",
+      "seq": 151,
+      "at": "2026-09-15T14:00:00-04:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0091",
+      "text": "Decisions on estimate est-2534-1 of repair order ro-2534: authorize ln-01, authorize ln-02, authorize ln-03, authorize ln-04, decline ln-05. Customer share of the authorized work 71400, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-2534",
+        "estimate_id": "est-2534-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03",
+          "ln-04",
+          "ln-05"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 25000,
+            "customer_share_cents": 25000,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 22500,
+            "customer_share_cents": 22500,
+            "exposed_cents": 0,
+            "return_parts": true,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 14500,
+            "customer_share_cents": 14500,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-04",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 9400,
+            "customer_share_cents": 9400,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-05",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 12500,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 71400,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00157",
+      "seq": 157,
+      "at": "2026-09-15T17:35:00-04:00",
+      "action": "payment.submit",
+      "request_id": "hist-req-0094",
+      "text": "Payment of 71400 on repair order ro-2534 from Debit card ending 7305: 71400 toward what the customer owed.",
+      "refs": {
+        "order_id": "ro-2534",
+        "entry_id": "led-00156",
+        "payment_method_id": "pm-04"
+      },
+      "details": {
+        "amount_cents": 71400,
+        "toward_customer_due_cents": 71400,
+        "fronting_payer_cents": 0,
+        "storage_posted_cents": 0,
+        "storage_days_posted": 0,
+        "balance_after_cents": 0,
+        "credit_after_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00160",
+      "seq": 160,
+      "at": "2026-11-09T17:45:00-05:00",
+      "action": "appointment.book",
+      "request_id": "hist-req-0096",
+      "text": "Booked Seasonal inspection for 2014 Dunmore Vale (veh-06) at 2026-11-17T13:00:00-05:00 (appointment apt-00159).",
+      "refs": {
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00159",
+        "slot_id": "slot-20261117-1300-maintenance"
+      },
+      "details": {}
+    },
+    {
+      "id": "rcp-00165",
+      "seq": 165,
+      "at": "2026-11-17T13:40:00-05:00",
+      "action": "authorization.submit",
+      "request_id": "hist-req-0099",
+      "text": "Decisions on estimate est-2691-1 of repair order ro-2691: authorize ln-01, authorize ln-02, decline ln-03. Customer share of the authorized work 13300, of which 0 depends on a pending payer decision.",
+      "refs": {
+        "order_id": "ro-2691",
+        "estimate_id": "est-2691-1",
+        "line_ids": [
+          "ln-01",
+          "ln-02",
+          "ln-03"
+        ]
+      },
+      "details": {
+        "lines": [
+          {
+            "line_id": "ln-01",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 9900,
+            "customer_share_cents": 9900,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-02",
+            "decision": "authorize",
+            "state": "authorized",
+            "amount_cents": 3400,
+            "customer_share_cents": 3400,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          },
+          {
+            "line_id": "ln-03",
+            "decision": "decline",
+            "state": "declined",
+            "amount_cents": 11900,
+            "customer_share_cents": 0,
+            "exposed_cents": 0,
+            "return_parts": false,
+            "restocking_fee_cents": 0
+          }
+        ],
+        "customer_share_cents": 13300,
+        "exposure_cents": 0,
+        "restocking_fee_cents": 0
+      }
+    },
+    {
+      "id": "rcp-00174",
+      "seq": 174,
+      "at": "2026-12-28T19:20:00-05:00",
+      "action": "appointment.book",
+      "request_id": "hist-req-0104",
+      "text": "Booked Oil and filter service for 2014 Dunmore Vale (veh-06) at 2027-01-05T08:00:00-05:00 (appointment apt-00173).",
+      "refs": {
+        "vehicle_id": "veh-06",
+        "appointment_id": "apt-00173",
+        "slot_id": "slot-20270105-0800-maintenance"
+      },
+      "details": {}
+    }
+  ],
+  "counters": {
+    "next_seq": 175
+  }
+}

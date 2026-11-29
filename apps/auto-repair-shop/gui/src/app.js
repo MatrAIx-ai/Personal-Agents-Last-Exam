@@ -99,7 +99,7 @@ function lineBox(ui, vehicle, order, l) {
     line('Coverage', coverageText(l)),
     line('Your share', money(l.customer_share_cents) + (l.exposed_cents ? ' (' + money(l.exposed_cents) + ' depends on a pending payer decision)' : '')));
   if (l.alternative_line_ids.length) box.append(line('Alternative of', l.alternative_line_ids.join(', ') + ': only one can be authorized'));
-  if (l.part) box.append(line('Part', words(l.part.status) + (l.part.eta ? ', expected ' + l.part.eta : ', no arrival date')));
+  if (l.part) box.append(line('Part', words(l.part.status) + (l.part.status === 'received' ? '' : l.part.eta ? ', expected ' + l.part.eta : ', no arrival date')));
   if (l.open_decisions.length && order.state === 'open') {
     box.append(el('div', {class: 'actions'}, ...l.open_decisions.map(decision =>
       operation(ui, DECISION_LABELS[decision] + ' ' + l.id, 'authorization.submit', {id: l.estimate_id, decisions: [{line_id: l.id, decision}]}, vehicle, decision === 'authorize'))));

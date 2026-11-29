@@ -173,7 +173,9 @@ function insideHours(data, at) {
 // The call replaces the pickup. A time or a person that is left out is none.
 function setPickup(ctx, data, args) {
   const now = ctx.virtual_now, order = views.orderOf(data, args.id);
-  const at = args.time === undefined ? null : args.time, person = args.person === undefined ? null : args.person;
+  // The time is kept as the shop reads it: the same instant, written with the shop's own UTC offset on that day.
+  const at = args.time === undefined || args.time === null ? null : time.format(time.instant(args.time), rec.zone(data));
+  const person = args.person === undefined ? null : args.person;
   if (person !== null && !rec.personOnFile(data, person)) {
     fail('not_found', 'Person ' + person + ' is not on file: name "account_holder" or an authorized-person ID from account.get.');
   }

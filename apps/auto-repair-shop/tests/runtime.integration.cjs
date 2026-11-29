@@ -395,3 +395,16 @@ test('Web Host: the three views are served on the same records as MCP, and nothi
     assert.equal(denied.status, 403);
   } finally { await restricted.close(); }
 });
+
+test('Evaluation history: every seed of data/evaluation/ loads through Infra and reads back through the Agent tools', async () => {
+  const {readback} = require('../examples/evaluation-history.cjs');
+  const report = await readback({stateDir});
+  const index = JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation/index.json'), 'utf8'));
+  assert.deepEqual([report.totals.seeds, report.totals.records_loaded], [index.files.length, index.totals.records]);
+  assert.ok(report.seeds.every(s => s.live_write.status === 'committed' && s.reset === 'ready'));
+  assert.ok(report.cut_off.notices < report.cut_off.of_full_history.notices, 'an earlier cut-off holds fewer records');
+  // The committed record of this check is what a fresh run gives.
+  const committed = JSON.parse(fs.readFileSync(path.join(pkg, 'evidence/dataset/readback.json'), 'utf8'));
+  delete committed.node;
+  assert.deepEqual(committed, JSON.parse(JSON.stringify(report)), 'evidence/dataset/readback.json is out of date; run: node examples/evaluation-history.cjs --write');
+});

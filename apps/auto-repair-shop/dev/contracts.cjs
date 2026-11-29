@@ -709,7 +709,7 @@ function tools() {
       + 'The call replaces the pickup: leave out both the time and the person (or pass null for both) to clear it.' + writeHint,
       writeInput({
         id: note(id(), 'The repair-order ID.'),
-        time: note(nullable(dateTime()), 'Pickup time. Null or omitted: no time.'),
+        time: note(nullable(dateTime()), 'Pickup time, inside the shop\'s business hours. It is stored and returned as the same instant written with the shop\'s own UTC offset. Null or omitted: no time.'),
         person: note(nullable(id()), '"account_holder" or an authorized-person ID from account.get. Null or omitted: nobody named.')
       }, ['time', 'person']),
       result({order_id: id(), receipt_id: id(), pickup: nullable(pickup())}))
