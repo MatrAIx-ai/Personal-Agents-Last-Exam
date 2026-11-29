@@ -350,7 +350,7 @@ function build({check = false} = {}) {
   }
   return drift;
 }
-module.exports = {build, generate, SEEDS, PEOPLE};
+module.exports = {build, generate, SEEDS, PEOPLE, POLICIES, POINTS, COLLECTORS, binding, directory, accountOf, tracking};
 if (require.main === module) {
   const check = process.argv.includes('--check'), drift = build({check});
   if (drift.length) { console.error('Fixture drift: ' + drift.join(', ') + '. Run node scripts/build-fixtures.cjs'); process.exitCode = 1; }

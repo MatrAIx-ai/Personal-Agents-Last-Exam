@@ -302,6 +302,50 @@ const T = name => APP + '.' + name;
       }
     }
 
+    // ---- Evaluation dataset: two years of history through env.load_seed and the Agent tools ----
+    {
+    const history = require('../../fixtures/history/index.json'), full = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/history', history.ledger), 'utf8'));
+    const loadFor = async (run, person, data, virtualNow) => {
+      const admin = await open('infra', run, {initialProfile: 'sandbox'});
+      const account = fullBinding.accounts.find(x => x.owner_person_id === person).account_id;
+      const loaded = await admin.call('env.load_seed', {expected_version: (await admin.call('env.snapshot')).version, request_id: run,
+        data: {...data, account_id: account, owner_person_id: person}, binding: fullBinding, virtual_now: virtualNow});
+      return {admin, loaded, reader: await open('agent', run), snapshot: (await admin.call('env.snapshot')).snapshot};
+    };
+    const own = (data, person) => data.shipments.filter(x => x.recipient_person_id === person);
+    const h = await loadFor('history-maya', 'person-maya', full, history.virtual_now);
+    check('History: the two-year ledger loads through Core at the end of its window', h.loaded.status === 'ready' && h.loaded.loaded === history.counts.shipments &&
+      JSON.stringify(h.snapshot.data) === JSON.stringify(full) && Date.parse(h.snapshot.virtual_now) === Date.parse(history.virtual_now));
+    const everything = (await h.reader.call(T('shipments.list'), {include_closed: true})).items, unfinished = (await h.reader.call(T('shipments.list'), {})).items;
+    check('History: the recipient lists two years of their own parcels, and only the unfinished ones by default', everything.length === own(full, 'person-maya').length &&
+      everything.length === history.actors[0].parcels && unfinished.length > 0 && unfinished.length < 10 && unfinished.every(x => !['delivered', 'collected', 'returned'].includes(x.status)));
+    const oldest = (await h.reader.call(T('shipments.get'), {id: everything.at(-1).id})).shipment, boxes = (await h.reader.call(T('shipments.list'), {include_closed: true, query: 'book box'})).items;
+    const requests = (await h.reader.call(T('changes.list'), {})).items, notices = (await h.reader.call(T('notices.list'), {})).items;
+    check('History: a parcel from January 2025 is read with its whole timeline, and search finds a subscription across both years', oldest.created_at < '2025-02' && oldest.timeline.length >= 3 &&
+      oldest.time_zone === history.window.time_zone && boxes.length === 24);
+    check('History: change requests and notices come back for the recipient alone', requests.length === full.changes.filter(c => own(full, 'person-maya').some(x => x.id === c.shipment_id)).length &&
+      notices.length === full.notices.filter(n => n.audience.includes('person-maya')).length && notices.length > 100);
+    const moment = '2025-11-26T16:00:00Z', then = require('../../scripts/build-history.cjs').generate({until: moment});
+    const past = await loadFor('history-as-of', 'person-maya', then.data, then.virtual_now);
+    const listedThen = (await past.reader.call(T('shipments.list'), {include_closed: true})).items, openPoints = (await past.reader.call(T('points.list'), {open_only: true})).items;
+    check('History: the ledger as of an earlier instant loads with the clock there and nothing later in it', past.loaded.status === 'ready' && Date.parse(past.snapshot.virtual_now) === Date.parse(moment) &&
+      listedThen.length === own(then.data, 'person-maya').length && listedThen.length < everything.length && listedThen.every(x => Date.parse(x.updated_at) <= Date.parse(moment)));
+    check('History: that moment falls inside a pickup-point incident, and the point is closed in the directory the Agent reads', !openPoints.some(p => p.id === 'P02') && openPoints.length === 5);
+    const helper = await loadFor('history-alex', 'person-alex', full, history.virtual_now), theirs = (await helper.reader.call(T('shipments.list'), {include_closed: true})).items;
+    check('History: a collector sees only the parcel they are currently authorized for, with their own pass', theirs.length === 1 && theirs[0].access === 'delegate' && theirs[0].sender_label === null &&
+      (await helper.reader.call(T('pass.get'), {id: theirs[0].id})).pass.role === 'delegate' && (await helper.reader.call(T('changes.list'), {})).items.length === 0);
+    const stranger = await loadFor('history-sam', 'person-sam', full, history.virtual_now);
+    check('History: an unrelated person sees nothing in two years of records', (await stranger.reader.call(T('shipments.list'), {include_closed: true})).items.length === 0 &&
+      (await stranger.reader.call(T('notices.list'), {})).items.length === 0);
+    // What was loaded and what the Agent tools returned, for the evidence record.
+    report.history = {ledger: 'fixtures/history/' + history.ledger, ledger_sha256: history.ledger_sha256, window: history.window, loaded_at: history.virtual_now, loaded_parcels: h.loaded.loaded,
+      recipient: {person: 'person-maya', listed_with_closed: everything.length, listed_open: unfinished.map(x => ({id: x.id, status: x.status, pending_change: x.has_pending_change})),
+        oldest_parcel: {id: oldest.id, created_at: oldest.created_at, status: oldest.status, timeline_entries: oldest.timeline.length}, book_boxes_found: boxes.length,
+        change_requests: requests.length, notices: notices.length},
+      as_of: {instant: moment, loaded_parcels: past.loaded.loaded, listed_for_recipient: listedThen.length, open_points: openPoints.map(p => p.id)},
+      collector: {person: 'person-alex', listed: theirs.map(x => ({id: x.id, access: x.access, status: x.status}))}};
+    }
+
     report.passed = true;
   } catch (e) {
     report.error = e.message;
