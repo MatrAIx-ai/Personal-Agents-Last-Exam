@@ -1,6 +1,6 @@
 {
   "app_id": "wirewalk",
-  "package_sha256": "99344c8c5dafbc72ae35c43edd543f94c4ec2762e735aae4ebc06dadc1c57a13",
+  "package_sha256": "c288bf5677fb4ebb51abc27071e5344c976f4e0d066d4d81d5a7a2b548a4adf1",
   "node": "v22.23.2",
   "dataset": {
     "path": "apps/wirewalk/data/evaluation/seed.json",
@@ -250,17 +250,35 @@
       }
     },
     {
-      "label": "Early write",
-      "clock": "2026-02-09T12:00:00-08:00",
-      "request_id": "early-bookmark",
-      "post_id": "w260209-4",
-      "later_history_removed": {
-        "bookmarks": 1
-      }
+      "label": "Agent writes before a later bookmark",
+      "clock": "2025-01-01T12:03:00-08:00",
+      "post_id": "w250101-3",
+      "later_bookmark": "2025-01-01T12:18:00-08:00",
+      "agent_calls": [
+        "wirewalk.bookmarks.list",
+        "wirewalk.post.get",
+        "wirewalk.bookmarks.remove",
+        "wirewalk.bookmarks.add",
+        "wirewalk.bookmarks.add",
+        "wirewalk.bookmarks.list",
+        "wirewalk.post.get",
+        "wirewalk.bookmarks.remove",
+        "wirewalk.bookmarks.list"
+      ],
+      "infra_log": [
+        {
+          "run": "dataset",
+          "later_bookmarks_count": "1"
+        },
+        {
+          "run": "without the later bookmark",
+          "later_bookmarks_count": "0"
+        }
+      ]
     }
   ],
   "checks": {
-    "count": 27,
+    "count": 28,
     "passed": [
       "env.load_seed accepts the whole dataset in one request (558882 bytes, under the 2 MiB line limit)",
       "The bundle declares as many records as the seed has posts (1864)",
@@ -286,9 +304,10 @@
       "End of 2026: bookmarks show only those saved at or before the clock",
       "End of 2026: the recovery center account (joined Oct. 14, 2026) is visible",
       "By the end of 2026 every post is visible",
-      "At noon on Feb. 9, 2026, bookmarking w260209-4 commits and its receipt counts the seeded 20:45 bookmark it replaced",
-      "The stored bookmark is now dated noon, and the replaced 20:45 bookmark is still in the loaded seed (initial_data)",
-      "An identical retry returns the stored receipt, marked duplicate, with the same count"
+      "At 2025-01-01T12:03:00-08:00, 9 Agent calls on w250101-3 (bookmark, retry, removes and lists) get the same MCP responses from the dataset and the dataset without the reader's 2025-01-01T12:18:00-08:00 bookmark",
+      "The bookmark commits, its retry returns the stored receipt marked duplicate, and the first remove changes nothing because nothing was bookmarked by the clock",
+      "Infra sees the difference: the two loaded seeds (initial_data) differ in exactly that bookmark, and the stored data end up identical",
+      "The runtime diagnostics log (Infra only) counts the replaced later bookmark for the write: 1 for the dataset, 0 without it"
     ]
   }
 }

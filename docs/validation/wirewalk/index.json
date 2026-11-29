@@ -1,6 +1,6 @@
 {
   "schema": "wirewalk.v1-evidence-index",
-  "recorded_at": "2026-11-28T22:24:01Z",
+  "recorded_at": "2026-11-29T02:08:09Z",
   "app_id": "wirewalk",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "79ea5b93c3555b818290b114dd10fed3e669007f",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (review APPROVED 2026-11-24T01:27:28Z; /approve-plan for this commit 2026-11-24T01:27:39Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "e8559480f8e6a6b2b80b485f35637dea54d75d85",
-  "app_package_sha256": "99344c8c5dafbc72ae35c43edd543f94c4ec2762e735aae4ebc06dadc1c57a13",
-  "app_package_git_tree": "a33738d3b8f726b3f4987c37fe65eb8b20c6abba",
+  "app_package_commit": "f31cc02b708c0638876dfe2c0a08c698d91a9d78",
+  "app_package_sha256": "c288bf5677fb4ebb51abc27071e5344c976f4e0d066d4d81d5a7a2b548a4adf1",
+  "app_package_git_tree": "b68180c9d68a676adf69e83a76168ef4e1fe10d9",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -190,11 +190,11 @@
       },
       "real_mcp_demo": {
         "node22": {
-          "checks": 27,
+          "checks": 28,
           "load_request_bytes": 558882
         },
         "node18": {
-          "checks": 27,
+          "checks": 28,
           "load_request_bytes": 558882
         }
       }
@@ -231,8 +231,8 @@
     "items": [
       "evaluation dataset in apps/wirewalk/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 1,116,757 bytes of tracked files (was 1,093,575)",
-      "`later_history_removed` in both bookmark receipts (count of seeded later bookmarks the write replaced), from the 2026-11-28 revision",
+      "package size 1,120,100 bytes of tracked files (was 1,093,575)",
+      "replacement of a seeded later bookmark by an Agent bookmark at an earlier clock (2026-11-28 revision): since the re-review of 4006272 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_bookmarks_count) and Core's snapshot keeps the loaded seed in initial_data",
       "dataset realism check of 2026-11-28: a pass after generation moves or rewords posts whose text contradicts their own time (74 posts changed: 48 moved, 39 reworded; no date changed); bookmarks fall in the reader's reading times; tests/text-time.cjs and B28"
     ]
   },
@@ -244,6 +244,10 @@
     {
       "package": "e8559480f8e6a6b2b80b485f35637dea54d75d85",
       "note": "package e855948: dataset realism check (the Media reviewer's current review standard, applied before review): post texts agree with their own dates and times, running counts never go down, bookmarks fall in the reader's reading times, tests/text-time.cjs (B28); fixture source names dev/build-fixtures.cjs; later_history_removed described in the output schema instead of each write description; README tool table lists it"
+    },
+    {
+      "package": "f31cc02b708c0638876dfe2c0a08c698d91a9d78",
+      "note": "package f31cc02: re-review of 4006272 (Task evaluation): later_history_removed removed from both bookmark receipts and output schemas, because it revealed a bookmark dated after the clock; the runtime diagnostics log counts the replaced bookmark for Infra; B27 compares every Agent result with and without the later bookmark on 12 dataset cases; the dataset demo's last stage does the same over MCP on two runs and reads the diagnostics log"
     }
   ]
 }
