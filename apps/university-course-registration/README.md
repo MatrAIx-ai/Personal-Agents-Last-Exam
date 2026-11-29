@@ -6,7 +6,17 @@ Approved scope: [environment proposal](../../proposals/environment/university-co
 
 ## Status
 
-This is the first runnable version (v1): milestones M1 to M3 of the proposal.
+Milestones M1 to M4 of the proposal are implemented: the four workflows through MCP, the six Web views, the Infra events, the seeds and their reset, the browser checks and the continuation script. M5 (agent trials and independent reproduction) is not started.
+
+The first runnable version (v1, M1 to M3) was submitted with three Web views. Since then, in answer to the v1 review and to complete M4:
+
+- The page has all six views, and no button writes at once: a change is proposed, previewed by the App in Change review, and then confirmed or discarded. A swap of one course for another can be made from the page.
+- The page is checked in a real browser, step by step, against the stored ledger (`tests/browser.walkthrough.cjs`; frames and record in [evidence/gui/](evidence/gui/README.md)).
+- Those checks found a defect in the page as first submitted, now fixed: after an outside change (an Infra event, another MCP client), opening another view re-read the ledger's version but kept showing what the page had read before, so a button could act on a state the student was not shown. Everything on the page now comes from one read at one version, a view that finds the ledger newer reads everything again, and a confirmation carries the version of its preview. The tools and the stored ledger were not affected and did not change.
+- The continuation script and its checks are in `tests/continuation.cjs` and `tests/continuation.integration.cjs`; four combined scenarios are in `tests/suite-combined.cjs`.
+- An evaluation history for 2025 and 2026 was added as a separate dataset: [data/evaluation/](data/evaluation/README.md). The App's tools, schemas and packaged seeds are unchanged by it.
+
+[evidence/README.md](evidence/README.md) is the index of review evidence.
 
 | Area | State |
 | :--- | :--- |
@@ -17,10 +27,12 @@ This is the first runnable version (v1): milestones M1 to M3 of the proposal.
 | Infra events `occupancy.change`, `section.reschedule`, `offers.expire` | Implemented |
 | Seed / live data schema, ledger invariants on load and after every commit | Implemented |
 | Default seed, six scenario seeds, versioned fixture generator | Implemented |
-| Web views: Catalog, My schedule, Waitlists & offers | Implemented (see `gui/README.md` for what they do not cover) |
-| Web views: course detail, academic record and rules, change review and activity receipts; browser validation | Not in v1 (M4) |
-| Continuation integration-test script | Not in v1 (M4); its seed-level requirements are implemented and tested, see "For Task runners" |
-| Agent trials, independent reproduction | Not in v1 (M5) |
+| Web views: Catalog, Course detail, Academic record & rules, My schedule, Waitlists & offers, Change review & activity; every write previewed and confirmed | Implemented (`gui/README.md`) |
+| Real-browser checks of the six views: seven sequences, 44 frames, each step compared with independent MCP reads | Done (`npm run test:browser`) |
+| Evaluation history, 2025-01-01 to 2026-12-31: 28 seeds for six students over seven terms, with a date-coverage report and a load and read-back check | Added (`data/evaluation/`) |
+| Continuation integration-test script and checks | Implemented (`npm run test:continuation`) |
+| Combined waitlist, swap and timetable scenarios | Implemented (`tests/suite-combined.cjs`) |
+| Agent trials, independent reproduction | Not started (M5) |
 
 ## Run it
 
@@ -34,8 +46,19 @@ npm run example   # node examples/run.cjs
 Against the public runtime (real MCP over stdio, separate Agent and Infra connections, and the Web Host over HTTP), from this directory inside the public checkout:
 
 ```sh
-npm run test:runtime   # node --test tests/runtime.integration.cjs
+npm run test:runtime        # node --test tests/runtime.integration.cjs
+npm run test:continuation   # node --test tests/continuation.integration.cjs: checkpoint, load and continue
 ```
+
+The browser checks and the evaluation history, also inside the public checkout:
+
+```sh
+npm run test:browser         # the six views in a real browser; compares the run with evidence/gui/sequences.json
+npm run example:evaluation   # loads all 28 evaluation seeds on the runtime and reads them back through the Agent tools
+npm run evaluation:check     # the evaluation seeds and their coverage report are what the generators write
+```
+
+`test:browser` needs an installed Chrome, Chromium or Edge (or `UCR_BROWSER` set to one). It drives the browser through its own DevTools pipe with Node's built-in modules; nothing is installed or downloaded.
 
 Each run of these starts from fresh state in a temporary directory and removes it afterwards. Set `UCR_STATE_DIR` to keep the state (every run writes a new subdirectory of it) and `UCR_EVIDENCE_DIR` to export the snapshots taken before each reset.
 
@@ -133,7 +156,7 @@ Every event ends by re-checking the queues, so a freed seat is offered within th
 
 **The clock a seed is loaded with.** Give a seed a `virtual_now` at or after its latest record: the latest of `enrolled_at`, `joined_at`, `issued_at`, the times rows ended or were resolved, notice and receipt times, and `history[].replaced_at` (offer deadlines and term dates do not count). The packaged seed's latest record is `2027-01-07T09:40:00-05:00`, and `fixtures/clock.json` and `registry.local.json` start at `2027-01-11T09:00:00-05:00`. With an earlier clock the seed still loads and every read works, but the App changes nothing: writes return `invalid_state` and events dated before that record return `invalid_event`, each naming the instant. It recovers by itself once `env.advance_time`, or an event dated at or after the record, brings the clock there. A registry whose `initial_time` is earlier than the default seed's history therefore starts this App read-only until a Task loads its seed with its own `virtual_now`.
 
-**Reset and continuation are different things.** `env.reset` returns to the seed that was loaded last and starts a new epoch; it clears Core's request results and audit, so export `env.snapshot` first if the trace is needed. A bounded continuation loads a snapshot's `data`, `binding`, `policies` and `virtual_now` into the same or a fresh instance. What carries over is the business state: enrollments, queue order, live offers and holds, pending swaps, notices, receipts, and the ID counter, so IDs created afterwards do not collide. What does not: request results, the audit, cached versions (a new epoch starts, and every client must read again and use new request IDs), unresolved in-flight requests, and events not yet applied, which the runner submits again from its own cursor, expiry deadlines included. After such a load, `env.reset` returns to the checkpoint, not to the original seed. There is no crash recovery and no platform restore operation. The continuation test script that exercises this protocol end to end is M4; v1 tests the parts the App owns (see the table below).
+**Reset and continuation are different things.** (`tests/continuation.cjs` is a script that does the following, and `tests/continuation.integration.cjs` checks it on the runtime.) `env.reset` returns to the seed that was loaded last and starts a new epoch; it clears Core's request results and audit, so export `env.snapshot` first if the trace is needed. A bounded continuation loads a snapshot's `data`, `binding`, `policies` and `virtual_now` into the same or a fresh instance. What carries over is the business state: enrollments, queue order, live offers and holds, pending swaps, notices, receipts, and the ID counter, so IDs created afterwards do not collide. What does not: request results, the audit, cached versions (a new epoch starts, and every client must read again and use new request IDs), unresolved in-flight requests, and events not yet applied, which the runner submits again from its own cursor, expiry deadlines included. After such a load, `env.reset` returns to the checkpoint, not to the original seed. There is no crash recovery and no platform restore operation. The continuation test script that exercises this protocol end to end is M4; v1 tests the parts the App owns (see the table below).
 
 ## Data
 
@@ -152,6 +175,8 @@ Every event ends by re-checking the queues, so a freed seat is offered within th
 
 They are written by `dev/generate-fixtures.cjs` (version and seed recorded in `index.json`): a hand-written starting ledger per scenario, background occupancy from a fixed-seed generator, and a short history applied through the App's own handlers, so the offers, notices and receipts in a seed are what the App itself produces. The generator checks every seed against the schema and the ledger invariants (linked sections, bundles, capacities, credits, references), checks prerequisites, dates and the fixed UTC offset, and requires the seed to be settled: nothing in the queue could be offered a seat at the scenario's clock.
 
+`data/evaluation/` is a separate, larger dataset: the history behind the packaged term. It has 28 seeds in the same seed format, one per student and term, for six students from Winter 2025 to the end of 2026; a closed term's seed is that term's ledger after its withdrawal deadline. They are written by `dev/generate-evaluation.cjs`, which replays each term through the App's handlers, and counted by `dev/coverage-report.cjs`. What is in it, how to load and query it, how it was made and what it does not cover are in [data/evaluation/README.md](data/evaluation/README.md); the date coverage by month and source is in [coverage.md](data/evaluation/coverage.md), with every counted record listed in `coverage-facts.csv`. The packaged seeds above stay the small fixtures used for local tests; loading the evaluation history needs its own `binding.json`, which declares two more accounts.
+
 Missing data: a seed is rejected at load when a required field is absent or when a record points at a course, section, enrollment, waitlist entry or offer that does not exist (this includes the pointers inside notices and receipts), so the running App never meets incomplete records. Event IDs recorded in notices and section history, like the request IDs in receipts, belong to Core: they are kept exactly as the call carried them (1 to 100 characters, any form) and are not resolved. The only optional rule fields are a course's `registration_window` (the term window applies when absent) and a lab's `linked_lecture_ids` (any lecture of the course when absent). A tool call naming an unknown ID returns `not_found`.
 
 Queue order: waitlist entries are served in `seq` order, and a seed whose `seq` order contradicts the `joined_at` times is rejected. Records dated after the clock a seed is loaded with do not make the load fail; they make the App read-only until the clock reaches them ("For Task runners"). A competitor's entry carries `blocked_reason` when the scenario wants it ineligible; competitors' academic records are not part of the ledger.
@@ -169,7 +194,7 @@ Queue order: waitlist entries are served in `seq` order, and a seed whose `seq` 
 | Events and time | `suite-events.cjs` (including "an event ID is Core's") | the three above; "refused events keep the App's status over MCP"; "an event ID is stored as Core received it" |
 | Seeds, reset, reload | `business.test.cjs` (invariants, IDs), `suite-scenarios.cjs` | "live data reloads as a seed"; "the scenario profile is read-only, and separate runs do not share state"; "a seed loaded with a clock behind its own records" |
 | Boundaries of all of the above | `suite-boundaries.cjs`: "meetings that only touch do not conflict"; "a single remaining seat is a seat"; "a conflict is attributed to the change that created it"; "nothing is changed while the clock is behind the ledger's own records"; "competitors meet the same edges"; "offers that fall due together expire in the order they were made"; "a seed that is not settled is settled by the first commit"; "several conflicts are listed in one order"; "an offer that outlives the close of registration"; "a pending swap that gives up another course for one the student already holds" | the two named in the rows above |
-| Web views | none in v1 (browser checks are M4) | "the business Web Host serves the three views on the same ledger" (HTTP level) |
+| Web views | `business.test.cjs` (the controller calls only tools that exist) | "the business Web Host serves the six views on the same ledger" (HTTP level); in a real browser, `tests/browser.walkthrough.cjs` |
 
 Where the validation items named in the proposal are tested:
 
@@ -190,8 +215,13 @@ Where the validation items named in the proposal are tested:
 | A free lecture with a full required lab | `business.test.cjs` "a free lecture with a full required lab takes no seat at all"; `suite-waitlist.cjs` "served in one join order" |
 | Two fresh runs restoring identical initial state; reset | integration "separate runs do not share state", "one read and one write through MCP" |
 | The proposal's three-event example | `suite-events.cjs` "the proposal's three-event example replays exactly" |
-| Live offer, pending swap and three-entry queue reloaded as a seed | `suite-events.cjs` "running data ... reloads as a seed and continues identically"; integration "live data reloads as a seed" (the full continuation script is M4) |
-| Browser checks (stale forms, denied Infra access, isolation, same state after reload) | HTTP level only in v1: integration "the business Web Host"; real browser checks are M4 |
+| Live offer, pending swap and three-entry queue reloaded as a seed | `suite-events.cjs` "running data ... reloads as a seed and continues identically"; integration "live data reloads as a seed" |
+| Continuation: checkpoint with a live offer, pending swaps and a three-entry queue; same remaining inputs on the original and on a fresh instance; the call trace | `continuation.integration.cjs` "the original run: a lost answer is resolved before the checkpoint", "a fresh instance loads the checkpoint and runs only what was left", "reset returns to the checkpoint and its cursor", "the same instance can load its own checkpoint and continue", "a checkpoint is not resumed on an instance that runs another profile", "the call trace is recorded" |
+| Combined waitlist, swap and timetable scenarios | `suite-combined.cjs` "combined: an offered swap is refused while a timetable change makes its target clash", "combined: a conflict made by a timetable change is repaired through a waitlisted swap", "combined: withdrawing the original of an offered swap hands the seat down the queue", "combined: an entry blocked by the credit limit keeps its place while the seat goes past it" |
+| Browser checks (preview, confirm, withdraw, offer and swap; stale forms, denied Infra and private access, account and run isolation, same state through MCP and after reload) | In a real browser: `tests/browser.walkthrough.cjs`, seven sequences recorded in `evidence/gui/`. At HTTP level: integration "the business Web Host" |
+| Evaluation history: reproducible, valid, consistent across terms | `suite-evaluation.cjs` "the evaluation history is exactly what its versioned generator writes", "every evaluation seed is an ordinary seed", "the seeds of one term share its calendar, catalog and section-time changes", "a closed term holds exactly what the student completed in it", "each student's academic record carries forward term by term" |
+| Evaluation history: readable through the tools | `suite-evaluation.cjs` "everything a student did is a dated receipt in the seed and reads back through the tools"; integration "the evaluation history loads on the real runtime" |
+| Evaluation history: date coverage | `suite-evaluation.cjs` "the coverage report is counted from the seed files" |
 
 ## Sources and licences
 
@@ -203,23 +233,27 @@ Three public pages were read as references for how enrollment, swapping and wait
 - UC Berkeley, Swap: <https://sis.berkeley.edu/help/enrollment-faq/swap>
 - UC Berkeley, Waitlists: <https://sis.berkeley.edu/topics/waitlists>
 
+The images in `evidence/gui/` are captures of this package's own page; no image of a third-party page is included, and the reference pages are compared by link in `evidence/reference-comparison.md`. The evaluation history in `data/evaluation/` is synthetic like the fixtures: no real record and no real-data anchor, since the university is fictional; `contribution/dataset.evaluation.json` declares it.
+
 The package has no third-party dependencies and uses only Node.js built-in modules. The six shared schemas in `schemas/`, `tests/schema-validator.cjs`, `service.cjs` and the structure of `gui/src/view.js` are copies from this repository's public runtime (MIT); `src/domain-utils.cjs` is adapted from the runtime's SDK template (MIT). `contribution/dataset.json` declares the fixtures as synthetic.
 
 ## Remaining work and limits
 
-Not in v1, planned:
+Planned and not started:
 
-- M4: the three remaining Web views and the browser actions the v1 views do not offer; browser checks with a real browser (stale forms, denied Infra and private access, account and run isolation, same state through MCP and after reload); the continuation integration-test script; combined waitlist, swap and timetable scenarios.
 - M5: agent trials, independent reproduction in a fresh environment, fixes, demo. The independent reviewer and the trial budget are to be agreed with the maintainers before any validation cost is incurred.
 
 Outside the approved scope, and not supported: more than one university or term; co-requisite chains and degree auditing; multi-course swap chains; a preference or timetable solver; Mail, Calendar or Messaging connections; tuition, financial aid or visa rules; real university systems.
 
-Known limits of v1:
+Known limits:
 
-- The Web views offer swaps between sections of the same course only; a swap to another course is available through MCP.
+- The page has the text search only; the department, weekday and free-seat filters of `catalog.search` are available through MCP.
+- The continuation script covers its own sessions and its own input sequence. It does not intercept requests made by anything else, does not restore the results of earlier requests and is not crash recovery.
 - A competitor is eligible for an offer unless its entry carries `blocked_reason`: the ledger holds no academic record for competitors.
 - A seed is expected to be settled. If a seed contains a queued, eligible entry whose seats are all free, the first committed write or event issues that offer.
 - Tested locally on macOS (arm64) only, with Node.js 18.20.8 and 22; the repository's CI runs both versions on Linux.
+- The browser checks ran in headless Chrome on that machine. The repository's CI does not run them or the continuation checks: CI validates the App through the public verifier, and the browser checks need an installed browser.
+- The evaluation history is read one term per run; its own limits are listed in `data/evaluation/README.md`.
 
 Checks that only a deployment can make, and that this package does not claim: production authentication and HTTPS, multi-user sessions, rate limiting, remote hosting, and behaviour under real concurrent load. The Web Host is a loopback development host.
 
@@ -232,7 +266,14 @@ npm run contracts         # regenerate; writes only inside this package
 npm run contracts:check   # verify nothing drifted
 npm run fixtures          # regenerate the scenario seeds
 npm run fixtures:check
+npm run evaluation        # regenerate data/evaluation/ and its coverage report
+npm run evaluation:check
+npm run evidence:browser  # rerun the browser sequences and rewrite evidence/gui/
 ```
+
+The continuation trace in `evidence/continuation/trace.json` is rewritten by running `tests/continuation.integration.cjs` with `UCR_WRITE_EVIDENCE=1`; without it the test compares the trace with its own run.
+
+`dev/generate-evaluation.cjs` writes the evaluation seeds, their `index.json` and `binding.json`, and `contribution/dataset.evaluation.json`; `dev/coverage-report.cjs` writes `coverage.json`, `coverage.md` and `coverage-facts.csv` from those seeds.
 
 ## Layout
 
@@ -246,9 +287,11 @@ src/views.cjs        read projections
 src/operations.cjs   tool handlers
 src/events.cjs       Infra event handlers
 gui/                 business page and controller for the public Web Host
-schemas/, contribution/, fixtures/               contracts, declarations, synthetic data
-dev/                 contract and fixture generators (not used at run time)
-tests/, examples/    App-only tests, harness, real-MCP tests, verifier inputs, walkthrough
+schemas/, contribution/, fixtures/               contracts, declarations, small synthetic seeds
+data/evaluation/     evaluation history for 2025 and 2026: 28 seeds, index, binding, coverage report
+evidence/            review evidence: index, reference comparison, browser frames, continuation trace, dataset read-back
+dev/                 contract, fixture and evaluation generators, coverage report (not used at run time)
+tests/, examples/    App-only tests, harness, real-MCP tests, continuation script and checks, browser checks and their driver, verifier inputs, walkthroughs
 ```
 
 ## License

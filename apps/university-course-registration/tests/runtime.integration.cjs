@@ -545,7 +545,24 @@ test('a scenario seed loads for another account and a reset returns to it', asyn
   assert.notEqual(foreign.status, 'ready');
 });
 
-test('the business Web Host serves the three views on the same ledger and exposes nothing else', async () => {
+test('the evaluation history loads on the real runtime and its dated history reads back through the Agent\'s tools', async () => {
+  // Every seed in data/evaluation/, one run per student: env.load_seed with the dataset's own binding, then the Agent's reads compared with the file.
+  const report = await require('../examples/evaluation-history.cjs').readback({stateDir});
+  const index = require('../data/evaluation/index.json'), sum = key => index.seeds.reduce((n, s) => n + s[key], 0);
+  assert.deepEqual([report.totals.seeds, report.totals.students, report.totals.records_loaded, report.totals.receipts_read, report.totals.notices_read],
+    [index.seeds.length, 6, sum('records'), sum('own_receipts'), sum('own_notices')]);
+  assert.deepEqual(report.seeds.map(s => s.file), index.seeds.slice().sort((a, b) => index.students.findIndex(x => x.account_id === a.account_id)
+    - index.students.findIndex(x => x.account_id === b.account_id)).map(s => s.file), 'each student\'s terms were loaded in order');
+  // A closed term refused both kinds of change; each seed gave back a dated history.
+  for (const seed of report.seeds) {
+    assert.ok(seed.read_back.receipts >= 2 && seed.read_back.first_history_time, seed.file);
+    if (seed.state === 'term closed to changes') assert.equal(seed.refused_changes.enroll, 'registration_closed', seed.file);
+  }
+  assert.ok(report.totals.checks_passed > 250);
+  keep('evaluation-readback', {versions, report});
+});
+
+test('the business Web Host serves the six views on the same ledger and exposes nothing else', async () => {
   const {start} = require(path.join(runtime, 'web/server.cjs'));
   const host = await start({app: APP, registry, run: 'web', stateDir, profile: 'sandbox'});
   try {
@@ -571,10 +588,11 @@ test('the business Web Host serves the three views on the same ledger and expose
     for (const route of ['/fixtures/minimal.json', '/fixtures/scenarios/offers.json', '/src/operations.cjs', '/dev/contracts.cjs', '/tools.json', '/gui/src/view.js']) {
       assert.equal((await fetch(host.url + route, {headers: {Cookie: cookie}})).status, 404, route);
     }
-    // Every read the three views use answers through the browser route.
+    // Every read the six views use answers through the browser route.
     const catalog = await call(tool('catalog.search'), {});
     assert.equal(catalog.courses.length, 8);
-    for (const [name, args] of [['course.get', {id: 'crs-cs240'}], ['schedule.get', {}], ['waitlist.list', {}], ['record.get', {}]]) {
+    for (const [name, args] of [['course.get', {id: 'crs-cs240'}], ['schedule.get', {}], ['waitlist.list', {}], ['record.get', {}], ['activity.list', {}],
+      ['change.preview', {action: 'enroll', section_ids: HIST.section_ids}]]) {
       assert.equal((await call(tool(name), args)).status, 'ok', name);
     }
     // A write made through the browser route is the same commit an MCP client sees.

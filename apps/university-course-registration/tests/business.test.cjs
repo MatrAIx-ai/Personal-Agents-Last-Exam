@@ -420,4 +420,6 @@ require('./suite-changes.cjs');
 require('./suite-waitlist.cjs');
 require('./suite-events.cjs');
 require('./suite-scenarios.cjs');
+require('./suite-evaluation.cjs');
+require('./suite-combined.cjs');
 require('./suite-visibility.cjs');

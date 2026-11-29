@@ -9,10 +9,16 @@
   "scripts": {
     "test": "node --test tests/business.test.cjs",
     "test:runtime": "node --test tests/runtime.integration.cjs",
+    "test:continuation": "node --test tests/continuation.integration.cjs",
+    "test:browser": "node tests/browser.walkthrough.cjs --check",
     "example": "node examples/run.cjs",
+    "example:evaluation": "node examples/evaluation-history.cjs",
     "contracts": "node dev/generate-contracts.cjs",
     "contracts:check": "node dev/generate-contracts.cjs --check",
     "fixtures": "node dev/generate-fixtures.cjs",
-    "fixtures:check": "node dev/generate-fixtures.cjs --check"
+    "fixtures:check": "node dev/generate-fixtures.cjs --check",
+    "evaluation": "node dev/generate-evaluation.cjs && node dev/coverage-report.cjs",
+    "evaluation:check": "node dev/generate-evaluation.cjs --check && node dev/coverage-report.cjs --check",
+    "evidence:browser": "node tests/browser.walkthrough.cjs --write"
   }
 }
