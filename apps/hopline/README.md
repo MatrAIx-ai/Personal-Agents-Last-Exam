@@ -27,17 +27,23 @@ npm run check
 # From the repository root: real MCP verification with the public runtime
 npm run app:verify -- --app apps/hopline --output .artifacts/hopline.json
 
-# Runtime and Mail integration through real MCP processes (needs the full checkout)
+# Runtime and Mail integration through real MCP processes
 cd apps/hopline && npm run integration
+
+# Dataset coverage report (evidence/coverage.md); npm run check fails if it is stale
+npm run coverage
 ```
+
+`npm run integration` and `npm run gui` find the public runtime through `PALE_RUNTIME_ROOT` (its `runtime` directory, as for `service.cjs`), or else the enclosing checkout. Without one they fail with a non-zero exit; they never report a skip as a pass. The Mail example uses Mail 1.3.0 from the runtime repository's `examples/apps/mail`, and writes a temporary Mail registry beside it if `examples/registry.mail.json` is missing. The Messaging router accepts publisher packages only inside the runtime repository, so the Mail example needs `apps/hopline` there; `tests/runtime.integration.cjs` also runs with the package alone and `PALE_RUNTIME_ROOT`. The browser check also needs Playwright at the repository root.
 
 `npm run integration` runs `tests/runtime.integration.cjs` and then `examples/mail-integration/run.cjs`.
 
-The first checks four things:
+The first checks five things:
 - a repeated `request_id` creates one load;
 - a plan changes nothing;
 - `env.advance_time` releases a quiet-hour hold with no data change;
-- `stale_version` after an event and two byte-identical resets.
+- `stale_version` after an event and two byte-identical resets;
+- every evaluation pack loads through `env.load_seed`, and its tap history reads back through `hopline.cards.history`.
 
 The second covers four delivery cases:
 - delivery to Mail;
@@ -110,6 +116,7 @@ All tool names carry the `hopline.` prefix: 13 reads and 12 writes. Every read r
   3. the earliest whose first route differs.
 
   Duplicates are dropped, and so is an alternative that is no better than an earlier one in arrival, transfers or walking.
+- **Walking bound:** each node keeps every label not dominated in arrival time and walked distance, so a slower but shorter way to a node survives when `max_walk_m` would cut the faster one further on. Along a ride, the boarding with the least walking so far is kept, since arrival depends only on the trip. Labels are immutable and point to the label they extend. Bags are not capped; on the Ashford network the business tests take as long as with one label per node. The dominance assumes an earlier arrival is never worse, which holds except where a facility's status changes while someone walks; Hopline models no waiting before a facility.
 - **Departure window:** with `depart_at`, the first ride leaves within 30 minutes. With `arrive_by`, Hopline finds the latest departure that still arrives in time.
 - **Endpoints:** a place, or a stop ID. A station is entered and left through its street entrances and bus bays, so its elevators count for step-free plans. The same origin and destination returns `no_route`.
 - **Fares in plans:** the fare is quoted for `card_id` (pass, cap, reduced fare and transfers from its history). Without a card, full fares with the transfer rule are quoted.
@@ -237,10 +244,12 @@ Each pack in `examples/packs/<name>/` has a `seed.json`, `binding.json` and `clo
 | Pack | Contents |
 | :--- | :--- |
 | `wheelchair-commute` | A wheelchair user with a reduced-fare card and autoreload, commuting from Elm & 3rd to Mill Street through Central. About 380 taps since January 2025 (one commuting day a week in 2025, then up to four). Events: EL-12 fails before dawn (held by quiet hours), a Bus 12 delay, a later estimate, then the restoration. There is no step-free alternative to Mill Street |
-| `stroller-weekend` | A parent with a stroller who rides on Saturdays from January 2025 and 3–5 days a week from June 2026, with a saved Saturday outing to the aquarium. Events: a weekend `stop_moved` detour that is updated and then cancelled, an escalator outage, and a tap at the moved stop |
+| `stroller-weekend` | A parent with a stroller who rides on Saturdays from January 2025 and on Mondays, Wednesdays, Fridays and Saturdays from June 2026, with a saved Saturday outing to the aquarium. Events: a weekend `stop_moved` detour that is updated and then cancelled, an escalator outage, and a tap at the moved stop |
 | `airport-lost-card` | An airport visitor whose stored-value card was reported lost with a load pending. Events: a settlement written against the old card (redirected), a tap with the old card (declined), and taps with the replacement |
 
 ## Data
+
+**Delivered evaluation data:** the three packs, declared in `examples/packs/dataset.json` (`hopline-scenario-packs`, 1,578 loaded records). `contribution/dataset.json` declares the smoke fixture. The coverage report [`evidence/coverage.md`](evidence/coverage.md) (`npm run coverage`, `scripts/coverage.cjs`) counts the packs' dated rider records in `America/New_York` over 2025-01-01 to 2026-12-31, by month and by pack, with file hashes, date fields, gaps and sample records. Every record is synthetic.
 
 `scripts/generate-fixtures.cjs` writes every fixture and pack deterministically from a fixed seed; `npm run check` fails if a regenerated file differs. Rider history (taps, loads, settlements, saved items and subscriptions) is produced by running Hopline's own handlers in time order. Every seeded charge and balance is therefore one the App computes, and balances reconcile with the ledger. History starts in January 2025, about two years before the core examples, and the task timeline starts in 2026. Each seed stays under 400 KB. Dana's card has full fares until her reduced fare is approved in March 2026, and Lee's card joins the account in June 2026. The network, schedules, fares, riders and cards are synthetic. GTFS and GTFS Realtime are format references only (`contribution/dataset.json`).
 
@@ -251,11 +260,19 @@ The three items from the plan review:
 2. **Estimated returns in subscriptions:** a commute that works only through an estimated return counts as affected, and the notice says the time is an estimate. All commute occurrences within 7 days are evaluated, and one event produces one notice.
 3. **Events naming a replaced card:** `payment.settled` and `fare.eligibility_decided` are redirected to the replacement and recorded; see the no-op and rejection table above.
 
+**Interface changes since plan approval** (`a98971a`). All are additive or loosen an input, and tests cover each:
+- `hopline.trips.plan`: every itinerary lists `edges` (see Planning), requested by task #110. The response already carried `as_of` and the Core `version`.
+- `hopline.places.search`: each nearby stop also gives `node_id` and `link_id`.
+- Seeds: a place may link to each node only once (access link IDs are `acc:<place_id>:<node_id>`).
+- `blockers`: an itinerary of the search ignoring disruptions is skipped only when a returned one has the same edges. Before, a walking-only network missed a closed lift whenever a detour was chosen.
+- A walking-only network (no routes) returns `no_route` rather than `outside_service_hours`.
+- The planner keeps non-dominated labels (see Planning), so a route that fits `max_walk_m` is no longer missed.
+- Input schemas for the web page's forms: a subscription's `window` and `quiet_hours`, a commute's `window` and `set_autoreload`'s `rule` have no required inner fields. The handlers check that a given one is complete (`invalid_window`, `invalid_amount`), and `set_autoreload` without a `rule` turns autoreload off.
+
 Other details the approved plan left open:
 - **Short-turn trips:** Bus 40 runs a weekday-peak short turn from Market & 5th, so the 07:56 trip in the core examples does not serve Elm & 3rd.
 - **Departure window:** the first ride must leave within 30 minutes of `depart_at`. Without a window, a later direct bus would always exist, and `no_step_free_route` could never occur.
 - **Dominated alternatives:** an alternative no better than an earlier itinerary in arrival, transfers or walking is dropped, so a step-free request at 07:35 returns Bus 40 alone.
-- **Nested inputs are optional in tool schemas:** a subscription's `window` and `quiet_hours`, a commute's `window`, and `set_autoreload`'s `rule` have no required inner fields, so a form can leave them empty. The handlers check that a given one is complete (`invalid_window`, `invalid_amount`). `set_autoreload` without a `rule` turns autoreload off.
 - **`reduced_fare.apply`** returns `application_status`, because Core reserves `status` in every result.
 - **`not_eligible_program`** is returned when the card already has an approved, unexpired reduced fare.
 - **Error codes beyond the proposal's lists:** `alert_not_found` (`alerts.get`), `pass_not_found` (`passes.cancel`), `load_not_pending` and `application_not_pending` (events). An unknown facility is `unknown_facility` everywhere.

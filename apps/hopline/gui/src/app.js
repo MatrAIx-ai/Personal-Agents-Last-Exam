@@ -17,6 +17,10 @@ const act = (ui, text, tool, values) => ui.has(tool) ? el('button', {type: 'butt
 // One-click actions that need no input run directly (with the version and a request ID), without a form.
 const now = (ui, text, tool, args) => ui.has(tool) ? el('button', {type: 'button', onclick: () => ui.perform(tool, args).catch(ui.error)}, text) : null;
 const actions = (...buttons) => el('div', {class: 'detail-actions'}, ...buttons.filter(Boolean));
+// A subscription target by name: a commute's label, a route's or stop's name; cards and facilities keep their IDs.
+const targetName = (ui, t) => t.kind === 'commute' ? ui.aux.saved.find(x => x.saved_id === t.id)?.label || t.id
+  : t.kind === 'route' ? ui.aux.routes.find(r => r.route_id === t.id)?.name || t.id : t.kind === 'stop' ? stopName(ui, t.id) : t.id;
+const lines = (ui, st) => st.routes.map(id => ui.aux.routes.find(r => r.route_id === id)?.name || id).join(', ');
 const stopName = (ui, id) => ui.aux.stops.find(s => s.stop_id === id)?.name || ui.aux.places.find(p => p.place_id === id)?.name || id;
 const inHour = () => { const t = Date.parse(asOf || new Date().toISOString()); return {from: new Date(t).toISOString(), to: new Date(t + 3600e3).toISOString()}; };
 const month = () => new Intl.DateTimeFormat('en-CA', {year: 'numeric', month: '2-digit', timeZone: zone}).format(new Date(asOf || Date.now()));
@@ -41,7 +45,7 @@ const SECTIONS = {
       ? `commute · ${s.window.start}–${s.window.end} · ${s.step_free ? 'step-free' : 'any route'}` : `place · ${stopName(ui, s.place_ref)}`))},
   stations: {label: 'Stations & elevators', symbol: '⇵',
     items: ui => ui.aux.stations.map(st => row(ui, 'station', st.stop_id, st.name,
-      outCount(st) ? `${outCount(st)} out of service · ${st.routes.join(', ')}` : `all ${st.facilities.length} facilities working · ${st.routes.join(', ')}`))},
+      outCount(st) ? `${outCount(st)} out of service · ${lines(ui, st)}` : `all ${st.facilities.length} facilities working · ${lines(ui, st)}`))},
   alerts: {label: 'Alerts', symbol: '⚠',
     items: ui => ui.aux.alerts.map(a => row(ui, 'alert', a.alert_id, a.header, `${label(a.status)} · ${label(a.effect)} · version ${a.latest_version}`))},
   routes: {label: 'Routes', symbol: '⇢',
@@ -49,7 +53,7 @@ const SECTIONS = {
   cards: {label: 'Cards', symbol: '▭',
     items: ui => ui.aux.cards.map(c => row(ui, 'card', c.card_id, c.label, `${c.card_id} · ${c.status} · ${money(c.spendable_cents)}${c.pending_cents ? ' + ' + money(c.pending_cents) + ' pending' : ''}`))},
   subscriptions: {label: 'Subscriptions', symbol: '◎',
-    items: ui => ui.aux.subscriptions.map(s => row(ui, 'subscription', s.subscription_id, `${label(s.target.kind)} ${s.target.kind === 'commute' ? ui.aux.saved.find(x => x.saved_id === s.target.id)?.label || s.target.id : s.target.id}`,
+    items: ui => ui.aux.subscriptions.map(s => row(ui, 'subscription', s.subscription_id, `${label(s.target.kind)} ${targetName(ui, s.target)}`,
       `${s.status} · ${s.delivery}${s.quiet_hours ? ' · quiet ' + s.quiet_hours.start + '–' + s.quiet_hours.end : ''}`))},
   notices: {label: 'Notices', symbol: '✉',
     items: ui => [...ui.aux.notifications].reverse().map(n => row(ui, 'notification', n.notification_id, n.title, `${label(n.status)} · ${time(n.created_at)}${n.acknowledged_at ? ' · read' : ''}`))}
@@ -84,7 +88,7 @@ function detail(ui) {
         act(ui, 'Subscribe to this station', 'hopline.subscriptions.create', {target: {kind: 'stop', id: st.stop_id}}),
         act(ui, 'Station details', 'hopline.stops.get', {stop_id: st.stop_id})),
       el('p', {class: 'kicker'}, `Station · ${st.step_free ? 'step-free' : 'not step-free'}`), el('h2', {}, st.name),
-      metadata('Lines', st.routes.join(', ')),
+      metadata('Lines', lines(ui, st)),
       el('section', {}, el('h3', {}, 'Elevators, escalators and ramps'), ...st.facilities.map(f => metadata(`${f.code} · ${f.kind}`,
         f.status === 'out_of_service' ? `out of service since ${time(f.since)}${f.expected_return ? (f.estimate_passed ? ' · estimate passed (' + time(f.expected_return) + '), not restored' : ' · expected back ' + time(f.expected_return) + ' (estimate)') : ''}` : 'in service'))),
       st.alerts.length ? el('section', {}, el('h3', {}, 'Alerts'), ...st.alerts.map(x => metadata(label(x.status), x.header))) : null);
@@ -141,7 +145,7 @@ function detail(ui) {
           ...(s.delay_threshold_min ? {delay_threshold_min: s.delay_threshold_min} : {}), ...(s.low_balance_cents !== null ? {low_balance_cents: s.low_balance_cents} : {}), urgent_override: s.urgent_override, delivery: s.delivery}),
         now(ui, s.status === 'active' ? 'Pause' : 'Resume', 'hopline.subscriptions.update', {subscription_id: s.subscription_id, status: s.status === 'active' ? 'paused' : 'active'}),
         now(ui, 'Delete', 'hopline.subscriptions.delete', {subscription_id: s.subscription_id})),
-      el('p', {class: 'kicker'}, `${s.subscription_id} · ${s.status}`), el('h2', {}, `${label(s.target.kind)} ${s.target.id}`),
+      el('p', {class: 'kicker'}, `${s.subscription_id} · ${s.status}`), el('h2', {}, `${label(s.target.kind)} ${targetName(ui, s.target)}`),
       metadata('Delivery', s.delivery), metadata('Quiet hours', s.quiet_hours ? `${s.quiet_hours.start}–${s.quiet_hours.end}` : 'none'),
       metadata('Urgent alerts override quiet hours', s.urgent_override ? 'yes' : 'no'), metadata('Delay threshold', s.delay_threshold_min ? s.delay_threshold_min + ' min' : null),
       metadata('Low balance', s.low_balance_cents !== null ? money(s.low_balance_cents) : null),
@@ -216,3 +220,7 @@ mount({
   // 'hopline.notifications.list' 'hopline.cards.get' 'hopline.alerts.list'
   empty: 'Nothing here yet.'
 });
+
+// The shared shell scrolls the section tabs sideways on narrow screens, which hides the last ones; wrap them
+// instead. The Host's CSP admits no App stylesheet or inline <style>, so the rule is set through the CSSOM.
+document.querySelector('.sidebar nav')?.style.setProperty('flex-wrap', 'wrap');

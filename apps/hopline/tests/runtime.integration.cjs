@@ -1,12 +1,13 @@
 'use strict';
 // Runtime checks through real MCP processes (needs the public PALE checkout):
 //   node apps/hopline/tests/runtime.integration.cjs
-// A repeated request_id returns the original order; a write with a version taken before an event is stale_version;
-// env.advance_time moves the clock without running App code (a held notice then reads as pending, and a
-// due order reads as effective); two resets give byte-identical data and virtual time, equal to the baseline.
+// A repeated request_id creates one pending load; a plan changes nothing; a write with a version taken before an
+// event is stale_version; env.advance_time moves the clock without running App code (a held notice then reads as
+// pending); two resets give byte-identical data and virtual time, equal to the baseline; every pack loads through
+// env.load_seed and its tap history reads back through hopline.cards.history.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), assert = require('node:assert/strict');
 const pkg = path.resolve(__dirname, '..');
-let root = pkg; while (!fs.existsSync(path.join(root, 'runtime/client.cjs'))) { const up = path.dirname(root); if (up === root) { console.log('SKIP: no PALE runtime checkout'); process.exit(0); } root = up; }
+const root = require('./runtime-root.cjs').runtimeRoot();
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
 
 async function main() {
@@ -71,6 +72,25 @@ async function main() {
     assert.equal(JSON.stringify(b.snapshot.data), baseline.data);
     assert.equal(b.snapshot.virtual_now, baseline.time);
     report.double_reset = 'byte-identical data and virtual time, equal to the loaded baseline';
+
+    // Every evaluation pack loads through env.load_seed, and its tap history reads back through the Agent's tools.
+    report.packs = {};
+    for (const name of ['wheelchair-commute', 'stroller-weekend', 'airport-lost-card']) {
+      const dirOf = f => JSON.parse(fs.readFileSync(path.join(pkg, 'examples/packs', name, f)));
+      const seed = dirOf('seed.json'), loaded = await infra.call('env.load_seed', {expected_version: (await snap()).version, request_id: 'pack-' + name,
+        data: seed, binding: dirOf('binding.json'), virtual_now: dirOf('clock.json').initial_time});
+      assert.equal(loaded.status, 'ready', name + ': ' + JSON.stringify(loaded));
+      const taps = [];
+      for (const c of seed.cards) {
+        // cards.history spans at most 400 days, so the window is read in two parts.
+        for (const [from, to] of [['2025-01-01T00:00:00-05:00', '2026-01-31T23:59:59-05:00'], ['2026-02-01T00:00:00-05:00', '2026-12-31T23:59:59-05:00']]) {
+          taps.push(...(await agent.call('hopline.cards.history', {card_id: c.card_id, from, to})).taps);
+        }
+      }
+      const dates = taps.map(t => t.at).sort((x, y) => Date.parse(x) - Date.parse(y)), want = seed.taps.map(t => t.at).sort((x, y) => Date.parse(x) - Date.parse(y));
+      assert.deepEqual([taps.length, dates[0], dates.at(-1)], [want.length, want[0], want.at(-1)], name);
+      report.packs[name] = `${taps.length} taps read back, ${dates[0].slice(0, 10)} to ${dates.at(-1).slice(0, 10)}`;
+    }
     return report;
   } finally {
     await Promise.allSettled(clients.map(c => c.close()));

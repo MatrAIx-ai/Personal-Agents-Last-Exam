@@ -162,22 +162,26 @@ test('W2 itinerary edges join the origin to the destination and replay against t
   assert.deepEqual(f.call('hopline.places.search', {query: 'pl-elm-3rd'}).places[0].nearby_stops.map(s => s.link_id), ['acc:pl-elm-3rd:st-elm-3rd', 'acc:pl-elm-3rd:st-elm-4th']);
 });
 
-test('W2 a task-supplied walking network: a lift outage moves step-free walks to the ramp and names the lift', () => {
-  // A seed with no routes: two street levels joined by a lift, a stair passage and a longer ramp.
-  const seed = structuredClone(require('../fixtures/minimal.json')), S = hhmm => `2026-11-21T${hhmm}:00+08:00`;
-  const node = (node_id, stop_id) => ({node_id, stop_id, kind: 'entrance', name: node_id});
-  const pw = (pathway_id, from, to, mode, seconds, length_m, facility_id = null) => ({pathway_id, from, to, mode, seconds, length_m, bidirectional: true, facility_id});
-  Object.assign(seed, {settings: {time_zone: 'Asia/Singapore'}, routes: [], patterns: [], alerts: [], trip_updates: [], cards: [], ledger: [], taps: [], passes: [], applications: [],
-    saved: [], subscriptions: [], notifications: [], ignored_events: [], redirects: [],
+// A seed with no routes or rider history, in Asia/Singapore, for walking-only networks.
+const S = hhmm => `2026-11-21T${hhmm}:00+08:00`;
+const wnode = (node_id, stop_id) => ({node_id, stop_id, kind: 'entrance', name: node_id});
+const wpath = (pathway_id, from, to, mode, seconds, length_m, facility_id = null) => ({pathway_id, from, to, mode, seconds, length_m, bidirectional: true, facility_id});
+const walkingSeed = network => Object.assign(structuredClone(require('../fixtures/minimal.json')), {settings: {time_zone: 'Asia/Singapore'}, routes: [], patterns: [],
+  alerts: [], trip_updates: [], cards: [], ledger: [], taps: [], passes: [], applications: [], saved: [], subscriptions: [], notifications: [], ignored_events: [], redirects: [],
+  facilities: [], ...network});
+// Two street levels joined by a lift, a stair passage and a longer ramp.
+const liftNetwork = () => walkingSeed({
     stops: [['st-cc', 'Community Center', true], ['st-ep', 'East Passage', false], ['st-rr', 'Riverside Ramp', true]].map(([stop_id, name, step_free]) => ({stop_id, name, kind: 'station', step_free, external_ref: null})),
-    nodes: [node('hill-cc', 'st-cc'), node('canal-cc', 'st-cc'), node('hill-ep', 'st-ep'), node('canal-ep', 'st-ep'), node('hill-rr', 'st-rr'), node('canal-rr', 'st-rr')],
-    pathways: [pw('pw-cc-lift', 'hill-cc', 'canal-cc', 'elevator', 90, 10, 'fac-cc-lift'), pw('pw-hill-cc-ep', 'hill-cc', 'hill-ep', 'walkway', 120, 150),
-      pw('pw-ep-stairs', 'hill-ep', 'canal-ep', 'stairs', 60, 20), pw('pw-canal-ep-cc', 'canal-ep', 'canal-cc', 'walkway', 120, 150),
-      pw('pw-hill-ep-rr', 'hill-ep', 'hill-rr', 'walkway', 120, 150), pw('pw-rr-ramp', 'hill-rr', 'canal-rr', 'ramp', 150, 120), pw('pw-canal-rr-ep', 'canal-rr', 'canal-ep', 'walkway', 120, 150)],
+    nodes: [wnode('hill-cc', 'st-cc'), wnode('canal-cc', 'st-cc'), wnode('hill-ep', 'st-ep'), wnode('canal-ep', 'st-ep'), wnode('hill-rr', 'st-rr'), wnode('canal-rr', 'st-rr')],
+    pathways: [wpath('pw-cc-lift', 'hill-cc', 'canal-cc', 'elevator', 90, 10, 'fac-cc-lift'), wpath('pw-hill-cc-ep', 'hill-cc', 'hill-ep', 'walkway', 120, 150),
+      wpath('pw-ep-stairs', 'hill-ep', 'canal-ep', 'stairs', 60, 20), wpath('pw-canal-ep-cc', 'canal-ep', 'canal-cc', 'walkway', 120, 150),
+      wpath('pw-hill-ep-rr', 'hill-ep', 'hill-rr', 'walkway', 120, 150), wpath('pw-rr-ramp', 'hill-rr', 'canal-rr', 'ramp', 150, 120), wpath('pw-canal-rr-ep', 'canal-rr', 'canal-ep', 'walkway', 120, 150)],
     facilities: [{facility_id: 'fac-cc-lift', code: 'CC-L1', kind: 'elevator', stop_id: 'st-cc', name: 'Community Center lift', pathway_ids: ['pw-cc-lift'], history: []}],
     places: [{place_id: 'pl-jules', name: "Jules's flat, Hill Road", kind: 'address', access: [{node_id: 'hill-cc', seconds: 120, length_m: 150, step_free: true}]},
       {place_id: 'pl-recipient', name: 'Block 12 Canal Walk', kind: 'address', access: [{node_id: 'canal-cc', seconds: 120, length_m: 150, step_free: true}]}]});
-  const f = fixture({seed, now: S('08:00')});
+
+test('W2 a task-supplied walking network: a lift outage moves step-free walks to the ramp and names the lift', () => {
+  const f = fixture({seed: liftNetwork(), now: S('08:00')});
   const walk = args => f.call('hopline.trips.plan', {from: 'pl-jules', to: 'pl-recipient', depart_at: S('10:00'), ...args});
   const ids = p => p.itineraries[0].edges.map(x => x.link_id || x.pathway_id);
   const before = walk({step_free: true});
@@ -193,6 +197,29 @@ test('W2 a task-supplied walking network: a lift outage moves step-free walks to
   assert.deepEqual([ids(stairs), stairs.itineraries[0].step_free], [['acc:pl-jules:hill-cc', 'pw-hill-cc-ep', 'pw-ep-stairs', 'pw-canal-ep-cc', 'acc:pl-recipient:canal-cc'], false]);
   for (const p of [before, after, stairs]) replayEdges(f.data, p, p.itineraries[0]);
   fails(f, () => walk({step_free: true, max_walk_m: 600}), 'no_step_free_route', 'fac-cc-lift');
+});
+
+test('W2 a walking bound keeps a slower but shorter route (non-dominated labels)', () => {
+  // A→B is fast but long; A→C→B is slow but short. With a 250 m bound only A→C→B→D fits.
+  const seed = walkingSeed({stops: [{stop_id: 'st-w', name: 'Walks', kind: 'station', step_free: true, external_ref: null}], nodes: ['A', 'B', 'C', 'D'].map(n => wnode(n, 'st-w')),
+    pathways: [wpath('pw-ab', 'A', 'B', 'walkway', 10, 200), wpath('pw-ac', 'A', 'C', 'walkway', 100, 50), wpath('pw-cb', 'C', 'B', 'walkway', 100, 50), wpath('pw-bd', 'B', 'D', 'walkway', 10, 100)],
+    places: [{place_id: 'pl-a', name: 'At A', kind: 'address', access: [{node_id: 'A', seconds: 0, length_m: 0, step_free: true}]},
+      {place_id: 'pl-d', name: 'At D', kind: 'address', access: [{node_id: 'D', seconds: 0, length_m: 0, step_free: true}]}]});
+  const f = fixture({seed, now: S('08:00')});
+  const walk = max => f.call('hopline.trips.plan', {from: 'pl-a', to: 'pl-d', depart_at: S('10:00'), max_walk_m: max});
+  const secs = p => (Date.parse(p.itineraries[0].arrive) - Date.parse(p.itineraries[0].depart)) / 1000;
+  const sum = p => [secs(p), p.itineraries[0].walk_m, p.itineraries[0].edges.filter(e => e.kind === 'pathway').map(e => e.pathway_id)];
+  assert.deepEqual(sum(walk(1000)), [20, 300, ['pw-ab', 'pw-bd']]);
+  const bounded = walk(250);
+  assert.deepEqual(sum(bounded), [210, 200, ['pw-ac', 'pw-cb', 'pw-bd']]);
+  replayEdges(f.data, bounded, bounded.itineraries[0]);
+  fails(f, () => walk(150), 'no_route');
+  // The #110 report: lift route 400 m, ramp detour 350 m; at 375 m the ramp detour is returned.
+  const g = fixture({seed: (s => { s.pathways.forEach(p => { p.length_m = p.pathway_id === 'pw-cc-lift' ? 100 : ['pw-hill-cc-ep', 'pw-hill-ep-rr', 'pw-rr-ramp', 'pw-canal-rr-ep', 'pw-canal-ep-cc'].includes(p.pathway_id) ? 10 : p.length_m; }); return s; })(liftNetwork()), now: S('08:00')});
+  const lift = g.call('hopline.trips.plan', {from: 'pl-jules', to: 'pl-recipient', depart_at: S('10:00'), step_free: true});
+  const ramp = g.call('hopline.trips.plan', {from: 'pl-jules', to: 'pl-recipient', depart_at: S('10:00'), step_free: true, max_walk_m: 375});
+  assert.deepEqual([secs(lift), lift.itineraries[0].walk_m, secs(ramp), ramp.itineraries[0].walk_m], [330, 400, 870, 350]);
+  assert.ok(ramp.itineraries[0].edges.some(e => e.pathway_id === 'pw-rr-ramp'));
 });
 
 // ---- Workflow 3: alerts, trip updates and facilities ----

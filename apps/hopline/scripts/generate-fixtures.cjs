@@ -8,6 +8,9 @@ const {TZ, network} = require('./ashford.cjs');
 const {instantOf, addDays, render} = require('../src/time.cjs');
 const root = path.resolve(__dirname, '..');
 const SEED = 20261207;
+// Declared as tool_version in contribution/dataset.json and examples/packs/dataset.json (checked by coverage.cjs).
+// 1.0.0: the first fixture; 1.1.0: rider history from January 2025.
+const VERSION = '1.1.0';
 
 function prng(seed) { // mulberry32
   let a = seed >>> 0;
@@ -232,5 +235,5 @@ function build({check = false} = {}) {
   }
   return {files: Object.keys(files).length};
 }
-module.exports = {build, outputs};
+module.exports = {build, outputs, VERSION};
 if (require.main === module) console.log(JSON.stringify(build({check: process.argv.includes('--check')})));

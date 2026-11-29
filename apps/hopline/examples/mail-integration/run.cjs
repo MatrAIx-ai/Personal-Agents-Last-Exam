@@ -1,5 +1,5 @@
 'use strict';
-// Hopline → Messaging → Mail through the public runtime. Run from a full checkout:
+// Hopline → Messaging → Mail through the public runtime. Run from a full checkout (or set PALE_RUNTIME_ROOT):
 //   node apps/hopline/examples/mail-integration/run.cjs
 // Cases: (1) the EL-12 outage notice for a step-free commute reaches Mail's inbox with a committed receipt;
 // (2) republishing is a duplicate with Mail unchanged; (3) an ungranted recipient is rejected, Mail is
@@ -7,10 +7,22 @@
 // is published once, only after env.advance_time.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), assert = require('node:assert/strict');
 const pkg = path.resolve(__dirname, '../..');
-let root = pkg; while (!fs.existsSync(path.join(root, 'runtime/client.cjs'))) { const up = path.dirname(root); if (up === root) throw Error('Run inside the PALE checkout'); root = up; }
+const {runtimeRoot, fail} = require('../../tests/runtime-root.cjs'), root = runtimeRoot();
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
 const publisher = require('../../src/publisher.cjs');
-const MAIL_REGISTRY = path.join(root, 'examples/registry.mail.json');
+// Mail 1.3.0 from the runtime repository's examples. The router requires its registry inside that repository:
+// use examples/registry.mail.json, or write one beside it for this run and remove it afterwards.
+const MAIL_DIR = path.join(root, 'examples/apps/mail');
+// Infra approves publisher packages by a path inside the runtime repository.
+if (path.relative(root, pkg).startsWith('..')) fail(`The Messaging router accepts publisher packages only inside the runtime repository (${root}); put apps/hopline there.`);
+if (!fs.existsSync(path.join(MAIL_DIR, 'app.json'))) fail(`Mail is not at ${MAIL_DIR}.`);
+let MAIL_REGISTRY = path.join(root, 'examples/registry.mail.json');
+if (!fs.existsSync(MAIL_REGISTRY)) {
+  const own = MAIL_REGISTRY = path.join(root, `examples/registry.mail.hopline-${process.pid}.json`);
+  fs.writeFileSync(own, JSON.stringify({schema_version: 1, apps: [{app_id: 'mail', version: require(path.join(MAIL_DIR, 'app.json')).version, path: 'apps/mail'}],
+    initial_time: '2026-11-15T09:00:00-08:00'}));
+  process.on('exit', () => fs.rmSync(own, {force: true}));
+}
 
 // Hopline seed owned by Maya, the owner of the reference Mail account.
 const START = require('../../fixtures/clock.json').initial_time;
@@ -32,7 +44,7 @@ async function world(granted) {
   fs.writeFileSync(registry, JSON.stringify({schema_version: 1, apps: [{app_id: 'hopline', version: '1.0.0', path: 'hopline'}],
     initial_time: START}));
   const config = path.join(dir, 'router.json');
-  fs.writeFileSync(config, JSON.stringify({schema_version: 2, registry: 'examples/registry.mail.json', publishers: [{
+  fs.writeFileSync(config, JSON.stringify({schema_version: 2, registry: path.relative(root, MAIL_REGISTRY), publishers: [{
     app_id: 'hopline', account_id: 'hopline-maya', owner_person_id: 'person-maya', package_root: path.relative(root, pkg),
     contribution_ref: 'contribution/contribution.json',
     allowed_recipients: granted ? [{app_id: 'mail', account_id: 'mail-maya', channel: 'channel.email'}] : []}],

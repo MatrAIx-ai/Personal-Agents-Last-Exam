@@ -5,9 +5,9 @@
 // It drives the real page, checks every effect in MCP state, and writes screenshots to .artifacts/web/.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), assert = require('node:assert/strict');
 const pkg = path.resolve(__dirname, '..');
-let root = pkg; while (!fs.existsSync(path.join(root, 'runtime/web/server.cjs'))) { const up = path.dirname(root); if (up === root) { console.log('SKIP: no PALE runtime checkout'); process.exit(0); } root = up; }
+const {runtimeRoot, fail} = require('./runtime-root.cjs'), root = runtimeRoot('runtime/web/server.cjs');
 let chromium;
-try { ({chromium} = require(require.resolve('playwright', {paths: [root]}))); } catch { console.log('SKIP: Playwright is not installed (npm ci && npx playwright install chromium)'); process.exit(0); }
+try { ({chromium} = require(require.resolve('playwright', {paths: [root]}))); } catch { fail('Playwright is not installed (npm ci && npx playwright install chromium at the repository root).'); }
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
 const out = path.join(root, '.artifacts/web');
@@ -56,6 +56,7 @@ async function main() {
     await button('Refresh').click(); await busy();
     await nav('Stations & elevators'); await pick('Central');
     record('The station view shows EL-12 out of service with its estimate', await page.locator('.detail', {hasText: 'expected back'}).count() === 1 && await page.locator('.detail', {hasText: 'EL-12'}).count() > 0);
+    record('Station lines are named, not route IDs', await page.locator('.detail', {hasText: 'Blue Line'}).count() === 1 && await page.locator('.detail', {hasText: 'rt-blue'}).count() === 0);
     await page.screenshot({path: path.join(out, 'hopline-stations.png'), fullPage: true});
     await nav('Notices');
     record('The commute notice appears', await page.locator('#records .record', {hasText: 'Elevator out at Central'}).count() === 1);
@@ -85,13 +86,14 @@ async function main() {
     record('Saving a place from the page commits', (await snapshot()).saved.some(x => x.label === 'Library' && x.place_ref === 'pl-library'));
 
     // Subscriptions: pause the route subscription.
-    await nav('Subscriptions'); await pick('route rt-40'); await button('Pause').click(); await busy();
+    await nav('Subscriptions'); await pick('route Bus 40'); await button('Pause').click(); await busy();
     record('Pausing a subscription commits a revision', (await snapshot()).subscriptions.find(x => x.subscription_id === 'sub-1').status === 'paused');
 
     record('No script ran from App text', !(await page.evaluate(() => window.injected)));
     await page.setViewportSize({width: 390, height: 844}); await page.reload(); await page.locator('#records .record').first().waitFor();
     await page.screenshot({path: path.join(out, 'hopline-mobile.png'), fullPage: true});
     record('Narrow layout has no horizontal overflow', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    record('Every section tab is visible at 390 px', await page.evaluate(() => [...document.querySelectorAll('.sidebar nav button')].every(b => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth + 1; })));
     record('No JavaScript errors', errors.length === 0);
     return {checks, screenshots: ['hopline-trips.png', 'hopline-stations.png', 'hopline-cards.png', 'hopline-mobile.png'].map(f => path.join('.artifacts/web', f))};
   } finally {

@@ -28,9 +28,10 @@ function edges(data) {
 }
 
 // One search. opts: {depart, asOf, stepFree, maxWalk, maxRides, avoid, relaxed, banFirstRoute}.
+// Each node keeps every label not dominated in (arrival time, walked distance), so a slower but shorter
+// prefix survives for a walking bound further on. Labels are immutable and point to the label they extend.
 function search(data, from, to, opts) {
   const graph = edges(data), K = opts.maxRides;
-  const better = (a, b) => !b || a.time < b.time || (a.time === b.time && a.walk < b.walk);
   const facilityOk = (p, t) => {
     if (opts.stepFree && !STEP_FREE_MODES.includes(p.mode)) return {ok: false};
     if (!p.facility_id) return {ok: true};
@@ -38,56 +39,63 @@ function search(data, from, to, opts) {
     const f = data.facilities.find(x => x.facility_id === p.facility_id), s = net.facilityAt(f, t, opts.asOf);
     return {ok: s.usable, estimate: s.uses_estimate ? {facility_id: f.facility_id, code: f.code, expected_return: s.expected_return} : null};
   };
-  // Footpaths from the labels improved in this round (Dijkstra on time, walk distance bounded).
-  const relax = (labels, round, seeds) => {
+  // Adds a label to its node's bag unless an existing label is as early and as short; drops the ones it dominates.
+  const insert = (bags, l) => {
+    const bag = bags.get(l.node) || [];
+    if (bag.some(x => x.time <= l.time && x.walk <= l.walk)) return false;
+    bags.set(l.node, [...bag.filter(x => !(l.time <= x.time && l.walk <= x.walk)), l]);
+    return true;
+  };
+  // Footpaths from the labels added in this round (label-setting on time, walk distance bounded).
+  const relax = (bags, round, seeds) => {
     const queue = [...seeds];
     while (queue.length) {
-      queue.sort((a, b) => labels.get(a).time - labels.get(b).time);
-      const n = queue.shift(), l = labels.get(n);
-      for (const e of graph.get(n) || []) {
+      queue.sort((a, b) => a.time - b.time || a.walk - b.walk);
+      const l = queue.shift();
+      if (!bags.get(l.node).includes(l)) continue;
+      for (const e of graph.get(l.node) || []) {
         const chk = facilityOk(e.p, l.time);
         if (!chk.ok) continue;
-        const cand = {time: l.time + e.p.seconds * SEC, walk: l.walk + e.p.length_m, round,
-          prev: {type: 'walk', node: n, round, pathway: e.p, estimate: chk.estimate}};
-        if (cand.walk > opts.maxWalk) continue;
-        if (better(cand, labels.get(e.to))) { labels.set(e.to, cand); if (!queue.includes(e.to)) queue.push(e.to); }
+        const cand = {node: e.to, time: l.time + e.p.seconds * SEC, walk: l.walk + e.p.length_m, round, prev: {type: 'walk', from: l, pathway: e.p, estimate: chk.estimate}};
+        if (cand.walk <= opts.maxWalk && insert(bags, cand)) queue.push(cand);
       }
     }
   };
   const rounds = [];
-  const first = new Map();
+  const first = new Map(), seeds = [];
   for (const a of from.links) {
     if (opts.stepFree && a.step_free === false) continue;
-    const cand = {time: opts.depart + a.seconds * SEC, walk: a.length_m, round: 0, prev: {type: 'access', link: a}};
-    if (cand.walk <= opts.maxWalk && better(cand, first.get(a.node_id))) first.set(a.node_id, cand);
+    const cand = {node: a.node_id, time: opts.depart + a.seconds * SEC, walk: a.length_m, round: 0, prev: {type: 'access', link: a}};
+    if (cand.walk <= opts.maxWalk && insert(first, cand)) seeds.push(cand);
   }
-  relax(first, 0, [...first.keys()]);
+  relax(first, 0, seeds);
   rounds.push(first);
   const horizon = opts.depart + LIMITS.search_hours * 3600e3;
   const trips = net.tripsBetween(data, opts.depart, horizon).filter(t => !opts.avoid.includes(t.mode)).map(t => net.live(data, t, {relaxed: opts.relaxed}))
     .filter(t => !t.cancelled);
   for (let k = 1; k <= K; k++) {
-    const prevLabels = rounds[k - 1], labels = new Map(prevLabels), improved = new Set();
+    const prevBags = rounds[k - 1], bags = new Map(prevBags), added = [];
     for (const trip of trips) {
+      // Arrival along a trip depends only on the trip, so the boarding with the least walking so far is kept.
       let board = null;
       for (let i = 0; i < trip.stops.length; i++) {
         const s = trip.stops[i];
         if (board !== null && s.served) {
-          const b = prevLabels.get(trip.stops[board].node_id);
-          const cand = {time: s.time, walk: b.walk, round: k, prev: {type: 'ride', trip, board, alight: i, node: trip.stops[board].node_id, round: k - 1}};
-          if (better(cand, labels.get(s.node_id))) { labels.set(s.node_id, cand); improved.add(s.node_id); }
+          const cand = {node: s.node_id, time: s.time, walk: board.label.walk, round: k, prev: {type: 'ride', trip, board: board.i, alight: i, from: board.label}};
+          if (insert(bags, cand)) added.push(cand);
         }
-        if (board === null && s.served && i < trip.stops.length - 1) {
+        if (s.served && i < trip.stops.length - 1) {
           // A boarding from a walking-only label is the first ride: it must leave within the departure window,
           // and (for the third alternative) not on the banned first route.
-          const l = prevLabels.get(s.node_id), firstRide = l && l.round === 0;
-          const late = firstRide && (s.time > (opts.firstBy ?? opts.depart + LIMITS.departure_window_min * MIN) || trip.route_id === opts.banFirstRoute);
-          if (l && l.time <= s.time && !late) board = i;
+          const late = l => l.round === 0 && (s.time > (opts.firstBy ?? opts.depart + LIMITS.departure_window_min * MIN) || trip.route_id === opts.banFirstRoute);
+          for (const l of prevBags.get(s.node_id) || []) {
+            if (l.time <= s.time && !late(l) && (!board || l.walk < board.label.walk)) board = {i, label: l};
+          }
         }
       }
     }
-    relax(labels, k, [...improved]);
-    rounds.push(labels);
+    relax(bags, k, added.filter(l => bags.get(l.node).includes(l)));
+    rounds.push(bags);
   }
   // Best arrival at the destination for each number of rides.
   const best = [];
@@ -95,32 +103,30 @@ function search(data, from, to, opts) {
     let b = null;
     for (const e of to.links) {
       if (opts.stepFree && e.step_free === false) continue;
-      const l = rounds[k].get(e.node_id);
-      if (!l) continue;
-      const cand = {time: l.time + e.seconds * SEC, walk: l.walk + e.length_m, node: e.node_id, link: e, rides: null};
-      if (cand.walk <= opts.maxWalk && (!b || cand.time < b.time || (cand.time === b.time && cand.walk < b.walk))) b = cand;
+      for (const l of rounds[k].get(e.node_id) || []) {
+        const cand = {time: l.time + e.seconds * SEC, walk: l.walk + e.length_m, node: e.node_id, link: e, label: l};
+        if (cand.walk <= opts.maxWalk && (!b || cand.time < b.time || (cand.time === b.time && cand.walk < b.walk))) b = cand;
+      }
     }
     best.push(b);
   }
-  return {rounds, best};
+  return {best};
 }
 
-// Rebuild the path that reached `node` in round k.
-function path(rounds, k, node) {
+// Rebuild the path that ends with a label by following its predecessors.
+function path(label) {
   const steps = [];
-  let cur = {round: k, node};
-  for (let guard = 0; guard < 500; guard++) {
-    const l = rounds[cur.round].get(cur.node);
-    if (l.prev.type === 'access') { steps.unshift({type: 'access', link: l.prev.link, node: cur.node, time: l.time}); break; }
-    if (l.prev.type === 'walk') { steps.unshift({type: 'walk', pathway: l.prev.pathway, from: l.prev.node, to: cur.node, time: l.time, estimate: l.prev.estimate}); cur = {round: l.prev.round, node: l.prev.node}; continue; }
+  for (let l = label; ; ) {
+    if (l.prev.type === 'access') { steps.unshift({type: 'access', link: l.prev.link, node: l.node, time: l.time}); break; }
+    if (l.prev.type === 'walk') { steps.unshift({type: 'walk', pathway: l.prev.pathway, from: l.prev.from.node, to: l.node, time: l.time, estimate: l.prev.estimate}); l = l.prev.from; continue; }
     steps.unshift({type: 'ride', trip: l.prev.trip, board: l.prev.board, alight: l.prev.alight});
-    cur = {round: l.prev.round, node: l.prev.node};
+    l = l.prev.from;
   }
   return steps;
 }
 
 function itinerary(data, search, k, from, to, {depart, asOf}) {
-  const b = search.best[k], steps = path(search.rounds, k, b.node), legs = [], estimates = [], edges = [];
+  const b = search.best[k], steps = path(b.label), legs = [], estimates = [], edges = [];
   let walk = null, t = depart;
   // Every access link, pathway and ride in traversal order, joined end to end from `from` to `to`, with the
   // facility status entry each pathway was checked against (known at as_of), so a grader can replay the path.
@@ -263,7 +269,8 @@ function plan(data, args, asOfIso, fareFor) {
   const blocks = blockers(data, from, to, {...opts, depart: start}, itineraries);
   if (!itineraries.length) {
     const anyTrip = net.tripsBetween(data, start, start + LIMITS.departure_window_min * MIN).some(t => t.stops.some(s => s.sched >= start && s.sched <= start + LIMITS.departure_window_min * MIN));
-    if (!anyTrip && !blocks.length) fail('outside_service_hours', 'No service runs in that window.');
+    // A walking-only network has no service hours.
+    if (!anyTrip && !blocks.length && data.patterns.length) fail('outside_service_hours', 'No service runs in that window.');
     if (opts.stepFree) fail('no_step_free_route', 'No step-free itinerary.' + (blocks.length ? ' Blockers: ' + describe(blocks) + '.' : ''));
     fail('no_route', 'No itinerary.' + (blocks.length ? ' Blockers: ' + describe(blocks) + '.' : ''));
   }
