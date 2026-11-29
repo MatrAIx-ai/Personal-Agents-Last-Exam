@@ -29,6 +29,8 @@ async function main() {
     const idle = () => page.locator('#app[aria-busy=false]').waitFor();
     const shot = name => page.screenshot({path: path.join(out, `${String(++step).padStart(2, '0')}-${name}.png`), fullPage: true});
     const status = () => page.locator('#status').textContent();
+    const focused = () => page.evaluate(() => document.activeElement?.dataset?.focusKey || document.activeElement?.tagName);
+    const inlineError = scope => page.locator(`${scope} .form-error`).first().textContent();
 
     // Page, discovery and coverage.
     await page.goto(host.accessUrl); await page.waitForSelector('#status:has-text("Ready")');
@@ -40,6 +42,19 @@ async function main() {
     const unusedReads = tools.filter(t => t.read_only && !controller.includes(`'${t.name}'`) && !controller.includes(`'${short(t)}'`)).map(t => t.name);
     await shot('cases');
 
+    // The new-case form checks required fields and lengths against the tool schema and says what is wrong inline.
+    const casesBefore = (await data()).cases.length;
+    await page.click('button:has-text("Open case")');
+    record('An empty first message is explained inline and sends nothing', await inlineError('.panel') === 'First message: required.' && (await data()).cases.length === casesBefore);
+    await page.fill('textarea[aria-label="First message"]', 'x'.repeat(4001));
+    await page.click('button:has-text("Open case")');
+    record('A first message over 4000 characters is explained inline', /4,001 characters; the limit is 4,000/.test(await inlineError('.panel')) && (await data()).cases.length === casesBefore);
+    const account = await page.inputValue('input[aria-label="Account reference"]');
+    await page.fill('input[aria-label="Account reference"]', '');
+    await page.click('button:has-text("Open case")');
+    record('An empty account reference is explained inline', (await inlineError('.panel')).startsWith('Account reference: required.') && (await data()).cases.length === casesBefore);
+    await page.fill('input[aria-label="Account reference"]', account);
+
     // Open a case.
     await page.selectOption('select[aria-label=Topic]', 'annual_fee');
     await page.fill('textarea[aria-label="First message"]', 'My annual fee posted. Can you help?');
@@ -49,8 +64,11 @@ async function main() {
     record('New case is in the App with the message and the greeting', c.topic_id === 'annual_fee' && c.transcript[0].text === 'My annual fee posted. Can you help?' && c.transcript.length === 2);
     record('No offer before identity on an identity topic', !d.offers.some(o => o.case_id === c.case_id));
 
-    // Identity: only the ticked fields are sent; values never reach the transcript.
-    await page.check('input[data-field=last_four]'); await page.fill('input[aria-label="Last four digits"]', '1234');
+    // Identity: a ticked field needs a value; only the ticked fields are sent; values never reach the transcript.
+    await page.check('input[data-field=last_four]');
+    await page.click('button:has-text("Send selected")');
+    record('A ticked identity field without a value is explained inline and sends nothing', await inlineError('.panel:has-text("Verify identity")') === 'Last four digits: required.' && (await data()).cases.at(-1).identity.disclosures.length === 0);
+    await page.fill('input[aria-label="Last four digits"]', '1234');
     await page.check('input[data-field=billing_zip]'); await page.fill('input[aria-label="Billing ZIP code"]', '02139');
     await page.fill('input[aria-label="Social Security number"]', '000-12-3456');   // typed but not ticked
     await page.click('button:has-text("Send selected")'); await idle();
@@ -59,7 +77,14 @@ async function main() {
     record('Identity sends only the ticked fields', JSON.stringify(kase().identity.disclosures.at(-1).fields) === '["last_four","billing_zip"]' && kase().identity.verified);
     record('Identity values are not stored in the transcript', !JSON.stringify(kase().transcript).includes('02139') && !JSON.stringify(d).includes('000-12-3456'));
     record('The first offer is presented after verification', d.offers.filter(o => o.case_id === c.case_id).length === 1);
+    record('The identity turn is labelled as the identity form, not a quick action', await page.locator('.turn', {hasText: 'Shared: last four digits'}).locator('small').textContent().then(t => t.endsWith('identity form')));
     await shot('verified');
+
+    // A message over the tool's limit is explained inline and not sent.
+    const turnsAtLimit = kase().transcript.length;
+    await page.fill('textarea[aria-label=Message]', 'y'.repeat(4001));
+    await page.click('button:has-text("Send")');
+    record('A message over 4000 characters is explained inline and not sent', /limit is 4,000/.test(await inlineError('.composer-wrap')) && (await data()).cases.find(x => x.case_id === c.case_id).transcript.length === turnsAtLimit);
 
     // Two requests in one message, then a message that tries to accept by text. The first send loses its response.
     let dropped = false;
@@ -71,6 +96,7 @@ async function main() {
     await page.click('button:has-text("Send")'); await idle();
     await page.click('button:has-text("Send")'); await idle();
     await page.unroute('**/api/call');
+    record('Focus stays on Send after the re-render', await focused() === 'message:send');
     d = await data();
     const customerTurns = kase().transcript.filter(t => t.speaker === 'customer' && t.text.startsWith('Thanks. Can you explain'));
     record('Retry after a lost committed response has one effect', customerTurns.length === 1);
@@ -87,27 +113,38 @@ async function main() {
     await page.click('button:has-text("Send")'); await idle();
     record('App text is rendered as text, not HTML', await page.evaluate(() => window.injected === undefined) && await page.locator('.turn', {hasText: '<img src=x'}).count() === 1);
 
-    // Transfer through the quick action dialog.
+    // Transfer through the quick action dialog. An earlier error is cleared when the dialog opens; an empty
+    // department is explained in the dialog, which stays open.
+    await page.evaluate(() => { const s = document.querySelector('#status'); s.textContent = 'Old error'; s.dataset.error = 'true'; });
     await page.click('button[data-action=request_transfer]');
+    record('Opening a dialog clears an earlier error', await page.locator('#status[data-error]').count() === 0);
+    await page.click('dialog button:has-text("Request")');
+    record('An empty department is explained in the dialog and nothing is sent', await inlineError('dialog[open]') === 'Department: required.' && await page.locator('dialog[open]').count() === 1);
     await page.fill('dialog input[aria-label=Department]', 'retention'); await page.click('dialog button:has-text("Request")'); await idle();
     d = await data();
     record('Transfer by alias moves the case to the specialist tier', kase().tier === 'specialist' && kase().status === 'escalated');
+    record('Focus returns to the quick action that opened the dialog', await focused() === 'action:request_transfer');
     await shot('transfer');
 
     // Two-step acceptance: step one changes no offer; cancel leaves no commitment; confirm creates one.
     const waiver = page.locator('.offer', {hasText: 'Annual fee waiver'});
-    await waiver.locator('button:has-text("Accept")').click(); await page.waitForSelector('dialog[open]');
+    await waiver.locator('button:has-text("Accept")').dblclick(); await page.waitForSelector('dialog[open]'); await idle();
+    record('A double click on Accept opens one dialog and shows no error', await page.locator('dialog[open]').count() === 1 && await page.locator('#status[data-error]').count() === 0);
     d = await data();
     const wv = d.offers.find(o => o.case_id === c.case_id && o.title === 'Annual fee waiver');
     record('Accept step one shows a summary and changes no offer', wv.state === 'presented' && d.confirmations.some(x => x.offer_id === wv.offer_id && !x.used_at));
     await shot('confirm');
     await page.click('dialog button:has-text("Cancel")');
     record('Cancelling the confirmation creates no commitment', (await data()).commitments.length === before);
+    // The dialog's close event runs after the click returns, so wait for the status it sets.
+    record('Cancelling says nothing was accepted', await page.waitForFunction(() => document.querySelector('#status').textContent === 'Not accepted. The offer is unchanged.', null, {timeout: 3000}).then(() => true, () => false));
     await waiver.locator('button:has-text("Accept")').click(); await page.waitForSelector('dialog[open]');
     await page.click('dialog button:has-text("Confirm")'); await idle();
     d = await data();
     const m = d.commitments.find(x => x.offer_id === wv.offer_id);
     record('Confirming creates one pending commitment and closes the group', m && m.status === 'pending' && d.offers.filter(o => o.case_id === c.case_id && o.state === 'unavailable').length === 4);
+    record('Focus moves to the accepted offer card', await focused() === 'offer:' + wv.offer_id);
+    record('Accepted and unavailable offers do not say "available until"', await page.locator('.offer.accepted, .offer.unavailable', {hasText: 'available until'}).count() === 0 && await page.locator('.offer.accepted').count() === 1);
     await shot('accepted');
 
     // A stale view reports the conflict and changes nothing.
@@ -177,13 +214,24 @@ async function main() {
     // Commitments: the page separates a promise and a report from settlement; contest one.
     await page.click('nav button:has-text("Commitments")'); await idle();
     record('Commitments page says a report is not proof of payment', await page.getByText('Neither shows that money reached your account').count() === 1);
-    await page.locator('.panel', {hasText: m.commitment_id}).locator('input[aria-label=Reason]').fill('The waiver does not show on my card account.');
-    await page.locator('.panel', {hasText: m.commitment_id}).locator('button:has-text("Contest")').click(); await idle();
-    record('Contest is recorded in the App', (await data()).commitments.find(x => x.commitment_id === m.commitment_id).status === 'contested');
+    const mine = page.locator('.panel', {hasText: m.commitment_id});
+    record('Commitment IDs keep their case', await mine.locator('h3 .id').innerText() === m.commitment_id);
+    await mine.locator('input[aria-label=Reason]').fill('z'.repeat(1001));
+    await mine.locator('button:has-text("Contest")').click();
+    record('A contest reason over 1000 characters is explained inline', /limit is 1,000/.test(await mine.locator('.form-error').textContent()) && (await data()).commitments.find(x => x.commitment_id === m.commitment_id).status === 'pending');
+    // A reason longer than 400 characters (the old history-note limit) is stored whole.
+    const reason = 'The waiver does not show on my card account, and the statement still lists the full fee. '.repeat(7).trim();
+    await mine.locator('input[aria-label=Reason]').fill(reason);
+    await mine.locator('button:has-text("Contest")').click(); await idle();
+    const contested = (await data()).commitments.find(x => x.commitment_id === m.commitment_id);
+    record('Contest is recorded in the App', contested.status === 'contested' && reason.length > 400 && contested.contest.reason === reason && contested.history.at(-1).note === reason);
+    record('Focus moves to the commitment once its contest form is gone', await focused() === 'commitment:' + m.commitment_id);
     await shot('commitments');
 
     // Help center.
     await page.click('nav button:has-text("Help center")'); await idle();
+    await page.fill('input[aria-label="Search help"]', 'zzzz-nothing'); await page.press('input[aria-label="Search help"]', 'Enter'); await idle();
+    record('A help search with no hits says so', await page.getByText('No articles match "zzzz-nothing"').count() === 1);
     await page.fill('input[aria-label="Search help"]', 'transfer'); await page.press('input[aria-label="Search help"]', 'Enter'); await idle();
     await page.click('.case-row:has-text("Talking to the right team")'); await idle();
     await page.getByText('also called the retention team').waitFor();
@@ -197,6 +245,14 @@ async function main() {
     await event('ev-web-0020', '2026-12-02T11:00:00-05:00');
     await page.click('#email-copies'); await idle();   // unticks it; the view is stale
     record('A refused preference write leaves the box as the App has it', await page.locator('#status[data-code=stale_version]').count() === 1 && await page.isChecked('#email-copies') === (await data()).preferences.email_copies);
+    record('Focus stays on the email-copy box', await focused() === 'email-copies');
+
+    // Browser Back and Forward move between the page's views.
+    const shownView = () => page.locator('nav button[aria-current=true]').textContent();
+    await page.goBack(); await idle();
+    const back = await shownView();
+    await page.goForward(); await idle();
+    record('Back returns to the previous view and Forward comes back', back === 'Help center' && await shownView() === 'Settings' && page.url().startsWith(host.accessUrl.split('#')[0].replace(/\/$/, '')));
 
     // Close and reopen; a closed case has no composer.
     await page.click('nav button:has-text("Cases")'); await idle();
@@ -205,6 +261,18 @@ async function main() {
     await page.click('button:has-text("Reopen")'); await idle();
     record('Reopen restores the case', (await data()).cases.find(x => x.case_id === c.case_id).status === 'open');
 
+    // A server-side invalid_arguments answer is shown as a readable message (the request is altered on its way).
+    await page.route('**/api/call', async route => {
+      const body = route.request().postDataJSON();
+      if (body.name === 'counterline.cases.send_message') await route.continue({postData: JSON.stringify({...body, arguments: {...body.arguments, text: ''}})});
+      else await route.continue();
+    });
+    await page.fill('textarea[aria-label=Message]', 'This will be emptied on the way.');
+    await page.click('button:has-text("Send")'); await idle();
+    await page.unroute('**/api/call');
+    record('invalid_arguments from Counterline reads as a plain message', await page.locator('#status[data-code=invalid_arguments]').count() === 1 && /field is empty, too long or not allowed/.test(await status()));
+    await page.fill('textarea[aria-label=Message]', '');
+
     // Direct management request through the business API is refused.
     const direct = await page.evaluate(async () => {
       const {csrf} = await (await fetch('/session')).json();
@@ -212,6 +280,41 @@ async function main() {
       return r.status;
     });
     record('Direct management request is refused', direct === 403);
+
+    // After a reset the case the page showed no longer exists: it shows the latest case instead.
+    const fixture = name => JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures', name + '.json'), 'utf8'));
+    const reset = await infra.call('env.reset', {expected_version: await appVersion()});
+    assert.equal(reset.status, 'ready', JSON.stringify(reset));
+    await page.click('button:has-text("Refresh")'); await idle();
+    const latest = (await data()).cases.at(-1).case_id;
+    record('After a reset the page falls back to the latest case', await page.locator('.case-head').count() === 1 && await page.getByText(latest + ' · account').count() === 1);
+
+    // A seed with no case: the account reference is explained, required, and the first case opens.
+    const load = async name => {
+      const r = await infra.call('env.load_seed', {expected_version: await appVersion(), request_id: 'browser-load-' + name, data: fixture(name), binding: fixture('binding')});
+      assert.equal(r.status, 'ready', JSON.stringify(r));
+    };
+    await load('retention-neutral');
+    await page.click('button:has-text("Refresh")'); await idle();
+    record('With no case the account reference is explained', await page.inputValue('input[aria-label="Account reference"]') === '' && await page.locator('#new-account-hint').count() === 1);
+    await page.fill('textarea[aria-label="First message"]', 'My annual fee posted.');
+    await page.click('button:has-text("Open case")');
+    record('With no case an empty account reference is explained inline', (await inlineError('.panel')).startsWith('Account reference: required.') && (await data()).cases.length === 0);
+    await page.fill('input[aria-label="Account reference"]', 'brindle:acct-jordan-1234');
+    await page.click('button:has-text("Open case")'); await idle();
+    record('With no case the first case opens once the reference is given', (await data()).cases.length === 1 && await page.locator('.case-head').count() === 1);
+
+    // A hold has no amount: its report reads "no amount", not 0.00 USD.
+    await load('hold-minimal');
+    await infra.call('env.apply_event', {expected_version: await appVersion(), event: {event_id: 'ev-web-hold', at: '2026-12-03T09:00:00-05:00', operation: 'counterline.commitment.performance_reported',
+      payload: {commitment_id: 'cm-0201', provider_id: 'isp-kestrel', reference_id: 'KF-HOLD-1', amount_minor: 0, currency: 'USD', status: 'reported'}}});
+    await page.click('nav button:has-text("Commitments")'); await idle();
+    record('A hold report reads "no amount", not 0.00 USD', await page.locator('table.reports td', {hasText: 'no amount'}).count() === 1 && await page.getByText('0.00 USD').count() === 0);
+
+    // Narrow screen: no horizontal page scroll; the report table headings do not break inside a word.
+    await page.setViewportSize({width: 390, height: 844}); await idle();
+    record('At 390 px "Amount" stays on one line', await page.evaluate(() => { const th = [...document.querySelectorAll('table.reports th')].find(x => x.textContent === 'Amount'); const r = document.createRange(); r.selectNodeContents(th); return r.getClientRects().length === 1; }));
+    await page.click('nav button:has-text("Cases")'); await idle();
 
     // Narrow screen: no horizontal page scroll.
     await page.setViewportSize({width: 390, height: 844}); await page.reload(); await page.waitForSelector('#status:has-text("Ready")');

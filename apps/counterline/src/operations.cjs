@@ -77,7 +77,8 @@ const writes = {
   'cases.send_message'(ctx, data, args) {
     const c = writable(byId(data.cases, 'case_id', args.case_id, 'Case'));
     const now = ctx.virtual_now;
-    if (c.status === 'resolved') c.status = 'open';
+    // Writing again after "End chat" reopens the chat at the tier it was at: an escalated case stays escalated.
+    if (c.status === 'resolved') c.status = c.tier === 'specialist' ? 'escalated' : 'open';
     const asks = P.recognize(data.provider, args.text);
     P.turn(c, now, 'customer', args.text, 'text', asks.map(a => a.action), null);
     let added = answer(data, c, now, asks);
@@ -147,9 +148,10 @@ const writes = {
   'offers.accept'(ctx, data, args) {
     const now = ctx.virtual_now;
     const o = byId(data.offers, 'offer_id', args.offer_id, 'Offer');
-    const c = writable(byId(data.cases, 'case_id', o.case_id, 'Case'));
+    // A replay of a used token returns the original commitment and changes nothing, even once the case is closed.
     const used = args.confirmation_token && data.confirmations.find(x => x.token === args.confirmation_token && x.offer_id === o.offer_id && x.used_at);
     if (used) return { offer_id: o.offer_id, step: 'accepted', confirmation_token: used.token, summary: null, commitment_id: used.commitment_id };
+    const c = writable(byId(data.cases, 'case_id', o.case_id, 'Case'));
     const view = offerView(o, now);
     if (view.state === 'expired') fail('too_late', `Offer ${o.offer_id} has expired.`);
     if (o.state === 'unavailable') fail('unavailable', `Offer ${o.offer_id} is no longer available.`);

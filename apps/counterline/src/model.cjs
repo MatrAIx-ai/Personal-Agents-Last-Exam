@@ -69,9 +69,10 @@ function validateSeed(ctx, data) {
     if (o.case_id !== m.case_id || !c || c.account_ref !== m.account_ref) fail('invalid_seed', `Commitment ${m.commitment_id} does not match its offer's case.`);
     if (m.provider_id !== p.provider_id || m.kind !== o.kind || JSON.stringify(m.value) !== JSON.stringify(o.value)) fail('invalid_seed', `Commitment ${m.commitment_id} does not match its provider or offer.`);
     if (m.conditional !== (o.conditions.length > 0)) fail('invalid_seed', `Commitment ${m.commitment_id} conditional flag does not match its offer.`);
+    if ((m.reports_voided ?? 0) > m.reports.length) fail('invalid_seed', `Commitment ${m.commitment_id} voids more reports than it has.`);
     const reported = effectiveReports(m).reduce((sum, r) => sum + r.amount_minor, 0);
     if (m.value && (reported > m.value.amount_minor || m.reports.some(r => r.currency !== m.value.currency))) fail('invalid_seed', `Commitment ${m.commitment_id} reports exceed or mismatch its value.`);
-    if (m.status === 'pending' && m.reports.length && !(m.contest && m.contest.outcome === 'reissued')) fail('invalid_seed', `Commitment ${m.commitment_id} has reports but is still pending.`);
+    if (m.status === 'pending' && effectiveReports(m).length) fail('invalid_seed', `Commitment ${m.commitment_id} has reports but is still pending.`);
     if ((m.status === 'contested') !== (m.contest !== null && m.contest.outcome === null)) fail('invalid_seed', `Commitment ${m.commitment_id} must carry an open contest exactly when it is contested.`);
     ordered([m.accepted_at, ...m.history.map(h => h.at)], `Commitment ${m.commitment_id} history`);
     if (!m.history.length || m.history[m.history.length - 1].status !== m.status) fail('invalid_seed', `Commitment ${m.commitment_id} history must end with its current status.`);

@@ -70,14 +70,19 @@ const report = obj({
   event_id: id, at: time, reference_id: id, amount_minor: { type: 'integer', minimum: 0 },
   currency: { type: 'string', pattern: '^[A-Z]{3}$' }
 });
-const commitmentHistory = obj({ at: time, status: { enum: COMMITMENT_STATUS }, event_id: nullable(id), note: nullable(text(400)) });
-const commitment = obj({
+// The note holds a contest reason (up to 1000 characters, as commitments.contest takes it) or an event reason.
+const commitmentHistory = obj({ at: time, status: { enum: COMMITMENT_STATUS }, event_id: nullable(id), note: nullable(text(1000)) });
+// reports_voided is optional (absent means 0), so seeds written against the v1 schema still load unchanged.
+const optional = (o, ...names) => ({ ...o, required: o.required.filter(k => !names.includes(k)) });
+const commitment = optional(obj({
   commitment_id: id, offer_id: id, case_id: id, provider_id: id, account_ref: text(120),
   kind: { enum: OFFER_KINDS }, value: nullable(money), conditional: { type: 'boolean' },
   accepted_at: time, perform_by: nullable(time), status: { enum: COMMITMENT_STATUS },
-  reports: arr(report), history: arr(commitmentHistory),
+  // How many of the first reports a "reissued" contest answer voided; only the reports after them count. Optional:
+  // absent means 0, and Counterline writes it only once a reissue voids a report.
+  reports: arr(report), reports_voided: { type: 'integer', minimum: 0 }, history: arr(commitmentHistory),
   contest: nullable(obj({ at: time, reason: text(1000), prior_status: { enum: COMMITMENT_STATUS }, answered_at: nullable(time), outcome: nullable({ enum: ['reissued', 'upheld'] }) }))
-});
+}), 'reports_voided');
 const confirmation = obj({ token: id, offer_id: id, case_id: id, issued_at: time, used_at: nullable(time), commitment_id: nullable(id) });
 const preferences = obj({ email_copies: { type: 'boolean' } });
 // Plain-text copies for Mail, queued only while email_copies is on. Title, body and time are frozen,
@@ -98,7 +103,7 @@ const seed = {
 
 // ---------- read views (derived fields added on read) ----------
 const offerView = obj({ ...offer.properties, state: { enum: ['presented', 'accepted', 'declined', 'unavailable', 'expired'] } });
-const commitmentView = obj({ ...commitment.properties, overdue: { type: 'boolean' } });
+const commitmentView = optional(obj({ ...commitment.properties, overdue: { type: 'boolean' } }), 'reports_voided');
 const articleSummary = obj({ article_id: id, title: text(200), tags: arr(text(60)) });
 const caseSummary = obj({
   case_id: id, topic_id: id, account_ref: text(120), status: { enum: CASE_STATUS },

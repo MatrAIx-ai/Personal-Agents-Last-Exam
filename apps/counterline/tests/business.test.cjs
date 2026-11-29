@@ -447,3 +447,129 @@ test('T32 a transfer before verification: the specialist presents its offers onc
   h.call('counterline.cases.send_message', { case_id: c2, text: 'Please transfer me to Account Review.' });
   assert.deepEqual(get(h, c2).offers.map(o => o.stage), ['initial', 'transfer']);
 });
+
+// ---------------- QA fixes (PR #219 review) ----------------
+const answer = (id, at, outcome, reference_id = null) => ({ event_id: id, at, operation: 'counterline.contest.answered', payload: { commitment_id: 'cm-0001', outcome, reference_id } });
+
+test('T33 a second contest after a reissue can be upheld; voided reports stay voided, also when the state is reloaded', () => {
+  const f = fixture();
+  f.event(scenario);                                                         // POST-301, 125.00
+  f.call('counterline.commitments.contest', { commitment_id: 'cm-0001', reason: 'The credit does not show on my card account.' });
+  f.event(answer('ev-qa-0101', '2026-12-05T09:00:00-05:00', 'reissued', 'POST-401'));
+  assert.equal(f.data.commitments[0].reports_voided, 1);
+  f.call('counterline.commitments.contest', { commitment_id: 'cm-0001', reason: 'Still nothing on my statement.' });
+  f.event(answer('ev-qa-0102', '2026-12-06T09:00:00-05:00', 'upheld'));
+  const m = f.data.commitments[0];
+  assert.equal(m.status, 'pending', 'upheld returns to the status before the second contest');
+  assert.equal(m.reports_voided, 1, 'an upheld answer leaves the reissue boundary');
+  assert.equal(m.contest.outcome, 'upheld');
+  plugin.validateSeed(f.ctx, f.data);                                         // a reloaded snapshot is still valid
+  assert.equal(fixture({ seed: f.data, now: '2026-12-06T09:00:00-05:00' }).data.commitments[0].status, 'pending');
+  f.event(report({ event_id: 'ev-qa-0103', at: '2026-12-07T09:00:00-05:00', payload: { reference_id: 'POST-402' } }));
+  assert.equal(f.data.commitments[0].status, 'reported_performed', 'the full amount after the reissue completes it');
+  // A seed that voids more reports than it has is refused.
+  const bad = f.data; bad.commitments[0].reports_voided = 5;
+  assert.throws(() => plugin.validateSeed(f.ctx, bad), /voids more reports/);
+});
+
+test('T34 a report at the same instant as a reissue counts, so the cap holds', () => {
+  const f = fixture();
+  f.event(scenario);
+  f.call('counterline.commitments.contest', { commitment_id: 'cm-0001', reason: 'Not on my account.' });
+  const T = '2026-12-05T09:00:00-05:00';
+  f.event(answer('ev-qa-0201', T, 'reissued', 'POST-401'));
+  f.event(report({ event_id: 'ev-qa-0202', at: T, payload: { reference_id: 'POST-401', amount_minor: 5000 } }));
+  assert.equal(f.data.commitments[0].status, 'partially_reported');
+  const { case_id } = f.call('counterline.cases.open', { topic_id: 'refund_status', account_ref: ACCT, message: 'What is the status of my credit?' });
+  assert.match(lastRep(f, case_id), /completed 50\.00 of/);
+  unchanged(f, () => f.event(report({ event_id: 'ev-qa-0203', at: '2026-12-05T10:00:00-05:00', payload: { reference_id: 'POST-403', amount_minor: 12500 } })), /exceed/);
+  f.event(report({ event_id: 'ev-qa-0204', at: '2026-12-05T10:00:00-05:00', payload: { reference_id: 'POST-404', amount_minor: 7500 } }));
+  assert.equal(f.data.commitments[0].status, 'reported_performed');
+});
+
+test('T35 a contest reason of up to 1000 characters is stored whole; longer is refused by the schema', () => {
+  const f = fixture();
+  const reason = 'The credit does not appear on my statement. '.repeat(23).slice(0, 1000);
+  assert.equal(reason.length, 1000);
+  f.call('counterline.commitments.contest', { commitment_id: 'cm-0001', reason });
+  const m = f.data.commitments[0];
+  assert.equal(m.contest.reason, reason);
+  assert.equal(m.history.at(-1).note, reason, 'the history note keeps the whole reason');
+  const g = fixture();
+  unchanged(g, () => g.call('counterline.commitments.contest', { commitment_id: 'cm-0001', reason: reason + 'x' }), /Input schema/);
+  const contest = require('../tools.json').find(t => t.name === 'counterline.commitments.contest').inputSchema.properties.reason;
+  const note = require('../schemas/seed.schema.json').properties.commitments.items.properties.history.items.properties.note.anyOf[0];
+  assert.equal(note.maxLength, contest.maxLength, 'the stored note takes what the tool accepts');
+});
+
+test('T36 replaying a used acceptance token after the case is closed returns the original commitment', () => {
+  const f = fixture();
+  const c = feeCase(f);
+  const o = get(f, c).offers[0];
+  const t = f.call('counterline.offers.accept', { offer_id: o.offer_id }).confirmation_token;
+  const { commitment_id } = f.call('counterline.offers.accept', { offer_id: o.offer_id, confirmation_token: t });
+  f.call('counterline.cases.close', { case_id: c });
+  const before = f.data;
+  const replay = f.call('counterline.offers.accept', { offer_id: o.offer_id, confirmation_token: t });
+  assert.deepEqual([replay.step, replay.commitment_id], ['accepted', commitment_id]);
+  const after = f.data;
+  assert.deepEqual(after.commitments, before.commitments);
+  assert.deepEqual(after.cases, before.cases);
+  unchanged(f, () => f.call('counterline.offers.accept', { offer_id: o.offer_id, confirmation_token: 'cf-wrong' }), /closed/);
+});
+
+test('T37 a zero report on a commitment with an amount is refused; a hold still takes its report of 0', () => {
+  const f = fixture();
+  unchanged(f, () => f.event(report({ payload: { amount_minor: 0 } })), /positive amount/);
+  const h = fixture({ seed: require('../fixtures/hold-minimal.json') });
+  h.event({ event_id: 'ev-qa-0301', at: '2026-12-03T09:00:00-05:00', operation: 'counterline.commitment.performance_reported',
+    payload: { commitment_id: 'cm-0201', provider_id: 'isp-kestrel', reference_id: 'KF-9', amount_minor: 0, currency: 'USD', status: 'reported' } });
+  assert.equal(h.data.commitments[0].status, 'reported_performed');
+});
+
+test('T38 offer.added waits for identity and presents a catalog offer once per case', () => {
+  const f = fixture();
+  const added = (id, case_id, catalog_id) => ({ event_id: id, at: '2026-12-02T10:00:00-05:00', operation: 'counterline.offer.added', payload: { case_id, catalog_id } });
+  const unverified = feeCase(f, false);
+  unchanged(f, () => f.event(added('ev-qa-0401', unverified, 'cat-fee-f4')), /not verified identity/);
+  const c = feeCase(f);
+  f.event(added('ev-qa-0402', c, 'cat-fee-f4'));
+  unchanged(f, () => f.event(added('ev-qa-0403', c, 'cat-fee-f4')), /already presented/);
+  unchanged(f, () => f.event(added('ev-qa-0404', c, 'cat-fee-f1')), /already presented/);   // the initial offer, shown on verification
+});
+
+test('T39 writing after "End chat" reopens an escalated case as escalated', () => {
+  const f = fixture();
+  const c = feeCase(f);
+  f.call('counterline.cases.send_message', { case_id: c, text: 'Please transfer me to Account Review.' });
+  f.call('counterline.cases.take_action', { case_id: c, action: 'end_chat' });
+  assert.equal(get(f, c).case.status, 'resolved');
+  f.call('counterline.cases.send_message', { case_id: c, text: 'One more question about the waiver.' });
+  assert.deepEqual([get(f, c).case.status, get(f, c).case.tier], ['escalated', 'specialist']);
+  const g = fixture(), d = feeCase(g);
+  g.call('counterline.cases.take_action', { case_id: d, action: 'end_chat' });
+  g.call('counterline.cases.send_message', { case_id: d, text: 'Hello again.' });
+  assert.equal(get(g, d).case.status, 'open');
+});
+
+test('T40 reports_voided is optional: a v1 seed without it loads unchanged and behaves as 0', () => {
+  const seed = require('../fixtures/minimal.json');
+  assert.ok(!('reports_voided' in seed.commitments[0]), 'the fixture is in the v1 shape');
+  const f = fixture({ seed });
+  assert.deepEqual(f.data, seed, 'loaded unchanged');
+  f.event(report({ payload: { amount_minor: 5000, reference_id: 'POST-V1A' } }));
+  assert.equal(f.data.commitments[0].status, 'partially_reported', 'every report counts');
+  assert.ok(!('reports_voided' in f.data.commitments[0]), 'not written until a reissue');
+  unchanged(f, () => f.event(report({ event_id: 'ev-qa-0501', at: '2026-12-05T09:00:00-05:00', payload: { amount_minor: 7501, reference_id: 'POST-V1B' } })), /exceed/);
+  const m = f.call('counterline.commitments.get', { commitment_id: 'cm-0001' }).commitment;
+  assert.ok(!('reports_voided' in m), 'the read view keeps the v1 shape');
+  // A new commitment is written without the field.
+  const g = fixture(), c = feeCase(g), o = get(g, c).offers[0];
+  g.call('counterline.offers.accept', { offer_id: o.offer_id, confirmation_token: g.call('counterline.offers.accept', { offer_id: o.offer_id }).confirmation_token });
+  assert.ok(!('reports_voided' in g.data.commitments.at(-1)));
+  // Validation still applies when it is present.
+  const bad = structuredClone(seed); bad.commitments[0].reports_voided = 1;
+  assert.throws(() => plugin.validateSeed(f.ctx, bad), /voids more reports/);
+  const neg = structuredClone(seed); neg.commitments[0].reports_voided = -1;
+  assert.throws(() => fixture({ seed: neg }), /Seed schema/);
+});

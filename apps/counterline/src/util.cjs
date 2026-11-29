@@ -38,7 +38,10 @@ const money = v => `${(v.amount_minor / 100).toFixed(2).replace(/\B(?=(\d{3})+(?
 const list = names => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 // A confirmation token: deterministic for the same state, so replays and tests are reproducible.
 const token = (...parts) => 'cf-' + require('node:crypto').createHash('sha256').update(parts.join('|')).digest('hex').slice(0, 16);
-// Reports that count toward a commitment: after a contest is answered "reissued", earlier reports did not
-// take effect, so only reports after the reissue count.
-const effectiveReports = m => m.contest && m.contest.outcome === 'reissued' ? m.reports.filter(r => Date.parse(r.at) > Date.parse(m.contest.answered_at)) : m.reports;
+// Reports that count toward a commitment. When a contest is answered "reissued", the reports recorded so far did
+// not take effect: reports_voided records how many there were, so only reports recorded after the reissue count.
+// The boundary is by record order, not by time, so a report at the same instant as the reissue counts, and a later
+// contest (upheld or reissued) never brings voided reports back.
+// reports_voided is optional; absent means 0.
+const effectiveReports = m => m.reports.slice(m.reports_voided ?? 0);
 Object.assign(module.exports, { addHours, addDays, money, list, token, effectiveReports });

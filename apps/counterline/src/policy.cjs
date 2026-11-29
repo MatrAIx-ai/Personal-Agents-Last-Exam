@@ -153,4 +153,4 @@ function perform(data, c, now, action, dept, recognized) {
   }
 }
 
-module.exports = { line, queueCopy, LABELS, recognize, department, availableActions, perform, present, presentStage, live, turn, say, describe, list };
+module.exports = { mayOffer, line, queueCopy, LABELS, recognize, department, availableActions, perform, present, presentStage, live, turn, say, describe, list };

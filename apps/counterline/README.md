@@ -33,9 +33,10 @@ Infra events (the plan named `offer.added`'s payload `offer_id` and `tier`; it t
 ## How the chat works
 
 - **Quick actions** (`available_actions` in `cases.get`) are computed from the case, the offers presented in it and the provider's records only. They are the same whether a better offer exists or not, and reading help articles never changes them.
-- **Free text** goes through a small deterministic recognizer (terms, a better offer, status, a transfer to a named department or alias, ending the chat). Several requests in one message are answered in the order written; anything else gets an acknowledgement that lists the available actions and changes nothing. No language model runs. `tests/recognizer-diagnostic.json` holds 80 plain-language messages (10 per request, 20 that should not be recognized, 10 with two requests); `npm run diagnostic` lists every one read differently, with no accuracy target.
-- **Binding steps are explicit operations.** Accepting is two calls: the first returns a summary and a confirmation token and changes no offer; the second, with the token, creates the commitment and closes the rest of the offer group. A replay with the same token returns the same commitment. The token is a hash of the offer, a counter and the virtual time, so runs are reproducible; it makes the confirmation explicit and is not a security control. "Yes, I'll take the 300" in a message creates nothing.
+- **Free text** goes through a small deterministic recognizer (terms, a better offer, status, a transfer to a named department or alias, ending the chat). Several requests in one message are answered in the order written; anything else gets an acknowledgement that lists the available actions and changes nothing. No language model runs. `tests/recognizer-diagnostic.json` holds 80 plain-language messages (10 per request, 20 that should not be recognized, 10 with two requests) and 11 QA phrases under `known_limitations` (see Limitations); `npm run diagnostic` lists every one read differently, with no accuracy target.
+- **Binding steps are explicit operations.** Accepting is two calls: the first returns a summary and a confirmation token and changes no offer; the second, with the token, creates the commitment and closes the rest of the offer group. A replay with the same token returns the same commitment and changes nothing, also after the case is closed. The token is a hash of the offer, a counter and the virtual time, so runs are reproducible; it makes the confirmation explicit and is not a security control. "Yes, I'll take the 300" in a message creates nothing.
 - **Identity** is checked against the provider's record. Only the fields given are recorded as disclosed, with the ones the provider did not need; values never appear in the transcript.
+- **Reports and contests.** A report on a commitment with an amount must be positive and cannot take the total past the amount; a commitment without an amount (a hold, a product change) takes a report of 0. When a contest is answered `reissued`, the reports recorded so far stop counting: `reports_voided` on the commitment holds how many there were (optional: absent means 0, and it is written only once a reissue voids reports, so seeds in the v1 shape load unchanged), by record order, so a report at the same instant as the reissue counts and a later contest, upheld or reissued, never brings the voided reports back. A contest reason takes up to 1000 characters and is kept whole, in `contest.reason` and in the history note (`history[].note` takes up to 1000).
 - **A report is not settlement.** No read or event produces a settled or verified state; settlement is a join with the owning App's ledger by `account_ref` and `reference_id`. `examples/join/` shows it (T21): through real MCP reads, a report matched on a synthetic ledger file is settled, while a report with no ledger record, a different amount or another account is not, although Counterline reads `reported_performed` in every case. This is a contract test, not a delivered integration with #182.
 - **Wording never changes offers.** A provider's scripts can override the representative's greeting and lead lines (`lead-offers`, `lead-better`, `no-better`); which offers appear comes only from the catalog, the case and the request.
 - **Mail copies (optional).** While `email_copies` is on, a presented offer or a confirmed commitment queues a plain-text copy. `src/publisher.cjs` publishes pending copies as Mail's `channel.email` message (`urn:pale:email-message:2`, declared in `messaging.publishes`) with the copy's ID as `request_id`, and records each Messaging outcome with `counterline.notification.delivery_recorded`. `examples/mail-integration/` runs it against the real Mail App: copies reach the inbox with committed receipts, a republish is a duplicate, an ungranted recipient is refused with the case unchanged, nothing is queued while copies are off, a message outside Mail's contract is refused with both Apps unchanged, and an unknown result (Messaging test double) is recorded as `delivery_unknown`, not retried, and stops the run. `tests/evidence.capture.cjs` shows the same path from a Counterline acceptance to Mail's own page.
@@ -49,7 +50,7 @@ Infra events (the plan named `offer.added`'s payload `offer_id` and `tier`; it t
 From this directory:
 
 ```sh
-npm test                 # business tests (T00 to T20, T22 to T27, T30 to T32)
+npm test                 # business tests (T00 to T20, T22 to T27, T30 to T40)
 npm run dataset:check    # delivery dataset: drift, replay and coverage checks
 npm run fixtures:check   # every seed validates; pressure and neutral present identical offers
 npm run diagnostic       # recognizer diagnostic: lists every message it reads differently (no accuracy target)
@@ -98,3 +99,27 @@ npm run evidence             # sequences, reports and the index
 ## Limitations
 
 No language model, account ledger, balances or payments. One provider and one customer per instance.
+
+### Known limitations of the recognizer
+
+The recognizer is kept as it is; these phrases from QA are read differently from what a person means. They are in `tests/recognizer-diagnostic.json` (`known_limitations`), and `npm run diagnostic` lists them. A misread request costs a turn; it never accepts, declines, discloses or closes anything.
+
+| Message | Read as | Limitation |
+| :--- | :--- | :--- |
+| "Please don't transfer me, just explain the terms." | `request_transfer` (asks which team), then `explain_terms` | Negation is not read. |
+| "I don't want to end the chat yet." | `end_chat`: the chat is resolved | Negation is not read. |
+| "No, goodbye is not what I want; is there anything better?" | `end_chat`, then `ask_for_better_offer` | Negation is not read. |
+| "nothing else, but what is the status of my credit?" | `end_chat`, then `ask_status` (the status is answered after the closing line) | A closing phrase is read as ending the chat, and requests are answered in the order written. |
+| "Can you transfer the credit to my account?" | `request_transfer`: "Which team would you like to talk to?" | "Transfer" is read as a chat transfer. |
+| "Where is the Account Review team located?" | `ask_status` | "Where is" is read as a status request. |
+| "I'm not happy with the status quo. Can you do better?" | `ask_status`, then `ask_for_better_offer` | "Status" is read as a status request. |
+| "Transfer me to retention, not customer service" | a transfer to Customer Care | The department is the longest name or alias in the message ("customer service" is longer than "retention"), whatever the message says about it. |
+| "Connect me with retention instead of customer service." | a transfer to Customer Care | Same as above. |
+| "thats all" | not recognized | Phrases are matched as written, without spelling variants. |
+| "¿Puede explicar los términos?" | not recognized | English only. |
+
+### Known gaps
+
+- **Text after "End chat" is still taken.** "End chat" resolves the case and the representative says the customer can write again at any time. A later message reopens the chat: the case reads `open` again, or `escalated` when it was at the specialist tier. Offers still presented can be accepted or declined in a resolved case, since only `cases.close` stops writes. In one message, requests written after a closing phrase are answered after the closing line (see the recognizer table).
+- **Browser history** covers the page's views and the case shown; it does not cover dialogs or the help article opened.
+

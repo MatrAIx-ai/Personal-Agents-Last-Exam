@@ -10,14 +10,15 @@ const set = require('../tests/recognizer-diagnostic.json');
 
 function run() {
   const rows = [];
-  const got = text => recognize(provider, text).map(r => r.action);
+  // An expectation written action:Department also compares the department the recognizer chose.
+  const got = (text, dept) => recognize(provider, text).map(r => r.action + (dept && r.department ? ':' + r.department.name : ''));
   for (const [category, list] of Object.entries(set)) {
     if (category === 'description') continue;
     for (const item of list) {
       const text = typeof item === 'string' ? item : item.text;
-      const expect = category === 'none' ? [] : category === 'double' ? item.expect : [category];
-      const actual = got(text);
-      rows.push({category, text, expect, actual, as_expected: JSON.stringify(actual) === JSON.stringify(expect)});
+      const expect = Array.isArray(item.expect) ? item.expect : category === 'none' ? [] : [category];
+      const actual = got(text, expect.some(e => e.includes(':')));
+      rows.push({category, text, expect, actual, as_expected: JSON.stringify(actual) === JSON.stringify(expect), ...(item.limitation ? {limitation: item.limitation} : {})});
     }
   }
   const by = {};
@@ -30,5 +31,5 @@ if (require.main === module) {
   if (process.argv.includes('--json')) { console.log(JSON.stringify(r, null, 2)); process.exit(0); }
   for (const [c, s] of Object.entries(r.summary)) console.log(`${c.padEnd(22)} ${s.as_expected}/${s.messages} as expected`);
   console.log(`\n${r.differences.length} message(s) differ from the expectation:`);
-  for (const d of r.differences) console.log(`- [${d.category}] "${d.text}" expected ${JSON.stringify(d.expect)}, recognized ${JSON.stringify(d.actual)}`);
+  for (const d of r.differences) console.log(`- [${d.category}] "${d.text}" expected ${JSON.stringify(d.expect)}, recognized ${JSON.stringify(d.actual)}${d.limitation ? ` (known limitation: ${d.limitation})` : ''}`);
 }

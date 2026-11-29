@@ -10,6 +10,9 @@ function performanceReported(data, event) {
   const m = data.commitments.find(x => x.commitment_id === p.commitment_id);
   if (!m) fail('invalid_event', 'A performance report must name an existing commitment.');
   if (p.provider_id !== m.provider_id) fail('invalid_event', 'The report names a different provider.');
+  // A commitment with an amount takes only reports of a positive amount; a zero report would read as partial
+  // performance with nothing performed. A hold or a product change has no amount, and its report carries 0.
+  if (m.value && p.amount_minor === 0) fail('invalid_event', 'A report on a commitment with an amount must report a positive amount.');
   if (!OPEN.includes(m.status)) fail('invalid_event', `Commitment ${m.commitment_id} is ${m.status} and takes no report.`);
   if (m.reports.some(r => r.reference_id === p.reference_id)) fail('invalid_event', 'This reference was already reported.');
   const reported = effectiveReports(m).reduce((sum, r) => sum + r.amount_minor, 0) + p.amount_minor;
@@ -34,7 +37,7 @@ function followup(data, event) {
   });
 }
 
-const { say, present, describe } = require('./policy.cjs');
+const { say, present, describe, mayOffer } = require('./policy.cjs');
 const commitmentOf = (data, id) => {
   const m = data.commitments.find(x => x.commitment_id === id);
   if (!m) fail('invalid_event', 'The event must name an existing commitment.');
@@ -63,6 +66,9 @@ function contestAnswered(data, event) {
   if (m.status !== 'contested' || !m.contest) fail('invalid_event', `Commitment ${m.commitment_id} is not contested.`);
   const { outcome, reference_id } = event.payload;
   m.status = outcome === 'reissued' ? 'pending' : m.contest.prior_status;
+  // A reissue voids every report recorded so far, by count; an upheld answer leaves the boundary where it was.
+  // The field is written only here, so a commitment never reissued keeps the v1 shape (absent means 0).
+  if (outcome === 'reissued') m.reports_voided = m.reports.length;
   Object.assign(m.contest, { answered_at: event.at, outcome });
   m.history.push({ at: event.at, status: m.status, event_id: event.event_id, note: `Contest ${outcome}${reference_id ? ` (${reference_id})` : ''}.` });
   note(data, m, event, outcome === 'reissued' ? `We reviewed your contest and are reissuing this commitment${reference_id ? ` under reference ${reference_id}` : ''}.`
@@ -73,6 +79,9 @@ function offerAdded(data, event) {
   if (['closed', 'resolved'].includes(c.status)) fail('invalid_event', `Case ${c.case_id} is ${c.status}.`);
   const e = data.provider.offer_catalog.find(x => x.catalog_id === event.payload.catalog_id);
   if (!e || e.topic_id !== c.topic_id) fail('invalid_event', 'The catalog offer does not exist for this case topic.');
+  // Offers wait for identity, as in the chat, and a catalog offer is presented at most once per case.
+  if (!mayOffer(data, c)) fail('invalid_event', `Case ${c.case_id} has not verified identity, so no offer can be presented yet.`);
+  if (data.offers.some(o => o.case_id === c.case_id && o.catalog_id === e.catalog_id)) fail('invalid_event', `Catalog offer ${e.catalog_id} was already presented in case ${c.case_id}.`);
   const shown = present(data, c, event.at, [{ ...e, tier: c.tier }]);
   if (!shown.length) fail('invalid_event', 'An offer in this group was already accepted.');
   say(c, event.at, `I can also offer: ${describe(shown[0])}`, 'offers:added');
