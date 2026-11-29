@@ -47,7 +47,7 @@ Needs Playwright with Chromium (`npm ci && npx playwright install chromium` at t
 node apps/parcel-delivery-manager/tests/web/evidence.cjs
 ```
 
-regenerates [`../evidence/`](../evidence/README.md): for each workflow, the ordered steps from the starting state through the actual controls to the outcome, including edit, cancel, refused and conflicting cases. Each step is one annotated screenshot with what was expected, what the page showed and what an independent MCP connection read. `scripts/capture-references.cjs` captures the reference pages and needs outbound network access. It is browser acceptance, not a model-agent evaluation; the Host is loopback-only and is not a production deployment.
+regenerates [`../evidence/`](../evidence/README.md): for each workflow, the ordered steps from the starting state through the actual controls to the outcome, including edit, cancel, refused and conflicting cases. Each step is one annotated screenshot with what was expected, what the page showed and what an independent MCP connection read. The reference screenshots in `../evidence/reference/` were taken by the author by hand, because the pages refuse an automated browser; `scripts/probe-references.cjs` records what an automated session gets and needs outbound network access. It is browser acceptance, not a model-agent evaluation; the Host is loopback-only and is not a production deployment.
 
 ## Not included
 

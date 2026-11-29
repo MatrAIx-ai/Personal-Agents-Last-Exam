@@ -1,31 +1,44 @@
 'use strict';
 // Writes evidence/README.md from what evidence.cjs observed (evidence/sequences.json) and from
-// the reference captures (evidence/reference/references.json). Nothing here is typed in by hand
-// except the comparison notes; every claim in a step comes from an assertion that passed.
+// the record of the reference captures (evidence/reference/references.json). Nothing here is
+// typed in by hand except the comparison notes; every claim in a step comes from an assertion
+// that passed.
 const fs = require('node:fs');
 const path = require('node:path');
 
 const out = path.resolve(__dirname, '../../evidence');
 // How each workflow compares with the reference pages, and where it differs on purpose.
+// `implemented` names the steps to look at next to the reference.
 const COMPARISON = {
-  W1: {implemented: [1, 3, 5], same: 'Choosing a later day or a pause from a form, a review before sending, and a clear statement of what happens next.',
-    differs: 'Here the request is only a request: the plan changes when the carrier applies it, and that decision arrives separately. One request at a time. No fees and no account sign-up; the acting person is set by the environment.'},
-  W2: {implemented: [1, 3, 4], same: 'Sending a parcel that is already on its way to a staffed point or locker to be held for pickup.',
-    differs: 'The recipient asks, not the sender. Readiness is a separate event from the applied redirect, and it starts a pickup deadline and a pass. Points are filtered by what the parcel\'s policy allows.'},
-  W3: {implemented: [2, 3, 4], same: null,
-    differs: 'A named, saved collector gets their own pass for one parcel at one point until a stated time; the recipient can replace or revoke it. The collector sees only pickup details.'},
-  W4: {implemented: [1, 2, 3], same: 'After a missed delivery the recipient picks a new delivery day from a form.',
-    differs: 'The same request and review as W1, an explicit deadline for acting, and other recoveries (hold, pickup point). Return starts only when the deadline event arrives, never by time passing alone.'}
+  W1: {implemented: [1, 3, 5],
+    reference: 'A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back.',
+    same: 'The same three changes, started from the parcel, each limited by what that delivery allows.',
+    differs: 'A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date can be moved to a later day inside the policy\'s window, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment.'},
+  W2: {implemented: [1, 3, 4],
+    reference: 'A parcel heading to a home address is redirected to a staffed location and held there to be collected.',
+    same: 'Redirecting a parcel that is already on its way to a pickup location chosen by the recipient.',
+    differs: 'The points offered depend on the parcel\'s policy. The applied redirect and the parcel\'s arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline.'},
+  W3: {implemented: [2, 3, 4],
+    reference: 'After a redirect to a pickup location, someone else can collect the package for the recipient with a code instead of the recipient\'s ID. Packages that require an adult signature are excluded.',
+    same: 'Another person collects in the recipient\'s place with a code, only at a pickup location, and not where the delivery requires a signature.',
+    differs: 'The collector is a named person the recipient has saved, and gets a pass of their own, not a forwarded code. The authorization ends no later than the pickup deadline and can be replaced or revoked. The collector sees only the pickup details.'},
+  W4: {implemented: [1, 2, 3],
+    reference: 'After a failed attempt the recipient finds out what happened and asks for another delivery or a redirect. Only eligible options are offered.',
+    same: 'A failed attempt is shown with what can be done next, and recovery uses the same changes as an ordinary delivery.',
+    differs: 'The failure carries an explicit deadline for choosing. If nothing is chosen, return to the sender starts only when the deadline event arrives, never by time passing alone, and a later event completes it. There is no option to reject a shipment or to edit an address in place: an address change picks one of the recipient\'s saved, verified addresses.'}
 };
 const TESTS = 'tests/web/acceptance.cjs';
 
 function write() {
   const record = JSON.parse(fs.readFileSync(path.join(out, 'sequences.json'), 'utf8'));
-  const refFile = path.join(out, 'reference/references.json'), refs = fs.existsSync(refFile) ? JSON.parse(fs.readFileSync(refFile, 'utf8')) : {captured: [], unavailable: []};
+  const refs = JSON.parse(fs.readFileSync(path.join(out, 'reference/references.json'), 'utf8'));
+  const captures = refs.manual.pages.flatMap(p => p.captures.map(c => ({...c, url: p.url, product: p.product})));
+  const forWorkflow = id => captures.filter(c => c.workflows.includes(id));
   const L = [];
   const table = (head, rows) => { L.push('| ' + head.join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |', ...rows.map(r => '| ' + r.join(' | ') + ' |'), ''); };
   const core = record.workflows.filter(w => /^W/.test(w.id)), data = record.workflows.filter(w => !/^W/.test(w.id));
   const link = (w, n) => { const s = w.steps.find(x => x.n === n); return '[' + w.id + '.' + n + '](' + s.screenshot + ')'; };
+  const refLink = c => '[' + c.file.replace(/\.webp$/, '') + '](reference/' + c.file + ')';
 
   L.push('# GUI evidence index', '', '<!-- Generated by tests/web/evidence.cjs and tests/web/evidence-index.cjs. Do not edit; run `npm run evidence`. -->', '',
     'Ordered demonstrations of the four workflows in the business Web App, with the reference pages they are compared against. Each step is one screenshot of the real page on the shared Web Host, ' +
@@ -33,37 +46,39 @@ function write() {
     'A step is written here only if every one of its checks passed when the screenshots were taken.', '',
     'Screenshots do not prove that controls work. The same flows are asserted, without screenshots, by the browser acceptance (`' + TESTS + '`), the real-MCP check (`tests/mcp/workflows.cjs`) and the App-only tests; ' +
     'each step names the acceptance checks that cover it.', '', '## Capture', '');
-  table(['Item', 'Value'], [['App', '`' + record.app_id + '` ' + record.app_version], ['App code', 'commit `' + record.code_commit + '`; the commit that adds these files changes only `evidence/` and documents'],
+  table(['Item', 'Value'], [['App', '`' + record.app_id + '` ' + record.app_version], ['App code', 'commit `' + record.code_commit + '`; the App\'s code, page and data are unchanged since'],
     ['Host', record.host + ', public runtime ' + record.runtime_version], ['Browser', record.browser + ' (Playwright), Node.js ' + record.node],
     ['Viewport', record.viewport + '; device scale factor ' + record.device_scale_factor], ['Browser time zone', '`' + record.browser_time_zone + '`, deliberately not the carrier\'s; every time shown comes from the App'],
-    ['Captured on', record.captured_on], ['Marks', 'The outlined area is the control used or the result to look at. The label in the corner is the step number.']]);
+    ['Captured on', record.captured_on], ['Marks', 'The outlined area is the control used or the result to look at. The label in the corner is the step number.'],
+    ['Reference screenshots', refs.manual.captured_by + ' Captured on ' + refs.manual.captured_on + '. ' + refs.manual.image]]);
   L.push('Reproduce from the repository root: `node apps/parcel-delivery-manager/tests/web/evidence.cjs` (Node.js 20 or later, `npm ci && npx playwright install chromium`).', '');
 
   L.push('## Delivery evidence index', '');
   table(['Workflow', 'Scope and pinned versions', 'Reference screenshots', 'Implemented sequence', 'Business and MCP tests', 'Dependency result', 'Date report', 'Verdict and remaining gap'],
-    [...core.map(w => { const r = refs.captured.filter(x => x.workflows.includes(w.id));
-      return ['**' + w.id + '** ' + w.title, 'Required; App ' + record.app_version + ', runtime ' + record.runtime_version, r.length ? r.map(x => '[' + x.product + '](reference/' + x.file + ')').join(', ') + ' (proposed alternative)' : 'None captured; see below',
-        link(w, 1) + ' to ' + link(w, w.steps.length) + ', ' + w.steps.length + ' steps', '`tests/' + w.id.toLowerCase() + '-*.test.cjs`, `tests/mcp/workflows.cjs`, `' + TESTS + '`', 'N/A: no App dependency is declared',
-        'N/A', 'Passed. ' + (r.length ? 'Reviewer to accept the alternative reference or ask for a manual capture.' : 'Reference capture is still needed.')]; }),
+    [...core.map(w => ['**' + w.id + '** ' + w.title, 'Required; App ' + record.app_version + ', runtime ' + record.runtime_version, forWorkflow(w.id).map(refLink).join(', '),
+      link(w, 1) + ' to ' + link(w, w.steps.length) + ', ' + w.steps.length + ' steps', '`tests/' + w.id.toLowerCase() + '-*.test.cjs`, `tests/mcp/workflows.cjs`, `' + TESTS + '`', 'N/A: no App dependency is declared', 'N/A', 'Passed']),
     ...data.map(w => ['**' + w.id + '** ' + w.title, 'Added delivery work; dataset in `fixtures/history`', 'N/A', link(w, 1) + ' to ' + link(w, w.steps.length), '`tests/history.test.cjs`, `tests/mcp/workflows.cjs`', 'N/A',
       '[docs/data-coverage.md](../docs/data-coverage.md)', 'Passed'])]);
 
   L.push('## Reference comparison', '',
-    'The approved proposal cites UPS and FedEx help pages as workflow references. Those pages do not open in an automated browser session, so no screenshot of them is included and none was invented. ' +
-    'What they returned is recorded below. As a **proposed alternative for the reviewers to accept or decline**, the public USPS service pages that describe the same recipient-side services were captured instead. ' +
-    'A reference is a workflow comparison; no branding, wording or layout was copied.', '');
-  if (refs.captured.length) {
-    table(['Reference (proposed alternative)', 'Source and capture', 'Workflow illustrated', 'Implemented counterpart', 'Same', 'Intentionally different'],
-      refs.captured.map(r => { const w = core.find(x => x.id === r.workflows[0]), c = COMPARISON[w.id];
-        return ['[![' + r.product + '](reference/' + r.file + ')](reference/' + r.file + ')<br>' + r.product, '<' + r.url + '><br>captured ' + r.captured_on + ', HTTP ' + r.http_status + ', page title "' + r.page_title.replace(/\s*\|\s*/g, ' - ') + '"',
-          r.workflows.join(', ') + ': ' + r.illustrates, c.implemented.map(n => link(w, n)).join(', '), c.same, c.differs]; }));
+    'The approved proposal cites ' + (refs.manual.pages.length + refs.not_captured.length) + ' public UPS and FedEx pages as its workflow references. ' + refs.manual.pages.length +
+    ' of them were captured by the author, by hand in an ordinary browser window and not signed in, on ' + refs.manual.captured_on + '. ' +
+    'The pages describe the services; using them needs an account and a real shipment, so the comparison is between the service described and the workflow implemented, step by step. ' +
+    'A reference is a workflow comparison: no branding, wording or layout was copied, and the differences below are deliberate.', '');
+  table(['Workflow', 'Reference', 'What the reference shows', 'Implemented', 'Same', 'Intentionally different'],
+    core.map(w => { const c = COMPARISON[w.id]; return ['**' + w.id + '** ' + w.title, forWorkflow(w.id).map(refLink).join('<br>'), c.reference, c.implemented.map(n => link(w, n)).join(', '), c.same, c.differs]; }));
+  L.push('### Reference screenshots', '');
+  for (const page of refs.manual.pages) {
+    L.push('**' + page.product + '** · <' + page.url + '> · cited in the ' + page.cited_in + ' · captured ' + refs.manual.captured_on, '');
+    for (const c of page.captures) L.push('`' + c.file + '`' + (c.workflows.length ? ' (' + c.workflows.join(', ') + ')' : '') + ': ' + c.shows, '', '![' + c.file + '](reference/' + c.file + ')', '');
   }
-  const w3 = core.find(w => w.id === 'W3');
-  L.push('**W3 has no reference screenshot.** No public page that opens in an automated session was found for a recipient authorizing another person to collect. The implemented sequence is ' +
-    COMPARISON.W3.implemented.map(n => link(w3, n)).join(', ') + '. What it does: ' + COMPARISON.W3.differs, '', '### Pages that could not be captured', '');
-  table(['Page', 'Cited in', 'Workflows', 'Tried on', 'What it returned'], refs.unavailable.map(r => ['<' + r.url + '><br>' + r.product, r.cited_in || 'alternative', r.workflows.join(', '), r.tried_on, r.observed.replace(/\|/g, '/')]));
-  L.push('These need a capture made by a person in an ordinary browser, with the URL and date, or the reviewers\' agreement that the alternative above is enough. ' +
-    'Third-party screenshots under `reference/` belong to their owners. They are review evidence only, are not part of the runtime package and are not covered by this package\'s licence.', '');
+  if (refs.not_captured.length) {
+    L.push('### Cited pages without a screenshot', '');
+    table(['Page', 'Cited in', 'Why'], refs.not_captured.map(r => ['<' + r.url + '><br>' + r.product, r.cited_in, r.reason]));
+  }
+  L.push('### Why the captures were made by hand', '', 'On ' + refs.automated.tried_on + ' an automated session (' + refs.automated.browser + ') could not open any of the cited pages. `scripts/probe-references.cjs` records what each returned:', '');
+  table(['Page', 'What an automated session got'], refs.automated.results.map(r => ['<' + r.url + '>', r.observed.replace(/\|/g, '/')]));
+  L.push('The screenshots under `reference/` belong to their owners, and the names and logos in them are their trade marks. They are review evidence only, are not part of the runtime package and are not covered by this package\'s licence.', '');
 
   for (const w of record.workflows) {
     L.push('## ' + w.id + ' · ' + w.title, '');

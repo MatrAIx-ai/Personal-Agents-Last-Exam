@@ -46,16 +46,25 @@ test('the GUI evidence index covers every workflow with ordered steps, their scr
   for (const code of ['deadline_passed', 'date_out_of_range', 'stale_version', 'permission_denied', 'return_started']) assert.ok(text.includes(code), 'A step demonstrates ' + code);
 });
 
-test('reference captures are real pages with their source and date, and unavailable ones are recorded, not invented', () => {
-  assert.ok(references.captured.length >= 1);
-  for (const r of references.captured) {
-    assert.match(r.url, /^https:\/\//); assert.match(r.captured_on, /^\d{4}-\d{2}-\d{2}$/); assert.equal(r.http_status, 200);
-    assert.ok(fs.statSync(path.join(dir, 'reference', r.file)).size > 5000 && index.includes('reference/' + r.file) && index.includes(r.url), r.file);
-    assert.ok(r.workflows.length && r.illustrates);
+test('reference screenshots are recorded with their source, date and how they were taken; nothing is invented', () => {
+  const captures = references.manual.pages.flatMap(page => page.captures.map(c => ({...c, url: page.url})));
+  assert.match(references.manual.captured_on, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(references.manual.captured_by, /by hand/);
+  for (const page of references.manual.pages) { assert.match(page.url, /^https:\/\//); assert.ok(page.product && page.cited_in && page.captures.length); assert.ok(index.includes(page.url)); }
+  for (const c of captures) {
+    assert.ok(fs.statSync(path.join(dir, 'reference', c.file)).size > 5000 && index.includes('](reference/' + c.file + ')') && c.shows, c.file);
   }
-  // The pages the approved proposal cites are either captured or listed with what they returned.
-  const cited = references.unavailable.filter(r => r.cited_in === 'approved proposal');
-  assert.equal(cited.length + references.captured.filter(r => /ups\.com|fedex\.com/.test(r.url)).length, 3);
-  for (const r of references.unavailable) assert.ok(r.observed && r.tried_on && index.includes(r.url), r.url);
-  assert.ok(fs.readdirSync(path.join(dir, 'reference')).filter(f => !f.endsWith('.json')).every(f => references.captured.some(r => r.file === f)), 'No reference image without a record');
+  // Every core workflow is compared against at least one reference screenshot.
+  for (const id of ['W1', 'W2', 'W3', 'W4']) assert.ok(captures.some(c => c.workflows.includes(id)), id + ' has a reference screenshot');
+  // Each page the approved proposal cites is either captured or listed with the reason it is not.
+  const cited = ['https://www.ups.com/us/en/track/change-delivery', 'https://www.fedex.com/en-us/delivery-manager.html',
+    'https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html'];
+  for (const url of cited) {
+    const captured = references.manual.pages.some(page => page.url === url), skipped = references.not_captured.find(r => r.url === url);
+    assert.ok(captured !== Boolean(skipped), url + ' is captured or explained, not both');
+    if (skipped) assert.ok(skipped.reason && index.includes(url));
+    assert.ok(references.automated.results.some(r => r.url === url && r.observed), 'What an automated session got from ' + url + ' is recorded');
+  }
+  const images = fs.readdirSync(path.join(dir, 'reference')).filter(f => !f.endsWith('.json'));
+  assert.deepEqual(images.sort(), captures.map(c => c.file).sort(), 'No reference image without a record, and no record without its image');
 });

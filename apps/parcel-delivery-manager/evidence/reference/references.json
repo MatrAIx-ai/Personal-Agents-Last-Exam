@@ -1,80 +1,128 @@
 {
-  "schema": "parcel-delivery-manager.reference-captures.v1",
-  "browser": "Chromium 158.0.8127.36",
-  "viewport": "1280 x 1000 CSS px, top of the page",
-  "captured": [
-    {
-      "file": "usps-hold-mail.webp",
-      "url": "https://www.usps.com/manage/hold-mail.htm",
-      "product": "USPS Hold Mail",
-      "workflows": [
-        "W1"
-      ],
-      "illustrates": "A recipient pauses delivery to their address for a chosen period and has it resume afterwards.",
-      "captured_on": "2026-11-29",
-      "http_status": 200,
-      "page_title": "Hold Mail - Pause Mail Delivery Online | USPS"
-    },
-    {
-      "file": "usps-package-intercept.webp",
-      "url": "https://www.usps.com/manage/package-intercept.htm",
-      "product": "USPS Package Intercept",
-      "workflows": [
-        "W2"
-      ],
-      "illustrates": "A parcel already on its way is redirected to a staffed location and held there for pickup.",
-      "captured_on": "2026-11-29",
-      "http_status": 200,
-      "page_title": "Package Intercept - Stop Delivery of Letter or Package | USPS"
-    },
-    {
-      "file": "usps-redelivery.webp",
-      "url": "https://www.usps.com/redelivery/",
-      "product": "USPS Schedule a Redelivery",
-      "workflows": [
-        "W4",
-        "W1"
-      ],
-      "illustrates": "After a missed delivery the recipient asks for the parcel to be delivered again on another day.",
-      "captured_on": "2026-11-29",
-      "http_status": 200,
-      "page_title": "Schedule a Redelivery | USPS"
-    }
-  ],
-  "unavailable": [
-    {
-      "url": "https://www.ups.com/us/en/track/change-delivery",
-      "product": "UPS, changing a delivery",
-      "workflows": [
-        "W1",
-        "W2"
-      ],
-      "cited_in": "approved proposal",
-      "tried_on": "2026-11-29",
-      "observed": "The browser reported: page.goto: Download is starting"
-    },
-    {
-      "url": "https://www.fedex.com/en-us/delivery-manager.html",
-      "product": "FedEx Delivery Manager",
-      "workflows": [
-        "W1",
-        "W2",
-        "W3"
-      ],
-      "cited_in": "approved proposal",
-      "tried_on": "2026-11-29",
-      "observed": "HTTP 200, page text begins: \"We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.bf05c617.17959136\""
-    },
+  "schema": "parcel-delivery-manager.reference-captures.v2",
+  "manual": {
+    "captured_by": "The author, by hand in an ordinary browser window, not signed in.",
+    "captured_on": "2026-11-29",
+    "image": "2000 px wide, as received from the author. Nothing is drawn on, cropped or removed. No account, address or tracking number is shown.",
+    "pages": [
+      {
+        "url": "https://www.ups.com/us/en/track/change-delivery",
+        "product": "UPS: Change or Reschedule Your UPS Delivery",
+        "cited_in": "approved proposal",
+        "captures": [
+          {
+            "file": "ups-change-delivery-1-overview.webp",
+            "workflows": [],
+            "shows": "The top of the page: a recipient can update the address, redirect to another location or reschedule for a new day, with restrictions that depend on the package."
+          },
+          {
+            "file": "ups-change-delivery-2-receiving.webp",
+            "workflows": [
+              "W1"
+            ],
+            "shows": "\"Change a UPS Delivery You're Receiving\": the recipient starts from tracking the package, as a guest with a one-time passcode or signed in."
+          },
+          {
+            "file": "ups-change-delivery-3-sender-intercept.webp",
+            "workflows": [],
+            "shows": "The sender's side, for contrast: an intercept must be requested before delivery and can be cancelled or changed until it is completed."
+          },
+          {
+            "file": "ups-change-delivery-4-correct-address.webp",
+            "workflows": [
+              "W4"
+            ],
+            "shows": "\"Unsuccessful delivery attempt?\": after a failed attempt the recipient tracks the package and corrects the address."
+          },
+          {
+            "file": "ups-change-delivery-5-hold-and-pickup.webp",
+            "workflows": [
+              "W1",
+              "W2",
+              "W3"
+            ],
+            "shows": "Four ways to hold: hold and deliver once the recipient is back, leave the package with a neighbor, reroute to another address in certain cases, hold for pick up at a UPS location."
+          }
+        ]
+      },
+      {
+        "url": "https://www.fedex.com/en-us/delivery-manager.html",
+        "product": "FedEx Delivery Manager",
+        "cited_in": "approved proposal",
+        "captures": [
+          {
+            "file": "fedex-delivery-manager-1-overview.webp",
+            "workflows": [],
+            "shows": "The top of the page."
+          },
+          {
+            "file": "fedex-delivery-manager-2-redirect-and-collection.webp",
+            "workflows": [
+              "W2",
+              "W3"
+            ],
+            "shows": "\"Request to redirect a package for free when you won't be home\" to a retail pickup location, and \"Allow someone else to pick up a package for you\" with a code that can be sent to them; not available for packages that require an adult signature."
+          },
+          {
+            "file": "fedex-delivery-manager-3-vacation-hold.webp",
+            "workflows": [
+              "W1"
+            ],
+            "shows": "\"Place a vacation hold on packages\": deliveries are held for up to two weeks and resume afterwards. Also signing in advance, which is not available where an adult signature is required."
+          },
+          {
+            "file": "fedex-delivery-manager-4-door-tag.webp",
+            "workflows": [
+              "W4"
+            ],
+            "shows": "\"Act on a FedEx door tag\": after a failed attempt the recipient can request a delivery reattempt, redirect the package or reject the shipment. A note says that only eligible delivery options are offered."
+          },
+          {
+            "file": "fedex-delivery-manager-5-date-time-and-address.webp",
+            "workflows": [
+              "W1"
+            ],
+            "shows": "\"Request a specific delivery date and time\" up to seven days after the original date, and \"Change your delivery address to another residence\"."
+          },
+          {
+            "file": "fedex-delivery-manager-6-included-options.webp",
+            "workflows": [
+              "W2",
+              "W4"
+            ],
+            "shows": "The list of included options: redirect for pickup at a retail location, redelivering a package, a vacation hold of up to 14 days; remote signing is not available where an adult or direct signature is required."
+          }
+        ]
+      }
+    ]
+  },
+  "not_captured": [
     {
       "url": "https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html",
       "product": "FedEx, when and where to pick up a package",
-      "workflows": [
-        "W2",
-        "W3"
-      ],
       "cited_in": "approved proposal",
-      "tried_on": "2026-11-29",
-      "observed": "HTTP 200, page text begins: \"We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.b305c617.17959137\""
+      "reason": "Not captured. Its subject, collecting a package at a pickup location and who may collect it, is shown on the FedEx Delivery Manager captures."
     }
-  ]
+  ],
+  "automated": {
+    "tried_on": "2026-11-29",
+    "browser": "Chromium 158.0.8127.36 (Playwright, headless)",
+    "results": [
+      {
+        "url": "https://www.ups.com/us/en/track/change-delivery",
+        "product": "UPS, changing a delivery",
+        "observed": "The browser reported: page.goto: Download is starting"
+      },
+      {
+        "url": "https://www.fedex.com/en-us/delivery-manager.html",
+        "product": "FedEx Delivery Manager",
+        "observed": "HTTP 200, page text begins: \"We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.865d1ab8.17959298\""
+      },
+      {
+        "url": "https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html",
+        "product": "FedEx, when and where to pick up a package",
+        "observed": "HTTP 200, page text begins: \"We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.4a18d017.17959298\""
+      }
+    ]
+  }
 }

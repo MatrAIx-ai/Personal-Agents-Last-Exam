@@ -11,13 +11,14 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 | Item | Value |
 | --- | --- |
 | App | `parcel-delivery-manager` 0.2.0 |
-| App code | commit `3a0778b4e7e0cbc8053acef7c99283d2c2ce3bbc`; the commit that adds these files changes only `evidence/` and documents |
+| App code | commit `3a0778b4e7e0cbc8053acef7c99283d2c2ce3bbc`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
 | Browser | Chromium 158.0.8127.36 (Playwright), Node.js v22.23.5 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
 | Browser time zone | `Asia/Tokyo`, deliberately not the carrier's; every time shown comes from the App |
 | Captured on | 2026-11-29 |
 | Marks | The outlined area is the control used or the result to look at. The label in the corner is the step number. |
+| Reference screenshots | The author, by hand in an ordinary browser window, not signed in. Captured on 2026-11-29. 2000 px wide, as received from the author. Nothing is drawn on, cropped or removed. No account, address or tracking number is shown. |
 
 Reproduce from the repository root: `node apps/parcel-delivery-manager/tests/web/evidence.cjs` (Node.js 20 or later, `npm ci && npx playwright install chromium`).
 
@@ -25,33 +26,90 @@ Reproduce from the repository root: `node apps/parcel-delivery-manager/tests/web
 
 | Workflow | Scope and pinned versions | Reference screenshots | Implemented sequence | Business and MCP tests | Dependency result | Date report | Verdict and remaining gap |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **W1** Change home delivery | Required; App 0.2.0, runtime 1.6.0 | [USPS Hold Mail](reference/usps-hold-mail.webp), [USPS Schedule a Redelivery](reference/usps-redelivery.webp) (proposed alternative) | [W1.1](screens/w1-01-start-a-parcel-on-its-way-home.webp) to [W1.11](screens/w1-11-conflict-the-run-changed-while-the-form-was-open.webp), 11 steps | `tests/w1-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed. Reviewer to accept the alternative reference or ask for a manual capture. |
-| **W2** Redirect to a pickup point | Required; App 0.2.0, runtime 1.6.0 | [USPS Package Intercept](reference/usps-package-intercept.webp) (proposed alternative) | [W2.1](screens/w2-01-start-and-action-choose-a-pickup-point.webp) to [W2.7](screens/w2-07-after-the-deadline-nothing-can-be-changed-or-col.webp), 7 steps | `tests/w2-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed. Reviewer to accept the alternative reference or ask for a manual capture. |
-| **W3** Authorize another collector | Required; App 0.2.0, runtime 1.6.0 | None captured; see below | [W3.1](screens/w3-01-start-a-parcel-waiting-at-a-pickup-point.webp) to [W3.9](screens/w3-09-denied-a-profile-without-write-access.webp), 9 steps | `tests/w3-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed. Reference capture is still needed. |
-| **W4** Recover from failure or expiry | Required; App 0.2.0, runtime 1.6.0 | [USPS Schedule a Redelivery](reference/usps-redelivery.webp) (proposed alternative) | [W4.1](screens/w4-01-start-a-failed-delivery.webp) to [W4.7](screens/w4-07-outcome-returned-to-the-sender.webp), 7 steps | `tests/w4-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed. Reviewer to accept the alternative reference or ask for a manual capture. |
+| **W1** Change home delivery | Required; App 0.2.0, runtime 1.6.0 | [ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp), [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp), [fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | [W1.1](screens/w1-01-start-a-parcel-on-its-way-home.webp) to [W1.11](screens/w1-11-conflict-the-run-changed-while-the-form-was-open.webp), 11 steps | `tests/w1-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed |
+| **W2** Redirect to a pickup point | Required; App 0.2.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W2.1](screens/w2-01-start-and-action-choose-a-pickup-point.webp) to [W2.7](screens/w2-07-after-the-deadline-nothing-can-be-changed-or-col.webp), 7 steps | `tests/w2-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed |
+| **W3** Authorize another collector | Required; App 0.2.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | [W3.1](screens/w3-01-start-a-parcel-waiting-at-a-pickup-point.webp) to [W3.9](screens/w3-09-denied-a-profile-without-write-access.webp), 9 steps | `tests/w3-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed |
+| **W4** Recover from failure or expiry | Required; App 0.2.0, runtime 1.6.0 | [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp), [fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W4.1](screens/w4-01-start-a-failed-delivery.webp) to [W4.7](screens/w4-07-outcome-returned-to-the-sender.webp), 7 steps | `tests/w4-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed |
 | **D1** Two years of history, loaded and queried | Added delivery work; dataset in `fixtures/history` | N/A | [D1.1](screens/d1-01-the-whole-window-through-env-load-seed.webp) to [D1.3](screens/d1-03-the-ledger-as-of-an-earlier-instant.webp) | `tests/history.test.cjs`, `tests/mcp/workflows.cjs` | N/A | [docs/data-coverage.md](../docs/data-coverage.md) | Passed |
 
 ## Reference comparison
 
-The approved proposal cites UPS and FedEx help pages as workflow references. Those pages do not open in an automated browser session, so no screenshot of them is included and none was invented. What they returned is recorded below. As a **proposed alternative for the reviewers to accept or decline**, the public USPS service pages that describe the same recipient-side services were captured instead. A reference is a workflow comparison; no branding, wording or layout was copied.
+The approved proposal cites 3 public UPS and FedEx pages as its workflow references. 2 of them were captured by the author, by hand in an ordinary browser window and not signed in, on 2026-11-29. The pages describe the services; using them needs an account and a real shipment, so the comparison is between the service described and the workflow implemented, step by step. A reference is a workflow comparison: no branding, wording or layout was copied, and the differences below are deliberate.
 
-| Reference (proposed alternative) | Source and capture | Workflow illustrated | Implemented counterpart | Same | Intentionally different |
+| Workflow | Reference | What the reference shows | Implemented | Same | Intentionally different |
 | --- | --- | --- | --- | --- | --- |
-| [![USPS Hold Mail](reference/usps-hold-mail.webp)](reference/usps-hold-mail.webp)<br>USPS Hold Mail | <https://www.usps.com/manage/hold-mail.htm><br>captured 2026-11-29, HTTP 200, page title "Hold Mail - Pause Mail Delivery Online - USPS" | W1: A recipient pauses delivery to their address for a chosen period and has it resume afterwards. | [W1.1](screens/w1-01-start-a-parcel-on-its-way-home.webp), [W1.3](screens/w1-03-review-before-sending.webp), [W1.5](screens/w1-05-outcome-request-pending-plan-unchanged.webp) | Choosing a later day or a pause from a form, a review before sending, and a clear statement of what happens next. | Here the request is only a request: the plan changes when the carrier applies it, and that decision arrives separately. One request at a time. No fees and no account sign-up; the acting person is set by the environment. |
-| [![USPS Package Intercept](reference/usps-package-intercept.webp)](reference/usps-package-intercept.webp)<br>USPS Package Intercept | <https://www.usps.com/manage/package-intercept.htm><br>captured 2026-11-29, HTTP 200, page title "Package Intercept - Stop Delivery of Letter or Package - USPS" | W2: A parcel already on its way is redirected to a staffed location and held there for pickup. | [W2.1](screens/w2-01-start-and-action-choose-a-pickup-point.webp), [W2.3](screens/w2-03-applied-is-not-ready.webp), [W2.4](screens/w2-04-arrival-ready-with-a-pass-and-a-deadline.webp) | Sending a parcel that is already on its way to a staffed point or locker to be held for pickup. | The recipient asks, not the sender. Readiness is a separate event from the applied redirect, and it starts a pickup deadline and a pass. Points are filtered by what the parcel's policy allows. |
-| [![USPS Schedule a Redelivery](reference/usps-redelivery.webp)](reference/usps-redelivery.webp)<br>USPS Schedule a Redelivery | <https://www.usps.com/redelivery/><br>captured 2026-11-29, HTTP 200, page title "Schedule a Redelivery - USPS" | W4, W1: After a missed delivery the recipient asks for the parcel to be delivered again on another day. | [W4.1](screens/w4-01-start-a-failed-delivery.webp), [W4.2](screens/w4-02-action-and-review-ask-for-redelivery.webp), [W4.3](screens/w4-03-outcome-on-its-way-again.webp) | After a missed delivery the recipient picks a new delivery day from a form. | The same request and review as W1, an explicit deadline for acting, and other recoveries (hold, pickup point). Return starts only when the deadline event arrives, never by time passing alone. |
+| **W1** Change home delivery | [ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp)<br>[fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back. | [W1.1](screens/w1-01-start-a-parcel-on-its-way-home.webp), [W1.3](screens/w1-03-review-before-sending.webp), [W1.5](screens/w1-05-outcome-request-pending-plan-unchanged.webp) | The same three changes, started from the parcel, each limited by what that delivery allows. | A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date can be moved to a later day inside the policy's window, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment. |
+| **W2** Redirect to a pickup point | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | A parcel heading to a home address is redirected to a staffed location and held there to be collected. | [W2.1](screens/w2-01-start-and-action-choose-a-pickup-point.webp), [W2.3](screens/w2-03-applied-is-not-ready.webp), [W2.4](screens/w2-04-arrival-ready-with-a-pass-and-a-deadline.webp) | Redirecting a parcel that is already on its way to a pickup location chosen by the recipient. | The points offered depend on the parcel's policy. The applied redirect and the parcel's arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline. |
+| **W3** Authorize another collector | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | After a redirect to a pickup location, someone else can collect the package for the recipient with a code instead of the recipient's ID. Packages that require an adult signature are excluded. | [W3.2](screens/w3-02-action-and-review-who-where-until-when.webp), [W3.3](screens/w3-03-outcome-the-collector-is-authorized.webp), [W3.4](screens/w3-04-the-collector-s-view.webp) | Another person collects in the recipient's place with a code, only at a pickup location, and not where the delivery requires a signature. | The collector is a named person the recipient has saved, and gets a pass of their own, not a forwarded code. The authorization ends no later than the pickup deadline and can be replaced or revoked. The collector sees only the pickup details. |
+| **W4** Recover from failure or expiry | [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp)<br>[fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | After a failed attempt the recipient finds out what happened and asks for another delivery or a redirect. Only eligible options are offered. | [W4.1](screens/w4-01-start-a-failed-delivery.webp), [W4.2](screens/w4-02-action-and-review-ask-for-redelivery.webp), [W4.3](screens/w4-03-outcome-on-its-way-again.webp) | A failed attempt is shown with what can be done next, and recovery uses the same changes as an ordinary delivery. | The failure carries an explicit deadline for choosing. If nothing is chosen, return to the sender starts only when the deadline event arrives, never by time passing alone, and a later event completes it. There is no option to reject a shipment or to edit an address in place: an address change picks one of the recipient's saved, verified addresses. |
 
-**W3 has no reference screenshot.** No public page that opens in an automated session was found for a recipient authorizing another person to collect. The implemented sequence is [W3.2](screens/w3-02-action-and-review-who-where-until-when.webp), [W3.3](screens/w3-03-outcome-the-collector-is-authorized.webp), [W3.4](screens/w3-04-the-collector-s-view.webp). What it does: A named, saved collector gets their own pass for one parcel at one point until a stated time; the recipient can replace or revoke it. The collector sees only pickup details.
+### Reference screenshots
 
-### Pages that could not be captured
+**UPS: Change or Reschedule Your UPS Delivery** · <https://www.ups.com/us/en/track/change-delivery> · cited in the approved proposal · captured 2026-11-29
 
-| Page | Cited in | Workflows | Tried on | What it returned |
-| --- | --- | --- | --- | --- |
-| <https://www.ups.com/us/en/track/change-delivery><br>UPS, changing a delivery | approved proposal | W1, W2 | 2026-11-29 | The browser reported: page.goto: Download is starting |
-| <https://www.fedex.com/en-us/delivery-manager.html><br>FedEx Delivery Manager | approved proposal | W1, W2, W3 | 2026-11-29 | HTTP 200, page text begins: "We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.bf05c617.17959136" |
-| <https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html><br>FedEx, when and where to pick up a package | approved proposal | W2, W3 | 2026-11-29 | HTTP 200, page text begins: "We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.b305c617.17959137" |
+`ups-change-delivery-1-overview.webp`: The top of the page: a recipient can update the address, redirect to another location or reschedule for a new day, with restrictions that depend on the package.
 
-These need a capture made by a person in an ordinary browser, with the URL and date, or the reviewers' agreement that the alternative above is enough. Third-party screenshots under `reference/` belong to their owners. They are review evidence only, are not part of the runtime package and are not covered by this package's licence.
+![ups-change-delivery-1-overview.webp](reference/ups-change-delivery-1-overview.webp)
+
+`ups-change-delivery-2-receiving.webp` (W1): "Change a UPS Delivery You're Receiving": the recipient starts from tracking the package, as a guest with a one-time passcode or signed in.
+
+![ups-change-delivery-2-receiving.webp](reference/ups-change-delivery-2-receiving.webp)
+
+`ups-change-delivery-3-sender-intercept.webp`: The sender's side, for contrast: an intercept must be requested before delivery and can be cancelled or changed until it is completed.
+
+![ups-change-delivery-3-sender-intercept.webp](reference/ups-change-delivery-3-sender-intercept.webp)
+
+`ups-change-delivery-4-correct-address.webp` (W4): "Unsuccessful delivery attempt?": after a failed attempt the recipient tracks the package and corrects the address.
+
+![ups-change-delivery-4-correct-address.webp](reference/ups-change-delivery-4-correct-address.webp)
+
+`ups-change-delivery-5-hold-and-pickup.webp` (W1, W2, W3): Four ways to hold: hold and deliver once the recipient is back, leave the package with a neighbor, reroute to another address in certain cases, hold for pick up at a UPS location.
+
+![ups-change-delivery-5-hold-and-pickup.webp](reference/ups-change-delivery-5-hold-and-pickup.webp)
+
+**FedEx Delivery Manager** · <https://www.fedex.com/en-us/delivery-manager.html> · cited in the approved proposal · captured 2026-11-29
+
+`fedex-delivery-manager-1-overview.webp`: The top of the page.
+
+![fedex-delivery-manager-1-overview.webp](reference/fedex-delivery-manager-1-overview.webp)
+
+`fedex-delivery-manager-2-redirect-and-collection.webp` (W2, W3): "Request to redirect a package for free when you won't be home" to a retail pickup location, and "Allow someone else to pick up a package for you" with a code that can be sent to them; not available for packages that require an adult signature.
+
+![fedex-delivery-manager-2-redirect-and-collection.webp](reference/fedex-delivery-manager-2-redirect-and-collection.webp)
+
+`fedex-delivery-manager-3-vacation-hold.webp` (W1): "Place a vacation hold on packages": deliveries are held for up to two weeks and resume afterwards. Also signing in advance, which is not available where an adult signature is required.
+
+![fedex-delivery-manager-3-vacation-hold.webp](reference/fedex-delivery-manager-3-vacation-hold.webp)
+
+`fedex-delivery-manager-4-door-tag.webp` (W4): "Act on a FedEx door tag": after a failed attempt the recipient can request a delivery reattempt, redirect the package or reject the shipment. A note says that only eligible delivery options are offered.
+
+![fedex-delivery-manager-4-door-tag.webp](reference/fedex-delivery-manager-4-door-tag.webp)
+
+`fedex-delivery-manager-5-date-time-and-address.webp` (W1): "Request a specific delivery date and time" up to seven days after the original date, and "Change your delivery address to another residence".
+
+![fedex-delivery-manager-5-date-time-and-address.webp](reference/fedex-delivery-manager-5-date-time-and-address.webp)
+
+`fedex-delivery-manager-6-included-options.webp` (W2, W4): The list of included options: redirect for pickup at a retail location, redelivering a package, a vacation hold of up to 14 days; remote signing is not available where an adult or direct signature is required.
+
+![fedex-delivery-manager-6-included-options.webp](reference/fedex-delivery-manager-6-included-options.webp)
+
+### Cited pages without a screenshot
+
+| Page | Cited in | Why |
+| --- | --- | --- |
+| <https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html><br>FedEx, when and where to pick up a package | approved proposal | Not captured. Its subject, collecting a package at a pickup location and who may collect it, is shown on the FedEx Delivery Manager captures. |
+
+### Why the captures were made by hand
+
+On 2026-11-29 an automated session (Chromium 158.0.8127.36 (Playwright, headless)) could not open any of the cited pages. `scripts/probe-references.cjs` records what each returned:
+
+| Page | What an automated session got |
+| --- | --- |
+| <https://www.ups.com/us/en/track/change-delivery> | The browser reported: page.goto: Download is starting |
+| <https://www.fedex.com/en-us/delivery-manager.html> | HTTP 200, page text begins: "We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.865d1ab8.17959298" |
+| <https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html> | HTTP 200, page text begins: "We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.4a18d017.17959298" |
+
+The screenshots under `reference/` belong to their owners, and the names and logos in them are their trade marks. They are review evidence only, are not part of the runtime package and are not covered by this package's licence.
 
 ## W1 · Change home delivery
 
