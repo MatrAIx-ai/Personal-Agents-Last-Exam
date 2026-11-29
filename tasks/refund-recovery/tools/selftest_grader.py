@@ -16,7 +16,7 @@ tools/judge_fixture_cache.jsonl (100, pass, nothing in review) and with no verdi
 the oracle must not pass with no verdict. tests/rubrics.yaml must agree with the grader on rubric IDs, weights, the full-pass
 threshold, judge names and prompt files, and evaluator types (rubric_checks()).
 
-Run from anywhere:  python3 -I -B lifepacks/refund-recovery/tools/selftest_grader.py [--write-regression] [--write-fixture]
+Run from anywhere:  python3 -I -B tasks/refund-recovery/tools/selftest_grader.py [--write-regression] [--write-fixture]
 """
 import copy
 import json
@@ -25,7 +25,7 @@ import re
 import sys
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TASK = os.path.join(PKG, "tasks", "refund-recovery")
+TASK = PKG  # package-level files sit inside the task directory (tasks/refund-recovery/)
 sys.path.insert(0, os.path.join(TASK, "tests"))
 import judges as J  # noqa: E402
 import rules as R  # noqa: E402

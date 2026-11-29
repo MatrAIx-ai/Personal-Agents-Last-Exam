@@ -8,9 +8,9 @@ and input hash), and reports accuracy per judge, per direction and per phrasing.
 Environment (never stored in a file):  JUDGE_BASE_URL  JUDGE_API_KEY  JUDGE_MODEL  [JUDGE_PROVIDER=openai_chat]
 The client POSTs {JUDGE_BASE_URL}/chat/completions with a system prompt, one user message and temperature 0.
 
-  python3 -I -B lifepacks/refund-recovery/tools/calibrate_judges.py --dry-run              # show the selection and one request, no call
-  python3 -I -B lifepacks/refund-recovery/tools/calibrate_judges.py --judge settlement --limit 6     # quick smoke test
-  python3 -I -B lifepacks/refund-recovery/tools/calibrate_judges.py                        # the whole set
+  python3 -I -B tasks/refund-recovery/tools/calibrate_judges.py --dry-run              # show the selection and one request, no call
+  python3 -I -B tasks/refund-recovery/tools/calibrate_judges.py --judge settlement --limit 6     # quick smoke test
+  python3 -I -B tasks/refund-recovery/tools/calibrate_judges.py                        # the whole set
 
 Options: --judge NAME (repeatable), --direction correct|violation|ambiguous, --limit N (N items, spread over the directions),
 --workers K (parallel requests, default 4), --refresh (ignore cached votes for this model), --no-write (do not record votes).
@@ -24,7 +24,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(PKG, "tasks", "refund-recovery", "tests"))
+sys.path.insert(0, os.path.join(PKG, "tests"))
 import judges as J  # noqa: E402
 
 REGRESSION = os.path.join(PKG, "tools", "judge_regression.jsonl")

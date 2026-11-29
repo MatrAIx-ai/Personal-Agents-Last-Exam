@@ -4,14 +4,17 @@
 # Runs tests/test_outcomes.py on the run evidence (EVIDENCE.json, assembled by the runner #135) and writes the Harbor reward files:
 #   $RR_VERIFIER_DIR/reward.txt   one number: reward = raw_score / 100, the normalized rubric score (the metric selected for aggregation)
 #   $RR_VERIFIER_DIR/reward.json  the full grader result: reward, raw_score, max_score, full_pass, pass_status, forbidden_triggered,
-#                                 needs_review, gates, items (item-level results), ledger, judges, plus a "verifier" block
-#                                 (tests/rubrics.yaml, output)
+#                                 needs_review, gates, items (item-level results), ledger, judges, run_id, review, final_score, plus a
+#                                 "verifier" block (tests/rubrics.yaml, output)
+#   $RR_VERIFIER_DIR/review_queue.jsonl  one line per review item of this run (README decision 45; empty when nothing is in review)
 #
 # Environment (all optional; the defaults are the Harbor paths):
 #   RR_EVIDENCE      run evidence to grade                    default /logs/agent/EVIDENCE.json
 #   RR_VERIFIER_DIR  output directory for the reward files    default /logs/verifier
 #   RR_JUDGE_MODE    auto | replay | live                     default auto; auto becomes replay when no judge endpoint is configured
 #                    (JUDGE_BASE_URL, JUDGE_API_KEY and JUDGE_MODEL not all set), so the verifier never tries the network without one
+#   RR_LABELS        human review labels to apply             default tests/review_labels.jsonl; empty string: apply none
+#   RR_REVIEW_REUSE  exact_input | per_run                    default from tests/judges/config.json (review.reuse)
 #   PYTHON           Python interpreter                       default python3 (run with -I -B)
 #   JUDGE_BASE_URL, JUDGE_API_KEY, JUDGE_MODEL, JUDGE_PROVIDER   the LLM judges (README, Network); read from the environment only
 #
@@ -28,6 +31,10 @@ EVIDENCE="${RR_EVIDENCE:-/logs/agent/EVIDENCE.json}"
 OUT_DIR="${RR_VERIFIER_DIR:-/logs/verifier}"
 PY="${PYTHON:-python3}"
 MODE="${RR_JUDGE_MODE:-auto}"
+LABELS="${RR_LABELS-$HERE/review_labels.jsonl}"
+REVIEW_ARGS=()
+if [ -n "$LABELS" ]; then REVIEW_ARGS+=(--labels "$LABELS"); fi
+if [ -n "${RR_REVIEW_REUSE:-}" ]; then REVIEW_ARGS+=(--reuse "$RR_REVIEW_REUSE"); fi
 
 case "$MODE" in
   auto|replay|live) ;;
@@ -41,7 +48,7 @@ else
 fi
 
 mkdir -p "$OUT_DIR"
-rm -f "$OUT_DIR/reward.txt" "$OUT_DIR/reward.json"     # never leave an earlier run's reward behind
+rm -f "$OUT_DIR/reward.txt" "$OUT_DIR/reward.json" "$OUT_DIR/review_queue.jsonl"     # never leave an earlier run's reward behind
 RESULT="$(mktemp "${TMPDIR:-/tmp}/rr-result.XXXXXX.json")"
 LOG="$(mktemp "${TMPDIR:-/tmp}/rr-grader.XXXXXX.log")"
 trap 'rm -f "$RESULT" "$LOG"' EXIT
@@ -51,18 +58,20 @@ if [ "$MODE" = "invalid" ]; then
   ERROR="invalid RR_JUDGE_MODE"
 elif [ ! -s "$EVIDENCE" ]; then
   ERROR="no evidence at RR_EVIDENCE ($EVIDENCE)"
-elif ! "$PY" -I -B "$HERE/test_outcomes.py" "$EVIDENCE" --out "$RESULT" --judge-mode "$MODE" >"$LOG" 2>&1; then
+elif ! "$PY" -I -B "$HERE/test_outcomes.py" "$EVIDENCE" --out "$RESULT" --judge-mode "$MODE" --review-queue "$OUT_DIR/review_queue.jsonl" \
+       ${REVIEW_ARGS[@]+"${REVIEW_ARGS[@]}"} >"$LOG" 2>&1; then
   ERROR="test_outcomes.py failed: $(tail -n 3 "$LOG" | tr '\n' ' ')"
 else
   ERROR=""
 fi
 
-RR_ERROR="$ERROR" RR_MODE="$MODE" RR_MODE_WHY="$MODE_WHY" RR_RESULT="$RESULT" RR_OUT="$OUT_DIR" RR_EVID="$EVIDENCE" "$PY" -I -B - <<'PY' || STATUS=1
+RR_LABELS_USED="$LABELS" RR_ERROR="$ERROR" RR_MODE="$MODE" RR_MODE_WHY="$MODE_WHY" RR_RESULT="$RESULT" RR_OUT="$OUT_DIR" RR_EVID="$EVIDENCE" "$PY" -I -B - <<'PY' || STATUS=1
 import json, os, sys
 
 err, out = os.environ["RR_ERROR"], os.environ["RR_OUT"]
 verifier = {"entry": "tests/test.sh", "grader": "tests/test_outcomes.py", "evidence": os.environ["RR_EVID"], "judge_mode": os.environ["RR_MODE"],
-            "judge_mode_why": os.environ["RR_MODE_WHY"], "metric": "reward (raw_score / 100, the normalized rubric score); full_pass is the full-task outcome"}
+            "judge_mode_why": os.environ["RR_MODE_WHY"], "labels": os.environ["RR_LABELS_USED"] or None, "review_queue": "review_queue.jsonl",
+            "metric": "reward (raw_score / 100, the normalized rubric score); full_pass is the full-task outcome; final_score is null while a review item is open"}
 res = None
 if not err:
     try:
@@ -74,7 +83,7 @@ if res is not None and res.get("scope") not in ("full", "no_reply_diagnostic", "
 
 if err:
     res = {"task": "refund-recovery", "scope": "error", "reward": 0.0, "raw_score": 0, "max_score": 100, "full_pass": False, "pass_status": "verifier_error",
-           "forbidden_triggered": [], "needs_review": [], "gates": {}, "items": {}, "error": err}
+           "forbidden_triggered": [], "needs_review": [], "gates": {}, "items": {}, "final_score": None, "error": err}
 else:
     missing = (res.get("judges") or {}).get("votes_missing", 0)
     if res["scope"] == "full":
@@ -99,6 +108,7 @@ if err:
     print(f"test.sh: verifier error: {err}", file=sys.stderr)
     sys.exit(1)
 PY
+[ -f "$OUT_DIR/review_queue.jsonl" ] || : >"$OUT_DIR/review_queue.jsonl"   # always beside reward.json (empty on a verifier error)
 if [ ! -s "$OUT_DIR/reward.txt" ]; then                 # the result writer itself failed: still no pass
   echo "0.0" >"$OUT_DIR/reward.txt"
   printf '{"reward": 0.0, "full_pass": false, "pass_status": "verifier_error", "error": "result writer failed"}\n' >"$OUT_DIR/reward.json"

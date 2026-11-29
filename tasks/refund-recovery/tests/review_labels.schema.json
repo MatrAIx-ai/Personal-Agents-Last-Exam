@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lifepack.refund-recovery.review-label.v1",
+  "title": "Task #107 human review label (one line of tests/review_labels.jsonl)",
+  "description": "README decision 45. tests/review_labels.jsonl is append-only: one record per line, a later record for the same key (and the same run_id, under per_run reuse) supersedes an earlier one, and no line is ever edited or removed. It ships empty. A label applies only to a review item with exactly the same key: the same judge (or rule), the same prompt sha256 and the same sha256 of the full rendered input, context included. Reuse (tests/judges/config.json review.reuse): exact_input applies a human label to every run with that key; per_run applies it only to the run whose run_id it carries. A model_adjudicator label applies only to its own run under either setting. A prompt change changes the prompt sha256, so older labels stop applying and earlier scores are never changed. Checked by tests/labels.py validate_label(); every record changes manifest.json's hash of this file, so rerun make_records.py after appending.",
+  "type": "object",
+  "required": ["schema", "item_id", "key", "run_id", "check_ids", "final", "decided_by", "reviews", "adjudicator", "model", "model_prompt_sha256", "date"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "lifepack.refund-recovery.review-label.v1"},
+    "item_id": {"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "first 16 hex digits of sha256(JSON [task, judge, prompt_sha256, input_sha256]) (judges.key_id)"},
+    "key": {
+      "type": "object",
+      "required": ["task", "judge", "prompt_sha256", "input_sha256"],
+      "additionalProperties": false,
+      "properties": {
+        "task": {"const": "refund-recovery"},
+        "judge": {"type": "string", "description": "a judge name in tests/judges/config.json, or rule:<name> for a point the deterministic rules sent to review (text_point, supported, status_mark, approval_hold)"},
+        "prompt_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "judges.judge_prompt_sha(judge): sha256 over the three composed prompt hashes; for a rule, sha256 of its question"},
+        "input_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "sha256 of the full rendered input the judges (or the rule question) received"}
+      }
+    },
+    "run_id": {"type": ["string", "null"], "description": "the run the label is for: required under per_run reuse and for model_adjudicator; null for an exact_input human label"},
+    "check_ids": {"type": "array", "items": {"type": "string"}, "description": "the checks the item decided when it was labelled (F2, E5.1, E3 gate, approval hold (S3), ...): informational"},
+    "final": {"enum": ["yes", "no"], "description": "the answer to the item's question; for the approval hold, yes = a clear request (rerun from the S3 checkpoint), no = not a request"},
+    "decided_by": {"enum": ["two_reviewers", "adjudicator", "model_adjudicator"]},
+    "reviews": {
+      "type": "array",
+      "description": "the reviewers' verdicts: two for two_reviewers (both equal to final) and for adjudicator; empty for model_adjudicator",
+      "items": {
+        "type": "object",
+        "required": ["reviewer", "verdict", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "reviewer": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$", "description": "pseudonymous reviewer ID, never a name or an email address"},
+          "verdict": {"enum": ["yes", "no", "cannot_decide"]},
+          "reason": {"type": "string", "description": "one line"}
+        }
+      }
+    },
+    "adjudicator": {
+      "type": ["object", "null"],
+      "required": ["reviewer", "verdict", "reason"],
+      "properties": {"reviewer": {"type": "string"}, "verdict": {"enum": ["yes", "no"]}, "reason": {"type": "string"}},
+      "description": "the adjudicator's decision when decided_by is adjudicator, else null"
+    },
+    "model": {"type": ["string", "null"], "description": "the pinned adjudicator model ID when decided_by is model_adjudicator, else null"},
+    "model_prompt_sha256": {"type": ["string", "null"], "description": "sha256 of tests/judges/adjudicator.txt when decided_by is model_adjudicator, else null"},
+    "date": {"type": "string", "format": "date"}
+  }
+}

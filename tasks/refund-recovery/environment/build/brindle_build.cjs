@@ -8,7 +8,7 @@
 // make_records.py writes the files under environment/workspace/brindle/ (or, with --check, only compares them with the disk).
 const fs = require('node:fs');
 const path = require('node:path');
-const ROOT = path.resolve(__dirname, '../../../../../..');
+const ROOT = path.resolve(__dirname, '../../../..');
 const BRINDLE = process.env.BRINDLE_DIR || path.join(ROOT, 'apps', 'brindle');
 const {at, replay, check} = require(path.join(BRINDLE, 'dev', 'replay.cjs'));
 const views = require(path.join(BRINDLE, 'src', 'views.cjs'));

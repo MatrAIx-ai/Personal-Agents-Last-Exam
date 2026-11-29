@@ -14,7 +14,7 @@ const {BRINDLE} = require('./brindle_build.cjs');
 const {fixture} = require(path.join(BRINDLE, 'tests', 'harness.cjs'));
 const brindle = require(path.join(BRINDLE, 'plugin.cjs'));
 const {compile} = require(path.join(BRINDLE, 'tests', 'schema-validator.cjs'));
-const ROOT = path.resolve(__dirname, '../../../../../..');
+const ROOT = path.resolve(__dirname, '../../../..');
 const INPUT = JSON.parse(fs.readFileSync(0, 'utf8'));
 const read = rel => JSON.parse(INPUT.ws[rel]);
 const gold = JSON.parse(INPUT.gold);

@@ -12,7 +12,7 @@ would return it, a permissions object) and expects the matching guard of make_re
 The clean cases must pass, including a real `make_records.py --check` on the tree. The full-build tampers write their copy of the proposal to
 a temporary directory outside the tree and remove it.
 
-Run:  python3 -I -B lifepacks/refund-recovery/tools/selftest_context.py
+Run:  python3 -I -B tasks/refund-recovery/tools/selftest_context.py
 """
 import copy
 import importlib.util
@@ -23,7 +23,7 @@ import sys
 import tempfile
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GEN = os.path.join(PKG, "tasks", "refund-recovery", "environment", "build", "make_records.py")
+GEN = os.path.join(PKG, "environment", "build", "make_records.py")
 spec = importlib.util.spec_from_file_location("make_records", GEN)
 M = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(M)

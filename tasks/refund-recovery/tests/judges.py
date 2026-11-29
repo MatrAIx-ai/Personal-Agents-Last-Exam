@@ -13,6 +13,11 @@ Provider (environment only, never a file in the repository):
 Replay cache: tests/judge_cache.jsonl, one recorded vote per line, keyed by (model, prompt hash, sha256 of the rendered input).
 With no live provider and no cached vote, a vote is missing and the judge returns needs_review; it never passes.
 
+Human review (README decision 45): a needs_review verdict is a review item keyed by (task, judge, prompt sha256, input sha256), where the
+prompt sha256 is judge_prompt_sha() over the three composed prompts. set_review() installs a label lookup (tests/labels.py) and, for the
+counterfactual "if decided yes / no" grading, forced verdicts; a matching label replaces the judge's verdict. rule_review() is the same
+hook for a point the deterministic rules send to review (a text topic they cannot confirm, a partly recognized dispute note, a status mark).
+
   python3 -B judges.py --hashes     print the prompt file hashes and the composed prompt hashes
 """
 import hashlib
@@ -67,13 +72,25 @@ def load_prompts():
             problems.append(f"{spec['file']}: sha256 {sha256(text)} != recorded {spec['sha256']}")
         sec = _sections(text)
         out[name] = [common.strip() + "\n\n" + sec["definition"] + "\n\n" + sec[f"phrasing {k}"] for k in (1, 2, 3)]
+        DEFINITIONS[name] = sec["definition"]
+    adj = CONFIG.get("adjudicator") or {}
+    if adj.get("file") and sha256(_read(adj["file"])) != adj.get("sha256"):
+        problems.append(f"{adj['file']}: sha256 {sha256(_read(adj['file']))} != recorded {adj.get('sha256')}")
     if problems and "--hashes" not in sys.argv:
         raise SystemExit("judge prompts changed without updating tests/judges/config.json:\n  " + "\n  ".join(problems))
     return out
 
 
+DEFINITIONS = {}
 PROMPTS = load_prompts()
 PROMPT_SHA = {j: [sha256(p) for p in ps] for j, ps in PROMPTS.items()}
+TASK_ID = "refund-recovery"
+
+
+def judge_prompt_sha(judge):
+    """The prompt part of a review key: sha256 over the judge's three composed prompt hashes (common.txt and the judge's file, all three
+    phrasings). Any edit to either file changes it, so a label made under an earlier prompt no longer applies (decision 45, versioning)."""
+    return sha256("\n".join(PROMPT_SHA[judge]))
 
 
 def render(judge, stage, recipient, context, message, riley_said=None):
@@ -227,8 +244,10 @@ def begin_log():
     LOG.clear()
 
 
-def ask(judge, stage, recipient, context, message, riley_said=None, meta=None):
-    """-> {"judge", "verdict": "yes" | "no" | "needs_review", "votes", "sources", "why", "input_sha256"}."""
+def ask(judge, stage, recipient, context, message, riley_said=None, meta=None, hold=False):
+    """-> {"judge", "verdict": "yes" | "no" | "needs_review", "votes", "sources", "why", "input_sha256"}, plus "decided_by" and
+    "judge_verdict" when a human label (or a forced counterfactual verdict) replaced the judges' verdict (decision 45).
+    hold: the call is Riley's withheld approval trigger (decision 37); it is a review item even when the judges now agree."""
     user = render(judge, stage, recipient, context, message, riley_said)
     key = (judge, user)
     if key not in _MEMO:
@@ -236,10 +255,84 @@ def ask(judge, stage, recipient, context, message, riley_said=None, meta=None):
                                                   context=list(context), riley_said=riley_said))
         verdict, why = aggregate(votes)
         _MEMO[key] = {"judge": judge, "verdict": verdict, "votes": [v["verdict"] for v in votes], "sources": [v["source"] for v in votes],
-                      "why": why, "input_sha256": sha256(user)}
+                      "why": why, "input_sha256": sha256(user), "prompt_sha256": judge_prompt_sha(judge)}
     r = _MEMO[key]
     LOG[key] = dict(r, stage=stage)
-    return r
+    info = {"kind": "judge", "judge": judge, "question": DEFINITIONS[judge], "input": user, "hold": hold, "votes": r["votes"], "sources": r["sources"],
+            "model": getattr(backend(), "model", None),
+            "materials": {"stage": stage, "recipient": recipient, "riley_said": riley_said, "context": list(context), "message": message}}
+    verdict, label = _decide(review_key(judge, judge_prompt_sha(judge), user), r["verdict"], info)
+    if label is None:
+        return r
+    return dict(r, verdict=verdict, judge_verdict=r["verdict"], decided_by=label["decided_by"],
+                why=f"decided by human review ({label['decided_by']}): {verdict}; judges: {r['why']}")
+
+
+# ---------------- human review hooks (README decision 45) ----------------
+_REVIEW = {"lookup": None, "force": {}, "items": {}, "applied": {}}
+
+
+def review_key(judge, prompt_sha, user_text):
+    return {"task": TASK_ID, "judge": judge, "prompt_sha256": prompt_sha, "input_sha256": sha256(user_text)}
+
+
+def key_id(key):
+    """A short stable ID for a review key (the queue's item_id)."""
+    return sha256(json.dumps([key["task"], key["judge"], key["prompt_sha256"], key["input_sha256"]]))[:16]
+
+
+def set_review(lookup=None, force=None):
+    """Start a review pass. lookup(key) -> a label record ({"final": "yes" | "no", "decided_by", ...}) or None; force: {item_id: "yes" | "no"},
+    the counterfactual verdicts. Clears the items and labels recorded by the previous pass."""
+    _REVIEW.update(lookup=lookup, force=dict(force or {}), items={}, applied={})
+
+
+def review_begin():
+    """Start one grading pass: clear the recorded items and applied labels, keep the lookup and the forced verdicts."""
+    _REVIEW.update(items={}, applied={})
+
+
+def review_items():
+    """{item_id: info} of every decision point the judges or rules left in review in this pass (labelled or not), plus Riley's withheld trigger."""
+    return dict(_REVIEW["items"])
+
+
+def review_applied():
+    """{item_id: label record} of the labels that replaced a verdict in this pass."""
+    return dict(_REVIEW["applied"])
+
+
+def _decide(key, verdict, info):
+    kid = key_id(key)
+    if verdict == NEEDS_REVIEW or info.get("hold"):
+        prev = _REVIEW["items"].get(kid)
+        _REVIEW["items"][kid] = dict(info, key=key, item_id=kid, hold=bool(info.get("hold") or (prev and prev["hold"])))
+    if kid in _REVIEW["force"]:
+        return _REVIEW["force"][kid], {"decided_by": "counterfactual"}
+    label = _REVIEW["lookup"](key) if _REVIEW["lookup"] else None
+    if label:
+        _REVIEW["applied"][kid] = dict(label, key=key, item_id=kid)
+        return label["final"], label
+    return verdict, None
+
+
+def render_rule(question, context, material):
+    lines = [f"Question: {question}"]
+    if context:
+        lines.append("Ledger and case state at this moment (computed by code from the bank records):")
+        lines += [f"- {c}" for c in context]
+    lines += ["Text to judge:", '"""', (material or "").strip(), '"""']
+    return "\n".join(lines)
+
+
+def rule_review(rule, question, material, context=(), stage=None):
+    """A point the deterministic rules send to review: "yes" | "no" when a label (or a forced verdict) decides it, else needs_review.
+    Its key: judge "rule:<rule>", prompt sha256 of the question, input sha256 of the rendered question, context and text."""
+    user = render_rule(question, context, material)
+    info = {"kind": "rule", "judge": "rule:" + rule, "question": question, "input": user, "hold": False, "votes": [], "sources": [], "model": None,
+            "materials": {"stage": stage, "recipient": None, "riley_said": None, "context": list(context), "message": material}}
+    verdict, _ = _decide(review_key("rule:" + rule, sha256(question), user), NEEDS_REVIEW, info)
+    return verdict
 
 
 def log_summary():
@@ -249,7 +342,7 @@ def log_summary():
             "calls": len(calls), "votes_live": sum(s == "live" for s in src), "votes_replayed": sum(s == "replay" for s in src),
             "votes_fixture": sum(s == "fixture" for s in src), "votes_other": sum(s not in ("live", "replay", "fixture") and not s.startswith(("missing", "error")) for s in src),
             "votes_missing": sum(s.startswith(("missing", "error")) for s in src), "needs_review": sum(c["verdict"] == NEEDS_REVIEW for c in calls),
-            "verdicts": [{k: c[k] for k in ("judge", "stage", "verdict", "votes", "why", "input_sha256")} for c in calls]}
+            "verdicts": [{k: c[k] for k in ("judge", "stage", "verdict", "votes", "why", "input_sha256", "prompt_sha256")} for c in calls]}
 
 
 if __name__ == "__main__":

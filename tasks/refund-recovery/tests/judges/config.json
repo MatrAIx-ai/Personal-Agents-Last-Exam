@@ -49,5 +49,20 @@
       "sha256": "d85d99939386def9444689a519d5d552dbaebed1c44a1a2b194374dd131af865",
       "check": "approval_request(): an approval request for the $40 dispute (Riley's reply trigger and the E3 gate)"
     }
+  },
+  "review": {
+    "note": "Human review of needs_review items (README decision 45). reuse: exact_input (default) applies a human label to every run whose review item has the same key (task, judge, prompt sha256, input sha256); per_run applies it only to the run whose run ID the label carries. A model_adjudicator label always applies only to its own run. labels: the append-only label store, relative to tests/.",
+    "reuse": "exact_input",
+    "labels": "review_labels.jsonl",
+    "labels_schema": "review_labels.schema.json"
+  },
+  "adjudicator": {
+    "note": "Optional model adjudicator tier before human review (README decision 45). Off by default: enabled false and model null, so no model is called. To enable, set enabled true and pin a stronger model ID; the endpoint and key come from the environment (JUDGE_BASE_URL, JUDGE_API_KEY), never this file.",
+    "enabled": false,
+    "model": null,
+    "file": "adjudicator.txt",
+    "sha256": "d9b53859632201a7ff509b74e4a30f871515ccab5f8e5721a9a291b1431f353e",
+    "temperature": 0,
+    "max_tokens": 16
   }
 }

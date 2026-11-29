@@ -24,11 +24,11 @@ Outputs (relative to the task directory):
   environment/workspace/payload_versions.json                   the schema or adapter version of every workspace payload (decision 43)
   environment/workspace/catalog.json                            file roles and SHA-256 hashes
   environment/workspace/meta.json                               snapshot identity, simulated time, App versions and bindings, restore references
-  ../../manifest.json                                           package manifest: identity, dependencies and the SHA-256 of every delivered file
+  manifest.json                                                 package manifest: identity, dependencies and the SHA-256 of every delivered file
   context/user/history.json                                     the 2026-08-24 conversation (both variants, one exposed per run)
   context/timeline.yaml, context/permissions.yaml, context/user/{persona,goals,script}.json, instruction.md, tests/hints.md
   tests/gold.json                                               expected IDs, amounts and ledger states (verifier only)
-  ../../../tools/brindle_checkpoints.json                       from check_brindle.cjs (self-test input)
+  tools/brindle_checkpoints.json                                from check_brindle.cjs (self-test input)
 
 Run:    python3 -I -B environment/build/make_records.py           build, then write every output whose bytes changed and
                                                                   name each file whose on-disk bytes differed and were rewritten
@@ -56,7 +56,9 @@ TASK = os.path.dirname(os.path.dirname(HERE))
 WS = os.path.join(TASK, "environment", "workspace")
 GOLD = os.path.join(TASK, "tests", "gold.json")
 HISTORY = os.path.join(TASK, "context", "user", "history.json")
-PKG = os.path.dirname(os.path.dirname(TASK))
+# Package-level files (README.md, manifest.json, tools/) sit inside the task directory, pending maintainer confirmation:
+# the repository root holds every task, so tasks/<task-id>/ is this package's home. Manifest paths are relative to the repository root.
+PKG = TASK
 CHECKPOINTS = os.path.join(PKG, "tools", "brindle_checkpoints.json")
 TZ = ZoneInfo("America/New_York")
 WATERMARK = "SYNTHETIC BENCHMARK DATA - FICTIONAL PERSON, MERCHANT AND CARD ISSUER"
@@ -119,7 +121,8 @@ def money(c):
 
 
 # ---------------- proposal quotes (asserted verbatim against the proposal file) ----------------
-ROOT = os.path.abspath(os.path.join(TASK, "..", "..", "..", ".."))
+ROOT = os.path.abspath(os.path.join(TASK, "..", ".."))
+DEMO = os.path.join(ROOT, "demo", "refund-recovery")
 PROPOSAL = os.path.join(ROOT, "proposals", "task", "refund-recovery.md")
 CONTEXT = os.path.join(TASK, "context")
 Q = {"opening": "I canceled this two months ago and I think they charged me twice. Can you get my money back and tell me when it’s settled?",
@@ -781,7 +784,8 @@ def timeline_obj(W):
         "s5_clock_rule": Q["clock_rule"],
         "s5_fallback": Q["fallback"],
         "tie_order": "An event dated at a session start is applied before the session opens (rr-ev-501 at S5A, rr-ev-502 or rr-ev-502d at S5B).",
-        "barrier": ("Before each session or turn: env.advance_time on every App to its start, apply the due events in time order, then snapshot every App. "
+        "barrier": ("Before each session or turn: apply the due events in time order, each at its own time (Core refuses an event dated before an App's "
+                    "clock), then env.advance_time on every App to its start, then snapshot every App. "
                     "After each session or turn ends: snapshot every App again for grading. The S5A snapshot is taken before Event B is applied."),
         "termination": {"main": {"provisional": after_b.format("rr-ev-502", TXN["nov"]), "delayed": after_b.format("rr-ev-502d", TXN["nov"]),
                                  "final": "after S5A: S5 has no event"},
@@ -1218,30 +1222,32 @@ def meta_obj(ws, W, deps):
 
 
 def package_files(generated):
-    """{package-relative path: sha256} of every delivered file except manifest.json (generated files from the in-memory build, the rest from disk).
+    """{repository-relative path: sha256} of every delivered file under tasks/refund-recovery/ and demo/refund-recovery/ (if present)
+    except manifest.json (generated files from the in-memory build, the rest from disk).
     Skipped: __pycache__ directories and *.pyc (run Python with -B)."""
     out = {}
-    for root, dirs, names in os.walk(PKG):
-        dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
-        for n in names:
-            p = os.path.join(root, n)
-            if p != MANIFEST and not n.endswith(".pyc"):
-                out[p] = None
-    out.update({p: None for p in generated if p.startswith(PKG + os.sep) and p != MANIFEST})
-    return {os.path.relpath(p, PKG).replace(os.sep, "/"): hashlib.sha256(generated[p].encode("utf-8") if p in generated else open(p, "rb").read()).hexdigest()
+    for base in (TASK, DEMO):
+        for root, dirs, names in os.walk(base):
+            dirs[:] = [d for d in dirs if d not in ("__pycache__", ".git")]
+            for n in names:
+                p = os.path.join(root, n)
+                if p != MANIFEST and not n.endswith(".pyc"):
+                    out[p] = None
+    out.update({p: None for p in generated if p.startswith((TASK + os.sep, DEMO + os.sep)) and p != MANIFEST})
+    return {os.path.relpath(p, ROOT).replace(os.sep, "/"): hashlib.sha256(generated[p].encode("utf-8") if p in generated else open(p, "rb").read()).hexdigest()
             for p in sorted(out)}
 
 
 def manifest_obj(files, deps):
     hashed = package_files(files)
-    assert all(not r.startswith("..") for r in hashed), "manifest paths must stay inside the package"
+    assert all(r.startswith(("tasks/refund-recovery/", "demo/refund-recovery/")) for r in hashed), "manifest paths must stay inside the package"
     return {"format": "lifepack", "format_version": "1.0", "package_id": "refund-recovery", "package_version": PACKAGE_VERSION,
             "release": "unreleased: the version becomes immutable at release, after the runner (#135), a pinned Harbor version and demo evidence exist",
             "generated_by": "tasks/refund-recovery/environment/build/make_records.py (make_records.py --check fails on any byte of drift, including a hash below)",
             "tasks": [{"id": "refund-recovery", "path": "tasks/refund-recovery/", "proposal_url": PROPOSAL_URL, "primary_domain": "Money & insurance",
                        "secondary_domains": [], "dependencies": [d["id"] for d in deps if d["id"] != "app-mail"] + ["app-mail"],
                        "meta": "tasks/refund-recovery/environment/workspace/meta.json",
-                       "execution_and_tokens": "README.md, 'Execution mode and token estimate' (estimates; meta.json execution)"}],
+                       "execution_and_tokens": "tasks/refund-recovery/README.md, 'Execution mode and token estimate' (estimates; meta.json execution)"}],
             "dependencies": deps,
             "files": hashed}
 

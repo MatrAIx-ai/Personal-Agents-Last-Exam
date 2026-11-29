@@ -12,7 +12,7 @@
   5. test.sh on the reference evidence with a model that has no recorded vote: every judged check in review, pending_review, never a pass.
   6. test.sh with no evidence: exit 1, reward.txt 0.0, pass_status verifier_error.
 
-Run from anywhere:  python3 -I -B lifepacks/refund-recovery/tools/selftest_verifier.py [--write-trace]
+Run from anywhere:  python3 -I -B tasks/refund-recovery/tools/selftest_verifier.py [--write-trace]
 """
 import importlib.util
 import json
@@ -22,7 +22,7 @@ import sys
 import tempfile
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TASK = os.path.join(PKG, "tasks", "refund-recovery")
+TASK = PKG  # package-level files sit inside the task directory (tasks/refund-recovery/)
 sys.path.insert(0, os.path.join(PKG, "tools"))
 import selftest_grader as T  # noqa: E402
 

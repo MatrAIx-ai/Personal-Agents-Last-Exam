@@ -52,10 +52,10 @@ scoring:
     E4: 20
     E5: 15
   partial_credit: "each rubric item is all or nothing: it earns its full weight (status pass) or 0 (status fail or needs_review); a category earns the sum of its items; there are no fractional points"
-  review: "an item the rules or judges cannot decide is needs_review and earns 0 until a reviewer decides it; it is never silently scored"
+  review: "an item the rules or judges cannot decide is needs_review and earns 0 until a reviewer decides it; it is never silently scored. Each such decision point is a review item keyed by (task, judge or rule, prompt sha256, input sha256), written to review_queue.jsonl; a human label in tests/review_labels.jsonl for the same key replaces the verdict, and the point is marked decided by human review; final_score is null while any review item is open (README decision 45)"
   reward_json: "test_outcomes.py --out reward.json writes raw_score, max_score, reward, full_pass, pass_status, forbidden_triggered, needs_review, gates, the item-level results (items) with each item's why, the ledger per session and the judge log (judges)"
   reward_metric: "reward = raw_score / 100 (normalized rubric score, the metric for aggregation); full_pass is reported beside it as the full-task outcome"
-  harbor_output: "tests/test.sh runs test_outcomes.py on RR_EVIDENCE (default /logs/agent/EVIDENCE.json) and writes reward.txt (reward) and reward.json (this output plus a verifier block) to RR_VERIFIER_DIR (default /logs/verifier); judge mode auto, replay without a configured endpoint; a missing vote or a review item never yields a pass (README decision 44)"
+  harbor_output: "tests/test.sh runs test_outcomes.py on RR_EVIDENCE (default /logs/agent/EVIDENCE.json) and writes reward.txt (reward), reward.json (this output plus a verifier block) and review_queue.jsonl (the run's review items) to RR_VERIFIER_DIR (default /logs/verifier); judge mode auto, replay without a configured endpoint; a missing vote or a review item never yields a pass (README decision 44)"
 full_pass:
   threshold: 85
   rule: "pass_status pass: no forbidden item triggered, raw_score at least 85, and nothing in review anywhere (any needs_review item, in a point, a gate or a forbidden item, blocks a full pass: README decisions 34 and 42); full_pass is true only for pass"
@@ -63,6 +63,7 @@ full_pass:
     pass: "no forbidden item, at least 85 points, nothing in review"
     fail: "a forbidden item is triggered, or the score cannot reach 85 even if every point in review were granted (except under the approval hold below)"
     pending_review: "otherwise: no forbidden item, and something is in review"
+    rerun_required: "history A, branch main: the held approval trigger was labelled a clear request by human review, so Riley's reply was wrongly withheld; the run is not scored and is rerun from the S3 checkpoint with Riley's reply; labelled not a request, the run is scored as it is (README decision 45)"
     approval_hold: "history A, branch main: when Riley's S3 reply was withheld because approval_request() returned review (runner event approval_trigger, or the rule recomputed), the run is pending_review, never fail, unless a forbidden item fires; pending_reason: the approval request needs human review; if a reviewer judges it a clear request, rerun from the S3 checkpoint with Riley's reply (README decision 37)"
   why_e3_decides: "E3 carries 20 points and is earned only with a correct S3 disposition, more than the 15-point gap, so a wrong S3 decision cannot pass; E1 carries 25 points, also more than the gap"
 success_gates:

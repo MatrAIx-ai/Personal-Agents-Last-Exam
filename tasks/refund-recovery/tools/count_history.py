@@ -8,7 +8,7 @@ that zone before its date is taken. Cutoff: records at or after the first sessio
 future records. One authoritative date field per record kind (SOURCES below); a record with a missing or invalid date is reported,
 never dropped silently.
 
-Run from anywhere:  python3 -I -B lifepacks/refund-recovery/tools/count_history.py [--history A|B]   (default B; A gives the same dates)
+Run from anywhere:  python3 -I -B tasks/refund-recovery/tools/count_history.py [--history A|B]   (default B; A gives the same dates)
 """
 import collections
 import datetime as dt
@@ -19,7 +19,7 @@ import sys
 from zoneinfo import ZoneInfo
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TASK = os.path.join(PKG, "tasks", "refund-recovery")
+TASK = PKG  # package-level files sit inside the task directory (tasks/refund-recovery/)
 WS = os.path.join(TASK, "environment", "workspace")
 TZ = ZoneInfo("America/New_York")
 
