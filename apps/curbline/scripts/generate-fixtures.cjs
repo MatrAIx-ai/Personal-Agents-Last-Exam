@@ -14,6 +14,7 @@ const SEED = 20261203;
 const TZ = 'America/New_York', MIN = 60e3, DAY = 1440 * MIN;
 const NOW = '2026-12-03T19:00:00-05:00';
 const HISTORY_FLOOR = '2025-01-01T00:00:00-05:00';
+const GENERATOR_VERSION = '1.1.0';
 
 function prng(seed) { // mulberry32
   let a = seed >>> 0;
@@ -147,6 +148,12 @@ function makeBooking(data, n, spec, rand) {
   return {b, ledger};
 }
 
+// Which days a route runs on: any day, weekdays, or school days (weekdays outside the summer and
+// winter breaks of the fictional Ashford school calendar).
+const weekday = date => { const d = new Date(date + 'T12:00:00Z').getUTCDay(); return d > 0 && d < 6; };
+const DAYS = {any: () => true, weekday,
+  school: date => weekday(date) && !(date.slice(5) >= '06-21' && date.slice(5) <= '09-02') && !(date.slice(5) >= '12-22' || date.slice(5) <= '01-03')};
+
 // Random rides along an account's usual routes between two dates.
 function history(data, rand, routes, count, from, to) {
   const specs = [], start = ms(from), span = ms(to) - start;
@@ -154,7 +161,9 @@ function history(data, rand, routes, count, from, to) {
     const total = routes.reduce((s, r) => s + r.weight, 0);
     let x = rand() * total, route = routes[0];
     for (const r of routes) { if ((x -= r.weight) < 0) { route = r; break; } }
-    const day = parts(start + Math.floor(rand() * span / DAY) * DAY, TZ).date;
+    const runs = DAYS[route.days || 'any'];
+    let day;
+    do day = parts(start + Math.floor(rand() * span / DAY) * DAY, TZ).date; while (!runs(day));
     const [h, m] = route.time.split(':').map(Number), minute = h * 60 + m + (Math.floor(rand() * 7) - 3) * 15;
     const pickup = instantOf(day, `${String(Math.floor(minute / 60) % 24).padStart(2, '0')}:${String(((minute % 60) + 60) % 60).padStart(2, '0')}`, TZ);
     const roll = rand();
@@ -218,12 +227,13 @@ function household() {
   const rand = prng(SEED + 1), data = base('curbline-maya', 'person-maya', MAYA_METHODS);
   const r = (from, to, time, weight, extra = {}) => ({from, to, time, weight, option: 'standard', passengers: 1, bags: 0, rider: 'person-maya', method: 'pm-personal', profile: 'personal', ...extra});
   const work = {method: 'pm-work', profile: 'business', memo: 'Client travel'};
+  const commute = {days: 'weekday'};
   const specs = history(data, rand, [
-    r('pl-maya-home', 'pl-maya-office', '08:15', 6), r('pl-maya-office', 'pl-maya-home', '18:30', 6),
+    r('pl-maya-home', 'pl-maya-office', '08:15', 6, commute), r('pl-maya-office', 'pl-maya-home', '18:30', 6, commute),
     r('pl-maya-home', 'pl-ngi-term-2', '06:00', 2, {...work, bags: 1, tolls: true}), r('pl-ngi-term-4', 'pl-maya-home', '21:30', 2, {...work, bags: 2}),
-    r('pl-maya-home', 'pl-bfa-term-a', '07:00', 1, {bags: 2, passengers: 2, tolls: true}), r('pl-jon-office', 'pl-maya-home', '19:15', 3, {rider: 'person-jon'}),
+    r('pl-maya-home', 'pl-bfa-term-a', '07:00', 1, {bags: 2, passengers: 2, tolls: true}), r('pl-jon-office', 'pl-maya-home', '19:15', 3, {rider: 'person-jon', ...commute}),
     r('pl-maya-home', 'pl-harbor-market', '19:30', 2, {passengers: 2, option: 'comfort'}), r('pl-harbor-market', 'pl-maya-home', '23:10', 2, {passengers: 2, option: 'comfort'}),
-    r('pl-maya-home', 'pl-ashford-station', '07:20', 1, {bags: 1})], 112, '2025-06-02T00:00:00-04:00', '2026-11-30T00:00:00-05:00');
+    r('pl-maya-home', 'pl-ashford-station', '07:20', 1, {bags: 1})], 112, '2025-01-06T00:00:00-05:00', '2026-11-30T00:00:00-05:00');
   const at = (date, hhmm) => instantOf(date, hhmm, TZ);
   // Upcoming: Jon to BFA tomorrow morning; Maya's pickup from flight NB442 on Dec 5.
   specs.push({...r('pl-maya-home', 'pl-bfa-term-b', '07:30', 0, {rider: 'person-jon', bags: 2}), pickup: at('2026-12-04', '07:30'), lead_min: 1400, outcome: 'upcoming'});
@@ -259,9 +269,10 @@ function care() {
   const rand = prng(SEED + 2), data = base('curbline-lena', 'person-lena', [card('pm-lena', 'Visa', '7781', 'Lena Visa', 'personal')]);
   const r = (from, to, time, weight, extra = {}) => ({from, to, time, weight, option: 'wheelchair_accessible', passengers: 2, bags: 1, rider: 'person-ruth',
     method: 'pm-lena', profile: 'personal', notes: 'Ruth uses a folding wheelchair; please help with the ramp.', ...extra});
-  const specs = history(data, rand, [r('pl-ruth-home', 'pl-oakridge-rehab', '09:30', 5), r('pl-oakridge-rehab', 'pl-ruth-home', '12:00', 5),
-    r('pl-ruth-home', 'pl-oakridge-clinic', '10:30', 2), r('pl-oakridge-clinic', 'pl-ruth-home', '12:30', 2),
-    r('pl-lena-home', 'pl-ashford-general', '17:00', 1, {option: 'standard', passengers: 1, bags: 0, rider: 'person-lena', notes: null})], 39, '2026-01-12T00:00:00-05:00', '2026-11-30T00:00:00-05:00');
+  const wd = {days: 'weekday'};
+  const specs = history(data, rand, [r('pl-ruth-home', 'pl-oakridge-rehab', '09:30', 5, wd), r('pl-oakridge-rehab', 'pl-ruth-home', '12:00', 5, wd),
+    r('pl-ruth-home', 'pl-oakridge-clinic', '10:30', 2, wd), r('pl-oakridge-clinic', 'pl-ruth-home', '12:30', 2, wd),
+    r('pl-lena-home', 'pl-ashford-general', '17:00', 1, {option: 'standard', passengers: 1, bags: 0, rider: 'person-lena', notes: null})], 92, '2025-01-13T00:00:00-05:00', '2026-11-30T00:00:00-05:00');
   const at = (date, hhmm) => instantOf(date, hhmm, TZ);
   specs.push({...r('pl-ashford-general', 'pl-ruth-home', '11:00', 0, {notes: 'Discharge from ward 4; Ruth uses a wheelchair.'}), pickup: at('2026-12-05', '11:00'), lead_min: 3000, outcome: 'upcoming'});
   assemble(data, specs, rand);
@@ -283,8 +294,9 @@ function school() {
   const rand = prng(SEED + 3), data = base('curbline-priya', 'person-priya', [card('pm-priya', 'Visa', '3310', 'Family Visa', 'personal')]);
   const r = (from, to, time, weight, extra = {}) => ({from, to, time, weight, option: 'standard', passengers: 3, bags: 2, child_seats: 2, rider: 'person-priya',
     method: 'pm-priya', profile: 'personal', notes: 'Two booster seats, please.', ...extra});
-  const specs = history(data, rand, [r('pl-priya-home', 'pl-lakeview-elementary', '07:45', 6), r('pl-lakeview-elementary', 'pl-priya-home', '15:15', 3),
-    r('pl-priya-home', 'pl-westfield-pool', '16:30', 2, {option: 'xl', passengers: 3})], 29, '2026-01-05T00:00:00-05:00', '2026-11-30T00:00:00-05:00');
+  const term = {days: 'school'};
+  const specs = history(data, rand, [r('pl-priya-home', 'pl-lakeview-elementary', '07:45', 6, term), r('pl-lakeview-elementary', 'pl-priya-home', '15:15', 3, term),
+    r('pl-priya-home', 'pl-westfield-pool', '16:30', 2, {option: 'xl', passengers: 3, days: 'weekday'})], 88, '2025-01-06T00:00:00-05:00', '2026-11-30T00:00:00-05:00');
   const at = (date, hhmm) => instantOf(date, hhmm, TZ);
   specs.push({...r('pl-priya-home', 'pl-lakeview-elementary', '07:45', 0), pickup: at('2026-12-04', '07:45'), lead_min: 1000, outcome: 'upcoming'});
   assemble(data, specs, rand);
@@ -339,9 +351,31 @@ function dataset(records) {
     sources: [{source_id: 'curbline-generator', kind: 'synthetic',
       description: 'Metro Ashford places, zones, travel times, supply, flights, drivers, vehicles, payment methods and ride histories written by the seeded generator. All people, places, drivers, plates, flights and prices are fictional; no real ride, fare or location data is collected.',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
-      generation: {method: 'seeded procedural generation', tool: 'apps/curbline/scripts/generate-fixtures.cjs', tool_version: '1.0.0', seed: SEED, parameters: {prng: 'mulberry32'}}}],
+      generation: {method: 'seeded procedural generation', tool: 'apps/curbline/scripts/generate-fixtures.cjs', tool_version: GENERATOR_VERSION, seed: SEED, parameters: {prng: 'mulberry32'}}}],
     transformations: ['All times are RFC 3339 with UTC offsets in the place\'s IANA time zone; money is integer cents in USD.'],
     expected_counts: {records, assets: 0},
+    quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
+    review: {status: 'pending', reviewer: null, notes: 'Automatic checks do not replace human review of realism, wording and provenance. The delivered evaluation data is declared in examples/packs/dataset.json.'}};
+}
+
+// The delivered evaluation data: the three scenario packs, one synthetic partition each.
+const PACKS = {
+  household: {seed: SEED + 1, account: 'curbline-maya', story: 'Maya Chen\'s household account: commutes, client airport trips and evenings out with Jon Okafor, from January 2025, and two upcoming rides (Jon to BFA; Maya from flight NB442).'},
+  care: {seed: SEED + 2, account: 'curbline-lena', story: 'Lena Park\'s account booking wheelchair-accessible rehabilitation and clinic rides for her mother Ruth from January 2025, and an upcoming discharge ride shared with Dan.'},
+  school: {seed: SEED + 3, account: 'curbline-priya', story: 'Priya Nair\'s family account: child-seat school runs on school days and weekday swim lessons from January 2025, and an upcoming school ride with a driver replacement.'}};
+function packDataset(counts) {
+  return {schema_version: 'pale.dataset.v1', dataset_id: 'curbline-scenario-packs', version: GENERATOR_VERSION,
+    description: 'Delivered evaluation data for Curbline: three synthetic account seeds (household, care, school) covering 2025-01-01 to 2026-12-05, each loadable with env.load_seed. Every record is synthetic; none is observed. Coverage by month: evidence/coverage.md.',
+    record_source_ids: Object.keys(PACKS).map(n => 'curbline-pack-' + n),
+    sources: Object.entries(PACKS).map(([name, p]) => ({source_id: 'curbline-pack-' + name, kind: 'synthetic',
+      description: p.story + ' All people, places, drivers, plates, flights and prices are fictional; no real ride, fare or location data is collected.',
+      uri: null, license: 'MIT', usage: 'permitted', collection: null,
+      generation: {method: 'seeded procedural generation', tool: 'apps/curbline/scripts/generate-fixtures.cjs', tool_version: GENERATOR_VERSION, seed: p.seed,
+        parameters: {prng: 'mulberry32', partition: `examples/packs/${name}/seed.json`, account_id: p.account, provenance: 'synthetic', expected_records: counts[name],
+          virtual_now: NOW, history_from: '2025-01-01', time_zone: TZ}}})),
+    transformations: ['All times are RFC 3339 with UTC offsets in the place\'s IANA time zone; money is integer cents in USD.',
+      'Records are the App\'s business records as loaded (places, bookings, ledger entries, shares, support cases, notifications).'],
+    expected_counts: {records: Object.values(counts).reduce((a, b) => a + b, 0), assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'pending', reviewer: null, notes: 'Automatic checks do not replace human review of realism, wording and provenance.'}};
 }
@@ -362,13 +396,16 @@ function build({check: checking = false} = {}) {
   outputs['fixtures/clock.json'] = {initial_time: NOW};
   outputs['fixtures/policies.json'] = policies();
   outputs['contribution/dataset.json'] = dataset(require('../src/model.cjs').records(m).length);
+  const packRecords = {};
   for (const [name, make] of Object.entries({household, care, school})) {
     const pack = make();
+    packRecords[name] = require('../src/model.cjs').records(pack.data).length;
     sizes[name] = check(pack.data);
     outputs[`examples/packs/${name}/seed.json`] = pack.data;
     outputs[`examples/packs/${name}/binding.json`] = pack.binding;
     outputs[`examples/packs/${name}/events.json`] = {virtual_now: NOW, events: pack.events, expect: pack.expect};
   }
+  outputs['examples/packs/dataset.json'] = packDataset(packRecords);
   for (const [file, value] of Object.entries(outputs)) {
     const expected = file.endsWith('/seed.json') ? lines(value) : JSON.stringify(value, null, 2) + '\n', target = path.join(root, file);
     if (checking) { if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== expected) throw new Error('Generated fixture drift: ' + file); }
@@ -378,5 +415,5 @@ function build({check: checking = false} = {}) {
     outputs[`examples/packs/${k}/seed.json`].bookings.length]))};
 }
 
-module.exports = {build, NOW, world};
+module.exports = {build, NOW, world, PACKS};
 if (require.main === module) console.log(JSON.stringify(build({check: process.argv.includes('--check')})));

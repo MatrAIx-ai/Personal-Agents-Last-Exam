@@ -1,19 +1,22 @@
 'use strict';
 // Curbline → Messaging → Mail through the public runtime, with three Mail instances (booker Maya,
 // rider Jon, sharee Ava). Each instance has its own router configuration, receiver_state_namespace and
-// channel.email grant, following examples/workflows/mail-to-mail/. Run from a full checkout:
+// channel.email grant, following examples/workflows/mail-to-mail/. Needs the pinned runtime and Mail 1.3.0,
+// from the checkout or from PALE_RUNTIME_ROOT and PALE_MAIL_ROOT (see tests/pale-runtime.cjs):
 //   node apps/curbline/examples/mail-integration/run.cjs
+// The router resolves its registry and package_root inside its own repository root, so each world
+// assembles one in a temporary directory: copies of runtime/, Mail and Curbline, and a Mail registry
+// written here. Nothing outside that directory is read or written.
 // Cases: (1) booking_confirmed reaches Maya's inbox and pickup_details reaches Jon's separate inbox,
 // each with a committed receipt; (2) republishing returns duplicate: true; (3) an ungranted recipient is
 // rejected, that Mail instance is unchanged and the notification becomes delivery_failed; (4) Ava's
 // inbox, with share scope status, has no vehicle or ETA text.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), assert = require('node:assert/strict');
-const pkg = path.resolve(__dirname, '../..');
-let root = pkg; while (!fs.existsSync(path.join(root, 'runtime/client.cjs'))) { const up = path.dirname(root); if (up === root) throw Error('Run inside the PALE checkout'); root = up; }
-const {Client} = require(path.join(root, 'runtime/client.cjs'));
+const {pkg, runtimeDir, mailDir} = require('../../tests/pale-runtime.cjs');
+const RUNTIME = runtimeDir(), MAIL = mailDir(RUNTIME);
+const {Client} = require(path.join(RUNTIME, 'client.cjs'));
 const publisher = require('../../src/publisher.cjs');
 const {airportRide, assign} = require('../../tests/helpers.cjs');
-const MAIL_REGISTRY = path.join(root, 'examples/registry.mail.json');
 const RUN = 'curbline-mail', NOW = '2026-12-03T19:00:00-05:00';
 
 const PEOPLE = [['person-maya', 'Maya Chen', 'maya'], ['person-jon', 'Jon Okafor', 'jon'], ['person-ava', 'Ava Chen', 'ava']];
@@ -21,7 +24,7 @@ const binding = {people: PEOPLE.map(([person_id, name]) => ({person_id, name})),
   accounts: [{app_id: 'curbline', account_id: 'curbline-maya', owner_person_id: 'person-maya'},
     ...PEOPLE.map(([person_id, , s]) => ({app_id: 'mail', account_id: 'mail-' + s, owner_person_id: person_id}))], objects: {}};
 function mailBundle() {
-  const dataset = JSON.parse(fs.readFileSync(path.join(root, 'examples/apps/mail/contribution/dataset.json')));
+  const dataset = JSON.parse(fs.readFileSync(path.join(MAIL, 'contribution/dataset.json')));
   dataset.dataset_id = 'curbline-mail-recipients'; dataset.description = 'Empty synthetic inboxes for the Curbline integration example';
   dataset.expected_counts = {records: 0, assets: 0};
   return {dataset, catalog: {schema_version: 'pale.asset-catalog.v1', catalog_id: 'curbline-mail-empty', app_id: 'mail', dataset_ref: 'dataset.json', assets: [], extensions: []}, blobs: {}};
@@ -31,9 +34,14 @@ async function world(ungranted = null) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'curbline-mail-')), clients = [];
   const open = async c => { clients.push(c); await c.initialize(); return c; };
   try {
-    fs.cpSync(pkg, path.join(dir, 'pkg/curbline'), {recursive: true});
-    const registry = path.join(dir, 'pkg/registry.json');
-    fs.writeFileSync(registry, JSON.stringify({schema_version: 1, apps: [{app_id: 'curbline', version: '1.0.0', path: 'curbline'}], initial_time: NOW}));
+    // The assembled root: runtime/ (without its own tests), apps/mail, apps/curbline and two registries.
+    const root = path.join(dir, 'root');
+    fs.cpSync(RUNTIME, path.join(root, 'runtime'), {recursive: true, filter: src => src !== path.join(RUNTIME, 'tests')});
+    fs.cpSync(MAIL, path.join(root, 'apps/mail'), {recursive: true});
+    fs.cpSync(pkg, path.join(root, 'apps/curbline'), {recursive: true, filter: src => !src.startsWith(path.join(pkg, 'node_modules'))});
+    const registry = path.join(root, 'registry.curbline.json'), MAIL_REGISTRY = path.join(root, 'registry.mail.json');
+    fs.writeFileSync(registry, JSON.stringify({schema_version: 1, apps: [{app_id: 'curbline', version: '1.0.0', path: 'apps/curbline'}], initial_time: NOW}));
+    fs.writeFileSync(MAIL_REGISTRY, JSON.stringify({schema_version: 1, apps: [{app_id: 'mail', version: '1.3.0', path: 'apps/mail'}], initial_time: NOW}));
     const infra = await open(new Client('curbline', 'infra', RUN, dir, 'curbline-infra', {registry}));
     const agent = await open(new Client('curbline', 'agent', RUN, dir, 'curbline-agent', {registry}));
     let s = await infra.call('env.snapshot');
@@ -51,8 +59,8 @@ async function world(ungranted = null) {
       assert.equal(seeded.status, 'ready', JSON.stringify(seeded));
       inboxes[person] = await open(new Client('mail', 'agent', RUN, stateDir, ns + '-reader', {registry: MAIL_REGISTRY}));
       const config = path.join(dir, 'router-' + short + '.json');
-      fs.writeFileSync(config, JSON.stringify({schema_version: 2, registry: 'examples/registry.mail.json', receiver_state_namespace: ns,
-        publishers: [{app_id: 'curbline', account_id: 'curbline-maya', owner_person_id: 'person-maya', package_root: path.relative(root, pkg),
+      fs.writeFileSync(config, JSON.stringify({schema_version: 2, registry: 'registry.mail.json', receiver_state_namespace: ns,
+        publishers: [{app_id: 'curbline', account_id: 'curbline-maya', owner_person_id: 'person-maya', package_root: 'apps/curbline',
           contribution_ref: 'contribution/contribution.json',
           allowed_recipients: person === ungranted ? [] : [{app_id: 'mail', account_id: ns, channel: 'channel.email'}]}],
         authentication: {mode: 'trusted-stdio'}}));

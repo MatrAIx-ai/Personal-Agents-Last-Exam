@@ -1,13 +1,14 @@
 'use strict';
-// Runtime checks through real MCP processes (needs the public PALE checkout):
+// Runtime checks through real MCP processes (needs the pinned public runtime: the checkout, or
+// PALE_RUNTIME_ROOT; a missing runtime fails, it is never skipped):
 //   node apps/curbline/tests/runtime.integration.cjs
 // A repeated request_id returns the original booking with one hold; a write with a version taken before
 // an event is stale_version; env.advance_time runs no App code (a needs_attention booking then reads as
-// lapsed while the snapshot is unchanged); two resets give byte-identical business data and virtual time.
+// lapsed while the snapshot is unchanged); two resets give byte-identical business data and virtual time;
+// every scenario pack loads with env.load_seed and its history reads back through curbline.bookings.list.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), assert = require('node:assert/strict');
-const pkg = path.resolve(__dirname, '..');
-let root = pkg; while (!fs.existsSync(path.join(root, 'runtime/client.cjs'))) { const up = path.dirname(root); if (up === root) { console.log('SKIP: no PALE runtime checkout'); process.exit(0); } root = up; }
-const {Client} = require(path.join(root, 'runtime/client.cjs'));
+const {pkg, runtimeDir} = require('./pale-runtime.cjs');
+const {Client} = require(path.join(runtimeDir(), 'client.cjs'));
 const {airportRide, flightStatus} = require('./helpers.cjs');
 
 async function main() {
@@ -66,6 +67,23 @@ async function main() {
     assert.equal(JSON.stringify(b.snapshot.data), baseline.data);
     assert.equal(b.snapshot.virtual_now, baseline.time);
     report.double_reset = 'byte-identical data and virtual time, equal to the loaded baseline';
+
+    // Every scenario pack loads through env.load_seed, and its whole history is readable by the Agent.
+    report.packs = {};
+    for (const name of ['household', 'care', 'school']) {
+      const dir = path.join(pkg, 'examples/packs', name), read = f => JSON.parse(fs.readFileSync(path.join(dir, f)));
+      const seed = read('seed.json'), script = read('events.json');
+      s = await snap();
+      const loaded = await infra.call('env.load_seed', {expected_version: s.version, request_id: 'pack-' + name, virtual_now: script.virtual_now, binding: read('binding.json'), data: seed});
+      assert.equal(loaded.status, 'ready', JSON.stringify(loaded));
+      const listed = (await agent.call('curbline.bookings.list', {})).bookings;
+      const pickups = listed.map(b => b.pickup_at).sort((x, y) => Date.parse(x) - Date.parse(y));
+      assert.equal(listed.length, seed.bookings.length, name);
+      assert.ok(pickups[0] < '2025-02', name + ' history from January 2025');
+      const early = (await agent.call('curbline.bookings.list', {from: '2025-01-01T00:00:00-05:00', to: '2025-03-31T23:59:59-04:00'})).bookings;
+      assert.ok(early.length > 0, name + ' Q1 2025 readable by range');
+      report.packs[name] = {bookings: listed.length, earliest_pickup: pickups[0], latest_pickup: pickups[pickups.length - 1], q1_2025: early.length};
+    }
     return report;
   } finally {
     await Promise.allSettled(clients.map(c => c.close()));

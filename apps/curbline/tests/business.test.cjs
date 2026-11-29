@@ -8,6 +8,7 @@ const path = require('node:path');
 const plugin = require('../plugin.cjs');
 const {fixture} = require('./harness.cjs');
 const H = require('./helpers.cjs');
+const {compile} = require('./schema-validator.cjs');
 const {airportRide, bfaRide, book, flightStatus, assign, arrive, start, complete, noShow, driverCancelled, market, delivery, ev, PA218} = H;
 
 const unchanged = (f, fn, code) => { const before = f.data; assert.throws(fn, e => e.code === code, 'expected ' + code); assert.deepEqual(f.data, before); };
@@ -530,7 +531,6 @@ test('Mail row: the example wire message is the one in the proposal', () => {
     subject: 'bk-7', data: {channel: 'channel.email', recipient: {kind: 'person_ref', id: 'person-maya'},
       source_object: {app_id: 'curbline', account_id: 'curbline-maya', object_type: 'booking', object_id: 'bk-7'},
       content: {title: 'Pickup needs attention: flight now arrives at BFA', body: {format: 'text/plain', text: n.body}, asset_ids: []}, extensions: []}});
-  const {compile} = require('./schema-validator.cjs');
   const valid = compile(require('../schemas/mail-router-message.schema.json'), path.resolve(__dirname, '../schemas'));
   assert.ok(valid(m), 'valid against Mail\'s wire schema');
 });
@@ -552,9 +552,23 @@ test('fixtures: history starts on or after 2025-01-01 and is dense after 2026-01
     const seed = require(`../examples/packs/${name}/seed.json`);
     const times = seed.bookings.map(b => Date.parse(b.created_at));
     assert.ok(Math.min(...times) >= Date.parse('2025-01-01T00:00:00-05:00'), name);
+    assert.ok(Math.min(...times) < Date.parse('2025-02-01T00:00:00-05:00'), name + ' history reaches January 2025');
     const recent = seed.bookings.filter(b => Date.parse(b.pickup_at) >= Date.parse('2026-01-01T00:00:00-05:00')).length;
     assert.ok(recent >= 25, name + ' has ' + recent + ' rides in 2026');
   }
+});
+
+test('dataset: the packs are declared as the delivered evaluation data, and the coverage report is current', () => {
+  const validDataset = compile(require('../schemas/dataset.schema.json'), path.resolve(__dirname, '../schemas'));
+  const declared = require('../examples/packs/dataset.json');
+  assert.ok(validDataset(declared), 'pale.dataset.v1');
+  assert.ok(declared.sources.every(s => s.kind === 'synthetic' && s.generation.parameters.provenance === 'synthetic'));
+  const {count, run} = require('../scripts/coverage.cjs');
+  const r = count();
+  assert.equal(r.dataset.loaded_records, declared.expected_counts.records);
+  assert.deepEqual(r.global.empty_months, [], 'every month of 2025-2026 has records');
+  assert.equal(r.global.out_of_window, 0);
+  run({check: true});
 });
 
 for (const name of ['household', 'care', 'school']) {
