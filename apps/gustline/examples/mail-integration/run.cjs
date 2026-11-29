@@ -29,7 +29,7 @@ async function world(granted) {
   fs.cpSync(pkg, path.join(dir, 'pkg/gustline'), {recursive: true, filter: s => !s.includes('node_modules')});
   const registry = path.join(dir, 'pkg/registry.json');
   fs.writeFileSync(registry, JSON.stringify({schema_version: 1, apps: [{app_id: 'gustline', version: '1.0.0', path: 'gustline'}],
-    initial_time: '2027-10-08T09:30:00-07:00'}));
+    initial_time: '2026-10-09T09:30:00-07:00'}));
   const config = path.join(dir, 'router.json');
   fs.writeFileSync(config, JSON.stringify({schema_version: 2, registry: 'examples/registry.mail.json', publishers: [{
     app_id: 'gustline', account_id: 'gustline-maya', owner_person_id: 'person-maya', package_root: path.relative(root, pkg),
@@ -45,7 +45,7 @@ async function world(granted) {
     '--config', config, '--publisher', 'gustline', '--run', run, '--state-dir', dir]}); clients.push(router); await router.initialize(); step('router up');
   const snap = await gustline.call('env.snapshot');
   const loaded = await gustline.call('env.load_seed', {expected_version: snap.version, request_id: 'seed-maya', data: seed(), binding,
-    virtual_now: '2027-10-08T09:30:00-07:00'});
+    virtual_now: '2026-10-09T09:30:00-07:00'});
   assert.equal(loaded.status, 'ready', JSON.stringify(loaded)); step('seeded');
   const apply = async event => {
     const s = await gustline.call('env.snapshot');
@@ -89,18 +89,18 @@ async function main() {
     assert.equal((await w.inbox()).length, before + 1);
     report.case2_duplicate = {duplicate: again.duplicate, inbox_unchanged: true};
     // Case 4: a forecast issued at 23:10 is held by quiet hours and published only after the clock passes 07:00.
-    await w.apply({event_id: 'ev-fc-2310', at: '2027-10-08T23:10:00-07:00', operation: 'weather.forecast_issued',
-      payload: issuance({id: 'fc-2310', issued: '2027-10-08T23:00:00-07:00', gust: t => (t === Date.parse('2027-10-09T17:00:00-07:00') ? 62 : 20)})});
+    await w.apply({event_id: 'ev-fc-2310', at: '2026-10-09T23:10:00-07:00', operation: 'weather.forecast_issued',
+      payload: issuance({id: 'fc-2310', issued: '2026-10-09T23:00:00-07:00', gust: t => (t === Date.parse('2026-10-10T17:00:00-07:00') ? 62 : 20)})});
     assert.equal((await publisher.deliver({infra: w.gustline, router: w.router})).length, 0);
     const held = (await w.notifications()).find(x => x.rule_id === 'rule-2');
     assert.equal(held.status, 'held_quiet_hours');
-    await w.advance('2027-10-09T07:00:00-07:00');                        // env.advance_time: no App code runs
+    await w.advance('2026-10-10T07:00:00-07:00');                        // env.advance_time: no App code runs
     const released = await publisher.deliver({infra: w.gustline, router: w.router});
     assert.equal(released.length, 1);
     assert.equal(released[0].notification_id, held.notification_id);
     assert.equal(released[0].receipt.status, 'committed');
     assert.equal((await w.inbox()).length, before + 2);
-    report.case4_quiet_hours = {notification_id: held.notification_id, released_at: '2027-10-09T07:00:00-07:00', receipt: released[0].receipt.status};
+    report.case4_quiet_hours = {notification_id: held.notification_id, released_at: '2026-10-10T07:00:00-07:00', receipt: released[0].receipt.status};
   } finally { await w.close(); }
   // Case 3: without a grant the message is rejected, Mail is unchanged and the notification is delivery_failed.
   const u = await world(false);

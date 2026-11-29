@@ -16,7 +16,7 @@ async function main() {
   fs.mkdirSync(out, {recursive: true});
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gustline-browser-')), checks = [];
   const record = (name, condition = true) => { assert.ok(condition, name); checks.push(name); };
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true, args: ['--no-sandbox']});
   let host, infra;
   try {
     host = await start({app: 'gustline', registry: path.join(pkg, 'registry.json'), stateDir, run: 'browser-gustline'});
@@ -38,6 +38,8 @@ async function main() {
     const controller = fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8');
     record('Controller covers every declared business tool', require('../tools.json').every(t => controller.includes("'" + t.name + "'")));
     record('Business discovery has no management tools', (await host.client.request('tools/list')).result.tools.every(t => !t.name.startsWith('env.')));
+    record('Place page draws the hourly graph and the alert locator', await page.locator('canvas.graph').count() === 1 && await page.locator('canvas.locator').count() === 1);
+    record('No horizontal page scroll at 1280 px (long AQI category names wrap)', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await page.screenshot({path: path.join(out, 'place.png'), fullPage: true});
 
     // Save a place from the gazetteer, with a label that must render as text.
@@ -71,10 +73,13 @@ async function main() {
     await dialog.locator('[data-field=metric]').selectOption('gust_kph');
     await dialog.locator('[data-field=threshold]').fill('45');
     await dialog.locator('[data-field=delivery]').selectOption('mail');
+    const formText = await dialog.innerText();
+    record('Rule form has no stray "null" and shows metric names, not API keys', !/\bnull\b/.test(formText) && formText.includes('Wind gust (kph)') && !formText.includes('gust_kph'));
     await submit();
     let rule = (await data()).rules.find(r => r.metric === 'gust_kph' && r.threshold === 45);
     record('Browser rule create commits a real rule', !!rule && rule.delivery === 'mail' && rule.saved_place_id === 'sp-2');
     await page.locator('[data-nav=rules]').click(); await idle();
+    record('Rule descriptions read as words', !/_kph|_c\b|_pct/.test(await page.locator('#records').innerText()));
     await page.locator(`[data-record-id="${rule.rule_id}"]`).click(); await idle();
     await page.getByRole('button', {name: 'Edit rule'}).click(); await dialog.waitFor();
     await dialog.locator('[data-field=threshold]').fill('55'); await submit();

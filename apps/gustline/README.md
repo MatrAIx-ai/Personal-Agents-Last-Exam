@@ -14,8 +14,9 @@ cd apps/gustline
 npm test
 npm run example
 
-# Regenerate, or check for drift in, the generated contracts and fixtures
+# Regenerate, or check for drift in, the generated contracts, fixtures and coverage report
 npm run build
+npm run coverage
 npm run check
 
 # From the repository root: real MCP verification with the public runtime
@@ -26,9 +27,13 @@ cd apps/gustline && npm run integration
 # The web pages, through the shared Web Host (from the repository root; see gui/README.md)
 node runtime/web/server.cjs --app gustline --registry apps/gustline/registry.json --run web-demo --profile sandbox
 node apps/gustline/tests/browser.test.cjs   # needs `npm ci` and `npx playwright install chromium`
+# Delivery evidence: reference captures and Gustline's own pages, workflow by workflow
+node apps/gustline/scripts/capture-references.cjs && node apps/gustline/scripts/capture-gui.cjs
 ```
 
-`npm run integration` runs `tests/runtime.integration.cjs` and then `examples/mail-integration/run.cjs`. The first checks a repeated `request_id`, `stale_version` after an event, `env.advance_time` releasing a quiet-hour hold, and two byte-identical resets. The second checks Mail delivery, duplicate republishing, an ungranted recipient, and a quiet-hour release.
+Delivery evidence (reference comparison, workflow sequences, coverage report): [evidence/README.md](evidence/README.md).
+
+`npm run integration` runs `tests/runtime.integration.cjs` and then `examples/mail-integration/run.cjs`. The first checks a repeated `request_id`, `stale_version` after an event, `env.advance_time` releasing a quiet-hour hold, and two byte-identical resets, then loads each scenario pack with `env.load_seed` and reads its 2025 history back through the Agent tools. Set `PALE_RUNTIME_ROOT` to the public `runtime/` directory to run it outside a checkout; a missing runtime fails the run instead of skipping it. The second checks Mail delivery, duplicate republishing, an ungranted recipient, and a quiet-hour release.
 
 ## Package boundary
 
@@ -36,7 +41,7 @@ Business tests and the example run from this folder with only the package. MCP v
 
 ## Web pages
 
-Gustline has its own web pages (`gui/index.html`, `gui/src/app.js`, declared in `contribution/gui.json`), served by the shared Web Host like the personal Apps. They cover all 25 business tools: saved places with forecasts, observations, air quality, alerts and daylight; rules; notifications; the gazetteer; and settings. See [gui/README.md](gui/README.md) for how to start them and the browser check.
+Gustline has its own web pages (`gui/index.html`, `gui/src/app.js`, declared in `contribution/gui.json`), served by the shared Web Host like the personal Apps. They cover all 25 business tools: saved places with forecasts (an hourly graph of temperature, dew point, precipitation chance, wind and gusts, then hour and day tables), observations, air quality, alerts (with a locator of the places each alert covers) and daylight; rules; notifications; the gazetteer; and settings. Each workflow is shown next to weather.gov, AirNow and EnviroFlash in [evidence/README.md](evidence/README.md). See [gui/README.md](gui/README.md) for how to start them and the browser check.
 
 ## Workflows
 
@@ -77,15 +82,26 @@ Each pack in `examples/packs/<name>/` has a `seed.json` and `binding.json` that 
 
 | Pack | Contents |
 | :--- | :--- |
-| `desert-storm` | A park in `America/Denver` for a person in `America/Chicago`: two providers with three issuances each, storms arriving earlier in later issuances, a Flood Watch that is issued and then updated, an informational park closure, 48 observations, a trip-window thunder rule and an alert rule |
-| `smoke-week` | Two air areas and monitors with five days of hourly PM2.5 and O3 (240 rows), ten daily air-quality forecasts, a smoke advisory that is issued, extended and cancelled, an observed-AQI trip rule and an AQI-category forecast rule |
-| `commuter-week` | Home, work and school with two issuances a day for seven days, heat and wind advisories, a severe thunderstorm warning at night, four rules (commute gusts, pickup heat, heat alerts, severe alerts with the quiet-hour override) and six notifications from the previous week |
+| `desert-storm` | September 2026. A park in `America/Denver` for a person in `America/Chicago`: two providers with three issuances each, storms arriving earlier in later issuances, a Flood Watch that is issued and then updated, an informational park closure, 48 observations, a trip-window thunder rule, an alert rule, and heat and gust rules |
+| `smoke-week` | October 2026. Two air areas and monitors with five days of hourly PM2.5 and O3 (240 rows), ten daily air-quality forecasts, a smoke advisory that is issued, extended and cancelled, an observed-AQI trip rule, an AQI-category forecast rule, a fire-weather alert rule and a frost rule at home |
+| `commuter-week` | A December 2026 winter week in `America/Chicago`: home, work and school with two issuances a day, snow on Tuesday and Wednesday, a Winter Storm Warning that is issued and then extended, a Friday Wind Advisory and arctic front, and five rules (commute gusts, wind chill at school-bus time, winter alerts with the quiet-hour override, summer storm and heat alerts, afternoon heat at pickup) |
 
 ## Data
 
 `scripts/generate-fixtures.cjs` writes every fixture and pack deterministically from a fixed seed; `npm run check` fails if a regenerated file differs.
 
-**History from 2025-01-01.** Each account's history starts in January 2025, while each fixture's own clock (the task timeline) is in 2026 or 2027. Saved places and rules date from January 2025. Past official alerts are kept, about one per zone every other month. Past notifications come from replaying synthetic alerts, short forecasts and observations through Gustline's own event handlers in time order (`scripts/history.cjs`), so each one has exactly the trigger key, text and status rules the App itself would produce. The short forecasts and observations used for that replay are not kept, as a real service keeps its alerts and notifications but not every superseded issuance; their IDs start with `h-`, and past alerts start with `al-h-`. Every pack stays under 400 KB in total, and pack files keep one record per line. All places, stations, issuances, observations, alerts, people and rules are synthetic. The EPA AQI breakpoints and the NOAA solar equations are public-domain U.S. government works, recorded in `contribution/dataset.json`.
+**Timeline.** Every fixture's own clock is in 2026: the minimal fixture at 2026-10-09 09:30 PDT, the packs in September, October and December 2026. History starts on 2025-01-01, so together the packs cover 2025-01-01 to 2026-12-07. The evaluation data is declared in `examples/packs/dataset.json`; [evidence/coverage.md](evidence/coverage.md) counts it by month and pack (`npm run coverage`, checked by `npm run check`).
+
+**History from 2025-01-01** (`scripts/history.cjs`). Weather follows a simple seasonal climate for each place: rounded regional monthly highs, wet days, a diurnal range and 6.5 °C per km of elevation. So January in Lakeport is cold and snowy, and July at Dune Flats is hot with monsoon storms. What each account keeps, all readable through the App's tools:
+
+- one afternoon observation per day for every saved place's station (`gustline.observations.get`);
+- past official alerts drawn from the season's typical events, issued at varied times, with a third later extended or cancelled (`gustline.alerts.list`, `gustline.alerts.get`);
+- the forecast issuances, air forecasts and observations that past rules fired on (`gustline.forecast.history`, `gustline.observations.get`);
+- the notifications they produced.
+
+Notifications come from replaying those events through Gustline's own handlers in time order, so each has exactly the trigger key, text and status rules the App itself produces. A rule fires in a month only when its threshold is plausible for that place and season (no heat notices in a Lakeport January), by a varying margin, up to three times a month. A history issuance keeps only the eight hours around the hour the rule read. History IDs start with `h-`, and past alerts with `al-h-`.
+
+Every pack stays under 400 KB in total, and pack files keep one record per line. All places, stations, issuances, observations, alerts, people and rules are synthetic. The EPA AQI breakpoints and the NOAA solar equations are public-domain U.S. government works, recorded in `contribution/dataset.json`.
 
 ## Implementation notes
 
@@ -102,6 +118,6 @@ Each pack in `examples/packs/<name>/` has a `seed.json` and `binding.json` that 
 ## Limitations
 
 - PM2.5 and PM10 AQI use hourly concentrations, not EPA NowCast; reads label each pollutant's averaging basis.
-- No live feeds, radar, maps, pollen, marine or aviation products.
+- No live feeds, radar, pollen, marine or aviation products. Gustline has no zone outlines or base map: the alert locator places the account's known places by latitude and longitude and shades the ones an alert covers.
 - One account per App instance. The web pages run on the shared loopback Web Host; there is no production remote deployment.
 - Automatic invocation of the outbound adapter after events belongs to the planned runner; the example and tests invoke it explicitly.

@@ -1,0 +1,109 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "gustline-scenario-packs",
+  "version": "1.1.0",
+  "description": "Delivered evaluation data for Gustline: three synthetic account seeds with scenario events, together covering 2025-01-01 to 2026-12-07, each loadable with env.load_seed. Every record is synthetic; none is observed. Coverage by month: evidence/coverage.md.",
+  "record_source_ids": [
+    "gustline-pack-desert-storm",
+    "gustline-pack-smoke-week",
+    "gustline-pack-commuter-week"
+  ],
+  "sources": [
+    {
+      "source_id": "gustline-pack-desert-storm",
+      "kind": "synthetic",
+      "description": "Kai Morgan's account: a storm day at Dune Flats Park in September 2026 (two providers, a flood watch issued then moved earlier, a park closure), after history from January 2025. All people, places, stations, monitors, forecasts, observations and alerts are fictional; no real weather, air-quality or alert data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation with a regional climate model (scripts/history.cjs) and replay through the App's own event handlers",
+        "tool": "apps/gustline/scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": 20271009,
+        "parameters": {
+          "prng": "mulberry32",
+          "history_seed": 20271108,
+          "partition": "examples/packs/desert-storm/seed.json",
+          "account_id": "gustline-kai",
+          "provenance": "synthetic",
+          "expected_records": 41,
+          "virtual_now": "2026-09-11T14:00:00-06:00",
+          "history_from": "2025-01-01",
+          "history_until": "2026-09-08"
+        }
+      }
+    },
+    {
+      "source_id": "gustline-pack-smoke-week",
+      "kind": "synthetic",
+      "description": "Marcus Webb's account: a wildfire-smoke week at a Cedar Basin campground in October 2026 (five days of hourly PM2.5 and ozone, daily air forecasts, a smoke advisory issued, extended and cancelled), after history from January 2025. All people, places, stations, monitors, forecasts, observations and alerts are fictional; no real weather, air-quality or alert data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation with a regional climate model (scripts/history.cjs) and replay through the App's own event handlers",
+        "tool": "apps/gustline/scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": 20271010,
+        "parameters": {
+          "prng": "mulberry32",
+          "history_seed": 20271109,
+          "partition": "examples/packs/smoke-week/seed.json",
+          "account_id": "gustline-marcus",
+          "provenance": "synthetic",
+          "expected_records": 47,
+          "virtual_now": "2026-10-05T08:00:00-07:00",
+          "history_from": "2025-01-01",
+          "history_until": "2026-10-03"
+        }
+      }
+    },
+    {
+      "source_id": "gustline-pack-commuter-week",
+      "kind": "synthetic",
+      "description": "Priya Nair's account: a December 2026 winter commuting week in Lakeport (twice-daily forecasts, a winter storm warning issued then extended, a wind advisory, a cold snap at school-bus time), after history from January 2025. All people, places, stations, monitors, forecasts, observations and alerts are fictional; no real weather, air-quality or alert data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation with a regional climate model (scripts/history.cjs) and replay through the App's own event handlers",
+        "tool": "apps/gustline/scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": 20271011,
+        "parameters": {
+          "prng": "mulberry32",
+          "history_seed": 20271110,
+          "partition": "examples/packs/commuter-week/seed.json",
+          "account_id": "gustline-priya",
+          "provenance": "synthetic",
+          "expected_records": 78,
+          "virtual_now": "2026-12-07T06:00:00-06:00",
+          "history_from": "2025-01-01",
+          "history_until": "2026-12-03"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "All times are RFC 3339 with the place's UTC offset; values are stored in metric units.",
+    "History IDs start with h- (alerts al-h-); the scenario week keeps its own IDs."
+  ],
+  "expected_counts": {
+    "records": 166,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automatic checks do not replace human review of the realism of the weather and air series and the wording of alerts and notifications."
+  }
+}

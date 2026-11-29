@@ -8,8 +8,8 @@ import {el as node, tag, metadata, textBlock} from '/shared/client.js';
 // a form opens is sent with the write, an unchanged retry reuses its request_id, and a stale form reports
 // the conflict instead of silently refreshing.
 
-// Optional children written as `condition && el(...)` are skipped rather than shown as "false".
-const el = (name, attrs, ...children) => node(name, attrs, ...children.flat().filter(c => c !== false && c !== undefined));
+// Optional children written as `condition && el(...)` or `x ? el(...) : null` are skipped, not shown as text.
+const el = (name, attrs, ...children) => node(name, attrs, ...children.flat().filter(c => c !== false && c !== undefined && c !== null));
 
 const css = new CSSStyleSheet();
 css.replaceSync(`
@@ -25,13 +25,19 @@ body[data-app=gustline] .content{padding:24px 28px;max-width:1200px}.stack{displ
 .alert{border-left:4px solid #d9822b;background:#fff8ef;border-radius:8px;padding:10px 14px;margin-bottom:8px}
 .alert.severe,.alert.extreme{border-color:#c0392b;background:#fff1f0}.alert.informational{border-color:#7a8596;background:#f5f7fa}
 .alert button{margin-top:6px;font-size:11px;padding:4px 8px}
-.chip{display:inline-block;white-space:nowrap;border-radius:999px;padding:1px 9px;font-size:11px;background:#eef2f8;color:#4e5d74;margin-right:6px}
+.chip{display:inline-block;max-width:100%;overflow-wrap:normal;border-radius:999px;padding:1px 9px;font-size:11px;line-height:1.5;background:#eef2f8;color:#4e5d74;margin-right:6px}
 .chip.good{background:#e5f6ea;color:#22693a}.chip.moderate{background:#fff6d6;color:#7a5c00}.chip.unhealthy_for_sensitive_groups{background:#ffe9d6;color:#8a4600}
 .chip.unhealthy,.chip.very_unhealthy,.chip.hazardous,.chip.delivery_failed{background:#fde4e4;color:#932222}
 .chip.delivered{background:#e5f6ea;color:#22693a}.chip.held_quiet_hours,.chip.pending_delivery{background:#fff6d6;color:#7a5c00}
 table.history{width:100%;border-collapse:collapse;font-size:12px}table.history td,table.history th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 .muted-card{color:var(--muted);font-size:12px}.weekdays{display:flex;gap:6px;flex-wrap:wrap}.weekdays label{display:flex;gap:4px;align-items:center;font-size:12px}
 .weekdays input{width:auto}.filter{padding:0 22px 12px}.inline{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.graph{width:100%;height:260px;display:block}.locator{width:100%;height:220px;display:block;border-radius:8px;background:#f5f7fb}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11px;color:var(--muted);margin-top:6px}.legend i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+.k-temp{background:#c0392b}.k-dew{background:#2e8b57}.k-precip{background:#3b82c488;height:8px!important}.k-wind{background:#6b4fbb}.k-gust{background:repeating-linear-gradient(90deg,#b07cd6 0 4px,transparent 4px 7px)}
+.aq-day{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:9px 0;border-bottom:1px solid #f1f3f7;font-size:12px}.aq-day span:first-child{color:var(--muted)}
+.alert-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,40%);gap:16px;align-items:start}
+@media(max-width:760px){body[data-app=gustline] .content{padding:16px}.alert-body{grid-template-columns:1fr}.day{grid-template-columns:78px 70px 44px 1fr}.place-head h2{font-size:23px}}
 `);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, css];
 document.title = 'Gustline · PALE';
@@ -72,6 +78,18 @@ function wall(text) {
   return {date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}`, weekday, label: `${weekday} ${m[2]}/${m[3]}${year} ${m[4]}:${m[5]}`};
 }
 const words = s => String(s ?? '').replace(/_/g, ' ');
+// Display names for rule metrics and alert events (the API keys stay in data attributes and requests).
+const LABELS = {temp_max_c: 'High temperature (°C)', temp_min_c: 'Low temperature (°C)', temp_c: 'Temperature (°C)',
+  feels_like_c: 'Feels-like temperature (°C)', precip_prob_pct: 'Chance of precipitation (%)', precip_mm: 'Precipitation (mm)',
+  thunder_prob_pct: 'Chance of thunder (%)', gust_kph: 'Wind gust (kph)', uv_index: 'UV index', aqi: 'AQI',
+  aqi_forecast_category: 'AQI forecast category (1 Good – 6 Hazardous)'};
+const SHORT = {temp_max_c: 'High', temp_min_c: 'Low', temp_c: 'Temperature', feels_like_c: 'Feels like', precip_prob_pct: 'Chance of precipitation',
+  precip_mm: 'Precipitation', thunder_prob_pct: 'Chance of thunder', gust_kph: 'Gusts', uv_index: 'UV index', aqi: 'AQI', aqi_forecast_category: 'AQI forecast category'};
+const UNITS = {temp_max_c: ' °C', temp_min_c: ' °C', temp_c: ' °C', feels_like_c: ' °C', precip_prob_pct: '%', precip_mm: ' mm',
+  thunder_prob_pct: '%', gust_kph: ' kph', uv_index: '', aqi: '', aqi_forecast_category: ''};
+const titleCase = s => words(s).replace(/\b\w/g, c => c.toUpperCase());
+const eventName = e => titleCase(e);
+const PROVIDER_NAMES = {gustline: 'Gustline model', regional_office: 'Regional Weather Office'};
 const chip = (text, kind = text) => el('span', {class: 'chip ' + kind}, words(text));
 const card = (title, ...body) => el('section', {class: 'card'}, el('h3', {}, title), ...body);
 const failed = (title, error) => card(title, el('p', {class: 'muted-card'}, words(error.code || '') + (error.message && error.code !== error.message ? ': ' + error.message : '')));
@@ -151,6 +169,7 @@ async function placePage() {
     attempt('gustline.alerts.list', {place_id: place.place_id}),
     attempt('gustline.astro.get', {place_id: place.place_id, date: now.slice(0, 10)}),
     attempt('gustline.forecast.history', {place_id: place.place_id, kind: 'weather'})]);
+  const gazetteer = (await attempt('gustline.places.search', {query: ''})).places || [];
   const head = el('div', {class: 'place-head'},
     el('div', {}, el('span', {class: 'kicker'}, words(place.kind) + ' · ' + place.time_zone), el('h2', {}, s.label), el('small', {}, place.name)),
     el('div', {class: 'actions'},
@@ -159,7 +178,7 @@ async function placePage() {
         el('button', {type: 'button', onclick: () => settingsForm({default_saved_place_id: s.saved_place_id}).catch(showError)}, 'Make default'),
       has('gustline.rules.create') && el('button', {type: 'button', onclick: () => ruleForm(null, {saved_place_id: s.saved_place_id}).catch(showError)}, 'New rule here'),
       has('gustline.saved_places.remove') && el('button', {type: 'button', onclick: () => confirmWrite('Remove ' + s.label + '?', 'gustline.saved_places.remove', {saved_place_id: s.saved_place_id}, 'Place removed.').catch(showError)}, 'Remove')));
-  const sections = [head, alertsCard(alerts)];
+  const sections = [head, alertsCard(alerts, place, gazetteer)];
   const cards = el('div', {class: 'cards'});
   if (obs) cards.append(obs.error ? failed('Now', obs.error) : nowCard(obs, units));
   if (air) cards.append(air.error ? failed('Air quality now', air.error) : airCard(air));
@@ -167,9 +186,10 @@ async function placePage() {
     metadata('Civil dawn', wall(astro.civil_dawn).time), metadata('Sunrise', wall(astro.sunrise).time),
     metadata('Sunset', wall(astro.sunset).time), metadata('Civil dusk', wall(astro.civil_dusk).time)));
   if (airDays) cards.append(airDays.error ? failed('Air quality forecast', airDays.error) : card('Air quality forecast',
-    ...airDays.days.map(d => metadata(d.date, el('span', {}, chip(d.aqi_category), d.dominant_pollutant ? d.dominant_pollutant.toUpperCase() : ''))),
+    ...airDays.days.map(d => el('div', {class: 'aq-day'}, el('span', {}, wall(d.date + 'T12:00').weekday + ' ' + d.date.slice(5)),
+      el('span', {}, chip(titleCase(d.aqi_category).replace(' For ', ' for '), d.aqi_category), d.dominant_pollutant ? tag(d.dominant_pollutant.toUpperCase().replace('PM25', 'PM2.5')) : null))),
     airDays.narrative ? el('small', {}, airDays.narrative) : null));
-  sections.push(cards, hourly.error ? failed('Next hours', hourly.error) : hourlyCard(hourly, units),
+  sections.push(cards, hourly.error ? failed('Next hours', hourly.error) : graphCard(hourly, units), hourly.error ? null : hourlyCard(hourly, units),
     daily.error ? failed('Next days', daily.error) : dailyCard(daily, units), history.error ? failed('Forecast issuances', history.error) : historyCard(history));
   return el('div', {class: 'stack'}, ...sections);
 }
@@ -188,25 +208,100 @@ function airCard(r) {
     el('div', {}, r.category ? chip(r.category) : null, r.dominant_pollutant ? tag(r.dominant_pollutant.toUpperCase()) : null, r.stale ? chip('stale', 'delivery_failed') : null),
     el('small', {}, r.basis), el('small', {}, 'Monitor ' + r.monitor_id + ' · table ' + r.aqi_table));
 }
-function alertsCard(r) {
+function alertsCard(r, place, gazetteer) {
   if (r.error) return failed('Official alerts', r.error);
   const live = r.alerts.filter(a => ['active', 'upcoming'].includes(a.status));
   const past = r.alerts.length - live.length;
   return card('Official alerts', ...(live.length ? live.map(a => el('div', {class: 'alert ' + a.version.severity + (a.informational ? ' informational' : '')},
-    el('strong', {}, a.version.headline), el('div', {}, chip(a.status), chip(a.version.severity), a.informational ? chip('informational') : null,
-      el('small', {}, wall(a.version.onset).label + ' – ' + wall(a.version.expires).label + ' · ' + a.version.issuer)),
-    a.version.instruction ? textBlock(a.version.instruction) : null,
-    el('button', {type: 'button', onclick: () => alertDialog(a.alert_id).catch(showError)}, 'Version history (' + a.latest_version + ')')))
+    el('div', {class: 'alert-body'}, el('div', {},
+      el('strong', {}, a.version.headline), el('div', {}, chip(a.status), chip(a.version.severity), a.informational ? chip('informational') : null,
+        el('small', {}, wall(a.version.onset).label + ' – ' + wall(a.version.expires).label + ' · ' + a.version.issuer)),
+      a.version.instruction ? textBlock(a.version.instruction) : null,
+      el('button', {type: 'button', onclick: () => alertDialog(a.alert_id).catch(showError)}, 'Version history (' + a.latest_version + ')')),
+    locator(a, place, gazetteer))))
     : [el('p', {class: 'muted-card'}, 'No active or upcoming alerts.')]),
   past ? el('small', {}, past + ' past or cancelled alert' + (past === 1 ? '' : 's') + ' for this place.') : null);
 }
+// ---- drawings (canvas: the Host's content policy disables SVG) ----
+function canvasFor(cls, label, draw) {
+  const c = el('canvas', {class: cls, role: 'img', 'aria-label': label});
+  // Drawn once the canvas has a layout size, and again when it changes.
+  const paint = () => { const w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; const k = devicePixelRatio || 1;
+    c.width = w * k; c.height = h * k; const g = c.getContext('2d'); g.scale(k, k); g.clearRect(0, 0, w, h); draw(g, w, h); };
+  new ResizeObserver(paint).observe(c);
+  return c;
+}
+// Hourly graph: temperature and dew point above, chance of precipitation (bars) with wind and gusts below.
+function graphCard(r, units) {
+  const P = r.periods, us = units === 'us', T = us ? 'temp_f' : 'temp_c', D = us ? 'dew_point_f' : 'dew_point_c', W = us ? 'wind_mph' : 'wind_kph', G = us ? 'gust_mph' : 'gust_kph';
+  const colors = {temp: '#c0392b', dew: '#2e8b57', precip: '#3b82c4', wind: '#6b4fbb', gust: '#b07cd6', grid: '#e3e7ee', text: '#6b778a'};
+  const summary = P.length ? `Hourly forecast from ${wall(P[0].start).label} to ${wall(P.at(-1).start).label}: temperature ${Math.min(...P.map(p => p[T]))} to ${Math.max(...P.map(p => p[T]))}, highest chance of precipitation ${Math.max(...P.map(p => p.precip_prob_pct ?? 0))}%.` : 'No hourly periods.';
+  const graph = canvasFor('graph', summary, (g, w, h) => {
+    const left = 34, right = 34, top = 10, mid = h * 0.55, bottom = h - 22, n = P.length, x = i => left + (n < 2 ? 0 : i * (w - left - right) / (n - 1));
+    const temps = P.flatMap(p => [p[T], p[D]]).filter(v => typeof v === 'number'), lo = Math.floor(Math.min(...temps) - 2), hi = Math.ceil(Math.max(...temps) + 2);
+    const ty = v => top + (hi - v) / (hi - lo || 1) * (mid - top - 8);
+    const winds = P.flatMap(p => [p[W], p[G]]).filter(v => typeof v === 'number'), wmax = Math.max(10, Math.ceil(Math.max(...winds, 0) / 10) * 10);
+    const py = v => bottom - v / 100 * (bottom - mid - 8), wy = v => bottom - v / wmax * (bottom - mid - 8);
+    g.font = '10px sans-serif'; g.lineWidth = 1;
+    for (const [y, text, side] of [[ty(hi), hi + '°', 'l'], [ty(lo), lo + '°', 'l'], [py(100), '100%', 'l'], [py(0), '0', 'l'], [wy(wmax), wmax + (us ? ' mph' : ' kph'), 'r']]) {
+      g.strokeStyle = colors.grid; g.beginPath(); g.moveTo(left, y); g.lineTo(w - right, y); g.stroke();
+      g.fillStyle = colors.text; g.textAlign = side === 'l' ? 'right' : 'left'; g.fillText(text, side === 'l' ? left - 4 : w - right + 4, y + 3);
+    }
+    const bar = Math.max(2, (w - left - right) / Math.max(n, 1) * 0.6);
+    g.fillStyle = colors.precip + '88';
+    P.forEach((p, i) => { if (typeof p.precip_prob_pct === 'number') g.fillRect(x(i) - bar / 2, py(p.precip_prob_pct), bar, py(0) - py(p.precip_prob_pct)); });
+    const line = (key, color, y, dash = []) => { g.strokeStyle = color; g.lineWidth = 2; g.setLineDash(dash); g.beginPath(); let on = false;
+      P.forEach((p, i) => { const v = p[key]; if (typeof v !== 'number') { on = false; return; } on ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)); on = true; }); g.stroke(); g.setLineDash([]); };
+    line(D, colors.dew, ty); line(T, colors.temp, ty); line(W, colors.wind, wy); line(G, colors.gust, wy, [4, 3]);
+    g.fillStyle = colors.text; g.textAlign = 'center';
+    P.forEach((p, i) => { const t = wall(p.start); if (i % 3 === 0) g.fillText(t.time === '00:00' ? t.weekday : t.time.slice(0, 2) + 'h', x(i), h - 6); });
+    P.forEach((p, i) => { if (i % 3 === 0 && typeof p[T] === 'number') { g.fillStyle = colors.temp; g.fillText(Math.round(p[T]) + '°', x(i), ty(p[T]) - 6); } });
+  });
+  const key = (cls, text) => el('span', {}, el('i', {class: cls}), text);
+  return card(`Hourly graph · ${PROVIDER_NAMES[r.provider] || r.provider} · issued ${wall(r.issued_at).label}`, graph,
+    el('div', {class: 'legend'}, key('k-temp', 'Temperature'), key('k-dew', 'Dew point'), key('k-precip', 'Chance of precipitation'), key('k-wind', 'Wind'), key('k-gust', 'Gusts')));
+}
+// Where an alert applies: the places Gustline knows near this one, by latitude and longitude, with the
+// places the alert's areas cover shaded. Gustline has no zone outlines or base map, so this is a locator.
+function locator(a, place, gazetteer) {
+  const areas = a.version.areas || {}, covers = p => (areas.zone_ids || []).includes(p.zone_id) || (p.air_area_id && (areas.air_area_ids || []).includes(p.air_area_id)) || (areas.place_ids || []).includes(p.place_id);
+  const near = gazetteer.filter(p => Math.abs(p.latitude - place.latitude) < 3 && Math.abs(p.longitude - place.longitude) < 4);
+  const inside = near.filter(covers), outside = near.filter(p => !covers(p));
+  const fill = {minor: '#e9b44c', moderate: '#d9822b', severe: '#c0392b', extreme: '#8e1b10'}[a.version.severity] || '#7a8596';
+  const label = `Area covered: ${inside.map(p => p.name).join(', ') || 'none of your places'}` + (outside.length ? `. Not covered: ${outside.map(p => p.name).join(', ')}.` : '.');
+  const c = canvasFor('locator', label, (g, w, h) => {
+    // At least about 50 km across, so two places in one town do not fill the frame.
+    const lats = near.map(p => p.latitude), lons = near.map(p => p.longitude), half = (a, b) => Math.max(0.25, (b - a) / 2 + 0.08);
+    const mLa = (Math.min(...lats) + Math.max(...lats)) / 2, mLo = (Math.min(...lons) + Math.max(...lons)) / 2;
+    const hLa = half(Math.min(...lats), Math.max(...lats)), hLo = half(Math.min(...lons), Math.max(...lons));
+    const [la0, la1, lo0, lo1] = [mLa - hLa, mLa + hLa, mLo - hLo, mLo + hLo];
+    const scale = Math.min((w - 60) / (lo1 - lo0), (h - 40) / (la1 - la0)), cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
+    const X = p => w / 2 + (p.longitude - cx) * scale, Y = p => h / 2 - (p.latitude - cy) * scale;
+    g.fillStyle = fill + '33'; g.strokeStyle = fill; g.lineWidth = 1.5;
+    for (const p of inside) { g.beginPath(); g.arc(X(p), Y(p), 26, 0, 2 * Math.PI); g.fill(); }
+    if (inside.length > 1) { g.beginPath(); inside.forEach((p, i) => (i ? g.lineTo(X(p), Y(p)) : g.moveTo(X(p), Y(p)))); g.closePath(); g.lineWidth = 34; g.strokeStyle = fill + '33'; g.lineJoin = 'round'; g.stroke(); }
+    g.font = '11px sans-serif'; g.textAlign = 'left';
+    const used = [];
+    for (const p of [...near].sort((a, b) => Y(a) - Y(b))) {
+      g.fillStyle = covers(p) ? fill : '#7a8596'; g.beginPath(); g.arc(X(p), Y(p), p.place_id === place.place_id ? 6 : 4, 0, 2 * Math.PI); g.fill();
+      // Labels that would overlap an earlier one move down a line.
+      let ly = Y(p) + 4; while (used.some(u => Math.abs(u - ly) < 13)) ly += 13;
+      used.push(ly); g.fillStyle = '#253144';
+      g.fillText((p.place_id === place.place_id ? '★ ' : '') + p.name, Math.min(X(p) + 9, w - g.measureText(p.name).width - 16), ly);
+    }
+    // Scale bar: 10 km at this latitude.
+    const km = 10 / 111 * scale; g.strokeStyle = '#7a8596'; g.lineWidth = 2; g.beginPath(); g.moveTo(12, h - 12); g.lineTo(12 + km, h - 12); g.stroke();
+    g.fillStyle = '#7a8596'; g.fillText('10 km', 16 + km, h - 8);
+  });
+  return el('div', {}, c, el('small', {}, label + ' Positions by latitude and longitude; no base map.'));
+}
 function hourlyCard(r, units) {
   const temp = units === 'us' ? 'temp_f' : 'temp_c', gust = units === 'us' ? 'gust_mph' : 'gust_kph';
-  return card(`Next hours (${unit(units, '°C, kph', '°F, mph')}) · ${r.provider} · issued ${wall(r.issued_at).label}`,
+  return card(`Next hours (${unit(units, '°C, kph', '°F, mph')}) · ${PROVIDER_NAMES[r.provider] || r.provider} · issued ${wall(r.issued_at).label}`,
     el('div', {class: 'hours'}, ...r.periods.map(p => el('div', {class: 'hour'}, el('small', {}, wall(p.start).time),
       el('strong', {}, p[temp] ?? '—'), el('small', {}, (p.precip_prob_pct ?? '—') + '% rain'), el('small', {}, 'gust ' + (p[gust] ?? '—'))))),
     r.not_provided.length ? el('small', {}, 'Not forecast by this provider: ' + r.not_provided.map(words).join(', ')) : null,
-    r.other_providers_available.length ? el('small', {}, 'Also available: ' + r.other_providers_available.join(', ')) : null);
+    r.other_providers_available.length ? el('small', {}, 'Also available: ' + r.other_providers_available.map(p => PROVIDER_NAMES[p] || p).join(', ')) : null);
 }
 function dailyCard(r, units) {
   const hi = units === 'us' ? 'high_f' : 'high_c', lo = units === 'us' ? 'low_f' : 'low_c';
@@ -232,8 +327,9 @@ const KINDS = {forecast_threshold: ['temp_max_c', 'temp_min_c', 'feels_like_c', 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function describe(r) {
   const place = saved.find(s => s.saved_place_id === r.saved_place_id)?.label || r.saved_place_id;
-  if (r.kind === 'official_alert') return `Alerts at ${place}: ${r.alert_events.length ? r.alert_events.map(words).join(', ') : 'any event'}${r.min_severity ? ', ' + r.min_severity + ' or worse' : ''}`;
-  return `${words(r.metric)} ${r.comparator === 'gte' ? '≥' : '≤'} ${r.threshold} at ${place}${r.look_ahead_hours ? ' within ' + r.look_ahead_hours + ' h' : ''}`;
+  if (r.kind === 'official_alert') return `Alerts at ${place}: ${r.alert_events.length ? r.alert_events.map(eventName).join(', ') : 'any event'}${r.min_severity ? ', ' + r.min_severity + ' or worse' : ''}`;
+  const forecast = r.kind === 'forecast_threshold' ? ' forecast' : '';
+  return `${SHORT[r.metric] || words(r.metric)}${forecast} ${r.comparator === 'gte' ? '≥' : '≤'} ${r.threshold}${UNITS[r.metric] ?? ''} at ${place}${r.look_ahead_hours ? ' within ' + r.look_ahead_hours + ' h' : ''}`;
 }
 async function rulesPage() {
   const rules = (await call('gustline.rules.list')).rules;
@@ -258,7 +354,7 @@ async function ruleDetail(summary) {
   el('article', {}, el('span', {class: 'kicker'}, words(r.kind) + ' · revision ' + r.revision), el('h2', {}, describe(r)),
     el('p', {}, chip(r.status), chip(r.delivery), r.notify_on_clear ? chip('notify on clear') : null, r.severe_override ? chip('severe overrides quiet hours') : null),
     metadata('Window', windowText), metadata('Quiet hours', r.quiet_hours ? r.quiet_hours.start + '–' + r.quiet_hours.end : 'None'),
-    r.kind === 'forecast_threshold' ? metadata('Provider', r.provider) : null, metadata('Created', wall(r.created_at).label),
+    r.kind === 'forecast_threshold' ? metadata('Provider', PROVIDER_NAMES[r.provider] || r.provider) : null, metadata('Created', wall(r.created_at).label),
     el('h3', {}, 'History'), el('table', {class: 'history'}, el('tr', {}, el('th', {}, 'Rev.'), el('th', {}, 'When'), el('th', {}, 'Change')),
       ...r.history.map(h => el('tr', {}, el('td', {}, h.revision), el('td', {}, wall(h.at).label), el('td', {}, h.action + (Object.keys(h.changes).length && h.action !== 'created' ? ': ' + JSON.stringify(h.changes) : '')))))));
 }
@@ -374,20 +470,21 @@ async function ruleForm(rule, preset = {}) {
   const r = rule || {kind: 'forecast_threshold', comparator: 'gte', provider: 'gustline', look_ahead_hours: 24, delivery: 'in_app', alert_events: [],
     notify_on_clear: false, severe_override: false, window: null, quiet_hours: null, ...preset};
   const place = select('saved_place_id', saved.map(s => [s.saved_place_id, s.label]), r.saved_place_id);
-  const kind = select('kind', enumOf('gustline.rules.create', 'kind').map(k => [k, words(k)]), r.kind, rule ? {disabled: true} : {});
+  const KIND_TEXT = {forecast_threshold: 'A forecast crosses a threshold', observation_threshold: 'An observation crosses a threshold', official_alert: 'An official alert is issued'};
+  const kind = select('kind', enumOf('gustline.rules.create', 'kind').map(k => [k, KIND_TEXT[k] || words(k)]), r.kind, rule ? {disabled: true} : {});
   const metric = select('metric', [], null), comparator = select('comparator', [['gte', 'at least'], ['lte', 'at most']], r.comparator);
   const threshold = input({type: 'number', step: 'any', 'data-field': 'threshold', value: r.threshold ?? ''});
-  const provider = select('provider', enumOf('gustline.rules.create', 'provider').map(p => [p, p]), r.provider);
+  const provider = select('provider', enumOf('gustline.rules.create', 'provider').map(p => [p, PROVIDER_NAMES[p] || p]), r.provider);
   const ahead = input({type: 'number', min: 1, max: 72, 'data-field': 'look_ahead_hours', value: r.look_ahead_hours ?? 24});
-  const events = select('alert_events', (schemaOf('gustline.rules.create').properties.alert_events?.items?.enum || []).map(e => [e, words(e)]), null, {multiple: true, size: 6});
+  const events = select('alert_events', (schemaOf('gustline.rules.create').properties.alert_events?.items?.enum || []).map(e => [e, eventName(e)]), null, {multiple: true, size: 6});
   for (const o of events.options) o.selected = (r.alert_events || []).includes(o.value);
   const severity = select('min_severity', [['', 'Any'], ...(schemaOf('gustline.rules.create').properties.min_severity?.enum || []).map(s => [s, s])], r.min_severity ?? '');
   const windowType = select('window.type', [['', 'Any time'], ['recurring', 'Every week'], ['absolute', 'Between two times']], r.window?.type || '');
   const days = el('div', {class: 'weekdays'}, ...DAYS.map((d, i) => el('label', {}, input({type: 'checkbox', value: i + 1, 'data-day': i + 1,
     ...(r.window?.type === 'recurring' && r.window.days.includes(i + 1) ? {checked: true} : {})}), d)));
   const wStart = input({type: 'time', 'data-field': 'window.start', value: r.window?.start || '07:00'}), wEnd = input({type: 'time', 'data-field': 'window.end', value: r.window?.end || '09:00'});
-  const wFrom = input({type: 'text', 'data-field': 'window.from', placeholder: '2027-10-08T00:00:00-07:00', value: r.window?.from || ''});
-  const wTo = input({type: 'text', 'data-field': 'window.to', placeholder: '2027-10-10T00:00:00-07:00', value: r.window?.to || ''});
+  const wFrom = input({type: 'text', 'data-field': 'window.from', placeholder: '2026-10-09T00:00:00-07:00', value: r.window?.from || ''});
+  const wTo = input({type: 'text', 'data-field': 'window.to', placeholder: '2026-10-11T00:00:00-07:00', value: r.window?.to || ''});
   const delivery = select('delivery', [['in_app', 'In Gustline only'], ['mail', 'Email to Mail']], r.delivery);
   const quiet = input({type: 'checkbox', 'data-field': 'quiet', ...(r.quiet_hours ? {checked: true} : {})});
   const qStart = input({type: 'time', 'data-field': 'quiet_hours.start', value: r.quiet_hours?.start || '22:00'}), qEnd = input({type: 'time', 'data-field': 'quiet_hours.end', value: r.quiet_hours?.end || '07:00'});
@@ -403,13 +500,13 @@ async function ruleForm(rule, preset = {}) {
     const k = kind.value, w = windowType.value;
     const choices = KINDS[k] || [];
     const keep = metric.value || r.metric;
-    metric.replaceChildren(...choices.map(m => el('option', {value: m}, words(m))));
+    metric.replaceChildren(...choices.map(m => el('option', {value: m}, LABELS[m] || words(m))));
     if (choices.includes(keep)) metric.value = keep;
-    box.replaceChildren(field('Place', place), field('Kind', kind), ...(k === 'official_alert' ? groups.alert : groups.threshold),
+    box.replaceChildren(...[field('Place', place), field('Kind', kind), ...(k === 'official_alert' ? groups.alert : groups.threshold),
       ...(k === 'forecast_threshold' ? groups.forecast : []), ...(k === 'official_alert' ? [] : [field('When', windowType), ...(w === 'recurring' ? groups.recurring : w === 'absolute' ? groups.absolute : [])]),
       field('Deliver', delivery), el('label', {class: 'field'}, el('span', {}, 'Quiet hours'), quiet), ...(quiet.checked ? groups.quiet : []),
       el('label', {class: 'field'}, el('span', {}, k === 'official_alert' ? 'Also tell me when it is cancelled' : 'Also tell me when it clears'), clear),
-      k === 'official_alert' ? el('label', {class: 'field'}, el('span', {}, 'Severe alerts ignore quiet hours'), severe) : null);
+      k === 'official_alert' ? el('label', {class: 'field'}, el('span', {}, 'Severe alerts ignore quiet hours'), severe) : null].filter(Boolean));
   };
   kind.addEventListener('change', layout); windowType.addEventListener('change', layout); quiet.addEventListener('change', layout);
   layout();

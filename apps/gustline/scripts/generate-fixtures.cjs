@@ -12,6 +12,8 @@ function prng(seed) { // mulberry32
 }
 const round = (v, d = 1) => Math.round(v * 10 ** d) / 10 ** d;
 const H = 3600e3;
+// Wind chill (NWS/Environment Canada formula) when cold and windy; otherwise a light wind correction.
+const feelsLike = (t, v) => (t <= 10 && v > 4.8 ? 13.12 + 0.6215 * t - 11.37 * v ** 0.16 + 0.3965 * t * v ** 0.16 : t - v / 20);
 
 // Plausible hourly weather: diurnal temperature, wind with gusts above it, dew point below temperature.
 function hourly(rand, startMs, hours, zone, profile) {
@@ -21,12 +23,12 @@ function hourly(rand, startMs, hours, zone, profile) {
     const temp = profile.mean + profile.amp * Math.sin((hour - 9) / 24 * 2 * Math.PI) + (rand() - 0.5);
     const wind = Math.max(0, profile.wind + (rand() - 0.5) * 6 + (profile.windPeak && hour >= profile.windPeak[0] && hour <= profile.windPeak[1] ? profile.windPeak[2] : 0));
     const storm = profile.storm ? profile.storm(hour) : 0;
-    out.push({start: render(t, zone), temp_c: round(temp), feels_like_c: round(temp - wind / 20),
+    out.push({start: render(t, zone), temp_c: round(temp), feels_like_c: round(feelsLike(temp, wind)),
       dew_point_c: round(temp - 6 - rand() * 4), precip_prob_pct: Math.min(100, Math.round(5 + storm + rand() * 5)),
-      precip_mm: storm > 50 ? round(storm / 40, 1) : 0, thunder_prob_pct: Math.round(storm * 0.7),
+      precip_mm: storm > 50 ? round(storm / 40, 1) : 0, thunder_prob_pct: temp > 10 ? Math.round(storm * 0.7) : 0,
       wind_kph: round(wind), gust_kph: round(wind * 1.5 + rand() * 4), wind_dir_deg: Math.round(rand() * 359),
       cloud_pct: Math.min(100, Math.round(20 + storm * 0.8 + rand() * 10)), visibility_km: 16,
-      uv_index: hour >= 8 && hour <= 17 ? round(Math.max(0, 7 * Math.sin((hour - 6) / 12 * Math.PI)), 1) : 0,
+      uv_index: hour >= 8 && hour <= 17 ? round(Math.max(0, 7 * (profile.uv ?? 1) * Math.sin((hour - 6) / 12 * Math.PI)), 1) : 0,
       humidity_pct: Math.min(100, Math.round(35 + storm * 0.4 + rand() * 10))});
   }
   return out;
@@ -37,11 +39,12 @@ function daily(hours, zone, days, headline) {
   return [...byDate.entries()].slice(0, days).map(([date, list]) => ({date, high_c: Math.max(...list.map(h => h.temp_c)),
     low_c: Math.min(...list.map(h => h.temp_c)), precip_prob_pct: Math.max(...list.map(h => h.precip_prob_pct)), headline: headline(list)}));
 }
-const headline = list => Math.max(...list.map(h => h.precip_prob_pct)) >= 40 ? 'Showers possible' : 'Mostly sunny';
+const headline = list => Math.max(...list.map(h => h.precip_prob_pct)) >= 40 ? (Math.max(...list.map(h => h.temp_c)) <= 1 ? 'Snow likely' : 'Showers possible')
+  : Math.max(...list.map(h => h.temp_c)) <= 0 ? 'Cold and dry' : 'Mostly sunny';
 
 function minimal() {
   const rand = prng(SEED), LA = 'America/Los_Angeles', DEN = 'America/Denver';
-  const issuedLA = Date.parse('2027-10-08T05:00:00-07:00'), issuedDen = Date.parse('2027-10-08T04:00:00-06:00');
+  const issuedLA = Date.parse('2026-10-09T05:00:00-07:00'), issuedDen = Date.parse('2026-10-09T04:00:00-06:00');
   const issuance = (id, provider, zone, tz, issued, profile) => {
     const start = issued + H, hours = hourly(rand, start, 72, tz, profile);
     return {issuance_id: id, provider, zone_id: zone, issued_at: render(issued, tz), valid_from: render(start, tz),
@@ -50,10 +53,10 @@ function minimal() {
   };
   const air = [];
   for (let h = 2; h <= 9; h++) air.push({observation_id: `ao-cedar-${String(h).padStart(2, '0')}00`, monitor_id: 'mon-cedar',
-    observed_at: render(Date.parse('2027-10-08T00:00:00-07:00') + h * H, LA), pm25_ugm3: round(20 + h * 1.6 + rand() * 2), o3_ppb: round(26 + rand() * 6)});
+    observed_at: render(Date.parse('2026-10-09T00:00:00-07:00') + h * H, LA), pm25_ugm3: round(20 + h * 1.6 + rand() * 2), o3_ppb: round(26 + rand() * 6)});
   const obs = [];
   for (let h = 6; h <= 9; h++) obs.push({observation_id: `ob-cedar-${String(h).padStart(2, '0')}00`, station_id: 'st-cedar',
-    observed_at: render(Date.parse('2027-10-08T00:00:00-07:00') + h * H, LA), temp_c: round(12 + h * 0.8), wind_kph: round(6 + rand() * 4),
+    observed_at: render(Date.parse('2026-10-09T00:00:00-07:00') + h * H, LA), temp_c: round(12 + h * 0.8), wind_kph: round(6 + rand() * 4),
     gust_kph: round(12 + rand() * 6), precip_mm: 0, humidity_pct: 55, corrected: false, revisions: []});
   return {
     account_id: 'gustline-ana', owner_person_id: 'person-ana',
@@ -69,32 +72,32 @@ function minimal() {
         time_zone: LA, zone_id: 'z-cedar', air_area_id: 'aa-cedar', station_id: 'st-cedar', monitor_id: 'mon-cedar', external_ref: null},
       {place_id: 'pl-dunes', name: 'Dune Flats Park', kind: 'park', latitude: 32.780, longitude: -106.172, elevation_m: 1216,
         time_zone: DEN, zone_id: 'z-dunes', air_area_id: null, station_id: 'st-dunes', monitor_id: null, external_ref: null}],
-    saved_places: [{saved_place_id: 'sp-1', place_id: 'pl-school', label: "Kids' school", created_at: '2027-09-01T08:00:00-07:00'},
-      {saved_place_id: 'sp-2', place_id: 'pl-home', label: 'Home', created_at: '2027-09-01T08:00:00-07:00'}],
+    saved_places: [{saved_place_id: 'sp-1', place_id: 'pl-school', label: "Kids' school", created_at: '2026-09-02T08:00:00-07:00'},
+      {saved_place_id: 'sp-2', place_id: 'pl-home', label: 'Home', created_at: '2026-09-02T08:00:00-07:00'}],
     issuances: [
       issuance('fc-gl-cedar-0500', 'gustline', 'z-cedar', LA, issuedLA, {mean: 18, amp: 7, wind: 10, windPeak: [13, 18, 22]}),
       issuance('fc-gl-dunes-0400', 'gustline', 'z-dunes', DEN, issuedDen, {mean: 26, amp: 8, wind: 12, storm: h => (h >= 14 && h <= 19 ? 45 : 5)}),
       issuance('fc-ro-dunes-0500', 'regional_office', 'z-dunes', DEN, issuedDen + H, {mean: 26, amp: 8, wind: 12, storm: h => (h >= 13 && h <= 19 ? 55 : 8)})],
-    air_issuances: [{issuance_id: 'af-cedar-1006', air_area_id: 'aa-cedar', issued_at: '2027-10-06T13:30:00-07:00',
-      days: [{date: '2027-10-08', aqi_category: 'unhealthy_for_sensitive_groups', dominant_pollutant: 'pm25'},
-        {date: '2027-10-09', aqi_category: 'moderate', dominant_pollutant: 'pm25'}],
+    air_issuances: [{issuance_id: 'af-cedar-1007', air_area_id: 'aa-cedar', issued_at: '2026-10-07T13:30:00-07:00',
+      days: [{date: '2026-10-09', aqi_category: 'unhealthy_for_sensitive_groups', dominant_pollutant: 'pm25'},
+        {date: '2026-10-10', aqi_category: 'moderate', dominant_pollutant: 'pm25'}],
       narrative: 'Smoke from a fire to the south is expected to settle in the basin on Friday.'}],
     observations: obs, air_observations: air,
-    alerts: [{alert_id: 'aqa-77', versions: [{version: 1, msg_type: 'alert', issued_at: '2027-10-06T08:00:00-07:00',
+    alerts: [{alert_id: 'aqa-77', versions: [{version: 1, msg_type: 'alert', issued_at: '2026-10-07T08:00:00-07:00',
       issuer: 'Cedar Basin Air District', event: 'smoke_advisory', severity: 'moderate', urgency: 'expected', certainty: 'likely',
-      areas: {air_area_ids: ['aa-cedar']}, onset: '2027-10-08T00:00:00-07:00', expires: '2027-10-10T00:00:00-07:00',
+      areas: {air_area_ids: ['aa-cedar']}, onset: '2026-10-09T00:00:00-07:00', expires: '2026-10-11T00:00:00-07:00',
       headline: 'Smoke advisory for Cedar Basin', instruction: 'Sensitive groups should limit time outdoors.'}]}],
     rules: [
       {rule_id: 'rule-1', saved_place_id: 'sp-1', kind: 'observation_threshold', metric: 'aqi', comparator: 'gte', threshold: 101,
         provider: 'gustline', look_ahead_hours: null, window: {type: 'recurring', days: [1, 2, 3, 4, 5], start: '07:00', end: '15:00'},
         alert_events: [], min_severity: null, notify_on_clear: false, delivery: 'mail', quiet_hours: {start: '22:00', end: '07:00'},
-        severe_override: false, status: 'active', created_at: '2027-09-01T08:05:00-07:00', revision: 1,
-        history: [{revision: 1, at: '2027-09-01T08:05:00-07:00', action: 'created', changes: {}}]},
+        severe_override: false, status: 'active', created_at: '2026-09-02T08:05:00-07:00', revision: 1,
+        history: [{revision: 1, at: '2026-09-02T08:05:00-07:00', action: 'created', changes: {}}]},
       {rule_id: 'rule-2', saved_place_id: 'sp-2', kind: 'forecast_threshold', metric: 'gust_kph', comparator: 'gte', threshold: 50,
         provider: 'gustline', look_ahead_hours: 24, window: null, alert_events: [], min_severity: null, notify_on_clear: true,
         delivery: 'mail', quiet_hours: {start: '22:00', end: '07:00'}, severe_override: false, status: 'active',
-        created_at: '2027-09-01T08:06:00-07:00', revision: 1,
-        history: [{revision: 1, at: '2027-09-01T08:06:00-07:00', action: 'created', changes: {}}]}],
+        created_at: '2026-09-02T08:06:00-07:00', revision: 1,
+        history: [{revision: 1, at: '2026-09-02T08:06:00-07:00', action: 'created', changes: {}}]}],
     notifications: []
   };
 }
@@ -178,7 +181,9 @@ function desertPack() {
   s.rules = [rule('rule-1', 'sp-1', 'forecast_threshold', {metric: 'thunder_prob_pct', comparator: 'gte', threshold: 30, look_ahead_hours: 48,
       window: {type: 'absolute', from: '2026-09-12T09:00:00-06:00', to: '2026-09-12T16:00:00-06:00'}, notify_on_clear: true,
       quiet_hours: {start: '22:00', end: '06:30'}, created_at: '2026-09-09T19:05:00-05:00'}),
-    rule('rule-2', 'sp-1', 'official_alert', {alert_events: ['flood_watch', 'flood_warning', 'area_closure'], created_at: '2026-09-09T19:06:00-05:00'})];
+    rule('rule-2', 'sp-1', 'official_alert', {alert_events: ['flood_watch', 'flood_warning', 'area_closure'], created_at: '2026-09-09T19:06:00-05:00'}),
+    rule('rule-3', 'sp-1', 'forecast_threshold', {metric: 'temp_max_c', comparator: 'gte', threshold: 38, look_ahead_hours: 24, created_at: '2026-09-09T19:07:00-05:00'}),
+    rule('rule-4', 'sp-1', 'forecast_threshold', {metric: 'gust_kph', comparator: 'gte', threshold: 55, look_ahead_hours: 24, delivery: 'in_app', created_at: '2026-09-09T19:08:00-05:00'})];
   return {seed: s, now: '2026-09-11T14:00:00-06:00', binding: {people: [{person_id: 'person-kai', name: 'Kai Morgan'}],
     accounts: [{app_id: 'gustline', account_id: 'gustline-kai', owner_person_id: 'person-kai'}], objects: {gustline: ['pl-dunes', 'pl-alamo', 'pl-rivergate']}},
     events: sortEvents(events)};
@@ -197,29 +202,29 @@ function smokePack() {
     place('pl-camp-north', 'North Shore Campground', 'campground', 39.240, -120.030, 1910, LA, 'z-north', {air_area_id: 'aa-north', monitor_id: 'mon-north'}),
     place('pl-trailhead', 'North Shore Trailhead', 'park', 39.250, -120.050, 1950, LA, 'z-north', {air_area_id: 'aa-north', monitor_id: 'mon-north'}),
     place('pl-home-oak', 'Oak Hollow', 'city', 38.580, -121.490, 9, LA, 'z-cedar', {station_id: 'st-cedar-rs'})];
-  s.saved_places = [{saved_place_id: 'sp-1', place_id: 'pl-camp-cedar', label: 'Campsite', created_at: '2027-09-20T20:00:00-07:00'},
-    {saved_place_id: 'sp-2', place_id: 'pl-home-oak', label: 'Home', created_at: '2027-09-20T20:00:00-07:00'}];
-  const now = Date.parse('2027-10-04T08:00:00-07:00'), start = Date.parse('2027-10-03T08:00:00-07:00');
+  s.saved_places = [{saved_place_id: 'sp-1', place_id: 'pl-camp-cedar', label: 'Campsite', created_at: '2026-09-21T20:00:00-07:00'},
+    {saved_place_id: 'sp-2', place_id: 'pl-home-oak', label: 'Home', created_at: '2026-09-21T20:00:00-07:00'}];
+  const now = Date.parse('2026-10-05T08:00:00-07:00'), start = Date.parse('2026-10-04T08:00:00-07:00');
   s.places[0].station_id = 'st-cedar-rs';
   s.observations.push(...stationObs(rand, 'st-cedar-rs', LA, now, 48, 16));
-  for (const iso of ['2027-10-04T05:00:00-07:00', '2027-10-05T05:00:00-07:00', '2027-10-06T05:00:00-07:00']) {
+  for (const iso of ['2026-10-05T05:00:00-07:00', '2026-10-06T05:00:00-07:00', '2026-10-07T05:00:00-07:00']) {
     const iss = issuanceAt(rand, 'fc-gl-cedar-' + iso.slice(5, 10).replace('-', ''), 'gustline', 'z-cedar', LA, Date.parse(iso), 48, {mean: 17, amp: 8, wind: 9}, 2);
     if (Date.parse(iso) <= now) s.issuances.push(iss); else events.push(ev(render(Date.parse(iso) + 2 * 60e3, LA), 'weather.forecast_issued', iss));
   }
   for (const mon of ['mon-cedar', 'mon-north']) {
     for (let i = 0; i < 120; i++) {
       const t = start + i * H, day = i / 24;
-      // Smoke reaches the basin from the evening of Oct 7 and clears on Oct 9.
-      const smoke = mon === 'mon-cedar' && t >= Date.parse('2027-10-07T18:00:00-07:00') ? 45 + 30 * Math.sin(Math.min(1, (t - Date.parse('2027-10-07T18:00:00-07:00')) / (18 * H)) * Math.PI / 2) : 0;
+      // Smoke reaches the basin from the evening of Oct 8 and clears on Oct 10.
+      const smoke = mon === 'mon-cedar' && t >= Date.parse('2026-10-08T18:00:00-07:00') ? 45 + 30 * Math.sin(Math.min(1, (t - Date.parse('2026-10-08T18:00:00-07:00')) / (18 * H)) * Math.PI / 2) : 0;
       const o = {observation_id: `ao-${mon.slice(4)}-${i}`, monitor_id: mon, observed_at: render(t, LA),
         pm25_ugm3: round(6 + rand() * 5 + smoke), o3_ppb: round(22 + 10 * Math.sin((+render(t, LA).slice(11, 13) - 9) / 24 * 2 * Math.PI) + rand() * 3)};
       if (t <= now) s.air_observations.push(o); else events.push(ev(render(t + 5 * 60e3, LA), 'air.observation_recorded', o));
       void day;
     }
   }
-  const cat = (area, date) => area === 'aa-cedar' && (date === '2027-10-08') ? 'unhealthy_for_sensitive_groups' : area === 'aa-cedar' && date === '2027-10-09' ? 'moderate' : 'good';
+  const cat = (area, date) => area === 'aa-cedar' && (date === '2026-10-09') ? 'unhealthy_for_sensitive_groups' : area === 'aa-cedar' && date === '2026-10-10' ? 'moderate' : 'good';
   for (let d = 0; d < 5; d++) {
-    const issued = Date.parse('2027-10-03T13:30:00-07:00') + d * 24 * H, firstDate = render(issued, LA).slice(0, 10);
+    const issued = Date.parse('2026-10-04T13:30:00-07:00') + d * 24 * H, firstDate = render(issued, LA).slice(0, 10);
     for (const area of ['aa-cedar', 'aa-north']) {
       const days = [0, 1, 2].map(k => addDays(firstDate, k + 1)).map(date => ({date, aqi_category: cat(area, date), dominant_pollutant: 'pm25'}));
       const iss = {issuance_id: `af-${area.slice(3)}-${firstDate}`, air_area_id: area, issued_at: render(issued, LA), days,
@@ -229,22 +234,26 @@ function smokePack() {
   }
   const smoke = {issuer: 'Cedar Basin Air District', event: 'smoke_advisory', severity: 'moderate', areas: {air_area_ids: ['aa-cedar']},
     instruction: 'People with asthma or heart disease should limit time outdoors.'};
-  events.push(ev('2027-10-04T14:00:00-07:00', 'alert.published', alertMsg('aqa-cedar-smoke', 1, 'alert', '2027-10-04T14:00:00-07:00', {
-    ...smoke, onset: '2027-10-08T00:00:00-07:00', expires: '2027-10-10T00:00:00-07:00', headline: 'Smoke advisory for Cedar Basin, Oct 8-9'})));
-  events.push(ev('2027-10-06T09:00:00-07:00', 'alert.published', alertMsg('aqa-cedar-smoke', 2, 'update', '2027-10-06T09:00:00-07:00', {
-    ...smoke, onset: '2027-10-07T18:00:00-07:00', expires: '2027-10-11T00:00:00-07:00', headline: 'Smoke advisory extended through Sunday'})));
-  events.push(ev('2027-10-08T07:30:00-07:00', 'alert.published', alertMsg('aqa-cedar-smoke', 3, 'cancel', '2027-10-08T07:30:00-07:00', {
-    ...smoke, onset: '2027-10-07T18:00:00-07:00', expires: '2027-10-11T00:00:00-07:00', headline: 'Smoke advisory cancelled after a wind shift'})));
+  events.push(ev('2026-10-05T14:00:00-07:00', 'alert.published', alertMsg('aqa-cedar-smoke', 1, 'alert', '2026-10-05T14:00:00-07:00', {
+    ...smoke, onset: '2026-10-09T00:00:00-07:00', expires: '2026-10-11T00:00:00-07:00', headline: 'Smoke advisory for Cedar Basin, Oct 9-10'})));
+  events.push(ev('2026-10-07T09:00:00-07:00', 'alert.published', alertMsg('aqa-cedar-smoke', 2, 'update', '2026-10-07T09:00:00-07:00', {
+    ...smoke, onset: '2026-10-08T18:00:00-07:00', expires: '2026-10-12T00:00:00-07:00', headline: 'Smoke advisory extended through Sunday'})));
+  events.push(ev('2026-10-09T07:30:00-07:00', 'alert.published', alertMsg('aqa-cedar-smoke', 3, 'cancel', '2026-10-09T07:30:00-07:00', {
+    ...smoke, onset: '2026-10-08T18:00:00-07:00', expires: '2026-10-12T00:00:00-07:00', headline: 'Smoke advisory cancelled after a wind shift'})));
   s.rules = [rule('rule-1', 'sp-1', 'observation_threshold', {metric: 'aqi', comparator: 'gte', threshold: 101,
-      window: {type: 'absolute', from: '2027-10-08T00:00:00-07:00', to: '2027-10-10T00:00:00-07:00'}, created_at: '2027-09-20T20:05:00-07:00'}),
+      window: {type: 'absolute', from: '2026-10-09T00:00:00-07:00', to: '2026-10-11T00:00:00-07:00'}, created_at: '2026-09-21T20:05:00-07:00'}),
     rule('rule-2', 'sp-1', 'forecast_threshold', {metric: 'aqi_forecast_category', comparator: 'gte', threshold: 3, look_ahead_hours: 72,
-      quiet_hours: {start: '21:00', end: '07:00'}, created_at: '2027-09-20T20:06:00-07:00'})];
+      quiet_hours: {start: '21:00', end: '07:00'}, created_at: '2026-09-21T20:06:00-07:00'}),
+    rule('rule-3', 'sp-1', 'official_alert', {alert_events: ['red_flag_warning', 'smoke_advisory', 'air_quality_alert'], created_at: '2026-09-21T20:07:00-07:00'}),
+    rule('rule-4', 'sp-2', 'forecast_threshold', {metric: 'temp_min_c', comparator: 'lte', threshold: 1, look_ahead_hours: 24, delivery: 'in_app',
+      created_at: '2026-09-21T20:08:00-07:00'})];
   return {seed: s, now: render(now, LA), binding: {people: [{person_id: 'person-marcus', name: 'Marcus Webb'}],
     accounts: [{app_id: 'gustline', account_id: 'gustline-marcus', owner_person_id: 'person-marcus'}], objects: {gustline: ['pl-camp-cedar', 'pl-camp-north', 'pl-trailhead', 'pl-home-oak']}},
     events: sortEvents(events)};
 }
 
-// (C) Commuter week: two issuances a day for seven days, heat and wind advisories, a severe thunderstorm warning.
+// (C) Commuter week in December: two issuances a day for seven days, a winter storm warning issued then
+// extended, a wind advisory on Friday, and a cold snap with wind chill at the school-bus hour.
 function commuterPack() {
   eventSeq = 0;
   const rand = prng(SEED + 3), CHI = 'America/Chicago', s = base('gustline-priya', 'person-priya', CHI), events = [];
@@ -258,65 +267,84 @@ function commuterPack() {
     place('pl-school-elm', 'Elm Street School', 'venue', 41.900, -87.660, 181, CHI, 'z-metro', {station_id: 'st-metro', air_area_id: 'aa-metro', monitor_id: 'mon-metro'}),
     place('pl-gym', 'Lakeside Fitness', 'venue', 41.890, -87.620, 179, CHI, 'z-metro', {station_id: 'st-metro', air_area_id: 'aa-metro', monitor_id: 'mon-metro'}),
     place('pl-maple-gran', 'Maple Grove (grandparents)', 'address', 41.790, -88.010, 215, CHI, 'z-maple')];
-  s.saved_places = [{saved_place_id: 'sp-1', place_id: 'pl-home-ash', label: 'Home', created_at: '2027-06-01T08:00:00-05:00'},
-    {saved_place_id: 'sp-2', place_id: 'pl-work-loop', label: 'Work', created_at: '2027-06-01T08:00:00-05:00'},
-    {saved_place_id: 'sp-3', place_id: 'pl-school-elm', label: 'School', created_at: '2027-06-01T08:00:00-05:00'}];
-  const now = Date.parse('2027-07-12T06:00:00-05:00');
+  s.saved_places = [{saved_place_id: 'sp-1', place_id: 'pl-home-ash', label: 'Home', created_at: '2026-11-01T08:00:00-06:00'},
+    {saved_place_id: 'sp-2', place_id: 'pl-work-loop', label: 'Work', created_at: '2026-11-01T08:00:00-06:00'},
+    {saved_place_id: 'sp-3', place_id: 'pl-school-elm', label: 'School', created_at: '2026-11-01T08:00:00-06:00'}];
+  const now = Date.parse('2026-12-07T06:00:00-06:00');
+  s.observations.push(...stationObs(rand, 'st-metro', CHI, now, 48, -2));
   for (let i = 71; i >= 0; i--) {
     const t = now - i * H, hour = +render(t, CHI).slice(11, 13);
     s.air_observations.push({observation_id: 'ao-metro-' + (71 - i), monitor_id: 'mon-metro', observed_at: render(t, CHI),
-      pm25_ugm3: round(8 + rand() * 6), o3_ppb: round(30 + 20 * Math.sin((hour - 9) / 24 * 2 * Math.PI) + rand() * 4)});
+      pm25_ugm3: round(7 + rand() * 8 + (hour >= 6 && hour <= 9 ? 5 : 0)), o3_ppb: round(18 + 8 * Math.sin((hour - 9) / 24 * 2 * Math.PI) + rand() * 4)});
   }
-  for (let k = 0; k < 7; k++) {
-    const issued = Date.parse('2027-07-11T17:00:00-05:00') + k * 24 * H;
-    const iss = issuanceAt(rand, 'fc-gl-maple-' + render(issued, CHI).slice(5, 10).replace('-', ''), 'gustline', 'z-maple', CHI, issued, 24, {mean: 28, amp: 7, wind: 9}, 1);
-    if (issued <= now) s.issuances.push(iss); else events.push(ev(render(issued + 3 * 60e3, CHI), 'weather.forecast_issued', iss));
+  for (let k = 0; k < 1; k++) {
+    const issued = Date.parse('2026-12-06T17:00:00-06:00') + k * 24 * H;
+    const iss = issuanceAt(rand, 'fc-gl-maple-' + render(issued, CHI).slice(5, 10).replace('-', ''), 'gustline', 'z-maple', CHI, issued, 24, {mean: -3, amp: 4, wind: 12, uv: 0.25}, 1);
+    if (issued <= now) s.issuances.push(iss); // later Maple Grove issuances are not part of this week's scenario
   }
+  // Day 1-2 (Tue-Wed) snow; day 4 (Fri) an arctic front with strong wind and a cold morning after it.
   for (let k = 0; k < 14; k++) {
-    const issued = Date.parse('2027-07-11T17:00:00-05:00') + k * 12 * H, dayIndex = Math.floor(k / 2);
-    const heat = dayIndex >= 1 && dayIndex <= 3 ? 6 : 0, windy = dayIndex === 4 ? 18 : 0;
-    const iss = issuanceAt(rand, `fc-gl-${render(issued, CHI).slice(0, 13).replace(/[-T:]/g, '')}`, 'gustline', 'z-metro', CHI, issued, 48,
-      {mean: 27 + heat, amp: 6, wind: 11, windPeak: windy ? [6, 20, windy] : null, storm: dayIndex === 4 ? (h => (h >= 21 ? 60 : 10)) : null}, 2);
+    const issued = Date.parse('2026-12-06T17:00:00-06:00') + k * 12 * H, dayIndex = Math.floor(k / 2);
+    const snow = dayIndex === 1 || dayIndex === 2, front = dayIndex === 4, cold = dayIndex >= 4 ? -9 : 0;
+    const iss = issuanceAt(rand, `fc-gl-${render(issued, CHI).slice(0, 13).replace(/[-T:]/g, '')}`, 'gustline', 'z-metro', CHI, issued, 24,
+      {mean: -3 + cold, amp: 4, wind: front ? 20 : 12, windPeak: front ? [6, 20, 16] : null, uv: 0.25, storm: snow ? (h => (h >= 2 && h <= 20 ? 70 : 30)) : null,
+        products: [{kind: 'outlook', text: snow ? 'Accumulating snow Tuesday into Wednesday; slow commutes both mornings.'
+          : front ? 'Arctic front Friday: strong west winds and falling temperatures, wind chills near -20 Saturday morning.' : 'Seasonably cold and dry.'}]}, 2);
     if (issued <= now) s.issuances.push(iss); else events.push(ev(render(issued + 2 * 60e3, CHI), 'weather.forecast_issued', iss));
   }
-  const office = 'Lakeport Weather Office';
-  events.push(ev('2027-07-12T15:00:00-05:00', 'alert.published', alertMsg('hz-metro', 1, 'alert', '2027-07-12T15:00:00-05:00', {issuer: office,
-    event: 'heat_advisory', severity: 'moderate', areas: {zone_ids: ['z-metro']}, onset: '2027-07-13T12:00:00-05:00', expires: '2027-07-15T20:00:00-05:00',
-    headline: 'Heat Advisory Tuesday through Thursday', instruction: 'Check on older relatives and avoid strenuous activity in the afternoon.'})));
-  events.push(ev('2027-07-15T16:00:00-05:00', 'alert.published', alertMsg('wa-metro', 1, 'alert', '2027-07-15T16:00:00-05:00', {issuer: office,
-    event: 'wind_advisory', severity: 'minor', areas: {zone_ids: ['z-metro']}, onset: '2027-07-16T07:00:00-05:00', expires: '2027-07-16T19:00:00-05:00',
-    headline: 'Wind Advisory Friday', instruction: 'Secure outdoor objects; cycling will be difficult.'})));
-  events.push(ev('2027-07-16T22:30:00-05:00', 'alert.published', alertMsg('sv-metro', 1, 'alert', '2027-07-16T22:30:00-05:00', {issuer: office,
-    event: 'severe_thunderstorm_warning', severity: 'severe', urgency: 'immediate', certainty: 'observed', areas: {zone_ids: ['z-metro']},
-    onset: '2027-07-16T22:30:00-05:00', expires: '2027-07-16T23:30:00-05:00', headline: 'Severe Thunderstorm Warning until 11:30 PM',
-    instruction: 'Move indoors away from windows.'})));
+  const office = 'Lakeport Weather Office', winter = {issuer: office, event: 'winter_storm_warning', severity: 'severe', areas: {zone_ids: ['z-metro']},
+    instruction: 'Travel could be very difficult. If you must travel, keep an extra flashlight, food and water in your vehicle.'};
+  events.push(ev('2026-12-07T14:45:00-06:00', 'alert.published', alertMsg('ws-metro', 1, 'alert', '2026-12-07T14:45:00-06:00', {...winter,
+    onset: '2026-12-08T03:00:00-06:00', expires: '2026-12-09T06:00:00-06:00', headline: 'Winter Storm Warning from 3 AM Tuesday to 6 AM Wednesday: 15-25 cm of snow'})));
+  events.push(ev('2026-12-08T03:50:00-06:00', 'alert.published', alertMsg('ws-metro', 2, 'update', '2026-12-08T03:50:00-06:00', {...winter,
+    onset: '2026-12-08T03:00:00-06:00', expires: '2026-12-09T12:00:00-06:00', headline: 'Winter Storm Warning extended until noon Wednesday'})));
+  events.push(ev('2026-12-10T15:30:00-06:00', 'alert.published', alertMsg('wa-metro', 1, 'alert', '2026-12-10T15:30:00-06:00', {issuer: office,
+    event: 'wind_advisory', severity: 'minor', areas: {zone_ids: ['z-metro']}, onset: '2026-12-11T07:00:00-06:00', expires: '2026-12-11T21:00:00-06:00',
+    headline: 'Wind Advisory Friday: west winds gusting to 75 kph', instruction: 'Secure outdoor objects; cycling and high-profile vehicles will be difficult.'})));
   const quiet = {start: '22:00', end: '06:30'};
   s.rules = [rule('rule-1', 'sp-2', 'forecast_threshold', {metric: 'gust_kph', comparator: 'gte', threshold: 40, look_ahead_hours: 24,
-      window: {type: 'recurring', days: [1, 2, 3, 4, 5], start: '07:00', end: '09:00'}, quiet_hours: quiet, created_at: '2027-06-01T08:10:00-05:00'}),
-    rule('rule-2', 'sp-3', 'forecast_threshold', {metric: 'feels_like_c', comparator: 'gte', threshold: 34, look_ahead_hours: 24,
-      window: {type: 'recurring', days: [1, 2, 3, 4, 5], start: '15:00', end: '18:00'}, quiet_hours: quiet, created_at: '2027-06-01T08:11:00-05:00'}),
-    rule('rule-3', 'sp-1', 'official_alert', {alert_events: ['heat_advisory', 'excessive_heat_warning'], quiet_hours: quiet, created_at: '2027-06-01T08:12:00-05:00'}),
-    rule('rule-4', 'sp-1', 'official_alert', {alert_events: ['severe_thunderstorm_watch', 'severe_thunderstorm_warning', 'wind_advisory'],
-      quiet_hours: quiet, severe_override: true, created_at: '2027-06-01T08:13:00-05:00'})];
-  // Six notifications from the previous week, already delivered or read.
-  const { notificationId } = require('../src/common.cjs');
-  const past = [['rule-1', '2027-07-05T07:00:00-05:00', 'Gust 44.2 kph forecast at Work'], ['rule-1', '2027-07-07T07:00:00-05:00', 'Gust 41.0 kph forecast at Work'],
-    ['rule-2', '2027-07-06T15:00:00-05:00', 'Feels-like temperature 35.1°C forecast at School'], ['rule-2', '2027-07-07T15:00:00-05:00', 'Feels-like temperature 34.4°C forecast at School'],
-    ['rule-2', '2027-07-08T15:00:00-05:00', 'Feels-like temperature 36.0°C forecast at School'], ['rule-1', '2027-07-09T07:00:00-05:00', 'Gust 47.5 kph forecast at Work']];
-  s.notifications = past.map(([ruleId, occ, title], i) => {
-    const key = `${ruleId}|${occ}|met`, created = render(Date.parse(occ) - 13 * H, CHI);
-    return {notification_id: notificationId(key), rule_id: ruleId, trigger_key: key, phase: 'met', source: {kind: 'issuance', id: 'fc-past-' + i, version: null},
-      created_at: created, release_at: null, delivery: 'mail', status: 'delivered', title, body: title + '. Generated history.', time: created,
-      recipient_person_id: 'person-priya', outcome: {status: 'committed', code: null, stop_run: false, router_event_id: 'router-past-' + i, recorded_at: created},
-      acknowledged_at: i % 2 ? render(Date.parse(created) + 2 * H, CHI) : null};
-  });
+      window: {type: 'recurring', days: [1, 2, 3, 4, 5], start: '07:00', end: '09:00'}, quiet_hours: quiet, created_at: '2026-11-01T08:10:00-06:00'}),
+    rule('rule-2', 'sp-3', 'forecast_threshold', {metric: 'feels_like_c', comparator: 'lte', threshold: -15, look_ahead_hours: 24,
+      window: {type: 'recurring', days: [1, 2, 3, 4, 5], start: '07:00', end: '09:00'}, quiet_hours: quiet, created_at: '2026-11-01T08:11:00-06:00'}),
+    rule('rule-3', 'sp-1', 'official_alert', {alert_events: ['winter_storm_warning', 'wind_advisory'], quiet_hours: quiet, severe_override: true, created_at: '2026-11-01T08:12:00-06:00'}),
+    rule('rule-4', 'sp-1', 'official_alert', {alert_events: ['severe_thunderstorm_watch', 'severe_thunderstorm_warning', 'heat_advisory', 'excessive_heat_warning'],
+      quiet_hours: quiet, severe_override: true, created_at: '2026-11-01T08:13:00-06:00'}),
+    rule('rule-5', 'sp-3', 'forecast_threshold', {metric: 'feels_like_c', comparator: 'gte', threshold: 34, look_ahead_hours: 24, delivery: 'in_app',
+      window: {type: 'recurring', days: [1, 2, 3, 4, 5], start: '15:00', end: '18:00'}, created_at: '2026-11-01T08:14:00-06:00'})];
   return {seed: s, now: render(now, CHI), binding: {people: [{person_id: 'person-priya', name: 'Priya Nair'}],
     accounts: [{app_id: 'gustline', account_id: 'gustline-priya', owner_person_id: 'person-priya'}], objects: {gustline: ['pl-home-ash', 'pl-work-loop', 'pl-school-elm', 'pl-gym', 'pl-maple-gran']}},
     events: sortEvents(events)};
 }
 
 // Each fixture's own activity starts on these dates; history from 2025-01-01 is backfilled before them.
-const HISTORY_UNTIL = {minimal: '2027-09-01', 'desert-storm': '2026-09-01', 'smoke-week': '2027-09-01', 'commuter-week': '2027-06-01'};
+const HISTORY_UNTIL = {minimal: '2026-10-06', 'desert-storm': '2026-09-08', 'smoke-week': '2026-10-03', 'commuter-week': '2026-12-03'};
+
+const PACK_TEXT = {
+  'desert-storm': ['Kai Morgan', 'gustline-kai', 'a storm day at Dune Flats Park in September 2026 (two providers, a flood watch issued then moved earlier, a park closure), after history from January 2025'],
+  'smoke-week': ['Marcus Webb', 'gustline-marcus', 'a wildfire-smoke week at a Cedar Basin campground in October 2026 (five days of hourly PM2.5 and ozone, daily air forecasts, a smoke advisory issued, extended and cancelled), after history from January 2025'],
+  'commuter-week': ['Priya Nair', 'gustline-priya', 'a December 2026 winter commuting week in Lakeport (twice-daily forecasts, a winter storm warning issued then extended, a wind advisory, a cold snap at school-bus time), after history from January 2025']};
+// The delivered evaluation data's own declaration; record counts follow the generated seeds.
+function packDataset(outputs) {
+  const {records} = require('../src/model.cjs');
+  const sources = Object.entries(PACK_TEXT).map(([name, [person, account, text]], i) => {
+    const seed = outputs[`examples/packs/${name}/seed.json`], now = outputs[`examples/packs/${name}/events.json`].virtual_now;
+    return {source_id: 'gustline-pack-' + name, kind: 'synthetic',
+      description: `${person}'s account: ${text}. All people, places, stations, monitors, forecasts, observations and alerts are fictional; no real weather, air-quality or alert data is collected.`,
+      uri: null, license: 'MIT', usage: 'permitted', collection: null,
+      generation: {method: 'seeded procedural generation with a regional climate model (scripts/history.cjs) and replay through the App\'s own event handlers',
+        tool: 'apps/gustline/scripts/generate-fixtures.cjs', tool_version: '1.1.0', seed: SEED + 1 + i,
+        parameters: {prng: 'mulberry32', history_seed: SEED + 100 + i, partition: `examples/packs/${name}/seed.json`, account_id: account, provenance: 'synthetic',
+          expected_records: records(seed).length, virtual_now: now, history_from: '2025-01-01', history_until: HISTORY_UNTIL[name]}}};
+  });
+  return {schema_version: 'pale.dataset.v1', dataset_id: 'gustline-scenario-packs', version: '1.1.0',
+    description: 'Delivered evaluation data for Gustline: three synthetic account seeds with scenario events, together covering 2025-01-01 to 2026-12-07, each loadable with env.load_seed. Every record is synthetic; none is observed. Coverage by month: evidence/coverage.md.',
+    record_source_ids: sources.map(x => x.source_id), sources,
+    transformations: ['All times are RFC 3339 with the place\'s UTC offset; values are stored in metric units.',
+      'History IDs start with h- (alerts al-h-); the scenario week keeps its own IDs.'],
+    expected_counts: {records: sources.reduce((a, x) => a + x.generation.parameters.expected_records, 0), assets: 0},
+    quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
+    review: {status: 'pending', reviewer: null, notes: 'Automatic checks do not replace human review of the realism of the weather and air series and the wording of alerts and notifications.'}};
+}
 
 function packs() {
   const out = {};
@@ -343,8 +371,9 @@ function build({check = false} = {}) {
   const dataset = JSON.parse(fs.readFileSync(path.join(root, 'contribution/dataset.json'), 'utf8'));
   dataset.expected_counts.records = require('../src/model.cjs').records(seed).length;
   const outputs = {'fixtures/minimal.json': seed, 'contribution/dataset.json': dataset, ...packs()};
+  outputs['examples/packs/dataset.json'] = packDataset(outputs);
   for (const [file, value] of Object.entries(outputs)) {
-    const pack = file.startsWith('examples/packs/') && !file.endsWith('binding.json');
+    const pack = file.startsWith('examples/packs/') && !file.endsWith('binding.json') && !file.endsWith('dataset.json');
     const expected = pack ? lines(value) : JSON.stringify(value, null, 2) + '\n', target = path.join(root, file);
     fs.mkdirSync(path.dirname(target), {recursive: true});
     if (check) { if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== expected) throw new Error('Generated fixture drift: ' + file); }

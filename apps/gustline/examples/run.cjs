@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
 const {fixture} = require('../tests/harness.cjs');
 
 const f = fixture();
-const forecast = f.call('gustline.forecast.get', {place_id: 'pl-dunes', from: '2027-10-08T12:00:00-06:00',
-  to: '2027-10-08T18:00:00-06:00', granularity: 'hourly', provider: 'regional_office'});
+const forecast = f.call('gustline.forecast.get', {place_id: 'pl-dunes', from: '2026-10-09T12:00:00-06:00',
+  to: '2026-10-09T18:00:00-06:00', granularity: 'hourly', provider: 'regional_office'});
 const before = f.call('gustline.air.current', {place_id: 'pl-school'});
 f.event(require('./scenario.json'));
 const after = f.call('gustline.air.current', {place_id: 'pl-school'});
