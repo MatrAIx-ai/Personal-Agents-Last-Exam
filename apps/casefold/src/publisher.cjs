@@ -21,6 +21,12 @@
 // republishes the same request ID and Messaging returns the original receipt (duplicate: true), which is then
 // recorded; Mail gets no second message.
 //
+// Selection (decision 60): by default a run publishes every pending_delivery notice, whenever it was queued,
+// including notices inherited from the seed. The email_notices preference is not read here: it only decides
+// whether a new record queues a notice, so turning notices off never withdraws a notice already queued. A
+// runner that wants only some notices (for example to skip pending history inherited from the seed) passes
+// `only`, an explicit list of notice IDs.
+//
 // Casefold's commit of the record, Messaging's committed receipt from Mail and any business confirmation are
 // separate; a notice has no business confirmation.
 const APP = 'casefold';
@@ -57,15 +63,29 @@ function result(n, receipt) {
 // reconciliation. A receipt status this adapter does not know is recorded as unknown and stops the run too.
 const STOPS = ['unknown', 'halted'];
 
-// Publish every pending notice once, in outbox order, and record each result on Casefold. Returns one entry
-// per publish attempt. `only` limits the run to some notice IDs (the demonstrations use it). The run stops after
+// The notices a run publishes, in outbox order. Without `only`, every pending_delivery notice. With `only` (a
+// list of notice IDs), exactly those notices, and only if every ID names a pending_delivery notice: otherwise
+// the run is refused before anything is published or recorded, with an error whose code is `not_pending` and
+// whose `notices` lists each refused ID with its status (`not_found` for an ID no notice has).
+function selected(data, only) {
+  if (only === null || only === undefined) return pending(data);
+  if (!Array.isArray(only) || only.some(id => typeof id !== 'string')) throw Object.assign(new TypeError('only must be a list of notice IDs.'), { code: 'invalid_arguments' });
+  const refused = [...new Set(only)].map(id => ({ notice_id: id, status: (data.outbox.find(n => n.notice_id === id) || { status: 'not_found' }).status }))
+    .filter(x => x.status !== 'pending_delivery');
+  if (refused.length) throw Object.assign(new Error(`Not published: only names notices that are not pending_delivery (${refused.map(x => `${x.notice_id}: ${x.status}`).join(', ')}); nothing was published or recorded.`), { code: 'not_pending', notices: refused });
+  return pending(data).filter(n => only.includes(n.notice_id));
+}
+
+// Publish the selected notices once, in outbox order, and record each result on Casefold. Returns one entry
+// per publish attempt. `only` limits the run to the listed notice IDs (see `selected`); without it every
+// pending notice is published. The run stops after
 // an unknown or halted result (whether Messaging said so or this adapter mapped the receipt to it), after a
 // receipt with stop_run, and when Infra refuses to record a result: that entry carries `error` (the refusal) and
 // the notice stays pending_delivery, so the caller must reconcile it before the next run.
 async function deliver({ infra, router, only = null }) {
   const out = [];
   const data = (await infra.call('env.snapshot')).snapshot.data;
-  for (const n of pending(data).filter(x => !only || only.includes(x.notice_id))) {
+  for (const n of selected(data, only)) {
     const receipt = await router.call('router.publish', { request_id: requestId(n), message: message(data, n) });
     // A run Messaging already halted attempted nothing: record nothing, keep the notice pending, stop.
     if (receipt.status === 'halted' && receipt.code === 'run_halted') { out.push({ notice_id: n.notice_id, receipt, recorded: null }); break; }
@@ -84,4 +104,4 @@ async function deliver({ infra, router, only = null }) {
   return out;
 }
 
-module.exports = { pending, message, result, deliver, requestId };
+module.exports = { pending, selected, message, result, deliver, requestId };

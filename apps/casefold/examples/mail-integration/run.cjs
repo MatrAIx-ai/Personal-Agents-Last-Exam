@@ -10,17 +10,23 @@
 //      message ID, subject and body) and tied to the decision by the request ID (the notice ID, whose ref_id is
 //      the decision); Casefold records the receipt on the notice;
 //   2. republishing with the same request ID adds no second message, and a rerun of the publisher sends nothing;
-//   3. a publish that committed but was not recorded (the publisher stopped in between) is recorded on the next
-//      run from Messaging's original receipt, and Mail still holds one message;
+//   3. a publish that Messaging committed but Casefold did not record locally (the publisher stopped in between)
+//      is recovered on the next run from Messaging's original receipt (duplicate: true), and Mail still holds one
+//      message. The real router answered committed: this is not an unknown result;
 //   4. a notice withheld under access none (decision 33) is delivered with its withheld text only;
 //   5. a message outside Mail's contract is refused by Messaging and changes neither App;
 //   6. a recipient Infra has not granted is refused, Mail is unchanged, the case is unchanged and the notice reads
 //      delivery_failed; a rerun does not publish it again;
-//   7. with notices off nothing is queued or published.
+//   7. with notices off nothing is queued or published;
+//   8. on a seed cut from the delivery dataset (tax-intake, strictly before 2026-12-07 10:01 firm time) that
+//      inherits a pending notice, a firm note queues a new one; the publisher run with `only` naming the new
+//      notice puts exactly that message in Mail's inbox, and the inherited notice is still pending_delivery
+//      (decision 60).
 // Every case uses the real Mail App and the real Messaging router; no case uses a test double. An unknown or
-// halted result is not demonstrated here: the real router returns one only when a receiver fails mid-commit, so
-// the publisher's handling of it (recorded, not retried, the run stops) is proven by the business tests with
-// test doubles (tests/business.test.cjs, "publisher.deliver (test doubles)").
+// halted result is not demonstrated here (case 3 is a committed publish not recorded locally, not an unknown
+// result): the real router returns one only when a receiver fails mid-commit, so the publisher's handling of it
+// (recorded, not retried, the run stops) is covered only by the business tests with test doubles
+// (tests/business.test.cjs, "publisher.deliver (test doubles)").
 // Local commit, Mail delivery and business confirmation are reported separately; a notice has no business
 // confirmation.
 const assert = require('node:assert/strict'), fs = require('node:fs');
@@ -87,7 +93,8 @@ async function main() {
     assert.deepEqual((await w.snap(w.casefold.infra)).version, casefoldVersion);
     report.case2_republish = {duplicate: again.duplicate, same_message_id: again.event_id === got.id, mail_messages: (await w.inbox()).length, publisher_rerun_published: 0, casefold_version_unchanged: true};
 
-    // 3. Committed but not recorded: the next run records Messaging's original receipt.
+    // 3. Messaging committed the publish but Casefold did not record it locally: the next run recovers it from
+    //    Messaging's original receipt. Not an unknown result: the real router answered committed both times.
     await w.event('note.posted', {case_id: TAX, from: 'Dana Whitcomb', text: 'Thanks. The Form 1098 is still open.'});
     d = await w.casefoldData();
     const n2 = d.outbox[1];
@@ -100,7 +107,7 @@ async function main() {
     d = await w.casefoldData();
     assert.equal(d.outbox[1].delivery.router_event_id, lost.event_id);
     assert.equal((await w.inbox()).filter(m => m.thread_id === 'casefold-' + n2.notice_id).length, 1);
-    report.case3_retry_after_unrecorded_commit = {notice_id: n2.notice_id, kind: n2.kind, first_publish: receiptOf(lost), retry: receiptOf(resumed[0].receipt), recorded: {status: d.outbox[1].status, duplicate: d.outbox[1].delivery.duplicate, router_event_id: d.outbox[1].delivery.router_event_id}, mail_messages_for_notice: 1};
+    report.case3_committed_not_recorded_locally = {demonstrates: 'a publish that Messaging committed but Casefold did not record locally, recovered from the original receipt', not_an_unknown_result: true, notice_id: n2.notice_id, kind: n2.kind, first_publish: receiptOf(lost), retry: receiptOf(resumed[0].receipt), recorded: {status: d.outbox[1].status, duplicate: d.outbox[1].delivery.duplicate, router_event_id: d.outbox[1].delivery.router_event_id}, mail_messages_for_notice: 1};
 
     // 4. Withheld under access none: delivered with its withheld text only.
     const secret = 'Your 2025 Schedule C shows a loss of 4,210.00.';
@@ -155,12 +162,46 @@ async function main() {
     report.case7_notices_off = {queued: 0, published: 0};
   } finally { await z.close(); }
 
-  report.cases = {count: 7, with_real_mail_app_and_messaging: 7, with_test_doubles: 0, publishes_nothing_by_design: ['case7_notices_off'],
-    not_demonstrated_here: 'an unknown or halted result (the real router returns one only when a receiver fails mid-commit); covered by the publisher.deliver business tests with test doubles'};
+  // 8. A pending notice inherited from the seed, and one queued after start: `only` sends just the new one.
+  const v = await world({run: 'casefold-mail-inherited', files: false});
+  try {
+    const {selectWithBundle} = require('../../scripts/select-history.cjs');
+    const cut = '2026-12-07T10:01:00-08:00', task = selectWithBundle('tax-intake', cut, {mode: 'before'});
+    const inherited = task.seed.outbox.filter(n => n.status === 'pending_delivery');
+    assert.deepEqual(inherited.map(n => n.notice_id), ['nc-0057'], 'the cut inherits one pending notice');
+    const infra = v.casefold.infra;
+    assert.equal((await infra.call('env.validate_bundle', {data: task.seed, bundle: task.bundle, binding: v.BINDING})).status, 'ok');
+    const loaded = await infra.call('env.load_seed', {expected_version: (await v.snap(infra)).version, request_id: 'casefold-mail-inherited-load', data: task.seed, binding: v.BINDING, bundle: task.bundle, virtual_now: cut});
+    assert.equal(loaded.status, 'ready', JSON.stringify(loaded).slice(0, 600));
+    const mailBefore = await v.inbox();
+    await v.event('note.posted', {case_id: 'EST-2026-ROWAN', from: 'Dana Whitcomb', text: 'Your fourth-quarter estimate is due January 15.'});
+    let d = await v.casefoldData();
+    const queued = d.outbox.filter(n => n.status === 'pending_delivery');
+    assert.deepEqual(queued.map(n => n.notice_id), ['nc-0057', 'nc-0058']);
+    const fresh = d.outbox.find(n => n.notice_id === 'nc-0058');
+    const out = await deliver(v, {only: [fresh.notice_id]});
+    assert.deepEqual(out.map(o => [o.notice_id, o.receipt.status, o.recorded]), [[fresh.notice_id, 'committed', 'committed']]);
+    const after = await v.inbox(), added = after.filter(m => !mailBefore.some(x => x.id === m.id));
+    assert.equal(after.length, mailBefore.length + 1);
+    assert.deepEqual(added.map(m => [m.id, m.thread_id, m.subject, m.body]), [[out[0].receipt.event_id, 'casefold-' + fresh.notice_id, fresh.title, fresh.body]], 'Mail holds exactly the new message');
+    assert.ok(!after.some(m => m.thread_id === 'casefold-nc-0057'), 'the inherited notice was not sent');
+    d = await v.casefoldData();
+    const status = id => d.outbox.find(n => n.notice_id === id).status;
+    assert.equal(status('nc-0057'), 'pending_delivery', 'the inherited notice is still pending');
+    assert.equal(status(fresh.notice_id), 'delivered');
+    report.case8_inherited_pending_and_only = {seed: `datasets tax-intake, strict cut before ${cut}`, inherited_pending: inherited.map(n => n.notice_id), queued_after_start: fresh.notice_id,
+      only: [fresh.notice_id], published: out.map(o => o.notice_id), receipt: receiptOf(out[0].receipt),
+      mail_new_messages: added.map(m => ({id: m.id, thread_id: m.thread_id, subject: m.subject})), mail_messages: {before: mailBefore.length, after: after.length},
+      outbox_after: {'nc-0057': status('nc-0057'), [fresh.notice_id]: status(fresh.notice_id)}};
+  } finally { await v.close(); }
+
+  report.cases = {count: 8, with_real_mail_app_and_messaging: 8, with_test_doubles: 0, publishes_nothing_by_design: ['case7_notices_off'],
+    committed_not_recorded_locally: 'case3_committed_not_recorded_locally: a publish that Messaging committed but Casefold did not record locally, recovered from the original receipt; not an unknown result',
+    not_demonstrated_here: 'an unknown or halted result (the real router returns one only when a receiver fails mid-commit); covered only by the publisher.deliver business tests with test doubles'};
   report.confirmation = {local_commit: 'Casefold commits the firm record and queues the notice (case 1 local_commit)', receiver: 'Messaging returns Mail\'s committed receipt; the message is read back from Mail (case 1 mail_record)', business: 'none: a notice asks nothing of the recipient'};
   return report;
 }
 
 module.exports = {main};
-if (require.main === module) main().then(r => { console.log(JSON.stringify(r, null, 2)); console.log('PASS: Casefold -> Messaging -> Mail, 7 cases, all with the real Mail App.'); })
+if (require.main === module) main().then(r => { console.log(JSON.stringify(r, null, 2)); console.log('PASS: Casefold -> Messaging -> Mail, 8 cases, all with the real Mail App.'); })
   .catch(e => { console.error(e); process.exitCode = 1; });

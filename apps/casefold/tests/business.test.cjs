@@ -1371,3 +1371,59 @@ test('publisher.deliver (test doubles): an unrecognised receipt or a halted resu
   }
   for (const x of [f, g]) assert.doesNotThrow(() => plugin.validateSeed(x.ctx, x.data));
 });
+
+// Review v1 of 4a25478, item 1: the email_notices preference only decides whether a new record queues a notice.
+// It does not withdraw a notice already queued, so a seed's pending notice is published by a default run even
+// with notices off; a runner that wants only the notices queued during the task names them in `only`
+// (decision 60). Test doubles: Infra is this harness, Messaging is a stub router whose `inbox` stands in for
+// the receiver's inbox (examples/mail-integration/run.cjs case 8 shows the same with the real Mail App).
+test('publisher.deliver (test doubles): a pending notice inherited from the seed is published by default even with notices off; `only` publishes just the notice queued after start', async () => {
+  const P = require('../src/publisher.cjs');
+  // The seed: notices on, a firm note queued nc-0001, never published.
+  const s = fixture();
+  s.call('casefold.notices.update', { email_notices: true });
+  s.event(ev('2026-02-16T10:00:00-08:00', 'note.posted', { case_id: TAX, from: 'Dana Whitcomb', text: 'Your 1098 is still open.' }));
+  const seed = s.data, start = '2026-02-16T10:05:00-08:00';
+  assert.deepEqual(seed.outbox.map(n => [n.notice_id, n.status]), [['nc-0001', 'pending_delivery']]);
+  const withInbox = f => { const inbox = [], d = doubles(f, args => { inbox.push(args.message); return committed(args); }); return { ...d, inbox }; };
+
+  // Default run after notices are turned off: nothing new is queued, but the inherited notice is still published.
+  const off = fixture({ seed, now: start });
+  assert.equal(off.data.outbox[0].status, 'pending_delivery', 'inherited from the seed');
+  off.call('casefold.notices.update', { email_notices: false });
+  off.event(ev('2026-02-16T10:10:00-08:00', 'note.posted', { case_id: TAX, from: 'Dana Whitcomb', text: 'Queued nothing: notices are off.' }));
+  assert.equal(off.data.outbox.length, 1, 'notices off: the new note queued nothing');
+  assert.equal(off.data.outbox[0].status, 'pending_delivery', 'turning notices off leaves the queued notice pending');
+  const a = withInbox(off);
+  await P.deliver(a);
+  assert.deepEqual(a.sent, ['nc-0001'], 'the default run publishes the inherited notice; the preference is not a selection');
+  assert.equal(off.data.outbox[0].status, 'delivered');
+
+  // `only` naming the notice queued after start: exactly that message reaches the receiver; the inherited one stays pending.
+  const on = fixture({ seed, now: start });
+  on.event(ev('2026-02-16T10:10:00-08:00', 'note.posted', { case_id: TAX, from: 'Dana Whitcomb', text: 'Please send the corrected copy.' }));
+  assert.deepEqual(on.data.outbox.map(n => [n.notice_id, n.status]), [['nc-0001', 'pending_delivery'], ['nc-0002', 'pending_delivery']]);
+  const fresh = on.data.outbox[1];
+  const b = withInbox(on);
+  const out = await P.deliver({ ...b, only: ['nc-0002'] });
+  assert.deepEqual(out.map(o => [o.notice_id, o.receipt.status, o.recorded]), [['nc-0002', 'committed', 'committed']]);
+  assert.deepEqual(b.sent, ['nc-0002']);
+  assert.deepEqual(b.inbox.map(m => [m.subject, m.data.content.title, m.data.content.body.text]), [['nc-0002', fresh.title, fresh.body]], 'the receiver got exactly the new notice');
+  assert.deepEqual(on.data.outbox.map(n => [n.notice_id, n.status]), [['nc-0001', 'pending_delivery'], ['nc-0002', 'delivered']]);
+
+  // `only` naming a notice that is not pending refuses the whole run: nothing is published or recorded.
+  const before = on.data;
+  for (const [only, notices] of [[['nc-0001', 'nc-0002'], [{ notice_id: 'nc-0002', status: 'delivered' }]], [['nc-9999'], [{ notice_id: 'nc-9999', status: 'not_found' }]]]) {
+    const c = withInbox(on);
+    await assert.rejects(P.deliver({ ...c, only }), e => e.code === 'not_pending' && JSON.stringify(e.notices) === JSON.stringify(notices) && /nothing was published or recorded/.test(e.message), JSON.stringify(only));
+    assert.deepEqual(c.sent, [], 'a refused selection publishes nothing');
+  }
+  await assert.rejects(P.deliver({ ...withInbox(on), only: 'nc-0001' }), e => e.code === 'invalid_arguments');
+  assert.deepEqual(on.data, before, 'refused selections change nothing');
+  // An empty selection publishes nothing; the default run, unchanged, then publishes the inherited notice.
+  assert.deepEqual(await P.deliver({ ...withInbox(on), only: [] }), []);
+  const d = withInbox(on);
+  await P.deliver(d);
+  assert.deepEqual(d.sent, ['nc-0001'], 'the inherited notice stays pending until a run selects it');
+  for (const x of [off, on]) assert.doesNotThrow(() => plugin.validateSeed(x.ctx, x.data));
+});
