@@ -6,7 +6,7 @@ const { fail, copy, byId, nextId } = require('./util.cjs');
 const V = require('./views.cjs');
 const S = require('./status.cjs');
 const F = require('./files.cjs');
-const { standing } = require('./cutoff.cjs');
+const { standing, withdrawalAllowed } = require('./cutoff.cjs');
 const { canRead, canUpload } = require('./access.cjs');
 const R = require('./rules.cjs');
 const { log } = require('./diagnostics.cjs');
@@ -87,7 +87,8 @@ function add(ctx, data, args) {
   const names = new Set();
   let total = 0;
   const prepared = args.files.map(f => {
-    if (!F.validName(f.filename)) fail('invalid_arguments', `File name ${JSON.stringify(f.filename)} is empty, only whitespace, a path, or contains control characters.`);
+    const problem = F.nameProblem(f.filename);
+    if (problem) fail('invalid_arguments', `File name ${JSON.stringify(f.filename)} ${problem}.`);
     if (names.has(f.filename)) fail('invalid_arguments', `Two files in one submission are both named ${f.filename}.`);
     names.add(f.filename);
     if (!F.TYPES.includes(f.mime_type) || !firm.accepted_types.includes(f.mime_type)) fail('unsupported_type', `${f.filename}: ${firm.name} does not accept ${f.mime_type}.`);
@@ -130,7 +131,7 @@ function withdraw(ctx, data, args) {
   const sub = submissionOf(data, args.submission_id);
   const c = caseOf(data, sub.case_id);
   writableCase(data, c);
-  standing(data, c, now); // after the cutoff under "reject" the case no longer accepts submissions: after_cutoff
+  withdrawalAllowed(data, c, now); // after the cutoff under "reject" withdrawals are closed: after_cutoff
   if (S.withdrawnIds(data).has(sub.submission_id)) fail('invalid_state', `Submission ${sub.submission_id} is already withdrawn.`);
   const decided = data.decisions.filter(d => d.submission_id === sub.submission_id);
   if (decided.length) fail('invalid_state', `Submission ${sub.submission_id} is referenced by review decision ${decided[0].decision_id} and cannot be withdrawn.`);

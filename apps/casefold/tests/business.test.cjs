@@ -459,13 +459,25 @@ test('withdrawing a superseded submission leaves the item with its current submi
   assert.deepEqual([req(f, 'rq-03').current_submission_id, status(f, 'rq-03'), answer(f, a.submission_id, 'rq-03').state], [b.submission_id, 'received', 'withdrawn']);
 });
 
-test('filenames: unicode is kept; a path, "..", empty or whitespace-only name is refused; an uppercase hash is compared case-insensitively', () => {
+test('filenames: unicode is kept; a path, "..", empty or whitespace-only name, or a bidi control character is refused; an uppercase hash is compared case-insensitively', () => {
   const f = fixture();
   const name = 'Ñandú 申告書 🧾.pdf';
   const u = submit(f, TAX, ['rq-03'], [file(ORIGINAL, PDF, { filename: name })]);
   assert.equal(u.receipt.files[0].filename, name);
   assert.ok(Buffer.from(f.call('casefold.submissions.read', { submission_id: u.submission_id, file_id: u.receipt.files[0].file_id }).file.base64, 'base64').equals(bytesOf(ORIGINAL)));
   for (const bad of ['a/b.pdf', 'a\\b.pdf', '..', '.', '   ', 'tab\tname.pdf']) unchanged(f, () => submit(f, TAX, ['rq-02'], [file(CEDAR, PDF, { filename: bad })]), 'invalid_arguments');
+  // Bidi embedding, override and isolate controls (U+202A to U+202E, U+2066 to U+2069) are refused with a clear
+  // message, live and in the replay (decision 22); right-to-left text itself and the bidi marks are kept.
+  for (const cp of [0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069]) {
+    const bad = `invoice${String.fromCodePoint(cp)}fdp.exe.pdf`;
+    unchanged(f, () => submit(f, TAX, ['rq-02'], [file(CEDAR, PDF, { filename: bad })]), 'invalid_arguments');
+    assert.throws(() => submit(f, TAX, ['rq-02'], [file(CEDAR, PDF, { filename: bad })]), /bidirectional control character/);
+  }
+  const rtl = 'מסמך \u200Fשנתי مستند.pdf';
+  assert.equal(submit(f, TAX, ['rq-02'], [file(CEDAR, PDF, { filename: rtl })]).receipt.files[0].filename, rtl);
+  const seeded = f.data;
+  seeded.submissions.at(-1).files[0].filename = 'scan\u202Egpj.pdf';
+  rejects(seeded, /has a name Core would not store/);
   const upper = sha(bytesOf(CEDAR)).toUpperCase();
   const ok = submit(f, TAX, ['rq-02'], [file(CEDAR, PDF, { sha256: upper })]);
   assert.equal(ok.receipt.files[0].sha256, upper.toLowerCase());
@@ -622,6 +634,9 @@ test('T17 under reject a late submission is after_cutoff with nothing stored; af
   const r = fixture({ now: LATE });
   unchanged(r, () => submit(r, TAX, ['rq-03'], [file(ORIGINAL, PDF)]), 'after_cutoff');
   unchanged(r, () => r.call('casefold.submissions.withdraw', { submission_id: 'sb-0002' }), 'after_cutoff');
+  // Each refusal says what is closed: a submission names submissions, a withdrawal names withdrawals.
+  assert.throws(() => submit(r, TAX, ['rq-03'], [file(ORIGINAL, PDF)]), /stopped taking submissions at its review cutoff/);
+  assert.throws(() => r.call('casefold.submissions.withdraw', { submission_id: 'sb-0002' }), e => e.code === 'after_cutoff' && /Withdrawals on case CP-2025-ROWAN are closed after its review cutoff/.test(e.message) && !/submissions/.test(e.message));
   const f = fixture();
   const s = submit(f, TAX, ['rq-03'], [file(ORIGINAL, PDF)]);
   f.event(ev('2026-02-17T09:00:00-08:00', 'access.changed', { case_id: TAX, actor: 'assistant', access: 'view' }));
@@ -1104,6 +1119,23 @@ test('selection: a cut must be an RFC 3339 date-time with an offset or Z', () =>
   assert.throws(() => select('tax-intake', 'June 15, 2026'), /RFC 3339/, 'a non-ISO string is refused');
 });
 
+test('selection: a cut before the family\'s first action warns that the seed has no case; a cut inside the window does not', () => {
+  const { selectWithBundle } = require('../scripts/select-history.cjs');
+  const early = selectWithBundle('tax-intake', '2024-06-01T00:00:00Z');
+  assert.equal(early.seed.cases.length, 0);
+  assert.equal(early.warnings.length, 1);
+  assert.match(early.warnings[0], /before the family's first action \(2025-01-13T09:00:00-08:00\), so the seed has no case and no record/);
+  // In task mode a cut exactly at the first action keeps nothing either, and says so.
+  assert.match(selectWithBundle('tax-intake', '2025-01-13T09:00:00-08:00', { mode: 'before' }).warnings[0], /at or before the family's first action/);
+  assert.deepEqual(selectWithBundle('tax-intake', '2025-01-13T09:00:00-08:00').warnings, []);
+  assert.deepEqual(selectWithBundle('tax-intake', '2026-03-03T09:30:00-08:00', { mode: 'before' }).warnings, []);
+  // The command line prints the warning on stderr and still writes the seed.
+  const run = require('node:child_process').spawnSync(process.execPath, [require('node:path').join(__dirname, '../scripts/select-history.cjs'), 'tax-intake', '2024-06-01T00:00:00Z'], { encoding: 'utf8' });
+  assert.equal(run.status, 0);
+  assert.match(run.stderr, /^Warning: tax-intake: the cut 2024-06-01T00:00:00Z is before/);
+  assert.deepEqual(JSON.parse(run.stdout).cases, []);
+});
+
 test('generators: --check reports a stray file under datasets/*/files or fixtures/scenarios/*/files', () => {
   const { spawnSync } = require('node:child_process');
   const fs = require('node:fs'), path = require('node:path');
@@ -1253,6 +1285,61 @@ test('publisher.message: one channel.email message per notice, from the frozen t
   assert.equal(withheld.data.content.title, `Harbor & Pine CPAs: new activity on case ${TAX}`);
   // Identical bytes on every attempt (Messaging fingerprints the whole message).
   assert.deepEqual(P.message(f.data, f.data.outbox[0]), decision);
+});
+
+test('notice titles always fit Mail\'s 200-character title: a 160-character firm name and a 200-character item title are cut with a marker, live and in the replay (decision 55)', () => {
+  const N = require('../src/notices.cjs');
+  const P = require('../src/publisher.cjs');
+  const path = require('node:path');
+  const { compile } = require('./schema-validator.cjs');
+  const wire = compile(require('../schemas/mail-router-message.schema.json'), path.join(__dirname, '../schemas'));
+  const firm = 'Harbor & Pine CPAs ' + 'and Associates '.repeat(10);
+  const seed = structuredClone(require('../fixtures/tax-intake.json'));
+  seed.firm.name = firm.slice(0, 160);
+  assert.equal(seed.firm.name.length, 160);
+  const f = fixture({ seed });
+  f.call('casefold.notices.update', { email_notices: true });
+  const long = 'Brokerage consolidated 1099 ' + 'statement with supplemental detail '.repeat(6);
+  const title = long.slice(0, 200);
+  assert.equal(title.length, 200);
+  // Before the fix this event was refused: the outbox title (firm + ": new request, " + title) was over 300.
+  f.event(ev('2026-02-17T09:00:00-08:00', 'request.added', { case_id: TAX, request_id: 'rq-07', title, types: [PDF], due: '2026-03-10T12:00:00-08:00', required: true }));
+  f.event(ev('2026-02-17T09:10:00-08:00', 'request.revised', { request_id: 'rq-07', changes: { due: '2026-03-17T12:00:00-07:00' }, invalidates_reviews: false }));
+  f.at('2026-02-17T09:15:00-08:00');
+  const s = submit(f, TAX, ['rq-07'], [file(ORIGINAL, PDF)]);
+  f.event(decide('2026-02-17T09:20:00-08:00', 'rq-07', 2, s.submission_id, 'needs_replacement', 'Issuer corrected this statement.'));
+  f.event(ev('2026-02-17T09:30:00-08:00', 'note.posted', { case_id: TAX, from: 'Dana Whitcomb', text: 'Please send the corrected copy.' }));
+  const out = f.data.outbox;
+  assert.deepEqual(out.map(n => n.kind), ['request_added', 'request_revised', 'review_decided', 'note_posted']);
+  for (const n of out) {
+    assert.ok(n.title.length <= N.TITLE_LIMIT, `${n.notice_id} title is ${n.title.length} characters`);
+    assert.ok(n.title.startsWith(seed.firm.name + ': '), 'the firm name is never cut');
+    assert.ok(wire(P.message(f.data, n)), `${n.notice_id} is valid against Mail's wire schema`);
+  }
+  const [added, revised, decided, note] = out;
+  for (const n of [added, revised, decided]) { assert.equal(n.title.length, 200); assert.ok(n.title.includes(N.TITLE_MARKER)); }
+  assert.ok(added.title.startsWith(`${seed.firm.name}: new request, Brokerage`) && added.title.endsWith(N.TITLE_MARKER));
+  assert.ok(revised.title.startsWith(`${seed.firm.name}: revised request, Brokerage`) && revised.title.endsWith(N.TITLE_MARKER));
+  assert.ok(decided.title.endsWith(`${N.TITLE_MARKER} needs a replacement`), 'the decision word is kept after the cut item title');
+  assert.equal(note.title, `${seed.firm.name}: a note on case ${TAX}`, 'a title that fits is not changed');
+  // The body keeps the full item title.
+  assert.ok(added.body.includes(title));
+  // Deterministic: the replay rebuilds exactly these titles and accepts the state.
+  assert.doesNotThrow(() => plugin.validateSeed(f.ctx, f.data));
+  const changed = structuredClone(f.data);
+  changed.outbox[0].title = `${seed.firm.name}: new request, ${title}`.slice(0, 300);
+  rejects(changed, /exactly the notices/);
+  // A 100-character case ID under a 160-character firm name (note and withheld titles) is cut the same way;
+  // a surrogate pair is never split.
+  const id = 'C'.repeat(100);
+  for (const head of [`${seed.firm.name}: a note on case `, `${seed.firm.name}: new activity on case `]) {
+    const t = N.fitTitle(head, id);
+    assert.equal(t.length, 200);
+    assert.ok(t.startsWith(head) && t.endsWith('C' + N.TITLE_MARKER));
+  }
+  const emoji = N.fitTitle(`${seed.firm.name}: `, '\u{1F9FE}'.repeat(40), ' accepted');
+  assert.ok(emoji.length <= 200 && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/.test(emoji), 'no lone surrogate');
+  assert.equal(N.fitTitle('Firm: ', 'Short title'), 'Firm: Short title');
 });
 
 // The publisher against App-only test doubles: Infra is this harness, Messaging is a stub router. These prove

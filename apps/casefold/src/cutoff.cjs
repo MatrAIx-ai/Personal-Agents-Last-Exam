@@ -24,4 +24,7 @@ function standingAt(data, c, at, onReject) {
 }
 const standing = (data, c, now) => standingAt(data, c, now,
   cutoff => fail('after_cutoff', `Case ${c.case_id} stopped taking submissions at its review cutoff ${cutoff}.`));
-module.exports = { policyOf, cutoffAt, afterCutoff, standingAt, standing };
+// Under "reject" a withdrawal after the cutoff is refused too (decision 8), with the same code but its own message.
+const withdrawalAllowed = (data, c, now) => standingAt(data, c, now,
+  cutoff => fail('after_cutoff', `Withdrawals on case ${c.case_id} are closed after its review cutoff ${cutoff}, since its late-submission policy is reject.`));
+module.exports = { policyOf, cutoffAt, afterCutoff, standingAt, standing, withdrawalAllowed };

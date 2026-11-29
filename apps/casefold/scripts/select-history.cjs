@@ -27,16 +27,21 @@ const DIR = path.join(H.ROOT, 'datasets');
 
 function replayed(family, asOf, { mode = 'through' } = {}) {
   if (!fs.existsSync(path.join(DIR, family, 'actions.json'))) throw Error(`Unknown family ${family}`);
-  const { st } = H.replay(path.join(DIR, family), asOf, { mode });
+  const { st, log } = H.replay(path.join(DIR, family), asOf, { mode });
   // Nothing dated after the cut (or, in task mode, at it) is in the seed.
   const cut = H.parseCut(asOf), late = recordTimes(st.data).filter(t => mode === 'before' ? Date.parse(t) >= cut : Date.parse(t) > cut);
   if (late.length) throw Error(`${family}: ${late.length} records dated after the cut`);
-  return st;
+  // A cut before the family's first action still gives a valid seed (the firm and client, no case and no record),
+  // which is rarely what a task wants, so it is reported as a warning rather than refused.
+  const kept = log.actions.filter(a => mode === 'before' ? Date.parse(a.at) < cut : Date.parse(a.at) <= cut).length;
+  const warnings = kept ? [] : [`${family}: the cut ${asOf} is ${mode === 'before' ? 'at or before' : 'before'} the family's first action (${log.actions[0].at}), so the seed has no case and no record.`];
+  return { st, warnings };
 }
-const select = (family, asOf, options) => replayed(family, asOf, options).data;
+const select = (family, asOf, options) => replayed(family, asOf, options).st.data;
+// The seed, its bundle and binding, and any warnings about the cut.
 function selectWithBundle(family, asOf, options) {
-  const st = replayed(family, asOf, options);
-  return { seed: st.data, bundle: H.bundle(st, require('./generate-dataset.cjs').dataset(family)), binding: st.binding };
+  const { st, warnings } = replayed(family, asOf, options);
+  return { seed: st.data, bundle: H.bundle(st, require('./generate-dataset.cjs').dataset(family)), binding: st.binding, warnings };
 }
 // Every time a record in a seed carries.
 function recordTimes(d) {
@@ -60,7 +65,8 @@ if (require.main === module) {
     const before = process.argv[2] === '--before';
     const [family, asOf, out] = process.argv.slice(before ? 3 : 2);
     if (!family || !asOf) { console.error('Usage: select-history.cjs [--before] <family> <time> [out.json] | --verify'); process.exit(2); }
-    const { seed, bundle } = selectWithBundle(family, asOf, { mode: before ? 'before' : 'through' });
+    const { seed, bundle, warnings } = selectWithBundle(family, asOf, { mode: before ? 'before' : 'through' });
+    for (const w of warnings) console.error('Warning: ' + w);
     if (out) {
       fs.writeFileSync(out, H.json(seed));
       fs.writeFileSync(out.replace(/\.json$/, '') + '.bundle.json', JSON.stringify(bundle) + '\n');

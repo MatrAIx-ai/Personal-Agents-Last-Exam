@@ -44,8 +44,20 @@ function media(bytes, type, filename) {
   }
   return {};
 }
-// Core's filename rules (runtime/core/attachment-context.cjs), plus no name that is only whitespace.
-const validName = name => typeof name === 'string' && name.length > 0 && name.length <= 160 && name.trim().length > 0 &&
-  !/[\\/\x00-\x1f\x7f]/.test(name) && !['.', '..'].includes(name);
+// Core's filename rules (runtime/core/attachment-context.cjs), plus no name that is only whitespace and no Unicode
+// bidirectional embedding, override or isolate control (U+202A to U+202E, U+2066 to U+2069): such a character makes
+// a name display in another order than it is stored (for example "invoice\u202Efdp.exe" reads as "invoiceexe.pdf"),
+// so a receipt or a download could show a name other than the real one (decision 22). The plan sets no file-name
+// rule of its own, so the refusal is Casefold's. Bidi marks (U+200E, U+200F, U+061C) do not reorder and are kept.
+const BIDI_CONTROL = /[\u202A-\u202E\u2066-\u2069]/;
+const nameProblem = name => {
+  if (typeof name !== 'string' || name.length === 0 || name.trim().length === 0) return 'is empty or only whitespace';
+  if (name.length > 160) return 'is longer than 160 characters';
+  if (/[\\/]/.test(name) || ['.', '..'].includes(name)) return 'is a path';
+  if (/[\x00-\x1f\x7f]/.test(name)) return 'contains control characters';
+  if (BIDI_CONTROL.test(name)) return 'contains a Unicode bidirectional control character (U+202A to U+202E or U+2066 to U+2069), which would make it display differently from its real name';
+  return null;
+};
+const validName = name => nameProblem(name) === null;
 const stored = data => data.submissions.reduce((t, s) => ({ assets: t.assets + s.files.length, bytes: t.bytes + s.files.reduce((n, f) => n + f.size, 0) }), { assets: 0, bytes: 0 });
-module.exports = { BUDGET, TYPES, validName, decode, sha256, matches, media, stored };
+module.exports = { BUDGET, TYPES, BIDI_CONTROL, nameProblem, validName, decode, sha256, matches, media, stored };

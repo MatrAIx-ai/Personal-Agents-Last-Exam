@@ -380,6 +380,192 @@ async function main() {
     await w.load(structuredClone(SEEDS.tax), undefined, {policies: structuredClone(POLICIES)}); await w.refresh();
     same('Restoring the policy brings the full page back', await w.domItems(), await w.mcpItems(TAX));
 
+    // ---- QA regressions (PR #222 review): each fixed page bug, checked with real controls and against MCP ----
+    const pdfOf = tag => ({name: `${tag}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from(`%PDF-1.4\n% synthetic ${tag}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n`)});
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await w.load(structuredClone(SEEDS.tax)); await w.refresh();
+
+    // A long unbroken file name: the receipt keeps name, size and SHA-256 inside the dialog at 1280 and 390 px.
+    const longName = {...pdfOf('x'), name: 'Consolidated_Form_1099_Northfield_Brokerage_Account_XXXX4821_' + 'N'.repeat(80) + '.pdf'};
+    await w.submit(['rq-02'], [longName]);
+    const receiptFits = () => page.evaluate(() => {
+      const d = document.querySelector('dialog[open]'), box = d.getBoundingClientRect();
+      const cells = [...d.querySelectorAll('tbody td')];
+      const inside = e => { const r = e.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1 && r.width > 0; };
+      return {dialog: d.scrollWidth <= d.clientWidth + 1, cells: cells.every(c => inside(c) && c.scrollWidth <= c.clientWidth + 1), sha: d.querySelector('[data-receipt-sha]').textContent.length};
+    });
+    same('Receipt with a long unbroken file name: name, size and SHA-256 stay inside the dialog at 1280 px', await receiptFits(), {dialog: true, cells: true, sha: 64});
+    await page.setViewportSize({width: 390, height: 844});
+    same('Receipt with a long unbroken file name: name, size and SHA-256 stay inside the dialog at 390 px', await receiptFits(), {dialog: true, cells: true, sha: 64});
+    await shot('receipt-long-name-390');
+    await w.closeDialog(); await w.idle();
+    record('A long unbroken file name does not make the page scroll sideways at 390 px', await sideways() <= 1);
+    await page.setViewportSize({width: 1280, height: 900});
+    // A long right-to-left name is stored as sent and downloaded under a safe name: at most 200 bytes of UTF-8,
+    // shortened before its extension (a longer name would make the browser save "download").
+    const rtlName = 'דוח-שנתי-מס-הכנסה-'.repeat(7) + '2025.pdf';
+    await w.submit(['rq-05'], [{...pdfOf('rtl'), name: rtlName}]); await w.closeDialog(); await w.idle();
+    const rtlSub = (await data()).submissions.at(-1);
+    same('A long right-to-left file name is stored exactly as sent', rtlSub.files[0].filename, rtlName);
+    const [rtlDownload] = await Promise.all([page.waitForEvent('download'), page.click(`article.sub[data-submission-id="${rtlSub.submission_id}"] button:has-text("Download")`)]);
+    const saved = rtlDownload.suggestedFilename();
+    record('Its download is saved under a safe name: at most 200 bytes, the same start and the .pdf extension', Buffer.byteLength(saved) <= 200 && saved.endsWith('.pdf') && rtlName.startsWith(saved.slice(0, -4)) && saved !== 'download');
+
+    // A long group chip (120 characters, unbroken) never makes the page scroll sideways; its full text is its title.
+    const group = 'Supporting-evidence-for-the-2025-consolidated-brokerage-statements-including-every-corrected-and-supplemental-1099-form-';
+    assert.equal(group.length, 120);
+    await w.event('request.added', {case_id: TAX, request_id: 'rq-07', title: 'Brokerage consolidated statement', types: ['application/pdf'], due: '2026-03-10T12:00:00-08:00', required: true, group});
+    await w.refresh();
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({width, height: 900});
+      record(`A 120-character group chip causes no horizontal overflow at ${width} px`, await sideways() <= 1);
+    }
+    same('The group chip carries the full group as its text and title', await page.locator('article.item[data-request-id=rq-07] [data-group]').evaluate(e => [e.textContent, e.title]), [group, 'Group: ' + group]);
+    await page.setViewportSize({width: 1280, height: 900});
+
+    // A second Send click while the page reads the App again after the write is ignored: one submission, no error.
+    let afterWrite = false, holding = false, releaseRead; const readGate = new Promise(r => (releaseRead = r));
+    await page.route('**/api/call', async route => {
+      const name = route.request().postDataJSON().name;
+      if (name === 'casefold.submissions.add') afterWrite = true;
+      else if (afterWrite && !holding && name === 'casefold.cases.list') { holding = true; await readGate; }
+      await route.continue();
+    });
+    const subsBefore = (await data()).submissions.length;
+    await page.check('#submit-form input[data-item="rq-03"]');
+    await page.setInputFiles('#file-picker', [pdfOf('second-click')]);
+    await page.locator('.chosen li').first().waitFor(); await w.idle();
+    await page.click('#submit-form button[type=submit]');
+    while (!holding) await page.waitForTimeout(25);
+    await page.click('#submit-form button[type=submit]', {force: true});
+    await page.waitForTimeout(200);
+    releaseRead(); await w.idle();
+    await page.unroute('**/api/call');
+    same('A second Send click during the reload after a write: one submission, no error', [(await data()).submissions.length - subsBefore, await w.statusCode(), /nothing was saved/.test(await page.locator('#status').textContent())], [1, null, false]);
+    await w.closeDialog(); await w.idle();
+
+    // Upload limits are checked in the page before anything is sent; the list then shows nothing to send.
+    let sent = 0;
+    const countAdds = r => { if (r.url().endsWith('/api/call') && r.method() === 'POST' && r.postDataJSON().name === 'casefold.submissions.add') sent++; };
+    page.on('request', countAdds);
+    before = await snap();
+    const choose = async files => { await page.setInputFiles('#file-picker', files); await page.waitForTimeout(50); await w.idle(); };
+    const refusal = async () => ({error: await page.locator('[data-file-error]').textContent(), listed: await page.locator('.chosen li').count(), picker: await page.$eval('#file-picker', e => e.files.length)});
+    await choose([pdfOf('fine')]);
+    await choose([{name: 'empty.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0)}]);
+    const empty = await refusal();
+    record('A 0-byte file is refused in the page with a clear message, and the list and the picker are emptied', /empty\.pdf is empty \(0 bytes\)/.test(empty.error) && empty.listed === 0 && empty.picker === 0);
+    await choose(Array.from({length: 9}, (_, k) => pdfOf('nine-' + k)));
+    const nine = await refusal();
+    record('Nine files are refused in the page: at most 8 in one submission', /You chose 9 files; one submission takes at most 8/.test(nine.error) && nine.listed === 0 && nine.picker === 0);
+    const big = {name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(300 * 1024, 0x20), Buffer.from('\n%%EOF\n')])};
+    await choose([big]);
+    const over = await refusal();
+    record('A file over the firm\'s per-file limit is refused in the page with both sizes', /big\.pdf is 300\.0 KB; Harbor & Pine CPAs accepts at most 256\.0 KB per file/.test(over.error) && over.listed === 0);
+    await page.check('#submit-form input[data-item="rq-05"]');
+    await page.click('#submit-form button[type=submit]'); await w.idle();
+    same('After a refused choice, Send has nothing to send', await page.locator('#status').textContent(), 'Choose at least one file.');
+    page.off('request', countAdds);
+    same('Refused choices send nothing to the App', sent, 0);
+    await unchanged('Refused choices change nothing', before);
+    await shot('upload-refused');
+    // A choice that passes the page but that Core refuses as invalid_arguments is reported readably; the list still
+    // shows exactly what Send would send.
+    await choose([pdfOf('core-refusal')]);
+    await page.route('**/api/call', async route => {
+      const body = route.request().postDataJSON();
+      if (body.name !== 'casefold.submissions.add') return route.continue();
+      body.arguments.files = Array.from({length: 9}, (_, k) => ({...body.arguments.files[0], filename: `copy-${k}.pdf`}));
+      return route.continue({postData: JSON.stringify(body)});
+    });
+    before = await snap();
+    await page.click('#submit-form button[type=submit]'); await w.idle();
+    await page.unroute('**/api/call');
+    const coreRefusal = {code: await w.statusCode(), text: await page.locator('#status').textContent()};
+    record('Core\'s invalid_arguments is shown as a readable message', coreRefusal.code === 'invalid_arguments' && /outside its limits \(at most 8 files/.test(coreRefusal.text) && !/inputSchema/.test(coreRefusal.text));
+    await unchanged('The refused submission changes nothing', before);
+    same('After that refusal the chosen list still names the one file Send sends', [await page.locator('.chosen li').count(), await page.locator('[data-chosen-count]').textContent()], [1, '1 file chosen; Send sends exactly this file. Choosing files again replaces the list.']);
+    await page.click('button:has-text("Clear chosen files")');
+    same('Clear empties the chosen list', await page.locator('.chosen li').count(), 0);
+    await page.uncheck('#submit-form input[data-item="rq-05"]');
+
+    // The waiver dialog: errors inside the dialog, maxlength 2000 with an inline check, the text kept on refusal.
+    await page.click('article.item[data-request-id=rq-05] [data-action=waiver]');
+    same('The waiver reason has maxlength 2000', await page.getAttribute('dialog[open] textarea', 'maxlength'), '2000');
+    await page.fill('dialog[open] textarea', '   ');
+    await page.click('dialog[open] button:has-text("Send request")'); await w.idle();
+    same('A blank reason is refused inside the open dialog', [await page.locator('dialog[open]').count(), await page.locator('dialog[open] [data-dialog-error]').textContent()], [1, 'Give a reason for the waiver.']);
+    await page.$eval('dialog[open] textarea', e => { e.value = 'x'.repeat(2500); e.dispatchEvent(new Event('input')); });
+    await page.click('dialog[open] button:has-text("Send request")'); await w.idle();
+    same('A reason over 2000 characters is refused inside the dialog with its length', await page.locator('dialog[open] [data-dialog-error]').textContent(), 'The reason is 2500 characters; the limit is 2000. Shorten it and send again.');
+    record('The length counter marks the reason as too long', await page.getAttribute('dialog[open] .counter', 'data-over') === 'true');
+    await page.fill('dialog[open] textarea', 'The county did not bill property tax for 2025.');
+    await w.event('note.posted', {case_id: TAX, from: 'Dana Whitcomb', text: 'A firm change while the waiver dialog is open.'});
+    before = await snap();
+    await page.click('dialog[open] button:has-text("Send request")'); await w.idle();
+    same('A refused waiver request: the dialog stays open with the error inside it and the text kept',
+      [await page.locator('dialog[open]').count(), /nothing was saved/.test(await page.locator('dialog[open] [data-dialog-error]').textContent()), await page.inputValue('dialog[open] textarea'), await w.statusCode()],
+      [1, true, 'The county did not bill property tax for 2025.', 'stale_version']);
+    await unchanged('The refused waiver request changes nothing', before);
+    await page.click('dialog[open] button:has-text("Send request")'); await w.idle();
+    same('Sending again from the dialog commits with the version now shown', [await page.locator('dialog[open]').count(), (await mcp('requests.get', {request_id: 'rq-05'})).request.waiver_requests.at(-1).reason], [0, 'The county did not bill property tax for 2025.']);
+
+    // Stale titles: a decision and an answer show the title of the revision they were made on.
+    await w.event('request.revised', {request_id: 'rq-01', changes: {title: 'Form W-2, Ridgeline Logistics (corrected employer name)'}, invalidates_reviews: false});
+    await w.refresh();
+    const rq01 = (await mcp('requests.get', {request_id: 'rq-01'})).request;
+    const rv1 = (await mcp('reviews.list', {case_id: TAX})).decisions.find(x => x.request_id === 'rq-01');
+    same('A decision row shows the title of the revision it decided, not the current title', await page.locator(`.decision[data-decision-id="${rv1.decision_id}"] .row strong`).textContent(), rq01.revisions[rv1.revision - 1].title);
+    same('An answer line shows the title of the revision it answered', (await page.locator(`article.sub[data-submission-id="${rv1.submission_id}"] [data-answer=rq-01] span`).first().textContent()).startsWith(rq01.revisions[0].title + ' (rq-01, revision 1)'), true);
+    record('The item itself shows the current title', await page.locator('article.item[data-request-id=rq-01] h4').textContent() === rq01.current_revision.title);
+    // needs_replacement, then a new file: the reviewer line names the earlier file, not the new current one.
+    const first5 = (await mcp('submissions.list', {case_id: TAX})).submissions.filter(x => x.answers.some(a => a.request_id === 'rq-02')).at(-1).submission_id;
+    await w.event('review.decided', {request_id: 'rq-02', revision: 1, submission_id: first5, decision: 'needs_replacement', note: 'This is the 2024 statement.'});
+    await w.refresh();
+    await w.submit(['rq-02'], [pdfOf('cedar-2025')]); await w.closeDialog(); await w.idle();
+    const rq02 = (await mcp('cases.get', {case_id: TAX})).case.items.find(i => i.request_id === 'rq-02');
+    same('After a replacement the item reads received, as MCP says', (await w.domItems()).find(i => i.request_id === 'rq-02').status, rq02.status);
+    same('The needs_replacement line is labelled as applying to the earlier file', [await page.locator('article.item[data-request-id=rq-02] [data-decision-on]').getAttribute('data-decision-on'), /^Reviewer, on an earlier file/.test(await page.locator('article.item[data-request-id=rq-02] [data-decision]').textContent())], [first5, true]);
+    record('No unqualified "Reviewer: needs replacement" line under the new current file', !/Reviewer: needs replacement/.test(await page.locator('article.item[data-request-id=rq-02]').textContent()) && await page.locator(`article.item[data-request-id=rq-02] [data-current-file="${rq02.current_submission_id}"]`).count() === 1);
+    // A granted waiver on an item reopened by an invalidating revision: still granted in the data (decision 25),
+    // and the page says it no longer applies.
+    await page.click('article.item[data-request-id=rq-06] [data-action=waiver]');
+    await page.fill('dialog[open] textarea', 'No dependent care was paid in 2025.');
+    await page.click('dialog[open] button:has-text("Send request")'); await w.idle();
+    await w.event('review.decided', {request_id: 'rq-06', revision: 1, decision: 'waived'});
+    await w.event('request.revised', {request_id: 'rq-06', changes: {instructions: 'Send the 2025 dependent care statement after all.', due: '2026-03-20T17:00:00-07:00'}, invalidates_reviews: true});
+    await w.refresh();
+    const rq06 = (await mcp('requests.get', {request_id: 'rq-06'})).request;
+    same('Reopened item: the waiver request is still granted in MCP, and the item reads open', [rq06.waiver_requests.at(-1).state, rq06.status], ['granted', 'open']);
+    const waiverShown = page.locator('article.item[data-request-id=rq-06] [data-waiver]');
+    same('Reopened item: the page qualifies the granted waiver as no longer applying', [await waiverShown.getAttribute('data-waiver'), await waiverShown.getAttribute('data-waiver-applies'), /Granted for revision 1\. Revision 2 invalidated earlier reviews, so this waiver no longer applies/.test(await waiverShown.textContent())], ['granted', 'false', true]);
+    await shot('qa-titles-waiver');
+
+    // Withdraw is not offered when the App would refuse it: after the cutoff under reject.
+    await w.load(structuredClone(SEEDS.tax)); await w.refresh();
+    await w.submit(['rq-03'], [FILES.northfield()]); await w.closeDialog(); await w.idle();
+    const undecided = (await data()).submissions.at(-1).submission_id;
+    record('Before the cutoff an undecided submission offers Withdraw', await page.locator(`article.sub[data-submission-id="${undecided}"] [data-action=withdraw]`).count() === 1);
+    await w.advance('2026-04-02T09:00:00-07:00'); await w.refresh();
+    same('After the cutoff under reject no Withdraw control is offered, and the banner says withdrawals are closed', [(await w.writeControls()).withdraw, /withdrawals are closed/.test(await page.locator('[data-banner=after_cutoff]').textContent())], [0, true]);
+    before = await snap();
+    const lateWithdraw = await w.direct('casefold.submissions.withdraw', {submission_id: undecided, expected_version: before.version, request_id: 'direct-late-withdraw'});
+    record('The App refuses that withdrawal with after_cutoff and says withdrawals are closed', lateWithdraw.body.status === 'after_cutoff' && /Withdrawals on case CP-2025-ROWAN are closed after its review cutoff/.test(lateWithdraw.body.message));
+    await unchanged('The refused late withdrawal changes nothing', before);
+    await w.load(withPolicy('archive_only'), '2026-04-02T09:00:00-07:00'); await w.refresh();
+    await w.submit(['rq-03'], [FILES.northfield()]); await w.closeDialog(); await w.idle();
+    record('After the cutoff under archive_only Withdraw is still offered (the App allows it)', (await w.writeControls()).withdraw === 1);
+
+    // The no-access banner names who can restore access, for each bound actor.
+    await w.load(structuredClone(SEEDS.tax)); await w.refresh();
+    await w.event('access.changed', {case_id: TAX, actor: 'assistant', access: 'none'}); await w.refresh();
+    same('No access as the assistant: ask the client', await page.locator('[data-banner=none]').textContent(), 'You have no access to this case. The portal shows only its ID and title; ask Rowan Ellery to restore your access.');
+    const asClient = structuredClone(SEEDS.baseline); asClient.bound_actor = 'client';
+    await w.load(asClient); await w.refresh();
+    await w.event('access.changed', {case_id: 'LEASE-2026-ORTIZ', actor: 'client', access: 'none'}); await w.refresh();
+    same('No access as the client: ask the firm, not "the client"', await page.locator('[data-banner=none]').textContent(), 'You have no access to this case. The portal shows only its ID and title; ask Maple Court Rentals to restore your access.');
+    await w.load(structuredClone(SEEDS.tax)); await w.refresh();
+
     // Direct management request through the business API is refused.
     same('A direct management request is refused', (await w.direct('env.reset', {})).http, 403);
 

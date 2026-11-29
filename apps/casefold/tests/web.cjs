@@ -29,7 +29,9 @@ const withPolicy = policy => { const d = structuredClone(SEEDS.tax); d.cases[1].
 
 async function open({run, viewport = {width: 1280, height: 900}, deviceScaleFactor = 1}) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'casefold-web-'));
-  const browser = await chromium.launch({headless: true});
+  // A UTF-8 locale for the browser process: without one Chromium saves every download whose name is not ASCII as
+  // "download", whatever name the page gives it.
+  const browser = await chromium.launch({headless: true, env: {...process.env, LANG: process.env.LANG || 'C.UTF-8'}});
   let host, infra, agent;
   const close = async () => {
     for (const c of [agent, infra]) if (c) await c.close();

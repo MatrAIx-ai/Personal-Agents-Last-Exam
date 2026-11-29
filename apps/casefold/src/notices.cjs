@@ -12,30 +12,48 @@ const { nextId } = require('./util.cjs');
 const S = require('./status.cjs');
 const { levelOf } = require('./access.cjs');
 
+// Notice titles always fit Mail's content.title limit (200 characters, schemas/mail-router-message.schema.json),
+// which is below the outbox limit (300), so a long firm name or item title never makes a firm event invalid_event
+// and never makes Messaging refuse the delivery (decision 55). A title is a fixed part (the firm name and the
+// words of its kind) around one variable part (the item title or the case ID). When the whole is longer than
+// TITLE_LIMIT, only the variable part is cut, at a code point boundary, and ends with TITLE_MARKER. The firm name
+// (at most 160) plus the longest fixed wording (23) leaves at least 17 characters for the variable part, so the
+// firm name is never cut. Length is counted in UTF-16 code units, as the PALE schema validator counts maxLength
+// (runtime/contracts/schema-validator.cjs); a surrogate pair is never split and trailing spaces before the marker
+// are dropped. The cut is a pure function of the record, so the live event and the seed replay agree.
+const TITLE_LIMIT = 200, TITLE_MARKER = '\u2026';
+function fitTitle(head, variable, tail = '') {
+  const whole = head + variable + tail;
+  if (whole.length <= TITLE_LIMIT) return whole;
+  const room = TITLE_LIMIT - head.length - tail.length - TITLE_MARKER.length;
+  let cut = '';
+  for (const ch of variable) { if (cut.length + ch.length > room) break; cut += ch; }
+  return head + cut.trimEnd() + TITLE_MARKER + tail;
+}
 const caseIdOf = (kind, ref) => kind === 'request_added' || kind === 'request_revised' ? ref.req.case_id : ref.case_id;
 function withheld(data, case_id) {
   const firm = data.firm.name, c = data.cases.find(x => x.case_id === case_id);
-  return { kind: 'activity', case_id, ref_id: null, revision: null, title: `${firm}: new activity on case ${case_id}`, body: `${firm} has new activity on case ${case_id} (${c.title}).\n` };
+  return { kind: 'activity', case_id, ref_id: null, revision: null, title: fitTitle(`${firm}: new activity on case `, case_id), body: `${firm} has new activity on case ${case_id} (${c.title}).\n` };
 }
 function content(data, kind, ref) {
   const firm = data.firm.name;
   const c = data.cases.find(x => x.case_id === caseIdOf(kind, ref));
   if (levelOf(data, c) === 'none') return withheld(data, c.case_id);
   if (kind === 'note_posted') {
-    return { kind, case_id: ref.case_id, ref_id: ref.note_id, revision: null, title: `${firm}: a note on case ${ref.case_id}`, body: `${ref.author} wrote on case ${ref.case_id}:\n\n${ref.text}\n` };
+    return { kind, case_id: ref.case_id, ref_id: ref.note_id, revision: null, title: fitTitle(`${firm}: a note on case `, ref.case_id), body: `${ref.author} wrote on case ${ref.case_id}:\n\n${ref.text}\n` };
   }
   if (kind === 'review_decided') {
     const req = data.requests.find(r => r.request_id === ref.request_id);
     const title = req.revisions[ref.revision - 1].title;
     const word = { accepted: 'accepted', needs_replacement: 'needs a replacement', waived: 'was waived' }[ref.decision];
     const body = `Request item ${ref.request_id} (${title}) on case ${ref.case_id} ${word}.` + (ref.submission_id ? ` Submission: ${ref.submission_id}.` : '') + (ref.note ? `\n\nReviewer's note: ${ref.note}` : '') + '\n';
-    return { kind, case_id: ref.case_id, ref_id: ref.decision_id, revision: ref.revision, title: `${firm}: ${title} ${word}`, body };
+    return { kind, case_id: ref.case_id, ref_id: ref.decision_id, revision: ref.revision, title: fitTitle(`${firm}: `, title, ` ${word}`), body };
   }
   const { req, rev } = ref;
   const due = rev.due ? ` Due: ${rev.due}.` : '';
   const what = kind === 'request_added' ? 'requests' : `revised its request (revision ${rev.revision})`;
   const body = `${firm} ${what} on case ${req.case_id}: ${rev.title} (${req.request_id}).${due}` + (rev.instructions ? `\n\n${rev.instructions}` : '') + `\n\nAccepted types: ${rev.types.join(', ')}.\n`;
-  return { kind, case_id: req.case_id, ref_id: req.request_id, revision: rev.revision, title: `${firm}: ${kind === 'request_added' ? 'new request' : 'revised request'}, ${rev.title}`, body };
+  return { kind, case_id: req.case_id, ref_id: req.request_id, revision: rev.revision, title: fitTitle(`${firm}: ${kind === 'request_added' ? 'new request' : 'revised request'}, `, rev.title), body };
 }
 // The notice a record queues. `at` is the business time of the record that caused it, exactly as stored.
 const notice = (data, kind, ref, at, notice_id) =>
@@ -88,4 +106,4 @@ function recordDelivery(n, p, at, event_id, seq) {
   n.delivery = { result: p.result, code: p.code, router_event_id: p.router_event_id, target: p.target ? { app_id: p.target.app_id, account_id: p.target.account_id } : null, duplicate: p.duplicate, recorded_at: at, event_id, seq };
   return n;
 }
-module.exports = { content, notice, queue, revisionKind, eventIds, checkDelivery, recordDelivery, DELIVERY_STATUS, S };
+module.exports = { TITLE_LIMIT, TITLE_MARKER, fitTitle, content, notice, queue, revisionKind, eventIds, checkDelivery, recordDelivery, DELIVERY_STATUS, S };

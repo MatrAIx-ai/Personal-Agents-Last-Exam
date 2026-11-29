@@ -92,7 +92,7 @@ const md = [
   '| Item | Value |',
   '| :--- | :--- |',
   `| App | casefold ${e.app_version}, Core API ${e.core_api} |`,
-  `| Code commit for the reports | \`${e.commit}\`${e.code_matches_commit ? '' : ' plus the uncommitted Casefold package in this checkout (the App is not committed yet; regenerate after committing)'} |`,
+  `| Code commit for the reports | \`${e.commit}\`${e.code_matches_commit ? '' : ' plus uncommitted changes to the Casefold package in this checkout (commit them and regenerate the evidence)'} |`,
   '| Runtime and Host | public runtime and `runtime/web/server.cjs` in this checkout; package registry `apps/casefold/registry.json`; platform registration `runtime/registrations/casefold.json` |',
   `| Browser | Chromium ${seq.browser}, viewport ${seq.viewport} at device scale factor ${seq.device_scale_factor}, browser time zone America/New_York (the page shows times in the firm's zone), profile \`${seq.profile}\`, JavaScript errors: ${seq.javascript_errors} |`,
   `| Node and platform | ${e.node}, ${e.platform} |`,
