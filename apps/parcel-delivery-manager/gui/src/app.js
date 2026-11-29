@@ -1,8 +1,9 @@
 import {mount, el, tag, metadata} from '/shared/client.js';
 // App-owned controller for the Parcel Delivery Manager business page. The shared Web Host
 // serves this file and forwards permitted Agent MCP tools; it holds no business logic.
-// Everything shown comes from those tools. The browser clock is never used for business
-// state: validity and deadlines are the flags the App returns (valid_now, passed).
+// Everything shown comes from those tools. The browser clock and the browser's time zone are
+// never used for business state: validity and deadlines are the flags the App returns
+// (valid_now, passed), and times are shown in the zone the App names.
 
 const TOOL = {
   list: 'parcel-delivery-manager.shipments.list', get: 'parcel-delivery-manager.shipments.get',
@@ -34,24 +35,47 @@ const NOTICE = {pickup_ready: 'Ready for pickup', change_applied: 'Change applie
   point_closed: 'Pickup point closed', point_reopened: 'Pickup point reopened', return_started: 'Return started', returned: 'Returned to sender',
   collection_authorized: 'You may collect a parcel'};
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// All instants are shown in UTC so the page reads the same in every browser time zone.
-const stamp = new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
-const when = value => (value ? stamp.format(new Date(value)) + ' UTC' : '—');
+// Times are shown where they matter: in the carrier's time zone, and in the pickup point's own
+// zone for anything about collection. The zone always comes from the App, so the page reads the
+// same in every browser. Wording is built from numeric parts and matches the App's own text.
+const formatters = new Map();
+function parts(value, zone) {
+  if (!formatters.has(zone)) formatters.set(zone, new Intl.DateTimeFormat('en-US', {timeZone: zone, hourCycle: 'h23', weekday: 'short',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}));
+  return Object.fromEntries(formatters.get(zone).formatToParts(new Date(value)).map(x => [x.type, x.value]));
+}
+const zoneName = zone => (zone === 'UTC' ? 'UTC' : zone.split('/').pop().replace(/_/g, ' ') + ' time');
+const clock = (value, zone) => { const p = parts(value, zone); return Number(p.day) + ' ' + MONTHS[p.month - 1] + ' ' + p.year + ', ' + p.hour + ':' + p.minute; };
+// "Wed 4 Mar 2026, 10:00 Toronto time"
+const when = (value, zone) => (value ? parts(value, zone).weekday + ' ' + clock(value, zone) + ' ' + zoneName(zone) : '—');
+// "Wed 4 Mar 2026", for delivery and hold dates, which are calendar days in the carrier's zone.
+const day = value => { const d = new Date(value + 'T00:00:00Z'); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+// A datetime-local field holds wall time in the pickup point's zone.
+const toField = (value, zone) => { const p = parts(value, zone); return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute; };
+function fromField(value, zone) {
+  const offset = at => { const p = parts(at, zone); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(at / 60000) * 60000; };
+  const guess = Date.parse(value + ':00Z');
+  return new Date(guess - offset(guess - offset(guess))).toISOString().replace('.000Z', 'Z');
+}
 const text = value => String(value ?? '');
 const searchText = () => (document.querySelector('.toolbar input[type=search]')?.value || '').trim().toLowerCase();
 const matches = (...values) => { const q = searchText(); return !q || values.some(v => text(v).toLowerCase().includes(q)); };
 
 const pointOf = (ui, id) => ui.aux.points.find(p => p.id === id);
 const pointName = (ui, id) => pointOf(ui, id)?.name || id;
+// The carrier's zone travels with every parcel; a page with no parcel has no parcel times to show.
+const carrierZone = ui => ui.records[0]?.time_zone || ui.aux.points[0]?.time_zone || 'UTC';
+const pointZone = (ui, id) => pointOf(ui, id)?.time_zone || carrierZone(ui);
 const addressLabel = (ui, id) => { const a = ui.aux.addresses.find(x => x.id === id); return a ? a.label + ' — ' + a.line1 + ', ' + a.city : id; };
 const parcelName = (ui, id) => ui.records.find(s => s.id === id)?.contents_label || id;
 function planText(ui, plan) {
   if (!plan) return '—';
   if (plan.mode === 'pickup') return 'Pickup at ' + pointName(ui, plan.point_id);
   const where = addressLabel(ui, plan.address_id);
-  if (plan.mode === 'hold') return 'On hold until ' + plan.hold_until + ', then delivery to ' + where;
-  return 'Home delivery to ' + where + (plan.delivery_date ? ' on ' + plan.delivery_date : ' (date to be scheduled)');
+  if (plan.mode === 'hold') return 'On hold until ' + day(plan.hold_until) + ', then delivery to ' + where;
+  return 'Home delivery to ' + where + (plan.delivery_date ? ' on ' + day(plan.delivery_date) : ' (date to be scheduled)');
 }
 function hoursText(point) {
   const groups = new Map();
@@ -63,7 +87,7 @@ function hoursText(point) {
     for (const d of sorted) { const run = runs.at(-1); if (run && d === run[1] + 1) run[1] = d; else runs.push([d, d]); }
     return runs.map(([a, b]) => (a === b ? DAYS[a] : DAYS[a] + '–' + DAYS[b])).join(', ');
   };
-  return [...groups].map(([time, list]) => days(list) + ' ' + (time === '00:00–24:00' ? 'open 24 hours' : time)).join('; ') + ' (' + point.time_zone + ')';
+  return [...groups].map(([time, list]) => days(list) + ' ' + (time === '00:00–24:00' ? 'open 24 hours' : time)).join('; ') + ' (' + zoneName(point.time_zone) + ')';
 }
 
 // ---------- dialogs: every write is reviewed before it is sent ----------
@@ -143,9 +167,9 @@ function changeDialog(ui, s, kind, options) {
   const date = (name, label, extra = {}) => ({name, label, type: 'date', ...extra});
   const specs = {
     reschedule: [date('delivery_date', 'New delivery date', {required: true, min: options.reschedule.earliest_date, max: options.reschedule.latest_date,
-      help: 'Between ' + options.reschedule.earliest_date + ' and ' + options.reschedule.latest_date + '.'})],
+      help: 'Between ' + day(options.reschedule.earliest_date) + ' and ' + day(options.reschedule.latest_date) + '.'})],
     address: [{name: 'address_id', label: 'Deliver to', required: true, options: addresses(options.address.address_ids)}, date('delivery_date', 'Delivery date (optional)')],
-    hold: [date('hold_until', 'Hold until', {required: true, max: options.hold.latest_date, help: 'No later than ' + options.hold.latest_date + '. Delivery resumes after the hold ends.'})],
+    hold: [date('hold_until', 'Hold until', {required: true, max: options.hold.latest_date, help: 'No later than ' + day(options.hold.latest_date) + '. Delivery resumes after the hold ends.'})],
     redirect: [{name: 'point_id', label: 'Pickup point', required: true, options: options.redirect.point_ids.map(id => {
       const p = pointOf(ui, id); return {value: id, label: p ? p.name + ' (' + p.kind + (p.accessible ? ', step-free' : ', not step-free') + ')' : id};
     })}],
@@ -161,7 +185,7 @@ function changeDialog(ui, s, kind, options) {
 }
 
 function grantDialog(ui, s, options, replace) {
-  const latest = options.delegation.latest_expires_at;
+  const latest = options.delegation.latest_expires_at, zone = pointZone(ui, s.pickup.point_id);
   const current = ui.aux.grants.filter(g => g.shipment_id === s.id && g.status === 'active');
   openDialog(ui, {
     operation: TOOL.grantCreate, title: replace ? 'Replace authorization' : 'Authorize a collector', confirmLabel: 'Authorize collection',
@@ -169,14 +193,14 @@ function grantDialog(ui, s, options, replace) {
     fields: [
       {name: 'collector_person_id', label: 'Collector', required: true, value: replace?.collector_person_id,
         options: ui.aux.collectors.map(c => ({value: c.person_id, label: (c.name || c.person_id) + ' (' + c.relationship + ')'}))},
-      {name: 'expires_at', label: 'Valid until (UTC)', type: 'datetime-local', required: true, value: latest.slice(0, 16), max: latest.slice(0, 16),
-        help: 'No later than ' + when(latest) + '.'},
+      {name: 'expires_at', label: 'Valid until (' + zoneName(zone) + ')', type: 'datetime-local', required: true, value: toField(latest, zone), max: toField(latest, zone),
+        help: 'No later than ' + when(latest, zone) + '.'},
       ...(current.length ? [{name: 'replaces_grant_id', label: 'Replaces authorization', value: replace?.id,
-        options: current.map(g => ({value: g.id, label: (g.collector_name || g.collector_person_id) + ', until ' + when(g.expires_at)}))}] : [])
+        options: current.map(g => ({value: g.id, label: (g.collector_name || g.collector_person_id) + ', until ' + when(g.expires_at, zone)}))}] : [])
     ],
-    convert: {expires_at: value => value + ':00Z'},
+    convert: {expires_at: value => fromField(value, zone)},
     preview: async args => (await ui.call(TOOL.grantPreview, {id: s.id, ...args})).preview,
-    reviewLines: result => [['Pickup point', pointName(ui, result.point_id)], ['Valid until', when(result.expires_at)]],
+    reviewLines: result => [['Pickup point', pointName(ui, result.point_id)], ['Valid until', when(result.expires_at, zone)]],
     commit: (args, confirmation) => ui.perform(TOOL.grantCreate, {id: s.id, ...args, confirmation})
   });
 }
@@ -189,7 +213,7 @@ const ready = section => { section.dataset.ready = 'true'; return section; };
 
 function pendingPanel(ui, s) {
   const change = s.pending_change, section = ready(panel('pending', 'Request waiting for the carrier'));
-  section.append(metadata('Requested', planText(ui, change.target)), metadata('Sent', when(change.created_at)),
+  section.append(metadata('Requested', planText(ui, change.target)), metadata('Sent', when(change.created_at, s.time_zone)),
     el('p', {}, 'The current delivery plan stays in effect until the carrier applies this request.'));
   if (ui.has(TOOL.cancel)) section.append(el('button', {type: 'button', onclick: () => openDialog(ui, {
     operation: TOOL.cancel, title: 'Withdraw this request?', confirmLabel: 'Withdraw request',
@@ -202,7 +226,7 @@ function pendingPanel(ui, s) {
 function optionsPanel(ui, s, loaded) {
   const section = panel('options', 'Delivery options');
   loaded.then(options => {
-    if (options.cutoff_at) section.append(metadata('Changes close', when(options.cutoff_at)));
+    if (options.cutoff_at) section.append(metadata('Changes close', when(options.cutoff_at, options.time_zone)));
     const canWrite = ui.has(TOOL.preview) && ui.has(TOOL.submit), rows = el('div', {class: 'people'});
     // When one condition blocks every change (a pending request, a passed deadline, a return), say it once.
     const reasons = new Set(Object.keys(KIND).map(kind => options[kind].reason));
@@ -224,21 +248,22 @@ function optionsPanel(ui, s, loaded) {
 
 function collectionPanel(ui, s, loaded) {
   const section = panel('collection', 'Collection');
-  const recipient = s.access === 'recipient';
+  const recipient = s.access === 'recipient', zone = s.point?.time_zone || s.time_zone;
   const grants = recipient ? ui.aux.grants.filter(g => g.shipment_id === s.id) : [];
   const pass = s.status === 'at_pickup' && ui.has(TOOL.pass)
     ? ui.call(TOOL.pass, {id: s.id}).then(r => r.pass).catch(() => null) : Promise.resolve(null);
   Promise.all([pass, loaded.catch(() => null)]).then(([p, options]) => {
     if (p) {
-      section.append(el('div', {class: 'attachment-card', 'data-pass': p.id},
-        el('div', {}, el('small', {}, p.role === 'delegate' ? 'Your pass as authorized collector' : 'Your pickup pass'), el('h2', {'data-pass-code': 'true'}, p.code)),
-        tag(p.valid_now ? 'Valid' : 'Expired'), el('small', {}, 'At ' + p.point_name + ' until ' + when(p.expires_at))));
+      // Plain text at the page's normal size: the code, where it works and until when.
+      section.append(el('div', {class: 'attachment-card', 'data-pass': p.id, 'data-valid': String(p.valid_now)},
+        el('div', {}, el('span', {}, p.role === 'delegate' ? 'Your pass as authorized collector' : 'Your pickup pass'), el('h2', {'data-pass-code': 'true'}, p.code),
+          el('span', {'data-pass-validity': 'true'}, (p.valid_now ? 'Valid at ' : 'Expired. It was valid at ') + p.point_name + ' until ' + when(p.expires_at, zone) + '.'))));
     } else if (s.status === 'at_pickup') section.append(el('p', {class: 'muted'}, 'No current pass.'));
     const rows = el('div', {class: 'people'});
     for (const g of grants) {
       const state = g.status === 'active' && !g.valid_now ? 'Expired' : GRANT[g.status];
       const row = el('div', {class: 'person', 'data-grant': g.id}, el('strong', {}, g.collector_name || g.collector_person_id), tag(state),
-        el('small', {}, 'until ' + when(g.expires_at)));
+        el('small', {}, 'until ' + when(g.expires_at, zone)));
       if (g.status === 'active' && ui.has(TOOL.grantRevoke)) row.append(el('button', {type: 'button', onclick: () => openDialog(ui, {
         operation: TOOL.grantRevoke, title: 'Revoke this authorization?', confirmLabel: 'Revoke authorization',
         intro: (g.collector_name || g.collector_person_id) + ' will no longer be able to collect this parcel. Their pass stops working at once.',
@@ -251,7 +276,7 @@ function collectionPanel(ui, s, loaded) {
     }
     if (recipient && options) {
       const d = options.delegation, can = d.allowed && ui.has(TOOL.grantPreview) && ui.has(TOOL.grantCreate) && ui.aux.collectors.length > 0;
-      const note = d.allowed ? (ui.aux.collectors.length ? (can ? 'Until ' + when(d.latest_expires_at) + ' at the latest.' : 'Read-only access.') : 'No saved collectors.') : WHY[d.reason] || d.reason;
+      const note = d.allowed ? (ui.aux.collectors.length ? (can ? 'Until ' + when(d.latest_expires_at, zone) + ' at the latest.' : 'Read-only access.') : 'No saved collectors.') : WHY[d.reason] || d.reason;
       rows.append(el('div', {class: 'person', 'data-option': 'delegation', 'data-allowed': String(d.allowed)}, can
         ? el('button', {type: 'button', 'data-authorize': 'true', onclick: () => grantDialog(ui, s, options)}, 'Authorize a collector')
         : el('strong', {}, 'Authorize a collector'), el('small', {}, note)));
@@ -272,25 +297,32 @@ function view(s, ui) {
     el('div', {class: 'tags'}, tag(STATUS[s.status]), s.pending_change ? tag('Change pending') : null, s.deadlines.some(d => d.passed) ? tag('Deadline passed') : null),
     recipient ? metadata('From', s.sender_label) : null,
     recipient ? metadata('Delivery plan', planText(ui, s.plan)) : null,
-    recipient && s.estimated_delivery ? metadata('Estimated delivery', s.estimated_delivery) : null,
+    recipient && s.estimated_delivery ? metadata('Estimated delivery', day(s.estimated_delivery)) : null,
     s.point ? metadata('Pickup point', s.point.name + ' — ' + s.point.address_text) : null,
     s.point ? metadata('Point status', (s.point.status === 'closed' ? 'Closed' : s.point.open_now ? 'Open now' : 'Closed at this hour') + (s.point.status_note ? ' — ' + s.point.status_note : '')) : null,
     s.point ? metadata('Opening hours', hoursText(s.point)) : null,
-    s.deadlines.map(d => metadata(DEADLINE[d.kind], when(d.at) + (d.passed ? ' — passed' : ''))),
+    s.deadlines.map(d => metadata(DEADLINE[d.kind], when(d.at, d.kind === 'pickup' && s.point ? s.point.time_zone : s.time_zone) + (d.passed ? ' — passed' : ''))),
     s.attempt ? metadata('Failed attempt', s.attempt.reason) : null,
-    s.return_info ? metadata('Return', s.return_info.reason + (s.return_info.completed_at ? ' Completed ' + when(s.return_info.completed_at) + '.' : '')) : null,
-    s.completed_at ? metadata('Closed', when(s.completed_at)) : null);
+    s.return_info ? metadata('Return', s.return_info.reason + (s.return_info.completed_at ? ' Completed ' + when(s.return_info.completed_at, s.time_zone) + '.' : '')) : null,
+    s.completed_at ? metadata('Closed', when(s.completed_at, s.time_zone)) : null);
   if (s.pending_change) article.append(pendingPanel(ui, s));
   if (recipient && !CLOSED.includes(s.status) && ui.has(TOOL.options)) article.append(optionsPanel(ui, s, options));
   if (s.status === 'at_pickup' || (recipient && ui.aux.grants.some(g => g.shipment_id === s.id))) article.append(collectionPanel(ui, s, options));
   if (s.timeline.length) {
-    article.append(el('section', {'data-panel': 'timeline'}, el('h3', {}, 'Timeline'),
-      [...s.timeline].reverse().map(e => el('div', {class: 'version-entry'}, el('span', {class: 'version-number'}, when(e.at)), el('strong', {}, e.summary)))));
+    article.append(el('section', {'data-panel': 'timeline'}, el('h3', {}, 'Timeline'), el('p', {class: 'muted'}, 'Times are ' + zoneName(s.time_zone) + '.'),
+      [...s.timeline].reverse().map(e => el('div', {class: 'version-entry'}, el('span', {class: 'version-number'}, clock(e.at, s.time_zone)), el('strong', {}, e.summary)))));
   }
   return article;
 }
 
 // ---------- lists ----------
+// The strip appears at the shared Host's own breakpoint. When the window crosses it only the
+// names are swapped in place; nothing is fetched or redrawn.
+const narrow = window.matchMedia('(max-width: 760px)');
+narrow.addEventListener('change', () => document.querySelectorAll('.sidebar nav button').forEach((button, i) => {
+  const name = button.querySelector('span:not(.nav-symbol)');
+  if (name && SECTIONS[i]) name.textContent = narrow.matches ? SECTIONS[i].short : SECTIONS[i].title;
+}));
 async function load(ui) {
   const read = (tool, key) => (ui.has(tool) ? ui.call(tool, {}).then(r => r[key]).catch(() => []) : Promise.resolve([]));
   const [points, addresses, changes, grants, notices, collectors] = await Promise.all([
@@ -298,16 +330,19 @@ async function load(ui) {
   return {points, addresses, changes, grants, notices, collectors};
 }
 const none = () => false;
-const sections = () => [
-  {id: 'inbox', label: 'Active parcels', symbol: '▤', filter: s => !CLOSED.includes(s.status)},
-  {id: 'action', label: 'Needs action', symbol: '!', filter: s => ['attempt_failed', 'at_pickup'].includes(s.status)},
-  {id: 'waiting', label: 'Waiting for carrier', symbol: '…', filter: s => s.has_pending_change},
-  {id: 'closed', label: 'Closed', symbol: '✓', filter: s => CLOSED.includes(s.status)},
-  {id: 'points', label: 'Pickup points', symbol: '⌂', filter: none, count: false},
-  {id: 'changes', label: 'Change requests', symbol: '⇄', filter: none, count: false},
-  {id: 'collectors', label: 'Collectors', symbol: '☺', filter: none, count: false},
-  {id: 'notices', label: 'Notices', symbol: '✉', filter: none, count: false}
+// On a narrow screen the shared Host lays the sections out as one scrolling strip, so each
+// gets a one-word name there; the heading above the list always carries the full name.
+const SECTIONS = [
+  {id: 'inbox', title: 'Active parcels', short: 'Active', symbol: '▤', filter: s => !CLOSED.includes(s.status)},
+  {id: 'action', title: 'Needs action', short: 'To do', symbol: '!', filter: s => ['attempt_failed', 'at_pickup'].includes(s.status)},
+  {id: 'waiting', title: 'Waiting for carrier', short: 'Waiting', symbol: '…', filter: s => s.has_pending_change},
+  {id: 'closed', title: 'Closed', short: 'Closed', symbol: '✓', filter: s => CLOSED.includes(s.status)},
+  {id: 'points', title: 'Pickup points', short: 'Points', symbol: '⌂', filter: none, count: false},
+  {id: 'changes', title: 'Change requests', short: 'Requests', symbol: '⇄', filter: none, count: false},
+  {id: 'collectors', title: 'Collectors', short: 'Collectors', symbol: '☺', filter: none, count: false},
+  {id: 'notices', title: 'Notices', short: 'Notices', symbol: '✉', filter: none, count: false}
 ];
+const sections = () => SECTIONS.map(s => ({...s, label: narrow.matches ? s.short : s.title}));
 async function openParcel(ui, id) {
   const s = ui.records.find(x => x.id === id);
   if (!s) return;
@@ -322,10 +357,10 @@ const subtitle = value => el('span', {class: 'record-subtitle'}, value);
 
 const LISTS = {
   parcels: (shown, ui) => shown.map(s => ui.record(s,
-    el('div', {class: 'row-top'}, title(s.contents_label), el('time', {}, when(s.updated_at))),
+    el('div', {class: 'row-top'}, title(s.contents_label), el('time', {}, clock(s.updated_at, s.time_zone))),
     subtitle(s.access === 'delegate' ? 'Authorized pickup' : s.sender_label + ' · ' + s.tracking_number),
-    el('div', {class: 'row-bottom'}, tag(STATUS[s.status]), s.has_pending_change ? tag('Change pending') : null, s.deadline_passed ? tag('Deadline passed') : null,
-      s.pickup_deadline && !s.deadline_passed ? el('small', {}, 'Collect by ' + when(s.pickup_deadline)) : null))),
+    el('div', {class: 'row-bottom'}, tag(STATUS[s.status]), s.has_pending_change ? tag('Change pending') : null, s.deadline_passed ? tag('Deadline passed') : null),
+    s.pickup_deadline && !s.deadline_passed ? el('span', {class: 'snippet'}, 'Collect by ' + when(s.pickup_deadline, s.time_zone)) : null)),
   points: (shown, ui) => ui.aux.points.filter(p => matches(p.name, p.address_text, p.kind)).map(p => el('div', {class: 'record', 'data-point': p.id},
     el('div', {class: 'row-top'}, title(p.name), tag(p.status === 'closed' ? 'Closed' : p.open_now ? 'Open now' : 'Closed at this hour')),
     subtitle(p.address_text),
@@ -333,15 +368,15 @@ const LISTS = {
     el('span', {class: 'snippet'}, hoursText(p) + (p.status_note ? ' — ' + p.status_note : '')))),
   changes: (shown, ui) => [...ui.aux.changes].reverse().filter(c => matches(parcelName(ui, c.shipment_id), c.status, c.reason)).map(c => linked(ui, c.shipment_id, {'data-change-id': c.id},
     el('div', {class: 'row-top'}, title(planText(ui, c.target)), tag(c.status[0].toUpperCase() + c.status.slice(1))),
-    subtitle(parcelName(ui, c.shipment_id) + ' · requested ' + when(c.created_at)),
+    subtitle(parcelName(ui, c.shipment_id) + ' · requested ' + when(c.created_at, carrierZone(ui))),
     c.reason ? el('span', {class: 'snippet'}, c.reason) : null)),
   collectors: (shown, ui) => [
     ...ui.aux.collectors.filter(c => matches(c.name, c.relationship)).map(c => el('div', {class: 'record', 'data-collector': c.person_id}, title(c.name || c.person_id), subtitle('Saved collector · ' + c.relationship))),
     ...[...ui.aux.grants].reverse().filter(g => matches(g.collector_name, parcelName(ui, g.shipment_id))).map(g => linked(ui, g.shipment_id, {'data-grant-id': g.id},
       el('div', {class: 'row-top'}, title((g.collector_name || g.collector_person_id) + ' — ' + parcelName(ui, g.shipment_id)), tag(g.status === 'active' && !g.valid_now ? 'Expired' : GRANT[g.status])),
-      subtitle('At ' + pointName(ui, g.point_id) + ' until ' + when(g.expires_at))))],
+      subtitle('At ' + pointName(ui, g.point_id) + ' until ' + when(g.expires_at, pointZone(ui, g.point_id)))))],
   notices: (shown, ui) => [...ui.aux.notices].reverse().filter(n => matches(n.message, NOTICE[n.type])).map(n => linked(ui, n.shipment_id, {'data-notice-id': n.id},
-    el('div', {class: 'row-top'}, title(NOTICE[n.type] || n.type), el('time', {}, when(n.at))),
+    el('div', {class: 'row-top'}, title(NOTICE[n.type] || n.type), el('time', {}, clock(n.at, carrierZone(ui)))),
     el('span', {class: 'snippet'}, n.message)))
 };
 const EMPTY = {
@@ -352,8 +387,11 @@ const EMPTY = {
 function renderList(shown, ui) {
   const kind = LISTS[ui.section] ? ui.section : 'parcels';
   const rows = LISTS[kind](shown, ui);
-  const count = document.querySelector('.collection-count');
+  const count = document.querySelector('.collection-count'), heading = document.querySelector('.section-title');
   if (count) count.textContent = rows.length;
+  if (heading) heading.textContent = SECTIONS.find(s => s.id === ui.section)?.title || heading.textContent;
+  // Keep the current section in view when the sections are a scrolling strip.
+  document.querySelector('.sidebar nav [aria-current=page]')?.scrollIntoView({block: 'nearest', inline: 'center'});
   const wrap = el('div', {'data-list': kind});
   if (rows.length) wrap.append(...rows);
   else wrap.append(el('div', {class: 'empty'}, el('h3', {}, EMPTY[kind][0]), el('p', {}, searchText() ? 'Try a different search.' : EMPTY[kind][1])));
@@ -365,7 +403,7 @@ const HINT = {
   collectors: 'A collector can collect one parcel at its pickup point with their own pass, until the authorization ends.',
   notices: 'Notices are kept for the parcels you can currently see.'
 };
-const emptyView = ui => el('div', {class: 'empty'}, el('h3', {}, sections().find(s => s.id === ui.section)?.label || 'Parcels'),
+const emptyView = ui => el('div', {class: 'empty'}, el('h3', {}, SECTIONS.find(s => s.id === ui.section)?.title || 'Parcels'),
   el('p', {}, HINT[ui.section] || 'Select a parcel to see its plan, deadlines and timeline.'));
 
 mount({

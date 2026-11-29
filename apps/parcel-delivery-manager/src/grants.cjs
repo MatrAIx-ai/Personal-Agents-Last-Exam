@@ -4,6 +4,7 @@
 const crypto = require('node:crypto');
 const c = require('./common.cjs');
 const cr = require('./credentials.cjs');
+const t = require('./time.cjs');
 const {fail, ms, now, TERMINAL} = c;
 const HOUR = 3600000;
 
@@ -49,7 +50,7 @@ function evaluate(ctx, data, s, input) {
   }
   if (data.grants.some(x => x !== replaced && x.shipment_id === s.id && x.collector_person_id === input.collector_person_id && c.liveGrant(ctx, s, x))) return refuse('already_authorized');
   const point = c.pointOf(data, s.pickup.point_id), name = c.personName(ctx, input.collector_person_id) ?? input.collector_person_id;
-  const summary = name + ' will be able to collect ' + s.contents_label + ' at ' + point.name + ' until ' + c.iso(expires) + ' with their own pass. ' +
+  const summary = name + ' will be able to collect ' + s.contents_label + ' at ' + point.name + ' until ' + t.sayTime(expires, point.time_zone) + ' with their own pass. ' +
     'They will see only this parcel\'s pickup details and cannot change the parcel or authorize anyone else.' +
     (replaced ? ' This replaces authorization ' + replaced.id + ', whose pass stops working at once.' : '');
   // Bound to the parcel revision and pickup arrival that were previewed.
@@ -73,12 +74,12 @@ function create(ctx, data, s, input, confirmation) {
     replaces_grant_id: e.replaced?.id ?? null, history: [{at, action: 'created'}]};
   data.grants.push(grant);
   const pass = cr.issuePass(data, s, at, collector, input.expires_at, grant.id);
-  const point = c.pointOf(data, grant.point_id), name = c.personName(ctx, collector) ?? collector;
-  c.timeline(s, at, 'collector_authorized', name + ' authorized to collect at ' + point.name + ' until ' + c.iso(ms(grant.expires_at)) + '.' +
+  const point = c.pointOf(data, grant.point_id), name = c.personName(ctx, collector) ?? collector, until = t.sayTime(grant.expires_at, point.time_zone);
+  c.timeline(s, at, 'collector_authorized', name + ' authorized to collect at ' + point.name + ' until ' + until + '.' +
     (e.replaced ? ' Authorization ' + e.replaced.id + ' was replaced.' : ''));
   // The collector is told only what they need to collect this parcel.
   c.notify(ctx, data, {shipment_id: s.id, at, type: 'collection_authorized', audience: [collector],
-    message: (c.personName(ctx, s.recipient_person_id) ?? 'The recipient') + ' authorized you to collect ' + s.contents_label + ' at ' + point.name + ' until ' + c.iso(ms(grant.expires_at)) + '.'});
+    message: (c.personName(ctx, s.recipient_person_id) ?? 'The recipient') + ' authorized you to collect ' + s.contents_label + ' at ' + point.name + ' until ' + until + '.'});
   c.log(ctx, c.APP + '.grant_created', {shipment_id: s.id, grant_id: grant.id, replaced_grant_id: grant.replaces_grant_id});
   return {grant_id: grant.id, pass_id: pass.id};
 }

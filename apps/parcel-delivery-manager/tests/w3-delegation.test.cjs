@@ -24,7 +24,7 @@ test('W3 preview shows who may be authorized and until when, without changing st
   assert.equal(ok.allowed, true);
   assert.equal(ok.point_id, 'P01');
   assert.equal(ok.expires_at, '2026-03-04T12:00:00Z');
-  assert.match(ok.summary, /Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until 2026-03-04T12:00:00.000Z/);
+  assert.match(ok.summary, /Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Toronto time with their own pass/);
   const reason = fields => preview(f, 'S002', fields).reason;
   assert.equal(reason({collector_person_id: 'person-sam', expires_at: '2026-03-04T12:00:00Z'}), 'unknown_collector', 'Only saved collectors');
   assert.equal(reason({collector_person_id: 'person-nobody', expires_at: '2026-03-04T12:00:00Z'}), 'unknown_collector');

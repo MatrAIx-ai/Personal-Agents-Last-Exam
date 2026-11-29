@@ -115,8 +115,8 @@ function describe(data, plan) {
     return 'Send the parcel to pickup point ' + p.name + ' (' + p.address_text + ')';
   }
   const a = c.byId(data.addresses, plan.address_id, 'Address'), where = a.label + ' (' + a.line1 + ', ' + a.city + ')';
-  if (plan.mode === 'hold') return 'Hold the parcel until ' + plan.hold_until + ', then deliver to ' + where;
-  return 'Deliver to ' + where + (plan.delivery_date ? ' on ' + plan.delivery_date : ' on the next available delivery day');
+  if (plan.mode === 'hold') return 'Hold the parcel until ' + t.sayDay(plan.hold_until) + ', then deliver to ' + where;
+  return 'Deliver to ' + where + (plan.delivery_date ? ' on ' + t.sayDay(plan.delivery_date) : ' on the next available delivery day');
 }
 // Bound to the parcel revision that was previewed, so any later parcel change makes it stale.
 function confirmation(s, kind, proposed) {
@@ -146,7 +146,7 @@ function options(ctx, data, s) {
   const address = kind('address', () => otherAddresses.length > 0, 'no_eligible_destination'), redirect = kind('redirect', () => points.length > 0, 'no_eligible_destination');
   const home = kind('home_delivery', () => anyAddresses.length > 0, 'no_eligible_destination');
   return {
-    shipment_id: s.id, plan_revision: s.plan.revision, cutoff_at: cutoff === null ? null : c.iso(cutoff),
+    shipment_id: s.id, plan_revision: s.plan.revision, time_zone: data.carrier.time_zone, cutoff_at: cutoff === null ? null : c.iso(cutoff),
     reschedule: {...reschedule, earliest_date: reschedule.allowed ? w.earliestReschedule : null, latest_date: reschedule.allowed ? w.latestDelivery : null},
     address: {...address, address_ids: address.allowed ? otherAddresses : []},
     hold: {...hold, latest_date: hold.allowed ? w.latestHold : null},

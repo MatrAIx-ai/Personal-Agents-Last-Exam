@@ -3,6 +3,7 @@
 // carrier's time zone; pickup-point hours use each point's own zone. No wall-clock time.
 const DAY = 86400000;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const formatters = new Map();
 function formatter(timeZone) {
   if (!formatters.has(timeZone)) {
@@ -42,4 +43,16 @@ function startOfDay(day, timeZone) {
   const guess = Date.parse(day + 'T00:00:00Z');
   return guess - offset(guess - offset(guess, timeZone), timeZone);
 }
-module.exports = {validZone, validDay, localDate, localClock, addDays, startOfDay};
+// Wording for people. Text written into the ledger never carries a raw timestamp: a day reads
+// "Wed 4 Mar 2026" and an instant reads "Wed 4 Mar 2026, 10:00 Toronto time", in the zone where it
+// matters. Built from numeric parts, so the wording is the same on every Node.js version.
+const zoneName = timeZone => (timeZone === 'UTC' ? 'UTC' : timeZone.split('/').pop().replace(/_/g, ' ') + ' time');
+function sayDay(day) {
+  const d = new Date(Date.parse(day + 'T00:00:00Z'));
+  return WEEKDAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+}
+function sayTime(at, timeZone) {
+  const p = parts(at, timeZone);
+  return WEEKDAYS[p.weekday] + ' ' + p.day + ' ' + MONTHS[p.month - 1] + ' ' + p.year + ', ' + pad(p.hour) + ':' + pad(p.minute) + ' ' + zoneName(timeZone);
+}
+module.exports = {validZone, validDay, localDate, localClock, addDays, startOfDay, zoneName, sayDay, sayTime};

@@ -114,7 +114,7 @@ const seed = {
 // ---------- Agent-facing views (subsets of records; access-filtered by the App) ----------
 const shipmentSummary = obj({
   id, access: oneOf(['recipient', 'delegate']), tracking_number: nullable(text(40)), sender_label: nullable(text(120)),
-  contents_label: text(200), status: oneOf(PHYSICAL), plan_mode: nullable(oneOf(MODES)), updated_at: time,
+  contents_label: text(200), status: oneOf(PHYSICAL), plan_mode: nullable(oneOf(MODES)), time_zone: text(64), updated_at: time,
   pickup_deadline: nullable(time), deadline_passed: bool, has_pending_change: bool
 });
 const deadlineView = obj({kind: oneOf(['pickup', 'failure_action', 'hold_end']), at: time, passed: bool});
@@ -124,12 +124,13 @@ const pointView = obj({
   status_note: nullable(text(300)), open_now: bool
 });
 // `point` is the pickup point of the current plan (its hours, status and any closure note), or null.
+// `time_zone` is the carrier's zone: delivery dates, hold dates and day boundaries are calendar days in it.
 const shipmentView = obj({
   id, access: oneOf(['recipient', 'delegate']), tracking_number: nullable(text(40)), recipient_person_id: nullable(id),
   sender_label: nullable(text(120)), contents_label: text(200), policy_id: nullable(id), status: oneOf(PHYSICAL),
   estimated_delivery: nullable(day), plan: nullable(plan), pending_change: nullable(change), pickup: nullable(pickup),
   point: nullable(pointView), attempt: nullable(attempt), return_info: nullable(returnInfo), completed_at: nullable(time),
-  deadlines: list(deadlineView, 3), timeline: list(timelineEntry), created_at: time, updated_at: time
+  deadlines: list(deadlineView, 3), timeline: list(timelineEntry), time_zone: text(64), created_at: time, updated_at: time
 });
 // A grant with status `active` and valid_now false has expired by the clock.
 const grantView = obj({
@@ -139,7 +140,7 @@ const grantView = obj({
 });
 const eligibility = obj({allowed: bool, reason: nullable(text(80))});
 const optionsView = obj({
-  shipment_id: id, plan_revision: int(1), cutoff_at: nullable(time),
+  shipment_id: id, plan_revision: int(1), time_zone: text(64), cutoff_at: nullable(time),
   reschedule: obj({...eligibility.properties, earliest_date: nullable(day), latest_date: nullable(day)}),
   address: obj({...eligibility.properties, address_ids: list(id, 200)}),
   hold: obj({...eligibility.properties, latest_date: nullable(day)}),
@@ -167,9 +168,9 @@ const tool = (name, description, readOnly, inputSchema, outputProperties) => ({
 });
 
 const tools = [
-  tool('shipments.list', 'List parcels this person may see: their own parcels and parcels they are currently authorized to collect. Closed parcels (delivered, collected, returned) require include_closed. Read-only.', true,
+  tool('shipments.list', 'List parcels this person may see: their own parcels and parcels they are currently authorized to collect. Closed parcels (delivered, collected, returned) require include_closed. time_zone is the carrier\'s zone, in which delivery dates are calendar days. Read-only.', true,
     obj({query: text(200, 0), include_closed: bool}, []), {items: list(shipmentSummary, 500)}),
-  tool('shipments.get', 'Read one parcel by its ID: physical status, current delivery plan, pending change, pickup readiness, deadlines and timeline. A delegate sees only the collection details of a parcel they are authorized for. Read-only.', true,
+  tool('shipments.get', 'Read one parcel by its ID: physical status, current delivery plan, pending change, pickup readiness, deadlines and timeline. Timestamps are UTC; delivery_date and hold_until are calendar days in the carrier\'s time_zone, and a pickup point\'s hours are in that point\'s own time_zone. A delegate sees only the collection details of a parcel they are authorized for. Read-only.', true,
     obj({id}), {shipment: shipmentView}),
   tool('options.get', 'For the parcel with this ID, list the delivery changes its policy currently allows (reschedule, address, hold, pickup redirect, back to home delivery, delegation) with eligible dates, addresses and points, and a reason when a change is not allowed. Recipient only. Read-only.', true,
     obj({id}), {options: optionsView}),

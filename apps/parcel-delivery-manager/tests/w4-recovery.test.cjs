@@ -20,7 +20,7 @@ test('W4 a failed delivery shows its reason, deadline and next actions', () => {
   assert.equal(s.status, 'attempt_failed');
   assert.deepEqual(s.attempt, {at: '2026-03-04T20:00:00Z', reason: 'Nobody was available to receive the parcel.', action_deadline: '2026-03-06T20:00:00.000Z'});
   assert.deepEqual(s.deadlines, [{kind: 'failure_action', at: '2026-03-06T20:00:00.000Z', passed: false}]);
-  assert.match(s.timeline.at(-1).summary, /Delivery attempt failed: Nobody was available.*by 2026-03-06T20:00:00.000Z, or the parcel will be returned/);
+  assert.match(s.timeline.at(-1).summary, /Delivery attempt failed: Nobody was available.*by Fri 6 Mar 2026, 15:00 Toronto time, or the parcel will be returned/);
   const notice = f.call('notices.list', {shipment_id: 'S001'}).items.at(-1);
   assert.equal(notice.type, 'delivery_failed');
   const options = f.call('options.get', {id: 'S001'}).options;
@@ -83,7 +83,7 @@ test('W4 an unanswered failed delivery: the deadline event starts the return, a 
   assert.equal(s.status, 'returning');
   assert.equal(s.attempt, null);
   assert.deepEqual(s.return_info, {started_at: '2026-03-06T20:00:00Z', completed_at: null,
-    reason: 'No delivery option was chosen by 2026-03-06T20:00:00.000Z after the failed delivery attempt (Nobody was available to receive the parcel.).'});
+    reason: 'No delivery option was chosen by Fri 6 Mar 2026, 15:00 Toronto time after the failed delivery attempt (Nobody was available to receive the parcel.).'});
   assert.equal(s.completed_at, null, 'Expiry starts the return; it does not fabricate the physical return');
   assert.deepEqual(s.deadlines, []);
   assert.equal(f.call('notices.list', {shipment_id: 'S001'}).items.at(-1).type, 'return_started');
@@ -147,7 +147,7 @@ test('W4 pickup expiry: passes and authorizations end, the parcel returns', () =
   const s = get(f, 'S002');
   assert.equal(s.status, 'returning');
   assert.equal(s.pickup, null);
-  assert.match(s.return_info.reason, /not collected from Larchmere Pharmacy counter by the pickup deadline 2026-03-04T15:00:00Z/);
+  assert.match(s.return_info.reason, /not collected from Larchmere Pharmacy counter by the pickup deadline, Wed 4 Mar 2026, 10:00 Toronto time/);
   assert.deepEqual(f.data.passes.map(p => [p.status, p.end_reason]), [['invalidated', 'return_started'], ['invalidated', 'return_started']]);
   assert.deepEqual(f.call('grants.list', {shipment_id: 'S002'}).items.map(g => [g.status, g.valid_now, g.end_reason]), [['invalidated', false, 'return_started']]);
   assert.match(f.call('changes.list', {shipment_id: 'S002'}).items.find(x => x.id === pending).reason, /^return_started: /);

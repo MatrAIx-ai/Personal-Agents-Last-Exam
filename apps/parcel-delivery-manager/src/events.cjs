@@ -56,12 +56,13 @@ const DEADLINES = {
   pickup(ctx, data, s, at) {
     if (s.status !== 'at_pickup') reject('Parcel is not waiting at a pickup point.');
     if (ms(at) < ms(s.pickup.deadline)) reject('The pickup deadline has not been reached yet.');
-    startReturn(ctx, data, s, at, 'It was not collected from ' + c.pointOf(data, s.pickup.point_id).name + ' by the pickup deadline ' + s.pickup.deadline + '.');
+    const point = c.pointOf(data, s.pickup.point_id);
+    startReturn(ctx, data, s, at, 'It was not collected from ' + point.name + ' by the pickup deadline, ' + t.sayTime(s.pickup.deadline, point.time_zone) + '.');
   },
   failure_action(ctx, data, s, at) {
     if (s.status !== 'attempt_failed') reject('Parcel has no failed delivery waiting for action.');
     if (ms(at) < ms(s.attempt.action_deadline)) reject('The action deadline has not been reached yet.');
-    startReturn(ctx, data, s, at, 'No delivery option was chosen by ' + s.attempt.action_deadline + ' after the failed delivery attempt (' + s.attempt.reason + ').');
+    startReturn(ctx, data, s, at, 'No delivery option was chosen by ' + t.sayTime(s.attempt.action_deadline, data.carrier.time_zone) + ' after the failed delivery attempt (' + s.attempt.reason + ').');
   }
 };
 
@@ -108,18 +109,18 @@ const HANDLERS = {
     if (p.status === 'out_for_delivery' && s.plan.mode !== 'home') reject('Only home deliveries go out for delivery.');
     s.status = p.status;
     s.estimated_delivery = p.estimated_delivery;
-    c.timeline(s, event.at, p.status, p.status === 'out_for_delivery' ? 'Out for delivery.' : 'In transit' + (p.estimated_delivery ? '; estimated delivery ' + p.estimated_delivery + '.' : '.'), 'transit_update');
+    c.timeline(s, event.at, p.status, p.status === 'out_for_delivery' ? 'Out for delivery.' : 'In transit' + (p.estimated_delivery ? '; estimated delivery ' + t.sayDay(p.estimated_delivery) + '.' : '.'), 'transit_update');
   },
 
   'carrier.delivery_failed'(ctx, data, event, s) {
     const p = event.payload, at = event.at;
     currentPlan(s, p.plan_revision);
     if (s.plan.mode !== 'home' || !['in_transit', 'out_for_delivery'].includes(s.status)) reject('Only a parcel on its way to a home address can have a failed delivery.');
-    const deadline = c.iso(ms(at) + c.policyOf(data, s).failure_action_hours * HOUR);
+    const deadline = c.iso(ms(at) + c.policyOf(data, s).failure_action_hours * HOUR), by = t.sayTime(deadline, data.carrier.time_zone);
     s.status = 'attempt_failed';
     s.attempt = {at, reason: p.reason, action_deadline: deadline};
-    c.timeline(s, at, 'delivery_failed', 'Delivery attempt failed: ' + p.reason + ' Choose a new delivery option by ' + deadline + ', or the parcel will be returned.');
-    toRecipient(ctx, data, s, at, 'delivery_failed', 'Delivery of ' + label(s) + ' failed: ' + p.reason + ' Choose redelivery, a hold or a pickup point by ' + deadline + ', or the parcel will be returned.');
+    c.timeline(s, at, 'delivery_failed', 'Delivery attempt failed: ' + p.reason + ' Choose a new delivery option by ' + by + ', or the parcel will be returned.');
+    toRecipient(ctx, data, s, at, 'delivery_failed', 'Delivery of ' + label(s) + ' failed: ' + p.reason + ' Choose redelivery, a hold or a pickup point by ' + by + ', or the parcel will be returned.');
   },
 
   'carrier.delivered'(ctx, data, event, s) {
@@ -149,8 +150,9 @@ const HANDLERS = {
     s.status = 'at_pickup';
     // The recipient's own entitlement; no self-delegation grant is involved.
     cr.issuePass(data, s, at, s.recipient_person_id, deadline);
-    c.timeline(s, at, 'pickup_ready', 'Ready for pickup at ' + point.name + ' until ' + deadline + '.');
-    toRecipient(ctx, data, s, at, 'pickup_ready', label(s) + ' is ready at ' + point.name + ' until ' + deadline + '.');
+    const until = t.sayTime(deadline, point.time_zone);
+    c.timeline(s, at, 'pickup_ready', 'Ready for pickup at ' + point.name + ' until ' + until + '.');
+    toRecipient(ctx, data, s, at, 'pickup_ready', label(s) + ' is ready at ' + point.name + ' until ' + until + '.');
   },
 
   // A closure blocks collection but never moves the pickup deadline.
@@ -166,7 +168,7 @@ const HANDLERS = {
     for (const s of data.shipments) {
       if (s.plan.mode !== 'pickup' || s.plan.point_id !== point.id || TERMINAL.includes(s.status) || s.status === 'returning') continue;
       const closed = p.status === 'closed';
-      const deadline = s.pickup ? ' The pickup deadline ' + s.pickup.deadline + ' is unchanged.' : '';
+      const deadline = s.pickup ? ' The pickup deadline, ' + t.sayTime(s.pickup.deadline, point.time_zone) + ', is unchanged.' : '';
       // Sent to the recipient and to collectors with a current authorization; names only the point.
       c.notify(ctx, data, {shipment_id: s.id, at, type: closed ? 'point_closed' : 'point_reopened', audience: [s.recipient_person_id, ...liveCollectors(ctx, data, s)],
         message: point.name + (closed ? ' is closed' + (p.note ? ': ' + p.note : '.') : ' has reopened.') + deadline});

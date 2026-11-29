@@ -17,7 +17,7 @@ function summary(ctx, data, s, access) {
   const recipient = access === 'recipient';
   return {
     id: s.id, access, tracking_number: recipient ? s.tracking_number : null, sender_label: recipient ? s.sender_label : null,
-    contents_label: s.contents_label, status: s.status, plan_mode: recipient ? s.plan.mode : null, updated_at: s.updated_at,
+    contents_label: s.contents_label, status: s.status, plan_mode: recipient ? s.plan.mode : null, time_zone: data.carrier.time_zone, updated_at: s.updated_at,
     pickup_deadline: s.pickup?.deadline ?? null, deadline_passed: deadlines(ctx, data, s).some(d => d.passed),
     has_pending_change: recipient && Boolean(s.pending_change_id)
   };
@@ -30,7 +30,7 @@ function shipmentView(ctx, data, s, access) {
       policy_id: null, status: s.status, estimated_delivery: null, plan: null, pending_change: null, pickup: copy(s.pickup),
       point: s.pickup ? pointView(ctx, c.pointOf(data, s.pickup.point_id)) : null,
       attempt: null, return_info: null, completed_at: null, deadlines: deadlines(ctx, data, s).filter(d => d.kind === 'pickup'),
-      timeline: [], created_at: s.created_at, updated_at: s.updated_at
+      timeline: [], time_zone: data.carrier.time_zone, created_at: s.created_at, updated_at: s.updated_at
     };
   }
   return {
@@ -38,7 +38,7 @@ function shipmentView(ctx, data, s, access) {
     contents_label: s.contents_label, policy_id: s.policy_id, status: s.status, estimated_delivery: s.estimated_delivery,
     plan: copy(s.plan), pending_change: copy(data.changes.find(x => x.id === s.pending_change_id) ?? null),
     pickup: copy(s.pickup), point: s.plan.mode === 'pickup' ? pointView(ctx, c.pointOf(data, s.plan.point_id)) : null, attempt: copy(s.attempt), return_info: copy(s.return_info), completed_at: s.completed_at,
-    deadlines: deadlines(ctx, data, s), timeline: copy(s.timeline), created_at: s.created_at, updated_at: s.updated_at
+    deadlines: deadlines(ctx, data, s), timeline: copy(s.timeline), time_zone: data.carrier.time_zone, created_at: s.created_at, updated_at: s.updated_at
   };
 }
 

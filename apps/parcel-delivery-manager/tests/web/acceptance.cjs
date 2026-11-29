@@ -29,6 +29,8 @@ const manifest = require('../../app.json');
 const APP = manifest.app_id, T = name => APP + '.' + name;
 const registry = path.join(appDir, 'web.registry.json');
 const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '.artifacts/parcel-web');
+// The browser is put in a zone far from the carrier's; the page must still show the App's zones.
+const BROWSER_ZONE = 'Asia/Tokyo';
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
@@ -48,7 +50,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     const client = async role => { const c = new Client(APP, role, run, stateDir, 'parcel-web-' + role, {registry}); closers.push(() => c.close()); await c.initialize(); return c; };
     const infra = await client('infra'), agent = await client('agent');
     if (prepare) await prepare(infra);
-    const context = await browser.newContext({viewport: {width: 1360, height: 900}, deviceScaleFactor: 2});
+    const context = await browser.newContext({viewport: {width: 1360, height: 900}, deviceScaleFactor: 2, timezoneId: BROWSER_ZONE});
     closers.push(() => context.close());
     const page = await context.newPage();
     page.setDefaultTimeout(8000);
@@ -62,7 +64,16 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     await page.goto(host.accessUrl);
     await page.locator('#records [data-list]').waitFor();
     await settle();
-    const shot = async name => { const file = run + '-' + name + '.png'; await page.screenshot({path: path.join(out, file), fullPage: true}); report.screenshots.push(file); };
+    // The whole page is captured by growing the window to the page's height. Playwright's own
+    // full-page mode briefly changes the layout width, which would redraw responsive parts mid-capture.
+    const shot = async name => {
+      const file = run + '-' + name + '.png', size = page.viewportSize();
+      const height = await page.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
+      if (height > size.height) { await page.setViewportSize({width: size.width, height}); await settle(); }
+      await page.screenshot({path: path.join(out, file)});
+      if (height > size.height) { await page.setViewportSize(size); await settle(); }
+      report.screenshots.push(file);
+    };
     const snapshot = async () => (await infra.call('env.snapshot')).snapshot.data;
     const applyEvent = async event => infra.call('env.apply_event', {expected_version: (await infra.call('env.snapshot')).version, event});
     const nav = async label => { await page.locator('nav button', {hasText: label}).click(); await settle(); };
@@ -106,7 +117,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     // ---- View 2: parcel details and timeline ----
     await w.select('S001');
     let text = await w.detail();
-    record('Detail shows tracking number, plan and timeline', /NL4471200019/.test(text) && /Home delivery to Home — 418 Larchmere Row, Harlow Bay on 2026-03-04/.test(text) && /Departed regional sort facility/.test(text));
+    record('Detail shows tracking number, plan and timeline', /NL4471200019/.test(text) && /Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026/.test(text) && /Departed regional sort facility/.test(text));
 
     // ---- View 3: delivery options; view 4: change review ----
     record('Options offer only what the policy and plan allow', await page.locator('[data-change]').count() === 4 && await page.locator('[data-change=home_delivery]').count() === 0);
@@ -129,7 +140,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     await submit.click();
     await page.locator('dialog[open][data-step=review]').waitFor();
     text = await dialog.innerText();
-    record('Preview shows the current and requested plan before anything is sent', /Current plan/.test(text) && /on 2026-03-04/.test(text) && /on 2026-03-06/.test(text) &&
+    record('Preview shows the current and requested plan before anything is sent', /Current plan/.test(text) && /on Wed 4 Mar 2026/.test(text) && /on Fri 6 Mar 2026/.test(text) &&
       /changes only after the carrier applies it/.test(text) && (await w.snapshot()).changes.length === 1);
     await w.shot('2-change-review');
     await dialog.getByRole('button', {name: 'Edit'}).click();
@@ -137,7 +148,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     await submit.click(); await page.locator('dialog[open][data-step=review]').waitFor();
     await submit.click(); await w.closed();
     text = await w.detail();
-    record('Sent request appears as pending; the plan is unchanged', /Change pending/.test(text) && /Request waiting for the carrier/.test(text) && /on 2026-03-04/.test(text) &&
+    record('Sent request appears as pending; the plan is unchanged', /Change pending/.test(text) && /Request waiting for the carrier/.test(text) && /on Wed 4 Mar 2026/.test(text) &&
       await page.locator('[data-blocked=change_pending]').count() === 1 && await page.locator('[data-change]').count() === 0);
     await w.shot('3-pending');
 
@@ -154,14 +165,14 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     record('Page does not invent the decision before it is refreshed', /Request waiting for the carrier/.test(await w.detail()));
     await page.getByRole('button', {name: 'Refresh'}).click(); await w.settle();
     text = await w.detail();
-    record('Refresh shows the applied plan and the carrier\'s timeline entry', /Home delivery to Home — 418 Larchmere Row, Harlow Bay on 2026-03-06/.test(text) && !/Request waiting for the carrier/.test(text) && /Carrier applied the change/.test(text));
+    record('Refresh shows the applied plan and the carrier\'s timeline entry', /Home delivery to Home — 418 Larchmere Row, Harlow Bay on Fri 6 Mar 2026/.test(text) && !/Request waiting for the carrier/.test(text) && /Carrier applied the change/.test(text));
 
     // ---- Separate MCP write, then withdraw it in the browser ----
     const p2 = await agent.call(T('change.preview'), {id: 'S001', kind: 'reschedule', delivery_date: '2026-03-07'});
     const s2 = await agent.call(T('change.submit'), {id: 'S001', kind: 'reschedule', delivery_date: '2026-03-07', confirmation: p2.preview.confirmation, expected_version: p2.version, request_id: 'web-mcp-submit'});
     record('Agent MCP submits a request outside the browser', s2.status === 'committed');
     await page.getByRole('button', {name: 'Refresh'}).click(); await w.settle();
-    record('Refresh shows the request made through MCP', /Request waiting for the carrier/.test(await w.detail()) && /on 2026-03-07/.test(await page.locator('[data-panel=pending]').innerText()));
+    record('Refresh shows the request made through MCP', /Request waiting for the carrier/.test(await w.detail()) && /on Sat 7 Mar 2026/.test(await page.locator('[data-panel=pending]').innerText()));
     await page.getByRole('button', {name: 'Withdraw request'}).click();
     await submit.click(); await w.closed();
     record('Withdrawing in the browser cancels the request in the App', !/Request waiting for the carrier/.test(await w.detail()) && (await w.snapshot()).changes.find(c => c.id === s2.change_id).status === 'cancelled');
@@ -199,11 +210,21 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
 
     // ---- View 5: pass and collector authorization ----
     await w.select('S002');
-    record('Recipient sees their own valid pickup pass', await page.locator('[data-pass-code]').innerText() === 'K7QM-4R2X' && /Valid/.test(await page.locator('[data-pass]').innerText()));
+    record('Recipient sees their own valid pickup pass', await page.locator('[data-pass-code]').innerText() === 'K7QM-4R2X' &&
+      /Valid at Larchmere Pharmacy counter until Wed 4 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-pass]').innerText()));
+    text = await w.detail();
+    record('Times are shown in the carrier\'s and the point\'s own zone whatever the browser\'s zone is, with no raw timestamp',
+      await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone) === BROWSER_ZONE && /Collect by\s+Wed 4 Mar 2026, 10:00 Toronto time/.test(text) &&
+      /Every day 09:00–21:00 \(Toronto time\)/.test(text) && /Times are Toronto time/.test(text) && !/\d{4}-\d{2}-\d{2}|\bUTC\b|\d{2}:\d{2}:\d{2}/.test(text));
+    const smallest = await page.locator('[data-pass]').evaluate(card => Math.min(...[...card.querySelectorAll('*')].filter(n => n.childElementCount === 0 && n.textContent.trim())
+      .map(n => parseFloat(getComputedStyle(n).fontSize))));
+    record('Every line of the pass card is at least 12px', smallest >= 12);
     await page.locator('[data-authorize]').click();
     record('Authorization form offers saved collectors and defaults to the latest allowed time',
-      /Alex Rivera \(Neighbour\)/.test(await dialog.locator('[data-field=collector_person_id]').innerText()) && await dialog.locator('[data-field=expires_at]').inputValue() === '2026-03-04T15:00');
-    await dialog.locator('[data-field=expires_at]').fill('2026-03-04T12:00');
+      /Alex Rivera \(Neighbour\)/.test(await dialog.locator('[data-field=collector_person_id]').innerText()) && await dialog.locator('[data-field=expires_at]').inputValue() === '2026-03-04T10:00' &&
+      /Valid until \(Toronto time\)/.test(await dialog.innerText()));
+    // 07:00 at the pickup point is 12:00 UTC.
+    await dialog.locator('[data-field=expires_at]').fill('2026-03-04T07:00');
     await submit.click(); await page.locator('dialog[open][data-step=review]').waitFor();
     record('Authorization preview states the limited access before it is granted', /Alex Rivera will be able to collect/.test(await dialog.innerText()) && (await w.snapshot()).grants.length === 0);
     await w.shot('5-authorize-review');
@@ -217,7 +238,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     await page.locator('[data-grant=G001]').getByRole('button', {name: 'Replace'}).click();
     record('Replace form preselects the authorization being replaced', await dialog.locator('[data-field=replaces_grant_id]').inputValue() === 'G001' &&
       await dialog.locator('[data-field=collector_person_id]').inputValue() === 'person-alex');
-    await dialog.locator('[data-field=expires_at]').fill('2026-03-04T10:00');
+    await dialog.locator('[data-field=expires_at]').fill('2026-03-04T05:00');
     await submit.click(); await page.locator('dialog[open][data-step=review]').waitFor();
     record('Replacement preview says the old pass stops working', /replaces authorization G001/.test(await dialog.innerText()));
     await submit.click(); await w.closed();
@@ -231,7 +252,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
 
     // ---- Views 3, 4, 5, 6 as directories ----
     await w.nav('Pickup points');
-    record('Pickup-point directory lists hours, access and status', await page.locator('[data-point]').count() === 3 && /Mon–Sat 08:00–18:00 \(America\/Toronto\)/.test(await page.locator('[data-point=P03]').innerText()));
+    record('Pickup-point directory lists hours, access and status', await page.locator('[data-point]').count() === 3 && /Mon–Sat 08:00–18:00 \(Toronto time\)/.test(await page.locator('[data-point=P03]').innerText()));
     await w.shot('7-pickup-points');
     await w.nav('Change requests');
     record('Change history lists every request with its decision', await page.locator('[data-change-id]').count() === (await w.snapshot()).changes.length &&
@@ -257,11 +278,26 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     record('No state, fixture or source file is downloadable', hidden.every(status => status === 404));
 
     // ---- Narrow viewport ----
-    await page.setViewportSize({width: 430, height: 860});
-    await w.nav('Active parcels'); await w.select('S002');
-    record('Narrow layout keeps the list and detail usable', await page.locator('[data-record-id=S002]').isVisible() && await page.locator('[data-pass-code]').isVisible());
+    const before = await page.evaluate(() => { window.pdmCalls = 0; const f = window.fetch; window.fetch = (...a) => { window.pdmCalls++; return f(...a); }; return document.querySelector('.detail article')?.dataset.parcel; });
+    await page.setViewportSize({width: 390, height: 844});
+    await page.locator('nav button', {hasText: /^.?\s*Requests/}).waitFor(); await w.settle();
+    record('Crossing the narrow breakpoint renames the sections in place without fetching anything', await page.evaluate(() => window.pdmCalls) === 0 &&
+      await page.evaluate(() => document.querySelector('.detail article')?.dataset.parcel) === before);
+    const strip = async () => page.locator('.sidebar nav').evaluate(nav => { const box = nav.getBoundingClientRect(), cur = nav.querySelector('[aria-current=page]').getBoundingClientRect();
+      return {labels: [...nav.querySelectorAll('button span:not(.nav-symbol)')].map(x => x.textContent), inView: cur.left >= box.left - 1 && cur.right <= box.right + 1,
+        scrolls: nav.scrollWidth > nav.clientWidth, first: [...nav.querySelectorAll('button')].filter(b => b.getBoundingClientRect().right <= box.right + 1).length}; });
+    await w.nav('Notices');
+    let bar = await strip();
+    record('On a 390px screen the section strip uses one-word names, shows at least three whole sections and keeps the current one in view',
+      JSON.stringify(bar.labels) === JSON.stringify(['Active', 'To do', 'Waiting', 'Closed', 'Points', 'Requests', 'Collectors', 'Notices']) && bar.inView &&
+      await page.locator('.section-title').innerText() === 'Notices');
+    await w.nav('Active'); await w.select('S002');
+    bar = await strip();
+    record('Narrow layout keeps the list and detail usable, with the full section name as the heading', await page.locator('[data-record-id=S002]').isVisible() &&
+      await page.locator('[data-pass-code]').isVisible() && bar.inView && bar.first >= 3 && await page.locator('.section-title').innerText() === 'Active parcels');
     await w.shot('10-narrow');
     await page.setViewportSize({width: 1360, height: 900});
+    await page.locator('nav button', {hasText: 'Change requests'}).waitFor(); await w.settle();
 
     // ---- Untrusted text is rendered as text ----
     const hostile = structuredClone(await w.snapshot());
@@ -288,7 +324,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     await refresh(); await v.nav('Needs action'); await v.select('S001');
     text = await v.detail();
     record('Failed delivery shows its reason, the action deadline and the recovery options', /Delivery failed/.test(text) && /Nobody was available to receive the parcel/.test(text) &&
-      /Choose a new option by\s+Mar 6, 2026, 8:00 PM UTC/.test(text) && await v.page.locator('[data-change=reschedule]').count() === 1 && await v.page.locator('[data-change=redirect]').count() === 1);
+      /Choose a new option by\s+Fri 6 Mar 2026, 15:00 Toronto time/.test(text) && await v.page.locator('[data-change=reschedule]').count() === 1 && await v.page.locator('[data-change=redirect]').count() === 1);
     await v.shot('1-delivery-failed');
     // Recover a second failed parcel through the page: choose a new date, the carrier applies it.
     await v.applyEvent({event_id: 'web-failed-2', at: '2026-03-04T20:05:00Z', operation: 'carrier.delivery_failed',
@@ -305,7 +341,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     await refresh(); await v.nav('Active parcels'); await v.select('S003');
     text = await v.detail();
     record('Once the carrier applies it the parcel is on its way again and the failure stays in the timeline', /In transit/.test(text) && !/Failed attempt/.test(text) &&
-      /on 2026-03-07/.test(text) && /Delivery attempt failed: An adult signature was required/.test(text));
+      /on Sat 7 Mar 2026/.test(text) && /Delivery attempt failed: An adult signature was required/.test(text));
     await v.nav('Needs action'); await v.select('S001');
 
     record('Infra advances the clock past the deadline without any event', (await advance('2026-03-06T20:00:00Z')).status === 'committed');
@@ -356,7 +392,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     await reload();
     const shown = await u.page.locator('[data-pass-code]').innerText(), viaAgent = (await u.agent.call(T('pass.get'), {id: 'S001'})).pass;
     record('Arrival shows the pass and the deadline, the same as MCP', shown === viaAgent.code && viaAgent.valid_now === true && /Ready for pickup/.test(await u.detail()) &&
-      /Collect by\s+Mar 6, 2026, 3:00 PM UTC/.test(await u.detail()));
+      /Collect by\s+Fri 6 Mar 2026, 10:00 Toronto time/.test(await u.detail()));
     await u.shot('1-ready-after-redirect');
     await u.applyEvent({event_id: 'web-handoff', at: '2026-03-04T15:00:00Z', operation: 'carrier.collected',
       payload: {shipment_id: 'S001', point_id: 'P03', pickup_epoch: 1, collector_person_id: 'person-maya', pass_code: shown}});
@@ -413,7 +449,7 @@ const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '
     await c.select('S123');
     record('Seed parcel being returned shows its reason', /Returning to sender/.test(await c.detail()) && /was not collected from Quay Street depot counter/.test(await c.detail()));
     await c.nav('Closed'); await c.select('S124');
-    record('January history is visible on a closed parcel', /Returned to sender/.test(await c.detail()) && /Jan 22, 2026/.test(await c.detail()));
+    record('January history is visible on a closed parcel', /Returned to sender/.test(await c.detail()) && /22 Jan 2026/.test(await c.detail()));
     const a = await open('catalog-collector', 'sandbox', () => loadSeed({seed: '05-delegation', actor: 'person-alex', run: 'catalog-collector', stateDir, registry}));
     await a.select('S113');
     record('The same seed loaded for its collector shows only the authorized parcel and their pass', await a.page.locator('#records .record').count() === 1 &&

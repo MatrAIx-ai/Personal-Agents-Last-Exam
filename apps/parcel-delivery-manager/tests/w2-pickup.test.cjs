@@ -97,7 +97,7 @@ test('W2 a closed point cannot hand over parcels and does not extend the deadlin
   assert.equal(get(f, 'S002').pickup.deadline, '2026-03-04T15:00:00Z');
   const notice = f.call('notices.list', {shipment_id: 'S002'}).items.at(-1);
   assert.equal(notice.type, 'point_closed');
-  assert.match(notice.message, /deadline 2026-03-04T15:00:00Z is unchanged/);
+  assert.match(notice.message, /The pickup deadline, Wed 4 Mar 2026, 10:00 Toronto time, is unchanged/);
   rejects(f, () => f.event(collect('2026-03-02T16:00:00Z')), 'invalid_event', /closed at this time/);
   rejects(f, () => f.event(ev('point_status', '2026-03-02T16:00:00Z', {point_id: 'P01', status: 'closed', note: 'Water damage; closed until further notice.'})), 'invalid_event');
   // The recipient can still ask for another eligible point; the closed one is not offered.

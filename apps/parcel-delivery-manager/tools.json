@@ -1,7 +1,7 @@
 [
   {
     "name": "parcel-delivery-manager.shipments.list",
-    "description": "List parcels this person may see: their own parcels and parcels they are currently authorized to collect. Closed parcels (delivered, collected, returned) require include_closed. Read-only.",
+    "description": "List parcels this person may see: their own parcels and parcels they are currently authorized to collect. Closed parcels (delivered, collected, returned) require include_closed. time_zone is the carrier's zone, in which delivery dates are calendar days. Read-only.",
     "read_only": true,
     "scope": "parcel-delivery-manager.shipments.list",
     "resource_target": "current account",
@@ -117,6 +117,11 @@
                   }
                 ]
               },
+              "time_zone": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
               "updated_at": {
                 "type": "string",
                 "format": "date-time"
@@ -147,6 +152,7 @@
               "contents_label",
               "status",
               "plan_mode",
+              "time_zone",
               "updated_at",
               "pickup_deadline",
               "deadline_passed",
@@ -168,7 +174,7 @@
   },
   {
     "name": "parcel-delivery-manager.shipments.get",
-    "description": "Read one parcel by its ID: physical status, current delivery plan, pending change, pickup readiness, deadlines and timeline. A delegate sees only the collection details of a parcel they are authorized for. Read-only.",
+    "description": "Read one parcel by its ID: physical status, current delivery plan, pending change, pickup readiness, deadlines and timeline. Timestamps are UTC; delivery_date and hold_until are calendar days in the carrier's time_zone, and a pickup point's hours are in that point's own time_zone. A delegate sees only the collection details of a parcel they are authorized for. Read-only.",
     "read_only": true,
     "scope": "parcel-delivery-manager.shipments.get",
     "resource_target": "current account",
@@ -832,6 +838,11 @@
               },
               "maxItems": 1000
             },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
             "created_at": {
               "type": "string",
               "format": "date-time"
@@ -860,6 +871,7 @@
             "completed_at",
             "deadlines",
             "timeline",
+            "time_zone",
             "created_at",
             "updated_at"
           ],
@@ -931,6 +943,11 @@
             "plan_revision": {
               "type": "integer",
               "minimum": 1
+            },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
             },
             "cutoff_at": {
               "anyOf": [
@@ -1172,6 +1189,7 @@
           "required": [
             "shipment_id",
             "plan_revision",
+            "time_zone",
             "cutoff_at",
             "reschedule",
             "address",
