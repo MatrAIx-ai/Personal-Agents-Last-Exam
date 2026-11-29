@@ -4,7 +4,9 @@
 // flipped, a statement removed) and runs the App-only tests against each change. A change the
 // tests do not notice is printed: it is either behaviour no test pins down, or a check that
 // another rule already guarantees. Work is done on temporary copies; the package is not touched.
-// Usage: node scripts/mutation-analysis.cjs [workers]      (about four minutes with 6 workers)
+// Usage: node scripts/mutation-analysis.cjs [workers]      (several minutes; default 6 workers)
+// MUTATION_SKIP=history leaves out the named test files, to see what the workflow tests notice
+// on their own, without the check that replays two years of history through the code.
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {spawn} = require('node:child_process');
 const pkg = path.resolve(__dirname, '..'), work = fs.mkdtempSync(path.join(os.tmpdir(), 'parcel-mutation-')), workers = process.argv[2] || '6';
 const FILES = ['changes', 'common', 'credentials', 'events', 'grants', 'model', 'operations', 'time', 'views'].map(f => 'src/' + f + '.cjs');
@@ -55,7 +57,9 @@ async function worker(i) {
   const dir = path.join(work, 'w' + i);
   fs.rmSync(dir, {recursive: true, force: true}); fs.cpSync(pkg, dir, {recursive: true});
   // The same suite as tests/business.test.cjs without the random walk, which would dominate the run time.
-  fs.writeFileSync(path.join(dir, 'tests/_nofuzz.test.cjs'), fs.readFileSync(path.join(dir, 'tests/business.test.cjs'), 'utf8').replace("require('./fuzz.test.cjs');\n", ''));
+  let suite = fs.readFileSync(path.join(dir, 'tests/business.test.cjs'), 'utf8').replace("require('./fuzz.test.cjs');\n", '');
+  for (const name of (process.env.MUTATION_SKIP || '').split(',').filter(Boolean)) suite = suite.replace("require('./" + name + ".test.cjs');\n", '');
+  fs.writeFileSync(path.join(dir, 'tests/_nofuzz.test.cjs'), suite);
   while (next < mutants.length) { const m = mutants[next++]; results.push(await runOne(dir, m)); if (++done % 100 === 0) console.error(done + '/' + mutants.length); }
 }
 (async () => {
