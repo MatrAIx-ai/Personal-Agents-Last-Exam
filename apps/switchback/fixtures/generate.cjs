@@ -91,7 +91,7 @@ function minimal() {
   const stamp = (date, hh, mm) => `${date}T${pad(hh)}:${pad(mm)}:00${OFF}`;
   const policies = [POLICY.standard, POLICY.flex];
   const facilities = [
-    {id: 'cedar-flat', name: 'Cedar Flat', region: 'Upper Sawtooth Lake', description: 'Lakeside loops under old cedars, open all year (loop B is plowed in winter); paved roads to loop B, gravel to loop C.', utc_offset: OFF, policy_id: 'pol-standard'},
+    {id: 'cedar-flat', name: 'Cedar Flat', region: 'Upper Sawtooth Lake', description: 'Lakeside loops under old cedars, open all year (loops B and C are plowed in winter); paved roads to loop B, gravel to loop C.', utc_offset: OFF, policy_id: 'pol-standard'},
     {id: 'lakeshore', name: 'Lakeshore', region: 'North Basin', description: 'Open sites along the north shore, sixty miles from Pine Hollow.', utc_offset: OFF, policy_id: 'pol-flex-3day'},
     {id: 'pine-hollow', name: 'Pine Hollow', region: 'South Fork', description: 'Small forest campground, open all year, with walk-in tent sites by the creek.', utc_offset: OFF, policy_id: 'pol-standard'},
   ];
@@ -119,12 +119,12 @@ function minimal() {
   ];
   // Saved in early 2025 and never updated: the stale defaults the tasks turn on.
   const equipment = [
-    {id: 'equip-0001', label: 'Old trailer', kind: 'trailer', length_ft: 18, updated_at: '2025-03-02T10:00:00-07:00'},
-    {id: 'equip-0002', label: "Mo's tent", kind: 'tent', length_ft: 0, updated_at: '2025-03-02T10:00:00-07:00'},
+    {id: 'equip-0001', label: 'Old trailer', kind: 'trailer', length_ft: 18, updated_at: '2025-01-01T10:00:00-07:00'},
+    {id: 'equip-0002', label: "Mo's tent", kind: 'tent', length_ft: 0, updated_at: '2025-01-01T10:00:00-07:00'},
   ];
   const companions = [
-    {id: 'comp-0001', display_name: 'Mo Okafor', person_id: 'person-mo', default_party: true, updated_at: '2025-03-02T10:00:00-07:00'},
-    {id: 'comp-0002', display_name: 'Jules Park', person_id: 'person-jules', default_party: true, updated_at: '2025-03-02T10:00:00-07:00'},
+    {id: 'comp-0001', display_name: 'Mo Okafor', person_id: 'person-mo', default_party: true, updated_at: '2025-01-01T10:00:00-07:00'},
+    {id: 'comp-0002', display_name: 'Jules Park', person_id: 'person-jules', default_party: true, updated_at: '2025-01-01T10:00:00-07:00'},
     {id: 'comp-0003', display_name: 'Pat (cousin)', person_id: null, default_party: false, updated_at: '2025-01-20T10:00:00-07:00'},
   ];
   const party = companions.slice(0, 2).map(c => ({id: c.id, display_name: c.display_name, person_id: c.person_id}));
@@ -277,12 +277,13 @@ function large(name) {
 
   const cards = spec.cards.map(([id, brand, last4, holder_name, holder_person_id, exp_month, exp_year]) =>
     ({id, brand, last4, holder_name, holder_person_id, exp_month, exp_year}));
-  const savedAt = '2025-03-02T10:00:00' + facilities[0].utc_offset;
+  // Saved before the first booking, so every booking's snapshot matches what was on file.
+  const savedAt = '2025-01-01T10:00:00' + facilities[0].utc_offset;
   const equipment = spec.equipment.map(([label, kind, length_ft], i) =>
     ({id: `equip-${String(i + 1).padStart(4, '0')}`, label, kind, length_ft, updated_at: savedAt}));
   const companions = spec.companions.map(([display_name, person_id, default_party], i) =>
     ({id: `comp-${String(i + 1).padStart(4, '0')}`, display_name, person_id, default_party,
-      updated_at: i < 3 ? savedAt : '2025-06-14T18:00:00' + facilities[0].utc_offset}));
+      updated_at: i < 3 || default_party ? savedAt : '2025-06-14T18:00:00' + facilities[0].utc_offset}));
   const party = companions.filter(c => c.default_party).map(c => ({id: c.id, display_name: c.display_name, person_id: c.person_id}));
   const holder = {kind: 'holder', id: 'holder', display_name: 'Dana Okafor'};
 
