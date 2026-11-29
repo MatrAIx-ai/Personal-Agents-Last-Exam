@@ -21,6 +21,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
+// Listing details per facility: a landscape for the card picture (drawn by
+// gui/scenes.cjs, no photos), a map point and a made-up review summary. The
+// account's home is where distances are measured from. Added after the random
+// draws so they leave every other record unchanged.
+const HOME = {
+  minimal: {label: 'Boise, ID', lat: 43.615, lon: -116.202},
+  'high-country': {label: 'Bozeman, MT', lat: 45.677, lon: -111.043},
+  'desert-rivers': {label: 'Phoenix, AZ', lat: 33.448, lon: -112.074},
+};
+const D = (scene, lat, lon, average, count) => ({scene, location: {lat, lon}, rating: {average, count}});
+const DETAILS = {
+  'cedar-flat': D('lake', 44.143, -114.917, 4.7, 318), 'lakeshore': D('lake', 44.886, -116.072, 4.2, 146), 'pine-hollow': D('forest', 44.081, -115.612, 4.5, 87),
+  'aspen-bench': D('forest', 45.851, -110.967, 4.6, 203), 'bridger-flats': D('river', 45.783, -111.181, 4.1, 164),
+  'coldwater-spring': D('forest', 45.297, -111.239, 4.4, 122), 'dutch-creek': D('meadow', 43.752, -111.043, 4.3, 96),
+  'elk-meadow': D('meadow', 43.861, -110.958, 4.8, 251), 'fir-ridge': D('forest', 44.872, -114.601, 4.0, 38), 'granite-lake': D('lake', 44.982, -109.468, 4.9, 412),
+  'agave-wash': D('desert', 32.912, -113.218, 3.9, 71), 'blue-mesa': D('canyon', 33.181, -108.874, 4.2, 58), 'canyon-mouth': D('canyon', 33.553, -111.552, 4.6, 289),
+  'dry-fork': D('desert', 33.726, -111.271, 3.7, 24), 'echo-bar': D('river', 34.287, -114.141, 4.5, 177), 'falcon-point': D('river', 33.912, -114.451, 4.4, 236),
+};
+const withDetails = f => ({...f, ...DETAILS[f.id]});
+
 // mulberry32: small, seeded, reproducible.
 function rng(seed) {
   let a = seed >>> 0;
@@ -172,7 +192,7 @@ function minimal() {
       text: 'Water line repair on the Shore loop.', posted_at: '2026-06-02T12:00:00-07:00', cancelled_at: '2026-06-06T10:00:00-07:00', revisions: []},
   ];
 
-  return {account_id: 'sb-dana', owner_person_id: 'person-dana', holder: {display_name: 'Dana Okafor'}, facilities, policies, sites,
+  return {account_id: 'sb-dana', owner_person_id: 'person-dana', holder: {display_name: 'Dana Okafor', home: HOME.minimal}, facilities: facilities.map(withDetails), policies, sites,
     wallet: {default_card_id: 'card-carol-visa', cards}, equipment, default_equipment_id: 'equip-0001', companions,
     holds: [], previews: [], reservations, payments, alerts, closures: [], claims: [], notices: []};
 }
@@ -365,7 +385,7 @@ function large(name) {
     {id: 'cl-0001', facility_id: fx[5], site_ids: [], from: '2025-12-01', to: '2026-01-15', reason: 'seasonal closure for road work', ordered_at: stamp(fx[5], '2025-10-20', 9, 0)},
   ];
 
-  const seed = {account_id: 'sb-dana', owner_person_id: 'person-dana', holder: {display_name: 'Dana Okafor'}, facilities,
+  const seed = {account_id: 'sb-dana', owner_person_id: 'person-dana', holder: {display_name: 'Dana Okafor', home: HOME[name]}, facilities: facilities.map(withDetails),
     policies: spec.policies.map(p => POLICY[p]), sites,
     wallet: {default_card_id: 'card-carol-visa', cards}, equipment, default_equipment_id: 'equip-0001', companions,
     holds: [], previews: [], reservations, payments, alerts, closures, claims, notices: []};

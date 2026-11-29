@@ -116,7 +116,11 @@ function sequencesMarkdown(m) {
 
     // ---- S1 Search and availability ------------------------------------------------
     sequence('s1', 'Search, availability and site detail', 'Search and availability', {fixture: 'minimal', run: 'evidence', profile: 'sandbox'});
-    await shot('start', 'Open Search.', 'Campground cards with region, site count, zone, policy and alert badge.', 'Three campground cards; Pine Hollow shows 1 active alert.');
+    const listed = (await agent('facilities.search')).facilities;
+    const cardsShown = await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => [e.dataset.facilityId, e.querySelector('img[data-scene]')?.dataset.scene, e.querySelector('[data-rating]').dataset.reviewCount, e.querySelector('[data-distance]').dataset.distance]));
+    assert.deepEqual(cardsShown, listed.map(x => [x.id, x.scene, String(x.rating.count), String(x.distance_miles)]));
+    await shot('start', 'Open Search.', 'Campground cards with picture, distance from home, rating and review count, price range, site mix, policy and alert badge; a count and a sort.',
+      'Three cards: Cedar Flat 74 mi, 4.7 (318 reviews); Lakeshore 88 mi; Pine Hollow 44 mi with 1 active alert.');
     const form = page.getByRole('form', {name: 'Site search'});
     await form.locator('[name=facility_id]').selectOption('cedar-flat');
     await form.locator('[name=arrival]').fill('2027-06-18'); await form.locator('[name=departure]').fill('2027-06-20');

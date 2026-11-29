@@ -55,10 +55,21 @@ function nightsFor(data, s, arrival, departure, now) {
   return nightList(arrival, departure).map(date => ({date, state: R.nightState(data, s, date, now), past: date < today}));
 }
 
+// Great-circle miles from the account's home to the facility, rounded to a whole
+// mile; null when either point is not in the seed.
+function distanceMiles(home, at) {
+  if (!home || !at) return null;
+  const rad = d => d * Math.PI / 180, dLat = rad(at.lat - home.lat), dLon = rad(at.lon - home.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(home.lat)) * Math.cos(rad(at.lat)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(2 * 3958.8 * Math.asin(Math.sqrt(h)));
+}
+
 function facilityView(data, f, now) {
   const p = R.policy(data, f.policy_id);
   return {id: f.id, name: f.name, region: f.region, utc_offset: f.utc_offset, description: f.description,
     policy_id: f.policy_id, policy_name: p.name,
+    scene: f.scene ?? null, rating: f.rating ? copy(f.rating) : null, location: f.location ? copy(f.location) : null,
+    distance_miles: distanceMiles(data.holder.home, f.location), distance_from: data.holder.home ? data.holder.home.label : null,
     site_count: data.sites.filter(s => s.facility_id === f.id).length,
     active_alerts: data.alerts.filter(a => a.facility_id === f.id && R.alertActive(a, now)).map(a => copy(a)),
     closures: data.closures.filter(c => c.facility_id === f.id).map(c => copy(c))};

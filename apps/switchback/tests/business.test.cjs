@@ -165,6 +165,30 @@ test('no check-in releases the site at 21:00; a late-arrival notice moves it to 
   assert.equal(h.view().reservations.find(r => r.id === 'res-0001').state, 'completed');
 });
 
+test('listing details: picture scene, rating and distance from the account home come from the seed', () => {
+  const f = fixture();
+  const byId = Object.fromEntries(f.call('facilities.search', {}).facilities.map(x => [x.id, x]));
+  assert.deepEqual(Object.fromEntries(Object.entries(byId).map(([id, x]) => [id, [x.scene, x.rating.average, x.rating.count, x.distance_miles, x.distance_from]])), {
+    'cedar-flat': ['lake', 4.7, 318, 74, 'Boise, ID'], 'lakeshore': ['lake', 4.2, 146, 88, 'Boise, ID'], 'pine-hollow': ['forest', 4.5, 87, 44, 'Boise, ID']});
+  assert.deepEqual(f.call('facilities.get', {facility_id: 'lakeshore'}).facility, byId.lakeshore);
+  assert.deepEqual(f.call('account.get', {}).account.holder.home, {label: 'Boise, ID', lat: 43.615, lon: -116.202});
+  // Lakeshore's description says it is sixty miles from Pine Hollow; the map points agree.
+  const R = 3958.8, rad = d => d * Math.PI / 180, [a, b] = [byId.lakeshore.location, byId['pine-hollow'].location];
+  const miles = 2 * R * Math.asin(Math.sqrt(Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2));
+  assert.equal(Math.round(miles), 60);
+  // Without a home or a map point the distance is unknown, and nothing else changes.
+  const seed = structuredClone(require('../fixtures/minimal.json'));
+  delete seed.holder.home; delete seed.facilities[0].location; delete seed.facilities[0].rating; delete seed.facilities[0].scene;
+  const bare = fixture({seed}).call('facilities.search', {}).facilities[0];
+  assert.deepEqual([bare.scene, bare.rating, bare.location, bare.distance_miles, bare.distance_from], [null, null, null, null, null]);
+  // Every larger fixture gives each facility a scene, a rating and a distance.
+  for (const name of ['high-country', 'desert-rivers']) {
+    const big = require(`../fixtures/${name}.json`);
+    const g = fixture({seed: big, now: require(`../fixtures/schedules/${name}.json`).initial_time});
+    for (const x of g.call('facilities.search', {}).facilities) assert.ok(x.scene && x.rating && Number.isInteger(x.distance_miles), name + ' ' + x.id);
+  }
+});
+
 test('the remaining documented refusals: not_found, different_facility, invalid_state, and bad dates or arguments', () => {
   const f = fixture();
   unchanged(f, () => f.call('facilities.get', {facility_id: 'no-such-campground'}), 'not_found');
@@ -365,12 +389,13 @@ test('each enforced rule is printed on the policy page and shown on the preview 
   assert.match(text, /closure covering any night cancels the whole stay with a full refund/);
 });
 
-test('the pages: one controller covers every tool, embeds its PNG icons and calls only the Host routes', () => {
+test('the pages: one controller covers every tool, embeds its PNG icons and pictures and calls only the Host routes', () => {
   const fs = require('node:fs'), path = require('node:path');
   const controller = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8');
   for (const t of require('../tools.json')) assert.ok(controller.includes(`'${t.name}'`), 'page uses ' + t.name);
   const icons = require('../gui/icons.cjs');
   assert.ok(icons.matches(controller), 'embedded icons match gui/icons.cjs');
+  assert.ok(require('../gui/scenes.cjs').matches(controller), 'embedded card pictures match gui/scenes.cjs');
   for (const [, b64] of controller.matchAll(/^ \w+:'([A-Za-z0-9+/=]+)',$/gm)) assert.equal(Buffer.from(b64, 'base64').subarray(1, 4).toString(), 'PNG');
   assert.deepEqual([...new Set([...controller.matchAll(/request\('([^']+)'/g)].map(m => m[1]))].sort(), ['/api/call', '/api/tools', '/session']);
   assert.ok(!/<svg|localStorage|sessionStorage|indexedDB|innerHTML/.test(controller), 'no SVG, browser store or HTML injection');

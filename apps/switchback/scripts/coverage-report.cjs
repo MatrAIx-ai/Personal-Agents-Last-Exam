@@ -138,7 +138,7 @@ function report() {
     scope: 'Environment dataset coverage of the records each delivered Switchback fixture loads with env.load_seed (and the Mail seed used by the publisher), counted over represented occurrence dates.',
     window: WINDOW, time_zone: ZONE,
     time_zone_note: 'Facilities keep fixed UTC offsets (-06:00, -07:00 or -08:00, no daylight saving). Timestamps are normalized to America/Phoenix (UTC-07:00 all year) before taking the date; date-only fields (stay and claim nights) are facility-local calendar dates and are taken as they are. date_shift_vs_facility_offset counts records whose America/Phoenix date differs from the date in their own offset.',
-    provenance: 'All records are synthetic: written by fixtures/generate.cjs from fixed seeds (claim instants drawn once from OS entropy into fixtures/evaluator/). No real facility, person, payment or Recreation.gov record is included, and none of these records is an observed fact.',
+    provenance: 'All records are synthetic: written by fixtures/generate.cjs from fixed seeds (claim instants drawn once from OS entropy into fixtures/evaluator/). No real facility, person, payment or Recreation.gov record is included, and none of these records is an observed fact. The account home is a real city name with rounded city-centre coordinates, used only to measure distance; facility map points, ratings and review counts are made up.',
     fields: FIELDS.map(f => ({collection: f.collection, field: f.field, meaning: f.meaning})),
     excluded: EXCLUDED.map(([field, reason]) => ({field, reason})),
     invalid_dates: 'A value that does not parse as a date is counted under invalid and shown; there are none when invalid is 0.',

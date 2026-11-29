@@ -130,7 +130,7 @@ function current() {
   return {text, start, end: end + '// ICONS:END'.length};
 }
 
-module.exports = {block, png, pixels, decode, matches, ICONS};
+module.exports = {block, png, pixels, decode, matches, chunk, ICONS};
 
 if (require.main === module) {
   const {text, start, end} = current(), next = text.slice(0, start) + block() + text.slice(end);

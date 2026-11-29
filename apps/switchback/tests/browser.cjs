@@ -110,9 +110,25 @@ async function smallText(page) {
     const ranges = [];
     for (const fac of facilities) { const p = (await agent('facilities.get', {facility_id: fac.id})).sites.map(s => s.nightly_cents); ranges.push([fac.id, Math.min(...p) + '-' + Math.max(...p)]); }
     record('Each campground card shows the nightly price range of its sites', JSON.stringify(cards) === JSON.stringify(ranges));
+    const listing = await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => ({id: e.dataset.facilityId, scene: e.querySelector('img[data-scene]')?.dataset.scene,
+      loaded: !!e.querySelector('img[data-scene]')?.complete && e.querySelector('img[data-scene]')?.naturalWidth === 320,
+      rating: e.querySelector('[data-rating]').dataset.rating, reviews: e.querySelector('[data-rating]').dataset.reviewCount, rated: e.querySelector('[data-rating]').innerText,
+      distance: e.querySelector('[data-distance]').dataset.distance, far: e.querySelector('[data-distance]').innerText})));
+    record('Each card shows its picture, rating with review count and distance from facilities.search', listing.length === facilities.length && listing.every((c, i) => {
+      const x = facilities[i];
+      return c.id === x.id && c.scene === x.scene && c.loaded && c.rating === String(x.rating.average) && c.reviews === String(x.rating.count) &&
+        c.rated.includes(x.rating.average.toFixed(1)) && c.rated.includes(x.rating.count + ' reviews') && c.distance === String(x.distance_miles) && c.far.includes(x.distance_miles + ' mi from ' + x.distance_from);
+    }));
+    await page.locator('[name=campground_sort]').selectOption('distance');
+    const near = await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => e.dataset.facilityId));
+    record('Sorting campgrounds by distance reorders the same cards, closest first',
+      JSON.stringify([...near].sort()) === JSON.stringify(facilities.map(x => x.id).sort()) && JSON.stringify(near) === JSON.stringify([...facilities].sort((a, b) => a.distance_miles - b.distance_miles).map(x => x.id)));
+    await page.locator('[name=campground_sort]').selectOption('listed');
     await shot('1-search');
     await go('#/facility/cedar-flat', 'facility');
     record('Facility page shows an unrecorded attribute as Not recorded', (await page.locator('tr[data-site-id=cf-C07] td[data-attr=vehicle]').innerText()).includes('Not recorded'));
+    record('Facility page shows the campground picture and its rating', await page.locator('img.sb-hero[data-scene=lake]').evaluate(i => i.complete && i.naturalWidth === 320) &&
+      (await page.locator('#page .sb-rating').innerText()).includes('4.7 (318 reviews) · 74 mi from Boise, ID'));
     await shot('2-facility');
     await go('#/site/cf-B12/2027-06-25/2027-06-27', 'site');
     const nights = (await agent('sites.get', {site_id: 'cf-B12', arrival: '2027-06-25', departure: '2027-06-27'})).nights;
