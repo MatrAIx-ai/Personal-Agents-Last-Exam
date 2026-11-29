@@ -192,7 +192,7 @@ These follow from the runtime or fill in details the proposal left open; none ch
 ## Remaining work
 
 - Check (h): a clean-checkout reproduction by a second person who did not implement the flows (in progress).
-- A human read of every member and event row in Riverside and Hillcrest by Rohan Pandey (in progress; `dataset.json` review status stays `pending` until it is done).
+- The human read of Riverside and Hillcrest is done: Rohan Pandey read every group's pages, and every row was checked against the data. It found replies that did not answer their post, posts dated before or after the event they named, and sign-up claims by members who had said no. These are fixed in the text files and specs only: no date, RSVP or membership moved. Each post with replies now has its own replies (`replies_for` in `scripts/fixtures/text/`). `dataset.json` keeps review status `pending` until the reviewer signs off.
 - The repository registry entry passes the full suite only once the runtime's clock test no longer pins seven Apps (see Deviations); waiting for a maintainer decision in #25.
 - Meetup organizer screens and the waitlist dialog are not captured (a paid Meetup subscription, and a real waitlist place); the signed-in RSVP and discussion screens and the edit-event help article are in `evidence/reference/` (see the evidence index).
 

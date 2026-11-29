@@ -287,7 +287,18 @@ function build(spec) {
   // the dates and authors drawn from the main one.
   const replyRand = rng(spec.rngSeed + 7);
   let replyRound = 0;
-  const replyText = () => {
+  // A post with its own replies (spec.repliesFor, keyed by the post's text as
+  // first written) gets them in order, so each reply answers its post; the
+  // shared pool covers any other post.
+  const repliesUsed = new Map();
+  const replyText = parent => {
+    const own = spec.repliesFor?.[parent];
+    if (own) {
+      const n = repliesUsed.get(parent) || 0;
+      repliesUsed.set(parent, n + 1);
+      if (!own[n]) throw new Error(`${spec.key}: reply ${n + 1} is missing for "${parent}"`);
+      return own[n];
+    }
     if (!replyPool.length) {
       if (replyRound++ && !process.env.STOOPSIDE_TEXT_NEEDS) throw new Error(`${spec.key}: the reply pool (${spec.replies.length}) is used up`);
       if (replyRound > 1) NEEDS.push(`${spec.key} reply beyond ${spec.replies.length}`);
@@ -314,11 +325,13 @@ function build(spec) {
       const who = i < 3 && rand() < 0.3 && last !== ms(when) ? author : pick(people);
       const reply = K.between(last + 10 * 60000, last + (last === ms(when) ? 2 : 1.5) * DAY, x => x * x);
       if (reply >= clock) break;
-      addPost(g, who, iso(reply), replyText(), {kind: 'comment', parent_id: p.id});
+      addPost(g, who, iso(reply), replyText(text), {kind: 'comment', parent_id: p.id});
       people = people.filter(m => m !== who);
       last = reply;
     }
   }
+  for (const [parent, list] of Object.entries(spec.repliesFor || {}))
+    if ((repliesUsed.get(parent) || 0) !== list.length) throw new Error(`${spec.key}: ${repliesUsed.get(parent) || 0} of ${list.length} replies used for "${parent}"`);
   if (postNo > spec.firstPostNo) throw new Error(`${spec.key}: background posts reach p-${pad(postNo)}, past firstPostNo`);
   postNo = spec.firstPostNo;
   for (const [g, n, when, text, extra = {}] of spec.posts) {

@@ -196,11 +196,11 @@ module.exports = {
     ['s-0034', [D, 'Pup splash day', '2026'], 'Splash day supplies', '2026-07-10T18:00:00-08:00',
       [['pools', 'Kiddie pools', 3, [4, 10]], ['towels', 'Towels', 4, [1, 25]], ['treats', 'Frozen treats', 2, [17, 57]]], '2026-06-25T09:00:00-08:00'],
     ['s-0035', [H, 'Winter concert', '2025'], 'Winter concert volunteers', '2025-12-12T12:00:00-08:00',
-      [['ushers', 'Ushers', 4, [14, 30, 41]], ['bake', 'Bake sale table', 3, [11, 50]], ['setup', 'Riser setup', 4, [1, 20]]], '2025-11-20T09:00:00-08:00'],
+      [['ushers', 'Ushers', 4, [14, 30, 54]], ['bake', 'Bake sale table', 3, [11, 50]], ['setup', 'Riser setup', 4, [1, 20]]], '2025-11-20T09:00:00-08:00'],
     ['s-0036', [L, 'Book sale', '2026-10'], 'Book sale shifts', '2026-10-02T12:00:00-08:00',
       [['early', 'Setup 8:00-10:00', 3, [8, 6]], ['mid', 'Cashier 10:00-13:00', 2, [28, 19]], ['late', 'Pack-up 13:00-15:00', 3, [80]]], '2026-09-15T09:00:00-08:00'],
     ['s-0037', [Y, 'Lakeshore 40', '2026'], 'Rest stop volunteers', '2026-06-12T18:00:00-08:00',
-      [['water', 'Water table', 2, [7, 38]], ['repair', 'Repair stand', 1, [38]]], '2026-05-30T09:00:00-08:00'],
+      [['water', 'Water table', 2, [71, 38]], ['repair', 'Repair stand', 1, [38]]], '2026-05-30T09:00:00-08:00'],
     ['s-0041', 'e-0301', 'Winter concert volunteers', '2026-12-11T12:00:00-08:00',
       [['ushers', 'Ushers', 4, [14, 30]], ['bake', 'Bake sale table', 3, [11]], ['setup', 'Riser setup (17:00)', 4, [1, 20]], ['programs', 'Print programs', 1, [3]]],
       '2026-11-02T10:00:00-08:00'],
@@ -217,7 +217,7 @@ module.exports = {
       proposed_at: '2026-11-17T20:00:00-08:00', expires_at: '2026-11-19T20:00:00-08:00', decided_at: null},
   ],
   // Background texts, replies, past-event descriptions and post edits: fixtures/text/hillcrest.json.
-  ...(({texts, replies, descriptions, edits = {}}) => ({texts, replies, descriptions, edits}))(require('./text/hillcrest.json')),
+  ...(({texts, replies, replies_for = {}, descriptions, edits = {}}) => ({texts, replies, repliesFor: replies_for, descriptions, edits}))(require('./text/hillcrest.json')),
   posts: [
     [D, 4, '2025-11-02T10:00:00-08:00', 'Welcome Archibald (Archie here) and his beagle, Pickle.'],
     [D, 10, '2026-05-10T09:30:00-08:00', 'Thanks to Augustus (Gus here) for the new water bowls by the gate.'],

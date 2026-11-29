@@ -100,8 +100,8 @@ Scheduled event starts after a fixture's clock are shown in brackets and are not
 | Source | Seed | Binding | Mail seed | Scenario |
 | :--- | :--- | :--- | :--- | :--- |
 | maple-street | `fixtures/minimal.json` `d6382c6b313f` | `fixtures/binding.json` `d142277ba906` | `fixtures/mail/maple-street.json` `beaabd6d4d83` | `examples/scenarios/maple-street.json` `f849998a0f84` |
-| riverside | `fixtures/riverside.json` `ac35126dbf92` | `fixtures/riverside.binding.json` `f1c499e31450` | `fixtures/mail/riverside.json` `7200b636917f` | `examples/scenarios/riverside.json` `a999dcadcb73` |
-| hillcrest | `fixtures/hillcrest.json` `856f0cb612e4` | `fixtures/hillcrest.binding.json` `f9a2acc7e4e5` | `fixtures/mail/hillcrest.json` `32ba3336b591` | `examples/scenarios/hillcrest.json` `a148a87f2b92` |
+| riverside | `fixtures/riverside.json` `241ec06e4f07` | `fixtures/riverside.binding.json` `f1c499e31450` | `fixtures/mail/riverside.json` `7200b636917f` | `examples/scenarios/riverside.json` `a999dcadcb73` |
+| hillcrest | `fixtures/hillcrest.json` `d08fc0d60107` | `fixtures/hillcrest.binding.json` `f9a2acc7e4e5` | `fixtures/mail/hillcrest.json` `32ba3336b591` | `examples/scenarios/hillcrest.json` `a148a87f2b92` |
 
 Full SHA-256 values are in `coverage.json` and `contribution/dataset.json`.
 

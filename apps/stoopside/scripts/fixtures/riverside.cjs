@@ -141,7 +141,7 @@ module.exports = {
     [K, '2025-10-02', 0, 0, '2025-09-20 10:00'], [K, '2026-04-02', 0, 0, '2026-03-20 19:15'],
   ],
   upcoming: [
-    {id: 'e-0201', g: C, title: 'Spring garden build day', description: 'Raised beds, soil and seedlings for the courtyard. Gloves provided; carpools leave from the Building A lot.',
+    {id: 'e-0201', g: C, title: 'Spring garden build day', description: 'Raised beds, soil and seedlings for the courtyard. Gloves provided; plant nursery runs leave from the Building A lot.',
       start: '2026-05-02T09:00:00-06:00', end: '2026-05-02T13:00:00-06:00', venue: 'Riverside courtyard', capacity: 30, guest_limit: 2,
       open: '2026-04-11T09:00:00-06:00', close: '2026-05-01T18:00:00-06:00', hosts: [1, 7], created: '2026-04-08T19:00:00-06:00',
       rsvps: [[1, 'yes', 1, 2], [7, 'yes', 0, 0], [2, 'yes', 0, 0], [11, 'yes', 1, 0], [12, 'yes', 0, 0], [16, 'yes', 0, 1], [20, 'yes', 0, 0],
@@ -174,15 +174,15 @@ module.exports = {
   // [id, event (ID or [group, title, year]), title, lock, [[slot, label, quantity, [claims]]], first claim]
   sheets: [
     ['s-0026', [C, 'Holiday lights party', '2025'], 'Holiday lights party dishes', '2025-12-12T20:00:00-06:00',
-      [['mains', 'Mains', 4, [2, 7, 24]], ['sides', 'Sides', 4, [1, 11]], ['desserts', 'Desserts', 3, [10]]], '2025-11-25T09:00:00-06:00'],
+      [['mains', 'Mains', 4, [36, 7, 24]], ['sides', 'Sides', 4, [1, 11]], ['desserts', 'Desserts', 3, [10]]], '2025-11-25T09:00:00-06:00'],
     ['s-0027', [S, 'Fall awards night', '2025'], 'Awards night helpers', '2025-11-07T20:00:00-06:00',
       [['setup', 'Hall setup', 3, [6, 13]], ['trophies', 'Trophy table', 1, [4]], ['snacks', 'Snacks', 2, [57, 32]]], '2025-10-20T09:00:00-06:00'],
     ['s-0028', [K, 'December book night', '2025'], 'December book night treats', '2025-12-03T18:00:00-06:00',
       [['cake', 'Cake', 1, [5]], ['cider', 'Hot cider', 1, [9]]], '2025-11-15T09:00:00-06:00'],
     ['s-0029', [C, 'Winter potluck', '2026'], 'Winter potluck dishes', '2026-02-20T20:00:00-06:00',
-      [['mains', 'Mains', 4, [2, 28]], ['sides', 'Sides', 4, [1, 20, 33]], ['desserts', 'Desserts', 3, [10, 47]]], '2026-02-05T09:00:00-06:00'],
+      [['mains', 'Mains', 4, [30, 28]], ['sides', 'Sides', 4, [1, 20, 33]], ['desserts', 'Desserts', 3, [10, 47]]], '2026-02-05T09:00:00-06:00'],
     ['s-0031', 'e-0201', 'Garden build sign-ups', '2026-04-30T20:00:00-06:00',
-      [['carpool-1', 'Carpool from the Building A lot (driver 1)', 1, [1]], ['carpool-2', 'Carpool from the Building A lot (driver 2)', 1, [11]],
+      [['carpool-1', 'Plant nursery run from the Building A lot (driver 1)', 1, [1]], ['carpool-2', 'Plant nursery run from the Building A lot (driver 2)', 1, [11]],
         ['soil', 'Soil bag pickup', 2, [12]], ['lunch', 'Lunch for volunteers', 2, [1]], ['seedlings', 'Seedling trays', 3, [16, 20]], ['tools', 'Tool library checkout', 1, [7]]],
       '2026-04-12T10:00:00-06:00'],
     ['s-0032', 'e-0202', 'Picnic snack rota', '2026-05-14T20:00:00-06:00',
@@ -198,11 +198,11 @@ module.exports = {
       proposed_at: '2026-04-19T18:00:00-06:00', expires_at: '2026-04-21T18:00:00-06:00', decided_at: null},
   ],
   // Background texts, replies, past-event descriptions and post edits: fixtures/text/riverside.json.
-  ...(({texts, replies, descriptions, edits = {}}) => ({texts, replies, descriptions, edits}))(require('./text/riverside.json')),
+  ...(({texts, replies, replies_for = {}, descriptions, edits = {}}) => ({texts, replies, repliesFor: replies_for, descriptions, edits}))(require('./text/riverside.json')),
   // Hand-written posts: [group, author, time, text, extra]. Names in links use first names only.
   posts: [
     [S, 4, '2025-11-09T09:00:00-06:00', 'Awards night MVP: Marguerite (Daisy on here) for running the snack table all season.'],
-    [K, 5, '2026-02-06T09:00:00-06:00', 'Welcome Augustin (Gus here) and Beatrice (Trixie here) to the circle.'],
+    [K, 5, '2026-02-06T09:00:00-06:00', 'Thanks to Augustin (Gus here) and Beatrice (Trixie here) for putting together the spring reading list.'],
     [C, 2, '2026-03-15T10:00:00-06:00', 'Thanks to Gwen (Wendy on here) for the herb boxes in the lobby.'],
     [S, 6, '2026-03-20T17:00:00-06:00', 'Big thanks to Ezekiel (Zeke on here) for lining the field this spring.'],
     [K, 5, '2026-04-09T21:00:00-06:00', 'Guests: we meet at 7 sharp. Buzzer 4C.', {audience: 'event_guests', event_id: 'e-0203'}],

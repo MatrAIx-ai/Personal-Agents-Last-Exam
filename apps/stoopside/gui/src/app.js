@@ -463,7 +463,7 @@ async function waitingForYou() {
   const answers = await Promise.all(sheets.map(s => call('signups.get', {sheet_id: s.id}).catch(() => null)));
   for (const a of answers.filter(Boolean)) {
     for (const w of a.swaps.filter(x => x.state === 'proposed' && x.to.member_id === ctx.me)) {
-      const slot = id => (a.sheet.slots.find(x => x.id === id)?.label || id).toLowerCase();
+      const slot = id => { const t = a.sheet.slots.find(x => x.id === id)?.label || id; return t.charAt(0).toLowerCase() + t.slice(1); };
       items.push([w.expires_at, link('#/sheet/' + a.sheet.id, `${w.from.display_name} offers you ${slot(w.give_slot)} for your ${slot(w.want_slot)} on ${a.sheet.title}. Answer by ${when(w.expires_at)}.`, {'data-waiting': 'swap'})]);
     }
   }

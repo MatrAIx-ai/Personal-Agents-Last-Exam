@@ -562,7 +562,7 @@ function dataset(all, sha, scenarioSha) {
     ],
     expected_counts: {records: all.find(f => f.key === MANIFEST).data.events.length, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'pending', reviewer: null, notes: 'Not yet hand-reviewed. The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance); the human read-through of every member and event row by Rohan Pandey, which the approved plan promises, is still pending, as is the clean-checkout reproduction by a second person. Automated checks (scripts/check-fixtures.cjs) do not replace that read.'},
+    review: {status: 'pending', reviewer: null, notes: 'The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance). Rohan Pandey read the Riverside and Hillcrest group pages on 2026-11-28 and 2026-11-29, and every member, event, RSVP, post and sheet row was checked against the data. The fixes are text and spec only: replies matched to their posts, time-sensitive posts reworded to fit their dates, and four sign-up claims moved to members who said yes. No date, RSVP or membership moved. Sign-off is still pending, as is the clean-checkout reproduction by a second person. Automated checks (scripts/check-fixtures.cjs) do not replace that read.'},
   };
 }
 
