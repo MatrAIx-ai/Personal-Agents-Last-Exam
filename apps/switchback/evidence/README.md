@@ -41,7 +41,7 @@ All reference images are public Recreation.gov pages captured on 2026-11-28 (UTC
 
 | Reference | What it shows | Matching Switchback screen | Intentional differences |
 | :--- | :--- | :--- | :--- |
-| [r01](reference/r01-search-results.png) search results | Campground cards with location and price | [S1 step 1](screens/s1-01-start.png) campground cards | No map or photos (the proposal excludes maps; no real photos are used). |
+| [r01](reference/r01-search-results.png) search results | Campground cards with photo, rating, distance and price; a result count, sort control and map | [S1 step 1](screens/s1-01-start.png) campground cards, [S1 step 3](screens/s1-03-result.png) results | Cards show the nightly price range, site count and site mix (power, accessible, pet-friendly, longest RV) under a region band; results show the match count, the filters in force as removable chips, and a sort control (price, most nights free, sleeps). No map (the approved proposal excludes maps), no photos (none are used), no ratings or distance (the synthetic data has no reviews and the account no home location). |
 | [r02](reference/r02-campground-sites.png) campground Campsite List | Availability matrix by site and night with letter codes | [S1 steps 2-3](screens/s1-02-action.png) | Same idea and letters (A, R, X, NR); Switchback adds H (in someone's cart) and P (past), and puts the six attributes in columns because its filters are part of workflow 1. |
 | [r03](reference/r03-campsite-detail.png) campsite details | Attribute cards: people, pets, allowable equipment and lengths | [S1 step 4](screens/s1-04-intermediate.png) | Switchback lists exactly the proposal's six attributes, with Not recorded for unknown values. |
 | [r04](reference/r04-help-availability-matrix.png), [r05](reference/r05-help-not-yet-released.png) | Matrix legend; Not Yet Released | [S1 steps 6-7](screens/s1-06-error.png) | Release is 180 days ahead at 07:00 facility time (Switchback's rule). |
@@ -59,7 +59,7 @@ No reference: per-facility policy records, the electric-filter effect of an outa
 
 ## Mail dependency
 
-Every integration claimed as delivered: Switchback publishes notices to Mail through Messaging. Calendar is used only through its own Agent tools and is not a delivered connection.
+Every integration claimed as delivered: Switchback publishes notices to Mail through Messaging. Calendar is not part of this delivery: Switchback never calls it and publishes nothing to it.
 
 | Field | Value |
 | :--- | :--- |
