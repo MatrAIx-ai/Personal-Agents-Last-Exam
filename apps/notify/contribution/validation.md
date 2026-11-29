@@ -16,7 +16,7 @@ Notify 1.0.0, public runtime 1.6.0, Core API 1.2.0, Calendar 1.3.0 (reference Ap
 | `npm test` | 22/22 stages pass (Notify does not change any existing App or the runtime) |
 | `npm run test:web` | 4/4 pass |
 
-The Web Host page was exercised by hand (`node runtime/web/server.cjs --app notify --registry registry.notify.json`): create, edit, cancel, the lock-screen feed with Mark read, a silenced reminder, a rejected past time and a reload. Screenshots, in order, with the reference products, are in [`evidence/README.md`](../evidence/README.md).
+The Web Host page was exercised by hand (`node runtime/web/server.cjs --app notify --registry registry.notify.json`): create, edit, cancel, the lock-screen feed with Mark read, a silenced reminder, a rejected past time, a reload and phone width. Screenshots, in order, and side-by-side comparisons with the reference products are in [`evidence/README.md`](../evidence/README.md).
 
 ## Approved deliverables → evidence
 
@@ -45,7 +45,7 @@ Scope and workflows are as approved. Two interface details in the plan could not
 
 `docs/submission-evidence.md` was added to `main` after this plan was approved. Where #191 stands on each section:
 
-1. **GUI.** [`evidence/README.md`](../evidence/README.md): the reference products from the proposal with what each illustrates, the implementation run (commit, browser, viewport, time zones, synthetic account), and a 12-step ordered demonstration with screenshots, including an edit that keeps the time, a cancel confirmation, a rejected input and a reload.
+1. **GUI.** [`evidence/README.md`](../evidence/README.md): the reference products side by side with Notify (crops of Apple's public support pages for the reminder list, New Reminder and Lock Screen notifications; Google Calendar's help page has no screenshot and is compared by description), the implementation run (commit, browser, viewport, time zones, synthetic account), and a 14-step ordered demonstration with screenshots, including an edit that keeps the time, a cancel confirmation, a rejected input, a reload and two screens at phone width.
 2. **Declared dependencies.** `npm run example:calendar-reminder` runs Calendar 1.3.0 (read-only) and Messaging over real MCP: the reminder's time comes from the Calendar event that `calendar.get` returns; a Calendar event whose ID Notify's own ID rule would refuse (`Team sync #7 / Room B (Thu 19 Nov) – équipe`) is anchored, read back with the exact ID and fired; the push lands as a feed item with its router receipt; an unknown account gets `recipient_unavailable`; an unbound sender gets `permission_denied` with the feed unchanged; and the Calendar snapshot is unchanged at the end. Its output lists each check (26, `passed: true`).
 3. **Environment data coverage (2025-01-01 to 2026-12-31).** Not part of v1. The approved plan's data is a small synthetic example seed (row "Synthetic data and assets": 5 reminders and 6 feed items), dated 2026-11-12 to 2026-11-18. It stays as the smoke fixture. A 2025–2026 synthetic corpus is tracked as a separate addition pending scope agreement (review on 2026-11-27). If agreed, it will come with provenance, monthly counts by source, and evidence that it loads and can be queried through the public interfaces.
 4. **Task history depth.** Not applicable to an Environment.
