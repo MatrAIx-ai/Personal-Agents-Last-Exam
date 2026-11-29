@@ -5,7 +5,7 @@
     "platform": "linux x64",
     "app_version": "0.1.0",
     "core_api": "1.2.0",
-    "commit": "95526e3",
+    "commit": "8abf77e",
     "code_matches_commit": true
   },
   "result": {
@@ -123,7 +123,9 @@
       "publisher_rerun_published": 0,
       "casefold_version_unchanged": true
     },
-    "case3_retry_after_unrecorded_commit": {
+    "case3_committed_not_recorded_locally": {
+      "demonstrates": "a publish that Messaging committed but Casefold did not record locally, recovered from the original receipt",
+      "not_an_unknown_result": true,
       "notice_id": "nc-0002",
       "kind": "note_posted",
       "first_publish": {
@@ -270,14 +272,59 @@
       "queued": 0,
       "published": 0
     },
+    "case8_inherited_pending_and_only": {
+      "seed": "datasets tax-intake, strict cut before 2026-12-07T10:01:00-08:00",
+      "inherited_pending": [
+        "nc-0057"
+      ],
+      "queued_after_start": "nc-0058",
+      "only": [
+        "nc-0058"
+      ],
+      "published": [
+        "nc-0058"
+      ],
+      "receipt": {
+        "status": "committed",
+        "code": null,
+        "duplicate": false,
+        "event_id": "router-33762d0fe3b4896311533bb30d993244",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-rowan"
+        },
+        "applied_at": "2026-12-07T18:02:00.000Z",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "stop_run": false
+      },
+      "mail_new_messages": [
+        {
+          "id": "router-33762d0fe3b4896311533bb30d993244",
+          "thread_id": "casefold-nc-0058",
+          "subject": "Harbor & Pine CPAs: a note on case EST-2026-ROWAN"
+        }
+      ],
+      "mail_messages": {
+        "before": 1,
+        "after": 2
+      },
+      "outbox_after": {
+        "nc-0057": "pending_delivery",
+        "nc-0058": "delivered"
+      }
+    },
     "cases": {
-      "count": 7,
-      "with_real_mail_app_and_messaging": 7,
+      "count": 8,
+      "with_real_mail_app_and_messaging": 8,
       "with_test_doubles": 0,
       "publishes_nothing_by_design": [
         "case7_notices_off"
       ],
-      "not_demonstrated_here": "an unknown or halted result (the real router returns one only when a receiver fails mid-commit); covered by the publisher.deliver business tests with test doubles"
+      "committed_not_recorded_locally": "case3_committed_not_recorded_locally: a publish that Messaging committed but Casefold did not record locally, recovered from the original receipt; not an unknown result",
+      "not_demonstrated_here": "an unknown or halted result (the real router returns one only when a receiver fails mid-commit); covered only by the publisher.deliver business tests with test doubles"
     },
     "confirmation": {
       "local_commit": "Casefold commits the firm record and queues the notice (case 1 local_commit)",
