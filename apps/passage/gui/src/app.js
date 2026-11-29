@@ -5,6 +5,14 @@ import {mount,el,date,tag,textBlock,metadata} from '/shared/client.js';
 // the three Agent tools.
 const statusLabel={submitted:'In processing',processed:'Processed'};
 const signatureLabel={valid:'Valid',lapsed:'Lapsed',none:'No travel signature'};
+// Dates and times as the office's wall clock, read from the value itself.
+const wall=(iso,{clock=true}={})=>{
+ const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(iso||'');if(!m)return iso||'—';
+ const o={timeZone:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric',...(clock&&m[4]?{hour:'numeric',minute:'2-digit'}:{})};
+ return new Intl.DateTimeFormat('en-US',o).format(new Date(Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0))));
+};
+const day=iso=>wall(iso,{clock:false});
+const zoneName=zone=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'longGeneric'}).formatToParts(new Date()).find(p=>p.type==='timeZoneName').value;}catch{return zone;}};
 export const config={
  id:'passage',title:'Passage',description:'International student e-forms: I-20 travel signature requests and status.',
  list:'passage.requests.list',collection:'items',listArgs:{},
@@ -14,36 +22,86 @@ export const config={
  ]
 };
 
-function signatureCard(s){
- return el('article',{class:'record'},el('span',{class:'record-title'},'Signed '+s.signed_on+' · '+signatureLabel[s.status]),
-  el('span',{class:'record-subtitle'},s.status==='valid'?'Valid until '+s.valid_until+' ('+s.days_until_lapse+' days left)':'Lapsed on '+s.valid_until),
-  el('small',{},s.id+' · request '+s.request_id));
+function signatureCard(s,current){
+ return el('article',{class:'sig '+s.status+(current?' current':'')},
+  el('div',{class:'sig-head'},el('strong',{},'Signed '+day(s.signed_on)),tag(signatureLabel[s.status]+(current?' · current':''))),
+  el('span',{},s.status==='valid'?'Valid until '+day(s.valid_until)+' ('+s.days_until_lapse+' days left)':'Lapsed on '+day(s.valid_until)),
+  el('small',{},'Signature '+s.id+' · from request '+s.request_id));
 }
 function documentPanel(ui){
  const status=ui.aux.status,doc=status?.documents?.[0];
  if(!doc)return el('div',{class:'empty'},el('h3',{},'Document status unavailable'));
  const current=doc.current_signature;
- return el('article',{},el('span',{class:'kicker'},'Form I-20 · '+doc.school),el('h2',{},doc.holder_name),
+ return el('article',{class:'doc'},el('span',{class:'kicker'},'Form I-20 · '+doc.school),el('h2',{},doc.holder_name),
   el('div',{class:'tags'},tag(signatureLabel[doc.travel_signature_status]),doc.pending_request_id?tag('Request '+doc.pending_request_id+' in processing'):null),
-  metadata('Today at the office',status.today+' ('+status.timezone+')'),
-  current?metadata('Travel signature',current.signed_on+' → '+current.valid_until):null,
-  textBlock(current?(current.status==='valid'?'The travel signature lapses on '+current.valid_until+'. Request a new one before then if you will travel later.':'The travel signature lapsed on '+current.valid_until+'. Request a new one before travelling.'):'Request a travel signature before travelling outside the United States.'),
-  el('h3',{},'Signatures'),...doc.signatures.map(signatureCard));
+  el('p',{class:'notice '+(current?.status==='valid'?'ok':'warn')},current?(current.status==='valid'?'Your travel signature is valid until '+day(current.valid_until)+'. Request a new one before then if you will travel later.':'Your travel signature lapsed on '+day(current.valid_until)+'. Request a new one before travelling.'):'Request a travel signature before travelling outside the United States.'),
+  metadata('Today at the office',day(status.today)),
+  el('h3',{},'Travel signatures'),el('div',{class:'sigs'},...doc.signatures.map(s=>signatureCard(s,current&&s.id===current.id))));
 }
 function requestRow(r){
- return el('article',{class:'record'},el('span',{class:'record-title'},'Travel Signature Request '+r.id),
-  el('span',{class:'record-subtitle'},statusLabel[r.status]+' · submitted '+date(r.submitted_at,{year:'numeric'})+' · '+(r.status==='processed'?'signature '+r.signature_id:'expected '+r.due_on)),
-  el('small',{},r.business_days+' business days from '+r.submitted_on+(r.processed_at?' · processed '+r.processed_at:'')));
+ return el('article',{class:'request'},
+  el('div',{class:'sig-head'},el('strong',{},'Travel signature request '+r.id),tag(statusLabel[r.status])),
+  metadata('Submitted',wall(r.submitted_at)),
+  r.status==='processed'?metadata('Signed',(r.processed_at?wall(r.processed_at)+' · ':'')+'signature '+r.signature_id):metadata('Expected by',day(r.due_on)),
+  el('small',{},r.business_days+' business days from '+day(r.submitted_on)+'; weekends and office holidays do not count.'));
 }
 Object.assign(config,{
  symbol:'✈',searchLabel:'Search requests',initialSection:'documents',
- load:async ui=>({status:ui.has('passage.documents.status')?await ui.call('passage.documents.status',{}):null}),
+ load:async ui=>{
+  const status=ui.has('passage.documents.status')?await ui.call('passage.documents.status',{}):null;
+  const foot=typeof document!=='undefined'&&document.querySelector('.sidebar-foot'),doc=status?.documents?.[0];
+  if(foot&&doc){foot.querySelector('.avatar').textContent=doc.holder_name.charAt(0);foot.querySelector('strong').textContent=doc.holder_name;
+   foot.querySelector('small').textContent=zoneName(status.timezone);}
+  return {status};
+ },
  sections:()=>[
   {id:'documents',label:'I-20 & signature',symbol:'◎',filter:()=>false,count:false},
   {id:'requests',label:'My requests',symbol:'✉',filter:()=>false,count:false}
  ],
- renderList:(items,ui)=>ui.section==='documents'?documentPanel(ui):el('div',{},...(ui.records.length?ui.records.map(requestRow):[el('div',{class:'empty'},el('h3',{},'No requests yet'))])),
- emptyView:()=>el('div',{class:'empty'},el('h3',{},'Travel signatures'),el('p',{},'A request is processed in a set number of business days; weekends and office holidays do not count. The office emails you when it is received and when your I-20 is signed.')),
+ renderList:(items,ui)=>ui.section==='documents'?documentPanel(ui):el('div',{class:'requests'},...(ui.records.length?ui.records.map(requestRow):[el('div',{class:'empty'},el('h3',{},'No requests yet'),el('p',{},'Use Request travel signature to send one.'))])),
+ emptyView:ui=>{
+  const doc=ui.aux.status?.documents?.[0],pending=ui.records.find(r=>r.status==='submitted');
+  return el('div',{class:'empty next-step'},
+   el('h3',{},pending?'Request '+pending.id+' is in processing':'Need a new travel signature?'),
+   el('p',{},pending?'Expected by '+day(pending.due_on)+'. The office emails you when your I-20 is signed.':
+    'The office signs within a set number of business days; weekends and office holidays do not count. You get an email when it is received and when it is signed.'),
+   pending?null:el('div',{class:'actions'},el('button',{type:'button',class:'primary',onclick:()=>ui.action('passage.travel_signature.request',{})},'Request travel signature')),
+   doc?el('small',{},'One request at a time: asking again while one is in processing returns that request.'):null);
+ },
  sectionAfter:tool=>tool==='passage.travel_signature.request'?'requests':null
 });
+// Passage's own styles. The Host serves only index.html and this file under a style-src 'self'
+// policy, so they are added as a constructed stylesheet rather than an inline <style> element.
+const css=`
+body[data-app=passage] .brand h1{white-space:nowrap;overflow-wrap:normal}
+body[data-app=passage] .sidebar>.actions button.primary{white-space:nowrap;font-size:13px;padding:12px 8px}
+body[data-app=passage] .workspace{grid-template-columns:minmax(0,1fr) 340px}
+body[data-app=passage] .collection-count{display:none}
+body[data-app=passage] #records{padding:0 26px 30px}
+.doc h2{margin:4px 0 10px}
+.notice{margin:14px 0;padding:11px 15px;border-radius:10px;font-size:13px;line-height:1.6}
+.notice.ok{background:#eaf6ef;color:#1f6b43}.notice.warn{background:#fff4e5;color:#8a4b0f}
+.doc>h3{margin:22px 0 10px;font-size:14px}
+.sigs,.requests{display:grid;gap:10px}
+.sig,.request{display:grid;gap:4px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:13px}
+.sig.current{border-color:#9fc3a9;background:#f6fbf7}.sig.lapsed{background:#fafafa;color:#7a8596}
+.sig-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.sig-head strong{font-size:14px}
+.request .metadata-line{padding:7px 0}.request .metadata-line:last-of-type{border-bottom:0}
+.next-step .actions{justify-content:center;margin:18px 0 12px}
+@media(max-width:1150px){body[data-app=passage] .workspace{grid-template-columns:minmax(0,1fr)}body[data-app=passage] .detail{border-top:1px solid var(--line)}}
+@media(max-width:760px){
+ body[data-app=passage] .sidebar nav{flex-wrap:wrap;overflow:visible}
+ body[data-app=passage] .sidebar nav button{font-size:14px}
+ body[data-app=passage] #records{max-height:none;padding:0 16px 20px}
+ body[data-app=passage] .toolbar button,body[data-app=passage] #status,body[data-app=passage] .kicker,body[data-app=passage] .tag{font-size:13px}
+ body[data-app=passage] .metadata-line,.notice,.sig,.request{font-size:15px}
+ .sig-head strong{font-size:16px}
+}
+`;
+if(typeof document!=='undefined'){const sheet=new CSSStyleSheet();sheet.replaceSync(css);document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];}
+// The shared confirmation reads "Run this action?"; say what the request does.
+if(typeof document!=='undefined')new MutationObserver(()=>{
+ const p=document.querySelector('dialog[open] .fields>p');
+ if(p&&p.textContent==='Run this action?')p.textContent='Send a travel signature request for your I-20 to the international office? You get an email receipt now and another when it is signed.';
+}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
 mount(config);

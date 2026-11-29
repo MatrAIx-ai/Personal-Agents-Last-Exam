@@ -229,7 +229,9 @@ export async function mount(config){
         await refresh(result.id||item?.id);
         if(!tool.inputSchema.properties.expected_version&&typeof result.file?.base64!=='string'&&!result.text&&!action.exportResult){
           const output=el('section',{class:'query-result'},el('h3',{},action.label));
-          for(const [key,value]of Object.entries(result))if(!['status','version','app_id'].includes(key))output.append(el('h4',{},title(key)),el('pre',{},visibleValue(value)));
+          // An App may present its own read result (optional `render`); otherwise every field is listed.
+          if(action.render)output.append(action.render(result,ui,args));
+          else for(const [key,value]of Object.entries(result))if(!['status','version','app_id'].includes(key))output.append(el('h4',{},title(key)),el('pre',{},visibleValue(value)));
           detail.append(output);
         }
         status.textContent=action.success||'Action completed.';
