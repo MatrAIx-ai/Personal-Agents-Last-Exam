@@ -34,10 +34,10 @@ const D = (scene, lat, lon, average, count) => ({scene, location: {lat, lon}, ra
 const DETAILS = {
   'cedar-flat': D('lake', 44.143, -114.917, 4.7, 318), 'lakeshore': D('lake', 44.886, -116.072, 4.2, 146), 'pine-hollow': D('forest', 44.081, -115.612, 4.5, 87),
   'aspen-bench': D('forest', 45.851, -110.967, 4.6, 203), 'bridger-flats': D('river', 45.783, -111.181, 4.1, 164),
-  'coldwater-spring': D('forest', 45.297, -111.239, 4.4, 122), 'dutch-creek': D('meadow', 43.752, -111.043, 4.3, 96),
-  'elk-meadow': D('meadow', 43.861, -110.958, 4.8, 251), 'fir-ridge': D('forest', 44.872, -114.601, 4.0, 38), 'granite-lake': D('lake', 44.982, -109.468, 4.9, 412),
+  'coldwater-spring': D('forest', 45.297, -111.239, 4.4, 122), 'dutch-creek': D('meadow', 45.318, -117.231, 4.3, 96),
+  'elk-meadow': D('meadow', 45.197, -117.094, 4.8, 251), 'fir-ridge': D('forest', 45.452, -115.903, 4.0, 38), 'granite-lake': D('lake', 44.982, -109.468, 4.9, 412),
   'agave-wash': D('desert', 32.912, -113.218, 3.9, 71), 'blue-mesa': D('canyon', 33.181, -108.874, 4.2, 58), 'canyon-mouth': D('canyon', 33.553, -111.552, 4.6, 289),
-  'dry-fork': D('desert', 33.726, -111.271, 3.7, 24), 'echo-bar': D('river', 34.287, -114.141, 4.5, 177), 'falcon-point': D('river', 33.912, -114.451, 4.4, 236),
+  'dry-fork': D('desert', 33.726, -111.271, 3.7, 24), 'echo-bar': D('river', 34.792, -114.603, 4.5, 177), 'falcon-point': D('river', 33.702, -114.571, 4.4, 236),
 };
 const withDetails = f => ({...f, ...DETAILS[f.id]});
 
@@ -211,9 +211,9 @@ const LARGE = {
       ['aspen-bench', 'Aspen Bench', 'Bridger Range', 'Terraced loops in an aspen grove; paved to loop B. Open May to October.', '-06:00', 'standard', 52, 3600],
       ['bridger-flats', 'Bridger Flats', 'Bridger Range', 'Open river-bottom loops with long pull-throughs. Open May to October.', '-06:00', 'flex', 48, 3400],
       ['coldwater-spring', 'Coldwater Spring', 'Gallatin Canyon', 'Shaded creekside sites; tight roads in loop C. Open May to October.', '-06:00', 'standard', 41, 3000],
-      ['dutch-creek', 'Dutch Creek', 'Teton Foothills', 'Group loops and family sites around a meadow; the lowest loops here, open April to October.', '-07:00', 'week', 38, 3800],
-      ['elk-meadow', 'Elk Meadow', 'Teton Foothills', 'High meadow, cold nights, wide views; generator hours 08:00-20:00. Open June to September.', '-07:00', 'standard', 46, 3200],
-      ['fir-ridge', 'Fir Ridge', 'Salmon River Mountains', 'Small forested campground; walk-in sites on the ridge trail. Open May to October.', '-07:00', 'flex', 34, 2600],
+      ['dutch-creek', 'Dutch Creek', 'Wallowa Mountains', 'Group loops and family sites around a meadow; the lowest loops here, open April to October.', '-07:00', 'week', 38, 3800],
+      ['elk-meadow', 'Elk Meadow', 'Wallowa Mountains', 'High meadow, cold nights, wide views; generator hours 08:00-20:00. Open June to September.', '-07:00', 'standard', 46, 3200],
+      ['fir-ridge', 'Fir Ridge', 'Salmon River Canyon', 'Small forested campground; walk-in sites on the ridge trail. Open May to October.', '-07:00', 'flex', 34, 2600],
       ['granite-lake', 'Granite Lake', 'Beartooth Plateau', 'Lakeside loops at 9,000 feet; short season, June to September.', '-06:00', 'standard', 49, 3900],
     ],
     cards: [['card-carol-visa', 'Visa', '6120', 'Carol Okafor', 'person-carol', 11, 2028], ['card-dana-visa', 'Visa', '3307', 'Dana Okafor', 'person-dana', 5, 2029],

@@ -133,6 +133,8 @@ The Host's own permissions apply: it offers only the `sandbox` and `scenario` pr
 
 Agent reads and writes never move the clock. Time moves only when Infra calls `env.advance_time` or applies an event at its `at` time. A hold that should lapse, a refund rung that should pass or a no-show release therefore happens within a task only if the task's scenario schedules a clock advance or an event past that deadline.
 
+Each campground keeps one UTC offset all year, its local offset in its main season; daylight saving changes are not modeled. The high-country campgrounds use summer time: -06:00 in Montana and Wyoming, -07:00 in the Pacific-time Wallowa Mountains and Idaho County. The desert campgrounds use winter time: -07:00 in Arizona and New Mexico, -08:00 on the California bank of the Colorado River. The minimal fixture's Idaho campgrounds use -07:00.
+
 ## Permissions
 
 `fixtures/policies.json` has four profiles. `scenario` allows only reads and `sandbox` allows every tool, matching the reference Apps. `browse` leaves out the three confirms and `wallet.set_default`, and `full` allows them. Switchback keeps no approval state; a task harness picks the profile.
