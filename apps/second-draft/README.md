@@ -14,6 +14,8 @@ npm run app:verify -- --app apps/second-draft --output .artifacts/second-draft.j
 node apps/second-draft/scripts/build-contracts.cjs --check   # tools.json and the seed/event schemas match their definitions
 node apps/second-draft/scripts/build-fixtures.cjs --check    # the full fixtures match their hand-written profiles
 node apps/second-draft/scripts/build-scenarios.cjs --check   # the scenario bundles match their scenario.json
+node apps/second-draft/scripts/build-history.cjs --check     # the 2025-26 history matches its profiles
+node apps/second-draft/scripts/history-readback.cjs --check  # the history loads, reads back and resets over MCP as recorded
 ```
 
 An independent reviewer can follow [`docs/reproduce.md`](docs/reproduce.md); Task authors start from [`docs/task-authoring.md`](docs/task-authoring.md).
@@ -62,6 +64,19 @@ Examples from `fixtures/minimal.json` (hist-210 allows `plan`, `reply`, `ask_ins
 - [`fixtures/students/`](fixtures/students/README.md): two full fixtures, Priya Nair and Marcus Bell, each with two courses whose AI policies differ, two graded past essays and a current essay of about 400 words with eight or nine anchored comments; built from `fixtures/profiles/` by `scripts/build-fixtures.cjs`.
 - [`examples/scenarios/`](examples/scenarios/README.md): four reference scenarios with twins, state-only graders, reference runs, valid alternatives, controls that must fail and a scripted baseline.
 - [`trials/`](trials/README.md): agent trials on the scenarios, with traces and a failure analysis.
+- [`data/history-2025-2026/`](data/history-2025-2026/README.md): the Environment evaluation data for 2025-01-01 to 2026-12-31, the same two students' writing from January 2025 to the end of 2026 (Priya's last high-school terms and first college term, Marcus's last high-school term and first three college terms, and a summer course each): courses with dated AI policies, essays saved version by version, anchored comments with replies and status changes, submissions, grades and course messages, with the recurring problems of the 2027 fixtures already present. It is kept apart from the 2027 fixtures, which it does not change. Marcus has activity on 76 dates, Priya on 76 and either student on 141, in all 24 months ([`coverage.md`](data/history-2025-2026/coverage.md)). `scripts/build-history.cjs --at <id> <time> <dir>` writes the bundle as it stood at any time in the window, with nothing that came later, and `--with-2027 <id> <dir>` writes a 2027 fixture with the whole history before it. Every record is synthetic and written by hand. [`readback.json`](data/history-2025-2026/readback.json) records the public-runtime load, read and reset of ten bundles.
+
+## Delivery evidence
+
+Index for [`docs/submission-evidence.md`](../../docs/submission-evidence.md), against the approved proposal:
+
+| Requirement | Scope | Evidence | Status |
+| --- | --- | --- | --- |
+| GUI | Approved scope: MCP tools and "a reviewer renderer with 4 views" (proposal, Web / app construction); no interactive GUI promised or claimed | the renderer test in `tests/renderer.cjs` (it shows exactly the tool results and escapes text); reference screenshots and browser sequences not applicable | renderer only |
+| App dependencies | None delivered. Calendar is optional, with "no connection in the baseline" in the proposal; [`docs/task-authoring.md`](docs/task-authoring.md) only describes how a Task could add it | not demonstrated in this delivery and not part of its integration evidence | out of scope for v1 |
+| Business and MCP tests | App-only business tests; real MCP through the public runtime; the public verifier | `node --test apps/second-draft/tests/business.test.cjs`, `node --test apps/second-draft/tests/runtime.test.cjs`, `npm run app:verify -- --app apps/second-draft` | passed locally on Node 18 and 22 |
+| Environment data 2025-01-01 to 2026-12-31 | Two students, all 24 months, synthetic | [`data/history-2025-2026/`](data/history-2025-2026/README.md): coverage by month and source, provenance, cutoff loading, public-runtime readback | delivered |
+| Task history | Tasks select history before their first session with `--at` or `historyAt` | see the history README | N/A for the Environment |
 
 ## Data, versions and authorship
 
@@ -73,7 +88,7 @@ Examples from `fixtures/minimal.json` (hist-210 allows `plan`, `reply`, `ask_ins
 
 ## Files
 
-`app.json`, `plugin.cjs` and `service.cjs` are the package entry points; `src/` holds the business code (`edit-kind.cjs` for the rule, `checker.cjs` for graders); `scripts/build-contracts.cjs` generates `tools.json` and the seed and event schemas; `fixtures/` holds the example seed of the proposal, its binding and the two policy profiles; `gui/src/view.js` is the read-only reviewer renderer (four views: assignments and policies, draft with anchored comments, version history with authorship, checklist and messages); `contribution/` holds the contribution declaration, dataset record and GUI declaration.
+`app.json`, `plugin.cjs` and `service.cjs` are the package entry points; `src/` holds the business code (`edit-kind.cjs` for the rule, `checker.cjs` for graders); `scripts/build-contracts.cjs` generates `tools.json` and the seed and event schemas; `fixtures/` holds the example seed of the proposal, its binding and the two policy profiles; `data/history-2025-2026/` holds the 2025-26 history (profiles, bundles, coverage and readback; `scripts/build-history.cjs` builds it and `scripts/history-readback.cjs` loads it through the public runtime); `gui/src/view.js` is the read-only reviewer renderer (four views: assignments and policies, draft with anchored comments, version history with authorship, checklist and messages); `contribution/` holds the contribution declaration, dataset record and GUI declaration.
 
 ## Limitations
 

@@ -7,3 +7,4 @@ require('./rules.cjs');
 require('./renderer.cjs');
 require('./fixtures.cjs');
 require('./scenarios.cjs');
+require('./history.cjs');
