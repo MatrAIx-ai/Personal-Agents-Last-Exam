@@ -376,7 +376,7 @@ function large(name) {
     {id: 'al-0001', kind: 'smoke_advisory', facility_id: fx[0], site_ids: [], from: stamp(fx[0], '2025-08-11', 0, 0), to: stamp(fx[0], '2025-08-15', 0, 0),
       text: `Smoke from the ${spec.names[0]}; air unhealthy for sensitive groups.`, posted_at: stamp(fx[0], '2025-08-10', 16, 0), cancelled_at: null, revisions: []},
     {id: 'al-0002', kind: 'water_outage', facility_id: fx[2], site_ids: sitesOf(fx[2]).slice(0, 4).map(s => s.id),
-      from: stamp(fx[2], '2026-02-03', 8, 0), to: stamp(fx[2], '2026-02-10', 8, 0), text: 'Water line repair in loop A.',
+      from: stamp(fx[2], '2026-02-03', 8, 0), to: stamp(fx[2], '2026-02-10', 8, 0), text: OPEN_MONTHS[fx[2]] && OPEN_MONTHS[fx[2]][0] > 2 ? 'Off-season water line repair in loop A.' : 'Water line repair in loop A.',
       posted_at: stamp(fx[2], '2026-02-02', 12, 0), cancelled_at: stamp(fx[2], '2026-02-06', 10, 0), revisions: []},
     {id: 'al-0003', kind: 'fire_restriction', facility_id: fx[4], site_ids: [], from: stamp(fx[4], addDays(clockDate, -10), 0, 0),
       to: stamp(fx[4], addDays(clockDate, 110), 0, 0), text: 'Stage 1 fire restriction: campfires only in provided rings.',
