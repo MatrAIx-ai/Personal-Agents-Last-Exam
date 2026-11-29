@@ -2,7 +2,7 @@
 
 Switchback is a resettable campground reservation App with synthetic data, built for the approved proposal in [#25](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/25) ([`proposals/environment/switchback.md`](../../proposals/environment/switchback.md)). Its workflows follow Recreation.gov's public pages; the $10 change fee is modelled on its [rules page](https://www.recreation.gov/rules-reservation-policies). The 15-minute cart hold, release schedule, refund ladders, cutoffs and alert effects are Switchback's own rules; `contribution/dataset.json` lists each rule with its source and access date. A booking can check out cleanly and still be wrong for the people going, and the end state shows which happened.
 
-This is **M2 with the delivery evidence** of `docs/submission-evidence.md` (#260): workflows 1-4 through MCP tools and nine pages on the public business Web Host, per-facility policy records, three reset fixtures with default scenario schedules, reset, business tests, checks (a) to (e) and (g), and a publisher script that delivers notices to real Mail. Check (f), the independent reproduction, and the human read-through of the fixtures are still open (see [Remaining work](#remaining-work)).
+This is **M2 with the delivery evidence** of `docs/submission-evidence.md` (#260): workflows 1-4 through MCP tools and nine pages on the public business Web Host, per-facility policy records, three reset fixtures with default scenario schedules, reset, business tests, checks (a) to (e) and (g), and a publisher script that delivers notices to real Mail. Check (f), the independent reproduction, is still open (see [Remaining work](#remaining-work)). The human read-through of the fixtures is done and recorded in `dataset.json`.
 
 **Evidence:** [`evidence/README.md`](evidence/README.md) is the delivery evidence index: Recreation.gov reference screenshots, the ordered GUI sequences for every workflow with their error, cancel and stale paths ([`evidence/sequences.md`](evidence/sequences.md)), the Mail dependency row, and the dataset coverage report ([`evidence/coverage.md`](evidence/coverage.md)).
 
@@ -141,7 +141,7 @@ Each campground keeps one UTC offset all year, its local offset in its main seas
 
 ## Data
 
-Three reset fixtures, written by [`fixtures/generate.cjs`](fixtures/generate.cjs) from fixed seeds (the same seeds give the same bytes; `node fixtures/generate.cjs --check` and a test confirm it). All use one account (Dana Okafor) and the identity binding in `fixtures/binding.json`. Every record is synthetic: no real facility, person, payment or Recreation.gov record is used, and none is presented as an observed fact. The generator and its fixed text (facility names and descriptions, alert texts, companion names) were written with AI assistance; the records themselves come only from the script. See [`contribution/dataset.json`](contribution/dataset.json). A human read-through of the fixtures is still pending.
+Three reset fixtures, written by [`fixtures/generate.cjs`](fixtures/generate.cjs) from fixed seeds (the same seeds give the same bytes; `node fixtures/generate.cjs --check` and a test confirm it). All use one account (Dana Okafor) and the identity binding in `fixtures/binding.json`. Every record is synthetic: no real facility, person, payment or Recreation.gov record is used, and none is presented as an observed fact. The generator and its fixed text (facility names and descriptions, alert texts, companion names) were written with AI assistance; the records themselves come only from the script. See [`contribution/dataset.json`](contribution/dataset.json). Rohan Pandey read the fixtures and approved them on 2026-11-29 (`dataset.json` review status `approved`).
 
 | Fixture | Clock | Facilities | Sites | Reservations | Seeded claims | Schedule events |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -195,7 +195,6 @@ Fixture checks, in `tests/fixture-checks.cjs` (run by `npm test` and so by the v
 ## Remaining work
 
 - Check (f), an independent reproduction from a clean checkout by someone who did not implement the flows: M3.
-- A recorded human read-through of the three fixtures by the author (the proposal's data deliverable, including the fixed text written with AI assistance); `dataset.json` review status stays `pending` until then.
 - The `apps.registry.json` entry: adding Switchback trips `runtime/tests/clock.test.cjs:64` (`m.configs.size === 7`), which is outside this package. The one-entry change is ready and waits on the maintainers' answer in #25.
 
 ## Dependencies

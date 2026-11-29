@@ -33,7 +33,7 @@ Business, MCP, GUI and messaging outcomes are reported separately below. Screens
 | Demo run inside 2025-2026 | Required by the policy's data window | Not applicable | [S12](sequences.md#s12-booking-at-the-desert-rivers-clock-2026-10-02): desert-rivers loaded at 2026-10-02, search with other bookers' claims, preview, booking, reservations list | `tests/platform-checks.cjs` (c) on desert-rivers and high-country | Reservation ID and `created_at` in October 2026 | [coverage.md](coverage.md) | Passed locally. The minimal fixture keeps its 2027 clock (the proposal's examples are in June 2027) |
 | Environment dataset coverage 2025-01..2026-12 | Required (#260 section 3) | Not applicable | Not applicable | `npm test` (report equals a fresh run, no empty month before a clock); `tests/platform-checks.cjs` (counted records load and come back through the Agent tools) | Per-fixture SHA-256 in the report | [coverage.md](coverage.md), [coverage.json](coverage.json), all synthetic | Passed. minimal covers all 24 months; the two task fixtures cover January 2025 to their clocks and hold future bookings after |
 | (f) Independent reproduction | Required at M3 | Not applicable | Not applicable | Not run | Not applicable | Not applicable | Not run: needs a second person from a clean checkout |
-| Human read-through of the fixtures | Required data deliverable | Not applicable | Not applicable | Not applicable | Not applicable | `contribution/dataset.json` `review.status: pending` | Not run: pending the author's read-through |
+| Human read-through of the fixtures | Required data deliverable | Not applicable | Not applicable | Not applicable | Not applicable | `contribution/dataset.json` `review.status: approved` | Done: Rohan Pandey read all three fixtures on the pages and approved them on 2026-11-29; every reservation, payment, alert, closure and scheduled event was also checked against the data |
 
 ## Reference comparison
 
@@ -96,4 +96,4 @@ node apps/switchback/evidence/capture.cjs          # rewrites screens/ and seque
 node apps/switchback/evidence/capture-reference.cjs # needs network; live pages can differ
 ```
 
-Not done here: (f) the independent reproduction by a second person, and the author's human read-through of the fixtures.
+Not done here: (f) the independent reproduction by a second person.
