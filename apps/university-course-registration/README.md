@@ -10,9 +10,10 @@ Milestones M1 to M4 of the proposal are implemented: the four workflows through 
 
 The first runnable version (v1, M1 to M3) was submitted with three Web views. Since then, in answer to the v1 review and to complete M4:
 
-- The page has all six views, and no button writes at once: a change is proposed, previewed by the App in Change review, and then confirmed or discarded. A swap of one course for another can be made from the page.
+- The page has all six views, and no button writes at once: a change is proposed, previewed by the App in Change review, and then confirmed or cancelled. A swap of one course for another can be made from the page.
 - The page is checked in a real browser, step by step, against the stored ledger (`tests/browser.walkthrough.cjs`; frames and record in [evidence/gui/](evidence/gui/README.md)).
 - Those checks found a defect in the page as first submitted, now fixed: after an outside change (an Infra event, another MCP client), opening another view re-read the ledger's version but kept showing what the page had read before, so a button could act on a state the student was not shown. Everything on the page now comes from one read at one version, a view that finds the ledger newer reads everything again, and a confirmation carries the version of its preview. The tools and the stored ledger were not affected and did not change.
+- After the GUI review of 2026-11-29 the page was rewritten for the student: a refusal is stated in words ("Time conflict: These classes would meet at the same time: ECON101 LEC 1 and MATH221 LEC 1."), sections are named by course and label, times are written out, and no rule code, record identifier, ledger version or stored timestamp is shown. The primary action is the first button of a view, and the page was made to work on a phone-sized screen. The browser checks now test every frame for this and include a sequence at 390 by 844. What was wrong and what changed is in [evidence/README.md](evidence/README.md) ("What the GUI review changed"); the tools, rules and stored ledger are unchanged.
 - The continuation script and its checks are in `tests/continuation.cjs` and `tests/continuation.integration.cjs`; four combined scenarios are in `tests/suite-combined.cjs`.
 - An evaluation history for 2025 and 2026 was added as a separate dataset: [data/evaluation/](data/evaluation/README.md). The App's tools, schemas and packaged seeds are unchanged by it.
 
@@ -28,7 +29,7 @@ The first runnable version (v1, M1 to M3) was submitted with three Web views. Si
 | Seed / live data schema, ledger invariants on load and after every commit | Implemented |
 | Default seed, six scenario seeds, versioned fixture generator | Implemented |
 | Web views: Catalog, Course detail, Academic record & rules, My schedule, Waitlists & offers, Change review & activity; every write previewed and confirmed | Implemented (`gui/README.md`) |
-| Real-browser checks of the six views: seven sequences, 44 frames, each step compared with independent MCP reads | Done (`npm run test:browser`) |
+| Real-browser checks of the six views: eight sequences, 50 frames (one sequence on a phone-sized screen), each step compared with independent MCP reads and checked for developer-facing text | Done (`npm run test:browser`) |
 | Evaluation history, 2025-01-01 to 2026-12-31: 28 seeds for six students over seven terms, with a date-coverage report and a load and read-back check | Added (`data/evaluation/`) |
 | Continuation integration-test script and checks | Implemented (`npm run test:continuation`) |
 | Combined waitlist, swap and timetable scenarios | Implemented (`tests/suite-combined.cjs`) |
@@ -218,7 +219,7 @@ Where the validation items named in the proposal are tested:
 | Live offer, pending swap and three-entry queue reloaded as a seed | `suite-events.cjs` "running data ... reloads as a seed and continues identically"; integration "live data reloads as a seed" |
 | Continuation: checkpoint with a live offer, pending swaps and a three-entry queue; same remaining inputs on the original and on a fresh instance; the call trace | `continuation.integration.cjs` "the original run: a lost answer is resolved before the checkpoint", "a fresh instance loads the checkpoint and runs only what was left", "reset returns to the checkpoint and its cursor", "the same instance can load its own checkpoint and continue", "a checkpoint is not resumed on an instance that runs another profile", "the call trace is recorded" |
 | Combined waitlist, swap and timetable scenarios | `suite-combined.cjs` "combined: an offered swap is refused while a timetable change makes its target clash", "combined: a conflict made by a timetable change is repaired through a waitlisted swap", "combined: withdrawing the original of an offered swap hands the seat down the queue", "combined: an entry blocked by the credit limit keeps its place while the seat goes past it" |
-| Browser checks (preview, confirm, withdraw, offer and swap; stale forms, denied Infra and private access, account and run isolation, same state through MCP and after reload) | In a real browser: `tests/browser.walkthrough.cjs`, seven sequences recorded in `evidence/gui/`. At HTTP level: integration "the business Web Host" |
+| Browser checks (preview, confirm, withdraw, offer and swap; stale forms, denied Infra and private access, account and run isolation, same state through MCP and after reload) | In a real browser: `tests/browser.walkthrough.cjs`, eight sequences recorded in `evidence/gui/`. At HTTP level: integration "the business Web Host" |
 | Evaluation history: reproducible, valid, consistent across terms | `suite-evaluation.cjs` "the evaluation history is exactly what its versioned generator writes", "every evaluation seed is an ordinary seed", "the seeds of one term share its calendar, catalog and section-time changes", "a closed term holds exactly what the student completed in it", "each student's academic record carries forward term by term" |
 | Evaluation history: readable through the tools | `suite-evaluation.cjs` "everything a student did is a dated receipt in the seed and reads back through the tools"; integration "the evaluation history loads on the real runtime" |
 | Evaluation history: date coverage | `suite-evaluation.cjs` "the coverage report is counted from the seed files" |
@@ -233,7 +234,7 @@ Three public pages were read as references for how enrollment, swapping and wait
 - UC Berkeley, Swap: <https://sis.berkeley.edu/help/enrollment-faq/swap>
 - UC Berkeley, Waitlists: <https://sis.berkeley.edu/topics/waitlists>
 
-The images in `evidence/gui/` are captures of this package's own page; no image of a third-party page is included, and the reference pages are compared by link in `evidence/reference-comparison.md`. The evaluation history in `data/evaluation/` is synthetic like the fixtures: no real record and no real-data anchor, since the university is fictional; `contribution/dataset.evaluation.json` declares it.
+The images in `evidence/gui/` are captures of this package's own page; no image of a third-party page is included. `evidence/reference-comparison.md` compares each view with the public pages of the reference by link and says which parts of the reference are public; pictures of those public pages, where the review asks for them, are supplied in the pull request thread and are not part of the package. The evaluation history in `data/evaluation/` is synthetic like the fixtures: no real record and no real-data anchor, since the university is fictional; `contribution/dataset.evaluation.json` declares it.
 
 The package has no third-party dependencies and uses only Node.js built-in modules. The six shared schemas in `schemas/`, `tests/schema-validator.cjs`, `service.cjs` and the structure of `gui/src/view.js` are copies from this repository's public runtime (MIT); `src/domain-utils.cjs` is adapted from the runtime's SDK template (MIT). `contribution/dataset.json` declares the fixtures as synthetic.
 
@@ -252,7 +253,7 @@ Known limits:
 - A competitor is eligible for an offer unless its entry carries `blocked_reason`: the ledger holds no academic record for competitors.
 - A seed is expected to be settled. If a seed contains a queued, eligible entry whose seats are all free, the first committed write or event issues that offer.
 - Tested locally on macOS (arm64) only, with Node.js 18.20.8 and 22; the repository's CI runs both versions on Linux.
-- The browser checks ran in headless Chrome on that machine. The repository's CI does not run them or the continuation checks: CI validates the App through the public verifier, and the browser checks need an installed browser.
+- The browser checks ran in headless Chrome on that machine, at 1280 by 900 and 390 by 844; no other browser and no real phone was used. The page's own layout rules need a browser with constructed stylesheets (current Chrome, Edge, Firefox and Safari); without them it keeps the shared layout. The repository's CI does not run them or the continuation checks: CI validates the App through the public verifier, and the browser checks need an installed browser.
 - The evaluation history is read one term per run; its own limits are listed in `data/evaluation/README.md`.
 
 Checks that only a deployment can make, and that this package does not claim: production authentication and HTTPS, multi-user sessions, rate limiting, remote hosting, and behaviour under real concurrent load. The Web Host is a loopback development host.

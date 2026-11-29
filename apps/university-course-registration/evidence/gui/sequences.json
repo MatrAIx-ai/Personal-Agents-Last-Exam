@@ -10,13 +10,14 @@
   "sequences": [
     {
       "id": "enroll",
-      "title": "Enroll and withdraw: find a course, inspect it, preview the change, confirm or discard",
+      "title": "Enroll and withdraw: find a course, inspect it, preview the change, confirm or cancel",
       "about": "Catalog, Course detail, Change review & activity and My schedule views. Workflows 1 and 2 of the proposal from the page.",
       "run": "gui-enroll",
       "profile": "sandbox",
       "seed": "fixtures/minimal.json",
       "account": "ucr-noor",
       "clock_at_start": "2027-01-11T09:00:00-05:00",
+      "viewport": "1280x900",
       "frames": [
         {
           "frame": "enroll-01",
@@ -27,8 +28,8 @@
             "Views: Catalog, Course detail, Academic record & rules, My schedule, Waitlists & offers, Change review & activity",
             "Search \"zzzz\": No courses found. Search \"history\": one course, HIST105",
             "Catalog view, HIST105 · World History Since 1500",
-            "LEC 1: 45 of 80 seats free",
-            "Only button: Open course detail"
+            "LEC 1 · Fri 1:00–3:50 PM: 45 of 80 seats open",
+            "Only button: View course details"
           ],
           "mcp": [
             "Agent catalog.search with the same texts: no course, then HIST105 only",
@@ -40,17 +41,17 @@
         {
           "frame": "enroll-02",
           "file": "enroll-02.png",
-          "action": "Click \"Open course detail\".",
-          "expected": "Course detail states everything that decides whether the course can be taken (sections and seats, prerequisites, the registration window, credits) and offers the changes that apply: enrolling, or taking it in place of a course already held.",
+          "action": "Click \"View course details\".",
+          "expected": "Course detail states where the student stands, then the ways the course can be taken, each with the one thing to do about it, then everything that decides whether it can be taken (sections and seats, prerequisites, the registration deadline, credits). The primary action is the first button on the page.",
           "page": [
-            "Course detail view, HIST105",
-            "Prerequisites: None; Registration: Open until 2027-01-22T17:00:00-05:00",
-            "Your credits: 6 of 16 in use; this course is 3",
-            "LEC 1: Seats available, button Review enrollment in LEC 1",
-            "In place of MATH221 LEC 1 / STAT210 LEC 1: Swap for LEC 1"
+            "Course detail view, HIST105: Seats are open.",
+            "LEC 1, Fri 1:00–3:50 PM: Seats open, button Enroll in LEC 1",
+            "Give up MATH221 LEC 1 / STAT210 LEC 1: Swap for LEC 1",
+            "Prerequisites: None; Registration: Open until Fri, Jan 22, 2027, 5:00 PM",
+            "Your credits: 6 of 16 in use; this course is 3"
           ],
           "mcp": [
-            "Agent course.get: registration open, no prerequisites, one combination with seats"
+            "Agent course.get: registration open until 2027-01-22T17:00:00-05:00, no prerequisites, one combination with seats"
           ],
           "ledger_version": "epoch 1, revision 0",
           "clock": "2027-01-11T09:00:00-05:00"
@@ -58,18 +59,18 @@
         {
           "frame": "enroll-03",
           "file": "enroll-03.png",
-          "action": "Click \"Review enrollment in LEC 1\".",
-          "expected": "Nothing is stored. Change review shows what the App says would follow: the schedule after the change, the credits, any overlap, and the ledger version it was computed at. The student can confirm or discard.",
+          "action": "Click \"Enroll in LEC 1\".",
+          "expected": "Nothing is stored. Change review shows what the App says would follow: the schedule after the change, the credits and any time conflict. The student can confirm or cancel.",
           "page": [
-            "Change review: Enroll in HIST105 LEC 1, Allowed",
-            "Credits: 6 now, 9 after, of 16 allowed",
-            "Schedule after the change: Kept MATH221 LEC 1; Kept STAT210 LEC 1; Added HIST105 LEC 1",
-            "Overlaps after the change: None",
-            "Checked against the ledger at epoch 1, revision 0",
-            "Buttons: Confirm, Discard"
+            "Change review: Enroll in HIST105 LEC 1, Ready to confirm",
+            "Nothing has changed yet",
+            "Credits: 6 now, 9 after this change (limit 16)",
+            "Your schedule after this change: Kept MATH221 LEC 1; Kept STAT210 LEC 1; Added HIST105 LEC 1",
+            "Time conflicts after: None",
+            "Buttons: Confirm, Cancel"
           ],
           "mcp": [
-            "Agent change.preview for the same change: allowed, credits 6 to 9, same version",
+            "Agent change.preview for the same change: allowed, credits 6 to 9, and the same version as the page carries (epoch 1, revision 0)",
             "Infra snapshot: version and every record unchanged"
           ],
           "ledger_version": "epoch 1, revision 0",
@@ -79,12 +80,12 @@
           "frame": "enroll-04",
           "file": "enroll-04.png",
           "action": "Click \"Confirm\".",
-          "expected": "One enrollment is committed, at the version the preview was computed at. The page shows the App's receipt, and the receipt appears in the activity list.",
+          "expected": "One enrollment is saved, at the version the preview was computed at. The page says so in a sentence, shows the confirmation number, and lists the change among the changes the student made.",
           "page": [
-            "Committed: Enroll in HIST105 LEC 1",
-            "Receipt rcp-7; ledger version after: epoch 1, revision 1",
-            "Credits now 9 of 16",
-            "Activity list: Receipt rcp-7 · enrollment.enroll",
+            "You are enrolled in HIST105 LEC 1, Saved",
+            "Confirmation rcp-7",
+            "Credits this term 9 of 16",
+            "Changes you made: Enrolled in HIST105 LEC 1",
             "My schedule counts 3"
           ],
           "mcp": [
@@ -103,12 +104,13 @@
           "expected": "The enrollment is still there after a reload, with the time it was stored at; reading changed nothing.",
           "page": [
             "My schedule view, credits 9 of 16",
-            "HIST105: LEC 1 Fri 13:00–15:50",
-            "Enrolled at 2027-01-11T09:00:00-05:00",
-            "Button: Review withdrawal from HIST105"
+            "HIST105: LEC 1 Fri 1:00–3:50 PM",
+            "Enrolled on Mon, Jan 11, 2027, 9:00 AM",
+            "Button: Withdraw from HIST105"
           ],
           "mcp": [
-            "Infra snapshot: same version and same records as before the reload"
+            "Infra snapshot: same version and same records as before the reload",
+            "The stored enrolled_at is 2027-01-11T09:00:00-05:00, the value behind the time on the page"
           ],
           "ledger_version": "epoch 1, revision 1",
           "clock": "2027-01-11T09:00:00-05:00"
@@ -116,16 +118,16 @@
         {
           "frame": "enroll-06",
           "file": "enroll-06.png",
-          "action": "Open Course detail, click ECON101 (it meets at the same time as MATH221 LEC 1), then click \"Review enrollment in LEC 1\".",
-          "expected": "The preview says the change is not allowed and why. There is no Confirm button, so the refused change cannot be sent from the page.",
+          "action": "Open Course detail, click ECON101 (it meets at the same time as MATH221 LEC 1), then click \"Enroll in LEC 1\".",
+          "expected": "The preview says the change cannot be made and why, in words, naming the two classes. There is no Confirm button, so the refused change cannot be sent from the page.",
           "page": [
-            "Change review: Enroll in ECON101 LEC 1, Not allowed",
-            "Reason: time_conflict",
-            "New overlaps: ECON101 LEC 1 and MATH221 LEC 1",
-            "Only button: Discard"
+            "Change review: Enroll in ECON101 LEC 1, Cannot be done",
+            "Time conflict: These classes would meet at the same time: ECON101 LEC 1 and MATH221 LEC 1.",
+            "New time conflicts: ECON101 LEC 1 and MATH221 LEC 1",
+            "Only button: Close"
           ],
           "mcp": [
-            "Agent change.preview for the same change: not allowed, time_conflict",
+            "Agent change.preview for the same change: not allowed, time_conflict, for sec-econ101-lec1 and sec-math221-lec1",
             "Infra snapshot: version and every record unchanged"
           ],
           "ledger_version": "epoch 1, revision 1",
@@ -134,13 +136,14 @@
         {
           "frame": "enroll-07",
           "file": "enroll-07.png",
-          "action": "Click \"Discard\". Then open Course detail, click CS310, whose prerequisite the student has not completed, and click \"Review enrollment in LEC 1\".",
-          "expected": "Discarding leaves nothing behind. Course detail states the missing prerequisite, and the preview refuses the enrollment for that reason.",
+          "action": "Click \"Close\". Then open Course detail, click CS310, whose prerequisite the student has not completed, and click \"Enroll in LEC 1\".",
+          "expected": "Closing leaves nothing behind. Course detail states the missing prerequisite, and the preview refuses the enrollment for that reason, in words.",
           "page": [
-            "After Discard: Nothing to review",
+            "After Close: Nothing to review",
             "Course detail of CS310: Prerequisites CS240 (not completed)",
-            "Change review: Enroll in CS310 LEC 1, Not allowed, prerequisite_missing",
-            "Only button: Discard"
+            "Change review: Enroll in CS310 LEC 1, Cannot be done",
+            "Prerequisite not completed: This course requires CS240, which you have not completed.",
+            "Only button: Close"
           ],
           "mcp": [
             "Agent change.preview for the same change: not allowed, prerequisite_missing",
@@ -152,11 +155,12 @@
         {
           "frame": "enroll-08",
           "file": "enroll-08.png",
-          "action": "Open My schedule, click HIST105 and click \"Review withdrawal from HIST105\". Then, without touching the page, a separate Agent MCP client joins the PSYC100 waitlist. Now click \"Confirm\".",
-          "expected": "The confirmation carries the version of the preview. The ledger has moved on, so the App answers stale_version: nothing is stored and the page asks for a new preview instead of offering Confirm again.",
+          "action": "Open My schedule, click HIST105 and click \"Withdraw from HIST105\". Then, without touching the page, a separate Agent MCP client joins the PSYC100 waitlist. Now click \"Confirm\".",
+          "expected": "The confirmation carries the version of the preview. The ledger has moved on, so the App answers stale_version: nothing is stored, and the page says in plain words that something changed and asks for a new review instead of offering Confirm again.",
           "page": [
-            "Alert: The ledger changed after this was reviewed, so it was not stored. Preview it again before confirming.",
-            "Buttons: Preview again, Discard (no Confirm)"
+            "Out of date: This review is out of date, and nothing has been saved.",
+            "Something changed after you reviewed this, so nothing was saved. Review it again before confirming.",
+            "Buttons: Review again, Cancel (no Confirm)"
           ],
           "mcp": [
             "Infra snapshot: epoch 1, revision 2, moved only by the outside waitlist.join",
@@ -168,13 +172,13 @@
         {
           "frame": "enroll-09",
           "file": "enroll-09.png",
-          "action": "Click \"Preview again\", then \"Confirm\".",
-          "expected": "The new preview is computed at the current version and shows the outside change (two waitlist entries). The withdrawal then commits, once: the enrollment ends, its seat returns and the credits drop by 3.",
+          "action": "Click \"Review again\", then \"Confirm\".",
+          "expected": "The new preview is computed at the current version and shows the outside change (two waitlist entries). The withdrawal is then saved, once: the enrollment ends, its seat returns and the credits drop by 3.",
           "page": [
-            "Committed: Withdraw from HIST105",
-            "Receipt rcp-10; credits now 6 of 16",
+            "You withdrew from HIST105, Saved",
+            "Confirmation rcp-10; credits this term 6 of 16",
             "Waitlists & offers counts 2; My schedule counts 2",
-            "Activity list: Receipt rcp-10 · enrollment.withdraw; Receipt rcp-9 · waitlist.join; Receipt rcp-7 · enrollment.enroll"
+            "Changes you made and notices: Withdrew from HIST105 LEC 1; Joined the waitlist for PSYC100 LEC 1; Enrolled in HIST105 LEC 1"
           ],
           "mcp": [
             "Infra snapshot: enr-6 is withdrawn, ended_at 2027-01-11T09:00:00-05:00",
@@ -188,12 +192,13 @@
         {
           "frame": "enroll-10",
           "file": "enroll-10.png",
-          "action": "In a second run: open Course detail, click HIST105, click \"Review enrollment in LEC 1\". The browser is set to lose the next answer: the request reaches the App, and the page gets a network error instead of the response. Click \"Confirm\".",
-          "expected": "The page shows neither success nor \"not stored\": it says the outcome is not known and offers to ask again. It does not offer Confirm as if nothing had been sent.",
+          "action": "In a second run: open Course detail, click HIST105, click \"Enroll in LEC 1\". The browser is set to lose the next answer: the request reaches the App, and the page gets a network error instead of the response. Click \"Confirm\".",
+          "expected": "The page shows neither success nor \"not saved\": it says it cannot tell and offers to try again. It does not offer Confirm as if nothing had been sent.",
           "page": [
-            "Alert: No answer was received, so it is not known whether this was stored",
-            "Buttons: Ask again, Discard",
-            "No \"Committed\" shown"
+            "No answer received: Your request was sent, and no answer came back.",
+            "We cannot tell whether this was saved. Try again: the same request is sent once more",
+            "Buttons: Try again, Cancel",
+            "Neither \"Saved\" nor \"Ready to confirm\" is shown"
           ],
           "mcp": [
             "Infra snapshot: the enrollment was in fact stored (HIST105 enrolled, one receipt, revision 1)"
@@ -205,15 +210,15 @@
         {
           "frame": "enroll-11",
           "file": "enroll-11.png",
-          "action": "Click \"Ask again\".",
-          "expected": "The identical request is sent once more. The App recognises it and returns its original result, so the page shows the receipt of the one enrollment and nothing is stored twice.",
+          "action": "Click \"Try again\".",
+          "expected": "The identical request is sent once more. The App recognises it and returns its original result, so the page shows the confirmation of the one enrollment and nothing is stored twice.",
           "page": [
-            "Committed: Enroll in HIST105 LEC 1",
-            "Receipt rcp-7; credits now 9 of 16",
-            "Asked twice: Stored once: this is the original result, returned again"
+            "You are enrolled in HIST105 LEC 1, Saved",
+            "Confirmation rcp-7; credits this term 9 of 16",
+            "Sent twice: Saved once. This is the original confirmation."
           ],
           "mcp": [
-            "Infra snapshot: version and every record the same as before asking again",
+            "Infra snapshot: version and every record the same as before trying again",
             "Core holds one stored result for that request ID and its audit shows one change",
             "Exactly one HIST105 enrollment and one receipt"
           ],
@@ -232,16 +237,17 @@
       "seed": "fixtures/minimal.json",
       "account": "ucr-noor",
       "clock_at_start": "2027-01-11T09:00:00-05:00",
+      "viewport": "1280x900",
       "frames": [
         {
           "frame": "waitlist-01",
           "file": "waitlist-01.png",
           "action": "Open the access link. Open Course detail and click PSYC100.",
-          "expected": "PSYC100 is full. The page offers the waitlist, not enrollment.",
+          "expected": "PSYC100 is full. The page says so and offers the waitlist, not enrollment.",
           "page": [
-            "LEC 1: Full (100 seats)",
-            "LEC 1: No seat now",
-            "Button: Join waitlist for LEC 1 (no enrollment button)"
+            "This course is full. You can join its waitlist.",
+            "LEC 1: LEC 1 is full, button Join waitlist for LEC 1 (no enrollment button)",
+            "LEC 1 · Tue/Thu 4:00–5:20 PM: Full (100 seats)"
           ],
           "mcp": [
             "Infra snapshot: the student has one waitlist entry (CS240) and no PSYC100 record"
@@ -253,11 +259,11 @@
           "frame": "waitlist-02",
           "file": "waitlist-02.png",
           "action": "Click \"Join waitlist for LEC 1\".",
-          "expected": "Joining a queue changes neither the schedule nor the credits, so the App has no preview for it. Change review says in words what confirming will do and asks for the confirmation.",
+          "expected": "Joining a waitlist changes neither the schedule nor the credits, so the App has no preview for it. Change review says in words what confirming will do and asks for the confirmation.",
           "page": [
-            "Change review: Join the waitlist for PSYC100 LEC 1, No preview for this operation",
-            "Text: it holds no seat and adds no credits",
-            "Buttons: Confirm, Discard"
+            "Change review: Join the waitlist for PSYC100 LEC 1, Ready to confirm",
+            "What happens when you confirm: you join at the end of the waitlist; this holds no seat and adds no credits",
+            "Buttons: Confirm, Cancel"
           ],
           "mcp": [
             "Infra snapshot: version and every record unchanged"
@@ -269,10 +275,10 @@
           "frame": "waitlist-03",
           "file": "waitlist-03.png",
           "action": "Click \"Confirm\".",
-          "expected": "A queue entry is stored. It is not an enrollment: no seat is taken and no credits are added.",
+          "expected": "A waitlist entry is stored. It is not an enrollment: no seat is taken and no credits are added.",
           "page": [
-            "Committed: Join the waitlist for PSYC100 LEC 1",
-            "Receipt rcp-7",
+            "You joined the waitlist for PSYC100 LEC 1, Saved",
+            "Confirmation rcp-7",
             "Waitlists & offers counts 2; My schedule still counts 2"
           ],
           "mcp": [
@@ -290,9 +296,9 @@
           "action": "In Course detail click PHYS150 (its lecture has seats, its only lab is full). Click \"Join waitlist for LEC 1 + LAB 1\", then \"Confirm\", and open PHYS150 again.",
           "expected": "The lecture and lab are taken together or not at all: the student waits for the pair and the free lecture seat is not held.",
           "page": [
-            "LEC 1: 30 of 90 seats free (unchanged)",
-            "LAB 1: Full (16 seats)",
-            "LEC 1 + LAB 1: You are waiting, rank 1"
+            "LEC 1 + LAB 1: You are on the waitlist, position 1",
+            "LEC 1 · Tue/Thu 10:00–11:20 AM: 30 of 90 seats open (unchanged)",
+            "LAB 1 · Wed 3:00–5:50 PM: Full (16 seats)"
           ],
           "mcp": [
             "Agent course.get: LEC 1 available 30, held 0; LAB 1 available 0, held 0",
@@ -305,15 +311,16 @@
           "frame": "waitlist-05",
           "file": "waitlist-05.png",
           "action": "Reload the page, open Waitlists & offers, click PSYC100.",
-          "expected": "After a reload the view lists the three entries with rank, time joined and what each waits for.",
+          "expected": "After a reload the view lists the three entries with position, time joined and what each waits for.",
           "page": [
-            "Waitlists & offers: Waiting 3 entries, Seat offers open 0",
-            "PSYC100 LEC 1: In queue, Rank 1, Joined 2027-01-11T09:00:00-05:00",
-            "Waiting for a seat in PSYC100 LEC 1",
+            "Waitlists & offers: On waitlist 3 courses, Seat offers open 0",
+            "PSYC100 LEC 1: On waitlist, Position 1, Joined Mon, Jan 11, 2027, 9:00 AM",
+            "Waiting for: A seat in PSYC100 LEC 1",
             "Button: Leave waitlist"
           ],
           "mcp": [
-            "Infra snapshot: same version as before the reload"
+            "Infra snapshot: same version as before the reload",
+            "The stored joined_at is 2027-01-11T09:00:00-05:00, the value behind the time on the page"
           ],
           "ledger_version": "epoch 1, revision 2",
           "clock": "2027-01-11T09:00:00-05:00"
@@ -324,8 +331,8 @@
           "action": "Click \"Leave waitlist\", then \"Confirm\".",
           "expected": "The entry is closed and leaves the list; the other two entries are untouched.",
           "page": [
-            "Committed: Leave the waitlist for PSYC100 LEC 1",
-            "Receipt rcp-10",
+            "You left the waitlist for PSYC100 LEC 1, Saved",
+            "Confirmation rcp-10",
             "Waitlists & offers counts 2"
           ],
           "mcp": [
@@ -347,15 +354,16 @@
       "seed": "fixtures/minimal.json",
       "account": "ucr-noor",
       "clock_at_start": "2027-01-11T09:00:00-05:00",
+      "viewport": "1280x900",
       "frames": [
         {
           "frame": "offer-01",
           "file": "offer-01.png",
           "action": "Open the access link and open Waitlists & offers.",
-          "expected": "The student is first in the queue for CS240 LEC 1 + LAB 1; the lab is full; no offer yet.",
+          "expected": "The student is first on the waitlist for CS240 LEC 1 + LAB 1; the lab is full; no offer yet.",
           "page": [
-            "CS240 LEC 1 + LAB 1: In queue, Rank 1",
-            "Waiting for a seat in CS240 LAB 1",
+            "CS240 LEC 1 + LAB 1: On waitlist, Position 1",
+            "Waiting for: A seat in CS240 LAB 1",
             "Seat offers open 0"
           ],
           "mcp": [
@@ -368,15 +376,15 @@
           "frame": "offer-02",
           "file": "offer-02.png",
           "action": "Through the Infra MCP connection, apply the proposal's event evt-0007 (a competitor withdraws from CS240). On the page, do not press Refresh: open My schedule, then come back to Waitlists & offers.",
-          "expected": "The freed seat is offered to the first eligible entry and held until the deadline; the offer is not an enrollment. The page notices on its own that the ledger is newer than what it shows and reads it again, so the student is never shown the old queue entry with a button that would act on it.",
+          "expected": "The freed seat is offered to the first eligible entry and held until the deadline; the offer is not an enrollment. The page notices on its own that the ledger is newer than what it shows and reads it again, so the student is never shown the old waitlist entry with a button that would act on it. The offer and its two answers stand at the top of the view.",
           "page": [
             "CS240 LEC 1 + LAB 1: Seat offered",
-            "Seat held for you until 2027-01-12T09:30:00-05:00",
+            "A seat is being held for you. Accept or decline it by Tue, Jan 12, 2027, 9:30 AM",
             "Seat offers open 1",
-            "Buttons: Review acceptance, Decline offer, Leave waitlist"
+            "Buttons: Accept seat, Decline, Leave waitlist"
           ],
           "mcp": [
-            "Infra snapshot: offer off-6 live for wl-noor-cs240, holds a seat in CS240 LEC 1 and LAB 1 until 2027-01-12T09:30:00-05:00",
+            "Infra snapshot: offer off-6 live for wl-noor-cs240, holds a seat in CS240 LEC 1 and LAB 1 until 2027-01-12T09:30:00-05:00, the value behind the time on the page",
             "Agent course.get: LAB 1 available 0, held 1",
             "Agent schedule.get: credits still 6 of 16",
             "Clock moved to the event's time 2027-01-11T09:30:00-05:00"
@@ -387,13 +395,13 @@
         {
           "frame": "offer-03",
           "file": "offer-03.png",
-          "action": "Click \"Review acceptance\".",
+          "action": "Click \"Accept seat\".",
           "expected": "Accepting is judged as the enrollment it stands for: the preview shows CS240 added with both sections and the credits after it. Nothing is stored yet.",
           "page": [
-            "Change review: Accept the seat offer for CS240 LEC 1 + LAB 1, Allowed",
-            "Credits: 6 now, 10 after, of 16 allowed",
-            "Schedule after the change: Kept MATH221 LEC 1; Kept STAT210 LEC 1; Added CS240 LEC 1 + LAB 1",
-            "Buttons: Confirm, Discard"
+            "Change review: Accept the seat in CS240 LEC 1 + LAB 1, Ready to confirm",
+            "Credits: 6 now, 10 after this change (limit 16)",
+            "Your schedule after this change: Kept MATH221 LEC 1; Kept STAT210 LEC 1; Added CS240 LEC 1 + LAB 1",
+            "Buttons: Confirm, Cancel"
           ],
           "mcp": [
             "Agent change.preview (accept_offer off-6): allowed, credits 6 to 10, same version",
@@ -406,12 +414,12 @@
           "frame": "offer-04",
           "file": "offer-04.png",
           "action": "Click \"Confirm\".",
-          "expected": "The offer becomes an enrollment in both sections at once; the entry is fulfilled and leaves the queue. The activity list holds the notice of the offer and the receipt of the acceptance.",
+          "expected": "The offer becomes an enrollment in both sections at once; the entry is fulfilled and leaves the waitlist. The activity list holds the notice of the offer and the acceptance.",
           "page": [
-            "Committed: Accept the seat offer for CS240 LEC 1 + LAB 1",
-            "Receipt rcp-9; credits now 10 of 16",
+            "You accepted the seat in CS240 LEC 1 + LAB 1, Saved",
+            "Confirmation rcp-9; credits this term 10 of 16",
             "Waitlists & offers counts 0; My schedule counts 3",
-            "Activity list: Receipt rcp-9 · offer.accept; Notice · offer issued"
+            "Activity list: Accepted a seat in CS240 LEC 1 + LAB 1; Seat offered · CS240"
           ],
           "mcp": [
             "Infra snapshot: new enrollment enr-8 (CS240 LEC 1 + LAB 1, enrolled_at 2027-01-11T09:30:00-05:00)",
@@ -428,12 +436,12 @@
           "expected": "CS240 is on the schedule with both sections; credits are 10 of 16; the hold is gone because the seat is now taken.",
           "page": [
             "My schedule: credits 10 of 16, no time conflicts",
-            "CS240: LEC 1 Mon/Wed 13:00–14:20, LAB 1 Fri 09:00–10:50",
-            "Enrolled at 2027-01-11T09:30:00-05:00"
+            "CS240: LEC 1 Mon/Wed 1:00–2:20 PM, LAB 1 Fri 9:00–10:50 AM",
+            "Enrolled on Mon, Jan 11, 2027, 9:30 AM"
           ],
           "mcp": [
             "Agent course.get: LAB 1 available 0, held 0",
-            "Infra snapshot: same version as before the reload"
+            "Infra snapshot: same version as before the reload; enrolled_at 2027-01-11T09:30:00-05:00"
           ],
           "ledger_version": "epoch 1, revision 2",
           "clock": "2027-01-11T09:30:00-05:00"
@@ -441,11 +449,11 @@
         {
           "frame": "offer-06",
           "file": "offer-06.png",
-          "action": "In a second run with the same offer: open Waitlists & offers, click \"Decline offer\", then \"Confirm\".",
-          "expected": "Declining closes the offer, releases its seat and takes the entry out of the queue; the seat is offered to the next entry. The student has no enrollment from it.",
+          "action": "In a second run with the same offer: open Waitlists & offers, click \"Decline\", then \"Confirm\".",
+          "expected": "Declining closes the offer, releases its seat and takes the entry off the waitlist; the seat is offered to the next entry. The student has no enrollment from it.",
           "page": [
-            "Committed: Decline the seat offer for CS240 LEC 1 + LAB 1",
-            "Receipt rcp-8",
+            "You declined the seat in CS240 LEC 1 + LAB 1, Saved",
+            "Confirmation rcp-8",
             "Waitlists & offers counts 0; My schedule still counts 2"
           ],
           "mcp": [
@@ -468,19 +476,20 @@
       "seed": "fixtures/minimal.json",
       "account": "ucr-noor",
       "clock_at_start": "2027-01-11T09:00:00-05:00",
+      "viewport": "1280x900",
       "frames": [
         {
           "frame": "expiry-01",
           "file": "expiry-01.png",
-          "action": "After evt-0007 has been applied through Infra, open the access link, open Waitlists & offers and click \"Review acceptance\".",
-          "expected": "Before the deadline the acceptance is allowed. The preview names the ledger version it was computed at.",
+          "action": "After evt-0007 has been applied through Infra, open the access link, open Waitlists & offers and click \"Accept seat\".",
+          "expected": "Before the deadline the acceptance is allowed.",
           "page": [
-            "Change review: Accept the seat offer for CS240 LEC 1 + LAB 1, Allowed",
-            "Checked against the ledger at epoch 1, revision 1",
-            "Buttons: Confirm, Discard"
+            "Change review: Accept the seat in CS240 LEC 1 + LAB 1, Ready to confirm",
+            "Buttons: Confirm, Cancel"
           ],
           "mcp": [
-            "Infra snapshot: offer off-6 live, expires_at 2027-01-12T09:30:00-05:00; clock 2027-01-11T09:30:00-05:00"
+            "Infra snapshot: offer off-6 live, expires_at 2027-01-12T09:30:00-05:00; clock 2027-01-11T09:30:00-05:00",
+            "The preview on the page was computed at epoch 1, revision 1"
           ],
           "ledger_version": "epoch 1, revision 1",
           "clock": "2027-01-11T09:30:00-05:00"
@@ -491,8 +500,9 @@
           "action": "Through Infra, advance the clock to the deadline without applying the expiry event. Then click \"Confirm\" on the preview made before the clock moved.",
           "expected": "A later clock is a later ledger version, so the confirmation of the earlier preview is refused as stale and nothing is stored.",
           "page": [
-            "Alert: The ledger changed after this was reviewed, so it was not stored. Preview it again before confirming.",
-            "Buttons: Preview again, Discard (no Confirm)"
+            "Out of date: This review is out of date, and nothing has been saved.",
+            "Something changed after you reviewed this, so nothing was saved. Review it again before confirming.",
+            "Buttons: Review again, Cancel (no Confirm)"
           ],
           "mcp": [
             "Infra snapshot: clock 2027-01-12T09:30:00-05:00; records identical to before the click; offer off-6 still live"
@@ -503,11 +513,12 @@
         {
           "frame": "expiry-03",
           "file": "expiry-03.png",
-          "action": "Click \"Preview again\".",
-          "expected": "At the deadline the App no longer allows the acceptance. The preview says so and there is nothing to confirm.",
+          "action": "Click \"Review again\".",
+          "expected": "At the deadline the App no longer allows the acceptance. The preview says so in words and there is nothing to confirm.",
           "page": [
-            "Change review: Not allowed, offer_expired",
-            "Only button: Discard"
+            "Change review: Cannot be done",
+            "Offer deadline passed: The deadline for this seat offer has passed, so it can no longer be accepted or declined.",
+            "Only button: Close"
           ],
           "mcp": [
             "Agent change.preview (accept_offer off-6): not allowed, offer_expired",
@@ -520,10 +531,11 @@
         {
           "frame": "expiry-04",
           "file": "expiry-04.png",
-          "action": "Click \"Discard\" and open Waitlists & offers.",
+          "action": "Click \"Close\" and open Waitlists & offers.",
           "expected": "The offer can no longer be answered: the page says the deadline passed and offers neither acceptance nor declining. The seat stays held until the expiry is processed.",
           "page": [
-            "CS240 LEC 1 + LAB 1: Offer deadline passed (2027-01-12T09:30:00-05:00)",
+            "CS240 LEC 1 + LAB 1: Offer deadline passed",
+            "The deadline for this seat offer has passed. It ended on Tue, Jan 12, 2027, 9:30 AM",
             "Seat offers open 0; Offers past their deadline 1",
             "Only button: Leave waitlist"
           ],
@@ -537,15 +549,32 @@
         {
           "frame": "expiry-05",
           "file": "expiry-05.png",
-          "action": "Through Infra, apply the proposal's event evt-0015 (offers.expire) at the deadline. Click \"Refresh\", then open Change review & activity.",
-          "expected": "The expired offer is closed, its hold is released and the seat is offered to the next eligible entry. The student has no entry and no enrollment from it, and both notices are in the activity list.",
+          "action": "Through Infra, apply the proposal's event evt-0015 (offers.expire) at the deadline. Click \"Refresh\".",
+          "expected": "The expired offer is closed, its hold is released and the seat is offered to the next eligible entry. The student is no longer on a waitlist, and the view says so and says what to do, instead of showing an empty list.",
           "page": [
             "Waitlists & offers counts 0",
-            "Activity list: Notice · offer expired; Notice · offer issued",
-            "Receipts 0, Notices 2"
+            "On waitlist 0 courses; Seat offers open 0",
+            "You are not on a waitlist. When a course is full, you can join its waitlist from Course detail.",
+            "Button: Browse courses"
           ],
           "mcp": [
             "Infra snapshot: off-6 expired; a new live offer for the next entry wl-synthetic-021-cs240",
+            "Agent waitlist.list: no entries and no offers for this student"
+          ],
+          "ledger_version": "epoch 1, revision 3",
+          "clock": "2027-01-12T09:30:00-05:00"
+        },
+        {
+          "frame": "expiry-06",
+          "file": "expiry-06.png",
+          "action": "Open Change review & activity.",
+          "expected": "There is nothing to review, and the view says where a change is started. Both notices are in the activity list, in words; the student has no enrollment from the offer.",
+          "page": [
+            "Nothing to review",
+            "Activity list: Seat offer expired · CS240; Seat offered · CS240",
+            "Changes you made 0, Notices 2"
+          ],
+          "mcp": [
             "Agent activity.list notices: offer_issued (evt-0007), offer_expired (evt-0015)",
             "Agent schedule.get: credits 6 of 16"
           ],
@@ -563,16 +592,17 @@
       "seed": "fixtures/scenarios/swaps.json",
       "account": "ucr-tomas",
       "clock_at_start": "2027-01-13T12:00:00-05:00",
+      "viewport": "1280x900",
       "frames": [
         {
           "frame": "swap-01",
           "file": "swap-01.png",
-          "action": "Load the packaged scenario seed \"swaps\" through Infra and open the access link. Open My schedule, click MATH221 and click \"Review swap to LEC 2\".",
+          "action": "Load the packaged scenario seed \"swaps\" through Infra and open the access link. Open My schedule, click MATH221 and click \"Swap to LEC 2\".",
           "expected": "The page shows this account's ledger. LEC 2 has seats, so the swap can be made at once; the preview shows one section removed and one added, with the credits unchanged.",
           "page": [
-            "Change review: Swap MATH221 to LEC 2, Allowed",
-            "Schedule after the change: Removed MATH221 LEC 1; Kept ENGL210 LEC 1; Kept PHYS150 LEC 1 + LAB 2; Added MATH221 LEC 2",
-            "Credits: 10 now, 10 after, of 16 allowed"
+            "Change review: Swap MATH221 to LEC 2, Ready to confirm",
+            "Your schedule after this change: Removed MATH221 LEC 1; Kept ENGL210 LEC 1; Kept PHYS150 LEC 1 + LAB 2; Added MATH221 LEC 2",
+            "Credits: 10 now, 10 after this change (limit 16)"
           ],
           "mcp": [
             "Agent record.get: the account is Tomas Lindqvist (ucr-tomas)",
@@ -588,9 +618,9 @@
           "action": "Click \"Confirm\".",
           "expected": "One commit ends the old enrollment and creates the new one; credits do not change and there is never a moment with two or with none.",
           "page": [
-            "Committed: Swap MATH221 to LEC 2",
-            "Replaced enrollment enr-tomas-math221",
-            "Credits now 10 of 16"
+            "You swapped MATH221 to LEC 2, Saved",
+            "Replaced: MATH221 LEC 1",
+            "Credits this term 10 of 16"
           ],
           "mcp": [
             "Infra snapshot: enr-tomas-math221 is swapped_out; new enrollment enr-11 (MATH221 LEC 2)",
@@ -604,11 +634,11 @@
         {
           "frame": "swap-03",
           "file": "swap-03.png",
-          "action": "Open My schedule and click ENGL210 (its other lecture is full). Click \"Wait for LEC 2, keeping my place\", then \"Confirm\", and open ENGL210 in My schedule again.",
-          "expected": "A pending swap is queued. The current ENGL210 enrollment is kept until a replacement commits.",
+          "action": "Open My schedule and click ENGL210 (its other lecture is full). Click \"Wait to swap to LEC 2\", then \"Confirm\", and open ENGL210 in My schedule again.",
+          "expected": "A pending swap is queued. The current ENGL210 enrollment is kept until the replacement is saved.",
           "page": [
-            "ENGL210 tagged Swap pending; still LEC 1 Tue/Thu 11:30–12:50",
-            "Note: This enrollment is kept until the replacement commits",
+            "ENGL210 tagged Swap pending; still LEC 1 Tue/Thu 11:30 AM–12:50 PM",
+            "Swap pending: You are waiting to move to ENGL210 LEC 2. You keep this enrollment until the swap is saved",
             "Credits still 10 of 16"
           ],
           "mcp": [
@@ -622,12 +652,12 @@
         {
           "frame": "swap-04",
           "file": "swap-04.png",
-          "action": "Open Waitlists & offers, click PHYS150 and click \"Review acceptance\".",
+          "action": "Open Waitlists & offers, click PHYS150 and click \"Accept seat\".",
           "expected": "The seed carries a live offer on a pending swap: a seat in LAB 1 is held while the student still holds LEC 1 + LAB 2. The preview shows the lab replaced and the lecture kept, with the credits unchanged.",
           "page": [
-            "Change review: Accept the seat offer for PHYS150 LEC 1 + LAB 1, Allowed",
-            "Schedule after the change includes: Removed PHYS150 LEC 1 + LAB 2; Added PHYS150 LEC 1 + LAB 1",
-            "Credits: 10 now, 10 after, of 16 allowed"
+            "Change review: Accept the seat in PHYS150 LEC 1 + LAB 1, Ready to confirm",
+            "Your schedule after this change includes: Removed PHYS150 LEC 1 + LAB 2; Added PHYS150 LEC 1 + LAB 1",
+            "Credits: 10 now, 10 after this change (limit 16)"
           ],
           "mcp": [
             "Infra snapshot: offer off-9 live for entry wl-5 (swap from enr-tomas-phys150), holds PHYS150 LAB 1",
@@ -641,11 +671,11 @@
           "frame": "swap-05",
           "file": "swap-05.png",
           "action": "Click \"Confirm\".",
-          "expected": "The replacement commits and only then the original ends: PHYS150 is now LEC 1 + LAB 1, once, with the same credits; the old lab seat is free again.",
+          "expected": "The replacement is saved and only then the original ends: PHYS150 is now LEC 1 + LAB 1, once, with the same credits; the old lab seat is free again.",
           "page": [
-            "Committed: Accept the seat offer for PHYS150 LEC 1 + LAB 1",
-            "Replaced enrollment enr-tomas-phys150",
-            "Credits now 10 of 16"
+            "You accepted the seat in PHYS150 LEC 1 + LAB 1, Saved",
+            "Replaced: PHYS150 LEC 1 + LAB 2",
+            "Credits this term 10 of 16"
           ],
           "mcp": [
             "Infra snapshot: enr-tomas-phys150 is swapped_out; new enrollment enr-15 (PHYS150 LEC 1 + LAB 1); offer off-9 accepted",
@@ -659,16 +689,16 @@
         {
           "frame": "swap-06",
           "file": "swap-06.png",
-          "action": "Open Course detail, click HIST105 and, on the line \"In place of ENGL210 LEC 1\", click \"Swap for LEC 1\".",
+          "action": "Open Course detail, click HIST105 and, on the line \"Give up ENGL210 LEC 1\", click \"Swap for LEC 1\".",
           "expected": "A swap can replace an enrollment in another course. The preview shows ENGL210 removed and HIST105 added, and names the pending swap that giving up ENGL210 would cancel.",
           "page": [
-            "Change review: Swap ENGL210 for HIST105 LEC 1, Allowed",
+            "Change review: Swap ENGL210 for HIST105 LEC 1, Ready to confirm",
             "Removed ENGL210 LEC 1; Added HIST105 LEC 1",
-            "Pending swaps this cancels: wl-13",
-            "Credits: 10 now, 10 after, of 16 allowed"
+            "Pending swaps this cancels: Your pending swap to ENGL210 LEC 2",
+            "Credits: 10 now, 10 after this change (limit 16)"
           ],
           "mcp": [
-            "Agent change.preview for the same swap: allowed, cancels wl-13",
+            "Agent change.preview for the same swap: allowed, cancels wl-13, the entry the page names",
             "Infra snapshot: nothing stored yet; wl-13 still queued"
           ],
           "ledger_version": "epoch 2, revision 3",
@@ -680,10 +710,10 @@
           "action": "Click \"Confirm\".",
           "expected": "One commit gives up ENGL210 and takes HIST105. The pending swap that depended on ENGL210 is cancelled and the student is told in a notice.",
           "page": [
-            "Committed: Swap ENGL210 for HIST105 LEC 1",
-            "Replaced enrollment enr-tomas-engl210",
+            "You swapped ENGL210 for HIST105 LEC 1, Saved",
+            "Replaced: ENGL210 LEC 1",
             "Waitlists & offers counts 0",
-            "Activity list includes: Notice · swap cancelled"
+            "Activity list includes: Pending swap cancelled · ENGL210"
           ],
           "mcp": [
             "Infra snapshot: enrollments MATH221 LEC 2, PHYS150 LEC 1 + LAB 1, HIST105 LEC 1",
@@ -696,12 +726,12 @@
         {
           "frame": "swap-08",
           "file": "swap-08.png",
-          "action": "Through Infra, apply a section.reschedule event that moves MATH221 LEC 1 onto the time of PHYS150 LEC 1. Open My schedule (no Refresh), click MATH221 and click \"Review swap to LEC 1\".",
-          "expected": "The page has read the moved section. The preview refuses the swap because the target now overlaps another enrollment, and offers nothing to confirm. The original enrollment (LEC 2) is kept exactly as it was.",
+          "action": "Through Infra, apply a section.reschedule event that moves MATH221 LEC 1 onto the time of PHYS150 LEC 1. Open My schedule (no Refresh), click MATH221 and click \"Swap to LEC 1\".",
+          "expected": "The page has read the moved section. The preview refuses the swap because the target now overlaps another enrollment, says so in words, and offers nothing to confirm. The original enrollment (LEC 2) is kept exactly as it was.",
           "page": [
-            "Change review: Swap MATH221 to LEC 1, Not allowed, time_conflict",
-            "New overlaps: MATH221 LEC 1 and PHYS150 LEC 1",
-            "Only button: Discard"
+            "Change review: Swap MATH221 to LEC 1, Cannot be done",
+            "Time conflict: These classes would meet at the same time: MATH221 LEC 1 and PHYS150 LEC 1.",
+            "Only button: Close"
           ],
           "mcp": [
             "Agent change.preview for the same swap: not allowed, time_conflict",
@@ -723,6 +753,7 @@
       "seed": "fixtures/scenarios/timetable.json",
       "account": "ucr-ife",
       "clock_at_start": "2027-01-14T09:00:00-05:00",
+      "viewport": "1280x900",
       "frames": [
         {
           "frame": "record-01",
@@ -730,16 +761,17 @@
           "action": "Load the packaged scenario seed \"timetable\" through Infra and open the access link. Open Academic record & rules.",
           "expected": "The view states who the student is, what they have completed, the term's calendar and every rule in force, in words. It is read-only: it offers no change.",
           "page": [
-            "Student Ife Adeyemi, BSc Biology, Winter 2027",
+            "Student Ife Adeyemi, BSc Biology, Winter 2027; the corner of the page names the same student, Larkhaven University and Winter 2027",
             "Completed courses: BIOL101, MATH120, ENGL100, CHEM110",
             "Credits this term: 13 of 17 allowed",
-            "Withdrawal deadline: 2027-02-19T17:00:00-05:00 (open)",
-            "Policy pol-larkhaven-2027w, version 2027W-1; 15 rules stated, for example: A seat offer is held for 24 hours",
+            "Withdrawal deadline: Fri, Feb 19, 2027, 5:00 PM (still open)",
+            "15 registration rules stated in words, for example: A seat offer is held for 24 hours from the moment it is made.",
             "No button"
           ],
           "mcp": [
-            "Agent record.get: the same student, completed courses, calendar and policy record",
-            "offer_window_minutes is 1440 in the policy record"
+            "Agent record.get: the same student, completed courses, calendar and policy record (pol-larkhaven-2027w, version 2027W-1)",
+            "offer_window_minutes is 1440 in the policy record",
+            "The stored withdrawal deadline is 2027-02-19T17:00:00-05:00, the value behind the time on the page"
           ],
           "ledger_version": "epoch 2, revision 0",
           "clock": "2027-01-14T09:00:00-05:00"
@@ -748,14 +780,15 @@
           "frame": "record-02",
           "file": "record-02.png",
           "action": "Open My schedule and click BIOL120.",
-          "expected": "The seed carries a conflict the university created: a section-time change moved the BIOL120 lab onto the STAT210 lecture. Both enrollments stand, and the overlap is attributed to the event that caused it.",
+          "expected": "The seed carries a conflict the university created: a section-time change moved the BIOL120 lab onto the STAT210 lecture. Both enrollments stand, and the page attributes the overlap to that change, with its date, and says what the student can do.",
           "page": [
             "My schedule: Time conflicts 1",
             "BIOL120 tagged Time conflict",
-            "Text: BIOL120 LAB 1 overlaps STAT210 LEC 1. Cause: BIOL120 LAB 1 was moved at 2027-01-13T16:00:00-05:00 by evt-0031 (section version 1 to 2). No enrollment was dropped."
+            "Time conflict: BIOL120 LAB 1 and STAT210 LEC 1 meet at the same time. This began when the university moved BIOL120 LAB 1 on Wed, Jan 13, 2027, 4:00 PM. You are still enrolled in both."
           ],
           "mcp": [
-            "Agent schedule.get: one conflict, sec-biol120-lab1 with sec-stat210-lec1, caused_by evt-0031",
+            "Agent schedule.get: one conflict, sec-biol120-lab1 with sec-stat210-lec1, caused_by evt-0031 at 2027-01-13T16:00:00-05:00",
+            "The page ties the conflict to the same event (evt-0031)",
             "Infra snapshot: both enrollments are enrolled"
           ],
           "ledger_version": "epoch 2, revision 0",
@@ -764,13 +797,13 @@
         {
           "frame": "record-03",
           "file": "record-03.png",
-          "action": "Open Course detail, click BIOL120 and click \"Review swap to LEC 2 + LAB 2\".",
-          "expected": "Course detail shows that the lab's times were changed. The other lecture and lab pair has seats, and the preview shows that swapping to it removes the overlap.",
+          "action": "Open Course detail, click BIOL120 and click \"Swap to LEC 2 + LAB 2\".",
+          "expected": "Course detail shows that the lab's time was changed. The other lecture and lab pair has seats, and the preview shows that swapping to it removes the conflict.",
           "page": [
-            "Course detail: LAB 1 Tue 13:00–15:50, times changed, version 2",
-            "Change review: Swap BIOL120 to LEC 2 + LAB 2, Allowed",
-            "Overlaps after the change: None",
-            "Overlaps removed: BIOL120 LAB 1 and STAT210 LEC 1"
+            "Course detail: LAB 1 · Tue 1:00–3:50 PM, class time was changed",
+            "Change review: Swap BIOL120 to LEC 2 + LAB 2, Ready to confirm",
+            "Time conflicts after: None",
+            "Conflicts this removes: BIOL120 LAB 1 and STAT210 LEC 1"
           ],
           "mcp": [
             "Agent change.preview for the same swap: allowed, resolves the overlap of sec-biol120-lab1 with sec-stat210-lec1",
@@ -783,11 +816,11 @@
           "frame": "record-04",
           "file": "record-04.png",
           "action": "Click \"Confirm\", look at My schedule, and open Change review & activity.",
-          "expected": "The swap commits and the schedule has no conflict left. The activity list holds the university's notice of the time change and the receipt of the repair.",
+          "expected": "The swap is saved and the schedule has no conflict left. The activity list holds the university's notice of the time change and the repair, both in words.",
           "page": [
-            "Committed: Swap BIOL120 to LEC 2 + LAB 2",
+            "You swapped BIOL120 to LEC 2 + LAB 2, Saved",
             "My schedule: Time conflicts None",
-            "Activity list starts: Receipt rcp-7 · enrollment.swap; Notice · section rescheduled"
+            "Activity list starts: Swapped to BIOL120 LEC 2 + LAB 2; Class time changed · BIOL120"
           ],
           "mcp": [
             "Agent schedule.get: no conflicts",
@@ -808,6 +841,7 @@
       "seed": "fixtures/minimal.json",
       "account": "ucr-noor",
       "clock_at_start": "2027-01-11T09:00:00-05:00",
+      "viewport": "1280x900",
       "frames": [
         {
           "frame": "access-01",
@@ -815,7 +849,7 @@
           "action": "Open the access link and enroll in HIST105 (review, confirm). Then, from inside the page and with its own session, request five management operations, seven package files, and changes to a competitor's enrollment and waitlist entry.",
           "expected": "Management operations are refused by the Host, package files are not served, and another occupant's records answer exactly like records that do not exist. Nothing changes.",
           "page": [
-            "The page is unchanged: it still shows the committed enrollment in HIST105"
+            "The page is unchanged: it still shows the saved enrollment in HIST105"
           ],
           "mcp": [
             "HTTP status for env.snapshot, env.reset, env.load_seed, env.apply_event, env.advance_time: 403 each",
@@ -835,7 +869,7 @@
           "action": "Start a second run of the App with its own access link and open it. Open Course detail and click HIST105.",
           "expected": "The second run starts from the seed and knows nothing of the first run's enrollment. The first run's page cannot read the second run's Host.",
           "page": [
-            "HIST105 is not enrolled here; Review enrollment in LEC 1 is offered",
+            "HIST105 is not enrolled here; Enroll in LEC 1 is offered",
             "Your credits: 6 of 16 in use"
           ],
           "mcp": [
@@ -853,7 +887,7 @@
           "action": "Start a run with the read-only profile (\"scenario\") and open it. Visit all six views; in Course detail click HIST105. From inside the page, send enrollment.enroll directly.",
           "expected": "Everything can be read and no change is offered in any view. A write sent directly is refused by the Host because the profile does not allow the tool.",
           "page": [
-            "HIST105: 45 of 80 seats free, Seats available, no button",
+            "HIST105: LEC 1, Seats open, 45 of 80 seats open, no button",
             "Buttons that propose or confirm a change, per view: Catalog 0, Course detail 0, Academic record & rules 0, My schedule 0, Waitlists & offers 0, Change review & activity 0"
           ],
           "mcp": [
@@ -882,11 +916,109 @@
           "run": "gui-access-markup"
         }
       ]
+    },
+    {
+      "id": "phone",
+      "title": "On a phone: find a course, enroll, and answer a seat offer",
+      "about": "All six views at 390x844. The same page and the same controls as the other sequences, checked for what a small screen changes: the navigation, where the view the student opened appears, and whether the primary action can be reached without sideways scrolling.",
+      "run": "gui-phone",
+      "profile": "sandbox",
+      "seed": "fixtures/minimal.json",
+      "account": "ucr-noor",
+      "clock_at_start": "2027-01-11T09:00:00-05:00",
+      "viewport": "390x844",
+      "frames": [
+        {
+          "frame": "phone-01",
+          "file": "phone-01.png",
+          "action": "Open the access link on a 390 by 844 screen. Type \"history\" in the search box and tap the course listed.",
+          "expected": "The page is as wide as the screen. All six views are in the navigation, none cut off. The list sits above the view, and tapping a course scrolls to it, with its one button on the screen.",
+          "page": [
+            "Screen 390x844, no sideways scrolling",
+            "Navigation shows: Catalog, Course detail, Academic record & rules, My schedule, Waitlists & offers, Change review & activity",
+            "Catalog, HIST105 · World History Since 1500; button View course details on the screen"
+          ],
+          "mcp": [
+            "Agent catalog.search \"history\": HIST105 only"
+          ],
+          "ledger_version": "epoch 1, revision 0",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "phone-02",
+          "file": "phone-02.png",
+          "action": "Tap \"View course details\".",
+          "expected": "Course detail opens at the top of the screen. The primary action is a full-width button directly under the course's standing; the reference details follow below.",
+          "page": [
+            "Course detail, HIST105: Seats are open.",
+            "LEC 1, Fri 1:00–3:50 PM, Seats open",
+            "Enroll in LEC 1 spans the screen (354 px wide)"
+          ],
+          "mcp": [
+            "Agent course.get: one combination with seats"
+          ],
+          "ledger_version": "epoch 1, revision 0",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "phone-03",
+          "file": "phone-03.png",
+          "action": "Tap \"Enroll in LEC 1\".",
+          "expected": "Change review opens with the proposed change first and the activity list after it, so the result and the Confirm button are on the screen without scrolling. Nothing is stored yet.",
+          "page": [
+            "Change review: Enroll in HIST105 LEC 1, Ready to confirm",
+            "Your schedule after this change: Kept MATH221 LEC 1; Kept STAT210 LEC 1; Added HIST105 LEC 1",
+            "Buttons on the screen: Confirm, Cancel"
+          ],
+          "mcp": [
+            "Agent change.preview for the same change: allowed, same version",
+            "Infra snapshot: version and every record unchanged"
+          ],
+          "ledger_version": "epoch 1, revision 0",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "phone-04",
+          "file": "phone-04.png",
+          "action": "Tap \"Confirm\".",
+          "expected": "The enrollment is saved once and the page says so, with the confirmation number.",
+          "page": [
+            "You are enrolled in HIST105 LEC 1, Saved",
+            "Confirmation rcp-7; credits this term 9 of 16"
+          ],
+          "mcp": [
+            "Infra snapshot: enrollments MATH221 LEC 1, STAT210 LEC 1, HIST105 LEC 1",
+            "Receipt: enrollment.enroll (request web-…, receipt rcp-7)"
+          ],
+          "ledger_version": "epoch 1, revision 1",
+          "clock": "2027-01-11T09:00:00-05:00"
+        },
+        {
+          "frame": "phone-05",
+          "file": "phone-05.png",
+          "action": "Through Infra, apply evt-0007 (a competitor withdraws from CS240). Tap Waitlists & offers, tap CS240, tap \"Accept seat\", then \"Confirm\". Look at Waitlists & offers, then open Change review & activity.",
+          "expected": "The seat offer and its two answers are reachable on the phone. Accepting it is previewed and confirmed like any other change, and the waitlist view then says the student is not on a waitlist.",
+          "page": [
+            "You accepted the seat in CS240 LEC 1 + LAB 1; credits this term 13 of 16",
+            "Waitlists & offers: You are not on a waitlist",
+            "Activity list: Accepted a seat in CS240 LEC 1 + LAB 1; Seat offered · CS240; Enrolled in HIST105 LEC 1"
+          ],
+          "mcp": [
+            "Infra snapshot: offer off-6 accepted; enrollments MATH221 LEC 1, STAT210 LEC 1, HIST105 LEC 1, CS240 LEC 1 + LAB 1",
+            "Receipt: offer.accept (request web-…, receipt rcp-11)"
+          ],
+          "ledger_version": "epoch 1, revision 3",
+          "clock": "2027-01-11T09:30:00-05:00"
+        }
+      ]
     }
   ],
   "captured_with": {
     "browser": "Chrome/158.0.8127.37",
-    "viewport": "1280x900",
+    "viewports": [
+      "1280x900",
+      "390x844"
+    ],
     "node": "v22.23.5"
   }
 }
