@@ -455,6 +455,20 @@ const BROWSER_ZONE = 'Asia/Tokyo';
     record('The same seed loaded for its collector shows only the authorized parcel and their pass', await a.page.locator('#records .record').count() === 1 &&
       /Your pass as authorized collector/.test(await a.detail()) && !/Harbour Wool|418 Larchmere Row|Timeline/.test(await a.page.locator('#app').innerText()));
 
+    // ================= Evaluation dataset in the browser =================
+    const history = require('../../fixtures/history/index.json');
+    const h = await open('history', 'sandbox', () => loadSeed({seed: 'history', run: 'history', stateDir, registry}));
+    await h.nav('Closed');
+    const viaTools = (await h.agent.call(T('shipments.list'), {include_closed: true})).items;
+    record('The two-year dataset loads in the Web App with the same parcels the Agent tools return', viaTools.length === history.actors[0].parcels &&
+      await h.page.locator('#records .record').count() === viaTools.filter(x => ['delivered', 'collected', 'returned'].includes(x.status)).length &&
+      (await h.snapshot()).shipments.length === history.counts.shipments);
+    await h.page.locator('.toolbar input[type=search]').fill('book box');
+    await h.page.waitForFunction(() => document.querySelectorAll('#records .record').length === 24); await h.settle();
+    await h.page.locator('#records .record').last().click(); await h.settle();
+    record('Search reaches both years of the dataset, and a parcel from January 2025 opens with its timeline in the carrier\'s time zone',
+      await h.page.locator('#records .record').count() === 24 && /Jan 2025/.test(await h.detail()) && /Times are Toronto time/.test(await h.detail()));
+
     record('No script error or content-security violation in any run', problems.length === 0);
     record('Package files are unchanged by the run', digestTree(appDir) === packageHash);
     report.passed = true;

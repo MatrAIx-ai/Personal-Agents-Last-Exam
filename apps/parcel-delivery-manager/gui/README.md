@@ -29,8 +29,10 @@ Open the access link the Host prints. `web.registry.json` lists only this packag
 - **Review before every write.** A change or authorization is first checked by the App (`*.preview`). The dialog then shows the current and requested state and sends the confirmed request. A refused request stays in the form with the App's reason.
 - **Versions and retries.** A write carries the version seen when the parcel was opened, so a stale form shows the conflict instead of overwriting. An unchanged request reuses its request ID after a lost response, so a retry has one effect.
 - **Unavailable actions are text, not controls.** An option the policy, plan or a deadline rules out is listed with its reason. Under a read-only policy no write control is shown.
-- **Time.** Instants are shown in UTC. Whether a pass is valid or a deadline has passed comes from the App (`valid_now`, `passed`), never from the browser clock. After a deadline passes by the clock and before its event arrives, the parcel keeps its status, is marked "Deadline passed" and offers no change.
+- **Time.** Times are shown in the carrier's time zone, and in the pickup point's own zone for anything about collection, always with the zone's name ("Wed 4 Mar 2026, 10:00 Toronto time"). The zone comes from the App, never from the browser, so the page reads the same wherever it is opened; the acceptance run puts the browser in another zone to check this. Delivery and hold dates are calendar days in the carrier's zone. Whether a pass is valid or a deadline has passed comes from the App (`valid_now`, `passed`), never from the browser clock. After a deadline passes by the clock and before its event arrives, the parcel keeps its status, is marked "Deadline passed" and offers no change.
 - **Collectors** see only the parcel they may collect: pickup point, hours, deadline and their own pass.
+- **Narrow screens.** Below the Host's 760px breakpoint the sections become the Host's single scrolling strip. The App gives them one-word names there (Active, To do, Waiting, Closed, Points, Requests, Collectors, Notices), keeps the current one in view, and keeps the full name as the heading above the list. The strip itself, including its thin scrollbar and the absence of a stronger scroll cue, belongs to the Host's stylesheet, which a package cannot change.
+- **Text size.** The pass card and the "Collect by" line use the page's normal text size. List-row timestamps and tags use the Host's shared small styles, as in the reference Apps.
 - **Untrusted text** from App data is rendered as text. The Host's content security policy allows no inline script or style, and the controller uses neither.
 
 ## Verify
@@ -39,7 +41,13 @@ Open the access link the Host prints. `web.registry.json` lists only this packag
 node apps/parcel-delivery-manager/tests/web/acceptance.cjs .artifacts/parcel-web
 ```
 
-Needs Playwright with Chromium (`npm ci && npx playwright install chromium` at the repository root) and Node.js 20 or newer, which Playwright requires; the repository's browser CI uses Node 22. The App's other tests run on Node 18 and 22. It drives the real page for a recipient, a read-only profile, a collector and a failed-delivery-to-return run, and checks each write through independent Agent and Infra MCP connections. It writes `report.json` and screenshots to the given directory. It is browser acceptance, not a model-agent evaluation; the Host is loopback-only and is not a production deployment.
+Needs Playwright with Chromium (`npm ci && npx playwright install chromium` at the repository root) and Node.js 20 or newer, which Playwright requires; the repository's browser CI uses Node 22. The App's other tests run on Node 18 and 22. It drives the real page for a recipient, a pickup run, a failed-delivery-to-return run, a read-only profile, a collector, catalog seeds and the two-year dataset, and checks each write through independent Agent and Infra MCP connections. It writes `report.json` and screenshots to the given directory.
+
+```sh
+node apps/parcel-delivery-manager/tests/web/evidence.cjs
+```
+
+regenerates [`../evidence/`](../evidence/README.md): for each workflow, the ordered steps from the starting state through the actual controls to the outcome, including edit, cancel, refused and conflicting cases. Each step is one annotated screenshot with what was expected, what the page showed and what an independent MCP connection read. `scripts/capture-references.cjs` captures the reference pages and needs outbound network access. It is browser acceptance, not a model-agent evaluation; the Host is loopback-only and is not a production deployment.
 
 ## Not included
 

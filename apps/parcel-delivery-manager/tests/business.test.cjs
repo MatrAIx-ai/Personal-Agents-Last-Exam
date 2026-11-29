@@ -121,6 +121,7 @@ require('./corner-cases.test.cjs');
 require('./boundaries.test.cjs');
 require('./wording.test.cjs');
 require('./history.test.cjs');
+require('./evidence.test.cjs');
 require('./fuzz.test.cjs');
 
 test('optional diagnostics cannot change business results', () => {
