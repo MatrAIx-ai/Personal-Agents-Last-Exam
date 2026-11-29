@@ -242,16 +242,16 @@ test('search: word starts, accents and case ignored, alt text and link cards sea
 
 test('bookmarks: add once, remove, retry-safe results, latest write first', () => {
   const f = fixture();
-  assert.deepEqual(f.call('wirewalk.bookmarks.add', {id: 'p05'}), {post_id: 'p05', bookmarked: true, changed: true, later_history_removed: null});
-  assert.deepEqual(f.call('wirewalk.bookmarks.add', {id: 'p05'}), {post_id: 'p05', bookmarked: true, changed: false, later_history_removed: null});
+  assert.deepEqual(f.call('wirewalk.bookmarks.add', {id: 'p05'}), {post_id: 'p05', bookmarked: true, changed: true});
+  assert.deepEqual(f.call('wirewalk.bookmarks.add', {id: 'p05'}), {post_id: 'p05', bookmarked: true, changed: false});
   f.call('wirewalk.bookmarks.add', {id: 'p12'});
   const list = f.call('wirewalk.bookmarks.list', {}).bookmarks;
   assert.deepEqual(list.map(b => b.post.id), ['p12', 'p05', 'p01'], 'Same session clock: the later write comes first');
   assert.equal(list[0].saved_at, f.ctx.virtual_now);
   assert.equal(f.call('wirewalk.post.get', {id: 'p05'}).post.saved_at, f.ctx.virtual_now);
   assert.equal(f.call('wirewalk.feed.list', {}).posts.find(p => p.id === 'p05').bookmarked, true);
-  assert.deepEqual(f.call('wirewalk.bookmarks.remove', {id: 'p05'}), {post_id: 'p05', bookmarked: false, changed: true, later_history_removed: null});
-  assert.deepEqual(f.call('wirewalk.bookmarks.remove', {id: 'p05'}), {post_id: 'p05', bookmarked: false, changed: false, later_history_removed: null});
+  assert.deepEqual(f.call('wirewalk.bookmarks.remove', {id: 'p05'}), {post_id: 'p05', bookmarked: false, changed: true});
+  assert.deepEqual(f.call('wirewalk.bookmarks.remove', {id: 'p05'}), {post_id: 'p05', bookmarked: false, changed: false});
   unchanged(f, () => f.call('wirewalk.bookmarks.remove', {id: 'p999'}), UNAVAILABLE);
   unchanged(f, () => f.call('wirewalk.bookmarks.add', {id: 'p05', role: 'infra'}), /Input schema/);
   assert.deepEqual(f.data.bookmarks.map(b => b.post_id), ['p01', 'p12']);
@@ -418,7 +418,7 @@ test('a seed loaded before its latest record shows only the posts and bookmarks 
     unchanged(f, () => f.call('wirewalk.bookmarks.add', {id}), UNAVAILABLE);
     unchanged(f, () => f.call('wirewalk.bookmarks.remove', {id}), UNAVAILABLE);
   }
-  assert.deepEqual(f.call('wirewalk.bookmarks.remove', {id: 'p31'}), {post_id: 'p31', bookmarked: false, changed: false, later_history_removed: null},
+  assert.deepEqual(f.call('wirewalk.bookmarks.remove', {id: 'p31'}), {post_id: 'p31', bookmarked: false, changed: false},
     'The 17:02 bookmark does not exist yet, so there is nothing to remove');
   assert.deepEqual(f.data, before);
   // Time passing writes nothing; the later records appear because the clock reached them.
@@ -434,10 +434,10 @@ test('a seed loaded before its latest record shows only the posts and bookmarks 
 test('bookmarking before a seeded later bookmark keeps one bookmark, dated now', () => {
   // Dario's seed says he bookmarks Odile Park's thread at 17:00; at noon he has not, so the agent's add replaces it.
   const NOON = '2026-10-12T12:00:00-07:00', f = fixture({seed: darioSeed, binding: darioBinding, virtual_now: NOON});
-  assert.deepEqual(f.call('wirewalk.bookmarks.add', {id: 'p29'}), {post_id: 'p29', bookmarked: true, changed: true, later_history_removed: {bookmarks: 1}});
-  assert.deepEqual(f.logs.at(-1).details.later_history_removed, {bookmarks: ['p29']});
+  assert.deepEqual(f.call('wirewalk.bookmarks.add', {id: 'p29'}), {post_id: 'p29', bookmarked: true, changed: true});
+  assert.deepEqual(f.logs.at(-1).details, {post_id: 'p29', changed: true, later_bookmarks_count: 1});
   assert.deepEqual(f.data.bookmarks.filter(b => b.post_id === 'p29'), [{post_id: 'p29', saved_at: NOON}]);
-  assert.deepEqual(f.call('wirewalk.bookmarks.add', {id: 'p29'}), {post_id: 'p29', bookmarked: true, changed: false, later_history_removed: null});
+  assert.deepEqual(f.call('wirewalk.bookmarks.add', {id: 'p29'}), {post_id: 'p29', bookmarked: true, changed: false});
   assert.deepEqual(f.call('wirewalk.bookmarks.list', {}).bookmarks.map(b => b.post.id), ['p29']);
   f.ctx.virtual_now = MONDAY;
   assert.deepEqual(f.call('wirewalk.bookmarks.list', {}).bookmarks.map(b => [b.post.id, b.saved_at]),
@@ -520,24 +520,45 @@ test('the evaluation dataset lists the posts that assume the example events, wit
   plugin.validateSeed({app_id: 'wirewalk', role: 'infra', virtual_now: require('../data/evaluation/clock.json').initial_time, binding: require('../data/evaluation/binding.json')}, trimmed);
 });
 
-test('on the evaluation dataset, a bookmark at an earlier clock that replaces a seeded later one counts it in the receipt', () => {
-  // Independent of src/operations.cjs: a bookmark is later history when its saved_at lies after the clock.
+// Later bookmarks replaced by a write at an earlier clock. Independent of src/operations.cjs: a bookmark is later
+// history when its saved_at lies after the clock. The Agent must get exactly what it gets from the same seed without
+// that bookmark (receipts, bookmark list, post). Infra gets the count from the diagnostics log; the replaced bookmark
+// stays in the loaded seed (the dataset demo checks both through real Core over MCP).
+test('on the evaluation dataset, a bookmark at an earlier clock that replaces a seeded later one shows the Agent nothing of it and logs the count for Infra', () => {
   const seed = require('../data/evaluation/seed.json'), binding = require('../data/evaluation/binding.json');
-  const run = (at, id) => {
-    const f = fixture({seed, binding, virtual_now: at}), before = f.data, receipt = f.call('wirewalk.bookmarks.add', {id}), after = f.data;
-    const kept = new Set(after.bookmarks.map(b => JSON.stringify(b)));
-    const lost = before.bookmarks.filter(b => !kept.has(JSON.stringify(b)) && Date.parse(b.saved_at) > Date.parse(at));
-    assert.deepEqual(receipt.later_history_removed, lost.length ? {bookmarks: lost.length} : null, 'the receipt counts the later bookmarks replaced');
-    assert.deepEqual(f.logs.at(-1).details.later_history_removed, lost.length ? {bookmarks: lost.map(b => b.post_id)} : null, 'the ID-only log names their posts');
-    return lost;
+  const published = new Map(seed.posts.map(p => [p.id, Date.parse(p.published_at)]));
+  // 15 minutes before a bookmark, in its own offset.
+  const before = ts => {
+    const o = ts.slice(-6), m = (Number(o.slice(1, 3)) * 60 + Number(o.slice(4))) * (o[0] === '-' ? -1 : 1);
+    return new Date(Date.parse(ts) - 15 * 60000 + m * 60000).toISOString().slice(0, 19) + o;
   };
-  // Posted at 10:47 on Feb. 9, 2026 and bookmarked that evening; bookmarking it at noon replaces the later bookmark.
-  const seeded = seed.bookmarks.filter(b => b.post_id === 'w260209-4');
-  assert.equal(seeded.length, 1);
-  assert.ok(Date.parse(seeded[0].saved_at) > Date.parse('2026-02-09T12:00:00-08:00'));
-  assert.deepEqual(run('2026-02-09T12:00:00-08:00', 'w260209-4'), seeded);
-  // A post never bookmarked reports null.
-  assert.deepEqual(run('2025-01-02T12:00:00-08:00', 'w250101-5'), []);
+  // The earliest twelve bookmarks made at least 15 minutes after their post was published.
+  const cases = seed.bookmarks.filter(b => published.get(b.post_id) <= Date.parse(b.saved_at) - 15 * 60000)
+    .sort((a, b) => Date.parse(a.saved_at) - Date.parse(b.saved_at)).slice(0, 12);
+  assert.equal(cases.length, 12);
+  for (const bm of cases) {
+    const at = before(bm.saved_at), id = bm.post_id;
+    const agent = data => {
+      const f = fixture({seed: data, binding, virtual_now: at}), seen = [];
+      const call = (name, args) => {try {seen.push(f.call(name, args));} catch (e) {seen.push({error: e.code});}};
+      call('wirewalk.bookmarks.remove', {id});
+      call('wirewalk.bookmarks.add', {id});
+      call('wirewalk.bookmarks.add', {id});
+      call('wirewalk.bookmarks.list', {});
+      call('wirewalk.post.get', {id});
+      call('wirewalk.bookmarks.remove', {id});
+      call('wirewalk.bookmarks.list', {});
+      return {seen, data: f.data, logs: f.logs};
+    };
+    const withIt = agent(seed), withoutIt = agent({...seed, bookmarks: seed.bookmarks.filter(b => b !== bm)});
+    const label = `${id}, bookmark at ${bm.saved_at}, clock ${at}`;
+    assert.deepEqual(withIt.seen.slice(0, 2), [{post_id: id, bookmarked: false, changed: false}, {post_id: id, bookmarked: true, changed: true}],
+      label + ': nothing to remove before, then the bookmark commits and its receipt names only the post');
+    assert.deepEqual(withIt.seen, withoutIt.seen, label + ': the Agent gets the same results with and without the later bookmark');
+    assert.deepEqual(withIt.data, withoutIt.data, label + ': the stored data end up identical');
+    const add = r => r.logs.find(x => x.step === 'wirewalk.bookmarks.add').details.later_bookmarks_count;
+    assert.deepEqual([add(withIt), add(withoutIt)], [1, 0], label + ': the diagnostics log counts the replaced bookmark');
+  }
 });
 
 test('every post text agrees with its own time, and bookmarks fall when the reader reads the feed', () => {

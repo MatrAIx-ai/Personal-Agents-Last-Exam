@@ -40,19 +40,20 @@ function write(ctx, data, name, args) {
   const v = c.view(data, ctx.virtual_now), id = c.post(v, args.id).id;
   if (name === 'wirewalk.bookmarks.add') {
     const changed = !v.idx.bookmarks.has(id);
-    // A seeded bookmark saved after the clock is replaced: the reader has saved the post now. The receipt
-    // counts it (it goes to the Agent) and the ID-only diagnostics log names the post; the stored bookmark
-    // stays in the loaded seed, which Core's snapshot keeps as initial_data.
-    const later = changed ? data.bookmarks.filter(b => b.post_id === id) : [];
+    // A seeded bookmark saved after the clock is replaced: the reader has saved the post now. The Agent is not
+    // told: the bookmark is dated after the clock, so the receipt is the same as for a seed without it. Infra sees
+    // it through the runtime diagnostics log, which counts it (later_bookmarks_count), and through Core's
+    // snapshot, whose initial_data keeps the loaded seed.
+    const later = changed ? data.bookmarks.filter(b => b.post_id === id).length : 0;
     if (changed) data.bookmarks = [...data.bookmarks.filter(b => b.post_id !== id), {post_id: id, saved_at: ctx.virtual_now}];
-    log(ctx, 'wirewalk.bookmarks.add', {post_id: id, changed, later_history_removed: later.length ? {bookmarks: later.map(b => b.post_id)} : null});
-    return {post_id: id, bookmarked: true, changed, later_history_removed: later.length ? {bookmarks: later.length} : null};
+    log(ctx, 'wirewalk.bookmarks.add', {post_id: id, changed, later_bookmarks_count: later});
+    return {post_id: id, bookmarked: true, changed};
   }
   // A bookmark saved after the clock does not exist yet: changed is false and the stored record stays.
   const changed = v.idx.bookmarks.has(id);
   if (changed) data.bookmarks = data.bookmarks.filter(b => b.post_id !== id);
-  log(ctx, 'wirewalk.bookmarks.remove', {post_id: id, changed, later_history_removed: null});
-  return {post_id: id, bookmarked: false, changed, later_history_removed: null};
+  log(ctx, 'wirewalk.bookmarks.remove', {post_id: id, changed});
+  return {post_id: id, bookmarked: false, changed};
 }
 
 function handleTool(ctx, data, name, args) {

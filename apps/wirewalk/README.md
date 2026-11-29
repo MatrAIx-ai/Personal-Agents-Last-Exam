@@ -33,8 +33,8 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Wirewalk is a fi
 | `wirewalk.thread.get` | read | The conversation around a post: ancestors, the post, replies with depth |
 | `wirewalk.account.get` | read | Profile, public post count and recent posts |
 | `wirewalk.bookmarks.list` | read | This reader's bookmarks, most recently saved first |
-| `wirewalk.bookmarks.add` | write | Bookmark a public post; returns `{post_id, bookmarked, changed, later_history_removed}` only |
-| `wirewalk.bookmarks.remove` | write | Remove a bookmark; returns `{post_id, bookmarked, changed, later_history_removed}`, with `changed: false` and nothing changed if the post was not bookmarked |
+| `wirewalk.bookmarks.add` | write | Bookmark a public post; returns `{post_id, bookmarked, changed}` only |
+| `wirewalk.bookmarks.remove` | write | Remove a bookmark; returns `{post_id, bookmarked, changed}`, with `changed: false` and nothing changed if the post was not bookmarked |
 
 - **Ordering.** Feed and search results sort newest publication first. Equal timestamps fall back to the post ID, highest first, compared by code unit, so the order does not depend on the host locale.
 - **Post fields.** Every row carries the author, `published_at`, `link`, text and the related post (`parent`, `quoted` or `source`) with its own author, time and link.
@@ -118,7 +118,7 @@ Infra applies one event type. The payload has `id`, `kind`, `author_id`, the kin
   | `bookmarks` | `saved_at` | Happened in the service: the reader saved the post then | Absent from `wirewalk.bookmarks.list`; the post shows `bookmarked: false` and `saved_at: null` |
 
   Wirewalk has no scheduled or descriptive date fields. Times written inside post text, such as "results Tuesday, Oct. 13", are content and are not filtered.
-- **Writes before a later record.** Both bookmark tools return `not_found` for a post published after the clock and change nothing. If the agent bookmarks a post that the seed records as bookmarked later than the clock, the agent's bookmark replaces the later one, so the post keeps one bookmark, dated now. The write reports this: its receipt's `later_history_removed` counts the replaced bookmark (`{"bookmarks": 1}`), the ID-only diagnostics log names the post, and the replaced bookmark stays in the loaded seed, which Core's snapshot keeps as `initial_data`; it is `null` otherwise. The dataset demo's last stage runs this through Core. The receipt carries only the count because it goes to the Agent and the bookmark is dated after the clock. `wirewalk.bookmarks.remove` on such a post returns `changed: false` and keeps the seeded record, because at the clock that bookmark does not exist yet.
+- **Writes before a later record.** Both bookmark tools return `not_found` for a post published after the clock and change nothing. If the agent bookmarks a post that the seed records as bookmarked later than the clock, the agent's bookmark replaces the later one, so the post keeps one bookmark, dated now. The Agent is not told: that bookmark is dated after the clock, so every result the Agent gets, receipts included, is the same as with a seed that lacks it. Infra sees it: the runtime diagnostics log counts the replaced bookmark for the write (`later_bookmarks_count`), and Core's snapshot keeps it in `initial_data`. Test *on the evaluation dataset, a bookmark at an earlier clock …* compares the results with and without the later bookmark; the dataset demo's last stage does the same over MCP on two runs and reads the diagnostics log. `wirewalk.bookmarks.remove` on such a post returns `changed: false` and keeps the seeded record, because at the clock that bookmark does not exist yet.
 - **For Task authors.** A full-dataset load at an earlier clock is meant for reading history. If the Agent will write, start at or after the dataset clock, or load only the records up to the Task's clock and stage later ones as scenario events ([submission evidence, section 4](../../docs/submission-evidence.md#4-task-history-depth)). The example-event dependency in `data/evaluation/event-dependencies.json` still applies.
 - **Events.** `post.publish` has no positions or "latest" logic, so the cutoff changes nothing there. Its checks still run against the stored history: a reference to a post published after the event time fails, and an event that reuses the ID of a seeded later post, or repeats a seeded later repost by the same account, fails with `invalid_event`, because the stored history must stay valid and posts are immutable.
 - `fixtures/clock.json` sets the App-only example time: Saturday, Oct. 10, 2026, 21:10 Pacific, two minutes before the operator's reply.
@@ -183,7 +183,7 @@ Expected answers and alert decisions for a real task belong in that task's evalu
 node dev/build-dataset.cjs          # rebuild data/evaluation/ (byte-identical on rerun)
 node dev/coverage-report.cjs        # coverage by source and month, provenance, gaps, exclusions, content checks
 node dev/coverage-report.cjs --json
-node examples/dataset-demo.cjs      # load it over real MCP, query it at three clocks, then run an early write
+node examples/dataset-demo.cjs      # load it over real MCP, query it at three clocks, then compare an early write with and without a later bookmark
 ```
 
 ## Commands
@@ -325,7 +325,7 @@ These fill in details the proposal leaves open; none adds a workflow or a depend
 | `src/catalog.cjs` | Visibility, post shapes, search, stable paging and conversations |
 | `src/operations.cjs` | Agent tool handlers |
 | `src/events.cjs` | `post.publish` handler |
-| `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers and the optional, ID-only diagnostics adapter |
+| `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers and the optional diagnostics adapter (IDs and counts only) |
 | `schemas/` | Seed, event and state schemas plus the shared bundle, dataset, catalog, descriptor, quality and resource contracts |
 | `contribution/` | Contribution declaration, dataset provenance, asset catalog |
 | `assets/` | The rendered station-board PNG |

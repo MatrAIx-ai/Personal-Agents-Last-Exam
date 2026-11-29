@@ -3,7 +3,8 @@
 // Loads the evaluation dataset (data/evaluation/) through the public runtime over real MCP and
 // queries it at three clocks: early in 2025, at the dataset clock and at the end of 2026. Shows that
 // the counted records are available through Wirewalk's tools, that nothing dated after the clock is
-// visible, and that advancing time changes no record. Prints a JSON report.
+// visible, and that advancing time changes no record. Then shows that an Agent bookmark at an earlier clock
+// gets the same MCP responses whether or not the seed has a later bookmark of that post. Prints a JSON report.
 // Usage, from the repository root: node apps/wirewalk/examples/dataset-demo.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
@@ -92,23 +93,70 @@ async function main() {
     await look('End of 2026', END);
     ok('By the end of 2026 every post is visible', stages[2].visible_posts === seed.posts.length);
 
-    // An Agent bookmark at an earlier clock that replaces a seeded later one reports it (README, clock cutoff),
-    // through Core with the task policy, which allows bookmarks.add.
-    const AT = '2026-02-09T12:00:00-08:00', version = async () => (await infra.call('env.snapshot')).version;
-    const SEEDED = seed.bookmarks.find(b => b.post_id === 'w260209-4').saved_at, SEEN = SEEDED.slice(11, 16);
-    await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-early-write', data: seed, binding, policies, bundle, virtual_now: AT});
-    const args = {id: 'w260209-4', expected_version: await version(), request_id: 'early-bookmark'};
-    const added = await agent.call('wirewalk.bookmarks.add', args);
-    ok(`At noon on Feb. 9, 2026, bookmarking w260209-4 commits and its receipt counts the seeded ${SEEN} bookmark it replaced`,
-      added.status === 'committed' && JSON.stringify(added.later_history_removed) === JSON.stringify({bookmarks: 1}));
-    const snap = (await infra.call('env.snapshot')).snapshot, mine = b => b.post_id === 'w260209-4';
-    ok(`The stored bookmark is now dated noon, and the replaced ${SEEN} bookmark is still in the loaded seed (initial_data)`,
-      JSON.stringify(snap.data.bookmarks.filter(mine)) === JSON.stringify([{post_id: 'w260209-4', saved_at: AT}])
-      && snap.initial_data.bookmarks.filter(mine).map(b => b.saved_at).join() === SEEDED);
-    const again = await agent.call('wirewalk.bookmarks.add', args);
-    ok('An identical retry returns the stored receipt, marked duplicate, with the same count',
-      again.duplicate === true && JSON.stringify(again.later_history_removed) === JSON.stringify(added.later_history_removed));
-    stages.push({label: 'Early write', clock: AT, request_id: args.request_id, post_id: args.id, later_history_removed: added.later_history_removed});
+    // Agent writes at an earlier clock (README, clock cutoff). The post is the one behind the reader's earliest
+    // bookmark made at least 15 minutes after the post was published; the clock is 15 minutes before that bookmark.
+    // Two fresh runs over MCP, with the task policy (which allows the writes) and the same Agent calls: the dataset
+    // and the dataset without that later bookmark. The Agent gets the same responses from both; only Infra sees
+    // the replaced bookmark.
+    const published = new Map(seed.posts.map(p => [p.id, Date.parse(p.published_at)]));
+    const bm = seed.bookmarks.filter(b => published.get(b.post_id) <= Date.parse(b.saved_at) - 15 * 60000)
+      .sort((a, b) => Date.parse(a.saved_at) - Date.parse(b.saved_at))[0], id = bm.post_id;
+    const offset = bm.saved_at.slice(-6), shift = (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(4))) * (offset[0] === '-' ? -1 : 1);
+    const AT = new Date(Date.parse(bm.saved_at) - 15 * 60000 + shift * 60000).toISOString().slice(0, 19) + offset;
+    async function asOf(label, data) {
+      const state = fs.mkdtempSync(path.join(os.tmpdir(), 'wirewalk-as-of-'));
+      const opts = {registry: prepared.registry}, inf = new Client('wirewalk', 'infra', 'as-of', state, 'wirewalk-dataset-demo', opts);
+      clients.push(inf);
+      try {
+        await inf.initialize();
+        const version = async () => (await inf.call('env.snapshot')).version;
+        await inf.call('env.load_seed', {expected_version: await version(), request_id: 'load-as-of', data, binding, policies, bundle, virtual_now: AT});
+        const ag = new Client('wirewalk', 'agent', 'as-of', state, 'wirewalk-dataset-demo', opts);
+        clients.push(ag);
+        await ag.initialize();
+        // Everything the Agent receives: the whole MCP result of each call, text content included.
+        const seen = [], call = async (name, args = {}) => {
+          const r = await ag.request('tools/call', {name, arguments: args});
+          seen.push({name, result: r.result ?? r.error});
+        };
+        await call('wirewalk.bookmarks.list');
+        await call('wirewalk.post.get', {id});
+        await call('wirewalk.bookmarks.remove', {id, expected_version: await version(), request_id: 'as-of-remove-first'});
+        const add = {id, expected_version: await version(), request_id: 'as-of-add'};
+        await call('wirewalk.bookmarks.add', add);
+        await call('wirewalk.bookmarks.add', add);
+        await call('wirewalk.bookmarks.list');
+        await call('wirewalk.post.get', {id});
+        await call('wirewalk.bookmarks.remove', {id, expected_version: await version(), request_id: 'as-of-remove'});
+        await call('wirewalk.bookmarks.list');
+        const snapshot = (await inf.call('env.snapshot')).snapshot;
+        // The runtime's diagnostics log (Infra side): the App's steps for the Agent's calls.
+        const log = fs.readFileSync(path.join(state, 'as-of', 'wirewalk.debug.jsonl'), 'utf8').trim().split('\n').map(l => JSON.parse(l))
+          .filter(r => r.origin === 'app' && r.actor === 'agent').map(r => ({step: r.step, details: r.details}));
+        await ag.close();
+        return {label, seen, snapshot, log};
+      } finally {
+        await inf.close();
+        fs.rmSync(state, {recursive: true, force: true});
+      }
+    }
+    const runs = [await asOf('dataset', seed), await asOf('without the later bookmark', {...seed, bookmarks: seed.bookmarks.filter(b => b !== bm)})];
+    const [full, without] = runs, firstDiff = without.seen.findIndex((x, i) => JSON.stringify(x) !== JSON.stringify(full.seen[i]));
+    assert.equal(firstDiff, -1, `Agent response ${firstDiff + 1} (${full.seen[firstDiff]?.name}) differs without the later bookmark`);
+    ok(`At ${AT}, ${full.seen.length} Agent calls on ${id} (bookmark, retry, removes and lists) get the same MCP responses from the dataset and the dataset without the reader's ${bm.saved_at} bookmark`,
+      without.seen.length === full.seen.length && firstDiff === -1);
+    const sc = i => full.seen[i].result.structuredContent;
+    ok('The bookmark commits, its retry returns the stored receipt marked duplicate, and the first remove changes nothing because nothing was bookmarked by the clock',
+      sc(3).status === 'committed' && sc(3).changed === true && sc(4).duplicate === true && sc(2).changed === false && sc(7).changed === true);
+    const mine = b => b.post_id === id, rows = list => JSON.stringify(list.filter(mine));
+    ok('Infra sees the difference: the two loaded seeds (initial_data) differ in exactly that bookmark, and the stored data end up identical',
+      rows(full.snapshot.initial_data.bookmarks) === JSON.stringify([bm]) && rows(without.snapshot.initial_data.bookmarks) === '[]'
+      && JSON.stringify(full.snapshot.data) === JSON.stringify(without.snapshot.data));
+    const counts = r => r.log.filter(x => x.step === 'wirewalk.bookmarks.add').map(x => x.details.later_bookmarks_count).join(' ');
+    ok('The runtime diagnostics log (Infra only) counts the replaced later bookmark for the write: 1 for the dataset, 0 without it',
+      counts(full) === '1' && counts(without) === '0');
+    stages.push({label: 'Agent writes before a later bookmark', clock: AT, post_id: id, later_bookmark: bm.saved_at,
+      agent_calls: full.seen.map(x => x.name), infra_log: runs.map(r => ({run: r.label, later_bookmarks_count: counts(r)}))});
     return {
       app_id: 'wirewalk', package_sha256: digestTree(pkg), node: process.version,
       dataset: {path: 'apps/wirewalk/data/evaluation/seed.json', sha256: crypto.createHash('sha256').update(seedText).digest('hex'), version: dataset.version,
