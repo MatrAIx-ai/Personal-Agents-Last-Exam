@@ -529,7 +529,12 @@ const PROVENANCE = {
   real_anchor: 'none: no record is collected from a real website or service, and the reviewer confirmed that synthetic data needs no real anchor',
   generation: 'Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).',
   language_model_assistance: 'The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and event description is used once. A fixed-seed generator draws past RSVPs, background members\' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts, moved and cancelled events), with times at waking hours and minute resolution.',
-  human_review: 'pending: Rohan Pandey has not yet read every member and event row (see review.status)',
+};
+// Which fixtures the 2026-11-29 human read-through covered (the two the reviewer named).
+const HUMAN_REVIEW = {
+  riverside: 'approved: Rohan Pandey read every group page on 2026-11-28 and 2026-11-29; every row was checked against the data (see review)',
+  hillcrest: 'approved: Rohan Pandey read every group page on 2026-11-28 and 2026-11-29; the Cycling Club rows, which the user account cannot open, were checked from the data (see review)',
+  'maple-street': 'not part of the 2026-11-29 read-through, which covered the two fixtures the reviewer named (Riverside and Hillcrest)',
 };
 
 function dataset(all, sha, scenarioSha) {
@@ -551,7 +556,7 @@ function dataset(all, sha, scenarioSha) {
       usage: 'permitted',
       collection: null,
       generation: {method: 'scripted', tool: f.tool, tool_version: '0.5.0', seed: f.rng_seed,
-        parameters: {provenance: PROVENANCE, fixture: f.seed, fixture_sha256: sha(f.data), binding: f.binding, binding_sha256: sha(f.bindingData), mail_seed: f.mail,
+        parameters: {provenance: {...PROVENANCE, human_review: HUMAN_REVIEW[f.key]}, fixture: f.seed, fixture_sha256: sha(f.data), binding: f.binding, binding_sha256: sha(f.bindingData), mail_seed: f.mail,
           mail_seed_sha256: sha(f.mailSeed), scenario: f.scenario, scenario_sha256: scenarioSha(f.scenario), history_from: f.history_from, clock: f.clock,
           counts: counts(f)}},
     })),
@@ -562,7 +567,7 @@ function dataset(all, sha, scenarioSha) {
     ],
     expected_counts: {records: all.find(f => f.key === MANIFEST).data.events.length, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'pending', reviewer: null, notes: 'The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance). Rohan Pandey read the Riverside and Hillcrest group pages on 2026-11-28 and 2026-11-29, and every member, event, RSVP, post and sheet row was checked against the data. The fixes are text and spec only: replies matched to their posts, time-sensitive posts reworded to fit their dates, and four sign-up claims moved to members who said yes. No date, RSVP or membership moved. Sign-off is still pending, as is the clean-checkout reproduction by a second person. Automated checks (scripts/check-fixtures.cjs) do not replace that read.'},
+    review: {status: 'approved', reviewer: 'Rohan Pandey (@Rohan-Pandey1729)', notes: 'Approved by Rohan Pandey on 2026-11-29 after the human read-through of Riverside and Hillcrest, the two fixtures the reviewer named. He read every group\'s pages on 2026-11-28 and 2026-11-29. Every member, event, RSVP, post and sheet row was also checked against the data, including Hillcrest Cycling Club, whose events and posts the user account cannot open on the pages (its join request is pending), so those rows were reviewed from the data only. The fixes are text and spec only: replies matched to their posts, time-sensitive posts reworded to fit their dates, and four sign-up claims moved to members who said yes. No date, RSVP or membership moved. Children counted on Hillcrest library volunteer-shift RSVPs were kept as they are. Maple St was not part of this read. The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and still in progress. Automated checks (scripts/check-fixtures.cjs) do not replace the read.'},
   };
 }
 

@@ -27,7 +27,7 @@
             "real_anchor": "none: no record is collected from a real website or service, and the reviewer confirmed that synthetic data needs no real anchor",
             "generation": "Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).",
             "language_model_assistance": "The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and event description is used once. A fixed-seed generator draws past RSVPs, background members' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts, moved and cancelled events), with times at waking hours and minute resolution.",
-            "human_review": "pending: Rohan Pandey has not yet read every member and event row (see review.status)"
+            "human_review": "not part of the 2026-11-29 read-through, which covered the two fixtures the reviewer named (Riverside and Hillcrest)"
           },
           "fixture": "fixtures/minimal.json",
           "fixture_sha256": "d6382c6b313fe2ec5ea6ba7c04e1e9572e632e22183e6cbbc83f4aa7df89c0c3",
@@ -72,7 +72,7 @@
             "real_anchor": "none: no record is collected from a real website or service, and the reviewer confirmed that synthetic data needs no real anchor",
             "generation": "Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).",
             "language_model_assistance": "The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and event description is used once. A fixed-seed generator draws past RSVPs, background members' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts, moved and cancelled events), with times at waking hours and minute resolution.",
-            "human_review": "pending: Rohan Pandey has not yet read every member and event row (see review.status)"
+            "human_review": "approved: Rohan Pandey read every group page on 2026-11-28 and 2026-11-29; every row was checked against the data (see review)"
           },
           "fixture": "fixtures/riverside.json",
           "fixture_sha256": "241ec06e4f0755fa9863d63fd616ae7b088b08e492dad2a4dc092986e0e269a9",
@@ -117,7 +117,7 @@
             "real_anchor": "none: no record is collected from a real website or service, and the reviewer confirmed that synthetic data needs no real anchor",
             "generation": "Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).",
             "language_model_assistance": "The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and event description is used once. A fixed-seed generator draws past RSVPs, background members' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts, moved and cancelled events), with times at waking hours and minute resolution.",
-            "human_review": "pending: Rohan Pandey has not yet read every member and event row (see review.status)"
+            "human_review": "approved: Rohan Pandey read every group page on 2026-11-28 and 2026-11-29; the Cycling Club rows, which the user account cannot open, were checked from the data (see review)"
           },
           "fixture": "fixtures/hillcrest.json",
           "fixture_sha256": "d08fc0d601074ec4deee8174d273a195e0c31b3194f4991c37d5f29a1e34d4fc",
@@ -158,8 +158,8 @@
     "missing_assets": "allow_declared"
   },
   "review": {
-    "status": "pending",
-    "reviewer": null,
-    "notes": "The fixture text was drafted with AI assistance (see each source's generation.parameters.provenance). Rohan Pandey read the Riverside and Hillcrest group pages on 2026-11-28 and 2026-11-29, and every member, event, RSVP, post and sheet row was checked against the data. The fixes are text and spec only: replies matched to their posts, time-sensitive posts reworded to fit their dates, and four sign-up claims moved to members who said yes. No date, RSVP or membership moved. Sign-off is still pending, as is the clean-checkout reproduction by a second person. Automated checks (scripts/check-fixtures.cjs) do not replace that read."
+    "status": "approved",
+    "reviewer": "Rohan Pandey (@Rohan-Pandey1729)",
+    "notes": "Approved by Rohan Pandey on 2026-11-29 after the human read-through of Riverside and Hillcrest, the two fixtures the reviewer named. He read every group's pages on 2026-11-28 and 2026-11-29. Every member, event, RSVP, post and sheet row was also checked against the data, including Hillcrest Cycling Club, whose events and posts the user account cannot open on the pages (its join request is pending), so those rows were reviewed from the data only. The fixes are text and spec only: replies matched to their posts, time-sensitive posts reworded to fit their dates, and four sign-up claims moved to members who said yes. No date, RSVP or membership moved. Children counted on Hillcrest library volunteer-shift RSVPs were kept as they are. Maple St was not part of this read. The fixture text was drafted with AI assistance (see each source's generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and still in progress. Automated checks (scripts/check-fixtures.cjs) do not replace the read."
   }
 }
