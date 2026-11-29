@@ -407,6 +407,9 @@ function large(name) {
 // its first month to the last day of its last month, and closed otherwise by a
 // facility-wide seasonal closure record (see seasonalClosures). Every other
 // campground is open all year.
+// A calendar date as words, for alert text: "Sunday, July 19".
+const longDate = date => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', {timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric'});
+
 const OPEN_MONTHS = {
   'aspen-bench': [5, 10], 'bridger-flats': [5, 10], 'coldwater-spring': [5, 10], 'fir-ridge': [5, 10],
   'dutch-creek': [4, 10], 'elk-meadow': [6, 9], 'granite-lake': [6, 9],
@@ -618,7 +621,7 @@ function largeTemplate(name, built) {
     site_ids: [], from: stamp(u4.fid, addDays(u4.r.arrival, -8), 0, 0), to: stamp(u4.fid, addDays(u4.r.arrival, 3), 0, 0),
     text: `Smoke from the ${spec.names[1]}: air unhealthy for sensitive groups.`});
   ev('switchback.alert.updated', stamp(u4.fid, addDays(u4.r.arrival, -5), 9, 0), {alert_id: alertId(4), to: stamp(u4.fid, addDays(u4.r.arrival, -1), 12, 0),
-    text: `Smoke from the ${spec.names[1]} clearing: the advisory ends at noon the day before ${u4.r.arrival}.`});
+    text: `Smoke from the ${spec.names[1]} is clearing; the advisory now ends at noon on ${longDate(addDays(u4.r.arrival, -1))}.`});
   // Facility-wide notices that touch no stay of this account.
   ev('switchback.alert.posted', stamp(fx[4], addDays(clockDate, 12), 9, 0), {alert_id: alertId(5), kind: 'fire_restriction', facility_id: fx[4], site_ids: [],
     from: stamp(fx[4], addDays(clockDate, 13), 0, 0), to: stamp(fx[4], addDays(clockDate, 120), 0, 0), text: 'Stage 2 fire restriction: no campfires of any kind.'});

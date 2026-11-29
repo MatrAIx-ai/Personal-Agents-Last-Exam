@@ -153,8 +153,8 @@ Scenario events are applied by Infra during a run and are not loaded history.
 | File | SHA-256 | Events | First | Last |
 | :--- | :--- | ---: | :--- | :--- |
 | `fixtures/schedules/minimal.json` | `affdfdaaf41a5700e2c29cb5285cab8922999d215d33fc54f627ac013fd88986` | 35 | 2027-05-20 | 2027-07-05 |
-| `fixtures/schedules/high-country.json` | `f3dd4cdd37a152c3fcbd70324c6843d92e200c4ac8f98af0b59b740025884bca` | 38 | 2026-06-13 | 2026-07-23 |
-| `fixtures/schedules/desert-rivers.json` | `c4dcd9dafeb223ec1284767ae052f28c5d3b21ebc37d667374cdd576dca1d902` | 38 | 2026-10-02 | 2026-11-12 |
+| `fixtures/schedules/high-country.json` | `305e88fa00a5ba0ed070994d88eea8a4fb978d9e2e2e8e7444cf43b61e40c66d` | 38 | 2026-06-13 | 2026-07-23 |
+| `fixtures/schedules/desert-rivers.json` | `45f496c66f34f17d44fa7e5dbd659e8cb60fa783d476ab0cb4cff70df0584c8a` | 38 | 2026-10-02 | 2026-11-12 |
 
 ## Reproduce
 
