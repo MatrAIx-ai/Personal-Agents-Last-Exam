@@ -1,7 +1,7 @@
 {
   "schema": "parcel-delivery-manager.mcp-workflows.v1",
   "app_id": "parcel-delivery-manager",
-  "app_version": "0.1.0",
+  "app_version": "0.2.0",
   "runtime_version": "1.6.0",
   "node": "v22.23.5",
   "checks": [
@@ -424,7 +424,102 @@
     {
       "name": "08-expiry-return: unauthorized person-sam sees exactly nothing",
       "status": "passed"
+    },
+    {
+      "name": "History: the two-year ledger loads through Core at the end of its window",
+      "status": "passed"
+    },
+    {
+      "name": "History: the recipient lists two years of their own parcels, and only the unfinished ones by default",
+      "status": "passed"
+    },
+    {
+      "name": "History: a parcel from January 2025 is read with its whole timeline, and search finds a subscription across both years",
+      "status": "passed"
+    },
+    {
+      "name": "History: change requests and notices come back for the recipient alone",
+      "status": "passed"
+    },
+    {
+      "name": "History: the ledger as of an earlier instant loads with the clock there and nothing later in it",
+      "status": "passed"
+    },
+    {
+      "name": "History: that moment falls inside a pickup-point incident, and the point is closed in the directory the Agent reads",
+      "status": "passed"
+    },
+    {
+      "name": "History: a collector sees only the parcel they are currently authorized for, with their own pass",
+      "status": "passed"
+    },
+    {
+      "name": "History: an unrelated person sees nothing in two years of records",
+      "status": "passed"
     }
   ],
-  "passed": true
+  "passed": true,
+  "history": {
+    "ledger": "fixtures/history/ledger.json",
+    "ledger_sha256": "f53208c1324b6a9b187865c00e884335ab8a3c1ec2c9994c3d1a169852c8fa42",
+    "window": {
+      "from": "2025-01-01",
+      "to": "2026-12-31",
+      "time_zone": "America/Toronto"
+    },
+    "loaded_at": "2027-01-01T05:00:00Z",
+    "loaded_parcels": 230,
+    "recipient": {
+      "person": "person-maya",
+      "listed_with_closed": 97,
+      "listed_open": [
+        {
+          "id": "S1228",
+          "status": "in_transit",
+          "pending_change": true
+        },
+        {
+          "id": "S1229",
+          "status": "in_transit",
+          "pending_change": false
+        },
+        {
+          "id": "S1227",
+          "status": "in_transit",
+          "pending_change": false
+        }
+      ],
+      "oldest_parcel": {
+        "id": "S1002",
+        "created_at": "2025-01-05T19:50:00Z",
+        "status": "collected",
+        "timeline_entries": 7
+      },
+      "book_boxes_found": 24,
+      "change_requests": 46,
+      "notices": 182
+    },
+    "as_of": {
+      "instant": "2025-11-26T16:00:00Z",
+      "loaded_parcels": 98,
+      "listed_for_recipient": 43,
+      "open_points": [
+        "P01",
+        "P03",
+        "P04",
+        "P05",
+        "P06"
+      ]
+    },
+    "collector": {
+      "person": "person-alex",
+      "listed": [
+        {
+          "id": "S1223",
+          "access": "delegate",
+          "status": "at_pickup"
+        }
+      ]
+    }
+  }
 }
