@@ -116,12 +116,21 @@ function report() {
       Object.assign(c, {distinct_dates: own.size, earliest: sorted[0] || null, latest: sorted.at(-1) || null});
       if (rows.length) collections.push(c);
     }
+    // The date from which every campground in the fixture is closed for the rest
+    // of its released window, when facility-wide closures say so.
+    let seasonalClosedAfter = null;
+    if (clockDate && Array.isArray(seed.facilities) && Array.isArray(seed.closures)) {
+      const horizon = addDays(clockDate, 179);
+      const starts = seed.facilities.map(f => seed.closures.filter(c => c.facility_id === f.id && !c.site_ids.length && c.from > clockDate && c.to > horizon).map(c => c.from).sort()[0]);
+      if (starts.length && starts.every(Boolean)) seasonalClosedAfter = starts.sort().at(-1);
+    }
     const monthRows = MONTHS.map(m => ({month: m, records: months[m].records, distinct_dates: months[m].dates.size,
       after_clock: clockDate ? m > clockDate.slice(0, 7) : null}));
     sources.push({source_id: src.source_id, file: src.file, kind: src.kind, provenance: 'synthetic', sha256: sha256(bytes),
       clock, records_counted: total, in_window: total - invalid - outside, outside_window: outside, invalid,
       date_shift_vs_facility_offset: shifted, distinct_dates: dates.size, earliest, latest,
       quiet_month_records: filled[path.basename(src.file, '.json')] || [],
+      seasonal_closed_after: seasonalClosedAfter,
       samples: samples(seed),
       thin_months: monthRows.filter(r => r.distinct_dates === 1).map(r => r.month),
       empty_months: monthRows.filter(r => r.records === 0).map(r => r.month), collections, months: monthRows});
@@ -190,8 +199,10 @@ function markdown(r) {
     if (after.length) {
       const horizon = addDays(s.clock.slice(0, 10), 179);
       parts.push(`After the clock (${after[0].month} on) the fixture holds only bookings for the future: its upcoming stays and other bookers' claimed nights in the 180-day released window, which ends ${horizon}. ` +
-        (emptyAfter.length ? `${emptyAfter.join(', ')} ${emptyAfter.length === 1 ? 'has' : 'have'} no dates.` : '') +
-        (s.latest < '2026-12-31' ? ` Nights after ${s.latest} are not released yet at this clock, so by rule nothing can be booked there; this end is by design, not missing data.` : ''));
+        (emptyAfter.length ? `${emptyAfter.join(', ')} ${emptyAfter.length === 1 ? 'has' : 'have'} no dates` +
+          (s.seasonal_closed_after ? `: every campground in the fixture is closed for the season from ${s.seasonal_closed_after} (seasonal closure records), so nothing can be booked there.` : '.') : '') +
+        (s.latest < '2026-12-31' && s.latest >= horizon ? ` Nights after ${horizon} are not released yet at this clock, so by rule nothing can be booked there; this end is by design, not missing data.` : '') +
+        (s.latest < '2026-12-31' && s.latest < horizon && !s.seasonal_closed_after ? ` Nights after ${s.latest} have no bookings yet.` : ''));
     } else parts.push('Its clock lies after the window, so the whole window is past activity.');
     L.push('- ' + parts.join(' ').replace(/\s+/g, ' ').trim());
   }

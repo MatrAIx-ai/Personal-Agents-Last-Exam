@@ -110,7 +110,7 @@
       "file": "fixtures/minimal.json",
       "kind": "reset fixture (manifest seed)",
       "provenance": "synthetic",
-      "sha256": "8f6643c26286ae5c50db2b8141583ad61472b961c7126db8c2dbc907f8cdc7cc",
+      "sha256": "0dc0d6dbf20c899a19a9e692ca83fc9531d378058793ab0bf2afa34eafef2476",
       "clock": "2027-05-20T09:00:00-07:00",
       "records_counted": 158,
       "in_window": 141,
@@ -127,6 +127,7 @@
         "res-0026",
         "res-0027"
       ],
+      "seasonal_closed_after": null,
       "samples": [
         {
           "id": "res-0003",
@@ -395,21 +396,22 @@
       "file": "fixtures/high-country.json",
       "kind": "reset fixture",
       "provenance": "synthetic",
-      "sha256": "64620d9a0de11bb0d0445b9cc4f329b8766bc096cd30e588f43da11d78739c54",
+      "sha256": "9a590a8aca3fd1fd14986de78bea4c018cb023e38832ed8c7ad2d802fe1e2dd0",
       "clock": "2026-06-12T08:00:00-06:00",
-      "records_counted": 11009,
-      "in_window": 11009,
+      "records_counted": 8386,
+      "in_window": 8386,
       "outside_window": 0,
       "invalid": 0,
       "date_shift_vs_facility_offset": 0,
-      "distinct_dates": 299,
-      "earliest": "2025-01-28",
-      "latest": "2026-12-08",
+      "distinct_dates": 251,
+      "earliest": "2025-01-01",
+      "latest": "2026-10-31",
       "quiet_month_records": [
         "res-0012",
         "res-0013",
         "res-0014"
       ],
+      "seasonal_closed_after": "2026-11-01",
       "samples": [
         {
           "id": "res-0005",
@@ -437,12 +439,14 @@
         }
       ],
       "thin_months": [
-        "2025-01",
         "2025-02",
         "2025-08",
         "2025-11"
       ],
-      "empty_months": [],
+      "empty_months": [
+        "2026-11",
+        "2026-12"
+      ],
       "collections": [
         {
           "collection": "reservations",
@@ -508,37 +512,37 @@
           "collection": "closures",
           "field": "ordered_at",
           "meaning": "closure ordered",
-          "records": 1,
-          "in_window": 1,
+          "records": 21,
+          "in_window": 21,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 1,
-          "earliest": "2025-10-20",
-          "latest": "2025-10-20"
+          "distinct_dates": 2,
+          "earliest": "2025-01-01",
+          "latest": "2026-01-02"
         },
         {
           "collection": "claims",
           "field": "claimed_at",
           "meaning": "another booker took open nights",
-          "records": 1237,
-          "in_window": 1237,
+          "records": 1098,
+          "in_window": 1098,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 82,
+          "distinct_dates": 66,
           "earliest": "2025-12-14",
-          "latest": "2026-06-09"
+          "latest": "2026-05-04"
         },
         {
           "collection": "claims[].nights",
           "field": "date (date-only, facility-local)",
           "meaning": "a night another booker holds",
-          "records": 9686,
-          "in_window": 9686,
+          "records": 7182,
+          "in_window": 7182,
           "outside_window": 0,
           "invalid": 0,
-          "distinct_dates": 180,
+          "distinct_dates": 142,
           "earliest": "2026-06-12",
-          "latest": "2026-12-08"
+          "latest": "2026-10-31"
         },
         {
           "collection": "equipment",
@@ -568,8 +572,8 @@
       "months": [
         {
           "month": "2025-01",
-          "records": 2,
-          "distinct_dates": 1,
+          "records": 16,
+          "distinct_dates": 2,
           "after_clock": false
         },
         {
@@ -622,8 +626,8 @@
         },
         {
           "month": "2025-10",
-          "records": 6,
-          "distinct_dates": 5,
+          "records": 5,
+          "distinct_dates": 4,
           "after_clock": false
         },
         {
@@ -640,8 +644,8 @@
         },
         {
           "month": "2026-01",
-          "records": 78,
-          "distinct_dates": 8,
+          "records": 85,
+          "distinct_dates": 9,
           "after_clock": false
         },
         {
@@ -658,20 +662,20 @@
         },
         {
           "month": "2026-04",
-          "records": 76,
-          "distinct_dates": 8,
+          "records": 51,
+          "distinct_dates": 7,
           "after_clock": false
         },
         {
           "month": "2026-05",
-          "records": 249,
-          "distinct_dates": 18,
+          "records": 137,
+          "distinct_dates": 10,
           "after_clock": false
         },
         {
           "month": "2026-06",
-          "records": 1105,
-          "distinct_dates": 22,
+          "records": 1103,
+          "distinct_dates": 20,
           "after_clock": false
         },
         {
@@ -694,20 +698,20 @@
         },
         {
           "month": "2026-10",
-          "records": 1795,
+          "records": 1237,
           "distinct_dates": 31,
           "after_clock": true
         },
         {
           "month": "2026-11",
-          "records": 1557,
-          "distinct_dates": 30,
+          "records": 0,
+          "distinct_dates": 0,
           "after_clock": true
         },
         {
           "month": "2026-12",
-          "records": 389,
-          "distinct_dates": 8,
+          "records": 0,
+          "distinct_dates": 0,
           "after_clock": true
         }
       ]
@@ -717,7 +721,7 @@
       "file": "fixtures/desert-rivers.json",
       "kind": "reset fixture",
       "provenance": "synthetic",
-      "sha256": "3e3922fd0c03c7bdc4605fc45fedef511012b6aa6d12be513929996458752c21",
+      "sha256": "d6fa315ee3040def3af0354e908bb3af0ed72d88ba2f38541bbced11478306d7",
       "clock": "2026-10-02T07:30:00-07:00",
       "records_counted": 9317,
       "in_window": 5321,
@@ -732,6 +736,7 @@
         "res-0022",
         "res-0023"
       ],
+      "seasonal_closed_after": null,
       "samples": [
         {
           "id": "res-0005",
@@ -1047,6 +1052,7 @@
       "earliest": null,
       "latest": null,
       "quiet_month_records": [],
+      "seasonal_closed_after": null,
       "samples": [],
       "thin_months": [],
       "empty_months": [
@@ -1225,14 +1231,14 @@
     }
   ],
   "global": {
-    "distinct_dates": 424,
-    "earliest": "2025-01-02",
+    "distinct_dates": 422,
+    "earliest": "2025-01-01",
     "latest": "2026-12-31",
     "empty_months": [],
     "months": [
       {
         "month": "2025-01",
-        "distinct_dates": 10
+        "distinct_dates": 11
       },
       {
         "month": "2025-02",
@@ -1280,7 +1286,7 @@
       },
       {
         "month": "2026-01",
-        "distinct_dates": 13
+        "distinct_dates": 14
       },
       {
         "month": "2026-02",
@@ -1292,15 +1298,15 @@
       },
       {
         "month": "2026-04",
-        "distinct_dates": 26
+        "distinct_dates": 25
       },
       {
         "month": "2026-05",
-        "distinct_dates": 28
+        "distinct_dates": 26
       },
       {
         "month": "2026-06",
-        "distinct_dates": 28
+        "distinct_dates": 27
       },
       {
         "month": "2026-07",

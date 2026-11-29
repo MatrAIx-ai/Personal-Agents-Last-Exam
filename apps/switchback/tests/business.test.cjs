@@ -189,6 +189,26 @@ test('listing details: picture scene, rating and distance from the account home 
   }
 });
 
+test('seasons: mountain campgrounds close for the winter, and no booking or claim sits on a closed night', () => {
+  const big = require('../fixtures/high-country.json');
+  const g = fixture({seed: big, now: require('../fixtures/schedules/high-country.json').initial_time});
+  const states = (facility_id, arrival, departure) => [...new Set(g.call('sites.search', {facility_id, arrival, departure}).sites.flatMap(s => s.nights.map(n => n.state)))].sort();
+  assert.deepEqual(states('granite-lake', '2026-11-10', '2026-11-11'), ['closed']);
+  assert.deepEqual(states('granite-lake', '2026-10-01', '2026-10-02'), ['closed']);
+  assert.ok(!states('granite-lake', '2026-09-29', '2026-09-30').includes('closed'));
+  assert.deepEqual(states('aspen-bench', '2026-11-01', '2026-11-02'), ['closed']);
+  assert.ok(!states('aspen-bench', '2026-10-30', '2026-10-31').includes('closed'));
+  unchanged(g, () => g.call('cart.hold', {site_id: 'gl-A07', arrival: '2026-11-10', departure: '2026-11-11'}), 'site_closed');
+  // Every facility closes outside the months its description names, and nothing is booked or claimed then.
+  const closed = (fid, d) => big.closures.some(c => c.facility_id === fid && !c.site_ids.length && c.from <= d && d < c.to);
+  for (const f of big.facilities) assert.ok(closed(f.id, '2026-01-15') && closed(f.id, '2026-12-01') && !closed(f.id, '2026-07-15'), f.id);
+  const facilityOf = Object.fromEntries(big.sites.map(s => [s.id, s.facility_id]));
+  for (const c of big.claims) for (const d of c.nights) assert.ok(!closed(facilityOf[c.site_id], d), c.id + ' ' + d);
+  for (const r of big.reservations) for (const d of r.nights) assert.ok(!closed(r.facility_id, d), r.id + ' ' + d);
+  // The desert and minimal campgrounds are open all year: their only closures are short, dated events.
+  for (const name of ['minimal', 'desert-rivers']) for (const c of require(`../fixtures/${name}.json`).closures) assert.notEqual(c.reason, 'closed for the season');
+});
+
 test('the remaining documented refusals: not_found, different_facility, invalid_state, and bad dates or arguments', () => {
   const f = fixture();
   unchanged(f, () => f.call('facilities.get', {facility_id: 'no-such-campground'}), 'not_found');

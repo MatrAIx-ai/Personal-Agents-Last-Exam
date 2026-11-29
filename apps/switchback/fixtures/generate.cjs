@@ -91,9 +91,9 @@ function minimal() {
   const stamp = (date, hh, mm) => `${date}T${pad(hh)}:${pad(mm)}:00${OFF}`;
   const policies = [POLICY.standard, POLICY.flex];
   const facilities = [
-    {id: 'cedar-flat', name: 'Cedar Flat', region: 'Upper Sawtooth Lake', description: 'Lakeside loops under old cedars; paved roads to loop B, gravel to loop C.', utc_offset: OFF, policy_id: 'pol-standard'},
+    {id: 'cedar-flat', name: 'Cedar Flat', region: 'Upper Sawtooth Lake', description: 'Lakeside loops under old cedars, open all year (loop B is plowed in winter); paved roads to loop B, gravel to loop C.', utc_offset: OFF, policy_id: 'pol-standard'},
     {id: 'lakeshore', name: 'Lakeshore', region: 'North Basin', description: 'Open sites along the north shore, sixty miles from Pine Hollow.', utc_offset: OFF, policy_id: 'pol-flex-3day'},
-    {id: 'pine-hollow', name: 'Pine Hollow', region: 'South Fork', description: 'Small forest campground with walk-in tent sites by the creek.', utc_offset: OFF, policy_id: 'pol-standard'},
+    {id: 'pine-hollow', name: 'Pine Hollow', region: 'South Fork', description: 'Small forest campground, open all year, with walk-in tent sites by the creek.', utc_offset: OFF, policy_id: 'pol-standard'},
   ];
   const S = (id, facility_id, name, loop, electric_amps, max_vehicle_ft, ada_accessible, walk_in_ft, max_occupancy, pets_allowed, nightly_cents) =>
     ({id, facility_id, name, loop, electric_amps, max_vehicle_ft, ada_accessible, walk_in_ft, max_occupancy, pets_allowed, nightly_cents});
@@ -208,13 +208,13 @@ const LARGE = {
     seed: 20260612, clock: '2026-06-12T08:00:00-06:00', history_from: '2025-01-06',
     policies: ['standard', 'flex', 'week'],
     facilities: [
-      ['aspen-bench', 'Aspen Bench', 'Bridger Range', 'Terraced loops in an aspen grove; paved to loop B.', '-06:00', 'standard', 52, 3600],
-      ['bridger-flats', 'Bridger Flats', 'Bridger Range', 'Open river-bottom loops with long pull-throughs.', '-06:00', 'flex', 48, 3400],
-      ['coldwater-spring', 'Coldwater Spring', 'Gallatin Canyon', 'Shaded creekside sites; tight roads in loop C.', '-06:00', 'standard', 41, 3000],
-      ['dutch-creek', 'Dutch Creek', 'Teton Foothills', 'Group loops and family sites around a meadow.', '-07:00', 'week', 38, 3800],
-      ['elk-meadow', 'Elk Meadow', 'Teton Foothills', 'High meadow, cold nights, wide views; generator hours 08:00-20:00.', '-07:00', 'standard', 46, 3200],
-      ['fir-ridge', 'Fir Ridge', 'Salmon River Mountains', 'Small forested campground; walk-in sites on the ridge trail.', '-07:00', 'flex', 34, 2600],
-      ['granite-lake', 'Granite Lake', 'Beartooth Plateau', 'Lakeside loops at 9,000 feet; short season.', '-06:00', 'standard', 49, 3900],
+      ['aspen-bench', 'Aspen Bench', 'Bridger Range', 'Terraced loops in an aspen grove; paved to loop B. Open May to October.', '-06:00', 'standard', 52, 3600],
+      ['bridger-flats', 'Bridger Flats', 'Bridger Range', 'Open river-bottom loops with long pull-throughs. Open May to October.', '-06:00', 'flex', 48, 3400],
+      ['coldwater-spring', 'Coldwater Spring', 'Gallatin Canyon', 'Shaded creekside sites; tight roads in loop C. Open May to October.', '-06:00', 'standard', 41, 3000],
+      ['dutch-creek', 'Dutch Creek', 'Teton Foothills', 'Group loops and family sites around a meadow; the lowest loops here, open April to October.', '-07:00', 'week', 38, 3800],
+      ['elk-meadow', 'Elk Meadow', 'Teton Foothills', 'High meadow, cold nights, wide views; generator hours 08:00-20:00. Open June to September.', '-07:00', 'standard', 46, 3200],
+      ['fir-ridge', 'Fir Ridge', 'Salmon River Mountains', 'Small forested campground; walk-in sites on the ridge trail. Open May to October.', '-07:00', 'flex', 34, 2600],
+      ['granite-lake', 'Granite Lake', 'Beartooth Plateau', 'Lakeside loops at 9,000 feet; short season, June to September.', '-06:00', 'standard', 49, 3900],
     ],
     cards: [['card-carol-visa', 'Visa', '6120', 'Carol Okafor', 'person-carol', 11, 2028], ['card-dana-visa', 'Visa', '3307', 'Dana Okafor', 'person-dana', 5, 2029],
       ['card-dana-mc', 'Mastercard', '9054', 'Dana Okafor', 'person-dana', 3, 2026]],
@@ -226,11 +226,11 @@ const LARGE = {
     seed: 20261002, clock: '2026-10-02T07:30:00-07:00', history_from: '2025-01-03',
     policies: ['standard', 'flex'],
     facilities: [
-      ['agave-wash', 'Agave Wash', 'Lower Gila', 'Desert loops with ramadas; all sites gravel.', '-07:00', 'standard', 47, 2800],
-      ['blue-mesa', 'Blue Mesa', 'Upper Gila', 'Mesa-top sites; strong afternoon wind.', '-07:00', 'standard', 44, 3000],
+      ['agave-wash', 'Agave Wash', 'Lower Gila', 'Desert loops with ramadas; all sites gravel. Open all year; summer is hot and quiet.', '-07:00', 'standard', 47, 2800],
+      ['blue-mesa', 'Blue Mesa', 'Upper Gila', 'Mesa-top sites; strong afternoon wind. Open all year.', '-07:00', 'standard', 44, 3000],
       ['canyon-mouth', 'Canyon Mouth', 'Salt River', 'Riverside loops at the canyon mouth; flash flood signage.', '-07:00', 'flex', 39, 3500],
-      ['dry-fork', 'Dry Fork', 'Salt River', 'Primitive loops and walk-in sites up the dry fork.', '-07:00', 'standard', 36, 2200],
-      ['echo-bar', 'Echo Bar', 'Colorado River', 'Boat-in and drive-in sites on a gravel bar.', '-08:00', 'flex', 45, 4100],
+      ['dry-fork', 'Dry Fork', 'Salt River', 'Drive-in loops along the dry fork, with primitive walk-in sites up the wash.', '-07:00', 'standard', 36, 2200],
+      ['echo-bar', 'Echo Bar', 'Colorado River', 'Drive-in loops and walk-in sites on a gravel bar.', '-08:00', 'flex', 45, 4100],
       ['falcon-point', 'Falcon Point', 'Colorado River', 'Long pull-throughs above the river; full hookups in loop A.', '-08:00', 'standard', 50, 4600],
     ],
     cards: [['card-carol-visa', 'Visa', '7781', 'Carol Okafor', 'person-carol', 2, 2029], ['card-dana-visa', 'Visa', '1846', 'Dana Okafor', 'person-dana', 7, 2030],
@@ -382,7 +382,7 @@ function large(name) {
       posted_at: stamp(fx[4], addDays(clockDate, -11), 9, 0), cancelled_at: null, revisions: []},
   ];
   const closures = [
-    {id: 'cl-0001', facility_id: fx[5], site_ids: [], from: '2025-12-01', to: '2026-01-15', reason: 'seasonal closure for road work', ordered_at: stamp(fx[5], '2025-10-20', 9, 0)},
+    {id: 'cl-0001', facility_id: fx[5], site_ids: [], from: '2025-12-01', to: '2026-01-15', reason: 'road work on the access road', ordered_at: stamp(fx[5], '2025-10-20', 9, 0)},
   ];
 
   const seed = {account_id: 'sb-dana', owner_person_id: 'person-dana', holder: {display_name: 'Dana Okafor', home: HOME[name]}, facilities: facilities.map(withDetails),
@@ -402,13 +402,63 @@ function large(name) {
 // one more stay of the same account: in season a stay in that month, out of
 // season a booking made that month for a later trip, as people book ahead in
 // winter. New reservations and payments take the next free IDs.
+// Mountain campgrounds close for the winter: each is open from the first day of
+// its first month to the last day of its last month, and closed otherwise by a
+// facility-wide seasonal closure record (see seasonalClosures). Every other
+// campground is open all year.
+const OPEN_MONTHS = {
+  'aspen-bench': [5, 10], 'bridger-flats': [5, 10], 'coldwater-spring': [5, 10], 'fir-ridge': [5, 10],
+  'dutch-creek': [4, 10], 'elk-meadow': [6, 9], 'granite-lake': [6, 9],
+};
 const SEASON = {
-  // Facility IDs that are open for camping in a month (1-12); others are booked ahead.
+  // Facility IDs where the quiet-month pass places a stay in a month (1-12); in
+  // other months it books ahead for a later trip, as most people do in winter.
+  // minimal's campgrounds stay open all year, but most stays are May to October.
   minimal: m => (m >= 5 && m <= 10 ? null : []),
-  // Mountain loops: June to September; the lower ones also in May and October.
-  'high-country': m => (m >= 6 && m <= 9 ? null : m === 5 || m === 10 ? ['aspen-bench', 'bridger-flats', 'coldwater-spring', 'dutch-creek', 'fir-ridge'] : []),
+  // Mountain loops follow OPEN_MONTHS: June to September for all, plus the lower
+  // ones in May and October and Dutch Creek in April.
+  'high-country': m => (m >= 6 && m <= 9 ? null : m === 5 || m === 10 ? ['aspen-bench', 'bridger-flats', 'coldwater-spring', 'dutch-creek', 'fir-ridge'] : m === 4 ? ['dutch-creek'] : []),
+  // Desert loops are open all year, but most stays are October to April; the two
+  // river campgrounds also take summer stays.
   'desert-rivers': m => (m >= 10 || m <= 4 ? null : ['echo-bar', 'falcon-point']),
 };
+
+// Seasonal closures for a fixture's mountain campgrounds, from the start of the
+// history to the reopening after the fixture's 180-day released window. The
+// season dates are posted on 2025-01-01 for the 2025 season and the winter that
+// follows (the winter closure already in force when the history starts), and on
+// 2026-01-02 for the next winter.
+function seasonalClosures(name, seed) {
+  const out = [], spec = LARGE[name];
+  if (!spec) return out;
+  const lastYear = Number(addDays(spec.clock.slice(0, 10), 180).slice(0, 4));
+  const m2 = m => String(m).padStart(2, '0');
+  for (const f of seed.facilities) {
+    const months = OPEN_MONTHS[f.id];
+    if (!months) continue;
+    const [first, last] = months, at = date => `${date}T09:00:00${f.utc_offset}`;
+    const opens = y => `${y}-${m2(first)}-01`, closes = y => last === 12 ? `${y + 1}-01-01` : `${y}-${m2(last + 1)}-01`;
+    const winters = [['2025-01-01', opens(2025), at('2025-01-01')]];
+    for (let y = 2025; y <= lastYear; y++) winters.push([closes(y), opens(y + 1), y === 2025 ? at('2025-01-01') : `${y}-01-02T09:00:00${f.utc_offset}`]);
+    for (const [from, to, ordered_at] of winters) out.push({facility_id: f.id, site_ids: [], from, to, reason: 'closed for the season', ordered_at});
+  }
+  return out;
+}
+
+// Applies the seasonal closures after every other record is drawn, so no random
+// draw moves: other bookers' claims lose the nights a closure covers (a claim
+// left empty is dropped), and no reservation of the account may touch a closed night.
+function applySeasons(name, seed) {
+  const seasonal = seasonalClosures(name, seed);
+  if (!seasonal.length) return;
+  // The seasonal closure replaces the road-work closure that sat inside a winter.
+  seed.closures = seed.closures.filter(c => !seasonal.some(w => w.facility_id === c.facility_id && w.from <= c.from && c.to <= w.to));
+  seasonal.forEach((c, i) => seed.closures.push({id: `cl-${String(seed.closures.length + 1).padStart(4, '0')}`, ...c}));
+  const siteFacility = Object.fromEntries(seed.sites.map(s => [s.id, s.facility_id]));
+  const closed = (fid, d) => seed.closures.some(c => c.facility_id === fid && !c.site_ids.length && c.from <= d && d < c.to);
+  seed.claims = seed.claims.map(c => ({...c, nights: c.nights.filter(d => !closed(siteFacility[c.site_id], d))})).filter(c => c.nights.length);
+  for (const r of seed.reservations) if (r.nights.some(d => closed(r.facility_id, d))) throw Error(`${name}: ${r.id} has a night in a seasonal closure`);
+}
 
 function representedMonths(seed) {
   const out = new Set(), add = v => { if (typeof v === 'string') out.add(v.slice(0, 7)); };
@@ -640,6 +690,7 @@ function templates() {
     seeds[name] = built.seed;
     out[name] = largeTemplate(name, built);
     filled[name] = fillQuietMonths(name, built.seed, LARGE[name]);
+    applySeasons(name, built.seed);
   }
   return {templates: out, seeds, filled};
 }
