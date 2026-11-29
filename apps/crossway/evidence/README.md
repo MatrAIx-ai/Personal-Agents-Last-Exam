@@ -34,7 +34,7 @@ Business and MCP tests are listed separately from the GUI. "Test" links point at
 | Rates and policies | Required, read-only | [mta-tolls-archive](reference/mta-tolls-archive.png) (archive capture, see below) | [policies-01](screens/policies-01.png) | `tests/business.test.cjs` (policy text) | N/A | N/A | Passed; reference is an archive copy |
 | Permission profiles and business-only access | Required | N/A (no reference equivalent) | [profiles-01](screens/profiles-01.png); browse hides confirms, ends, corrections, withdraw; scenario hides every write | `tests/permission-checks.cjs` (16 checks); `tests/platform-checks.cjs` | `env.snapshot` from the page session returns 403 | N/A | Passed |
 | Notices to Mail (Messaging) | Delivered optional connection; Mail 1.3.0, runtime 1.6.0 | N/A | [Mail dependency](#mail-dependency) | `examples/publish-to-mail.cjs` (real Messaging and Mail over MCP) | Rejected, committed and read back, duplicate, unknown reconciled, one run per seed with every cited message read | N/A | Passed; recipient confirmation N/A |
-| Dataset coverage 2025-01-01..2026-12-31 | Required (section 3) | N/A | N/A | `tests/coverage.test.cjs`; `scripts/coverage-report.cjs --loading` | 4 seeds, SHA-256 per seed | [coverage.md](coverage.md): 1,473 records, 436 distinct dates, all 24 months | Passed; human read-through pending |
+| Dataset coverage 2025-01-01..2026-12-31 | Required (section 3) | N/A | N/A | `tests/coverage.test.cjs`; `scripts/coverage-report.cjs --loading` | 4 seeds, SHA-256 per seed | [coverage.md](coverage.md): 1,473 records, 436 distinct dates, all 24 months | Passed; human read-through approved 2026-11-29 |
 | Independent reproduction, check (g) | Planned M3 | N/A | N/A | N/A | N/A | N/A | Not run yet: in progress with a second person |
 
 ## Reference comparison
@@ -136,5 +136,5 @@ Local send (Crossway's outgoing record), receiver commit (`committed` receipt pl
 
 ## Not covered here
 
-- Check (g), the independent reproduction by a second person, and the author's read-through of the four seeds are in progress; `contribution/dataset.json` keeps `review.status: "pending"`.
+- Check (g), the independent reproduction by a second person, is in progress. The author's read-through of the four seeds is done: Rohan Pandey approved the data on 2026-11-29 (`contribution/dataset.json` `review.status: "approved"`).
 - Calendar is used only through its own Agent tools and receives nothing from Crossway, so there is no Calendar dependency run.

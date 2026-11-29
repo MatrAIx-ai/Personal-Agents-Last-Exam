@@ -30,8 +30,9 @@ test('each seed in the report carries the SHA-256 dataset.json records, and all 
     const source = dataset.sources.find(x => x.generation.parameters.seed_id === s.seed_id);
     assert.equal(s.sha256, source.generation.parameters.sha256, s.seed_id);
     assert.equal(source.kind, 'synthetic');
-    assert.equal(source.generation.parameters.provenance.human_read_through, 'pending');
+    assert.equal(source.generation.parameters.provenance.human_read_through, 'approved');
     assert.equal(s.real_records, 0);
   }
-  assert.equal(dataset.review.status, 'pending');
+  assert.equal(dataset.review.status, 'approved');
+  assert.match(dataset.review.reviewer, /Rohan Pandey/);
 });

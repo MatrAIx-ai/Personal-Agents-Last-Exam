@@ -344,7 +344,7 @@ function priyaScripted() {
     // A bill that went to an old address: nobody acted on it.
     plate(at('2025-09-27', 16, 3), 'pz-quarry', 'RMN5512', []),
     plate(at('2026-04-11', 9, 52), 'pz-northgate', 'PRM2047', [
-      step(4, 21, 0, {kind: 'dispute', args: {reason: 'not_my_plate', explanation: 'I was at work all day; the Forester never left the garage.'}}),
+      step(4, 21, 0, {kind: 'dispute', args: {reason: 'not_my_plate', explanation: 'I was home all day; the Forester never left the garage.'}}),
       step(22, 10, 0, {kind: 'decide', grant_if: []}),
       step(27, 18, 40, {kind: 'pay', card: visa})]),
     // The Corolla's last weeks with Priya: she took the tag out before listing it.
