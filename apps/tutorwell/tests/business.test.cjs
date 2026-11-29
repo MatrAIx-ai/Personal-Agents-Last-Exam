@@ -8,3 +8,4 @@ require('./renderer.cjs');
 require('./seeds-validation.cjs');
 require('./fixtures.cjs');
 require('./scenarios.cjs');
+require('./history.cjs');

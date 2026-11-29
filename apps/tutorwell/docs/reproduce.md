@@ -15,13 +15,15 @@ git rev-parse HEAD && node --version          # record both
 
 | Command | What you should see |
 | --- | --- |
-| `node --test apps/tutorwell/tests/business.test.cjs` | `ℹ tests 75` and `ℹ fail 0` |
-| `node --test apps/tutorwell/tests/runtime.test.cjs` | `ℹ tests 7` and `ℹ fail 0` (the real runtime over MCP, including both full fixtures loaded as strict bundles and the four scenarios end to end) |
+| `node --test apps/tutorwell/tests/business.test.cjs` | `ℹ tests 89` and `ℹ fail 0` |
+| `node --test apps/tutorwell/tests/runtime.test.cjs` | `ℹ tests 8` and `ℹ fail 0` (the real runtime over MCP, including both full fixtures loaded as strict bundles, the four scenarios end to end and the 2025-26 history) |
 | `npm run app:verify -- --app apps/tutorwell --output .artifacts/tutorwell.json` | exit code 0; in the report, `"passed": true` and 44 checks with `"status": "passed"` |
 | `node apps/tutorwell/scripts/build-fixtures.cjs --check` | `Fixtures match their profiles.` followed by a summary of each student |
 | `node apps/tutorwell/scripts/build-scenarios.cjs --check` | `Scenario bundles match their scenario.json and fixtures.` |
+| `node apps/tutorwell/scripts/build-history.cjs --check` | `The 2025-26 history matches its centre and visit lists.` |
+| `node apps/tutorwell/scripts/history-readback.cjs --check` | `readback.json matches a fresh run (passed: true).` |
 
-The two `--check` commands rebuild the students and the scenario bundles from their hand-written sources and compare byte for byte, so they also show that the committed data comes from the committed scripts.
+The `build-*` `--check` commands rebuild the students, the scenario bundles and the 2025-26 history from their hand-written sources and compare byte for byte, so they also show that the committed data comes from the committed scripts. The readback check loads the history through the public runtime again and compares the result with the committed `readback.json`.
 
 ## 3. Reproduce one scenario by hand
 

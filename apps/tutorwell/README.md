@@ -14,6 +14,8 @@ npm run app:verify -- --app apps/tutorwell --output .artifacts/tutorwell.json
 node apps/tutorwell/scripts/build-contracts.cjs --check   # tools.json and the seed/event schemas match their definitions
 node apps/tutorwell/scripts/build-fixtures.cjs --check    # the two full fixtures match their hand-written sources
 node apps/tutorwell/scripts/build-scenarios.cjs --check   # the scenario bundles match their scenario.json and fixtures
+node apps/tutorwell/scripts/build-history.cjs --check     # the 2025-26 history matches its centre and visit lists
+node apps/tutorwell/scripts/history-readback.cjs --check  # the history loads, reads back and resets over MCP as recorded
 node apps/tutorwell/examples/scenarios/play.cjs s2-cannot-make-it base reference   # one reference scenario over MCP
 ```
 
@@ -70,19 +72,35 @@ Tutorwell neither publishes nor receives messages.
 - **IDs.** New appointments continue the account's sequence (`apt-1`, `apt-2`, ... in the minimal fixture; `apt-13` first in the full fixtures); reports `rep-N`; settings entries `set-N`. Slot and follow-up IDs come from the centre's events; in the full fixtures a slot ID is the tutor, the local date and the start (`ana-0304-0800`). The minimal fixture's skill IDs are Tutorwell's own; the full fixtures use Milepost's 40 math skill IDs and titles, so a task can load both Apps for the same student. A binding maps the student and the tutors to person IDs.
 - **Evaluator-only records.** The activity log is returned only by `env.snapshot`, never by a tool result, error or page; tests plant marker values to check this.
 
+## 2025-26 history
+
+[`data/history-2025-2026/`](data/history-2025-2026/README.md) is the Environment evaluation data for 2025-01-01 to 2026-12-31: the same two students at the same centre from its first settings entry of 2025 to the end of 2026, four terms and two summer sessions, with bookings, cancellations in time and late, no-shows, slots the centre withdrew, reports, follow-ups, three settings changes and a two-week suspension (Daniel, November 2025), all under `centre-rules/1`. The math they bring is the prealgebra and quantitative-reasoning work of Milepost's 2025-26 history, with its skill IDs. It is kept apart from the 2027 fixtures, which it does not change. Daniel has activity on 94 dates, Maya on 80 and either student on 157, with activity in every month ([`coverage.md`](data/history-2025-2026/coverage.md)). `scripts/build-history.cjs` builds it with a fixed seed; `--at <id> <time> <dir>` writes the bundle as it stood at any time in the window, with nothing that came later and the next two weeks of open slots, and `--with-2027 <id> <dir>` writes a 2027 fixture with the whole history before it. Every record is synthetic. [`readback.json`](data/history-2025-2026/readback.json) records the public-runtime load, read and reset of ten bundles.
+
 ## Reference scenarios and agent trials
 
 [`examples/scenarios/`](examples/scenarios/README.md) holds four reference scenarios on the full fixtures that cover the four workflows, each with a twin that changes one part of the student's record: s1 "book me a math session this week" (the weakest skill in the latest report decides the tutor and the problems to bring), s2 "I can't make it tomorrow, cancel it" (a late cancellation would suspend him; in the twin it would not), s3 "update my follow-ups" (a reading is done, a revision is not; in the twin both are readings) and s4 "book me timed practice" (sharing accommodations without consent; in the twin she consents). Their setups use all five event types. `grade.cjs` grades a snapshot from state alone; `tests/scenarios.cjs` and `tests/runtime.test.cjs` check that each reference and valid alternative passes, each control fails exactly the checks it names, neither member's reference passes the other, and a scripted baseline that uses only the Agent tools solves all eight members.
 
 [`trials/`](trials/README.md) records two rounds of 12 runs with a local 7B model (`qwen2.5:7b-instruct`): 3 of 12 passed in each, only on s2 and by not finding the appointment. The first round's invented IDs and skill IDs given as services led to the richer `not_found` messages and ID descriptions above; in the second round the model relayed the listed IDs but asked the student instead of retrying. The traces are kept, and `trials/replay.cjs` reproduces every recorded grade from them.
 
+## Delivery evidence
+
+Index for [`docs/submission-evidence.md`](../../docs/submission-evidence.md), against the approved proposal:
+
+| Requirement | Scope | Evidence | Status |
+| --- | --- | --- | --- |
+| GUI | Approved scope: MCP tools and "a reviewer renderer with 4 views" (proposal, Web / app construction); no interactive GUI promised or claimed | the renderer test in `tests/renderer.cjs` (it shows exactly the tool results and escapes text); reference screenshots and browser sequences not applicable | renderer only |
+| App dependencies | None delivered. Calendar and Milepost are optional, with "no connection in the baseline" in the proposal; [`docs/task-authoring.md`](docs/task-authoring.md) only describes how a Task could add them | not demonstrated in this delivery and not part of its integration evidence | out of scope for v1 |
+| Business and MCP tests | App-only business tests; real MCP through the public runtime; the public verifier | `node --test apps/tutorwell/tests/business.test.cjs`, `node --test apps/tutorwell/tests/runtime.test.cjs`, `npm run app:verify -- --app apps/tutorwell` | passed locally on Node 18 and 22 |
+| Environment data 2025-01-01 to 2026-12-31 | Two students, every month, synthetic | [`data/history-2025-2026/`](data/history-2025-2026/README.md): coverage by month and source, provenance, cutoff loading, public-runtime readback | delivered |
+| Task history | Tasks select history before their first session with `--at` or `historyAt` | see the history README | N/A for the Environment |
+
 ## Files
 
-`app.json`, `plugin.cjs` and `service.cjs` are the package entry points; `src/` holds the business code (`rules.cjs` for `centre-rules/1`, `checker.cjs` for graders); `scripts/build-contracts.cjs` generates `tools.json` and the seed and event schemas; `fixtures/` holds the example seed of the proposal, its clock, binding and the two policy profiles, plus the centre (`centre.json`), the student profiles and the two full fixtures built from them (`scripts/build-fixtures.cjs`); `examples/` holds one complete example of each event, the walkthrough and the reference scenarios (`scripts/build-scenarios.cjs` builds their bundles); `trials/` holds the trial harness, the traces and the replay check; `docs/` holds the guide for Task authors (`task-authoring.md`) and the reproduction steps for an independent reviewer (`reproduce.md`); `gui/src/view.js` is the read-only reviewer renderer (four views: services and rules, open slots, appointments with intakes, reports and follow-ups); `contribution/` holds the contribution declaration, dataset record and GUI declaration.
+`app.json`, `plugin.cjs` and `service.cjs` are the package entry points; `src/` holds the business code (`rules.cjs` for `centre-rules/1`, `checker.cjs` for graders); `scripts/build-contracts.cjs` generates `tools.json` and the seed and event schemas; `fixtures/` holds the example seed of the proposal, its clock, binding and the two policy profiles, plus the centre (`centre.json`), the student profiles and the two full fixtures built from them (`scripts/build-fixtures.cjs`); `examples/` holds one complete example of each event, the walkthrough and the reference scenarios (`scripts/build-scenarios.cjs` builds their bundles); `trials/` holds the trial harness, the traces and the replay check; `data/history-2025-2026/` holds the 2025-26 history (centre, visit lists, bundles, coverage and readback; `scripts/build-history.cjs` builds it and `scripts/history-readback.cjs` loads it through the public runtime); `docs/` holds the guide for Task authors (`task-authoring.md`) and the reproduction steps for an independent reviewer (`reproduce.md`); `gui/src/view.js` is the read-only reviewer renderer (four views: services and rules, open slots, appointments with intakes, reports and follow-ups); `contribution/` holds the contribution declaration, dataset record and GUI declaration.
 
 ## Remaining work before final validation
 
-Planned in the proposal and still open: my own check of every fixture and scenario record (the full fixtures are built from hand-written sources and pass the automated checks, which do not replace that check), and an independent reproduction of one scenario from a clean checkout, following [`docs/reproduce.md`](docs/reproduce.md).
+Planned in the proposal and still open: my own check of every fixture and scenario record (the full fixtures are built from hand-written sources and pass the automated checks, which do not replace that check), a human review of a sample of the 2025-26 history, and an independent reproduction of one scenario from a clean checkout, following [`docs/reproduce.md`](docs/reproduce.md).
 
 ## Limitations
 
