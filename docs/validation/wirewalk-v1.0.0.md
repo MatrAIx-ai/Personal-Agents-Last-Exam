@@ -4,11 +4,11 @@ Owner: @byshail. App `wirewalk` 1.0.0 under `apps/wirewalk/`; public runtime 1.6
 - **Scenario dependencies:** the walkthrough alone also uses Mail 1.3.0 and Calendar 1.3.0 from the checkout.
 - **Plan:** it implements the plan in [PR #209](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209), `proposals/environment/wirewalk.md` at `ef524fc1b1882ead45879862862b96b360ee8cfc`.
 - **Approval:** the assigned Track reviewer approved that plan for implementation on 2026-11-24: review state `APPROVED` at 01:27:28Z, and `/approve-plan` for that commit at 01:27:39Z. The proposal file is unchanged since that commit (blob `79ea5b93c3555b818290b114dd10fed3e669007f`).
-- **Commits:** the package is at commit `f31cc02`. This report is updated in the next commit, which changes only `docs/validation/`. The first submission was `3eb7219` (package `a24e611`); this revision answers the v1 review of 2026-11-26 and its follow-up (the list of dataset posts that assume the example events) with the [evaluation dataset](#evaluation-dataset-and-clock-cutoff-added-after-plan-approval-260) and a [statement on CI](#ci-and-the-base-validator-at-the-submitted-revision). `7607709` and `5197a43` made an agent bookmark that replaces a seeded later one report it in the receipt (`f31cc02` moves that report to Infra, [below](#task-evaluation-later-bookmarks-re-review-of-4006272)), and `be61b85` makes the walkthrough pass on current `main` as well ([CI](#ci-and-the-base-validator-at-the-submitted-revision)). `e855948` applies the full dataset check that the Media reviews of 2026-11-28 call the current review standard, before any review asked for it. It checks post texts against their own dates and times, and the reader's bookmark hours ([dataset realism check](#dataset-realism-check-of-2026-11-28)).
+- **Commits:** the package is at commit `7bc3871`. This report is updated in the next commit, which changes only `docs/validation/`. The first submission was `3eb7219` (package `a24e611`); this revision answers the v1 review of 2026-11-26 and its follow-up (the list of dataset posts that assume the example events) with the [evaluation dataset](#evaluation-dataset-and-clock-cutoff-added-after-plan-approval-260) and a [statement on CI](#ci-and-the-base-validator-at-the-submitted-revision). `7607709` and `5197a43` made an agent bookmark that replaces a seeded later one report it in the receipt (`f31cc02` moves that report to Infra, [below](#task-evaluation-later-bookmarks-re-review-of-4006272)), and `be61b85` makes the walkthrough pass on current `main` as well ([CI](#ci-and-the-base-validator-at-the-submitted-revision)). `e855948` applies the full dataset check that the Media reviews of 2026-11-28 call the current review standard, before any review asked for it. It checks post texts against their own dates and times, and the reader's bookmark hours ([dataset realism check](#dataset-realism-check-of-2026-11-28)). `7bc3871` adds the business web page that the reviewer's GUI follow-up of 2026-11-29 asked for, in addition to the approved MCP delivery ([Web page](#web-page-gui-follow-up-of-2026-11-29)).
 
 This document records implementation evidence; it claims no acceptance.
 
-Checked on 2026-11-29 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. Versions, the package hash and every count below are in [wirewalk/index.json](wirewalk/index.json), next to the raw reports.
+Checked on 2026-11-29 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium. Versions, the package hash and every count below are in [wirewalk/index.json](wirewalk/index.json), next to the raw reports.
 
 **Automated outcome: passed.** Independent reproduction, official CI on the implementation commit and human review are still to come.
 
@@ -22,10 +22,11 @@ Checked on 2026-11-29 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 | CI job, reproduced | `wirewalk: PASS`, on both | `node runtime/ci/verify-submissions.cjs . <out> a4bce02…`, the command of the `public-runtime` job; it selected `wirewalk` only (`full: false`) |
 | Real-MCP walkthrough | 134 checks passed, 572 calls traced, on both ([node22](wirewalk/mcp-walkthrough.node22.json), [node18](wirewalk/mcp-walkthrough.node18.json)) | What the verifier does not exercise for this App: the three approved requests and the delivery proof, run with real Calendar, two real Mail instances (a sending mailbox and the user's inbox) and real Messaging. Each scenario runs under its own run ID: train eastbound and westbound; train eastbound with no grant and with a lost acknowledgement; wildfire; its delayed-turn variant; its cutoff variant and control; markets with two readers; and paging. It also covers both bookmark writes, replays, `idempotency_conflict`, `stale_version`, a concurrent write, rejected events, the task data rebuilt and loaded directly, and reset of data and clock per instance. Every call is joined to run, App, account, connection, request or event ID and Core version, and the retained Core audit rows join back to it |
 | Evaluation dataset over real MCP | 28 checks passed, on both ([node22](wirewalk/dataset-demo.node22.json), [node18](wirewalk/dataset-demo.node18.json)) | `examples/dataset-demo.cjs` loads `data/evaluation/seed.json` with its own `dataset.json` and asset catalog in one `env.load_seed` request (558,882 bytes), queries it at 2025-03-15, advances the clock to the dataset clock and to 2026-12-31 with `env.advance_time`, and queries again; nothing dated after the clock is visible and no record changes. A last stage loads it in two fresh runs at an earlier clock with the task policy (the dataset and the dataset without one later bookmark) and makes the same 9 Agent calls in each: the whole MCP responses are identical, only `initial_data` differs, and the runtime diagnostics log counts the replaced bookmark |
+| Web page in a browser | 50 checks over 35 steps in 9 sequences, on both ([evidence index](wirewalk/evidence/README.md), [report](wirewalk/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141 (Playwright 1.56.1), with the browser in a non-Pacific zone: feed to post and its conversation and a profile, search to a quote's source and its later replies, bookmark and remove, Priya's and Dario's bookmarks kept apart, a stale page after an independent update, a retry after a lost response, not-found and empty states, a read-only run and a phone-size pass. A separate Agent MCP client on the same run confirms every step |
 | Dataset coverage | 645 distinct dates in 24 of 24 months ([coverage.json](wirewalk/coverage.json)) | `dev/coverage-report.cjs --json` over the delivered file; details below |
 | Repository suite | 22/22 stages passed, on both ([node22](wirewalk/reference-suite.node22.json), [node18](wirewalk/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present |
 | Independent base validator | Passed, 40 checks ([report](wirewalk/base-runtime.json)) | An unmodified export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`. It selected `wirewalk` only |
-| Package identity | `c288bf5677fb4ebb51abc27071e5344c976f4e0d066d4d81d5a7a2b548a4adf1` | The same package hash appears in the two verifier reports, the base validator report, the two walkthrough reports and the two dataset reports. Git tree `b68180c9d68a676adf69e83a76168ef4e1fe10d9` |
+| Package identity | `f6f0fb30d711884a98cdab18cd6c86f5ad6369105419e29c7c758fbf955edaa3` | The same package hash appears in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report. Git tree `01dff3f0db3efbc263629a1d75ec4c722b8e3cf1` |
 | Human review | Pending | Realism of the posts and threads, including the generated dataset; legibility of the rendered board image; that the accounts, people, places, agencies and companies are fictional |
 
 ## Reproduce
@@ -41,6 +42,8 @@ node apps/wirewalk/examples/dataset-demo.cjs > .artifacts/wirewalk-dataset-demo.
 node apps/wirewalk/dev/coverage-report.cjs
 npm test
 ```
+
+**Web page.** The browser acceptance needs the repository's pinned Playwright (`npm ci`, then `npx playwright install chromium`): `node apps/wirewalk/tests/browser.cjs --out .artifacts/wirewalk-web`. To use the page yourself, run `node apps/wirewalk/examples/web.cjs` and open the printed link.
 
 **Package alone.** Copy `apps/wirewalk/` to an empty directory and run `npm test` and `npm run example` there.
 
@@ -144,7 +147,7 @@ node examples/dataset-demo.cjs      # real MCP: env.load_seed in one request, qu
 | `npm run walkthrough` | passed, 134 checks (same checks as before this change) | passed, 134 checks |
 | `node apps/wirewalk/examples/dataset-demo.cjs` | 28 checks; load request 558,882 bytes | 28 checks; load request 558,882 bytes |
 
-All reports carry package sha256 `c288bf5677fb4ebb51abc27071e5344c976f4e0d066d4d81d5a7a2b548a4adf1`, runtime 1.6.0 and Core API 1.2.0.
+All reports carry package sha256 `f6f0fb30d711884a98cdab18cd6c86f5ad6369105419e29c7c758fbf955edaa3`, runtime 1.6.0 and Core API 1.2.0.
 
 The demo checks:
 
@@ -156,7 +159,7 @@ The demo checks:
 - each `env.advance_time` changes no record;
 - an Agent bookmark at an earlier clock gets the same MCP responses with and without a later bookmark of that post ([Task evaluation](#task-evaluation-later-bookmarks-re-review-of-4006272)).
 
-**Added scope against the approval baseline:** the dataset with its three scripts and `event-dependencies.json`, bookmark visibility by `saved_at`, the replacement of a seeded later bookmark by an earlier agent bookmark, counted for Infra and not shown to the Agent (2026-11-28 revision, changed after the re-review of `4006272`), the text-and-time pass and the bookmark reading times with `tests/text-time.cjs` (dataset realism check below), and a larger package: 1,120,100 bytes of tracked files under `apps/wirewalk/`, up from 399,371, mostly `data/evaluation/seed.json`.
+**Added scope against the approval baseline:** the dataset with its three scripts and `event-dependencies.json`, bookmark visibility by `saved_at`, the replacement of a seeded later bookmark by an earlier agent bookmark, counted for Infra and not shown to the Agent (2026-11-28 revision, changed after the re-review of `4006272`), the text-and-time pass and the bookmark reading times with `tests/text-time.cjs` (dataset realism check below), the business web page ([Web page](#web-page-gui-follow-up-of-2026-11-29)), and a larger package: 1,227,392 bytes of tracked files under `apps/wirewalk/`, up from 399,371, mostly `data/evaluation/seed.json`.
 
 ### Dataset realism check of 2026-11-28
 
@@ -221,13 +224,25 @@ The v1 review asked for an independent validator or CI result at the exact submi
 - **Official PR CI: not available yet.** The fork's `App runtime validation` run for this revision has status `action_required`, waiting for a maintainer to approve it; until then GitHub reports no `public-runtime (18)`, `public-runtime (22)` or `base-runtime-compatibility` result for it. The first submission's head, `3eb7219`, changed only `docs/validation/` and got no run of that workflow; its only run is on `a24e611`, also waiting for approval.
 - **Independent base validator: available.** An unmodified `git archive` export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, ran its own `runtime/ci/verify-submissions.cjs` against this checkout and passed with 40 checks: [wirewalk/base-runtime.json](wirewalk/base-runtime.json). The command is under Reproduce.
 - **CI job command, reproduced locally:** `node runtime/ci/verify-submissions.cjs . <out> a4bce02…` printed `wirewalk: PASS` on Node 22 and 18.
-- **Current `main`.** Official CI checks the merge with `main`, and `main` gained #288, which changes Mail's `notification()` builder: it now requires the source epoch from the Mail version and puts it in the CloudEvents ID (`mail-<epoch>-<id>`). The walkthrough's relay called that builder without an epoch, so on a local merge with `main` at `25d5597` it stopped at the first delivery. `be61b85` passes the sender's epoch (the pinned builder ignores it), accepts either form of Mail's ID for the record, and compares `examples/mail-wire.json` without the epoch. On a local merge of `f31cc02` with `main` at `25d5597` (Node 22.23.2), these all passed:
+- **Current `main`.** Official CI checks the merge with `main`, and `main` gained #288, which changes Mail's `notification()` builder: it now requires the source epoch from the Mail version and puts it in the CloudEvents ID (`mail-<epoch>-<id>`). The walkthrough's relay called that builder without an epoch, so on a local merge with `main` at `25d5597` it stopped at the first delivery. `be61b85` passes the sender's epoch (the pinned builder ignores it), accepts either form of Mail's ID for the record, and compares `examples/mail-wire.json` without the epoch. On a local merge of `7bc3871` with `main` at `25d5597` (Node 22.23.2), these all passed:
 - business tests, 28/28;
 - the walkthrough's 134 checks;
 - the dataset demo's 28 checks;
 - the public verifier's 40 checks, with the same package hash;
 - the CI job command (`wirewalk: PASS`);
 - the repository suite, 22/22.
+
+## Web page (GUI follow-up of 2026-11-29)
+
+The plan was approved as MCP only. On 2026-11-29 the reviewer asked on #209 for an interactive GUI in addition, and for the proposed scope to be posted so the maintainer can record it before treating it as a requirement. The scope was posted the same day ([comment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209#issuecomment-7263731937)): X as the interaction reference, the reviewer's suggested feed journey and the approved proposal's own checks as the core workflows. `7bc3871` implements it:
+
+- **Page.** `gui/index.html` and its controller `gui/src/app.js`, declared in `contribution/gui.json` (`pale.web` version 1) for the unmodified public Web Host. Its styles are one constructed stylesheet, since the Host's CSP refuses style attributes and style elements. The Host serves the page and forwards only the Agent tools the run's policy allows. It follows X's layout: left navigation, a centre timeline of post cells with an action row and the bookmark at the right, a post page with the conversation joined by a thread line, profiles, a Bookmarks page, a right column with search and a bottom bar on phones, under Wirewalk's own name and look. The page has the home feed (newest first, Show more), post cards with the post type, the quoted or reposted post, link cards and image alt text, the post pane and the conversation (root first), quotes that open their source, search with author, type and date filters, public profiles and private bookmarks (removal asks to confirm). Times keep each post's own offset.
+- **Writes.** Each bookmark write sends the version read for the view and a request ID. A change made elsewhere is reported, not overwritten; a retry after a lost response resends the same request and is applied once. Under the read-only `scenario` policy the bookmark toggles are hidden and the Host refuses the bookmark tools.
+- **Launcher.** `examples/web.cjs` starts the Host with the evaluation dataset, loaded once through Infra's `env.load_seed`.
+- **Evidence.** [`wirewalk/evidence/README.md`](wirewalk/evidence/README.md) follows `docs/submission-evidence.md` §1: the implementation identifiers, an evidence index, and an ordered sequence of action, expected and observed result with a screenshot for each step of the four core workflows and of the stale, lost-response, not-found, empty, read-only and phone-size cases. X reference screenshots sit beside the matching Wirewalk screens for W1–W3, captured by hand in the contributor's own account with other people's names, handles, avatars, text and media blurred. The two-account check loads Dario's task data into a second instance.
+- **Outcomes by layer.** GUI: 50 browser checks, on both Node versions. MCP: the verifier's 40 checks, the walkthrough's 134 and the dataset demo's 28. Business: 28 tests. None of the earlier checks changed.
+
+No tool, schema, business rule or data changed; `gui/`, `contribution/gui.json`, `examples/web.cjs`, `tests/browser.cjs`, the README and the manifest's `ui` and limitations are the whole package change.
 
 ## Plan and implementation
 
@@ -283,7 +298,7 @@ The package imports only Node built-ins and its own files:
 - `tests/schema-validator.cjs` is a copy of the public validator.
 - `tests/board-image.cjs` renders and decodes the board image; the tests and `dev/build-fixtures.cjs` share it.
 
-Only the walkthrough reads files outside the package; the business tests, `examples/run.cjs` and the verifier never do. It finds the checkout by walking up from its own directory, or through `PALE_RUNTIME_ROOT`, and loads these scenario-only files:
+Only the walkthrough, the dataset demo, the web-page launcher and the browser test read files outside the package; the business tests, `examples/run.cjs` and the verifier never do. The dataset demo, the launcher and the browser test use `runtime/prepare.cjs` and `runtime/client.cjs`; the dataset demo and the browser test also use `runtime/verify.cjs` (`digestTree`), and the launcher and the browser test the Web Host, `runtime/web/server.cjs`; and the browser test needs Playwright, the repository's pinned browser-test dependency. The walkthrough finds the checkout by walking up from its own directory, or through `PALE_RUNTIME_ROOT`, and loads these scenario-only files:
 
 - `runtime/prepare.cjs`, `runtime/client.cjs`, `runtime/verify.cjs` (`digestTree`) and `runtime/package.json`;
 - `runtime/messaging/service.cjs`, spawned as the sending mailbox's publisher connection;
@@ -313,7 +328,7 @@ In `wirewalk/reference-suite.node*.json`, report paths inside stage commands wer
 
 - **No model-agent runs:** they are deferred for v1. The walkthrough's replies come from a scripted reference agent.
 - **No Agent reads of the image bytes:** these need a platform resource-access registration under `runtime/registrations/`, which requires Infra review and is outside this package. The alt text carries the visible text, so tasks run on text reads.
-- **No GUI or reviewer console:** MCP is the declared interface, as approved.
+- **No reviewer console.** The web page is local and single-reader (the loopback Host binds one run). The added GUI scope awaits the maintainer's record.
 - **No production deployment.**
 - **Remaining:**
   - independent maintainer reproduction and acceptance;

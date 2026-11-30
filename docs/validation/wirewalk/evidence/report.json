@@ -1,0 +1,482 @@
+{
+  "schema": "wirewalk.browser-acceptance.v1",
+  "app_id": "wirewalk",
+  "package_sha256": "f6f0fb30d711884a98cdab18cd6c86f5ad6369105419e29c7c758fbf955edaa3",
+  "package_commit": "7bc387150136f5878a98f0d0828e4e4c208a3efc",
+  "package_tree_clean": true,
+  "node": "v22.23.2",
+  "playwright": "1.56.1",
+  "browser": "Chromium 141.0.7390.37",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-10-10T21:10:00-07:00",
+  "reader_account": "ww-priya",
+  "started_at": "2026-11-30T00:50:40.940Z",
+  "runs": {
+    "browser-wirewalk-a": {
+      "profile": "sandbox",
+      "account": "ww-priya",
+      "clock": "2026-10-10T21:10:00-07:00",
+      "state_dir": "wirewalk-web-8sSB6L"
+    },
+    "browser-wirewalk-dario": {
+      "profile": "sandbox",
+      "account": "ww-dario",
+      "clock": "2026-10-12T18:00:00-07:00",
+      "state_dir": "wirewalk-web-gu2GHH"
+    },
+    "browser-wirewalk-early": {
+      "profile": "sandbox",
+      "account": "ww-priya",
+      "clock": "2025-01-01T12:00:00-08:00",
+      "state_dir": "wirewalk-web-yJkusE"
+    },
+    "browser-wirewalk-read-only": {
+      "profile": "scenario",
+      "account": "ww-priya",
+      "clock": "2026-10-10T21:10:00-07:00",
+      "state_dir": "wirewalk-web-EMFv4K"
+    }
+  },
+  "checks": [
+    "The access link opens a session and lands on Home",
+    "W1 Home shows the first feed page in feed.list order, newest first",
+    "W1 card times keep the post's own offset in a non-Pacific browser",
+    "W1 the Home header is the first thing in the timeline column and stays at the top while scrolling",
+    "W1 Show more appends exactly the next cursor page",
+    "W1 the post page shows the reply in its own offset",
+    "W1 the conversation shows thread.get's posts in its order: ancestor, the post, the later reply",
+    "W1 after a reload the post page keeps its header (back arrow and \"Post\") and joins the post it replies to with a thread line",
+    "W1 the profile's display name, join date and first recent post match account.get",
+    "W1 the profile shows account.get's kind, bio, location and recent posts in its order",
+    "W2 the results are search's first page in its order",
+    "W2 the search page carries the search box in its header and the filters in a collapsible row",
+    "W2 the embedded post is the one post.get names as quoted",
+    "W2 the source conversation lists thread.get's posts, the source first",
+    "W2 the source post page lists its replies and the posts quoting it",
+    "W2 the source post page shows its counts and who reposted it, as post.get returns them",
+    "W2 the later reply answers Tessa Lu's question",
+    "W3 the post starts without a bookmark",
+    "W3 the bookmark is committed once, dated at the clock, and the version advances",
+    "W3 the card toggle shows the bookmark",
+    "W3 the bookmark persists across a reload, most recent first",
+    "W3 cancel leaves the bookmark",
+    "W3 remove deletes the bookmark",
+    "W4 setup: a second account instance loads examples/task-data (Dario Mendes)",
+    "W4 the two instances hold different reader accounts",
+    "W4 Priya's bookmark is committed",
+    "W4 Priya's bookmark is absent from Dario's account",
+    "W4 Dario's Bookmarks page lists only his bookmarks",
+    "W4 a bookmark in one account is absent from the other",
+    "S1 the independent write commits",
+    "S1 a stale bookmark is refused and nothing changes",
+    "S1 after Refresh the bookmark commits",
+    "S1 the independent bookmark is visible after Refresh",
+    "S2 the bookmark committed although the page lost the response",
+    "S2 the retry resends the same request ID",
+    "S2 the retry does not bookmark twice",
+    "S3 an unknown post shows a not-found message",
+    "S3 a search with no hits says so",
+    "S3 the end of the feed is shown when there is no next page",
+    "S3 an empty Bookmarks page says so",
+    "S4 the read-only run exposes no write tools and shows no toggle",
+    "S4 the page shows the read-only note",
+    "S4 the Host refuses a write tool outside the policy",
+    "M Home feed fits a 390 px screen",
+    "M Home feed uses one column with the navigation bar at the bottom",
+    "M conversation of Tessa Lu's reply fits a 390 px screen",
+    "M conversation of Tessa Lu's reply uses one column with the navigation bar at the bottom",
+    "M Bookmarks page fits a 390 px screen",
+    "M Bookmarks page uses one column with the navigation bar at the bottom",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "w1",
+      "title": "Feed to post",
+      "reference": {
+        "product": "X",
+        "page": "Home timeline, then a post with its replies",
+        "url": "https://x.com/home"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home from the left navigation.",
+          "expected": "The public feed under the \"Home\" header, newest first, starting with Pine Hollow Neighbors' \"Smoke over the ridge north of Pine Hollow tonight…\".",
+          "observed": "1,611 posts; first 20 shown, newest Pine Hollow Neighbors \"Smoke over the ridge north of Pine Hollow…\" at Oct 10, 9:10 PM PDT",
+          "screenshot": "w1-01.png",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Show more\" at the end of the timeline.",
+          "expected": "The next 20 posts are added below, from the feed cursor.",
+          "observed": "Status \"Showing 40 of 1,611 posts.\"; 40 posts listed, the last Green Line Service \"Saturday late service runs tonight as scheduled. The…\"",
+          "screenshot": "w1-02.png",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 3,
+          "action": "Click the time on Tessa Lu's reply, \"Which direction? The photo cuts off the destination column.\"",
+          "expected": "The reply's post page: \"Replying to @mika-sorensen\" and its full time in its own offset.",
+          "observed": "Post page, #/feed//p10: Reply, Replying to @mika-sorensen; posted 9:07 PM PDT · Oct 10, 2026",
+          "screenshot": "w1-03.png",
+          "url_route": "#/feed//p10"
+        },
+        {
+          "n": 4,
+          "action": "Reload the browser tab on the post page.",
+          "expected": "The same page opens from its link alone: Mika Sorensen's post it replies to above (root first, joined by a thread line), Tessa Lu's reply, then Mika Sorensen's later reply.",
+          "observed": "Post page, 3 posts: Mika Sorensen (above, the post it replies to) → Tessa Lu (this post) → Mika Sorensen (reply)",
+          "screenshot": "w1-04.png",
+          "url_route": "#/feed//p10"
+        },
+        {
+          "n": 5,
+          "action": "Click Tessa Lu's name on the post.",
+          "expected": "Tessa Lu's public profile: display name, kind, bio, location, join date and her recent posts, newest first.",
+          "observed": "Tessa Lu (@tessa-lu) — Person — \"Pine Hollow born and raised. Usually on the Green Line.\" — Location Pine Hollow — Joined Aug 30, 2021 — 52 posts; 20 recent posts, newest Tessa Lu \"@green-line-ops Is the last Green Line train canceled…\"",
+          "screenshot": "w1-05.png",
+          "url_route": "#/account/tessa-lu"
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Search to quote source",
+      "reference": {
+        "product": "X",
+        "page": "Search results, then the quoted post",
+        "url": "https://x.com/explore"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Search for \"Quillfeather\" in the search box at the top of the right column.",
+          "expected": "The search page: matching posts, newest first, with the total.",
+          "observed": "Results for “Quillfeather”: 118 posts; June Okoro's quote is hit 2",
+          "screenshot": "w2-01.png",
+          "url_route": "#/search/q%3DQuillfeather"
+        },
+        {
+          "n": 2,
+          "action": "Click the time on June Okoro's quote, \"If you're at Quillfeather tonight, the last Green Line train is apparently canceled. Plan ahead.\"",
+          "expected": "The quote's post page, with the post it quotes as a bordered card and a button to open it.",
+          "observed": "Quoting Mika Sorensen (@mika-sorensen): \"Board at Fennick St just switched to this. Last Green Line train tonight is canceled??\"",
+          "screenshot": "w2-02.png",
+          "url_route": "#/search/q%3DQuillfeather/p09"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Open quoted post\".",
+          "expected": "Mika Sorensen's source post opens on its own post page, with the later replies below it, then the posts quoting it and who reposted it.",
+          "observed": "Route #/post/p05; 3 posts in the conversation; 1 Reply — 1 Repost — 3 Quotes; quoted by Corvale Scanner, Devin Hart, June Okoro",
+          "screenshot": "w2-03.png",
+          "url_route": "#/post/p05"
+        },
+        {
+          "n": 4,
+          "action": "Click the time on the later reply below it, Mika Sorensen's \"No idea, I only caught the bottom of the board.\"",
+          "expected": "The reply's post page; it answers Tessa Lu.",
+          "observed": "Reply, Replying to @tessa-lu: \"No idea, I only caught the bottom of the board.\"",
+          "screenshot": "w2-04.png",
+          "url_route": "#/post/p11"
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Bookmark and remove",
+      "reference": {
+        "product": "X",
+        "page": "Bookmark a post, then Bookmarks",
+        "url": "https://x.com/i/bookmarks"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home; Pine Hollow Neighbors' post \"Smoke over the ridge north of Pine Hollow tonight…\" is not bookmarked.",
+          "expected": "The post's action row offers ☆ (Bookmark) on the right.",
+          "observed": "☆ (Bookmark) offered; bookmarks: 127",
+          "screenshot": "w3-01.png",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Click ☆ on its action row.",
+          "expected": "A confirmation at the bottom of the page; the post shows ★; Wirewalk commits one bookmark at the clock.",
+          "observed": "Status \"Bookmarked. It is on your Bookmarks page.\"; MCP bookmarks.list: 128 bookmarks, first p18 saved_at 2026-10-10T21:10:00-07:00, version {\"epoch\":2,\"revision\":1}",
+          "screenshot": "w3-02.png",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 3,
+          "action": "Reload the browser tab, then open \"Bookmarks\" in the left navigation.",
+          "expected": "The post is first on Bookmarks after the reload, with the time it was saved.",
+          "observed": "Bookmarks: 128 posts, first Pine Hollow Neighbors \"Smoke over the ridge north of Pine Hollow…\" — ★ — Saved Oct 10, 9:10 PM PDT",
+          "screenshot": "w3-03.png",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 4,
+          "action": "Click ★ on its action row.",
+          "expected": "A confirmation dialog quotes the post and says the post itself stays.",
+          "observed": "Remove this bookmark? — This post by Pine Hollow Neighbors will leave your Bookmarks. The post itself stays on Wirewalk. — Smoke over the ridge north of Pine Hollow tonight. The county says crews are on the Cinder Fork Fire; no evacuation notices. — Cancel — Remove",
+          "screenshot": "w3-04.png",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Cancel\".",
+          "expected": "Nothing is removed.",
+          "observed": "Status \"Bookmark kept.\"; MCP still lists p18",
+          "screenshot": "w3-05.png",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 6,
+          "action": "Click ★ on its action row, then \"Remove\".",
+          "expected": "The post leaves Bookmarks.",
+          "observed": "Status \"Bookmark removed.\"; MCP bookmarks.list 127 bookmarks, without p18",
+          "screenshot": "w3-06.png",
+          "url_route": "#/bookmarks"
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "Private bookmarks in two accounts",
+      "reference": {
+        "product": "X",
+        "page": "No matching page; Wirewalk-only sequence",
+        "url": null
+      },
+      "note": "Dario Mendes (ww-dario) is a second account instance loaded through Infra from examples/task-data at 2026-10-12T18:00:00-07:00; his public history is the minimal fixture plus the example events, so it shares post IDs such as p05 and p18 with Priya's.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Priya: open Mika Sorensen's post \"Board at Fennick St just switched to this. Last Green Line train tonight is canceled??\" and click \"Bookmark\" on the post page.",
+          "expected": "Bookmarked for Priya.",
+          "observed": "Priya (ww-priya): status \"Bookmarked. It is on your Bookmarks page.\"; Saved Oct 10, 2026, 9:10 PM PDT",
+          "screenshot": "w4-01.png",
+          "url_route": "#/post/p05"
+        },
+        {
+          "n": 2,
+          "action": "Dario: open the same post.",
+          "expected": "Not bookmarked for Dario; \"Bookmark\" is offered.",
+          "observed": "Dario (ww-dario): Not bookmarked; MCP bookmarks.list for Dario lacks p05",
+          "screenshot": "w4-02.png",
+          "url_route": "#/post/p05"
+        },
+        {
+          "n": 3,
+          "action": "Dario: open \"Bookmarks\".",
+          "expected": "Only Dario's own bookmarks: Ravi Castellano's and Odile Park's analyst threads.",
+          "observed": "Dario's Bookmarks: Ravi Castellano \"Same 12% shipment rise, different read: distributors filled…\", Odile Park \"Alder Glass shipments rose 12%. I read that…\"",
+          "screenshot": "w4-03.png",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 4,
+          "action": "Dario bookmarks Pine Hollow Neighbors' \"Smoke over the ridge north of Pine Hollow tonight…\"; Priya reloads her Bookmarks.",
+          "expected": "Dario's bookmark does not appear for Priya.",
+          "observed": "Priya's Bookmarks: 128 posts, first Mika Sorensen \"Board at Fennick St just switched to this.…\", no p18; MCP: Dario has p18, Priya does not",
+          "screenshot": "w4-04.png",
+          "url_route": "#/bookmarks"
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "title": "Stale page after an independent update",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Tessa Lu's reply \"Which direction? The photo cuts off the destination column.\"",
+          "expected": "Not bookmarked.",
+          "observed": "Not bookmarked",
+          "screenshot": "s1-01.png",
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 2,
+          "action": "A separate Agent MCP session bookmarks Tessa Lu's \"@green-line-ops Is the last Green Line train canceled tonight?…\"",
+          "expected": "The open page is not changed by itself.",
+          "observed": "MCP bookmarks.add p12: committed, version {\"epoch\":2,\"revision\":4}",
+          "screenshot": null,
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 3,
+          "action": "On the open page, click \"Bookmark\".",
+          "expected": "Wirewalk refuses the stale version; a message at the bottom of the page says so and nothing is bookmarked.",
+          "observed": "Status \"Something changed since this page was loaded (for example in another window or by the assistant). Refresh, then try again.\"; MCP bookmarks.list unchanged (129)",
+          "screenshot": "s1-03.png",
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Refresh\" in the header, then \"Bookmark\".",
+          "expected": "The bookmark succeeds on the current version; Bookmarks now also shows the independent bookmark.",
+          "observed": "Bookmarks: first Tessa Lu \"Which direction? The photo cuts off the destination…\" (this page), then Tessa Lu \"@green-line-ops Is the last Green Line train canceled…\" (the other session)",
+          "screenshot": "s1-04.png",
+          "url_route": "#/bookmarks"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Retry after a lost response",
+      "reference": null,
+      "note": "Wirewalk offers Bookmark only on a post that is not bookmarked, so a repeated add can only come from a retry: bookmarking twice or removing a missing bookmark (changed: false) cannot be reached from the page. The test drops the response to the first add after Wirewalk commits it; the page keeps the request ID, and Wirewalk answers the identical retry with the original result.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Hal Reyes's post \"Anyone else at Quillfeather? Opening act ran long, main set just started.\"; the next response to a bookmark is dropped after Wirewalk commits it.",
+          "expected": "Not bookmarked.",
+          "observed": "Not bookmarked",
+          "screenshot": null,
+          "url_route": "#/post/p16"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Bookmark\" (the response is lost).",
+          "expected": "The page reports the dropped connection and that a retry cannot apply the bookmark twice.",
+          "observed": "Status \"The connection dropped before Wirewalk answered. Try again: the same request is resent, so it cannot be applied twice.\"; MCP shows the bookmark committed",
+          "screenshot": "s2-02.png",
+          "url_route": "#/post/p16"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Bookmark\" again.",
+          "expected": "The same request ID is resent; Wirewalk returns the original result; one bookmark exists.",
+          "observed": "Request IDs web-482f49de-3357-4145-b849-eabd932b7d44 = web-482f49de-3357-4145-b849-eabd932b7d44; MCP bookmarks.list still 131 bookmarks, p16 once",
+          "screenshot": "s2-03.png",
+          "url_route": "#/post/p16"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Unknown post, no results, no bookmarks and the end of the feed",
+      "reference": null,
+      "note": "Steps 3 and 4 use a run at 2025-01-01T12:00:00-08:00: the evaluation dataset with its clock before the reader's first bookmark, so three posts are public and none is bookmarked.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to a post that does not exist (#/post/no-such-post).",
+          "expected": "A not-found message; no post is open.",
+          "observed": "Status \"Post is not available in Wirewalk.\"; Post not found — Post is not available in Wirewalk. — Go back to Home, search, or open your Bookmarks.",
+          "screenshot": "s3-01.png",
+          "url_route": "#/post/no-such-post"
+        },
+        {
+          "n": 2,
+          "action": "Search for \"zzqx\" in the search box at the top of the right column.",
+          "expected": "No posts found.",
+          "observed": "Filter by author, type or date — Results for “zzqx” — 0 posts — No posts found — Try other words, or remove a filter.",
+          "screenshot": "s3-02.png",
+          "url_route": "#/search/q%3Dzzqx"
+        },
+        {
+          "n": 3,
+          "action": "A reader on Jan 1, 2025 at 12:00 PM PST opens Home and scrolls to the end.",
+          "expected": "Three posts, then a note that this is the start of the feed; no \"Show more\".",
+          "observed": "3 posts; You’re all caught up — That’s the first post on Wirewalk. Newer posts appear at the top after a refresh.",
+          "screenshot": "s3-03.png",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 4,
+          "action": "The same reader opens \"Bookmarks\".",
+          "expected": "An empty-state message explains how to bookmark.",
+          "observed": "No bookmarks yet — Use ☆ on a post, or Bookmark on its page, to keep it here. Only you can see your bookmarks.",
+          "screenshot": "s3-04.png",
+          "url_route": "#/bookmarks"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Read-only account (scenario profile)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home in a run whose policy allows reads only.",
+          "expected": "Posts show no bookmark toggle; a read-only note under the Home header explains why.",
+          "observed": "Read-only access: this account can read Wirewalk but cannot add or remove bookmarks. (6 read tools discovered; 0 toggles)",
+          "screenshot": "s4-01.png",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Send a bookmark directly to the Host from the page.",
+          "expected": "The Host refuses it; nothing is bookmarked.",
+          "observed": "HTTP 403 \"Business operation not permitted\"; MCP bookmarks.list unchanged",
+          "screenshot": null,
+          "url_route": "#/feed"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open the Home feed.",
+          "expected": "One column with the navigation bar at the bottom, readable without horizontal scrolling.",
+          "observed": "Page width 390 px; navigation bar fixed at the bottom, 390 px wide; right column hidden",
+          "screenshot": "m1-01.png",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open the conversation of Tessa Lu's reply.",
+          "expected": "One column with the navigation bar at the bottom, readable without horizontal scrolling.",
+          "observed": "Page width 390 px; navigation bar fixed at the bottom, 390 px wide; right column hidden",
+          "screenshot": "m1-02.png",
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open the Bookmarks page.",
+          "expected": "One column with the navigation bar at the bottom, readable without horizontal scrolling.",
+          "observed": "Page width 390 px; navigation bar fixed at the bottom, 390 px wide; right column hidden",
+          "screenshot": "m1-03.png",
+          "url_route": "#/bookmarks"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-wirewalk-a",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-wirewalk-read-only",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    }
+  ],
+  "passed": true,
+  "finished_at": "2026-11-30T00:50:55.526Z"
+}

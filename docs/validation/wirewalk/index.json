@@ -1,6 +1,6 @@
 {
   "schema": "wirewalk.v1-evidence-index",
-  "recorded_at": "2026-11-29T02:08:09Z",
+  "recorded_at": "2026-11-30T00:51:33Z",
   "app_id": "wirewalk",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "79ea5b93c3555b818290b114dd10fed3e669007f",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (review APPROVED 2026-11-24T01:27:28Z; /approve-plan for this commit 2026-11-24T01:27:39Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "f31cc02b708c0638876dfe2c0a08c698d91a9d78",
-  "app_package_sha256": "c288bf5677fb4ebb51abc27071e5344c976f4e0d066d4d81d5a7a2b548a4adf1",
-  "app_package_git_tree": "b68180c9d68a676adf69e83a76168ef4e1fe10d9",
+  "app_package_commit": "7bc387150136f5878a98f0d0828e4e4c208a3efc",
+  "app_package_sha256": "f6f0fb30d711884a98cdab18cd6c86f5ad6369105419e29c7c758fbf955edaa3",
+  "app_package_git_tree": "01dff3f0db3efbc263629a1d75ec4c722b8e3cf1",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -20,7 +20,8 @@
     "mcp-walkthrough.node22.json",
     "mcp-walkthrough.node18.json",
     "dataset-demo.node22.json",
-    "dataset-demo.node18.json"
+    "dataset-demo.node18.json",
+    "evidence/report.json"
   ],
   "tested_node": {
     "18": "v18.20.8",
@@ -32,7 +33,14 @@
     "read": 6,
     "write": 2,
     "events": 1,
-    "resources": "one PNG asset; Agent byte reads need a platform resource-access registration that is not part of this package"
+    "resources": "one PNG asset; Agent byte reads need a platform resource-access registration that is not part of this package",
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json",
+      "host": "runtime/web/server.cjs (public, unchanged)",
+      "tools": "Agent tools only, filtered by the run policy"
+    }
   },
   "app_dependencies": [],
   "scenario_dependencies": {
@@ -198,6 +206,36 @@
           "load_request_bytes": 558882
         }
       }
+    },
+    "browser_acceptance": {
+      "command": "node apps/wirewalk/tests/browser.cjs --out docs/validation/wirewalk/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "node22": {
+        "checks": 50,
+        "steps": 35,
+        "sequences": 9,
+        "passed": true
+      },
+      "node18": {
+        "checks": 50,
+        "steps": 35,
+        "sequences": 9,
+        "passed": true
+      },
+      "report": "evidence/report.json",
+      "index": "evidence/README.md"
     }
   },
   "reports": [
@@ -205,6 +243,8 @@
     "coverage.json",
     "dataset-demo.node18.json",
     "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/report.json",
     "mcp-walkthrough.node18.json",
     "mcp-walkthrough.node22.json",
     "public-runtime.node18.json",
@@ -216,24 +256,26 @@
   "not_claimed": [
     "model-agent runs (deferred for v1; the walkthrough's replies are scripted reference evidence)",
     "Agent reads of the image bytes (need a platform resource-access registration under runtime/registrations/, which requires Infra review)",
-    "GUI or reviewer console",
+    "reviewer console",
     "production deployment",
     "official PR CI on the implementation commit (the fork's workflow run awaits maintainer approval)",
-    "human review of realism, image legibility and invented names"
+    "human review of realism, image legibility and invented names",
+    "maintainer record of the added GUI scope"
   ],
   "previous_submission": {
-    "head": "40062724754c5d449afe5f592df89f7e847ffa2b",
-    "app_package_commit": "be61b8583e99b9266ce8bb481e6af5c4b71d222c",
-    "app_package_sha256": "a2d7636b14b924fcfa80612613500d928a55ba84472a1577f9ccb8c4cc78a181"
+    "head": "e9c51e73abb6771025488ecc7575d2d4b39c6eb4",
+    "app_package_commit": "f31cc02b708c0638876dfe2c0a08c698d91a9d78",
+    "app_package_sha256": "c288bf5677fb4ebb51abc27071e5344c976f4e0d066d4d81d5a7a2b548a4adf1"
   },
   "added_scope_after_plan_approval": {
-    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26",
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; GUI follow-up of 2026-11-29 asking for an interactive GUI in addition to the approved MCP delivery",
     "items": [
       "evaluation dataset in apps/wirewalk/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 1,120,100 bytes of tracked files (was 1,093,575)",
+      "package size 1,227,392 bytes of tracked files (was 1,120,100)",
       "replacement of a seeded later bookmark by an Agent bookmark at an earlier clock (2026-11-28 revision): since the re-review of 4006272 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_bookmarks_count) and Core's snapshot keeps the loaded seed in initial_data",
-      "dataset realism check of 2026-11-28: a pass after generation moves or rewords posts whose text contradicts their own time (74 posts changed: 48 moved, 39 reworded; no date changed); bookmarks fall in the reader's reading times; tests/text-time.cjs and B28"
+      "dataset realism check of 2026-11-28: a pass after generation moves or rewords posts whose text contradicts their own time (74 posts changed: 48 moved, 39 reworded; no date changed); bookmarks fall in the reader's reading times; tests/text-time.cjs and B28",
+      "business web page (GUI follow-up of 2026-11-29 on #209; scope posted for the maintainer to record): gui/ (page and controller, laid out like X), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/wirewalk/evidence/"
     ]
   },
   "revisions": [
@@ -248,6 +290,10 @@
     {
       "package": "f31cc02b708c0638876dfe2c0a08c698d91a9d78",
       "note": "package f31cc02: re-review of 4006272 (Task evaluation): later_history_removed removed from both bookmark receipts and output schemas, because it revealed a bookmark dated after the clock; the runtime diagnostics log counts the replaced bookmark for Infra; B27 compares every Agent result with and without the later bookmark on 12 dataset cases; the dataset demo's last stage does the same over MCP on two runs and reads the diagnostics log"
+    },
+    {
+      "package": "7bc387150136f5878a98f0d0828e4e4c208a3efc",
+      "note": "package 7bc3871: GUI follow-up of 2026-11-29: business web page for the public Web Host, laid out like X (left navigation, timeline of post cells with an action row and bookmark, post page with the conversation, profiles, Bookmarks, search), using only the Agent tools; launcher with the evaluation dataset; browser acceptance of the approved workflow checks plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
     }
   ]
 }
