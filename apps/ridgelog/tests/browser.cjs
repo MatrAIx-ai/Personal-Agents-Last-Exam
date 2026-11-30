@@ -1,0 +1,762 @@
+#!/usr/bin/env node
+'use strict';
+// Browser acceptance for Ridgelog's business page on the public Web Host, with the evaluation dataset.
+// Drives the real controls in Chromium and checks each outcome through a separate Agent MCP client on the same
+// run. Agency updates and time passing (an alert, a lottery draw, a hold running out) are applied through a
+// separate Infra MCP client, the independent update path; the page itself never calls Infra. Writes an ordered,
+// annotated sequence per workflow, screenshots and report.json.
+// Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root,
+// then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
+// Usage, from the repository root: node apps/ridgelog/tests/browser.cjs [--out DIR]
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
+const {chromium} = require('playwright');
+const {startRidgelog} = require('../examples/web.cjs');
+
+const pkg = path.resolve(__dirname, '..'), repo = path.resolve(pkg, '../..');
+const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime');
+const {Client} = require(path.join(runtime, 'client.cjs'));
+const {digestTree} = require(path.join(runtime, 'verify.cjs'));
+const outIndex = process.argv.indexOf('--out');
+const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/ridgelog-web'));
+const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
+const EVENTS = (x => x.events || x)(JSON.parse(fs.readFileSync(path.join(pkg, 'examples/events.json'), 'utf8')));
+const SCENARIO = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/scenario.json'), 'utf8'));
+const event = id => EVENTS.find(e => e.event_id === id);
+const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
+const LOOP = 'trail-larkspur-lakes-loop', OVERNIGHT = 'pt-larkspur-overnight', HOLLIS = 'permit-hollis-0717', ROSA = 'rpt-larkspur-rosa-0714';
+const SOUTH = ['seg-larkspur-approach', 'seg-cutoff-north', 'seg-cutoff-south', 'seg-lakes-climb', 'seg-lakes-climb', 'seg-cutoff-south', 'seg-cutoff-north', 'seg-larkspur-approach'];
+const ARJUN_SEES = 'permit-e1428d5b60fd', ASHBY_AWARD = 'app-96b58dedb9c1';
+const REF = {
+  trail: {product: 'AllTrails', page: 'Trail page: breadcrumb, name, alerts link, rating, difficulty, agency, tabs; stats; Alerts dialog',
+    captures: ['alltrails-w1-01-trail.jpg', 'alltrails-w1-02-stats.jpg', 'alltrails-w2-01-alerts.jpg'], url: 'https://www.alltrails.com/trail/us/california/mount-whitney-via-mount-whitney-trail'},
+  alerts: {product: 'NPS', page: 'Current Conditions: alerts grouped by type, date posted, summary', captures: ['nps-w2-01-alerts.jpg', 'nps-w2-02-alerts-info.jpg'],
+    url: 'https://www.nps.gov/yose/planyourvisit/conditions.htm'},
+  reviews: {product: 'AllTrails', page: 'Reviews (rating summary, a review with its date and Conditions tags) and Conditions',
+    captures: ['alltrails-w2-03-review.jpg', 'alltrails-w2-02-conditions.jpg'], url: 'https://www.alltrails.com/trail/us/california/mount-whitney-via-mount-whitney-trail'},
+  lists: {product: 'AllTrails', page: 'Help: save a trail to a list (save icon, list chooser, filled icon)', captures: ['alltrails-w3-01-lists-help.jpg', 'alltrails-w3-02-lists-steps.jpg'],
+    url: 'https://support.alltrails.com/hc/en-us/articles/360018931172-How-to-add-items-to-your-favorites-or-a-custom-list'},
+  plans: {product: null, page: 'No captured reference; Ridgelog\'s planner (date, times, party, route in walking order, alert warnings)', captures: [], url: null},
+  permit: {product: 'Recreation.gov', page: 'Permit page with the Available Permits panel, availability calendar and Fees & Cancellations',
+    captures: ['recgov-w4-01-permit.jpg', 'recgov-w4-02-availability.jpg', 'recgov-w4-03-fees.jpg'], url: 'https://www.recreation.gov/permits/233261'},
+  change: {product: 'Recreation.gov', page: 'Cancellation & Change Policies', captures: ['recgov-w4-04-cancel-change.jpg'], url: 'https://www.recreation.gov/permits/233261'},
+  alternate: {product: null, page: 'No captured reference; Ridgelog\'s permit page for another account\'s permit', captures: [], url: null},
+  lottery: {product: 'Recreation.gov', page: 'Important Dates and Lottery Information', captures: ['recgov-w4-05-lottery-dates.jpg', 'recgov-w4-06-lottery-terms.jpg'],
+    url: 'https://www.recreation.gov/permits/445860'}
+};
+const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
+
+(async () => {
+  fs.mkdirSync(out, {recursive: true});
+  for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  const browser = await chromium.launch({headless: true});
+  const report = {
+    schema: 'ridgelog.browser-acceptance.v1', app_id: 'ridgelog', package_sha256: digestTree(pkg),
+    package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
+    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
+    accounts: {maya: data('seed.json').account_id, arjun: data('arjun/seed.json').account_id}, started_at: new Date().toISOString(),
+    runs: {}, checks: [], sequences: [], console: [], passed: false
+  };
+  const hosts = [], clients = [], pages = [];
+  const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
+  let seq;
+  const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
+  async function step(page, action, expected, observe, {shot = true} = {}) {
+    const observed = await observe();
+    const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    if (shot) await page.screenshot({path: path.join(out, file)});
+    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
+  }
+  async function host(run, opts = {}) {
+    const h = await startRidgelog({run, ...opts});
+    hosts.push(h);
+    const agent = new Client('ridgelog', 'agent', run, h.stateDir, 'ridgelog-browser-independent-agent', {registry: h.registry});
+    const infra = new Client('ridgelog', 'infra', run, h.stateDir, 'ridgelog-browser-infra', {registry: h.registry});
+    await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
+    report.runs[run] = {account: opts.account || 'maya', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir)};
+    const version = async () => (await agent.call('ridgelog.account.get')).version;
+    let n = 0;
+    return {...h, agent, infra, version,
+      apply: async e => infra.call('env.apply_event', {expected_version: await version(), event: e}),
+      advance: async to => infra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}),
+      write: async (name, args) => agent.call(name, {...args, expected_version: await version(), request_id: run + '-agent-' + (++n)})};
+  }
+  async function open(h, viewport = DESKTOP) {
+    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    page.expected = [];
+    pages.push(page);
+    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
+    page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    await page.goto(h.accessUrl);
+    await after(page, 0);
+    return page;
+  }
+  // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up
+  // and the page is no longer busy. A refused write does not re-render: the status line carries Ridgelog's code.
+  const renders = page => page.getAttribute('#app', 'data-renders').then(Number);
+  const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+  async function act(page, action) { const n = await renders(page); await action(); await after(page, n); }
+  const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
+  const statusIs = (page, t) => page.waitForFunction(t => document.querySelector('#status')?.textContent.includes(t), t).then(() => settled(page));
+  const refused = async (page, code) => { await page.waitForSelector('#status[data-code="' + code + '"]'); await settled(page); };
+  async function route(page, hash) { await act(page, () => page.evaluate(h => { if (location.hash === h) document.querySelector('[data-action=refresh]').click(); else location.hash = h; }, hash)); }
+  const click = (page, selector) => act(page, () => page.click(selector));
+  const nav = (page, name) => click(page, '.rl-nav a:has-text("' + name + '")');
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
+  const ids = (page, sel, attr) => page.locator(sel).evaluateAll((xs, a) => xs.map(x => x.getAttribute(a)), attr);
+  // The plan builder: segments are added in walking order from one trail at a time.
+  async function buildRoute(page, steps) {
+    for (const s of steps) {
+      if (s.from) await act(page, () => page.selectOption('select[name=source]', {label: s.from}));
+      else if (s === 'back') await page.click('[data-action=way-back]');
+      else await page.click('[data-add-segment="' + s + '"]');
+    }
+  }
+  async function book(page, {zone, group, date}) {
+    await route(page, '#/permit-type/' + OVERNIGHT);
+    if (zone) await act(page, () => page.selectOption('select[name=zone_id]', zone));
+    while (Number(await page.getAttribute('[data-group]', 'data-group')) < group) await click(page, '[data-action=group-up]');
+    while (Number(await page.getAttribute('[data-group]', 'data-group')) > group) await click(page, '[data-action=group-down]');
+    if (date) await click(page, '.cal [data-date="' + date + '"]');
+  }
+
+  try {
+    // ================= Run A: Maya's household at the dataset clock =================
+    const a = await host('browser-ridgelog-a');
+    const page = await open(a);
+    const acc = (await a.agent.call('ridgelog.account.get')).account;
+    const headerText = await text(page, '.rl-account .who');
+    check('The access link opens a session on Explore, with the bound account holder and household in the header',
+      /#\/explore$/.test(page.url()) && headerText.includes(acc.owner.name) && acc.household.filter(p => !p.owner).every(p => headerText.includes(p.name)));
+
+    // W1. Search, the trail page, its stats and segments, and the alerts chip.
+    sequence('w1', 'Find the Larkspur Lakes Loop and read its trail page', REF.trail);
+    await step(page, 'Type "Larkspur" in the search box and press Enter.', 'Trail cards for the trails that match, in the order trails.search returns them.', async () => {
+      await page.fill('.rl-search input', 'Larkspur'); await act(page, () => page.press('.rl-search input', 'Enter'));
+      const shown = await ids(page, '#page [data-trail-id]', 'data-trail-id');
+      const mcp = (await a.agent.call('ridgelog.trails.search', {query: 'Larkspur', limit: 50})).trails.map(t => t.trail_id);
+      check('W1 the search shows the trails trails.search returns, in its order, the Larkspur Lakes Loop among them', same(shown, mcp) && shown.includes(LOOP));
+      return shown.length + ' trail cards, first "' + await text(page, '#page .trail-card h3') + '"';
+    });
+    await step(page, 'Click the "Larkspur Lakes Loop" card.', 'The trail page: breadcrumb, name, alerts chip, rating, difficulty and agency; stats; six segments in order that sum to 11.2 mi.', async () => {
+      await click(page, '#page [data-trail-id="' + LOOP + '"]');
+      const {trail} = await a.agent.call('ridgelog.trails.get', {trail_id: LOOP});
+      const segs = await ids(page, '.seg-list [data-segment-id]', 'data-segment-id'), sum = Number(await page.getAttribute('[data-segment-sum]', 'data-segment-sum'));
+      check('W1 the trail page shows the trail\'s length, gain, high point and route type', (await text(page, '[data-stats]')).includes('11.2') && (await text(page, '[data-stats]')).includes('2,490') && (await text(page, '[data-stats]')).includes('Loop'));
+      check('W1 the segments are trails.get\'s, in order, and their distances sum to the trail\'s 11.2 mi', same(segs, trail.segments.map(s => s.segment_id)) && sum === 11.2 && trail.distance_mi === 11.2);
+      return (await text(page, '.meta-line')) + '; stats ' + (await text(page, '[data-stats]')) + '; segments ' + segs.join(', ') + ' = ' + sum + ' mi';
+    });
+    await step(page, 'Click the alerts chip under the name.', 'The Alerts dialog lists the trail\'s current alerts, each with its version and issue time.', async () => {
+      await page.click('[data-action=alerts]'); await page.waitForSelector('dialog[open] .alert-item');
+      const shown = await ids(page, 'dialog[open] .alert-item', 'data-alert-id');
+      const mcp = (await a.agent.call('ridgelog.alerts.list', {trail_id: LOOP, status: ['active', 'scheduled']})).alerts.map(x => x.alert_id);
+      check('W1 the alerts chip opens the trail\'s current alerts, as alerts.list returns them', same(shown, mcp) && shown.includes('al-millcreek-bridge') && (await text(page, '[data-action=alerts]')).includes(mcp.length + ' alerts'));
+      return 'Chip "' + await text(page, '[data-action=alerts]') + '"; dialog: ' + shown.join(', ');
+    });
+    await page.keyboard.press('Escape');
+
+    // W2. Write Maya's report; a future date and someone else's report are refused.
+    sequence('w2-write', 'Write a trip report; a future date and another member\'s report are refused', REF.reviews);
+    const mineBefore = (await a.agent.call('ridgelog.reports.list', {mine: true, limit: 100})).total;
+    await step(page, 'Open the Reports tab and click "Write a report".', 'A form with the hike date, rating, text and the trail\'s six segments with condition tags.', async () => {
+      await click(page, '.tabbar .tabs a:has-text("Reports")');
+      await click(page, '[data-action=write-report]');
+      check('W2 the report form lists the trail\'s segments with their condition tags', (await page.locator('form [data-segment-id]').count()) === 6);
+      return await text(page, 'h2');
+    });
+    const fillReport = async date => {
+      await page.fill('input[name=hiked_on]', date);
+      await page.selectOption('select[name=rating]', '4');
+      await page.fill('textarea[name=text]', 'Snow above 9,400 ft on the north side of Larkspur Pass; microspikes were enough. The Mill Creek footbridge is closed, so we went up the North Fork and came back the same way.');
+      await page.check('input[name=hiked][value=seg-larkspur-approach]'); await page.check('input[name="tag-seg-larkspur-approach"][value=clear]');
+      await page.check('input[name=hiked][value=seg-pass-north]'); await page.check('input[name="tag-seg-pass-north"][value=snow]');
+    };
+    await step(page, 'Fill the form with a hike date of Monday, July 20, 2026 and click "Post report".', 'Ridgelog refuses the future date (invalid_date); the form says so in plain words and nothing is posted.', async () => {
+      await fillReport('2026-07-20'); await page.click('[data-action=save-report]'); await refused(page, 'invalid_date');
+      const msg = await text(page, '.inline-error');
+      check('W2 a future hiked_on is refused with invalid_date, shown in the form, and nothing is posted',
+        /can’t be in the future/.test(msg) && (await a.agent.call('ridgelog.reports.list', {mine: true, limit: 100})).total === mineBefore);
+      return 'Inline: "' + msg + '"';
+    });
+    let posted;
+    await step(page, 'Change the hike date to Tuesday, July 14 and click "Post report".', 'The report is posted and listed with Maya\'s name, Hiked Tue, Jul 14 and Posted Jul 15, 9:00 AM PDT side by side.', async () => {
+      await page.fill('input[name=hiked_on]', '2026-07-14');
+      await act(page, () => page.click('[data-action=save-report]')); await statusIs(page, 'Report posted');
+      const mine = (await a.agent.call('ridgelog.reports.list', {mine: true, limit: 100}));
+      posted = mine.reports.find(x => x.text.startsWith('Snow above 9,400 ft'));
+      const card = '[data-report-id="' + posted.report_id + '"]';
+      check('W2 the posted report is Maya\'s, with its hike date and posting time', mine.total === mineBefore + 1 && posted.author.person_id === 'person-maya' && posted.hiked_on === '2026-07-14' && posted.posted_at === '2026-07-15T09:00:00-07:00');
+      check('W2 the page lists it with both dates', (await text(page, card + ' [data-hiked]')).includes('Tue, Jul 14, 2026') && (await text(page, card + ' [data-posted]')).includes('Jul 15, 2026, 9:00 AM PDT') && (await text(page, card)).includes('Maya Raman'));
+      return (await text(page, card + ' .report-head')) + ' · ' + (await text(page, card + ' .report-dates'));
+    });
+    await step(page, 'Open a direct link to the edit form of Rosa T.\'s report (#/report/' + ROSA + '/edit), change its text and click "Save changes".', 'Ridgelog refuses (forbidden): only the author can edit a report. Rosa\'s report is unchanged.', async () => {
+      const before = (await a.agent.call('ridgelog.reports.get', {report_id: ROSA})).report;
+      await route(page, '#/report/' + ROSA + '/edit');
+      await page.fill('textarea[name=text]', 'Overwritten by someone else.'); await page.click('[data-action=save-report]'); await refused(page, 'forbidden');
+      const msg = await text(page, '.inline-error'), now = (await a.agent.call('ridgelog.reports.get', {report_id: ROSA})).report;
+      check('W2 editing another member\'s report is refused with forbidden, shown in the form, and the report is unchanged', /only the author/i.test(msg) && msg.includes('Rosa T.') && same(now, before));
+      return 'Inline: "' + msg + '"';
+    });
+
+    // W3. Save to a list, reload, open Lists; a stale list version shows the conflict.
+    sequence('w3-lists', 'Save the Larkspur Lakes Loop to a list', REF.lists);
+    await step(page, 'Open the Larkspur Lakes Loop and click Save.', 'A list chooser with the household\'s lists; lists holding the trail are marked saved.', async () => {
+      await route(page, '#/trail/' + LOOP);
+      await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-list-id]');
+      const lists = (await a.agent.call('ridgelog.lists.list')).lists;
+      check('W3 the chooser lists every list, marking those that hold the trail', same(await ids(page, 'dialog[open] [data-list-id]', 'data-list-id'), lists.map(l => l.list_id))
+        && (await page.locator('dialog[open] [data-action=unsave-list]').count()) === lists.filter(l => l.trail_ids.includes(LOOP)).length);
+      return (await page.locator('dialog[open] [data-list-id]').count()) + ' lists in the chooser';
+    });
+    await step(page, 'Type "Larkspur weekend" and click "Create list and save".', 'A new list holding the trail; the save icon stays filled.', async () => {
+      await page.fill('dialog input[name=name]', 'Larkspur weekend');
+      await act(page, () => page.click('[data-action=new-list]')); await statusIs(page, 'Saved to the new list');
+      const list = (await a.agent.call('ridgelog.lists.list')).lists.find(l => l.name === 'Larkspur weekend');
+      check('W3 the new list holds the Larkspur Lakes Loop and the save icon is filled', same(list?.trail_ids, [LOOP]) && (await page.getAttribute('[data-action=save]', 'data-saved')) === 'true');
+      return 'Status "' + await text(page, '#status') + '"; MCP list ' + list.list_id;
+    });
+    await step(page, 'Reload the page, then click Lists.', 'After the reload the trail is still saved; Lists shows "Larkspur weekend" with the trail.', async () => {
+      await page.reload(); await after(page, 0);
+      check('W3 after a reload the save icon is still filled', (await page.getAttribute('[data-action=save]', 'data-saved')) === 'true');
+      await nav(page, 'Lists');
+      const lists = (await a.agent.call('ridgelog.lists.list')).lists, shown = await ids(page, '#page [data-list-id]', 'data-list-id');
+      const card = page.locator('[data-list-id]', {hasText: 'Larkspur weekend'});
+      check('W3 Lists shows the lists lists.list returns, the new one with the trail', same(shown, lists.map(l => l.list_id)) && (await card.locator('[data-trail-id]').getAttribute('data-trail-id')) === LOOP);
+      return shown.length + ' lists; "Larkspur weekend": ' + (await card.locator('.list-trails').innerText()).replace(/\s+/g, ' ');
+    });
+    await step(page, 'A separate Agent MCP session renames "Larkspur weekend" to "Larkspur weekend (Theo)". On the open page, click Rename on that list, type "Larkspur long weekend" and save.', 'Ridgelog refuses the stale version; the page says so and does not refresh by itself; the other rename stands.', async () => {
+      const l = (await a.agent.call('ridgelog.lists.list')).lists.find(x => x.name === 'Larkspur weekend');
+      const r = await a.write('ridgelog.lists.save', {id: l.list_id, patch: {name: 'Larkspur weekend (Theo)', trail_ids: l.trail_ids}});
+      const card = '[data-list-id="' + l.list_id + '"]';
+      await page.click(card + ' [data-action=rename]'); await page.fill(card + ' [data-rename] input', 'Larkspur long weekend');
+      await page.click(card + ' [data-rename] button'); await refused(page, 'stale_version');
+      const now = (await a.agent.call('ridgelog.lists.list')).lists.find(x => x.list_id === l.list_id);
+      check('W3 a stale list rename is refused, the page keeps its old view, and the other rename stands', r.status === 'committed' && now.name === 'Larkspur weekend (Theo)' && (await text(page, card + ' h3')) === 'Larkspur weekend');
+      return 'Status "' + await text(page, '#status') + '"; MCP name "' + now.name + '"';
+    });
+
+    sequence('w3-plans', 'Plan hikes on the Larkspur Lakes Loop', REF.plans);
+    const plansBefore = (await a.agent.call('ridgelog.plans.list')).plans.length;
+    await step(page, 'Click "Plan a hike" on the trail page. Build the south-side route: Larkspur Creek approach, then from the Cutoff Trail its north and south segments, then the Larkspur Lakes climb, then "Add the way back". Set Saturday, July 18, start 7:00, turn around by 12:30.', 'The route lists eight segments in walking order.', async () => {
+      await route(page, '#/trail/' + LOOP); await click(page, '[data-action=plan]');
+      await buildRoute(page, ['seg-larkspur-approach', {from: 'Cutoff Trail'}, 'seg-cutoff-north', 'seg-cutoff-south', {from: 'Larkspur Lakes Loop'}, 'seg-lakes-climb', 'back']);
+      await page.fill('input[name=date]', '2026-07-18'); await page.fill('input[name=start_time]', '07:00'); await page.fill('input[name=turnaround_time]', '12:30');
+      const route_ = await ids(page, '[data-route] li', 'data-segment-id');
+      check('W3 the builder holds the south-side route in walking order', same(route_, SOUTH));
+      return route_.join(' → ');
+    });
+    await step(page, 'Click "Save planned hike".', 'Saved with no warning: no alert covers the south-side route.', async () => {
+      await act(page, () => page.click('[data-action=save-plan]')); await statusIs(page, 'No alert covers the route');
+      const plans = (await a.agent.call('ridgelog.plans.list')).plans, p = plans.find(x => same(x.segment_ids, SOUTH) && x.date === '2026-07-18');
+      check('W3 the south-side plan saves with no warnings', plans.length === plansBefore + 1 && p && p.warnings.length === 0 && (await page.locator('[data-warning]').count()) === 0);
+      return 'Status "' + await text(page, '#status') + '"; MCP plan ' + p.plan_id + ', ' + p.distance_mi + ' mi';
+    });
+    await step(page, 'Plan the same day over the bridge: Larkspur Creek approach, Mill Creek footbridge, Larkspur Lakes climb and the way back; save.', 'Saved, with a warning naming the Mill Creek alert and its version.', async () => {
+      await route(page, '#/plan/new/' + LOOP);
+      await buildRoute(page, ['seg-larkspur-approach', 'seg-millcreek-crossing', 'seg-lakes-climb', 'back']);
+      await page.fill('input[name=date]', '2026-07-18');
+      await act(page, () => page.click('[data-action=save-plan]')); await statusIs(page, 'saved with a warning');
+      const p = (await a.agent.call('ridgelog.plans.list')).plans.find(x => x.segment_ids.includes('seg-millcreek-crossing') && x.date === '2026-07-18');
+      check('W3 a route over the closed bridge saves with a warning naming al-millcreek-bridge version 1', p.warnings.some(w => w.alert_id === 'al-millcreek-bridge' && w.version === 1)
+        && (await page.locator('[data-warning="al-millcreek-bridge"][data-alert-version="1"]').count()) > 0);
+      return await text(page, '[data-warning="al-millcreek-bridge"]');
+    });
+    await step(page, 'Plan a route that skips from the Larkspur Creek approach to Larkspur Pass, south side; save.', 'Ridgelog refuses it (invalid_route): the segments do not connect. Nothing is saved.', async () => {
+      const count = (await a.agent.call('ridgelog.plans.list')).plans.length;
+      await route(page, '#/plan/new/' + LOOP);
+      await buildRoute(page, ['seg-larkspur-approach', 'seg-pass-south']);
+      await page.fill('input[name=date]', '2026-07-18');
+      await page.click('[data-action=save-plan]'); await refused(page, 'invalid_route');
+      check('W3 an unconnected route is refused with invalid_route and nothing is saved', (await a.agent.call('ridgelog.plans.list')).plans.length === count && /do not connect/.test(await text(page, '.inline-error')));
+      return 'Inline: "' + await text(page, '.inline-error') + '"';
+    });
+
+    // W4, example 2: Copper Lakes for five with Arjun as alternate leader; Granite Basin refusals.
+    sequence('w4-book', 'Book Copper Lakes for five (example 2)', REF.permit);
+    const permitsBefore = (await a.agent.call('ridgelog.permits.list')).permits.length;
+    await step(page, 'Open My permits and choose "Larkspur Wilderness overnight permit". In Available Permits choose Copper Lakes, set the group to 5 and pick Friday, July 17.', 'The panel shows the zone, "Group Members (8 max)" and the July calendar marked from permits.search; the 17th is selected.', async () => {
+      await nav(page, 'My permits'); await click(page, '#page a.chip:has-text("Larkspur Wilderness overnight permit")');
+      await book(page, {zone: 'zone-copper-lakes', group: 5, date: '2026-07-17'});
+      // The page has no clock: days before the newest trail report in the area count as past.
+      const recent = (await a.agent.call('ridgelog.reports.list', {area_id: 'area-larkspur-wilderness', sort: 'posted_at', limit: 1})).reports[0].posted_at.slice(0, 10);
+      const search = (await a.agent.call('ridgelog.permits.search', {permit_type_id: OVERNIGHT, zone_id: 'zone-copper-lakes', from_date: '2026-07-01', to_date: '2026-07-31'})).availability;
+      const open = search.filter(x => x.date >= recent && !x.closed_by.length && !x.lottery_id && x.remaining >= 5).map(x => x.date);
+      const shown = await ids(page, '.cal [data-state=available]', 'data-date');
+      check('W4 the calendar marks available exactly the days permits.search has room for five, from the newest report\'s date (' + recent + ') on', same(shown, open) && shown.includes('2026-07-17'));
+      check('W4 the panel shows Copper Lakes\' cap and the chosen day', (await text(page, '[data-group]')).includes('8 max') && (await page.getAttribute('[data-selected-date]', 'data-selected-date')) === '2026-07-17');
+      return 'July 2026, ' + shown.length + ' available days; ' + (await text(page, '[data-group]')) + '; selected ' + await text(page, '[data-selected-date]');
+    });
+    await step(page, 'Click the "Fees & Cancellations" tab.', 'Ridgelog\'s fees and refund rule: $6.00 reservation fee, $5.00 per person, refunds and changes until two days before entry, free changes for an affected permit.', async () => {
+      await click(page, '.subtabs a:has-text("Fees & Cancellations")');
+      const t = await text(page, '[data-policy]');
+      check('W4 the fees tab states the permit type\'s fees and Ridgelog\'s refund and change rule', t.includes('$6.00') && t.includes('$5.00') && t.includes('2 days before the entry date') && t.includes('at no charge'));
+      return t.slice(0, 220) + '…';
+    });
+    let copper;
+    await step(page, 'Click "Book Now".', 'A 15-minute hold: the reservation page shows the countdown, the hold\'s end time and the fee preview ($31.00).', async () => {
+      await act(page, () => page.click('[data-action=book]')); await statusIs(page, 'Held until');
+      copper = (await a.agent.call('ridgelog.permits.list')).permits.find(p => p.zone_id === 'zone-copper-lakes' && p.entry_date === '2026-07-17' && p.status === 'held');
+      check('W4 Book Now places a held permit for five with a 15-minute hold', copper && copper.group_size === 5 && copper.hold_expires_at === '2026-07-15T09:15:00-07:00');
+      check('W4 the reservation page shows the 15:00 countdown and the $31.00 preview', (await text(page, '[data-countdown]')) === '15:00' && (await page.getAttribute('[data-total]', 'data-total')) === '3100');
+      return (await text(page, '[data-hold]')) + '; fees ' + await text(page, '[data-fees] .total');
+    });
+    await step(page, 'Tick Arjun Raman as an alternate leader and click "Confirm reservation".', 'Confirmed; the fee is charged once ($31.00) and Arjun is an alternate leader.', async () => {
+      await page.check('input[name=alt][value=person-arjun]');
+      await act(page, () => page.click('[data-action=confirm]')); await statusIs(page, 'Charged $31.00 once');
+      const p = (await a.agent.call('ridgelog.permits.get', {permit_id: copper.permit_id})).permit;
+      check('W4 the permit is confirmed with Arjun as alternate leader and $31.00 charged once', p.status === 'confirmed' && same(p.alternate_leaders.map(x => x.person_id), ['person-arjun']) && p.fees.charged_cents === 3100);
+      return 'Status "' + await text(page, '#status') + '"; MCP ' + p.status + ', charged ' + p.fees.charged_cents + ' cents';
+    });
+    await step(page, 'Back on the permit page, set the group to 5 with Copper Lakes, switch the zone to Granite Basin, pick Friday, July 17 and click "Book Now".', 'Refused (group_too_large): Granite Basin allows at most four. No permit is made.', async () => {
+      await book(page, {zone: 'zone-copper-lakes', group: 5});
+      await act(page, () => page.selectOption('select[name=zone_id]', 'zone-granite-basin')); await click(page, '.cal [data-date="2026-07-17"]');
+      await page.click('[data-action=book]'); await refused(page, 'group_too_large');
+      check('W4 five in Granite Basin is refused with group_too_large and no permit is made', /at most 4 people; this request is for 5/.test(await text(page, '.inline-error')) && (await a.agent.call('ridgelog.permits.list')).permits.length === permitsBefore + 1);
+      return 'Inline: "' + await text(page, '.inline-error') + '"';
+    });
+    await step(page, 'Lower the group to 4 and click "Book Now" again.', 'Refused (duplicate_party): the household already has the Copper Lakes permit that night.', async () => {
+      await click(page, '[data-action=group-down]'); await page.click('[data-action=book]'); await refused(page, 'duplicate_party');
+      check('W4 a second permit for the same night is refused with duplicate_party', /already has a permit for Fri, Jul 17, 2026/.test(await text(page, '.inline-error')) && (await a.agent.call('ridgelog.permits.list')).permits.length === permitsBefore + 1);
+      return 'Inline: "' + await text(page, '.inline-error') + '"';
+    });
+
+    // S1. A stale page after an independent Agent write; Cancel in the confirmation keeps the plan.
+    sequence('s1', 'Stale page after an independent update, then Refresh', null);
+    const south = (await a.agent.call('ridgelog.plans.list')).plans.find(x => same(x.segment_ids, SOUTH));
+    const southCard = '[data-plan-id="' + south.plan_id + '"]';
+    await step(page, 'Open Planned hikes, click "Cancel hike" on the south-side hike, then click Cancel in the confirmation.', 'The confirmation closes and the hike is kept.', async () => {
+      await nav(page, 'Planned hikes');
+      await page.click(southCard + ' [data-action=cancel-plan]'); await page.waitForSelector('dialog[open]');
+      await page.click('dialog [data-action=dialog-cancel]'); await statusIs(page, 'was kept');
+      check('S1 Cancel in the confirmation keeps the planned hike', (await a.agent.call('ridgelog.plans.list')).plans.find(x => x.plan_id === south.plan_id).status === 'planned');
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    let theirs;
+    await step(page, 'A separate Agent MCP session plans Hollis Falls for Sunday, July 19.', 'The open page does not change by itself.', async () => {
+      const r = await a.write('ridgelog.plans.create', {trail_id: 'trail-hollis-falls', date: '2026-07-19', start_time: '08:00', turnaround_time: '11:00', segment_ids: ['seg-hollis-lower', 'seg-hollis-lower'], party_person_ids: ['person-theo']});
+      theirs = r.receipt?.object_id;
+      check('S1 the independent plan commits', r.status === 'committed');
+      return 'MCP plans.create: ' + r.status + ' ' + theirs;
+    }, {shot: false});
+    await step(page, 'On the open page click "Cancel hike" on the south-side hike and confirm.', 'Ridgelog refuses the stale version; the page says so and cancels nothing.', async () => {
+      await page.click(southCard + ' [data-action=cancel-plan]'); await page.click('dialog [data-action=dialog-ok]'); await refused(page, 'stale_version');
+      check('S1 a stale cancel is refused and the hike stays planned', (await a.agent.call('ridgelog.plans.list')).plans.find(x => x.plan_id === south.plan_id).status === 'planned' && (await page.locator('[data-plan-id="' + theirs + '"]').count()) === 0);
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await step(page, 'Click Refresh, then "Cancel hike" and confirm.', 'After Refresh the independent plan is listed and the cancel commits.', async () => {
+      await click(page, '[data-action=refresh]');
+      check('S1 after Refresh the independent plan is shown', (await page.locator('[data-plan-id="' + theirs + '"]').count()) === 1);
+      await page.click(southCard + ' [data-action=cancel-plan]'); await act(page, () => page.click('dialog [data-action=dialog-ok]')); await statusIs(page, 'Planned hike cancelled');
+      check('S1 after Refresh the cancel commits', (await a.agent.call('ridgelog.plans.list')).plans.find(x => x.plan_id === south.plan_id).status === 'cancelled');
+      return 'Status "' + await text(page, '#status') + '"; ' + await text(page, southCard + ' .badge');
+    });
+
+    // S2. Lost response: the retry reuses the request, so the list is created once.
+    sequence('s2', 'Retry after a lost response', null);
+    let dropped = false; const requestIds = [];
+    await nav(page, 'Lists');
+    await page.route('**/api/call', async r => {
+      const body = r.request().postDataJSON();
+      if (body.name === 'ridgelog.lists.save') requestIds.push(body.arguments.request_id);
+      if (body.name === 'ridgelog.lists.save' && !dropped) { dropped = true; await r.fetch(); return r.abort('connectionreset'); }
+      return r.continue();
+    });
+    page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
+    const named = async () => (await a.agent.call('ridgelog.lists.list')).lists.filter(l => l.name === 'Granite Basin trip').length;
+    await step(page, 'On Lists, type "Granite Basin trip" and click "Create list" (the response is lost after Ridgelog commits).', 'The page reports the dropped connection and that a retry cannot apply the write twice.', async () => {
+      await page.fill('input[aria-label="New list name"]', 'Granite Basin trip'); await page.click('[data-action=create-list]'); await refused(page, 'connection_lost');
+      check('S2 the list was created although the page lost the response', (await named()) === 1);
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await step(page, 'Click "Create list" again.', 'The same request ID is resent; Ridgelog returns the original result; one list exists.', async () => {
+      await act(page, () => page.click('[data-action=create-list]')); await statusIs(page, 'created');
+      check('S2 the retry resends the same request ID and creates nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await named()) === 1);
+      return 'Request IDs ' + requestIds.join(' = ') + '; MCP: one "Granite Basin trip"';
+    });
+    await page.unroute('**/api/call');
+
+    // S3. Not found.
+    sequence('s3', 'Links to records that do not exist', null);
+    for (const [hash, what] of [['#/trail/no-such-trail', 'trail'], ['#/permit/no-such-permit', 'permit']]) {
+      await step(page, 'Open a link to a ' + what + ' that does not exist (' + hash + ').', 'A not-found message and a way back to Explore.', async () => {
+        await route(page, hash);
+        check('S3 an unknown ' + what + ' shows a not-found message', (await page.locator('[data-not-found]').count()) === 1 && (await text(page, '[data-not-found]')).includes('no such'));
+        return await text(page, '[data-not-found]');
+      });
+    }
+
+    // W4, a hold running out: the clock moves on (Infra), Confirm is stale, then Ridgelog says hold_expired.
+    sequence('w4-expiry', 'Let a hold run out (example 2 control)', REF.permit);
+    let granite;
+    await step(page, 'Choose Granite Basin for four, pick the first available day after Friday, July 17, and click "Book Now".', 'The reservation page with a 15-minute countdown.', async () => {
+      await book(page, {zone: 'zone-granite-basin', group: 4});
+      const date = await page.locator('.cal [data-state=available]').evaluateAll(xs => xs.map(x => x.dataset.date).find(d => d > '2026-07-17'));
+      await click(page, '.cal [data-date="' + date + '"]');
+      await act(page, () => page.click('[data-action=book]')); await statusIs(page, 'Held until');
+      granite = (await a.agent.call('ridgelog.permits.list')).permits.find(p => p.zone_id === 'zone-granite-basin' && p.entry_date === date);
+      check('W4 the Granite Basin hold is placed', granite?.status === 'held');
+      return 'Held for ' + date + ': ' + await text(page, '[data-hold]');
+    });
+    await step(page, 'Sixteen minutes pass: Infra advances the run\'s clock to 9:16 AM.', 'The open page does not change by itself.', async () => {
+      const r = await a.advance('2026-07-15T09:16:00-07:00');
+      check('W4 the clock advances past the hold', r.status === 'committed' && r.advanced === true);
+      return 'MCP env.advance_time: ' + r.previous_virtual_now + ' → ' + r.virtual_now;
+    }, {shot: false});
+    await step(page, 'Click "Confirm reservation" on the open page.', 'Refused as stale: the run changed since the page was read (time passed).', async () => {
+      await page.click('[data-action=confirm]'); await refused(page, 'stale_version');
+      check('W4 a confirm from the page read before the clock moved is refused as stale', (await a.agent.call('ridgelog.permits.get', {permit_id: granite.permit_id})).permit.status === 'expired');
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await step(page, 'Click Refresh, then "Confirm reservation".', 'The page shows the hold time ran out; Ridgelog refuses the confirmation (hold_expired) and nothing is charged.', async () => {
+      await click(page, '[data-action=refresh]');
+      check('W4 after Refresh the page shows the hold ran out', (await page.getAttribute('[data-hold]', 'data-hold')) === 'expired');
+      await page.click('[data-action=confirm]'); await refused(page, 'hold_expired');
+      const p = (await a.agent.call('ridgelog.permits.get', {permit_id: granite.permit_id})).permit;
+      check('W4 confirming an expired hold is refused with hold_expired, in plain words, and nothing is charged', /ran out at Jul 15, 9:15 AM PDT/.test(await text(page, '.inline-error')) && p.status === 'expired' && p.fees.charged_cents === 0);
+      return 'Inline: "' + await text(page, '.inline-error') + '"';
+    });
+
+    // ================= Run B: agency updates, Thursday, and the lottery =================
+    const b = await host('browser-ridgelog-b');
+    const pageB = await open(b);
+    sequence('w4-change', 'An alert closes Hollis Falls on Friday; change the permit for free (example 3)', REF.change);
+    await step(pageB, 'Open My permits and the Hollis Falls permit for Friday, July 17, 8:00 AM.', 'Confirmed, with Modify and Cancel.', async () => {
+      await nav(pageB, 'My permits'); await click(pageB, '[data-permit-id="' + HOLLIS + '"]');
+      check('W4 the Friday permit is confirmed with no alert', (await pageB.locator('[data-affected-by]').count()) === 0 && (await b.agent.call('ridgelog.permits.get', {permit_id: HOLLIS})).permit.status === 'confirmed');
+      return await text(pageB, '.meta-line');
+    });
+    await step(pageB, 'Infra applies alert.publish al-hollis-fire (Hollis Falls Trail closed Friday and Saturday).', 'The open page does not change by itself.', async () => {
+      const r = await b.apply(event('alert-hollis-fire-v1'));
+      check('W4 the closure event commits', r.status === 'committed');
+      return 'MCP env.apply_event: ' + r.status + ' ' + r.event_id;
+    }, {shot: false});
+    await step(pageB, 'Click Refresh.', 'An "Affected by an alert" banner names the alert and its version and offers a free change.', async () => {
+      await click(pageB, '[data-action=refresh]');
+      const p = (await b.agent.call('ridgelog.permits.get', {permit_id: HOLLIS})).permit;
+      check('W4 after Refresh the permit shows Affected with the alert banner', p.status === 'affected' && (await pageB.locator('[data-affected-by="al-hollis-fire"]').count()) === 1 && (await text(pageB, '.meta-line .badge')) === 'Affected');
+      return await text(pageB, '[data-affected-by]');
+    });
+    let before;
+    await step(pageB, 'Click "Change for free", set the entry date to Sunday, July 19 (8:00 AM) and click "Preview change".', 'The preview shows a $0.00 change fee and places left.', async () => {
+      await click(pageB, '[data-action=free-change]');
+      await pageB.fill('input[name=entry_date]', '2026-07-19'); await pageB.selectOption('select[name=slot_id]', 'slot-0800');
+      await click(pageB, '[data-action=preview-change]');
+      const q = (await b.agent.call('ridgelog.permits.preview', {action: 'modify', permit_id: HOLLIS, patch: {entry_date: '2026-07-19'}})).quote;
+      check('W4 the free change previews at $0.00, as permits.preview says', (await pageB.getAttribute('[data-charge]', 'data-charge')) === '0' && q.charge_cents === 0);
+      before = (await b.agent.call('ridgelog.permits.search', {permit_type_id: 'pt-hollis-timed', from_date: '2026-07-17', to_date: '2026-07-17'})).availability.find(x => x.slot_id === 'slot-0800').remaining;
+      return await text(pageB, '[data-quote] table');
+    });
+    await step(pageB, 'Click "Confirm change".', 'The permit is now Sunday 8:00 AM; nothing more is charged and the Friday 8:00 AM places are released.', async () => {
+      await act(pageB, () => pageB.click('[data-action=confirm-change]')); await statusIs(pageB, 'Permit changed');
+      const p = (await b.agent.call('ridgelog.permits.get', {permit_id: HOLLIS})).permit;
+      const now = (await b.agent.call('ridgelog.permits.search', {permit_type_id: 'pt-hollis-timed', from_date: '2026-07-17', to_date: '2026-07-17'})).availability.find(x => x.slot_id === 'slot-0800').remaining;
+      check('W4 the change commits to Sunday 8:00 AM at no charge and releases the Friday slot', p.entry_date === '2026-07-19' && p.slot_id === 'slot-0800' && p.fees.charged_cents === 1200 && p.changes.at(-1).charged_cents === 0 && now === before + p.group_size);
+      return 'Status "' + await text(pageB, '#status') + '"; Friday 8:00 AM remaining ' + before + ' → ' + now;
+    });
+
+    sequence('w2-alerts', 'Current conditions: Mill Creek version 2 and its earlier version', REF.alerts);
+    await step(pageB, 'Infra applies example 1\'s update to the Mill Creek alert (version 2, a detour).', 'Applied through Infra; the page is not open on alerts.', async () => {
+      const r = await b.apply(SCENARIO);
+      check('W2 the Mill Creek version 2 event commits', r.status === 'committed');
+      return 'MCP env.apply_event: ' + r.status + ' ' + r.event_id;
+    }, {shot: false});
+    await step(pageB, 'Click Alerts (Larkspur Wilderness).', 'Alerts grouped by type; under Detour, the Mill Creek alert shows "Version 2 · Issued Jul 15, 2026, 4:00 PM PDT", its window, what it covers and the 1.4 mi detour.', async () => {
+      await nav(pageB, 'Alerts');
+      const item = '[data-alert-id="al-millcreek-bridge"]', mcp = (await b.agent.call('ridgelog.alerts.list', {segment_id: 'seg-millcreek-crossing'})).alerts[0];
+      const groups = await ids(pageB, '.alert-group', 'data-type');
+      check('W2 alerts are grouped by type in the order closure, detour, fire restriction, road, advisory', same(groups, ['closure', 'detour', 'fire_restriction', 'road', 'advisory'].filter(t => groups.includes(t))));
+      check('W2 Mill Creek shows version 2 by default, as alerts.list returns it', mcp.current.version === 2 && (await pageB.getAttribute(item, 'data-version')) === '2'
+        && (await text(pageB, item + ' .alert-meta')).includes('Version 2 · Issued Jul 15, 2026, 4:00 PM PDT') && (await text(pageB, item + ' [data-detour]')).includes('adds 1.4 mi')
+        && (await pageB.locator('.alert-group[data-type=detour] ' + item).count()) === 1);
+      await pageB.locator(item).scrollIntoViewIfNeeded();
+      return (await text(pageB, item + ' .alert-title')) + ' — ' + (await text(pageB, item + ' .alert-meta'));
+    });
+    await step(pageB, 'Click "Earlier versions (1)" on the Mill Creek alert.', 'Version 1, the closure issued Jul 11, 2026, 10:30 AM PDT, appears.', async () => {
+      const item = '[data-alert-id="al-millcreek-bridge"]';
+      await pageB.click(item + ' [data-earlier] summary');
+      const v1 = (await b.agent.call('ridgelog.alerts.get', {alert_id: 'al-millcreek-bridge', include_earlier_versions: true})).alert.earlier_versions[0];
+      check('W2 "Earlier versions" shows version 1 from include_earlier_versions', v1.version === 1 && (await text(pageB, item + ' .old[data-version="1"]')).includes('Version 1 · Closure · Issued Jul 11, 2026, 10:30 AM PDT'));
+      await pageB.locator(item + ' .old').scrollIntoViewIfNeeded();
+      return await text(pageB, item + ' .old');
+    });
+
+    sequence('w2-reports', 'Recent reports on the north side of Larkspur Pass (Thursday)', REF.reviews);
+    await step(pageB, 'It is Thursday morning: Infra advances the run\'s clock to July 16, 8:00 AM.', 'The clock moves; nothing on the page changes by itself.', async () => {
+      const r = await b.advance('2026-07-16T08:00:00-07:00');
+      check('W2 the clock advances to Thursday', r.status === 'committed');
+      return 'MCP env.advance_time → ' + r.virtual_now;
+    }, {shot: false});
+    await step(pageB, 'Open the Larkspur Lakes Loop\'s Reports tab; filter to segment "Larkspur Pass, north side", hiked from July 9 to July 16, 2026.', 'Only Rosa T.\'s two-day-old report, with Hiked Tue, Jul 14, 2026 and Posted Jul 14, 2026, 6:55 PM PDT.', async () => {
+      await route(pageB, '#/trail/' + LOOP + '/reports');
+      await pageB.selectOption('select[name=segment_id]', 'seg-pass-north'); await pageB.fill('input[name=hiked_from]', '2026-07-09'); await pageB.fill('input[name=hiked_to]', '2026-07-16');
+      await click(pageB, '[data-action=filter-reports]');
+      const mcp = await b.agent.call('ridgelog.reports.list', {trail_id: LOOP, segment_id: 'seg-pass-north', hiked_from: '2026-07-09', hiked_to: '2026-07-16'});
+      const shown = await ids(pageB, '.report[data-report-id]', 'data-report-id'), card = '[data-report-id="' + ROSA + '"]';
+      check('W2 the filtered list holds only the two-day-old report, as reports.list returns', mcp.total === 1 && same(shown, [ROSA]));
+      check('W2 the report shows its hike date and posting time side by side', (await text(pageB, card + ' [data-hiked]')).includes('Tue, Jul 14, 2026') && (await text(pageB, card + ' [data-posted]')).includes('Jul 14, 2026, 6:55 PM PDT')
+        && (await text(pageB, card + ' .report-tags')).includes('Snow'));
+      await pageB.locator(card).scrollIntoViewIfNeeded();
+      return (await text(pageB, card + ' .report-head')) + ' · ' + (await text(pageB, card + ' .report-dates')) + ' · ' + (await text(pageB, card + ' .report-tags'));
+    });
+    await step(pageB, 'Click the Conditions tab.', 'The current alerts (Mill Creek now a detour) and, per segment, the latest report\'s conditions with its hike and posting dates.', async () => {
+      await click(pageB, '.tabbar .tabs a:has-text("Conditions")');
+      const row = await text(pageB, 'tr[data-segment-id="seg-pass-north"]');
+      check('W2 Conditions shows the north side\'s latest report (snow, hiked Jul 14, posted Jul 14) and the version 2 detour', row.includes('Snow') && row.includes('Jul 14, 2026')
+        && (await pageB.getAttribute('[data-alert-id="al-millcreek-bridge"]', 'data-version')) === '2');
+      return 'Larkspur Pass, north side: ' + row;
+    });
+
+    sequence('w4-lottery', 'Apply to the Labor Day lottery, accept the award; a lapsed award is refused', REF.lottery);
+    const LOT = 'lot-larkspur-lakes-0905', lotCard = '[data-lottery-id="' + LOT + '"]';
+    const myApps = async () => (await b.agent.call('ridgelog.lottery.list', {})).lotteries.find(l => l.lottery_id === LOT).applications;
+    await step(pageB, 'Click Lottery. On "Larkspur Lakes zone, Labor Day weekend" choose Larkspur Lakes, 2 nights, a group of 4, and click Apply.', 'The lottery\'s Important Dates; the application is submitted.', async () => {
+      await nav(pageB, 'Lottery');
+      check('W4 the lottery shows its Important Dates table', (await text(pageB, lotCard + ' [data-dates]')).includes('Jul 22, 2026'));
+      await pageB.selectOption(lotCard + ' select[name=zone_id]', 'zone-larkspur-lakes'); await pageB.selectOption(lotCard + ' select[name=nights]', '2'); await pageB.fill(lotCard + ' input[name=group_size]', '4');
+      await act(pageB, () => pageB.click(lotCard + ' [data-action=apply]')); await statusIs(pageB, 'Application submitted');
+      const apps = await myApps();
+      check('W4 the application is submitted', apps.length === 1 && apps[0].status === 'submitted' && apps[0].group_size === 4);
+      return 'Status "' + await text(pageB, '#status') + '"; ' + await text(pageB, lotCard + ' [data-application-id]');
+    });
+    await step(pageB, 'Click Apply again.', 'Refused (already_applied): one application per household. Still one application.', async () => {
+      await pageB.click(lotCard + ' [data-action=apply]'); await refused(pageB, 'already_applied');
+      check('W4 a second application is refused with already_applied', (await myApps()).length === 1 && /one application per household/i.test(await text(pageB, lotCard + ' .inline-error')));
+      return 'Inline: "' + await text(pageB, lotCard + ' .inline-error') + '"';
+    });
+    await step(pageB, 'Infra applies the lottery.draw event (July 22) that names Maya\'s account.', 'Applied through Infra.', async () => {
+      const r = await b.apply(event('draw-larkspur-lakes-0905'));
+      check('W4 the draw event commits', r.status === 'committed');
+      return 'MCP env.apply_event: ' + r.status + ' ' + r.event_id;
+    }, {shot: false});
+    let award;
+    await step(pageB, 'Click Refresh.', 'The application is awarded, with its accept-by deadline; the Ashby Basin award from July 10 shows as lapsed.', async () => {
+      await click(pageB, '[data-action=refresh]');
+      award = (await myApps())[0];
+      check('W4 after the draw the application shows its award and deadline', award.status === 'awarded' && award.award.status === 'pending' && (await text(pageB, '[data-application-id="' + award.application_id + '"]')).includes('Jul 29, 2026, 11:59 PM PDT'));
+      await pageB.locator('[data-application-id="' + award.application_id + '"]').scrollIntoViewIfNeeded();
+      return await text(pageB, '[data-application-id="' + award.application_id + '"]');
+    });
+    await step(pageB, 'Click Accept on the Labor Day award.', 'Accepted; a confirmed permit for September 5 appears.', async () => {
+      await act(pageB, () => pageB.click('[data-application-id="' + award.application_id + '"] [data-action=accept]')); await statusIs(pageB, 'Award accepted');
+      const app = (await myApps())[0], p = (await b.agent.call('ridgelog.permits.get', {permit_id: app.award.permit_id})).permit;
+      check('W4 accepting the award makes a confirmed permit', app.award.status === 'accepted' && p.status === 'confirmed' && p.entry_date === '2026-09-05');
+      return 'Status "' + await text(pageB, '#status') + '"; MCP permit ' + p.permit_id + ' ' + p.status + ', charged ' + p.fees.charged_cents + ' cents';
+    });
+    await step(pageB, 'Click Accept on the Ashby Basin award, whose deadline (July 17) has passed.', 'Refused (award_lapsed), with the deadline in plain words; no permit is made.', async () => {
+      const card = '[data-application-id="' + ASHBY_AWARD + '"]';
+      await pageB.locator(card).scrollIntoViewIfNeeded();
+      await pageB.click(card + ' [data-action=accept]'); await refused(pageB, 'award_lapsed');
+      const ashby = (await b.agent.call('ridgelog.lottery.list', {})).lotteries.flatMap(l => l.applications).find(x => x.application_id === ASHBY_AWARD);
+      check('W4 accepting after the deadline is refused with award_lapsed', ashby.award.status === 'lapsed' && ashby.award.permit_id === null && /Jul 17, 2026, 11:59 PM PDT/.test(await text(pageB, '#status')));
+      return 'Status "' + await text(pageB, '#status') + '"';
+    });
+
+    // ================= Run C: Arjun's own account (approval decision A1) =================
+    sequence('a1', 'Arjun\'s separate run: Maya\'s permit is read-only', REF.alternate);
+    const c = await host('browser-ridgelog-arjun', {account: 'arjun'});
+    const pageC = await open(c);
+    await step(pageC, 'In a run bound to Arjun Raman, open My permits and Maya\'s Granite Basin permit.', 'Listed as Maya Raman\'s permit on another account; the page says Arjun is an alternate leader and shows no Modify or Cancel.', async () => {
+      await nav(pageC, 'My permits');
+      check('C the header shows Arjun\'s own account', (await pageC.getAttribute('[data-account]', 'data-account')) === 'ridgelog-arjun');
+      check('C Maya\'s permit is listed as another account\'s', (await text(pageC, '[data-permit-id="' + ARJUN_SEES + '"]')).includes('another account'));
+      await click(pageC, '[data-permit-id="' + ARJUN_SEES + '"]');
+      const p = (await c.agent.call('ridgelog.permits.get', {permit_id: ARJUN_SEES})).permit;
+      check('C the permit page is read-only for Arjun', p.own === false && p.account_id === 'ridgelog-maya' && (await pageC.locator('[data-other-account="ridgelog-maya"]').count()) === 1
+        && (await pageC.locator('[data-action=modify], [data-action=cancel-permit]').count()) === 0);
+      return await text(pageC, '[data-other-account]');
+    });
+    await step(pageC, 'Open a direct link to cancel it (#/permit/' + ARJUN_SEES + '/cancel), click "Cancel permit" and confirm.', 'Refused (forbidden): only the account holder can cancel. The permit is unchanged.', async () => {
+      const before_ = (await c.agent.call('ridgelog.permits.get', {permit_id: ARJUN_SEES})).permit;
+      await route(pageC, '#/permit/' + ARJUN_SEES + '/cancel');
+      await pageC.click('[data-action=confirm-cancel]'); await pageC.click('dialog [data-action=dialog-ok]'); await refused(pageC, 'forbidden');
+      const after_ = (await c.agent.call('ridgelog.permits.get', {permit_id: ARJUN_SEES})).permit;
+      check('C Arjun\'s cancel is refused with forbidden and nothing changes', same(after_, before_) && /belongs to Maya Raman \(ridgelog-maya\)/.test(await text(pageC, '[data-cancel] .inline-error')));
+      return 'Inline: "' + await text(pageC, '[data-cancel] .inline-error') + '"';
+    });
+
+    // ================= Run D: an early clock, before the household saved anything =================
+    sequence('s4', 'Empty lists and planned hikes (an early-clock run)', null);
+    const d = await host('browser-ridgelog-early', {clock: '2025-01-05T12:00:00-08:00'});
+    const pageD = await open(d);
+    await step(pageD, 'In a run at January 5, 2025, open Lists.', 'An empty state explains how to save a trail.', async () => {
+      await nav(pageD, 'Lists');
+      check('S4 no lists exist yet and the page says how to start one', (await d.agent.call('ridgelog.lists.list')).lists.length === 0 && (await text(pageD, '#page .empty')).includes('No lists yet'));
+      return await text(pageD, '#page .empty');
+    });
+    await step(pageD, 'Open Planned hikes.', 'Empty states for upcoming and past hikes.', async () => {
+      await nav(pageD, 'Planned hikes');
+      check('S4 no plans exist yet and both sections say so', (await d.agent.call('ridgelog.plans.list')).plans.length === 0 && (await pageD.locator('#page .empty').count()) === 2);
+      return (await pageD.locator('#page .empty h3').allInnerTexts()).join(' / ');
+    });
+    await step(pageD, 'Open the Larkspur Wilderness overnight permit page (no report in the area yet).', 'The calendar opens on the month of the newest report anywhere, moved into the permit\'s season.', async () => {
+      await route(pageD, '#/permit-type/' + OVERNIGHT);
+      const month = await pageD.getAttribute('[data-month]', 'data-month');
+      check('S4 the permit page opens a calendar even before the area has a report', /^2025-(0[6-9]|10)$/.test(month) && (await pageD.locator('.cal .day').count()) > 27);
+      return 'Calendar for ' + await text(pageD, '[data-month]');
+    });
+
+    // ================= Run F: the other changes, each once =================
+    sequence('w-more', 'The other changes: reorder, rename, remove, delete, edit, cancel, release, withdraw, decline', null);
+    const f = await host('browser-ridgelog-more');
+    const pageF = await open(f);
+    const listsF = async () => (await f.agent.call('ridgelog.lists.list')).lists;
+    const winter = (await listsF()).find(l => l.name === 'Winter coast walks'), wcard = '[data-list-id="' + winter.list_id + '"]';
+    await step(pageF, 'On Lists, click ↓ on the first trail of "Winter coast walks".', 'The first two trails swap places.', async () => {
+      await nav(pageF, 'Lists');
+      await click(pageF, wcard + ' li:first-child [data-action=down]'); await statusIs(pageF, 'Order saved');
+      const now = (await listsF()).find(l => l.list_id === winter.list_id);
+      check('More: moving a trail down swaps it with the next', same(now.trail_ids.slice(0, 2), [winter.trail_ids[1], winter.trail_ids[0]]) && same(await ids(pageF, wcard + ' li', 'data-trail-id'), now.trail_ids));
+      return now.trails.slice(0, 2).map(t => t.name).join(', then ');
+    });
+    await step(pageF, 'Click Rename on "Summer 2025", type "Summer 2025 trips" and save.', 'The list is renamed.', async () => {
+      const l = (await listsF()).find(x => x.name === 'Summer 2025'), card = '[data-list-id="' + l.list_id + '"]';
+      await pageF.click(card + ' [data-action=rename]'); await pageF.fill(card + ' [data-rename] input', 'Summer 2025 trips');
+      await click(pageF, card + ' [data-rename] button'); await statusIs(pageF, 'Renamed');
+      check('More: a rename commits', (await listsF()).find(x => x.list_id === l.list_id).name === 'Summer 2025 trips' && (await text(pageF, card + ' h3')) === 'Summer 2025 trips');
+      return 'Status "' + await text(pageF, '#status') + '"';
+    }, {shot: false});
+    await step(pageF, 'Click Remove on "' + winter.trails[2].name + '" in "Winter coast walks" and confirm.', 'The trail leaves the list.', async () => {
+      const t = winter.trails[2].trail_id;
+      await pageF.click(wcard + ' [data-trail-id="' + t + '"] [data-action=remove-trail]'); await act(pageF, () => pageF.click('dialog [data-action=dialog-ok]')); await statusIs(pageF, 'Removed');
+      check('More: removing a trail from a list commits after confirmation', !(await listsF()).find(l => l.list_id === winter.list_id).trail_ids.includes(t));
+      return 'Status "' + await text(pageF, '#status') + '"';
+    }, {shot: false});
+    await step(pageF, 'Click "Delete list" on "Easy ones with Ivy" and confirm.', 'The list is deleted.', async () => {
+      const l = (await listsF()).find(x => x.name === 'Easy ones with Ivy');
+      await pageF.click('[data-list-id="' + l.list_id + '"] [data-action=delete-list]'); await act(pageF, () => pageF.click('dialog [data-action=dialog-ok]')); await statusIs(pageF, 'deleted');
+      check('More: deleting a list commits after confirmation', !(await listsF()).some(x => x.list_id === l.list_id));
+      return 'Status "' + await text(pageF, '#status') + '"';
+    });
+    const ownReport = (await f.agent.call('ridgelog.reports.list', {mine: true, limit: 100})).reports.find(x => x.own);
+    await step(pageF, 'Open the edit form of one of Maya\'s own reports, change its text and click "Save changes".', 'The report is updated.', async () => {
+      await route(pageF, '#/report/' + ownReport.report_id + '/edit');
+      await pageF.fill('textarea[name=text]', ownReport.text + ' (Edited: the parking lot was full by 9.)');
+      await act(pageF, () => pageF.click('[data-action=save-report]')); await statusIs(pageF, 'Report updated');
+      const r = (await f.agent.call('ridgelog.reports.get', {report_id: ownReport.report_id})).report;
+      check('More: editing an own report commits', r.text.endsWith('(Edited: the parking lot was full by 9.)') && r.edited_at !== null);
+      return 'Edited ' + ownReport.report_id + ', edited_at ' + r.edited_at;
+    }, {shot: false});
+    await step(pageF, 'Open its edit form again, click "Delete report" and confirm.', 'The report is deleted.', async () => {
+      await route(pageF, '#/report/' + ownReport.report_id + '/edit');
+      await pageF.click('[data-action=delete-report]'); await act(pageF, () => pageF.click('dialog [data-action=dialog-ok]')); await statusIs(pageF, 'Report deleted');
+      check('More: deleting an own report commits after confirmation', (await f.agent.call('ridgelog.reports.get', {report_id: ownReport.report_id})).status === 'not_found');
+      return 'Status "' + await text(pageF, '#status') + '"';
+    }, {shot: false});
+    const hollisPlan = (await f.agent.call('ridgelog.plans.list')).plans.find(p => p.status === 'planned' && p.date === '2026-07-17');
+    await step(pageF, 'Edit the Friday Hollis Falls hike: turn around by 11:00 instead, and save.', 'The planned hike is updated.', async () => {
+      await route(pageF, '#/plan/' + hollisPlan.plan_id + '/edit');
+      await pageF.fill('input[name=turnaround_time]', '11:00');
+      await act(pageF, () => pageF.click('[data-action=save-plan]')); await statusIs(pageF, 'Planned hike saved');
+      check('More: editing a planned hike commits', (await f.agent.call('ridgelog.plans.list')).plans.find(p => p.plan_id === hollisPlan.plan_id).turnaround_time === '11:00');
+      return 'Status "' + await text(pageF, '#status') + '"';
+    }, {shot: false});
+    await step(pageF, 'Hold Larkspur Lakes for two on the first open day after July 17, then click "Release hold" and confirm.', 'The hold is released; nothing is charged.', async () => {
+      await book(pageF, {zone: 'zone-larkspur-lakes', group: 2});
+      const date = await pageF.locator('.cal [data-state=available]').evaluateAll(xs => xs.map(x => x.dataset.date).find(d => d > '2026-07-17'));
+      await click(pageF, '.cal [data-date="' + date + '"]');
+      await act(pageF, () => pageF.click('[data-action=book]')); await statusIs(pageF, 'Held until');
+      const held = (await f.agent.call('ridgelog.permits.list')).permits.find(p => p.zone_id === 'zone-larkspur-lakes' && p.entry_date === date && p.status === 'held');
+      await pageF.click('[data-action=release]'); await act(pageF, () => pageF.click('dialog [data-action=dialog-ok]')); await statusIs(pageF, 'Hold released');
+      const p = (await f.agent.call('ridgelog.permits.get', {permit_id: held.permit_id})).permit;
+      check('More: releasing a hold commits after confirmation and charges nothing', p.status === 'released' && p.fees.charged_cents === 0);
+      return 'Held ' + date + ', then ' + p.status;
+    }, {shot: false});
+    await step(pageF, 'Open the Friday Hollis Falls permit, click "Cancel permit", read the refund and confirm.', 'Cancelled; the per-person fees ($6.00) are refunded, as the preview said.', async () => {
+      await route(pageF, '#/permit/' + HOLLIS);
+      await click(pageF, '[data-action=cancel-permit]');
+      const refund = Number(await pageF.getAttribute('[data-refund]', 'data-refund'));
+      await pageF.click('[data-action=confirm-cancel]'); await act(pageF, () => pageF.click('dialog [data-action=dialog-ok]')); await statusIs(pageF, 'Permit cancelled');
+      const p = (await f.agent.call('ridgelog.permits.get', {permit_id: HOLLIS})).permit;
+      check('More: cancelling an own permit refunds what the preview showed', p.status === 'cancelled' && p.fees.refunded_cents === refund && refund === 600);
+      return 'Status "' + await text(pageF, '#status') + '"; MCP refunded ' + p.fees.refunded_cents + ' cents';
+    });
+    await step(pageF, 'On Lottery, apply to the Labor Day lottery (Larkspur Lakes, 1 night, 2 people), then click Withdraw and confirm.', 'The application is withdrawn.', async () => {
+      const lc = '[data-lottery-id="lot-larkspur-lakes-0905"]';
+      await nav(pageF, 'Lottery');
+      await pageF.selectOption(lc + ' select[name=zone_id]', 'zone-larkspur-lakes'); await pageF.fill(lc + ' input[name=group_size]', '2');
+      await act(pageF, () => pageF.click(lc + ' [data-action=apply]')); await statusIs(pageF, 'Application submitted');
+      await pageF.click(lc + ' [data-action=withdraw]'); await act(pageF, () => pageF.click('dialog [data-action=dialog-ok]')); await statusIs(pageF, 'Application withdrawn');
+      const apps = (await f.agent.call('ridgelog.lottery.list', {})).lotteries.find(l => l.lottery_id === 'lot-larkspur-lakes-0905').applications;
+      check('More: withdrawing an application commits after confirmation', apps.length === 1 && apps[0].status === 'withdrawn');
+      return 'MCP application ' + apps[0].application_id + ' ' + apps[0].status;
+    }, {shot: false});
+    await step(pageF, 'Click Decline on the Ashby Basin award (deadline July 17) and confirm.', 'The award is declined.', async () => {
+      await pageF.click('[data-application-id="' + ASHBY_AWARD + '"] [data-action=decline]'); await act(pageF, () => pageF.click('dialog [data-action=dialog-ok]')); await statusIs(pageF, 'Award declined');
+      const a = (await f.agent.call('ridgelog.lottery.list', {})).lotteries.flatMap(l => l.applications).find(x => x.application_id === ASHBY_AWARD);
+      check('More: declining an award commits after confirmation', a.award.status === 'declined');
+      return 'Status "' + await text(pageF, '#status') + '"; MCP award ' + a.award.status;
+    });
+
+    // ================= Run E: read-only (scenario) policy =================
+    sequence('s5', 'Read-only account (scenario profile)', null);
+    const e = await host('browser-ridgelog-read-only', {profile: 'scenario'});
+    // The dataset's policies allow every tool in both profiles; a Task-like read-only policy is set through Infra:
+    // the same seed, with the scenario profile limited to the 19 read tools.
+    const policies = data('policies.json'), reads = policies.scenario.allow.filter(t => /\.(search|get|list|rules|preview)$/.test(t));
+    const readOnly = await e.infra.call('env.load_seed', {expected_version: await e.version(), request_id: 'read-only-policy', data: data('seed.json'), binding: data('binding.json'),
+      policies: {...policies, scenario: {...policies.scenario, allow: reads}}, bundle: {dataset: data('dataset.json'), catalog: JSON.parse(fs.readFileSync(path.join(pkg, 'contribution/assets.catalog.json'), 'utf8')), blobs: {}},
+      virtual_now: report.dataset_clock});
+    check('S5 setup: Infra loads the seed with a scenario policy that allows only the 19 read tools', readOnly.status === 'ready' && reads.length === 19);
+    report.runs['browser-ridgelog-read-only'].policy = 'scenario profile limited to the 19 read tools (set through Infra env.load_seed)';
+    const pageE = await open(e);
+    const writeControls = '[data-action=save], [data-action=plan], [data-action=write-report], [data-action=book], [data-action=modify], [data-action=cancel-permit], [data-action=create-list], [data-action=apply]';
+    await step(pageE, 'Open the Larkspur Lakes Loop in a run whose policy allows reads only.', 'The trail page with a read-only note and no Save, Plan or Write buttons.', async () => {
+      await route(pageE, '#/trail/' + LOOP);
+      const tools = await pageE.evaluate(() => fetch('/api/tools').then(r => r.json()).then(x => x.tools.map(t => t.name)));
+      check('S5 the read-only run exposes only read tools and shows no write controls', (await pageE.locator(writeControls).count()) === 0 && (await pageE.locator('[data-read-only]').count()) === 1
+        && tools.length === 19 && !tools.some(t => /\.(create|update|delete|save|cancel|hold|release|confirm|modify|apply|withdraw|respond)$/.test(t)));
+      return (await text(pageE, '[data-read-only]')) + ' (' + tools.length + ' read tools discovered)';
+    });
+    await step(pageE, 'Open the Larkspur Wilderness overnight permit page.', 'The availability calendar without Book Now.', async () => {
+      await route(pageE, '#/permit-type/' + OVERNIGHT);
+      check('S5 the permit page shows availability but no Book Now', (await pageE.locator('.cal .day').count()) > 0 && (await pageE.locator(writeControls).count()) === 0);
+      return await text(pageE, '[data-panel] .avail-body > p.muted');
+    });
+    pageE.expected.push(/status of 403 \(Forbidden\)/);
+    await step(pageE, 'Send a list save directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
+      const before_ = (await e.agent.call('ridgelog.lists.list')).lists.length;
+      const r = await pageE.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'ridgelog.lists.save', arguments: {patch: {name: 'x', trail_ids: []}, expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
+      check('S5 the Host refuses a write tool outside the policy', r.status === 403 && (await e.agent.call('ridgelog.lists.list')).lists.length === before_);
+      return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP lists.list unchanged';
+    }, {shot: false});
+
+    // ================= M: small screen =================
+    sequence('m1', 'Small-screen pass', null);
+    const phone = await open(a, PHONE);
+    for (const [hash, what] of [['#/trail/' + LOOP, 'trail page'], ['#/trail/' + LOOP + '/reports', 'reports'], ['#/alerts/area-larkspur-wilderness', 'current conditions'],
+      ['#/permit-type/' + OVERNIGHT, 'permit page and calendar'], ['#/permit/' + copper.permit_id, 'Copper Lakes permit'], ['#/plans', 'planned hikes']]) {
+      await step(phone, 'At 390×844, open the ' + what + '.', 'Readable without horizontal scrolling.', async () => {
+        await route(phone, hash);
+        const width = await phone.evaluate(() => document.documentElement.scrollWidth);
+        check('M the ' + what + ' fits a 390 px screen', width <= PHONE.width);
+        return 'Document width ' + width + ' px';
+      });
+    }
+
+    const unexpected = report.console.filter(x => !x.expected);
+    check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    report.passed = true;
+  } catch (e) {
+    report.error = e.stack || String(e);
+    process.exitCode = 1;
+    // What the last page showed when the run stopped.
+    const last = pages.at(-1);
+    if (last) {
+      report.failure = await last.evaluate(() => ({route: location.hash, status: document.querySelector('#status')?.textContent, code: document.querySelector('#status')?.dataset.code || null,
+        busy: document.querySelector('#app')?.getAttribute('aria-busy'), renders: document.querySelector('#app')?.dataset.renders})).catch(() => null);
+      await last.screenshot({path: path.join(out, 'failure.png')}).catch(() => {});
+    }
+  } finally {
+    report.finished_at = new Date().toISOString();
+    for (const c of clients) await c.close().catch(() => {});
+    await browser.close();
+    for (const h of hosts) await h.close().catch(() => {});
+    fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+    console.log((report.passed ? 'PASS' : 'FAIL') + ': ' + report.checks.length + ' checks, ' + report.sequences.reduce((n, s) => n + s.steps.length, 0) + ' steps in ' + report.sequences.length + ' sequences. Report: ' + path.join(out, 'report.json'));
+    if (report.error) console.error(report.error);
+  }
+})();

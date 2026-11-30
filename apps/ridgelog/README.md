@@ -29,11 +29,9 @@ This build delivers:
 - **The smoke fixtures** behind the three example requests, and one example of each event (`examples/scenario.json`, `examples/events.json`).
 - **Acceptance tests T01–T12** from the proposal, with their controls. T12's Core contracts also run over real MCP in `examples/mcp-walkthrough.cjs`, alongside the three example requests and Arjun's separate run.
 - **The 2025–2026 evaluation dataset** (`data/evaluation/`), its generator, consistency and realism checks, coverage report and real-MCP demo ([below](#evaluation-dataset-2025-01-01-to-2026-12-31)).
+- **The business web page** (`gui/`) for the public Web Host, with a browser acceptance test ([below](#web-page)).
 
-The following come in the next builds:
-
-- the business web page;
-- the validation evidence.
+The validation evidence comes in the next build.
 
 ## Decisions from the approval note
 
@@ -413,6 +411,83 @@ Each seed has its `binding.json`, `policies.json` (all 35 tools allowed), `clock
 - **C3 over MCP.** The demo's last stage runs fresh runs at an earlier clock whose seeds differ only in one later household permit (and, in a second pair, one later lottery application). The same Agent calls get identical `tools/call` results and end with identical stored data. Only the diagnostics log differs, counting the superseded record (`later_permits_count`, `later_applications_count`).
 - **For Task authors.** A full-dataset load at an earlier clock is meant for reading. Records made after that clock stay invisible and are superseded if the Agent collides with them (C1). Their current state (not rewound) is the state as of the dataset clock. A Task that needs a different household history should supply its own seed.
 
+## Web page
+
+`gui/` is Ridgelog's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows; the page holds no data of its own and never calls Infra. Start it with the evaluation dataset, from the repository root:
+
+```sh
+node apps/ridgelog/examples/web.cjs                     # Maya Raman's household; prints an access link
+node apps/ridgelog/examples/web.cjs --account arjun     # Arjun Raman's own account, a separate run (A1)
+```
+
+Options:
+- `--account maya|arjun` (default `maya`): which seed in `data/evaluation/` the run holds.
+- `--run` (default `web-demo`).
+- `--state-dir`.
+- `--profile sandbox|scenario`.
+- `--clock` (default: the dataset clock, 2026-07-15 09:00 Pacific).
+- `--port`.
+
+The dataset is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state.
+
+Each page follows the product a hiker would use for that job (the same information in the same places), under Ridgelog's own name, mark and colours:
+
+- **Explore and the trail page (W1),** as on AllTrails:
+  - a breadcrumb, the trail name, and an alerts chip that opens an Alerts dialog;
+  - the rating, difficulty and agency;
+  - tabs: Overview, Conditions, Reports and Permits, with Save, Plan a hike and Write a report beside them;
+  - Overview: a stats row (length, gain, high point, route type), the description, the segments in order (junctions, miles, gain and loss, aspect), trailheads (access road, parking, road open), water sources and the permit rule;
+  - closed areas and trails are marked and stay readable.
+- **Current Conditions (W2),** as on a park's conditions page:
+  - alerts grouped by type (Closure, Detour, Fire restriction, Road, Advisory);
+  - each alert shows "Version N · Issued …", its window, what it covers (segments, trailheads, zones by name) and the detour with its added distance;
+  - "Earlier versions" expands the versions before it (`include_earlier_versions`);
+  - a list of alert locations, by trail, takes the place of the map.
+- **Conditions and Reports tabs (W2),** as AllTrails's Conditions and Reviews:
+  - Conditions: the trail's current alerts, and the latest report's tags for each segment, with its hike and posting dates;
+  - Reports: a rating summary, filters (segment, hiked from and to, condition, mine, sort) and each report with its author, stars, **Hiked** and **Posted** dates side by side, the text, segment chips and "Conditions:";
+  - **Write a report** creates one; Edit and Delete appear only on the household's own reports.
+- **Lists and planned hikes (W3):**
+  - Save on a trail page opens a list chooser (or creates a list), and the bookmark fills once the trail is on a list;
+  - Lists: reorder, rename, remove and delete;
+  - **Plan a hike:** date, start and turnaround times, who is coming, and a route built segment by segment from any trail in the area, with "Add the way back";
+  - a plan over a closed segment saves with a banner naming the alert and its version.
+- **Permits and the lottery (W4),** as on Recreation.gov:
+  - a permit page with Overview, Need to Know and Fees & Cancellations;
+  - an **Available Permits** panel: zone or entry hour, a group stepper with its cap, and a month calendar marked Available, Unavailable or Lottery from `permits.search`;
+  - **Book Now** holds for 15 minutes; the reservation page shows the hold's own times, the leader and up to two alternate leaders, and the fee preview from `permits.preview`; Confirm charges once;
+  - **My permits:** status badges; Modify and Cancel each preview the charge or refund before confirming;
+  - an "Affected by an alert" banner names the alert and offers the free change;
+  - **Lottery:** Important Dates, terms, Apply, Withdraw, and Accept or Decline an award;
+  - **Notices:** a list.
+- **Times:** each record's own offset (PDT or PST), whatever the browser's time zone. Dates such as `hiked_on` and `entry_date` stay calendar dates.
+- **Writes** send the version read for the current page and a request ID:
+  - a change made elsewhere (by the assistant, an agency alert or time passing) is reported as a conflict, not overwritten; **Refresh** reloads;
+  - after a lost response, a retry resends the same request, so it is applied once;
+  - Remove, Delete, Cancel, Decline and Withdraw ask for confirmation, with a Cancel button.
+- **Refusals** are shown in plain words in the form that caused them: `sold_out`, `group_too_large`, `duplicate_party`, `hold_expired`, `zone_closed`, `outside_change_window`, `application_closed`, `already_applied`, `award_lapsed`, `forbidden`, `invalid_date`, `invalid_route`, `not_found` and `stale_version`.
+- **Read-only runs:** a policy that allows only reads hides every write control and shows a note; the Host refuses write tools. The dataset's own policies allow all 35 tools in both profiles, so the browser test sets a read-only `scenario` policy through Infra.
+
+**How the page handles some cases.**
+- **No clock on the page.** No tool returns the run's virtual time, so the page shows each record's own times, such as "held until 9:15 AM PDT". The availability calendar opens on the month of the newest trail report in the area (or anywhere, if the area has none yet), and treats days before that report's date as past.
+- **The server decides.** A hold, or an award without a recorded response, stays actionable after its time has run out, and the page says that it has. Ridgelog's refusal (`hold_expired`, `award_lapsed`) is then shown. Moving the run's clock changes its version, so a page left open first reports a conflict; after Refresh it shows the refusal.
+- **Direct links.** Buttons that would change another member's report, or another account's permit, are hidden. A direct link to the edit or cancel form still opens it, and Ridgelog's `forbidden` is shown in the form.
+- **Who can lead.** Ridgelog accepts any person in the run's binding as a leader, but no tool lists them. The booking and lottery forms offer the household, plus the people already named on the account's permits and applications; Arjun Raman is one, from earlier permits.
+
+Browser acceptance (needs the repository's pinned Playwright: `npm ci` and `npx playwright install chromium` at the repository root):
+
+```sh
+node apps/ridgelog/tests/browser.cjs [--out DIR]        # default .artifacts/ridgelog-web/: report.json and screenshots
+```
+
+It drives the real controls in Chromium and checks every outcome through a separate Agent MCP client on the same run. Agency updates and time passing go through a separate Infra MCP client: the Hollis Falls closure, example 1's Mill Creek version 2, the lottery draw, and a hold running out. The sequences:
+
+- **W1–W4:** the core workflows, including examples 2 and 3 and the lottery.
+- **The other changes, each once:** reorder, rename, remove and delete on lists; edit and delete an own report; edit a plan; release a hold; cancel a permit; withdraw an application; decline an award.
+- **Arjun's separate run:** Maya's permit is read-only, and his Cancel is refused.
+- **States:** a stale page after an independent write, a lost response, not found, and empty lists and plans (an early-clock run).
+- **Read-only policy and small screen:** a read-only run, and a 390×844 pass.
+
 ## Commands
 
 From this directory:
@@ -423,6 +498,7 @@ npm run example                   # apply examples/scenario.json and print the r
 npm run walkthrough               # real-MCP evidence report: the three example requests, Arjun's run and T12 (needs the public runtime)
 npm run dataset:demo              # real-MCP load and query of the evaluation dataset, then C3 over MCP (JSON on stdout)
 npm run dataset:coverage          # coverage report for data/evaluation/seed.json (add -- --json, or -- --account arjun)
+node examples/web.cjs             # the business web page with the evaluation dataset (add --account arjun for Arjun's run)
 node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
 node dev/build-fixtures.cjs       # regenerate the smoke fixtures and task data
 node dev/build-dataset.cjs        # regenerate data/evaluation/ (byte-identical on rerun; runs the consistency and realism checks first)
@@ -432,6 +508,7 @@ From the checkout root:
 
 ```bash
 npm run app:verify -- --app apps/ridgelog
+node apps/ridgelog/tests/browser.cjs --out DIR     # browser acceptance (needs Playwright: npm ci, npx playwright install chromium)
 ```
 
 ## Package map
@@ -442,15 +519,16 @@ npm run app:verify -- --app apps/ridgelog
 | `tools.json`, `schemas/` | The 35 Agent tools, the seed, state and event schemas (generated by `dev/build-contracts.cjs`), and the shared dataset and catalog contracts |
 | `src/` | Seed validation (`model.cjs`), the clock cut and read shapes (`catalog.cjs`), tool handlers (`operations.cjs`, `plans.cjs`, `permits.cjs`, `lottery.cjs`, `notices.cjs`), events (`events.cjs`) and activity rows |
 | `fixtures/`, `examples/task-data/` | Smoke fixtures for Maya's household and Arjun's separate run |
-| `examples/` | The approved event and one of each other event, the App-only example, the real-MCP walkthrough and the dataset demo |
+| `gui/` | The business web page: `index.html`, the controller `src/app.js` and the compatible reviewer renderer `src/view.js` |
+| `examples/` | The approved event and one of each other event, the App-only example, the real-MCP walkthrough, the dataset demo and the web page launcher (`web.cjs`) |
 | `data/evaluation/` | The evaluation dataset for Maya's household and, under `arjun/`, for Arjun's account |
 | `dev/` | Generators for the contracts, the fixtures and the dataset (with its outlines, condition model and report voices in `dev/dataset/`), and the coverage report |
-| `tests/` | Business tests, the App-only harness, the schema validator, and the dataset's consistency and realism checks |
-| `contribution/` | Contribution declaration, dataset provenance and the (empty) asset catalog |
+| `tests/` | Business tests, the App-only harness, the schema validator, the dataset's consistency and realism checks, and the browser acceptance test (`browser.cjs`) |
+| `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance and the (empty) asset catalog |
 
 ## Limitations
 
 - No photos, maps, GPS tracks, forecasts or navigation; distances, elevations and condition tags are numbers and text (`capabilities.resources: false`).
 - One Ridgelog account per App instance; an alternate leader's own account is tested in a separate run (A1), whose seed carries the permits it can see. Changes in one instance do not reach another.
-- No GUI, reviewer console, payments or external bookings; every record is synthetic.
+- No payments or external bookings; every record is synthetic. The web page is a local, single-account page for the loopback Web Host, with no sign-in, maps, photos or reviewer console. Its calendar opens on the month of the newest trail report, because the page cannot read the run's clock.
 - Search matches the start of words, case- and accent-insensitive, with no ranking or stemming.
