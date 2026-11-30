@@ -4,14 +4,16 @@ Review evidence for [#192](https://github.com/MatrAIx-ai/Personal-Agents-Last-Ex
 
 ## Reference and implementation side by side
 
-The reference is ConfTool's public demonstration installation, captured on 2026-11-29 with headless Chrome at a 1280-pixel window, without signing in. It is here to compare the workflow, not to copy branding or layout.
+The references are ConfTool's public demonstration installation and the registration screenshots in ConfTool's own user documentation, captured on 2026-11-29 with headless Chrome at a 1280-pixel window, without signing in. It is here to compare the workflow, not to copy branding or layout.
 
 ![ConfTool demo entry page and ConfDesk's registration page](compare-1-registration-entry.jpg)
+![ConfTool's confirm step and ConfDesk's preview](compare-2-confirm.jpg)
+![ConfTool's payment step and ConfDesk's Confirm registration](compare-3-payment.jpg)
 
 | Reference | Workflow it illustrates | ConfDesk counterpart | Captured |
 | --- | --- | --- | --- |
 | [ConfTool](https://www.conftool.net/), [public demo](https://www.conftool.net/demo/pro/index.php?page=login&lang=1) | A conference page with its dates and place, and the entry to participant registration | Registration: the conference, dates and city, the registration window and rate, the paper (step 1) | Yes, [compare-1](compare-1-registration-entry.jpg) |
-| Same product, registration pages behind the demo login | A review page before the binding registration and payment | Preview registration, then Confirm registration with a payment label (steps 3–7) | No: they need a user account, which was not created. Compared by ConfTool's feature description ("Flexible Registration", "Enhanced Payment Options") instead. |
+| [ConfTool user documentation, Registration for Participation](https://www.conftool.net/en/user-documentation/registration-for-participation.html) | Payment details, then a binding confirmation that shows the fee and what it covers | Preview registration (rate and what it covers, nothing paid yet), then Confirm registration with a payment label (steps 3–7) | Yes, [compare-2](compare-2-confirm.jpg) (step 4 of 4) and [compare-3](compare-3-payment.jpg) (step 3 of 4): ConfTool's own documentation screenshots of its demo registration. The live demo pages need an account, which was not created. |
 | Typical IEEE/ACM author-registration pages | One registered author per accepted paper by a deadline, or the paper leaves the program | The paper's status ("Awaiting an author registration", then "In the program") (steps 1, 5) | Linked in the proposal |
 | Typical conference visa-letter pages | A letter for registered participants, with the details on file, a stated processing time and a correction route | Invitation letters; Request letter correction; the corrected letter (steps 8–11) | Linked in the proposal |
 

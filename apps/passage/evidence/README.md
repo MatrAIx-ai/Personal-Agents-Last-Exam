@@ -4,14 +4,17 @@ Review evidence for [#192](https://github.com/MatrAIx-ai/Personal-Agents-Last-Ex
 
 ## Reference and implementation side by side
 
-The references are public university international-office pages from the [README source notes](../README.md#source-notes). The one captured was taken on 2026-11-29 with headless Chrome at a 1280-pixel window, without signing in. It is here to compare the workflow, not to copy branding or layout.
+The references are public university international-office pages from the [README source notes](../README.md#source-notes). They were captured on 2026-11-29 at a 1280-pixel window, without signing in: with headless Chrome, or in the Claude desktop browser where a site refuses headless Chrome. It is here to compare the workflow, not to copy branding or layout.
 
 ![Cal Poly Pomona's Travel Signature Request page and Passage's requests](compare-1-request.jpg)
+![USC's Travel Signature section and Passage's signatures](compare-2-usc.jpg)
+![Harvard's Travel Signature Request Form page and Passage's request confirmation](compare-3-harvard.jpg)
 
 | Reference | Workflow it illustrates | Passage counterpart | Captured |
 | --- | --- | --- | --- |
 | [Cal Poly Pomona ISSO](https://cpp.edu/international/students/isso-forms/travel-signature-request.shtml) | Complete the travel signature request; allow a number of business days, weekends and holidays excluded; the signed I-20 arrives by email | Request travel signature; My requests with "5 business days … weekends and office holidays do not count" and the expected date; email receipt (steps 2–4) | Yes, [compare-1](compare-1-request.jpg) |
-| [Harvard HIO request form](https://www.hio.harvard.edu/forms/travel-signature-request.md), [USC OIS](https://ois.usc.edu/?p=104) | Request the I-20 travel signature through an e-form | Same steps | No: Harvard's server refused headless Chrome (Access Denied) and USC's link now returns "Page Not Found" (both on 2026-11-29). The e-form itself is behind university sign-in. |
+| [Harvard HIO request form](https://www.hio.harvard.edu/forms/travel-signature-request) | Request the travel signature through an e-form; the signed I-20 is emailed within three to five business days | Request travel signature with a confirmation that says what happens (step 2) | Yes, [compare-3](compare-3-harvard.jpg), in the Claude desktop browser (Harvard's server refuses headless Chrome). The e-form itself is behind university sign-in. |
+| [USC OIS, Travel Signature](https://ois.usc.edu/students/travel/requirements-for-re-entry-to-the-us/travelsignature/) | Only school officials sign; a valid signature is needed to re-enter | The signed I-20 with its validity (step 5) | Yes, [compare-2](compare-2-usc.jpg). The link in the proposal (`ois.usc.edu/?p=104`) now returns "Page Not Found"; this is its current page. |
 | [Vanderbilt ISSS](https://www.vanderbilt.edu/isss/immigration/travel/), [Stony Brook](https://www.stonybrook.edu/commcms/visa/immigration-status/f1-students/Travel/Travel%20Endorsement) | Processing times of a few business days; request ahead of departure | Expected Mon, Feb 15, 2027 (step 3) | Linked |
 | [Colorado State ISSS](https://international.colostate.edu/isss/resources/travel/) | A signature allows re-entry for about one year | Valid until the anniversary; the old signature shown as lapsed on its date (steps 5–6) | Linked |
 

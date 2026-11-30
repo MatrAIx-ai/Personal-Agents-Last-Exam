@@ -4,15 +4,16 @@ Review evidence for [#192](https://github.com/MatrAIx-ai/Personal-Agents-Last-Ex
 
 ## Reference and implementation side by side
 
-The reference pages are the ones named in the approved proposal and in the [README source notes](../README.md#source-notes). They were captured on 2026-11-29 with headless Chrome at a 1280-pixel window, without signing in. They are here to compare the workflow, not to copy branding or layout.
+The reference pages are the ones named in the approved proposal and in the [README source notes](../README.md#source-notes). They were captured on 2026-11-29 at a 1280-pixel window, without signing in: with headless Chrome, or in the Claude desktop browser where a site refuses headless Chrome. They are here to compare the workflow, not to copy branding or layout.
 
 ![German Missions' Schengen visa page and VisaSlot's checklist](compare-1-competent-consulate.jpg)
+![France-Visas home page and VisaSlot's French appointment](compare-2-france-visas.jpg)
 
 | Reference | Workflow it illustrates | VisaSlot counterpart | Captured |
 | --- | --- | --- | --- |
 | [German Missions in the US, Schengen and business visa](https://www.germany.info/us-en/service/visa/business-visa-963542) | Apply at the mission of the main destination; the documents the mission checks | Checklist: "Appointment at the competent consulate" and the other items, each with the rule that checks it (step 12); Find slots at the German consulate (steps 2–7) | Yes, [compare-1](compare-1-competent-consulate.jpg) |
 | Same site, [visa overview](https://www.germany.info/us-en/service/visa) and [insurance page](https://www.germany.info/us-en/service/visa/medical-health-insurance/953982) | The documents an applicant brings | Checklist (step 12) | Linked |
-| [France-Visas](https://france-visas.gouv.fr/) | Online application and appointment for France | The French consulate's appointment (steps 1, 8–9) | No. The site returned its error page to headless Chrome on 2026-11-29, as it refused automated reading on 2026-11-24. |
+| [France-Visas](https://france-visas.gouv.fr/) | Online application and appointment for France | The French consulate's appointment (steps 1, 8–9) | Yes, [compare-2](compare-2-france-visas.jpg): the home page, in the Claude desktop browser (it refuses headless Chrome). The application itself needs an account and was not opened. |
 
 Documented alternative for the booking screens: the appointment calendars themselves run on an external service provider that needs an applicant account and real passport data, so they were not opened. VisaSlot's slot list and booking are compared with the public pages' description of the process instead: find a slot at the competent consulate, book it, bring the listed documents.
 
