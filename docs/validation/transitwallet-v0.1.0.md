@@ -1,5 +1,7 @@
 # TransitWallet v0.1.0 delivery evidence
 
+Historical evidence for the original MCP package. The hash and reports below refer to that revision. See the [current GUI evidence](transitwallet-gui/README.md) and [history evidence](transitwallet-history-2025-2026.md) for the follow-up package and dataset.
+
 Maintainer: Hanson Tang (@hansontang). Environment PR #149, approved proposal `9029d78740afad423db6a1bc379c254ce2fe6e0c`; proposal blob `8f208c19f6577dd2df16b3a9a82f0728d445e2c3` remains unchanged. Implementation uses public runtime 1.6.0 / Core API 1.2.0. No runtime or validator source changes are included.
 
 ## Reproduction and recorded results

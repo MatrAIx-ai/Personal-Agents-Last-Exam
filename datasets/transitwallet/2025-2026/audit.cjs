@@ -7,9 +7,29 @@ if(id==='transitwallet'){
  const scenarios=require('./scenarios.json');
  for(const s of dataset.seeds){const key=s.account_id.replace('wallet-',''),trips=scenarios[key].trips,d=s.data,months=freq(trips.map(x=>x.outbound.slice(0,7))),confirm=d.bookings.filter(x=>x.confirmed_at),lags=confirm.map(b=>(Date.parse(b.confirmed_at)-Date.parse(b.created_at))/60000),services=d.services;
   report.accounts[key]={authored_trips:trips.length,departure_months:months,quiet_departure_months:Array.from({length:24},(_,n)=>(2025+Math.floor(n/12))+'-'+String(n%12+1).padStart(2,'0')).filter(m=>!months[m]),operators:freq(trips.map(x=>x.operator)),modes:freq(trips.map(x=>x.mode)),one_way:trips.filter(x=>x.return==='-').length,multi_day:trips.filter(x=>x.return.startsWith('+')).length,lead_days:[...new Set(trips.map(x=>x.lead_days))].sort((a,b)=>a-b),hold_to_confirm_minutes:{distinct:new Set(lags).size,min:Math.min(...lags),max:Math.max(...lags)},completed:d.journeys.filter(x=>x.status==='completed').length,failed:d.journeys.filter(x=>x.status==='failed').length,native_collections:Object.fromEntries(Object.entries(d).filter(([,v])=>Array.isArray(v)).map(([k,v])=>[k,v.length]))};
+  const unbooked=services.filter(service=>!d.bookings.some(booking=>booking.service_id===service.id));
+  const fares=Object.fromEntries(services.map(service=>[service.line_name,service.fare_cents]));
+  const topUps=d.ledger.filter(row=>row.kind==='top_up');
+  Object.assign(report.accounts[key],{unbooked_services:unbooked.length,fare_bands_cents:fares,topups:topUps.length,equipment_revision:d.equipment[0].revision});
+  check(key+' departures on full minutes',services.every(service=>Date.parse(service.depart_at)%60000===0));
+  check(key+' public catalogue includes unbooked routes and stop sequences',unbooked.length>=trips.length&&
+   services.every(service=>service.stops?.[0]===service.origin&&service.stops.at(-1)===service.destination));
+  check(key+' fixed fare bands',services.every(service=>service.fare_cents===fares[service.line_name]));
+  check(key+' distinct time policies',new Set(services.map(service=>Date.parse(service.depart_at)-Date.parse(service.reserve_before))).size>=3);
+  check(key+' genuine fractional-minute confirmation times',lags.some(lag=>!Number.isInteger(lag)));
+  check(key+' opening credit and later top-ups',d.ledger[0].kind==='opening_credit'&&topUps.length>=2&&
+   topUps.every(row=>d.history.some(entry=>entry.operation==='ledger.top_up'&&entry.object_id===row.id)));
+  check(key+' passenger notes do not duplicate request text or append ISO timestamps',d.records.every(record=>
+   !/Requested outbound:|Wallet balance when I reconciled|[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:/.test(record.body))&&
+   d.records.filter(record=>record.id.endsWith('-closeout')).every(record=>
+    !record.body.includes(d.records.find(request=>request.id===record.id.replace('-closeout','-request'))?.body)));
   check(key+' has quiet months and busy months',Object.keys(months).length<24&&Math.max(...Object.values(months))>1);check(key+' one-way and multi-day requests',report.accounts[key].one_way>0&&report.accounts[key].multi_day>0);check(key+' independent author notes',new Set(trips.map(x=>x.request_text)).size===trips.length);check(key+' varying nonzero confirmation lag',new Set(lags).size>6&&lags.every(x=>x>0));check(key+' multiple booking lead times',report.accounts[key].lead_days.length>5);
  }
  check('Different person trip totals',new Set(Object.values(report.accounts).map(x=>x.authored_trips)).size===3);
+ check('Account histories differ in equipment revisions',new Set(Object.values(report.accounts).map(account=>account.equipment_revision)).size===3);
+ check('No-show and hold expiry remain represented without imposing the same count on every account',
+  dataset.seeds.some(seed=>seed.data.journeys.some(journey=>journey.failure_reasons.includes('assistance_missing')))&&
+  dataset.seeds.some(seed=>seed.data.bookings.some(booking=>booking.status==='held'&&Date.parse(booking.hold_expires_at)<Date.parse(seed.load_at))));
 }else{
  const plan=require('./support-plan.json');
  for(const s of dataset.seeds){const key=s.account_id.replace('warranty-',''),d=s.data,rows=plan[key],invoices=d.records.filter(r=>s.source_catalog[r.id]?.type==='coverage_invoice'),contactMonths=new Set(rows.map(x=>x.question_at.slice(0,7)));

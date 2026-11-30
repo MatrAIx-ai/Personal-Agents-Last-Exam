@@ -1,24 +1,28 @@
-# TransitWallet: continuous synthetic history 3.0.0
+# TransitWallet: continuous synthetic history 4.0.0
 
 Three independent account histories retain their earlier bookings, equipment generations, actor proofs, journeys and funded ledger balances. `scenarios.json` authors each person's actual irregular itinerary: Nia 26 trips, Sam 17 and Jo 21. There are quiet and busy months, unequal operator and disruption frequencies, unique request notes, 12 one-way journeys and 13 multi-day returns. Per-trip lead times and seeded minute/second offsets vary; hold-to-confirm delays are nonzero and unequal. Deterministic jitter implements an authored scenario; it is not evidence of observed life histories.
 
-Nia uses Metro most often, Sam Harbor, and Jo Regional. Scenarios include ordinary trips, changed equipment, refusal, outage, missing assistance, paid cancellation/rebooking and expiring free holds. Each account has one opening wallet credit, and later debits/refunds preserve every earlier ledger row. Individual accounts intentionally have months without departures; only the global corpus covers all 24 months. Equipment updates and earlier records can occur in a quiet departure month. See `content-audit.json` for per-person trip/month/operator/mode counts, one-way/multi-day counts and measured confirmation delays.
+Nia uses Metro most often, Sam Harbor, and Jo Regional. Scenarios include ordinary trips, changed equipment, refusal, outage, missing assistance, paid cancellation/rebooking and expiring free holds. Each account has one opening wallet credit and a distinct funding history. Top-ups, debits and refunds are posted in order while keeping every earlier ledger row. Individual accounts intentionally have months without departures; only the global corpus covers all 24 months. Equipment updates and earlier records can occur in a quiet departure month. See `content-audit.json` for per-person trip/month/operator/mode counts, one-way/multi-day counts and measured confirmation delays.
 
 ## Provenance and counting
 
-All represented data are **fully synthetic**, authored by Haixiang Tang (@hansontang) under the repository/App license. No entries are observed customer/provider history and no real-anchor exception is claimed. Generation is dated 2026-11-28; later represented events are fictional future history. Names, purchases, prices, providers and tickets are invented.
+All represented data are **fully synthetic**, authored by Haixiang Tang (@hansontang) under the repository/App license. No entries are observed customer/provider history and no real-anchor exception is claimed. Generation is dated 2026-11-30; later represented events are fictional future history. Names, purchases, prices, providers and tickets are invented.
 
-The Environment corpus represents **2025-01-01 through 2026-12-31 inclusive**, in **Etc/UTC**. Its global union has **231 distinct dates** across all 24 months, with zero unresolved date errors. These are Environment corpus counts, not the selected pre-session counts for any Task.
+The Environment corpus represents **2025-01-01 through 2026-12-31 inclusive**, in **Etc/UTC**. Its global union has **200 distinct dates** across all 24 months, with zero unresolved date errors. These are Environment corpus counts, not the selected pre-session counts for any Task.
 
 | Account | Distinct dates | Active months | Earliest | Latest |
 | --- | ---: | ---: | --- | --- |
-| wallet-nia | 101 | 23 | 2025-01-01 | 2026-12-31 |
-| wallet-sam | 70 | 17 | 2025-01-01 | 2026-12-31 |
-| wallet-jo | 82 | 18 | 2025-01-01 | 2026-12-31 |
+| wallet-nia | 89 | 23 | 2025-01-01 | 2026-12-31 |
+| wallet-sam | 58 | 18 | 2025-01-01 | 2026-12-31 |
+| wallet-jo | 72 | 20 | 2025-01-01 | 2026-12-31 |
 
-`coverage.json` separates **819 business objects**, **819 objects with an authoritative occurrence field**, **131 nested actor replies** and **1301 audit entries**. Its 2251 timestamp projections are not called separate facts. A record and its `record.add` audit entry count as one business record. The date union includes native action timestamps such as confirmation and deduplicates every calendar day. Future scheduled windows/deadlines, structural undated objects, generation dates and filesystem times are excluded from occurred activity. The report includes per-account/month/source/date distributions, quiet dates, exclusions and errors.
+`coverage.json` separates **857 business objects**, **857 objects with an authoritative occurrence field**, **132 nested actor replies** and **1252 audit entries**. Its 2241 timestamp projections are not called separate facts. A record and its `record.add` audit entry count as one business record. The date union includes native action timestamps such as confirmation and deduplicates every calendar day. Future scheduled windows/deadlines, structural undated objects, generation dates and filesystem times are excluded from occurred activity. The report includes per-account/month/source/date distributions, quiet dates, exclusions and errors.
 
-`data.json` contains directly loadable continuous per-account seeds, actual binding IDs and a typed source catalog. Source inputs are pinned in `source_hashes`. App source revision `9a347153f499158c4bbd5bc46be34988e9324a80` pins package SHA256 `8d5a04b50ecce026c08d1d039658af101a04697b35ddc89df2a1e53eb26b4a86`. This revision adds useful MCP tool/field descriptions; tool names, input shapes, business logic, runtime and approved proposal are unchanged. All 18 tools provide operation-specific prerequisites, state effects and errors directly through `tools/list`, including every input property's description.
+`data.json` contains directly loadable continuous per-account seeds, actual binding IDs and a typed source catalog. Source inputs are pinned in `source_hashes`. App source revision `3ec0ddc8e4088de607f00509a25355e6435b853b` pins package SHA256 `7e8fdffa415a0a4535821e93ec95e6744723d7b46a9cf34db5e1a74c6e2eda82`. The App adds a shared Web Host GUI, optional route metadata and historical wallet top-ups; tool input names and the approved proposal stay in place. All 18 tools provide operation-specific prerequisites, state effects and errors directly through `tools/list`, including every input property's description.
+
+## Public service catalogue
+
+The [synthetic operating plans](service-catalog.cjs) define six lines across three providers, with origins, destinations, stop sequences, whole-minute departures and fixed line fares. Provider policies set their own reservation, confirmation and cancellation cutoffs. The three account seeds include 219 departures, including 89 unbooked services. Passenger purposes live in passenger notes. Funding and measurement histories differ by account. Public accessibility guidance is the workflow reference. Stations, fares, service rules and user records are fictional.
 
 ## Reproduce and verify
 
