@@ -2478,7 +2478,7 @@
   },
   {
     "name": "cadence.reservations.list",
-    "description": "List reservations with class and studio details. Upcoming booked reservations flag an overlap with another reservation as conflict; a reservation whose class time was moved is marked time_changed.",
+    "description": "List reservations with class and studio details. Each row carries upcoming, decided against the environment clock (booked and not yet ended), so clients never consult a clock of their own. Upcoming booked reservations flag an overlap with another reservation as conflict; a reservation whose class time was moved is marked time_changed and cancels without fee.",
     "read_only": true,
     "scope": "cadence.reservations.list",
     "resource_target": "current account",
@@ -2800,6 +2800,9 @@
                 ],
                 "additionalProperties": false
               },
+              "upcoming": {
+                "type": "boolean"
+              },
               "conflict": {
                 "type": "boolean"
               },
@@ -2844,6 +2847,7 @@
               "cancellation_reason",
               "history",
               "class",
+              "upcoming",
               "conflict",
               "conflict_with",
               "cancel_by",
@@ -2866,7 +2870,7 @@
   },
   {
     "name": "cadence.reservations.get",
-    "description": "Read one reservation with its history, cancellation deadline and whether cancelling now would be late.",
+    "description": "Read one reservation with its history, cancellation deadline and whether cancelling now would be late (never, once the studio has moved the class time).",
     "read_only": true,
     "scope": "cadence.reservations.get",
     "resource_target": "current account",
@@ -3182,6 +3186,9 @@
               ],
               "additionalProperties": false
             },
+            "upcoming": {
+              "type": "boolean"
+            },
             "conflict": {
               "type": "boolean"
             },
@@ -3226,6 +3233,7 @@
             "cancellation_reason",
             "history",
             "class",
+            "upcoming",
             "conflict",
             "conflict_with",
             "cancel_by",
@@ -3819,7 +3827,7 @@
   },
   {
     "name": "cadence.reservations.cancel_preview",
-    "description": "Prepare a cancellation (id is the reservation ID): whether it is inside the free window, the late fee or forfeited credits otherwise, and an expiry. A cancellation inside the window needs no preview.",
+    "description": "Prepare a cancellation (id is the reservation ID): whether it is inside the free window, the late fee or forfeited credits otherwise, and an expiry. A cancellation inside the window needs no preview, and a reservation whose class time the studio moved is never late.",
     "read_only": false,
     "scope": "cadence.reservations.cancel_preview",
     "resource_target": "current account",
@@ -3942,7 +3950,7 @@
   },
   {
     "name": "cadence.reservations.cancel",
-    "description": "Cancel a booked reservation (id is the reservation ID). Inside the free window credits are returned at once. After the deadline the call must name a live cancel preview in preview_id, the late fee is charged to the payment method or the credits are forfeited, and user confirmation applies when required.",
+    "description": "Cancel a booked reservation (id is the reservation ID). Inside the free window credits are returned at once. After the deadline the call must name a live cancel preview in preview_id, the late fee is charged to the payment method or the credits are forfeited, and user confirmation applies when required. A reservation whose class time the studio moved (time_changed) cancels without fee or forfeit at any time before it starts.",
     "read_only": false,
     "scope": "cadence.reservations.cancel",
     "resource_target": "current account",

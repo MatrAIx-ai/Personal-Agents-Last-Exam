@@ -57,9 +57,10 @@ function bookedUpcoming(data, r, nowMs) {
   if (parse(x.start) <= nowMs) fail('invalid_state', x.title + ' has already started; it can no longer be changed.');
   return x;
 }
-// Late cancellations forfeit the credits spent, or charge the late fee when the class was included.
+// Late cancellations forfeit the credits spent, or charge the late fee when the class was included. A reservation the
+// studio moved (time_changed) is never late: it cancels free, as the schedule-change notice promises (c.lateCancel).
 function cancelTerms(data, r, x, nowMs) {
-  const late = nowMs > parse(c.cancelBy(data, x));
+  const late = c.lateCancel(data, r, x, nowMs);
   return {late, fee_cents:late && r.credits_charged === 0 ? data.settings.late_cancel_fee_cents : 0, credits_returned:late ? 0 : r.credits_charged, cancel_by:c.cancelBy(data, x)};
 }
 function cancelPreview(ctx, data, args) {
@@ -88,7 +89,8 @@ function cancel(ctx, data, args) {
     r.status = 'cancelled'; data.account.credits_remaining += terms.credits_returned;
   }
   r.cancellation_reason = args.reason || null;
-  c.stamp(ctx, r, 'reservation_id', r.status, terms.late ? (terms.fee_cents ? money(terms.fee_cents) + ' late fee charged' : credits(r.credits_charged) + ' forfeited') : (terms.credits_returned ? credits(terms.credits_returned) + ' returned' : 'No charge'));
+  const waived = r.time_changed && nowMs > parse(terms.cancel_by);
+  c.stamp(ctx, r, 'reservation_id', r.status, terms.late ? (terms.fee_cents ? money(terms.fee_cents) + ' late fee charged' : credits(r.credits_charged) + ' forfeited') : (terms.credits_returned ? credits(terms.credits_returned) + ' returned' : 'No charge') + (waived ? '; the late fee was waived because the studio moved the class' : ''));
   return {id:r.reservation_id, outcome:r.status, fee_cents:terms.fee_cents, credits_returned:terms.credits_returned};
 }
 function reschedule(ctx, data, args) {

@@ -1,7 +1,12 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "cadence",
-  "captured_at": "2026-11-26T08:17:09.626Z",
+  "captured_at": "2026-11-30T04:41:32.634Z",
+  "commit": {
+    "base": "ecdcdae9edc747feb98a79626973473f61aa8db6",
+    "app_tree_modified": true,
+    "note": "base is HEAD when the capture ran; the commit that adds this file is its child."
+  },
   "node": "v24.16.0",
   "browser": "Chrome/158.0.8127.37",
   "viewport": {
@@ -12,12 +17,12 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:51145"
+      "url": "http://127.0.0.1:58063"
     },
     {
       "run": "capture-scenario",
       "profile": "scenario",
-      "url": "http://127.0.0.1:51150"
+      "url": "http://127.0.0.1:58067"
     }
   ],
   "passed": true,
@@ -179,6 +184,10 @@
         {
           "label": "Fee shown",
           "passed": true
+        },
+        {
+          "label": "Upcoming lists exactly the booked reservations not yet ended at the Thursday clock (rsv-2041), none from Monday or Tuesday",
+          "passed": true
         }
       ]
     },
@@ -201,8 +210,52 @@
       ]
     },
     {
-      "id": "13-waitlist",
-      "file": "screenshots/13-waitlist.png",
+      "id": "13-time-changed-reservation",
+      "file": "screenshots/13-time-changed-reservation.png",
+      "workflow": "reservations",
+      "state": "intermediate",
+      "description": "Infra applied classes.schedule_changed to the River room Mat Pilates booked at Riverside Yoga Collective (12:15 moved to 14:15): the reservation is marked time changed and, although the Thursday clock is already past the new 12-hour deadline, the page offers a plain Cancel with no fee",
+      "control": "Refresh → reservation row",
+      "checks": [
+        {
+          "label": "Event applied through Infra",
+          "passed": true
+        },
+        {
+          "label": "MCP state: reservation time_changed and still booked",
+          "passed": true
+        },
+        {
+          "label": "Plain Cancel offered, not Cancel (late)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "14-time-changed-cancelled-free",
+      "file": "screenshots/14-time-changed-cancelled-free.png",
+      "workflow": "reservations",
+      "state": "result",
+      "description": "Cancelled after the free window closed with no fee and no receipt, because the studio moved the class; the history records the waiver",
+      "control": "Cancel → Confirm cancellation",
+      "checks": [
+        {
+          "label": "MCP state: cancelled with fee 0",
+          "passed": true
+        },
+        {
+          "label": "MCP state: no new receipt",
+          "passed": true
+        },
+        {
+          "label": "MCP state: history records the waiver",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "15-waitlist",
+      "file": "screenshots/15-waitlist.png",
       "workflow": "waitlist",
       "state": "start",
       "description": "Waitlist entry on the full Saturday class: waiting, with the leave control; accept and decline appear once an offer arrives",
@@ -215,8 +268,8 @@
       ]
     },
     {
-      "id": "14-plan",
-      "file": "screenshots/14-plan.png",
+      "id": "16-plan",
+      "file": "screenshots/16-plan.png",
       "workflow": "plan",
       "state": "start",
       "description": "Plan page: trial status and end date, what renews, payment method on file, rules",
@@ -224,8 +277,8 @@
       "checks": []
     },
     {
-      "id": "15-plan-change-preview",
-      "file": "screenshots/15-plan-change-preview.png",
+      "id": "17-plan-change-preview",
+      "file": "screenshots/17-plan-change-preview.png",
       "workflow": "plan",
       "state": "intermediate",
       "description": "Plan change preview: 8 Credits from the trial end, the charge and credit difference; nothing changed yet",
@@ -238,8 +291,8 @@
       ]
     },
     {
-      "id": "16-plan-change-scheduled",
-      "file": "screenshots/16-plan-change-scheduled.png",
+      "id": "18-plan-change-scheduled",
+      "file": "screenshots/18-plan-change-scheduled.png",
       "workflow": "plan",
       "state": "result",
       "description": "The change is scheduled for the renewal date and shown on the plan page",
@@ -252,8 +305,8 @@
       ]
     },
     {
-      "id": "17-scenario-plan-withheld",
-      "file": "screenshots/17-scenario-plan-withheld.png",
+      "id": "19-scenario-plan-withheld",
+      "file": "screenshots/19-scenario-plan-withheld.png",
       "workflow": "plan",
       "state": "error",
       "description": "Under the scenario policy the plan preview is prepared but the change is withheld: the tool is absent from discovery, not hidden by the page",

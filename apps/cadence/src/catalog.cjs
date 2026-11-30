@@ -69,13 +69,14 @@ function reservationView(data, r, nowMs) {
   const x = c.instance(data, r.class_instance_id);
   const others = c.myBookedUpcoming(data, nowMs).filter(o => o.reservation_id !== r.reservation_id && c.overlap(c.instance(data, o.class_instance_id), x));
   const booked = r.status === 'booked' && parse(x.end) > nowMs;
-  return {id:r.reservation_id, ...copy(r), class:classSummary(data, x), conflict:booked && others.length > 0, conflict_with:booked && others.length ? others[0].reservation_id : null, cancel_by:c.cancelBy(data, x),
-    would_be_late:booked && nowMs > parse(c.cancelBy(data, x)), can_check_in:booked && nowMs >= parse(x.start) - c.minutes(data.settings.checkin_opens_minutes) && nowMs <= parse(x.end)};
+  // upcoming is decided here against the environment clock so that pages and agents never consult a clock of their own.
+  return {id:r.reservation_id, ...copy(r), class:classSummary(data, x), upcoming:booked, conflict:booked && others.length > 0, conflict_with:booked && others.length ? others[0].reservation_id : null, cancel_by:c.cancelBy(data, x),
+    would_be_late:booked && c.lateCancel(data, r, x, nowMs), can_check_in:booked && nowMs >= parse(x.start) - c.minutes(data.settings.checkin_opens_minutes) && nowMs <= parse(x.end)};
 }
 function reservationsList(ctx, data, args) {
   const nowMs = c.now(ctx), status = args.status || 'all';
   const keep = v => {
-    const upcoming = v.status === 'booked' && parse(v.class.end) > nowMs;
+    const upcoming = v.upcoming;
     if (status === 'all') return true;
     if (status === 'upcoming') return upcoming;
     if (status === 'past') return !upcoming;

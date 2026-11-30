@@ -104,6 +104,9 @@ function price(data, inst, except = null) {
 const REASON = {premium_excluded:'premium classes are not included in this plan', repeat_visit:'the trial includes only the first visit at each studio, and this studio has already been visited or booked', plan_cancelled:'the plan is cancelled'};
 const spotsLeft = (data, inst) => Math.max(0, inst.capacity - inst.external_bookings - myHeld(data, inst.class_instance_id).length);
 const cancelBy = (data, inst) => iso(parse(inst.start) - hours(data.settings.late_cancel_hours));
+// A cancellation is late once the free window has closed, except for a reservation whose class time the studio moved
+// (time_changed): the schedule-change notice promises that it cancels without fee or forfeit at any time before it starts.
+const lateCancel = (data, r, inst, nowMs) => !r.time_changed && nowMs > parse(cancelBy(data, inst));
 const overlap = (a, b) => parse(a.start) < parse(b.end) && parse(b.start) < parse(a.end);
 function myBookedUpcoming(data, nowMs) {
   return data.reservations.filter(r => BOOKED.has(r.status) && parse(instance(data, r.class_instance_id).end) > nowMs);
@@ -133,4 +136,4 @@ const file = (filename, mime_type, buffer) => ({filename, mime_type, base64:buff
 
 module.exports = {APP, PREFIX, BOOKED, HELD, fail, copy, references, log, parse, now, iso, minutes, hours, days, formatter, addDays, sha256, short, money, credits,
   byId, plan, studio, instance, reservation, entry, preview, paymentMethod, instructor, activePlan, allIds, nextId, stamp, guard,
-  myHeld, visitedStudio, price, REASON, spotsLeft, cancelBy, overlap, myBookedUpcoming, ratingLabel, fingerprint, livePreview, dropPreview, dropPreviewsOn, gate, expireOffers, file};
+  myHeld, visitedStudio, price, REASON, spotsLeft, cancelBy, lateCancel, overlap, myBookedUpcoming, ratingLabel, fingerprint, livePreview, dropPreview, dropPreviewsOn, gate, expireOffers, file};

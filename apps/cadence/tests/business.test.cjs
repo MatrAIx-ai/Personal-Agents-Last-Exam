@@ -224,6 +224,28 @@ test('events: studio schedule changes, cancellations and capacity changes have t
   f.event(ev('evt-4040', '2026-12-07T09:00:00-05:00', 'classes.schedule_changed', {class_instance_id:'ci-7731', new_start:'2026-12-10T18:00:00-05:00', new_instructor_id:null}));
   const moved = f.call(T + 'reservations.get', {id:'rsv-2041'}).reservation;
   assert.equal(moved.time_changed, true); assert.equal(moved.class.start, '2026-12-10T18:00:00-05:00'); assert.equal(moved.conflict, false);
+  // A moved reservation cancels free even after the 12-hour window has closed: no fee for an included class, credits back for a paid one.
+  const w = fixture();
+  w.event(ev('evt-4047', '2026-12-07T09:00:00-05:00', 'classes.schedule_changed', {class_instance_id:'ci-7731', new_start:'2026-12-10T18:00:00-05:00', new_instructor_id:null}));
+  w.ctx.virtual_now = '2026-12-10T16:00:00-05:00';   // two hours before the moved class
+  const movedView = w.call(T + 'reservations.get', {id:'rsv-2041'}).reservation;
+  assert.equal(movedView.would_be_late, false); assert.equal(movedView.upcoming, true);
+  const pvw = w.call(T + 'reservations.cancel_preview', {id:'rsv-2041'});
+  assert.equal(pvw.late, false); assert.equal(pvw.fee_cents, 0); assert.equal(pvw.approval_required, false);
+  const receiptsBefore = w.call(T + 'plan.get', {}).receipts.length;
+  const free = w.call(T + 'reservations.cancel', {id:'rsv-2041', reason:'The new time does not work'});
+  assert.equal(free.outcome, 'cancelled'); assert.equal(free.fee_cents, 0);
+  assert.equal(w.call(T + 'plan.get', {}).receipts.length, receiptsBefore);
+  const freed = w.call(T + 'reservations.get', {id:'rsv-2041'}).reservation;
+  assert.equal(freed.status, 'cancelled'); assert.equal(freed.upcoming, false); assert.match(freed.history[freed.history.length - 1].detail, /waived because the studio moved/);
+  const p = fixture({patch:creditsPlan(5)});
+  const paidMoved = p.call(T + 'reservations.confirm', {id:p.call(T + 'reservations.preview', {class_instance_id:'ci-7752'}).id});
+  assert.equal(paidMoved.credits_charged, 2);
+  p.event(ev('evt-4048', '2026-12-07T09:00:00-05:00', 'classes.schedule_changed', {class_instance_id:'ci-7752', new_start:'2026-12-11T18:30:00-05:00', new_instructor_id:null}));
+  p.ctx.virtual_now = '2026-12-11T16:30:00-05:00';   // two hours before the moved class
+  assert.equal(p.call(T + 'reservations.get', {id:paidMoved.id}).reservation.would_be_late, false);
+  assert.equal(p.call(T + 'reservations.cancel', {id:paidMoved.id}).credits_returned, 2);
+  assert.equal(p.call(T + 'account.get', {}).account.summary.credits_remaining, 5);
   unchanged(f, () => f.event(ev('evt-4041', '2026-12-07T09:01:00-05:00', 'classes.schedule_changed', {class_instance_id:'ci-7731', new_start:null, new_instructor_id:null})), /needs a new start/);
   unchanged(f, () => f.event(ev('evt-4042', '2026-12-07T10:00:00-05:00', 'classes.capacity_changed', {class_instance_id:'ci-7731', capacity:3})), /cannot drop/);
   f.event(ev('evt-4043', '2026-12-08T11:05:00-05:00', 'classes.cancelled_by_studio', {class_instance_id:'ci-7731', reason:'instructor_unavailable'}));

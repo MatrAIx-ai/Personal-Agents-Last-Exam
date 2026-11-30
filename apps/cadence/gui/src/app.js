@@ -23,7 +23,7 @@ sheet.replaceSync(`
 body[data-app=cadence]{--accent:#2f7d5b;--soft:#e8f4ee}
 body[data-app=cadence] .record{display:block}
 body[data-page=reservations] .collection-count,body[data-page=waitlist] .collection-count,body[data-page=plan] .collection-count{display:none}
-.page .notice{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.5}
+.page .notice,.detail .notice{background:#fff7e6;border:1px solid #f0d9a8;border-radius:10px;padding:10px 14px;margin:0 0 12px;font-size:13px;line-height:1.5}
 .class-row,.rsv-row,.wl-row{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left}
 .tag.warn{background:#fdecec;color:#9b2c2c}.tag.good{background:#e3f6ea;color:#1f6b45}
 .group-title{margin:14px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#6e7c91}
@@ -62,8 +62,8 @@ export const config={
   {id:'plan',label:'Plan',symbol:'★',filter:()=>false,count:false}
  ],
  sort:(a,b)=>Date.parse(a.start)-Date.parse(b.start),
- renderList:(shown,ui)=>{document.body.dataset.page=ui.section;if(pendingDetail){const f=pendingDetail;pendingDetail=null;setTimeout(()=>f().catch(ui.error),0);}
-  return el('div',{class:'page'},banner(ui),ui.section==='reservations'?reservations(ui):ui.section==='waitlist'?waitlist(ui):ui.section==='plan'?planList(ui):classes(shown,ui));},
+ renderList:(shown,ui)=>{document.body.dataset.page=ui.section;const queued=!!pendingDetail;if(pendingDetail){const f=pendingDetail;pendingDetail=null;setTimeout(()=>f().catch(ui.error),0);}
+  return el('div',{class:'page'},banner(ui),ui.section==='reservations'?reservations(ui):ui.section==='waitlist'?waitlist(ui):ui.section==='plan'?planList(ui,queued):classes(shown,ui));},
  emptyView:ui=>ui.section==='reservations'?el('div',{class:'empty'},el('h3',{},'Select a reservation'),el('p',{},'Each reservation shows its class, cancellation deadline and history.'))
   :ui.section==='waitlist'?el('div',{class:'empty'},el('h3',{},'Select a waitlist entry'))
   :ui.section==='plan'?el('div',{class:'empty'},el('h3',{},'Your plan'),el('p',{},'Open the plan page from the list.'))
@@ -126,7 +126,8 @@ function bookingFlow(x,ui){
 function reservations(ui){
  const list=ui.aux.reservations;
  if(!list)return el('div',{class:'empty'},el('h3',{},'Reservations are not available'),el('p',{},ui.aux.error||'Loading…'));
- const upcoming=list.filter(r=>r.status==='booked'&&Date.parse(r.class.end)>Date.now()-1e13),past=list.filter(r=>!upcoming.includes(r)).slice().reverse();
+ // The backend decides upcoming against the environment clock; the page never consults the browser's clock.
+ const upcoming=list.filter(r=>r.upcoming),past=list.filter(r=>!r.upcoming).slice().reverse();
  const row=r=>el('button',{type:'button',class:'record rsv-row','data-record-id':r.id,'aria-pressed':'false',onclick:()=>showReservation(ui,r.id).catch(ui.error)},
   el('div',{class:'row-top'},el('strong',{},r.class.studio_name),el('time',{},when(r.class.start))),
   el('span',{class:'record-title'},r.class.title),
@@ -147,6 +148,7 @@ async function showReservation(ui,id,notice=null){
   el('div',{class:'reader-heading'},el('span',{class:'kicker'},'Reservation '+r.id+' · '+r.class.studio_name),el('h2',{},r.class.title)),
   el('div',{class:'tags'},tag(STATUS[r.status]||r.status),tag(when(r.class.start)+' to '+clock(r.class.end)),r.conflict?el('span',{class:'tag warn'},'Overlaps '+r.conflict_with):null,r.time_changed?el('span',{class:'tag warn'},'Time changed by the studio'):null),
   el('div',{class:'facts'},metadata('Price',priceLabel(r.price)),metadata('Credits charged',String(r.credits_charged)),metadata('Cancel free until',when(r.cancel_by)),metadata('Late fee',r.fee_cents?money(r.fee_cents):'None'),metadata('Checked in',r.checked_in_at?when(r.checked_in_at):'—'),metadata('Rating',r.rating?r.rating+' of 5':'—')),
+  r.time_changed&&r.status==='booked'?el('p',{class:'notice'},'The studio moved this class. Cancelling carries no fee and forfeits no credits at any time before it starts.'):null,
   r.would_be_late&&r.status==='booked'?el('p',{class:'notice'},'The free cancellation window has closed. Cancelling now '+(r.credits_charged?'forfeits '+credits(r.credits_charged):'charges the late fee')+'.'):null,
   el('h3',{},'History'),el('ol',{class:'history'},r.history.map(h=>el('li',{},el('time',{},when(h.at)),' ',el('strong',{},h.action.replace(/_/g,' ')),h.detail?' — '+h.detail:'')))));
 }
@@ -157,7 +159,7 @@ function cancelFlow(ui,r){
  p.replaceChildren(panel);
  const finish=async(args,text)=>{const out=await ui.call(T+'reservations.cancel',{id:r.id,...args});scheduleDetail(()=>showReservation(ui,r.id,text(out)));await ui.refresh();};
  if(!r.would_be_late){
-  result.append(el('p',{},'You are inside the free window (until '+when(r.cancel_by)+'). '+(r.credits_charged?credits(r.credits_charged)+' will be returned.':'Nothing is charged.')),
+  result.append(el('p',{},(r.time_changed?'The studio moved this class, so there is no late fee. ':'You are inside the free window (until '+when(r.cancel_by)+'). ')+(r.credits_charged?credits(r.credits_charged)+' will be returned.':'Nothing is charged.')),
    el('div',{class:'form-actions'},el('button',{type:'button',class:'primary',onclick:async()=>{alert.textContent='';try{const v=(await ui.call(T+'reservations.get',{id:r.id})).version;await finish({expected_version:v,request_id:'web-'+crypto.randomUUID()},o=>'Cancelled. '+(o.credits_returned?credits(o.credits_returned)+' returned.':'Nothing was charged.'));}catch(e){alert.textContent=e.message;}}},'Confirm cancellation')));
   return;
  }
@@ -196,10 +198,12 @@ async function showWaitlist(ui,id){
 }
 
 // ---- plan ----
-function planList(ui){
+// The plan page opens its detail automatically, except when this render already queued a detail (the confirmation notice
+// after a plan change or cancellation): opening the plain view as well would wipe that notice a moment after it appeared.
+function planList(ui,queued=false){
  const plan=ui.aux.plan;
  if(!plan)return el('div',{class:'empty'},el('h3',{},'The plan is not available'),el('p',{},ui.aux.error||'Loading…'));
- setTimeout(()=>showPlan(ui).catch(ui.error),0);
+ if(!queued)setTimeout(()=>showPlan(ui).catch(ui.error),0);
  return el('div',{},el('button',{type:'button',class:'record','data-record-id':'plan','aria-pressed':'true',onclick:()=>showPlan(ui).catch(ui.error)},el('div',{class:'rsv-row'},el('span',{class:'record-title'},plan.plan.name),el('small',{},plan.plan.status.replace(/_/g,' ')+' · renews '+plan.plan.renewal_date))),
   el('h3',{class:'group-title'},'Receipts'),el('ul',{class:'plain'},plan.receipts.slice().reverse().slice(0,8).map(r=>el('li',{},el('strong',{},money(r.amount_cents)),' · '+date(r.at)+' · '+r.description))));
 }

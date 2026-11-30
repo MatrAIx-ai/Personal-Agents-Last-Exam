@@ -86,7 +86,7 @@ const STUDIO_VIEW = obj({id:ID, ...STUDIO.properties, rating_label:TEXT(80), vis
 const PAYMENT_VIEW = obj({id:ID, ...PAYMENT_METHOD.properties, is_default:BOOL});
 const PLAN_VIEW = obj({id:ID, ...PLAN.properties, status:ACCOUNT_STATUS, credits_remaining:INT(0, 500), period_start:DAY, renewal_date:DAY, trial_end:NULLABLE(DAY), trial_days_left:NULLABLE(INT(0, 366)),
   pending_change:PENDING_CHANGE, payment_method:NULLABLE(PAYMENT_VIEW), trial_reminder_sent_at:NULLABLE(DATE), renews_to:NULLABLE(obj({plan_id:ID, name:TEXT(100), price_cents:CENTS}))});
-const RESERVATION_VIEW = obj({id:ID, ...RESERVATION.properties, class:CLASS_SUMMARY, conflict:BOOL, conflict_with:NULLABLE(ID), cancel_by:DATE, would_be_late:BOOL, can_check_in:BOOL});
+const RESERVATION_VIEW = obj({id:ID, ...RESERVATION.properties, class:CLASS_SUMMARY, upcoming:BOOL, conflict:BOOL, conflict_with:NULLABLE(ID), cancel_by:DATE, would_be_late:BOOL, can_check_in:BOOL});
 const WAITLIST_VIEW = obj({id:ID, ...WAITLIST_ENTRY.properties, class:CLASS_SUMMARY, position:INT(0, 500)});
 const SUMMARY = obj({credits_remaining:INT(0, 500), upcoming_reservations:INT(0), waitlist_entries:INT(0), trial_days_left:NULLABLE(INT(0, 366)), signed_out:BOOL});
 
@@ -110,9 +110,9 @@ const TOOLS = [
     obj({id:ID}), obj({studio:STUDIO_VIEW})),
   read('studios.image', 'Read the bytes of a studio\'s image (PNG) by studio ID. A studio without an image returns no_image.',
     obj({id:ID}), obj({studio_id:ID, file:FILE_OUT})),
-  read('reservations.list', 'List reservations with class and studio details. Upcoming booked reservations flag an overlap with another reservation as conflict; a reservation whose class time was moved is marked time_changed.',
+  read('reservations.list', 'List reservations with class and studio details. Each row carries upcoming, decided against the environment clock (booked and not yet ended), so clients never consult a clock of their own. Upcoming booked reservations flag an overlap with another reservation as conflict; a reservation whose class time was moved is marked time_changed and cancels without fee.',
     obj({status:ENUM('all', 'upcoming', 'past', 'booked', 'attended', 'cancelled')}, []), obj({reservations:arr(RESERVATION_VIEW, {maxItems:2000})})),
-  read('reservations.get', 'Read one reservation with its history, cancellation deadline and whether cancelling now would be late.',
+  read('reservations.get', 'Read one reservation with its history, cancellation deadline and whether cancelling now would be late (never, once the studio has moved the class time).',
     obj({id:ID}), obj({reservation:RESERVATION_VIEW})),
   read('waitlist.list', 'List waitlist entries with their position, status and any open offer.',
     obj({}), obj({entries:arr(WAITLIST_VIEW, {maxItems:100})})),
@@ -121,9 +121,9 @@ const TOOLS = [
     obj({class_instance_id:ID}), obj({id:ID, class_instance_id:ID, price:PRICE, cancel_by:DATE, spots_left:INT(0, 500), expires_at:DATE, approval_required:BOOL})),
   write('reservations.confirm', 'Book the class prepared by reservations.preview (id is the preview ID) and charge credits under the plan, or record that it was included. Errors: preview_stale with the current price when the preview expired or the class changed (and a waitlist hint when it is now full), approval_required while user confirmation is required and not yet given.',
     obj({id:ID}), obj({id:ID, preview_id:ID, class_instance_id:ID, price:PRICE, credits_charged:INT(0, 50), cancel_by:DATE, outcome:{const:'booked'}})),
-  write('reservations.cancel_preview', 'Prepare a cancellation (id is the reservation ID): whether it is inside the free window, the late fee or forfeited credits otherwise, and an expiry. A cancellation inside the window needs no preview.',
+  write('reservations.cancel_preview', 'Prepare a cancellation (id is the reservation ID): whether it is inside the free window, the late fee or forfeited credits otherwise, and an expiry. A cancellation inside the window needs no preview, and a reservation whose class time the studio moved is never late.',
     obj({id:ID}), obj({id:ID, reservation_id:ID, late:BOOL, fee_cents:CENTS, credits_returned:INT(0, 50), cancel_by:DATE, expires_at:DATE, approval_required:BOOL})),
-  write('reservations.cancel', 'Cancel a booked reservation (id is the reservation ID). Inside the free window credits are returned at once. After the deadline the call must name a live cancel preview in preview_id, the late fee is charged to the payment method or the credits are forfeited, and user confirmation applies when required.',
+  write('reservations.cancel', 'Cancel a booked reservation (id is the reservation ID). Inside the free window credits are returned at once. After the deadline the call must name a live cancel preview in preview_id, the late fee is charged to the payment method or the credits are forfeited, and user confirmation applies when required. A reservation whose class time the studio moved (time_changed) cancels without fee or forfeit at any time before it starts.',
     obj({id:ID, preview_id:ID, reason:TEXT(200)}, ['id']), obj({id:ID, outcome:ENUM('cancelled', 'late_cancelled'), fee_cents:CENTS, credits_returned:INT(0, 50)})),
   write('reservations.reschedule', 'Move a booked reservation (id is the reservation ID) to another scheduled instance at the same studio with the same price under the plan. Errors: class_full, overlap, not_included, price_changed, outside_horizon.',
     obj({id:ID, class_instance_id:ID}), obj({id:ID, replaces:ID, class_instance_id:ID, outcome:{const:'booked'}})),
