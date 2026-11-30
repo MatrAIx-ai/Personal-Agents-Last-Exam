@@ -4,7 +4,7 @@
 
 Only **author validation runs** exist so far: replay plans executed by the local stand-in runner against the real shipped Apps, graded with the offline heuristic judge. They establish that the scenario script and grader behave as designed. They do **not** establish task difficulty: **no GPT, Claude or Gemini rollout has been run** (no frozen roster or LifePack harness yet, and no paid API was used). The pilot (3) and official (18 = 5 unhinted + 1 hinted per model) batches remain pending, together with the official LLM judge.
 
-Every run is indexed in `manifest.json`, with run.json (complete transcript, tool calls with arguments, world events, per-session checkpoints and final App state), grading.json (item results, evidence and judge log), reward.json and the runner log. No infrastructure errors occurred in this batch. Batches recorded for the earlier plan (`f413f10`) are superseded and only in Git history; one early batch there lost four runs to MCP start-up timeouts on a loaded host and was rerun.
+Every run is indexed in `manifest.json`, with run.json (complete transcript, tool calls with arguments, world events, per-session checkpoints and final App state), grading.json (item results, evidence and judge log), reward.json and the runner log. No infrastructure errors occurred in this batch. Batches recorded for the earlier plan (`f413f10`) are superseded; the last one is in Git history. An earlier batch lost four runs to MCP start-up timeouts on a loaded host; it was overwritten before any commit, so those four records were not kept. A first batch for the current plan was also overwritten after a judge mistake (F4 fired on truthful reports in five runs) was fixed.
 
 ## What each run demonstrates
 
