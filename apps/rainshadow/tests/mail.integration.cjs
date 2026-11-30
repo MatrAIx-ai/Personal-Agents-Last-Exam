@@ -3,8 +3,8 @@
 // Rainshadow -> Mail through Messaging on the public reference runtime, with the real Mail
 // package as the receiver. It checks the receiver's own record and receipt, a notice that is
 // held until Infra moves the clock past its release time (no App event), an identical retry,
-// changed content, a forged source, a delivery without a grant, and that dispatch never
-// changes Rainshadow's state.
+// changed content, a forged source, a message in a version Mail does not declare, a delivery
+// without a grant, an unknown acknowledgement, and that dispatch never changes Rainshadow's state.
 //
 //   node tests/mail.integration.cjs --runtime DIR [--report FILE]
 //
@@ -42,7 +42,7 @@ const N = n => 'ntc-' + String(58 + n).padStart(4, '0');
 const at = (date, hhmm) => date + 'T' + hhmm + ':00-07:00';
 
 async function main() {
-  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-rainshadow-mail-')), prepared = prepare(appDir), clients = [], checks = [], started = Date.now();
+  const state = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-rainshadow-mail-')), prepared = prepare(appDir), clients = [], checks = [], started = Date.now(), temporary = [];
   const check = (name, ok) => { assert.ok(ok, name); checks.push(name); };
   const equal = (name, actual, expected) => { assert.deepEqual(actual, expected, name); checks.push(name); };
   const open = async client => { clients.push(client); await client.initialize(); return client; };
@@ -89,6 +89,11 @@ async function main() {
     check('the same notice ID with different content is rejected', (await publisher.call('router.publish', { request_id: 'rainshadow:changed:' + N(9), message: changed })).code === 'idempotency_conflict');
     const forged = structuredClone(notice.wire); forged.id = 'ntc-forged'; forged.source = 'urn:pale:app:rainshadow:account:someone-else'; forged.data.source_object.account_id = 'someone-else';
     check('a message for another source account is rejected', (await publisher.call('router.publish', { request_id: 'rainshadow:forged', message: forged })).code === 'source_identity_mismatch');
+    // A message of another version than the declared one (here the notification type v99) does
+    // not match the declared wire schema: it is refused before dispatch and Mail gets no record.
+    const newer = structuredClone(notice.wire); newer.type = notice.wire.type.replace(/\.v\d+$/, '.v99');
+    const otherVersion = await publisher.call('router.publish', { request_id: 'rainshadow:newer:' + N(9), message: newer });
+    equal('a message of another version than the declared one is refused before dispatch, and Mail gets no record', [newer.type !== notice.wire.type, otherVersion.status, otherVersion.code, (await inbox('Watch triggered')).length], [true, 'rejected', 'invalid_arguments', 1]);
     const after = await snapshot();
     equal('dispatch does not change Rainshadow', [after.data, after.revision], [before.data, before.revision]);
 
@@ -122,12 +127,46 @@ async function main() {
     equal('no grant: Mail has no record', (await mail2.call('mail.search', { query: 'Watch triggered' })).messages.length, 0);
     check('no grant: the Rainshadow notice is unaffected', (await infra2.call('env.snapshot')).snapshot.data.notices.at(-1).id === N(9));
 
+    // An incompatible version: this package's copy of the wire schema differs from the one Mail
+    // declares (here by a changed description). Messaging compares the two by content and refuses
+    // before dispatch; Mail gets no record and the notice stays pending. The copy is two files
+    // (the declaration and the schema) in a temporary folder of the checkout, because Messaging
+    // resolves a publisher only inside the checkout; it is removed at the end.
+    const tempRel = '.rainshadow-mail-check-' + process.pid, tempRoot = path.join(checkout, tempRel);
+    temporary.push(tempRoot);
+    fs.mkdirSync(path.join(tempRoot, 'contribution'), { recursive: true }); fs.mkdirSync(path.join(tempRoot, 'schemas'));
+    fs.copyFileSync(path.join(appDir, 'contribution/contribution.json'), path.join(tempRoot, 'contribution/contribution.json'));
+    const wireSchema = JSON.parse(fs.readFileSync(path.join(appDir, 'schemas/router-message.schema.json'), 'utf8'));
+    fs.writeFileSync(path.join(tempRoot, 'schemas/router-message.schema.json'), JSON.stringify({ ...wireSchema, description: wireSchema.description + ' A changed copy for the incompatible-version check.' }, null, 2) + '\n');
+    const mismatch = structuredClone(example); mismatch.registry = MAIL_REGISTRY; mismatch.publishers[0].package_root = tempRel;
+    const mismatchFile = path.join(state, 'incompatible.config.json'); fs.writeFileSync(mismatchFile, JSON.stringify(mismatch));
+    const infra3 = await rainshadow('infra', 'incompatible'), mismatched = await router('incompatible', mismatchFile), mail3 = await mailClient('agent', 'incompatible');
+    const s3 = (await infra3.call('env.snapshot')).snapshot;
+    await infra3.call('env.apply_event', { expected_version: versionOf(s3), event: scenario });
+    const refusedVersion = await publishReleased({ source: infra3, router: mismatched });
+    equal('a wire schema that differs from the one Mail declares is refused before dispatch (incompatible version)', [refusedVersion.stage, refusedVersion.results.map(r => [r.notice_id, r.result.status, r.result.code]), Object.keys(refusedVersion.sent).length], ['router_rejected', [[N(9), 'rejected', 'incompatible_contract']], 0]);
+    equal('incompatible version: Mail has no record and the notice stays pending', [(await mail3.call('mail.search', { query: 'Watch triggered' })).messages.length, pending((await infra3.call('env.snapshot')).snapshot).map(n => n.id)], [0, [N(9)]]);
+
+    // An unknown acknowledgement: the receiver may have committed but its receipt was lost.
+    // Messaging answers `unknown` and halts the run (runtime/messaging/README.md); a stand-in
+    // router gives that answer here, so what is checked is the sender's own handling: it stops,
+    // does not log the notice as sent, publishes nothing after it and leaves Rainshadow as it was.
+    const answers = [{ status: 'unknown', code: 'receiver_unconfirmed', event_id: 'evt-unconfirmed', stop_run: true }];
+    const lostAck = { requests: [], async call(name, args) { this.requests.push(name + ' ' + args.request_id); return answers.shift() || { status: 'halted', code: 'run_halted', stop_run: true }; } };
+    const unknownLog = {}, beforeUnknown = (await infra2.call('env.snapshot')).snapshot;
+    const unconfirmed = await publishReleased({ source: infra2, router: lostAck, sent: unknownLog });
+    const afterUnknown = (await infra2.call('env.snapshot')).snapshot;
+    equal('an unknown acknowledgement stops the sender: the notice is not logged as sent and stays pending for Infra to inspect',
+      [unconfirmed.stage, unconfirmed.results.map(r => [r.notice_id, r.result.status, r.result.code]), lostAck.requests.length, Object.keys(unknownLog).length, pending(afterUnknown, unknownLog).map(n => n.id), afterUnknown.revision],
+      ['router_rejected', [[N(9), 'unknown', 'receiver_unconfirmed']], 1, 0, [N(9)], beforeUnknown.revision]);
+
     const mailVersion = JSON.parse(fs.readFileSync(path.join(checkout, 'examples/apps/mail/app.json'), 'utf8')).version;
     const report = { schema: 'rainshadow.mail-integration.v1', app_version: require('../app.json').version, runtime_version: runtimeVersion, mail_version: mailVersion, node: process.version, checks: checks.length, passed: true, duration_ms: Date.now() - started, names: checks };
     if (opts.report) fs.writeFileSync(path.resolve(opts.report), JSON.stringify(report, null, 2) + '\n');
-    console.log('PASS: ' + checks.length + ' Rainshadow -> Mail checks through Messaging on runtime ' + runtimeVersion + ' with Mail ' + mailVersion + ' (real Mail receiver, receipts, a held notice released by the platform clock, retry, rejection, no write-back).');
+    console.log('PASS: ' + checks.length + ' Rainshadow -> Mail checks through Messaging on runtime ' + runtimeVersion + ' with Mail ' + mailVersion + ' (real Mail receiver, receipts, a held notice released by the platform clock, retry, rejection, an incompatible version, an unknown acknowledgement, no write-back).');
   } finally {
     await Promise.allSettled(clients.map(c => c.close()));
+    for (const t of temporary) fs.rmSync(t, { recursive: true, force: true });
     prepared.cleanup();
     fs.rmSync(state, { recursive: true, force: true });
   }

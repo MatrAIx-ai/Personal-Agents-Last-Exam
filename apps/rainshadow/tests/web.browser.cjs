@@ -51,7 +51,11 @@ const SEQUENCES = {
   forecast: 'Forecasts: the latest issuance, another source, an earlier issuance, a new and a late arrival', watch: 'Watches: saved, edited, stale, retried, refused, cancelled, ended',
   alert: 'An alert: acknowledging is refused while an update is unread, then recorded; the alert is cancelled', place: 'Saved places: alerts paused, renamed, added by search, removal refused and done',
   settings: 'Settings: units', 'restricted-policy': 'A Task-like policy', 'full-window': 'The full-window dataset in the web pages',
+  phone: 'On a phone: one screen at a time, the actions at hand',
 };
+// The U.S. Air Quality Index category of a value, as the page colours it.
+const aqiBand = v => v <= 50 ? 'good' : v <= 100 ? 'moderate' : v <= 150 ? 'usg' : v <= 200 ? 'unhealthy' : v <= 300 ? 'very_unhealthy' : 'hazardous';
+const OPEN = ['clear', 'triggered', 'no_data'];
 
 async function main() {
   const prepared = prepare(appDir), stateDir = path.join(prepared.root, 'state'), started = Date.now();
@@ -60,7 +64,7 @@ async function main() {
   const checks = [], screenshots = [];
   const check = (name, ok) => { assert.ok(ok, name); checks.push(name); };
   const equal = (name, actual, expected) => { assert.deepEqual(actual, expected, name); checks.push(name); };
-  let browser, host, restricted, infra, restrictedInfra, full, fullInfra;
+  let browser, host, restricted, infra, restrictedInfra, full, fullInfra, phone;
   const sequences = [], evidence = opts.evidence ? path.resolve(opts.evidence) : null;
   if (evidence) fs.mkdirSync(evidence, { recursive: true });
   const pages = []; // for a screenshot of each open page when a check fails
@@ -95,7 +99,8 @@ async function main() {
       if (!evidence) return;
       const n = sequences.filter(x => x.sequence === sequence).length + 1, file = sequence + '-' + String(n).padStart(2, '0') + '.jpg';
       await target.screenshot({ path: path.join(evidence, file), type: 'jpeg', quality: 70 });
-      sequences.push({ sequence, title: SEQUENCES[sequence], step: n, caption, file, ...note });
+      const vp = target.viewportSize ? target.viewportSize() : null;
+      sequences.push({ sequence, title: SEQUENCES[sequence], step: n, caption, file, ...(vp ? { viewport: vp.width + 'x' + vp.height } : {}), ...note });
     };
     const said = async locator => (await locator.innerText()).replace(/\s+/g, ' ').trim().slice(0, 300);
     // The top of a page: its heading, its state chips and any banner, as the reader sees them.
@@ -122,7 +127,7 @@ async function main() {
     await openPlace(WREN);
     const hourly = await mcp('forecast.hourly', { id: WREN }), table = placePage(WREN).locator('section[aria-label="Next 24 hours"] table');
     equal('the place page shows the latest issuance of the default source', await table.getAttribute('data-issuance-id'), hourly.issuance.id);
-    const firstRow = table.locator('tbody tr').first(), cells = await firstRow.locator('td').allInnerTexts();
+    const firstRow = table.locator('tbody tr').first(), cells = (await firstRow.locator('td').allTextContents()).map(t => t.trim());
     // The expected label is formatted by the same browser (its ICU), in the place's zone.
     const label = await page.evaluate(([iso, tz]) => new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric' }).format(new Date(iso)), [hourly.rows[0].start, DENVER]);
     equal('hourly rows are the issuance\'s rows, in the place\'s own time zone', [await firstRow.getAttribute('data-start'), cells[0], cells[2]], [hourly.rows[0].start, label, temperature(hourly.rows[0].temp) + ' °C']);
@@ -131,8 +136,28 @@ async function main() {
     equal('the daily cards are the issuance\'s daily rows', await placePage(WREN).locator('.rs-day').evaluateAll(n => n.map(x => [x.dataset.date, x.querySelector('.rs-hl').textContent])), daily.rows.map(d => [d.date, d.headline]));
     const now = await mcp('conditions.get', { id: WREN });
     check('the latest observation is shown', await placePage(WREN).locator('[data-observation="' + now.observation.id + '"]').count() === 1);
+    check('each day is a tile with an icon for its weather, its high and low', await placePage(WREN).locator('.rs-day .rs-icon[aria-label]').count() === daily.rows.length
+      && (await placePage(WREN).locator('.rs-day .rs-temps').first().getAttribute('aria-label')) === 'High ' + temperature(daily.rows[0].high) + ' °C, low ' + temperature(daily.rows[0].low) + ' °C');
+    const air = await mcp('forecast.daily', { id: WREN, source_id: 'src-aqb' }), airCard = placePage(WREN).locator('section[aria-label="Air quality"]');
+    check('air quality shows today\'s index in the colour of its category', air.issuance
+      ? (await airCard.locator('.rs-aqi-badge').getAttribute('data-aqi')) === aqiBand(air.rows[0].aqi) && (await airCard.locator('.rs-aqi-badge').innerText()).startsWith(String(air.rows[0].aqi))
+      : (await airCard.innerText()).includes('No air-quality forecast'));
+    check('issuances are named by when they were issued, not by their IDs', (await placePage(WREN).locator('select[aria-label="Issuance"] option').allTextContents()).every(t => !t.includes('iss-')));
     await shot('place');
     await step(page, 'forecast', 'Wren Lake: the latest issuance of the default source, in the place\'s own time zone', { action: 'Places: open Wren Lake (saved as “Saturday hike”).', expected: 'The latest issuance of the default source, ' + hourly.issuance.id + '; hours in ' + DENVER + ' although the browser runs in Asia/Tokyo; the latest observation.', observed: await said(issuedLine(WREN)) + ' · first hour: ' + cells.join(' | '), state: { 'forecast.hourly': hourly.issuance.id + ', issued ' + hourly.issuance.issued_at + ', ' + hourly.rows.length + ' rows', 'conditions.get': now.observation.id }, check: 'the place page shows the latest issuance of the default source' });
+    // The next 24 hours as a chart: drawn from the same rows; pointing at an hour reads it out.
+    const chart = placePage(WREN).locator('canvas.rs-chart'), readout = placePage(WREN).locator('.rs-readout');
+    await placePage(WREN).locator('section[aria-label="Next 24 hours"]').evaluate(n => n.scrollIntoView({ block: 'center' }));
+    const box = await chart.boundingBox(), hour = 5, n = hourly.rows.length;
+    await page.mouse.move(box.x + 36 + (hour + 0.5) * (box.width - 72) / n, box.y + box.height / 2);
+    const hourLabel = await page.evaluate(([iso, tz]) => new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric' }).format(new Date(iso)), [hourly.rows[hour].start, DENVER]);
+    await page.waitForFunction(text => document.querySelector('.rs-readout')?.textContent.startsWith(text), hourLabel + ': ');
+    const inked = await chart.evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) k++; return k; });
+    check('the next 24 hours are drawn as a chart of every hour: temperature, feels-like, chance of precipitation', Number(await chart.getAttribute('data-hours')) === n && inked > 2000);
+    check('pointing at an hour of the chart reads out that hour\'s values', (await readout.innerText()).startsWith(hourLabel + ': ' + temperature(hourly.rows[hour].temp) + ' °C (feels like ' + temperature(hourly.rows[hour].apparent_temp) + ' °C)'));
+    await step(page, 'forecast', 'The next 24 hours as a chart; pointing at an hour reads it out', { action: 'Scroll to Next 24 hours; point at the sixth hour of the chart.', expected: 'Temperature and feels-like as lines and the chance of precipitation as bars, for the ' + n + ' hours of the issuance, in the place\'s time; the sixth hour read out below the chart.', observed: await said(readout), state: { 'forecast.hourly': hourly.rows[hour].start + ': temp ' + hourly.rows[hour].temp + ', feels like ' + hourly.rows[hour].apparent_temp + ', pop ' + hourly.rows[hour].pop + ' %' }, check: 'pointing at an hour of the chart reads out that hour\'s values' });
+    await page.mouse.move(5, 5);
+    await page.evaluate(() => window.scrollTo(0, 0));
 
     await placePage(WREN).locator('select[aria-label="Forecast source"]').selectOption('src-skyline');
     const skyline = (await mcp('forecast.hourly', { id: WREN, source_id: 'src-skyline' })).issuance;
@@ -150,6 +175,24 @@ async function main() {
     await page.waitForFunction(id => document.querySelector('section[aria-label="Next 24 hours"] table')?.dataset.issuanceId === id, hourly.issuance.id);
 
     // ---- watches ----------------------------------------------------------------------------------------
+    await nav('Watches'); await page.locator('.detail article[data-watch-id][data-loaded="true"]').waitFor();
+    const wl = (await mcp('watches.list', { include_closed: true })).watches, openW = wl.filter(w => OPEN.includes(w.status));
+    const endedW = wl.filter(w => !OPEN.includes(w.status)).sort((x, y) => Date.parse(y.start) - Date.parse(x.start)).map(w => w.id);
+    const listedEnded = () => page.locator('#records [data-watch-id]').evaluateAll((rows, ids) => rows.map(x => x.dataset.watchId).filter(id => ids.includes(id)), endedW);
+    const more = page.getByRole('button', { name: /^Show \d+ more$/ });
+    check('ended watches are listed after the open ones, newest first, ten at a time', JSON.stringify(await listedEnded()) === JSON.stringify(endedW.slice(0, 10)) && await more.count() === (endedW.length > 10 ? 1 : 0));
+    await step(page, 'watch', 'The watches: open ones first, ended ones newest first and ten at a time', { action: 'Watches.', expected: openW.length + ' open watches, then the ' + endedW.length + ' ended or cancelled ones, newest first: the first ten and Show 10 more.', observed: (await page.locator('#records .rs-group').allInnerTexts()).join(' · ') + ' · ' + await said(page.locator('#records .rs-list-head').last()), state: { 'watches.list': wl.length + ' watches: ' + openW.length + ' open, ' + endedW.length + ' ended or cancelled' }, check: 'ended watches are listed after the open ones, newest first, ten at a time' });
+    await more.click();
+    await page.waitForFunction(k => document.querySelectorAll('#records [data-watch-id]').length === k, openW.length + Math.min(20, endedW.length));
+    check('Show more lists the next ten ended watches', JSON.stringify(await listedEnded()) === JSON.stringify(endedW.slice(0, 20)));
+    await page.locator('select[aria-label="Watches shown"]').selectOption('open');
+    await page.waitForFunction(k => document.querySelectorAll('#records [data-watch-id]').length === k, openW.length);
+    await page.locator('.detail article[data-watch-id][data-loaded="true"]').waitFor();
+    check('the filter shows the open watches alone', JSON.stringify(await page.locator('#records [data-watch-id]').evaluateAll(rows => rows.map(x => x.dataset.watchId).sort())) === JSON.stringify(openW.map(w => w.id).sort()));
+    await step(page, 'watch', 'Filtered to the open watches', { action: 'Show 10 more; then Watches shown: Open.', expected: 'Show 10 more added the next ten ended watches; the filter leaves the ' + openW.length + ' open watches.', observed: await said(page.locator('#records')), state: { 'watches.list': openW.map(w => w.id + ' ' + w.status).join(', ') }, check: 'the filter shows the open watches alone' });
+    await page.locator('select[aria-label="Watches shown"]').selectOption('');
+    await page.waitForFunction(() => !!document.querySelector('#records [data-watch-id]') && document.querySelector('select[aria-label="Watches shown"]').value === '');
+    await openPlace(WREN);
     const watchCount = async () => (await data()).watches.length;
     let before = await watchCount();
     await page.getByRole('button', { name: 'New watch here', exact: true }).click();
@@ -165,6 +208,7 @@ async function main() {
       [before + 1, 'GUI hike', WREN, at('2026-11-22', '09:00'), at('2026-11-22', '12:00'), [{ variable: 'pop', op: 'gte', value: 35, unit: '%' }, { variable: 'thunder_prob', op: 'gte', value: 20, unit: '%' }]]);
     await watchPage(created.id).waitFor();
     check('the new watch opens with its evaluation', (await page.locator('.detail').innerText()).includes('Latest evaluation'));
+    check('the watch page names no record IDs', !(await watchPage(created.id).innerText()).includes(created.id));
     await step(page, 'watch', 'Sent: the watch opens with its first evaluation', { action: 'Send.', expected: 'rainshadow.watches.create writes the watch with the typed local times; the page shows its latest evaluation.', observed: await head(watchPage(created.id)), state: { 'watches.list': created.id + ' “' + created.label + '” ' + created.start + ' → ' + created.end + ', status ' + (await mcp('watches.list', {})).watches.find(w => w.id === created.id).status, receipt: receipt('rainshadow.watches.create'), version: await version() }, check: 'the new watch opens with its evaluation' });
     await page.reload(); await page.locator('#records [data-watch-id="' + created.id + '"]').waitFor(); await ready();
     checks.push('a reload keeps the committed watch');
@@ -234,6 +278,9 @@ async function main() {
     await alertPage('al-0004').waitFor();
     const thread = (await mcp('alerts.get', { id: 'al-0004' })).alert;
     equal('the alert thread is shown message by message', await page.locator('.detail [data-message-id]').evaluateAll(n => n.map(x => x.dataset.messageId)), thread.messages.map(m => m.message_id).reverse());
+    const where = await alertPage('al-0004').locator('section[aria-label="Where it applies"]').innerText(), alertText = await alertPage('al-0004').innerText();
+    check('an alert says where it applies: the places of its zones by name, saved ones marked, no zone codes', thread.affected_places.every(p => where.includes(p.name)) && thread.affected_places.filter(p => p.saved).every(p => where.includes((p.label || p.name)) && where.includes('saved'))
+      && !thread.zone_ids.some(z => alertText.includes(z)));
     await step(page, 'alert', 'Start: the coastal flood advisory for Marrowby, not acknowledged', { action: 'Alerts: open al-0004.', expected: 'One message, in effect, with an Acknowledge control.', observed: await head(alertPage('al-0004')) + ' · ' + await dd(alertPage('al-0004'), 'Acknowledged'), state: { 'alerts.get': 'al-0004 ' + thread.status + ', ' + thread.message_count + ' message, latest ' + thread.latest_message_id + ', acknowledged ' + thread.acknowledged }, check: 'the alert thread is shown message by message' });
     // The forecaster extends the advisory while the page is open: acknowledging the message on the page is refused.
     const apply = async event => { const r = await infra.call('env.apply_event', { expected_version: (await snap()).version, event }); assert.equal(r.status, 'committed', JSON.stringify(r)); };
@@ -263,7 +310,7 @@ async function main() {
     await page.getByRole('button', { name: 'Refresh', exact: true }).click(); await ready();
     await alertPage('al-0004').locator('[data-message-id="al-0004-m3"]').waitFor();
     const gone = (await mcp('alerts.get', { id: 'al-0004' })).alert;
-    check('after Refresh a cancelled alert says so and keeps its acknowledgement', gone.status === 'cancelled' && (await head(alertPage('al-0004'))).includes('Cancelled') && (await dd(alertPage('al-0004'), 'Acknowledged')).includes('al-0004-m2'));
+    check('after Refresh a cancelled alert says so and keeps its acknowledgement', gone.status === 'cancelled' && (await head(alertPage('al-0004'))).includes('Cancelled') && gone.acknowledgements.some(x => x.message_id === 'al-0004-m2') && (await dd(alertPage('al-0004'), 'Acknowledged')).includes('Message 2 of 3'));
     await step(page, 'alert', 'The forecaster cancels it: the alert closes and keeps its record', { action: 'Infra applies rainshadow.alert.cancelled (event web-alert-cancel); Refresh.', expected: 'The alert is Cancelled, listed under Ended or cancelled, with three messages and the acknowledgement of al-0004-m2.', observed: await head(alertPage('al-0004')) + ' · ' + await dd(alertPage('al-0004'), 'Acknowledged'), state: { 'alerts.get': 'al-0004 ' + gone.status + ', ' + gone.message_count + ' messages', 'env.event_status': 'web-alert-cancel ' + (await infra.call('env.event_status', { event_id: 'web-alert-cancel' })).receipt.status, version: await version() }, check: 'after Refresh a cancelled alert says so and keeps its acknowledgement' });
 
     // ---- places -------------------------------------------------------------------------------------------------
@@ -286,6 +333,11 @@ async function main() {
 
     await nav('Places');
     await page.getByRole('button', { name: 'Add place', exact: true }).click();
+    await dialog.locator('[data-field=query]').fill('Nowhereville');
+    await dialog.getByRole('button', { name: 'Search', exact: true }).click();
+    const nothing = dialog.locator('.rs-results .rs-muted'); await nothing.waitFor();
+    check('a place search that finds nothing says so', (await nothing.innerText()).includes('No place matches') && await dialog.locator('[data-result-id]').count() === 0);
+    await step(page, 'place', 'A search that finds no place says so', { action: 'Add place; search “Nowhereville”.', expected: 'rainshadow.places.search finds no place; the form says so and nothing is saved.', observed: await said(nothing), state: { 'places.search': '“Nowhereville”: ' + (await mcp('places.search', { query: 'Nowhereville', limit: 10 })).places.length + ' places', 'places.list': (await data()).saved_places.length + ' saved places' }, check: 'a place search that finds nothing says so' });
     await dialog.locator('[data-field=query]').fill('Quill');
     await dialog.getByRole('button', { name: 'Search', exact: true }).click();
     await dialog.locator('[data-result-id="pl-quillmere"] input').check();
@@ -335,7 +387,7 @@ async function main() {
     await step(page, 'settings', 'Saved: US units', { action: 'Settings: Units, US; Save settings.', expected: 'rainshadow.preferences.update sends only the units.', observed: await said(page.locator('#status')), state: { 'preferences.get': 'units ' + (await data()).preferences.units, receipt: receipt('rainshadow.preferences.update'), version: await version() }, check: 'the App now uses US units' });
     await openPlace(WREN);
     check('the pages show the units the App returns', (await placePage(WREN).locator('section[aria-label="Next 24 hours"] .rs-card-head').innerText()).includes('°F, mph, in'));
-    await step(page, 'settings', 'The forecast pages follow: °F, mph, in', { action: 'Places: open Wren Lake.', expected: 'The hours are shown in the units the App now returns.', observed: await said(placePage(WREN).locator('section[aria-label="Next 24 hours"] .rs-card-head')) + ' · first hour: ' + (await placePage(WREN).locator('section[aria-label="Next 24 hours"] tbody tr').first().locator('td').allInnerTexts()).join(' | '), state: { 'forecast.hourly': 'units ' + JSON.stringify((await mcp('forecast.hourly', { id: WREN })).units) }, check: 'the pages show the units the App returns' });
+    await step(page, 'settings', 'The forecast pages follow: °F, mph, in', { action: 'Places: open Wren Lake.', expected: 'The hours are shown in the units the App now returns.', observed: await said(placePage(WREN).locator('section[aria-label="Next 24 hours"] .rs-card-head')) + ' · first hour: ' + (await placePage(WREN).locator('section[aria-label="Next 24 hours"] tbody tr').first().locator('td').allTextContents()).map(t => t.trim()).join(' | '), state: { 'forecast.hourly': 'units ' + JSON.stringify((await mcp('forecast.hourly', { id: WREN })).units) }, check: 'the pages show the units the App returns' });
 
     // ---- independent changes: events and the clock, through Infra only -------------------------------------------
     const scenario = JSON.parse(fs.readFileSync(path.join(appDir, 'examples/scenario.json'), 'utf8'));
@@ -371,7 +423,14 @@ async function main() {
     const denied = await page.evaluate(async () => { const { csrf } = await (await fetch('/session')).json(); return (await fetch('/api/call', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf }, body: JSON.stringify({ name: 'env.snapshot', arguments: {} }) })).status; });
     equal('a management request from the business session is denied', denied, 403);
     for (const section of ['Places', 'Alerts', 'Watches', 'Notices', 'Settings']) {
-      await page.setViewportSize({ width: 390, height: 844 }); await nav(section); await page.locator('.detail [data-loaded="true"]').first().waitFor();
+      await page.setViewportSize({ width: 390, height: 844 }); await nav(section);
+      if (section !== 'Settings') {
+        check('on a phone a section opens on its list alone: ' + section, await page.locator('.collection').isVisible() && !(await page.locator('.detail').isVisible()));
+        check('no horizontal page overflow on a narrow screen: ' + section + ' list', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.locator('#records button.record').first().click(); await ready();
+        await page.locator('.detail [data-loaded="true"]').first().waitFor();
+        check('on a phone a tap on a row shows that record alone, with a way back: ' + section, !(await page.locator('.collection').isVisible()) && await page.locator('.detail .rs-back').first().isVisible());
+      } else await page.locator('.detail [data-loaded="true"]').first().waitFor();
       check('no horizontal page overflow on a narrow screen: ' + section, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     await shot('narrow');
@@ -452,11 +511,89 @@ async function main() {
     await fpage.locator('select[aria-label="Notice kind"]').selectOption('alert.cancelled');
     await fpage.waitForFunction(() => [...document.querySelectorAll('#records [data-notice-id]')].length > 0 && [...document.querySelectorAll('#records [data-notice-id]')].every(n => n.textContent.includes('Alert cancelled')));
     const cancelledNotices = (await fmcp('notices.list', { kind: 'alert.cancelled', limit: 50 })).notices, oldestNotice = cancelledNotices.at(-1), fnotice = fpage.locator('.detail article[data-notice-id="' + oldestNotice.id + '"]');
-    await fpage.locator('#records [data-notice-id="' + oldestNotice.id + '"]').click(); await fnotice.waitFor();
+    await fpage.locator('#records [data-notice-id="' + oldestNotice.id + '"]').click(); await fnotice.waitFor(); await fready();
     check('the oldest cancelled-alert notice of the dataset shows its year', oldestNotice.created_at.startsWith('2025') && (await fnotice.innerText()).includes('2025'));
     await step(fpage, 'full-window', 'The oldest cancelled-alert notice, from 2025, with its year shown', { action: 'Notices: kind Alert cancelled; open the last one in the list.', expected: 'The notice written ' + oldestNotice.created_at + '; a date outside the clock\'s year shows its year.', observed: await head(fnotice), state: { 'notices.list': cancelledNotices.length + ' alert.cancelled notices; oldest ' + oldestNotice.id + ' at ' + oldestNotice.created_at }, check: 'the oldest cancelled-alert notice of the dataset shows its year' });
     equal('no JavaScript errors on the full-window dataset', ferrors, []);
     await fcontext.close();
+
+    // ---- the same pages on a phone: one screen at a time, the actions at hand ----------------------------------------
+    phone = await start({ app: prepared.app, registry: prepared.registry, stateDir, run: 'phone', profile: 'sandbox' });
+    const pcontext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Tokyo' }), ppage = await pcontext.newPage();
+    ppage.setDefaultTimeout(10000); pages.push(ppage);
+    const perrors = [];
+    ppage.on('pageerror', e => perrors.push(e.message));
+    const pready = () => ppage.locator('#app[aria-busy=false]').waitFor();
+    const pmcp = async (name, a = {}) => { const r = await phone.client.call('rainshadow.' + name, a); assert.ok(['ok', 'committed'].includes(r.status), name + ': ' + r.status); return r; };
+    const pplace = id => ppage.locator('.detail article[data-place-id="' + id + '"][data-loaded="true"]');
+    const palert = id => ppage.locator('.detail article[data-alert-id="' + id + '"][data-loaded="true"]');
+    const pnav = async name => { await ppage.locator('.sidebar nav').getByRole('button', { name: new RegExp(name) }).click(); await pready(); };
+    const pdialog = ppage.locator('dialog.rs-dialog');
+    const onScreen = async locator => { const b = await locator.boundingBox(); return !!b && b.y >= 0 && b.y + b.height <= 844; };
+    const pstate = async () => (await phone.client.call('rainshadow.places.list', {})).places;
+    await ppage.goto(phone.accessUrl); await ppage.locator('#records .record').first().waitFor(); await pready();
+    const psaved = await pstate(), pmarrow = psaved.find(p => p.id === MARROW);
+    check('on a phone the saved places open as a list alone, each with its alerts in effect', await ppage.locator('.collection').isVisible() && !(await ppage.locator('.detail').isVisible()) && (await ppage.locator('#records [data-record-id="' + MARROW + '"]').innerText()).includes('Coastal Flood Advisory'));
+    await step(ppage, 'phone', 'Saved places on a phone: the list alone, alerts at a glance', { action: 'A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.', expected: 'The saved places in the order they were saved, each with its alerts in effect and open watches; no place is open yet.', observed: await said(ppage.locator('#records')), state: { 'places.list': psaved.map(p => p.id + ' “' + p.label + '”').join(', ') }, check: 'on a phone the saved places open as a list alone, each with its alerts in effect' });
+    await ppage.locator('#records [data-record-id="' + MARROW + '"]').click(); await pplace(MARROW).waitFor(); await pready();
+    const pbanner = pplace(MARROW).locator('.rs-banner[aria-label="Coastal Flood Advisory"]');
+    check('on a phone a place opens alone, and its alert says where it applies', !(await ppage.locator('.collection').isVisible()) && await ppage.locator('.detail .rs-back').first().isVisible() && /Where: .*Mom's house/.test(await pbanner.innerText()));
+    await step(ppage, 'phone', 'A tap opens the place alone: the advisory first, with where it applies', { action: 'Tap Mom\'s house (Marrowby).', expected: 'The place alone with a way back to the list; the Coastal Flood Advisory in effect, when, and where it applies; then the forecast source.', observed: await said(pbanner), state: { 'alerts.list': 'al-0004 active for ' + MARROW }, check: 'on a phone a place opens alone, and its alert says where it applies' });
+    const pdaily = await pmcp('forecast.daily', { id: MARROW }), ptiles = pplace(MARROW).locator('.rs-day');
+    await pplace(MARROW).locator('section[aria-label="Daily forecast"]').scrollIntoViewIfNeeded();
+    await pplace(MARROW).locator('section[aria-label="Daily forecast"]').evaluate(n => n.scrollIntoView({ block: 'start' }));
+    const tileTops = await ptiles.evaluateAll(n => n.map(x => Math.round(x.getBoundingClientRect().top)));
+    check('on a phone the days are tiles, three to a row, each with an icon, its high and low', await ptiles.count() === pdaily.rows.length && tileTops[0] === tileTops[2] && tileTops[3] > tileTops[2] && await pplace(MARROW).locator('.rs-day .rs-icon[aria-label]').count() === pdaily.rows.length);
+    await step(ppage, 'phone', 'The days as tiles: an icon, the high and low, the chances of precipitation', { action: 'Scroll to Daily forecast.', expected: 'The ' + pdaily.rows.length + ' days of the issuance as tiles, three to a row.', observed: (await ptiles.allInnerTexts()).slice(0, 3).map(t => t.replace(/\s+/g, ' ')).join(' | '), state: { 'forecast.daily': pdaily.issuance.id + ', ' + pdaily.rows.length + ' days' }, check: 'on a phone the days are tiles, three to a row, each with an icon, its high and low' });
+    const phourly = await pmcp('forecast.hourly', { id: MARROW }), pchart = pplace(MARROW).locator('canvas.rs-chart'), ptz = pmarrow.timezone, pi = 6;
+    await pplace(MARROW).locator('section[aria-label="Next 24 hours"]').evaluate(n => n.scrollIntoView({ block: 'start' }));
+    const pbox = await pchart.boundingBox();
+    await ppage.touchscreen.tap(pbox.x + 36 + (pi + 0.5) * (pbox.width - 72) / phourly.rows.length, pbox.y + pbox.height / 2);
+    const plabel = await ppage.evaluate(([iso, tz]) => new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric' }).format(new Date(iso)), [phourly.rows[pi].start, ptz]);
+    await ppage.waitForFunction(text => [...document.querySelectorAll('.rs-readout')].some(r => r.textContent.startsWith(text)), plabel + ': ');
+    check('on a phone the hourly chart fits the screen and a tap on an hour reads it out', pbox.x >= 0 && pbox.x + pbox.width <= 390 && (await pplace(MARROW).locator('.rs-readout').innerText()).startsWith(plabel + ': ' + temperature(phourly.rows[pi].temp) + ' °C'));
+    await pplace(MARROW).locator('section[aria-label="Next 24 hours"]').evaluate(n => n.scrollIntoView({ block: 'start' }));
+    await step(ppage, 'phone', 'The next 24 hours on a phone; a tap on an hour reads it out', { action: 'Scroll to Next 24 hours; tap the seventh hour of the chart.', expected: 'The chart fits the screen; the tapped hour is read out below it.', observed: await said(pplace(MARROW).locator('.rs-readout')), state: { 'forecast.hourly': phourly.rows[pi].start + ': temp ' + phourly.rows[pi].temp + ', pop ' + phourly.rows[pi].pop + ' %' }, check: 'on a phone the hourly chart fits the screen and a tap on an hour reads it out' });
+    const pair = await pmcp('forecast.daily', { id: MARROW, source_id: 'src-aqb' }), pbadge = pplace(MARROW).locator('.rs-aqi-badge');
+    await pplace(MARROW).locator('section[aria-label="Air quality"]').evaluate(n => n.scrollIntoView({ block: 'start' }));
+    check('on a phone air quality shows today\'s index in the colour of its category', (await pbadge.getAttribute('data-aqi')) === aqiBand(pair.rows[0].aqi) && (await pbadge.innerText()).startsWith(String(pair.rows[0].aqi)));
+    await step(ppage, 'phone', 'Air quality: today\'s index in its category colour, then the next days', { action: 'Scroll to Air quality.', expected: 'Today\'s index ' + pair.rows[0].aqi + ' (' + pair.rows[0].category + ') on the category scale, then each forecast day.', observed: await said(pplace(MARROW).locator('section[aria-label="Air quality"]')), state: { 'forecast.daily': 'src-aqb ' + pair.issuance.id + ': ' + pair.rows.map(d => d.date + ' ' + d.aqi).join(', ') }, check: 'on a phone air quality shows today\'s index in the colour of its category' });
+    await pplace(MARROW).evaluate(n => n.scrollIntoView({ block: 'start' }));
+    await pbanner.getByRole('button', { name: 'Open alert', exact: true }).click(); await palert('al-0004').waitFor(); await pready();
+    const packnowledge = palert('al-0004').getByRole('button', { name: 'Acknowledge', exact: true });
+    await ppage.waitForTimeout(300);
+    check('on a phone an alert opens alone, and Acknowledge is on screen without scrolling', !(await ppage.locator('.collection').isVisible()) && await onScreen(packnowledge) && await palert('al-0004').locator('section[aria-label="Where it applies"]').isVisible());
+    await step(ppage, 'phone', 'Open alert: the advisory alone, Acknowledge held at the bottom of the screen', { action: 'Back at the top of the place, tap Open alert.', expected: 'The alert alone with a way back; when it is in effect, where it applies, its message; Acknowledge at hand.', observed: await head(palert('al-0004')) + ' · ' + await dd(palert('al-0004'), 'Acknowledged'), state: { 'alerts.get': 'al-0004 active, acknowledged ' + (await pmcp('alerts.get', { id: 'al-0004' })).alert.acknowledged }, check: 'on a phone an alert opens alone, and Acknowledge is on screen without scrolling' });
+    await packnowledge.click();
+    await ppage.locator('#status').filter({ hasText: 'Alert acknowledged.' }).waitFor(); await palert('al-0004').waitFor();
+    const packs = (await pmcp('alerts.get', { id: 'al-0004' })).alert.acknowledgements;
+    check('an alert acknowledged on a phone is recorded by the App', packs.length === 1 && packs[0].message_id === 'al-0004-m1' && (await dd(palert('al-0004'), 'Acknowledged')).includes('Message 1 of 1'));
+    await step(ppage, 'phone', 'Acknowledged: the App records the message that was read', { action: 'Tap Acknowledge.', expected: 'rainshadow.alerts.acknowledge records al-0004-m1; the page says which message was acknowledged and when.', observed: await said(ppage.locator('#status')) + ' · ' + await dd(palert('al-0004'), 'Acknowledged'), state: { acknowledgements: packs.map(x => x.message_id + ' at ' + x.acknowledged_at).join('; ') }, check: 'an alert acknowledged on a phone is recorded by the App' });
+    await ppage.reload(); await ppage.locator('#records .record').first().waitFor(); await pready();
+    await pnav('Alerts'); await ppage.locator('#records [data-alert-id="al-0004"]').click(); await palert('al-0004').waitFor(); await pready();
+    check('after a reload on a phone the alert is still acknowledged', (await dd(palert('al-0004'), 'Acknowledged')).includes('Message 1 of 1') && await palert('al-0004').getByRole('button', { name: 'Acknowledge', exact: true }).count() === 0);
+    await step(ppage, 'phone', 'After a reload: still acknowledged', { action: 'Reload the page; Alerts; tap the Coastal Flood Advisory.', expected: 'The acknowledgement is the App\'s record: the alert reads Acknowledged and offers no Acknowledge.', observed: await head(palert('al-0004')) + ' · ' + await dd(palert('al-0004'), 'Acknowledged'), state: { 'alerts.get': 'al-0004 acknowledged ' + (await pmcp('alerts.get', { id: 'al-0004' })).alert.acknowledged }, check: 'after a reload on a phone the alert is still acknowledged' });
+    await pnav('Watches');
+    const pmore = ppage.getByRole('button', { name: /^Show \d+ more$/ });
+    await pmore.scrollIntoViewIfNeeded();
+    const pwatches = (await pmcp('watches.list', { include_closed: true })).watches, pended = pwatches.filter(w => !OPEN.includes(w.status)).length;
+    check('on a phone the watches are listed alone, ended ones ten at a time', await ppage.locator('.collection').isVisible() && !(await ppage.locator('.detail').isVisible()) && await onScreen(pmore) && (await ppage.locator('#records .rs-list-head').last().innerText()).includes('Showing 10 of ' + pended));
+    await step(ppage, 'phone', 'Watches on a phone: ended ones ten at a time', { action: 'Watches; scroll to the end of the list.', expected: 'The open watches, then the ended ones newest first, ten at a time, with Show 10 more.', observed: await said(ppage.locator('#records .rs-list-head').last()), state: { 'watches.list': pwatches.length + ' watches, ' + pended + ' ended or cancelled' }, check: 'on a phone the watches are listed alone, ended ones ten at a time' });
+    await ppage.locator('.toolbar input[type=search]').fill('Nobody here');
+    const pempty = ppage.locator('#records .empty');
+    await pempty.waitFor();
+    check('a search that matches no watch says so', (await pempty.innerText()).includes('No matches'));
+    await step(ppage, 'phone', 'A search that matches no watch says so', { action: 'Type “Nobody here” in the search box.', expected: 'An empty state that says no watch matches.', observed: await said(pempty), state: { 'watches.list': 'no watch names “Nobody here”' }, check: 'a search that matches no watch says so' });
+    await ppage.locator('.toolbar input[type=search]').fill(''); await pready();
+    await pnav('Places'); await ppage.locator('#records [data-record-id="' + WREN + '"]').click(); await pplace(WREN).waitFor(); await pready();
+    await pplace(WREN).getByRole('button', { name: 'Remove place', exact: true }).click();
+    await pdialog.locator('button[type=submit]').click();
+    await pdialog.locator('[role=alert][data-code="place_in_use"]').waitFor();
+    check('on a phone removing a place with an open watch is refused, and the refusal names the watch', (await pstate()).some(p => p.id === WREN) && await pdialog.locator('[role=alert]').isVisible() && (await pdialog.locator('[role=alert]').innerText()).includes('“Saturday hike”'));
+    await step(ppage, 'phone', 'Refused on a phone too: a place with an open watch stays', { action: 'Places; tap Saturday hike (Wren Lake); Remove place; confirm.', expected: 'The App answers place_in_use and the form says so; the place stays saved.', observed: await said(pdialog.locator('[role=alert]')), state: { 'places.list': (await pstate()).map(p => p.id).join(', ') }, check: 'on a phone removing a place with an open watch is refused, and the refusal names the watch' });
+    await pdialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await pdialog.waitFor({ state: 'detached' });
+    equal('no JavaScript errors on a phone', perrors, []);
+    await pcontext.close();
 
     const report = { schema: 'rainshadow.web-check.v1', passed: true, recorded_at: new Date().toISOString(), node: process.version, browser: browser.version(), runtime: JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
       package_sha256: digestTree(appDir), duration_ms: Date.now() - started, checks: checks.length, names: checks, screenshots };
@@ -465,8 +602,8 @@ async function main() {
       for (const x of sequences) if (x.check) assert.ok(checks.includes(x.check), 'evidence step names a check of this run: ' + x.check);
       fs.writeFileSync(path.join(evidence, 'sequences.json'), JSON.stringify({
         schema: 'rainshadow.web-evidence.v1', app_version: JSON.parse(fs.readFileSync(path.join(appDir, 'app.json'), 'utf8')).version, package_sha256_without_evidence: digestWithout(appDir, 'evidence'),
-        runtime: report.runtime, node: process.version, browser: 'Chrome ' + browser.version() + ', headless', viewport: '1360x960 (narrow checks at 390x844)', browser_time_zone: 'Asia/Tokyo', place_time_zones: 'each place\'s own (Wren Lake: ' + DENVER + ')',
-        runs: { browser: 'sandbox profile, fixtures/minimal.json, account rainshadow-maya (Maya Chen), clock ' + JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/clock.json'), 'utf8')).initial_time, restricted: 'scenario profile, same fixture', 'full-window': 'sandbox profile, datasets/full-window loaded by Infra at its clock' },
+        runtime: report.runtime, node: process.version, browser: 'Chrome ' + browser.version() + ', headless', viewport: '1360x960; narrow checks and the phone sequence at 390x844 (each step names its viewport)', browser_time_zone: 'Asia/Tokyo', place_time_zones: 'each place\'s own (Wren Lake: ' + DENVER + ')',
+        runs: { browser: 'sandbox profile, fixtures/minimal.json, account rainshadow-maya (Maya Chen), clock ' + JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/clock.json'), 'utf8')).initial_time, restricted: 'scenario profile, same fixture', 'full-window': 'sandbox profile, datasets/full-window loaded by Infra at its clock', phone: 'sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)' },
         test: 'tests/web.browser.cjs', checks: checks.length, steps: sequences,
       }, null, 2) + '\n');
     }
@@ -478,7 +615,7 @@ async function main() {
     process.exitCode = 1;
   } finally {
     await infra?.close().catch(() => {}); await restrictedInfra?.close().catch(() => {}); await fullInfra?.close().catch(() => {}); await full?.close().catch(() => {});
-    await host?.close().catch(() => {}); await restricted?.close().catch(() => {}); await browser?.close().catch(() => {});
+    await host?.close().catch(() => {}); await restricted?.close().catch(() => {}); await phone?.close().catch(() => {}); await browser?.close().catch(() => {});
     prepared.cleanup();
   }
 }

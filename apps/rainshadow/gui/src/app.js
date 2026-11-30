@@ -87,7 +87,69 @@ label.rs-check input,.rs-checks input,.rs-results input{width:auto;flex:0 0 auto
 .rs-results label{display:flex;gap:.55rem;align-items:center;border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem}
 .rs-settings{display:grid;gap:.8rem;max-width:620px}
 dialog.rs-dialog{max-width:min(720px,94vw);max-height:90vh;overflow:auto}
-@media(max-width:760px){.rs-pair{grid-template-columns:1fr}.rs-big{font-size:1.9rem}}
+.rs-chart-wrap{display:grid;gap:.35rem}
+canvas.rs-chart{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}
+.rs-legend{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;font-size:.8rem;color:var(--muted);margin:0}
+.rs-legend span{display:inline-flex;align-items:center;gap:.4rem}
+.rs-legend i{display:inline-block;width:1.2rem;height:3px;border-radius:2px}
+.rs-legend i[data-k=temp]{background:#d92d20}
+.rs-legend i[data-k=feels]{background:repeating-linear-gradient(90deg,#7a5af8 0 4px,transparent 4px 7px)}
+.rs-legend i[data-k=pop]{width:.75rem;height:.75rem;background:#a9d4f8;border-radius:2px}
+.rs-readout{min-height:1.3em;font-size:.84rem}
+details.rs-more>summary{cursor:pointer;font-weight:600;color:var(--accent);margin:.5rem 0 .3rem}
+.rs-days{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.rs-day{justify-items:center;text-align:center;gap:.25rem}
+.rs-day .rs-icon{font-size:2.1rem;line-height:1.1}
+.rs-day .rs-hl{font-size:.86rem}
+.rs-day .rs-temps{font-weight:700;font-size:1.05rem}
+.rs-day .rs-sum{font-size:.8rem;line-height:1.35}
+.rs-hi{color:#b42318}.rs-lo{color:#175cd3}
+.rs-day .rs-pop{color:#175cd3;font-size:.78rem;font-weight:600}
+.rs-aqi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.5rem 1rem;align-items:center}
+.rs-aqi-badge{display:grid;justify-items:center;min-width:6rem;padding:.6rem .7rem;border-radius:14px;font-weight:800;font-size:2rem;line-height:1}
+.rs-aqi-badge small{display:block;font-size:.7rem;font-weight:700;margin-top:.3rem;color:inherit;text-align:center;max-width:7rem}
+[data-aqi=good]{background:#00e400;color:#073b07}
+[data-aqi=moderate]{background:#ffff00;color:#3d3a00}
+[data-aqi=usg]{background:#ff7e00;color:#3a1c00}
+[data-aqi=unhealthy]{background:#ff0000;color:#fff}
+[data-aqi=very_unhealthy]{background:#8f3f97;color:#fff}
+[data-aqi=hazardous]{background:#7e0023;color:#fff}
+.rs-aqi-scale{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;font-size:.64rem;margin:.2rem 0}
+.rs-aqi-scale span{padding:.2rem .15rem;text-align:center;opacity:.4;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rs-aqi-scale span[aria-current]{opacity:1;box-shadow:0 0 0 2px #101828;font-weight:800}
+.rs-aqi-days{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.5rem}
+.rs-aqi-day{border:1px solid var(--line);border-radius:10px;padding:.35rem .6rem;display:grid;gap:.1rem;font-size:.82rem;min-width:7.5rem}
+.rs-aqi-day b{display:inline-block;min-width:2.1rem;text-align:center;border-radius:6px;padding:0 .3rem;margin-right:.3rem}
+.rs-where{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.4rem}
+.rs-where li{border:1px solid var(--line);border-radius:999px;padding:.15rem .65rem;font-size:.85rem}
+.rs-where li[data-saved]{border-color:#9db7e6;background:var(--soft);font-weight:600}
+.rs-where li[data-here]{box-shadow:0 0 0 2px var(--accent)}
+.rs-source-line{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:end}
+.rs-source-line .field{min-width:12rem;flex:1 1 12rem}
+.rs-actions{display:grid;gap:.45rem}
+.rs-back{display:none;justify-self:start;align-items:center;gap:.3rem;border:0;background:transparent;color:var(--accent);font-weight:600;padding:.2rem 0}
+@media(min-width:761px){.detail{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}}
+@media(max-width:760px){
+  .rs-pair{grid-template-columns:1fr}.rs-big{font-size:1.9rem}
+  .sidebar nav{flex-wrap:wrap;overflow:visible;gap:4px}
+  .sidebar nav button{padding:6px 10px}
+  .sidebar nav .nav-symbol{display:none}
+  #records{max-height:none!important;overflow:visible!important}
+  body.rs-list-view .detail{display:none}
+  body.rs-detail-view .collection{display:none}
+  body.rs-single-view .workspace{display:flex!important;flex-direction:column}
+  body.rs-single-view .collection{order:2;border-top:1px solid var(--line)}
+  .rs-back{display:inline-flex}
+  .detail article{padding:18px 18px 22px}
+  .rs-list-head,.rs-group{padding-left:18px;padding-right:18px}
+  .rs-days{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}
+  .rs-day{padding:.5rem .35rem}
+  .rs-aqi-badge{min-width:4.8rem;font-size:1.6rem;padding:.5rem}
+  .rs-aqi-scale{font-size:.58rem}
+  .rs-actions{order:99;position:sticky;bottom:0;z-index:4;background:#fffffff5;margin:0 -18px -22px;padding:.7rem 18px calc(.7rem + env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -8px 20px #0f233514}
+  .rs-actions .rs-toolbar button{flex:1 1 auto}
+  .rs-actions .rs-toolbar button.primary{flex-basis:100%}
+}
 `);
 document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
 
@@ -118,6 +180,19 @@ const words=value=>String(value||'').replace(/_/g,' ').replace(/^./,c=>c.toUpper
 const num=(value,digits=1)=>value===null||value===undefined?'—':Number(value).toFixed(digits).replace(/\.0$/,'');
 const temp=(value,u)=>num(value)+' °'+(u?.temperature||'C');
 const SEVERITY=['minor','moderate','severe','extreme'];
+const zoneLong=(tz,iso)=>formatter(tz,{timeZoneName:'long'}).formatToParts(iso?new Date(iso):new Date(0)).find(p=>p.type==='timeZoneName')?.value||tz;
+// A day's icon from the words of its forecast, the way a weather page draws its day tiles.
+const ICONS=[[/thunder/,'⛈','Thunderstorms'],[/snow|flurr|blizzard/,'❄','Snow'],[/sleet|freezing|\bice\b/,'🌨','Ice'],[/rain|shower|drizzle/,'🌧','Rain'],
+  [/fog|haze|smok/,'🌫','Fog or haze'],[/windy|gusty|strong wind|high wind/,'💨','Windy'],[/partly|mostly sunny|some sun|mostly clear/,'⛅','Partly sunny'],[/cloud|overcast/,'☁','Cloudy'],[/sun|clear|fair/,'☀','Sunny']];
+function dayIcon(d){
+  for(const text of [d.headline,d.summary]){const t=String(text||'').toLowerCase(),hit=ICONS.find(([re])=>re.test(t));if(hit)return [hit[1],hit[2]];}
+  return ['⛅','Mixed'];
+}
+// The U.S. Air Quality Index bands: upper bound, key, name.
+const AQI=[[50,'good','Good','0–50'],[100,'moderate','Moderate','51–100'],[150,'usg','Unhealthy for sensitive groups','101–150'],[200,'unhealthy','Unhealthy','151–200'],[300,'very_unhealthy','Very unhealthy','201–300'],[Infinity,'hazardous','Hazardous','301+']];
+const aqiBand=v=>AQI.find(([max])=>v<=max)||AQI[0];
+const POLLUTANT={pm25:'PM2.5',pm10:'PM10',ozone:'Ozone',o3:'Ozone',no2:'NO₂',so2:'SO₂',co:'CO'};
+const pollutant=v=>POLLUTANT[String(v||'').toLowerCase()]||String(v||'—').toUpperCase();
 const CATEGORIES=['flood','storm','winter','wind','temperature','fire','air_quality','other'];
 const toneOf={extreme:'bad',severe:'bad',moderate:'warn',minor:'quiet',triggered:'bad',clear:'good',no_data:'warn',ended:'quiet',cancelled:'quiet',active:'bad',upcoming:'warn',expired:'quiet',held:'warn',released:'quiet'};
 const chip=(text,tone)=>el('span',{class:'rs-chip','data-tone':tone||toneOf[text]||null},words(text));
@@ -133,8 +208,26 @@ const setCount=n=>{const c=document.querySelector('.collection-count');if(c)c.te
 // Async parts of a view mark themselves loaded, so a reader (or a test) knows the values are in.
 const loaded=node=>{node.dataset.loaded='true';return node;};
 
+// ---- the phone layout: the list or one record at a time, never both stacked ---------------------
+const SINGLE=new Set(['settings']);
+const LIST_NAME={places:'Places',alerts:'Alerts',watches:'Watches',notices:'Notices'};
+let view='list',section='places',listScroll=0;
+function setView(next){
+  if(next==='detail'&&view!=='detail')listScroll=window.scrollY;
+  view=next;
+  const b=document.body.classList;b.remove('rs-list-view','rs-detail-view','rs-single-view');
+  b.add(SINGLE.has(section)?'rs-single-view':'rs-'+view+'-view');
+}
+function back(){setView('list');requestAnimationFrame(()=>window.scrollTo(0,listScroll));}
+const phoneScreen=matchMedia('(max-width:760px)');
+const toTop=()=>{if(phoneScreen.matches)requestAnimationFrame(()=>document.querySelector('.workspace')?.scrollIntoView({block:'start'}));};
+function openIn(ui,name){setView('detail');return ui.navigate(name).then(toTop);}
+const backButton=()=>el('button',{type:'button',class:'rs-back',onclick:back},'‹ '+(LIST_NAME[section]||'Back'));
+// The actions of a page: near its top on a wide screen, held at the bottom of the screen on a phone.
+const actionBar=toolbar=>toolbar.querySelector('button')?el('div',{class:'rs-actions'},toolbar):toolbar.children.length?toolbar:document.createDocumentFragment();
+
 // ---- UI state: what is selected and filtered. Business data is always read again. --------------
-const state={alert:null,watch:null,notice:null,source:new Map(),noticeKind:'',noticeState:''};
+const state={alert:null,watch:null,notice:null,source:new Map(),noticeKind:'',noticeState:'',watchFilter:'',closedShown:10};
 const aux=ui=>ui.aux||{};
 const accountZone=ui=>aux(ui).preferences?.timezone||'UTC';
 const sourceName=(ui,id)=>aux(ui).sources?.find(s=>s.id===id)?.name||id||'—';
@@ -172,12 +265,21 @@ function dialog(title,submitLabel,onSubmit){
   form.addEventListener('submit',async event=>{
     event.preventDefault();if(busy)return;busy=true;submit.disabled=true;error.textContent='';delete error.dataset.code;
     try{if(await onSubmit()!==false)node.close();}
-    catch(e){error.textContent=e.message;error.dataset.code=e.code||'request_failed';}
+    catch(e){const h=humane(e);error.textContent=h.message;error.dataset.code=h.code||'request_failed';}
     finally{busy=false;submit.disabled=false;}
   });
   document.body.append(node);node.showModal();
   return {node,body,error,fail:(message,code='invalid_input')=>{throw Object.assign(Error(message),{code});}};
 }
+const PLAIN={already_acknowledged:'This message is already acknowledged.',already_saved:'This place is already saved.',
+  invalid_state:'This can no longer be changed: it has ended or was cancelled.',invalid_timezone:'Unknown time zone. Choose one from the list, for example America/Denver.',
+  stale_message:'A newer message arrived for this alert. Read it before acknowledging.',place_in_use:'An open watch still uses this place. Cancel that watch first, or remove the place after the watch ends.'};
+const humane=e=>{
+  if(e&&!e.code&&/failed to fetch|networkerror|load failed/i.test(e.message||''))return Object.assign(Error('No answer from Rainshadow: the connection failed. What you entered is kept. Send again: it is the same request, so it cannot happen twice.'),{code:'request_failed'});
+  if(!e?.code||e.plain)return e;
+  const text=PLAIN[e.code]||(e.code==='invalid_window'&&/^start must be before end/.test(e.message)?'The start must be before the end.':null);
+  return text?Object.assign(Error(text),{code:e.code}):e;
+};
 const field=(label,input,help)=>el('label',{class:'field'},el('span',{},label),input,help?el('small',{},help):null);
 const select=(name,options,value)=>{const s=el('select',{'data-field':name});for(const [v,l] of options)s.append(el('option',{value:v},l));if(value!==undefined&&value!==null)s.value=String(value);return s;};
 const sameJson=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -200,6 +302,8 @@ async function load(ui){
   }
   if(ui.has(TOOL.notices)){const r=await ui.call(TOOL.notices,noticeArgs());out.notices=r.notices;out.noticeCursor=r.next_cursor;}
   clockYear=out.now?yearOf(out.now):null;
+  const foot=document.querySelector('.sidebar-foot');
+  if(foot&&out.preferences)foot.replaceChildren(el('span',{class:'avatar small','aria-hidden':'true'},'☂'),el('div',{},el('strong',{},out.saved.length+' saved place'+(out.saved.length===1?'':'s')),el('small',{},out.preferences.units==='us'?'US units':'Metric units')));
   return out;
 }
 const noticeArgs=()=>({limit:50,...(state.noticeKind?{kind:state.noticeKind}:{}),...(state.noticeState?{state:state.noticeState}:{})});
@@ -207,6 +311,7 @@ const noticeArgs=()=>({limit:50,...(state.noticeKind?{kind:state.noticeKind}:{})
 // ---- lists (middle column) ------------------------------------------------------------------------
 function renderList(shown,ui){
   const q=searchText();
+  section=ui.section;setView(view);
   if(ui.section==='alerts')return alertList(ui,q);
   if(ui.section==='watches')return watchList(ui,q);
   if(ui.section==='notices')return noticeList(ui,q);
@@ -247,21 +352,28 @@ function alertList(ui,q){
   return list;
 }
 function watchList(ui,q){
-  const a=aux(ui),items=(a.watches||[]).filter(w=>found(q,w.label,w.place.name,savedPlace(ui,w.place.id)?.label||'',w.status));
+  const a=aux(ui),all=(a.watches||[]).filter(w=>found(q,w.label,w.place.name,savedPlace(ui,w.place.id)?.label||'',w.status));
+  const filter=select('state',[['','Open and ended'],['open','Open'],['closed','Ended or cancelled']],state.watchFilter);filter.setAttribute('aria-label','Watches shown');
+  filter.addEventListener('change',()=>{state.watchFilter=filter.value;state.closedShown=10;ui.navigate('watches').catch(ui.error);});
+  const items=all.filter(w=>!state.watchFilter||(state.watchFilter==='open')===openWatch(w));
   setCount(items.length);
   const list=el('div',{class:'rs-list'}),head=el('div',{class:'rs-list-head'},el('p',{},'A watch checks a place and a time window against the forecast and alerts.'));
   if(ui.has(TOOL.create)&&(a.saved||[]).length)head.append(button('New watch',()=>watchDialog(ui,{}).catch(ui.error),true));
-  list.append(head);
-  if(!items.length){list.append(empty('No watches','Create a watch for a saved place and a time window.'));return list;}
+  list.append(head,el('div',{class:'rs-list-head'},filter));
+  if(!items.length){list.append(empty(q||state.watchFilter?'No matches':'No watches',q?'No watch matches “'+(document.querySelector('.toolbar input[type=search]')?.value||'').trim()+'”.':state.watchFilter?'No watch matches this filter.':'Create a watch for a saved place and a time window.'));return list;}
   const open=items.filter(openWatch),closed=items.filter(w=>!openWatch(w)).sort((x,y)=>Date.parse(y.start)-Date.parse(x.start));
   if(!items.some(w=>w.id===state.watch))state.watch=(open[0]||closed[0]).id;
-  for(const [title,group] of [['Open',open],['Ended or cancelled',closed]]){
+  // Ended watches come newest first, a page at a time; the selected one is always shown.
+  const at=closed.findIndex(w=>w.id===state.watch),shownClosed=closed.slice(0,Math.max(state.closedShown,at+1));
+  for(const [title,group,total] of [['Open',open,open.length],['Ended or cancelled',shownClosed,closed.length]]){
     if(!group.length)continue;
-    list.append(el('h3',{class:'rs-group'},title+' ('+group.length+')'));
+    list.append(el('h3',{class:'rs-group'},title+' ('+total+')'));
     for(const w of group){const tz=w.place.timezone;
       list.append(row({'data-watch-id':w.id},w.id===state.watch,()=>{state.watch=w.id;ui.navigate('watches').catch(ui.error);},w.label||'Watch at '+w.place.name,
         placeTitle(savedPlace(ui,w.place.id)||w.place)+' · '+span(w.start,w.end,tz),[chip(w.status)]));}
   }
+  if(shownClosed.length<closed.length)list.append(el('div',{class:'rs-list-head'},el('p',{},'Showing '+shownClosed.length+' of '+closed.length+' ended or cancelled watches.'),
+    button('Show '+Math.min(10,closed.length-shownClosed.length)+' more',()=>{state.closedShown=shownClosed.length+10;ui.navigate('watches').catch(ui.error);})));
   return list;
 }
 function noticeList(ui,q){
@@ -269,7 +381,7 @@ function noticeList(ui,q){
   setCount(items.length);
   const list=el('div',{class:'rs-list'});
   const kind=select('kind',[['','All kinds'],['alert.issued','Alert issued'],['alert.updated','Alert updated'],['alert.cancelled','Alert cancelled'],['watch.triggered','Watch triggered'],['watch.cleared','Watch cleared']],state.noticeKind);
-  const st=select('state',[['','Held and released'],['held','Held (quiet hours)'],['released','Released']],state.noticeState);
+  const st=select('state',[['','Held and delivered'],['held','Held for quiet hours'],['released','Delivered']],state.noticeState);
   kind.setAttribute('aria-label','Notice kind');st.setAttribute('aria-label','Notice state');
   // The list is read again with the App's own filters; a reader who moved on is not pulled back.
   const refilter=async()=>{state.noticeKind=kind.value;state.noticeState=st.value;const r=await ui.call(TOOL.notices,noticeArgs());a.notices=r.notices;a.noticeCursor=r.next_cursor;state.notice=null;if(ui.section==='notices')await ui.navigate('notices');};
@@ -307,20 +419,23 @@ function placeView(place,ui){
   const a=aux(ui),saved=savedPlace(ui,place.id)||place,tz=place.timezone;
   const page=el('article',{class:'rs-page','data-place-id':place.id});
   const actions=el('div',{class:'rs-toolbar'});
+  if(ui.has(TOOL.create))actions.append(button('New watch here',()=>watchDialog(ui,{placeId:place.id}).catch(ui.error)));
   if(ui.has(TOOL.update)){
     actions.append(button('Edit place',()=>editPlace(ui,saved).catch(ui.error)));
     actions.append(button(saved.alert_rule?.paused?'Resume alerts':'Pause alerts',e=>togglePause(ui,saved,e.currentTarget)));
   }
-  if(ui.has(TOOL.create))actions.append(button('New watch here',()=>watchDialog(ui,{placeId:place.id}).catch(ui.error)));
   if(ui.has(TOOL.remove))actions.append(button('Remove place',()=>removePlace(ui,saved).catch(ui.error)));
   const rule=saved.alert_rule;
-  page.append(el('header',{class:'rs-head'},el('h2',{},saved.label||place.name),
-    el('p',{},(saved.label?place.name+' · ':'')+place.region+' · times in '+zoneName(tz,a.now)+' ('+tz+')'),
+  page.append(backButton(),el('header',{class:'rs-head'},el('h2',{},saved.label||place.name),
+    el('p',{},(saved.label?place.name+' · ':'')+place.region+' · times are '+zoneLong(tz,a.now)+' ('+zoneName(tz,a.now)+')'),
     rule?el('p',{},rule.paused?'Alerts paused for this place.':'Alerts about '+rule.categories.map(words).join(', ')+', '+rule.min_severity+' or worse.'):null),actions);
+  // Hazards first, as a weather page puts them: what, when, and where it applies.
   for(const alert of (a.alerts||[]).filter(x=>live(x)&&x.places.some(p=>p.id===place.id))){
+    const others=alert.places.filter(p=>p.id!==place.id).map(p=>p.label||p.name);
     page.append(el('section',{class:'rs-banner','data-tone':toneOf[alert.severity],'aria-label':alert.event},
       el('p',{},el('strong',{},alert.event),' · ',words(alert.status),' · ',span(alert.onset,alert.ends,tz)),el('p',{},alert.headline),
-      el('div',{class:'rs-toolbar'},button('Open alert',()=>{state.alert=alert.id;ui.navigate('alerts').catch(ui.error);}),alert.acknowledged?chip('Acknowledged','good'):null)));
+      el('p',{class:'rs-muted'},'Where: the forecast zone'+(alert.zone_ids.length>1?'s':'')+' of '+(saved.label||place.name)+(others.length?', and of your saved place'+(others.length>1?'s ':' ')+others.join(', '):'')+'.'),
+      el('div',{class:'rs-toolbar'},button('Open alert',()=>{state.alert=alert.id;openIn(ui,'alerts').catch(ui.error);}),alert.acknowledged?chip('Acknowledged','good'):null)));
   }
   const weather=(a.sources||[]).filter(s=>s.kind==='weather'),choice=state.source.get(place.id)||{};
   const source=choice.source_id||a.preferences?.default_source_id||weather[0]?.id;
@@ -328,15 +443,15 @@ function placeView(place,ui){
   sourcePick.setAttribute('aria-label','Forecast source');
   const issuancePick=el('select',{'aria-label':'Issuance','data-field':'issuance'},el('option',{value:''},'Latest issuance'));
   const now=el('section',{class:'rs-card','aria-label':'Now'},el('h3',{},'Now'),el('p',{class:'rs-muted'},'Loading…'));
-  const hourly=el('section',{class:'rs-card','aria-label':'Next 24 hours'},el('h3',{},'Next 24 hours'),el('p',{class:'rs-muted'},'Loading…'));
   const daily=el('section',{class:'rs-card','aria-label':'Daily forecast'},el('h3',{},'Daily forecast'),el('p',{class:'rs-muted'},'Loading…'));
+  const hourly=el('section',{class:'rs-card','aria-label':'Next 24 hours'},el('h3',{},'Next 24 hours'),el('p',{class:'rs-muted'},'Loading…'));
   const air=el('section',{class:'rs-card','aria-label':'Air quality'},el('h3',{},'Air quality'),el('p',{class:'rs-muted'},'Loading…'));
   const issued=el('p',{class:'rs-muted','data-issuance':''});
   const banner=el('div');
-  page.append(el('section',{class:'rs-card','aria-label':'Forecast source'},el('div',{class:'rs-toolbar'},field('Forecast from',sourcePick),field('Issuance',issuancePick)),issued,banner),now,hourly,daily,air);
+  page.append(el('section',{class:'rs-card','aria-label':'Forecast source'},el('div',{class:'rs-source-line'},field('Forecast from',sourcePick),field('Issuance',issuancePick)),issued,banner),now,daily,hourly,air);
   const watches=(a.watches||[]).filter(w=>w.place.id===place.id&&openWatch(w));
   page.append(el('section',{class:'rs-card','aria-label':'Watches here'},el('h3',{},'Open watches here'),
-    watches.length?el('div',{class:'rs-list'},watches.map(w=>row({'data-watch-id':w.id},false,()=>{state.watch=w.id;ui.navigate('watches').catch(ui.error);},w.label||'Watch',span(w.start,w.end,tz),[chip(w.status)]))):el('p',{class:'rs-muted'},'No open watch for this place.')));
+    watches.length?el('div',{class:'rs-list'},watches.map(w=>row({'data-watch-id':w.id},false,()=>{state.watch=w.id;openIn(ui,'watches').catch(ui.error);},w.label||'Watch',span(w.start,w.end,tz),[chip(w.status)]))):el('p',{class:'rs-muted'},'No open watch for this place.')));
   sourcePick.addEventListener('change',()=>{state.source.set(place.id,{source_id:sourcePick.value});fill().catch(ui.error);});
   issuancePick.addEventListener('change',()=>{state.source.set(place.id,{source_id:sourcePick.value,issuance_id:issuancePick.value||undefined});fill().catch(ui.error);});
   let ticket=0;
@@ -348,21 +463,68 @@ function placeView(place,ui){
       ui.call(TOOL.issuances,{id:place.id,...(source_id?{source_id}:{}),limit:12}),airSource?ui.call(TOOL.daily,{id:place.id,source_id:airSource}):null]);
     if(mine!==ticket||!page.isConnected)return;
     issuancePick.replaceChildren(el('option',{value:''},'Latest issuance'));
-    for(const i of list.issuances)issuancePick.append(el('option',{value:i.id},when(i.issued_at,tz)+(i.is_latest?' (latest)':'')+' · '+i.id));
+    for(const i of list.issuances)issuancePick.append(el('option',{value:i.id},'Issued '+when(i.issued_at,tz)+(i.is_latest?' (latest)':'')));
     issuancePick.value=pick.issuance_id||'';
     const used=hours.issuance;
-    issued.replaceChildren(used?'Issued '+when(used.issued_at,tz)+' by '+hours.source.name+' · '+used.id:'');
+    issued.replaceChildren(used?'Issued '+when(used.issued_at,tz)+' by '+hours.source.name+(used.is_latest?', the latest':''):'');
     banner.replaceChildren();
-    if(used&&!used.is_latest)banner.append(el('div',{class:'rs-banner','data-tone':'warn','data-earlier':'true'},el('p',{},'You are looking at an earlier issuance. Newer forecasts from this source exist.'),
-      el('div',{},button('Show the latest',()=>{state.source.set(place.id,{source_id});fill().catch(ui.error);}))));
+    if(used&&!used.is_latest)banner.append(el('div',{class:'rs-banner','data-tone':'warn','data-earlier':'true'},el('p',{},el('strong',{},'You are looking at an earlier issuance.'),' Newer forecasts from this source exist.'),
+      el('div',{},button('Show the latest',()=>{state.source.set(place.id,{source_id});fill().catch(ui.error);},true))));
     now.replaceChildren(el('h3',{},'Now'),nowCard(cond,id=>sourceName(ui,id)));
-    hourly.replaceChildren(el('div',{class:'rs-card-head'},el('h3',{},'Next 24 hours'),el('span',{class:'rs-muted'},hours.units?'°'+hours.units.temperature+', '+hours.units.wind+', '+hours.units.precipitation:'')),hourTable(hours,tz));
-    daily.replaceChildren(el('h3',{},'Daily forecast'),dayCards(days));
+    daily.replaceChildren(el('div',{class:'rs-card-head'},el('h3',{},'Daily forecast'),days.units?el('span',{class:'rs-muted'},'High / low °'+days.units.temperature+' · 💧 chance of precipitation, day / night'):null),dayCards(days));
+    hourly.replaceChildren(el('div',{class:'rs-card-head'},el('h3',{},'Next 24 hours'),el('span',{class:'rs-muted'},hours.units?'°'+hours.units.temperature+', '+hours.units.wind+', '+hours.units.precipitation:'')),
+      hours.issuance&&hours.rows.length?hourChart(hours,tz):null,
+      hours.issuance?el('details',{class:'rs-more'},el('summary',{},'Hour by hour, as a table'),hourTable(hours,tz)):hourTable(hours,tz));
     air.replaceChildren(el('h3',{},'Air quality'),aq?airTable(aq):el('p',{class:'rs-muted'},'No air-quality source is set in your settings.'));
     loaded(page);
   }
   fill().catch(ui.error);
   return page;
+}
+// The hours as a chart: temperature and feels-like as lines, the chance of precipitation as bars.
+// Drawn on a canvas from the same rows as the table; pointing at an hour reads its values out.
+function hourChart(r,tz){
+  const u=r.units,rows=r.rows,n=rows.length;
+  const canvas=el('canvas',{class:'rs-chart',role:'img','data-hours':String(n),'aria-label':'Temperature, feels-like temperature and chance of precipitation for '+n+' hours from '+hourOf(rows[0].start,tz)});
+  const readout=el('p',{class:'rs-muted rs-readout','aria-live':'polite'});
+  const temps=rows.flatMap(h=>[h.temp,h.apparent_temp]).filter(v=>v!==null&&v!==undefined);
+  const lo=Math.floor(Math.min(...temps))-1,hi=Math.ceil(Math.max(...temps))+1;
+  let active=-1;
+  const tell=i=>{const h=rows[i];if(!h){readout.textContent=(matchMedia('(hover:none)').matches?'Tap':'Point at')+' an hour to read its values.';return;}
+    readout.textContent=hourOf(h.start,tz)+': '+temp(h.temp,u)+' (feels like '+temp(h.apparent_temp,u)+'), '+sky(h.sky)[1].toLowerCase()+', '+h.pop+' % chance of precipitation ('+num(h.precip)+' '+u.precipitation+'), wind '+num(h.wind,0)+' '+u.wind;};
+  const M={l:36,r:36,t:24,b:30};
+  function draw(){
+    const cssW=Math.max(280,Math.round(canvas.getBoundingClientRect().width||600)),cssH=cssW<520?220:250,dpr=Math.min(3,window.devicePixelRatio||1);
+    if(canvas.width!==Math.round(cssW*dpr)||canvas.height!==Math.round(cssH*dpr)){canvas.width=Math.round(cssW*dpr);canvas.height=Math.round(cssH*dpr);}
+    const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,cssW,cssH);
+    const w=cssW-M.l-M.r,h=cssH-M.t-M.b,step=w/n,x=i=>M.l+(i+.5)*step,y=v=>M.t+h-(v-lo)/(hi-lo||1)*h,yp=p=>M.t+h-p/100*h;
+    c.font='11px system-ui,-apple-system,"Segoe UI",sans-serif';c.textBaseline='middle';c.lineWidth=1;
+    const tick=[1,2,5,10,20].find(t=>(hi-lo)/t<=6)||20;
+    c.textAlign='right';
+    for(let v=Math.ceil(lo/tick)*tick;v<=hi;v+=tick){c.strokeStyle='#eef1f6';c.beginPath();c.moveTo(M.l,y(v));c.lineTo(M.l+w,y(v));c.stroke();c.fillStyle='#b42318';c.fillText(v+'°',M.l-6,y(v));}
+    c.textAlign='left';c.fillStyle='#175cd3';for(const p of [0,50,100])c.fillText(p+'%',M.l+w+6,yp(p));
+    for(let i=0;i<n;i++){const p=rows[i].pop||0;c.fillStyle=i===active?'#5aa7ec':'#c4e2fb';c.fillRect(x(i)-step*.34,yp(p),step*.68,M.t+h-yp(p));}
+    c.textAlign='center';
+    const day=iso=>formatter(tz,{weekday:'short'}).format(new Date(iso));
+    c.fillStyle='#344054';c.textAlign='left';c.fillText(day(rows[0].start),M.l,M.t-13);
+    rows.forEach((row,i)=>{const hour=Number(formatter(tz,{hour:'numeric',hourCycle:'h23'}).format(new Date(row.start)));
+      if(hour===0&&i>0){c.strokeStyle='#c9d3e3';c.beginPath();c.moveTo(M.l+i*step,M.t-6);c.lineTo(M.l+i*step,M.t+h);c.stroke();c.fillStyle='#344054';c.textAlign='left';c.fillText(day(row.start),M.l+i*step+4,M.t-13);}
+      if(i%3===0){c.fillStyle='#7a8596';c.textAlign='center';c.fillText(formatter(tz,{hour:'numeric'}).format(new Date(row.start)).replace(' ','').toLowerCase(),x(i),M.t+h+15);}});
+    const line=(key,color,dash,width)=>{c.save();c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.lineJoin='round';c.beginPath();let on=false;
+      rows.forEach((row,i)=>{const v=row[key];if(v===null||v===undefined){on=false;return;}if(on)c.lineTo(x(i),y(v));else{c.moveTo(x(i),y(v));on=true;}});c.stroke();c.restore();};
+    line('apparent_temp','#7a5af8',[4,3],1.5);line('temp','#d92d20',[],2.5);
+    c.textAlign='center';
+    rows.forEach((row,i)=>{if(row.temp===null||row.temp===undefined||!(i%3===0||i===active))return;c.fillStyle='#d92d20';c.beginPath();c.arc(x(i),y(row.temp),i===active?4:2.6,0,Math.PI*2);c.fill();
+      c.fillStyle='#7a271a';c.fillText(num(row.temp,0)+'°',x(i),y(row.temp)-11);});
+    if(active>=0){c.strokeStyle='#101828';c.setLineDash([2,3]);c.beginPath();c.moveTo(x(active),M.t);c.lineTo(x(active),M.t+h);c.stroke();c.setLineDash([]);}
+  }
+  const pick=e=>{const b=canvas.getBoundingClientRect(),i=Math.floor((e.clientX-b.left-M.l)/((b.width-M.l-M.r)/n));active=i>=0&&i<n?i:-1;tell(active);draw();};
+  canvas.addEventListener('pointermove',pick);canvas.addEventListener('pointerdown',pick);// A finger lifts after a tap: the tapped hour stays read out; a mouse that leaves clears it.
+  canvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='mouse')return;active=-1;tell(-1);draw();});
+  if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(canvas.isConnected)draw();}).observe(canvas);
+  requestAnimationFrame(()=>{if(canvas.isConnected)draw();});tell(-1);
+  return el('div',{class:'rs-chart-wrap'},canvas,el('p',{class:'rs-legend'},el('span',{},el('i',{'data-k':'temp'}),'Temperature (°'+u.temperature+')'),el('span',{},el('i',{'data-k':'feels'}),'Feels like'),
+    el('span',{},el('i',{'data-k':'pop'}),'Chance of precipitation (%)')),readout);
 }
 function nowCard(r,nameOf){
   const o=r.observation,u=r.units;
@@ -372,10 +534,10 @@ function nowCard(r,nameOf){
     el('div',{},el('strong',{},label),el('p',{class:'rs-muted'},'Wind '+num(o.wind,0)+' '+u.wind+', gusts '+num(o.gust,0)+' '+u.wind+(o.humidity!=null?' · humidity '+o.humidity+' %':'')),
       el('p',{class:'rs-muted'},'Observed '+when(o.observed_at,r.place.timezone)+' ('+o.age_minutes+' min before now) · '+nameOf(o.source_id))));
 }
-function coverageNote(c,unit){
+function coverageNote(c,unit,shown){
   if(!c||!c.missing?.length)return null;
   if(c.reason==='no_issuance')return el('p',{class:'rs-muted'},'This source has no forecast for this place.');
-  return el('p',{class:'rs-muted'},'This issuance does not cover '+c.missing.length+' of the requested '+unit+'.');
+  return el('p',{class:'rs-muted'},shown===undefined?'This forecast does not reach '+c.missing.length+' of the '+unit+' asked for.':'This forecast reaches '+shown+' of the '+(shown+c.missing.length)+' '+unit+' asked for.');
 }
 function hourTable(r,tz){
   if(!r.issuance)return el('p',{class:'rs-muted'},'This source has no forecast for this place. Another source may have one.');
@@ -386,26 +548,33 @@ function hourTable(r,tz){
       el('td',{class:h.pop>=50?'rs-hot':''},h.pop+' %'),el('td',{class:h.thunder_prob>=20?'rs-hot':''},h.thunder_prob+' %'),el('td',{},num(h.precip)+' '+u.precipitation),
       el('td',{},num(h.wind,0)+' '+u.wind),el('td',{},num(h.gust,0)+' '+u.wind)));}
   table.append(body);
-  return el('div',{},el('div',{class:'rs-scroll'},table),coverageNote(r.coverage,'hours'));
+  return el('div',{},el('div',{class:'rs-scroll'},table),coverageNote(r.coverage,'hours',r.rows.length));
 }
 function dayCards(r){
   if(!r.issuance)return el('p',{class:'rs-muted'},'This source has no daily forecast for this place.');
   const u=r.units;
-  return el('div',{},el('div',{class:'rs-days','data-issuance-id':r.issuance.id},r.rows.map(d=>el('div',{class:'rs-day','data-date':d.date},el('strong',{},dayOf(d.date)),
-    el('span',{class:'rs-hl'},d.headline),el('span',{class:'rs-muted'},d.summary),el('span',{},'High '+temp(d.high,u)+' · low '+temp(d.low,u)),
-    el('span',{class:'rs-muted'},'Rain '+d.pop_day+' % day, '+d.pop_night+' % night')))),coverageNote(r.coverage,'days'));
+  return el('div',{},el('div',{class:'rs-days','data-issuance-id':r.issuance.id},r.rows.map(d=>{const [icon,label]=dayIcon(d);
+    return el('div',{class:'rs-day','data-date':d.date},el('strong',{},dayOf(d.date)),el('span',{class:'rs-icon',role:'img','aria-label':label},icon),
+      el('span',{class:'rs-hl'},d.headline),el('span',{class:'rs-temps','aria-label':'High '+temp(d.high,u)+', low '+temp(d.low,u)},el('span',{class:'rs-hi'},num(d.high)+'°'),' / ',el('span',{class:'rs-lo'},num(d.low)+'°')),
+      el('span',{class:'rs-pop','aria-label':'Chance of precipitation '+d.pop_day+' % by day, '+d.pop_night+' % at night'},'💧 '+d.pop_day+'% / '+d.pop_night+'%'),el('span',{class:'rs-muted rs-sum'},d.summary));})),coverageNote(r.coverage,'days',r.rows.length));
 }
 function airTable(r){
   if(!r.issuance)return el('p',{class:'rs-muted'},'No air-quality forecast for this place from '+r.source.name+'.');
-  const table=el('table',{class:'rs-table','data-issuance-id':r.issuance.id},el('thead',{},el('tr',{},['Day','Index','Category','Main pollutant'].map(h=>el('th',{scope:'col'},h)))),
-    el('tbody',{},r.rows.map(d=>el('tr',{'data-date':d.date},el('td',{},dayOf(d.date)),el('td',{class:d.aqi>100?'rs-hot':''},String(d.aqi)),el('td',{},d.category||'—'),el('td',{},String(d.pollutant||'—').toUpperCase())))));
-  return el('div',{},el('div',{class:'rs-scroll'},table),el('p',{class:'rs-muted'},r.source.name+' · issued '+when(r.issuance.issued_at,r.place.timezone)),coverageNote(r.coverage,'days'));
+  const today=r.rows[0];
+  if(!today)return el('p',{class:'rs-muted'},'No air-quality value for these days.');
+  const [,key,name]=aqiBand(today.aqi);
+  const scale=el('div',{class:'rs-aqi-scale','aria-hidden':'true'},AQI.map(([,k,label,range])=>el('span',{'data-aqi':k,title:label,...(k===key?{'aria-current':'true'}:{})},range)));
+  const days=el('div',{class:'rs-aqi-days'},r.rows.map(d=>{const [,k,n]=aqiBand(d.aqi);return el('div',{class:'rs-aqi-day','data-date':d.date},el('strong',{},dayOf(d.date)),
+    el('span',{},el('b',{'data-aqi':k},String(d.aqi)),d.category||n),el('span',{class:'rs-muted'},'Main pollutant '+pollutant(d.pollutant)));}));
+  return el('div',{'data-issuance-id':r.issuance.id},el('div',{class:'rs-aqi'},el('div',{class:'rs-aqi-badge','data-aqi':key,role:'img','aria-label':'Air quality index '+today.aqi+', '+(today.category||name)},String(today.aqi),el('small',{},today.category||name)),
+      el('div',{},el('strong',{},dayOf(today.date)+': '+(today.category||name)),el('p',{class:'rs-muted'},'Main pollutant '+pollutant(today.pollutant)+' · '+r.source.name+', issued '+when(r.issuance.issued_at,r.place.timezone)),scale)),
+    days,coverageNote(r.coverage,'days',r.rows.length));
 }
 
 function alertDetail(ui){
   const id=state.alert,known=(aux(ui).alerts||[]).find(a=>a.id===id);
-  if(!known)return empty('No alert selected','Choose an alert to read its messages.');
-  const page=el('article',{class:'rs-page','data-alert-id':id},el('p',{class:'rs-muted'},'Loading…'));
+  if(!known)return el('div',{},backButton(),empty('No alert selected','Choose an alert to read its messages.'));
+  const page=el('article',{class:'rs-page','data-alert-id':id},backButton(),el('p',{class:'rs-muted'},'Loading…'));
   (async()=>{
     const r=await ui.call(TOOL.alert,{id}),a=r.alert,tz=known.timezone;
     if(state.alert!==id||!page.isConnected)return;
@@ -417,10 +586,15 @@ function alertDetail(ui){
       el('div',{class:'rs-chips'},chip(m.type==='alert'?'Issued':m.type==='update'?'Update':'Cancelled',m.type==='cancel'?'quiet':null),m.severity?chip(m.severity):null,el('span',{class:'rs-muted'},'Sent '+when(m.sent_at,tz))),
       el('h4',{},m.headline||m.event||''),m.description?textBlock(m.description):null,m.instruction?el('p',{},el('strong',{},'What to do: '),m.instruction):null,
       m.onset?el('p',{class:'rs-muted'},'In effect '+span(m.onset,m.ends,tz)):null));
-    page.replaceChildren(el('header',{class:'rs-head'},el('h2',{},a.event),el('p',{},a.source.name+' · '+words(a.category)+' · '+a.zone_ids.join(', '))),
-      el('div',{class:'rs-chips'},chip(a.severity),chip(a.status),chip(a.urgency,'quiet'),chip(a.certainty,'quiet')),actions,
-      definition([['In effect',span(a.onset,a.ends,tz)],['Affects',a.affected_places.map(p=>p.saved?(p.label||p.name)+' ('+p.name+')':p.name).join(', ')],['Messages',String(a.message_count)],
-        ['Acknowledged',a.acknowledgements.length?a.acknowledgements.map(x=>x.message_id+' at '+when(x.acknowledged_at,accountZone(ui))).join('; '):'Not yet']]),
+    const order=new Map(a.messages.map((m,i)=>[m.message_id,i+1])),kindOf=m=>m.type==='alert'?'the alert as issued':m.type==='update'?'an update':'the cancellation';
+    const ackText=x=>{const m=a.messages.find(y=>y.message_id===x.message_id);return 'Message '+order.get(x.message_id)+' of '+a.messages.length+(m?' ('+kindOf(m)+', sent '+when(m.sent_at,tz)+')':'')+'; acknowledged '+when(x.acknowledged_at,tz);};
+    const where=el('section',{class:'rs-card','aria-label':'Where it applies'},el('h3',{},'Where it applies'),
+      el('p',{class:'rs-muted'},a.zone_ids.length+' forecast zone'+(a.zone_ids.length===1?'':'s')+'. The places Rainshadow knows in '+(a.zone_ids.length===1?'it':'them')+':'),
+      el('ul',{class:'rs-where'},a.affected_places.map(p=>el('li',{...(p.saved?{'data-saved':''}:{})},p.saved?(p.label||p.name)+(p.label?' ('+p.name+')':'')+' · saved':p.name))));
+    page.replaceChildren(backButton(),el('header',{class:'rs-head'},el('h2',{},a.event),el('p',{},a.source.name+' · '+words(a.category)+' · '+a.affected_places.filter(p=>p.saved).map(p=>p.label||p.name).join(', '))),
+      el('div',{class:'rs-chips'},chip(a.severity),chip(a.status),chip(a.urgency,'quiet'),chip(a.certainty,'quiet')),actionBar(actions),
+      definition([['In effect',span(a.onset,a.ends,tz)],['Messages',String(a.message_count)],
+        ['Acknowledged',a.acknowledgements.length?a.acknowledgements.map(ackText).join('; '):'Not yet']]),where,
       el('h3',{},'Messages, newest first'),messages);
     loaded(page);
   })().catch(e=>{if(page.isConnected){page.replaceChildren(el('p',{role:'alert',class:'rs-error'},e.message));}});
@@ -434,7 +608,7 @@ async function acknowledge(ui,alert,node){
     if(fresh.alert.latest_message_id!==alert.latest_message_id)throw Object.assign(Error('A newer message arrived for this alert. Read it before acknowledging.'),{code:'stale_message'});
     await quickWrite(ui,'ack:'+alert.id+':'+alert.latest_message_id,TOOL.acknowledge,{id:alert.id,message_id:alert.latest_message_id},fresh.version);
     await ui.refresh();say('Alert acknowledged.');
-  }catch(e){ui.error(e);node.disabled=false;}
+  }catch(e){ui.error(humane(e));node.disabled=false;}
 }
 
 const VARIABLES={pop:['Chance of rain',['%']],thunder_prob:['Chance of thunder',['%']],precip:['Precipitation in an hour',['mm','in']],wind_gust:['Wind gusts',['km/h','mph']],
@@ -442,13 +616,13 @@ const VARIABLES={pop:['Chance of rain',['%']],thunder_prob:['Chance of thunder',
 const conditionText=c=>c.variable==='alert'?'An alert about '+(c.category&&c.category!=='any'?words(c.category):'anything')+', '+(c.min_severity||'minor')+' or worse'
   :VARIABLES[c.variable][0]+' '+(c.op==='lte'?'≤':'≥')+' '+c.value+(c.unit==='%'?' %':c.unit==='index'?'':' '+(c.unit==='C'||c.unit==='F'?'°'+c.unit:c.unit));
 function matchText(m,tz){
-  if(m.alert_id)return m.alert_id+' ('+m.severity+', '+words(m.category)+')';
+  if(m.alert_id)return 'an alert ('+m.severity+', '+words(m.category).toLowerCase()+')';
   return (m.start?hourOf(m.start,tz):dayOf(m.date))+': '+m.value+(m.unit==='%'?' %':m.unit==='index'?'':' '+m.unit);
 }
 function watchDetail(ui){
   const id=state.watch,known=(aux(ui).watches||[]).find(w=>w.id===id);
-  if(!known)return empty('No watch selected','Choose a watch, or create one for a saved place.');
-  const page=el('article',{class:'rs-page','data-watch-id':id},el('p',{class:'rs-muted'},'Loading…'));
+  if(!known)return el('div',{},backButton(),empty('No watch selected','Choose a watch, or create one for a saved place.'));
+  const page=el('article',{class:'rs-page','data-watch-id':id},backButton(),el('p',{class:'rs-muted'},'Loading…'));
   (async()=>{
     const r=await ui.call(TOOL.watch,{id}),w=r.watch,tz=w.place.timezone,ev=w.evaluation;
     if(state.watch!==id||!page.isConnected)return;
@@ -461,30 +635,29 @@ function watchDetail(ui){
         el('span',{class:'rs-chips'},result?(result.evaluable?chip(result.met?'met':'not met',result.met?'bad':'good'):chip('cannot tell yet','warn')):null),
         result?.matches?.length?el('span',{class:'rs-muted'},'Matched: '+result.matches.slice(0,6).map(m=>matchText(m,tz)).join(' · ')+(result.matches.length>6?' …':'')):null));});
     const cause=ev.cause;
-    page.replaceChildren(el('header',{class:'rs-head'},el('h2',{},w.label||'Watch at '+w.place.name),el('p',{},placeTitle(savedPlace(ui,w.place.id)||w.place)+' · '+span(w.start,w.end,tz))),
-      el('div',{class:'rs-chips'},chip(w.status)),actions,el('h3',{},'Conditions (any one is enough)'),conditions,
+    page.replaceChildren(backButton(),el('header',{class:'rs-head'},el('h2',{},w.label||'Watch at '+w.place.name),el('p',{},placeTitle(savedPlace(ui,w.place.id)||w.place)+' · '+span(w.start,w.end,tz))),
+      el('div',{class:'rs-chips'},chip(w.status)),actionBar(actions),el('h3',{},'Conditions (any one is enough)'),conditions,
       el('h3',{},'Latest evaluation'),definition([
         ['Status',words(ev.status)],['Evaluated',when(ev.evaluated_at,tz)],
-        ['Because of',cause.kind==='create'?'Watch created':cause.kind==='update'?'Watch changed':cause.kind==='forecast.issued'?'New forecast ('+cause.event_id+')':cause.kind.startsWith('alert')?'Alert message ('+cause.event_id+')':words(cause.kind)],
-        w.conditions.some(c=>c.variable!=='aqi'&&c.variable!=='alert')?['Forecast used',ev.issuance?sourceName(ui,w.source_id)+' · '+ev.issuance.id+' · issued '+when(ev.issuance.issued_at,tz):'None yet']:null,
-        w.aq_source_id?['Air quality used',ev.aq_issuance?sourceName(ui,w.aq_source_id)+' · '+ev.aq_issuance.id:'None yet']:null,
+        ['Because of',cause.kind==='create'?'The watch was created':cause.kind==='update'?'The watch was changed':cause.kind==='forecast.issued'?'A new forecast was issued':cause.kind.startsWith('alert')?'An alert message arrived':cause.kind==='clock'?'Time passed':words(cause.kind)],
+        w.conditions.some(c=>c.variable!=='aqi'&&c.variable!=='alert')?['Forecast used',ev.issuance?sourceName(ui,w.source_id)+', issued '+when(ev.issuance.issued_at,tz):'None yet']:null,
+        w.aq_source_id?['Air quality used',ev.aq_issuance?sourceName(ui,w.aq_source_id)+(ev.aq_issuance.issued_at?', issued '+when(ev.aq_issuance.issued_at,tz):''):'None yet']:null,
         ev.hours.considered||ev.hours.missing.length?['Hours checked',ev.hours.considered+(ev.hours.missing.length?' ('+ev.hours.missing.length+' not covered)':'')]:null,
         ev.dates.considered?['Days checked',String(ev.dates.considered)+(ev.dates.missing.length?' ('+ev.dates.missing.length+' not covered)':'')]:null]),
       el('h3',{},'Record'),definition([['Created',when(w.created_at,tz)],w.updated_at?['Changed',when(w.updated_at,tz)]:null,w.cancelled_at?['Cancelled',when(w.cancelled_at,tz)]:null,
-        w.linked_object?['Linked to',w.linked_object.app_id+' · '+w.linked_object.object_id]:null,['Watch ID',w.id]]));
+        w.linked_object?['Linked to','An item in '+words(w.linked_object.app_id)]:null]));
     loaded(page);
   })().catch(e=>{if(page.isConnected)page.replaceChildren(el('p',{role:'alert',class:'rs-error'},e.message));});
   return page;
 }
 function noticeDetail(ui){
   const n=(aux(ui).notices||[]).find(x=>x.id===state.notice);
-  if(!n)return empty('No notice selected','Choose a notice to read it.');
+  if(!n)return el('div',{},backButton(),empty('No notice selected','Choose a notice to read it.'));
   const tz=accountZone(ui),places=n.place_ids.map(id=>placeTitle(savedPlace(ui,id)||{name:id})).join(', ');
-  const open=n.object.type==='alert'?button('Open alert',()=>{state.alert=n.object.id;ui.navigate('alerts').catch(ui.error);}):button('Open watch',()=>{state.watch=n.object.id;ui.navigate('watches').catch(ui.error);});
-  return loaded(el('article',{class:'rs-page','data-notice-id':n.id},el('header',{class:'rs-head'},el('h2',{},n.title),el('p',{},'Written '+when(n.created_at,tz))),
-    el('div',{class:'rs-chips'},chip(n.kind.replace('.',' ')),chip(n.state),n.severity?chip(n.severity):null),textBlock(n.body),
-    definition([['Places',places],['State',n.state==='held'?'Held until '+when(n.release_at,tz)+' (quiet hours)':'Released '+when(n.release_at,tz)],['Email copy',n.email_copy?'Yes':'No'],['About',n.object.type+' '+n.object.id]]),
-    el('div',{class:'rs-toolbar'},open)));
+  const open=n.object.type==='alert'?button('Open alert',()=>{state.alert=n.object.id;openIn(ui,'alerts').catch(ui.error);},true):button('Open watch',()=>{state.watch=n.object.id;openIn(ui,'watches').catch(ui.error);},true);
+  return loaded(el('article',{class:'rs-page','data-notice-id':n.id},backButton(),el('header',{class:'rs-head'},el('h2',{},n.title),el('p',{},'Written '+when(n.created_at,tz))),
+    el('div',{class:'rs-chips'},chip(n.kind.replace('.',' ')),n.state==='held'?chip('Held for quiet hours','warn'):chip('Delivered','quiet'),n.severity?chip(n.severity):null),el('h3',{},'The notice as sent'),textBlock(n.body),actionBar(el('div',{class:'rs-toolbar'},open)),
+    definition([['Places',places],['Delivery',n.state==='held'?'Held for quiet hours until '+when(n.release_at,tz):'Delivered '+when(n.release_at,tz)],['Email copy',n.email_copy?'Sent to your email too':'Not emailed']])));
 }
 
 // ---- settings ------------------------------------------------------------------------------------
@@ -498,14 +671,15 @@ function settingsView(ui){
     const source=select('default_source_id',sources.filter(s=>s.kind==='weather').map(s=>[s.id,s.name]),p.default_source_id);
     const airSource=select('default_air_source_id',[['','None'],...sources.filter(s=>s.kind==='air_quality').map(s=>[s.id,s.name])],p.default_air_source_id||'');
     const zone=el('input',{type:'text','data-field':'timezone',value:p.timezone,maxlength:'64',list:'rs-zones'});
-    const zones=el('datalist',{id:'rs-zones'},[...new Set([p.timezone,...(aux(ui).saved||[]).map(x=>x.timezone).filter(Boolean)])].map(z=>el('option',{value:z})));
+    let known=[];try{known=Intl.supportedValuesOf('timeZone');}catch{}
+    const zones=el('datalist',{id:'rs-zones'},[...new Set([p.timezone,...(aux(ui).saved||[]).map(x=>x.timezone).filter(Boolean),...known])].map(z=>el('option',{value:z})));
     const quiet=el('input',{type:'checkbox','data-field':'quiet_hours.enabled'});quiet.checked=p.quiet_hours.enabled;
     const from=el('input',{type:'time','data-field':'quiet_hours.start',value:p.quiet_hours.start,step:'60'}),to=el('input',{type:'time','data-field':'quiet_hours.end',value:p.quiet_hours.end,step:'60'});
     const email=el('input',{type:'checkbox','data-field':'email_notices'});email.checked=p.email_notices;
     for(const input of [units,source,airSource,zone,quiet,from,to,email])input.disabled=!editable;
     const error=el('p',{role:'alert',class:'form-error rs-error'}),save=el('button',{type:'submit',class:'primary'},'Save settings');
     const form=el('form',{class:'rs-settings','aria-label':'Settings'},
-      el('fieldset',{},el('legend',{},'Display'),field('Units',units),field('Time zone for notices and quiet hours',zone,'An IANA zone, for example America/Denver.'),zones),
+      el('fieldset',{},el('legend',{},'Display'),field('Units',units),field('Time zone for notices and quiet hours',zone,'Start typing a city, for example Denver. Forecast times always use each place’s own zone.'),zones),
       el('fieldset',{},el('legend',{},'Default sources'),field('Weather forecasts',source),field('Air quality',airSource)),
       el('fieldset',{},el('legend',{},'Quiet hours'),el('label',{class:'rs-check'},quiet,'Hold notices that are not urgent during quiet hours'),el('div',{class:'rs-pair'},field('From',from),field('Until',to)),
         el('p',{class:'rs-muted'},p.in_quiet_hours?'Quiet hours are on now.':'Quiet hours are not on now.')),
@@ -525,7 +699,7 @@ function settingsView(ui){
         if(!Object.keys(patch).length)throw Object.assign(Error('No changes to save.'),{code:'no_changes'});
         await write(TOOL.settings,{patch});
         await ui.refresh();say('Settings saved.');
-      }catch(e){error.textContent=e.message;error.dataset.code=e.code||'request_failed';save.disabled=false;}
+      }catch(e){const h=humane(e);error.textContent=h.message;error.dataset.code=h.code||'request_failed';save.disabled=false;}
     });
     page.replaceChildren(page.firstChild,form);loaded(page);
   })().catch(e=>{if(page.isConnected)page.replaceChildren(el('p',{role:'alert',class:'rs-error'},e.message));});
@@ -558,7 +732,7 @@ async function addPlace(ui){
     const r=rule.read(),args={id:chosen,alert_rule:{categories:r.categories,min_severity:r.min_severity}};
     if(label.value.trim())args.label=label.value.trim();
     const result=await write(TOOL.save,args);
-    await ui.refresh(result.id||chosen);say('Place saved.');
+    setView('detail');await ui.refresh(result.id||chosen);toTop();say('Place saved.');
   });
   const go=button('Search',()=>find().catch(e=>{d.error.textContent=e.message;}));
   query.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go.click();}});
@@ -591,11 +765,19 @@ async function togglePause(ui,place,node){
     const paused=!current.alert_rule.paused;
     await quickWrite(ui,'pause:'+place.id+':'+paused,TOOL.update,{id:place.id,patch:{alert_rule:{paused}}},base.version);
     await ui.refresh(place.id);say(paused?'Alerts paused for this place.':'Alerts resumed for this place.');
-  }catch(e){ui.error(e);node.disabled=false;}
+  }catch(e){ui.error(humane(e));node.disabled=false;}
 }
 async function removePlace(ui,place){
   const base=await ui.call(TOOL.places,{}),write=writer(ui,base.version);
-  const d=dialog('Remove '+(place.label||place.name)+'?','Remove place',async()=>{await write(TOOL.remove,{id:place.id});await ui.refresh();say('Place removed.');});
+  const d=dialog('Remove '+(place.label||place.name)+'?','Remove place',async()=>{
+    try{await write(TOOL.remove,{id:place.id});}
+    catch(e){
+      // Name the watches that keep the place, as the page lists them.
+      const open=e.code==='place_in_use'&&ui.has(TOOL.watches)?((await ui.call(TOOL.watches,{}).catch(()=>null))?.watches||[]).filter(w=>w.place.id===place.id&&openWatch(w)):[];
+      if(open.length)throw Object.assign(Error('Still watched: '+open.map(w=>'“'+(w.label||'Watch')+'”, '+span(w.start,w.end,w.place.timezone)).join('; ')+'. Cancel '+(open.length>1?'those watches':'that watch')+' first, or remove the place after '+(open.length>1?'they end':'it ends')+'.'),{code:e.code,plain:true});
+      throw e;
+    }
+    setView('list');await ui.refresh();say('Place removed.');});
   d.body.append(el('p',{},'It leaves your saved places. Earlier notices and ended watches stay in your history. A place with an open watch cannot be removed.'));
 }
 
@@ -680,7 +862,7 @@ async function watchDialog(ui,{watch=null,placeId=null}){
       await write(TOOL.edit,{id:current.id,patch});
       state.watch=current.id;
     }
-    await ui.refresh();await ui.navigate('watches');say(current?'Watch updated.':'Watch created.');
+    await ui.refresh();await openIn(ui,'watches');say(current?'Watch updated.':'Watch created.');
   });
   d.body.append(current?el('p',{class:'rs-muted'},placeTitle(savedPlace(ui,current.place.id)||current.place)):field('Place',place),
     field('Name (optional)',label),el('div',{class:'rs-pair'},field('From',start),field('Until',end)),zoneNote,field('Weather source',source),
@@ -704,3 +886,7 @@ export const config={
   load,renderList,emptyView,view:placeView
 };
 mount(config);
+// On a phone: a tap on a row opens the record over the list; a tap on a section shows its list.
+document.querySelector('.sidebar nav')?.addEventListener('click',event=>{if(event.target.closest('button'))setView('list');},true);
+document.querySelector('#records')?.addEventListener('click',event=>{if(event.target.closest('button.record')){setView('detail');toTop();}});
+setView('list');
