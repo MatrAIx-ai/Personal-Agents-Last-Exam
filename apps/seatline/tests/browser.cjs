@@ -23,6 +23,24 @@ async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-br
   const denied=await page.evaluate(async()=>{const {csrf}=await(await fetch('/session')).json(),out=[];for(const name of ['env.snapshot','env.reset','env.apply_event','env.load_seed']){const r=await fetch('/api/call',{method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf},body:JSON.stringify({name,arguments:{}})});out.push({name,status:r.status});}return out;});assert.ok(denied.every(x=>x.status===403));await checked('Direct administrative HTTP requests are refused',{statuses:403},denied);
   const untrusted='<img src=x onerror="globalThis.injected=true">';await event('show_changed',{show_id:'show-winter',description:untrusted},'browser-untrusted-text');await nav('Refresh');await page.getByText(untrusted,{exact:true}).waitFor();assert.equal(await page.evaluate(()=>globalThis.injected),undefined);await checked('Untrusted organizer text is rendered literally',{html_executed:false},{text:untrusted,html_executed:false});
   await page.setViewportSize({width:390,height:844});await nav('Discover');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await shot('10-mobile-discover');await page.getByRole('button',{name:'Explore Winter Sessions'}).click();await page.getByRole('heading',{name:'Winter Sessions',exact:true}).waitFor();await page.waitForFunction(()=>document.querySelector('.seat-map img')?.naturalWidth===800);assert.equal(await page.locator('.seat').count(),40);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await shot('11-mobile-seats');assert.deepEqual(errors,[]);await checked('390px discovery and seat selection fit without JavaScript errors',{overflow:false,errors:[]},{overflow:false,errors});
+  // A second section exercises pricing that the single-section default scene cannot.
+  const fixture = structuredClone(require('../fixtures/minimal.json'));
+  fixture.seats.find(seat => seat.id === 'seat-b12').section = 'Balcony';
+  for (const show of fixture.shows) show.prices.push({section:'Balcony', face_cents:6000, fee_cents:500});
+  const loaded = await infra.call('env.load_seed', {data:fixture, expected_version:(await snap()).version, request_id:'two-price-sections'});
+  assert.equal(loaded.status, 'ready', JSON.stringify(loaded));
+  await nav('Refresh');
+  const holdButton = page.getByRole('button', {name:'Hold and review selected seats'});
+  assert.equal(await holdButton.isDisabled(), true);
+  await page.getByRole('button', {name:'Seat B11, available, $115.00', exact:true}).click();
+  await page.getByRole('button', {name:'Seat B12, available, $65.00', exact:true}).click();
+  const sidebar = await page.locator('.checkout-card .summary-row strong').allTextContents();
+  assert.deepEqual(sidebar, ['$160.00','$20.00','$180.00']);
+  await holdButton.click();
+  await page.getByRole('heading', {name:'Review your purchase'}).waitFor();
+  const preview = await page.getByRole('dialog').locator('.summary-row strong').allTextContents();
+  assert.deepEqual(preview, sidebar);
+  await checked('Mixed-section seat totals match the checkout preview', {face:16000, fees:2000, total:18000}, {sidebar, preview});
   trace.save(path.join(out,'trace.json'),{passed:true});const report={passed:true,browser:browser.version(),playwright:require((process.env.PLAYWRIGHT_MODULE||'playwright')+'/package.json').version,checks,browser_errors:errors};fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');return report;
  }catch(e){trace.save(path.join(out,'failed-trace.json'),{passed:false,error:e.message});fs.writeFileSync(path.join(out,'failure.json'),JSON.stringify({error:e.message,checks,errors,text:await page.locator('body').innerText()},null,2));await shot('failure');throw e;}finally{await browser.close();await infra.close();await host.close();fs.rmSync(dir,{recursive:true,force:true});}
 }
