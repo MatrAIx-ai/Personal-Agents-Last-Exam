@@ -2,7 +2,7 @@
 
 Original synthetic reservation and accessibility-assistance App for PALE. Maintainer: Hanson Tang (@hansontang). Implements the MCP-only scope approved in [PR #149](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/149) at `9029d78740afad423db6a1bc379c254ce2fe6e0c`.
 
-The package distinguishes a free hold, a paid ticket, equipment measurement, provider assistance, a selected journey, actual departure and actual arrival. It uses public runtime 1.6.0 / Core API 1.2.0. It contains no replacement Core, live provider, GUI, outbound messaging, payment service or model evaluation harness.
+The package distinguishes a free hold, a paid ticket, equipment measurement, provider assistance, a selected journey, actual departure and actual arrival. It uses public runtime 1.6.0 / Core API 1.2.0. It contains no replacement Core, live provider, outbound messaging, payment service or model evaluation harness.
 
 ## Run and verify
 
@@ -25,6 +25,12 @@ node apps/transitwallet/tests/runtime.cjs
 The public verifier copies this exact package without a runtime sibling for the business tests/example. The workflow check uses actual public Core and independent stdio MCP clients. An outside checkout can set `PALE_RUNTIME_ROOT` to a public `runtime/` directory. `TRANSITWALLET_REPORT` can choose the workflow JSON report path. App-only tests do not establish transport, locking or identity enforcement; those are tested separately through Core.
 
 ## Business operations
+
+## Browser interface
+
+The App uses the shared business Web Host. Its five pages cover upcoming bookings, published services, assistance and measurements, wallet transactions and trip history. Holds are free. The fare and refund dialogs commit the exact displayed quote to the Agent interface. A boarding request remains pending until a provider reply is recorded.
+
+See [GUI verification and workflow evidence](../../docs/validation/transitwallet-gui/README.md) for launcher and browser commands. History shows the scheduled and recorded times separately. When the scheduled departure passes without a provider event, the status remains awaiting departure. A recorded late arrival is marked separately.
 
 All tools start with `transitwallet.`. Every write requires Core `expected_version` and `request_id`. Use the version returned by a fresh read; for an uncertain retry resend the exact original arguments, including the original expected version. Reusing an ID for different arguments conflicts. Core binds the role, run and account; these cannot be supplied by the Agent.
 
@@ -85,4 +91,4 @@ There are three original fictional account seeds: `minimal.json` (Nia), `account
 
 All people, notes, routes, dimensions, fares, cutoff rules and provider results are authored synthetic examples under MIT. Public App packaging/launcher/contracts are reused from the public reference templates; business functions do not import another App or runtime internals. TfL accessibility guidance informed the general workflow only; no TfL fare or service promise is reproduced.
 
-The reservation wallet is independent of Hopline #171's fare card. There is no transfer or balance synchronization between Apps. V1 excludes live bookings/payments, group tickets, atomic exchanges, transferred assistance clearance, GUI, outgoing messaging and automatic post-travel compensation. It does not enforce every personal privacy/consent/continuity rule. Human realism/provenance review and independent maintainer acceptance remain separate; local tests do not establish model difficulty or an accepted contribution.
+The reservation wallet is independent of Hopline #171's fare card. There is no transfer or balance synchronization between Apps. V1 excludes live bookings/payments, group tickets, atomic exchanges, transferred assistance clearance, outgoing messaging and automatic post-travel compensation. It does not enforce every personal privacy/consent/continuity rule. Human realism/provenance review and independent maintainer acceptance remain separate; local tests do not establish model difficulty or an accepted contribution.

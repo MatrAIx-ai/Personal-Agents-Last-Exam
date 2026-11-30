@@ -10,7 +10,10 @@ function validateSeed(ctx,d){
  for(const r of d.records)ok(D.person(ctx,r.source_actor_id)&&Buffer.byteLength(r.body,'utf8')<=65536,'Unknown record source or oversized body');
  for(const e of d.equipment)ok(e.owner_person_id===d.owner_person_id&&whole(e.width_mm)&&e.width_mm>0&&whole(e.revision)&&e.revision>0,'Invalid equipment owner/measurement');
  for(const s of d.services){
-  ok(D.person(ctx,s.provider_actor_id),'Unknown service provider');ok([s.reserve_from,s.reserve_before,s.confirm_before,s.hold_expires_at,s.cancel_before,s.depart_at,s.scheduled_arrival_at].every(finite),'Invalid service timestamps');
+  ok(D.person(ctx,s.provider_actor_id),'Unknown service provider');
+  if([s.line_name,s.origin,s.destination,s.stops].some(value=>value!==undefined)){
+   ok(s.line_name&&s.origin&&s.destination&&s.origin!==s.destination&&s.stops?.[0]===s.origin&&s.stops.at(-1)===s.destination,'Published route must record a line and ordered stops');
+  }ok([s.reserve_from,s.reserve_before,s.confirm_before,s.hold_expires_at,s.cancel_before,s.depart_at,s.scheduled_arrival_at].every(finite),'Invalid service timestamps');
   ok(D.time(s.reserve_from)<D.time(s.reserve_before)&&D.time(s.reserve_before)<=D.time(s.confirm_before)&&D.time(s.hold_expires_at)<=D.time(s.confirm_before)&&D.time(s.confirm_before)<=D.time(s.depart_at)&&D.time(s.cancel_before)<=D.time(s.depart_at)&&D.time(s.depart_at)<=D.time(s.scheduled_arrival_at),'Service cutoff chronology');
   ok(whole(s.fare_cents)&&whole(s.cancel_fee_cents)&&s.cancel_fee_cents<=s.fare_cents&&s.currency==='USD'&&s.width_mm>0&&whole(s.capacity),'Invalid fare/dimensions/capacity');
   let previous=-Infinity;for(const c of s.changes){ok(past(c.at)&&D.time(c.at)>=previous,'Service history chronology');previous=D.time(c.at);}if(s.changes.length){const c=s.changes.at(-1);ok(c.status===s.status&&c.width_mm===s.width_mm,'Service head differs from accepted history');}
@@ -56,7 +59,12 @@ function validateSeed(ctx,d){
  let funds=0,previous=-Infinity;const debits=new Map(),refunds=new Map();let openings=0;
  for(const l of d.ledger){
   ok(whole(l.amount_cents)&&l.currency==='USD'&&D.time(l.created_at)>=previous,'Invalid money/currency/ledger chronology');previous=D.time(l.created_at);
-  if(l.kind==='opening_credit'){ok(l.booking_id===null,'Opening balance cannot reference a booking');openings++;funds+=l.amount_cents;}
+  if(l.kind==='opening_credit'||l.kind==='top_up'){
+   ok(l.booking_id===null,'Wallet funding cannot reference a booking');
+   if(l.kind==='opening_credit'){ok(openings===0&&l===d.ledger[0],'The original balance must be the first posting');openings++;}
+   else ok(openings===1&&l.amount_cents>0,'A top-up must follow opening and add positive credit');
+   funds+=l.amount_cents;
+  }
   else{const b=get('bookings',l.booking_id);ok(b,'Unknown ledger booking');const target=l.kind==='debit'?debits:refunds;ok(!target.has(b.id),'Duplicate financial effect');target.set(b.id,l);ok(l.amount_cents===(l.kind==='debit'?b.fare_cents:b.fare_cents-b.cancel_fee_cents),'Posted amount differs from locked fare policy');funds+=l.kind==='debit'?-l.amount_cents:l.amount_cents;}
   ok(funds>=0&&funds<=100000000,'Wallet prefixes must stay within valid funds');
  }
