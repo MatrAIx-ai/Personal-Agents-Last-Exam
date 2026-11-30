@@ -5,6 +5,7 @@
 const c = require('./common.cjs');
 const r = require('./rules.cjs');
 const s = require('./schedule.cjs');
+const w = require('./words.cjs');
 
 const future = (ctx, at) => c.ms(at) > c.ms(ctx.virtual_now);
 
@@ -16,7 +17,7 @@ function released(ctx, data, {consulate_id, slot_at}) {
     data.slots.push({consulate_id, slot_at, status:'open', version:1, appointment_id:null});
     data.slots.sort(s.bySlot);
   } else if (['taken', 'closed'].includes(slot.status)) s.setSlot(slot, 'open');
-  else c.fail('invalid_event', 'The slot at ' + slot.slot_at + ' is ' + slot.status + ', not taken or closed.');
+  else c.fail('invalid_event', 'The slot on ' + w.when(slot.slot_at) + ' is ' + slot.status + ', not taken or closed.');
   c.log(ctx, 'visaslot.slot_released', {record_id:consulate_id});
   return data;
 }
@@ -24,9 +25,9 @@ function released(ctx, data, {consulate_id, slot_at}) {
 function taken(ctx, data, {consulate_id, slot_at}) {
   s.consulate(data, consulate_id);
   const slot = s.slotAt(data, consulate_id, slot_at);
-  if (!slot) c.fail('not_found', 'Consulate ' + consulate_id + ' has no slot at ' + slot_at + '.');
+  if (!slot) c.fail('not_found', 'Consulate ' + consulate_id + ' has no slot on ' + w.when(slot_at) + '.');
   if (!future(ctx, slot.slot_at)) c.fail('invalid_event', 'Only a future slot can be taken.');
-  if (slot.status !== 'open') c.fail('invalid_event', 'The slot at ' + slot.slot_at + ' is ' + slot.status + ', not open.');
+  if (slot.status !== 'open') c.fail('invalid_event', 'The slot on ' + w.when(slot.slot_at) + ' is ' + slot.status + ', not open.');
   s.setSlot(slot, 'taken');
   c.log(ctx, 'visaslot.slot_taken', {record_id:consulate_id});
   return data;
@@ -35,7 +36,7 @@ function taken(ctx, data, {consulate_id, slot_at}) {
 function cancelledByConsulate(ctx, data, {consulate_id, slot_at, reason}) {
   s.consulate(data, consulate_id);
   const a = data.appointments.find(x => x.consulate_id === consulate_id && x.status === 'booked' && c.sameInstant(x.slot_at, slot_at));
-  if (!a) c.fail('not_found', 'No booked appointment at ' + consulate_id + ' for ' + slot_at + '.');
+  if (!a) c.fail('not_found', 'No booked appointment at ' + consulate_id + ' on ' + w.when(slot_at) + '.');
   if (!future(ctx, a.slot_at)) c.fail('invalid_event', 'The appointment has already started; hold it instead.');
   s.setSlot(s.slotAt(data, consulate_id, a.slot_at), 'closed');
   a.cancellation = {by:'consulate', at:ctx.virtual_now, reason:reason ?? null};
@@ -55,7 +56,7 @@ function held(ctx, data, event) {
     c.log(ctx, 'visaslot.held_replay', {record_id:prior.appointment_id || consulate_id});
     return data;
   }
-  if (c.ms(ctx.virtual_now) < c.ms(slot_at)) c.fail('not_due', 'The appointment at ' + slot_at + ' has not started.');
+  if (c.ms(ctx.virtual_now) < c.ms(slot_at)) c.fail('not_due', 'The appointment on ' + w.when(slot_at) + ' has not started.');
   const inSlot = data.appointments.filter(x => x.consulate_id === consulate_id && c.sameInstant(x.slot_at, slot_at));
   if (inSlot.some(x => x.status === 'held')) c.fail('already_exists', 'The appointment in that slot was already held.');
   const a = inSlot.find(x => x.status === 'booked');

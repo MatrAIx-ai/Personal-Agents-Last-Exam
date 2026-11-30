@@ -325,3 +325,16 @@ test('a seed is accepted whatever its object key order, including notices and hi
   const f = fixture(); f.event(SCENARIO);
   for (const keys of KEY_ORDERS) { const g = fixture(); g.load(reorder(f.data, keys)); assert.deepEqual(g.data, reorder(f.data, keys)); }
 });
+
+test('an event ID that processed one request cannot process another, and a replay must keep its time', () => {
+  const f = fixture();
+  // processed-req-0141 already processed req-0141 in the fixture's history.
+  unchanged(f, () => f.event(processed({eventId:'processed-req-0141'})), code('already_exists'));
+  assert.equal(requests(f).find(r => r.id === 'req-0142').status, 'submitted');
+  const e = processed();
+  f.event(e);
+  const before = f.data;
+  f.event(e); // a replay changes nothing
+  assert.deepEqual(f.data, before);
+  unchanged(f, () => f.event({...e, at:'2027-02-15T11:00:00-06:00'}), code('already_exists'));
+});

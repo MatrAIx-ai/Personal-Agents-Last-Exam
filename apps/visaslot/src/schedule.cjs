@@ -2,6 +2,7 @@
 // Slot inventory and appointment records. Slots are identified by consulate and start instant;
 // a slot's version increases each time its status changes.
 const c = require('./common.cjs');
+const w = require('./words.cjs');
 
 const consulate = (data, id) => c.find(data.consulates, id, 'Consulate');
 const slotAt = (data, consulateId, at) => data.slots.find(s => s.consulate_id === consulateId && c.sameInstant(s.slot_at, at)) || null;
@@ -20,9 +21,9 @@ function claimable(ctx, data, consulateId, at, version) {
   consulate(data, consulateId);
   const slot = slotAt(data, consulateId, at);
   if (!slot) c.fail('not_found', 'Consulate ' + consulateId + ' has no slot at ' + at + '.');
-  if (c.ms(slot.slot_at) <= c.ms(ctx.virtual_now)) c.fail('slot_unavailable', 'The slot at ' + slot.slot_at + ' has already started.');
-  if (slot.status !== 'open') c.fail('slot_unavailable', 'The slot at ' + slot.slot_at + ' is no longer available. Search again.');
-  if (slot.version !== version) c.fail('stale_version', 'The slot at ' + slot.slot_at + ' changed since it was read (version ' + slot.version + '). Search again.');
+  if (c.ms(slot.slot_at) <= c.ms(ctx.virtual_now)) c.fail('slot_unavailable', 'The slot on ' + w.when(slot.slot_at) + ' has already started.');
+  if (slot.status !== 'open') c.fail('slot_unavailable', 'The slot on ' + w.when(slot.slot_at) + ' is no longer available. Search again.');
+  if (slot.version !== version) c.fail('stale_version', 'The slot on ' + w.when(slot.slot_at) + ' changed since it was read. Search again.');
   return slot;
 }
 
@@ -49,7 +50,7 @@ function record(ctx, appointment, status, action) {
 function changeable(ctx, data, id, version) {
   const a = c.find(data.appointments, id, 'Appointment');
   if (a.status !== 'booked') c.fail('invalid_state', 'Appointment ' + id + ' is ' + a.status + '; only a booked appointment can change.');
-  if (c.ms(ctx.virtual_now) >= c.ms(a.slot_at)) c.fail('invalid_state', 'Appointment ' + id + ' started at ' + a.slot_at + '.');
+  if (c.ms(ctx.virtual_now) >= c.ms(a.slot_at)) c.fail('invalid_state', 'The appointment started on ' + w.when(a.slot_at) + '.');
   if (a.version !== version) c.fail('stale_version', 'Appointment ' + id + ' changed since it was read (version ' + a.version + ').');
   return a;
 }

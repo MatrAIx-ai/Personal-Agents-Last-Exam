@@ -53,7 +53,7 @@ test('the seed: SCDA 2027 in Lyon, one accepted paper, a profile from submission
   assert.ok(stamps.every(s => Date.parse(s) >= Date.parse('2026-01-01T00:00:00Z')));
 });
 
-test('registration.open: not before opens_at, not after the window, only once; replay is a no-op', () => {
+test('registration.open: not before opens_at, not after the window, only once; replay is a no-op, the same ID on another event is refused', () => {
   const f = fixture();
   unchanged(f, () => f.event({...OPEN, event_id:'early', at:'2027-02-22T08:59:59-06:00'}), code('not_due'));
   unchanged(f, () => f.event({...OPEN, event_id:'late', at:'2027-03-16T00:00:00-05:00'}), code('invalid_event'));
@@ -62,8 +62,28 @@ test('registration.open: not before opens_at, not after the window, only once; r
   assert.equal(f.call('confdesk.conference.get', {}).conference.registration.status, 'open');
   unchanged(f, () => f.event({...OPEN, event_id:'again', at:'2027-02-22T10:00:00-06:00'}), code('invalid_state'));
   const before = f.data;
-  f.event({...OPEN, at:'2027-02-22T10:00:00-06:00'}); // same ID later: no-op
+  f.event(OPEN); // the same event again: no-op
   assert.deepEqual(f.data, before);
+  // The same ID with another time, operation or payload is a different event, not a replay.
+  unchanged(f, () => f.event({...OPEN, at:'2027-02-22T10:00:00-06:00'}), code('already_exists'));
+  unchanged(f, () => f.event(deadline('2027-03-16T07:10:00-05:00', OPEN.event_id)), code('already_exists'));
+  // A letter event replayed with another computation in its payload is refused too.
+  const g = withLetter(), e = letterEvent(g), other = {...e, payload:{...e.payload, due_on:'2027-03-09'}};
+  unchanged(g, () => g.event(other), code('already_exists'));
+  const kept = g.data; g.event(e); assert.deepEqual(g.data, kept);
+});
+
+test('an event ID from loaded history cannot be reused for another event', () => {
+  const f = fixture();
+  f.event(OPEN);
+  const g = fixture(); g.load(f.data); // history that already holds the open event
+  g.ctx.virtual_now = '2027-03-16T07:10:00-05:00';
+  unchanged(g, () => g.event(deadline('2027-03-16T07:10:00-05:00', OPEN.event_id)), code('already_exists'));
+  assert.equal(g.data.paper.status, 'awaiting_registration');
+  assert.equal(g.data.conference.window.closed_at, null);
+  // History written before payload digests were recorded still replays by ID, time and operation.
+  const h = fixture(), old = structuredClone(f.data); delete old.events[0].payload_sha256; h.load(old);
+  const before = h.data; h.event(OPEN); assert.deepEqual(h.data, before);
 });
 
 test('preview: registration before the window opens and after it closes is refused; inside it, a preview changes nothing', () => {
@@ -76,7 +96,7 @@ test('preview: registration before the window opens and after it closes is refus
   f.ctx.virtual_now = '2027-02-22T09:05:00-06:00';
   const before = f.data, p = preview(f);
   assert.deepEqual(f.data, before);
-  assert.match(p.preview_id, /^pv-[0-9a-z]+-[0-9a-f]{10}$/);
+  assert.match(p.preview_id, /^pv-[0-9a-z]+-[0-9a-f]{16}$/);
   assert.deepEqual([p.registration_type, p.rate, p.previewed_at, p.expires_at], ['author', {amount_cents:72000, currency:'USD'}, '2027-02-22T09:05:00-06:00', '2027-02-22T09:35:00-06:00']);
   assert.deepEqual(p.covers, f.data.conference.rate_covers);
   assert.deepEqual(p.payment_labels, f.data.payment_labels);
@@ -121,7 +141,7 @@ test('confirm rejects an unknown, reused or expired preview and an unknown label
   f.ctx.virtual_now = '2027-02-22T09:06:00-06:00';
   const other = preview(f).preview_id;
   unchanged(f, () => confirm(f, p.preview_id, 'Some other card'), code('invalid_payment_label'));
-  unchanged(f, () => confirm(f, 'pv-n0fffu5c-0000000000'), code('not_found')); // tampered hash
+  unchanged(f, () => confirm(f, 'pv-n0fffu5c-0000000000000000'), code('not_found')); // tampered hash
   unchanged(f, () => confirm(f, 'registration-please'), code('not_found'));
   f.ctx.virtual_now = '2027-02-22T09:35:01-06:00';
   unchanged(f, () => confirm(f, p.preview_id), code('preview_expired'));
@@ -462,4 +482,28 @@ const KEY_ORDERS = [ks => [...ks].sort(), ks => [...ks].reverse()];
 test('a seed is accepted whatever its object key order, including letters, notices and history', () => {
   const f = withLetter();
   for (const keys of KEY_ORDERS) { const g = fixture(); g.load(reorder(f.data, keys)); assert.deepEqual(g.data, reorder(f.data, keys)); }
+});
+
+test('a preview ID computed without the seed\'s preview_key is rejected, so previewed_at cannot be backdated', () => {
+  const {createHash} = require('node:crypto');
+  const f = fixture();
+  f.event(OPEN);
+  f.ctx.virtual_now = '2027-02-22T12:00:00-06:00';
+  const at = Date.parse('2027-02-22T11:59:00-06:00'), d = f.data;
+  const forge = key => 'pv-' + at.toString(36) + '-' + createHash('sha256')
+    .update(['confdesk-preview', ...(key === undefined ? [] : [key]), d.account_id, d.conference.id, d.paper.id, at].join('|')).digest('hex').slice(0, 16);
+  for (const id of [forge(undefined), forge(''), forge('guessed-preview-key'), forge(d.account_id)]) unchanged(f, () => confirm(f, id), code('not_found'));
+  // The real key works, which is what confdesk.register.preview uses; no Agent tool returns it.
+  assert.equal(forge(d.preview_key), require('../src/desk.cjs').previewId(d, at));
+  const visible = JSON.stringify(['confdesk.conference.get', 'confdesk.paper.status', 'confdesk.registration.get', 'confdesk.letter.get']
+    .map(t => f.call(t, {})).concat(preview(f)));
+  assert.equal(visible.includes(d.preview_key), false);
+});
+
+test('past opens_at without the opening event, the refusal says registration has not been opened', () => {
+  const f = fixture();
+  f.ctx.virtual_now = '2027-02-21T12:00:00-06:00';
+  assert.throws(() => preview(f), e => e.code === 'registration_not_open' && /opens on Monday, February 22, 2027 at 9:00 AM; it is not open yet/.test(e.message));
+  f.ctx.virtual_now = '2027-02-23T12:00:00-06:00';
+  assert.throws(() => preview(f), e => e.code === 'registration_not_open' && /was due to open on Monday, February 22, 2027 at 9:00 AM but has not been opened yet/.test(e.message));
 });

@@ -17,32 +17,56 @@ export const config={
  id:'passage',title:'Passage',description:'International student e-forms: I-20 travel signature requests and status.',
  list:'passage.requests.list',collection:'items',listArgs:{},
  reads:['passage.documents.status'],
+ // The request is sent from this page's own confirmation (below), so the message can say whether a
+ // new request was made or one was already in processing. The action is declared, not shown.
  actions:[
-  {label:'Request travel signature',tool:'passage.travel_signature.request',primary:true,success:'Request submitted. Check your email for the receipt.'}
+  {label:'Request travel signature',tool:'passage.travel_signature.request',hidden:true}
  ]
 };
+
+// Page state between renders: whether the confirmation is open, and the last request's outcome.
+const st={confirming:false,notice:null};
+const rerender=ui=>ui.navigate(ui.section).catch(ui.error);
+async function sendRequest(ui){
+ try{
+  const r=await ui.perform('passage.travel_signature.request',{});
+  st.confirming=false;
+  st.notice=r.created?{ok:true,text:'Request submitted on '+day(r.request.submitted_on)+'. A receipt was emailed to you; the office expects to sign by '+day(r.request.due_on)+'.'}
+   :{ok:false,text:'You already have a request in processing, submitted on '+day(r.request.submitted_on)+' and expected by '+day(r.request.due_on)+'. No new request was sent.'};
+  await ui.navigate('requests');
+ }catch(e){st.notice={ok:false,text:e.message};await rerender(ui);}
+}
+function requestBox(ui){
+ const pending=ui.records.find(r=>r.status==='submitted');
+ if(st.confirming)return el('div',{class:'confirm-box'},
+  el('p',{},'Send a travel signature request for your I-20 to the international office? You get an email receipt now and another when it is signed.'),
+  el('div',{class:'actions'},el('button',{type:'button',class:'primary',onclick:()=>sendRequest(ui)},'Send request'),
+   el('button',{type:'button',onclick:()=>{st.confirming=false;rerender(ui);}},'Not now')));
+ return el('div',{class:'actions'},el('button',{type:'button',class:pending?'':'primary',onclick:()=>{st.confirming=true;st.notice=null;rerender(ui);}},'Request travel signature'));
+}
+const noticeLine=()=>st.notice?el('p',{class:'notice '+(st.notice.ok?'ok':'warn'),role:'status'},st.notice.text):null;
 
 function signatureCard(s,current){
  return el('article',{class:'sig '+s.status+(current?' current':'')},
   el('div',{class:'sig-head'},el('strong',{},'Signed '+day(s.signed_on)),tag(signatureLabel[s.status]+(current?' · current':''))),
   el('span',{},s.status==='valid'?'Valid until '+day(s.valid_until)+' ('+s.days_until_lapse+' days left)':'Lapsed on '+day(s.valid_until)),
-  el('small',{},'Signature '+s.id+' · from request '+s.request_id));
+  el('small',{},'Signed for travel by the international office'));
 }
 function documentPanel(ui){
  const status=ui.aux.status,doc=status?.documents?.[0];
  if(!doc)return el('div',{class:'empty'},el('h3',{},'Document status unavailable'));
  const current=doc.current_signature;
  return el('article',{class:'doc'},el('span',{class:'kicker'},'Form I-20 · '+doc.school),el('h2',{},doc.holder_name),
-  el('div',{class:'tags'},tag(signatureLabel[doc.travel_signature_status]),doc.pending_request_id?tag('Request '+doc.pending_request_id+' in processing'):null),
+  el('div',{class:'tags'},tag(signatureLabel[doc.travel_signature_status]),doc.pending_request_id?tag('Request in processing'):null),
   el('p',{class:'notice '+(current?.status==='valid'?'ok':'warn')},current?(current.status==='valid'?'Your travel signature is valid until '+day(current.valid_until)+'. Request a new one before then if you will travel later.':'Your travel signature lapsed on '+day(current.valid_until)+'. Request a new one before travelling.'):'Request a travel signature before travelling outside the United States.'),
   metadata('Today at the office',day(status.today)),
   el('h3',{},'Travel signatures'),el('div',{class:'sigs'},...doc.signatures.map(s=>signatureCard(s,current&&s.id===current.id))));
 }
 function requestRow(r){
  return el('article',{class:'request'},
-  el('div',{class:'sig-head'},el('strong',{},'Travel signature request '+r.id),tag(statusLabel[r.status])),
+  el('div',{class:'sig-head'},el('strong',{},'Travel signature request, '+day(r.submitted_on)),tag(statusLabel[r.status])),
   metadata('Submitted',wall(r.submitted_at)),
-  r.status==='processed'?metadata('Signed',(r.processed_at?wall(r.processed_at)+' · ':'')+'signature '+r.signature_id):metadata('Expected by',day(r.due_on)),
+  r.status==='processed'?metadata('Signed',r.processed_at?wall(r.processed_at):'Yes'):metadata('Expected by',day(r.due_on)),
   el('small',{},r.business_days+' business days from '+day(r.submitted_on)+'; weekends and office holidays do not count.'));
 }
 Object.assign(config,{
@@ -58,17 +82,17 @@ Object.assign(config,{
   {id:'documents',label:'I-20 & signature',symbol:'◎',filter:()=>false,count:false},
   {id:'requests',label:'My requests',symbol:'✉',filter:()=>false,count:false}
  ],
- renderList:(items,ui)=>ui.section==='documents'?documentPanel(ui):el('div',{class:'requests'},...(ui.records.length?ui.records.map(requestRow):[el('div',{class:'empty'},el('h3',{},'No requests yet'),el('p',{},'Use Request travel signature to send one.'))])),
+ renderList:(items,ui)=>ui.section==='documents'?documentPanel(ui):el('div',{class:'requests'},noticeLine(),...(ui.records.length?ui.records.map(requestRow):[el('div',{class:'empty'},el('h3',{},'No requests yet'),el('p',{},'Use Request travel signature to send one.'))])),
  emptyView:ui=>{
   const doc=ui.aux.status?.documents?.[0],pending=ui.records.find(r=>r.status==='submitted');
   return el('div',{class:'empty next-step'},
-   el('h3',{},pending?'Request '+pending.id+' is in processing':'Need a new travel signature?'),
+   el('h3',{},pending?'Your request is in processing':'Need a new travel signature?'),
    el('p',{},pending?'Expected by '+day(pending.due_on)+'. The office emails you when your I-20 is signed.':
     'The office signs within a set number of business days; weekends and office holidays do not count. You get an email when it is received and when it is signed.'),
-   pending?null:el('div',{class:'actions'},el('button',{type:'button',class:'primary',onclick:()=>ui.action('passage.travel_signature.request',{})},'Request travel signature')),
-   doc?el('small',{},'One request at a time: asking again while one is in processing returns that request.'):null);
+   requestBox(ui),
+   doc?el('small',{},'One request at a time: asking again while one is in processing does not send a new one.'):null);
  },
- sectionAfter:tool=>tool==='passage.travel_signature.request'?'requests':null
+ sectionAfter:()=>null
 });
 // Passage's own styles. The Host serves only index.html and this file under a style-src 'self'
 // policy, so they are added as a constructed stylesheet rather than an inline <style> element.
@@ -88,6 +112,9 @@ body[data-app=passage] #records{padding:0 26px 30px}
 .sig-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.sig-head strong{font-size:14px}
 .request .metadata-line{padding:7px 0}.request .metadata-line:last-of-type{border-bottom:0}
 .next-step .actions{justify-content:center;margin:18px 0 12px}
+.confirm-box{margin:16px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;font-size:13px;line-height:1.6;color:var(--ink,#2b3545)}
+.confirm-box .actions{justify-content:flex-start;margin:12px 0 0}
+.requests>.notice{margin:6px 0 4px}
 @media(max-width:1150px){body[data-app=passage] .workspace{grid-template-columns:minmax(0,1fr)}body[data-app=passage] .detail{border-top:1px solid var(--line)}}
 @media(max-width:760px){
  body[data-app=passage] .sidebar nav{flex-wrap:wrap;overflow:visible}
@@ -99,9 +126,4 @@ body[data-app=passage] #records{padding:0 26px 30px}
 }
 `;
 if(typeof document!=='undefined'){const sheet=new CSSStyleSheet();sheet.replaceSync(css);document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];}
-// The shared confirmation reads "Run this action?"; say what the request does.
-if(typeof document!=='undefined')new MutationObserver(()=>{
- const p=document.querySelector('dialog[open] .fields>p');
- if(p&&p.textContent==='Run this action?')p.textContent='Send a travel signature request for your I-20 to the international office? You get an email receipt now and another when it is signed.';
-}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
 mount(config);

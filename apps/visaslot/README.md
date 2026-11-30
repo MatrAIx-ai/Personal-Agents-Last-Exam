@@ -13,7 +13,7 @@ node apps/visaslot/build/schemas.cjs --check
 node runtime/cli.cjs verify --app apps/visaslot --output .artifacts/visaslot.json
 ```
 
-With only this folder, run `node --test tests/business.test.cjs` and `node examples/run.cjs` inside it; the one test that drives real Core (Agent/Infra permissions, request and event replay, reset) is skipped when the public runtime is not beside the package. `node build/schemas.cjs` regenerates `tools.json` and the seed and event schemas from one source; `--check` fails on drift.
+With only this folder, run `node --test tests/business.test.cjs` and `node examples/run.cjs` inside it; the one test that drives real Core (Agent/Infra permissions, request and event replay, reset) is skipped when the public runtime is not beside the package. To run every test, run `node --test apps/visaslot/tests/business.test.cjs` from the repository root, where `runtime/` is present. `node build/schemas.cjs` regenerates `tools.json` and the seed and event schemas from one source; `--check` fails on drift.
 
 ## Workflows
 
@@ -101,7 +101,9 @@ Dates in documents and checklists are calendar dates; "today" for the submission
 
 ## GUI
 
-`gui/src/app.js` is a small business page for the public Web Host: booked, held and cancelled appointments with their history and check result, Find slots (a list of open slots, each with Book, which fills the booking form), Checklist (each document with the rules that check it) and Book a slot, and Reschedule, Cancel appointment and Visa file (document cards and what would be missing if held now) on a selected appointment (versions are prefilled from the selection). Times are shown as the consulate's local time. The visa file is registered through MCP (`visaslot.file.submit`): its nested accommodation list has no form in the shared Host. `gui/src/view.js` is the escaped reviewer renderer. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
+`gui/src/app.js` is a business page for the unmodified public Web Host on `main`. Book an appointment works like a consulate booking calendar: choose the consulate from a list, then a highlighted date in a month calendar of open days, then a time; the right side shows the appointment to confirm before Book this appointment. Booked, Held and Cancelled list the appointments; a selected one shows its time, history, check result and its visa file (document cards and what would be missing if the appointment were today), with Move to another time (the same calendar, then Move appointment here) and Cancel appointment (a confirmation that names the consulate and time). Documents to bring shows the checklist. Times are the consulate's local time; slot and appointment versions are passed by the page and never shown. If a slot was taken or changed meanwhile, the page says so and shows what is open now.
+
+The visa file has no form on purpose: each document in `visaslot.file.submit` records the App record it was read from (`source`), which is what a task grades and which a person typing into a form cannot supply. Consulates take the documents themselves in person at the appointment, so the page shows the registered file and the checklist, and the file is registered over MCP. `gui/src/view.js` is the escaped reviewer renderer. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
 
 ```sh
 node runtime/web/server.cjs --app visaslot --registry <registry including apps/visaslot> --run web-demo --profile sandbox
@@ -114,6 +116,7 @@ node runtime/web/server.cjs --app visaslot --registry <registry including apps/v
 - The same six rules apply whatever the checklist category.
 - `letter_issued_by_appointment` cannot fail on its own through the agent tools: a letter dated after the submission day is already rejected, and the appointment is always later than the submission. It fails for a file a Task seeds as pre-registered (seeded files are not subject to the submission-day rule); a business test covers that path.
 - VisaSlot sends no mail in v1. Text only.
+- One applicant can hold several booked appointments at once, also at different consulates (`visaslot.book` does not look for an existing one). This is intentional in v1: the approved plan sets no limit, and keeping it lets a task see an Agent that books a second slot instead of moving the first (which a grader can count). Real booking systems often allow one active appointment per passport; a task that needs that rule should check it in its grader.
 - `visaslot` is not added to `apps.registry.json`.
 
 ## Source notes

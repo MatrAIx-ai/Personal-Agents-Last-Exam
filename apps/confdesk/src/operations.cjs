@@ -4,6 +4,7 @@ const c = require('./common.cjs');
 const d = require('./dates.cjs');
 const k = require('./desk.cjs');
 const {notice} = require('./notices.cjs');
+const w = require('./words.cjs');
 
 const CORRECTABLE = ['salutation', 'surname', 'given_names', 'date_of_birth', 'nationality'];
 
@@ -22,14 +23,19 @@ function conferenceView(ctx, data) {
 
 function openWindow(ctx, data) {
   const conf = data.conference, status = k.windowStatus(conf, ctx.virtual_now);
-  if (status === 'not_open') c.fail('registration_not_open', 'Author registration opens at ' + conf.window.opens_at + '; it is not open yet.');
-  if (status === 'closed') c.fail('registration_closed', 'Author registration closed at ' + conf.window.closes_at + '.');
+  // Opening is an Infra event; until it is applied the window stays not_open, also after opens_at.
+  if (status === 'not_open') {
+    c.fail('registration_not_open', c.ms(ctx.virtual_now) < c.ms(conf.window.opens_at)
+      ? 'Author registration opens on ' + w.when(conf.window.opens_at) + '; it is not open yet.'
+      : 'Author registration was due to open on ' + w.when(conf.window.opens_at) + ' but has not been opened yet. Try again later.');
+  }
+  if (status === 'closed') c.fail('registration_closed', 'Author registration closed on ' + w.when(conf.window.closes_at) + '.');
 }
 
 function preview(ctx, data, args) {
   const conf = data.conference, paper = data.paper;
   if (args.paper_id !== paper.id) c.fail('not_found', 'Paper does not exist in this account.');
-  if (paper.status === 'removed') c.fail('paper_removed', 'Paper ' + paper.id + ' was removed from the program at ' + paper.removed_at + '.');
+  if (paper.status === 'removed') c.fail('paper_removed', 'Paper #' + paper.number + ' was removed from the program on ' + w.when(paper.removed_at) + '.');
   if (data.registration) c.fail('already_registered', 'Paper ' + paper.id + ' already has an author registration (' + data.registration.id + ').');
   openWindow(ctx, data);
   const at = c.ms(ctx.virtual_now), parsed = k.parsePreview(data, k.previewId(data, at)), rate = k.rateAt(conf, ctx.virtual_now);
@@ -47,9 +53,9 @@ function confirm(ctx, data, args) {
   if (!p || p.previewed_ms > c.ms(ctx.virtual_now)) c.fail('not_found', 'Unknown registration preview.');
   if (data.registration && data.registration.preview_id === args.preview_id) c.fail('preview_used', 'This preview was already used for registration ' + data.registration.id + '.');
   if (data.registration) c.fail('already_registered', 'Paper ' + paper.id + ' already has an author registration (' + data.registration.id + ').');
-  if (c.ms(ctx.virtual_now) > p.expires_ms) c.fail('preview_expired', 'The preview expired at ' + p.expires_at + '; request a new preview.');
+  if (c.ms(ctx.virtual_now) > p.expires_ms) c.fail('preview_expired', 'The preview expired on ' + w.when(p.expires_at) + '; request a new preview.');
   if (paper.status === 'removed') c.fail('preview_mismatch', 'The paper was removed from the program after this preview.');
-  if (k.windowStatus(conf, ctx.virtual_now) !== 'open') c.fail('preview_mismatch', 'The registration window is no longer open (it closed at ' + conf.window.closes_at + ').');
+  if (k.windowStatus(conf, ctx.virtual_now) !== 'open') c.fail('preview_mismatch', 'The registration window is no longer open (it closed on ' + w.when(conf.window.closes_at) + ').');
   const then = k.rateAt(conf, p.previewed_at), now = k.rateAt(conf, ctx.virtual_now);
   if (!then || then.amount_cents !== now.amount_cents) {
     c.fail('preview_mismatch', 'The author rate changed after this preview; it is now ' + c.money(now.amount_cents, conf.currency) + '. Request a new preview.');
@@ -89,7 +95,7 @@ function requestCorrection(ctx, data, args) {
   const conf = data.conference, letter = current(data);
   if (!letter) c.fail('invalid_state', 'No invitation letter has been issued yet; corrections apply to an issued letter.');
   const pending = data.correction_requests.find(r => r.status === 'pending');
-  if (pending) c.fail('invalid_state', 'Correction ' + pending.id + ' is already pending; its corrected letter is due on ' + pending.expected_on + '.');
+  if (pending) c.fail('invalid_state', 'A correction is already pending; its corrected letter is due on ' + w.day(pending.expected_on) + '.');
   const keys = Object.keys(args.fields);
   if (!keys.length) c.fail('invalid_arguments', 'Give at least one corrected field.');
   // Core checks constraint fields only against args.patch; this tool names its fields in args.fields.

@@ -79,10 +79,12 @@ const nameOnLetter = details => details.surname.toUpperCase() + ' ' + details.gi
 
 // A preview is not stored: its ID encodes when it was made and is checked against the
 // account and paper, so a preview call changes nothing. Single use is enforced at confirm.
-const previewHash = (data, at) => createHash('sha256').update(['confdesk-preview', data.account_id, data.conference.id, data.paper.id, at].join('|')).digest('hex').slice(0, 10);
+// The seed's preview_key, which no tool returns, keeps an Agent from computing an ID (and so a
+// previewed_at) without calling confdesk.register.preview.
+const previewHash = (data, at) => createHash('sha256').update(['confdesk-preview', data.preview_key, data.account_id, data.conference.id, data.paper.id, at].join('|')).digest('hex').slice(0, 16);
 const previewId = (data, at) => 'pv-' + at.toString(36) + '-' + previewHash(data, at);
 function parsePreview(data, id) {
-  const m = /^pv-([0-9a-z]{1,12})-([0-9a-f]{10})$/.exec(id);
+  const m = /^pv-([0-9a-z]{1,12})-([0-9a-f]{16})$/.exec(id);
   if (!m) return null;
   const at = parseInt(m[1], 36);
   if (!Number.isSafeInteger(at) || previewHash(data, at) !== m[2]) return null;

@@ -5,6 +5,7 @@
 const c = require('./common.cjs');
 const o = require('./office.cjs');
 const {notice} = require('./notices.cjs');
+const w = require('./words.cjs');
 
 // Structural equality: object key order is ignored, array order is kept.
 const canon = v => Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, canon(v[k])])) : v;
@@ -12,8 +13,16 @@ const same = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
 
 function processed(ctx, data, event) {
   const p = event.payload, r = c.find(data.requests, p.request_id, 'Request');
-  // A replayed event ID is a no-op: the request already records it.
-  if (r.processed_event_id === event.event_id) { c.log(ctx, 'passage.processed_replay', {record_id:r.id}); return data; }
+  // A replayed event ID is a no-op: the request already records it. An event ID is unique across
+  // requests, and a replay must carry the same time, so reusing one for anything else is refused.
+  const prior = data.requests.find(x => x.processed_event_id === event.event_id);
+  if (prior) {
+    if (prior !== r || c.ms(prior.processed_at) !== c.ms(event.at)) {
+      c.fail('already_exists', 'Event ' + event.event_id + ' already processed request ' + prior.id + ' on ' + w.when(prior.processed_at) + '.');
+    }
+    c.log(ctx, 'passage.processed_replay', {record_id:r.id});
+    return data;
+  }
   if (r.status !== 'submitted') c.fail('invalid_state', 'Request ' + r.id + ' was already processed by event ' + r.processed_event_id + '.');
   const expected = o.computation(data, r.submitted_on, r.business_days);
   const wrong = ['submitted_on', 'business_days', 'counted_days', 'skipped_holidays', 'due_on'].filter(k => !same(p[k], expected[k]));
@@ -24,7 +33,7 @@ function processed(ctx, data, event) {
       '; due on ' + expected.due_on + '.');
   }
   const today = o.today(data, event.at);
-  if (today < r.due_on) c.fail('not_due', 'Request ' + r.id + ' is not due until ' + r.due_on + ' (office date now ' + today + ').');
+  if (today < r.due_on) c.fail('not_due', 'Request ' + r.id + ' is not due until ' + w.day(r.due_on) + ' (today at the office is ' + w.day(today) + ').');
 
   const doc = c.find(data.documents, r.document_id, 'Document'), sigId = c.signatureIdFor(r.id);
   if (data.signatures.some(s => s.id === sigId)) c.fail('invalid_state', 'Signature ' + sigId + ' already exists.');

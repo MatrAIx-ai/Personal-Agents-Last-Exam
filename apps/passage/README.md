@@ -13,7 +13,7 @@ node apps/passage/build/schemas.cjs --check
 node runtime/cli.cjs verify --app apps/passage --output .artifacts/passage.json
 ```
 
-With only this folder, run `node --test tests/business.test.cjs` and `node examples/run.cjs` inside it; the tests that need the public runtime or Mail's schemas skip themselves. `node build/schemas.cjs` regenerates `tools.json`, the seed and event schemas and the copy of Mail's email wire schema from one source; `--check` fails on drift, and the business tests run it when Mail's schema is present.
+With only this folder, run `node --test tests/business.test.cjs` and `node examples/run.cjs` inside it; the tests that need the public runtime or Mail's schemas skip themselves. To run every test, run `node --test apps/passage/tests/business.test.cjs` from the repository root, where `runtime/` and `apps/mail/` are present. `node build/schemas.cjs` regenerates `tools.json`, the seed and event schemas and the copy of Mail's email wire schema from one source; `--check` fails on drift, and the business tests run it when Mail's schema is present.
 
 ## Workflows
 
@@ -24,7 +24,7 @@ With only this folder, run `node --test tests/business.test.cjs` and `node examp
 | Status | `passage.documents.status` reports the I-20, the current (most recently issued) travel signature and every signature on file, each `valid` or `lapsed` today at the office with `days_until_lapse`, and any request in processing. |
 | History | `passage.requests.list` lists requests newest first with status, due date, processing time and the signature produced. |
 
-Error codes: `not_found`, `invalid_event` (computation does not match the rule; unsupported operation), `not_due` (event before the due date), `invalid_state` (request already processed by another event). Core adds `stale_version`, `idempotency_conflict`, `permission_denied` and `invalid_arguments`.
+Error codes: `not_found`, `invalid_event` (computation does not match the rule; unsupported operation), `not_due` (event before the due date), `invalid_state` (request already processed by another event), `already_exists` (an event ID that already processed a request, reused for another request or another time). Messages give dates in words, as the office's calendar dates. Core adds `stale_version`, `idempotency_conflict`, `permission_denied` and `invalid_arguments`.
 
 ## The business-day rule
 
@@ -51,7 +51,7 @@ The Agent cannot process requests, issue signatures or change the clock: the `en
 
 ## Events
 
-Each event is `{event_id, at, operation, payload}`; `at` carries a UTC offset and is the handler's `virtual_now`. A replayed event ID returns Core's original receipt (`duplicate: true`) without calling the App; if one reaches the App anyway, the request already records `processed_event_id` and the event is a no-op. Another event ID for a processed request is `invalid_state`.
+Each event is `{event_id, at, operation, payload}`; `at` carries a UTC offset and is the handler's `virtual_now`. A replayed event ID returns Core's original receipt (`duplicate: true`) without calling the App; if one reaches the App anyway (for example after a history load, which clears Core's receipts), the request already records `processed_event_id` and the event is a no-op when its `at` is the recorded `processed_at`. An event ID is unique across requests: reusing one that processed a request, for another request or at another time, is `already_exists` and changes nothing. Another event ID for a processed request is `invalid_state`.
 
 `passage.request.processed`: the fixture's pending request req-0142, submitted 2027-02-08, on its due date.
 
@@ -77,7 +77,7 @@ All writes use the run's virtual time, `expected_version` and `request_id`; Core
 
 ## GUI
 
-`gui/src/app.js` is a business page for the public Web Host: an "I-20 & signature" panel (current signature, valid or lapsed, days left, any request in processing, all signatures) and "My requests", with a Request travel signature action mapped to the Agent tool. A side panel shows the request in processing and its expected date, or offers a new request. `gui/src/view.js` is the escaped reviewer renderer. See `gui/README.md`. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
+`gui/src/app.js` is a business page for the unmodified public Web Host on `main`: an "I-20 & signature" panel (current signature, valid or lapsed, days left, any request in processing, all signatures) and "My requests" (each request by its submission date, with its status, expected or signed date and the business-day note). A side panel shows the request in processing and its expected date, and Request travel signature opens a confirmation in the page. After sending, the page says whether a new request was made (with the receipt and expected date) or one was already in processing, in which case nothing new is sent. Internal request and signature IDs are not shown. `gui/src/view.js` is the escaped reviewer renderer. See `gui/README.md`. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
 
 ## Limitations
 

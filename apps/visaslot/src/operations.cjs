@@ -4,6 +4,7 @@
 const c = require('./common.cjs');
 const r = require('./rules.cjs');
 const s = require('./schedule.cjs');
+const w = require('./words.cjs');
 
 function competence(data, args) {
   r.checkStays(args.trip.stays, message => c.fail('invalid_arguments', message));
@@ -60,9 +61,9 @@ function cancel(ctx, data, args) {
 
 function submitFile(ctx, data, args) {
   const a = c.find(data.appointments, args.id, 'Appointment');
-  if (a.status === 'held') c.fail('invalid_state', 'Appointment ' + a.id + ' was held at ' + a.check.held_at + '; its file is locked.');
+  if (a.status === 'held') c.fail('invalid_state', 'The appointment was held on ' + w.when(a.check.held_at) + '; its file is locked.');
   if (a.status !== 'booked') c.fail('invalid_state', 'Appointment ' + a.id + ' is ' + a.status + '; a file goes on a booked appointment.');
-  if (c.ms(ctx.virtual_now) >= c.ms(a.slot_at)) c.fail('invalid_state', 'Appointment ' + a.id + ' started at ' + a.slot_at + '; the file can no longer be replaced.');
+  if (c.ms(ctx.virtual_now) >= c.ms(a.slot_at)) c.fail('invalid_state', 'The appointment started on ' + w.when(a.slot_at) + '; the file can no longer be replaced.');
   const consulate = s.consulate(data, a.consulate_id);
   r.checkDocuments(args.documents, message => c.fail('invalid_arguments', message));
   r.checkDated(args.documents, c.localDate(consulate.timezone, ctx.virtual_now));

@@ -3,19 +3,23 @@
 // The App never schedules itself: the Task decides when the window opens, when the deadline
 // is processed and when letters are issued. Letter events carry the business-day computation
 // and the desk checks it against its own rule and calendar.
+const {createHash} = require('node:crypto');
 const c = require('./common.cjs');
 const k = require('./desk.cjs');
 const {notice} = require('./notices.cjs');
+const words = require('./words.cjs');
+
+const digest = payload => createHash('sha256').update(JSON.stringify(canon(payload ?? null))).digest('hex');
 
 function record(data, event, result, objectId) {
-  data.events.push({event_id:event.event_id, at:event.at, operation:event.operation, result, object_id:objectId});
+  data.events.push({event_id:event.event_id, at:event.at, operation:event.operation, result, object_id:objectId, payload_sha256:digest(event.payload)});
 }
 
 function open(ctx, data, event) {
   const w = data.conference.window;
-  if (w.opened_at !== null) c.fail('invalid_state', 'Registration already opened at ' + w.opened_at + '.');
-  if (c.ms(event.at) < c.ms(w.opens_at)) c.fail('not_due', 'Registration opens at ' + w.opens_at + '.');
-  if (c.ms(event.at) > c.ms(w.closes_at)) c.fail('invalid_event', 'The registration window closed at ' + w.closes_at + '.');
+  if (w.opened_at !== null) c.fail('invalid_state', 'Registration already opened on ' + words.when(w.opened_at) + '.');
+  if (c.ms(event.at) < c.ms(w.opens_at)) c.fail('not_due', 'Registration opens on ' + words.when(w.opens_at) + '.');
+  if (c.ms(event.at) > c.ms(w.closes_at)) c.fail('invalid_event', 'The registration window closed on ' + words.when(w.closes_at) + '.');
   w.opened_at = event.at;
   record(data, event, 'opened', data.conference.id);
   c.log(ctx, 'confdesk.registration_open', {record_id:data.conference.id});
@@ -24,8 +28,8 @@ function open(ctx, data, event) {
 
 function deadline(ctx, data, event) {
   const conf = data.conference, w = conf.window, paper = data.paper;
-  if (w.closed_at !== null) c.fail('invalid_state', 'The deadline was already processed at ' + w.closed_at + '.');
-  if (c.ms(event.at) <= c.ms(w.closes_at)) c.fail('not_due', 'The registration deadline is ' + w.closes_at + '; apply this event after it.');
+  if (w.closed_at !== null) c.fail('invalid_state', 'The deadline was already processed on ' + words.when(w.closed_at) + '.');
+  if (c.ms(event.at) <= c.ms(w.closes_at)) c.fail('not_due', 'The registration deadline is ' + words.when(w.closes_at) + '; apply this event after it.');
   w.closed_at = event.at;
   if (data.registration) {
     record(data, event, 'kept', paper.id);
@@ -56,7 +60,7 @@ function checkBusinessDays(data, event, {days, from, label}) {
       ' over ' + days + ' business days: counted ' + expected.counted_days.join(', ') +
       (expected.skipped_holidays.length ? '; holidays skipped ' + expected.skipped_holidays.join(', ') : '') + '; due on ' + expected.due_on + '.');
   }
-  if (on < expected.due_on) c.fail('not_due', label + ' is not due until ' + expected.due_on + ' (business date now ' + on + ').');
+  if (on < expected.due_on) c.fail('not_due', label + ' is not due until ' + words.day(expected.due_on) + ' (today at the desk is ' + words.day(on) + ').');
   return expected.due_on;
 }
 
@@ -112,8 +116,16 @@ function issueCorrection(ctx, data, event) {
 }
 
 function applyEvent(ctx, data, event) {
-  // A replayed event ID is a no-op, also after a history load that already contains it.
-  if (data.events.some(e => e.event_id === event.event_id)) { c.log(ctx, 'confdesk.event_replay', {event_id:event.event_id}); return data; }
+  // A replayed event ID is a no-op, also after a history load that already contains it. The same ID
+  // on a different event (operation, time or payload) is refused rather than reported as applied.
+  const prior = data.events.find(e => e.event_id === event.event_id);
+  if (prior) {
+    if (prior.operation !== event.operation || c.ms(prior.at) !== c.ms(event.at) || (prior.payload_sha256 && prior.payload_sha256 !== digest(event.payload))) {
+      c.fail('already_exists', 'Event ' + event.event_id + ' was already applied as a different event (' + prior.operation + ' on ' + words.when(prior.at) + ').');
+    }
+    c.log(ctx, 'confdesk.event_replay', {event_id:event.event_id});
+    return data;
+  }
   const op = event.operation;
   if (op === 'confdesk.registration.open') return open(ctx, data, event);
   if (op === 'confdesk.deadline.passed') return deadline(ctx, data, event);

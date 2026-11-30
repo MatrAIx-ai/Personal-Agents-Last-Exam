@@ -82,7 +82,9 @@ const CORRECTION = object({
 });
 const NOTICE_KIND = {enum:['registration_confirmed', 'letter_issued', 'correction_issued', 'paper_removed']};
 const EVENT_OPS = ['confdesk.registration.open', 'confdesk.deadline.passed', 'confdesk.letter.issue', 'confdesk.correction.issue'];
-const EVENT_LOG = object({event_id:ID, at:DT, operation:{enum:EVENT_OPS}, result:{enum:['opened', 'kept', 'removed', 'issued']}, object_id:nullable(ID)});
+// payload_sha256 lets a replayed event ID be told apart from a different event under the same ID; history written without it is still accepted.
+const EVENT_LOG = object({event_id:ID, at:DT, operation:{enum:EVENT_OPS}, result:{enum:['opened', 'kept', 'removed', 'issued']}, object_id:nullable(ID),
+  payload_sha256:{type:'string', pattern:'^[0-9a-f]{64}$'}}, ['event_id', 'at', 'operation', 'result', 'object_id']);
 
 function seed(email) {
   const NOTICE = object({
@@ -92,13 +94,14 @@ function seed(email) {
   });
   return {$schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:confdesk:seed:1', ...object({
     account_id:ID, owner_person_id:ID, mail_account_id:nullable(ID),
+    preview_key:{type:'string', minLength:16, maxLength:128, pattern:'^\\S+$', description:'Secret mixed into registration preview IDs so they cannot be computed without calling confdesk.register.preview. No tool returns it; each task seed should set its own.'},
     conference:CONFERENCE,
     business_calendar:{...CALENDAR, description:'Optional. Without it the desk uses its default calendar (America/Chicago, US federal holidays 2026-2028); holidays [] means no holidays.'},
     attendee:ATTENDEE, paper:PAPER, registration:nullable(REGISTRATION),
     payment_labels:array(LABEL, 20, {uniqueItems:true}),
     payments:array(PAYMENT, 100), letters:array(LETTER, 100), correction_requests:array(CORRECTION, 100),
     notices:array(NOTICE, 500), events:array(EVENT_LOG, 500)
-  }, ['account_id', 'owner_person_id', 'mail_account_id', 'conference', 'attendee', 'paper', 'registration', 'payment_labels',
+  }, ['account_id', 'owner_person_id', 'mail_account_id', 'preview_key', 'conference', 'attendee', 'paper', 'registration', 'payment_labels',
     'payments', 'letters', 'correction_requests', 'notices', 'events'])};
 }
 

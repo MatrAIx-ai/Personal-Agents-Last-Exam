@@ -2,6 +2,7 @@
 // Consulate rules shared by tools, events and seed validation: night counts and competence,
 // visa-file document checks at submission, and the six appointment rules.
 const c = require('./common.cjs');
+const w = require('./words.cjs');
 
 const RULES = ['file_submitted', 'consulate_competent', 'name_matches_passport', 'letter_issued_by_appointment',
   'signature_valid_through_return', 'covers_every_night'];
@@ -62,8 +63,8 @@ function checkDocuments(documents, bad) {
 // does not exist yet and cannot be registered.
 function checkDated(documents, today) {
   const {invitation_letter:letter, travel_signature:signature} = documents;
-  if (letter.issued_on > today) c.fail('document_dated_after_submission', 'The invitation letter is dated ' + letter.issued_on + ', after today at the consulate (' + today + '). Register it once it has been issued.');
-  if (signature.signed_on > today) c.fail('document_dated_after_submission', 'The travel signature is dated ' + signature.signed_on + ', after today at the consulate (' + today + '). Register it once it has been signed.');
+  if (letter.issued_on > today) c.fail('document_dated_after_submission', 'The invitation letter is dated ' + w.day(letter.issued_on) + ', after today at the consulate (' + w.day(today) + '). Register it once it has been issued.');
+  if (signature.signed_on > today) c.fail('document_dated_after_submission', 'The travel signature is dated ' + w.day(signature.signed_on) + ', after today at the consulate (' + w.day(today) + '). Register it once it has been signed.');
 }
 
 // The rules applied at the appointment, in order; one entry per failed rule. A missing file fails
