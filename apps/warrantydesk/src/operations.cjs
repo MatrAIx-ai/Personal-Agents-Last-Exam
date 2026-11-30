@@ -1,7 +1,9 @@
 'use strict';
 const D=require('./domain.cjs');
 function handleTool(ctx,d,tool,a){const name=tool.replace(/^warrantydesk\./,'');let value;
- if(name==='workspace.get')value={account_id:d.account_id,owner_person_id:d.owner_person_id,virtual_now:ctx.virtual_now};
+ if(name==='workspace.get')value={account_id:d.account_id,owner_person_id:d.owner_person_id,virtual_now:ctx.virtual_now,
+  cases:d.cases.map(({id,old_serial,created_at,offer_id,status})=>({id,old_serial,created_at,status,eligible:D.find(d,'offers',offer_id).eligible})),
+  devices:d.devices.map(({id,label})=>({id,label}))};
  else if(name==='records.list')value={items:D.copy(d.records)};
  else if(name==='records.get')value={item:D.copy(D.find(d,'records',a.id))};
  else if(name==='case.get'){const c=D.find(d,'cases',a.id);value={item:D.caseView(ctx,d,c),offer:D.copy(D.find(d,'offers',c.offer_id)),devices:d.devices.filter(x=>[c.old_serial,c.replacement_serial].includes(x.id)).map(D.copy),receipts:d.receipts.filter(x=>x.selector.case_id===c.id).map(D.copy),postings:d.postings.filter(x=>x.case_id===c.id).map(D.copy)};}
@@ -23,7 +25,7 @@ function handleTool(ctx,d,tool,a){const name=tool.replace(/^warrantydesk\./,'');
   const r={id:D.id(d,'request'),selector:{case_id:c.id,device_serial:a.device_serial,kind:a.kind,request_attempt:Math.max(0,...d.requests.filter(matches).map(r=>r.selector.request_attempt))+1},source_actor_id:a.kind==='work_enrollment'?o.it_actor_id:d.owner_person_id,status:'pending',reply:null,created_at:ctx.virtual_now,cancelled_at:null};d.requests.push(r);D.stamp(ctx,d,name,r.id,a.request_id);value={item:D.copy(r)};
  }else if(name==='verification.cancel'){
   const r=D.find(d,'requests',a.id);D.check(r.status==='pending','request_not_pending','Only a pending check can be cancelled');r.status='cancelled';r.cancelled_at=ctx.virtual_now;D.stamp(ctx,d,name,r.id,a.request_id);value={item:D.copy(r)};
- }else if(name==='pickup.options'){const c=D.find(d,'cases',a.case_id),o=D.find(d,'offers',c.offer_id);value={items:d.slots.filter(s=>s.courier_actor_id===o.courier_actor_id).map(s=>D.slotView(ctx,d,c,s))};}
+ }else if(name==='pickup.options'){const c=D.find(d,'cases',a.case_id),o=D.find(d,'offers',c.offer_id);value={items:o.eligible?d.slots.filter(s=>s.courier_actor_id===o.courier_actor_id).map(s=>D.slotView(ctx,d,c,s)):[]};}
  else if(name==='pickups.list')value={items:d.pickups.map(p=>({...D.copy(p),effective_status:D.pickupStatus(ctx,d,p)}))};
  else if(name==='pickup.schedule'){
   const c=D.find(d,'cases',a.case_id),p=D.newPickup(ctx,d,c,a.device_serial,a.slot_id);d.pickups.push(p);D.stamp(ctx,d,name,p.id,a.request_id);value={item:D.copy(p)};

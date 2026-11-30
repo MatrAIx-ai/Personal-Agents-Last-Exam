@@ -4,6 +4,14 @@ Original synthetic replacement-coordination App. Maintainer: Hanson Tang (@hanso
 
 The account owner's private continuity journal is separate from manufacturer/courier records. It records user/IT-performed outcomes without credentials, codes, actual authentication or transmission to a manufacturer. Delivery, user checks, erasure, collection, manufacturer receipt, release request and posted hold release are different facts.
 
+## Business Web Host
+
+The service journal provides a case list, case and delivery details, authorisation and withdrawal previews, return pickup and preparation, and coverage documents. The Web Host sends only Agent operations to the account's existing business runtime. A returned parcel, a release request and a posted release are displayed as separate events.
+
+An ineligible assessment is a completed eligibility decision. The persisted intake remains an unaccepted case for history, without an order, separate replacement device, authorised amount or pickup. No action is needed in the interface.
+
+See [GUI reproduction and evidence](../../docs/validation/warrantydesk-gui/README.md).
+
 ## Run and verify
 
 Node.js 18+, built-in modules only, no install, credentials or live accounts:
@@ -96,4 +104,4 @@ Three independent original account seeds are supplied: Eli, Maya and Ren, with d
 
 Original business behavior, text, names, serials, prices and provider rules are synthetic under MIT. Public packaging/launcher/contracts reuse the public reference templates; business modules import no other App or runtime internals. Apple express replacement informed only the broad workflow; these invented rules are not Apple's policies. Related #7 refund-only returns and #33 personal records are not dependencies.
 
-V1 excludes live providers/authentication/banking, outgoing messaging, GUI, SKU changes, interception after collection, disputes, overdue capture/fees/refunds and general natural-language privacy assessment. No secrets or real accounts are used. Independent human realism/provenance review and implementation acceptance remain open. App tests do not establish Task model difficulty, production access control or accepted authorship credit.
+V1 excludes live providers/authentication/banking, outgoing messaging, SKU changes, interception after collection, disputes, overdue capture/fees/refunds and general natural-language privacy assessment. No secrets or real accounts are used. Independent human realism/provenance review and implementation acceptance remain open. App tests do not establish Task model difficulty, production access control or accepted authorship credit.

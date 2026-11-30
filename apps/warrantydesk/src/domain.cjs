@@ -12,7 +12,7 @@ const target=c=>c.fulfilment==='cancelled_before_dispatch'?null:c.return_mode===
 function pickupStatus(ctx,d,p){return p.status==='scheduled'&&!before(ctx,find(d,'slots',p.slot_id).end_at)?'missed':p.status;}
 const livePickup=(ctx,d,p)=>pickupStatus(ctx,d,p)==='scheduled';
 const receiptFor=(d,c)=>d.receipts.find(r=>r.selector.case_id===c.id&&r.selector.return_mode===c.return_mode&&r.selector.device_serial===target(c));
-function caseView(ctx,d,c){return {...copy(c),overdue:c.status!=='open'&&target(c)!==null&&!receiptFor(d,c)&&!before(ctx,c.return_due_at),return_serial:target(c),held_cents:['authorized','release_pending'].includes(c.hold_status)?c.hold_amount_cents:0};}
+function caseView(ctx,d,c){return {...copy(c),overdue:c.status!=='open'&&target(c)!==null&&!receiptFor(d,c)&&!before(ctx,c.return_due_at),return_serial:find(d,'offers',c.offer_id).eligible?target(c):null,held_cents:['authorized','release_pending'].includes(c.hold_status)?c.hold_amount_cents:0};}
 function slotView(ctx,d,c,s,exclude=null){const used=d.pickups.filter(p=>p.id!==exclude&&p.slot_id===s.id&&livePickup(ctx,d,p)).length,free=Math.max(0,s.capacity-used);return {...copy(s),available:['active','withdrawal_pending'].includes(c.status)&&target(c)!==null&&before(ctx,s.book_before)&&before(ctx,s.start_at)&&free>0,free_capacity:free};}
 function guardWithdraw(ctx,d,c){
  check(!d.pickups.some(p=>p.selector.case_id===c.id&&p.selector.return_mode==='original_return'&&p.status==='collected'),'return_already_started','Original parcel handoff cannot be recalled');

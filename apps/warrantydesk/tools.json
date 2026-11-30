@@ -1,7 +1,7 @@
 [
   {
     "name": "warrantydesk.workspace.get",
-    "description": "Read the bound private service account, owner and virtual time. This does not switch accounts, create a provider case or advance time.",
+    "description": "Read the current private account, owner, virtual time, device labels and case references. References can be passed to case.get. This does not switch accounts, create an order or advance time.",
     "read_only": true,
     "scope": "warrantydesk.workspace.get",
     "resource_target": "current account",
@@ -64,12 +64,84 @@
                 "virtual_now": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "cases": {
+                  "type": "array",
+                  "maxItems": 256,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+                      },
+                      "old_serial": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "eligible": {
+                        "type": "boolean"
+                      },
+                      "status": {
+                        "enum": [
+                          "open",
+                          "active",
+                          "withdrawal_pending",
+                          "return_received",
+                          "closed",
+                          "withdrawn"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "old_serial",
+                      "created_at",
+                      "eligible",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "devices": {
+                  "type": "array",
+                  "maxItems": 256,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+                      },
+                      "label": {
+                        "type": "string",
+                        "maxLength": 16000
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               },
               "required": [
                 "account_id",
                 "owner_person_id",
-                "virtual_now"
+                "virtual_now",
+                "cases",
+                "devices"
               ],
               "additionalProperties": false
             },

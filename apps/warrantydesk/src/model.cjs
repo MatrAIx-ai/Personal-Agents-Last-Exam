@@ -11,9 +11,10 @@ function validateSeed(ctx,d){
  for(const s of d.slots)ok(D.person(ctx,s.courier_actor_id)&&[s.start_at,s.end_at,s.book_before,s.cancel_before].every(validTime)&&D.time(s.start_at)<D.time(s.end_at)&&D.time(s.book_before)<=D.time(s.start_at)&&D.time(s.cancel_before)<=D.time(s.start_at)&&whole(s.capacity),'Invalid courier slot or cutoff chronology');
  const activeDevices=new Set();
  for(const c of d.cases){
-  const o=get('offers',c.offer_id);ok(o&&o.case_id===c.id&&c.old_serial!==c.replacement_serial&&get('devices',c.old_serial)&&get('devices',c.replacement_serial),'Invalid case/offer/serial references');
-  if(!['closed','withdrawn'].includes(c.status))for(const serial of [c.old_serial,c.replacement_serial]){ok(!activeDevices.has(serial),'Device has two active replacement cases');activeDevices.add(serial);}
+  const o=get('offers',c.offer_id);ok(o&&o.case_id===c.id&&(c.old_serial!==c.replacement_serial||!o.eligible)&&get('devices',c.old_serial)&&get('devices',c.replacement_serial),'Invalid case/offer/serial references');
+  if(o.eligible&&!['closed','withdrawn'].includes(c.status))for(const serial of [c.old_serial,c.replacement_serial]){ok(!activeDevices.has(serial),'Device has two active replacement cases');activeDevices.add(serial);}
   ok(c.return_due_at===(c.return_mode==='original_return'?o.return_due_at:o.withdrawal_return_due_at),'Obligation deadline differs from immutable offer');
+  if(!o.eligible)ok(c.status==='open','An ineligible decision cannot have an accepted order');
   if(c.status==='open')ok(c.fulfilment==='not_ordered'&&c.hold_status==='none'&&c.hold_amount_cents===0&&c.accepted_at===null&&c.return_mode==='original_return','Unaccepted case has order/hold facts');
   else ok(c.accepted_at&&c.hold_amount_cents===o.hold_amount_cents&&c.hold_status!=='none'&&c.fulfilment!=='not_ordered','Accepted case lacks quoted authorization/order');
   if(c.return_mode==='withdrawal_return')ok(c.withdraw_requested_at&&D.time(c.withdraw_requested_at)>=D.time(c.accepted_at),'Withdrawal lacks ordered acceptance/request time');else ok(c.withdraw_requested_at===null,'Normal return has a withdrawal timestamp');
