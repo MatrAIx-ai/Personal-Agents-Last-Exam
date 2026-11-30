@@ -1,7 +1,7 @@
 {
   "schema": "pale.history-content-audit.v1",
   "app_id": "warrantydesk",
-  "dataset_sha256": "690621800d0a9674bd266beca2c8c5e0d2db04f07474db3e119a220e7e5aef49",
+  "dataset_sha256": "e684d0dd521a214db19b267060a4ea3f83a33f8dac468563efe62ab158a300df",
   "accounts": {
     "eli": {
       "authored_contacts": 11,
@@ -53,7 +53,7 @@
           "status": "closed",
           "hold_status": "released",
           "accepted": true,
-          "accept_delay_minutes": 83
+          "accept_delay_minutes": 799.4333333333333
         },
         {
           "id": "eli-case-2",
@@ -61,7 +61,7 @@
           "status": "withdrawn",
           "hold_status": "released",
           "accepted": true,
-          "accept_delay_minutes": 1370
+          "accept_delay_minutes": 2512.366666666667
         },
         {
           "id": "eli-cosmetic-quote",
@@ -77,10 +77,14 @@
           "status": "withdrawn",
           "hold_status": "released",
           "accepted": true,
-          "accept_delay_minutes": 224
+          "accept_delay_minutes": 999.3666666666667
         }
       ],
-      "guarded_statements": 19
+      "guarded_statements": 19,
+      "case_count": 4,
+      "device_count": 6,
+      "coverage_invoice_count": 24,
+      "distinct_offered_replacements": 3
     },
     "maya": {
       "authored_contacts": 8,
@@ -129,7 +133,7 @@
           "status": "withdrawn",
           "hold_status": "released",
           "accepted": true,
-          "accept_delay_minutes": 312
+          "accept_delay_minutes": 1158.7833333333333
         },
         {
           "id": "maya-case-2",
@@ -137,7 +141,15 @@
           "status": "withdrawn",
           "hold_status": "released",
           "accepted": true,
-          "accept_delay_minutes": 109
+          "accept_delay_minutes": 1117.5833333333333
+        },
+        {
+          "id": "maya-reader-assessment",
+          "eligible": false,
+          "status": "open",
+          "hold_status": "none",
+          "accepted": false,
+          "accept_delay_minutes": null
         },
         {
           "id": "maya-case-3",
@@ -145,7 +157,7 @@
           "status": "closed",
           "hold_status": "released",
           "accepted": true,
-          "accept_delay_minutes": 1198
+          "accept_delay_minutes": 1227.7333333333333
         },
         {
           "id": "maya-year-end-work",
@@ -156,7 +168,11 @@
           "accept_delay_minutes": 1694.6
         }
       ],
-      "guarded_statements": 13
+      "guarded_statements": 13,
+      "case_count": 5,
+      "device_count": 8,
+      "coverage_invoice_count": 24,
+      "distinct_offered_replacements": 4
     },
     "ren": {
       "authored_contacts": 10,
@@ -207,7 +223,7 @@
           "status": "withdrawn",
           "hold_status": "released",
           "accepted": true,
-          "accept_delay_minutes": 187
+          "accept_delay_minutes": 448.55
         },
         {
           "id": "ren-case-2",
@@ -215,7 +231,7 @@
           "status": "closed",
           "hold_status": "released",
           "accepted": true,
-          "accept_delay_minutes": 911
+          "accept_delay_minutes": 1152.75
         },
         {
           "id": "ren-case-3",
@@ -223,7 +239,7 @@
           "status": "withdrawn",
           "hold_status": "released",
           "accepted": true,
-          "accept_delay_minutes": 76
+          "accept_delay_minutes": 2254.733333333333
         },
         {
           "id": "ren-year-end-tablet",
@@ -234,7 +250,11 @@
           "accept_delay_minutes": null
         }
       ],
-      "guarded_statements": 17
+      "guarded_statements": 17,
+      "case_count": 4,
+      "device_count": 7,
+      "coverage_invoice_count": 24,
+      "distinct_offered_replacements": 4
     }
   },
   "checks": [
@@ -293,6 +313,10 @@
     "eli-renewal-question reply follows question",
     "eli-renewal-question question source exists",
     "eli-renewal-question reply source exists",
+    "eli ineligible decisions do not allocate a new device or courier window",
+    "eli courier windows start and end on hour or half-hour",
+    "eli service serials have 10–12 alphanumeric characters",
+    "eli generated document bodies read as receipts and notices",
     "eli monthly invoices, irregular contact months",
     "eli no work/IT auth on household or personal devices",
     "maya-work-registration reply follows question",
@@ -333,6 +357,10 @@
     "maya-holiday-dispatch question native occurrence proves unreleased",
     "maya-holiday-dispatch reply source exists",
     "maya-holiday-dispatch reply native occurrence proves dispatched_unreceived",
+    "maya ineligible decisions do not allocate a new device or courier window",
+    "maya courier windows start and end on hour or half-hour",
+    "maya service serials have 10–12 alphanumeric characters",
+    "maya generated document bodies read as receipts and notices",
     "maya monthly invoices, irregular contact months",
     "maya no work/IT auth on household or personal devices",
     "ren-work-registration reply follows question",
@@ -385,8 +413,13 @@
     "ren-year-end-quote question native occurrence proves eligible_open",
     "ren-year-end-quote reply source exists",
     "ren-year-end-quote reply native occurrence proves eligible_open",
+    "ren ineligible decisions do not allocate a new device or courier window",
+    "ren courier windows start and end on hour or half-hour",
+    "ren service serials have 10–12 alphanumeric characters",
+    "ren generated document bodies read as receipts and notices",
     "ren monthly invoices, irregular contact months",
     "ren no work/IT auth on household or personal devices",
+    "Native device counts vary",
     "Person-specific support counts",
     "Native ineligible, unaccepted and outstanding authorization remain"
   ],

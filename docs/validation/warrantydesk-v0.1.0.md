@@ -1,5 +1,7 @@
 # WarrantyDesk v0.1.0 delivery evidence
 
+Historical evidence for the original MCP package. See the [current GUI evidence](warrantydesk-gui/README.md) and [history 4.0.0 evidence](warrantydesk-history-2025-2026.md) for this follow-up.
+
 Maintainer: Hanson Tang (@hansontang). Environment PR #150; scope approved by Chenngzz in [the plan approval command](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/150#issuecomment-7117730836) at `5dc0234c28627fcbbc0523af141c849da8941ee5`. Proposal blob `0c47dd7bd01093bfe61d3f2807bc06a36382ea6a` is preserved unchanged. The candidate includes no Core/runtime/validator source changes.
 
 ## Reproduce the delivered App

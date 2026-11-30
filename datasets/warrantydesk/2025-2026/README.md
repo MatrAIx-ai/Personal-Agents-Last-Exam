@@ -1,24 +1,24 @@
-# WarrantyDesk: continuous synthetic history 3.0.0
+# WarrantyDesk: continuous synthetic history 4.0.0
 
 Three independent household service histories preserve native cases, device custody, requests, pickups, actual receipts and immutable authorization/release postings. `support-plan.json` authors 11 contacts for Eli, 8 for Maya and 10 for Ren, with distinct topics, irregular dates and unequal reply delays. Monthly protection invoices naturally recur; invoice-only months have no invented support ticket. Registration follows the referenced purchase proof, and case-related statements are emitted only when their actual prerequisites hold at that time.
 
-Twelve native cases include nine completed remedies (normal original return, pre-dispatch withdrawal and shipped-replacement withdrawal), an ineligible quotation without acceptance, an eligible unaccepted offer and a dispatched order with an outstanding authorization at the corpus cutoff. Accepted cases have different acceptance delays. Work/IT authentication appears only for a work handset; the household tablet has erasure only and the personal handset has bank/erasure checks. Two missed windows, late manufacturer receipts, refusals, failed checks, withdrawal returns and separately posted releases remain distinct facts. `audit.cjs` independently checks persisted native timestamps against every support statement with a stated business prerequisite; it does not import the generator predicate. `content-audit.json` lists all 151 checks, contact months and invoice-only months.
+The [authored case plans](case-plans.cjs) contain 13 cases across three different service histories, with independent timestamps, whole-hour or half-hour courier windows, varied holds and named device models. The original 29 support exchanges are unchanged. The two ineligible cases end with a coverage decision and no replacement order, separate device, hold or pickup. An eligible offer remains unaccepted, and one shipped order still has an authorised hold. Completed returns follow the existing full-release policy. Different billing plans, payment methods and renewal dates are paired with coverage transfers, certificates and funding notices. The [content audit](content-audit.json) checks 164 conditions over persisted evidence.
 
 ## Provenance and counting
 
-All represented data are **fully synthetic**, authored by Haixiang Tang (@hansontang) under the repository/App license. No entries are observed customer/provider history and no real-anchor exception is claimed. Generation is dated 2026-11-28; later represented events are fictional future history. Names, purchases, prices, providers and tickets are invented.
+All represented data are **fully synthetic**, authored by Haixiang Tang (@hansontang) under the repository/App license. No entries are observed customer/provider history and no real-anchor exception is claimed. Generation is dated 2026-11-30; later represented events are fictional future history. Names, purchases, prices, providers and tickets are invented.
 
-The Environment corpus represents **2025-01-01 through 2026-12-31 inclusive**, in **Etc/UTC**. Its global union has **168 distinct dates** across all 24 months, with zero unresolved date errors. These are Environment corpus counts, not the selected pre-session counts for any Task.
+The Environment corpus represents **2025-01-01 through 2026-12-31 inclusive**, in **Etc/UTC**. Its global union has **193 distinct dates** across all 24 months, with zero unresolved date errors. These are Environment corpus counts, not the selected pre-session counts for any Task.
 
 | Account | Distinct dates | Active months | Earliest | Latest |
 | --- | ---: | ---: | --- | --- |
-| warranty-eli | 72 | 24 | 2025-01-01 | 2026-12-31 |
-| warranty-maya | 62 | 24 | 2025-01-01 | 2026-12-31 |
-| warranty-ren | 70 | 24 | 2025-01-01 | 2026-12-31 |
+| warranty-eli | 74 | 24 | 2025-01-01 | 2026-12-31 |
+| warranty-maya | 75 | 24 | 2025-01-01 | 2026-12-31 |
+| warranty-ren | 75 | 24 | 2025-01-01 | 2026-12-31 |
 
-`coverage.json` separates **301 business objects**, **256 objects with an authoritative occurrence field**, **12 nested actor replies** and **297 audit entries**. Its 565 timestamp projections are not called separate facts. A record and its `record.add` audit entry count as one business record. The date union includes native action timestamps such as confirmation and deduplicates every calendar day. Future scheduled windows/deadlines, structural undated objects, generation dates and filesystem times are excluded from occurred activity. The report includes per-account/month/source/date distributions, quiet dates, exclusions and errors.
+`coverage.json` separates **310 business objects**, **276 objects with an authoritative occurrence field**, **12 nested actor replies** and **315 audit entries**. Its 603 timestamp projections are not called separate facts. A record and its `record.add` audit entry count as one business record. The date union includes native action timestamps such as confirmation and deduplicates every calendar day. Future scheduled windows/deadlines, structural undated objects, generation dates and filesystem times are excluded from occurred activity. The report includes per-account/month/source/date distributions, quiet dates, exclusions and errors.
 
-`data.json` contains directly loadable continuous per-account seeds, actual binding IDs and a typed source catalog. Source inputs are pinned in `source_hashes`. App source revision `b24aa3c67a958a3eed479b04eaeb39e33e93fef8` pins package SHA256 `d2f10d9b8a7b7f0641cfcf846794e17e1445c25959740907492df75b31297c04`. This revision adds useful MCP tool/field descriptions; tool names, input shapes, business logic, runtime and approved proposal are unchanged. All 16 tools provide operation-specific prerequisites, state effects and errors directly through `tools/list`, including every input property's description.
+`data.json` contains directly loadable continuous per-account seeds, actual binding IDs and a typed source catalog. Source inputs are pinned in `source_hashes`. App source revision `3fb93e2eb967f18c10af26c6bbc6ecedd5964068` pins package SHA256 `0e1a91c39fb2e6da358ba4c1e72762b90bf229b10f17dadef3a4687684b4f6c1`. The App descriptor registers the external corpus, including its version, path, counts and generation steps. The original smoke fixture counts remain separately labelled. The approved proposal and shared runtime are unchanged. All 16 tools provide operation-specific prerequisites, state effects and errors directly through `tools/list`, including every input property's description.
 
 ## Reproduce and verify
 
