@@ -22,7 +22,7 @@ Checked on 2026-11-30 (UTC) on Linux x86_64 with Node v22.23.4 and v18.20.8; the
 | Review evidence index | 46 ordered steps in 15 sequences, 10 of them in a 390×844 phone window; 39 reference captures (33 page sections or app screens and 6 full pages, at desktop and phone widths) | [`apps/pegboard/evidence/README.md`](../../apps/pegboard/evidence/README.md) pairs the captures (source URL, capture time, licence) with the browser steps, each with the action, the expected and the observed result and the state read back through MCP. `tests/web.browser.cjs --evidence DIR` wrote them on Node 22 from the package whose digest without `evidence/` is `180315d5cc023530cd6f28fa8eff4233be66de108564514fc0046cdfe39db00f` (the folder holds the screenshots, so it cannot be part of what they show) |
 | Package and runtime only | Passed, on both | A copy that holds only `apps/pegboard/` and `runtime/` starts the App through its launcher and passes the 108 real-MCP checks |
 | Repository suite | 22/22 stages passed, on both ([node22](pegboard/reference-suite.node22.json), [node18](pegboard/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present; `runtime/sdk/sync.cjs --check` and `runtime/build-contracts.cjs --check` also pass |
-| Independent base validator | Passed, 55 checks ([report](pegboard/base-runtime.json)) | An unmodified checkout of `main` at `25d559778696dff849bb88fcca03f325185f2599` (its `runtime/` differs from `6933c43`, used before, only in two repository tests of Mail) validated the candidate package with `runtime/ci/verify-submissions.cjs`; it selected `pegboard` only |
+| Independent base validator | Passed, 55 checks ([report](pegboard/base-runtime.json)) | An unmodified checkout of `main` at `b4c340d3981a0d0cf21ed8fef99ab320f659c07c` (its `runtime/` differs from `6933c43`, used before, only in two repository tests of Mail) validated the candidate package with `runtime/ci/verify-submissions.cjs`; it selected `pegboard` only |
 | Package identity | `2194349a734219682c3b05a9ce03632df2771e530e6de3af7d62dff759450cae` | The same package hash in the two verifier reports, the base validator report and the two browser reports; git tree `500dcff9a7696c76a4b5ca78d2f916f63e60df4a` |
 | Human review | Pending | Realism of the schedule and the policy values, notification wording, that the workplace and people are fictional, and the web pages |
 
@@ -51,7 +51,7 @@ node apps/pegboard/examples/web.cjs --runtime runtime                           
 The package alone: copy `apps/pegboard/` to an empty directory and run `npm test` and `npm run example` there. The independent check, from a separate checkout of the base revision:
 
 ```sh
-node runtime/ci/verify-submissions.cjs /path/to/candidate /path/to/reports 25d559778696dff849bb88fcca03f325185f2599
+node runtime/ci/verify-submissions.cjs /path/to/candidate /path/to/reports b4c340d3981a0d0cf21ed8fef99ab320f659c07c
 ```
 
 The base checkout was not modified and nothing in it came from the candidate.
