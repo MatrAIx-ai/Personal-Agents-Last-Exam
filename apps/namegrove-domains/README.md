@@ -40,6 +40,17 @@ The five views are Search & register, Domain portfolio, DNS editor, Transfer cen
 
 Regenerate checked-in deterministic artifacts with `npm run generate`; regeneration must produce no diff.
 
+## Evaluation history and review evidence
+
+`fixtures/evaluation-history.json` is a separate, deterministic evaluation dataset rather than customer account history. It contains 365 registration, renewal and transfer actions on 365 distinct dates across the declared 2025-01-01 through 2026-12-31 window. `contribution/dataset-coverage.json` records all 24 monthly action counts and the `authored-synthetic` source count. Reproduce or query them with:
+
+```sh
+npm run history:summary
+npm run history:query -- --month 2026-11 --action renewal
+```
+
+The generator, seed, provenance, license and no-live-service declaration are embedded in the dataset. `evidence/reviewer-followup.md` maps the reviewer requests to regression tests, generated browser screenshots, public reference pages and short reproduction steps. The browser workflow uploads eleven screenshots plus a machine-readable report from `.artifacts/web/`.
+
 ## Events and reset
 
 `examples/event-examples.json` contains one offset-bearing example for each accepted event and its expected transition. `npm run example` demonstrates lifecycle → pending attempt → matching payment outcome → one charge/extension. Task/Infra owns scheduling and passes event time as the Core virtual time.

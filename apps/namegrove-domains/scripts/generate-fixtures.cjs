@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),c=require('../src/common.cjs');
+const {summarize}=require('./summarize-history.cjs');
 const root=path.resolve(__dirname,'..'),at='2026-11-24T09:00:00-08:00';
 const policies=[
  ['bloom',1200,1600,300,30,60],['craft',1400,1800,0,30,60],['grove',1100,1500,250,30,60],
  ['home',900,1300,200,20,45],['studio',2000,2400,0,30,60],['work',1700,2100,350,25,60]
-].map(([tld,first,renewal,privacy,grace,lock])=>({id:`tld-${tld}`,tld,first_year_price_cents:first,renewal_price_cents:renewal,privacy_price_cents:privacy,transfer_price_cents:renewal,min_years:1,max_years:5,grace_days:grace,transfer_lock_days:lock,restrictions:tld==='home'?'Synthetic personal-use contact required.':'No live registry; synthetic evaluation use only.'}));
+].map(([tld,first,renewal,privacy,grace,lock])=>({id:`tld-${tld}`,tld,first_year_price_cents:first,renewal_price_cents:renewal,privacy_price_cents:privacy,transfer_price_cents:renewal,min_years:1,max_years:5,grace_days:grace,transfer_lock_days:lock,restrictions:tld==='home'?'Personal-use contact required.':'Evaluation domain; not connected to public DNS.'}));
 const contacts=[
  {id:'contact-primary',label:'Primary synthetic registrant',eligible:true,country:'US',privacy_eligible:true},
  {id:'contact-business',label:'Northwind Workshop',eligible:true,country:'US',privacy_eligible:true},
@@ -57,4 +58,12 @@ const objectIds=['tld_policies','availability','contact_profiles','payment_metho
 const binding={people:[{person_id:'person-maya',name:'Maya Chen'}],accounts:[{app_id:'namegrove-domains',account_id:data.account_id,owner_person_id:'person-maya'},{app_id:'mail',account_id:'mail-maya',owner_person_id:'person-maya'}],objects:{'namegrove-domains':objectIds}};
 fs.writeFileSync(path.join(root,'fixtures/binding.json'),JSON.stringify(binding,null,2)+'\n');
 fs.writeFileSync(path.join(root,'fixtures/clock.json'),JSON.stringify({initial_time:at},null,2)+'\n');
-console.log(`Generated ${policies.length} TLDs, ${availability.length} candidates, ${domains.length} domains, ${zones.reduce((n,z)=>n+z.records.length,0)} DNS records, ${transfers.length} transfers.`);
+const actionKinds=[['registration','registration'],['renewal','renewal'],['transfer','transfer_inbound'],['transfer','transfer_outbound']],historyRecords=[];
+for(let day=Date.parse('2025-01-01T12:00:00Z'),index=0;day<=Date.parse('2026-12-31T12:00:00Z');day+=2*86400000,index++){
+ const [action_category,action]=actionKinds[index%actionKinds.length],policy=policies[index%policies.length],domain=`history-${String(index+1).padStart(3,'0')}.${policy.tld}`;
+ historyRecords.push({id:`history-${String(index+1).padStart(3,'0')}`,occurred_at:new Date(day).toISOString(),action_category,action,outcome:index%17===0?'rejected':'completed',source_id:'authored-synthetic',domain,amount_cents:action_category==='transfer'?policy.transfer_price_cents:action_category==='renewal'?policy.renewal_price_cents:policy.first_year_price_cents});
+}
+const history={schema:'pale.namegrove.evaluation-history.v1',dataset_id:'namegrove-evaluation-history-2025-2026',version:'1.0.0',description:'Deterministic synthetic registrar action history for evaluation coverage; it is evidence data and is not loaded as the customer account baseline.',window:{start:'2025-01-01',end:'2026-12-31'},provenance:{source_id:'authored-synthetic',kind:'synthetic',license:'MIT',generator:'scripts/generate-fixtures.cjs',seed:'namegrove-history-v1',live_services_used:false},records:historyRecords};
+fs.writeFileSync(path.join(root,'fixtures/evaluation-history.json'),JSON.stringify(history,null,2)+'\n');
+fs.writeFileSync(path.join(root,'contribution/dataset-coverage.json'),JSON.stringify(summarize(history),null,2)+'\n');
+console.log(`Generated ${policies.length} TLDs, ${availability.length} candidates, ${domains.length} domains, ${zones.reduce((n,z)=>n+z.records.length,0)} DNS records, ${transfers.length} transfers and ${historyRecords.length} evaluation-history records.`);
