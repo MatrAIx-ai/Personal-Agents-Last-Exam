@@ -1,0 +1,341 @@
+# Tallyhorn
+
+Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Tallyhorn is a fictional sports fan App for one invented basketball league, the Corvane League, seen from one fan's account. It gives a personal agent live game state driven by events, where to watch by region and the services the fan holds, a per-team spoiler mode, score alerts and notices, and an eight-team fantasy league with weekly lineups, waivers and trades. The same request has a different right answer for different fans, because it depends on where they live, what they pay for, which results they have not seen yet and their own fantasy rules.
+
+- **Proposal:** [Environment proposal #255](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255) (`proposals/environment/tallyhorn.md`), approved on 2026-11-30 together with the approval review on #255.
+- **Domains:** Media & entertainment, with Games & play.
+- **Interface:** Agent MCP and Infra MCP through the public runtime. The business web page comes in a later build.
+- **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0). No other Apps, packages, network access or credentials.
+
+## Build status
+
+This is the second build. It delivers every workflow of the proposal:
+
+- **All 32 Agent tools** (17 read, 15 write) and **all nine incoming events**, with no placeholders.
+- **W1 (league, schedule and live games), W2 (where to watch), W3 (account, spoiler mode, alerts and notices), W4 (fantasy roster, lineup and injuries) and W5 (waivers and trades).**
+- **Notices** written by events, the **activity log**, and the states derived from the clock: lineup lock, offer expiry, a claim's `run_at` having passed, the fantasy week's status and local times.
+- **The clock rules:** records dated after the clock do not exist for any tool, and a write or event replaces a seeded later record with the same key ([State and time](#state-and-time)).
+- **Business tests** for acceptance rows T01–T13 with every control, the reviewer's three named checks, and a two-seed clock test for every write and event (`npm test`).
+- **The real-MCP walkthrough** of the three example requests in Ines's run and the second account's run (`npm run walkthrough`).
+
+The 2025–2026 evaluation dataset and the business web page come in the next builds.
+
+## The approval review, point by point
+
+The approval review on #255 (by the reviewer, 2026-11-30) answered the proposal's three open questions and its question about reference captures, made three suggestions, and left two non-blocking notes and one human-judge decision. Each is handled as follows.
+
+| Review point | How it is handled |
+| --- | --- |
+| Open question 1: injury notes and hidden games | Not filtered. Tallyhorn withholds only structured results (score, period, clock, winner, box score, records, averages, fantasy points). **For task authors: never write a game result into an injury note, a postponement or schedule reason, or a trade note.** `players.get` and injury notices show notes as written. |
+| Open question 2: a game postponed after its start time with no start event | It releases its players' locks: a lock comes from the week's games that are not postponed, and a player whose game started stays locked. Test: "T08-T09: a game postponed after its start time with no start event releases its players' locks". |
+| Open question 3: other managers' pending waiver claims | Invisible to the account. They enter only through the payload of `tallyhorn.fantasy.waivers.process`; the seed and `fantasy.claims.list` hold only the account's claims, and other managers' won claims are stored only as roster moves and the run's awards. Test: "T10 controls". |
+| Line 114: ESPN Fantasy help pages for the fantasy reference captures | Accepted by the review; the evidence index of the web page build will say which pages stand in and why. |
+| Suggestion: history from 2025-01-01, tasks load history for their own dates | Kept for the dataset build. The seed already loads at any clock in its window (the clock cut), and a task can load a smaller seed for its own dates. |
+| Suggestion: mark the data fully synthetic, with coverage by month | For the dataset build (`dataset.json` and the coverage report). The smoke fixtures already declare a single synthetic source. |
+| Checked closely at acceptance (1): a hidden game never leaks its result in any read | Tests: "A hidden game never leaks its result: every read is identical for histories that differ only in its result or who played" and "A hidden game never leaks its result: standings, averages, fantasy points, matchup totals, notices, receipts and counts are identical across histories". |
+| Checked closely at acceptance (2): lock time and assigned week after a postponement or reschedule | Tests: "Lock time and fantasy week after changes ..." and "A reschedule can move a game to another fantasy week ...". |
+| Checked closely at acceptance (3): waiver order rotation | Test: "Waiver order rotation over two runs, with claims made invalid by a full roster and by a locked starter". |
+| Note D1.3: overlap links | Related proposals: #254 Turnrow resells seats for sports games with postpone and cancel events; #303 TableRound records amateur league match results; #253 Kitewatch is on-demand video. Tallyhorn has no seats, amateur matches or video. |
+| Note D5.1: payload shapes for `game.final`, `game.schedule_update` and `fantasy.trade_offer` | Given under [Incoming events](#incoming-events), with every event's payload and failures. |
+| D6.2 (human judge): fully synthetic data | Accepted by the reviewer; see the suggestion above. |
+
+## Choices the proposal leaves open
+
+These are decisions the proposal does not spell out. Each is fixed in the contracts and tested.
+
+- **Where to watch.**
+  - Corvane Pass carries every game and is never listed as a feed.
+  - A feed whose channel is not carried in the region is listed under `not_in_region`, apart from the two blackout reasons.
+  - When both blackouts apply to Corvane Pass, the reason given is `national_exclusive`.
+  - National channels reach every domestic region and no international one.
+- **Hidden games.**
+  - A player's `hidden_games_left_out` counts his team's hidden final games, whether or not he played, so it does not reveal who played.
+  - A side's weekly points report the distinct hidden games they left out.
+  - `close_game` fires on a live score in the fourth period or overtime within the rule's margin, never from a final.
+- **Waivers.**
+  - A claim is also `invalid` with `drop_locked` when its drop player is a locked starter at the run (the proposal names two invalid reasons).
+  - A run takes the account's pending claims with that `run_at` or an earlier one never run.
+  - Runs are processed in run order; an earlier `run_at` after a later one is `invalid_transition`.
+  - A dropped player stays on waivers until the run after his drop, or a later one, is processed, and a late run only awards players whose own run it is (a player dropped after `run_at` waits for the next run).
+  - A new claim that a seeded later run would have decided replaces that run with the fantasy league's other later records.
+  - A `run_at` that is not a Wednesday 03:00 league time is `invalid_event`.
+- **Trades and rosters.**
+  - A trade writes its drops before its adds, so no player is ever on two rosters.
+  - A player leaving a roster gets a lineup save for the current week, and any later saved week, with his slot empty.
+  - An offer with a player on both a side and a drop list is refused.
+- **Seed validation beyond the proposal's list:**
+  - a tied final;
+  - a current-season final without a box score, or an earlier-season final with one;
+  - game updates out of order;
+  - a feed whose channel kind or team does not match;
+  - a seen mark before the game started;
+  - two undeleted alert rules of one kind for one team (a rule's kind and team are current values, so deleted rules are not compared);
+  - a claim whose `run_at` is not the first run after it was made, or a pending claim that a processed run should have decided;
+  - a roster over 12 at any instant;
+  - a lineup that still holds a player after he left the roster;
+  - waiver runs out of order.
+- **Write shapes.**
+  - `account.update {id: account_id, patch}`.
+  - `spoilers.set {id: team_id, patch: {enabled}}`; turning on a team already on keeps its `since`.
+  - `roster.add {player_id, drop_player_id?}`, with no `id` because it creates.
+  - `roster.drop {id: player_id}`.
+  - `fantasy.lineup.set` patch keys are the slot names.
+  - `trades.propose {recipient_team_id, give_player_ids, get_player_ids, drop_player_ids?, expires_at?, note?}`.
+  - `trades.respond {id, patch: {response, drop_player_ids?, note?}}`, which returns `offer_status`.
+- **Payload shapes.**
+  - `game.score {game_id, score{home, away}, period, clock}`.
+  - `game.final {game_id, score, periods, box_score}`.
+  - `trade_offer` names `proposer_player_ids`, `recipient_player_ids` and optional `proposer_drop_ids`.
+  - `trade_response` may carry the recipient's `recipient_drop_ids`.
+  - An injury update's record ID is its event ID.
+- **Error codes.**
+  - Core's `invalid_event` is used for an event whose content is inconsistent: a tie, a box score that does not add up, a feed of the wrong kind, or an offer naming a player the proposer does not hold.
+  - `not_pending` is also used for responding to or cancelling an offer that is no longer pending.
+  - `invalid_arguments` is used for a `close_game` rule without a margin, a range over 31 days, or an offer moving no player.
+- **Reads.**
+  - Times are given in UTC, plus `local_*` in the account's zone for game starts, locks, waiver runs and offer expiries.
+  - Standings break ties by team name.
+  - Fantasy records count wins, losses and ties from completed weeks.
+  - `next_waiver_run_at` is the first scheduled run after the latest processed one, so an overdue run shows until it is processed.
+  - The second account has no fantasy team, so every fantasy tool returns `not_found` and fantasy events return `target_not_found`.
+
+## Model
+
+- **League catalog:** the league and its seasons, 14 regions (the 12 teams' home regions, North Range with no team, and `rg-international`), 12 venues, 12 teams, players with positions (`G`, `F`, `C`), 14 channels and 6 services. A regional channel belongs to one team and is carried only in its listed regions. A national channel (Arcline Sports) reaches every domestic region. Corvane Pass is the one league-pass channel and carries every game. A service carries listed channels in listed regions.
+- **Games:** each game is published with its first schedule (start time, venue, feeds), which is always visible. Everything that happens to it later is a dated update: postponement, schedule change, start, live score and final. A game reads as the fold of the updates dated at or before the clock. Status moves `scheduled` → `in_progress` → `final`, or `scheduled` → `postponed`. A new start time makes a scheduled or postponed game `rescheduled`, which keeps its first start as `original_starts_at` and then starts like a scheduled game. A game whose start time has passed without a start event still reads `scheduled`. Games before the current season (2026–27) keep a final score with `box_score: null`.
+- **Injury updates:** a dated history per player. His status is the latest update made by the clock, `active` if none.
+- **The account:** time zone, region, held services, favorite teams and players, spoiler switches per team (`enabled` and the switch time, which is `since`), seen marks, alert rules and notices.
+- **The fantasy league** (`null` for an account with no fantasy team): eight teams with managers (another manager may carry a `person_id`), the points table, the weekly calendar (week 1 starts on a Monday, league time `America/Chicago`), head-to-head matchups, past seasons' weekly results, and dated histories for roster moves, lineup saves, waiver runs, the account's claims and the offers involving its team.
+
+## Agent tools
+
+The acting person is always the bound account holder, never an argument. Writes require `expected_version` and `request_id`. Core rejects a stale version (`stale_version`), returns the stored receipt for an identical retry (`duplicate: true`) and rejects a reused request ID with different input (`idempotency_conflict`). Writes that change an existing object take it as `id` and the fields to change as `patch`. `games.mark_seen`, `alerts.delete`, `fantasy.roster.drop`, `fantasy.claims.cancel` and `fantasy.trades.cancel` take only `id`. Each write returns a `receipt` naming the action, object type and object ID; Core adds the App version. Tallyhorn keeps no per-object version numbers. App errors are `not_found`, `not_started`, `invalid_time_zone`, `duplicate_alert`, `not_on_roster`, `ineligible_slot`, `invalid_lineup`, `player_locked`, `week_closed`, `roster_full`, `player_unavailable`, `duplicate_claim`, `not_pending`, `offer_expired` and `forbidden`.
+
+| Tool | Input (beyond `expected_version` and `request_id` for writes) |
+| --- | --- |
+| `tallyhorn.league.get` | `season_id`, `include_hidden` |
+| `tallyhorn.teams.get` | `team_id`, `season_id`, `include_hidden` |
+| `tallyhorn.players.search` | `query`, `team_id`, `position`, `injury_status`, `fantasy_status`, `fantasy_team_id`, `include_hidden`, `limit` |
+| `tallyhorn.players.get` | `player_id`, `include_hidden` |
+| `tallyhorn.games.list` | `team_id`, `status`, `season_id`, `date` or `from_date`/`to_date`, `include_hidden`, `limit` |
+| `tallyhorn.games.get` | `game_id`, `include_hidden` |
+| `tallyhorn.watch.options` | `game_id`, or `team_id` with `from_date`/`to_date` (default today and the next 6 days, at most 31); `region_id` |
+| `tallyhorn.services.list` | `region_id` |
+| `tallyhorn.account.get` | none |
+| `tallyhorn.alerts.list` | `team_id`, `kind` |
+| `tallyhorn.notices.list` | `kind`, `team_id`, `game_id`, `since`, `until`, `include_hidden`, `limit` |
+| `tallyhorn.fantasy.league.get` | `include_hidden` |
+| `tallyhorn.fantasy.roster.get` | `fantasy_team_id` (default the account's) |
+| `tallyhorn.fantasy.lineup.get` | `lineup_id`, or `fantasy_team_id` and `week` (defaults: the account's team, the current week) |
+| `tallyhorn.fantasy.matchup.get` | `week`, `fantasy_team_id`, `include_hidden` |
+| `tallyhorn.fantasy.claims.list` | `status`, `from`, `to` |
+| `tallyhorn.fantasy.trades.list` | `status`, `direction`, `from`, `to`, `include_hidden` |
+| `tallyhorn.account.update` | `id` (the account ID), `patch`: `region_id`, `service_ids`, `time_zone`, `favorite_team_ids`, `favorite_player_ids` |
+| `tallyhorn.spoilers.set` | `id` (the team ID), `patch`: `enabled` |
+| `tallyhorn.games.mark_seen` | `id` (the game ID) |
+| `tallyhorn.alerts.create`, `.update`, `.delete` | `kind`, `team_id`, `margin` (close_game only); or `id` and `patch`; or `id` |
+| `tallyhorn.fantasy.lineup.set` | `id` (`lu-<team>-wNN`), `patch`: slot names `G1`, `G2`, `F1`, `F2`, `C`, `UTIL1`, `UTIL2` mapped to a player or `null` |
+| `tallyhorn.fantasy.roster.add`, `.roster.drop` | `player_id` with an optional `drop_player_id`; or `id` (the player ID) |
+| `tallyhorn.fantasy.claims.create`, `.update`, `.cancel` | `player_id`, `drop_player_id`, `rank`; or `id` and `patch` (`rank`, `drop_player_id`); or `id` |
+| `tallyhorn.fantasy.trades.propose`, `.respond`, `.cancel` | `recipient_team_id`, `give_player_ids`, `get_player_ids`, `drop_player_ids`, `expires_at`, `note`; or `id` and `patch` (`response`, `drop_player_ids`, `note`); or `id` |
+
+Because the lineup patch keys are slot names, a task can narrow `tallyhorn.fantasy.lineup.set` in `policies.json` to `ids: ["lu-alder-street-w07"]` and `fields: ["F1", "F2"]`, which Core checks before the App runs.
+
+**Times.** Every instant is returned in UTC (`...Z`). Game starts, original starts, lock times, waiver runs and offer expiries are also returned as `local_*` in the account's time zone with its offset. Date filters (`date`, `from_date`, `to_date`) are calendar days in the account's time zone.
+
+**Where to watch.** `watch.options` applies three fixed rules to each game in the region (default the account's):
+
+1. A regional feed is available only in its channel's regions.
+2. An exclusive national feed blacks out the regional feeds and Corvane Pass in every domestic region (`national_exclusive`).
+3. Corvane Pass carries every game and is blacked out in both teams' home regions (`in_market`).
+
+In `rg-international` only Corvane Pass is available, with no blackouts. Each available channel lists the services that carry it in the region and whether the account holds each. `watchable_with_held_services` says whether any held service shows the game. A postponed game returns `options: postponed` with no channels, and a final game returns `options: ended`.
+
+**Standings** rank teams by win percentage, then wins, then team name; tie-breaks are outside the first version.
+
+## Hidden games
+
+A game is hidden when all of these hold:
+
+- spoiler mode is on for either team;
+- the game started at or after that setting's `since`;
+- it is `in_progress` or `final`;
+- the account has not marked it seen.
+
+Game and schedule reads list a hidden game with `hidden: true`, `result_withheld: true` and its score, period, clock, winner and box score `null`. Team records, standings, player averages and game logs leave it out and report `hidden_games_left_out`. For a player, that count is the number of his team's hidden games, whether or not he played in them, so it does not reveal his part in the game. Fantasy points, matchup totals and the fantasy league's records leave it out the same way. A stored `game_final` notice withholds its score on read, and no `close_game` notice is written for a game that is hidden when the score arrives, whichever team the rule follows. With `include_hidden: true` a read returns everything, marked `hidden`. `watch.options` never shows a result. Reads never mark a game seen or change a spoiler setting; `games.mark_seen` reveals one game, and `spoilers.set` turns the mode on (with `since` now) or off.
+
+## The fantasy league
+
+- **Weeks** run Monday 00:00 to Sunday 24:00 league time (`America/Chicago`) and read `upcoming`, `current` or `complete`. A game belongs to the week of its current start time, so a reschedule can move it to another week.
+- **Locks.** A player's lock time in a week is the earliest start among his team's games that week that are not postponed. He is locked once the clock reaches it, or once one of those games is in progress or final. A postponement before tip-off moves the lock to his next game that week. A player with no such game is never locked. Locks are derived when read or checked and never stored.
+- **Lineups.** A weekly lineup has seven slots (`G1`, `G2`: guards; `F1`, `F2`: forwards; `C`: center; `UTIL1`, `UTIL2`: any), and every other rostered player is on the bench. A week never saved reads as the previous week's lineup and is stored on its first save. Moving a locked player into or out of a starting slot is `player_locked`. A player who leaves a roster by trade, drop or waiver claim is removed from that team's current and later lineups, and past weeks keep him. Starting a questionable or out player is allowed: the fan's rules are not App rules.
+- **Points.** A team's weekly points are its starters' fantasy points (the league's points table) from final games that week.
+- **Waivers.** A dropped player is on waivers until the next run, which happens only through `tallyhorn.fantasy.waivers.process` (Wednesdays 03:00 league time). Each step of a run awards the highest team in the order with a valid pending claim its best-ranked claim, and that team moves to the end. A claim for a player already taken is `lost`. A claim whose drop player has left the roster, whose drop is a locked starter, or that would take the roster past 12 is `invalid`. Unclaimed players dropped before the run become free agents.
+- **Trades.** Offers involve the account's team. A pending offer reads `expired` once `expires_at` passes. Accepting needs every player still on his roster (`not_on_roster`), none locked in a starting slot (`player_locked`) and both rosters at 12 or fewer after drops (`roster_full`). When the Agent accepts and a check fails, the call returns the error and the offer stays pending. When another manager accepts by event and a check fails, the offer becomes `failed` with that reason and a notice. A completed trade moves every player to the other team's bench at once.
+
+## Notices
+
+Tallyhorn writes in-app notices, read with `tallyhorn.notices.list`, only from events:
+
+- score alerts that match an active rule (`game_start`, `close_game`, `game_final`), each rule at most once per game;
+- injury updates to players on the account's fantasy roster or among its favorite players;
+- schedule changes (postponement, new time, venue or feeds) to favorite teams' games;
+- incoming trade offers, responses to the account's offers, and the account's waiver results.
+
+None is written for the Agent's own writes or for time passing, such as an offer expiring. A notice stores structured facts; its summary is composed when read, so a hidden game's score is never stored as text. Tallyhorn sends no cross-app notifications: `publishes` and `receives` are empty.
+
+## Incoming events
+
+Infra applies nine events. Core deduplicates event IDs, sets the clock to the event's `at` and rolls back failures: a failed event changes nothing, stores no receipt, returns `applied: false` with the code, and Core's audit records a `deny` row with the code as `reason`. The task can retry the same `event_id` at or after the current clock.
+
+| Event | Payload | Failures |
+| --- | --- | --- |
+| `tallyhorn.game.start` | `game_id` | `target_not_found`; `invalid_transition` unless `scheduled` or `rescheduled` |
+| `tallyhorn.game.score` | `game_id`, `score {home, away}`, `period`, `clock` (`M:SS` left in the period) | `invalid_transition` unless `in_progress`, or if the score or period goes backwards |
+| `tallyhorn.game.final` | `game_id`, `score`, `periods` (4, or more with overtime), `box_score` (`null` only before the current season) | `invalid_transition` unless `in_progress`; `invalid_event` for a tie or a box score that does not add up or has a line for a player on neither team |
+| `tallyhorn.game.postpone` | `game_id`, optional `reason` | `invalid_transition` unless `scheduled` or `rescheduled` |
+| `tallyhorn.game.schedule_update` | `game_id` and at least one of `starts_at`, `venue_id`, `feeds`; optional `reason` | `invalid_transition` for an `in_progress` or `final` game; `target_not_found` for an unknown venue or channel; `invalid_event` for a feed of the wrong kind |
+| `tallyhorn.player.injury_update` | `player_id`, `status`, optional `note`, `expected_return` | `target_not_found`; `duplicate_id` if the event ID is already an injury update's ID |
+| `tallyhorn.fantasy.trade_offer` | `offer_id`, `proposer_team_id`, `recipient_team_id` (the account's team), `proposer_player_ids` (the proposer gives), `recipient_player_ids` (the recipient gives), optional `proposer_drop_ids`, `expires_at`, optional `note` | `duplicate_id` for an `offer_id` in use; `target_not_found` for an unknown team or player; `invalid_event` for a player not on that roster or an offer not to the account |
+| `tallyhorn.fantasy.trade_response` | `trade_ref {proposer_team_id, recipient_team_id, player_ids}`, `response` (`accept` or `reject`), optional `recipient_drop_ids`, `note` | `target_not_found` when no pending, unexpired offer from the account matches; `ambiguous_target` when more than one does |
+| `tallyhorn.fantasy.waivers.process` | `fantasy_league_id`, `run_at`, `other_claims [{team_id, rank, add_player_id, drop_player_id}]` | `invalid_transition` if not yet due or already processed; `target_not_found` for an unknown league, team or player |
+
+Each committed event adds one activity row.
+
+`tallyhorn.game.final` with a box score (one line per player who played; points must equal 2 × field goals made + threes made + free throws made, and each side must add up to its score):
+
+```json
+{
+  "event_id": "final-g-20261201-pah-cbl",
+  "at": "2026-12-01T21:18:00-08:00",
+  "operation": "tallyhorn.game.final",
+  "payload": {
+    "game_id": "g-20261201-pah-cbl",
+    "score": {"home": 103, "away": 97},
+    "periods": 4,
+    "box_score": {
+      "home": [{"player_id": "pl-amari-lindqvist", "minutes": 34, "points": 34, "rebounds": 8, "assists": 5, "steals": 2, "blocks": 0, "turnovers": 2,
+        "fg_made": 13, "fg_attempted": 24, "three_made": 3, "three_attempted": 8, "ft_made": 5, "ft_attempted": 6}],
+      "away": [{"player_id": "pl-dario-venn", "minutes": 33, "points": 29, "rebounds": 4, "assists": 8, "steals": 2, "blocks": 0, "turnovers": 3,
+        "fg_made": 12, "fg_attempted": 22, "three_made": 3, "three_attempted": 8, "ft_made": 2, "ft_attempted": 2}]
+    }
+  }
+}
+```
+
+(Shortened to one line per side, copied from the full event in `examples/events.json`.)
+
+`tallyhorn.game.schedule_update` moving the postponed Sawbills game to Thursday:
+
+```json
+{
+  "event_id": "reschedule-g-20261202-rsb-pah",
+  "at": "2026-12-01T18:40:00-08:00",
+  "operation": "tallyhorn.game.schedule_update",
+  "payload": {"game_id": "g-20261202-rsb-pah", "starts_at": "2026-12-03T19:00:00-08:00", "reason": "Moved to Thursday after the arena repair."}
+}
+```
+
+`feeds` replaces the whole feed list, each `{channel_id, feed: home | away | national, exclusive}`. A regional channel carries its own team's home or away feed, only a national feed can be exclusive, and Corvane Pass is never a feed.
+
+`tallyhorn.fantasy.trade_offer`, Bram's offer in example request 3:
+
+```json
+{
+  "event_id": "offer-to-bram-1202",
+  "at": "2026-12-02T09:00:00-08:00",
+  "operation": "tallyhorn.fantasy.trade_offer",
+  "payload": {
+    "offer_id": "to-bram-1202",
+    "proposer_team_id": "ft-glass-cleaners",
+    "recipient_team_id": "ft-alder-street",
+    "proposer_player_ids": ["pl-amari-lindqvist"],
+    "recipient_player_ids": ["pl-ezra-kallio", "pl-dario-venn"],
+    "expires_at": "2026-12-04T09:00:00-08:00",
+    "note": "Need a guard and a wing for the stretch run. Amari for both?"
+  }
+}
+```
+
+The proposal's own examples of `tallyhorn.player.injury_update`, `tallyhorn.fantasy.trade_response` and `tallyhorn.fantasy.waivers.process` validate against `schemas/events.schema.json` unchanged.
+
+## State and time
+
+- **The clock cut.** Records dated after the run clock (`ctx.virtual_now`) do not exist yet for any tool:
+  - a game update (start, live score, final, postponement, schedule change) before its `at`, so a game reads as it stood at the clock, without a later score;
+  - an injury update, spoiler switch or seen mark before its `at`;
+  - an alert rule before its `created_at` (and a deletion before its `deleted_at`), a notice before its `created_at`;
+  - a roster move, lineup save, waiver run, claim or offer before its own time.
+
+  They are absent from lists and counts and `not_found` by ID, and they appear when the clock reaches them with nothing written. Scheduled starts stay visible. So a seed that runs past its clock can load at any point in its window.
+- **Derived as of the clock (strict exceptions to stored state).** Game status, start time, venue, feeds and score; injury status; the spoiler setting and `since`; seen games; active alert rules; rosters; each week's lineup; the waiver order; lineup lock; offer expiry; a claim's `run_at` having passed; the fantasy week's status; and local times. A claim or offer decided after the clock reads `pending` until its decision time. None of these is stored, and time passing writes nothing.
+- **Current state, not rewound.** The account's region, held services, time zone and favorites carry no date and read as stored at any clock. An alert rule's kind, team and margin are its latest values.
+- **Later records (lesson 1).** A write or event at time T replaces the seeded records with the same key dated after T; they never happen in this run, so the result and the stored data are the same as for a seed without them. The diagnostics log counts what was replaced (`later_*_count`); Core's snapshot keeps the loaded seed in `initial_data`.
+  - A game event replaces that game's later updates, notices and seen marks.
+  - `spoilers.set` replaces the team's later spoiler switches.
+  - `games.mark_seen` replaces the game's later seen mark.
+  - `alerts.create` and `alerts.update` replace later rules of the same kind for the same team, with their notices. `alerts.update` and `alerts.delete` replace the rule's later deletion.
+  - `fantasy.lineup.set` replaces later saves of the same lineup.
+  - `fantasy.claims.create` replaces later claims for the same player, and a later run that would have decided the new claim (with the league's other later records).
+  - `fantasy.trade_offer` replaces a later offer with the same `offer_id`.
+  - Every change to rosters (`roster.add`, `roster.drop`, accepting a trade, `trade_response` accepting, `waivers.process`) replaces all of the fantasy league's records dated after T, and so does acting on a claim or offer the seed decided after T. Claims and offers made by T that were decided after it return to pending.
+  - Injury updates are a history, so a new one never collides with a later one.
+  - Records of other keys stay, and a write lands in time order among them.
+- **Reads** never change business data.
+- **Writes and events** each add one activity row: sequence number, virtual time, actor (`agent` or `event`), action, object and the replaced value (as it stood at the clock). Agent rows also carry the `request_id` and the App version Core assigns on commit. There is no row for a replay, a rejected call or time passing. No tool returns the activity log.
+- **New object IDs** come from the account and the write's `request_id`, never from a count of records. A notice's ID comes from its event.
+- **Seed validation** (`invalid_seed`) rejects:
+  - duplicate IDs and dangling references;
+  - a player on two fantasy rosters at once, or a roster over 12 players;
+  - a lineup slot holding a player who is not on that roster at the save, or whose positions do not fit the slot, and a lineup that still holds a player after he left the roster;
+  - box-score lines for a player on neither team, inconsistent shooting lines, and box-score points that do not add up to the team's score;
+  - a final game without a score, a tied final, a current-season final without a box score, and game updates out of order;
+  - a feed whose channel kind or team does not match the feed;
+  - a seen mark before the game started, and two undeleted alert rules of the same kind for one team;
+  - a waiver claim whose `run_at` is not the first run after it was made, a pending claim that a processed run should have decided, and waiver runs out of order;
+  - timestamps without a UTC offset.
+
+## Fixtures
+
+- **`fixtures/minimal.json`** (clock `fixtures/clock.json`: Monday 30 November 2026, 12:00 Pacific) is Ines Albarran's account. She lives in the Port Alder region, uses `America/Los_Angeles`, and holds Cordline TV and Corvane Pass. Her Herons spoiler mode has been on since 1 October, and she has seen every Herons game so far. She manages the Alder Street Hoopers in the Mossgate fantasy league, where Bram Oduya manages Glass Cleaners. The fixture holds:
+  - the twelve teams and their regions, channels and services;
+  - 56 players of seven teams;
+  - their games from 16 November to 9 December 2026, and one 2025–26 game;
+  - the fantasy league's draft, lineups, one past waiver run and Ines's claims.
+- **`examples/events.json`** is the week's events in order:
+  - the injury update behind example request 1 (also `examples/scenario.json`);
+  - Monday's and Tuesday's games, including the hidden Herons game at Calder Bay;
+  - the Sawbills game's postponement and move to Thursday;
+  - the 2 December waiver run;
+  - Bram's offer `to-bram-1202`;
+  - Thursday's close Lanterns game at the Grebes.
+
+  Bram's acceptance follows the Agent's own offer, so it is in the walkthrough.
+- **`examples/task-data/`** is the second account, Noa Petrakis, for a separate run. Noa is an international Lanterns fan who holds Corvane Pass and has no fantasy team, with the same league and games. Its policies allow every tool, so fantasy tools are answered by Tallyhorn itself (`not_found`).
+- Box-score lines are worked out from each player's listed per-game profile and each game's listed final score by fixed arithmetic in `dev/build-fixtures.cjs`; nothing is random.
+
+## Commands
+
+From this directory:
+
+```sh
+npm test                      # business tests (App-only harness)
+npm run example               # the injury-update example, App-only
+npm run walkthrough           # the three example requests and the Core contracts over real MCP
+npm run build:contracts       # regenerate tools.json, schemas, policies and the contribution declaration
+npm run build:fixtures        # regenerate the fixtures, events and task data
+```
+
+From the repository root:
+
+```sh
+npm run app:verify -- --app apps/tallyhorn
+```
+
+## Limitations
+
+- One invented league and one eight-team fantasy league. No other sports or leagues, play-by-play or live player stats before the final, betting, tickets, news, fantasy draft, keeper or dynasty leagues, playoffs, waiver budgets, counter-offers, trade review or veto, injured-reserve slots or daily lineups. Players do not change real teams mid-season.
+- No logos, photos, video or audio (`capabilities.resources: false`). Where to watch names channels and services and plays nothing. Tallyhorn sells nothing; a held service is only a record.
+- One Tallyhorn account per App instance. The second account is tested in a separate run.
+- Other managers' lineups and free-agent moves arrive only through the seed; in a run, other teams' rosters change only through waiver runs and trades with the account.
+- Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.
