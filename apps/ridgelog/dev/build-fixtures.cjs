@@ -1,7 +1,7 @@
 'use strict';
 // Maintainer script (not run by tests or the verifier). Writes the smoke fixtures (fixtures/minimal.json,
 // binding.json, clock.json), Arjun's separate-run task data (examples/task-data/seed.json, binding.json,
-// dataset.json), examples/scenario.json and the record counts in contribution/dataset.json. Every record is a
+// dataset.json), examples/scenario.json, examples/events.json and the record counts in contribution/dataset.json. Every record is a
 // hand-written literal below; nothing is drawn at random. All places, people, agencies, alerts and fees are invented.
 // Times are America/Los_Angeles wall-clock times with their UTC offset (PDT, -07:00, in summer).
 // Usage, from the package directory: node dev/build-fixtures.cjs
@@ -297,6 +297,29 @@ const scenario = {
   },
 };
 
+// ---- examples/events.json: the other example events, in time order (the README shows each one) ----
+// Example 3's closure on Wednesday, then one example of each other event against the smoke fixture.
+const events = [
+  {event_id: 'alert-hollis-fire-v1', at: '2026-07-15T10:00:00-07:00', operation: 'alert.publish', payload: {
+    alert_id: 'al-hollis-fire', version: 1, type: 'fire_restriction', area_id: LW, issued_at: '2026-07-15T10:00:00-07:00',
+    effective_from: '2026-07-17T00:00:00-07:00', effective_until: '2026-07-19T00:00:00-07:00',
+    covers: {segments: ['seg-hollis-lower', 'seg-hollis-upper'], trailheads: ['th-hollis-falls'], zones: []}, detour: null,
+    summary: 'Hollis Falls Trail closed Friday and Saturday for extreme fire danger.', cancels_permits: false}},
+  {event_id: 'inventory-hollis-0719', at: '2026-07-16T12:00:00-07:00', operation: 'inventory.update', payload: {
+    permit_type_id: 'pt-hollis-timed', reason: 'Other parties cancelled Sunday 8 am entries.',
+    changes: [{date: '2026-07-19', zone_id: null, slot_id: 'slot-0800', booked_by_others: 25}]}},
+  {event_id: 'report-larkspur-0716', at: '2026-07-16T19:30:00-07:00', operation: 'report.publish', payload: {
+    report_id: 'rpt-larkspur-kai-0716', trail_id: 'trail-larkspur-lakes-loop', member_id: 'mem-kai-n', hiked_on: '2026-07-16',
+    posted_at: '2026-07-16T19:25:00-07:00', text: 'Cutoff Trail detour is well marked; the log crossing is dry-footed.', rating: 4,
+    segments: [{segment_id: 'seg-cutoff-north', tags: ['clear'], note: null}]}},
+  {event_id: 'draw-larkspur-lakes-0905', at: '2026-07-22T10:05:00-07:00', operation: 'lottery.draw', payload: {
+    draw_id: 'draw-larkspur-lakes-0905', permit_type_id: 'pt-larkspur-overnight', entry_date: '2026-09-05', drawn_at: '2026-07-22T10:00:00-07:00',
+    results: [{account_id: 'ridgelog-maya', outcome: 'awarded', award_deadline: '2026-07-29T23:59:00-07:00'},
+      {account_id: 'ridgelog-arjun', outcome: 'unsuccessful'}]}},
+  {event_id: 'alert-millcreek-bridge-lift', at: '2026-07-24T11:05:00-07:00', operation: 'alert.lift', payload: {
+    alert_id: 'al-millcreek-bridge', lifted_at: '2026-07-24T11:00:00-07:00', summary: 'Mill Creek footbridge repaired and reopened.'}},
+];
+
 // ---- Arjun's separate run (approval note A1): his own account, after example 2 and the scenario event ----
 // The catalog is the minimal catalog plus the scenario's alert version 2. Maya's Copper Lakes permit for the night of
 // July 17, with Arjun as alternate leader, is in his seed because he can read it; it is another party's booking here,
@@ -338,6 +361,7 @@ write('fixtures/minimal.json', minimal);
 write('fixtures/binding.json', binding('maya'));
 write('fixtures/clock.json', {initial_time: '2026-07-15T09:00:00-07:00'});
 write('examples/scenario.json', scenario);
+write('examples/events.json', events);
 write('examples/task-data/seed.json', arjun);
 write('examples/task-data/binding.json', binding('arjun'));
 write('examples/task-data/dataset.json', dataset('ridgelog-smoke-arjun', arjun));

@@ -20,18 +20,20 @@ This build delivers:
 - **W1 (areas and trails).**
 - **W2 (alerts and trip reports):** reading alerts and reports, and the bound member's own trip reports.
 - **W3 (saved lists and planned hikes).**
-- **W4 permits:** availability, preview, holds, confirmation, changes and cancellation under the refund rule, alternate-leader access, and the clock rules C1 and C2.
-- **The `alert.publish` event,** including the proposal's Mill Creek example.
-- **The smoke fixtures** behind the three example requests.
-- **Acceptance tests T01–T09** from the proposal, with their controls.
+- **W4 (permits and lotteries):**
+  - availability, preview, holds, confirmation, changes and cancellation under the refund rule;
+  - alternate-leader access;
+  - lottery applications, draws and award responses;
+  - the clock rules C1 and C2.
+- **All five incoming events, notices and the activity log.**
+- **The smoke fixtures** behind the three example requests, and one example of each event (`examples/scenario.json`, `examples/events.json`).
+- **Acceptance tests T01–T12** from the proposal, with their controls. T12's Core contracts also run over real MCP in `examples/mcp-walkthrough.cjs`, alongside the three example requests and Arjun's separate run.
 
 The following come in the next builds:
 
-- W4 lotteries (apply, withdraw, respond) and notices;
-- `alert.lift`, `report.publish`, `lottery.draw` and `inventory.update`, and the permit effects of `alert.publish` (marking covered permits `affected`, or cancelling them);
-- the 2025–2026 evaluation dataset;
-- the MCP walkthrough;
-- tests T10–T12.
+- the 2025–2026 evaluation dataset, its coverage report and demo;
+- the business web page;
+- the validation evidence.
 
 ## Decisions from the approval note
 
@@ -67,7 +69,7 @@ People are stored as `person_id`; names come from the run's `binding.json`. The 
 
 **Alert coverage.** Every alert type except `advisory` closes what its current version covers during its effective window. These are `closure`, `detour`, `fire_restriction` and `road`. A `detour` also names `via_segments`, the way around. An alert is `scheduled` before `effective_from`, `active` until `effective_until`, and then `expired`; after a lift it is `lifted`.
 
-## Lists, plans and permits
+## Lists, plans, permits and lotteries
 
 **Lists.** `ridgelog.lists.save` without `id` creates a list at version 1. With `id`, it replaces the list as a whole (name and ordered trails) and raises the list's own `version`. A stale `expected_version` is rejected by Core (`stale_version`). A list's contents and version are its current state and are not rewound to the clock.
 
@@ -93,25 +95,46 @@ People are stored as `person_id`; names come from the run's `binding.json`. The 
 - **State conflicts.** The proposal lists no code for a state conflict, so these return `forbidden`. Examples are confirming a permit that is already confirmed, releasing a confirmed permit, cancelling a cancelled one, and changing a cancelled plan. A change to a past plan returns `invalid_date`.
 - **Refund rule.**
   - Confirming charges the $6 reservation fee plus the per-person fee for each person, once.
-  - A change is allowed until two days (48 hours) before entry, or, for an `affected` permit, until the original entry time.
-  - A change to the date, slot, zone, nights or group size of a permit that is not `affected` costs the reservation fee again as a change fee. The proposal does not state this amount; this build sets it.
+  - **The change window counts calendar days in the area's time zone.** A permit is inside it while the local date is on or before the entry date minus two days. For example, an entry on Friday the 17th stays changeable through Wednesday the 15th, 23:59 local. The same boundary applies to timed entry and overnight permits, and to the refund rule. `changeable_until` shows when the window closes.
+  - A change is allowed inside the window, or, for an `affected` permit, until the original entry time. A change of terms moves a permit out of the closure (`zone_closed` refuses new terms under one), so it is then affected by no alert; a change of leaders only leaves an `affected` permit affected.
+  - A change to the date, slot, zone, nights or group size of a permit that is not `affected` costs the $6 reservation fee again as a change fee. The proposal implies a normal change has a charge (an affected permit changes "at no charge") but leaves the amount implicit; this build charges the reservation fee.
   - For an `affected` permit the change itself costs nothing.
   - In both cases, added people pay the per-person fee and removed people are refunded it.
-  - Cancelling two or more days before entry refunds the per-person fee; later, nothing.
+  - Cancelling inside the window refunds the per-person fee; cancelling later, up to the entry time, refunds nothing.
   - An `affected` permit cancels with a full refund, including the reservation fee.
   - After the entry time, nothing can be changed or cancelled (`outside_change_window`).
   - `ridgelog.permits.modify` and `ridgelog.permits.cancel` return the fee charged or refunded, and the inventory released (and taken).
 - **Leaders.** A permit has a leader (by default the account holder) and up to two alternate leaders, as `person_id`s. Only the account holder confirms, changes or cancels. An alternate leader's own account, in a separate run (A1), sees the permit in `ridgelog.permits.list` with `own: false` and gets `forbidden` on every write. Its seed carries the permit as it stood when the task was written; Ridgelog does not share state between App instances.
 
-**Clock rules for the household's later permits.** A seed loaded before its latest records can hold household permits made after the clock. They do not exist for any tool.
+**Lotteries.**
+- A lottery for one permit type and entry date is `upcoming`, `open` or `closed` by its application window, and `drawn` once its draw record exists. All of this is derived from the clock.
+- `ridgelog.lottery.apply` takes the zone and nights (or slot), group size and leaders, checked like a permit's terms. Outside the window it returns `application_closed`. An account holds at most one open (`submitted`) application per lottery (`already_applied`).
+- An application can be withdrawn until the draw.
+- `ridgelog.lottery.respond` accepts or declines an award before its deadline. Accepting creates a confirmed permit for the awarded terms and charges its fees, after the same `zone_closed`, `duplicate_party` and `sold_out` checks as a confirmation. After the deadline the award shows `lapsed`, and responding returns `award_lapsed`.
+- A lottery's entry date is held for the lottery until its draw, so a hold for it returns `sold_out` before then.
+
+**Notices.** Events write notices; the Agent's own writes and time passing write none. `ridgelog.notices.list` returns them newest first. A notice goes out for:
+- an alert covering a saved trail, a planned hike on its date, or a permit;
+- a lottery result for the bound account's application;
+- a permit made `affected` or cancelled by the agency.
+
+**Clock rules for the household's later records.** A seed loaded before its latest records can hold household permits and lottery applications made after the clock. They do not exist for any tool.
 - **C2.** Remaining places are `quota − booked_by_others − the household's places in permits that exist at the clock`, so remaining never reveals a later permit. `duplicate_party` and `sold_out` look only at permits that exist at the clock.
 - **C1.** An Agent hold, confirmation or change supersedes the household's later permits that would collide with it, and its result is the same as for a seed without them. Two kinds collide:
   - an overnight permit for any of the same nights (the A2 key);
   - for a slot or zone night whose stored permits would otherwise exceed the quota, later permits in that unit, latest first.
 
-  Notices about a superseded permit go with it, and a lottery award that created one returns to pending. The diagnostics log counts what was superseded (`later_permits_count`, `later_notices_count`, `later_awards_count`). Core's snapshot keeps the loaded seed in `initial_data`.
+  Notices about a superseded permit go with it, and a lottery award that created one returns to pending.
+- **C1 for applications.** An Agent application supersedes the account's later application to the same lottery. A later draw's result for it becomes `skipped`, and a permit created from its award goes, with the notices about either.
+- **Logging.** The diagnostics log counts what was superseded (`later_permits_count`, `later_applications_count`, `later_draw_results_count`, `later_notices_count`, `later_awards_count`). Core's snapshot keeps the loaded seed in `initial_data`.
 
-A record that exists at the clock shows its current state, but no time after the clock: a later `updated_at` shows the creation time, and later `cancelled_at`, `confirmed_at` or `changes` are not shown. It also names no alert that has not been issued yet.
+**Records that already exist are not rewound.** The approved proposal states: "The current state of a record that already exists is stored as of the dataset clock and is not rewound: a saved list's contents, a permit's status and remaining quota. A Task that starts earlier and needs that state supplies its own seed."
+- Ridgelog shows such a record's current state, including its status and contents, but never a time after the clock. A later `updated_at` shows the creation time, and later `confirmed_at`, `cancelled_at`, `withdrawn_at`, `responded_at` and `changes` entries are not shown.
+- **Object versions.** A record's object `version` counts the account's own writes to it; events never raise it. A change by an event is recorded in the activity log instead, so no version number reveals an alert or draw dated after the clock.
+- **Strict exceptions.** These records come from someone else, or from the household after the clock, so they change no Agent result, error code or count before their time:
+  - **C1 and C2:** the household's permits and applications made after the clock, as above.
+  - **`affected`** from an alert not issued yet: the permit shows as `confirmed`, with the normal change window and refund, until the alert's `issued_at`.
+  - **A lottery outcome** from a draw not drawn yet: the application shows as `submitted`, with no award, until the draw's `drawn_at`. Withdrawing it before then supersedes that later result (it becomes `skipped`).
 
 ## Agent tools
 
@@ -147,9 +170,19 @@ App errors are `not_found`, `forbidden`, `invalid_date`, `invalid_route`, `sold_
 
 ## Incoming events
 
-Infra applies events with `env.apply_event`. Each envelope has `event_id`, `at` (the event's virtual time), `operation` and `payload`. An event that names an unknown area, trail, segment, trailhead, zone or permit type fails as a whole and stores nothing. Replaying a committed `event_id` changes nothing.
+Infra applies events with `env.apply_event`. Each envelope has `event_id`, `at` (the event's virtual time), `operation` and `payload`.
+- An event that names an unknown area, trail, segment, trailhead, zone or permit type fails as a whole and stores nothing (`invalid_event`). So does one that is out of order: an alert version that is not the next one, a second draw for a lottery, or a time later than `at`.
+- Replaying a committed `event_id` changes nothing. Core answers it from the stored receipt (`duplicate: true`), and the same ID with other content is `idempotency_conflict`.
+- An event acts only on records that exist at its time. Each applied event adds one activity row (`actor: "event"`, with its `event_id`).
+- The examples below are `examples/scenario.json` and `examples/events.json`; they apply to the smoke fixture in time order.
 
-**`alert.publish`** adds an alert at version 1, or the next version of an existing one. The payload must not have `issued_at` later than `at`. This is `examples/scenario.json`, exactly as in the proposal:
+**`alert.publish`** adds an alert at version 1, or the next version of an existing one; `issued_at` may not be later than `at`. For the bound account's records:
+- **Affected.** A confirmed, modified or affected permit whose places a closing version covers while the permit uses them becomes `affected`. "Covered" means the alert covers the zone, every trailhead that reaches the zone, or a timed-entry trail, and the effective window overlaps the permit's.
+- **Cancelled.** When `cancels_permits` is true, such a permit is instead cancelled by the agency with a full refund.
+- **Released.** A permit this alert had made affected, that a new version no longer closes, is released from it, as by a lift.
+- **Notices.** A notice goes out for each saved trail, planned hike (on its date) and permit the version covers.
+
+This is `examples/scenario.json`, exactly as in the proposal:
 
 ```json
 {
@@ -168,9 +201,26 @@ Infra applies events with `env.apply_event`. Each envelope has `event_id`, `at` 
 }
 ```
 
-`detour` may be omitted or `null` for other types.
+`detour` may be omitted or `null` for other types. Example 3's closure, which makes the household's Friday Hollis Falls permit `affected`:
 
-**`alert.lift`** ends an alert early from `lifted_at` (not later than `at`):
+```json
+{
+  "event_id": "alert-hollis-fire-v1",
+  "at": "2026-07-15T10:00:00-07:00",
+  "operation": "alert.publish",
+  "payload": {
+    "alert_id": "al-hollis-fire", "version": 1, "type": "fire_restriction",
+    "area_id": "area-larkspur-wilderness", "issued_at": "2026-07-15T10:00:00-07:00",
+    "effective_from": "2026-07-17T00:00:00-07:00", "effective_until": "2026-07-19T00:00:00-07:00",
+    "covers": { "segments": ["seg-hollis-lower", "seg-hollis-upper"], "trailheads": ["th-hollis-falls"], "zones": [] },
+    "detour": null,
+    "summary": "Hollis Falls Trail closed Friday and Saturday for extreme fire danger.",
+    "cancels_permits": false
+  }
+}
+```
+
+**`alert.lift`** ends an alert early from `lifted_at`, which may not be later than `at` or earlier than the alert's last version. Permits the alert had made `affected` are released from it, and one no longer covered by any other affecting alert returns to `confirmed`:
 
 ```json
 {
@@ -185,7 +235,7 @@ Infra applies events with `env.apply_event`. Each envelope has `event_id`, `at` 
 }
 ```
 
-**`report.publish`** adds another member's trip report. The `member_id` must exist, and `posted_at` must not be later than `at`. `rating` is optional:
+**`report.publish`** adds another member's trip report. The report ID must be new and the `member_id` must exist. `posted_at` may not be later than `at`, and the report follows the seed rules for dates. `rating` is optional:
 
 ```json
 {
@@ -201,7 +251,7 @@ Infra applies events with `env.apply_event`. Each envelope has `event_id`, `at` 
 }
 ```
 
-**`lottery.draw`** resolves the lottery for one permit type and entry date. Results are keyed by `account_id` from the binding, because application IDs are created during the run. An `awarded` result carries the award deadline; an `unsuccessful` one does not. The draw is stored as a draw record named by `draw_id`. That record holds the outcome for every account the event names: `awarded`, `unsuccessful`, or `skipped` when that account has no open application. An App instance holds one account (A1), so in each instance every other named account has no application there and is recorded as `skipped`. In Maya's instance, the example below records Arjun as `skipped`.
+**`lottery.draw`** resolves the lottery for one permit type and entry date. Results are keyed by `account_id` from the binding, because application IDs are created during the run. An `awarded` result carries the award deadline; an `unsuccessful` one does not. The draw is stored as a draw record named by `draw_id`. That record holds the outcome for every account the event names: `awarded`, `unsuccessful`, or `skipped` when that account has no open application. An application is open when it was submitted by `drawn_at` and not withdrawn. An App instance holds one account (A1), so in each instance every other named account has no application there and is recorded as `skipped`. In Maya's instance, the example below records Arjun as `skipped`. The lottery must have closed by `drawn_at`, and each award deadline must follow the draw. A lottery result notice goes to the bound account for its awarded or unsuccessful application.
 
 ```json
 {
@@ -219,7 +269,7 @@ Infra applies events with `env.apply_event`. Each envelope has `event_id`, `at` 
 }
 ```
 
-**`inventory.update`** sets `booked_by_others` for slots or zone nights of one permit type, for example when other parties cancel. Remaining quota follows from it:
+**`inventory.update`** sets `booked_by_others` for slots or zone nights of one permit type, for example when other parties cancel. Remaining quota follows from it. Each named slot or night must exist in the inventory, and the new value plus the bound account's committed permits may not exceed the quota. A live hold whose places others have since taken cannot be confirmed (`sold_out`):
 
 ```json
 {
@@ -233,8 +283,6 @@ Infra applies events with `env.apply_event`. Each envelope has `event_id`, `at` 
   }
 }
 ```
-
-Each applied event adds one activity row (`actor: "event"`, with its `event_id`).
 
 ## State and time
 
@@ -266,7 +314,9 @@ The smoke fixtures are hand-written literals in `dev/build-fixtures.cjs`, which 
   - Wendell P.'s "dry and easy" report, hiked June 23 and posted July 15 at 19:42. This is after the fixture clock, so it appears that evening.
   - Rosa T.'s report, hiked and posted July 14, with 0.6 miles of snow on the north side above 9,400 ft.
 - **Example 2.** Granite Basin (party cap 4) and Copper Lakes (party cap 8) are reached from the Granite Creek Trailhead. Copper Lakes has room on the night of the 17th.
-- **Example 3.** The household holds a Hollis Falls timed-entry permit for Friday, July 17, 8–9 am. Sunday 8–9 am still has space.
+- **Example 3.** The household holds a Hollis Falls timed-entry permit for Friday, July 17, 8–9 am. Sunday 8–9 am still has space. Wednesday's closure that makes the permit `affected` is the first event in `examples/events.json`.
+- **Lottery.** The Larkspur Lakes zone's Labor Day weekend lottery (entry Saturday, September 5) is open from July 1 to July 20 and drawn on July 22.
+- **Example events.** `examples/events.json` holds one example of each other event; the README shows them all, and they apply to the smoke fixture in time order.
 - **Arjun's separate run.** `examples/task-data/` holds Arjun's own account. Its catalog is the minimal catalog plus the scenario event. It also holds Maya's confirmed Copper Lakes permit for the 17th, with Arjun as alternate leader.
 
 ## Commands
@@ -276,6 +326,7 @@ From this directory:
 ```bash
 npm test                          # business tests (App-only harness that mirrors Core)
 npm run example                   # apply examples/scenario.json and print the result
+npm run walkthrough               # real-MCP evidence report: the three example requests, Arjun's run and T12 (needs the public runtime)
 node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
 node dev/build-fixtures.cjs       # regenerate the smoke fixtures and task data
 ```

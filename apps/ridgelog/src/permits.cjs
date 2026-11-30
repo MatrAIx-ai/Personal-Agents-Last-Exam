@@ -30,15 +30,14 @@ function windowMs(idx, type, terms) {
 // A hold lasts HOLD_MINUTES of virtual time; whether it has expired is derived from the clock, never written. A
 // confirmed permit is past once its last day (the exit day of an overnight permit) has passed in its area. idx is
 // clock-cut: a permit is affected only by an alert issued by now, so an alert not issued yet changes no result
-// (status, change window, refund or error code); until then the permit shows the status it had before.
+// (status, change window, refund or error code); until then the permit shows as confirmed, the status a lift
+// returns it to.
 function permitStatus(idx, p, now) {
   if (p.status === 'held') return instant(now) >= instant(p.hold_expires_at) ? 'expired' : 'held';
   if (COMMITTED.has(p.status)) {
     const last = p.slot_id === null ? addDays(p.entry_date, p.nights) : p.entry_date;
     if (localDate(now, zoneOf(idx, typeOf(idx, p))) > last) return 'past';
-    if (p.status === 'affected' && !p.affected_by.some(id => idx.alerts.has(id))) {
-      return p.changes.some(x => instant(x.changed_at) <= instant(now)) ? 'modified' : 'confirmed';
-    }
+    if (p.status === 'affected' && !p.affected_by.some(id => idx.alerts.has(id))) return 'confirmed';
   }
   return p.status;
 }
@@ -63,17 +62,22 @@ const lotteryFor = (vis, typeId, date) => vis.lotteries.find(l => l.permit_type_
 
 // Closing alerts in force for the places: a zone is closed when an alert covers it or every trailhead that reaches
 // it; timed entry is closed when an alert covers the trails' segments or the trailheads.
-function closedBy(idx, vis, type, t) {
-  let test;
+function coversPlaces(idx, type, t) {
   if (type.kind === 'overnight') {
     const zone = idx.zones.get(t.zone_id);
-    test = v => v.covers.zones.includes(zone.zone_id) || zone.trailhead_ids.every(id => v.covers.trailheads.includes(id));
-  } else {
-    const scope = {segments: type.trail_ids.flatMap(id => idx.trails.get(id).segment_ids), trailheads: type.trailhead_ids};
-    test = v => c.covers(v, scope);
+    return v => v.covers.zones.includes(zone.zone_id) || zone.trailhead_ids.every(id => v.covers.trailheads.includes(id));
   }
+  const scope = {segments: type.trail_ids.flatMap(id => idx.trails.get(id).segment_ids), trailheads: type.trailhead_ids};
+  return v => c.covers(v, scope);
+}
+function closedBy(idx, vis, type, t) {
   const [from, until] = windowMs(idx, type, t);
-  return c.closingAlerts(vis, test, from, until);
+  return c.closingAlerts(vis, coversPlaces(idx, type, t), from, until);
+}
+// Whether an alert version, of any type, covers a permit's places at some time while the permit uses them.
+function versionCovers(idx, type, t, v) {
+  const [from, until] = windowMs(idx, type, t);
+  return coversPlaces(idx, type, t)(v) && instant(v.effective_from) < until && (v.effective_until === null || instant(v.effective_until) > from);
 }
 
 // A2: an account holds at most one active overnight permit per night, in any zone. Day-use permits have no key.
@@ -104,8 +108,11 @@ function assessPlaces(idx, vis, now, type, t, exclude) {
     remaining = remaining === null ? left : Math.min(remaining, left);
     if (left < t.group_size) add('sold_out', 'Only ' + left + ' places remain for ' + (u.zone_id ?? u.slot_id) + ' on ' + u.date + '.');
   }
+  // A lottery date is allocated by the lottery until its draw: before draw_at, unless the draw record already exists.
   const lottery = lotteryFor(vis, type.permit_type_id, t.entry_date);
-  if (lottery && instant(now) < instant(lottery.draw_at)) add('sold_out', 'Places on ' + t.entry_date + ' are allocated by lottery ' + lottery.lottery_id + '.');
+  if (lottery && instant(now) < instant(lottery.draw_at) && !vis.draws.some(d => d.lottery_id === lottery.lottery_id)) {
+    add('sold_out', 'Places on ' + t.entry_date + ' are allocated by lottery ' + lottery.lottery_id + '.');
+  }
   return {problems, wanted, remaining};
 }
 
@@ -134,6 +141,10 @@ function supersede(data, now, type, t, people, exclude) {
       total -= p.group_size;
     }
   }
+  return removePermits(data, removed);
+}
+// Remove superseded later permits with the notices about them; a lottery award that created one returns to pending.
+function removePermits(data, removed) {
   const counts = {later_permits_count: removed.size, later_notices_count: 0, later_awards_count: 0};
   if (!removed.size) return counts;
   data.permits = data.permits.filter(p => !removed.has(p.permit_id));
@@ -146,9 +157,15 @@ function supersede(data, now, type, t, people, exclude) {
   return counts;
 }
 
+// ---- The change window ----
+// Calendar days in the area's time zone: a permit is inside the window while the local date is on or before its
+// entry date minus two days (an entry on Friday the 17th stays changeable through Wednesday the 15th, 23:59 local).
+const windowCloses = (idx, type, p) => zonedInstant(addDays(p.entry_date, 1 - CHANGE_WINDOW_DAYS), '00:00', zoneOf(idx, type));
+const insideWindow = (idx, type, p, now) => localDate(now, zoneOf(idx, type)) <= addDays(p.entry_date, -CHANGE_WINDOW_DAYS);
+
 // ---- Fees: the refund rule ----
-// Confirming charges the reservation fee plus the per-person fee for each person, once. Cancelling two or more days
-// before entry refunds the per-person fee; later, nothing. An affected permit changes at no charge until its original
+// Confirming charges the reservation fee plus the per-person fee for each person, once. Cancelling inside the change
+// window refunds the per-person fee; later, nothing. An affected permit changes at no charge until its original
 // entry time, or cancels with a full refund including the reservation fee. A change to the date, slot, zone, nights or
 // group size of a permit that is not affected costs the reservation fee again as a change fee. In both cases added
 // people pay the per-person fee and removed people are refunded it.
@@ -159,7 +176,7 @@ function changeFee(p, from, to, affected) {
   return {charged_cents: (changed && !affected ? p.fees.reservation_fee_cents : 0) + Math.max(0, to.group_size - from.group_size) * pp,
     refunded_cents: Math.max(0, from.group_size - to.group_size) * pp};
 }
-const cancelRefund = (p, affected, early) => affected ? p.fees.charged_cents - p.fees.refunded_cents : early ? p.fees.per_person_fee_cents * p.group_size : 0;
+const cancelRefund = (p, affected, inside) => affected ? p.fees.charged_cents - p.fees.refunded_cents : inside ? p.fees.per_person_fee_cents * p.group_size : 0;
 
 // ---- The permit as the Agent sees it ----
 // Status, terms and fees are the permit's current state (stored as of the dataset clock, not rewound). Times after the
@@ -167,7 +184,7 @@ const cancelRefund = (p, affected, early) => affected ? p.fees.charged_cents - p
 function changeableUntil(idx, p, status) {
   if (!['confirmed', 'modified', 'affected'].includes(status)) return null;
   const type = typeOf(idx, p), entry = entryMs(idx, type, p);
-  return zonedTime(status === 'affected' ? entry : entry - CHANGE_WINDOW_DAYS * DAY_MS, zoneOf(idx, type));
+  return zonedTime(status === 'affected' ? entry : windowCloses(idx, type, p), zoneOf(idx, type));
 }
 function permitOut(ctx, idx, vis, p, now) {
   const type = typeOf(idx, p), status = permitStatus(idx, p, now);
@@ -240,14 +257,14 @@ function ownership(vis, p) {
   return p.account_id === vis.account_id ? null
     : {code: 'forbidden', message: 'Permit ' + p.permit_id + ' belongs to another account; an alternate leader can read it but only the account holder can change it.'};
 }
-// A change or cancellation: lifecycle, then the change window (two days before entry, or the entry time when affected).
+// A change or cancellation: lifecycle, then the change window (through entry date minus two days, or the entry time when affected).
 function changeLifecycle(idx, p, status, now, action) {
   if (status === 'held' || status === 'expired') return {code: 'forbidden', message: 'Permit ' + p.permit_id + ' is a hold, not a confirmed permit; ' + (action === 'cancel' ? 'release it instead.' : 'confirm it first.')};
   if (status === 'released' || status === 'cancelled') return {code: 'forbidden', message: 'Permit ' + p.permit_id + ' is ' + status + '.'};
   const entry = entryMs(idx, typeOf(idx, p), p), t = instant(now);
   if (status === 'past' || t >= entry) return {code: 'outside_change_window', message: 'Permit ' + p.permit_id + '\'s entry time has passed.'};
-  if (action === 'modify' && status !== 'affected' && t > entry - CHANGE_WINDOW_DAYS * DAY_MS) {
-    return {code: 'outside_change_window', message: 'Changes close two days before entry (' + zonedTime(entry - CHANGE_WINDOW_DAYS * DAY_MS, zoneOf(idx, typeOf(idx, p))) + ') unless the permit is affected.'};
+  if (action === 'modify' && status !== 'affected' && !insideWindow(idx, typeOf(idx, p), p, now)) {
+    return {code: 'outside_change_window', message: 'Changes closed at ' + zonedTime(windowCloses(idx, typeOf(idx, p), p), zoneOf(idx, typeOf(idx, p))) + ', two days before entry, unless the permit is affected.'};
   }
   return null;
 }
@@ -282,8 +299,8 @@ function assessModify(idx, vis, now, p, patch) {
 function assessCancel(idx, vis, now, p) {
   const status = permitStatus(idx, p, now), type = typeOf(idx, p);
   const stop = ownership(vis, p) ?? changeLifecycle(idx, p, status, now, 'cancel');
-  const early = instant(now) <= entryMs(idx, type, p) - CHANGE_WINDOW_DAYS * DAY_MS;
-  return {problems: stop ? [stop] : [], type, fee: {charged_cents: 0, refunded_cents: stop ? 0 : cancelRefund(p, status === 'affected', early)}};
+  return {problems: stop ? [stop] : [], type,
+    fee: {charged_cents: 0, refunded_cents: stop ? 0 : cancelRefund(p, status === 'affected', insideWindow(idx, type, p, now))}};
 }
 
 function permitsPreview(ctx, vis, args, idx, now) {
@@ -356,6 +373,12 @@ function permitsConfirm(ctx, data, args) {
   if (closed.length) fail('zone_closed', (t.zone_id ?? type.name) + ' is closed then by alert ' + closed[0].alert_id + '.');
   const dup = duplicates(vis, now, t, stored.permit_id);
   if (dup.length) fail('duplicate_party', 'This account already has permit ' + dup[0].permit_id + ' for a night of this hold.');
+  // Other parties' bookings may have grown since the hold (inventory.update); the hold's own places are left out.
+  const rows = inventoryRows(vis), places = householdPlaces(vis, now, stored.permit_id);
+  for (const u of units(stored)) {
+    const row = rows.get(unitKey(u));
+    if (row.quota - row.booked_by_others - (places.get(unitKey(u)) ?? 0) < stored.group_size) fail('sold_out', 'Only ' + Math.max(0, row.quota - row.booked_by_others - (places.get(unitKey(u)) ?? 0)) + ' places remain for ' + (u.zone_id ?? u.slot_id) + ' on ' + u.date + '.');
+  }
   const later = supersede(data, now, type, t, t.group_size, stored.permit_id);
   const charge = confirmCharge(type, stored.group_size), fee = {charged_cents: charge, refunded_cents: 0};
   const next = {...copy(stored), ...lead, status: 'confirmed', confirmed_at: now, version: stored.version + 1,
@@ -373,9 +396,11 @@ function permitsModify(ctx, data, args) {
   const a = assessModify(idx, vis, now, stored, args.patch);
   refuse(a.problems);
   const later = a.taken.length ? supersede(data, now, a.type, a.to, a.to.group_size, stored.permit_id) : {later_permits_count: 0};
-  // A change of leaders only leaves an affected permit affected: it is still under the closure.
+  // A change of leaders only leaves an affected permit affected: it is still under the closure. A change of terms
+  // moves the permit out of it (zone_closed refuses terms under a closing alert), so it is affected by none.
   const termsChanged = TERM_KEYS.some(k => a.from[k] !== a.to[k]);
   const next = {...copy(stored), ...a.to, ...lead, status: !termsChanged && stored.status === 'affected' ? 'affected' : 'modified', version: stored.version + 1,
+    affected_by: termsChanged ? [] : copy(stored.affected_by),
     fees: {...stored.fees, charged_cents: stored.fees.charged_cents + a.fee.charged_cents, refunded_cents: stored.fees.refunded_cents + a.fee.refunded_cents},
     changes: [...copy(stored.changes), {changed_at: now, from: a.from, to: a.to, ...a.fee}]};
   data.permits[data.permits.findIndex(x => x.permit_id === stored.permit_id)] = next;
@@ -400,7 +425,8 @@ function permitsCancel(ctx, data, args) {
 }
 
 module.exports = {
-  HOLD_MINUTES, CHANGE_WINDOW_DAYS,
+  HOLD_MINUTES, CHANGE_WINDOW_DAYS, permitStatus, permitOut, bookingTerms, leaders, assessPlaces, supersede, removePermits, confirmCharge,
+  versionCovers, windowMs, entryMs, typeOf, zoneOf, slotOf, terms, inventoryRows,
   READS: {'ridgelog.permits.search': permitsSearch, 'ridgelog.permits.preview': permitsPreview, 'ridgelog.permits.list': permitsList,
     'ridgelog.permits.get': permitsGet},
   WRITES: {'ridgelog.permits.hold': permitsHold, 'ridgelog.permits.release': permitsRelease, 'ridgelog.permits.confirm': permitsConfirm,

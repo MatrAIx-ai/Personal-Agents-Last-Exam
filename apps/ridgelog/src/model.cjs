@@ -225,11 +225,25 @@ function validateSeed(ctx, data) {
     need(!a.award || a.award.response !== 'accepted' || idx.permits.has(a.award.permit_id), label + ' accepted an award without a permit.');
     if (a.status === 'submitted') {need(!open.has(a.lottery_id), 'Two open applications for lottery ' + a.lottery_id + '.'); open.add(a.lottery_id);}
   }
+  const drawn = new Set(), decided = new Map();
   for (const d of data.draws) {
     need(idx.lotteries.has(d.lottery_id), 'Draw ' + d.draw_id + ' references an unknown lottery.');
+    need(!drawn.has(d.lottery_id), 'Lottery ' + d.lottery_id + ' is drawn twice.');
+    drawn.add(d.lottery_id);
     need(new Set(d.results.map(x => x.account_id)).size === d.results.length, 'Draw ' + d.draw_id + ' names an account twice.');
     need(d.results.every(x => (x.outcome === 'awarded') === (x.award_deadline !== null) && (x.outcome === 'skipped') === (x.application_id === null)
-      && (x.application_id === null || idx.applications.has(x.application_id))), 'Draw ' + d.draw_id + ' has an inconsistent result.');
+      && (x.application_id === null || idx.applications.get(x.application_id)?.lottery_id === d.lottery_id)), 'Draw ' + d.draw_id + ' has an inconsistent result.');
+    for (const x of d.results) if (x.application_id !== null) decided.set(x.application_id, x);
+  }
+  // An application's outcome comes from the draw record that names it, with the same outcome and award deadline.
+  for (const a of data.applications) {
+    if (a.status !== 'awarded' && a.status !== 'unsuccessful') {
+      need(!decided.has(a.application_id), 'Lottery application ' + a.application_id + ' is ' + a.status + ' but a draw decided it.');
+      continue;
+    }
+    const result = decided.get(a.application_id);
+    need(result && result.outcome === a.status && (a.status !== 'awarded' || result.award_deadline === a.award.deadline),
+      'Lottery application ' + a.application_id + ' is ' + a.status + ' without a matching draw result.');
   }
   // A notice is history: it may name a list the account has since deleted (recorded by an activity row).
   const deletedLists = new Set(data.activity.filter(r => r.action === 'ridgelog.lists.delete').map(r => r.object_id));

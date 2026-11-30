@@ -1,6 +1,6 @@
 'use strict';
 // W3: the household's saved lists and planned hikes. Reads and writes see only what exists at the run clock.
-const {fail, copy, localDate, validDate, addDays, zonedInstant, newId, person, shown} = require('./domain-utils.cjs');
+const {fail, copy, instant, localDate, validDate, addDays, zonedInstant, newId, person, shown} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const c = require('./catalog.cjs');
 const {agentActivity} = require('./activity.cjs');
@@ -69,6 +69,13 @@ function warnings(idx, vis, plan, now) {
     return {alert_id: a.alert_id, version: v.version, type: v.type, summary: v.summary,
       segment_ids: [...new Set(plan.segment_ids.filter(id => v.covers.segments.includes(id)))]};
   });
+}
+// Whether an alert version, of any type, covers the route's segments or trailheads on the hike's date (for notices).
+function planCovered(idx, plan, version) {
+  const zone = planZone(idx, plan), steps = c.walk(idx, plan.segment_ids);
+  const from = zonedInstant(plan.date, '00:00', zone), until = zonedInstant(addDays(plan.date, 1), '00:00', zone);
+  return c.covers(version, {segments: plan.segment_ids, trailheads: routeTrailheads(idx, steps)})
+    && instant(version.effective_from) < until && (version.effective_until === null || instant(version.effective_until) > from);
 }
 function planOut(ctx, idx, vis, plan, now) {
   const status = planStatus(idx, plan, now), steps = c.walk(idx, plan.segment_ids);
@@ -153,6 +160,7 @@ function plansCancel(ctx, data, args) {
 }
 
 module.exports = {
+  planStatus, planCovered,
   READS: {'ridgelog.lists.list': listsList, 'ridgelog.plans.list': plansList},
   WRITES: {'ridgelog.lists.save': listsSave, 'ridgelog.lists.delete': listsDelete, 'ridgelog.plans.create': plansCreate,
     'ridgelog.plans.update': plansUpdate, 'ridgelog.plans.cancel': plansCancel},

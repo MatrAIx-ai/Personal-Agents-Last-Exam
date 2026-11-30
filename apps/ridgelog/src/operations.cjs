@@ -7,7 +7,7 @@ const {log} = require('./diagnostics.cjs');
 const c = require('./catalog.cjs');
 const {checkReportDates} = require('./model.cjs');
 const {agentActivity: activity} = require('./activity.cjs');
-const plans = require('./plans.cjs'), permits = require('./permits.cjs');
+const plans = require('./plans.cjs'), permits = require('./permits.cjs'), lottery = require('./lottery.cjs'), notices = require('./notices.cjs');
 const {HOLD_MINUTES, CHANGE_WINDOW_DAYS} = permits;
 const byName = (a, b) => a.name.localeCompare(b.name) || Object.values(a)[0].localeCompare(Object.values(b)[0]);
 const page = (list, limit, fallback) => ({total: list.length, items: list.slice(0, limit ?? fallback)});
@@ -131,7 +131,7 @@ const READS = {
   'ridgelog.areas.search': areasSearch, 'ridgelog.areas.get': areasGet, 'ridgelog.trails.search': trailsSearch,
   'ridgelog.trails.get': trailsGet, 'ridgelog.trailheads.get': trailheadsGet, 'ridgelog.permits.rules': permitsRules,
   'ridgelog.alerts.list': alertsList, 'ridgelog.alerts.get': alertsGet, 'ridgelog.reports.list': reportsList,
-  'ridgelog.reports.get': reportsGet, 'ridgelog.account.get': accountGet, ...plans.READS, ...permits.READS,
+  'ridgelog.reports.get': reportsGet, 'ridgelog.account.get': accountGet, ...plans.READS, ...permits.READS, ...lottery.READS, ...notices.READS,
 };
 
 // ---- W2 writes: the bound account holder's own trip reports ----
@@ -193,11 +193,7 @@ function reportsDelete(ctx, data, args) {
 }
 
 const WRITES = {'ridgelog.reports.create': reportsCreate, 'ridgelog.reports.update': reportsUpdate, 'ridgelog.reports.delete': reportsDelete,
-  ...plans.WRITES, ...permits.WRITES};
-
-// Declared in tools.json and implemented in the next build phase (lotteries and notices).
-const PENDING = new Set(['ridgelog.lottery.list', 'ridgelog.notices.list', 'ridgelog.lottery.apply', 'ridgelog.lottery.withdraw',
-  'ridgelog.lottery.respond']);
+  ...plans.WRITES, ...permits.WRITES, ...lottery.WRITES};
 
 function handleTool(ctx, data, name, args) {
   const now = ctx.virtual_now;
@@ -206,7 +202,6 @@ function handleTool(ctx, data, name, args) {
     return {data, result: READS[name](ctx, shown, args, c.index(shown), now)};
   }
   if (WRITES[name]) return {data, result: WRITES[name](ctx, data, args)};
-  if (PENDING.has(name)) fail('not_implemented', name + ' is not available in this Ridgelog build yet.');
   fail('unknown_tool', 'Unknown Ridgelog operation.');
 }
 

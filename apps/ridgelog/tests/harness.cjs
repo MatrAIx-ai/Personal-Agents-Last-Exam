@@ -27,6 +27,7 @@ function fixture({logging = true, seed = require('../fixtures/minimal.json'), bi
   validate(data);
   // Core's App revision: one step per committed write or event.
   let revision = 0, requests = 0;
+  const events = new Map();
   return {
     ctx, get data() {return structuredClone(data);}, get logs() {return structuredClone(logs);}, get revision() {return revision;},
     get version() {return {epoch: 1, revision};},
@@ -49,10 +50,17 @@ function fixture({logging = true, seed = require('../fixtures/minimal.json'), bi
       data = out.data;
       return structuredClone(out.result);
     },
+    // Like Core's env.apply_event: a committed event_id is answered from its receipt before the clock is checked
+    // (the same content changes nothing; different content is idempotency_conflict), and a failed event stores no
+    // receipt. Handlers and validation observe the event time; a failure rolls the clock back.
     event(event) {
       assert.ok(eventValid(event), 'Event schema');
-      assert.ok(Date.parse(event.at) >= Date.parse(ctx.virtual_now), 'Events cannot move the clock backwards');
-      // Like Core, handlers and validation observe the event time; a failure rolls the clock back.
+      const fingerprint = JSON.stringify(event), prior = events.get(event.event_id);
+      if (prior !== undefined) {
+        if (prior !== fingerprint) throw Object.assign(new Error('The same event ID cannot identify different content.'), {code: 'idempotency_conflict'});
+        return {status: 'committed', event_id: event.event_id, duplicate: true};
+      }
+      if (Date.parse(event.at) < Date.parse(ctx.virtual_now)) throw Object.assign(new Error('The App virtual clock cannot move backwards.'), {code: 'invalid_event'});
       const previous = ctx.virtual_now;
       ctx.virtual_now = event.at;
       try {
@@ -61,7 +69,8 @@ function fixture({logging = true, seed = require('../fixtures/minimal.json'), bi
         data = out;
         revision++;
       } catch (error) {ctx.virtual_now = previous; throw error;}
-      return structuredClone(data);
+      events.set(event.event_id, fingerprint);
+      return {status: 'committed', event_id: event.event_id};
     },
   };
 }
