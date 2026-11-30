@@ -1,0 +1,784 @@
+// Wirewalk business page: the public feed, search, post pages, public profiles and this reader's
+// private bookmarks. The layout follows a microblog's desktop web page: navigation on the left, one
+// timeline column in the centre, search and facts about the feed on the right; on phones a single
+// column with a bottom navigation bar. Every record comes from Wirewalk's Agent tools through the
+// shared Web Host (runtime/web/server.cjs); nothing from the dataset is embedded here. The page's
+// styles are one constructed stylesheet (see the end of this file), which the Host's content policy
+// allows; style attributes and <style> elements are refused.
+import {el} from '/shared/client.js';
+
+const T = {
+  feed: 'wirewalk.feed.list', search: 'wirewalk.search', post: 'wirewalk.post.get', thread: 'wirewalk.thread.get',
+  account: 'wirewalk.account.get', bookmarks: 'wirewalk.bookmarks.list',
+  add: 'wirewalk.bookmarks.add', remove: 'wirewalk.bookmarks.remove'
+};
+const PAGE = 20;
+const KINDS = {original: 'Original post', reply: 'Reply', quote: 'Quote', repost: 'Repost'};
+const FILTERS = ['q', 'author', 'kind', 'since', 'until'];
+const HANDLE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/, DATE = /^\d{4}-\d{2}-\d{2}$/;
+const root = document.querySelector('#app');
+let csrf = '', tools = new Set(), clock = '', busy = false, lastSearch = '', feedTotal = 0;
+// The version returned by the first read that rendered the current view. Bookmark writes send it
+// unchanged; the state version is global, so a change made anywhere since then (another window, the
+// assistant) is reported as a conflict instead of being overwritten. "Show more" never replaces it.
+let viewVersion = null;
+const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
+const authors = new Map(); // handles seen so far, offered in the author filter
+let more = {key: '', pages: 1}; // pages shown on the current list, kept when the list is read again
+
+// ---------- formatting: times keep the offset the record was published with ----------
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function parts(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(iso || '');
+  return m && {y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: m[5], off: m[6]};
+}
+function zone(off) {
+  if (off === '-08:00') return 'PST';
+  if (off === '-07:00') return 'PDT';
+  if (off === 'Z' || off === '+00:00') return 'UTC';
+  const [sign, h, mi] = [off[0], +off.slice(1, 3), off.slice(4)];
+  return 'UTC' + (sign === '-' ? '−' : '+') + h + (mi === '00' ? '' : ':' + mi);
+}
+const clockTime = p => (p.h % 12 || 12) + ':' + p.mi + ' ' + (p.h < 12 ? 'AM' : 'PM') + ' ' + zone(p.off);
+function when(iso, {year = true} = {}) {
+  const p = parts(iso);
+  return p ? MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '') + ', ' + clockTime(p) : iso || '';
+}
+// The post page's time line, time first: "9:07 PM PDT · Oct 10, 2026".
+function stamp(iso) { const p = parts(iso); return p ? clockTime(p) + ' · ' + MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y : iso || ''; }
+function day(iso) { const p = parts(iso); return p ? MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y : iso || ''; }
+// Lists leave out the year for posts from the current year of Wirewalk's clock.
+const short = iso => when(iso, {year: parts(iso)?.y !== parts(clock)?.y});
+const timeEl = (iso, form) => el('time', {datetime: iso, title: when(iso)}, form === 'stamp' ? stamp(iso) : form ? when(iso) : short(iso));
+const count = n => Number(n).toLocaleString('en-US');
+const plural = (n, one, many) => count(n) + ' ' + (n === 1 ? one : many);
+const initials = name => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+
+// ---------- Host connection ----------
+async function request(url, method = 'GET', value) {
+  let r;
+  try {
+    r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
+      ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
+  } catch { throw Object.assign(Error('The connection to Wirewalk dropped before it answered.'), {code: 'connection_lost'}); }
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+  return out;
+}
+const MESSAGES = {
+  stale_version: 'Something changed since this page was loaded (for example in another window or by the assistant). Refresh, then try again.',
+  permission_denied: 'This account can read Wirewalk but cannot add or remove bookmarks.'
+};
+async function call(name, args = {}) {
+  const r = await request('/api/call', 'POST', {name, arguments: args});
+  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status});
+  return r;
+}
+// A read made while rendering a view. The first read of a render fixes the version its writes send.
+async function read(ctx, name, args = {}) {
+  const r = await call(name, args);
+  ctx.version ??= r.version;
+  if (r.as_of) clock = r.as_of;
+  return r;
+}
+const can = name => tools.has(name);
+const readOnly = () => !can(T.add) && !can(T.remove);
+function learn(p) {
+  authors.set(p.author.id, p.author.display_name);
+  for (const s of [p.parent, p.quoted, p.source]) if (s) authors.set(s.author_id, s.author_name);
+}
+
+// ---------- routing: #/<view>/<argument>/<post> (the Host refuses query strings) ----------
+// A third segment opens that post's page over the list it was opened from; the back arrow returns there.
+function route() {
+  let segments = [];
+  try { segments = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); } catch { /* malformed: open the feed */ }
+  const [view, arg, sel] = segments;
+  return {view: VIEWS[view] ? view : 'feed', arg: arg || '', sel: sel || ''};
+}
+const hashOf = (view, arg = '', sel = '') => '#/' + [view, arg, sel].map(encodeURIComponent).join('/').replace(/\/+$/, '');
+function go(view, arg = '', sel = '') {
+  const hash = hashOf(view, arg, sel);
+  if (location.hash === hash) refresh(); else location.hash = hash;
+}
+const onPost = r => !!r.sel || r.view === 'post';
+// Where a post in this view leads: from a list, its page over that list; from a post page, its own page.
+const postLink = (r, id) => onPost(r) ? hashOf('post', id) : hashOf(r.view, r.arg, id);
+// Each history entry records how many steps into this tab it is and, once the reader clicks away from
+// it, the scroll position, so the back arrow steps back like the browser's and going back restores the
+// place in a list, while a new navigation starts at the top.
+const back = r => () => { if (history.state?.depth > 0) history.back(); else if (r.sel) go(r.view, r.arg); else go('feed'); };
+let depth = 0;
+history.scrollRestoration = 'manual';
+root.addEventListener('click', () => history.replaceState({...history.state, depth, scroll: scrollY}, ''), true);
+window.addEventListener('hashchange', () => {
+  if (history.state) depth = history.state.depth || 0;
+  else history.replaceState({depth: ++depth}, '');
+  refresh();
+});
+// Search terms and filters travel in the route, so a reload or a shared link reopens the same search.
+function searchParams(arg) { const p = new URLSearchParams(arg); return Object.fromEntries(FILTERS.filter(k => p.get(k)).map(k => [k, p.get(k)])); }
+function submitSearch(f) {
+  const clean = {};
+  for (const k of FILTERS) {
+    let v = String(f[k] || '').trim();
+    if (k === 'author') {
+      v = v.replace(/^@/, '');
+      const named = [...authors].find(([, name]) => name.toLowerCase() === v.toLowerCase()); // a display name picked from suggestions
+      if (named) v = named[0];
+    }
+    if (v) clean[k] = v;
+  }
+  go('search', new URLSearchParams(clean).toString());
+}
+
+// ---------- layout: navigation | timeline column | search and feed facts ----------
+const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status', 'data-tone': 'quiet'}, 'Connecting…');
+const nav = el('nav', {class: 'ww-nav', 'aria-label': 'Wirewalk navigation'});
+const me = el('div', {class: 'ww-me'});
+const head = el('header', {class: 'ww-head'});
+const notes = el('div', {class: 'ww-notes'});
+const list = el('div', {class: 'ww-body', id: 'records'});
+const refreshButton = el('button', {type: 'button', class: 'ww-refresh', 'data-action': 'refresh', onclick: () => refresh()}, 'Refresh');
+const searchForm = (input, extra) => el('form', {class: 'ww-search' + (extra ? ' ' + extra : ''), role: 'search', onsubmit: e => {
+  e.preventDefault();
+  const r = route();
+  submitSearch({...(r.view === 'search' ? searchParams(r.arg) : {}), q: input.value});
+}}, el('span', {class: 'ww-ico search', 'aria-hidden': 'true'}), input);
+const query = placeholder => el('input', {type: 'search', name: 'query', placeholder, 'aria-label': 'Search Wirewalk', autocomplete: 'off'});
+const sideSearch = query('Search Wirewalk'), headSearch = query('Search posts, link titles and image descriptions');
+const sideForm = searchForm(sideSearch, 'side'), headForm = searchForm(headSearch, 'head');
+const about = el('section', {class: 'ww-box', 'aria-labelledby': 'about-title'});
+const dialog = el('dialog', {class: 'ww-dialog', 'aria-label': 'Confirm'});
+root.replaceChildren(el('div', {class: 'ww-shell'},
+  el('header', {class: 'ww-left'},
+    el('h1', {class: 'ww-brand'}, el('a', {href: '#/feed', onclick: e => { e.preventDefault(); go('feed'); }},
+      el('span', {class: 'ww-mark', 'aria-hidden': 'true'}, 'W'), el('span', {class: 'ww-wordmark'}, 'Wirewalk'))),
+    nav, me),
+  el('main', {class: 'ww-main'}, head, notes, list),
+  el('aside', {class: 'ww-side', 'aria-label': 'Search and about this feed'}, sideForm, about)),
+status, dialog);
+
+function say(text, tone = 'done') { status.textContent = text; status.dataset.tone = tone; delete status.dataset.error; delete status.dataset.code; }
+function fail(error) { status.textContent = error.message; status.dataset.tone = 'error'; status.dataset.error = 'true'; status.dataset.code = error.code || 'error'; }
+function loading(on) {
+  root.setAttribute('aria-busy', String(on));
+  for (const b of root.querySelectorAll('[data-action=bookmark],[data-action=unbookmark],[data-action=more]')) b.disabled = on;
+}
+// The sticky header over the centre column: a back arrow where X has one, the title and a count.
+function header({title, sub, back: onBack, search}) {
+  head.replaceChildren(...[
+    onBack ? el('button', {type: 'button', class: 'ww-back', 'data-action': 'back', 'aria-label': 'Back', title: 'Back', onclick: onBack}, el('span', {'aria-hidden': 'true'}, '←')) : null,
+    search ? headForm : el('div', {class: 'ww-titles'}, el('h2', {class: 'section-title'}, title), sub || null),
+    refreshButton].filter(Boolean));
+}
+const subtitle = (...content) => el('p', {class: 'ww-sub'}, ...content);
+
+// ---------- frame: navigation, your account, the read-only note and the feed facts ----------
+function frame(r, saved) {
+  const item = (view, arg, text, icon) => el('a', {href: hashOf(view, arg), class: 'ww-nav-item', 'aria-current': r.view === view && !r.sel ? 'page' : false,
+    onclick: e => { e.preventDefault(); go(view, arg); }}, el('span', {class: 'ww-ico ' + icon, 'aria-hidden': 'true'}, icon === 'star' ? '★' : ''),
+  el('span', {class: 'ww-nav-label'}, text));
+  nav.replaceChildren(item('feed', '', 'Home', 'home'), item('search', lastSearch, 'Search', 'search'), item('bookmarks', '', 'Bookmarks', 'star'));
+  // Wirewalk's tools do not return the reader's own name or handle, so the account row shows what they do return.
+  me.replaceChildren(el('span', {class: 'ww-avatar ww-you', 'aria-hidden': 'true'}),
+    el('span', {class: 'ww-me-text'}, el('strong', {}, 'Your account'), el('span', {}, plural(saved, 'private bookmark', 'private bookmarks'))));
+  notes.replaceChildren(...readOnly() ? [el('p', {class: 'ww-note', 'data-state': 'read-only'}, 'Read-only access: this account can read Wirewalk but cannot add or remove bookmarks.')] : []);
+  const fact = (term, value) => [el('dt', {}, term), el('dd', {}, value)];
+  about.replaceChildren(el('h2', {id: 'about-title'}, 'About this feed'),
+    el('p', {}, 'Home lists every public post on Wirewalk, newest first. Nothing is ranked or suggested.'),
+    el('dl', {}, ...fact('Public posts', count(feedTotal)), ...fact('As of', when(clock)), ...fact('Your bookmarks', count(saved) + ', visible only to you')),
+    el('p', {class: 'ww-fine'}, 'Times are shown in each post’s own time zone (PDT or PST), not your device’s.'));
+  sideForm.hidden = r.view === 'search' && !r.sel; // the search page has the box in its header
+}
+
+// ---------- post cells ----------
+function empty(title, ...text) { return el('div', {class: 'ww-empty'}, el('h3', {}, title), ...text.map(t => el('p', {}, t))); }
+const tone = id => 'tone-' + [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6;
+// A round avatar with initials; it links to the profile.
+function avatar(name, id, size = '') {
+  const cls = ['ww-avatar', tone(id), size].filter(Boolean).join(' ');
+  return size === 'large' ? el('span', {class: cls, 'aria-hidden': 'true'}, initials(name))
+    : el('a', {class: cls, href: hashOf('account', id), tabindex: '-1', 'aria-hidden': 'true'}, initials(name));
+}
+const profileLink = (id, name) => el('a', {class: 'ww-name post-name', href: hashOf('account', id), 'data-action': 'profile'}, name);
+// Name and handle on one line; when the line is short, the handle gives way before the name.
+const who = (name, handle) => el('span', {class: 'ww-who'}, name, el('span', {class: 'ww-handle'}, '@' + handle));
+const replying = parent => el('p', {class: 'ww-replying'}, 'Replying to ', el('a', {href: hashOf('account', parent.author_id)}, '@' + parent.author_id));
+const context = (symbol, text, state) => el('p', {class: 'ww-context', ...(state ? {'data-state': state} : {})},
+  el('span', {class: 'ww-context-icon', 'aria-hidden': 'true'}, symbol), el('span', {}, text));
+// A quoted or reposted post, as a bordered card. In a cell the card is a link to the post; on the post
+// page it carries an explicit button.
+function quoteCard(s, open) {
+  const body = [el('span', {class: 'ww-quote-head'}, el('span', {class: 'ww-avatar mini ' + tone(s.author_id), 'aria-hidden': 'true'}, initials(s.author_name)),
+    who(el('strong', {}, s.author_name), s.author_id), el('span', {'aria-hidden': 'true'}, '·'), timeEl(s.published_at)),
+  s.text ? el('span', {class: 'ww-quote-text'}, s.text) : el('span', {class: 'ww-quote-text ww-muted'}, KINDS[s.kind])];
+  if (!open) return el('a', {class: 'ww-quote', href: hashOf('post', s.id), 'data-embed': s.id}, ...body);
+  return el('div', {class: 'ww-quote', 'data-embed': s.id}, ...body,
+    el('button', {type: 'button', class: 'ww-open', 'data-open': s.id, onclick: () => go('post', s.id)}, open));
+}
+// Link cards and images. Image files are not readable over the Agent connection; their alt text is.
+function attachments(p) {
+  return [...p.links.map(l => el('div', {class: 'ww-card', 'data-link': l.url},
+      el('span', {class: 'ww-card-thumb', 'aria-hidden': 'true'}, '↗'),
+      el('span', {class: 'ww-card-body'}, el('span', {class: 'ww-card-site'}, l.url.replace(/^https:\/\//, '').split('/')[0]),
+        el('strong', {}, l.title), el('span', {class: 'ww-card-text'}, l.description)))),
+    ...p.media.map(m => el('div', {class: 'ww-media', 'data-media': m.asset_id},
+      el('span', {class: 'ww-media-label'}, el('span', {'aria-hidden': 'true'}, '▧ '), 'Image description'), el('span', {}, m.alt_text)))];
+}
+function toggle(p) {
+  if (!(p.bookmarked ? can(T.remove) : can(T.add))) return null;
+  return el('button', {type: 'button', class: 'ww-toggle', 'data-action': p.bookmarked ? 'unbookmark' : 'bookmark', 'aria-pressed': String(p.bookmarked),
+    'aria-label': 'Bookmark post by ' + p.author.display_name, title: p.bookmarked ? 'Remove bookmark' : 'Bookmark',
+    onclick: () => p.bookmarked ? confirmRemove(p) : bookmark(p)}, p.bookmarked ? '★' : '☆');
+}
+const STATS = [['replies', 'reply', 'replies'], ['reposts', 'repost', 'reposts'], ['quotes', 'quote', 'quotes']];
+// Reply, repost and quote counts, then the bookmark toggle on the right. Wirewalk's tools only read and
+// bookmark, so the counts are not buttons.
+function actionRow(p) {
+  return el('div', {class: 'ww-actions'}, ...STATS.map(([k, one, many]) => el('span', {class: 'ww-stat', 'data-stat': k, title: plural(p.counts[k], one, many)},
+    el('span', {class: 'ww-ico ' + k, 'aria-hidden': 'true'}, k === 'reposts' ? '↻' : k === 'quotes' ? '❝' : ''),
+    el('span', {'aria-hidden': 'true'}, p.counts[k] ? count(p.counts[k]) : ''), el('span', {class: 'ww-sr'}, plural(p.counts[k], one, many)))),
+  el('span', {class: 'ww-gap'}), toggle(p));
+}
+// A post cell. The time is the post's link; a click anywhere else on the cell that is not a control
+// follows it too.
+function cell(p, r, {note, chain} = {}) {
+  learn(p);
+  const src = p.kind === 'repost' ? p.source : null; // a repost shows the post it shares
+  const name = src ? src.author_name : p.author.display_name, handle = src ? src.author_id : p.author.id;
+  const href = postLink(r, p.id);
+  return el('article', {class: 'ww-post' + (chain ? ' chain' : ''), 'data-post-id': p.id, onclick: e => {
+    if (e.target.closest('a,button') || String(getSelection() || '')) return;
+    if (location.hash === href) refresh(); else location.hash = href;
+  }},
+    note ? context('★', note, 'saved') : null,
+    src ? context('↻', p.author.display_name + ' reposted · ' + short(p.published_at), 'reposted') : null,
+    el('div', {class: 'ww-row'},
+      el('div', {class: 'ww-gutter'}, avatar(name, handle)),
+      el('div', {class: 'ww-content'},
+        el('div', {class: 'ww-line'}, who(profileLink(handle, name), handle),
+          el('span', {class: 'ww-dot', 'aria-hidden': 'true'}, '·'), el('a', {class: 'ww-time', href}, timeEl(src ? src.published_at : p.published_at))),
+        p.parent ? replying(p.parent) : null,
+        src ? el('div', {class: 'ww-text post-text'}, src.text || KINDS[src.kind]) : p.text ? el('div', {class: 'ww-text post-text'}, p.text) : null,
+        p.quoted ? quoteCard(p.quoted) : null,
+        ...attachments(p),
+        actionRow(p))));
+}
+
+// ---------- the post page ----------
+function related(label, title, items, render) {
+  return items.length ? el('section', {class: 'ww-related', 'aria-label': label}, el('h3', {}, title + ' (' + items.length + ')'), ...items.map(render)) : null;
+}
+const quoteRef = s => el('a', {class: 'ww-ref', href: hashOf('post', s.id), 'data-ref': s.id},
+  el('span', {class: 'ww-avatar ' + tone(s.author_id), 'aria-hidden': 'true'}, initials(s.author_name)),
+  el('span', {class: 'ww-content'}, el('span', {class: 'ww-line'}, who(el('strong', {}, s.author_name), s.author_id),
+    el('span', {'aria-hidden': 'true'}, '·'), timeEl(s.published_at)), el('span', {class: 'ww-text'}, s.text || KINDS[s.kind])));
+const reposter = x => el('a', {class: 'ww-ref', href: hashOf('account', x.account_id), 'data-account': x.account_id},
+  el('span', {class: 'ww-avatar ' + tone(x.account_id), 'aria-hidden': 'true'}, initials(x.display_name)),
+  el('span', {class: 'ww-content'}, el('strong', {}, x.display_name), el('span', {class: 'ww-handle'}, '@' + x.account_id + ' · reposted ' + short(x.published_at))));
+// The focal post: larger text, the full time line, counts and the bookmark control.
+function focal(p, sections, chained) {
+  const src = p.kind === 'repost' ? p.source : null;
+  const stats = STATS.filter(([k]) => p.counts[k]).map(([k, one, many]) => {
+    const n = p.counts[k], target = sections[k], label = [el('strong', {}, count(n)), ' ', (n === 1 ? one : many).replace(/^./, c => c.toUpperCase())];
+    return target ? el('button', {type: 'button', class: 'ww-count', 'data-stat': k, onclick: () => target.scrollIntoView({block: 'start'})}, ...label)
+      : el('span', {class: 'ww-count', 'data-stat': k}, ...label);
+  });
+  let control = null;
+  if (p.bookmarked ? can(T.remove) : can(T.add)) control = el('button', {type: 'button', class: 'ww-bookmark', 'data-action': p.bookmarked ? 'unbookmark' : 'bookmark',
+    'aria-pressed': String(p.bookmarked), title: p.bookmarked ? 'Remove bookmark' : 'Bookmark this post', onclick: () => p.bookmarked ? confirmRemove(p) : bookmark(p)},
+  el('span', {'aria-hidden': 'true'}, p.bookmarked ? '★' : '☆'), p.bookmarked ? 'Bookmarked' : 'Bookmark');
+  return el('article', {class: 'ww-focal' + (chained ? ' chained' : ''), 'data-post-id': p.id, 'aria-label': 'Post by ' + p.author.display_name},
+    src ? context('↻', p.author.display_name + ' reposted', 'reposted') : null,
+    el('div', {class: 'ww-focal-head'}, avatar(p.author.display_name, p.author.id),
+      el('div', {class: 'ww-content'}, profileLink(p.author.id, p.author.display_name),
+        el('span', {class: 'ww-handle'}, '@' + p.author.id + (p.author.kind === 'organization' ? ' · Organization' : '')))),
+    p.parent ? replying(p.parent) : null,
+    p.text ? el('div', {class: 'ww-focal-text post-text'}, p.text) : null,
+    src ? quoteCard(src, 'Open original post') : null,
+    p.quoted ? quoteCard(p.quoted, 'Open quoted post') : null,
+    ...attachments(p),
+    el('p', {class: 'ww-stamp'}, el('a', {href: hashOf('post', p.id)}, timeEl(p.published_at, 'stamp')), el('span', {'aria-hidden': 'true'}, ' · '),
+      el('span', {'data-field': 'kind'}, KINDS[p.kind])),
+    el('p', {class: 'ww-permalink'}, p.link),
+    stats.length ? el('div', {class: 'ww-counts'}, ...stats) : null,
+    el('div', {class: 'ww-bar'}, el('span', {class: 'ww-saved', 'data-state': 'bookmark'}, p.bookmarked ? 'Saved ' + when(p.saved_at) : 'Not bookmarked'), control));
+}
+// The post page: the posts it replies to (root first, joined by a thread line), the post, the replies
+// below it, then the posts quoting it and who reposted it.
+async function showPost(ctx, r) {
+  const id = r.sel || r.arg;
+  const t = await read(ctx, T.thread, {id});
+  const {post: p} = await read(ctx, T.post, {id});
+  learn(p);
+  header({title: 'Post', back: back(r)});
+  // A repost's conversation is its source's; that one opens from "Open original post".
+  const own = t.focus_id === p.id;
+  const before = own ? t.posts.filter(x => x.relation === 'ancestor') : [], after = own ? t.posts.filter(x => x.relation === 'reply') : [];
+  const sections = {
+    replies: after.length ? el('section', {class: 'ww-replies', 'aria-label': 'Replies'}, el('h3', {class: 'ww-sr'}, 'Replies'), ...after.map(x => cell(x, r))) : null,
+    quotes: related('Quoted by', 'Quoted by', p.quotes, quoteRef),
+    reposts: related('Reposted by', 'Reposted by', p.reposted_by, reposter)
+  };
+  list.replaceChildren(...before.map(x => cell(x, r, {chain: true})), focal(p, sections, before.length > 0),
+    ...[sections.replies, sections.quotes, sections.reposts].filter(Boolean));
+}
+
+// ---------- writes ----------
+function bookmark(p) { return write(T.add, p, 'Bookmarked. It is on your Bookmarks page.', 'That post was already bookmarked; nothing changed.'); }
+async function write(tool, p, done, unchanged) {
+  if (busy) return;
+  const args = {id: p.id, expected_version: viewVersion};
+  const signature = tool + JSON.stringify(args);
+  if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
+  busy = true; loading(true);
+  try {
+    const result = await call(tool, {...args, request_id: pending.get(signature)});
+    pending.delete(signature);
+    if (await refresh({keepStatus: true}) !== false) say(result.changed === false ? unchanged : done);
+  } catch (error) {
+    // A lost response keeps its request ID: the retry is the same request, so Wirewalk cannot apply it
+    // twice. An answered failure needs a fresh read and a new request.
+    if (error.code === 'connection_lost') fail(Object.assign(Error('The connection dropped before Wirewalk answered. Try again: the same request is resent, so it cannot be applied twice.'), {code: error.code}));
+    else { pending.delete(signature); fail(error); }
+  } finally { busy = false; loading(false); }
+}
+function confirmRemove(p) {
+  const src = p.kind === 'repost' ? p.source : null, text = src ? src.text : p.text;
+  dialog.replaceChildren(el('form', {method: 'dialog'},
+    el('h2', {}, 'Remove this bookmark?'),
+    el('p', {}, 'This post by ' + p.author.display_name + ' will leave your Bookmarks. The post itself stays on Wirewalk.'),
+    text ? el('div', {class: 'ww-quote'}, el('span', {class: 'ww-quote-text'}, text)) : null,
+    el('div', {class: 'form-actions'},
+      el('button', {type: 'submit', value: 'cancel'}, 'Cancel'),
+      el('button', {type: 'submit', value: 'remove', class: 'primary'}, 'Remove'))));
+  dialog.onclose = () => {
+    if (dialog.returnValue === 'remove') write(T.remove, p, 'Bookmark removed.', 'That post was not bookmarked; nothing changed.');
+    else say('Bookmark kept.');
+  };
+  dialog.returnValue = '';
+  dialog.showModal();
+}
+
+// ---------- lists ----------
+// Reads the first page, then follows the cursor for the pages already shown on this list.
+async function pages(ctx, tool, args, r) {
+  const key = r.view + '/' + r.arg;
+  if (more.key !== key) more = {key, pages: 1};
+  let page = await read(ctx, tool, {...args, limit: PAGE}), posts = page.posts;
+  for (let i = 1; i < more.pages && page.next_cursor; i++) {
+    page = await read(ctx, tool, {...args, limit: PAGE, cursor: page.next_cursor});
+    posts = posts.concat(page.posts);
+  }
+  return {...page, posts};
+}
+// "Show more" while there is a next page; a closing note at the end of the list.
+function tail(page, shown, r, tool, args, end) {
+  if (!shown) return null;
+  if (!page.next_cursor) return el('div', {class: 'ww-empty ww-end', 'data-state': 'end'}, el('h3', {}, end[0]), el('p', {}, end[1]));
+  const holder = el('div', {class: 'ww-more'});
+  holder.append(el('button', {type: 'button', 'data-action': 'more', onclick: async () => {
+    if (busy) return;
+    busy = true; loading(true);
+    try {
+      const key = more.key, next = await call(tool, {...args, limit: PAGE, cursor: page.next_cursor});
+      if (more.key === key) more.pages++;
+      const total = shown + next.posts.length;
+      holder.replaceWith(...next.posts.map(p => cell(p, r)), ...[tail(next, total, r, tool, args, end)].filter(Boolean));
+      say('Showing ' + count(total) + ' of ' + plural(next.total, 'post', 'posts') + '.');
+      rendered();
+    } catch (error) {
+      fail(error.code === 'invalid_arguments' ? Object.assign(Error('This list changed since it was loaded. Refresh to start again from the newest posts.'), {code: error.code}) : error);
+    } finally { busy = false; loading(false); }
+  }}, 'Show more'), el('span', {class: 'ww-more-count'}, 'Showing ' + count(shown) + ' of ' + count(page.total)));
+  return holder;
+}
+async function showFeed(ctx, r) {
+  const page = await pages(ctx, T.feed, {}, r);
+  header({title: 'Home', sub: subtitle(el('span', {class: 'collection-count'}, plural(page.total, 'post', 'posts')))});
+  list.replaceChildren(...page.posts.map(p => cell(p, r)));
+  if (!page.posts.length) list.append(empty('Nothing posted yet', 'Public posts appear here, newest first.'));
+  else list.append(tail(page, page.posts.length, r, T.feed, {}, ['You’re all caught up', 'That’s the first post on Wirewalk. Newer posts appear at the top after a refresh.']));
+}
+function filterForm(f) {
+  const field = (text, input) => el('label', {class: 'ww-field'}, el('span', {}, text), input);
+  const kind = el('select', {name: 'kind'}, el('option', {value: ''}, 'Any type'), ...Object.entries(KINDS).map(([k, v]) => el('option', {value: k}, v)));
+  kind.value = f.kind || '';
+  const known = el('datalist', {id: 'known-authors'},
+    ...[...authors].sort((a, b) => a[1].localeCompare(b[1])).map(([id, name]) => el('option', {value: id}, name)));
+  const form = el('form', {class: 'ww-filter-form', 'aria-label': 'Search filters', onsubmit: ev => {
+    ev.preventDefault();
+    submitSearch({...Object.fromEntries(new FormData(form)), q: headSearch.value});
+  }},
+    field('Author', el('input', {name: 'author', value: f.author || '', list: 'known-authors', autocomplete: 'off', placeholder: 'Handle, for example green-line-ops'})), known,
+    field('Type', kind),
+    field('From', el('input', {type: 'date', name: 'since', value: f.since || ''})),
+    field('To', el('input', {type: 'date', name: 'until', value: f.until || ''})),
+    el('p', {class: 'ww-fine'}, 'From and To are whole days, midnight to midnight, in Wirewalk’s local time (the PDT or PST shown on posts), not your device’s time zone.'),
+    el('div', {class: 'ww-form-actions'},
+      el('button', {type: 'button', class: 'ww-pill', 'data-action': 'clear-filters', onclick: () => submitSearch({q: headSearch.value})}, 'Clear filters'),
+      el('button', {type: 'submit', class: 'ww-pill solid'}, 'Apply filters')));
+  const active = FILTERS.filter(k => k !== 'q' && f[k]).length;
+  return el('details', {class: 'ww-filters', open: active || !f.q ? '' : false}, el('summary', {}, active ? 'Filters (' + active + ')' : 'Filter by author, type or date'), form);
+}
+// The UTC offset in effect on a day: that of the newest post published by noon that day, else the clock's.
+async function dayOffset(ctx, date) {
+  const off = parts(clock)?.off || 'Z';
+  const {posts} = await read(ctx, T.search, {until: date + 'T12:00:00' + off, limit: 1});
+  return parts(posts[0]?.published_at)?.off || off;
+}
+const resultsHead = (title, total) => el('div', {class: 'ww-results'}, el('h2', {class: 'section-title'}, title),
+  total == null ? null : el('span', {class: 'collection-count'}, plural(total, 'post', 'posts')));
+async function showSearch(ctx, r) {
+  const f = searchParams(r.arg);
+  headSearch.value = f.q || '';
+  header({search: true});
+  const title = f.q ? 'Results for “' + f.q + '”' : 'Search';
+  list.replaceChildren(filterForm(f), resultsHead(title));
+  if (!FILTERS.some(k => f[k])) {
+    list.append(empty('Search Wirewalk', 'Find posts by their words, link titles and image descriptions, or filter by author, type and date.'));
+    return;
+  }
+  const invalid = text => Object.assign(Error(text), {code: 'invalid_arguments'});
+  if (f.author && !HANDLE.test(f.author)) throw invalid('Enter the author’s handle, for example green-line-ops.');
+  if ([f.since, f.until].some(d => d && !DATE.test(d))) throw invalid('Enter dates as year-month-day, for example 2026-10-10.');
+  if (f.since && f.until && f.since > f.until) throw invalid('The From date is after the To date.');
+  // Whole days at the offset in effect on each date, never the browser's time zone.
+  const args = {};
+  if (f.q) args.query = f.q;
+  if (f.author) args.author_id = f.author;
+  if (f.kind) args.kind = f.kind;
+  if (f.since) args.since = f.since + 'T00:00:00' + await dayOffset(ctx, f.since);
+  if (f.until) args.until = f.until + 'T23:59:59' + await dayOffset(ctx, f.until);
+  const page = await pages(ctx, T.search, args, r);
+  list.replaceChildren(filterForm(f), resultsHead(f.q ? title : 'Filtered posts', page.total), ...page.posts.map(p => cell(p, r)));
+  if (!page.posts.length) list.append(empty('No posts found', f.author ? 'Check the author’s handle, try other words, or remove a filter.' : 'Try other words, or remove a filter.'));
+  else list.append(tail(page, page.posts.length, r, T.search, args, ['End of results', 'No more posts match this search.']));
+}
+async function showBookmarks(ctx, r) {
+  const {bookmarks} = ctx.saved;
+  header({title: 'Bookmarks', sub: subtitle(el('span', {class: 'collection-count'}, plural(bookmarks.length, 'post', 'posts')), ' · Only you can see these')});
+  list.replaceChildren(...bookmarks.map(b => cell(b.post, r, {note: 'Saved ' + short(b.saved_at)})));
+  if (!bookmarks.length) list.append(empty('No bookmarks yet', can(T.add)
+    ? 'Use ☆ on a post, or Bookmark on its page, to keep it here. Only you can see your bookmarks.'
+    : 'This account has read-only access, so it cannot bookmark posts.'));
+}
+async function showAccount(ctx, r) {
+  const {account: a, recent_posts: posts} = await read(ctx, T.account, {id: r.arg, limit: PAGE});
+  authors.set(a.id, a.display_name);
+  header({title: a.display_name, sub: subtitle(el('span', {class: 'collection-count'}, plural(a.post_count, 'post', 'posts'))), back: back(r)});
+  const fact = (field, symbol, ...value) => el('span', {class: 'ww-fact', 'data-field': field}, el('span', {'aria-hidden': 'true'}, symbol), ...value);
+  list.replaceChildren(
+    el('section', {class: 'ww-profile', 'data-account-id': a.id, 'aria-label': 'Profile'},
+      el('div', {class: 'ww-banner', 'aria-hidden': 'true'}),
+      avatar(a.display_name, a.id, 'large'),
+      el('p', {class: 'ww-profile-name'}, a.display_name),
+      el('p', {class: 'ww-profile-handle'}, el('span', {class: 'ww-handle'}, '@' + a.id), el('span', {class: 'ww-kind'}, a.kind === 'organization' ? 'Organization' : 'Person')),
+      a.bio ? el('p', {class: 'ww-bio'}, a.bio) : null,
+      el('p', {class: 'ww-facts'},
+        a.location ? fact('location', '⌖', el('span', {class: 'ww-value'}, a.location)) : null,
+        fact('link', '↗', el('span', {class: 'ww-value'}, a.link.replace(/^https:\/\//, ''))),
+        fact('joined', '▦', 'Joined ', el('span', {class: 'ww-value'}, day(a.joined_at)))),
+      el('p', {class: 'ww-profile-count'}, el('strong', {}, count(a.post_count)), ' ', a.post_count === 1 ? 'post' : 'posts')),
+    el('div', {class: 'ww-tabs'}, el('h3', {class: 'ww-tab'}, 'Posts')),
+    ...posts.map(p => cell(p, r)));
+  if (!posts.length) list.append(empty('No posts yet', a.display_name + ' has not posted yet.'));
+  else if (a.post_count > posts.length) list.append(el('div', {class: 'ww-more'},
+    el('button', {type: 'button', 'data-action': 'all-posts', onclick: () => submitSearch({author: a.id})}, 'Search all ' + plural(a.post_count, 'post', 'posts')),
+    el('span', {class: 'ww-more-count'}, 'Showing the ' + count(posts.length) + ' most recent')));
+}
+const VIEWS = {feed: showFeed, search: showSearch, bookmarks: showBookmarks, account: showAccount, post: showPost};
+const MISSING = {post: 'Post not found', account: 'Account not found', search: 'Search not run'};
+
+// ---------- refresh ----------
+// data-renders counts completed renders and data-rendered names the route shown, so tests and
+// assistive tools can tell when a navigation, "Show more" or write has finished.
+let ticket = 0, renders = 0, lastKey = '';
+function rendered() { root.dataset.rendered = location.hash; root.dataset.renders = String(++renders); }
+async function refresh({keepStatus = false} = {}) {
+  const mine = ++ticket, r = route(), ctx = {version: null};
+  loading(true);
+  try {
+    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    feedTotal = (await read(ctx, T.feed, {limit: 1})).total; // Wirewalk's clock, for times and day filters
+    ctx.saved = await read(ctx, T.bookmarks);
+    if (mine !== ticket) return;
+    const key = [r.view, r.arg, r.sel].join('/'), moved = key !== lastKey;
+    lastKey = key;
+    if (r.view === 'search') lastSearch = r.arg;
+    if (moved) sideSearch.value = '';
+    frame(r, ctx.saved.bookmarks.length);
+    try { await (onPost(r) ? showPost : VIEWS[r.view])(ctx, r); }
+    catch (error) {
+      if (!['not_found', 'invalid_arguments'].includes(error.code) || mine !== ticket) throw error;
+      viewVersion = ctx.version;
+      const title = MISSING[onPost(r) ? 'post' : r.view] || 'Not found', state = empty(title, error.message, 'Go back to Home, search, or open your Bookmarks.');
+      if (r.view === 'search' && !r.sel) { header({search: true}); list.replaceChildren(filterForm(searchParams(r.arg)), resultsHead(title), state); }
+      else { header({title, back: back(r)}); list.replaceChildren(state); }
+      if (moved) window.scrollTo(0, 0);
+      fail(error);
+      rendered();
+      return false;
+    }
+    if (mine !== ticket) return;
+    viewVersion = ctx.version;
+    if (moved) window.scrollTo(0, history.state?.scroll || 0);
+    if (!keepStatus) say('Up to date as of ' + when(clock) + '.', 'quiet');
+    rendered();
+    return true;
+  } catch (error) { if (mine === ticket) fail(error); return false; }
+  finally { if (mine === ticket && !busy) loading(false); }
+}
+
+// ---------- styles: Wirewalk's colours on a three-column timeline layout ----------
+const CSS = `
+:root{--ww-accent:#3269c9;--ww-accent-dark:#2453a6;--ww-soft:#eaf1fd;--ww-text:#1c2738;--ww-muted:#5f6c80;--ww-line:#e3e8ef;
+  --ww-frame:#cdd6e2;--ww-page:#f5f7fb;--ww-hover:#f6f8fc;--ww-red:#b3261e;--ww-head:56px}
+body{background:var(--ww-page);color:var(--ww-text);font-size:15px;line-height:1.4}
+#app{min-height:100vh}
+#records{max-height:none;overflow:visible}
+a{color:inherit}
+.ww-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+.ww-shell{display:grid;grid-template-columns:275px 600px 380px;justify-content:center;min-height:100vh}
+
+/* left: wordmark, navigation, your account */
+.ww-left{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:flex-start;padding:6px 12px 16px;gap:4px}
+.ww-brand{margin:0 0 6px}
+.ww-brand a{display:inline-flex;align-items:center;gap:10px;padding:10px 12px;border-radius:999px;text-decoration:none;font-size:23px;font-weight:800;letter-spacing:-.03em;color:var(--ww-text)}
+.ww-brand a:hover{background:var(--ww-soft)}
+.ww-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--ww-accent);color:#fff;font-size:21px;letter-spacing:0}
+.ww-nav{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.ww-nav-item{display:inline-flex;align-items:center;gap:18px;padding:12px 22px 12px 12px;border-radius:999px;font-size:20px;color:var(--ww-text);text-decoration:none}
+.ww-nav-item:hover{background:var(--ww-soft)}
+.ww-nav-item[aria-current=page]{font-weight:800}
+.ww-nav-item[aria-current=page] .ww-ico{color:var(--ww-accent)}
+.ww-ico{display:inline-grid;place-items:center;flex:none;position:relative;color:inherit;line-height:1}
+.ww-nav .ww-ico{width:26px;height:26px;font-size:25px}
+.ww-ico.home::before{content:"";width:23px;height:22px;background:currentColor;clip-path:polygon(50% 0,100% 44%,87% 44%,87% 100%,61% 100%,61% 66%,39% 66%,39% 100%,13% 100%,13% 44%,0 44%)}
+.ww-ico.search::before{content:"";position:absolute;left:3px;top:3px;width:12px;height:12px;border:2.5px solid currentColor;border-radius:50%}
+.ww-ico.search::after{content:"";position:absolute;left:17px;top:14px;width:2.6px;height:9px;border-radius:2px;background:currentColor;transform:rotate(-45deg)}
+.ww-me{margin-top:auto;display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:999px}
+.ww-me-text{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.ww-me-text span{color:var(--ww-muted);font-size:14px}
+.ww-you{position:relative;overflow:hidden;background:#dbe4f3}
+.ww-you::before{content:"";position:absolute;left:13px;top:8px;width:14px;height:14px;border-radius:50%;background:#8197bf}
+.ww-you::after{content:"";position:absolute;left:6px;top:25px;width:28px;height:24px;border-radius:50% 50% 0 0;background:#8197bf}
+
+/* centre: the timeline column */
+.ww-main{min-width:0;min-height:100vh;background:#fff;border-left:1px solid var(--ww-line);border-right:1px solid var(--ww-line);padding-bottom:96px}
+.ww-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;min-height:var(--ww-head);padding:4px 16px;background:#fffffff5;backdrop-filter:blur(12px);border-bottom:1px solid var(--ww-line)}
+.ww-titles{min-width:0;flex:1}
+.ww-head .section-title{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ww-sub{color:var(--ww-muted);font-size:13px;line-height:16px}
+.ww-sub .collection-count,.ww-results .collection-count{background:none;padding:0;border-radius:0;font-size:inherit;color:inherit}
+.ww-back{display:grid;place-items:center;width:36px;height:36px;margin-left:-6px;padding:0;border:0;border-radius:50%;background:transparent;font-size:21px;flex:none}
+.ww-back:hover{background:var(--ww-soft);border-color:transparent}
+.ww-refresh{margin-left:auto;flex:none;border:1px solid var(--ww-frame);border-radius:999px;background:#fff;padding:5px 14px;font-weight:700;font-size:14px}
+.ww-refresh:hover{background:var(--ww-soft);border-color:var(--ww-frame)}
+.ww-note{padding:12px 16px;background:#fff7e3;border-bottom:1px solid #efdcaa;color:#664d0f;font-size:14px}
+
+/* search boxes */
+.ww-search{position:relative;display:flex;align-items:center;flex:1;min-width:0}
+.ww-search[hidden]{display:none}
+.ww-search .ww-ico{position:absolute;left:14px;width:22px;height:22px;color:var(--ww-muted);transform:scale(.78);pointer-events:none}
+.ww-search input{width:100%;height:42px;border:1px solid transparent;border-radius:999px;background:#edf1f7;padding:0 16px 0 44px;font-size:15px}
+.ww-search input:focus{background:#fff;border-color:var(--ww-accent)}
+
+/* post cells */
+.ww-post{display:block;padding:12px 16px;border-bottom:1px solid var(--ww-line);cursor:pointer;transition:background .15s}
+.ww-post:hover{background:var(--ww-hover)}
+.ww-context{display:flex;gap:12px;align-items:center;margin:-2px 0 4px;color:var(--ww-muted);font-size:13px;font-weight:700}
+.ww-context-icon{width:40px;flex:none;text-align:right;font-size:14px}
+.ww-context[data-state=saved] .ww-context-icon{color:var(--ww-accent)}
+.ww-row{display:flex;gap:12px;align-items:stretch}
+.ww-gutter{position:relative;flex:none;width:40px}
+.ww-content{flex:1;min-width:0;display:flex;flex-direction:column}
+.ww-line{display:flex;align-items:baseline;gap:4px;min-width:0;white-space:nowrap}
+.ww-name{font-weight:700;color:var(--ww-text);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
+.ww-name:hover,.ww-time:hover,.ww-stamp a:hover,.ww-replying a:hover{text-decoration:underline}
+.ww-handle{color:var(--ww-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 60 auto}
+.ww-who{display:flex;align-items:baseline;gap:4px;flex:0 1 auto;min-width:0}
+.ww-who>:first-child{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ww-dot{color:var(--ww-muted)}
+.ww-time{flex:none;color:var(--ww-muted);text-decoration:none}
+.ww-time time,.ww-stamp time,.ww-line time,.ww-quote-head time{color:inherit;font-size:inherit}
+.ww-line time{flex:none;color:var(--ww-muted)}
+.ww-replying{color:var(--ww-muted);margin-top:1px}
+.ww-replying a{color:var(--ww-accent);text-decoration:none}
+.ww-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+.ww-muted{color:var(--ww-muted)}
+.ww-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;flex:none;color:#fff;font-weight:700;font-size:15px;text-decoration:none;letter-spacing:.02em}
+.ww-avatar.mini{width:20px;height:20px;font-size:9px}
+.tone-0{background:#3269c9}.tone-1{background:#2b7f6f}.tone-2{background:#7a55b8}.tone-3{background:#b5632a}.tone-4{background:#4b6584}.tone-5{background:#a63f63}
+.ww-quote{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:12px;border:1px solid var(--ww-frame);border-radius:16px;color:var(--ww-text);text-decoration:none;background:#fff}
+a.ww-quote:hover{background:#f3f6fb}
+.ww-quote-head{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;color:var(--ww-muted)}
+.ww-quote-head time{flex:none}
+.ww-quote-head strong{color:var(--ww-text);overflow:hidden;text-overflow:ellipsis}
+.ww-quote-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.ww-open{align-self:flex-start;margin-top:6px;border:1px solid var(--ww-frame);border-radius:999px;background:#fff;padding:5px 14px;font-weight:700;font-size:14px;color:var(--ww-accent)}
+.ww-open:hover{background:var(--ww-soft);border-color:var(--ww-frame)}
+.ww-card{display:flex;margin-top:12px;border:1px solid var(--ww-frame);border-radius:16px;overflow:hidden;background:#fff}
+.ww-card-thumb{display:grid;place-items:center;width:104px;flex:none;background:#edf1f7;color:#8291a8;font-size:28px;border-right:1px solid var(--ww-frame)}
+.ww-card-body{display:flex;flex-direction:column;gap:2px;padding:10px 12px;min-width:0}
+.ww-card-site{color:var(--ww-muted);font-size:13px}
+.ww-card-text{color:var(--ww-muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ww-media{display:flex;flex-direction:column;justify-content:center;gap:6px;margin-top:12px;min-height:112px;padding:16px 18px;border:1px solid #d9e0ea;border-radius:16px;background:#e9edf3;color:#33425a}
+.ww-media-label{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#56647b}
+.ww-actions{display:flex;align-items:center;margin:4px -8px -6px 0;color:var(--ww-muted);font-size:13px}
+.ww-stat{display:inline-flex;align-items:center;gap:6px;min-width:76px;padding:6px 0}
+.ww-stat .ww-ico{width:18px;height:18px;font-size:16px}
+.ww-ico.replies::before{content:"";width:13px;height:11px;border:1.7px solid currentColor;border-radius:7px 7px 7px 2px}
+.ww-gap{flex:1}
+.ww-toggle{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ww-muted);font-size:19px;line-height:1}
+.ww-toggle:hover{background:var(--ww-soft);color:var(--ww-accent);border-color:transparent}
+.ww-toggle[aria-pressed=true]{color:var(--ww-accent)}
+
+/* the post page */
+.ww-post.chain{border-bottom:0;padding-bottom:0}
+.ww-post.chain .ww-gutter::after{content:"";position:absolute;left:19px;top:44px;bottom:0;width:2px;background:var(--ww-frame)}
+.ww-post.chain .ww-actions{margin-bottom:2px}
+.ww-focal{position:relative;padding:12px 16px 0;border-bottom:1px solid var(--ww-line);scroll-margin-top:var(--ww-head)}
+.ww-focal.chained::before{content:"";position:absolute;left:35px;top:0;height:12px;width:2px;background:var(--ww-frame)}
+.ww-focal-head{display:flex;gap:12px;align-items:center}
+.ww-focal-head .ww-content{line-height:1.3}
+.ww-focal .ww-replying{margin-top:10px}
+.ww-focal-text{margin-top:12px;font-size:17px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ww-stamp{margin-top:16px;color:var(--ww-muted)}
+.ww-stamp a{color:inherit;text-decoration:none}
+.ww-permalink{color:var(--ww-muted);font-size:13px;padding-bottom:14px;border-bottom:1px solid var(--ww-line);overflow-wrap:anywhere}
+.ww-counts{display:flex;flex-wrap:wrap;gap:4px 20px;padding:14px 0;border-bottom:1px solid var(--ww-line)}
+.ww-count{padding:0;border:0;background:transparent;color:var(--ww-muted);font-size:15px}
+button.ww-count:hover{background:transparent;text-decoration:underline}
+.ww-count strong{color:var(--ww-text)}
+.ww-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 0}
+.ww-saved{color:var(--ww-muted);font-size:14px}
+.ww-bookmark{display:inline-flex;align-items:center;gap:8px;flex:none;margin-left:auto;border:1px solid var(--ww-frame);border-radius:999px;background:#fff;padding:7px 18px;font-weight:700;white-space:nowrap}
+.ww-bookmark span{font-size:17px;line-height:1}
+.ww-bookmark:hover{background:var(--ww-soft);border-color:var(--ww-frame)}
+.ww-bookmark[aria-pressed=true]{background:var(--ww-soft);border-color:#b8cbed;color:var(--ww-accent)}
+.ww-replies,.ww-related{scroll-margin-top:var(--ww-head)}
+.ww-related>h3{padding:16px 16px 12px;font-size:17px;font-weight:800;border-bottom:1px solid var(--ww-line);background:#fafbfd}
+.ww-ref{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--ww-line);text-decoration:none;color:var(--ww-text)}
+.ww-ref:hover{background:var(--ww-hover)}
+
+/* profile */
+.ww-profile{padding:0 16px 14px;border-bottom:1px solid var(--ww-line)}
+.ww-banner{height:190px;margin:0 -16px;background:#cbd9f1}
+.ww-avatar.large{width:134px;height:134px;margin-top:-67px;border:4px solid #fff;font-size:44px}
+.ww-profile-name{margin-top:12px;font-size:20px;font-weight:800;line-height:24px}
+.ww-profile-handle{display:flex;align-items:center;gap:8px}
+.ww-kind{border:1px solid var(--ww-frame);border-radius:999px;padding:0 8px;font-size:12px;color:var(--ww-muted)}
+.ww-bio{margin-top:12px;white-space:pre-wrap}
+.ww-facts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:12px;color:var(--ww-muted)}
+.ww-fact{display:inline-flex;gap:5px}
+.ww-profile-count{margin-top:12px;color:var(--ww-muted)}
+.ww-profile-count strong{color:var(--ww-text)}
+.ww-tabs{display:flex;border-bottom:1px solid var(--ww-line)}
+.ww-tab{position:relative;padding:16px 28px;font-size:15px;font-weight:700}
+.ww-tab::after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:4px;border-radius:2px;background:var(--ww-accent)}
+
+/* lists: Show more, ends, empty and not-found states */
+.ww-more{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ww-line)}
+.ww-more button{flex:1;padding:16px;border:0;border-radius:0;background:transparent;text-align:left;color:var(--ww-accent);font-size:15px}
+.ww-more button:hover{background:var(--ww-hover)}
+.ww-more-count{padding-right:16px;color:var(--ww-muted);font-size:13px}
+.ww-empty{max-width:420px;margin:0 auto;padding:40px 24px}
+.ww-empty h3{font-size:28px;font-weight:800;line-height:1.2;margin-bottom:8px;color:var(--ww-text)}
+.ww-empty p{color:var(--ww-muted)}
+.ww-empty p+p{margin-top:8px}
+.ww-end{text-align:center}
+.ww-end h3{font-size:20px}
+
+/* search page */
+.ww-filters{border-bottom:1px solid var(--ww-line)}
+.ww-filters summary{padding:12px 16px;cursor:pointer;color:var(--ww-accent);font-weight:700}
+.ww-filters summary:hover{background:var(--ww-hover)}
+.ww-filter-form{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 16px 16px}
+.ww-field{display:grid;gap:4px;font-size:13px;color:var(--ww-muted)}
+.ww-field span{font-weight:700}
+.ww-field input,.ww-field select{border-radius:6px;border-color:var(--ww-frame);color:var(--ww-text)}
+.ww-filter-form .ww-fine{grid-column:1/-1}
+.ww-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px}
+.ww-pill{border:1px solid var(--ww-frame);border-radius:999px;background:#fff;padding:7px 18px;font-weight:700}
+.ww-pill.solid{background:var(--ww-accent);border-color:var(--ww-accent);color:#fff}
+.ww-pill.solid:hover{background:var(--ww-accent-dark)}
+.ww-results{display:flex;align-items:baseline;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ww-line)}
+.ww-results .section-title{font-size:20px;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
+.ww-results .collection-count{color:var(--ww-muted);white-space:nowrap}
+.ww-fine{color:var(--ww-muted);font-size:13px}
+
+/* right: search and about this feed */
+.ww-side{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:16px;padding:6px 0 24px 30px;max-height:100vh}
+.ww-side .ww-search{flex:none;padding:4px 0}
+.ww-box{border:1px solid var(--ww-line);border-radius:16px;background:#fff;padding:14px 16px}
+.ww-box h2{font-size:20px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
+.ww-box dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0}
+.ww-box dt{color:var(--ww-muted)}
+.ww-box dd{margin:0;font-weight:700}
+
+/* status messages, as a toast over the bottom of the page */
+#status{position:fixed;left:50%;bottom:24px;z-index:30;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 32px));height:auto;min-height:0;
+  padding:12px 20px;border-radius:10px;background:var(--ww-accent);color:#fff;font-size:15px;line-height:1.4;box-shadow:0 8px 28px #13254433;pointer-events:none}
+#status[data-error=true]{height:auto;min-height:0;background:var(--ww-red);color:#fff}
+#status[data-tone=quiet]{position:fixed;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;box-shadow:none}
+
+/* the remove confirmation */
+.ww-dialog{max-width:360px;padding:28px;border:0;border-radius:18px}
+.ww-dialog h2{font-size:20px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
+.ww-dialog p{color:var(--ww-muted)}
+.ww-dialog .ww-quote{margin-top:14px}
+.ww-dialog .form-actions{flex-direction:column-reverse;gap:10px;margin-top:22px}
+.ww-dialog .form-actions button{width:100%;height:44px;border-radius:999px;font-weight:700;border:1px solid var(--ww-frame);background:#fff}
+.ww-dialog .form-actions .primary{background:var(--ww-red);border-color:var(--ww-red);color:#fff;box-shadow:none}
+
+/* narrower windows: icon navigation, then no right column, then one column with a bottom bar */
+@media (max-width:1279px){
+  .ww-shell{grid-template-columns:88px 600px 320px}
+  .ww-left{align-items:center}
+  .ww-wordmark,.ww-nav-label,.ww-me-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+  .ww-brand a,.ww-nav-item{padding:12px}
+  .ww-me{width:auto}
+  .ww-side{padding-left:20px}
+}
+@media (max-width:1023px){.ww-shell{grid-template-columns:88px minmax(0,600px)}.ww-side{display:none}}
+@media (max-width:699px){
+  .ww-shell{display:block}
+  .ww-left{position:fixed;inset:auto 0 0 0;z-index:20;height:auto;padding:0;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--ww-line)}
+  .ww-brand,.ww-me{display:none}
+  .ww-nav{flex-direction:row;justify-content:space-around;width:100%}
+  .ww-nav-item{flex-direction:column;gap:2px;padding:6px 14px 8px;font-size:12px;border-radius:12px}
+  .ww-nav-label{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none}
+  .ww-nav .ww-ico{width:24px;height:24px;font-size:22px;transform:scale(.92)}
+  .ww-main{border:0;padding-bottom:120px}
+  .ww-head{gap:12px;padding:4px 12px}
+  .ww-head .ww-search input{height:38px}
+  .ww-post{padding:12px}
+  .ww-focal{padding:12px 12px 0}
+  .ww-focal.chained::before{left:31px}
+  .ww-profile{padding:0 12px 14px}
+  .ww-banner{height:120px;margin:0 -12px}
+  .ww-avatar.large{width:80px;height:80px;margin-top:-40px;font-size:28px;border-width:3px}
+  .ww-filter-form{grid-template-columns:1fr}
+  .ww-stat{min-width:60px}
+  .ww-card-thumb{width:64px;font-size:22px}
+  #status{bottom:84px}
+}
+`;
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(CSS);
+document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+
+// ---------- start ----------
+(async () => {
+  try {
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) {
+      ({csrf} = await request('/session', 'POST', {token}));
+      history.replaceState({depth: 0}, '', location.pathname + '#/feed');
+    } else ({csrf} = await request('/session'));
+    depth = history.state?.depth || 0;
+    await refresh();
+  } catch (error) { fail(error); loading(false); }
+})();

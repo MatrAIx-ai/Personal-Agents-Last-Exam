@@ -4,7 +4,7 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Wirewalk is a fi
 
 - **Proposal:** [Environment proposal #209](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/209) (`proposals/environment/wirewalk.md`), plan approved at `ef524fc1b1882ead45879862862b96b360ee8cfc`. The approval keeps Wirewalk a standalone reader rather than an extension of Postyard (#168). Postyard and Belltower (#172) remain related, independent work.
 - **Domains:** News & information (primary); Social & communities.
-- **Interface:** Agent MCP and Infra MCP through the public runtime. MCP only: no GUI and no reviewer console, as approved.
+- **Interface:** Agent MCP and Infra MCP through the public runtime, and a business web page for the public Web Host (`gui/`, see [Web page](#web-page)). The web page was added after plan approval, at the reviewer's request on #209; it uses only the Agent tools below.
 - **Package dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0) at reference revision `a4bce02`. No other Apps, packages, network access or credentials. `app.json` declares no dependencies.
 - **Scenario dependencies (walkthrough only):** Mail 1.3.0 (`examples/apps/mail`), Calendar 1.3.0 (`examples/apps/calendar`) and Messaging (`runtime/messaging`), all from this checkout. Wirewalk neither publishes nor receives cross-App notifications (proposal §3). The train and wildfire alerts are ordinary Mail messages: the agent sends them from a sending mailbox, and the host relays them to the user's inbox over Mail's own Mail-to-Mail channel. Following the [integration guide](../../docs/app-integrations.md), a scenario-specific recipient belongs in the run assembly, so Mail is not pinned as a package dependency.
 
@@ -211,7 +211,7 @@ node runtime/build-contracts.cjs --check
 
 `npm run walkthrough` finds the runtime, Mail and Calendar the same way `service.cjs` finds the runtime: by walking up to the checkout, or through `PALE_RUNTIME_ROOT`. It needs no network or model API and cleans up its temporary state. It refuses to run unless Mail and Calendar are 1.3.0. The report includes the package SHA-256, runtime, Mail and Calendar versions and the Node version.
 
-Only the walkthrough and the dataset demo read files outside this package; the tests, `examples/run.cjs` and the verifier never load them. The dataset demo uses only `runtime/prepare.cjs`, `runtime/client.cjs` and `runtime/verify.cjs` from the first row below. These are scenario-only dependencies (proposal §3):
+Only the walkthrough, the dataset demo, the web-page launcher and the browser test read files outside this package; the business tests, `examples/run.cjs` and the verifier never load them. The dataset demo uses only `runtime/prepare.cjs`, `runtime/client.cjs` and `runtime/verify.cjs` from the first row below; the launcher and the browser test also use the Web Host, `runtime/web/server.cjs` (see [Web page](#web-page)). These are scenario-only dependencies (proposal §3):
 
 | File in the checkout | Use |
 | --- | --- |
@@ -221,6 +221,36 @@ Only the walkthrough and the dataset demo read files outside this package; the t
 | `examples/registry.mail.json`, `examples/registry.calendar.json` | Registries that start the real Mail and Calendar packages |
 | `examples/apps/mail/app.json`, `examples/apps/calendar/app.json` | Version check (1.3.0) |
 | `examples/apps/mail/src/publisher.cjs` | Mail's own `notification()` builder, which the approval review names for the wire message. `examples/workflows/mail-to-mail/run.cjs` uses it the same way |
+
+## Web page
+
+`gui/` is Wirewalk's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows; the page holds no data of its own. Start it with the evaluation dataset, from the repository root:
+
+```sh
+node apps/wirewalk/examples/web.cjs                       # prints an access link; sandbox policy (reads and bookmarks)
+node apps/wirewalk/examples/web.cjs --profile scenario    # a fresh run with the read-only Task policy
+```
+
+Options: `--run` (default `web-demo`), `--state-dir`, `--clock` (default: the dataset clock, 2026-10-10 21:10 Pacific) and `--port`. The dataset is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state.
+
+The layout follows X's desktop web page with Wirewalk's own name and colours: navigation on the left (Home, Search, Bookmarks and your account), one timeline column in the centre under a sticky header, and on the right a search box and an "About this feed" box (the number of public posts, Wirewalk's clock and your bookmark count). At phone width it is a single column with the navigation in a bar at the bottom.
+
+- **Home:** the public feed, newest first, 20 posts at a time with **Show more** (the feed cursor), and a closing note at the first post.
+- **Post cells:** a round avatar with initials, the author name and handle, the time in the post's own offset (PDT or PST), "Replying to" for replies, a "reposted" line above a shared post, the quoted post as a bordered card, link cards and image alt text in a box labelled "Image description". The image file itself is not readable over the Agent connection, so the alt text stands in for it. Under each post: its reply, repost and quote counts, and ☆ to bookmark it on the right.
+- **Post page:** opened from a post's time (or anywhere on the post). A back arrow and "Post" head the page; the posts it replies to come first (root first, joined by a thread line), then the post in larger text with its full time, type, link and counts, and **Bookmark**; then the replies below it, the posts quoting it (**Quoted by**) and who reposted it (**Reposted by**). A quote's **Open quoted post** opens its source. The route keeps the list the post was opened from, so a reload reopens the same page and the back arrow returns to that list.
+- **Search:** the search box sits in the page header; optional author handle, post type and date filters fold out below it, with **Show more**. Dates are whole days in Wirewalk's local time, not the browser's. The search and its filters are part of the route, so a reload keeps them.
+- **Profiles:** a banner, the avatar, display name, handle, kind, bio, location, profile link, join date and post count, then recent posts, with a search for all of the account's posts.
+- **Bookmarks:** this reader's private bookmarks, most recently saved first, each with the time it was saved. ☆ under a post or **Bookmark** on its page adds one; ★ removes it after a confirmation that can be cancelled. Wirewalk's tools do not return the reader's own name or handle, so the account row and the Bookmarks header show the private bookmark count instead.
+- **Writes** send the version read for the current view and a request ID. A change made elsewhere in the meantime is reported, not overwritten; **Refresh** in the header reloads. After a lost response, a retry resends the same request, so a bookmark is applied once. Confirmations and errors appear in a message at the bottom of the page.
+- **Read-only runs:** under the `scenario` policy the bookmark toggles are hidden, a note under the header says why, and the Host refuses the bookmark tools.
+
+Browser acceptance (needs the repository's pinned Playwright: `npm ci` and `npx playwright install chromium` at the repository root):
+
+```sh
+node apps/wirewalk/tests/browser.cjs [--out DIR]          # default .artifacts/wirewalk-web/: report.json and screenshots
+```
+
+It drives the real controls in Chromium for each workflow and checks every outcome through a separate Agent MCP client on the same run. For the two-account check it loads Dario's task data (`examples/task-data`) into a second instance through Infra. The workflow evidence (reference product, ordered steps, screenshots and results) is indexed in [`docs/validation/wirewalk/evidence/README.md`](../../docs/validation/wirewalk/evidence/README.md).
 
 ## Proposal checks and evidence
 
@@ -327,12 +357,13 @@ These fill in details the proposal leaves open; none adds a workflow or a depend
 | `src/events.cjs` | `post.publish` handler |
 | `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers and the optional diagnostics adapter (IDs and counts only) |
 | `schemas/` | Seed, event and state schemas plus the shared bundle, dataset, catalog, descriptor, quality and resource contracts |
-| `contribution/` | Contribution declaration, dataset provenance, asset catalog |
+| `contribution/` | Contribution declaration, GUI declaration (`gui.json`), dataset provenance, asset catalog |
+| `gui/` | Business web page: `index.html` and its controller `src/app.js`; `src/view.js` is the legacy reviewer renderer |
 | `assets/` | The rendered station-board PNG |
 | `fixtures/` | Minimal seed (Priya), binding, policies, clock |
 | `data/evaluation/` | The 2025-2026 evaluation dataset: seed, binding, policies, clock, its own `dataset.json` and asset catalog |
-| `examples/` | App-only example, approved event, wildfire events, Mail wire fixture, task data for Dario, real-MCP walkthrough, real-MCP dataset demo |
-| `tests/` | Business tests, App-only harness, board renderer and PNG codec, verifier cases, schema validator, the text-and-time check (`text-time.cjs`) |
+| `examples/` | App-only example, approved event, wildfire events, Mail wire fixture, task data for Dario, real-MCP walkthrough, real-MCP dataset demo, web-page launcher (`web.cjs`) |
+| `tests/` | Business tests, App-only harness, board renderer and PNG codec, verifier cases, schema validator, the text-and-time check (`text-time.cjs`), browser acceptance (`browser.cjs`, not part of `npm test`) |
 | `dev/` | Maintainer scripts that regenerate the schemas, `tools.json`, fixtures, events, task data, image, catalogs and dataset counts, build the evaluation dataset (`build-dataset.cjs`) and report its coverage (`coverage-report.cjs`). They reproduce the committed files byte for byte and are not run by the verifier; the business tests check the evaluation dataset's counts and hash. |
 
 ## Limitations
@@ -344,4 +375,4 @@ These fill in details the proposal leaves open; none adds a workflow or a depend
 - **One reader per instance.** Each App instance holds one reader account. The public history is copied into each instance, so Infra applies every `post.publish` event to every reader instance in the run.
 - **Search.** Search matches the start of words, ignoring case and accents. There is no ranking, recommendation or trending.
 - **Notifications.** Wirewalk neither publishes nor receives cross-App notifications; alerts are drafted and sent with Mail.
-- **Interface.** MCP only: no GUI and no reviewer console.
+- **Web page.** A local, single-reader page for the loopback Web Host: no sign-in, notifications or following, and no reviewer console. Images appear as their alt text, and the author filter takes a handle, since no tool lists accounts.
