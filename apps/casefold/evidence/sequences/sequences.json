@@ -53,6 +53,13 @@
               ]
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 2,
@@ -96,6 +103,13 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 2,
@@ -116,6 +130,13 @@
               "case_id": "LEASE-2026-ORTIZ"
             },
             "result": 0
+          },
+          "shown": {
+            "status_line": "1 file ready to send.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": false,
           "version": {
@@ -141,6 +162,13 @@
             "result": [
               "f930b6bc8dbb88a818dd9f66ec9ea0723ae693e30718e5df0da0f0a790de2dd6"
             ]
+          },
+          "shown": {
+            "status_line": "Received. Receipt rc-0001 is kept with the item.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Files received"
           },
           "gui_equals_mcp": true,
           "version": {
@@ -185,6 +213,13 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0002 is kept with the item.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 2,
@@ -228,6 +263,13 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 2,
@@ -270,6 +312,13 @@
                 "base_status": "accepted"
               }
             ]
+          },
+          "shown": {
+            "status_line": "Ready.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -320,6 +369,13 @@
               ]
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 3,
@@ -330,6 +386,63 @@
         },
         {
           "step": 2,
+          "name": "empty-case",
+          "action": "Open the closed 2024 return (CP-2024-ROWAN)",
+          "expected": "Empty states: the firm requested no documents and nothing was uploaded; a closed banner and no Upload button",
+          "gui_check": {
+            "items": 0,
+            "empty": [
+              "decisions",
+              "notes",
+              "requests",
+              "uploads"
+            ],
+            "upload_buttons": 0,
+            "status": "closed"
+          },
+          "mcp_check": {
+            "calls": [
+              {
+                "tool": "casefold.cases.get",
+                "args": {
+                  "case_id": "CP-2024-ROWAN"
+                },
+                "status": "ok"
+              },
+              {
+                "tool": "casefold.submissions.list",
+                "args": {
+                  "case_id": "CP-2024-ROWAN"
+                },
+                "status": "ok"
+              }
+            ],
+            "result": {
+              "items": 0,
+              "submissions": 0,
+              "status": "closed"
+            }
+          },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
+          "gui_equals_mcp": [
+            "items",
+            "status"
+          ],
+          "version": {
+            "epoch": 3,
+            "revision": 0
+          },
+          "virtual_now": "2026-02-16T09:00:00-08:00",
+          "screenshot": "sequences/1-requests/02-empty-case.jpg"
+        },
+        {
+          "step": 3,
           "name": "case",
           "action": "Open CP-2025-ROWAN",
           "expected": "Six items with current revision and derived status: W-2 and 1099-SA accepted, the optional dependent care statement overdue, the rest open; cutoff 2026-04-01 17:00 PDT under the firm's reject policy",
@@ -403,16 +516,23 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 3,
             "revision": 0
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/1-requests/02-case.jpg"
+          "screenshot": "sequences/1-requests/03-case.jpg"
         },
         {
-          "step": 3,
+          "step": 4,
           "name": "request-added",
           "action": "The firm adds rq-07 (Infra event casefold.request.added); Refresh",
           "expected": "rq-07 appears with revision 1 and reads open",
@@ -424,16 +544,23 @@
             },
             "result": "open"
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 3,
             "revision": 1
           },
           "virtual_now": "2026-02-16T17:01:00.000Z",
-          "screenshot": "sequences/1-requests/03-request-added.jpg"
+          "screenshot": "sequences/1-requests/04-request-added.jpg"
         },
         {
-          "step": 4,
+          "step": 5,
           "name": "due-moved",
           "action": "The firm moves rq-04's due time only (revision 2, keeps reviews); Refresh and open its revision history",
           "expected": "rq-04 stays accepted; the history lists revisions 1 and 2, revision 2 \"keeps earlier reviews\"",
@@ -451,16 +578,23 @@
               2
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 3,
             "revision": 2
           },
           "virtual_now": "2026-02-16T17:02:00.000Z",
-          "screenshot": "sequences/1-requests/04-due-moved.jpg"
+          "screenshot": "sequences/1-requests/05-due-moved.jpg"
         },
         {
-          "step": 5,
+          "step": 6,
           "name": "invalidated",
           "action": "The firm adds a requirement to rq-04 (revision 3, invalidates reviews); Refresh and open its revision history",
           "expected": "rq-04 reads open; the earlier acceptance stays in Review decisions marked \"No longer applies\"",
@@ -472,16 +606,23 @@
             },
             "result": "open"
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 3,
             "revision": 3
           },
           "virtual_now": "2026-02-16T17:03:00.000Z",
-          "screenshot": "sequences/1-requests/05-invalidated.jpg"
+          "screenshot": "sequences/1-requests/06-invalidated.jpg"
         },
         {
-          "step": 6,
+          "step": 7,
           "name": "decision-kept",
           "action": "Scroll to Review decisions",
           "expected": "The 1099-SA acceptance (rv-0002) is still listed, marked \"No longer applies\"",
@@ -511,16 +652,23 @@
               ]
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 558,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 3,
             "revision": 3
           },
           "virtual_now": "2026-02-16T17:03:00.000Z",
-          "screenshot": "sequences/1-requests/06-decision-kept.jpg"
+          "screenshot": "sequences/1-requests/07-decision-kept.jpg"
         },
         {
-          "step": 7,
+          "step": 8,
           "name": "overdue",
           "action": "Infra advances the clock to 2026-03-01 09:00 PST; Refresh",
           "expected": "The items due 2026-02-27 read overdue; rq-04 (due 2026-03-06) and rq-07 (due 2026-03-10) stay open; accepted rq-01 is not overdue; no record changed",
@@ -604,19 +752,26 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 3,
             "revision": 4
           },
           "virtual_now": "2026-03-01T09:00:00-08:00",
-          "screenshot": "sequences/1-requests/07-overdue.jpg"
+          "screenshot": "sequences/1-requests/08-overdue.jpg"
         }
       ]
     },
     {
       "id": "2-submissions",
-      "title": "W2: one file for two items, supersession, failed submissions and a withdrawal",
+      "title": "W2: one file for two items, supersession, failed submissions, a reload and a withdrawal",
       "workflow": "W2",
       "seed": "fixtures/tax-intake.json",
       "variant": null,
@@ -626,9 +781,84 @@
       "steps": [
         {
           "step": 1,
+          "name": "entry",
+          "action": "Open CP-2025-ROWAN",
+          "expected": "The items that need a file come first, each with its own Upload button, the first one visible without scrolling",
+          "gui_check": {
+            "upload_buttons": [
+              "rq-02",
+              "rq-03",
+              "rq-05",
+              "rq-06"
+            ],
+            "first_group": "needed"
+          },
+          "mcp_check": {
+            "tool": "casefold.cases.get",
+            "args": {
+              "case_id": "CP-2025-ROWAN"
+            },
+            "result": {
+              "open_items": [
+                "rq-02",
+                "rq-03",
+                "rq-05",
+                "rq-06"
+              ]
+            }
+          },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
+          "gui_equals_mcp": false,
+          "version": {
+            "epoch": 4,
+            "revision": 0
+          },
+          "virtual_now": "2026-02-16T09:00:00-08:00",
+          "screenshot": "sequences/2-submissions/01-entry.jpg"
+        },
+        {
+          "step": 2,
+          "name": "empty-file",
+          "action": "Click \"Upload file\" on Form 1098 (rq-02) and choose an empty file",
+          "expected": "The form opens inside the item with it ticked; the page refuses the 0-byte file before sending anything, and nothing is stored",
+          "gui_check": {
+            "error": "empty-1098.pdf is empty (0 bytes); Casefold stores no empty file. Choose the file again with its content.",
+            "listed": 0,
+            "form_for": "rq-02"
+          },
+          "mcp_check": {
+            "tool": "casefold.submissions.list",
+            "args": {
+              "case_id": "CP-2025-ROWAN"
+            },
+            "result": 2
+          },
+          "shown": {
+            "status_line": "empty-1098.pdf is empty (0 bytes); Casefold stores no empty file. Choose the file again with its content.",
+            "focus_top": 82,
+            "status_error": "upload_input",
+            "case_header_visible": true,
+            "dialog": null
+          },
+          "gui_equals_mcp": false,
+          "version": {
+            "epoch": 4,
+            "revision": 0
+          },
+          "virtual_now": "2026-02-16T09:00:00-08:00",
+          "screenshot": "sequences/2-submissions/02-empty-file.jpg"
+        },
+        {
+          "step": 3,
           "name": "choose",
-          "action": "Tick rq-02 (Form 1098) and rq-05 (property tax) and choose cedar-valley-2025-annual-statement.pdf",
-          "expected": "One file is chosen for two items; the browser shows its SHA-256",
+          "action": "Choose cedar-valley-2025-annual-statement.pdf and also tick rq-05 (property tax)",
+          "expected": "One file is chosen for two items; the fingerprint the browser computed is kept in the Advanced section, not in the main form",
           "gui_check": "09ae5d993794274c57dfde3b8e5fd7c7f2b0d044e73fc9a606b4118ad5b86cca",
           "mcp_check": {
             "tool": "casefold.submissions.list",
@@ -637,16 +867,23 @@
             },
             "result": 2
           },
+          "shown": {
+            "status_line": "1 file ready to send.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": false,
           "version": {
             "epoch": 4,
             "revision": 0
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/01-choose.jpg"
+          "screenshot": "sequences/2-submissions/03-choose.jpg"
         },
         {
-          "step": 2,
+          "step": 4,
           "name": "receipt",
           "action": "Send",
           "expected": "One receipt answering both items, with the SHA-256 Casefold computed (equal to the file's bytes)",
@@ -662,16 +899,23 @@
               "09ae5d993794274c57dfde3b8e5fd7c7f2b0d044e73fc9a606b4118ad5b86cca"
             ]
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Files received"
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 4,
             "revision": 1
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/02-receipt.jpg"
+          "screenshot": "sequences/2-submissions/04-receipt.jpg"
         },
         {
-          "step": 3,
+          "step": 5,
           "name": "one-for-two",
           "action": "Close the receipt",
           "expected": "rq-02 and rq-05 both read received; the history shows one submission current for both",
@@ -765,16 +1009,177 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 4,
             "revision": 1
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/03-one-for-two.jpg"
+          "screenshot": "sequences/2-submissions/05-one-for-two.jpg"
         },
         {
-          "step": 4,
+          "step": 6,
+          "name": "after-reload",
+          "action": "Reload the browser page",
+          "expected": "After the reload rq-02 and rq-05 still read received, each with its file and a \"View receipt\" link to the same receipt",
+          "gui_check": {
+            "items": [
+              {
+                "request_id": "rq-01",
+                "status": "accepted",
+                "base_status": "accepted"
+              },
+              {
+                "request_id": "rq-02",
+                "status": "received",
+                "base_status": "received"
+              },
+              {
+                "request_id": "rq-03",
+                "status": "open",
+                "base_status": "open"
+              },
+              {
+                "request_id": "rq-04",
+                "status": "accepted",
+                "base_status": "accepted"
+              },
+              {
+                "request_id": "rq-05",
+                "status": "received",
+                "base_status": "received"
+              },
+              {
+                "request_id": "rq-06",
+                "status": "overdue",
+                "base_status": "open"
+              }
+            ],
+            "receipts": [
+              [
+                "rq-02",
+                "rc-0003"
+              ],
+              [
+                "rq-05",
+                "rc-0003"
+              ]
+            ]
+          },
+          "mcp_check": {
+            "calls": [
+              {
+                "tool": "casefold.cases.get",
+                "args": {
+                  "case_id": "CP-2025-ROWAN"
+                },
+                "status": "ok"
+              },
+              {
+                "tool": "casefold.submissions.get",
+                "args": {
+                  "submission_id": "sb-0003"
+                },
+                "status": "ok"
+              }
+            ],
+            "result": {
+              "items": [
+                {
+                  "request_id": "rq-01",
+                  "status": "accepted",
+                  "base_status": "accepted"
+                },
+                {
+                  "request_id": "rq-02",
+                  "status": "received",
+                  "base_status": "received"
+                },
+                {
+                  "request_id": "rq-03",
+                  "status": "open",
+                  "base_status": "open"
+                },
+                {
+                  "request_id": "rq-04",
+                  "status": "accepted",
+                  "base_status": "accepted"
+                },
+                {
+                  "request_id": "rq-05",
+                  "status": "received",
+                  "base_status": "received"
+                },
+                {
+                  "request_id": "rq-06",
+                  "status": "overdue",
+                  "base_status": "open"
+                }
+              ],
+              "receipts": [
+                [
+                  "rq-02",
+                  "rc-0003"
+                ],
+                [
+                  "rq-05",
+                  "rc-0003"
+                ]
+              ]
+            }
+          },
+          "shown": {
+            "status_line": "Ready.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
+          "gui_equals_mcp": true,
+          "version": {
+            "epoch": 4,
+            "revision": 1
+          },
+          "virtual_now": "2026-02-16T09:00:00-08:00",
+          "screenshot": "sequences/2-submissions/06-after-reload.jpg"
+        },
+        {
+          "step": 7,
+          "name": "receipt-after-reload",
+          "action": "Click \"View receipt\" on Form 1098",
+          "expected": "The same receipt as before the reload, as submissions.get returns it",
+          "gui_check": "rc-0003",
+          "mcp_check": {
+            "tool": "casefold.submissions.get",
+            "args": {
+              "submission_id": "sb-0003"
+            },
+            "result": "rc-0003"
+          },
+          "shown": {
+            "status_line": "Ready.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Files received"
+          },
+          "gui_equals_mcp": true,
+          "version": {
+            "epoch": 4,
+            "revision": 1
+          },
+          "virtual_now": "2026-02-16T09:00:00-08:00",
+          "screenshot": "sequences/2-submissions/07-receipt-after-reload.jpg"
+        },
+        {
+          "step": 8,
           "name": "superseded",
           "action": "Send the original Northfield 1099-DIV for rq-03, then the corrected one",
           "expected": "The corrected statement is current for rq-03; the original reads superseded and stays readable",
@@ -916,22 +1321,29 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0005 is kept with the item.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 4,
             "revision": 3
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/04-superseded.jpg"
+          "screenshot": "sequences/2-submissions/08-superseded.jpg"
         },
         {
-          "step": 5,
+          "step": 9,
           "name": "hash-mismatch",
-          "action": "Choose a file for rq-05 and enter an expected SHA-256 that is not the file's; Send",
+          "action": "Upload a file for rq-05 and, under Advanced, enter an expected fingerprint (SHA-256) that is not the file's; Send",
           "expected": "Refused with hash_mismatch; nothing stored, version unchanged",
           "gui_check": {
             "code": "hash_mismatch",
-            "text": "northfield-1099-div-2025-corrected.pdf: the supplied SHA-256 does not match the bytes received (67f2e92b7bcce913521307d78ed7ee703f598a291cfa39ff87c20bc4b86c8765)."
+            "text": "A chosen file does not match the fingerprint entered under Advanced, so nothing was saved. Check the file, or clear the fingerprint and send again."
           },
           "mcp_check": {
             "tool": "casefold.submissions.list",
@@ -940,22 +1352,29 @@
             },
             "result": 5
           },
+          "shown": {
+            "status_line": "A chosen file does not match the fingerprint entered under Advanced, so nothing was saved. Check the file, or clear the fingerprint and send again.",
+            "focus_top": 82,
+            "status_error": "hash_mismatch",
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": false,
           "version": {
             "epoch": 4,
             "revision": 3
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/05-hash-mismatch.jpg"
+          "screenshot": "sequences/2-submissions/09-hash-mismatch.jpg"
         },
         {
-          "step": 6,
+          "step": 10,
           "name": "unsupported-type",
           "action": "Choose northfield-1099-div-2025.docx for rq-03 (PDF only); Send",
           "expected": "Refused with unsupported_type; nothing stored, version unchanged",
           "gui_check": {
             "code": "unsupported_type",
-            "text": "northfield-1099-div-2025.docx: Harbor & Pine CPAs does not accept application/vnd.openxmlformats-officedocument.wordprocessingml.document."
+            "text": "A chosen file is of a type this request does not accept (see the accepted types under the item), so nothing was saved. Choose a file of an accepted type."
           },
           "mcp_check": {
             "tool": "casefold.submissions.list",
@@ -964,16 +1383,23 @@
             },
             "result": 5
           },
+          "shown": {
+            "status_line": "A chosen file is of a type this request does not accept (see the accepted types under the item), so nothing was saved. Choose a file of an accepted type.",
+            "focus_top": 82,
+            "status_error": "unsupported_type",
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": false,
           "version": {
             "epoch": 4,
             "revision": 3
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/06-unsupported-type.jpg"
+          "screenshot": "sequences/2-submissions/10-unsupported-type.jpg"
         },
         {
-          "step": 7,
+          "step": 11,
           "name": "withdraw-confirm",
           "action": "Click Withdraw on sb-0005",
           "expected": "A confirmation names the files and says the earlier file is not brought back; nothing has changed yet",
@@ -985,16 +1411,23 @@
             },
             "result": null
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Withdraw this upload?"
+          },
           "gui_equals_mcp": null,
           "version": {
             "epoch": 4,
             "revision": 3
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/07-withdraw-confirm.jpg"
+          "screenshot": "sequences/2-submissions/11-withdraw-confirm.jpg"
         },
         {
-          "step": 8,
+          "step": 12,
           "name": "withdraw-cancelled",
           "action": "Cancel",
           "expected": "Nothing withdrawn",
@@ -1136,16 +1569,23 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Nothing withdrawn.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 4,
             "revision": 3
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/08-withdraw-cancelled.jpg"
+          "screenshot": "sequences/2-submissions/12-withdraw-cancelled.jpg"
         },
         {
-          "step": 9,
+          "step": 13,
           "name": "withdrawn",
           "action": "Click Withdraw again and confirm",
           "expected": "The corrected statement reads withdrawn; the original stays superseded; rq-03 has no current file and reads open",
@@ -1287,16 +1727,23 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Withdrawn: the upload sb-0005 no longer counts for its items.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 4,
             "revision": 4
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/09-withdrawn.jpg"
+          "screenshot": "sequences/2-submissions/13-withdrawn.jpg"
         },
         {
-          "step": 10,
+          "step": 14,
           "name": "item-open",
           "action": "Scroll to rq-03",
           "expected": "rq-03 reads open, as MCP derives it",
@@ -1308,13 +1755,20 @@
             },
             "result": "open"
           },
+          "shown": {
+            "status_line": "Withdrawn: the upload sb-0005 no longer counts for its items.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 4,
             "revision": 4
           },
           "virtual_now": "2026-02-16T09:00:00-08:00",
-          "screenshot": "sequences/2-submissions/10-item-open.jpg"
+          "screenshot": "sequences/2-submissions/14-item-open.jpg"
         }
       ]
     },
@@ -1341,6 +1795,13 @@
             },
             "result": "received"
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 5,
@@ -1361,6 +1822,13 @@
               "request_id": "rq-03"
             },
             "result": "needs_replacement"
+          },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -1481,6 +1949,13 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0004 is kept with the item.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 5,
@@ -1502,6 +1977,13 @@
             },
             "result": "accepted"
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 5,
@@ -1513,7 +1995,7 @@
         {
           "step": 5,
           "name": "waiver-dialog",
-          "action": "On rq-06 (optional, overdue) click \"Ask for a waiver\" and give a reason",
+          "action": "On rq-06 (optional, overdue) click \"Not applicable? Ask to waive it\" and give a reason",
           "expected": "A dialog with the reason; nothing is recorded yet",
           "gui_check": null,
           "mcp_check": {
@@ -1522,6 +2004,13 @@
               "request_id": "rq-06"
             },
             "result": 0
+          },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Ask the firm to waive this item"
           },
           "gui_equals_mcp": null,
           "version": {
@@ -1543,6 +2032,13 @@
               "request_id": "rq-06"
             },
             "result": "pending"
+          },
+          "shown": {
+            "status_line": "Waiver request sent to the firm.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -1570,6 +2066,13 @@
               "waived",
               "granted"
             ]
+          },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -1600,6 +2103,13 @@
               "firm"
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 5,
@@ -1620,6 +2130,13 @@
               "case_id": "CP-2025-ROWAN"
             },
             "result": "Sent through MCP: the county bill is attached next."
+          },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -1665,6 +2182,13 @@
               ],
               "last_note": "Please also send the HSA statement."
             }
+          },
+          "shown": {
+            "status_line": "This case changed since the page loaded, so nothing was saved. The page now shows the current state; check it and try again.",
+            "focus_top": 82,
+            "status_error": "stale_version",
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": [
             "notes"
@@ -1739,6 +2263,13 @@
               ]
             ]
           },
+          "shown": {
+            "status_line": "Note sent.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 5,
@@ -1757,6 +2288,13 @@
             "tool": "casefold.cases.list",
             "args": {},
             "result": true
+          },
+          "shown": {
+            "status_line": "Email notices are on.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": false,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -1791,6 +2329,13 @@
             },
             "result": "true"
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 6,
@@ -1806,7 +2351,7 @@
           "expected": "Refused with after_cutoff; nothing stored, version unchanged",
           "gui_check": {
             "code": "after_cutoff",
-            "text": "Case CP-2025-ROWAN stopped taking submissions at its review cutoff 2026-04-01T17:00:00-07:00."
+            "text": "The cutoff for this case has passed and the firm's policy does not allow this, so nothing was saved."
           },
           "mcp_check": {
             "tool": "casefold.submissions.list",
@@ -1814,6 +2359,13 @@
               "case_id": "CP-2025-ROWAN"
             },
             "result": 2
+          },
+          "shown": {
+            "status_line": "The cutoff for this case has passed and the firm's policy does not allow this, so nothing was saved.",
+            "focus_top": 82,
+            "status_error": "after_cutoff",
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": false,
           "version": {
@@ -1835,6 +2387,13 @@
               "case_id": "CP-2025-ROWAN"
             },
             "result": "on_time"
+          },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Files received"
           },
           "gui_equals_mcp": true,
           "version": {
@@ -1869,6 +2428,13 @@
             },
             "result": "late_archived"
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Files received"
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 7,
@@ -1889,6 +2455,13 @@
               "request_id": "rq-03"
             },
             "result": "open"
+          },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -1985,6 +2558,13 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 7,
@@ -2018,6 +2598,13 @@
             },
             "result": "late_for_review"
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Files received"
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 8,
@@ -2038,6 +2625,13 @@
               "request_id": "rq-03"
             },
             "result": "received"
+          },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -2134,6 +2728,13 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 8,
@@ -2209,6 +2810,13 @@
               "version_unchanged": true
             }
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": [
             "access",
             "status",
@@ -2260,6 +2868,13 @@
               ],
               "cases_get": "access_denied"
             }
+          },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": [
             "access",
@@ -2328,6 +2943,13 @@
               "version_unchanged": true
             }
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": [
             "access",
             "status",
@@ -2353,6 +2975,13 @@
               "case_id": "CP-2025-ROWAN"
             },
             "result": true
+          },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -2437,6 +3066,13 @@
               }
             ]
           },
+          "shown": {
+            "status_line": "Ready.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 9,
@@ -2479,6 +3115,7 @@
               "v1"
             ]
           },
+          "shown": null,
           "gui_equals_mcp": true,
           "version": {
             "epoch": 10,
@@ -2512,6 +3149,7 @@
               "sha256": "fa1ad96845185d05cebbefd8ff752f8800dce142a63fdf7f3eed9a1f529d6381"
             }
           },
+          "shown": null,
           "gui_equals_mcp": true,
           "version": {
             "epoch": 10,
@@ -2538,6 +3176,13 @@
               }
             ],
             "result": "fa1ad96845185d05cebbefd8ff752f8800dce142a63fdf7f3eed9a1f529d6381"
+          },
+          "shown": {
+            "status_line": "1 file ready to send.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -2577,6 +3222,13 @@
               "fa1ad96845185d05cebbefd8ff752f8800dce142a63fdf7f3eed9a1f529d6381"
             ]
           },
+          "shown": {
+            "status_line": "Received. Receipt rc-0003 is kept with the item.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Files received"
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 10,
@@ -2609,6 +3261,7 @@
               "v1"
             ]
           },
+          "shown": null,
           "gui_equals_mcp": true,
           "version": {
             "epoch": 10,
@@ -2654,6 +3307,13 @@
               "fa1ad96845185d05cebbefd8ff752f8800dce142a63fdf7f3eed9a1f529d6381"
             ]
           },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": null,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": "Files received"
+          },
           "gui_equals_mcp": true,
           "version": {
             "epoch": 10,
@@ -2686,6 +3346,13 @@
               "request_id": "rq-03"
             },
             "result": "needs_replacement"
+          },
+          "shown": {
+            "status_line": "Up to date.",
+            "focus_top": 82,
+            "status_error": null,
+            "case_header_visible": true,
+            "dialog": null
           },
           "gui_equals_mcp": true,
           "version": {
@@ -2732,6 +3399,7 @@
               "account_id": "mail-rowan"
             }
           },
+          "shown": null,
           "gui_equals_mcp": [
             "subjects",
             "body"
@@ -2765,6 +3433,7 @@
               "Your 2025 return: the client portal is open"
             ]
           },
+          "shown": null,
           "gui_equals_mcp": true,
           "version": {
             "epoch": 11,
@@ -2797,6 +3466,7 @@
               "title": "Harbor & Pine CPAs: new activity on case CP-2025-ROWAN"
             }
           },
+          "shown": null,
           "gui_equals_mcp": true,
           "version": {
             "epoch": 11,
