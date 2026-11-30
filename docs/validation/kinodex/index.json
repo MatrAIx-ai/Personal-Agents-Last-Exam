@@ -1,6 +1,6 @@
 {
   "schema": "kinodex.v1-evidence-index",
-  "recorded_at": "2026-11-28T10:30:20Z",
+  "recorded_at": "2026-11-30T08:12:21Z",
   "app_id": "kinodex",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "7eb7aef8ce1cdad0096fa8436e6512c37b65d16c",
   "proposal_status": "plan approved for implementation by the reviewer Chenngzz (/approve-plan for this commit at 2026-11-24T07:08:04Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "a88c6243bada6eaf80dfb90b4c533e5f69bb44a7",
-  "app_package_sha256": "d3621dff4bd6b2ddd54133d4a551d5dc9f30a17e1d258ec59a43c7db9f694539",
-  "app_package_git_tree": "49edf7a15a447d1a6172482a035731ab9d9e2d61",
+  "app_package_commit": "d2ae0ac5d1ec0d4f93d984d7ab62a065526fa7c0",
+  "app_package_sha256": "2c814040077e11dd385febaafbce2ff21c2ea092244f0b11359889c86d1a786f",
+  "app_package_git_tree": "e9731b45b152f06a24759f61550a3ce9f1b62510",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -20,7 +20,8 @@
     "mcp-walkthrough.node22.json",
     "mcp-walkthrough.node18.json",
     "dataset-demo.node22.json",
-    "dataset-demo.node18.json"
+    "dataset-demo.node18.json",
+    "evidence/report.json"
   ],
   "tested_node": {
     "18": "v18.20.8",
@@ -31,7 +32,14 @@
     "operations": 32,
     "read": 18,
     "write": 14,
-    "events": 4
+    "events": 4,
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json",
+      "host": "runtime/web/server.cjs (public, unchanged)",
+      "tools": "Agent tools only, filtered by the run policy"
+    }
   },
   "checks": {
     "standalone_business": {
@@ -229,6 +237,36 @@
           "load_request_bytes": 1424082
         }
       }
+    },
+    "browser_acceptance": {
+      "command": "node apps/kinodex/tests/browser.cjs --out docs/validation/kinodex/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "node22": {
+        "checks": 136,
+        "steps": 98,
+        "sequences": 19,
+        "passed": true
+      },
+      "node18": {
+        "checks": 136,
+        "steps": 98,
+        "sequences": 19,
+        "passed": true
+      },
+      "report": "evidence/report.json",
+      "index": "evidence/README.md"
     }
   },
   "reports": [
@@ -236,6 +274,8 @@
     "coverage.json",
     "dataset-demo.node18.json",
     "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/report.json",
     "mcp-walkthrough.node18.json",
     "mcp-walkthrough.node22.json",
     "public-runtime.node18.json",
@@ -246,24 +286,26 @@
   "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
   "not_claimed": [
     "model-agent runs (deferred for v1)",
-    "GUI or reviewer console",
+    "reviewer console",
     "production deployment",
     "official PR CI on the implementation commit (awaits maintainer approval of the fork workflow run)",
-    "human review of realism and invented names"
+    "human review of realism and invented names",
+    "maintainer record of the added GUI scope"
   ],
   "previous_submission": {
-    "head": "d578dbec26a2046679c99497e83813d89e2ea05b",
-    "app_package_commit": "eeadf8f3a0f19607b2410fb6354ec44507310881",
-    "app_package_sha256": "3fd1a029e469b1fd20ddd232988324a660af7d69939dfdadf6f3a07faecaf5c0"
+    "head": "a6a1c8649c72a9df9d438b9a439e8ed02db9dc90",
+    "app_package_commit": "a88c6243bada6eaf80dfb90b4c533e5f69bb44a7",
+    "app_package_sha256": "d3621dff4bd6b2ddd54133d4a551d5dc9f30a17e1d258ec59a43c7db9f694539"
   },
   "added_scope_after_plan_approval": {
-    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26",
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; track requirement recorded by a reviewer on #217 on 2026-11-29 that a GUI or website is required of every Environment in this track (not yet asked for on #226), in addition to the approved MCP delivery",
     "items": [
       "evaluation dataset in apps/kinodex/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 4,785,793 bytes of tracked files (was 4,717,261)",
+      "package size 5,042,707 bytes of tracked files (was 4,785,793)",
       "`later_history_removed`: counts in every write receipt and the stored records as an optional activity-row field; titles listed from guide version 1; 313 US rental and purchase windows before 2026; current_state_valid_from in dataset.json (2026-11-28 revision)",
-      "follow-up review of 2026-11-28 (package a88c624): optional diary[].as_logged seed field, so a diary entry edited after it was logged reads as first logged at an earlier clock (diary.update writes it on the first edit; an own review written by an edit is listed as posted at the edit); optional offset on kinodex.titles.search; 62 earlier US subscription windows on Dana's services in the evaluation dataset"
+      "follow-up review of 2026-11-28 (package a88c624): optional diary[].as_logged seed field, so a diary entry edited after it was logged reads as first logged at an earlier clock (diary.update writes it on the first edit; an own review written by an edit is listed as posted at the edit); optional offset on kinodex.titles.search; 62 earlier US subscription windows on Dana's services in the evaluation dataset",
+      "business web page (track requirement recorded by a reviewer on #217 on 2026-11-29, not yet asked for on #226; scope offered for the maintainer to record): gui/ (page and controller, laid out like IMDb, JustWatch and Letterboxd), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset, or Ines's task data) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/kinodex/evidence/"
     ]
   },
   "revisions": [
@@ -278,6 +320,10 @@
     {
       "package": "a88c6243bada6eaf80dfb90b4c533e5f69bb44a7",
       "note": "follow-up review of 2026-11-28 09:25Z (package a88c624): diary entries logged at varied times after the viewing, 12 of Dana's and 3 of Ines's edited later with as_logged (B45); public reviews posted at varied times, and review and diary openings fit their timestamps (B44); rewatch ratings close to the first viewing; texts on their own random stream; evaluation account history redrawn (al-13 now created 2026-09-10); titles.search offset (B46)"
+    },
+    {
+      "package": "d2ae0ac5d1ec0d4f93d984d7ab62a065526fa7c0",
+      "note": "package d2ae0ac: business web page for the public Web Host, added for the track requirement recorded on #217 on 2026-11-29: IMDb-style title pages, full credits, people, episodes, parents guide and Suggest an edit; JustWatch-style where to watch (offer rows by type with leaving strips, search tiles and Notify me) and services; Letterboxd-style diary, log a watch, reviews behind a spoiler gate, ratings histogram, watchlist and lists; alerts, corrections and notices; launcher for Dana's evaluation dataset or Ines's task data; browser acceptance of the five approved workflows and the three example requests plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
     }
   ]
 }
