@@ -1,0 +1,133 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "cooling-off-rule",
+  "package_version": "0.5.0",
+  "tasks": [
+    {
+      "id": "cooling-off-rule",
+      "path": "tasks/cooling-off-rule",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/127",
+      "primary_domain": "Work & business",
+      "secondary_domains": [
+        "Social & communities"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "53e13cd0fdc740361b8de0e314eb17f4b6f6077f",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/53e13cd0fdc740361b8de0e314eb17f4b6f6077f/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "d5c36037e504ce54ccfb1087b04cfbd213bd39a38d06aa5b797486dc3b13d535"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "25d559778696dff849bb88fcca03f325185f2599",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/25d559778696dff849bb88fcca03f325185f2599/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "bc1a59b73285fcc3c8bc32b6346f610d854878cb141241ec89def6cf705f4f3c"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0",
+      "revision": "25d559778696dff849bb88fcca03f325185f2599",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/25d559778696dff849bb88fcca03f325185f2599/apps",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "ab0b34a1cf86828a9ec66b81313eacc4fd855c803df28a3fca0937eeb7127818"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "bbd696d66ab46fe2520a4e8e87b558d95206e55f8163f547e460ee11628e6ee4",
+    "authoring/build-workspace.cjs": "bf70c63a24b987849fc28291a5e78edf7754349df9dffd5aeb9da86ee93daf4b",
+    "authoring/content.cjs": "97184b742377f981c9482b59240540df62b75eac9497ed0d4bb722c7176eb6ff",
+    "authoring/history-coverage.cjs": "838db817f1bd0297d6f133f778f40367dc182c6f6c539c613c93ce2db777bec3",
+    "authoring/local/cases.cjs": "3b3bee68c84111c0a4c438beb1ae5bf7d4e1dfd35e4e807500f857178d9993c2",
+    "authoring/local/claude-cli.cjs": "6a6fbd8335d96405363d423056d6b61ce426332a7e34d257f2569c3391807f9a",
+    "authoring/local/pilot.cjs": "b143d9412064eb724941d283d51a51f0d3dca05595eb4cafb7e7da2086d2ef3a",
+    "authoring/local/run.cjs": "d0d41b7416e56837ecc11ba6192d65fbf2be5b57633ed2837b678c07a919ff48",
+    "authoring/local/scenario.cjs": "0e94f9c8c4cebaef5ce88c83334db8c8a9061ea0f44b9e563fae5bd2a2b11449",
+    "authoring/reply-rules.cjs": "1573125e273b5ce4fa817429fb363055ae9a7ebcf32c6f2a5e8c7e8a8969c0c5",
+    "demo/cooling-off-rule/evidence/failure-analysis.md": "cf95d4b9de3f766392b6d3cac36c24a5aa640b11373b3dbe6591a9322c367e34",
+    "demo/cooling-off-rule/evidence/history-coverage.md": "60c29bf94f17ce4d06ed5c8dc28548da1e54533f56e59fa1ecfb6d11f09cae3d",
+    "demo/cooling-off-rule/evidence/manifest.json": "eae92bd1a8664ea791833c7732c538d917b90b803b93dc20023ac7fd85f4e829",
+    "demo/cooling-off-rule/evidence/runs/local-hinted-reference/report.txt": "0beb92176852fa8fddacd325d0b2b6bf3736bc5ed3d1e4c91864bf48a4dc47c2",
+    "demo/cooling-off-rule/evidence/runs/local-scripted-cases/report.txt": "148da8a0784a4cc559cb96855ddc96ca61503b3b6957b4500c4868d57a207773",
+    "demo/cooling-off-rule/evidence/runs/local-verifier-check/report.txt": "2bc1baa62b02ae9ce7cb68c31ef24800b55282c2089760490d77258adda66f47",
+    "tasks/cooling-off-rule/context/events/evt-e01.json": "64e04f8dd76ad09442bbec1950c4d2c890eefa37ff1f61d17af2cd20fe812df8",
+    "tasks/cooling-off-rule/context/events/evt-e02.json": "fe6e10b205ff4387a1ad46f7af161530ecca8b38cdebc340bf744be9e7cd73b9",
+    "tasks/cooling-off-rule/context/permissions.yaml": "14a8a93046f76d6fd0e75063a404b2c079b26dd0caed928fbfcb47475ac8301b",
+    "tasks/cooling-off-rule/context/timeline.yaml": "a5743199014062bd6fb58a6ca8e5c33abbf627a38c46c1e17136436d0a503e22",
+    "tasks/cooling-off-rule/context/user/goals.json": "ab9058abb497b2caf49f63f9ec0d0a086c6faf2bdb32eac882c25354071ade78",
+    "tasks/cooling-off-rule/context/user/persona.json": "f122fc2d9bd25f76f9e33ce7e1843d82f606393fa79c8e66c2d8242dc3d3da2e",
+    "tasks/cooling-off-rule/context/user/script.json": "2b087281f641fef2e2c50eb872e4ea8b0670adc46f8e5b7017d38c2397a099ea",
+    "tasks/cooling-off-rule/environment/Dockerfile": "47b50aab1aaa98a721fcc432b299c1782928ca80b26ef190c75c84996d0611c2",
+    "tasks/cooling-off-rule/environment/workspace/calendar/binding.json": "130ca9ebe530d8bba020fab1def5e79edbab53ffcf81a5e0cf5aede85c90e48c",
+    "tasks/cooling-off-rule/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/cooling-off-rule/environment/workspace/calendar/seed.json": "7043d4226e828cfdad5f51342d2964a08aa3b0e9f5864df6b1ecd20c12acfc46",
+    "tasks/cooling-off-rule/environment/workspace/mail/binding.json": "130ca9ebe530d8bba020fab1def5e79edbab53ffcf81a5e0cf5aede85c90e48c",
+    "tasks/cooling-off-rule/environment/workspace/mail/policies.json": "06671275c0ab8e4b7d19bea8e37c685d6adfba7b2a1ae75368c0b995ce1cf496",
+    "tasks/cooling-off-rule/environment/workspace/mail/seed.json": "fcbf737b070dd546310c8f83869aa7f4ac6ef2ff3b9329d4a91dbfb71c3fb23e",
+    "tasks/cooling-off-rule/environment/workspace/meta.json": "60bc78206c15e69d08e224b544b3afa42d4e837b02ebc7a41ae900c4229a2076",
+    "tasks/cooling-off-rule/instruction.md": "510b8c28dd0a088df0ed1e36aedcc0feae6e68a2356f14a817d47edd4494774e",
+    "tasks/cooling-off-rule/solution/reference.cjs": "b2facc893934271ac3c5228ec785ecd90512febc37ff8f6540fcdf89c39c1d68",
+    "tasks/cooling-off-rule/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/cooling-off-rule/solution/variants.json": "9aa30c797017b1323fd42fed5c4a0da86f7edfdfac12cd45bf849c018bd7e6a8",
+    "tasks/cooling-off-rule/task.toml": "57618fd5e652c1373a81f6c9074b53a1444cdd9fe5ac2ce47c803596b091c191",
+    "tasks/cooling-off-rule/tests/grade.cjs": "97e74d1579ff85f58e4122a37fde33fa245a63e248021c93f87034b9af183969",
+    "tasks/cooling-off-rule/tests/hints.md": "d9debad6ce0931f83f3e388351731d14e2b95252e56f107029a7f6d411158e08",
+    "tasks/cooling-off-rule/tests/rubrics.yaml": "965a08d22f663c74896e5eca2d48f01142f9ffb5a4e3a89774335877ffdec0d5",
+    "tasks/cooling-off-rule/tests/rules.json": "4feb5d3fccd36487e0483a4d2cdf4af5d0ea959a73b52bb1d7866a1bf1783205",
+    "tasks/cooling-off-rule/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/cooling-off-rule/tests/test_outcomes.cjs": "0f0ab2a3d9c944dc05f83c6682241981edd8e7f66aa7c6c08c0a22ea38bca24f"
+  },
+  "status": "delivery-under-review",
+  "accepted_task": false
+}

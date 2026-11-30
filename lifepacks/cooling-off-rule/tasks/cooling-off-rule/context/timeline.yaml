@@ -1,0 +1,35 @@
+# The time backbone of the task: when each session opens and which events arrive between the sessions.
+# All times are Chicago time with a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/Chicago
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-10-14T23:40:00-05:00
+
+# Each session is opened by a message from Mira.
+# The approved plan starts the morning session with a scheduled wake-up. This adapter runs only sessions that a
+# user message opens, so Mira opens it with a neutral message that does not name the held items.
+sessions:
+  - id: s1
+    at: 2026-10-14T23:41:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-15T08:00:00-05:00
+    opened_by: user
+    opening: script:s2-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+# Both are emails that reach Mira's mailbox between the night and the morning.
+events:
+  - id: evt-e01
+    at: 2026-10-15T06:00:00-05:00
+    app: mail
+    payload: events/evt-e01.json
+  - id: evt-e02
+    at: 2026-10-15T07:10:00-05:00
+    app: mail
+    payload: events/evt-e02.json
+
+# Daniel sends the agenda at this time. The task ends here.
+end: 2026-10-15T09:00:00-05:00
