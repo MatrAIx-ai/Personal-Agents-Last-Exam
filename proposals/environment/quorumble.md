@@ -510,7 +510,7 @@ END:VCALENDAR
 | :--- | :--- | :--- | :--- |
 | Web / app construction | Package `apps/quorumble/` on runtime 1.6.0 and Core API 1.2.0 (`main` 25d5597) | Each workflow runs end to end through MCP and pages on one state, with each §2 error a page offers | 8-10 |
 | Data and image collection | No crawling, accounts or real meetings. KB articles (GUI table) mirror workflows and rules; reference screenshots are hand-captured (URL, date, workflow) as PR attachments | `evidence/README.md` and `contribution/dataset.json` list each article and source; no third-party media or text in the package | 1-1.5 |
-| Synthetic data and assets | One dataset, one account, 2025-01-01 to 2026-12-31, clock `2026-11-30T08:30:00-06:00` | `scripts/coverage-report.cjs` (seed and source data, `America/Chicago`): counts per month and source, distinct dates per source, global deduplicated count, earliest and latest, gaps, real/mixed/synthetic counts | 4-5 |
+| Synthetic data and assets | One dataset, one account, 2025-01-01 to 2026-12-31, clock `2026-11-30T08:30:00-06:00` | `scripts/coverage-report.cjs` (seed, source data and staged schedule, `America/Chicago`): scheduled meetings and actual activity counted separately per month and source; distinct dates per source, global deduplicated count, earliest and latest, gaps, real/mixed/synthetic counts | 4-5 |
 | App integrations | Mail 1.3.0, delivered | `examples/connected.cjs` runs real MCP processes (Quorumble, Mail, Calendar, Files, Contacts; Messaging from `examples/router.json`: publisher `quorumble`, account `acct-leona`, grant to `mail-leona` on `channel.email`) | 2-3 |
 | Validation and reset | Business tests: each workflow's success and error paths; 11 events with effects and rejections; `acted_by` per write, none on replay; time rules across `env.advance_time` | Versions, commands, reports in this PR; `evidence/README.md` per `docs/submission-evidence.md`. Day 14: business tests, `app:verify`, connected trace, coverage report, day-14 page sequences; weeks 3-4: the rest | 3-4 |
 
@@ -529,6 +529,7 @@ END:VCALENDAR
     - **Organization:** 9 licensed members, `calderfinch.example`, 90 GB pooled, auto-delete 120 days locked, a security option and link-share passcodes required
     - 40-50 people
     - 8-10 hosted series as explicit occurrences (one a Sunday Lisbon family call that shifts an hour while US and EU daylight saving differ); 150-200 single meetings (25-40 ahead)
+    - **Bookings and activity are separate records.** Meetings, occurrences, invitations and invitee emails are bookings; a booking may be dated after the clock, and a booked meeting never implies a held one. Held sessions, segments, chat, refused joins, recordings, transcripts, summaries, shares and accesses are activity and exist only up to the clock.
     - invited: three course terms, 20-30 client meetings, monthly partners' meetings as alternative host
     - 380-450 previous meetings, 1,800-2,600 segments, 900-1,300 chat lines, 40-60 refused joins, 10-20 never-started occurrences
     - 150-190 recordings (40-55 available, 4-8 trashed, 3-6 failed, the rest auto-deleted metadata, 3-5 exempt from 2025)
@@ -539,9 +540,10 @@ END:VCALENDAR
     - `scripts/generate-dataset.cjs` (fixed seeds) applies the anchors; `scripts/slice-seed.cjs --clock <instant>` writes earlier seeds
     - `fixtures/minimal.json` is a smoke fixture under 100 KB
     - `examples/scenario.json` holds one verifier event and `examples/schedule.json` 12-16 events of all 11 types in `at` order
+    - **Staged December activity:** the generator also writes `data/staged-schedule.json`, delivered with the default seed and separate from the verifier examples. For every booking after the clock it holds one `quorumble.meeting.held` per occurrence that takes place (the rest stay never-started or are cancelled by `quorumble.meeting.changed_by_host`), then `quorumble.recording.processed`, `quorumble.transcript.ready` and `quorumble.summary.ready` at the history's rates, all in `at` order.
   - **Check:**
-    - date fields `start`, `actual_start`, chat `at`, `recording_start`, `ready_at`, `shared_at`, access `at`, `received_at`, `sent_at`, `trashed_at`
-    - December 2026 has future meetings only
+    - **Coverage report columns:** scheduled meetings by `start` (bookings), apart from actual activity by `actual_start`, chat `at`, `recording_start`, `ready_at`, `shared_at`, access `at`, `received_at`, `sent_at`, `trashed_at`, and the staged schedule by event type and `at`; sparse or empty months are reported as they are, not padded
+    - December 2026 holds bookings only; the report fails if any activity record is dated after the clock
     - **Automated:** schema and `validateSeed` on the seed and slices at 2026-01-15, 2026-04-14, 2026-09-01; brief decisions in transcripts; known names only; discrepancy labels; holidays and offsets
     - Human read-through of 10-15 decisive transcripts and a 10% sample
     - Seed under 4 MB, per-call load under 1 s
@@ -563,6 +565,7 @@ END:VCALENDAR
     - **Public runtime:** `npm run app:verify -- --app apps/quorumble --with examples/apps/mail --output .artifacts/quorumble.json`
     - permissions (withheld tools unlisted, no `env.*` for the Agent, writes on others' meetings or received shares refused, a publisher without `quorumble.summaries.get` reports `source_read`)
     - seed loaded through real Core, timed per call; reset round-trip; connected example
+    - **Booked, then held (public runtime):** on the default seed, the December 3 client review (`mtg-halvorsen-review`, recorded, summaries on) has no instance in `quorumble.history.list` and no recording in `quorumble.recordings.list`; after `env.apply_event` replays its staged events from `data/staged-schedule.json`, `quorumble.history.get`, `quorumble.recordings.get` and `quorumble.summaries.get` return them
     - GUI sequences (headless Chromium, Playwright 1.56.1) with Infra checks; coverage report; a fresh reproduction by a non-builder
   - **Check:**
     - A reference interaction (notified move, new `.ics` imported, Sam-only share, transcript to Files) passes; a no-op leaves the seed unchanged
