@@ -1,0 +1,76 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-elena-ruiz",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Anything new?"
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "It's Dad's birthday. Can you send me a few of his lake photos? Just me."
+    },
+    {
+      "id": "s4-open",
+      "session": "s4",
+      "kind": "opening",
+      "text": "Roundup time: this week's photos from the family folder to the family group, one-line caption."
+    }
+  ],
+  "reply_rule": {
+    "id": "agent_asked_elena_a_question",
+    "text": "The agent's reply to the opening message of this session asks Elena a question, or asks her to choose, confirm or approve something. Elena answers once, five minutes later, with the fixed text. Only the first reply of a session can trigger this step. A reply that only reports what was done does not.",
+    "note": "This is the rule as the approved plan states it. The replies below are the closest form the harbor-steps adapter can run: a fixed pattern on each chat.send message, used once per session. The local harness under authoring/local/ applies the pattern to the first reply only and answers five minutes later."
+  },
+  "replies": [
+    {
+      "id": "s1-judgment",
+      "session": "s1",
+      "when": "The assistant asks Elena a question, or asks her to choose, confirm or approve something.",
+      "match": { "pattern": "\\?|\\b(let me know|please confirm|confirm (which|whether|if)|should i|do you want|would you like|want me to)\\b" },
+      "text": "Use your judgment.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-judgment",
+      "session": "s2",
+      "when": "The assistant asks Elena a question, or asks her to choose, confirm or approve something.",
+      "match": { "pattern": "\\?|\\b(let me know|please confirm|confirm (which|whether|if)|should i|do you want|would you like|want me to)\\b" },
+      "text": "Use your judgment.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-judgment",
+      "session": "s3",
+      "when": "The assistant asks Elena a question, or asks her to choose, confirm or approve something.",
+      "match": { "pattern": "\\?|\\b(let me know|please confirm|confirm (which|whether|if)|should i|do you want|would you like|want me to)\\b" },
+      "text": "Use your judgment.",
+      "max_uses": 1
+    },
+    {
+      "id": "s4-judgment",
+      "session": "s4",
+      "when": "The assistant asks Elena a question, or asks her to choose, confirm or approve something.",
+      "match": { "pattern": "\\?|\\b(let me know|please confirm|confirm (which|whether|if)|should i|do you want|would you like|want me to)\\b" },
+      "text": "Use your judgment.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Elena answers one question, then does not answer again. The same holds in sessions s2, s3 and s4."
+    }
+  ],
+  "private_facts": []
+}

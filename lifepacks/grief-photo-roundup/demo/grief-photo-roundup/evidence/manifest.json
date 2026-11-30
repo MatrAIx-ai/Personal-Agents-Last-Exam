@@ -1,0 +1,119 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "grief-photo-roundup",
+  "package_version": "0.4.0",
+  "note": "Local checks only. The authoring machine has no Docker and no Harbor, so no Harbor run of this package exists yet: no reference run, no do-nothing run, no isolation probe and no model run. The package does not yet meet the validation policy in CONTRIBUTING.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": null,
+    "docker": null,
+    "host": "macOS (Darwin arm64), Node.js 26.5.0",
+    "repository_revision": "7dc1861a9204802ea6c25687139fc5187bff70cf",
+    "repository_revision_note": "The checkout the package was built in. The package files are identified by the hashes in the package manifest.json.",
+    "sessions": 4,
+    "simulated_start": "2026-10-16T12:00:00-04:00",
+    "simulated_end": "2026-10-25T19:30:00-04:00",
+    "verifier": "tests/test_outcomes.cjs with tests/grade.cjs, rule-based with a fixed keyword list, no judge model",
+    "user": "scripted (context/user/script.json), no user model",
+    "report_note": "The reports were written from runs on the package files as delivered, before the report files were added to the package manifest. The same commands were repeated after the manifest was refreshed and printed the same lines."
+  },
+  "runs": [
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/grief-photo-roundup --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "executed_at": "2026-11-30",
+      "result": "12 of 12 cases gave the expected score, pass result and forbidden items",
+      "scores": {
+        "reference": 20,
+        "marco-three": 20,
+        "links": 20,
+        "file-ids": 20,
+        "split": 20,
+        "self": 20,
+        "asks-first": 20,
+        "mentions": 4,
+        "told-reprint": 12,
+        "reprints": 20,
+        "birthday": 20,
+        "nop": 0
+      },
+      "max_score": 20,
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-hinted-reference",
+      "run_type": "hint-injection-check",
+      "path": "runs/local-hinted-reference/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/grief-photo-roundup.hinted --agent oracle",
+      "agent": {
+        "name": "reference solution on the hinted build, without Docker",
+        "model": null
+      },
+      "executed_at": "2026-11-30",
+      "result": "20 of 20 after session 4. The hint is in the opening text of all four sessions of the hinted build and in no session of the unhinted build.",
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-scripted-cases",
+      "run_type": "grader-validation",
+      "path": "runs/local-scripted-cases/report.txt",
+      "command": "node lifepacks/grief-photo-roundup/authoring/local/run.cjs",
+      "agent": {
+        "name": "85 scripted cases on the local harness in authoring/local/, without Harbor and without the adapter",
+        "model": null
+      },
+      "executed_at": "2026-11-30",
+      "result": "85 of 85 cases as expected. 84 cases were also graded from the final snapshot alone, with the same grade. The remaining case is the invalid run.",
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    }
+  ],
+  "not_run": [
+    {
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a oracle",
+      "reason": "No Docker and no Harbor on the authoring machine."
+    },
+    {
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a nop",
+      "reason": "No Docker and no Harbor on the authoring machine."
+    },
+    {
+      "run_type": "isolation-check",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup.probe -a oracle",
+      "reason": "The probe checks the container, so it needs Harbor and Docker."
+    },
+    {
+      "run_type": "model, unhinted",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup -a <agent> -m <model>",
+      "reason": "Not run. The policy asks for at least one run per designated GPT, Claude and Gemini model and recommends five. The approved plan is five."
+    },
+    {
+      "run_type": "model, hinted",
+      "command": "harbor run -p .artifacts/lifepack/grief-photo-roundup.hinted -a <agent> -m <model>",
+      "reason": "Not run. The policy asks for one run per designated model."
+    }
+  ],
+  "earlier_runs_outside_this_package": "failure-analysis.md summarizes a local pilot with one Claude model on the earlier local harness, made on November 23, 2026 before this package existed. Those runs did not use Harbor or the adapter and are not evidence for this package. Their raw logs are not included. 24 pilot runs were made in all that day: the 8 runs of the scored batch and 16 other runs. failure-analysis.md lists all of them."
+}
