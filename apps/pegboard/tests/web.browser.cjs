@@ -56,6 +56,7 @@ const SEQUENCES = {
   'time-off': 'Time off: refused, requested, cancelled', 'availability': 'Availability: refused, saved, flagged on a shift',
   'settings': 'Settings: saved, refused', 'manager-change': 'A manager\'s change voids a pending release',
   'restricted-policy': 'A Task-like policy', 'full-window': 'The full-window dataset in the web pages',
+  phone: 'On a phone: the list, one record at a time, the actions at hand',
 };
 const nextMonday = monday => { const d = new Date(monday + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10); };
 
@@ -66,7 +67,7 @@ async function main() {
   const checks = [], screenshots = [];
   const check = (name, ok) => { assert.ok(ok, name); checks.push(name); };
   const equal = (name, actual, expected) => { assert.deepEqual(actual, expected, name); checks.push(name); };
-  let browser, host, restricted, infra, restrictedInfra, full, fullInfra;
+  let browser, host, restricted, infra, restrictedInfra, full, fullInfra, phone;
   const sequences = [], evidence = opts.evidence ? path.resolve(opts.evidence) : null;
   if (evidence) fs.mkdirSync(evidence, { recursive: true });
   const pages = []; // for a screenshot of each open page when a check fails
@@ -105,7 +106,8 @@ async function main() {
       if (!evidence) return;
       const n = sequences.filter(x => x.sequence === sequence).length + 1, file = sequence + '-' + String(n).padStart(2, '0') + '.jpg';
       await target.screenshot({ path: path.join(evidence, file), type: 'jpeg', quality: 70 });
-      sequences.push({ sequence, title: SEQUENCES[sequence], step: n, caption, file, ...note });
+      const vp = target.viewportSize ? target.viewportSize() : null;
+      sequences.push({ sequence, title: SEQUENCES[sequence], step: n, caption, file, ...(vp ? { viewport: vp.width + 'x' + vp.height } : {}), ...note });
     };
     const said = async locator => (await locator.innerText()).replace(/\s+/g, ' ').trim().slice(0, 300);
     // The top of a page: its heading, its state chips and any banner, as the reader sees them.
@@ -281,7 +283,7 @@ async function main() {
     await step(page, 'trade-approved', 'Rosa approves: both shifts change hands', { action: 'Infra applies pegboard.handoff.decided (approve) from Rosa; Refresh.', expected: 'The trade is approved: sh-1201-03 is Kai\'s, sh-1130-03 is Noor\'s, each with a history row naming the trade; Noor gets a notification.', observed: await head(handoffPage(trade.id)), state: { 'handoffs.get': trade.id + ' approved', 'shifts.get': 'sh-1201-03 ' + swapped[0].assignee + ', sh-1130-03 ' + swapped[1].assignee, 'notifications.list': approvedNote.id + ' "' + approvedNote.title + '"', version: await version() }, check: 'after Refresh the approved trade has moved both shifts, each with a history row naming it' });
     await page.reload(); await page.locator('#records .record').first().waitFor(); await ready();
     await nav('Schedule'); await gotoWeek('2026-11-30'); await openShift(THEIRS);
-    check('after a reload, Kai\'s Monday shift is shown as Noor\'s, with the trade in its history', (await head(shiftPage(THEIRS))).includes('Yours') && (await fullText(shiftPage(THEIRS))).includes(trade.id));
+    check('after a reload, Kai\'s Monday shift is shown as Noor\'s, with the trade in its history', (await head(shiftPage(THEIRS))).includes('Yours') && await shiftPage(THEIRS).locator('.pb-history [data-handoff-id="' + trade.id + '"]').count() === 1);
     await step(page, 'trade-approved', 'After a reload: Kai\'s Monday shift is Noor\'s, with the move in its history', { action: 'Reload the page; Schedule, week of 30 November; open sh-1130-03.', expected: 'The shift is Noor\'s; its history ends with the move by the approved trade.', observed: await head(shiftPage(THEIRS)), state: { 'shifts.get': 'sh-1130-03 ' + swapped[1].assignee + ', last history row: handoff ' + swapped[1].history.at(-1).handoff_id }, check: 'after a reload, Kai\'s Monday shift is shown as Noor\'s, with the trade in its history' });
     await nav('Handoffs');
     await applyNow({ event_id: 'web-deny', at: at('2026-11-21', '18:30'), operation: 'pegboard.handoff.decided', payload: { handoff_id: release.id, decision: 'deny', decided_by: 'person-rosa', note: 'I need you on Friday evening.' } });
@@ -336,7 +338,7 @@ async function main() {
     await page.locator('#status').filter({ hasText: 'Availability saved' }).waitFor(); await ready();
     equal('saving availability sends the whole list', args(lastCall('pegboard.availability.update')), { blocks: [...blocksBefore, { weekday: 'thu', start: '08:00', end: '14:00' }] });
     await nav('Schedule'); await gotoWeek('2026-11-23'); await openShift(COVERED);
-    check('a shift in the new blocked time is flagged at the next read', await shiftPage(COVERED).locator('section[aria-label="Flag outside_availability"]').count() === 1);
+    check('a shift in the new blocked time is flagged at the next read', await shiftPage(COVERED).locator('section[data-flag="outside_availability"]').count() === 1);
     await step(page, 'availability', 'Saved without the overlap: Thursday\'s shift is now flagged', { action: 'Remove the second time and save; open Thursday\'s shift sh-1126-02.', expected: 'The list is saved; the shift inside the new time carries the flag outside_availability. The manager\'s schedule stands.', observed: await head(shiftPage(COVERED)), state: { 'availability.get': (await mcp('availability.get')).blocks.length + ' blocks', 'shifts.get': 'flags ' + (await mcp('shifts.get', { id: COVERED })).shift.flags.join(', '), version: await version() }, check: 'a shift in the new blocked time is flagged at the next read' });
 
     await nav('Hours');
@@ -401,7 +403,14 @@ async function main() {
     const denied = await page.evaluate(async () => { const { csrf } = await (await fetch('/session')).json(); return (await fetch('/api/call', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf }, body: JSON.stringify({ name: 'env.snapshot', arguments: {} }) })).status; });
     equal('a management request from the business session is denied', denied, 403);
     for (const section of ['Schedule', 'Handoffs', 'Time off', 'Availability', 'Hours', 'Notifications', 'Settings']) {
-      await page.setViewportSize({ width: 390, height: 844 }); await nav(section); await page.locator('.detail [data-loaded="true"]').first().waitFor();
+      await page.setViewportSize({ width: 390, height: 844 }); await nav(section);
+      if (['Schedule', 'Handoffs', 'Time off', 'Notifications'].includes(section)) {
+        check('on a phone a section opens on its list alone: ' + section, await page.locator('.collection').isVisible() && !(await page.locator('.detail').isVisible()));
+        check('no horizontal page overflow on a narrow screen: ' + section + ' list', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        await page.locator('#records button.record').first().click(); await ready();
+        await page.locator('.detail [data-loaded="true"]').first().waitFor();
+        check('on a phone a tap on a row shows that record alone, with a way back: ' + section, !(await page.locator('.collection').isVisible()) && await page.locator('.detail .pb-back').first().isVisible());
+      } else await page.locator('.detail [data-loaded="true"]').first().waitFor();
       check('no horizontal page overflow on a narrow screen: ' + section, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     await shot('narrow');
@@ -484,6 +493,70 @@ async function main() {
     equal('no JavaScript errors on the full-window dataset', ferrors, []);
     await fcontext.close();
 
+    // ---- the same workflow on a phone: one screen at a time, the actions at hand -------------------------------------
+    phone = await start({ app: prepared.app, registry: prepared.registry, stateDir, run: 'phone', profile: 'sandbox' });
+    const pcontext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Tokyo' }), ppage = await pcontext.newPage();
+    ppage.setDefaultTimeout(10000); pages.push(ppage);
+    const perrors = [];
+    ppage.on('pageerror', e => perrors.push(e.message));
+    const pready = () => ppage.locator('#app[aria-busy=false]').waitFor();
+    const pmcp = async (name, a = {}) => { const r = await phone.client.call('pegboard.' + name, a); assert.ok(['ok', 'committed'].includes(r.status), name + ': ' + r.status); return r; };
+    const pshift = id => ppage.locator('.detail article[data-shift-id="' + id + '"][data-loaded="true"]');
+    const phand = id => ppage.locator('.detail article[data-handoff-id="' + id + '"][data-loaded="true"]');
+    const pdialog = ppage.locator('dialog.pb-dialog');
+    const pnav = async name => { await ppage.locator('.sidebar nav').getByRole('button', { name: new RegExp('^\\S*\\s*' + name) }).click(); await pready(); };
+    const pweek = async monday => { for (let i = 0; i < 8 && await ppage.locator('[data-week]').first().getAttribute('data-week') !== monday; i++) { await ppage.getByRole('button', { name: 'Next week' }).click(); await pready(); } assert.equal(await ppage.locator('[data-week]').first().getAttribute('data-week'), monday); };
+    const onScreen = async locator => { const b = await locator.boundingBox(); return !!b && b.y >= 0 && b.y + b.height <= 844; };
+    await ppage.goto(phone.accessUrl); await ppage.locator('#records .record').first().waitFor(); await pready();
+    const phours = (await pmcp('hours.summary', week(next.week_start))).weeks[0];
+    check('on a phone the schedule opens on its list alone, my next shift and my hours first', await ppage.locator('.collection').isVisible() && !(await ppage.locator('.detail').isVisible()) && await ppage.locator('[aria-label="My hours this week"] .pb-next').isVisible());
+    await step(ppage, 'phone', 'The schedule on a phone: my next shift and my hours come first', { action: 'A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.', expected: 'The list alone: the week, my next shift, my hours against my cap (' + phours.scheduled_hours + ' of ' + phours.cap + '), the seven days, then the shifts by day.', observed: await said(ppage.locator('[aria-label="My hours this week"]')), state: { 'hours.summary': phours.scheduled_hours + ' of ' + phours.cap + ' hours, week of ' + phours.week_start }, check: 'on a phone the schedule opens on its list alone, my next shift and my hours first' });
+    await pweek('2026-11-23');
+    await ppage.locator('#records [data-record-id="' + COVERED + '"]').click(); await pshift(COVERED).waitFor();
+    const askCover = pshift(COVERED).getByRole('button', { name: 'Ask for cover', exact: true });
+    check('on a phone a shift opens alone and its main action is on screen without scrolling', !(await ppage.locator('.collection').isVisible()) && await onScreen(askCover));
+    await step(ppage, 'phone', 'A tap opens the shift alone; its actions sit at the bottom of the screen', { action: 'Next week; tap Thursday\'s shift sh-1126-02.', expected: 'The shift alone, with a way back to the list; Ask for cover, Offer a trade and Release are on screen without scrolling.', observed: await head(pshift(COVERED)), state: { 'shifts.get': 'sh-1126-02 ' + (await pmcp('shifts.get', { id: COVERED })).shift.assignee + ', no pending handoff' }, check: 'on a phone a shift opens alone and its main action is on screen without scrolling' });
+    await askCover.click();
+    await pdialog.locator('[data-field=to_person_id]').selectOption(KAI);
+    await pdialog.locator('[aria-label=Eligibility][data-loaded="true"]').waitFor();
+    await pdialog.locator('[data-field=message]').fill('Could you take my Thursday?');
+    const pkai = await pmcp('eligibility.check', { id: COVERED, person_id: KAI });
+    await step(ppage, 'phone', 'Ask for cover: the form shows the App\'s check for Kai', { action: 'Ask for cover; choose Kai Moreno; write a message.', expected: 'The App\'s check: Kai can take it (' + pkai.hours.before + ' → ' + pkai.hours.after + ' of ' + pkai.hours.cap + ' hours).', observed: await said(pdialog.locator('[aria-label=Eligibility]')), state: { 'eligibility.check': 'eligible ' + pkai.eligible } });
+    await pdialog.locator('button[type=submit]').click(); await pdialog.waitFor({ state: 'detached' }); await pready();
+    const pcover = (await pmcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.find(h => h.shift.id === COVERED && h.state === 'awaiting_coworker');
+    check('a cover sent from a phone is the App\'s record and the shift stays mine', !!pcover && pcover.counterpart_id === KAI && (await pmcp('shifts.get', { id: COVERED })).shift.assignee === 'person-noor');
+    await pshift(COVERED).waitFor();
+    await step(ppage, 'phone', 'Sent: the shift says a handoff is pending and stays Noor\'s', { action: 'Send request.', expected: 'One cover request waits for Kai; the shift keeps its assignee and says a handoff is pending.', observed: await head(pshift(COVERED)), state: { 'handoffs.get': pcover.id + ' ' + pcover.state, 'shifts.get': 'sh-1126-02 person-noor' }, check: 'a cover sent from a phone is the App\'s record and the shift stays mine' });
+    await ppage.reload(); await ppage.locator('#records .record').first().waitFor(); await pready();
+    await pweek('2026-11-23');
+    await ppage.locator('#records [data-record-id="' + COVERED + '"]').click(); await pshift(COVERED).waitFor();
+    check('after a reload on a phone the shift still shows its pending handoff', (await head(pshift(COVERED))).includes('Handoff pending'));
+    await step(ppage, 'phone', 'After a reload: the request is still there', { action: 'Reload the page; next week; tap the shift again.', expected: 'The shift still shows the pending handoff: it is the App\'s record, not the page\'s.', observed: await head(pshift(COVERED)), state: { 'handoffs.get': pcover.id + ' ' + (await pmcp('handoffs.get', { id: pcover.id })).handoff.state }, check: 'after a reload on a phone the shift still shows its pending handoff' });
+    await pshift(COVERED).getByRole('button', { name: 'Open the pending handoff', exact: true }).click(); await phand(pcover.id).waitFor();
+    check('on a phone the request shows where it stands: asked, then waiting for Kai', (await phand(pcover.id).locator('.pb-steps [data-step=now]').innerText()).includes('Kai Moreno'));
+    await step(ppage, 'phone', 'The request: asked, now waiting for Kai, then the manager', { action: 'Open the pending handoff.', expected: 'Its steps: asked (done), Kai answers (now), the manager decides, changed hands; it can be cancelled.', observed: await head(phand(pcover.id)) + ' · ' + await said(phand(pcover.id).locator('.pb-steps')), state: { 'handoffs.get': pcover.id + ' awaiting_coworker, cut-off ' + pcover.cutoff_at }, check: 'on a phone the request shows where it stands: asked, then waiting for Kai' });
+    await phand(pcover.id).locator('.pb-back').click(); await pready();
+    check('Back shows the list of handoffs again', await ppage.locator('.collection').isVisible() && !(await ppage.locator('.detail').isVisible()));
+    await step(ppage, 'phone', 'Back: the handoffs, grouped by whom they wait for', { action: 'Tap ‹ Handoffs.', expected: 'The list alone: waiting for you, waiting for others, then closed requests with their outcome.', observed: await said(ppage.locator('#records')), state: { 'handoffs.list': (await pmcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.length + ' handoffs' }, check: 'Back shows the list of handoffs again' });
+    const pdeclined = (await pmcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.find(h => h.state === 'declined' && h.asked_by_me);
+    await ppage.locator('#records [data-handoff-id="' + pdeclined.id + '"]').click(); await phand(pdeclined.id).waitFor();
+    check('a declined request says who declined it and that nothing changed hands', (await head(phand(pdeclined.id))).includes('Declined by') && (await head(phand(pdeclined.id))).includes('Nothing changed hands'));
+    await step(ppage, 'phone', 'A declined request: who declined it, when, and that nothing changed hands', { action: 'Tap a closed cover request that Kai declined.', expected: 'A red banner names who declined it and when; the shift stayed Noor\'s.', observed: await head(phand(pdeclined.id)), state: { 'handoffs.get': pdeclined.id + ' declined' }, check: 'a declined request says who declined it and that nothing changed hands' });
+    await pnav('Time off');
+    await ppage.getByRole('button', { name: 'Request time off', exact: true }).click();
+    await pdialog.locator('[data-field=start]').fill('2026-11-30'); await pdialog.locator('[data-field=end]').fill('2026-11-30');
+    await pdialog.locator('button[type=submit]').click();
+    const ptoo = pdialog.locator('[role=alert][data-code="too_late"]'); await ptoo.waitFor();
+    await step(ppage, 'phone', 'Time off with too little notice is refused on a phone too', { action: 'Time off; Request time off for 30 November; send.', expected: 'pegboard.time_off.request answers too_late; nothing is written.', observed: await said(ptoo), state: { 'time_off.list': (await pmcp('time_off.list', { include_closed: true })).time_off.length + ' entries, none for 30 November' } });
+    await pdialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await pdialog.waitFor({ state: 'detached' });
+    await pnav('Schedule');
+    await ppage.locator('.toolbar input[type=search]').fill('Nobody here'); await pready();
+    const nomatch = ppage.locator('#records .empty'); await nomatch.waitFor();
+    check('a search that matches nothing says so', (await nomatch.innerText()).includes('No matches'));
+    await step(ppage, 'phone', 'A search that matches no shift says so', { action: 'Schedule; type "Nobody here" in the search box.', expected: 'An empty state that says nothing matches and what to search for.', observed: await said(nomatch), state: { 'shifts.list': 'no shift of the week names "Nobody here"' }, check: 'a search that matches nothing says so' });
+    equal('no JavaScript errors on a phone', perrors, []);
+    await pcontext.close();
+
     const report = { schema: 'pegboard.web-check.v1', passed: true, recorded_at: new Date().toISOString(), node: process.version, browser: browser.version(), runtime: JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version,
       package_sha256: digestTree(appDir), duration_ms: Date.now() - started, checks: checks.length, names: checks, screenshots };
     if (opts.report) { fs.mkdirSync(path.dirname(path.resolve(opts.report)), { recursive: true }); fs.writeFileSync(opts.report, JSON.stringify(report, null, 2) + '\n'); }
@@ -491,8 +564,8 @@ async function main() {
       for (const x of sequences) if (x.check) assert.ok(checks.includes(x.check), 'evidence step names a check of this run: ' + x.check);
       fs.writeFileSync(path.join(evidence, 'sequences.json'), JSON.stringify({
         schema: 'pegboard.web-evidence.v1', app_version: JSON.parse(fs.readFileSync(path.join(appDir, 'app.json'), 'utf8')).version, package_sha256_without_evidence: digestWithout(appDir, 'evidence'),
-        runtime: report.runtime, node: process.version, browser: 'Chrome ' + browser.version() + ', headless', viewport: '1360x960 (narrow checks at 390x844)', browser_time_zone: 'Asia/Tokyo', workplace_time_zone: ZONE,
-        runs: { browser: 'sandbox profile, fixtures/minimal.json, account pegboard-noor (Noor Haddad), clock 2026-11-21T18:00:00-08:00', restricted: 'scenario profile, same fixture', 'full-window': 'sandbox profile, datasets/full-window loaded by Infra at its clock' },
+        runtime: report.runtime, node: process.version, browser: 'Chrome ' + browser.version() + ', headless', viewport: '1360x960; the phone sequence 390x844 (each step names its viewport)', browser_time_zone: 'Asia/Tokyo', workplace_time_zone: ZONE,
+        runs: { browser: 'sandbox profile, fixtures/minimal.json, account pegboard-noor (Noor Haddad), clock 2026-11-21T18:00:00-08:00', restricted: 'scenario profile, same fixture', 'full-window': 'sandbox profile, datasets/full-window loaded by Infra at its clock', phone: 'sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)' },
         test: 'tests/web.browser.cjs', checks: checks.length, steps: sequences,
       }, null, 2) + '\n');
     }
@@ -504,7 +577,7 @@ async function main() {
     process.exitCode = 1;
   } finally {
     await infra?.close().catch(() => {}); await restrictedInfra?.close().catch(() => {}); await fullInfra?.close().catch(() => {}); await full?.close().catch(() => {});
-    await host?.close().catch(() => {}); await restricted?.close().catch(() => {}); await browser?.close().catch(() => {});
+    await host?.close().catch(() => {}); await restricted?.close().catch(() => {}); await phone?.close().catch(() => {}); await browser?.close().catch(() => {});
     prepared.cleanup();
   }
 }
