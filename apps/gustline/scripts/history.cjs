@@ -5,7 +5,7 @@
 // range, a lapse rate for elevation), so January in Lakeport is cold and July in Dune Flats is hot. What is
 // kept, and readable through the App's own tools:
 //   - one afternoon observation per day for every saved place's station (`gustline.observations.get`);
-//   - past official alerts, a third of them updated or cancelled later (`gustline.alerts.list` / `get`);
+//   - past official alerts, about a quarter of them extended or cancelled later (`gustline.alerts.list` / `get`);
 //   - the forecast issuances, air forecasts and observations that past rules fired on
 //     (`gustline.forecast.history`, `gustline.observations.get`);
 //   - the notifications those produced, made by replaying the events through Gustline's own handlers in

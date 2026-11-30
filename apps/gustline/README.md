@@ -95,7 +95,7 @@ Each pack in `examples/packs/<name>/` has a `seed.json` and `binding.json` that 
 **History from 2025-01-01** (`scripts/history.cjs`). Weather follows a simple seasonal climate for each place: rounded regional monthly highs, wet days, a diurnal range and 6.5 °C per km of elevation. So January in Lakeport is cold and snowy, and July at Dune Flats is hot with monsoon storms. What each account keeps, all readable through the App's tools:
 
 - one afternoon observation per day for every saved place's station (`gustline.observations.get`);
-- past official alerts drawn from the season's typical events, issued at varied times, with a third later extended or cancelled (`gustline.alerts.list`, `gustline.alerts.get`);
+- past official alerts drawn from the season's typical events, issued at varied times, about a quarter of them later extended or cancelled (`gustline.alerts.list`, `gustline.alerts.get`);
 - the forecast issuances, air forecasts and observations that past rules fired on (`gustline.forecast.history`, `gustline.observations.get`);
 - the notifications they produced.
 
