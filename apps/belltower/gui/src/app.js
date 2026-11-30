@@ -81,7 +81,62 @@ label.bt-check input,.bt-checks input{width:auto;flex:0 0 auto;margin:0}
 .bt-area[data-level=district]{padding-left:2.2rem}
 .bt-area[data-level=neighbourhood]{padding-left:3.1rem;color:var(--muted)}
 dialog.bt-dialog{max-width:min(740px,94vw);max-height:90vh;overflow:auto}
-@media(max-width:760px){.bt-pair,.bt-triple{grid-template-columns:1fr}}
+.bt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bt-legend{display:flex;flex-wrap:wrap;gap:.35rem .9rem;margin:0 1.35rem;font-size:.78rem;color:var(--muted)}
+.bt-legend span{display:inline-flex;align-items:center;gap:.35rem}
+.bt-dot{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;flex:0 0 auto;border:2px solid transparent}
+.bt-dot[data-state=unread]{background:var(--accent)}
+.bt-dot[data-state=updated]{background:#f79009}
+.bt-dot[data-state=read]{border-color:#c4ccd8;background:#fff}
+.record.bt-item{position:relative;padding-left:2.1rem}
+.record.bt-item::before{content:'';position:absolute;left:.95rem;top:1.45rem;width:.55rem;height:.55rem;border-radius:50%;box-sizing:border-box}
+.record.bt-item[data-read-state=unread]::before{background:var(--accent)}
+.record.bt-item[data-read-state=updated]::before{background:#f79009}
+.record.bt-item[data-read-state=read]::before{border:2px solid #c4ccd8;background:#fff}
+.record.bt-item[data-read-state=unread] .record-title{font-weight:750;color:#101828}
+.record.bt-item[data-read-state=updated] .record-title{font-weight:700;color:#101828}
+.record.bt-item[data-read-state=read] .record-title{font-weight:500;color:#475467}
+.record.bt-item[data-status=retracted] .record-title{text-decoration:line-through;text-decoration-color:#d92d20}
+.bt-kicker{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.bt-article h2{font-family:Georgia,'Times New Roman',serif;font-size:1.85rem;line-height:1.2;letter-spacing:-.01em;font-weight:700}
+.bt-byline{color:#344054;font-size:.92rem}
+.bt-dateline{color:var(--muted);font-size:.85rem}
+.bt-body .body-text{font-family:Georgia,'Times New Roman',serif;font-size:1.08rem;line-height:1.75;color:#1d2939;margin:.2rem 0 .4rem}
+.bt-notice{border:1px solid #fedf89;background:#fffcf0;border-radius:12px;padding:.8rem 1rem;display:grid;gap:.4rem}
+.bt-notice[data-tone=bad]{border-color:#fecdca;background:#fff8f7}
+.bt-notice h3{margin:0;font-size:.8rem;letter-spacing:.07em;text-transform:uppercase;color:#b54708}
+.bt-notice[data-tone=bad] h3{color:#b42318}
+.bt-notice p{margin:0}
+.bt-diff{line-height:1.8;font-size:.98rem;white-space:pre-wrap;overflow-wrap:anywhere}
+.bt-diff ins{background:#dcfae6;color:#05603a;text-decoration:none;border-bottom:2px solid #17b26a;padding:0 .1rem}
+.bt-diff del{background:#fee4e2;color:#912018;text-decoration:line-through;padding:0 .1rem}
+.bt-timeline{list-style:none;padding:0;margin:0;display:grid;gap:.45rem}
+.bt-timeline .bt-rev{display:grid;grid-template-columns:auto 1fr;gap:.1rem .7rem;align-items:start}
+.bt-timeline .bt-rev>b{grid-row:span 3;display:grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;background:#eef2f6;color:#344054;font-size:.85rem}
+.bt-timeline .bt-rev[data-type=correction]>b{background:#fef0c7;color:#b54708}
+.bt-timeline .bt-rev[data-type=retraction]>b{background:#fee4e2;color:#b42318}
+.bt-actions{display:grid;gap:.45rem}
+.bt-back{display:none;justify-self:start;align-items:center;gap:.3rem;border:0;background:transparent;color:var(--accent);font-weight:600;padding:.2rem 0}
+@media(min-width:761px){.detail{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto}}
+@media(max-width:760px){
+  .bt-pair,.bt-triple{grid-template-columns:1fr}
+  .sidebar nav{flex-wrap:wrap;overflow:visible;gap:4px}
+  .sidebar nav button{padding:6px 10px}
+  .sidebar nav .nav-symbol{display:none}
+  #records{max-height:none!important;overflow:visible!important}
+  body.bt-list-view .detail{display:none}
+  body.bt-detail-view .collection{display:none}
+  body.bt-single-view .workspace{display:flex!important;flex-direction:column}
+  body.bt-single-view .collection{order:2;border-top:1px solid var(--line)}
+  .bt-back{display:inline-flex}
+  .detail article{padding:18px 18px 22px}
+  .bt-article h2{font-size:1.45rem}
+  .bt-list-head,.bt-group,.bt-area{padding-left:18px;padding-right:18px}
+  .bt-legend,.bt-filters{margin-left:18px;margin-right:18px}
+  .bt-actions{order:99;position:sticky;bottom:0;z-index:4;background:#fffffff5;margin:0 -18px -22px;padding:.7rem 18px calc(.7rem + env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -8px 20px #0f233514}
+  .bt-actions .bt-toolbar button{flex:1 1 auto}
+  .bt-actions .bt-toolbar button.primary{flex-basis:100%}
+}
 `);
 document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
 
@@ -93,6 +148,11 @@ const yearOf=iso=>String(iso).slice(0,4);
 const when=(iso,tz)=>iso?formatter(tz,{weekday:'short',month:'short',day:'numeric',...(clockYear&&yearOf(iso)!==clockYear?{year:'numeric'}:{}),hour:'numeric',minute:'2-digit'}).format(new Date(iso)):'—';
 const zoneName=(tz,iso)=>formatter(tz,{timeZoneName:'short'}).formatToParts(iso?new Date(iso):new Date(0)).find(p=>p.type==='timeZoneName')?.value||tz;
 const span=(a,b,tz)=>when(a,tz)+' – '+(b?when(b,tz):'until further notice');
+const dayOf=(iso,tz)=>formatter(tz,{weekday:'long',month:'short',day:'numeric',...(clockYear&&yearOf(iso)!==clockYear?{year:'numeric'}:{})}).format(new Date(iso));
+const zoneLong=(tz,iso)=>formatter(tz,{timeZoneName:'long'}).formatToParts(iso?new Date(iso):new Date(0)).find(p=>p.type==='timeZoneName')?.value||tz;
+// Where the reader stands with an item: never marked, marked at its latest revision, or marked before a newer one arrived.
+const readState=item=>item.last_read_revision===null||item.last_read_revision===undefined?'unread':item.changed_since_read?'updated':'read';
+const READ_TEXT={unread:'Unread',updated:'Updated since you read it',read:'Read'};
 
 const TOPICS=['water','power','roads','transit','schools','libraries','health','safety','weather','government','community','business'];
 const PRIORITIES=['routine','important','urgent'];
@@ -100,9 +160,10 @@ const TYPE={original:'Original',update:'Update',correction:'Correction',retracti
 const KIND={'item.published':['Published',null],'item.updated':['Updated',null],'item.corrected':['Corrected','warn'],'item.retracted':['Retracted','bad']};
 const kindChip=kind=>chip(KIND[kind]?.[0]||kind,KIND[kind]?.[1]);
 const REASON={follow:'a follow rule matches',earlier_notification:'you were notified about this item before',watched_clipping:'you watch a clipping of it'};
-const toneOf={current:'good',corrected:'warn',retracted:'bad',urgent:'bad',important:'warn',upcoming:'warn',in_effect:'good',ended:'quiet',held:'warn',released:'quiet',superseded:'quiet',behind:'warn',paused:'warn',active:'good',correction:'warn',retraction:'bad'};
+const toneOf={current:'good',corrected:'warn',retracted:'bad',urgent:'bad',important:'warn',upcoming:'warn',in_effect:'good',ended:'quiet',held:'warn',released:'good',superseded:'quiet',behind:'warn',paused:'warn',active:'good',correction:'warn',retraction:'bad'};
+const STATE_LABEL={released:'Delivered',held:'Held',superseded:'Replaced',in_effect:'In effect'};
 const words=value=>String(value||'').replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
-const chip=(text,tone)=>el('span',{class:'bt-chip','data-tone':tone||toneOf[text]||null},words(text));
+const chip=(text,tone)=>el('span',{class:'bt-chip','data-tone':tone||toneOf[text]||null},STATE_LABEL[text]||words(text));
 const effectChip=item=>item.kind==='notice'&&item.effect?chip(item.effect==='in_effect'?'In effect':words(item.effect),toneOf[item.effect]):null;
 const priorityText=p=>p==='urgent'?'Urgent only':p==='important'?'Important or urgent':'Any priority';
 const button=(label,onclick,primary=false,extra={})=>el('button',{type:'button',class:primary?'primary':'',onclick,...extra},label);
@@ -115,6 +176,21 @@ const setCount=n=>{const c=document.querySelector('.collection-count');if(c)c.te
 // Async parts of a view mark themselves loaded, so a reader (or a test) knows the values are in.
 const loaded=node=>{node.dataset.loaded='true';return node;};
 const fail=(message,code)=>{throw Object.assign(Error(message),{code});};
+
+// ---- the phone layout: the list or one record at a time, never both stacked ---------------------
+const SINGLE=new Set(['settings']);
+const LIST_NAME={news:'News',following:'Following',clippings:'Clippings',notifications:'Notifications',reading:'Read'};
+let view='list',section='news',listScroll=0;
+function setView(next){
+  if(next==='detail'&&view!=='detail')listScroll=window.scrollY;
+  view=next;
+  const b=document.body.classList;b.remove('bt-list-view','bt-detail-view','bt-single-view');
+  b.add(SINGLE.has(section)?'bt-single-view':'bt-'+view+'-view');
+}
+function back(){setView('list');requestAnimationFrame(()=>window.scrollTo(0,listScroll));}
+const backButton=()=>el('button',{type:'button',class:'bt-back',onclick:back},'‹ '+(LIST_NAME[section]||'Back'));
+// The actions of a page: near its top on a wide screen, held at the bottom of the screen on a phone.
+const actionBar=toolbar=>toolbar.children.length?el('div',{class:'bt-actions'},toolbar):null;
 
 // ---- UI state: what is selected and filtered. Business data is always read again. --------------
 const state={filters:{source_id:'',area_id:'',topic:'',kind:'',status:'',min_priority:'',changed:''},filtersOpen:false,
@@ -194,12 +270,15 @@ async function load(ui){
   for(let cursor=null,first=true;missing()&&(first||cursor);first=false){const r=await ui.call(TOOL.items,{limit:100,...(cursor?{cursor}:{})});for(const item of r.items)out.headlines.set(item.id,item.headline);cursor=r.next_cursor;}
   for(const id of need)if(!out.headlines.has(id))out.headlines.set(id,(await ui.call(TOOL.item,{id})).item.headline);
   clockYear=out.preferences?.next_digest_at?yearOf(out.preferences.next_digest_at):null;
+  const foot=document.querySelector('.sidebar-foot');
+  if(foot&&out.preferences)foot.replaceChildren(el('span',{class:'avatar small','aria-hidden':'true'},'✓'),el('div',{},el('strong',{},'Your reading account'),el('small',{},zoneLong(out.preferences.timezone,out.preferences.next_digest_at))));
   return out;
 }
 
 // ---- lists (middle column) ------------------------------------------------------------------------
 function renderList(shown,ui){
   const q=searchText();
+  section=ui.section;setView(view);
   if(ui.section==='following')return followList(ui,q);
   if(ui.section==='clippings')return clippingList(ui,q);
   if(ui.section==='notifications')return notificationList(ui,q);
@@ -224,14 +303,19 @@ function newsList(shown,ui){
     filter('changed','Reading',[['','Read or not'],['yes','Changed since I read it'],['no','Not changed since I read it']])),
     on?button('Clear filters',()=>{for(const k of Object.keys(f))f[k]='';ui.refresh().catch(ui.error);}):null);
   box.open=state.filtersOpen;box.addEventListener('toggle',()=>{state.filtersOpen=box.open;});
-  const list=el('div',{class:'bt-list'},el('div',{class:'bt-list-head'},el('p',{},shown.length?'Newest first. Search and filters look at every revision. Times in '+zoneName(tz,a.preferences?.next_digest_at)+'.':'No items match.')),box);
+  const list=el('div',{class:'bt-list'},el('div',{class:'bt-list-head'},el('p',{},shown.length?'Newest first, by when each item last changed. Search and filters look at every revision. Times are '+zoneLong(tz,a.preferences?.next_digest_at)+'.':'No items match.')),box);
+  if(shown.length)list.append(el('p',{class:'bt-legend','aria-label':'Reading states'},...['unread','updated','read'].map(k=>el('span',{},el('i',{class:'bt-dot','data-state':k}),READ_TEXT[k]))));
+  let day=null;
   for(const item of shown){
-    const matched=item.matched_revisions||[];
+    const matched=item.matched_revisions||[],rs=readState(item),d=dayOf(item.received_at,tz);
+    if(d!==day){list.append(el('h3',{class:'bt-group'},d));day=d;}
     const chips=[effectChip(item),item.status!=='current'?chip(item.status):null,item.priority!=='routine'?chip(item.priority):null,
-      item.changed_since_read?chip('Changed since read','warn'):null,item.clipping_id?chip('Clipped','quiet'):null,
+      rs==='updated'?chip('Updated since you read it','warn'):null,item.clipping_id?chip('Clipped','quiet'):null,
       matched.length&&!matched.includes(item.revision)?chip('Found in revision '+matched.join(', '),'warn'):null];
-    list.append(ui.record(item,el('span',{class:'bt-row'},el('span',{class:'record-title'},item.headline),
-      el('span',{class:'record-subtitle'},sourceName(ui,item.source_id)+' · '+when(item.received_at,tz)+(item.revision>1?' · revision '+item.revision:'')),el('span',{class:'bt-chips'},chips))));
+    const b=ui.record(item,el('span',{class:'bt-row'},el('span',{class:'bt-sr'},READ_TEXT[rs]+'. '),el('span',{class:'record-title'},item.headline),
+      el('span',{class:'record-subtitle'},sourceName(ui,item.source_id)+' · '+when(item.received_at,tz)+(item.revision>1?' · '+TYPE[item.type].toLowerCase()+', revision '+item.revision:'')),el('span',{class:'bt-chips'},chips)));
+    b.classList.add('bt-item');b.dataset.readState=rs;b.dataset.status=item.status;
+    list.append(b);
   }
   if(shown.length===100)list.append(el('p',{class:'bt-muted bt-area'},'The newest 100 are shown. Narrow with search or filters.'));
   return list;
@@ -276,7 +360,7 @@ function notificationList(ui,q){
   const a=aux(ui),items=(a.notifications||[]).filter(n=>found(q,n.title,n.body,n.kind));
   setCount(items.length);
   const kind=select('kind',[['','All kinds'],['item.published','Published'],['item.updated','Updated'],['item.corrected','Corrected'],['item.retracted','Retracted']],state.nKind);
-  const st=select('state',[['','Any state'],['held','Held'],['released','Released'],['superseded','Superseded']],state.nState);
+  const st=select('state',[['','Any state'],['held','Held'],['released','Delivered'],['superseded','Replaced']],state.nState);
   kind.setAttribute('aria-label','Notification kind');st.setAttribute('aria-label','Notification state');
   // The log is read again with the App's own filters; a reader who moved on is not pulled back.
   const refilter=async()=>{state.nKind=kind.value;state.nState=st.value;const r=await ui.call(TOOL.notifications,notificationArgs());a.notifications=r.notifications;a.notificationCursor=r.next_cursor;state.notification=null;if(ui.section==='notifications')await ui.navigate('notifications');};
@@ -346,34 +430,71 @@ async function showRevision(page,id,revision,ui){
   page.replaceChildren(...itemParts(r.item,ui,page));
   loaded(page);
 }
+// Word by word, what one text keeps, drops and adds against another (longest common subsequence).
+function diffWords(a,b){
+  const A=String(a).split(/(\s+)/),B=String(b).split(/(\s+)/),n=A.length,m=B.length;
+  if(n*m>4e6)return null;
+  const dp=Array.from({length:n+1},()=>new Uint32Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=A[i]===B[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const out=[],push=(t,x)=>{const l=out.at(-1);if(l&&l.t===t)l.s+=x;else out.push({t,s:x});};
+  let i=0,j=0;
+  while(i<n&&j<m){if(A[i]===B[j]){push('same',A[i]);i++;j++;}else if(dp[i+1][j]>=dp[i][j+1])push('del',A[i++]);else push('ins',B[j++]);}
+  while(i<n)push('del',A[i++]);while(j<m)push('ins',B[j++]);
+  return out;
+}
+const diffNode=parts=>el('p',{class:'bt-diff'},parts.map(x=>x.t==='same'?x.s:el(x.t,{},x.s)));
+// What this revision changed against the one before it, read from the App: the headline and the text.
+function changesCard(it,ui){
+  const card=el('section',{class:'bt-card','aria-label':'What changed','id':'bt-changes'},el('h3',{},'What changed from revision '+(it.revision-1)),el('p',{class:'bt-muted'},'Loading…'));
+  ui.call(TOOL.item,{id:it.id,revision:it.revision-1}).then(r=>{
+    if(!card.isConnected)return;
+    const before=r.item,parts=[el('h3',{},'What changed from revision '+before.revision+' ('+TYPE[before.type].toLowerCase()+')')];
+    if(before.headline!==it.headline)parts.push(el('p',{},el('strong',{},'Headline: '),diffNode(diffWords(before.headline,it.headline)||[{t:'del',s:before.headline},{t:'ins',s:' '+it.headline}])));
+    if(it.body===null)parts.push(el('p',{class:'bt-muted'},'This revision has no text of its own; the text of revision '+before.revision+' stays readable in the version history.'));
+    else if(before.body===null)parts.push(el('p',{class:'bt-muted'},'Revision '+before.revision+' had no text to compare with.'));
+    else if(before.body===it.body)parts.push(el('p',{class:'bt-muted'},'The text is the same; '+(before.headline!==it.headline?'only the headline changed.':'the details above changed.')));
+    else{const d=diffWords(before.body,it.body);parts.push(d?diffNode(d):el('p',{class:'bt-muted'},'The texts are too long to compare here; open each revision below.'),el('p',{class:'bt-muted'},'Struck through: removed. Underlined: added.'));}
+    card.replaceChildren(...parts);loaded(card);
+  }).catch(e=>{if(card.isConnected)card.replaceChildren(el('p',{role:'alert',class:'bt-error'},e.message));});
+  return card;
+}
 function itemParts(it,ui,page){
   const a=aux(ui),tz=accountZone(ui),latest=it.revisions.at(-1),read=it.read_revisions.includes(it.revision);
   const pick=n=>{state.revision.set(it.id,n);page.removeAttribute('data-loaded');showRevision(page,it.id,n,ui).catch(ui.error);};
+  const rs=readState(it);
   const actions=el('div',{class:'bt-toolbar'});
   if(read)actions.append(chip('You marked revision '+it.revision+' as read','good'));
   else if(ui.has(TOOL.mark))actions.append(button('Mark revision '+it.revision+' as read',e=>markRead(ui,it,e.currentTarget),true));
-  if(it.clipping_id){if(ui.has(TOOL.clippings))actions.append(button('Open clipping',()=>{state.clipping=it.clipping_id;ui.navigate('clippings').catch(ui.error);}));}
+  if(it.clipping_id){if(ui.has(TOOL.clippings))actions.append(button('Open clipping',()=>{state.clipping=it.clipping_id;setView('detail');ui.navigate('clippings').catch(ui.error);}));}
   else if(ui.has(TOOL.clip))actions.append(button('Clip this item',()=>clipDialog(ui,it).catch(ui.error)));
-  const parts=[el('header',{class:'bt-head'},el('h2',{},it.headline),
-      el('p',{},it.source_name+' ('+words(it.source_kind==='official'?'official body':it.source_kind)+') · '+(it.kind==='notice'?'public notice':'article')+' · '+it.area_ids.map(x=>areaName(ui,x)).join(', ')+' · '+it.topics.map(words).join(', '))),
-    el('div',{class:'bt-chips'},chip(it.status),it.priority!=='routine'?chip(it.priority):null,effectChip(it)),actions];
+  const first=it.revisions[0],kindText=it.kind==='notice'?'Public notice':'Article';
+  const parts=[backButton(),el('header',{class:'bt-head bt-article'},el('span',{class:'bt-kicker'},kindText+' · '+it.topics.map(words).join(', ')),el('h2',{},it.headline),
+      el('p',{class:'bt-byline'},it.source_name+' ('+(it.source_kind==='official'?'official body':words(it.source_kind).toLowerCase())+') · '+it.area_ids.map(x=>areaName(ui,x)).join(', ')),
+      el('p',{class:'bt-dateline'},'Published '+when(first.published_at,tz)+(it.latest_revision>1?' · last changed '+when(latest.received_at,tz)+' ('+TYPE[latest.type].toLowerCase()+')':''))),
+    el('div',{class:'bt-chips'},chip(it.status),it.priority!=='routine'?chip(it.priority):null,effectChip(it),
+      chip(rs==='unread'?'Unread':rs==='updated'?'Updated since you read revision '+it.last_read_revision:'Read',rs==='updated'?'warn':rs==='read'?'good':'quiet'))];
   if(!it.is_latest)parts.push(el('section',{class:'bt-banner','data-tone':'warn','aria-label':'Earlier revision'},
-    el('p',{},el('strong',{},'You are reading revision '+it.revision+' of '+it.latest_revision+'.'),' The latest is revision '+it.latest_revision+' ('+TYPE[latest.type].toLowerCase()+', received '+when(latest.received_at,tz)+').'),
-    el('div',{class:'bt-toolbar'},button('Show the latest revision',()=>pick(it.latest_revision)))));
-  if(it.type==='correction')parts.push(el('section',{class:'bt-banner','data-tone':'warn','aria-label':'Correction'},el('p',{},el('strong',{},'Correction from the publisher: '),it.note)));
-  if(it.type==='retraction')parts.push(el('section',{class:'bt-banner','data-tone':'bad','aria-label':'Retraction'},el('p',{},el('strong',{},'Retracted by the publisher: '),it.note),
-    el('p',{},'A retraction has no text of its own. The earlier revisions stay readable below.')));
-  parts.push(el('section',{class:'bt-card','aria-label':'Revision text','data-revision':String(it.revision)},
-    el('h3',{},'Revision '+it.revision+' · '+TYPE[it.type]),
+    el('p',{},el('strong',{},'You are reading revision '+it.revision+' of '+it.latest_revision+', an earlier version.'),' The latest is revision '+it.latest_revision+' ('+TYPE[latest.type].toLowerCase()+', received '+when(latest.received_at,tz)+').'),
+    el('div',{class:'bt-toolbar'},button('Show the latest revision',()=>pick(it.latest_revision),true))));
+  const prior=it.revision>1?()=>pick(it.revision-1):null,jump=()=>document.getElementById('bt-changes')?.scrollIntoView({block:'start',behavior:'smooth'});
+  if(it.type==='correction')parts.push(el('section',{class:'bt-notice','aria-label':'Correction'},el('h3',{},'Correction · '+when(it.published_at,tz)),el('p',{},el('strong',{},'Correction from the publisher: '),it.note),
+    el('div',{class:'bt-toolbar'},prior?button('See what changed',jump):null,prior?button('Read the earlier version',prior):null)));
+  if(it.type==='retraction')parts.push(el('section',{class:'bt-notice','data-tone':'bad','aria-label':'Retraction'},el('h3',{},'Retracted · '+when(it.published_at,tz)),el('p',{},el('strong',{},'Retracted by the publisher: '),it.note),
+    el('p',{},'A retraction has no text of its own. The earlier revisions stay readable in the version history.'),el('div',{class:'bt-toolbar'},prior?button('Read the earlier version',prior):null)));
+  if(it.type==='update'&&it.note)parts.push(el('section',{class:'bt-banner','aria-label':'Update'},el('p',{},el('strong',{},'Updated by the publisher: '),it.note)));
+  const bar=actionBar(actions);if(bar)parts.push(bar);
+  parts.push(el('section',{class:'bt-card bt-body','aria-label':'Revision text','data-revision':String(it.revision)},
+    el('h3',{},'Revision '+it.revision+' of '+it.latest_revision+' · '+TYPE[it.type]+(it.is_latest?' (latest)':'')),
+    it.body===null?el('p',{class:'bt-muted'},'No text in this revision.'):textBlock(it.body),
     definition([['Published',when(it.published_at,tz)+' (as the publisher states)'],['Received',when(it.received_at,tz)],
-      it.kind==='notice'&&it.effective?['In effect',span(it.effective.start,it.effective.end,tz)]:null,['Priority',words(it.priority)]]),
-    it.body===null?el('p',{class:'bt-muted'},'No text in this revision.'):textBlock(it.body)));
-  const revs=el('ol',{class:'bt-revisions'});
-  for(const v of it.revisions)revs.append(el('li',{},el('button',{type:'button',class:'bt-rev','data-revision':String(v.revision),'aria-pressed':String(v.revision===it.revision),onclick:()=>pick(v.revision)},
-    el('strong',{},'Revision '+v.revision+' · '+TYPE[v.type]),el('span',{class:'bt-muted'},'Published '+when(v.published_at,tz)+' · received '+when(v.received_at,tz)),
+      it.kind==='notice'&&it.effective?['In effect',span(it.effective.start,it.effective.end,tz)]:null,['Priority',words(it.priority)]])));
+  if(it.revision>1)parts.push(changesCard(it,ui));
+  const revs=el('ol',{class:'bt-revisions bt-timeline'});
+  for(const v of [...it.revisions].reverse())revs.append(el('li',{},el('button',{type:'button',class:'bt-rev','data-revision':String(v.revision),'data-type':v.type,'aria-pressed':String(v.revision===it.revision),onclick:()=>pick(v.revision)},
+    el('b',{'aria-hidden':'true'},String(v.revision)),el('strong',{},'Revision '+v.revision+' · '+TYPE[v.type]+(v.revision===it.latest_revision?' (latest)':'')+(v.revision===it.revision?' · showing':'')),el('span',{class:'bt-muted'},'Published '+when(v.published_at,tz)+' · received '+when(v.received_at,tz)),
     v.note?el('span',{class:'bt-muted'},'Note: '+v.note):null,it.read_revisions.includes(v.revision)?el('span',{class:'bt-chips'},chip('You read this','good')):null)));
-  parts.push(el('section',{class:'bt-card','aria-label':'Revisions'},el('h3',{},'Revisions ('+it.revisions.length+')'),revs,
-    el('p',{class:'bt-muted'},it.read_revisions.length?'Marked as read: revision '+it.read_revisions.join(', ')+'.'+(it.changed_since_read?' A newer revision arrived since.':''):'Not marked as read.')));
+  parts.push(el('section',{class:'bt-card','aria-label':'Revisions'},el('h3',{},'Version history ('+it.revisions.length+' revision'+(it.revisions.length===1?'':'s')+')'),revs,
+    el('p',{class:'bt-muted'},it.read_revisions.length?'Marked as read: revision '+it.read_revisions.join(', ')+'.'+(it.changed_since_read?' A newer revision arrived since.':''):'Not marked as read. Opening an item does not mark it.')));
   if(it.based_on){
     const b=it.based_on,card=el('section',{class:'bt-card','aria-label':'Based on'},el('h3',{},b.relation==='copy'?'A copy of another item':'A report on another item'),el('p',{class:'bt-muted'},'Loading…'));
     parts.push(card);
@@ -398,13 +519,13 @@ function itemParts(it,ui,page){
     ui.call(TOOL.notifications,{id:it.id,limit:20}).then(r=>{
       if(!card.isConnected)return;
       const links=el('ul',{class:'bt-links'});
-      for(const n of r.notifications)links.append(el('li',{'data-notification-id':n.id},el('span',{},'Revision '+n.revision+' · '+n.kind.replace('item.','')+' · '+n.state+' · '+when(n.created_at,tz)),
-        button('Open',()=>{state.notification=n.id;state.nKind='';state.nState='';ui.navigate('notifications').catch(ui.error);})));
+      for(const n of r.notifications)links.append(el('li',{'data-notification-id':n.id},el('span',{},'Revision '+n.revision+' · '+(KIND[n.kind]?.[0]||n.kind).toLowerCase()+' · '+(STATE_LABEL[n.state]||n.state).toLowerCase()+' · '+when(n.created_at,tz)),
+        button('Open',()=>{state.notification=n.id;state.nKind='';state.nState='';setView('detail');ui.navigate('notifications').catch(ui.error);})));
       card.replaceChildren(el('h3',{},'Notifications about this item ('+r.notifications.length+')'),r.notifications.length?links:el('p',{class:'bt-muted'},'None.'));
       loaded(card);
     }).catch(e=>{if(card.isConnected)card.replaceChildren(el('p',{role:'alert',class:'bt-error'},e.message));});
   }
-  parts.push(el('p',{class:'bt-muted'},'Item ID '+it.id+'. Times in '+zoneName(tz,it.received_at)+' ('+tz+').'));
+  parts.push(el('p',{class:'bt-muted'},'Times are '+zoneLong(tz,it.received_at)+' ('+zoneName(tz,it.received_at)+').'));
   return parts;
 }
 async function markRead(ui,it,node){
@@ -439,17 +560,17 @@ async function clipDialog(ui,it){
 
 function followDetail(ui){
   const f=(aux(ui).follows||[]).find(x=>x.id===state.follow);
-  if(!f)return empty('No rule selected','Choose a follow rule.');
+  if(!f)return el('div',{},backButton(),empty('No rule selected','Choose a follow rule.'));
   const tz=accountZone(ui),actions=el('div',{class:'bt-toolbar'});
   if(ui.has(TOOL.editFollow)){actions.append(button('Edit rule',()=>followDialog(ui,f).catch(ui.error)));actions.append(button(f.state==='paused'?'Resume rule':'Pause rule',e=>togglePause(ui,f,e.currentTarget)));}
   if(ui.has(TOOL.unfollow))actions.append(button('Remove rule',()=>removeFollow(ui,f).catch(ui.error)));
-  return loaded(el('article',{class:'bt-page','data-follow-id':f.id},el('header',{class:'bt-head'},el('h2',{},ruleText(ui,f)),
+  return loaded(el('article',{class:'bt-page','data-follow-id':f.id},backButton(),el('header',{class:'bt-head'},el('h2',{},ruleText(ui,f)),
       el('p',{},f.state==='paused'?'Paused: it matches nothing until it is resumed.':'Active: it matches revisions that arrive from now on.')),
-    el('div',{class:'bt-chips'},chip(f.state),chip(f.delivery==='immediate'?'Immediate':'Daily digest','quiet')),actions,
+    el('div',{class:'bt-chips'},chip(f.state),chip(f.delivery==='immediate'?'Immediate':'Daily digest','quiet')),actionBar(actions),
     definition([['Sources',f.source_ids.length?f.source_ids.map(id=>sourceName(ui,id)).join(', '):'Any source'],['Areas',f.area_ids.length?f.area_ids.map(id=>areaName(ui,id)).join(', '):'Any area'],
       ['Topics',f.topics.length?f.topics.map(words).join(', '):'Any topic'],['Priority',priorityText(f.min_priority)],
       ['Delivery',f.delivery==='immediate'?'Immediately (held over quiet hours unless urgent)':'In the daily digest'],
-      ['Created',when(f.created_at,tz)],['Changed',f.updated_at?when(f.updated_at,tz):'Never'],['Rule ID',f.id]]),
+      ['Created',when(f.created_at,tz)],['Changed',f.updated_at?when(f.updated_at,tz):'Never']]),
     el('p',{class:'bt-muted'},'Pausing or removing a rule does not withdraw notifications already written, and later revisions of an item you were already told about still notify you.')));
 }
 async function followDialog(ui,rule){
@@ -497,7 +618,7 @@ async function removeFollow(ui,rule){
 
 function clippingDetail(ui){
   const c=(aux(ui).clippings||[]).find(x=>x.id===state.clipping);
-  if(!c)return empty('No clipping selected','Choose a clipping.');
+  if(!c)return el('div',{},backButton(),empty('No clipping selected','Choose a clipping.'));
   const page=el('article',{class:'bt-page','data-clipping-id':c.id},el('p',{class:'bt-muted'},'Loading…'));
   (async()=>{
     const r=await ui.call(TOOL.item,{id:c.item_id,revision:c.revision}),it=r.item,tz=accountZone(ui),latest=it.revisions.at(-1);
@@ -513,15 +634,15 @@ function clippingDetail(ui){
     const history=el('ol',{class:'bt-history'});
     for(const h of [...c.history].reverse())history.append(el('li',{},el('strong',{},'Until '+when(h.replaced_at,tz)+': revision '+h.revision),
       el('span',{},h.note?'Note: '+h.note:'No note'),el('span',{class:'bt-muted'},(h.watch?'Watching':'Not watching')+(h.linked_object?' · linked to '+[h.linked_object.app_id,h.linked_object.object_type,h.linked_object.object_id].join(' · '):''))));
-    page.replaceChildren(el('header',{class:'bt-head'},el('h2',{},it.headline),el('p',{},it.source_name+' · revision '+c.revision+' ('+TYPE[it.type].toLowerCase()+')')),
+    page.replaceChildren(backButton(),el('header',{class:'bt-head'},el('h2',{},it.headline),el('p',{},it.source_name+' · revision '+c.revision+' ('+TYPE[it.type].toLowerCase()+')')),
       el('div',{class:'bt-chips'},chip(c.state),c.watch?chip('Watching','quiet'):null),
       c.state==='behind'?el('section',{class:'bt-banner','data-tone':'warn','aria-label':'Newer revision'},
         el('p',{},el('strong',{},'The item has a newer revision.'),' Revision '+latest.revision+' ('+TYPE[latest.type].toLowerCase()+') was received '+when(latest.received_at,tz)+'.'),
         latest.note?el('p',{},'Publisher’s note: '+latest.note):null):null,
-      actions,
+      actionBar(actions),
       definition([['Holds','Revision '+c.revision+' of '+c.latest_revision],['Note',c.note||'No note'],
         ['Relied on by',c.linked_object?[c.linked_object.app_id,c.linked_object.object_type,c.linked_object.object_id].join(' · ')+' (stored as given, not opened)':'Nothing linked'],
-        ['Watching',c.watch?'Yes: every later revision notifies you':'No'],['Clipped',when(c.created_at,tz)],['Changed',c.updated_at?when(c.updated_at,tz):'Never'],['Clipping ID',c.id]]),
+        ['Watching',c.watch?'Yes: every later revision notifies you':'No'],['Clipped',when(c.created_at,tz)],['Changed',c.updated_at?when(c.updated_at,tz):'Never']]),
       el('section',{class:'bt-card','aria-label':'Clipped text'},el('h3',{},'The revision you kept'),it.body===null?el('p',{class:'bt-muted'},'No text in this revision.'):textBlock(it.body)),
       el('section',{class:'bt-card','aria-label':'Clipping history'},el('h3',{},'Earlier versions of this clipping ('+c.history.length+')'),c.history.length?history:el('p',{class:'bt-muted'},'None.')));
     loaded(page);
@@ -574,21 +695,22 @@ async function removeClipping(ui,c){
 
 function notificationDetail(ui){
   const n=(aux(ui).notifications||[]).find(x=>x.id===state.notification);
-  if(!n)return empty('No notification selected','Choose a notification to read it.');
+  if(!n)return el('div',{},backButton(),empty('No notification selected','Choose a notification to read it.'));
   const tz=accountZone(ui);
-  const stateText=n.state==='held'?'Held until '+when(n.release_at,tz)+(n.delivery==='digest'?' (daily digest)':' (quiet hours)'):n.state==='released'?'Released '+when(n.release_at,tz):'Superseded by '+n.superseded_by+' before its release time ('+when(n.release_at,tz)+'): never shown';
-  const open=[button('Open revision '+n.revision,()=>openItem(ui,n.item_id,n.revision).catch(ui.error))];
-  for(const other of [n.supersedes,n.superseded_by].filter(Boolean))open.push(button('Open '+other,()=>{state.notification=other;state.nKind='';state.nState='';ui.refresh().catch(ui.error);}));
-  return loaded(el('article',{class:'bt-page','data-notification-id':n.id},el('header',{class:'bt-head'},el('h2',{},n.title),el('p',{},'Written '+when(n.created_at,tz))),
-    el('div',{class:'bt-chips'},kindChip(n.kind),chip(n.state),chip(n.delivery==='digest'?'Daily digest':'Immediate','quiet')),textBlock(n.body),
-    definition([['State',stateText],['Why','Written because '+n.reasons.map(r=>REASON[r]||r).join(', and ')+'.'],
-      ['Rules that match',n.matched_follow_ids.length?n.matched_follow_ids.map(id=>{const f=(aux(ui).follows||[]).find(x=>x.id===id);return f?ruleText(ui,f)+' ('+id+')':id;}).join('; '):'None'],['About','Revision '+n.revision+' of '+headline(ui,n.item_id)],
-      n.supersedes?['Replaces',n.supersedes+', which was still held']:null,['Email copy prepared',n.email_prepared?'Yes':'No'],['Notification ID',n.id]]),
-    el('div',{class:'bt-toolbar'},open)));
+  const stateText=n.state==='held'?'Held until '+when(n.release_at,tz)+(n.delivery==='digest'?' (daily digest)':' (quiet hours)'):n.state==='released'?'Delivered '+when(n.release_at,tz):'Replaced by a later notification before its release time ('+when(n.release_at,tz)+'): never shown';
+  const open=[button('Open revision '+n.revision,()=>openItem(ui,n.item_id,n.revision).catch(ui.error),true)];
+  if(n.supersedes)open.push(button('Open the notification it replaced',()=>{state.notification=n.supersedes;state.nKind='';state.nState='';ui.refresh().catch(ui.error);}));
+  if(n.superseded_by)open.push(button('Open the notification that replaced it',()=>{state.notification=n.superseded_by;state.nKind='';state.nState='';ui.refresh().catch(ui.error);}));
+  const rules=n.matched_follow_ids.map(id=>{const f=(aux(ui).follows||[]).find(x=>x.id===id);return f?ruleText(ui,f):'A rule since removed';});
+  return loaded(el('article',{class:'bt-page','data-notification-id':n.id},backButton(),el('header',{class:'bt-head'},el('h2',{},n.title),el('p',{},'Written '+when(n.created_at,tz))),
+    el('div',{class:'bt-chips'},kindChip(n.kind),chip(n.state),chip(n.delivery==='digest'?'Daily digest':'Immediate','quiet')),textBlock(n.body),actionBar(el('div',{class:'bt-toolbar'},open)),
+    definition([['Delivery',stateText],['Why','Written because '+n.reasons.map(r=>REASON[r]||r).join(', and ')+'.'],
+      ['Rules that match',rules.length?rules.join('; '):'None'],['About','Revision '+n.revision+' of “'+headline(ui,n.item_id)+'”'],
+      n.supersedes?['Replaces','An earlier notification about this item that was still held']:null,['Email copy',n.email_prepared?'Prepared':'Not prepared']])));
 }
 function markDetail(ui){
   const id=state.mark;
-  if(!id)return empty('Nothing selected','Choose an item you marked as read.');
+  if(!id)return el('div',{},backButton(),empty('Nothing selected','Choose an item you marked as read.'));
   const page=el('article',{class:'bt-page','data-item-id':id,'data-read-view':''},el('p',{class:'bt-muted'},'Loading…'));
   showRevision(page,id,null,ui).catch(e=>{if(page.isConnected)page.replaceChildren(el('p',{role:'alert',class:'bt-error'},e.message));});
   return page;
@@ -601,7 +723,9 @@ function settingsView(ui){
     const r=await ui.call(TOOL.preferences,{}),p=r.preferences,write=writer(ui,r.version);
     if(!page.isConnected)return;
     const editable=ui.has(TOOL.settings);
-    const zone=el('input',{type:'text','data-field':'timezone',value:p.timezone,maxlength:'64'});
+    const zone=el('input',{type:'text','data-field':'timezone',value:p.timezone,maxlength:'64',list:'bt-zones',autocomplete:'off'});
+    let zones=[];try{zones=Intl.supportedValuesOf('timeZone');}catch{}
+    const zoneList=el('datalist',{id:'bt-zones'},zones.map(z=>el('option',{value:z})));
     const quiet=el('input',{type:'checkbox','data-field':'quiet_hours.enabled'});quiet.checked=p.quiet_hours.enabled;
     const from=el('input',{type:'time','data-field':'quiet_hours.start',value:p.quiet_hours.start,step:'60'}),to=el('input',{type:'time','data-field':'quiet_hours.end',value:p.quiet_hours.end,step:'60'});
     const digest=el('input',{type:'time','data-field':'digest_time',value:p.digest_time,step:'60'});
@@ -611,7 +735,7 @@ function settingsView(ui){
     const error=el('p',{role:'alert',class:'form-error bt-error'}),save=el('button',{type:'submit',class:'primary'},'Save settings');
     const tz=p.timezone;
     const form=el('form',{class:'bt-settings','aria-label':'Settings'},
-      el('fieldset',{},el('legend',{},'Time'),field('Time zone',zone,'An IANA zone, for example America/Chicago. Quiet hours and the digest time are in this zone.')),
+      el('fieldset',{},el('legend',{},'Time'),field('Your time zone',zone,'Start typing a city, for example Chicago. All times, quiet hours and the digest time use this zone.'),zoneList),
       el('fieldset',{},el('legend',{},'Quiet hours'),el('label',{class:'bt-check'},quiet,'Hold immediate notifications that are not urgent during quiet hours'),el('div',{class:'bt-pair'},field('From',from),field('Until',to)),
         el('p',{class:'bt-muted'},p.in_quiet_hours?'Quiet hours are on now.':'Quiet hours are not on now.')),
       el('fieldset',{},el('legend',{},'Daily digest'),field('Digest time',digest,'Digest notifications are released at this time. It cannot lie inside the quiet hours.'),
@@ -655,3 +779,8 @@ export const config={
   load,renderList,emptyView,view:itemView
 };
 mount(config);
+// On a phone: a tap on a row opens the record over the list; a tap on a section shows its list.
+const phone=matchMedia('(max-width:760px)');
+document.querySelector('.sidebar nav')?.addEventListener('click',event=>{if(event.target.closest('button'))setView('list');},true);
+document.querySelector('#records')?.addEventListener('click',event=>{if(event.target.closest('button.record')){setView('detail');if(phone.matches)requestAnimationFrame(()=>document.querySelector('.workspace')?.scrollIntoView({block:'start'}));}});
+setView('list');
