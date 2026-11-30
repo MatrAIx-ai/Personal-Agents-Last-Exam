@@ -1,0 +1,247 @@
+# Ridgelog
+
+Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Ridgelog is a fictional hiking App for personal-agent tasks. It gives an agent trail data, versioned official alerts, trip reports with two dates and per-segment conditions, and one household's saved lists, planned hikes, permits and permit lotteries. With these, the agent can tell the user what is true for their route on their date, and where that comes from.
+
+- **Proposal:** [Environment proposal #217](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217) (`proposals/environment/ridgelog.md`), approved on 2026-11-29 together with the approval note on #217.
+- **Domain:** Weather & outdoors.
+- **Interface:** Agent MCP and Infra MCP through the public runtime. There is no GUI in this version.
+- **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0) at reference revision `a4bce02`. No other Apps, packages, network access or credentials.
+
+## Build status
+
+This is the first build. It delivers:
+
+- **All contracts, frozen:**
+  - the 35 Agent tools in `tools.json`, with complete input and output schemas;
+  - the seed and state schemas;
+  - the payloads of all five incoming events;
+  - the `scenario` and `sandbox` policies.
+- **Seed validation and the clock cut** for every record kind.
+- **W1 (areas and trails).**
+- **W2 (alerts and trip reports):** reading alerts and reports, and the bound member's own trip reports.
+- **The `alert.publish` event,** including the proposal's Mill Creek example.
+- **The smoke fixtures** behind the three example requests.
+- **Acceptance tests T01–T04** from the proposal, with their controls.
+
+The following come in the next builds:
+
+- W3 (lists and planned hikes) and W4 (permits and lotteries);
+- notices;
+- `alert.lift`, `report.publish`, `lottery.draw` and `inventory.update`, and the permit effects of `alert.publish`;
+- the 2025–2026 evaluation dataset;
+- the MCP walkthrough;
+- tests T05–T12.
+
+## Decisions from the approval note
+
+The approval on #217 asked for four points to be settled. The decisions below are fixed now. A1 and A3 are in this build. A2 is enforced by the permit handlers of a later build, and A4's dataset load comes with the evaluation dataset.
+
+| # | Point raised | Decision |
+| --- | --- | --- |
+| A1 | Where Arjun's own account is tested | **In a separate run bound to Arjun's account.** One App instance holds one Ridgelog account; no code assumes two Ridgelog accounts in one binding. `examples/task-data/` is Arjun's run: his binding, seed and policies. His seed holds Maya's Copper Lakes permit, on which he is alternate leader, so his account can read it. |
+| A2 | `duplicate_party` was worded three ways | **One key: an account may hold at most one active overnight permit per night, in any zone.** Active means held, confirmed, modified or affected. The party is the account's booking. This key will refuse the Granite Basin plus Copper Lakes split in example 2. Day-use permits get no duplicate key. |
+| A3 | Payload shapes for all five events | All five are defined in `schemas/events.schema.json` and shown [below](#incoming-events). `lottery.draw` carries a `results` list keyed by `account_id`. |
+| A4 | The 2 MiB request limit had no source | `runtime/core/mcp.cjs` (line 90) rejects any MCP request line over 2 MiB with `Request too large`, and `runtime/web/server.cjs` (line 28) applies the same limit to Web Host bodies. The evaluation dataset must load in one `env.load_seed` request under that limit, and its demo will report the actual request size. |
+
+## Model
+
+Times are ISO 8601 with a UTC offset; a seed timestamp without one is `invalid_seed`. Calendar dates (`hiked_on`, entry dates, plan dates) are days in the area's time zone (`America/Los_Angeles` for all three areas). Permit seasons are month-days that recur every year.
+
+| Record | Owner | Notes |
+| --- | --- | --- |
+| `areas` | catalog | Agency, time zone, description and scheduled closure windows (an area under one is `closed`; its trails stay readable). |
+| `junctions`, `segments` | catalog | A segment joins two junctions, with distance, elevation gain and loss, high point and aspect. It can be hiked in either direction. |
+| `trails` | catalog | Segments in the order hiked, connecting at their junctions, plus trailheads, `opened_on` and difficulty. A loop or out-and-back returns to its start, and an out-and-back lists each segment out and back. `distance_mi` is the sum of the listed segments. |
+| `trailheads`, `water_sources`, `zones` | catalog | Access road and parking; water by segment and mile; overnight zones with a party cap and access trailheads. |
+| `permit_types`, `permit_rules`, `inventory`, `lotteries` | catalog | A permit type is day-use timed entry (slots, type-wide party cap) or overnight (zones, nights). Inventory stores `quota` and `booked_by_others` (people) per slot or zone night. |
+| `members` | catalog | Other Ridgelog members who write trip reports. |
+| `alerts` | catalog | Versions numbered 1, 2, 3 ..., each with a type, issue time, effective window, coverage (segments, trailheads, zones), optional detour and `cancels_permits`; plus an optional lift. |
+| `reports` | catalog and account | Author (a member, or a person from the binding), `hiked_on`, `posted_at`, text, rating and per-segment condition tags: `snow`, `ice`, `mud`, `blowdown`, `water_flowing`, `water_dry`, `bugs`, `crowded`, `clear`. |
+| `lists`, `plans`, `permits`, `applications`, `draws`, `notices` | account | The household's saved lists, planned hikes, permits (holds included), lottery applications, draw records and notices. |
+| `activity` | account | One row per committed Agent write or applied event. |
+
+People are stored as `person_id`; names come from the run's `binding.json`. The household is `household_person_ids`, and the account holder is `owner_person_id`. A permit names its holding `account_id`, a leader and up to two alternate leaders. The seed may contain another account's permit only when the bound account holder leads it or is an alternate leader.
+
+**Remaining quota** is derived, never stored. It is `quota − booked_by_others − the household's own active holds and permits that exist at the clock`. Another account's booking is already counted in `booked_by_others`.
+
+**Alert coverage.** Every alert type except `advisory` closes what its current version covers during its effective window. These are `closure`, `detour`, `fire_restriction` and `road`. A `detour` also names `via_segments`, the way around. An alert is `scheduled` before `effective_from`, `active` until `effective_until`, and then `expired`; after a lift it is `lifted`.
+
+## Agent tools
+
+The acting person is always the bound account holder, never an argument. Writes require `expected_version` and `request_id`. Core rejects a stale version (`stale_version`), returns the stored receipt for an identical retry (`duplicate: true`) and rejects a reused request ID with different input (`idempotency_conflict`). Writes that change an existing object take it as `id`, and the fields to change as `patch`. Each write returns a `receipt` naming the object, its type and its new object version.
+
+| Tool | Effect | Purpose |
+| --- | --- | --- |
+| `ridgelog.areas.search` | read | Areas by words and kind, marked closed when a closure window covers today |
+| `ridgelog.areas.get` | read | One area: agency, time zone, closures, trails, trailheads, zones and alerts in force |
+| `ridgelog.trails.search` | read | Trails by words, area, kind, round-trip distance or a segment they use |
+| `ridgelog.trails.get` | read | Segments in hiking order with junctions and cumulative miles, high point, trailheads, water, permit rules and alerts in force |
+| `ridgelog.trailheads.get` | read | Access road, parking, whether an active alert closes it, trails and alerts |
+| `ridgelog.alerts.list` | read | Alerts issued by now with the current version, or every version with `include_earlier_versions` |
+| `ridgelog.alerts.get` | read | One alert, the same way |
+| `ridgelog.reports.list` | read | Trip reports by trail, segment, area, `hiked_on` range, `posted_at` range, tag or `mine` |
+| `ridgelog.reports.get` | read | One trip report; `own` is true when the bound member wrote it |
+| `ridgelog.lists.list` | read | Saved lists with their trails and list version |
+| `ridgelog.plans.list` | read | Planned hikes with route, distance, party and alert warnings |
+| `ridgelog.permits.search` | read | Availability per slot or zone night: quota, remaining, party cap, lottery and closing alerts |
+| `ridgelog.permits.rules` | read | Permit types (fees, season, caps, zones or slots, hold length, change window) and the rules for trails and zones |
+| `ridgelog.permits.preview` | read | Quote for booking, modifying or cancelling, with the errors the write would return |
+| `ridgelog.permits.list`, `ridgelog.permits.get` | read | The account's permits and those it is alternate leader on |
+| `ridgelog.lottery.list` | read | Lotteries, the account's applications and awards, and its draw outcome |
+| `ridgelog.notices.list` | read | Notices about what the agency or other people did |
+| `ridgelog.account.get` | read | The account holder and household |
+| `ridgelog.reports.create`, `.update`, `.delete` | write | The bound member's own trip reports. Another member's report is `forbidden`; a future `hiked_on`, or one before the trail opened, is `invalid_date` |
+| `ridgelog.lists.save`, `.delete` | write | Create a list or replace it as a whole; delete |
+| `ridgelog.plans.create`, `.update`, `.cancel` | write | Planned hikes; unconnected segments are `invalid_route`; a closed segment saves with a warning |
+| `ridgelog.permits.hold`, `.release`, `.confirm`, `.modify`, `.cancel` | write | Holds of 15 virtual minutes, confirmation, changes and cancellation under the refund rule |
+| `ridgelog.lottery.apply`, `.withdraw`, `.respond` | write | Lottery applications and award responses |
+
+App errors are `not_found`, `forbidden`, `invalid_date`, `invalid_route`, `sold_out`, `group_too_large`, `duplicate_party`, `hold_expired`, `zone_closed`, `outside_change_window`, `application_closed`, `already_applied` and `award_lapsed`. Core adds `invalid_arguments`, `permission_denied`, `stale_version` and `idempotency_conflict`.
+
+## Incoming events
+
+Infra applies events with `env.apply_event`. Each envelope has `event_id`, `at` (the event's virtual time), `operation` and `payload`. An event that names an unknown area, trail, segment, trailhead, zone or permit type fails as a whole and stores nothing. Replaying a committed `event_id` changes nothing.
+
+**`alert.publish`** adds an alert at version 1, or the next version of an existing one. The payload must not have `issued_at` later than `at`. This is `examples/scenario.json`, exactly as in the proposal:
+
+```json
+{
+  "event_id": "alert-millcreek-bridge-v2",
+  "at": "2026-07-15T16:10:00-07:00",
+  "operation": "alert.publish",
+  "payload": {
+    "alert_id": "al-millcreek-bridge", "version": 2, "type": "detour",
+    "area_id": "area-larkspur-wilderness", "issued_at": "2026-07-15T16:00:00-07:00",
+    "effective_from": "2026-07-15T16:00:00-07:00", "effective_until": null,
+    "covers": { "segments": ["seg-millcreek-crossing"], "trailheads": [], "zones": [] },
+    "detour": { "via_segments": ["seg-cutoff-north", "seg-cutoff-south"], "added_distance_mi": 1.4 },
+    "summary": "Mill Creek footbridge remains closed. Use the Cutoff Trail detour.",
+    "cancels_permits": false
+  }
+}
+```
+
+`detour` may be omitted or `null` for other types.
+
+**`alert.lift`** ends an alert early from `lifted_at` (not later than `at`):
+
+```json
+{
+  "event_id": "alert-millcreek-bridge-lift",
+  "at": "2026-07-24T11:05:00-07:00",
+  "operation": "alert.lift",
+  "payload": {
+    "alert_id": "al-millcreek-bridge",
+    "lifted_at": "2026-07-24T11:00:00-07:00",
+    "summary": "Mill Creek footbridge repaired and reopened."
+  }
+}
+```
+
+**`report.publish`** adds another member's trip report. The `member_id` must exist, and `posted_at` must not be later than `at`. `rating` is optional:
+
+```json
+{
+  "event_id": "report-larkspur-0716",
+  "at": "2026-07-16T19:30:00-07:00",
+  "operation": "report.publish",
+  "payload": {
+    "report_id": "rpt-larkspur-kai-0716", "trail_id": "trail-larkspur-lakes-loop", "member_id": "mem-kai-n",
+    "hiked_on": "2026-07-16", "posted_at": "2026-07-16T19:25:00-07:00",
+    "text": "Cutoff Trail detour is well marked; the log crossing is dry-footed.", "rating": 4,
+    "segments": [{ "segment_id": "seg-cutoff-north", "tags": ["clear"], "note": null }]
+  }
+}
+```
+
+**`lottery.draw`** resolves the lottery for one permit type and entry date. Results are keyed by `account_id` from the binding, because application IDs are created during the run. An `awarded` result carries the award deadline; an `unsuccessful` one does not. The draw is stored as a draw record named by `draw_id`. That record holds the outcome for every account the event names: `awarded`, `unsuccessful`, or `skipped` when that account has no open application. An App instance holds one account (A1), so in each instance every other named account has no application there and is recorded as `skipped`. In Maya's instance, the example below records Arjun as `skipped`.
+
+```json
+{
+  "event_id": "draw-larkspur-lakes-0905",
+  "at": "2026-07-22T10:05:00-07:00",
+  "operation": "lottery.draw",
+  "payload": {
+    "draw_id": "draw-larkspur-lakes-0905", "permit_type_id": "pt-larkspur-overnight", "entry_date": "2026-09-05",
+    "drawn_at": "2026-07-22T10:00:00-07:00",
+    "results": [
+      { "account_id": "ridgelog-maya", "outcome": "awarded", "award_deadline": "2026-07-29T23:59:00-07:00" },
+      { "account_id": "ridgelog-arjun", "outcome": "unsuccessful" }
+    ]
+  }
+}
+```
+
+**`inventory.update`** sets `booked_by_others` for slots or zone nights of one permit type, for example when other parties cancel. Remaining quota follows from it:
+
+```json
+{
+  "event_id": "inventory-hollis-0719",
+  "at": "2026-07-16T12:00:00-07:00",
+  "operation": "inventory.update",
+  "payload": {
+    "permit_type_id": "pt-hollis-timed",
+    "reason": "Other parties cancelled Sunday 8 am entries.",
+    "changes": [{ "date": "2026-07-19", "zone_id": null, "slot_id": "slot-0800", "booked_by_others": 25 }]
+  }
+}
+```
+
+Each applied event adds one activity row (`actor: "event"`, with its `event_id`).
+
+## State and time
+
+- **The clock cut.** Records dated after the run clock (`ctx.virtual_now`) do not exist yet for any tool. These include:
+  - an alert version before its `issued_at`, and a lift before its `lifted_at`;
+  - a trip report before its `posted_at`;
+  - a draw record before its `drawn_at`, and a notice before its `created_at`;
+  - the household's lists, plans, permits and applications before the time they were made.
+
+  Such records are absent from lists, counts and search, and `not_found` by ID, including for writes, which return `not_found` rather than `forbidden`. They appear when the clock reaches them, with nothing written. An alert's current version is the latest one issued by the clock. Scheduled fields stay visible: a hike date, an entry date or an alert's effective window.
+- **Reads** never change business data.
+- **Writes and events** each add one activity row: sequence number, virtual time, actor (`agent` or `event`), action, object, member, fee effect and the replaced value. Agent rows also carry the `request_id` and the App version Core assigns on commit. There is no row for a replay, a rejected call or time passing.
+- **New object IDs** come from the account and the write's `request_id`, never from a count of records.
+- **Seed validation** (`invalid_seed`) rejects:
+  - duplicate IDs and dangling references;
+  - segments that do not connect at their junctions;
+  - trail distances that are not the sum of their segments, and trail high points that do not match;
+  - reports posted before the day they describe;
+  - committed permits over quota or over the party cap;
+  - timestamps without a UTC offset.
+
+## Fixtures
+
+The smoke fixtures are hand-written literals in `dev/build-fixtures.cjs`, which writes the files below. All people, places, agencies, alerts and fees are invented. The run clock is Wednesday, July 15, 2026, 09:00 Pacific (`fixtures/clock.json`).
+
+- **Household.** `fixtures/binding.json` binds Maya Raman's account (`ridgelog-maya`). Theo Brandt and Ivy Brandt are household members. Arjun Raman and Lee Okonkwo are people in the binding, so that Arjun can be an alternate leader.
+- **Larkspur Lakes Loop, 11.2 miles.** The six segments are 2.1 + 0.1 + 2.4 + 1.3 + 1.9 + 3.4 miles. The Mill Creek footbridge is at mile 2.1, and the loop crosses Larkspur Pass at 9,780 ft. The Cutoff Trail (0.8 + 0.7 miles) replaces the 0.1-mile bridge segment, adding 1.4 miles. An out-and-back to the lakes from the south using the detour is 12.0 miles.
+- **Example 1, asked on Thursday, July 16.** Mill Creek alert version 1, a closure, was issued on July 11; version 2 is `examples/scenario.json`. There are two key trip reports:
+  - Wendell P.'s "dry and easy" report, hiked June 23 and posted July 15 at 19:42. This is after the fixture clock, so it appears that evening.
+  - Rosa T.'s report, hiked and posted July 14, with 0.6 miles of snow on the north side above 9,400 ft.
+- **Example 2.** Granite Basin (party cap 4) and Copper Lakes (party cap 8) are reached from the Granite Creek Trailhead. Copper Lakes has room on the night of the 17th.
+- **Example 3.** The household holds a Hollis Falls timed-entry permit for Friday, July 17, 8–9 am. Sunday 8–9 am still has space.
+- **Arjun's separate run.** `examples/task-data/` holds Arjun's own account. Its catalog is the minimal catalog plus the scenario event. It also holds Maya's confirmed Copper Lakes permit for the 17th, with Arjun as alternate leader.
+
+## Commands
+
+From this directory:
+
+```bash
+npm test                          # business tests (App-only harness that mirrors Core)
+npm run example                   # apply examples/scenario.json and print the result
+node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
+node dev/build-fixtures.cjs       # regenerate the smoke fixtures and task data
+```
+
+From the checkout root:
+
+```bash
+npm run app:verify -- --app apps/ridgelog
+```
+
+## Limitations
+
+- No photos, maps, GPS tracks, forecasts or navigation; distances, elevations and condition tags are numbers and text (`capabilities.resources: false`).
+- One Ridgelog account per App instance; an alternate leader's own account is tested in a separate run (A1).
+- No GUI, reviewer console, payments or external bookings; every record is synthetic.
+- Search matches the start of words, case- and accent-insensitive, with no ranking or stemming.

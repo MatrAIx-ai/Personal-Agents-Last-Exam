@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "app_id": "ridgelog",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:ridgelog (@byshail)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "alert.publish",
+    "alert.lift",
+    "report.publish",
+    "lottery.draw",
+    "inventory.update"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "none: Agent and Infra MCP only",
+    "real_delivery": false
+  },
+  "limitations": [
+    "No photos, maps, GPS tracks, forecasts or navigation: distances, elevations and condition tags are numbers and text, and resources are not used.",
+    "One Ridgelog account per App instance. An alternate leader's own account is tested in a separate run bound to that account.",
+    "Every area, trail, alert, trip report and permit is a synthetic record inside the App; there is no live data, payment or external booking.",
+    "Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
