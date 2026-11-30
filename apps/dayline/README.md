@@ -4,7 +4,7 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Dayline is a fic
 
 - **Proposal:** [Environment proposal #213](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/213) (`proposals/environment/dayline.md`), plan approved at `7d2c59d544f86d1afaca4bd83e3dc5f409450547`. Per the approval, Dayline is a standalone package rather than an extension of Belltower (#172); its relationship to Wirewalk (#209) is unchanged (related, independent).
 - **Domain:** News & information.
-- **Interface:** Agent MCP and Infra MCP through the public runtime. MCP only: no GUI and no reviewer console.
+- **Interface:** Agent MCP and Infra MCP through the public runtime, and a business web page for the public Web Host (`gui/`, see [Web page](#web-page)). The web page was added after plan approval, at the reviewer's request on #213; it uses only the Agent tools above.
 - **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0) at reference revision `a4bce02`. No other Apps, packages, network access or credentials.
 
 ## Model
@@ -147,6 +147,33 @@ npm run app:verify -- --app apps/dayline --output .artifacts/dayline.json
 
 `npm run walkthrough` finds the runtime the same way `service.cjs` does: by walking up to the checkout, or through `PALE_RUNTIME_ROOT`.
 
+## Web page
+
+`gui/` is Dayline's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows; the page holds no data of its own. Start it with the evaluation dataset, from the repository root:
+
+```sh
+node apps/dayline/examples/web.cjs                       # prints an access link; sandbox policy (reads and writes)
+node apps/dayline/examples/web.cjs --profile scenario    # a fresh run with the read-only Task policy
+```
+
+Options: `--run` (default `web-demo`), `--state-dir`, `--clock` (default: the dataset clock, 2026-10-14 07:00 Pacific) and `--port`. The dataset is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state.
+
+- **Front pages:** the five regional and section front pages, one tab each. Entries are grouped into story cards in editorial order, lead story first. Each card shows the story's first edition on the page and the other outlets' editions beside it.
+- **Story groups:** every edition filed under a story, oldest first (“Full coverage of this story”). Publisher-disclosed credits link to the credited edition, which opens inside its own story.
+- **Reader:** text, byline, publication time in the edition's own offset (PDT, PST or UTC−3), outlet, and this reader's read and saved status, with **Mark as read**, **Save to reading list** and **Remove from reading list** (with a confirmation that can be cancelled).
+- **Search:** words plus optional outlet, section, place, language and date filters; the first 50 matches.
+- **Reading list, History, Outlets:** the reader's private lists, most recent first, and the outlets with their kind, language and home geography. Each reading-list card has a **Remove** control with the same confirmation.
+- **Writes** send the version read for the current page and a request ID. A change made elsewhere in the meantime is reported, not overwritten; **Refresh** reloads. After a lost response, a retry resends the same request, so a save or read is applied once.
+- **Read-only runs:** under the `scenario` policy the write buttons are hidden and the Host refuses write tools.
+
+Browser acceptance (needs the repository's pinned Playwright: `npm ci` and `npx playwright install chromium` at the repository root):
+
+```sh
+node apps/dayline/tests/browser.cjs [--out DIR]          # default .artifacts/dayline-web/: report.json and screenshots
+```
+
+It drives the real controls in Chromium for each workflow and checks every outcome through a separate Agent MCP client on the same run. The workflow evidence (reference product, ordered steps, screenshots and results) is indexed in [`docs/validation/dayline/evidence/README.md`](../../docs/validation/dayline/evidence/README.md).
+
 ## Proposal checks and evidence
 
 The walkthrough's report covers all of the following:
@@ -182,11 +209,12 @@ These replies are reference evidence for the data and tools, not model-agent tri
 | `src/events.cjs` | `edition.publish` handler |
 | `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers and the optional diagnostics adapter (IDs and counts only) |
 | `schemas/` | Seed, event and state schemas plus the shared dataset/catalog contracts |
-| `contribution/` | Contribution declaration, dataset provenance, empty asset catalog |
+| `contribution/` | Contribution declaration, GUI declaration (`gui.json`), dataset provenance, empty asset catalog |
+| `gui/` | Business web page: `index.html` and its controller `src/app.js`; `src/view.js` is the legacy reviewer renderer |
 | `fixtures/` | Minimal seed (Ana), binding, policies, clock |
 | `data/evaluation/` | The 2025-2026 evaluation dataset: seed, binding, policies, clock and its own `dataset.json` |
-| `examples/` | App-only example, approved event, task-data for Ben, real-MCP walkthrough, real-MCP dataset demo |
-| `tests/` | Business tests, App-only harness, verifier cases, schema validator, the time-spread check (`time-spread.cjs`) |
+| `examples/` | App-only example, approved event, task-data for Ben, real-MCP walkthrough, real-MCP dataset demo, web-page launcher (`web.cjs`) |
+| `tests/` | Business tests, App-only harness, verifier cases, schema validator, the time-spread check (`time-spread.cjs`), browser acceptance (`browser.cjs`, not part of `npm test`) |
 | `dev/` | Maintainer scripts that regenerate the schemas, `tools.json`, fixtures, task data and dataset counts (`npm run build:contracts`, `npm run build:fixtures`), build the evaluation dataset (`npm run build:dataset`) and report its coverage (`npm run dataset:coverage`). Not run by the verifier; the business tests check the dataset's counts and hash. |
 
 ## Limitations
@@ -196,4 +224,4 @@ These replies are reference evidence for the data and tools, not model-agent tri
 - No live ingestion or external links; every edition is a synthetic record inside the App.
 - One reader account per App instance; the public catalog is copied into each instance, so Infra applies every event to every reader instance.
 - Search matches the start of words; there is no ranking or stemming.
-- MCP only: no GUI and no reviewer console.
+- The web page is a local, single-reader page for the loopback Web Host: no sign-in, notifications or following, and no reviewer console. Search shows the first 50 matches.
