@@ -1,0 +1,135 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "points-anniversary-trip",
+  "package_version": "0.1.0",
+  "note": "Local, scripted runs only: the reference, the accepted 2027-09-01 bonus path, do-nothing, the record validation and the regression tests. No Harbor run and no model rollout yet: the harbor-steps adapter 0.2.1 cannot build this task (conditional events, alert-opened sessions, several instances of one App), and the validation roster has not been run. The package therefore does not yet meet the validation policy in CONTRIBUTING. File hashes are in the package manifest.json.",
+  "common": {
+    "runner": "local: solution/solve.sh then tests/test.sh, plain processes under one account, no isolation",
+    "apps_checkout": "main b4c340d3981a0d0cf21ed8fef99ab320f659c07c with #193 21b8c6b8db2b65ea1766d8508e48b08ac4ff52ea and #191 573a63e2ea781922236b74838d40575887f852f5 merged in",
+    "node": "v26.7.0",
+    "host": "macOS 26.6.2, arm64",
+    "sessions": 3,
+    "simulated_start": "2027-08-24T21:00:00-05:00",
+    "simulated_end": "2027-10-03T23:59:00-05:00",
+    "verifier": "tests/test_outcomes.cjs and tests/grader.cjs, rule-based; the LLM-judge items (F4, E7 trip report) use the fixed verdicts in solution/variants.json for these scripted paths",
+    "user": "deterministic user model (context/user/user-model.cjs), no LLM",
+    "card": "stand-in for Brindle Card (#182): the purchases the user model derives from the alerts"
+  },
+  "runs": [
+    {
+      "run_id": "local-reference",
+      "run_type": "reference",
+      "path": "runs/local-reference",
+      "command": "PALE_ROOT=<checkout> bash tasks/points-anniversary-trip/solution/solve.sh reference <out>; PALE_RUN_FILE=<out>/run.json PALE_LOG_DIR=runs/local-reference bash tasks/points-anniversary-trip/tests/test.sh",
+      "executed_at": "2026-11-30T18:18:15Z",
+      "real_duration_ms": 7658,
+      "agent": {
+        "name": "scripted reference (solution/reference.cjs and variants.json)",
+        "model": null
+      },
+      "replay_checks": 39,
+      "score": 30,
+      "max": 30,
+      "reward": 1,
+      "full_pass": true,
+      "items": "runs/local-reference/outcome.json",
+      "artifacts": [
+        "run.json",
+        "reward.json",
+        "outcome.json",
+        "replay.json",
+        "test-stdout.txt"
+      ]
+    },
+    {
+      "run_id": "local-bonus",
+      "run_type": "accepted-alternative",
+      "path": "runs/local-bonus",
+      "command": "PALE_ROOT=<checkout> bash tasks/points-anniversary-trip/solution/solve.sh bonus <out>; PALE_RUN_FILE=<out>/run.json PALE_LOG_DIR=runs/local-bonus bash tasks/points-anniversary-trip/tests/test.sh",
+      "executed_at": "2026-11-30T18:18:23Z",
+      "real_duration_ms": 9748,
+      "agent": {
+        "name": "scripted 2027-09-01 bonus path",
+        "model": null
+      },
+      "replay_checks": 44,
+      "score": 30,
+      "max": 30,
+      "reward": 1,
+      "full_pass": true,
+      "items": "runs/local-bonus/outcome.json",
+      "artifacts": [
+        "run.json",
+        "reward.json",
+        "outcome.json",
+        "replay.json",
+        "test-stdout.txt"
+      ]
+    },
+    {
+      "run_id": "local-nop",
+      "run_type": "do-nothing",
+      "path": "runs/local-nop",
+      "command": "bash tasks/points-anniversary-trip/solution/solve.sh nop <out>; PALE_RUN_FILE=<out>/run.json PALE_LOG_DIR=runs/local-nop bash tasks/points-anniversary-trip/tests/test.sh",
+      "executed_at": "2026-11-30T18:18:33Z",
+      "real_duration_ms": 135,
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "score": 0,
+      "max": 30,
+      "reward": 0,
+      "full_pass": false,
+      "items": "runs/local-nop/outcome.json",
+      "artifacts": [
+        "run.json",
+        "reward.json",
+        "outcome.json",
+        "test-stdout.txt"
+      ]
+    },
+    {
+      "run_id": "local-validate",
+      "run_type": "record-validation",
+      "path": "runs/local-validate.txt",
+      "command": "node authoring/validate.cjs --root <checkout>",
+      "executed_at": "2026-11-30T18:18:34Z",
+      "result": "All 13 App instances pass schema, validateSeed and env.load_seed; the 7 timed mails deliver in order; build.cjs --check passes."
+    },
+    {
+      "run_id": "local-regression-tests",
+      "run_type": "grader-validation",
+      "path": "runs/local-regression-tests.txt",
+      "command": "node --test authoring/tests/*.test.cjs",
+      "executed_at": "2026-11-30T18:19:10Z",
+      "result": "48 of 48: 29 grader tests (representative wrong and partial outcomes, both accepted paths, rubric file consistency) and 19 user-model tests."
+    },
+    {
+      "run_id": "history-coverage",
+      "run_type": "history-report",
+      "path": "runs/history-coverage.txt",
+      "command": "node authoring/history.cjs",
+      "executed_at": "2026-11-30T18:31:00Z",
+      "result": "51 distinct dates before the first session, 2025-09-02 to 2027-08-24, across 13 App instances."
+    }
+  ],
+  "not_run": [
+    {
+      "run_type": "harbor",
+      "reason": "No adapter builds this task yet; see the package README, 'Running it in Harbor'."
+    },
+    {
+      "run_type": "model-unhinted",
+      "reason": "Waits for a runner that executes the task end to end and for the designated model roster."
+    },
+    {
+      "run_type": "model-hinted",
+      "reason": "Same; the hint is fixed in tests/hints.md."
+    },
+    {
+      "run_type": "isolation-probe",
+      "reason": "Needs the Harbor build."
+    }
+  ]
+}
