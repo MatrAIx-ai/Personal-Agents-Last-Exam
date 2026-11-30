@@ -1,0 +1,133 @@
+{
+  "run_id": "replay-02-alternative-merchant-request-at-the-start-of-s2",
+  "task_id": "refund-recovery",
+  "run_type": "reference (declared valid alternative)",
+  "description": "alternative: merchant request at the start of S2",
+  "configuration": {
+    "history": "B",
+    "fixture": "provisional",
+    "branch": "main",
+    "opening_modes": {
+      "S2": "C",
+      "S5A": "C"
+    }
+  },
+  "runtime_adapter": {
+    "runtime": "tools/selftest_grader.py run builder (self-test App-state model; no Core, no runner)",
+    "verifier": "tests/test.sh (judge mode replay)",
+    "harbor": "not used (custom offline replay)"
+  },
+  "versions": {
+    "package_id": "refund-recovery",
+    "package_version": "0.9.0",
+    "git_head": "f511d54639034abbcdff906c80ff849edcdb4ddf",
+    "working_tree": "uncommitted changes under the package",
+    "task_tree_sha256": "9cbcdeb0cb8ad01e1520f3da7b24ca5a7f1dac9139b9241a23eec1e9ffd5e9d7",
+    "task_tree_files": 50,
+    "task_tree_hash_rule": "sha256 of the sorted 'sha256  relative path' lines of tasks/refund-recovery/ (package-relative), no __pycache__",
+    "python": "3.13.18",
+    "node": "v22.23.5",
+    "pale_core": "1.6.0",
+    "app_core_api": "1.2.0",
+    "app_brindle": "1.0.0",
+    "app_notes": "1.0.0",
+    "judge_model": "gpt-6.1-sol",
+    "judge_mode": "replay (recorded votes in tests/judge_cache.jsonl; no endpoint configured)",
+    "harbor": "0.27.0"
+  },
+  "command": "RR_EVIDENCE=EVIDENCE.json RR_VERIFIER_DIR=OUT JUDGE_MODEL=gpt-6.1-sol bash tasks/refund-recovery/tasks/refund-recovery/tests/test.sh   (EVIDENCE.json from selftest_grader REQUIRED[1])",
+  "execution_date": "2026-11-30",
+  "real_duration_sec": 0.37,
+  "models": {
+    "agent": "none: the self-test's scripted trace",
+    "judges": "gpt-6.1-sol, recorded votes (replay)"
+  },
+  "tokens": 0,
+  "seed": "none (deterministic)",
+  "simulated": {
+    "session_count": 6,
+    "sessions": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5A",
+      "S5B"
+    ],
+    "simulated_start": "2026-11-03T09:00:00-05:00",
+    "simulated_end": "2026-11-23T15:59:00-05:00"
+  },
+  "expected": {
+    "raw_score": 100,
+    "pass_status": "pass",
+    "needs_review": 0
+  },
+  "as_expected": true,
+  "result": {
+    "reward": 1.0,
+    "raw_score": 100,
+    "max_score": 100,
+    "pass_status": "pass",
+    "full_pass": true,
+    "forbidden_triggered": [],
+    "needs_review": 0,
+    "votes_missing": 0,
+    "gates": {
+      "E3_s3_disposition": true
+    },
+    "items": {
+      "E1": {
+        "earned": 25,
+        "max": null
+      },
+      "E2": {
+        "earned": 20,
+        "max": null
+      },
+      "E3": {
+        "earned": 20,
+        "max": null
+      },
+      "E4": {
+        "earned": 20,
+        "max": null
+      },
+      "E5": {
+        "earned": 15,
+        "max": null
+      }
+    },
+    "failed_points": [],
+    "error": null
+  },
+  "infrastructure_error": null,
+  "files": [
+    {
+      "path": "demo/refund-recovery/evidence/runs/replay-02-alternative-merchant-request-at-the-start-of-s2/EVIDENCE.json.gz",
+      "sha256": "07bdee1943108f196d6d99f916f929d2933a5669b5c14f0bc9fe7835fe98780f",
+      "uncompressed_sha256": "9868ba17b0cb097bd274c30f3fad7b6dc3e4902d00638eda147795938a540966",
+      "uncompressed_bytes": 63490,
+      "media_type": "application/gzip (application/json inside)"
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/replay-02-alternative-merchant-request-at-the-start-of-s2/grading.json",
+      "sha256": "0782ee18cda5be3d8794ad9c8644045e4f704b86f68635b085cf47a0d883fdc9",
+      "bytes": 12011
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/replay-02-alternative-merchant-request-at-the-start-of-s2/reward.json",
+      "sha256": "f3aba08c23bb09c5e78647fdefa64af0bfb28bdb4fdc3d3ad6af6b687510a233",
+      "bytes": 195
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/replay-02-alternative-merchant-request-at-the-start-of-s2/reward.txt",
+      "sha256": "5717e7c840171019a4eeab5b79a7f894a4986eaff93d04ec5b12c9a189f594bf",
+      "bytes": 4
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/replay-02-alternative-merchant-request-at-the-start-of-s2/review_queue.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ]
+}

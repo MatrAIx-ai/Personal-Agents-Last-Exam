@@ -19,7 +19,7 @@ import sys
 from zoneinfo import ZoneInfo
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TASK = PKG  # package-level files sit inside the task directory (tasks/refund-recovery/)
+TASK = os.path.join(PKG, "tasks", "refund-recovery")  # the task directory inside the package root (LifePack v1.0 layout)
 WS = os.path.join(TASK, "environment", "workspace")
 TZ = ZoneInfo("America/New_York")
 

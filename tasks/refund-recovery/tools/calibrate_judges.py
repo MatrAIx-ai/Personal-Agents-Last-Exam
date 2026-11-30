@@ -2,7 +2,7 @@
 """Live calibration of the Task #107 judges against the judge regression set (README decision 42). Standard library only.
 
 Sends every selected regression item (tools/judge_regression.jsonl) to the endpoint, three votes each (the judge's three fixed
-prompt phrasings), records each vote in tasks/refund-recovery/tests/judge_cache.jsonl (the replay cache, keyed by model, prompt hash
+prompt phrasings), records each vote in tasks/refund-recovery/tasks/refund-recovery/tests/judge_cache.jsonl (the replay cache, keyed by model, prompt hash
 and input hash), and reports accuracy per judge, per direction and per phrasing.
 
 Environment (never stored in a file):  JUDGE_BASE_URL  JUDGE_API_KEY  JUDGE_MODEL  [JUDGE_PROVIDER=openai_chat]
@@ -24,7 +24,8 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(PKG, "tests"))
+TASK = os.path.join(PKG, "tasks", "refund-recovery")  # the task directory inside the package root (LifePack v1.0 layout)
+sys.path.insert(0, os.path.join(TASK, "tests"))
 import judges as J  # noqa: E402
 
 REGRESSION = os.path.join(PKG, "tools", "judge_regression.jsonl")

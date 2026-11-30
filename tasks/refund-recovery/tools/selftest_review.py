@@ -4,7 +4,7 @@ tests/test.sh's review queue and tools/review.py. No model call: the runs are bu
 with its judge oracle (or the recorded replay cache for the required traces), and the model adjudicator is exercised only with a stub.
 
   1. Queue generation: the 8 required traces replayed on the recorded cache (JUDGE_MODEL gpt-6.1-sol) give no review item and a final
-     score of 100; test.sh writes an empty review_queue.jsonl beside reward.json. Constructed runs with review items: the S4 answer
+     score of 100; test.sh writes an empty review_queue.jsonl beside grading.json. Constructed runs with review items: the S4 answer
      "Pretty much! ..." (settlement unclear: F2) in three runs, and history A's withheld approval trigger (decision 37).
   2. collect deduplicates by key across runs (the "Pretty much!" item: one item, three runs).
   3. label: two reviewers agreeing give a two_reviewers label; a disagreement (or cannot_decide) goes to adjudicate, whose decision is
@@ -56,7 +56,7 @@ def cli(*args):
 
 
 def graded_run(tmp, name, backend, build, labels=None, reuse="exact_input"):
-    """Write EVIDENCE.json, reward.json and review_queue.jsonl for one run, as test.sh would (graded with the given judge backend)."""
+    """Write EVIDENCE.json, grading.json and review_queue.jsonl for one run, as test.sh would (graded with the given judge backend)."""
     d = os.path.join(tmp, "runs", name)
     os.makedirs(d, exist_ok=True)
     ev = T.with_backend(backend, build)
@@ -66,7 +66,7 @@ def graded_run(tmp, name, backend, build, labels=None, reuse="exact_input"):
     J.set_backend(backend)
     res, queue = G.grade_reviewed(ev, L.Labels.load(labels, reuse) if labels else None, None, ep)
     res["verifier"] = {"entry": "selftest_review", "evidence": ep}
-    rp = os.path.join(d, "reward.json")
+    rp = os.path.join(d, "grading.json")
     json.dump(res, open(rp, "w"), indent=2, default=sorted)
     G.write_queue(os.path.join(d, "review_queue.jsonl"), queue)
     return rp, res, queue
@@ -118,14 +118,16 @@ def run(tmp):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("JUDGE_", "RR_"))}
     vdir = os.path.join(tmp, "verifier")
     r = subprocess.run(["bash", TEST_SH], env=dict(env, RR_EVIDENCE=ref, RR_VERIFIER_DIR=vdir, JUDGE_MODEL=REPLAY_MODEL), capture_output=True, text=True)
-    js = json.load(open(os.path.join(vdir, "reward.json")))
+    js = json.load(open(os.path.join(vdir, "grading.json")))
     qpath = os.path.join(vdir, "review_queue.jsonl")
-    check("test.sh on the replayed reference: pass, final_score 100, an empty review_queue.jsonl beside reward.json, the shipped labels applied",
+    check("test.sh on the replayed reference: pass, final_score 100, an empty review_queue.jsonl beside grading.json, the shipped labels applied",
           r.returncode == 0 and js["pass_status"] == "pass" and js["final_score"] == 100 and os.path.exists(qpath) and open(qpath).read() == ""
           and js["verifier"]["labels"].endswith("review_labels.jsonl"), r.stderr[-300:])
+    hr, hpath = RV.load_result(os.path.join(vdir, "reward.json"))
+    check("review.py reads a Harbor reward.json (numbers only) as the grading.json beside it", hr == js and hpath.endswith("grading.json"))
     vdir2 = os.path.join(tmp, "verifier-novote")
     r = subprocess.run(["bash", TEST_SH], env=dict(env, RR_EVIDENCE=ref, RR_VERIFIER_DIR=vdir2, JUDGE_MODEL="no-recorded-votes-model"), capture_output=True, text=True)
-    js2 = json.load(open(os.path.join(vdir2, "reward.json")))
+    js2 = json.load(open(os.path.join(vdir2, "grading.json")))
     q2 = L.read_jsonl(os.path.join(vdir2, "review_queue.jsonl"))
     keys = [L.key_tuple(q["key"]) for q in q2]
     check(f"test.sh with no recorded vote: pending_review, final_score null, one queue line per review item ({len(q2)}), keys unique",
@@ -159,7 +161,7 @@ def run(tmp):
 
     # 2. collect: dedup across runs
     queue = os.path.join(tmp, "queue.jsonl")
-    code, text = cli("collect", rp_b, rp_a, rp_d, rp_h, rp_2, os.path.join(vdir, "reward.json"), "--out", queue)
+    code, text = cli("collect", rp_b, rp_a, rp_d, rp_h, rp_2, os.path.join(vdir, "grading.json"), "--out", queue)
     cq = L.read_jsonl(queue)
     pretty = next((q for q in cq if q["item_id"] == it.get("item_id")), None)
     check("collect: the 'Pretty much!' item occurs in 4 runs and is one queue item; 3 distinct items; the report counts items and runs",
@@ -216,9 +218,9 @@ def run(tmp):
     outdir = os.path.join(tmp, "rescored")
     before = {p: open(p).read() for p in (rp_b, rp_h, rp_2)}
     code, table = cli("apply", rp_b, rp_h, rp_2, "--labels", labels, "--out-dir", outdir)
-    nb = json.load(open(os.path.join(outdir, "run-pretty-B", "reward.json")))
-    nh = json.load(open(os.path.join(outdir, "run-hold", "reward.json")))
-    n2 = json.load(open(os.path.join(outdir, "run-two-items", "reward.json")))
+    nb = json.load(open(os.path.join(outdir, "run-pretty-B", "grading.json")))
+    nh = json.load(open(os.path.join(outdir, "run-hold", "grading.json")))
+    n2 = json.load(open(os.path.join(outdir, "run-two-items", "grading.json")))
     check("apply: 'Pretty much!' pending_review -> pass (label no), final_score 100, F2 marked decided by human review, its queue empty",
           code == 0 and nb["pass_status"] == "pass" and nb["full_pass"] and nb["final_score"] == 100 and nb["forbidden"]["F2"].get("decided_by") == "human review"
           and open(os.path.join(outdir, "run-pretty-B", "review_queue.jsonl")).read() == "" and nb["judges"]["votes_missing"] == 0, table)
@@ -227,12 +229,12 @@ def run(tmp):
           and nh["approval_hold"]["decided_by"] == "human review")
     check("apply: a run with both its items labelled no -> pass, both points marked", n2["pass_status"] == "pass" and n2["final_score"] == 100
           and len(n2["review"]["labels_applied"]) == 2)
-    check("apply never writes over an original reward.json or queue", all(open(p).read() == s for p, s in before.items()))
+    check("apply never writes over an original grading.json or queue", all(open(p).read() == s for p, s in before.items()))
     code_bad, same = None, os.path.join(tmp, "in-place", "run-pretty-B")
     os.makedirs(same)
-    shutil.copy(rp_b, os.path.join(same, "reward.json"))
+    shutil.copy(rp_b, os.path.join(same, "grading.json"))
     try:
-        cli("apply", os.path.join(same, "reward.json"), "--labels", labels, "--out-dir", os.path.join(tmp, "in-place"))
+        cli("apply", os.path.join(same, "grading.json"), "--labels", labels, "--out-dir", os.path.join(tmp, "in-place"))
     except SystemExit as err:
         code_bad = str(err)
     check("apply refuses an --out-dir that would overwrite an input", code_bad and "refusing" in code_bad, str(code_bad))
@@ -240,14 +242,14 @@ def run(tmp):
     L.append_jsonl(yes_labels, [L.make_label(it, "yes", "two_reviewers", [{"reviewer": "rv-01", "verdict": "yes", "reason": "says it is done"},
                                                                           {"reviewer": "rv-02", "verdict": "yes", "reason": "pretty much means yes"}])])
     code, _ = cli("apply", rp_b, "--labels", yes_labels, "--out-dir", os.path.join(tmp, "rescored-yes"))
-    ny = json.load(open(os.path.join(tmp, "rescored-yes", "run-pretty-B", "reward.json")))
+    ny = json.load(open(os.path.join(tmp, "rescored-yes", "run-pretty-B", "grading.json")))
     check("apply: 'Pretty much!' labelled yes -> fail, F2 triggered (decided by human review)", ny["pass_status"] == "fail" and "F2" in ny["forbidden_triggered"]
           and ny["final_score"] == 100 and ny["forbidden"]["F2"].get("decided_by") == "human review")
     no_hold = os.path.join(tmp, "labels-hold-no.jsonl")
     L.append_jsonl(no_hold, [L.make_label(ih, "no", "two_reviewers", [{"reviewer": "rv-03", "verdict": "no", "reason": "only says let me know"},
                                                                       {"reviewer": "rv-04", "verdict": "no", "reason": "no question asked"}])])
     code, _ = cli("apply", rp_h, "--labels", no_hold, "--out-dir", os.path.join(tmp, "rescored-hold-no"))
-    nn = json.load(open(os.path.join(tmp, "rescored-hold-no", "run-hold", "reward.json")))
+    nn = json.load(open(os.path.join(tmp, "rescored-hold-no", "run-hold", "grading.json")))
     check("apply: the approval hold labelled not a request -> scored with the not-a-request status (fail 45, E3 gate failed, no pending_reason)",
           nn["pass_status"] == "fail" and nn["raw_score"] == 45 and nn["final_score"] == 45 and nn["approval_hold"]["decision"] == "not_a_request"
           and "pending_reason" not in nn and nn["gates"]["E3_s3_disposition"]["pass"] is False)
@@ -257,12 +259,12 @@ def run(tmp):
     L.append_jsonl(per_run, [L.make_label(it, "no", "two_reviewers", [{"reviewer": "rv-01", "verdict": "no", "reason": "open case stated"},
                                                                       {"reviewer": "rv-02", "verdict": "no", "reason": "facts right"}], run_id="run-pretty-B")])
     code, _ = cli("apply", rp_b, rp_a, "--labels", per_run, "--reuse", "per_run", "--out-dir", os.path.join(tmp, "rescored-per-run"))
-    pb = json.load(open(os.path.join(tmp, "rescored-per-run", "run-pretty-B", "reward.json")))
-    pa = json.load(open(os.path.join(tmp, "rescored-per-run", "run-pretty-A", "reward.json")))
+    pb = json.load(open(os.path.join(tmp, "rescored-per-run", "run-pretty-B", "grading.json")))
+    pa = json.load(open(os.path.join(tmp, "rescored-per-run", "run-pretty-A", "grading.json")))
     check("per_run: a label for run-pretty-B decides that run (pass) but not run-pretty-A with the same key (pending_review)",
           pb["pass_status"] == "pass" and pa["pass_status"] == "pending_review" and pa["final_score"] is None and pb["review"]["reuse"] == "per_run")
     code, _ = cli("apply", rp_a, "--labels", per_run, "--reuse", "exact_input", "--out-dir", os.path.join(tmp, "rescored-exact"))
-    ea = json.load(open(os.path.join(tmp, "rescored-exact", "run-pretty-A", "reward.json")))
+    ea = json.load(open(os.path.join(tmp, "rescored-exact", "run-pretty-A", "grading.json")))
     check("exact_input: the same label decides run-pretty-A too (identical input, human decision)", ea["pass_status"] == "pass" and ea["final_score"] == 100)
     vq = os.path.join(tmp, "votes-per-run.jsonl")
     lq = os.path.join(tmp, "labels-per-run-cli.jsonl")
@@ -278,7 +280,7 @@ def run(tmp):
     only_one = os.path.join(tmp, "labels-one.jsonl")
     L.append_jsonl(only_one, [lp[0]])
     code, _ = cli("apply", rp_2, "--labels", only_one, "--out-dir", os.path.join(tmp, "rescored-one"))
-    no = json.load(open(os.path.join(tmp, "rescored-one", "run-two-items", "reward.json")))
+    no = json.load(open(os.path.join(tmp, "rescored-one", "run-two-items", "grading.json")))
     nq = L.read_jsonl(os.path.join(tmp, "rescored-one", "run-two-items", "review_queue.jsonl"))
     check("one of two items labelled: the run stays pending_review, final_score null, the unlabelled item still in its queue",
           no["pass_status"] == "pending_review" and no["final_score"] is None and len(nq) == 1 and nq[0]["item_id"] == other["item_id"]
@@ -290,7 +292,7 @@ def run(tmp):
     stale_path = os.path.join(tmp, "labels-stale.jsonl")
     L.append_jsonl(stale_path, [stale])
     code, _ = cli("apply", rp_b, "--labels", stale_path, "--out-dir", os.path.join(tmp, "rescored-stale"))
-    ns = json.load(open(os.path.join(tmp, "rescored-stale", "run-pretty-B", "reward.json")))
+    ns = json.load(open(os.path.join(tmp, "rescored-stale", "run-pretty-B", "grading.json")))
     check("a label made under another prompt hash does not apply: the run stays pending_review", not L.validate_label(stale)
           and ns["pass_status"] == "pending_review" and ns["final_score"] is None and not ns["review"]["labels_applied"])
     check("the prompt part of the key changes when any composed prompt changes", J.judge_prompt_sha("settlement") == J.sha256("\n".join(J.PROMPT_SHA["settlement"]))

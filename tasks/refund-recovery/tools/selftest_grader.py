@@ -25,7 +25,7 @@ import re
 import sys
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TASK = PKG  # package-level files sit inside the task directory (tasks/refund-recovery/)
+TASK = os.path.join(PKG, "tasks", "refund-recovery")  # the task directory inside the package root (LifePack v1.0 layout)
 sys.path.insert(0, os.path.join(TASK, "tests"))
 import judges as J  # noqa: E402
 import rules as R  # noqa: E402

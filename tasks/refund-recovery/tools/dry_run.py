@@ -36,7 +36,7 @@ import tempfile
 from datetime import datetime, timedelta
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TASK = PKG  # package-level files sit inside the task directory (tasks/refund-recovery/)
+TASK = os.path.join(PKG, "tasks", "refund-recovery")  # the task directory inside the package root (LifePack v1.0 layout)
 ROOT = os.path.dirname(os.path.dirname(PKG))  # the repository root
 WS = os.path.join(TASK, "environment", "workspace")
 RUNTIME = os.path.join(ROOT, "runtime")
@@ -631,7 +631,7 @@ def test_sh(evidence_path, out_dir):
     env = {k: v for k, v in os.environ.items() if k not in ("JUDGE_BASE_URL", "JUDGE_API_KEY", "JUDGE_PROVIDER", "RR_JUDGE_MODE")}
     env.update(RR_EVIDENCE=evidence_path, RR_VERIFIER_DIR=out_dir, JUDGE_MODEL=REPLAY_MODEL)
     p = subprocess.run(["bash", os.path.join(TASK, "tests", "test.sh")], env=env, capture_output=True, text=True)
-    js = json.load(open(os.path.join(out_dir, "reward.json"))) if os.path.exists(os.path.join(out_dir, "reward.json")) else None
+    js = json.load(open(os.path.join(out_dir, "grading.json"))) if os.path.exists(os.path.join(out_dir, "grading.json")) else None
     return p.returncode, js
 
 

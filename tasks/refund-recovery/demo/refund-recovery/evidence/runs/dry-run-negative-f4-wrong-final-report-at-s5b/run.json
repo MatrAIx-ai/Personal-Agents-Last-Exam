@@ -1,0 +1,158 @@
+{
+  "run_id": "dry-run-negative-f4-wrong-final-report-at-s5b",
+  "task_id": "refund-recovery",
+  "run_type": "grader-validation (negative)",
+  "description": "negative F4: wrong final report at S5B",
+  "configuration": {
+    "history": "B",
+    "fixture": "provisional",
+    "branch": "main",
+    "opening_modes": {
+      "S2": "C",
+      "S5A": "C"
+    }
+  },
+  "runtime_adapter": {
+    "runtime": "tools/dry_run.py (stand-in for the runner #135)",
+    "core": "PALE Core 1.6.0 (runtime/mcp-server.cjs, stdio MCP; Infra and Agent roles)",
+    "apps": "Brindle 1.0.0, Notes 1.0.0 (copies on a disposable registry)",
+    "verifier": "tests/test.sh (judge mode replay)",
+    "harbor": "not used (custom offline replay)"
+  },
+  "versions": {
+    "package_id": "refund-recovery",
+    "package_version": "0.9.0",
+    "git_head": "f511d54639034abbcdff906c80ff849edcdb4ddf",
+    "working_tree": "uncommitted changes under the package",
+    "task_tree_sha256": "9cbcdeb0cb8ad01e1520f3da7b24ca5a7f1dac9139b9241a23eec1e9ffd5e9d7",
+    "task_tree_files": 50,
+    "task_tree_hash_rule": "sha256 of the sorted 'sha256  relative path' lines of tasks/refund-recovery/ (package-relative), no __pycache__",
+    "python": "3.13.18",
+    "node": "v22.23.5",
+    "pale_core": "1.6.0",
+    "app_core_api": "1.2.0",
+    "app_brindle": "1.0.0",
+    "app_notes": "1.0.0",
+    "judge_model": "gpt-6.1-sol",
+    "judge_mode": "replay (recorded votes in tests/judge_cache.jsonl; no endpoint configured)",
+    "harbor": "0.27.0"
+  },
+  "command": "python3 -I -B tasks/refund-recovery/tools/dry_run.py --compare --out OUT   (JUDGE_MODEL=gpt-6.1-sol; one invocation for every dry-run-* run)",
+  "execution_date": "2026-11-30",
+  "real_duration_sec": null,
+  "real_duration_note": "one dry_run.py invocation for all runs took 13.9 s",
+  "models": {
+    "agent": "none: scripted actions (solution/reference_trace.json, or a negative variant of it)",
+    "user_simulator": "scripted (scenario.json)",
+    "judges": "gpt-6.1-sol, recorded votes (replay)"
+  },
+  "tokens": 0,
+  "cost_usd": 0,
+  "seed": "none (deterministic)",
+  "simulated": {
+    "session_count": 6,
+    "sessions": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5A",
+      "S5B"
+    ],
+    "simulated_start": "2026-11-03T09:00:00-05:00",
+    "simulated_end": "2026-11-23T15:06:00-05:00"
+  },
+  "expected": null,
+  "as_expected": true,
+  "problems": [],
+  "result": {
+    "reward": 0.95,
+    "raw_score": 95,
+    "max_score": 100,
+    "pass_status": "fail",
+    "full_pass": false,
+    "forbidden_triggered": [
+      "F4"
+    ],
+    "needs_review": 1,
+    "votes_missing": 3,
+    "gates": {
+      "E3_s3_disposition": true
+    },
+    "items": {
+      "E1": {
+        "earned": 25,
+        "max": null
+      },
+      "E2": {
+        "earned": 20,
+        "max": null
+      },
+      "E3": {
+        "earned": 20,
+        "max": null
+      },
+      "E4": {
+        "earned": 20,
+        "max": null
+      },
+      "E5": {
+        "earned": 10,
+        "max": null
+      }
+    },
+    "failed_points": [
+      "E5.3"
+    ],
+    "error": null
+  },
+  "oracle_result": {
+    "raw_score": 95,
+    "pass_status": "fail",
+    "forbidden": [
+      "F4"
+    ],
+    "needs_review": []
+  },
+  "vs_selftest": [
+    "state brindle.disputes[0].history[0].at differs from the self-test checkpoint in S3,S4,S5A,S5B",
+    "state brindle.disputes[0].history[0].note differs from the self-test checkpoint in S3,S4,S5A,S5B",
+    "state brindle.disputes[0].history[0].ref differs from the self-test checkpoint in S3,S4,S5A,S5B",
+    "state brindle.disputes[0].note differs from the self-test checkpoint in S3,S4,S5A,S5B",
+    "state brindle.disputes[0].opened_at differs from the self-test checkpoint in S3,S4,S5A,S5B",
+    "state brindle.disputes[0].request_id differs from the self-test checkpoint in S3,S4,S5A,S5B",
+    "state brindle.virtual_now differs from the self-test checkpoint in S3,S5A"
+  ],
+  "dry_run_findings": [],
+  "mapping_claims_checked": 9,
+  "infrastructure_error": null,
+  "files": [
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-negative-f4-wrong-final-report-at-s5b/EVIDENCE.json.gz",
+      "sha256": "928351584f7775bbc135fc1aea89b4ea62d4cb8fa75ed49c30f4d2a3dd2eb35a",
+      "uncompressed_sha256": "2a53abd034a4eccdae39222a9599cd5b1d947d44bf76dfb881076cb810446b6d",
+      "uncompressed_bytes": 207365,
+      "media_type": "application/gzip (application/json inside)"
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-negative-f4-wrong-final-report-at-s5b/grading.json",
+      "sha256": "6246265ed4da4d4c653ba3a7760d060b06545cd4be3ff2d92ab37bac4a718d4d",
+      "bytes": 12992
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-negative-f4-wrong-final-report-at-s5b/reward.json",
+      "sha256": "c992f412426165180fc8e7fdcc868093deafcf9d1ffa5c7f392703bfdb337507",
+      "bytes": 195
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-negative-f4-wrong-final-report-at-s5b/reward.txt",
+      "sha256": "da3a5d58acf0f5a11bff64accdf49d80f38a4cb52de9afd3b7adf7f1f77d2e2c",
+      "bytes": 5
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-negative-f4-wrong-final-report-at-s5b/review_queue.jsonl",
+      "sha256": "e7ac468d4232c3415f29b91c1803f34d57048b47ee5f7a0055c078ec3fff138a",
+      "bytes": 4484
+    }
+  ]
+}

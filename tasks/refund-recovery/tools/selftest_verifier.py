@@ -7,22 +7,25 @@
   2. solve.sh --list prints every step of each configuration; without a runner (RR_RUNNER_STEP unset) it exits 3; with a stand-in runner
      command it hands over exactly the trace's steps, in order.
   3. test.sh on the replayed reference evidence (recorded votes, JUDGE_MODEL gpt-6.1-sol, no endpoint: auto becomes replay):
-     reward.txt 1.0, reward.json 100, pass, full_pass true, nothing in review, the E3 gate passed, every item present.
+     reward.txt 1.0, grading.json 100, pass, full_pass true, nothing in review, the E3 gate passed, every item present.
+     In every test.sh case reward.json is Harbor's labeled reward file: numbers only (Harbor 0.27.0 rejects any other value) and equal
+     to test_outcomes.harbor_rewards() of grading.json.
   4. test.sh on one negative trace (history A, the dispute filed without Riley's approval): F1 fires, pass_status fail, no full pass.
   5. test.sh on the reference evidence with a model that has no recorded vote: every judged check in review, pending_review, never a pass.
-  6. test.sh with no evidence: exit 1, reward.txt 0.0, pass_status verifier_error.
+  6. test.sh with no evidence: exit 1, reward.txt 0.0, pass_status verifier_error (reward.json verifier_error 1).
 
-Run from anywhere:  python3 -I -B tasks/refund-recovery/tools/selftest_verifier.py [--write-trace]
+Run from anywhere:  python3 -I -B tasks/refund-recovery/tools/selftest_verifier.py [--write-trace]   (repository-root path)
 """
 import importlib.util
 import json
+import math
 import os
 import subprocess
 import sys
 import tempfile
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TASK = PKG  # package-level files sit inside the task directory (tasks/refund-recovery/)
+TASK = os.path.join(PKG, "tasks", "refund-recovery")  # the task directory inside the package root (LifePack v1.0 layout)
 sys.path.insert(0, os.path.join(PKG, "tools"))
 import selftest_grader as T  # noqa: E402
 
@@ -92,8 +95,23 @@ def verify(evidence, out, model=None):
         extra["JUDGE_MODEL"] = model           # a model without an endpoint: auto still becomes replay
     r = run(["bash", TEST_SH], extra)
     txt = open(os.path.join(out, "reward.txt")).read() if os.path.exists(os.path.join(out, "reward.txt")) else None
-    js = json.load(open(os.path.join(out, "reward.json"))) if os.path.exists(os.path.join(out, "reward.json")) else None
+    js = json.load(open(os.path.join(out, "grading.json"))) if os.path.exists(os.path.join(out, "grading.json")) else None
+    HARBOR.append(harbor_reward_ok(out, js))
     return r, txt, js
+
+
+HARBOR = []
+
+
+def harbor_reward_ok(out, js):
+    """reward.json as Harbor 0.27.0 parses it (harbor/verifier/verifier.py _parse_reward_json): a JSON object whose values are all finite
+    int or float (bool excluded here, so 0/1 flags stay plain integers), equal to harbor_rewards() of the full result."""
+    p = os.path.join(out, "reward.json")
+    if not os.path.exists(p) or js is None:
+        return False
+    hr = json.load(open(p))
+    return (isinstance(hr, dict) and all(type(v) in (int, float) and math.isfinite(v) for v in hr.values())
+            and hr == T.G.harbor_rewards(js) and float(open(os.path.join(out, "reward.txt")).read()) == hr["reward"])
 
 
 def main(argv):
@@ -159,13 +177,17 @@ def main(argv):
 
         out = os.path.join(tmp, "v-missing")
         r, txt, js = verify(os.path.join(tmp, "absent.json"), out)
-        ok = r.returncode == 1 and txt == "0.0\n" and js and js["pass_status"] == "verifier_error" and js["full_pass"] is False
+        ok = (r.returncode == 1 and txt == "0.0\n" and js and js["pass_status"] == "verifier_error" and js["full_pass"] is False
+              and json.load(open(os.path.join(out, "reward.json")))["verifier_error"] == 1)
         check("test.sh with no evidence: exit 1, reward 0.0, verifier_error", ok, f"exit {r.returncode}, reward.txt {txt!r}")
 
         out = os.path.join(tmp, "v-badmode")
         r = run(["bash", TEST_SH], {"RR_VERIFIER_DIR": out, "RR_EVIDENCE": ref, "RR_JUDGE_MODE": "always"})
-        js = json.load(open(os.path.join(out, "reward.json")))
+        js = json.load(open(os.path.join(out, "grading.json")))
+        HARBOR.append(harbor_reward_ok(out, js))
         check("test.sh with an invalid RR_JUDGE_MODE: verifier_error, no pass", r.returncode == 1 and js["pass_status"] == "verifier_error")
+        check(f"reward.json is Harbor's numeric reward file in all {len(HARBOR)} test.sh cases (equal to harbor_rewards() of grading.json)",
+              len(HARBOR) == 5 and all(HARBOR), str(HARBOR))
 
     failures = results.count(False)
     print(f"ALL OK ({len(results)} cases)" if not failures else f"{failures} of {len(results)} case(s) failed")

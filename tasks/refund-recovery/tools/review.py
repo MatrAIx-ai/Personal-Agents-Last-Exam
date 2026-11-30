@@ -3,7 +3,8 @@
 optional model adjudicator is switched on in tests/judges/config.json (it is off).
 
   review.py collect INPUT... --out QUEUE.jsonl [--labels L.jsonl] [--reuse exact_input|per_run]
-        INPUT: review_queue.jsonl files, or reward.json files (their review_queue.jsonl beside them is read). Writes one deduplicated
+        INPUT: review_queue.jsonl files, or grading.json files (their review_queue.jsonl beside them is read; a Harbor reward.json
+        stands for the grading.json beside it). Writes one deduplicated
         queue (one line per key: task, judge, prompt sha256, input sha256; the runs it occurs in are merged) and reports items and runs.
         Items an applicable label already decides are left out. With the model adjudicator on, it answers first and only its unclear
         items stay in the queue.
@@ -15,10 +16,11 @@ optional model adjudicator is switched on in tests/judges/config.json (it is off
   review.py adjudicate --queue QUEUE --votes VOTES --labels L --adjudicator ID [--from FILE] [--list]
         Lists the items whose two reviewers disagree or could not decide, and records the adjudicator's final yes or no (decided_by adjudicator).
   review.py apply RUN... --labels L --out-dir DIR [--reuse ...] [--judge-mode replay|auto|live]
-        RUN: a reward.json (its evidence is the path in verifier.evidence), an EVIDENCE.json, or REWARD.json=EVIDENCE.json. Regrades each run
-        with the labels (the judges' votes come from the run's own reward.json, else from the judge mode) and writes DIR/<run>/reward.json,
-        reward.txt and review_queue.jsonl. Never writes over an input.
-  review.py stats --queue QUEUE [--votes VOTES] [--labels L] [--rewards reward.json...]
+        RUN: a grading.json (its evidence is the path in verifier.evidence; a Harbor reward.json stands for the grading.json beside it),
+        an EVIDENCE.json, or GRADING.json=EVIDENCE.json. Regrades each run with the labels (the judges' votes come from the run's own
+        grading.json, else from the judge mode) and writes DIR/<run>/grading.json, reward.json (Harbor's numeric rewards), reward.txt and
+        review_queue.jsonl. Never writes over an input.
+  review.py stats --queue QUEUE [--votes VOTES] [--labels L] [--rewards grading.json...]
         Review rate per judge and per check, inter-reviewer agreement (Cohen's kappa), pending counts.
   review.py export-regression --queue QUEUE --labels L --out FILE
         Turns final labels on judge items into judge regression items (tools/judge_regression.jsonl format; direction from the final
@@ -31,7 +33,8 @@ import re
 import sys
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TESTS = os.path.join(PKG, "tests")
+TASK = os.path.join(PKG, "tasks", "refund-recovery")  # the task directory inside the package root (LifePack v1.0 layout)
+TESTS = os.path.join(TASK, "tests")
 sys.path.insert(0, TESTS)
 import judges as J  # noqa: E402
 import labels as L  # noqa: E402
@@ -71,13 +74,22 @@ def merge(queue_items):
     return list(by.values())
 
 
+def load_result(path):
+    """-> (the full grader result, its path). A Harbor reward.json (numbers only) stands for the grading.json that test.sh writes beside it."""
+    data = json.load(open(path, encoding="utf-8"))
+    beside = os.path.join(os.path.dirname(os.path.abspath(path)), "grading.json")
+    if "pass_status" not in data and "sessions" not in data and os.path.exists(beside):
+        return json.load(open(beside, encoding="utf-8")), beside
+    return data, path
+
+
 def read_inputs(paths):
     items, runs = [], set()
     for p in paths:
         if p.endswith(".jsonl"):
             qpath = p
         else:
-            res = json.load(open(p, encoding="utf-8"))
+            res, _ = load_result(p)
             if res.get("run_id"):
                 runs.add(res["run_id"])
             qpath = os.path.join(os.path.dirname(os.path.abspath(p)), "review_queue.jsonl")
@@ -327,7 +339,7 @@ def cmd_adjudicate(a):
 
 # ---------------- apply ----------------
 class RecordedVotes:
-    """The run's own votes, from its reward.json judge log (same judge, prompt hash and input hash), so rescoring never borrows another
+    """The run's own votes, from its grading.json judge log (same judge, prompt hash and input hash), so rescoring never borrows another
     run's model result; anything not there goes to the fallback backend."""
 
     def __init__(self, reward, fallback):
@@ -339,7 +351,7 @@ class RecordedVotes:
     def votes(self, judge, user_text, meta):
         hit = self.map.get((judge, J.sha256(user_text)))
         if hit:
-            return [{"verdict": x, "source": "recorded in the run's reward.json" if x else "missing (missing in the run's reward.json)"} for x in hit["votes"]]
+            return [{"verdict": x, "source": "recorded in the run's grading.json" if x else "missing (missing in the run's grading.json)"} for x in hit["votes"]]
         return self.fallback.votes(judge, user_text, meta)
 
 
@@ -347,13 +359,14 @@ def resolve_run(arg):
     """-> (reward dict or None, evidence path, reward path or None)."""
     if "=" in arg:
         rp, ep = arg.split("=", 1)
-        return json.load(open(rp, encoding="utf-8")), ep, rp
-    data = json.load(open(arg, encoding="utf-8"))
+        data, rp = load_result(rp)
+        return data, ep, rp
+    data, arg = load_result(arg)
     if "sessions" in data:
         return None, arg, None
     ep = (data.get("verifier") or {}).get("evidence")
     if not ep or not os.path.exists(ep):
-        raise SystemExit(f"{arg}: its evidence ({ep!r}) is not readable; pass REWARD.json=EVIDENCE.json")
+        raise SystemExit(f"{arg}: its evidence ({ep!r}) is not readable; pass GRADING.json=EVIDENCE.json")
     return data, ep, arg
 
 
@@ -384,7 +397,7 @@ def cmd_apply(a):
         res, queue = G.grade_reviewed(ev, labels, run_id, os.path.abspath(ep))
         res = finish(res, os.path.abspath(a.labels), rp or ep)
         d = os.path.join(a.out_dir, re.sub(r"[^A-Za-z0-9_.-]", "_", run_id))
-        targets = [os.path.join(d, n) for n in ("reward.json", "reward.txt", "review_queue.jsonl")]
+        targets = [os.path.join(d, n) for n in ("grading.json", "reward.txt", "review_queue.jsonl", "reward.json")]
         if any(os.path.realpath(t) in inputs for t in targets):
             raise SystemExit(f"refusing to write over an input in {d}: choose another --out-dir")
         os.makedirs(d, exist_ok=True)
@@ -394,6 +407,9 @@ def cmd_apply(a):
         with open(targets[1], "w", encoding="utf-8") as fh:
             fh.write(f"{float(res['reward'])}\n")
         G.write_queue(targets[2], queue)
+        with open(targets[3], "w", encoding="utf-8") as fh:
+            json.dump(G.harbor_rewards(res), fh, indent=2)
+            fh.write("\n")
         before = (reward or {}).get("pass_status", "(not graded)")
         rows.append((run_id, before, res["pass_status"], res.get("final_score"), len(res["review"]["labels_applied"]), len(queue)))
     out(f"{'run':26s} {'before':15s} {'after':15s} {'final':>5s} {'labels':>6s} {'open':>4s}")
@@ -461,7 +477,7 @@ def stats(queue, votes, labels, rewards):
 def cmd_stats(a):
     queue = L.read_jsonl(a.queue)
     labels = L.Labels.load(a.labels, a.reuse) if a.labels else None
-    rewards = [json.load(open(p, encoding="utf-8")) for p in (a.rewards or [])]
+    rewards = [load_result(p)[0] for p in (a.rewards or [])]
     out(json.dumps(stats(queue, L.read_jsonl(a.votes) if a.votes else [], labels, rewards), indent=2))
     return 0
 

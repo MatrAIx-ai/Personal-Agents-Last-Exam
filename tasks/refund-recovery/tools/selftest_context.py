@@ -23,7 +23,8 @@ import sys
 import tempfile
 
 PKG = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GEN = os.path.join(PKG, "environment", "build", "make_records.py")
+TASK = os.path.join(PKG, "tasks", "refund-recovery")  # the task directory inside the package root (LifePack v1.0 layout)
+GEN = os.path.join(TASK, "environment", "build", "make_records.py")
 spec = importlib.util.spec_from_file_location("make_records", GEN)
 M = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(M)
