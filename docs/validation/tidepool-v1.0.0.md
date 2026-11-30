@@ -4,11 +4,11 @@ Owner: @byshail. App `tidepool` 1.0.0 under `apps/tidepool/`; public runtime 1.6
 
 - **Plan.** It implements the plan in [PR #216](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216), `proposals/environment/tidepool-audio.md` at `575bb90fec3e44be6a7f46ce66fe6a7577a1029f`. The assigned Track reviewer approved it for implementation on 2026-11-24 with `/approve-plan` for that commit at 07:05:26Z; the bot recorded the approval after a repeated command at 21:56:00Z.
 - **Proposal file.** Unchanged since that commit (blob `307acdf79525bccc546e772a7481c11c9301cfaa`).
-- **Package.** At commit `2aee638`. This report is updated in the next commit, which changes only `docs/validation/`. The first submission was `e4096de` (package `4149b6c`). The second, `da7f538` (package `feec7df`), added the clock cutoff and the [evaluation dataset](#evaluation-dataset-and-clock-cutoff-added-after-plan-approval-260) required since #260. The third, `c793863` (packages `cf8982b` and `7fc8f06`), answered the implementation review of 2026-11-28 ([below](#review-of-2026-11-28)). The fourth, `a9da6ce` (packages `c45b614` and `e06565d`), answered its follow-up review ([below](#follow-up-review-of-2026-11-28)). This one (package `2aee638`) answers the second follow-up review ([below](#second-follow-up-review-of-2026-11-28)).
+- **Package.** At commit `c453861`. This report is updated in the next commit, which changes only `docs/validation/`. The first submission was `e4096de` (package `4149b6c`). The second, `da7f538` (package `feec7df`), added the clock cutoff and the [evaluation dataset](#evaluation-dataset-and-clock-cutoff-added-after-plan-approval-260) required since #260. The third, `c793863` (packages `cf8982b` and `7fc8f06`), answered the implementation review of 2026-11-28 ([below](#review-of-2026-11-28)). The fourth, `a9da6ce` (packages `c45b614` and `e06565d`), answered its follow-up review ([below](#follow-up-review-of-2026-11-28)). The fifth, `a1ccd7c` (package `2aee638`), answered the second follow-up review ([below](#second-follow-up-review-of-2026-11-28)). This one (package `c453861`) adds a business web page ([below](#web-page-added-2026-11-30)). No review of this App asked for one; a Track reviewer recorded on #217 that "A GUI or website is required of every Environment in this track".
 
 This document records implementation evidence; it claims no acceptance.
 
-Checked on 2026-11-28 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. Versions, the package hash and every count below are in [tidepool/index.json](tidepool/index.json), next to the raw reports.
+Checked on 2026-11-30 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium. Versions, the package hash and every count below are in [tidepool/index.json](tidepool/index.json), next to the raw reports.
 
 **Automated outcome: passed.** Independent reproduction, official CI on the implementation commit and human review are still to come.
 
@@ -22,11 +22,12 @@ Checked on 2026-11-28 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 | CI job, reproduced | `tidepool: PASS`, on both | `node runtime/ci/verify-submissions.cjs . <out> a4bce02…`, the command of the `public-runtime` job. It selected `tidepool` only (`full: false`). |
 | Real-MCP walkthrough | 158 checks passed, 304 calls traced, on both ([node22](tidepool/mcp-walkthrough.node22.json), [node18](tidepool/mcp-walkthrough.node18.json)) | What the verifier does not exercise for this App, across six loaded instances plus a default-policy one. Every call is joined to run, account, connection and request or event ID. See the list below this table. |
 | Evaluation dataset over real MCP | 97 checks passed, on both ([node22](tidepool/dataset-demo.node22.json), [node18](tidepool/dataset-demo.node18.json)) | `examples/dataset-demo.cjs` loads `data/evaluation/seed.json` with its own `dataset.json` as the bundle dataset in one `env.load_seed` request (686,523 bytes), queries it at early, dataset and end-of-2026 clocks with `env.advance_time`, and checks that nothing dated after the clock is visible and no record changes. Two last stages reload it at 2026-04-01 with the task policy. One runs the #216 review's album downloads through Core until one no longer fits (the ninth), checking that receipt's counts, its activity row in `env.snapshot` and an identical retry. The other runs the follow-up review's removal of Sam, then advances to the dataset clock and checks that Sam has no downloads and no collaborator place |
+| Web page in a browser | 128 checks over 85 steps in 17 sequences, on both ([evidence index](tidepool/evidence/README.md), [report](tidepool/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141 (Playwright 1.56.1), with the browser in a non-Pacific zone: the three example requests, Your Library and a collaborative playlist, search and a removed episode, show settings, Kai's filtered search and skipped track and Sam's refused changes in their own runs, invitations, filters, member removal, a downgrade, its revoke and an upgrade, every other write control once, a stale page after an independent update, a retry after a lost response, not-found and empty states, a read-only run and a phone-size pass. A separate Agent MCP client on the same run confirms every step; listening on other devices, collaborators' edits, invitation answers and time passing go through a separate Infra MCP client. |
 | Dataset coverage | 486 distinct dates in 24 of 24 months ([coverage.json](tidepool/coverage.json)) | `dev/coverage-report.cjs --json` over the delivered file; details below |
 | Repository suite | 22/22 stages passed, on both ([node22](tidepool/reference-suite.node22.json), [node18](tidepool/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present. |
 | Independent base validator | Passed, 50 checks ([report](tidepool/base-runtime.json)) | An unmodified export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`. It selected `tidepool` only. |
-| Merge with current `main` | Passed, on Node 22 | Package `2aee638` merged with `main` at `25d5597` (#288 changed Mail) in a temporary worktree: 41 tests, the verifier (50 checks), the walkthrough (158 checks), the dataset demo (97 checks), the CI job reproduction and the repository suite (22/22) all pass, with the same package hash. |
-| Package identity | `20ce0c4f71f7e94749bb15003b445bdfef2af8ae2496281af6cbd415a05348ba` | The same package hash appears in the two verifier reports, the base validator report, the two walkthrough reports and the two dataset reports. Git tree `d31af5a8776ff95f4452c77f95c77df76a8c50db`. |
+| Merge with current `main` | Passed, on Node 22 | Package `c453861` merged with `main` at `25d5597` (#288 changed Mail) in a temporary worktree: 41 tests, the verifier (50 checks), the walkthrough (158 checks), the dataset demo (97 checks), the CI job reproduction and the repository suite (22/22) all pass, with the same package hash. |
+| Package identity | `3a8d8c6be5161158cb9fd7d65fe34d096cc39ddcd1afa7a47797081c4c3a2b28` | The same package hash appears in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report. Git tree `0cabcfaf54ef432f63f5c3f91adf70b67483bdbf`. |
 | Human review | Pending | Realism of the catalog, listening history and billing, including the generated dataset; that artists, shows, people and prices are fictional. |
 
 The walkthrough's instances:
@@ -63,6 +64,7 @@ node apps/tidepool/dev/coverage-report.cjs
 npm test
 ```
 
+- **Browser acceptance:** it needs the repository's pinned Playwright (`npm ci`, then `npx playwright install chromium`): `node apps/tidepool/tests/browser.cjs --out .artifacts/tidepool-web`. To use the page yourself, run `node apps/tidepool/examples/web.cjs` (add `--account sam`, `noor` or `kai` for another member's account) and open the printed link.
 - **Package alone:** copy `apps/tidepool/` to an empty directory and run `npm test` and `npm run example` there.
 - **Generated files:** run `npm run build:fixtures`, `npm run build:contracts` and `npm run build:dataset` in a copy and compare it with the original.
 - **Independent check:** run this from a separate export of the base revision:
@@ -138,7 +140,7 @@ The plan was approved on 2026-11-24; #260 published the Environment data rule on
 | `node apps/tidepool/examples/dataset-demo.cjs` | 97 checks; one `env.load_seed` of 686,523 bytes, with `data/evaluation/dataset.json` as the bundle's `dataset` | 97 checks |
 | `dev/build-fixtures.cjs`, `dev/build-contracts.cjs`, `dev/build-dataset.cjs` in a copy | byte-identical output | byte-identical output |
 
-All reports carry package sha256 `20ce0c4f71f7e94749bb15003b445bdfef2af8ae2496281af6cbd415a05348ba`.
+All reports carry package sha256 `3a8d8c6be5161158cb9fd7d65fe34d096cc39ddcd1afa7a47797081c4c3a2b28`.
 
 New tests in `tests/business.test.cjs`:
 - *a seed loaded before its latest record shows only what existed at the clock* (Leila's task data on Oct. 1, 2026, then advanced to Nov. 24 with no data change; and on Feb. 1, 2026, before an album's release);
@@ -162,7 +164,7 @@ New tests in `tests/business.test.cjs`:
 - B40 *an ended follow reads as a follow between its start and end; changes to it at an earlier clock report the end they replace*;
 - B41 *nothing plays or downloads on a device before it was registered (seed rule and listening.record)*.
 
-**Added scope against the approval baseline:** the dataset and its three scripts; `later_history_removed` in every write receipt (counts) and as an optional activity-row field (the stored records), from the 2026-11-28 revision; the clock cutoff in `src/visible.cjs`, including the rule that stores the family as it reads at the clock when a write conflicts with later family records; the rule that a removed member has no records after the removal, from the follow-up review; from the second follow-up review, the history drawn from seeded routines (seven devices and 545 sessions, against the plan's six devices and about 200 sessions), `past_follows`, the registration and follow-window seed rules, check-ins read from downloads too, and Priya's Field Notes auto-download turned off; and a larger package: 2,334,014 bytes of tracked files under `apps/tidepool/`, up from 1,118,899. The approval review asked to cover seed history from 2026-01-01 where possible; the dataset now covers 2025 as well.
+**Added scope against the approval baseline:** the dataset and its three scripts; `later_history_removed` in every write receipt (counts) and as an optional activity-row field (the stored records), from the 2026-11-28 revision; the clock cutoff in `src/visible.cjs`, including the rule that stores the family as it reads at the clock when a write conflicts with later family records; the rule that a removed member has no records after the removal, from the follow-up review; from the second follow-up review, the history drawn from seeded routines (seven devices and 545 sessions, against the plan's six devices and about 200 sessions), `past_follows`, the registration and follow-window seed rules, check-ins read from downloads too, and Priya's Field Notes auto-download turned off; the business web page ([Web page](#web-page-added-2026-11-30)); and a larger package: 2,570,259 bytes of tracked files under `apps/tidepool/`, up from 1,118,899. The approval review asked to cover seed history from 2026-01-01 where possible; the dataset now covers 2025 as well.
 
 ### Review of 2026-11-28
 
@@ -218,6 +220,22 @@ The second follow-up review of `a9da6ce` found the previous must-fix and should-
   - **Whole-family drop.** The README says in bold, under the clock cutoff, that the fallback drops the whole family's later history, with the Kai example above.
   - **`members.invite`.** Its description no longer mentions the run binding.
 - **Closed.** The earlier open item about notices left after an early `follows.remove` is closed: such an unfollow now takes the fallback, because the later automatic downloads and notices of the show fall outside a follow, and the drop is reported (B40). A new follow at an early clock replaces the member's later ended follows of that show alone (B40).
+
+## Web page (added 2026-11-30)
+
+The plan was approved as MCP only, and no review of this App has asked for a GUI. The page is added because a Track reviewer recorded on #217 that "A GUI or website is required of every Environment in this track" ([approval note](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096)). This GUI scope is offered for the maintainer to record: Spotify, Apple Podcasts and Pocket Casts as the reference products, the ones the approved proposal names, and the approved workflows and example requests as the core workflows. `c453861` implements it:
+
+- **Page.** `gui/index.html` and its controller `gui/src/app.js`, declared in `contribution/gui.json` (`pale.web` version 1) for the unmodified public Web Host. Its styles are one constructed stylesheet, since the Host's CSP refuses style attributes and style elements. The Host serves the page and forwards only the Agent tools the run's policy allows. It follows each reference where a listener would look:
+  - the library, collaborative playlists, search and the family plan as on Spotify: a left sidebar with Your Library, playlist pages with a header block and a track table (#, title with the explicit badge, album, added by, date added, duration), the explicit filter as each member sees it, and Premium Family's members, filters, invitations and plan changes (preview, confirm, revoke);
+  - podcasts as on Apple Podcasts and Pocket Casts: show pages with Follow and per-show download settings, episodes with a length or progress pill, the episode page, Up Next, downloads with storage, the 30-day check and a clean-up of played episodes, and history with Continue listening.
+
+  Tidepool keeps its own name, mark and colours. Times keep each record's own offset.
+- **Writes.** Each write sends the version read for the page and a request ID. A change made elsewhere is reported, not overwritten; a retry after a lost response resends the same request and is applied once, also in the middle of a multi-write control (clean-up, download all). Removals, unfollow, clear and clean-up ask to confirm. Every Tidepool and Core error code has plain wording. Under the read-only `scenario` policy the write controls are hidden and the Host refuses write tools.
+- **Launcher.** `examples/web.cjs` starts the Host with the evaluation dataset, loaded once through Infra's `env.load_seed`, for any family member's account (`--account priya|sam|noor|kai`; each member's account is a separate run).
+- **Evidence.** [`tidepool/evidence/README.md`](tidepool/evidence/README.md) follows `docs/submission-evidence.md` §1: the implementation identifiers, an evidence index, and an ordered sequence of action, expected and observed result with a screenshot for each step of the example requests, the five workflows and the stale, lost-response, not-found, empty, read-only and phone-size cases. Seven reference screenshots sit beside the matching Tidepool screens, all captured signed out by script: a Spotify playlist page and the two Apple Podcasts pages, and four help pages that stand in for signed-in screens (Spotify Premium Family and explicit content, Pocket Casts Up Next and automatic downloads).
+- **Outcomes by layer.** GUI: 128 browser checks, on both Node versions. MCP: the verifier's 50 checks, the walkthrough's 158 and the dataset demo's 97. Business: 41 tests. None of the earlier checks changed.
+
+No tool, schema, business rule or data changed; `gui/`, `contribution/gui.json`, `examples/web.cjs`, `tests/browser.cjs`, the README, the manifest's `ui` and limitations, and the package scripts are the whole package change.
 
 ## Plan and implementation
 
@@ -277,9 +295,10 @@ The suggestion to cover history from 2026-01-01 is followed.
 
 ## Package boundary
 
-- **Imports.** The package imports only Node built-ins and its own files. `service.cjs` is the provided launcher and the only file that loads the runtime.
+- **Imports.** The App's own code imports only Node built-ins and its own files. `service.cjs` is the provided launcher and the only App file that loads the runtime; the walkthrough, the dataset demo, the web launcher and the browser test find the runtime in the checkout, and the browser test also needs Playwright (below).
 - **Diagnostics.** The optional diagnostics adapter carries IDs and counts only and swallows its own errors, so it cannot change business results. It has no dedicated test.
 - **Copies and discovery.** `tests/schema-validator.cjs` is a copy of the public validator. The walkthrough finds the runtime by walking up to the checkout, or through `PALE_RUNTIME_ROOT`.
+- **Web page.** The page runs on the unmodified public Web Host, `runtime/web/server.cjs`. Like the walkthrough, `examples/web.cjs` (the launcher) and `tests/browser.cjs` (the browser acceptance) find the runtime in the checkout. `tests/browser.cjs` is the only file that needs Playwright, the repository's pinned browser-test dependency, and is not part of `npm test`.
 - **Scope.** Only `apps/tidepool/` and this report are added; no registry or runtime file is changed.
 
 ## Data and licence
@@ -298,7 +317,7 @@ In `tidepool/reference-suite.node*.json`, report paths inside stage commands wer
 ## Not claimed, and what remains
 
 - No agent trials: model-agent runs are deferred for v1.
-- No GUI or reviewer console: MCP is the declared interface, as approved.
+- The web page is local and for one signed-in member: the loopback Host binds one run, and each member's account is a separate run. There is no reviewer console. The maintainer has yet to record the added GUI scope.
 - No production deployment.
 - Family state does not sync across App instances. Each member's account is a separate instance with its own copy of the family, and a write is visible only in the instance that made it.
 - Open items:

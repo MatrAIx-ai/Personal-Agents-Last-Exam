@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2026-11-28T18:29:17Z",
+  "recorded_at": "2026-11-30T07:52:14Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "2aee638faa4a96600743334df22189b3632989ee",
-  "app_package_sha256": "20ce0c4f71f7e94749bb15003b445bdfef2af8ae2496281af6cbd415a05348ba",
-  "app_package_git_tree": "d31af5a8776ff95f4452c77f95c77df76a8c50db",
+  "app_package_commit": "c45386156d693cc84f19907b098bbf746c6a1bbd",
+  "app_package_sha256": "3a8d8c6be5161158cb9fd7d65fe34d096cc39ddcd1afa7a47797081c4c3a2b28",
+  "app_package_git_tree": "0cabcfaf54ef432f63f5c3f91adf70b67483bdbf",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -20,7 +20,8 @@
     "mcp-walkthrough.node22.json",
     "mcp-walkthrough.node18.json",
     "dataset-demo.node22.json",
-    "dataset-demo.node18.json"
+    "dataset-demo.node18.json",
+    "evidence/report.json"
   ],
   "tested_node": {
     "18": "v18.20.8",
@@ -31,7 +32,14 @@
     "operations": 33,
     "read": 16,
     "write": 17,
-    "events": 7
+    "events": 7,
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json",
+      "host": "runtime/web/server.cjs (public, unchanged)",
+      "tools": "Agent tools only, filtered by the run policy"
+    }
   },
   "checks": {
     "standalone_business": {
@@ -190,6 +198,36 @@
           "load_request_bytes": 686523
         }
       }
+    },
+    "browser_acceptance": {
+      "command": "node apps/tidepool/tests/browser.cjs --out docs/validation/tidepool/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "node22": {
+        "checks": 128,
+        "steps": 85,
+        "sequences": 17,
+        "passed": true
+      },
+      "node18": {
+        "checks": 128,
+        "steps": 85,
+        "sequences": 17,
+        "passed": true
+      },
+      "report": "evidence/report.json",
+      "index": "evidence/README.md"
     }
   },
   "reports": [
@@ -197,6 +235,8 @@
     "coverage.json",
     "dataset-demo.node18.json",
     "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/report.json",
     "mcp-walkthrough.node18.json",
     "mcp-walkthrough.node22.json",
     "public-runtime.node18.json",
@@ -207,29 +247,31 @@
   "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
   "not_claimed": [
     "agent or model trials (model-agent runs are deferred for v1)",
-    "GUI or reviewer console",
+    "reviewer console",
     "production deployment",
     "family state syncing across App instances",
     "official PR CI on the implementation commit",
-    "human review of realism and invented names"
+    "human review of realism and invented names",
+    "maintainer record of the added GUI scope"
   ],
   "previous_submission": {
-    "head": "a9da6ce62aa4a77586bfc57faac298aad8ee0ba8",
-    "app_package_commit": "e06565d86a6f55c444c748f73547c91f171f6f38",
-    "app_package_sha256": "a647a086b519aa709b5866c12636eb6997f1669ca5c3dba09598808b55a326b4"
+    "head": "a1ccd7cf623a3384bc8c03876432fc12d8d23c67",
+    "app_package_commit": "2aee638faa4a96600743334df22189b3632989ee",
+    "app_package_sha256": "20ce0c4f71f7e94749bb15003b445bdfef2af8ae2496281af6cbd415a05348ba"
   },
   "added_scope_after_plan_approval": {
-    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26",
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; a Track reviewer's note of 2026-11-29 on #217 that a GUI or website is required of every Environment in the track, in addition to the approved MCP delivery (no review of this App asked for it)",
     "items": [
       "evaluation dataset in apps/tidepool/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 2,334,014 bytes of tracked files (was 1,704,490)",
+      "package size 2,570,259 bytes of tracked files (was 2,334,014)",
       "`later_history_removed`: counts in every write receipt and the stored records as an optional activity-row field (2026-11-28 revision)",
       "a removed member has no records dated after the removal: validateSeed rule, so an earlier-clock members.remove drops and reports the later family records (follow-up review of 2026-11-28)",
       "family history drawn from seeded random streams around each member's routines, with downloads, auto-deletes and notices derived by the App's rules (dev/download-history.cjs): seven devices (Kai's tablet) and 545 sessions, against the plan's six devices and about 200 sessions (second follow-up review of 2026-11-28)",
       "`past_follows`: an optional seed field for ended follows, read as follows between start and end; follows.remove stores one (second follow-up review)",
       "validateSeed: no session or download before its device's registration (listening.record refuses such a session too), no overlapping follows of a show, every automatic download and new-episode notice within a follow; a device reads as checked in at its latest session or completed download (second follow-up review)",
-      "Priya's Field Notes follow has auto-download off, so fieldnotes-115-publish notifies her without downloading; the second family's seed regenerated; the dataset adds Priya's 2025 follows, walk downloads, saves, a playlist and notices, and changes five fixture records instead of three (second follow-up review)"
+      "Priya's Field Notes follow has auto-download off, so fieldnotes-115-publish notifies her without downloading; the second family's seed regenerated; the dataset adds Priya's 2025 follows, walk downloads, saves, a playlist and notices, and changes five fixture records instead of three (second follow-up review)",
+      "business web page (a Track reviewer's note of 2026-11-29 on #217 that a GUI or website is required of every Environment in the track; no review of this App asked for one; scope offered for the maintainer to record): gui/ (page and controller, laid out like Spotify for the library, playlists, search and the family plan, and like Apple Podcasts and Pocket Casts for shows, episodes, Up Next and downloads), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset, for any family member's account) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/tidepool/evidence/"
     ]
   },
   "revisions": [
@@ -244,6 +286,10 @@
     {
       "package": "2aee638faa4a96600743334df22189b3632989ee",
       "note": "second follow-up review of 2026-11-28 (package 2aee638): family history drawn from seeded routines and held to the App's rules (past_follows, registration and follow-window seed rules, check-ins from downloads); fixture, second family and dataset regenerated; B37-B41; later_history_removed described in each write's output schema; members.invite description"
+    },
+    {
+      "package": "c45386156d693cc84f19907b098bbf746c6a1bbd",
+      "note": "package c453861: business web page for the public Web Host, added for the #217 Track reviewer's note that a GUI is required of every Environment in the track: the library, collaborative playlists, search and the family plan laid out like Spotify (Your Library sidebar, playlist header and track table with the explicit badge, Premium Family members, filters, invitations and plan changes with preview, confirm and revoke), and shows, episodes, Up Next, downloads and history laid out like Apple Podcasts and Pocket Casts, using only the Agent tools; launcher with the evaluation dataset for any member's account; browser acceptance of the three example requests and the five workflows (Kai's and Sam's accounts in their own runs) plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
     }
   ]
 }
