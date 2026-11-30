@@ -4,7 +4,7 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Kinodex is a fic
 
 - **Proposal:** [Environment proposal #226](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/226) (`proposals/environment/kinodex.md`). Plan approved by Chenngzz at `907cc505306baeca5250f4fadbf50cbed2024659`. The approval left three items for implementation; [Review items resolved](#review-items-resolved) explains each.
 - **Domain:** Media & entertainment.
-- **Interface:** Agent MCP and Infra MCP through the public runtime. The proposal promises MCP only: there is no GUI and no reviewer console.
+- **Interface:** Agent MCP and Infra MCP through the public runtime, and a business web page (`gui/`) on the public Web Host ([Web page](#web-page)). The proposal promised MCP only; the page was added afterwards, because the track now requires a GUI for every Environment App. There is no reviewer console.
 - **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0) at reference revision `a4bce02`. No other Apps (`dependencies.required_apps` is empty), packages, network access or credentials. Messaging `publishes` and `receives` are empty.
 
 ## Model
@@ -376,6 +376,67 @@ node examples/dataset-demo.cjs      # load it over real MCP, query it at three c
 
 Loading with `data/evaluation/policies.json`: its `scenario` profile allows only the 18 read tools, so all 14 write tools return `permission_denied` under it. A Task whose Agent writes grants them in its own policies, as `examples/task-data/policies.json` and the demo's last stages do, or runs under `sandbox`.
 
+## Web page
+
+`gui/` is Kinodex's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows; the page holds no data of its own and never calls Infra. Start it with the evaluation dataset, from the repository root:
+
+```sh
+node apps/kinodex/examples/web.cjs                    # Dana Marsh's account (data/evaluation/); prints an access link
+node apps/kinodex/examples/web.cjs --account ines     # Ines Calloway's account (examples/task-data/), a separate run
+```
+
+Options:
+- `--account dana|ines` (default `dana`): which seed the run holds. Ines's task data uses the same catalog and has no clock of its own, so it loads at the dataset clock.
+- `--run` (default `web-demo`).
+- `--state-dir`.
+- `--profile sandbox|scenario`. The dataset's `scenario` profile allows only the 18 read tools.
+- `--clock` (default: the dataset clock, Tuesday Dec 1, 2026, 09:00 −08:00).
+- `--port`.
+
+The seed is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state. A new run starts from the package fixture, which is also Dana's account, so the launcher tells them apart by the loaded bundle's `dataset_id`.
+
+Each page follows the product a viewer would use for that job (the same information in the same places), under Kinodex's own name, mark and colours:
+
+- **Title page (W1),** as on IMDb (captures `kx-imdb-title.jpg`, `kx-imdb-credits.jpg`, `kx-imdb-contribute.jpg`):
+  - the name, then year, certification (for the account's region, linked to the parents guide) and runtime in one line; at the top right, the average of the public reviews and the person's own rating;
+  - genres, the synopsis, then Director, Writers and Stars, with a chevron to "All cast & crew";
+  - in the right-hand column, **Streaming** (the services that stream it in the account's region now, the person's own marked) with "Set your preferred services", then Add to watchlist, Log a watch and Add to a list;
+  - for a series, its seasons and an episode count; Top cast with characters; a parents guide summary with each category's severity; Versions (editions with runtimes); release dates and certifications by region;
+  - the person's own diary entries for the title, and reviews;
+  - "Contribute to this page": suggest an edit or add missing content, a row to the person's corrections, and **Suggest an edit**.
+- **Full cast & crew and people pages (W1),** as on IMDb: credits grouped by role, and a filmography from `people.get`.
+- **Parents guide (W1),** as on IMDb (`kx-imdb-parentsguide.jpg`): the certification in a box with the other regions beside it, a Summary, each category with its severity bar (None, Mild, Moderate, Severe), summary and items, a separate **Spoilers** section and links to earlier versions. Kinodex stores one severity per category, so there are no vote counts.
+- **Episodes (W1):** by season, with "Spoiler-safe for" (the owner or a household member, `as_of_person`). Synopses after the furthest logged episode are hidden; "Show every synopsis" reads them unfiltered. Each episode has a **Log** button.
+- **Where to watch (W2),** as on JustWatch (`kx-justwatch-title.png`, `kx-justwatch-search.png`):
+  - on the title page, the account region's offers as rows (service, quality and runtime, offer type and price), filtered by All, Subscription, Free, Rent and Buy; an offer that is leaving sits under a "Leaving …" strip; the person's own services are marked; other regions are folded away;
+  - above the offers, the title-level answer from `my_subscriptions`: leaving, on your services, coming, or not on your services with the cheapest rental. A Brightreel offer ending does not mark a title as leaving while Northcast still carries it;
+  - a search page: each result with its poster, year and "Watch now" tiles grouped under Stream, Free, Rent and Buy (price or "Subs" and quality under each service); a title not streaming on the person's services says so and offers **Notify me**, which sets an "on my services" alert. Filters: My services, My watchlist, Leaving soon and offer types; a "Leaving your services within 7 days" group comes first;
+  - **Account:** the region and the services the person pays for, saved with `services.update`; the page names any alert the change fired.
+- **Watchlist, diary, reviews and lists (W3),** as on Letterboxd:
+  - **Watchlist:** a poster grid, titles only. Posters are coloured blocks with the title's initials. **Edit order** moves titles and saves the whole list once;
+  - **Diary** (the public Letterboxd help page on logging, `kx-letterboxd-help-diary.jpg`, stands in for a member's diary): entries grouped by month, with the day, title (and episodes), release year, star rating, who it was watched with, a rewatch marker and a review marker, filtered by year and by person;
+  - **Log a watch:** date, rewatch (ticked when the title was logged before), version, half-star rating, watched with, episodes for a series, and a review with "Contains spoilers" and who can see it. An entry can be edited (only changed fields are sent) or deleted after a confirmation that names the rating and review deleted with it;
+  - **Reviews** (`kx-letterboxd-reviews.jpg`): stars, then "Watched by" or "Rewatched by" with the watch date for the person's own reviews, or the reviewer and posting time; a review marked as containing spoilers stays behind "Show it anyway". The title page also has a ratings histogram of the public reviews (`kx-letterboxd-film.jpg`);
+  - **Lists:** cards with stacked posters; a ranked list page; the editor creates, renames, reorders, adds and removes titles; delete asks for confirmation; "Add to a list" on a title page.
+- **Alerts (W4),** set from the title page's Alerts panel (on my services, price below for rent or buy, or a new season, with an optional end date) or with **Notify me** in the search results. The Alerts page groups rules as Active, Triggered (with the offer or season that fired them and why), Expired and Deleted; active rules can be changed or deleted.
+- **Suggest an edit and Corrections (W5),** as IMDb's contribution flow (`kx-imdb-contribute.jpg`): choose what is wrong (runtime of a version, release date, certification, a credit or a parents guide item), the target, the proposed value and the evidence. The Corrections page shows current → proposed, the evidence and every decision with its note; a correction that needs more information can be amended once, and an open one withdrawn after a confirmation.
+- **Notices:** alerts that fired, correction decisions and guide updates, newest first, with links.
+- **Times:** each record's own offset (PST, PDT or UTC), whatever the browser's time zone. Dates such as `watched_on` and release dates stay calendar dates.
+- **Writes** send the version read for the current page (an editor keeps the version from when it opened) and a request ID:
+  - a change made elsewhere (by the assistant, a catalog event or time passing) is reported as a conflict, not overwritten; **Refresh** reloads;
+  - after a lost response, a retry resends the same request, so it is applied once;
+  - Remove, Delete and Withdraw ask for confirmation, with a Cancel button.
+- **Refusals** are shown in plain words, in the form that caused them where there is one: `not_found`, `invalid_date` (naming today in the account's time zone), `invalid_rating`, `invalid_threshold`, `already_true` (naming the service that already carries the title), `duplicate_alert`, `not_active`, `already_submitted`, `already_decided`, `no_change`, `object_version_conflict`, `invalid_arguments`, `permission_denied`, `stale_version` and `idempotency_conflict`.
+- **Read-only runs:** a policy that allows only reads hides every write control and shows a note; the Host refuses write tools.
+
+**How the page handles some cases.**
+- **The clock.** No tool returns the run's clock by itself, but offer reads return `as_of`. The page shows it in Where to watch, uses its date as the default "Watched on" date, and dates an alert's end at 23:59 in its offset.
+- **Spoilers are read only when asked for.** Titles, episodes, reviews and the guide are read with `hide_spoilers: true`; a reveal reads them again unfiltered, so hidden text is never on the page before then. The person's own reviews come with their diary entries, and one marked as containing spoilers is not shown until they ask.
+- **Editors keep their starting version.** The watchlist and list editors send the versions read when they opened. If the list changed meanwhile, the page says so; **Refresh** starts again from the saved state and discards the unsaved edit.
+- **Refusals the page cannot cause.** The rating picker offers only half stars (`invalid_rating`); Change and Delete appear only on active rules (`not_active`); Withdraw only on open corrections (`already_decided`). A rule or correction that changes after the page was loaded moves the version, so the page reports a conflict first. These codes still have their wording.
+
+`tests/browser.cjs` is the browser acceptance test (Playwright, Chromium in the `Asia/Kolkata` time zone). It drives the page against the evaluation dataset and checks every step through a separate Agent MCP client on the same run; catalog events and clock moves come from a separate Infra client. It covers the five workflows and the three example requests in one run whose clock moves forward from Dec 1 to Dec 11, Ines's run, a region change in its own run, a stale page, a lost response, not-found pages, empty states at Jan 1, 2025, a read-only run and a 390 × 844 pass, and writes `report.json` (`kinodex.browser-acceptance.v1`) with an action, expected and observed record and a screenshot per step.
+
 ## Commands
 
 From this directory:
@@ -385,6 +446,8 @@ npm test              # App-only business tests (no runtime needed)
 npm run example       # App-only example: the approved title.update event and Lantern Hill's offers
 npm run walkthrough   # Real MCP evidence report (JSON on stdout); needs the public runtime
 npm run dataset:demo  # Real MCP load and query of the evaluation dataset (JSON on stdout)
+npm run web           # the business web page with the evaluation dataset (add -- --account ines for Ines's run)
+npm run test:browser  # browser acceptance (needs Playwright: npm ci and npx playwright install chromium at the repository root)
 npm run build:contracts && npm run build:fixtures   # maintainer generators; reproduce the committed files byte for byte
 npm run build:dataset && npm run dataset:coverage   # rebuild the evaluation dataset; print its coverage report
 ```
@@ -393,6 +456,7 @@ From the repository root:
 
 ```sh
 npm run app:verify -- --app apps/kinodex --output .artifacts/kinodex.json
+node apps/kinodex/tests/browser.cjs [--out DIR]     # default .artifacts/kinodex-web/: report.json and screenshots
 node runtime/build-contracts.cjs --check
 ```
 
@@ -486,6 +550,7 @@ These are listed so they are not read as drift.
 - **Account `time_zone`.** A required seed field (IANA name) used only to compute "today". It is not returned by any tool.
 - **`account.get` people.** It lists the people from the diary's `watched_with`, so the Agent can find valid `as_of_person` values.
 - **Second account.** Ines Calloway (UK) is the task-data account the proposal calls "a second account with a different region and services".
+- **Business web page.** The proposal scoped the first version as MCP only and listed a GUI as out of scope. The track now requires a GUI for every Environment App, so `gui/` adds one for the public Web Host ([Web page](#web-page)). It uses only the Agent tools; no tool, schema, business rule or dataset changed.
 
 ## Open questions for @byshail
 
@@ -514,16 +579,17 @@ These are listed so they are not read as drift.
 | `src/events.cjs` | The four event handlers |
 | `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers and the optional, ID-only diagnostics adapter |
 | `schemas/` | Seed, event and state schemas plus the shared dataset/catalog contracts |
-| `contribution/` | Contribution declaration, dataset provenance, empty asset catalog |
+| `contribution/` | Contribution declaration, the web page declaration (`gui.json`, `pale.web` version 1), dataset provenance, empty asset catalog |
 | `fixtures/` | Dana's seed, binding, policies, clock |
 | `data/evaluation/` | The 2025–2026 evaluation dataset: seed, binding, policies, clock and its own `dataset.json` |
-| `examples/` | App-only example, approved event (`scenario.json`), further events, task data for Ines, real-MCP walkthrough, real-MCP dataset demo |
-| `tests/` | Business tests, App-only harness, verifier cases, schema validator |
+| `gui/` | The business web page: `index.html`, the controller `src/app.js` and the compatible reviewer renderer `src/view.js` |
+| `examples/` | App-only example, approved event (`scenario.json`), further events, task data for Ines, real-MCP walkthrough, real-MCP dataset demo, and the web page launcher (`web.cjs`) |
+| `tests/` | Business tests, App-only harness, verifier cases, schema validator, and the browser acceptance test (`browser.cjs`) |
 | `dev/` | Maintainer generators for schemas and `tools.json` (`build-contracts.cjs`), for fixtures, events, task data and dataset counts (`build-fixtures.cjs`), and for the evaluation dataset (`build-dataset.cjs`) and its coverage report (`coverage-report.cjs`). Not run by the verifier; the business tests check the dataset's counts and hash. |
 
 ## Limitations
 
-- MCP only: no GUI and no reviewer console.
+- The web page is a local, single-account page for the loopback Web Host: no sign-in, posters, playback or reviewer console. Posters are coloured blocks with the title's initials. The diary has no "liked" field, so the diary page and reviews have no Like heart, and there are no like or comment counts on reviews. The page learns the run's clock only from `as_of` in offer reads.
 - No posters, stills, trailers or other media; resources are not used.
 - No playback, purchases or subscription management: a subscription is only a record of what the person pays for elsewhere. There are no showtimes, tickets, recommendations, following, comments or box-office data.
 - One account per App instance. The catalog is copied into each instance, so Infra applies every catalog event to every account instance.
