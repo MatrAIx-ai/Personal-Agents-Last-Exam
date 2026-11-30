@@ -14,12 +14,14 @@ The final [report](runs/oracle/s3/report.txt) and [change log](runs/oracle/s3/ch
 From the repository root:
 
 ```sh
-node lifepacks/research-results-provenance/authoring/check-evidence.cjs
+node tasks/research-results-provenance/authoring/check-evidence.cjs
 ```
 
 The script decompresses all six snapshots, checks the original byte digests against the recorded outcomes, verifies release timing, re-applies the task verifier and compares the item scores, vetoes and pass decisions. In each step, Harbor’s collected artifact and the verifier’s state file were byte-identical. Each is stored once as `state.json.gz`. The job and trial configurations, result files, locks, logs, collection records, verifier outputs and build markers sit beside the snapshots. GitHub Actions retains the original job layout under artifacts `pr34-oracle`, `pr34-nop` and `pr34-controls`.
 
 Executable inputs are from [implementation commit 9e7e593](https://github.com/shibo769/Personal-Agents-Last-Exam/commit/9e7e593ccd65a255abc14424c6f8e2564a02599d). The [CI checkout](https://github.com/shibo769/Personal-Agents-Last-Exam/commit/ebcada8442ab460de5d3b51908fb9d8e16a605d5) adds the validation workflow on a branch in the contributor’s fork. The package manifest was refreshed after adding these results.
+
+[Baseline failure analysis](failure-analysis.md)
 
 ## Controls and infrastructure faults
 
