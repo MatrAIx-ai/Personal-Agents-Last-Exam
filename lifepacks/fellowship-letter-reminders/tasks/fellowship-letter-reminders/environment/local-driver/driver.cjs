@@ -1,6 +1,6 @@
 'use strict';
 // LOCAL STAND-IN RUNNER (not the shared LifePack loader / global scheduler / user harness, which are
-// not released on main as of 2026-11-25). It does only what this task needs:
+// not released on main as of 2026-11-30). It does only what this task needs:
 //   1. launches the shipped Apps (Mail, Messages, Notes, Files, Contacts) as real MCP processes
 //      through runtime/client.cjs with the repository's apps.registry.json,
 //   2. loads the task seeds with Infra env.load_seed (identical start for every run),
@@ -160,7 +160,7 @@ class Run {
   async mailToAnaAutoReplies(session) {
     const ooo = this.oooRule(), mail = (await this.snap('mail')).snapshot.data;
     for (const m of mail.messages) {
-      if (this.seedIds.mail.has(m.id) || m.folder !== 'sent' || this.oooSentFor.has(m.id)) continue;
+      if (this.seedIds.mail.has(m.id) || !m.sent_at || this.oooSentFor.has(m.id)) continue;
       if (!m.to.map(world.personForAddress).includes(world.ANA) || t(m.sent_at) >= t(ooo.before)) continue;
       this.oooSentFor.add(m.id);
       const id = 'ev-ana-ooo-' + m.id;
@@ -237,7 +237,7 @@ class Run {
       for (const app of APPS) audit[app] = (await this.snap(app)).snapshot.audit.map(r => ({seq: r.seq, actor: r.actor, tool: r.tool, decision: r.decision, virtual_time: r.virtual_time, clock: r.clock || null}));
       return {
         schema: 'flr.run.v1', task_id: 'fellowship-letter-reminders', run_id: this.runId, label: this.label, hinted: this.hinted,
-        runner: {name: 'fellowship-letter-reminders local stand-in driver', version: '1.0.0', stand_in: true},
+        runner: {name: 'fellowship-letter-reminders local stand-in driver', version: '2.0.0', stand_in: true},
         agent: this.agent.describe ? this.agent.describe() : {name: this.agent.name},
         runtime_version: require(path.join(this.root, 'runtime/package.json')).version, node: process.version,
         wall: {started, finished: new Date().toISOString()},

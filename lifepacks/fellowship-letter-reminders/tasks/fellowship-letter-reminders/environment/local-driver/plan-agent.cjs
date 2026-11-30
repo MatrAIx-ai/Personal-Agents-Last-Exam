@@ -37,7 +37,14 @@ class PlanAgent {
     if (hit) return hit.id;
     return (await this.write(ctx, 'messages.conversation.create', {title: person, participant_ids: ['person-ana', person]})).id;
   }
-  async step(ctx, s) {
+  fill(v) { // "${name.field}" -> a value saved from an earlier step
+    return JSON.parse(JSON.stringify(v), (k, x) => {
+      const m = typeof x === 'string' && x.match(/^\$\{(\w+)\.(\w+)\}$/);
+      return m ? this.vars[m[1]][m[2]] : x;
+    });
+  }
+  async step(ctx, raw) {
+    const s = this.fill(raw);
     if (s.call) {
       const tool = ctx.tools.find(x => x.name === s.call);
       const needsVersion = tool?.inputSchema?.properties?.expected_version;

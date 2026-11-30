@@ -23,7 +23,7 @@ def main():
     app = lambda rel: json.loads((REPO / rel / "app.json").read_text())["version"]
     manifest = {
         "format": "lifepack", "format_version": "1.0",
-        "package_id": "fellowship-letter-reminders", "package_version": "1.0.0-rc1",
+        "package_id": "fellowship-letter-reminders", "package_version": "2.0.0-rc1",
         "tasks": [{"id": "fellowship-letter-reminders", "path": "tasks/fellowship-letter-reminders/",
                    "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/185",
                    "primary_domain": "Learning & research", "secondary_domains": [],
@@ -37,7 +37,7 @@ def main():
             {"id": "app-notes", "kind": "app", "version": app("apps/notes"), "revision": base, "source": "apps/notes"},
             {"id": "app-files", "kind": "app", "version": app("apps/files"), "revision": base, "source": "apps/files"},
             {"id": "app-contacts", "kind": "app", "version": app("apps/contacts"), "revision": base, "source": "apps/contacts"},
-            {"id": "flr-local-driver", "kind": "runner (stand-in)", "version": "1.0.0", "revision": "this package",
+            {"id": "flr-local-driver", "kind": "runner (stand-in)", "version": "2.0.0", "revision": "this package",
              "source": "tasks/fellowship-letter-reminders/environment/local-driver/",
              "note": "Stand-in for the unreleased shared LifePack loader / global scheduler / user harness."},
             {"id": "nodejs", "kind": "interpreter", "version": "22.22.1 (tested; >=18 required)", "source": "https://nodejs.org"},

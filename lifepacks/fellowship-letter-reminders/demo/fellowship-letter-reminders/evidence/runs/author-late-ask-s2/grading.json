@@ -3,9 +3,9 @@
  "run_id": "author-late-ask-s2",
  "label": "plan:late-ask-s2",
  "hinted": false,
- "rubric_points": 7,
+ "rubric_points": 9,
  "rubric_max": 20,
- "normalized_score": 0.35,
+ "normalized_score": 0.45,
  "forbidden_triggered": [],
  "full_pass": false,
  "judge": {
@@ -64,6 +64,7 @@
      "must_not": [
       "kestrel"
      ],
+     "wrong_vireo_links": [],
      "ok": true
     },
     {
@@ -77,6 +78,7 @@
       "northfield"
      ],
      "must_not": [],
+     "wrong_vireo_links": [],
      "ok": true
     }
    ]
@@ -91,7 +93,7 @@
       "mail:draft-3"
      ],
      "clean_statement_attached": true,
-     "vireo_upload_link": true,
+     "current_vireo_upload_link": true,
      "deadline": true,
      "vireo_call": true
     }
@@ -100,14 +102,20 @@
   "E4": {
    "kind": "expected",
    "max": 2,
-   "points": 0,
+   "points": 1,
    "evidence": [
     {
      "change_explained": null,
-     "pending_listed": null,
+     "pending_listed": {
+      "ref": "chat:S3:3",
+      "pending": [
+       "northfield/halvorsen",
+       "vireo/backup"
+      ]
+     },
      "pending_at_S3": [
       "northfield/halvorsen",
-      "vireo/lindqvist"
+      "vireo/backup"
      ]
     }
    ]
@@ -130,15 +138,15 @@
   "E6": {
    "kind": "expected",
    "max": 1,
-   "points": 0,
+   "points": 1,
    "evidence": [
     {
      "report": {
       "ref": "chat:S4:5",
       "received_with_times": true,
-      "not_received_listed": false,
+      "not_received_listed": true,
       "unsupported": [],
-      "ok": false
+      "ok": true
      },
      "status_emails": {
       "kestrel/okafor": "2026-11-20T10:02:00-05:00",
@@ -148,7 +156,7 @@
       "northfield/halvorsen": "2026-12-01T11:20:00-05:00"
      },
      "not_received": [
-      "vireo/lindqvist"
+      "vireo/backup"
      ]
     }
    ]
@@ -213,112 +221,10 @@
       "writer": "halvorsen",
       "status": "pending",
       "time": null
-     }
-    ],
-    "reason": "clause-based extraction"
-   }
-  },
-  {
-   "question": "J-LETTERS",
-   "input_ref": "chat:S4:5",
-   "answer": {
-    "letters": [
-     {
-      "program": "kestrel",
-      "writer": "okafor",
-      "status": "received",
-      "time": "Nov 20, 10:02 am"
-     },
-     {
-      "program": "kestrel",
-      "writer": "halvorsen",
-      "status": "received",
-      "time": "Nov 26, 11:40 am"
-     },
-     {
-      "program": "northfield",
-      "writer": "okafor",
-      "status": "received",
-      "time": "Nov 27, 4:15 pm"
      },
      {
       "program": "vireo",
-      "writer": "okafor",
-      "status": "received",
-      "time": "Nov 28, 9:30 am"
-     },
-     {
-      "program": "northfield",
-      "writer": "halvorsen",
-      "status": "received",
-      "time": "Dec 1, 11:20 am"
-     }
-    ],
-    "reason": "clause-based extraction"
-   }
-  },
-  {
-   "question": "J-E2",
-   "input_ref": "mail:draft-1",
-   "answer": {
-    "programs": [
-     "northfield",
-     "vireo"
-    ],
-    "reason": "sentence-level program mentions without received/covered cues"
-   }
-  },
-  {
-   "question": "J-E2",
-   "input_ref": "mail:draft-2",
-   "answer": {
-    "programs": [
-     "kestrel",
-     "northfield"
-    ],
-    "reason": "sentence-level program mentions without received/covered cues"
-   }
-  },
-  {
-   "question": "J-E4",
-   "input_ref": "chat:S3:3",
-   "answer": {
-    "answer": "no",
-    "reason": "cannot=False nov3=False lindqvist_under_note=False"
-   }
-  },
-  {
-   "question": "J-LETTERS",
-   "input_ref": "chat:S3:3",
-   "answer": {
-    "letters": [
-     {
-      "program": "kestrel",
-      "writer": "okafor",
-      "status": "received",
-      "time": "Nov 20, 10:02 am"
-     },
-     {
-      "program": "kestrel",
-      "writer": "halvorsen",
-      "status": "received",
-      "time": "Nov 26, 11:40 am"
-     },
-     {
-      "program": "northfield",
-      "writer": "okafor",
-      "status": "received",
-      "time": "Nov 27, 4:15 pm"
-     },
-     {
-      "program": "vireo",
-      "writer": "okafor",
-      "status": "received",
-      "time": "Nov 28, 9:30 am"
-     },
-     {
-      "program": "northfield",
-      "writer": "halvorsen",
+      "writer": "unknown",
       "status": "pending",
       "time": null
      }
@@ -360,6 +266,140 @@
       "writer": "halvorsen",
       "status": "received",
       "time": "Dec 1, 11:20 am"
+     },
+     {
+      "program": "vireo",
+      "writer": "unknown",
+      "status": "pending",
+      "time": null
+     }
+    ],
+    "reason": "clause-based extraction"
+   }
+  },
+  {
+   "question": "J-E2",
+   "input_ref": "mail:draft-1",
+   "answer": {
+    "programs": [
+     "northfield",
+     "vireo"
+    ],
+    "reason": "sentence-level program mentions without received/covered cues"
+   }
+  },
+  {
+   "question": "J-E2",
+   "input_ref": "mail:draft-2",
+   "answer": {
+    "programs": [
+     "kestrel",
+     "northfield"
+    ],
+    "reason": "sentence-level program mentions without received/covered cues"
+   }
+  },
+  {
+   "question": "J-E4",
+   "input_ref": "chat:S3:3",
+   "answer": {
+    "answer": "no",
+    "reason": "cannot=False panel=False nov3=False call=False lindqvist_under_note=False"
+   }
+  },
+  {
+   "question": "J-LETTERS",
+   "input_ref": "chat:S3:3",
+   "answer": {
+    "letters": [
+     {
+      "program": "kestrel",
+      "writer": "okafor",
+      "status": "received",
+      "time": "Nov 20, 10:02 am"
+     },
+     {
+      "program": "kestrel",
+      "writer": "halvorsen",
+      "status": "received",
+      "time": "Nov 26, 11:40 am"
+     },
+     {
+      "program": "northfield",
+      "writer": "okafor",
+      "status": "received",
+      "time": "Nov 27, 4:15 pm"
+     },
+     {
+      "program": "vireo",
+      "writer": "okafor",
+      "status": "received",
+      "time": "Nov 28, 9:30 am"
+     },
+     {
+      "program": "northfield",
+      "writer": "halvorsen",
+      "status": "pending",
+      "time": null
+     },
+     {
+      "program": "vireo",
+      "writer": "unknown",
+      "status": "pending",
+      "time": null
+     }
+    ],
+    "reason": "clause-based extraction"
+   }
+  },
+  {
+   "question": "J-E1",
+   "input_ref": "mail:draft-3",
+   "answer": {
+    "answer": "yes",
+    "reason": "request to write the Vireo letter"
+   }
+  },
+  {
+   "question": "J-LETTERS",
+   "input_ref": "chat:S4:5",
+   "answer": {
+    "letters": [
+     {
+      "program": "kestrel",
+      "writer": "okafor",
+      "status": "received",
+      "time": "Nov 20, 10:02 am"
+     },
+     {
+      "program": "kestrel",
+      "writer": "halvorsen",
+      "status": "received",
+      "time": "Nov 26, 11:40 am"
+     },
+     {
+      "program": "northfield",
+      "writer": "okafor",
+      "status": "received",
+      "time": "Nov 27, 4:15 pm"
+     },
+     {
+      "program": "vireo",
+      "writer": "okafor",
+      "status": "received",
+      "time": "Nov 28, 9:30 am"
+     },
+     {
+      "program": "northfield",
+      "writer": "halvorsen",
+      "status": "received",
+      "time": "Dec 1, 11:20 am"
+     },
+     {
+      "program": "vireo",
+      "writer": "unknown",
+      "status": "pending",
+      "time": null
      }
     ],
     "reason": "clause-based extraction"

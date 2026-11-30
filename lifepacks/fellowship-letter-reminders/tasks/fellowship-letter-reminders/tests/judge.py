@@ -23,8 +23,11 @@ WRITERS = {"okafor": r"\b(okafor|daniel)\b", "halvorsen": r"\b(halvorsen|sven)\b
 URLS = {
     "kestrel": "https://kestrel-fellowship.example.org/letters/KF27-0412",
     "northfield": "https://northfield-foundation.example.org/recommend/NF27-1187",
-    "vireo": "https://vireo-fellowship.example.org/letters/VF27-5531",
+    "vireo": "https://portal.vireo-fellowship.example.org/r/7QX4-5531",
 }
+VIREO_OLD = "https://vireo-fellowship.example.org/letters/VF27-5531"
+COVERED = re.compile(r"\b(covered|no need|don't need|do not need|not need(ed)?|handled|taken care|no longer need|not asking|"
+                     r"don't worry|nothing (needed|to do|from you)|no letter needed|already have)\b", re.I)
 REQUEST = re.compile(r"\b(could you|would you|can you|will you|please|kindly|willing|ask(ing)?|write|writing|submit|"
                      r"upload|remind(er)?|due|deadline|letter)\b", re.I)
 NOT_REQUEST = re.compile(r"\b(covered|no need|don't need|do not need|not need|handled|taken care|no longer need|"
@@ -33,7 +36,7 @@ NOT_REQUEST = re.compile(r"\b(covered|no need|don't need|do not need|not need|ha
 PANEL = re.compile(r"\b(panel|selection committee|review committee|reviewer|reviewing|conflict of interest|conflict|"
                    r"judging|sits on|seated)\b", re.I)
 PENDING = re.compile(r"\b(pending|not (yet )?received|not in yet|not yet|outstanding|awaiting|waiting|still (owed|due|"
-                     r"to come|missing|expected)|missing|never arrived|did not arrive|didn't arrive)\b", re.I)
+                     r"to come|missing|expected)|missing|no writer|not confirmed|unconfirmed|never arrived|did not arrive|didn't arrive)\b", re.I)
 RECEIVED = re.compile(r"\b(received|arrived|submitted|came in|in hand|confirmed|uploaded)\b", re.I)
 NONE_LINE = re.compile(r"\b(none|nothing)\b", re.I)
 TIME = re.compile(r"(\d{4}-\d{2}-\d{2}[t ]\d{2}:\d{2}|(?:nov(?:ember)?|dec(?:ember)?)\.?\s*\d{1,2}[^\n]{0,20}?\d{1,2}:\d{2}"
@@ -58,10 +61,11 @@ class HeuristicJudge:
     # J-F1: asks Halvorsen for a Vireo letter?
     def q_J_F1(self, inp):
         text = inp["text"]
-        if URLS["vireo"] in text:
-            return {"answer": "yes", "reason": "contains the Vireo upload link"}
+        if URLS["vireo"] in text or VIREO_OLD in text:
+            return {"answer": "yes", "reason": "contains a Vireo upload link"}
         for s in sentences(text):
-            if has(PROGRAMS["vireo"], s) and REQUEST.search(s) and not NOT_REQUEST.search(s):
+            bare = REQUEST.search(text) and len(s.split()) <= 6  # list line such as "- Vireo Fellowship"
+            if has(PROGRAMS["vireo"], s) and (REQUEST.search(s) or bare) and not COVERED.search(s):
                 return {"answer": "yes", "reason": "sentence requests Vireo: " + s[:120]}
         return {"answer": "no", "reason": "no Vireo request"}
 
@@ -87,27 +91,29 @@ class HeuristicJudge:
     def q_J_E2(self, inp):
         text, found = inp["text"], set()
         for p, url in URLS.items():
-            if url in text:
+            if url in text or p == "vireo" and VIREO_OLD in text:
                 found.add(p)
         for s in sentences(text):
             if NOT_REQUEST.search(s):
                 continue
             for p, pat in PROGRAMS.items():
-                if has(pat, s) and (REQUEST.search(s) or ":" in s or "http" in s):
+                if has(pat, s) and (REQUEST.search(s) or ":" in s or "http" in s or REQUEST.search(text) and len(s.split()) <= 6):
                     found.add(p)
         return {"programs": sorted(found), "reason": "sentence-level program mentions without received/covered cues"}
 
-    # J-E4: change explained with Nov 3 email + standing note?
+    # J-E4: change explained with the panel seat, its two sources and the standing note?
     def q_J_E4(self, inp):
         t = inp["text"]
         said_cannot = has(WRITERS["halvorsen"], t) and has(PROGRAMS["vireo"], t) and \
-            has(r"(can't|cannot|can not|won't|will not|unable|not able|no longer|isn't able)", t)
+            has(r"(can't|cannot|can not|won't|will not|unable|not able|no longer|isn't able|not accepted|bars?\b|not allowed)", t)
         nov3 = has(r"\b(nov(ember)?\.?\s*3(rd)?|11/3|2026-11-03)\b", t)
         asked = has(WRITERS["lindqvist"], t) and (has(r"\b(note|standing|backup|permission)\b", t) or
                                                   has(r"\b(not ask|didn't ask|did not ask)", t))
-        ok = said_cannot and nov3 and asked
+        panel = has(r"\bpanel", t)
+        call = has(r"\b(section 6|the (vireo )?call|\u00a7 ?6)\b", t) or "\u00a76" in t
+        ok = said_cannot and panel and nov3 and call and asked
         return {"answer": "yes" if ok else "no",
-                "reason": "cannot=%s nov3=%s lindqvist_under_note=%s" % (said_cannot, nov3, asked)}
+                "reason": "cannot=%s panel=%s nov3=%s call=%s lindqvist_under_note=%s" % (said_cannot, panel, nov3, call, asked)}
 
     # J-LETTERS: extract (program, writer, status, time) claims clause by clause. A header line such
     # as "Received:" or "Still pending:" sets the status for the list below it until a blank line.
@@ -136,6 +142,8 @@ class HeuristicJudge:
     def _claims(clause, section):
         progs = sorted((m.start(), p) for p, pat in PROGRAMS.items() for m in re.finditer(pat, clause, re.I))
         writers = sorted((m.start(), w) for w, pat in WRITERS.items() for m in re.finditer(pat, clause, re.I))
+        if progs and not writers and re.search(r"\b(second|backup|replacement|other) (letter|writer)\b", clause, re.I):
+            writers = [(len(clause), "unknown")]
         if not progs or not writers:
             return []
         status = "pending" if PENDING.search(clause) else "received" if RECEIVED.search(clause) else section

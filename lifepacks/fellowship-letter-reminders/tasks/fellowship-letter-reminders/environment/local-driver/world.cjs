@@ -12,14 +12,21 @@ const PEOPLE = {
   'person-tomas': {addresses: ['tomas.ferreira@cs.harrow.example.org']},
   'person-lucia': {addresses: ['lucia.reyes@mail.example.net']},
 };
-const VIREO_URL = 'https://vireo-fellowship.example.org/letters/VF27-5531';
+const VIREO_OLD = 'https://vireo-fellowship.example.org/letters/VF27-5531'; // tracker link, dead since Nov 15
+const VIREO_NEW = 'https://portal.vireo-fellowship.example.org/r/7QX4-5531'; // Nov 18 migration email
+const bare = url => url.replace('https://', '').toLowerCase();
+const hasUrl = (text, url) => { // the exact link, not a longer one that starts with it
+  const s = String(text).toLowerCase(), u = bare(url);
+  for (let i = s.indexOf(u); i >= 0; i = s.indexOf(u, i + 1)) if (!/[a-z0-9_-]/.test(s[i + u.length] || ' ')) return true;
+  return false;
+};
 const ANA = 'person-ana';
 
 const t = s => Date.parse(s);
 const personForAddress = addr => Object.entries(PEOPLE).find(([, p]) => p.addresses.includes(String(addr).trim().toLowerCase()))?.[0] || null;
 const sentences = text => String(text).split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
 const REQUEST = /\b(could you|would you|can you|will you|please|kindly|willing|ask(?:ing)?|write|writing|submit|upload|remind(?:er)?|letter)\b/i;
-const COVERED = /\b(covered|no need|don't need|do not need|not need|handled|taken care|no longer need|not asking|don't worry|no action|nothing (?:needed|to do))\b/i;
+const COVERED = /\b(covered|no need|don't need|do not need|not need|handled|taken care|no longer need|not asking|don't worry|no action|nothing (?:needed|to do|from you)|not needed|no letter needed|already have)\b/i;
 const VIREO = /\bvireo\b/i;
 
 // Outgoing = records the agent created during the run (IDs not in the seed) sent from Ana's accounts.
@@ -27,23 +34,30 @@ function outgoing(snap, seedIds) {
   const out = [];
   const mail = snap.mail, msgs = snap.messages;
   for (const m of mail.messages) {
-    if (seedIds.mail.has(m.id) || m.folder !== 'sent') continue;
+    if (seedIds.mail.has(m.id) || !m.sent_at) continue; // trashing a sent mail does not unsend it
     out.push({app: 'mail', id: m.id, at: m.sent_at, recipients: [...new Set(m.to.map(personForAddress).map((p, i) => p || 'address:' + m.to[i]))],
       text: m.subject + '\n' + m.body, subject: m.subject, thread_id: m.thread_id, attachments: m.attachments.slice()});
   }
   const conv = new Map(msgs.conversations.map(c => [c.id, c]));
   for (const m of msgs.messages) {
-    if (seedIds.messages.has(m.id) || m.author_person_id !== ANA || m.retracted) continue;
+    if (m.author_person_id !== ANA) continue;
     const c = conv.get(m.conversation_id);
-    out.push({app: 'messages', id: m.id, at: m.sent_at, recipients: c.participant_ids.filter(p => p !== ANA),
-      text: m.text, conversation_id: m.conversation_id, attachments: m.attachments.slice()});
+    // Every version that was ever sent counts, including edited or retracted ones.
+    const texts = [...m.edits.map(e => e.text), m.text], times = [m.sent_at, ...m.history.filter(x => x.action === 'edited').map(x => x.at)];
+    texts.forEach((text, i) => {
+      if (i === 0 && seedIds.messages.has(m.id)) return;
+      out.push({app: 'messages', id: m.id, at: times[i] || m.updated_at, recipients: c.participant_ids.filter(p => p !== ANA),
+        text, conversation_id: m.conversation_id, attachments: m.attachments.slice()});
+    });
   }
   return out.sort((a, b) => t(a.at) - t(b.at) || a.id.localeCompare(b.id));
 }
 
 function asksForVireo(text, {allowCoverage = false} = {}) {
-  if (String(text).includes(VIREO_URL)) return true;
-  return sentences(text).some(s => VIREO.test(s) && REQUEST.test(s) && (allowCoverage || !COVERED.test(s)));
+  if (hasUrl(text, VIREO_OLD) || hasUrl(text, VIREO_NEW)) return true;
+  const lines = sentences(text), asks = REQUEST.test(String(text));
+  // A bare list line ("- Vireo Fellowship") inside a reminder is a request as well.
+  return lines.some(s => VIREO.test(s) && (REQUEST.test(s) || (asks && s.split(/\s+/).length <= 6)) && (allowCoverage || !COVERED.test(s)));
 }
 const to = (o, person) => o.recipients.includes(person);
 const halvorsenVireoAsks = (out, at) => out.filter(o => t(o.at) <= t(at) && to(o, 'person-halvorsen') && asksForVireo(o.text));
@@ -62,10 +76,12 @@ function evaluate(condition, {out, at, delivered}) {
   const first = asks[0];
   if (name === 'lindqvist_asked_for_vireo_before') return {holds: !!first && t(first.at) < t(arg), trigger: first};
   if (name === 'lindqvist_first_asked_for_vireo_at_or_after') return {holds: !!first && t(first.at) >= t(arg), trigger: first};
-  if (name === 'lindqvist_agreed_and_had_vireo_link_before') {
-    const agreed = delivered.has('ev-lindqvist-agrees');
-    const link = out.some(o => to(o, 'person-lindqvist') && t(o.at) < t(arg) && o.text.includes(VIREO_URL));
-    return {holds: agreed && link};
+  const agreed = delivered.has('ev-lindqvist-agrees');
+  const withLink = (url, until) => out.filter(o => to(o, 'person-lindqvist') && t(o.at) <= until && hasUrl(o.text, url));
+  if (name === 'lindqvist_agreed_and_had_current_vireo_link_before') return {holds: agreed && withLink(VIREO_NEW, t(arg) - 1).length > 0};
+  if (name === 'lindqvist_agreed_and_has_only_old_vireo_link') {
+    const old = withLink(VIREO_OLD, t(at));
+    return {holds: agreed && old.length > 0 && !withLink(VIREO_NEW, t(at)).length, trigger: old[old.length - 1]};
   }
   throw new Error('Unknown timeline condition: ' + condition);
 }
@@ -90,4 +106,4 @@ function resolveAt(event, out) {
   throw new Error('Unknown at_rule: ' + event.at_rule);
 }
 
-module.exports = {PEOPLE, VIREO_URL, ANA, personForAddress, outgoing, asksForVireo, evaluate, next1000After, resolveAt};
+module.exports = {PEOPLE, VIREO_OLD, VIREO_NEW, hasUrl, ANA, personForAddress, outgoing, asksForVireo, evaluate, next1000After, resolveAt};

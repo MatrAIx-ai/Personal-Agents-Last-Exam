@@ -34,7 +34,7 @@ BATCH = [
 ]
 for p in sorted((TASK / "tests/validation/plans").glob("*.plan.json")):
     n = p.name.replace(".plan.json", "")
-    BATCH.append(("author-" + n, "grader_validation", p, False, json.loads(p.read_text())["description"]))
+    BATCH.append(("author-" + n, "accepted_alternative" if n.startswith("accept-") or n == "vireo-covered" else "grader_validation", p, False, json.loads(p.read_text())["description"]))
 
 
 def sha(path):
@@ -75,9 +75,9 @@ def history_coverage():
             "records": len(rows), "records_at_or_after_cutoff": late, "distinct_dates_global": len(dates), "distinct_dates_per_source": per,
             "earliest": dates[0], "latest": dates[-1], "dates": dates,
             "external_platform_records_before_2025": [r for r in rows if r["date"] < "2025-01-01"],
-            "scope": "Focused task (5 Apps, application season Sep-Nov 2026 + one 2025-03-04 distractor). Well below the "
-                     "recommended 300 dates by design: the personalization rests on four specific records, and filler "
-                     "history would add no signal. Contacts have no dated events and are excluded.",
+            "scope": "Ana's academic life, January 2025 to November 2026, in Mail, Messages, Notes and Files. Below the "
+                     "recommended (not mandatory) 300 dates: the approved plan sets 150-250 records. Contacts and folders are excluded. "
+                     "All records are synthetic.",
             "reproduce": "python3 tools/record_evidence.py (function history_coverage) over environment/workspace/*/seed.json"}
 
 
@@ -137,7 +137,7 @@ def main():
         "schema": "flr.evidence-manifest.v1", "task_id": "fellowship-letter-reminders",
         "package_revision": git_rev(), "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "environment": {"node": node_version, "python": platform.python_version(), "os": platform.platform(),
-                        "runtime": "PALE public runtime 1.6.0 (repository checkout)", "runner": "local stand-in driver 1.0.0"},
+                        "runtime": "PALE public runtime 1.6.0 (repository checkout)", "runner": "local stand-in driver 2.0.0"},
         "input_hashes": {str(p.relative_to(PKG)): sha(p) for p in inputs},
         "batches": {"author_validation": [e["run_id"] for e in entries],
                     "model_rollouts": "PENDING - no GPT/Claude/Gemini rollouts have been run (roster and LifePack harness not released; no paid API used)."},
