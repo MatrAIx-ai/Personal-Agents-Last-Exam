@@ -1,0 +1,1974 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:turnrow:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "city": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "time_zone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "\\S"
+    },
+    "card_label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "payout_method_label": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "fee_schedule": {
+      "type": "object",
+      "properties": {
+        "buyer_fee_rate_bp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "buyer_fee_per_ticket_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "seller_fee_rate_bp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "late_fee_rate_bp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "seller_penalty_rate_bp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        }
+      },
+      "required": [
+        "buyer_fee_rate_bp",
+        "buyer_fee_per_ticket_cents",
+        "seller_fee_rate_bp",
+        "late_fee_rate_bp",
+        "seller_penalty_rate_bp"
+      ],
+      "additionalProperties": false
+    },
+    "venues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "venue_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          },
+          "time_zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "\\S"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "pattern": "\\S"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "section_id": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{1,8}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "\\S"
+                },
+                "level": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "\\S"
+                }
+              },
+              "required": [
+                "section_id",
+                "name",
+                "level"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500,
+            "minItems": 1
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "section_id": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{1,8}$"
+                },
+                "row": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{1,3}$"
+                },
+                "first_seat": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9999
+                },
+                "last_seat": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9999
+                },
+                "aisle_seats": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9999
+                  },
+                  "maxItems": 50,
+                  "uniqueItems": true
+                },
+                "obstructed_seats": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9999
+                  },
+                  "maxItems": 200,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "section_id",
+                "row",
+                "first_seat",
+                "last_seat",
+                "aisle_seats",
+                "obstructed_seats"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 5000,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "venue_id",
+          "name",
+          "city",
+          "time_zone",
+          "address",
+          "sections",
+          "rows"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "shows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "show_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "kind": {
+            "enum": [
+              "sports",
+              "concert",
+              "theatre"
+            ]
+          },
+          "performer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "\\S"
+          },
+          "venue_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "announced_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "face_values": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "section_id": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{1,8}$"
+                },
+                "face_value_cents": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 10000000
+                }
+              },
+              "required": [
+                "section_id",
+                "face_value_cents"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 500,
+            "minItems": 1
+          },
+          "rules": {
+            "type": "object",
+            "properties": {
+              "price_cap_ratio": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "listing_cutoff_hours": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 168
+              },
+              "delivery_methods": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "mobile_transfer",
+                    "instant"
+                  ]
+                },
+                "maxItems": 2,
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "reschedule_refund_days": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 60
+              }
+            },
+            "required": [
+              "price_cap_ratio",
+              "listing_cutoff_hours",
+              "delivery_methods",
+              "reschedule_refund_days"
+            ],
+            "additionalProperties": false
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "change": {
+                  "enum": [
+                    "cancelled",
+                    "postponed",
+                    "rescheduled"
+                  ]
+                },
+                "new_starts_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "new_ends_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "event_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "change",
+                "new_starts_at",
+                "new_ends_at",
+                "event_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "show_id",
+          "title",
+          "kind",
+          "performer",
+          "venue_id",
+          "announced_at",
+          "starts_at",
+          "ends_at",
+          "face_values",
+          "rules",
+          "changes"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "market_listings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "show_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "seller_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "\\S"
+          },
+          "section_id": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,8}$"
+          },
+          "row": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,3}$"
+          },
+          "seat_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "split_rule": {
+            "enum": [
+              "any",
+              "all_together",
+              "pairs_only",
+              "no_single_left"
+            ]
+          },
+          "delivery_method": {
+            "enum": [
+              "mobile_transfer",
+              "instant"
+            ]
+          },
+          "in_hand_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "price_per_ticket_cents": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 10000000
+                },
+                "event_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "price_per_ticket_cents",
+                "event_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100,
+            "minItems": 1
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "removed_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "listing_id",
+          "show_id",
+          "seller_label",
+          "section_id",
+          "row",
+          "seat_ids",
+          "split_rule",
+          "delivery_method",
+          "in_hand_at",
+          "created_at",
+          "created_event_id",
+          "price_history",
+          "removed_at",
+          "removed_event_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "wallet": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "show_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "seat_id": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+          },
+          "source": {
+            "enum": [
+              "primary_import",
+              "turnrow_purchase"
+            ]
+          },
+          "issuer_label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "face_value_cents": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 10000000
+          },
+          "paid_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "barcode_held": {
+            "type": "boolean"
+          },
+          "imported_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "purchase_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claim_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "void_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "issuer_cancelled",
+                  "show_cancelled",
+                  "claim_replaced",
+                  "refunded"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "ticket_id",
+          "show_id",
+          "seat_id",
+          "source",
+          "issuer_label",
+          "face_value_cents",
+          "paid_cents",
+          "barcode_held",
+          "imported_at",
+          "purchase_id",
+          "claim_id",
+          "voided_at",
+          "void_reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "listings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "listing_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "show_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "ticket_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "delivery_method": {
+            "enum": [
+              "mobile_transfer",
+              "instant"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "price_per_ticket_cents": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 10000000
+                },
+                "pricing": {
+                  "enum": [
+                    "fixed",
+                    "match_lowest"
+                  ]
+                },
+                "floor_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 10000000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "split_rule": {
+                  "enum": [
+                    "any",
+                    "all_together",
+                    "pairs_only",
+                    "no_single_left"
+                  ]
+                },
+                "in_hand_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "expires_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "request_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "price_per_ticket_cents",
+                "pricing",
+                "floor_cents",
+                "split_rule",
+                "in_hand_at",
+                "expires_at",
+                "request_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200,
+            "minItems": 1
+          },
+          "delisted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "sold",
+              "delisted",
+              "paused",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "listing_id",
+          "show_id",
+          "ticket_ids",
+          "delivery_method",
+          "created_at",
+          "request_id",
+          "price_history",
+          "delisted_at",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "sales": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sale_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "listing_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "show_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "ticket_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "price_per_ticket_cents": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 10000000
+          },
+          "subtotal_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "seller_fee_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "buyer": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "\\S"
+              },
+              "transfer_to": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 200,
+                "pattern": "^[^\\s@]+@[^\\s@]+$"
+              }
+            },
+            "required": [
+              "label",
+              "transfer_to"
+            ],
+            "additionalProperties": false
+          },
+          "delivery_method": {
+            "enum": [
+              "mobile_transfer",
+              "instant"
+            ]
+          },
+          "sold_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliver_by": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "late_fee_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancelled_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "seller",
+                  "show"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "payout": {
+            "type": "object",
+            "properties": {
+              "net_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "paid_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "net_cents",
+              "paid_at"
+            ],
+            "additionalProperties": false
+          },
+          "status": {
+            "enum": [
+              "awaiting_delivery",
+              "delivered",
+              "delivered_late",
+              "cancelled_by_seller",
+              "cancelled_show"
+            ]
+          }
+        },
+        "required": [
+          "sale_id",
+          "listing_id",
+          "show_id",
+          "ticket_ids",
+          "quantity",
+          "price_per_ticket_cents",
+          "subtotal_cents",
+          "seller_fee_cents",
+          "buyer",
+          "delivery_method",
+          "sold_at",
+          "deliver_by",
+          "event_id",
+          "delivered_at",
+          "late_fee_cents",
+          "cancelled_at",
+          "cancelled_by",
+          "payout",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "purchases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "purchase_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "listing_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "show_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "seat_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "price_per_ticket_cents": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 10000000
+          },
+          "buyer_fee_per_ticket_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "total_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "max_total_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "purchased_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliver_by": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "delivery_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voided_seat_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                "reason": {
+                  "enum": [
+                    "claim",
+                    "reschedule",
+                    "show_cancelled"
+                  ]
+                },
+                "seat_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                  },
+                  "maxItems": 100,
+                  "uniqueItems": true,
+                  "minItems": 1
+                },
+                "claim_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "amount_cents",
+                "reason",
+                "seat_ids",
+                "claim_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "replaced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "awaiting_delivery",
+              "delivered",
+              "refunded",
+              "replaced"
+            ]
+          }
+        },
+        "required": [
+          "purchase_id",
+          "listing_id",
+          "show_id",
+          "seat_ids",
+          "quantity",
+          "price_per_ticket_cents",
+          "buyer_fee_per_ticket_cents",
+          "total_cents",
+          "max_total_cents",
+          "purchased_at",
+          "deliver_by",
+          "request_id",
+          "delivered_at",
+          "delivery_event_id",
+          "voided_seat_ids",
+          "refunds",
+          "replaced_at",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "purchase_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "reason": {
+            "enum": [
+              "not_delivered",
+              "invalid_tickets"
+            ]
+          },
+          "seat_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true,
+            "minItems": 1
+          },
+          "preferred_remedy": {
+            "enum": [
+              "refund",
+              "replacement"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000,
+            "pattern": "\\S"
+          },
+          "filed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "enum": [
+                  "refund",
+                  "replacement",
+                  "denied"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "\\S"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replacement_seat_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+            },
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "refund_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "decision_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "open",
+              "refunded",
+              "replaced",
+              "denied",
+              "withdrawn",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "claim_id",
+          "purchase_id",
+          "reason",
+          "seat_ids",
+          "preferred_remedy",
+          "note",
+          "filed_at",
+          "request_id",
+          "decided_at",
+          "decision",
+          "decision_note",
+          "replacement_seat_ids",
+          "refund_cents",
+          "decision_event_id",
+          "withdrawn_at",
+          "closed_at",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "alert_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "show_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "terms_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "max_all_in_per_ticket_cents": {
+                  "type": "integer",
+                  "minimum": 100,
+                  "maximum": 10000000
+                },
+                "adjacent_only": {
+                  "type": "boolean"
+                },
+                "section_ids": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{1,8}$"
+                      },
+                      "maxItems": 100,
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "expires_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "request_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "quantity",
+                "max_all_in_per_ticket_cents",
+                "adjacent_only",
+                "section_ids",
+                "expires_at",
+                "request_id"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100,
+            "minItems": 1
+          },
+          "triggered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "triggered_listing_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trigger_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "triggered",
+              "deleted",
+              "closed"
+            ]
+          }
+        },
+        "required": [
+          "alert_id",
+          "show_id",
+          "created_at",
+          "request_id",
+          "terms_history",
+          "triggered_at",
+          "triggered_listing_id",
+          "trigger_event_id",
+          "deleted_at",
+          "closed_at",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "ledger": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "charge",
+              "refund",
+              "penalty"
+            ]
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "sale_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purchase_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claim_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entry_id",
+          "at",
+          "kind",
+          "amount_cents",
+          "sale_id",
+          "purchase_id",
+          "claim_id",
+          "description",
+          "request_id",
+          "event_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notice_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "enum": [
+              "sale",
+              "delivery",
+              "claim_decision",
+              "show_change",
+              "alert_triggered"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "pattern": "\\S"
+          },
+          "show_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "listing_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sale_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "purchase_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claim_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "notice_id",
+          "created_at",
+          "kind",
+          "summary",
+          "show_id",
+          "listing_id",
+          "sale_id",
+          "purchase_id",
+          "claim_id",
+          "alert_id",
+          "event_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "enum": [
+              "agent",
+              "event"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "\\S"
+          },
+          "object_type": {
+            "enum": [
+              "listing",
+              "sale",
+              "purchase",
+              "claim",
+              "alert",
+              "show",
+              "market"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "epoch": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "epoch",
+                  "revision"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replaced": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "actor",
+          "action",
+          "object_type",
+          "object_id",
+          "person_id",
+          "request_id",
+          "event_id",
+          "version",
+          "replaced"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "city",
+    "time_zone",
+    "card_label",
+    "payout_method_label",
+    "fee_schedule",
+    "venues",
+    "shows",
+    "market_listings",
+    "wallet",
+    "listings",
+    "sales",
+    "purchases",
+    "claims",
+    "alerts",
+    "ledger",
+    "notices",
+    "activity"
+  ],
+  "additionalProperties": false
+}
