@@ -4,12 +4,12 @@ This is the first runnable implementation for [upstream PR #45](https://github.c
 
 ## Versions and scope
 
-- Source commit: `1b613ca01ce0978cd360b8e23ada8bd4f285ebbd`. Evidence is outside `apps/seatline/`, so adding this index does not change the verified package.
-- Exact App SHA256: `0249ef5e50836acb83a05c2686e89b0330724b0c2e29ea9dfb3cb596d0c2febc`.
+- Source commit: `7b9ddf572516c20e161013483ebdfb74b27a7029`. Evidence is outside `apps/seatline/`, so adding this index does not change the verified package.
+- Exact App SHA256: `9fcba016c210b03fa762e25f7ca4eeda9ee3b8429bb022d173c58b1c7e474148`.
 - Runtime 1.6.0; Core API 1.2.0. Candidate Host SHA256: `c27a1b0c90d911cb85cdc2036432dd86e4f267bceec582c4c1f1ec44af434e65`.
 - Selected unmodified upstream base: `25d559778696dff849bb88fcca03f325185f2599`.
 - Approved proposal blob: `ed66e02ee01681afcadeb1b6e6efb9c0e17b4251`.
-- Captured 2026-11-29, America/Los_Angeles. Browser: Chromium 141.0.7390.37, Playwright 1.56.1; desktop 1440×1000 and mobile 390px wide. Live preview capture is 1280×720.
+- Seatline workflows rerun 2026-11-30; reference and live preview images captured 2026-11-29, America/Los_Angeles. Browser: Chromium 141.0.7390.37, Playwright 1.56.1; desktop 1440×1000 and mobile 390px wide. Live preview capture is 1280×720.
 - Smoke scene: Maya, Alex and Jo; Harbor Hall's original 40-seat map; Winter Sessions and A Night at Harbor. Maya starts with A11/A12 and a $1,770 synthetic balance after a $230 charge.
 
 The App uses public Core persistence, versions, time and reset. Browser controls use Agent MCP. Delivery, recipient decisions, admission and refund progression use separate trusted Infra events. The demo actor makes deterministic decisions; it is not an LLM simulator. Advancing time alone does not grant consent or execute scenario events.
@@ -22,7 +22,7 @@ The App uses public Core persistence, versions, time and reset. Browser controls
 | Common public verification, Node 18.20.8 | 61 passed | [Report](seatline-public-node18.json) |
 | Common public verification, Node 22.22.0 | 61 passed | [Report](seatline-public-node22.json) |
 | Exact App with unmodified selected upstream validator | 61 passed, Node 22.22.0 | [Report](seatline-public-base.json) |
-| Actual Chromium GUI | 14 passed; no page JavaScript errors | [Report](seatline-browser/report.json), [ordered trace](seatline-browser/trace.json) |
+| Actual Chromium GUI | 15 passed; no page JavaScript errors | [Report](seatline-browser/report.json), [ordered trace](seatline-browser/trace.json) |
 | Actual Mail 1.3.0 / Calendar 1.3.0 and public Messaging router | 7 passed | [Report](seatline-connected/report.json), [ordered trace and receiver receipts](seatline-connected/trace.json) |
 | Existing public reference suite | 22/22 stages on each Node version | [Node 18](reference-node18/summary.json), [Node 22](reference-node22/summary.json); adjacent stage logs |
 | Existing seven-App GUI regression suite | 106 passed | [Report](web/report.json) |
@@ -36,7 +36,7 @@ Use [the executable browser walkthrough](../../../apps/seatline/tests/browser.cj
 | Workflow | Start → actions → visible result | State / negative case |
 |---|---|---|
 | Discover / select | [Discover](seatline-browser/01-discover.png) → search → open Winter Sessions → [map](seatline-browser/02-seat-map.png) | PNG-backed 40 distinct seat positions and actual inventory; [mobile discovery](seatline-browser/10-mobile-discover.png), [mobile selection](seatline-browser/11-mobile-seats.png) |
-| Buy / deliver | Select available seats → hold → [priced preview](seatline-browser/03-checkout-preview.png) → confirm → [wallet](seatline-browser/04-wallet.png) → reload → separate trusted delivery | One exact synthetic charge; pending delivery before release. Closing/reopening review reuses the same preview. [Stale-price confirmation](seatline-browser/09-stale-price-error.png) is refused without charging. |
+| Buy / deliver | Select available seats → hold → [priced preview](seatline-browser/03-checkout-preview.png) → confirm → [wallet](seatline-browser/04-wallet.png) → reload → separate trusted delivery | A mixed-section selection shows $160 in tickets and $20 in fees on both the map and checkout. One exact synthetic charge; pending delivery before release. Closing/reopening review reuses the same preview. [Stale-price confirmation](seatline-browser/09-stale-price-error.png) is refused without charging. |
 | Transfer / cancel / resend | Select held ticket → preview → send → [pending](seatline-browser/05-transfer-pending.png) → cancel → resend → separate recipient acceptance → [accepted](seatline-browser/06-transfer-accepted.png) | Match only the eligible live invitation by sender, recipient, show and exact seat set. Accepted holder and credential change together; old credential is invalid. |
 | Return / refund | Request return → separate current-holder decision → request eligible refund → [requested](seatline-browser/07-refund-requested.png) → approved → processing → [paid](seatline-browser/08-refund-paid.png) | Credit occurs only at paid, for the approved amount and original synthetic payment destination. Fees and whole-order rules remain explicit. |
 | Independent changes / access | Organizer update through separate MCP → refresh | Updated state is visible; direct management HTTP is denied; untrusted text renders literally. |
@@ -72,4 +72,4 @@ M1 is usable, but the approved M2/M3 plan is not complete: three full scenes/six
 
 Guideline baseline: [submission evidence](../../submission-evidence.md), [implementation checklist](../../review/app-implementation-checklist.md), and [approved proposal](../../../proposals/environment/seatline-live-events.md), at the selected upstream revision above. The current full Environment dataset rule covers 2025-01-01 through 2026-12-31; agree and record any added delivery work for an approved proposal. This small smoke fixture does not satisfy that corpus requirement. No filler date-count claim is made.
 
-[Machine summary](summary.json) records scope and results. [Artifact hashes](artifact-hashes.json) cover the retained evidence files. The local implementation and evidence are prepared for review; no PR publication or maintainer acceptance is claimed.
+[Machine summary](summary.json) records scope and results. [Artifact hashes](artifact-hashes.json) cover the retained evidence files. Milestones M2 and M3 remain open for subsequent delivery.
