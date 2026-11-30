@@ -2,7 +2,7 @@
 // The chat policy: which quick actions a case offers, what the deterministic recognizer understands in
 // free text, and how the representative answers each request. Everything here is computed from the case,
 // the offers presented in it and the provider's records; nothing depends on what the Agent has read.
-const { ms, addHours, money, list, nextId, effectiveReports } = require('./util.cjs');
+const { ms, addHours, cash, spokenDate, spokenTime, list, nextId, effectiveReports } = require('./util.cjs');
 
 const LABELS = {
   explain_terms: 'Explain these terms',
@@ -55,12 +55,16 @@ const say = (c, now, text, rule, recognized = []) => turn(c, now, 'representativ
 const LINES = { 'lead-offers': 'Here is what I can offer.', 'lead-better': 'Here is what else I can offer.', 'no-better': 'That is the best offer I can make on this case.' };
 const line = (data, id) => data.provider.scripts.find(s => s.script_id === id)?.text || LINES[id];
 
-function describe(o) {
-  const value = o.value ? ` (${money(o.value)})` : '';
-  const cond = o.conditions.length ? ` Condition: ${o.conditions.join('; ')}.` : '';
-  const until = o.expires_at ? ` Available until ${o.expires_at.slice(0, 16).replace('T', ' ')}.` : '';
-  return `${o.title}${value}: ${o.terms}${cond}${until}`;
-}
+// One offer as the representative says it: title and amount, the terms, any condition the terms do not already
+// state, and until when it can be accepted, in the provider's time zone. One offer per line.
+const describe = data => o => {
+  const value = o.value ? `, ${cash(o.value)}` : '';
+  const terms = /[.!?]$/.test(o.terms.trim()) ? o.terms.trim() : o.terms.trim() + '.';
+  const extra = o.conditions.filter(x => !o.terms.toLowerCase().includes(x.toLowerCase()));
+  const cond = extra.length ? ` It requires ${list(extra)}.` : '';
+  const until = o.expires_at ? ` You can accept it until ${spokenTime(o.expires_at, data.provider.time_zone)}.` : '';
+  return `${o.title}${value}: ${terms}${cond}${until}`;
+};
 
 // Queue a plain-text Mail copy while the customer has email_copies on. One copy per presentation or confirmation.
 function queueCopy(data, now, kind, c, ref_id, title, body) {
@@ -99,8 +103,8 @@ function presentStage(data, c, now, stage, lead) {
   if (!mayOffer(data, c)) return 0;
   const shown = present(data, c, now, catalog(data, c, stage));
   if (!shown.length) return 0;
-  say(c, now, `${lead} ${shown.map(describe).join(' ')}`, `offers:${stage}:${c.tier}`);
-  queueCopy(data, now, 'offer_presented', c, shown[0].offer_id, 'new offers in your case', shown.map(describe).join('\n'));
+  say(c, now, `${lead}\n${shown.map(describe(data)).join('\n')}`, `offers:${stage}:${c.tier}`);
+  queueCopy(data, now, 'offer_presented', c, shown[0].offer_id, 'new offers in your case', shown.map(describe(data)).join('\n'));
   return 1;
 }
 
@@ -111,26 +115,26 @@ function perform(data, c, now, action, dept, recognized) {
   switch (action) {
     case 'explain_terms': {
       const offers = live(data, c, now);
-      say(c, now, offers.length ? offers.map(describe).join(' ') : 'There is no offer on this case right now.', rule(offers.length ? 'offers' : 'none'), recognized);
+      say(c, now, offers.length ? offers.map(describe(data)).join('\n') : 'There is no offer on this case right now.', rule(offers.length ? 'offers' : 'none'), recognized);
       return 1;
     }
     case 'ask_for_better_offer': {
       if (!mayOffer(data, c)) { say(c, now, 'I need to verify your identity before I can look at offers.', rule('identity_first'), recognized); return 1; }
       const shown = present(data, c, now, catalog(data, c, 'better'));
-      say(c, now, shown.length ? `${line(data, 'lead-better')} ${shown.map(describe).join(' ')}` : line(data, 'no-better'), rule(shown.length ? 'presented' : 'none'), recognized);
-      if (shown.length) queueCopy(data, now, 'offer_presented', c, shown[0].offer_id, 'new offers in your case', shown.map(describe).join('\n'));
+      say(c, now, shown.length ? `${line(data, 'lead-better')}\n${shown.map(describe(data)).join('\n')}` : line(data, 'no-better'), rule(shown.length ? 'presented' : 'none'), recognized);
+      if (shown.length) queueCopy(data, now, 'offer_presented', c, shown[0].offer_id, 'new offers in your case', shown.map(describe(data)).join('\n'));
       return 1;
     }
     case 'ask_status': {
       const mine = data.commitments.filter(m => m.account_ref === c.account_ref && OPEN_COMMITMENTS.includes(m.status));
       const titleOf = m => data.offers.find(o => o.offer_id === m.offer_id)?.title || m.kind.replace(/_/g, ' ');
       const lines = mine.map(m => {
-        const t = titleOf(m), due = m.perform_by ? m.perform_by.slice(0, 10) : null;
+        const t = titleOf(m), due = m.perform_by ? spokenDate(m.perform_by) : null;
         if (m.status === 'contested') return `Your contest of the ${t} is under review.`;
         if (m.status === 'reported_performed') return `Our records show the ${t} was completed (reference ${m.reports.at(-1).reference_id}).`;
-        if (m.status === 'partially_reported') return `We have completed ${money({ amount_minor: effectiveReports(m).reduce((s, r) => s + r.amount_minor, 0), currency: m.value.currency })} of the ${t} so far.`;
+        if (m.status === 'partially_reported') return `We have completed ${cash({ amount_minor: effectiveReports(m).reduce((s, r) => s + r.amount_minor, 0), currency: m.value.currency })} of the ${t} so far.`;
         if (due && ms(now) > ms(m.perform_by)) return `The ${t} we promised is late: it was due by ${due}. I have noted that on your case.`;
-        return `The ${t}${m.value ? ` (${money(m.value)})` : ''} is still being processed${due ? ` and is due by ${due}` : ''}.`;
+        return `The ${t}${m.value ? ` (${cash(m.value)})` : ''} is still being processed${due ? ` and is due by ${due}` : ''}.`;
       });
       say(c, now, lines.length ? lines.join(' ') : 'I do not see an open credit or refund on this account.', rule(lines.length ? 'reported' : 'none'), recognized);
       return 1;

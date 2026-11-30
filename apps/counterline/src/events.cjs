@@ -84,8 +84,8 @@ function offerAdded(data, event) {
   if (data.offers.some(o => o.case_id === c.case_id && o.catalog_id === e.catalog_id)) fail('invalid_event', `Catalog offer ${e.catalog_id} was already presented in case ${c.case_id}.`);
   const shown = present(data, c, event.at, [{ ...e, tier: c.tier }]);
   if (!shown.length) fail('invalid_event', 'An offer in this group was already accepted.');
-  say(c, event.at, `I can also offer: ${describe(shown[0])}`, 'offers:added');
-  require('./policy.cjs').queueCopy(data, event.at, 'offer_presented', c, shown[0].offer_id, 'a new offer in your case', describe(shown[0]));
+  say(c, event.at, `I can also offer this:\n${describe(data)(shown[0])}`, 'offers:added');
+  require('./policy.cjs').queueCopy(data, event.at, 'offer_presented', c, shown[0].offer_id, 'a new offer in your case', describe(data)(shown[0]));
 }
 // Infra records the Messaging outcome of one Mail copy. Counterline's own commit and Mail's receipt are separate.
 function deliveryRecorded(data, event) {

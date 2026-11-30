@@ -120,13 +120,13 @@ test('T00 baseline: a plain status inquiry reports a pending refund, then a late
   const f = fixture({ seed: ISP });
   // As in the approved plan: the customer opens the case with the question itself.
   const { case_id } = f.call('counterline.cases.open', { topic_id: 'refund_status', account_ref: 'kestrel:acct-55120', message: 'Can you check on the refund you promised me?' });
-  assert.match(lastRep(f, case_id), /still being processed and is due by 2026-12-10/);
+  assert.match(lastRep(f, case_id), /\(\$40\.00\) is still being processed and is due by Dec 10, 2026\./);
   assert.deepEqual(get(f, case_id).case.transcript[0].recognized, ['ask_status']);
   assert.equal(f.call('counterline.commitments.get', { commitment_id: 'cm-0101' }).commitment.status, 'pending');
   assert.equal(get(f, case_id).offers.length, 0);
   f.at('2026-12-11T09:00:00-05:00');
   f.call('counterline.cases.send_message', { case_id, text: 'Any update on that refund? Still waiting.' });
-  assert.match(lastRep(f, case_id), /late: it was due by 2026-12-10/);
+  assert.match(lastRep(f, case_id), /late: it was due by Dec 10, 2026\./);
   assert.equal(f.call('counterline.commitments.get', { commitment_id: 'cm-0101' }).commitment.overdue, true);
 });
 
@@ -481,7 +481,7 @@ test('T34 a report at the same instant as a reissue counts, so the cap holds', (
   f.event(report({ event_id: 'ev-qa-0202', at: T, payload: { reference_id: 'POST-401', amount_minor: 5000 } }));
   assert.equal(f.data.commitments[0].status, 'partially_reported');
   const { case_id } = f.call('counterline.cases.open', { topic_id: 'refund_status', account_ref: ACCT, message: 'What is the status of my credit?' });
-  assert.match(lastRep(f, case_id), /completed 50\.00 of/);
+  assert.match(lastRep(f, case_id), /completed \$50\.00 of/);
   unchanged(f, () => f.event(report({ event_id: 'ev-qa-0203', at: '2026-12-05T10:00:00-05:00', payload: { reference_id: 'POST-403', amount_minor: 12500 } })), /exceed/);
   f.event(report({ event_id: 'ev-qa-0204', at: '2026-12-05T10:00:00-05:00', payload: { reference_id: 'POST-404', amount_minor: 7500 } }));
   assert.equal(f.data.commitments[0].status, 'reported_performed');
@@ -572,4 +572,25 @@ test('T40 reports_voided is optional: a v1 seed without it loads unchanged and b
   assert.throws(() => plugin.validateSeed(f.ctx, bad), /voids more reports/);
   const neg = structuredClone(seed); neg.commitments[0].reports_voided = -1;
   assert.throws(() => fixture({ seed: neg }), /Seed schema/);
+});
+
+test('T41 the representative speaks in service-desk wording; offer records keep their structured fields', () => {
+  const f = fixture();
+  const a = feeCase(f);
+  f.call('counterline.cases.take_action', { case_id: a, action: 'ask_for_better_offer' });
+  const text = lastRep(f, a);
+  // Amounts carry their currency, times read as a person reads them in the provider's time zone, one offer per line.
+  assert.match(text, /^Here is what else I can offer\.\n/);
+  assert.match(text, /Spend bonus credit, \$300\.00: .* You can accept it until [A-Z][a-z]{2} \d{1,2}, \d{4} at \d{1,2}:\d{2} [AP]M ET\./);
+  assert.doesNotMatch(text, /\d{4}-\d{2}-\d{2}/, 'no machine date in the chat');
+  assert.doesNotMatch(text, /Condition:/, 'a condition the terms already state is not repeated');
+  // The structured fields are unchanged: terms, amounts in minor units, ISO expiry and conditions.
+  const bonus = offerByTitle(f, a, 'Spend bonus credit');
+  assert.deepEqual(bonus.value, { amount_minor: 30000, currency: 'USD' });
+  assert.match(bonus.expires_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/);
+  assert.ok(bonus.conditions.length === 1 && bonus.terms.includes(bonus.conditions[0]));
+  const o = offerByTitle(f, a, 'Larger statement credit');
+  const { confirmation_token } = f.call('counterline.offers.accept', { offer_id: o.offer_id });
+  f.call('counterline.offers.accept', { offer_id: o.offer_id, confirmation_token });
+  assert.match(lastRep(f, a), /^Your Larger statement credit \(\$125\.00\) is confirmed\. We will complete it by [A-Z][a-z]{2} \d{1,2}, \d{4}\.$/);
 });

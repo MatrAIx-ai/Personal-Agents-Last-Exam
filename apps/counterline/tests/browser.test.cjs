@@ -31,6 +31,20 @@ async function main() {
     const status = () => page.locator('#status').textContent();
     const focused = () => page.evaluate(() => document.activeElement?.dataset?.focusKey || document.activeElement?.tagName);
     const inlineError = scope => page.locator(`${scope} .form-error`).first().textContent();
+    // Text a person reads as a label (headings, chips, buttons, the status line, field labels) must be plain words:
+    // no snake_case status codes, no bare lowercase codes such as "pending" or "frontline", and no record IDs.
+    const rawLabels = () => page.evaluate(() => {
+      const codes = /^(open|pending|presented|escalated|resolved|closed|frontline|specialist|accepted|declined|unavailable|expired|contested|revoked|overdue|initial|better|transfer)$/;
+      return [...document.querySelectorAll('#app h1, #app h2, #app h3, #app strong, #app .chip, #app button, #app label, #app summary, #app th, #app dt, #app nav, dialog h2, dialog h3, dialog button')]
+        // Secondary text (small print such as "Case cs-0002") is allowed to carry IDs; it is not a label.
+        .filter(n => !n.closest('small, .ref')).map(n => { const c = n.cloneNode(true); c.querySelectorAll('small, .ref').forEach(x => x.remove()); return c.textContent.trim(); }).filter(t => t && (/\b[a-z]+_[a-z_]+\b/.test(t) || codes.test(t) || /\b(cs|cm|of)-\d{4}\b/.test(t)));
+    });
+    // The composer (message box and Send) is inside the first screen, with the page not scrolled.
+    const composerInView = () => page.evaluate(() => {
+      window.scrollTo(0, 0);
+      const box = document.querySelector('form.composer textarea')?.getBoundingClientRect(), send = document.querySelector('form.composer button[type=submit]')?.getBoundingClientRect();
+      return !!box && !!send && box.top >= 0 && box.bottom <= window.innerHeight && send.bottom <= window.innerHeight && box.right <= window.innerWidth && send.right <= window.innerWidth;
+    });
 
     // Page, discovery and coverage.
     await page.goto(host.accessUrl); await page.waitForSelector('#status:has-text("Ready")');
@@ -44,15 +58,18 @@ async function main() {
 
     // The new-case form checks required fields and lengths against the tool schema and says what is wrong inline.
     const casesBefore = (await data()).cases.length;
+    record('The case shows a prominent plain-words status and a "New case" primary action', await page.locator('.case-status .state').count() === 1 && await page.locator('.toolbar button.primary:has-text("New case")').isVisible());
+    await page.click('button:has-text("New case")');
+    record('"New case" opens the form with focus on the topic', await focused() === 'new:topic');
     await page.click('button:has-text("Open case")');
-    record('An empty first message is explained inline and sends nothing', await inlineError('.panel') === 'First message: required.' && (await data()).cases.length === casesBefore);
+    record('An empty first message is explained inline and sends nothing', await inlineError('.new-case') === 'First message: required.' && (await data()).cases.length === casesBefore);
     await page.fill('textarea[aria-label="First message"]', 'x'.repeat(4001));
     await page.click('button:has-text("Open case")');
-    record('A first message over 4000 characters is explained inline', /4,001 characters; the limit is 4,000/.test(await inlineError('.panel')) && (await data()).cases.length === casesBefore);
+    record('A first message over 4000 characters is explained inline', /4,001 characters; the limit is 4,000/.test(await inlineError('.new-case')) && (await data()).cases.length === casesBefore);
     const account = await page.inputValue('input[aria-label="Account reference"]');
     await page.fill('input[aria-label="Account reference"]', '');
     await page.click('button:has-text("Open case")');
-    record('An empty account reference is explained inline', (await inlineError('.panel')).startsWith('Account reference: required.') && (await data()).cases.length === casesBefore);
+    record('An empty account reference is explained inline', (await inlineError('.new-case')).startsWith('Account reference: required.') && (await data()).cases.length === casesBefore);
     await page.fill('input[aria-label="Account reference"]', account);
 
     // Open a case.
@@ -123,6 +140,9 @@ async function main() {
     await page.fill('dialog input[aria-label=Department]', 'retention'); await page.click('dialog button:has-text("Request")'); await idle();
     d = await data();
     record('Transfer by alias moves the case to the specialist tier', kase().tier === 'specialist' && kase().status === 'escalated');
+    record('The case status reads in plain words after the transfer', await page.locator('.case-status .state').innerText() === 'Transferred to a specialist' && /Handled by: Specialist team/.test(await page.locator('.case-status').innerText()));
+    record('The status box names the account as the customer knows it, not by its reference', await page.locator('.case-status .account').innerText() === 'Account ending 1234' && !(await page.locator('.case-status').innerText()).includes('brindle:'));
+    record('A verified identity reads "Identity: verified" with "Update identity details"', /Identity: verified\s+Update identity details/.test(await page.locator('.identity-details summary').innerText()));
     record('Focus returns to the quick action that opened the dialog', await focused() === 'action:request_transfer');
     await shot('transfer');
 
@@ -144,7 +164,19 @@ async function main() {
     const m = d.commitments.find(x => x.offer_id === wv.offer_id);
     record('Confirming creates one pending commitment and closes the group', m && m.status === 'pending' && d.offers.filter(o => o.case_id === c.case_id && o.state === 'unavailable').length === 4);
     record('Focus moves to the accepted offer card', await focused() === 'offer:' + wv.offer_id);
-    record('Accepted and unavailable offers do not say "available until"', await page.locator('.offer.accepted, .offer.unavailable', {hasText: 'available until'}).count() === 0 && await page.locator('.offer.accepted').count() === 1);
+    record('Accepted and unavailable offers do not say "available until"', await page.locator('.offer.accepted, .offer.unavailable', {hasText: /available until/i}).count() === 0 && await page.locator('.offer.accepted').count() === 1);
+    // Offered terms and confirmed commitments are two separately labelled regions; nothing of one sits in the other.
+    const regions = await page.evaluate(id => {
+      const offers = document.querySelector('[data-region=offers]'), confirmed = document.querySelector('[data-region=confirmed]');
+      const label = r => document.getElementById(r?.getAttribute('aria-labelledby'))?.firstChild?.textContent;
+      return {offers: label(offers), confirmed: label(confirmed), separate: !!offers && !!confirmed && !offers.contains(confirmed) && !confirmed.contains(offers),
+        offerCards: [...document.querySelectorAll('.offer')].every(n => offers.contains(n)), items: [...document.querySelectorAll('.commitment-item')].every(n => confirmed.contains(n)),
+        confirmedHasIt: !!confirmed.querySelector(`[data-commitment="${id}"]`), offersHaveNoCommitment: !offers.querySelector('[data-commitment]'), offersHaveNoConfirmedChip: !/\bConfirmed\b/.test([...offers.querySelectorAll('.chip')].map(c => c.textContent).join(' '))};
+    }, m.commitment_id);
+    record('Offered terms and confirmed commitments sit in distinct labelled regions', regions.offers === 'Offered terms' && regions.confirmed === 'Confirmed commitments' && regions.separate && regions.offerCards && regions.items && regions.confirmedHasIt && regions.offersHaveNoCommitment && regions.offersHaveNoConfirmedChip);
+    record('The confirmed commitment shows its status and due date in words', /Promised, not done yet/.test(await page.locator(`.commitment-item[data-commitment="${m.commitment_id}"]`).innerText()) && /Due by [A-Z][a-z]{2} \d{1,2}, \d{4}/.test(await page.locator(`.commitment-item[data-commitment="${m.commitment_id}"]`).innerText()));
+    const rawOnCase = await rawLabels(); if (rawOnCase.length) console.error('raw labels:', rawOnCase);
+    record('No raw status code or record ID is a label on the case page', rawOnCase.length === 0);
     await shot('accepted');
 
     // A stale view reports the conflict and changes nothing.
@@ -167,7 +199,7 @@ async function main() {
       assert.equal(r.status, 'committed', JSON.stringify(r));
     };
     const turns = async () => (await data()).cases.find(x => x.case_id === c.case_id).transcript.length;
-    const rowsMatch = async () => JSON.stringify(await page.locator('.case-row .chip').allTextContents()) === JSON.stringify((await data()).cases.slice().reverse().map(x => x.status));
+    const rowsMatch = async () => JSON.stringify(await page.locator('.case-row .chip').evaluateAll(ns => ns.map(n => n.dataset.status))) === JSON.stringify((await data()).cases.slice().reverse().map(x => x.status));
     const other = new Client('counterline', 'agent', host.run, stateDir, 'counterline-web-other-agent', {registry: host.registry}); await other.initialize();
     let release, held = false; const gate = new Promise(r => (release = r));
     await page.route('**/api/call', async route => {
@@ -215,7 +247,7 @@ async function main() {
     await page.click('nav button:has-text("Commitments")'); await idle();
     record('Commitments page says a report is not proof of payment', await page.getByText('Neither shows that money reached your account').count() === 1);
     const mine = page.locator('.panel', {hasText: m.commitment_id});
-    record('Commitment IDs keep their case', await mine.locator('h3 .id').innerText() === m.commitment_id);
+    record('Commitment IDs keep their case and are secondary text', await mine.locator('.ref .id').innerText() === m.commitment_id && await mine.locator('h3').innerText() === 'Fee waiver');
     await mine.locator('input[aria-label=Reason]').fill('z'.repeat(1001));
     await mine.locator('button:has-text("Contest")').click();
     record('A contest reason over 1000 characters is explained inline', /limit is 1,000/.test(await mine.locator('.form-error').textContent()) && (await data()).commitments.find(x => x.commitment_id === m.commitment_id).status === 'pending');
@@ -226,6 +258,7 @@ async function main() {
     const contested = (await data()).commitments.find(x => x.commitment_id === m.commitment_id);
     record('Contest is recorded in the App', contested.status === 'contested' && reason.length > 400 && contested.contest.reason === reason && contested.history.at(-1).note === reason);
     record('Focus moves to the commitment once its contest form is gone', await focused() === 'commitment:' + m.commitment_id);
+    record('No raw status code or record ID is a label on the Commitments page', (await rawLabels()).length === 0 && await mine.locator('.chip[data-status=contested]').innerText() === 'You contested this');
     await shot('commitments');
 
     // Help center.
@@ -248,7 +281,7 @@ async function main() {
     record('Focus stays on the email-copy box', await focused() === 'email-copies');
 
     // Browser Back and Forward move between the page's views.
-    const shownView = () => page.locator('nav button[aria-current=true]').textContent();
+    const shownView = () => page.locator('nav button[aria-current=page]').textContent();
     await page.goBack(); await idle();
     const back = await shownView();
     await page.goForward(); await idle();
@@ -257,9 +290,17 @@ async function main() {
     // Close and reopen; a closed case has no composer.
     await page.click('nav button:has-text("Cases")'); await idle();
     await page.click('button:has-text("Close case")'); await idle();
-    record('Closed case shows no composer or quick actions', (await data()).cases.find(x => x.case_id === c.case_id).status === 'closed' && await page.locator('textarea[aria-label=Message]').count() === 0 && await page.locator('[aria-label="Quick actions"]').count() === 0);
+    record('Closed case shows no composer or suggested replies', (await data()).cases.find(x => x.case_id === c.case_id).status === 'closed' && await page.locator('textarea[aria-label=Message]').count() === 0 && await page.locator('[aria-label="Suggested replies"]').count() === 0);
+    record('A closed case says so in plain words', await page.locator('.case-status .state').innerText() === 'Closed');
     await page.click('button:has-text("Reopen")'); await idle();
     record('Reopen restores the case', (await data()).cases.find(x => x.case_id === c.case_id).status === 'open');
+
+    // The composer is visible without scrolling on a laptop and a phone screen, with a long conversation.
+    await page.setViewportSize({width: 1280, height: 800}); await page.reload(); await page.waitForSelector('#status:has-text("Ready")');
+    record('The composer is visible without scrolling at 1280x800', await composerInView());
+    await page.setViewportSize({width: 390, height: 844}); await page.reload(); await page.waitForSelector('#status:has-text("Ready")');
+    record('The composer is visible without scrolling at 390x844', await composerInView());
+    await page.setViewportSize({width: 1280, height: 900}); await page.reload(); await page.waitForSelector('#status:has-text("Ready")');
 
     // A server-side invalid_arguments answer is shown as a readable message (the request is altered on its way).
     await page.route('**/api/call', async route => {
@@ -287,7 +328,7 @@ async function main() {
     assert.equal(reset.status, 'ready', JSON.stringify(reset));
     await page.click('button:has-text("Refresh")'); await idle();
     const latest = (await data()).cases.at(-1).case_id;
-    record('After a reset the page falls back to the latest case', await page.locator('.case-head').count() === 1 && await page.getByText(latest + ' · account').count() === 1);
+    record('After a reset the page falls back to the latest case', await page.locator('.case-head').count() === 1 && await page.locator('.case-ref', {hasText: `Case ${latest} `}).count() === 1);
 
     // A seed with no case: the account reference is explained, required, and the first case opens.
     const load = async name => {
@@ -296,10 +337,14 @@ async function main() {
     };
     await load('retention-neutral');
     await page.click('button:has-text("Refresh")'); await idle();
+    record('With no case the page says so and shows the form', await page.getByText('You have no support cases yet').count() === 1 && await page.locator('button:has-text("New case"):visible').count() === 0);
+    await page.click('nav button:has-text("Commitments")'); await idle();
+    record('With no commitment the Commitments page says so', await page.locator('[data-empty=commitments]').count() === 1);
+    await page.click('nav button:has-text("Cases")'); await idle();
     record('With no case the account reference is explained', await page.inputValue('input[aria-label="Account reference"]') === '' && await page.locator('#new-account-hint').count() === 1);
     await page.fill('textarea[aria-label="First message"]', 'My annual fee posted.');
     await page.click('button:has-text("Open case")');
-    record('With no case an empty account reference is explained inline', (await inlineError('.panel')).startsWith('Account reference: required.') && (await data()).cases.length === 0);
+    record('With no case an empty account reference is explained inline', (await inlineError('.new-case')).startsWith('Account reference: required.') && (await data()).cases.length === 0);
     await page.fill('input[aria-label="Account reference"]', 'brindle:acct-jordan-1234');
     await page.click('button:has-text("Open case")'); await idle();
     record('With no case the first case opens once the reference is given', (await data()).cases.length === 1 && await page.locator('.case-head').count() === 1);
@@ -309,7 +354,7 @@ async function main() {
     await infra.call('env.apply_event', {expected_version: await appVersion(), event: {event_id: 'ev-web-hold', at: '2026-12-03T09:00:00-05:00', operation: 'counterline.commitment.performance_reported',
       payload: {commitment_id: 'cm-0201', provider_id: 'isp-kestrel', reference_id: 'KF-HOLD-1', amount_minor: 0, currency: 'USD', status: 'reported'}}});
     await page.click('nav button:has-text("Commitments")'); await idle();
-    record('A hold report reads "no amount", not 0.00 USD', await page.locator('table.reports td', {hasText: 'no amount'}).count() === 1 && await page.getByText('0.00 USD').count() === 0);
+    record('A hold report reads "no amount", not 0.00 USD', await page.locator('table.reports td', {hasText: 'no amount'}).count() === 1 && await page.getByText('$0.00').count() === 0 && await page.getByText('0.00 USD').count() === 0);
 
     // Narrow screen: no horizontal page scroll; the report table headings do not break inside a word.
     await page.setViewportSize({width: 390, height: 844}); await idle();

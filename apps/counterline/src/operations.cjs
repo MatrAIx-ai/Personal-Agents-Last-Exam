@@ -2,7 +2,7 @@
 // Agent tool handlers. Reads never change data; writes return { data, result }.
 // Binding effects (accepting, declining, disclosing identity, contesting, closing) are explicit
 // operations; a chat message can only ask, and never changes an offer or a commitment.
-const { fail, copy, byId, nextId, ms, addDays, money, list, token } = require('./util.cjs');
+const { fail, copy, byId, nextId, ms, addDays, cash, spokenDate, list, token } = require('./util.cjs');
 const { offerView, commitmentView, caseSummary, caseView } = require('./views.cjs');
 const { log } = require('./diagnostics.cjs');
 const P = require('./policy.cjs');
@@ -173,7 +173,7 @@ const writes = {
     o.state = 'accepted';
     for (const x of rivals) x.state = 'unavailable';
     Object.assign(pending, { used_at: now, commitment_id });
-    const confirmed = `Your ${o.title}${o.value ? ` (${money(o.value)})` : ''} is confirmed${perform_by ? ` and is due by ${perform_by.slice(0, 10)}` : ''}.`;
+    const confirmed = `Your ${o.title}${o.value ? ` (${cash(o.value)})` : ''} is confirmed.${perform_by ? ` We will complete it by ${spokenDate(perform_by)}.` : ''}`;
     P.say(c, now, confirmed, 'offer:accepted');
     P.queueCopy(data, now, 'commitment_confirmed', c, commitment_id, `${o.title} confirmed`, `${confirmed}\nCommitment ${commitment_id}. ${o.terms}`);
     return { offer_id: o.offer_id, step: 'accepted', confirmation_token: pending.token, summary: null, commitment_id };
