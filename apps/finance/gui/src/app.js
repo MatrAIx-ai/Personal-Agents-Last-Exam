@@ -21,9 +21,9 @@ const actionButtons = () => [['transfer','Transfer cash'],['buy','Buy shares'],[
   el('button',{type:'button',class:kind==='transfer'?'primary':'',onclick:()=>openPreview(kind)},label));
 const globalActions = el('div', {class:'actions'}, ...actionButtons());
 document.querySelector('#app').replaceChildren(el('div', {class:'app-shell'},
-  el('aside',{class:'sidebar'},el('div',{class:'brand'},el('span',{class:'brand-mark','aria-hidden':'true'},'$'),el('h1',{},'Finance')),
-    globalActions,nav,el('div',{class:'sidebar-foot'},el('span',{class:'avatar small'},'D'),el('div',{},el('strong',{},'Demo Owner'),el('small',{},'Simulated funds')))),
-  el('main',{class:'app-main'},el('header',{class:'toolbar'},el('strong',{},'Your money, in one place'),refreshButton),status,
+  el('aside',{class:'sidebar'},el('div',{class:'brand'},el('span',{class:'brand-mark','aria-hidden':'true'},'$'),el('div',{},el('h1',{},'Finance'),el('small',{},'Simulated accounts'))),
+    globalActions,nav),
+  el('main',{class:'app-main'},el('header',{class:'toolbar'},el('strong',{},'Banking & investments'),refreshButton),status,
     el('div',{class:'workspace'},el('section',{class:'collection','aria-label':'Finance records'},el('div',{class:'collection-head'},title,marketSearch),collection),detail))),dialog);
 
 function showError(error) { status.textContent=error.message;status.dataset.error='true'; }
@@ -87,7 +87,7 @@ async function refresh() {
     const latest=await call('finance.accounts.list');version=latest.version;
     data={accounts:latest.accounts,instruction:latest.instruction,market,obligations,holdings,actions,receipts,
       transactions:[...new Map(transactions.flatMap(r=>r.transactions).map(r=>[r.id,r])).values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))};
-    render();status.textContent='Saved'+(market.source?.mode&&market.source.mode!=='synthetic'?
+    render();status.textContent='Updated'+(market.source?.mode&&market.source.mode!=='synthetic'?
       ' · '+(market.source.mode==='live'?'Live collection':'Offline replay')+' · '+market.source.status+' · '+date(market.source.checked_at)+' Pacific':
       market.observed_at?' · Simulated time '+date(market.observed_at)+' Pacific':'');delete status.dataset.error;
   } finally {loading(false);}
@@ -135,29 +135,30 @@ function render() {
   collection.replaceChildren(...list.map(row=>el('button',{type:'button',class:'record','data-record-id':row.id,'aria-pressed':selected===row.id,
     onclick:()=>{selected=row.id;sessionStorage.setItem('finance-selected',selected);render();}},
     el('span',{class:'record-title'},section==='market'?row.id:heading(row),section==='market'?el('span',{class:'watch-name'},row.name):null),el('span',{class:'record-subtitle'},section==='market'?watchPrice(row):subtitle(row)))));
-  if(!list.length)collection.append(empty('Nothing here yet'));
+  if(!list.length)collection.append(empty(section==='market'&&marketQuery?'No matching investments':'No '+title.textContent.toLowerCase()+' to show'));
   const row=list.find(r=>r.id===selected);
   detail.replaceChildren(row?view(row):empty(section==='actions'?'Preview a transfer or trade to begin.':section==='receipts'?'Receipts appear after execution.':'Select a record.'));
 }
 function view(row) {
   if(section==='market')return marketView(row);
-  const source=data.market.source||{mode:'synthetic',provider:'authored'};
-  const article=el('article',{'data-selected-id':row.id},el('span',{class:'kicker'},section==='market'?
-    source.mode==='synthetic'?'Synthetic market data':source.mode==='live'?'Live market collection':'Recorded real-data replay':section),el('h2',{},heading(row)));
+  const article=el('article',{'data-selected-id':row.id},
+    el('span',{class:'kicker'},section==='accounts'?row.kind+' account':section==='holdings'?row.instrument_id:section),
+    el('h2',{},heading(row)));
   if(section==='accounts') {
-    article.append(metadata('Available cash',money(row.balance_cents)),metadata('Account type',row.kind),
-      el('p',{class:'body-text'},data.instruction.text));
+    article.append(metadata('Available cash',money(row.balance_cents)));
+    article.append(el('p',{class:'account-instruction'},data.instruction.text));
     const obligations=data.obligations.obligations.filter(o=>o.account_id===row.id);
-    article.append(el('h3',{},'Upcoming commitments'));
+    if (obligations.length) article.append(el('h3',{},'Upcoming commitments'));
     for(const o of obligations)article.append(metadata(o.description,`${money(o.amount_cents)} · ${date(o.due_at)}${o.kind==='credit'?' · expected, not posted':''}`));
     for(const r of data.obligations.rules.filter(r=>r.account_id===row.id))article.append(metadata('Balance rule',`${money(r.minimum_cents)} minimum · ${money(r.fee_cents)} fee at ${r.assessment_time} Pacific`));
     for(const a of data.obligations.assessments.filter(a=>a.account_id===row.id))article.append(metadata('Fee · '+a.business_date,
       `${money(a.assessed_cents)} assessed · ${money(a.paid_cents)} paid · ${money(a.outstanding_cents)} outstanding`));
   } else if(section==='holdings') {
-    article.append(metadata('Account',name(row.account_id)),metadata('Shares',row.quantity),metadata('Acquisition cost',money(row.cost_cents)));
-    const q=data.market.quotes.find(q=>q.instrument_id===row.instrument_id);
-    article.append(metadata('Reference value',q?money(q.price_cents*row.quantity):'Quote unavailable'),
-      el('p',{class:'body-text'},'Reference value uses the latest observed price. Trades remain local simulations and require a current quote and your exact approval.'));
+    const quote=data.market.quotes.find(q=>q.instrument_id===row.instrument_id);
+    article.append(metadata('Position value',quote?money(quote.price_cents*row.quantity):'Quote unavailable'),
+      metadata('Shares',row.quantity),metadata('Total cost',money(row.cost_cents)),
+      metadata('Account',name(row.account_id)));
+    if (quote) article.append(metadata('Last observed price',money(quote.price_cents)+' · '+date(quote.as_of)+' Pacific'));
   } else if(section==='activity') {
     article.append(metadata('Status',row.status),metadata('Recorded',date(row.at)),effects(row));
     if(row.requested_cents)article.append(metadata('Requested debit',money(row.requested_cents)));
@@ -165,7 +166,7 @@ function view(row) {
     if(row.opening_history)article.append(el('p',{class:'body-text'},'Opening statement history. These effects are already included in the opening balances.'));
     if(row.status==='failed')article.append(el('p',{class:'body-text'},'Insufficient cash. This attempt did not debit the account.'));
   } else if(section==='actions') {
-    article.append(metadata('Status',row.status),metadata('Preview expires',date(row.expires_at)),el('p',{class:'body-text'},row.reason),metadata('Validity',row.validity.reason));
+    article.append(metadata('Status',row.status),metadata('Preview expires',date(row.expires_at)),el('p',{class:'body-text'},row.reason),metadata('Current terms',row.validity.valid_now?'Up to date':row.validity.reason));
     if(row.kind!=='transfer')article.append(metadata('Price per share',money(row.parameters.price_cents)),metadata('Quote',row.parameters.quote_id));
     if(row.approval)article.append(metadata('Decision',row.approval.decision),metadata('Approval expires',date(row.approval.expires_at)));
     if(row.status==='pending')article.append(el('p',{class:'body-text'},'Waiting for confirmation through your trusted approval channel. Previewing does not move money.'));
@@ -291,8 +292,13 @@ function openPreview(kind, instrumentId) {
   if(kind==='transfer') {
     const choices=data.accounts.map(a=>[a.id,a.name]);
     const [fromField,from]=select('From account',choices,'from_account'),[toField,to]=select('To account',choices,'to_account');
-    to.value='investing';
-    const amount=el('input',{type:'number',min:'0.01',step:'0.01',required:true,'data-field':'amount',value:'100.00','aria-label':'Amount in USD'});
+    if(section==='accounts'&&choices.some(([id])=>id===selected))from.value=selected;
+    const destinations=choices.filter(([id])=>id!==from.value);
+    to.value=(destinations.find(([id])=>id==='investing')||destinations[0]||[])[0]||'';
+    from.onchange=()=>{
+      if(from.value===to.value)to.value=choices.find(([id])=>id!==from.value)?.[0]||'';
+    };
+    const amount=el('input',{type:'number',min:'0.01',step:'0.01',required:true,'data-field':'amount',placeholder:'0.00','aria-label':'Amount in USD'});
     fields.append(fromField,toField,field('Amount in USD',amount));
     parameters=()=>{const match=amount.value.match(/^(\d+)(?:\.(\d{1,2}))?$/);if(!match)throw Error('Enter dollars with at most two decimal places.');
       const cents=Number(match[1])*100+Number((match[2]||'').padEnd(2,'0'));if(!Number.isSafeInteger(cents)||cents<=0)throw Error('Enter a positive supported amount.');

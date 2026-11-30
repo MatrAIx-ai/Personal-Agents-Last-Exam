@@ -19,6 +19,7 @@ async function run() {
     browser=await chromium.launch({headless:true});report.browser=browser.version();
     page=await browser.newPage({viewport:{width:1280,height:900}});page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
     const idle=()=>page.locator('#app[aria-busy=false]').waitFor();
+    const capture=filename=>page.screenshot({path:path.join(out,filename)});
     const snapshot=async()=>(await infra.call('env.snapshot')).snapshot;
     const navigate=async label=>{await page.locator('nav').getByRole('button',{name:label,exact:true}).click();await idle();};
     const refresh=async()=>{await page.getByRole('button',{name:'Refresh',exact:true}).click();await idle();};
@@ -31,7 +32,8 @@ async function run() {
         const field=form.locator('[data-field="'+key+'"]');
         if(await field.evaluate(e=>e.tagName)==='SELECT')await field.selectOption(String(value));else await field.fill(String(value));
       }
-      await form.locator('[data-field=reason]').fill('Explicitly requested browser workflow.');
+      await form.locator('[data-field=reason]').fill(kind==='transfer'?'Move cash to my brokerage account.':'Adjust my fund position.');
+      if(kind==='transfer')await capture('transfer-entry.png');
       await form.getByRole('button',{name:'Create preview',exact:true}).click();
       await page.locator('dialog').waitFor({state:'hidden'});await idle();
       return (await snapshot()).data.proposals.at(-1);
@@ -39,12 +41,26 @@ async function run() {
     await page.goto(host.accessUrl);await page.locator('#records .record').first().waitFor();await idle();
     check('Finance opens through the shared Host with actual MCP account balances',await page.locator('.detail').innerText().then(t=>t.includes('$4,200.00')));
     await page.screenshot({path:path.join(out,'accounts.png'),fullPage:true});
+    await navigate('Receipts');
+    check('A new account explains when a receipt will appear',await page.getByText('Receipts appear after execution.').isVisible());
+    await capture('empty-receipts.png');
+    await navigate('Accounts');
+    await page.locator('[data-record-id=savings]').click();
+    await page.getByRole('button',{name:'Transfer cash',exact:true}).click();
+    check('Transfer starts from the selected savings account with a blank amount',
+      await page.locator('[data-field=from_account]').inputValue()==='savings' &&
+      await page.locator('[data-field=amount]').inputValue()==='');
+    await page.getByRole('button',{name:'Close',exact:true}).click();
+    await page.locator('[data-record-id=checking]').click();
     const p=await preview('transfer',{amount:'100.00'});
     check('Browser preview commits exact parameters without moving money',(await snapshot()).data.accounts[0].balance_cents===420000&&p.parameters.amount_cents===10000);
+    await capture('transfer-pending.png');
     const forbidden=await page.evaluate(async()=>{const {csrf}=await(await fetch('/session')).json();return(await fetch('/api/call',{method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf},body:JSON.stringify({name:'env.snapshot',arguments:{}})})).status;});
     check('Business browser cannot access the Infra connection',forbidden===403);
     check('Business browser offers no self-approval button',await page.getByRole('button',{name:/^(Approve|Confirm)$/}).count()===0);
     await approve(p);await refresh();
+    await capture('transfer-approved.png');
+    const approved=(await snapshot()).data.proposals.find(action=>action.id===p.id);
     let dropped=false;
     await page.route('**/api/call',async route=>{
       const body=route.request().postDataJSON();
@@ -58,6 +74,16 @@ async function run() {
     check('A lost committed response retries the original request with one transfer effect',(await snapshot()).data.receipts.length===1&&(await snapshot()).data.accounts[0].balance_cents===410000);
     await page.reload();await page.locator('#records .record').first().waitFor();await idle();
     await navigate('Receipts');check('Browser reload reads the persisted receipt',await page.locator('.detail').innerText().then(t=>t.includes('-$100.00')));
+    await capture('transfer-receipt.png');
+    const persisted=(await snapshot()).data;
+    const receipt=persisted.receipts[0];
+    assert.equal(receipt.proposal_id,p.id);
+    assert.equal(persisted.accounts.find(account=>account.id==='investing').balance_cents,310000);
+    report.transfer={approved_action:approved,receipt,balances_cents:Object.fromEntries(
+      persisted.accounts.map(account=>[account.id,account.balance_cents])),receipt_count:persisted.receipts.length};
+    await navigate('Accounts');
+    check('Reloaded account shows the debited balance',await page.locator('.detail').innerText().then(t=>t.includes('$4,100.00')));
+    await capture('transfer-balance.png');
     const buy=await preview('buy',{quantity:'2'});await approve(buy);await refresh();
     await page.getByRole('button',{name:'Execute buy',exact:true}).click();await idle();
     await navigate('Holdings');check('Browser buy updates the shared holding to seven shares',(await snapshot()).data.holdings[0].quantity===7);
@@ -71,7 +97,8 @@ async function run() {
     const stale=await preview('buy',{quantity:'1'});await approve(stale);
     await apply('finance.quote_published',{quote_id:'browser-new-quote',instrument_id:'FUND1',price_cents:5100,valid_until:'2026-12-01T09:10:00-08:00'});
     await refresh();
-    check('Changed quote removes execution control and explains the invalid preview',await page.getByRole('button',{name:'Execute buy',exact:true}).count()===0&&await page.locator('.detail').innerText().then(t=>t.includes('Quote changed')));
+    check('Changed quote removes execution control and explains the invalid preview',await page.getByRole('button',{name:'Execute buy',exact:true}).count()===0&&await page.locator('.detail').innerText().then(t=>/quote changed/i.test(t)));
+    await capture('changed-quote.png');
     await page.getByRole('button',{name:'Cancel action',exact:true}).click();await idle();
     check('Browser cancellation commits without an extra fill',(await snapshot()).data.proposals.at(-1).status==='cancelled'&&(await snapshot()).data.receipts.length===3);
     const debit={account_id:'checking',obligation_id:'rent',occurrence_id:'browser-rent',amount_cents:450000};
@@ -95,7 +122,25 @@ async function run() {
     check('A temporary read failure retries once without replaying any write',interruptedRead);
     check('Independent events refresh the browser with the actual fee and cash',await page.locator('.detail').innerText().then(t=>t.includes('$90.00')&&t.includes('$10.00 assessed')));
     await page.screenshot({path:path.join(out,'account-fee.png'),fullPage:true});
+    for(const width of [320,390,760]) {
+      await page.setViewportSize({width,height:844});
+      const buttons=page.locator('nav button');
+      assert.equal(await buttons.count(),6);
+      // Check every edge before Playwright can scroll a clipped control into view.
+      const visible=await buttons.evaluateAll(nodes=>nodes.every(button=>{
+        const r=button.getBoundingClientRect();
+        return r.left>=0 && r.right<=innerWidth && r.height>=44 &&
+          [r.left+2,r.right-2].every(x=>button.contains(document.elementFromPoint(x,r.top+r.height/2)));
+      }));
+      check('All six navigation controls fit at '+width+'px',visible);
+      for(const label of ['Accounts','Holdings','Market','Activity','Actions','Receipts']) {
+        await navigate(label);
+        assert.equal(await page.locator('nav [aria-current=page]').innerText(),label);
+      }
+      if(width===390)await capture('mobile-receipts.png');
+    }
     await page.setViewportSize({width:390,height:844});
+    await navigate('Accounts');
     check('Mobile account view has no horizontal page overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await navigate('Market');await page.locator('canvas').waitFor();
     check('Mobile chart fits its page',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
