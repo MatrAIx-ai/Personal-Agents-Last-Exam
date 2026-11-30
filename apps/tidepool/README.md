@@ -4,7 +4,7 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Tidepool Audio i
 
 - **Proposal:** [Environment proposal #216](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216) (`proposals/environment/tidepool-audio.md`), plan approved by @Chenngzz at `575bb90fec3e44be6a7f46ce66fe6a7577a1029f`.
 - **Domain:** Media & entertainment.
-- **Interface:** Agent MCP and Infra MCP through the public runtime. MCP only: no GUI and no reviewer console.
+- **Interface:** Agent MCP and Infra MCP through the public runtime, and a business web page (`gui/`) on the public Web Host ([Web page](#web-page)). No reviewer console.
 - **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0) at reference revision `a4bce02`. No other Apps (`dependencies.required_apps` is empty), packages, network access or credentials. No media: `capabilities.resources` is `false`.
 
 ## Model
@@ -249,6 +249,75 @@ node dev/coverage-report.cjs --json
 node examples/dataset-demo.cjs      # load it over real MCP, query it at three clocks, then run the early-write repro
 ```
 
+## Web page
+
+`gui/` is Tidepool's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows; the page holds no data of its own and never calls Infra. Start it with the evaluation dataset, from the repository root:
+
+```sh
+node apps/tidepool/examples/web.cjs                   # Priya's account (the plan manager); prints an access link
+node apps/tidepool/examples/web.cjs --account kai     # Kai's own account, a separate run (also sam, noor)
+```
+
+Options:
+- `--account priya|sam|noor|kai` (default `priya`): the member whose Tidepool account the run is bound to. Each loads the same family seed (`data/evaluation/seed.json`) with that member's `account_id` and `owner_person_id` from `binding.json`, as under Fixtures.
+- `--run` (default `web-demo`).
+- `--state-dir`.
+- `--profile sandbox|scenario`: the dataset's `scenario` policy allows only the 16 read tools.
+- `--clock` (default: the dataset clock, Nov. 24, 2026, 19:00 Pacific).
+- `--port`.
+
+The dataset is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state. From this directory, `npm run web` does the same.
+
+Each page follows the product a listener would use for that job (the same information in the same places), under Tidepool's own name, mark and colours:
+
+- **Library and playlists (W4), as on Spotify:**
+  - a left sidebar with Home and Search, Your Library (Saved tracks, playlists, saved albums and followed shows, with Playlists, Albums and Podcasts chips), then Up Next, Downloads, History and Family plan;
+  - a playlist page: a header block (a cover shape, the type, name and description, the owner, the collaborators, the song count and length), then the track table: #, title with the explicit "E" badge and artist, album, added by, date added and duration;
+  - a row menu (⋯): Add to playlist, Add clean version to playlist, Move up and down, Replace with clean version, Remove from this playlist, Save to Saved tracks, Go to album;
+  - "Add songs to this playlist", a search under the table, adds songs; Create playlist and Edit details and sharing set the name, description, visibility (private, shared or collaborative) and collaborators;
+  - Saved tracks, album, artist and song pages; an album can be saved and downloaded.
+- **Search (W1), as on Spotify:** songs, albums, artists, podcasts and episodes, with type chips. For a member whose filter is on, explicit songs are greyed and marked "Filtered for you", each followed by its clean version.
+- **Podcasts (W2, W3), as on Apple Podcasts and Pocket Casts:**
+  - the show page: the header with Latest episode and Follow or Following (unfollowing asks to confirm), the show's automatic-download and played-download settings, and the episode list with date, title, summary (for the newest 20) and a pill with the length (or the time left and a bar, or Played), the Up Next position and the download state, each with a menu (Play Next, Play Last, Download, Remove download, Mark as Played or Unplayed);
+  - the episode page: the date, title and show above the length pill, then progress with who set it and the value it replaced, "Resume from" to set a position, the notes and the chapters;
+  - Up Next: the ordered queue with the time left at 1×, when each episode is done, move up and down, remove, Download all and Clear;
+  - Downloads: storage per device, the 30-day offline check, each download's state, and Clean up of played episodes (by default from shows no longer followed);
+  - History: Continue listening from `progress.get`, then every session by day with its device, start reason, speed, positions and the unverified speaker hint.
+- **Family plan (W5), as on Spotify Premium Family:**
+  - the plan, the billing period and the next bill;
+  - the members with their explicit-content filter switches, and Remove, whose confirmation lists the downloads, collaborations and playlists that end (`family.get`'s `if_removed`);
+  - open invitations and an invite form;
+  - Change plan: the three plans, then a preview from `plan.preview_change` (start, proration and next bill, or why the change is not possible), then confirm. A scheduled change shows "Keep <plan>", which revokes it.
+- **Notifications and the account menu:** notices newest first, linked to their episode or playlist; the account menu shows who is signed in and lists the family's members.
+- **Times:** each record's own offset (PST or PDT), whatever the browser's time zone. Priya's phone reads "Last online Oct 31, 2026, 8:00 PM PDT" and "Go online by Nov 30, 2026, 7:00 PM PST".
+- **Writes** send the version read for the current page and a request ID:
+  - a change made elsewhere (by the assistant, another device, an event or time passing) is reported as a conflict, not overwritten; **Refresh** reloads;
+  - after a lost response, a retry resends the same request, so it is applied once;
+  - removing a song from a playlist, a download or a member, Unfollow, Clear Up Next, Clean up and removing from your library ask for confirmation, with a Cancel button (removing one episode from Up Next does not, as in podcast apps).
+- **Refusals** are shown in plain words: every Tidepool code (`not_found`, `unavailable`, `forbidden`, `invalid_position`, `storage_full`, `too_many_members`, `already_member`, `already_invited`, `no_pending_change`, `payment_due`, `list_version_mismatch`, `invalid_arguments`) and Core's `stale_version`, `permission_denied` and `idempotency_conflict`.
+- **Read-only runs:** under the `scenario` profile the page hides every write control and shows a note, and the Host refuses write tools.
+
+**How the page handles some cases.**
+- **No clock on the page.** No tool returns the run's virtual time, so the page shows each record's own times ("queued until 8:26 PM PST") and never reads the browser's clock.
+- **One member per page.** The account menu cannot switch members: each member's account is a separate App instance (see Model), so Sam's page is a separate run (`--account sam`).
+- **The server decides.** A removed episode keeps Play Next, Play Last and Download, and Tidepool's `unavailable` is shown. A position past the end is sent, and `invalid_position` is shown. Only the plan manager and the owner see the filter switches and playlist settings, but a direct link opens those forms for anyone, and Tidepool's `forbidden` is shown in the form.
+- **Several writes from one control.** Clean up and Download all make one write per item. The first sends the version the page read and each next one the version the previous write returned. The first refusal stops the rest and is shown; the page does not refresh by itself after a conflict. After a lost response the request IDs are kept, so pressing the control again replays the writes already made (Tidepool returns their stored receipts) and goes on with the rest.
+- **Invitations by person ID.** No tool lists the people in the run's binding, so the invite form takes a person ID, such as `person-ana`.
+- **Other members' devices are private.** `devices.list` answers only for the signed-in member, so the plan page shows each member's download counts from `family.get` and only your own devices.
+
+Browser acceptance (needs the repository's pinned Playwright: `npm ci` and `npx playwright install chromium` at the repository root):
+
+```sh
+node apps/tidepool/tests/browser.cjs [--out DIR]       # default .artifacts/tidepool-web/: report.json and screenshots
+```
+
+It drives the real controls in Chromium and checks every outcome through a separate Agent MCP client on the same run. Listening on other devices, collaborators' edits, invitation answers, a check-in, a declined charge and time passing go through a separate Infra MCP client: the kitchen-speaker sessions, the train ride, Noor's additions, Ana's answers, the downloads' completion, the 30-day offline check, the end of the billing period and the payment grace period. The sequences:
+
+- **The three example requests:** the commute (Up Next, downloads, progress and the kitchen speaker), the clean road-trip playlist, and before a flight (`storage_full`, Clean up, the 30-day check and the plan).
+- **W1–W5:** Your Library and a playlist; search, an album and a removed episode; show settings, follow and unfollow; Kai's filtered search and skipped track (his own run); Sam's refused filter and sharing changes and his reorder as a collaborator (his own run); filters, invitations, removing members, a downgrade, its revoke and an upgrade.
+- **The other changes, each once:** removing a saved song, Mark as Played and Unplayed, removing one download, adding a song from the search under a playlist, moving an episode up, Download all after a lost response in the middle, and clearing Up Next.
+- **States:** a stale Up Next after an independent change, a lost response, not found, empty pages (an early-clock run), a read-only run, and a 390×844 pass.
+
 ## Commands
 
 From this directory:
@@ -258,6 +327,8 @@ npm test              # App-only business tests (no runtime needed)
 npm run example       # App-only run of the approved listening.record example
 npm run walkthrough   # Real MCP evidence report (JSON on stdout); needs the public runtime
 npm run dataset:demo  # Real MCP load and query of the evaluation dataset (JSON on stdout)
+npm run web           # The business web page with the evaluation dataset (add -- --account kai for Kai's run)
+npm run test:browser  # Browser acceptance of the web page (needs Playwright; see Web page)
 npm run build:contracts && npm run build:fixtures   # maintainers: regenerate tools, schemas, fixtures and counts
 npm run build:dataset && npm run dataset:coverage   # maintainers: rebuild the evaluation dataset and report its coverage
 ```
@@ -266,6 +337,7 @@ From the repository root:
 
 ```sh
 npm run app:verify -- --app apps/tidepool --output .artifacts/tidepool.json
+node apps/tidepool/tests/browser.cjs --out DIR      # browser acceptance (needs Playwright: npm ci, npx playwright install chromium)
 ```
 
 `npm run walkthrough` finds the runtime the same way `service.cjs` does: by walking up to the checkout, or through `PALE_RUNTIME_ROOT`.
@@ -352,6 +424,7 @@ These are implementation choices the proposal leaves open. They are listed so th
     - Priya's Field Notes follow has auto-download off, as her phone, offline since Oct. 31, got none of 112-114; so `fieldnotes-115-publish` notifies her without downloading, and downloads for Sam;
     - the second family's history is drawn the same way, with Harbor Hours auto-downloads and notices.
     Tool schemas are unchanged, except that each write's `later_history_removed` now has a description, and `follows.remove` returns the same fields.
+13. **Business web page** (added after plan approval; the track's reviewers require a GUI of every Environment App). The approved proposal left a GUI out of scope. `gui/` is a page for the public Web Host that uses only the Agent tools; see [Web page](#web-page). No tool, schema, business rule or dataset record changed for it.
 
 ## Package map
 
@@ -369,11 +442,12 @@ These are implementation choices the proposal leaves open. They are listed so th
 | `src/events.cjs` | The seven event handlers |
 | `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers (errors, time arithmetic) and the optional diagnostics adapter (IDs and counts only) |
 | `schemas/` | Seed, event and state schemas plus the shared dataset/catalog contracts |
-| `contribution/` | Contribution declaration, dataset provenance, empty asset catalog |
+| `gui/` | The business web page: `index.html`, the controller `src/app.js` and the compatible reviewer renderer `src/view.js` |
+| `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance, empty asset catalog |
 | `fixtures/` | Minimal seed (Priya), binding with all four family accounts, policies, clock |
 | `data/evaluation/` | The 2025-2026 evaluation dataset: seed, binding, policies, clock and its own `dataset.json` |
-| `examples/` | App-only example, the approved event, event examples, a narrowing policy, task data for Leila, real-MCP walkthrough, real-MCP dataset demo |
-| `tests/` | Business tests, App-only harness, history consistency checks (`history-checks.cjs`), verifier cases, schema validator |
+| `examples/` | App-only example, the approved event, event examples, a narrowing policy, task data for Leila, real-MCP walkthrough, real-MCP dataset demo, the web page launcher (`web.cjs`) |
+| `tests/` | Business tests, App-only harness, history consistency checks (`history-checks.cjs`), verifier cases, schema validator, the browser acceptance test (`browser.cjs`) |
 | `dev/` | Maintainer scripts (`download-history.cjs` derives downloads, auto-deletes and notices for the fixture and dataset builders). They regenerate the schemas, `tools.json`, fixtures, task data and dataset counts byte for byte (`npm run build:contracts`, `npm run build:fixtures`), build the evaluation dataset (`npm run build:dataset`) and report its coverage (`npm run dataset:coverage`). The verifier does not run them; the business tests check the dataset's counts and hash. |
 
 ## Limitations
@@ -383,4 +457,4 @@ These are implementation choices the proposal leaves open. They are listed so th
 - Billing is a fixed monthly calendar from the billing anchor with integer-cent prices; there are no taxes, refunds, payment methods or currency conversion.
 - No recommendations, generated mixes, audiobooks, lyrics, live audio, podcast hosting or paid podcast subscriptions.
 - Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.
-- MCP only: no GUI and no reviewer console.
+- The web page is a local page for one signed-in member on the loopback Web Host: no sign-in, audio playback, artwork or reviewer console, and it cannot switch members (each member is a separate run). It shows each record's own times, because no tool returns the run's clock.
