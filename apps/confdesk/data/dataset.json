@@ -1,0 +1,105 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "confdesk-2025-2026",
+  "version": "1.0.0",
+  "description": "Author accounts of twelve fictional researchers at ten conferences from November 2024 to December 2026: submissions, author registrations on early and late rates in USD and EUR, invitation letters, corrections and papers removed at the deadline. ICCAD 2026 and DATE 2027 use the dates, fees and author rules of their public registration pages (November 2026); the other conferences are fictional.",
+  "record_source_ids": [
+    "iccad-2026-home",
+    "iccad-2026-registration",
+    "iccad-2026-visa-letter",
+    "date-2027-registration",
+    "cohort-generator"
+  ],
+  "sources": [
+    {
+      "source_id": "iccad-2026-home",
+      "kind": "collected",
+      "description": "Public page read with curl; only the facts in examples/workflows/trip-paperwork/dataset/sources.json are used (sha256 199e026d24d1a8bd92d531c38ff25c8104f05e754b2bb2de7d4d4c4aeba6f3cb).",
+      "uri": "https://iccad.com/",
+      "license": "Facts only; no text, images or code copied",
+      "usage": "review_required",
+      "collection": {
+        "method": "curl -L, one GET, 2026-11-30",
+        "collected_at": "2026-11-30T17:02:05-06:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "iccad-2026-registration",
+      "kind": "collected",
+      "description": "Public page read with curl; only the facts in examples/workflows/trip-paperwork/dataset/sources.json are used (sha256 5b2a02e3749305e6e933c51d75341fa71cff3935f24c48bd072c9d3e1dc3a55a).",
+      "uri": "https://iccad.com/2026/registration/registration-information",
+      "license": "Facts only; no text, images or code copied",
+      "usage": "review_required",
+      "collection": {
+        "method": "curl -L, one GET, 2026-11-30",
+        "collected_at": "2026-11-30T17:02:13-06:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "iccad-2026-visa-letter",
+      "kind": "collected",
+      "description": "Public page read with curl; only the facts in examples/workflows/trip-paperwork/dataset/sources.json are used (sha256 42ba27b0bcb6845a4e39400e2bccd328e4d98f1750119c81699d89d3ecec913b).",
+      "uri": "https://iccad.com/2026/travel/visa-invitation-letter",
+      "license": "Facts only; no text, images or code copied",
+      "usage": "review_required",
+      "collection": {
+        "method": "curl -L, one GET, 2026-11-30",
+        "collected_at": "2026-11-30T17:02:14-06:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "date-2027-registration",
+      "kind": "collected",
+      "description": "Public page read with curl; only the facts in examples/workflows/trip-paperwork/dataset/sources.json are used (sha256 6b91dbfd7c0ca93eb598e12e0d4e44a71d63fcda0b9987aef52a47a91e342dc3).",
+      "uri": "https://www.date-conference.com/registration",
+      "license": "Facts only; no text, images or code copied",
+      "usage": "review_required",
+      "collection": {
+        "method": "curl -L, one GET, 2026-11-30",
+        "collected_at": "2026-11-30T17:02:15-06:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "cohort-generator",
+      "kind": "synthetic",
+      "description": "Fictional people, papers, bookings, requests and notices, played through the App's own tools and events.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted simulation through the App test harness (tools, events, validateSeed after every step)",
+        "tool": "examples/workflows/trip-paperwork/dataset/build.cjs",
+        "tool_version": "1.0.0",
+        "seed": "pale-trip-paperwork-2025-2026",
+        "parameters": {
+          "cohort": "examples/workflows/trip-paperwork/dataset/cohort.cjs",
+          "window": "2025-01-01..2026-12-31",
+          "timezone": "America/Chicago"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Each account is a separate seed loaded with env.load_seed; records are the App's own state after the played history.",
+    "Times carry the local offset of the desk, consulate or office."
+  ],
+  "expected_counts": {
+    "records": 203,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "2025-2026 evaluation dataset for proposal #192; see data/README.md. Automated checks do not replace human review of realism and reuse permissions."
+  }
+}

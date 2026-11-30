@@ -75,6 +75,10 @@ The snapshot carries `requests: [{id, kind: 'travel_signature', submitted_at, st
 
 All writes use the run's virtual time, `expected_version` and `request_id`; Core returns the first receipt for a repeated `request_id`. Requests keep an append-only `history`. `validateSeed` runs after every load, tool call and event and checks the binding and Mail account, the time zone and holiday dates, record IDs, at most one request in processing, each request's office date, due date and processing fields against the rule, signature links, signing date and lapse date, notice references, and that each notice message is the one Passage would build. Diagnostics carry record IDs and step names only, never notice text.
 
+## Evaluation dataset (2025-2026)
+
+[`data/`](data/README.md) holds the delivered evaluation data for 2025-01-01 to 2026-12-31: one seed per account under `data/corpus/`, loadable with `env.load_seed`, with a `pale.dataset.v1` descriptor and per-record provenance (real, mixed or synthetic, with sources). Every month of the window has records. The generator, the public pages it uses and the scripts that load every seed through Core and count its dates are in [`examples/workflows/trip-paperwork/dataset/`](../../examples/workflows/trip-paperwork/dataset/README.md); the coverage report is [`docs/validation/trip-paperwork-dataset-coverage.md`](../../docs/validation/trip-paperwork-dataset-coverage.md). The business tests load every corpus seed and check its hash and record count.
+
 ## GUI
 
 `gui/src/app.js` is a business page for the unmodified public Web Host on `main`: an "I-20 & signature" panel (current signature, valid or lapsed, days left, any request in processing, all signatures) and "My requests" (each request by its submission date, with its status, expected or signed date and the business-day note). A side panel shows the request in processing and its expected date, and Request travel signature opens a confirmation in the page. After sending, the page says whether a new request was made (with the receipt and expected date) or one was already in processing, in which case nothing new is sent. Internal request and signature IDs are not shown. `gui/src/view.js` is the escaped reviewer renderer. See `gui/README.md`. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
@@ -112,6 +116,7 @@ src/model.cjs                      Seed and state invariants
 schemas/                           Generated business schemas plus copied public contracts
 contribution/                      Interfaces, events, publish contract, GUI, dataset, empty asset catalog
 fixtures/                          Seed, binding, policies, clock
+data/                              2025-2026 evaluation dataset: corpus seeds, descriptor, provenance
 examples/                          Runnable example, scenario event, replaceable task data
 tests/                             Business tests (App-only harness and in-process Core), schema validator
 gui/                               Business page and reviewer renderer

@@ -338,3 +338,25 @@ test('an event ID that processed one request cannot process another, and a repla
   assert.deepEqual(f.data, before);
   unchanged(f, () => f.event({...e, at:'2027-02-15T11:00:00-06:00'}), code('already_exists'));
 });
+
+test('every seed of the 2025-2026 dataset (data/corpus) loads, matches its provenance hash and record count, and the descriptor is valid', () => {
+  const crypto = require('node:crypto'), fsx = require('node:fs'), pathx = require('node:path');
+  const {compile:compileSchema} = require('./schema-validator.cjs');
+  const dir = pathx.join(__dirname, '../data'), prov = require('../data/provenance.json');
+  const descriptorValid = compileSchema(require('../schemas/dataset.schema.json'), pathx.join(__dirname, '../schemas'));
+  assert.ok(descriptorValid(require('../data/dataset.json')), 'data/dataset.json matches the dataset schema');
+  const files = fsx.readdirSync(pathx.join(dir, 'corpus')).filter(f => f.endsWith('.json')).sort();
+  assert.deepEqual(files, prov.seeds.map(s => s.file.slice('data/corpus/'.length)).sort());
+  let records = 0;
+  for (const file of files) {
+    const bytes = fsx.readFileSync(pathx.join(dir, 'corpus', file)), {seed, binding} = JSON.parse(bytes), listed = prov.seeds.find(s => s.file === 'data/corpus/' + file);
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), listed.sha256, file);
+    const f = fixture({logging:false});
+    f.ctx.binding = binding;
+    f.ctx.virtual_now = '2026-12-31T23:59:59-06:00';
+    f.load(seed);
+    assert.equal(plugin.records(seed).length, listed.records, file);
+    records += listed.records;
+  }
+  assert.equal(require('../data/dataset.json').expected_counts.records, records);
+});

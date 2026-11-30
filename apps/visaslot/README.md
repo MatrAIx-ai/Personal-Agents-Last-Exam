@@ -99,6 +99,10 @@ Dates in documents and checklists are calendar dates; "today" for the submission
 - No `required_apps`, no messaging publishes or receives, no live cross-App reads. Document `source` references are opaque provenance so a Task can compare what was registered with the source records (ConfDesk letter, Passage signature, hotel and airline bookings) when it grades.
 - Calendar or Files: the agent may add the appointment or save the checklist with those Apps' own tools; VisaSlot writes nothing there.
 
+## Evaluation dataset (2025-2026)
+
+[`data/`](data/README.md) holds the delivered evaluation data for 2025-01-01 to 2026-12-31: one seed per account under `data/corpus/`, loadable with `env.load_seed`, with a `pale.dataset.v1` descriptor and per-record provenance (real, mixed or synthetic, with sources). Every month of the window has records. The generator, the public pages it uses and the scripts that load every seed through Core and count its dates are in [`examples/workflows/trip-paperwork/dataset/`](../../examples/workflows/trip-paperwork/dataset/README.md); the coverage report is [`docs/validation/trip-paperwork-dataset-coverage.md`](../../docs/validation/trip-paperwork-dataset-coverage.md). The business tests load every corpus seed and check its hash and record count.
+
 ## GUI
 
 `gui/src/app.js` is a business page for the unmodified public Web Host on `main`. Book an appointment works like a consulate booking calendar: choose the consulate from a list, then a highlighted date in a month calendar of open days, then a time; the right side shows the appointment to confirm before Book this appointment. Booked, Held and Cancelled list the appointments; a selected one shows its time, history, check result and its visa file (document cards and what would be missing if the appointment were today), with Move to another time (the same calendar, then Move appointment here) and Cancel appointment (a confirmation that names the consulate and time). Documents to bring shows the checklist. Times are the consulate's local time; slot and appointment versions are passed by the page and never shown. If a slot was taken or changed meanwhile, the page says so and shows what is open now.
@@ -145,6 +149,7 @@ src/model.cjs                      Seed and state invariants
 schemas/                           Generated business schemas plus copied public contracts
 contribution/                      Interfaces, events, GUI, dataset, empty asset catalog
 fixtures/                          Seed, binding, policies, clock
+data/                              2025-2026 evaluation dataset: corpus seeds, descriptor, provenance
 examples/                          Runnable example, scenario event, replaceable task data
 tests/                             Business tests, App-only harness, schema validator
 gui/                               Business page and reviewer renderer

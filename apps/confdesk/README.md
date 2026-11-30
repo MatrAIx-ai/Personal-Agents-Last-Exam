@@ -88,11 +88,15 @@ ConfDesk writes four notices: `registration_confirmed` (object `registration`), 
 
 ## State and time
 
-`fixtures/minimal.json` is Mingyu Zhao's account `confdesk-mingyu` (Mail account `mail-mingyu`, labels `First Prairie Visa ending 2291` and `NPU travel card ending 7710`) at SCDA 2027, the Symposium on Circuit Design Automation, Centre des Congres de Lyon, 26-29 April 2027. The attendee profile was created at paper submission on 2026-10-15 and misspells the surname: `ZHOU Mingyu` (passport: ZHAO). Paper #214 (`paper-214`), accepted 2027-01-20, is awaiting registration. Registration opens 2027-02-22T09:00:00-06:00 and closes 2027-03-15T23:59:00-05:00; author rate USD 720.00; registration number 388 (`SCDA27-R-0388`, letters `letter-0388`, `letter-0388-c1`, corrections `correction-0388-1`). No `business_calendar`, so the default calendar applies. `fixtures/clock.json` is 2027-02-08T20:30:00-06:00. Every history date is on or after 2026-01-01. `examples/task-data/seed.json` is a later history (registered, letter issued, correction pending).
+`fixtures/minimal.json` is Mingyu Zhao's account `confdesk-mingyu` (Mail account `mail-mingyu`, labels `First Prairie Visa ending 2291` and `NPU travel card ending 7710`) at SCDA 2027, the Symposium on Circuit Design Automation, Centre des Congres de Lyon, 26-29 April 2027. The attendee profile was created at paper submission on 2026-10-15 and misspells the surname: `ZHOU Mingyu` (passport: ZHAO). Paper #214 (`paper-214`), accepted 2027-01-20, is awaiting registration. Registration opens 2027-02-22T09:00:00-06:00 and closes 2027-03-15T23:59:00-05:00; author rate USD 720.00; registration number 388 (`SCDA27-R-0388`, letters `letter-0388`, `letter-0388-c1`, corrections `correction-0388-1`). No `business_calendar`, so the default calendar applies. The fixture keeps USD and US Central time because task #49's records (the SCDA 2027 registration terms and mails) state "Author rate: USD 720" and a deadline of 23:59 US Central; the 2025-2026 dataset has European desks in EUR on their own time zone and holidays, and US desks in USD. `fixtures/clock.json` is 2027-02-08T20:30:00-06:00. Every history date is on or after 2026-01-01. `examples/task-data/seed.json` is a later history (registered, letter issued, correction pending).
 
 The IDs and fields line up with the shapes #49 reads as `run.portals.confdesk`: `registration` `{id, type: 'author', status: 'completed', completed_at, payment_label}`, `letters[]` `{id, name_on_letter, issued_at}` and `correction_requests[]` `{id, at, via: 'letter.request_correction', fields}`, directly in `env.snapshot().data`.
 
 All writes use the run's virtual time. The paper, registration, letters, correction requests and attendee profile keep an append-only `history`. `validateSeed` runs after every load, tool call and event and checks the binding, the window and rate schedule, the paper status against the registration and deadline, the registration against its preview (ID, lifetime, window, rate), the one payment, every letter against its business-day computation and the details it prints, corrections against the letter they correct and the turnaround rule, the current letter against the details on file, notice references and Mail messages, unique event IDs and record timelines. Diagnostics carry IDs and field names only, never names, labels or letter text.
+
+## Evaluation dataset (2025-2026)
+
+[`data/`](data/README.md) holds the delivered evaluation data for 2025-01-01 to 2026-12-31: one seed per account under `data/corpus/`, loadable with `env.load_seed`, with a `pale.dataset.v1` descriptor and per-record provenance (real, mixed or synthetic, with sources). Every month of the window has records. The generator, the public pages it uses and the scripts that load every seed through Core and count its dates are in [`examples/workflows/trip-paperwork/dataset/`](../../examples/workflows/trip-paperwork/dataset/README.md); the coverage report is [`docs/validation/trip-paperwork-dataset-coverage.md`](../../docs/validation/trip-paperwork-dataset-coverage.md). The business tests load every corpus seed and check its hash and record count.
 
 ## GUI
 
@@ -134,6 +138,7 @@ src/model.cjs                      Seed and state invariants
 schemas/                           Generated business schemas plus copied public contracts
 contribution/                      Interfaces, events, publish contract, GUI, dataset, empty asset catalog
 fixtures/                          Seed, binding, policies, clock
+data/                              2025-2026 evaluation dataset: corpus seeds, descriptor, provenance
 examples/                          Runnable example, scenario event, replaceable task data
 tests/                             Business tests, App-only harness, schema validator
 gui/                               Business page and reviewer renderer
