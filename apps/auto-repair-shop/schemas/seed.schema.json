@@ -28,6 +28,17 @@
           "minLength": 1,
           "maxLength": 200
         },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "The shop's street address, as printed on its estimates and invoices."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
         "timezone": {
           "type": "string",
           "minLength": 1,
@@ -43,6 +54,8 @@
       "required": [
         "id",
         "name",
+        "address",
+        "phone",
         "timezone",
         "currency"
       ],
@@ -84,7 +97,7 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100,
-          "description": "Percentage of a special-order part line charged when the line is revoked after the part was ordered. Rounded to the nearest cent."
+          "description": "Percentage of a special-order part line charged when the line is revoked after the part was ordered. To the nearest cent; exactly half a cent is rounded up."
         },
         "storage_free_days": {
           "type": "integer",
@@ -171,11 +184,26 @@
             "restocking_fee": {
               "const": "special_order_part_revoked_after_it_was_ordered"
             },
+            "restocking_rounding": {
+              "const": "nearest_cent_half_a_cent_rounds_up"
+            },
             "storage": {
               "const": "calendar_days_after_ready_day_and_free_days_through_release_day"
             },
             "storage_posting": {
               "const": "with_a_customer_payment_or_a_successful_release"
+            },
+            "customer_owes": {
+              "const": "customer_share_minus_customer_payments_never_reduced_by_a_payer_payment"
+            },
+            "payer_position": {
+              "const": "each_payer_approved_minus_received_outstanding_or_overpaid"
+            },
+            "payer_overpayment": {
+              "const": "owed_back_to_that_payer_never_applied_to_the_customer_or_another_payer"
+            },
+            "payer_reversal": {
+              "const": "amount_is_approved_and_unremitted_again_until_the_approval_changes"
             },
             "payment_limit": {
               "const": "outstanding_balance_including_payer_approved_unremitted"
@@ -189,8 +217,14 @@
             "check_in": {
               "const": "booked_slot_not_compared_with_arrival_time_both_recorded"
             },
+            "odometer": {
+              "const": "check_in_refused_below_the_last_recorded_reading"
+            },
             "warranty_check": {
               "const": "months_and_miles_only_shop_decides"
+            },
+            "warranty_window": {
+              "const": "day_of_the_request_and_mileage_at_arrival_both_inclusive"
             },
             "management": {
               "const": "infra_only"
@@ -203,13 +237,20 @@
             "pending_or_denied_coverage",
             "diagnostic_fee",
             "restocking_fee",
+            "restocking_rounding",
             "storage",
             "storage_posting",
+            "customer_owes",
+            "payer_position",
+            "payer_overpayment",
+            "payer_reversal",
             "payment_limit",
             "release",
             "pickup_person",
             "check_in",
+            "odometer",
             "warranty_check",
+            "warranty_window",
             "management"
           ],
           "additionalProperties": false
@@ -276,6 +317,116 @@
         "additionalProperties": false
       },
       "maxItems": 100
+    },
+    "price_list": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "effective_from": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+          "description": "The shop-local day this list came into force."
+        },
+        "labor_rate_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "description": "The hourly labor rate of this list."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "effective_from",
+        "labor_rate_cents",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "catalog": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+          },
+          "kind": {
+            "enum": [
+              "labor",
+              "part",
+              "sublet"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "enum": [
+                  "oem",
+                  "aftermarket",
+                  "recycled"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Grade of a part; null on labor and sublet items."
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 6000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Book time of a labor item in minutes; null on parts and sublet work. Its price is this time at the list's hourly rate."
+          },
+          "price_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "description": "The list price, sales tax included."
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "grade",
+          "minutes",
+          "price_cents"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
     },
     "customer": {
       "type": "object",
@@ -1755,7 +1906,8 @@
           "text": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 800
+            "maxLength": 800,
+            "description": "One sentence or more for the customer, in words: no record ID, stored instant or integer cents. The records it is about are named in refs."
           },
           "refs": {
             "type": "object",
@@ -1879,7 +2031,8 @@
           "text": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 800
+            "maxLength": 800,
+            "description": "One sentence or more for the customer, in words: no record ID, stored instant or integer cents. The records it is about are named in refs."
           },
           "refs": {
             "type": "object",
@@ -2175,6 +2328,8 @@
     "shop",
     "policy",
     "service_types",
+    "price_list",
+    "catalog",
     "customer",
     "vehicles",
     "authorized_persons",

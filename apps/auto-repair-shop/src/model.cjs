@@ -27,6 +27,17 @@ function validateShop(data) {
     'Authorized-person IDs must be unique, and "account_holder" is reserved.');
 }
 
+// The price list: a labor item is priced by its book time at the list's rate; a part has a grade.
+function validateCatalog(data) {
+  for (const item of data.catalog) {
+    const what = 'Catalog item ' + item.id;
+    need((item.kind === 'labor') === (item.minutes !== null), what + ' must state a book time exactly when it is a labor item.');
+    need((item.kind === 'part') === (item.grade !== null), what + ' must state a grade exactly when it is a part.');
+    need(item.kind !== 'labor' || item.price_cents === Math.round(item.minutes * data.price_list.labor_rate_cents / 60),
+      what + ' must be priced at its book time times the hourly rate of the price list.');
+  }
+}
+
 function validateAppointments(data) {
   const booked = new Set();
   for (const slot of data.slots) {
@@ -76,6 +87,12 @@ function validateOrders(data) {
     need(o.released_to === null || rec.personOnFile(data, o.released_to), what + ' was released to a person who is not on file.');
     need(!o.pickup || o.pickup.person === null || rec.personOnFile(data, o.pickup.person), what + ' names a pickup person who is not on file.');
     need(!o.pickup || o.pickup.time !== null || o.pickup.person !== null, what + ' has an empty pickup; a cleared pickup is null.');
+    // An odometer does not run backwards: the vehicle's reading is at least every reading taken at a visit,
+    // and a later visit never reads less than an earlier one.
+    const vehicle = rec.byId(data.vehicles, o.vehicle_id);
+    need(o.mileage <= vehicle.mileage, what + ' records more miles than its vehicle has on file.');
+    need(!data.orders.some(p => p.vehicle_id === o.vehicle_id && at(p.opened_at) < at(o.opened_at) && p.mileage > o.mileage),
+      what + ' records fewer miles than an earlier visit of the same vehicle.');
     const lines = rec.linesOf(data, o.id);
     need(unique(lines.map(x => x.line.id)), what + ' uses a line ID more than once; a line ID is unique within its order.');
     const byLine = new Map(lines.map(x => [x.line.id, x.line]));
@@ -203,6 +220,7 @@ function validateSeed(ctx, data) {
   need(unique(seqs), 'Sequence numbers must be unique across appointments, orders, estimates, coverage, invoices, ledger entries, notices and receipts.');
   need(seqs.every(seq => seq < data.counters.next_seq), 'The next sequence number must be greater than every sequence already used.');
   validateShop(data);
+  validateCatalog(data);
   validateAppointments(data);
   validateEstimates(data);
   validateOrders(data);

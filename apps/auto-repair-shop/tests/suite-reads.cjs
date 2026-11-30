@@ -29,12 +29,32 @@ test('W1 vehicle.history returns past orders with lines, invoices, release date,
   assert.equal(brakes.released_to, 'account_holder');
   assert.equal(brakes.mileage, 31950);
   assert.deepEqual(brakes.lines.map(l => [l.id, l.state]), [['ln-01', 'completed'], ['ln-02', 'completed'], ['ln-03', 'completed'], ['ln-04', 'declined']]);
-  assert.equal(brakes.invoice.total_cents, 46300);
+  // Priced from the list in force on 2025-09-30 (155.50 an hour): 0.9 h and 0.5 h of labor, the pad set, and the diagnostic fee.
+  assert.deepEqual(brakes.lines.slice(0, 3).map(l => l.amount_cents), [13995, 9786, 7775]);
+  assert.equal(brakes.invoice.total_cents, 13995 + 9786 + 7775 + 14500);
   assert.deepEqual(brakes.invoice.fees, [{kind: 'diagnostic', description: 'Diagnostic fee', amount_cents: 14500, waived: false, line_id: null}]);
   assert.deepEqual(brakes.warranty, {months: 12, miles: 12000, expires_on: '2026-10-01', expires_at_mileage: 43950, in_force: true});
   assert.equal(history.orders[0].warranty.in_force, false, 'the February 2025 repair is past its 12 months');
   assert.equal(history.vehicle.current_order_id, 'ro-2038');
   assert.deepEqual(f.version, {epoch: 1, revision: 0});
+});
+
+test('W1 policy.get returns the price list in force and its catalog of standard items', () => {
+  const {price_list, catalog} = fixture().call('policy.get');
+  assert.deepEqual([price_list.version, price_list.effective_from, price_list.labor_rate_cents], ['2026-1', '2026-01-02', 16250]);
+  assert.equal(catalog.length, 70);
+  assert.deepEqual(['labor', 'part', 'sublet'].map(kind => catalog.filter(i => i.kind === kind).length), [36, 32, 2]);
+  assert.equal(new Set(catalog.map(i => i.id)).size, catalog.length);
+  // A labor item is its book time at the hourly rate; a part has a grade and a price of its own.
+  assert.deepEqual(catalog.find(i => i.id === 'lab-front-pads-rotors'), {id: 'lab-front-pads-rotors', kind: 'labor', name: 'Replace front brake pads and rotors', grade: null, minutes: 90, price_cents: 24375});
+  assert.ok(catalog.filter(i => i.kind === 'labor').every(i => i.grade === null && i.price_cents === Math.round(i.minutes * price_list.labor_rate_cents / 60)));
+  assert.ok(catalog.filter(i => i.kind === 'part').every(i => i.grade !== null && i.minutes === null && i.price_cents > 0));
+  // The estimate that is waiting was priced from this list: each of its lines is a catalog item at the list price.
+  const lines = fixture().call('estimate.get', {id: 'est-2038-1'}).estimate.lines;
+  for (const line of lines) {
+    const item = catalog.find(i => i.kind === line.kind && i.name === line.description && i.grade === line.grade);
+    assert.equal(line.amount_cents, item.price_cents, line.description);
+  }
 });
 
 test('W1 a record of another account does not exist for this one', () => {
@@ -54,6 +74,12 @@ test('W1 policy.get states every rule value an agent needs', () => {
   assert.equal(policy.business_hours.length, 6, 'Sunday is closed');
   assert.match(policy.liability_statement, /authoriz/);
   assert.equal(policy.rules.check_in, 'booked_slot_not_compared_with_arrival_time_both_recorded');
+  // The rules a grader needs to recompute an amount or predict a refusal are stated, not left to be inferred.
+  assert.deepEqual([policy.rules.restocking_rounding, policy.rules.customer_owes, policy.rules.payer_overpayment, policy.rules.payer_reversal, policy.rules.odometer, policy.rules.warranty_window],
+    ['nearest_cent_half_a_cent_rounds_up', 'customer_share_minus_customer_payments_never_reduced_by_a_payer_payment',
+      'owed_back_to_that_payer_never_applied_to_the_customer_or_another_payer', 'amount_is_approved_and_unremitted_again_until_the_approval_changes',
+      'check_in_refused_below_the_last_recorded_reading', 'day_of_the_request_and_mileage_at_arrival_both_inclusive']);
+  assert.deepEqual([shop.name, shop.address, shop.phone], ['Larkfield Auto & Collision', '418 Quarry Road, Alder Falls, New York', '(845) 555-0142']);
   assert.equal(shop.timezone, 'America/New_York');
   assert.equal(service_types.length, 12);
   assert.deepEqual(service_types.filter(t => t.diagnostic).map(t => t.category), ['diagnosis', 'diagnosis', 'diagnosis', 'diagnosis']);
@@ -81,7 +107,8 @@ test('W1 order.get derives status reasons, coverage per line and missing data as
   assert.equal(ready.order.invoice_id, 'inv-ro-2035');
   assert.deepEqual(ready.order.external_ref, {app_id: 'insurer-claims', object_type: 'claim', object_id: 'CLM-76120'});
   const door = ready.lines.find(l => l.id === 'ln-01');
-  assert.deepEqual([door.amount_cents, door.covered_cents, door.customer_share_cents], [96000, 71000, 25000]);
+  // 5.9 hours at the shop's 162.50; the insurer pays them at its own 120.00.
+  assert.deepEqual([door.amount_cents, door.covered_cents, door.customer_share_cents], [95875, 70800, 25075]);
   assert.equal(door.coverage[0].payer.reference, 'CLM-76120', 'the payer\'s own reference is shown as received');
   assert.deepEqual(door.open_decisions, [], 'a completed line accepts no decision');
   assert.equal(ready.lines.find(l => l.id === 'ln-03').return_parts, true);

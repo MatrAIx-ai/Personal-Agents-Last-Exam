@@ -144,7 +144,8 @@ function vehicleHistory(ctx, data, args) {
   };
 }
 
-const policyGet = (ctx, data) => ({shop: shopView(data), policy: copy(data.policy), service_types: copy(data.service_types)});
+const policyGet = (ctx, data) => ({shop: shopView(data), policy: copy(data.policy), service_types: copy(data.service_types),
+  price_list: copy(data.price_list), catalog: copy(data.catalog)});
 
 function slotsSearch(ctx, data, args) {
   const type = rec.byId(data.service_types, args.service_type_id)

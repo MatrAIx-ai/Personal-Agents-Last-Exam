@@ -10,6 +10,9 @@
 // notice, receipt) is produced by replaying those visits through this App's
 // own handlers in time order, so each file is a state the App itself reaches.
 // There is no random input: the same sources always give the same files.
+// Line amounts come from the shop's price lists (dev/prices.cjs), whose level
+// over the two years follows two published price indexes kept in
+// data/evaluation/anchor/.
 //
 //   node dev/generate-evaluation.cjs            write
 //   node dev/generate-evaluation.cjs --check    compare only; exit 1 on drift
@@ -22,6 +25,7 @@ const plugin = require('../plugin.cjs');
 const rec = require('../src/records.cjs');
 const time = require('../src/time.cjs');
 const {replay, withCalendar} = require('./replay.cjs');
+const prices = require('./prices.cjs');
 const history = require('./evaluation-history.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -73,6 +77,8 @@ function seedAsOf(accountId, at = history.CUT) {
   if (!Number.isFinite(Date.parse(at)) || Date.parse(at) > Date.parse(history.CUT)) throw Error('The history ends at ' + history.CUT + '; a seed can be taken at that time or earlier.');
   const out = replay({data: account.data(), binding: history.BINDING, steps: account.steps(), until: at});
   withCalendar(out.data, at);
+  // The price list in force at that time, with its catalog.
+  Object.assign(out.data, prices.listRecords(time.localDate(at, rec.zone(out.data))));
   out.check(at);
   if (rec.aheadOfClock(out.data, at) !== null) throw Error(accountId + ' holds a record dated after ' + at);
   return out.data;
@@ -104,13 +110,16 @@ function outputs() {
     files.push({file: DIR + '/' + account.file, text});
     entries.push(describe(account, data, text));
   }
-  const shop = history.ACCOUNTS[0].data().shop;
+  const shop = history.ACCOUNTS[0].data().shop, anchor = prices.anchor();
   const index = {
     schema: 'auto-repair-shop.evaluation-history.v1',
     generator: {tool: 'dev/generate-evaluation.cjs', version: VERSION, input: 'dev/evaluation-history.cjs', random_seed: null},
     shop: {id: shop.id, name: shop.name, time_zone: shop.timezone},
     window: history.WINDOW, taken_at: history.CUT,
     binding: DIR + '/binding.json', policies: 'fixtures/policies.json',
+    price_anchor: {directory: DIR + '/anchor', publisher: anchor.source.publisher, reference_month: anchor.reference.month,
+      series: anchor.source.series.map(s => ({id: s.id, title: s.title, file: DIR + '/anchor/' + s.file, sha256: s.sha256, retrieved_at: s.retrieved_at})),
+      price_lists: anchor.lists},
     files: entries,
     totals: {files: entries.length, records: entries.reduce((n, e) => n + e.records, 0), repair_orders: entries.reduce((n, e) => n + e.repair_orders.total, 0),
       vehicles: entries.reduce((n, e) => n + e.vehicles.length, 0)}
@@ -122,17 +131,26 @@ function outputs() {
     description: 'Evaluation history for the Auto Repair Shop Portal, ' + history.WINDOW.from + ' through ' + history.WINDOW.to + ': ' + entries.length
       + ' seeds, one per customer account of one fictional shop, with ' + index.totals.vehicles + ' vehicles and ' + index.totals.repair_orders
       + ' repair orders. The files, how to load and query them, and the date-coverage report are in data/evaluation/ (README.md, index.json, coverage.md). '
-      + 'Separate from the small packaged seed that contribution/dataset.json describes. Not derived from any real shop, insurer, vehicle or customer record.',
+      + 'Separate from the small packaged seed that contribution/dataset.json describes. Not derived from any real shop, insurer, vehicle or customer record. '
+      + 'The level of its prices over the two years follows two published consumer price indexes (data/evaluation/anchor/).',
     record_source_ids: ['generated-evaluation-history'],
     sources: [{
       source_id: 'generated-evaluation-history', kind: 'synthetic',
       description: 'Written by the package\'s own generator. The customers, vehicles, visits, findings, prices and payer answers are hand-authored and fictional; every repair order, '
         + 'estimate, coverage record, invoice, ledger entry, notice and receipt is produced by running the App\'s own handlers in time order, the customer\'s actions as tool calls '
-        + 'and everything else as Infra events. No external collection, scraping, copied price list or real record.',
+        + 'and everything else as Infra events. No scraping, copied price list or real record. Line amounts are computed from the shop\'s own invented price list, '
+        + 'cast back over the window with the price indexes of the second source.',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
       generation: {method: 'deterministic script', tool: 'dev/generate-evaluation.cjs', tool_version: VERSION, seed: null,
         parameters: {seeds: entries.length, accounts: entries.length, vehicles: index.totals.vehicles, repair_orders: index.totals.repair_orders,
           time_zone: shop.timezone, window_from: history.WINDOW.from, window_to: history.WINDOW.to, taken_at: history.CUT}}
+    }, {
+      source_id: 'bls-cpi-motor-vehicle', kind: 'collected',
+      description: 'Real, published data used as the price anchor: ' + anchor.source.series.map(s => s.id + ', ' + s.title).join('; ') + '. Monthly index values for '
+        + anchor.months.service[0] + ' through ' + anchor.months.service.at(-1) + ', kept as retrieved in data/evaluation/anchor/. No App record is taken from it: it sets how the '
+        + 'shop\'s invented prices move between its four price lists, with ' + anchor.reference.month + ' as the reference month.',
+      uri: anchor.source.series[0].page, license: 'Public domain (U.S. Bureau of Labor Statistics); cited as the source', usage: 'permitted',
+      collection: {method: anchor.source.collected.method, collected_at: anchor.source.series[0].retrieved_at}, generation: null
     }],
     transformations: ['Timestamps carry the shop\'s UTC offset on their own day (' + shop.timezone + '); record IDs are assigned by the App as each step is replayed.'],
     expected_counts: {records: index.totals.records, assets: 0},

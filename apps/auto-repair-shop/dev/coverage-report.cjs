@@ -15,6 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const plugin = require('../plugin.cjs');
 const time = require('../src/time.cjs');
+const prices = require('./prices.cjs');
 
 const root = path.resolve(__dirname, '..');
 const DIR = path.join(root, 'data/evaluation');
@@ -66,10 +67,15 @@ function report() {
   const facts = [], unreadable = [], files = [];
   let records = 0, scheduled = 0;
   const scheduledDates = new Set();
+  // Counted for the section on variation: when repair orders were opened, what lines cost, and the calendar ahead.
+  const openedOn = Object.fromEntries(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map(d => [d, 0])), amounts = [], ahead = new Map();
   for (const entry of index.files) {
     const text = fs.readFileSync(path.join(DIR, entry.file), 'utf8'), data = JSON.parse(text);
     const count = plugin.records(data).length;
     records += count;
+    for (const order of data.orders) openedOn[time.local(order.opened_at, zone).weekday]++;
+    for (const estimate of data.estimates) for (const line of estimate.lines) amounts.push(line.amount_cents);
+    for (const slot of data.slots) if (Date.parse(slot.start) > Date.parse(index.taken_at)) ahead.set(slot.id, slot);
     files.push({file: 'data/evaluation/' + entry.file, account_id: entry.account_id, sha256: sha256(text), records: count});
     for (const spec of OCCURRED) {
       for (const [id, value] of spec.rows(data)) {
@@ -114,13 +120,42 @@ function report() {
     return [value, {facts: list.length, distinct_dates: distinct(list).size, earliest: list[0].date, latest: list[list.length - 1].date}];
   }));
   const readable = counted.filter(f => f.source.startsWith('activity'));
+  // ---- variation ----
+  const tally = list => { const out = new Map(); for (const v of list) out.set(v, (out.get(v) || 0) + 1); return out; };
+  const repeated = [...tally(amounts).entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  const calendar = [...ahead.values()].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  const categories = [...new Set(calendar.map(s => s.category))].sort();
+  const variation = {
+    repair_orders_opened_by_weekday: openedOn,
+    line_amounts: {lines: amounts.length, distinct_amounts: repeated.length, whole_dollars: amounts.filter(a => a % 100 === 0).length,
+      multiples_of_five_dollars: amounts.filter(a => a % 500 === 0).length, most_repeated: repeated.slice(0, 5).map(([amount_cents, lines]) => ({amount_cents, lines}))},
+    calendar_ahead: {slots: calendar.length, days: new Set(calendar.map(s => time.localDate(s.start, zone))).size,
+      by_category: Object.fromEntries(categories.map(category => {
+        const list = calendar.filter(s => s.category === category);
+        return [category, {slots: list.length, times_of_day: [...new Set(list.map(s => time.local(s.start, zone).time))].sort(),
+          places: Object.fromEntries([...tally(list.map(s => s.capacity)).entries()].sort()),
+          free_places: Object.fromEntries([...tally(list.map(s => s.capacity - s.taken)).entries()].sort()),
+          // The free places of the first twelve slots, in calendar order, as a reader of the list meets them.
+          first_twelve_free: list.slice(0, 12).map(s => s.capacity - s.taken)}];
+      }))}
+  };
+  // ---- the real source data ----
+  const anchor = prices.anchor();
+  const series = anchor.source.series.map(s => {
+    const body = fs.readFileSync(path.join(prices.ANCHOR_DIR, s.file), 'utf8');
+    const months = anchor.months[s.id === 'CUUR0000SETD' ? 'service' : 'parts'];
+    return {id: s.id, title: s.title, used_for: s.used_for, file: 'data/evaluation/anchor/' + s.file, request: s.request, page: s.page, retrieved_at: s.retrieved_at,
+      sha256: sha256(body), sha256_as_recorded: s.sha256, monthly_values: months.length, first_month: months[0], last_month: months.at(-1)};
+  });
+  const price_anchor = {publisher: anchor.source.publisher, dataset: anchor.source.dataset, reuse: anchor.source.reuse, reuse_statement: anchor.source.reuse_statement,
+    collected: anchor.source.collected, not_published: anchor.source.not_published, reference: anchor.reference, series, price_lists: anchor.lists};
   return {
     schema: 'auto-repair-shop.evaluation-coverage.v1',
     scope: 'The ' + files.length + ' seed files of data/evaluation/. The packaged seed fixtures/minimal.json is in no total.',
     window: index.window, time_zone: zone, taken_at: index.taken_at,
     generator: index.generator, files,
     totals: {
-      records, real_records: 0, synthetic_records: records,
+      records, real_records: 0, synthetic_records: records, real_source_values: series.reduce((n, s) => n + s.monthly_values, 0),
       dated_facts: facts.length, counted: counted.length, before_the_window: facts.filter(f => f.scope === 'before the window').length,
       after_the_window: facts.filter(f => f.scope === 'after the window').length, unreadable_dates: unreadable.length,
       distinct_dates: dates.length, distinct_dates_in_activity_lists: distinct(readable).size,
@@ -129,7 +164,7 @@ function report() {
       scheduled_values_not_counted: scheduled, scheduled_distinct_dates: scheduledDates.size
     },
     by_account: group('account'), by_source: group('source'), by_actor: group('actor'), by_field: group('field'),
-    by_month: months, by_weekday: weekdays, gaps_of_14_days_or_more: gaps, unreadable, dates, facts
+    by_month: months, by_weekday: weekdays, gaps_of_14_days_or_more: gaps, variation, price_anchor, unreadable, dates, facts
   };
 }
 
@@ -140,6 +175,7 @@ function sample() {
   return rows.map(r => '| `' + r.at + '` | ' + (r.kind ? 'notice, ' + r.kind : 'receipt, ' + r.action) + ' | ' + r.text.replace(/\|/g, '\\|') + ' |');
 }
 
+const usd = cents => '$' + (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 function markdown(r) {
   const t = r.totals, row = cells => '| ' + cells.join(' | ') + ' |';
   const table = (head, align, rows) => [row(head), row(align), ...rows.map(row)];
@@ -156,14 +192,17 @@ function markdown(r) {
     ...table(['', ''], [':---', ':---'], [
       ['Records in the seed files', t.records],
       ['Real records / synthetic records', t.real_records + ' / ' + t.synthetic_records],
+      ['Real source values kept beside the records (the price anchor)', t.real_source_values],
       ['Dated facts', t.dated_facts + ' (' + t.counted + ' in the window, ' + t.before_the_window + ' before it, ' + t.after_the_window + ' after it)'],
       ['**Distinct dates with activity, all accounts and sources, counted once**', '**' + t.distinct_dates + '**'],
       ['Distinct dates in the activity lists an Agent reads (notices and receipts)', t.distinct_dates_in_activity_lists],
       ['Earliest and latest date', t.earliest + ' and ' + t.latest],
       ['Months with activity', t.months_with_activity + ' of ' + t.months_in_window],
       ['Scheduled values, not counted', t.scheduled_values_not_counted + ' on ' + t.scheduled_distinct_dates + ' dates']]), '',
-    'Every record is synthetic. The shop, its customers, vehicles, payers and prices are fictional, so there is no real source to collect from and no real record from around November 2026 or any other time; no record is presented as an observed fact. '
-      + 'Run records are produced by replaying hand-authored visits through the App\'s own handlers (`' + r.generator.tool + '` ' + r.generator.version + ', input `' + r.generator.input + '`, no random seed).', '',
+    'Every record in the seed files is synthetic. The shop, its customers, vehicles, payers and catalog are fictional, and no record is presented as an observed fact. '
+      + 'Run records are produced by replaying hand-authored visits through the App\'s own handlers (`' + r.generator.tool + '` ' + r.generator.version + ', input `' + r.generator.input + '`, no random seed). '
+      + 'One thing is real: how the price level moves over the two years. It follows ' + r.price_anchor.series.length + ' published price indexes, ' + t.real_source_values
+      + ' monthly values retrieved in November 2026 and kept apart from the records; see "Real source data" below.', '',
     'The total is for the three accounts together. It is not one customer\'s history: a Task that selects one account and a cut-off date counts its own.', '',
     '## By month', '',
     ...table(['Month', 'Distinct dates', 'Dated facts', 'by the customer', 'by the shop', 'by a payer', 'Repair orders opened', 'Accounts'],
@@ -184,6 +223,32 @@ function markdown(r) {
     'Stretches of 14 days or more in the window with no dated fact in any file. A repair shop sees one customer a few times a year, so three accounts leave such stretches; no record was added to close one.', '',
     ...(r.gaps_of_14_days_or_more.length ? table(['From', 'To', 'Days'], [':---', ':---', '---:'], r.gaps_of_14_days_or_more.map(g => [g.from, g.to, g.days])) : ['None.']), '',
     'Dates by weekday: ' + Object.entries(r.by_weekday).map(([d, n]) => d + ' ' + n).join(', ') + '. The shop is closed on Sunday; a Sunday date is a customer acting online.', '',
+    '## Real source data: the price anchor', '',
+    'The shop is fictional, so there is no shop record to collect. What is collected is the published price level of this kind of work: two monthly indexes of the '
+      + r.price_anchor.publisher + ' (' + r.price_anchor.dataset + '). They are stored as retrieved in [anchor/](anchor/README.md) and are the only real data in the package.', '',
+    ...table(['Series', 'Title', 'Sets', 'Monthly values', 'Retrieved', 'SHA-256 of the stored response'], [':---', ':---', ':---', ':---', ':---', ':---'],
+      r.price_anchor.series.map(s => ['[`' + s.id + '`](' + s.page + ')', s.title, s.used_for, s.monthly_values + ', ' + s.first_month + ' to ' + s.last_month, s.retrieved_at, '`' + s.sha256 + '`'])), '',
+    'Reuse: ' + r.price_anchor.reuse + ' (' + r.price_anchor.reuse_statement + ') ' + r.price_anchor.not_published.map(n => n.reason).join(' '), '',
+    'How it is used. The shop\'s catalog prices are written by hand at the level of ' + r.price_anchor.reference.month + ', the latest month published on the day of retrieval (hourly rate '
+      + usd(r.price_anchor.reference.labor_rate_cents) + '). The shop revises its list each January and July from the index of the November or May before. A list\'s price is the reference price '
+      + 'times index(list month) / index(' + r.price_anchor.reference.month + '): the earlier lists are cast back from the latest real value, and a line of an estimate is priced from the list in force on the day the estimate is issued. '
+      + 'The indexes measure national averages; they say nothing about this shop, and no index value appears in a record.', '',
+    ...table(['Price list', 'In force from', 'Index month', 'Maintenance and repair', 'Parts and equipment', 'Hourly labor rate'], [':---', ':---', ':---', '---:', '---:', '---:'], [
+      ...r.price_anchor.price_lists.map(l => ['`' + l.version + '`', l.effective_from, l.index_month, l.service_index.toFixed(3) + ' (x ' + l.service_ratio.toFixed(4) + ')',
+        l.parts_index.toFixed(3) + ' (x ' + l.parts_ratio.toFixed(4) + ')', usd(l.labor_rate_cents)]),
+      ['reference', '', r.price_anchor.reference.month, r.price_anchor.reference.service_index.toFixed(3), r.price_anchor.reference.parts_index.toFixed(3), usd(r.price_anchor.reference.labor_rate_cents)]]), '',
+    '## Variation', '',
+    'Counts a reader would make to see whether the records look generated.', '',
+    '- Repair orders opened, by weekday: ' + Object.entries(r.variation.repair_orders_opened_by_weekday).map(([d, n]) => d + ' ' + n).join(', ') + '. The shop takes vehicles in from Monday to Friday.',
+    '- Estimate lines: ' + r.variation.line_amounts.lines + ', with ' + r.variation.line_amounts.distinct_amounts + ' distinct amounts; ' + r.variation.line_amounts.whole_dollars + ' are whole dollars and '
+      + r.variation.line_amounts.multiples_of_five_dollars + ' are multiples of five dollars. The amounts that repeat most are catalog items quoted more than once from the same list: '
+      + r.variation.line_amounts.most_repeated.map(m => usd(m.amount_cents) + ' on ' + m.lines + ' lines').join(', ') + '. '
+      + 'The two lines of repair order `ro-2041` and the bumper cover of `ro-2166` are whole dollars because they are the approved proposal\'s own example events.',
+    '- The drop-off calendar ahead of the seeds (' + r.variation.calendar_ahead.slots + ' slots on ' + r.variation.calendar_ahead.days + ' days). Each category has its own times of day and places; '
+      + 'a place fills as its day comes closer, by the slot\'s own ID, with no cycle over the calendar (`dev/replay.cjs`):', '',
+    ...table(['Category', 'Slots', 'Times of day', 'Slots by places', 'Slots by free places', 'Free places of the first twelve slots'], [':---', '---:', ':---', ':---', ':---', ':---'],
+      Object.entries(r.variation.calendar_ahead.by_category).map(([category, c]) => [category, c.slots, c.times_of_day.join(', '),
+        Object.entries(c.places).map(([k, n]) => n + ' with ' + k).join(', '), Object.entries(c.free_places).map(([k, n]) => n + ' with ' + k).join(', '), c.first_twelve_free.join(' ')])), '',
     '## Files', '',
     ...table(['File', 'Account', 'Records', 'SHA-256'], [':---', ':---', '---:', ':---'], r.files.map(f => ['`' + f.file + '`', '`' + f.account_id + '`', f.records, '`' + f.sha256 + '`'])), '',
     '## Representative records', '',

@@ -150,7 +150,7 @@ test('W3 a line in progress or completed accepts no decision; a declined or held
   decide(f, 'est-2041-1', {'ln-02': 'hold'});
   decide(f, 'est-2041-1', {'ln-02': 'authorize'});
   assert.equal(lineOf(f, 'est-2041-1', 'ln-02').state, 'authorized');
-  refused(f, () => decide(f, 'est-2041-1', {'ln-02': 'authorize'}), 'invalid_state', /use revoke/);
+  refused(f, () => decide(f, 'est-2041-1', {'ln-02': 'authorize'}), 'invalid_state', /already authorized; revoke it/);
   refused(f, () => decide(f, 'est-2041-1', {'ln-02': 'decline'}), 'invalid_state');
   work(f, 'evt-c', '2026-03-10T09:00:00-04:00', 'ro-2041', {lines: [{line_id: 'ln-01', state: 'completed'}]});
   refused(f, () => decide(f, 'est-2041-1', {'ln-01': 'revoke'}), 'invalid_state', /completed and accepts no decision/);
@@ -179,10 +179,10 @@ test('W3 a preview is a read: it stores nothing and reports what the write would
   assert.deepEqual(seen.version, f.version, 'the preview returns the state version it was computed from');
   assert.equal(seen.acceptable, true);
   assert.deepEqual(seen.lines.map(l => [l.line_id, l.from_state, l.to_state, l.customer_share_cents]),
-    [['ln-01', 'pending', 'authorized', 24000], ['ln-02', 'pending', 'authorized', 31000], ['ln-06', 'pending', 'held', 0]]);
-  // 55,000 of repair lines reach the waiver threshold, so the 14,500 diagnostic fee would be waived.
+    [['ln-01', 'pending', 'authorized', 24375], ['ln-02', 'pending', 'authorized', 33581], ['ln-06', 'pending', 'held', 0]]);
+  // 243.75 + 335.81 = 579.56 of repair lines reach the waiver threshold of 500.00, so the 145.00 diagnostic fee would be waived.
   assert.deepEqual(seen.before, {customer_share_cents: 14500, exposure_cents: 0, fees_cents: 14500});
-  assert.deepEqual(seen.after, {customer_share_cents: 55000, exposure_cents: 0, fees_cents: 0});
+  assert.deepEqual(seen.after, {customer_share_cents: 24375 + 33581, exposure_cents: 0, fees_cents: 0});
   const result = decide(f, 'est-2038-1', {'ln-01': 'authorize', 'ln-02': 'authorize', 'ln-06': 'hold'});
   assert.equal(result.customer_share_cents, seen.after.customer_share_cents, 'the write did what the preview said');
 });
@@ -220,21 +220,21 @@ test('W3 a warranty request inside the window is pending, then approved: the cus
   assert.deepEqual(requested.warranty, {months: 12, miles: 12000, expires_on: '2026-10-01', expires_at_mileage: 43950, miles_since: 3990});
   assert.deepEqual([requested.coverage.state, requested.coverage.payer.kind, requested.coverage.warranty_of], ['pending', 'shop_warranty', {order_id: 'ro-1377', line_id: 'ln-01'}]);
   let line = f.call('estimate.get', {id: 'est-2038-1'}).estimate.lines.find(l => l.id === 'ln-04');
-  assert.deepEqual([line.customer_share_cents, line.exposed_cents], [14000, 14000], 'pending coverage counts as zero');
+  assert.deepEqual([line.customer_share_cents, line.exposed_cents], [14625, 14625], 'pending coverage counts as zero');
   assert.equal(f.data.receipts[f.data.receipts.length - 1].action, 'warranty.request');
   refused(f, () => f.call('warranty.request', WARRANTY), 'already_requested');
-  f.event(shopAnswer('evt-w1', '2026-03-02T11:00:00-05:00', [{line_id: 'ln-04', state: 'approved', approved_cents: 14000}]));
+  f.event(shopAnswer('evt-w1', '2026-03-02T11:00:00-05:00', [{line_id: 'ln-04', state: 'approved', approved_cents: 14625}]));
   line = f.call('estimate.get', {id: 'est-2038-1'}).estimate.lines.find(l => l.id === 'ln-04');
   assert.deepEqual([line.coverage[0].state, line.customer_share_cents, line.exposed_cents], ['approved', 0, 0]);
   decide(f, 'est-2038-1', {'ln-04': 'authorize'});
   const money = f.call('ledger.get', {id: 'ro-2038'}).totals;
-  assert.deepEqual([money.lines_cents, money.shop_warranty_cents, money.payer_outstanding_cents, money.customer_share_cents], [14000, 14000, 0, 14500],
+  assert.deepEqual([money.lines_cents, money.shop_warranty_cents, money.payer_outstanding_cents, money.customer_share_cents], [14625, 14625, 0, 14500],
     'the shop\'s own warranty is not a payer that still owes money; only the diagnostic fee is left');
 });
 
 test('W3 a warranty request outside the window is refused and leaves no coverage record', () => {
   const f = fixture(), coverage = f.data.coverage.length;
-  // ro-1012 was released on 2025-02-11: its 12 months ended on 2026-02-11.
+  // ro-1012 was released on 2025-02-10: its 12 months ended on 2026-02-10.
   refused(f, () => f.call('warranty.request', {...WARRANTY, prior_order_id: 'ro-1012', prior_line_id: 'ln-01'}), 'warranty_expired');
   assert.equal(f.data.coverage.length, coverage);
   // The months end with the calendar day; the miles end at the mileage, both inclusive.
@@ -243,7 +243,9 @@ test('W3 a warranty request outside the window is refused and leaves no coverage
   lastDay.call('warranty.request', WARRANTY);
   const nextDay = fixture();
   nextDay.advance('2026-10-02T00:10:00-04:00');
-  refused(nextDay, () => nextDay.call('warranty.request', WARRANTY), 'warranty_expired');
+  // The refusal names the two things that were checked: the day of the request, and the mileage read when the vehicle came in.
+  refused(nextDay, () => nextDay.call('warranty.request', WARRANTY), 'warranty_expired',
+    /ended on Thu, Oct 1, 2026 or at 43,950 miles, whichever came first\. This request was made on Fri, Oct 2, 2026, and the vehicle came in on Fri, Feb 27, 2026 at 35,940 miles\./);
   const withMileage = mileage => fixture({data: require('./support.cjs').withSeed(d => { d.orders.find(o => o.id === 'ro-2038').mileage = mileage; d.vehicles[0].mileage = mileage; })});
   withMileage(43950).call('warranty.request', WARRANTY);
   const over = withMileage(43951);

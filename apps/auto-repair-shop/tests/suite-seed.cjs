@@ -86,7 +86,7 @@ test('Seed: the validator checks references, line states against the order state
   invalid(d => { d.appointments.push({...d.appointments[0], id: 'apt-0413', seq: d.counters.next_seq++, slot_id: 'slot-20260303-1300-collision'}); }, /more than one booked appointment/);
   invalid(d => { const o = order(d, 'ro-1377'); Object.assign(o, {state: 'ready', released_at: null, released_to: null, warranty: null}); }, /more than one repair order that is not released/);
   invalid(d => { d.appointments[0].vehicle_id = 'veh-77'; }, /unknown vehicle/);
-  invalid(d => { d.appointments[0].slot_id = 'slot-20260302-0800-maintenance'; }, /another service category/);
+  invalid(d => { d.appointments[0].slot_id = 'slot-20260302-1100-maintenance'; }, /another service category/);
   invalid(d => { d.slots.find(s => s.id === 'slot-20260302-0800-collision').taken = 2; }, /more vehicles than its capacity/);
   // Line states against the order state.
   invalid(d => { const l = line(d, 'est-2035-1', 'ln-01'); l.state = 'in_progress'; l.completed_at = null; }, /cannot have a line in progress|must list/);
@@ -97,6 +97,14 @@ test('Seed: the validator checks references, line states against the order state
   invalid(d => { line(d, 'est-2038-1', 'ln-03').alternative_of = 'ln-77'; }, /alternative that is not another line/);
   invalid(d => { order(d, 'ro-2038').state = 'ready'; }, /must record when it became ready/);
   invalid(d => { order(d, 'ro-1377').released_to = 'ap-77'; }, /not on file/);
+  // An odometer does not run backwards: not past the vehicle's reading, and not below an earlier visit.
+  invalid(d => { order(d, 'ro-2038').mileage = d.vehicles.find(v => v.id === 'veh-01').mileage + 1; }, /more miles than its vehicle has on file/);
+  invalid(d => { order(d, 'ro-2038').mileage = order(d, 'ro-1377').mileage - 1; }, /fewer miles than an earlier visit/);
+  // The price list: a labor item is its book time at the hourly rate, and a part has a grade.
+  invalid(d => { d.catalog.find(i => i.kind === 'labor').price_cents += 1; }, /book time times the hourly rate/);
+  invalid(d => { d.catalog.find(i => i.kind === 'part').grade = null; }, /grade exactly when it is a part/);
+  invalid(d => { d.catalog.find(i => i.kind === 'sublet').minutes = 30; }, /book time exactly when it is a labor item/);
+  invalid(d => { d.catalog.push({...d.catalog[0]}); }, /Record IDs must be unique/);
   // Ledger sums.
   invalid(d => { d.invoices.find(i => i.order_id === 'ro-2035').total_cents += 1; }, /add up to/);
   invalid(d => { d.ledger_entries.find(e => e.order_id === 'ro-2035' && e.kind === 'invoice').amount_cents -= 100; }, /charged to the ledger exactly once/);

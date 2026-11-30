@@ -35,25 +35,26 @@ test('Fees: an order with every line declined becomes ready only by work.update 
 
 test('Fees: the diagnostic fee is waived at completion when the completed repair lines reach the threshold', () => {
   const f = fixture();
-  decide(f, 'est-2038-1', {'ln-01': 'authorize', 'ln-02': 'authorize'});   // 24,000 + 31,000 = 55,000 >= 50,000
+  decide(f, 'est-2038-1', {'ln-01': 'authorize', 'ln-02': 'authorize'});   // 24,375 + 33,581 = 57,956 >= 50,000
   assert.deepEqual(f.call('order.get', {id: 'ro-2038'}).fees, [{kind: 'diagnostic', description: 'Diagnostic fee', amount_cents: 14500, waived: true, projected: true, line_id: null}]);
   work(f, 'evt-s', '2026-03-02T10:00:00-05:00', 'ro-2038', {lines: [{line_id: 'ln-01', state: 'in_progress'}, {line_id: 'ln-02', state: 'in_progress'}]});
   ready(f, 'evt-r', '2026-03-02T15:00:00-05:00', 'ro-2038', {lines: [{line_id: 'ln-01', state: 'completed'}, {line_id: 'ln-02', state: 'completed'}]});
   const invoice = f.data.invoices.find(i => i.order_id === 'ro-2038');
-  assert.deepEqual([invoice.fees[0].waived, invoice.total_cents], [true, 55000]);
+  assert.deepEqual([invoice.fees[0].waived, invoice.total_cents], [true, 24375 + 33581]);
   assert.equal(totals(f, 'ro-2038').fees_cents, 0);
 });
 
 test('Fees: below the threshold the diagnostic fee is charged; the waiver counts completed lines, not authorized ones', () => {
   const f = fixture();
   decide(f, 'est-2038-1', {'ln-01': 'authorize', 'ln-02': 'authorize', 'ln-06': 'authorize'});
-  assert.equal(preview(f, 'est-2038-1', {'ln-04': 'hold'}).fees.diagnostic.waived_before, true, 'projected as waived while 67,000 is authorized');
+  assert.equal(preview(f, 'est-2038-1', {'ln-04': 'hold'}).fees.diagnostic.waived_before, true, 'projected as waived while 693.31 is authorized');
   // Only the fluid flush is started and completed; the other authorized lines never start.
   work(f, 'evt-s', '2026-03-02T10:00:00-05:00', 'ro-2038', {lines: [{line_id: 'ln-06', state: 'in_progress'}]});
   ready(f, 'evt-r', '2026-03-02T15:00:00-05:00', 'ro-2038', {lines: [{line_id: 'ln-06', state: 'completed'}]});
   const invoice = f.data.invoices.find(i => i.order_id === 'ro-2038');
   assert.deepEqual(invoice.lines.map(l => l.line_id), ['ln-06'], 'the invoice lists the completed lines only');
-  assert.deepEqual([invoice.fees[0].waived, invoice.total_cents], [false, 26500]);
+  // The flush alone is 0.7 h at 162.50 = 113.75; with the 145.00 fee the invoice is 258.75.
+  assert.deepEqual([invoice.fees[0].waived, invoice.total_cents], [false, 11375 + 14500]);
   assert.equal(lineOf(f, 'est-2038-1', 'ln-01').state, 'authorized', 'an authorized line that never started is not invoiced');
 });
 
@@ -97,6 +98,25 @@ test('Fees: revoking a special-order part costs the restocking fee only after th
   // The fee is on the final invoice.
   work(after, 'evt-r', '2026-03-06T09:00:00-05:00', 'ro-2041', {ready: true});
   assert.deepEqual(after.data.invoices.find(i => i.order_id === 'ro-2041').fees.map(f => [f.kind, f.amount_cents, f.waived]), [['restocking', 13650, false]]);
+});
+
+test('Fees: the restocking fee is the percentage to the nearest cent, and exactly half a cent is rounded up', () => {
+  const f = collision();
+  // 15% of 10.10 is 1.515, of 10.03 is 1.5045 and of 10.30 is 1.545.
+  f.event(event('evt-s1', '2026-03-05T09:00:00-05:00', 'estimate.issue', {order_id: 'ro-2041', estimate_id: 'est-2041-2', kind: 'supplement', lines: [
+    {line_id: 'ln-03', kind: 'part', grade: 'oem', special_order: true, description: 'Bumper clip set', amount_cents: 1010},
+    {line_id: 'ln-04', kind: 'part', grade: 'oem', special_order: true, description: 'Bumper retainer', amount_cents: 1003},
+    {line_id: 'ln-05', kind: 'part', grade: 'oem', special_order: true, description: 'Bumper bracket', amount_cents: 1030}]}));
+  decide(f, 'est-2041-2', {'ln-03': 'authorize', 'ln-04': 'authorize', 'ln-05': 'authorize'});
+  work(f, 'evt-p', '2026-03-05T10:00:00-05:00', 'ro-2041', {parts: ['ln-03', 'ln-04', 'ln-05'].map(line_id => ({line_id, status: 'ordered', eta: null}))});
+  const seen = preview(f, 'est-2041-2', {'ln-03': 'revoke', 'ln-04': 'revoke', 'ln-05': 'revoke'});
+  assert.deepEqual(seen.fees.restocking.map(r => [r.line_id, r.amount_cents]), [['ln-03', 152], ['ln-04', 150], ['ln-05', 155]]);
+  const charged = decide(f, 'est-2041-2', {'ln-03': 'revoke', 'ln-04': 'revoke', 'ln-05': 'revoke'});
+  assert.equal(charged.restocking_fee_cents, 152 + 150 + 155);
+  // The fee is named by the part it is for, and the policy states how it is rounded.
+  assert.deepEqual(f.call('order.get', {id: 'ro-2041'}).fees.map(x => x.description), ['Restocking fee for the special-order part “Bumper clip set” (OEM)',
+    'Restocking fee for the special-order part “Bumper retainer” (OEM)', 'Restocking fee for the special-order part “Bumper bracket” (OEM)']);
+  assert.equal(f.call('policy.get').policy.rules.restocking_rounding, 'nearest_cent_half_a_cent_rounds_up');
 });
 
 test('Fees: a part reported backordered before its line was authorized is not an ordered part', () => {
@@ -143,7 +163,7 @@ test('Fees: accrued storage is owed, blocks the release, and is posted in the sa
   const before = f.call('ledger.get', {id: 'ro-3001'});
   assert.deepEqual([before.storage.accrued_days, before.totals.storage_accrued_cents, before.totals.customer_due_cents], [2, 9000, 9000]);
   // The release event before the payment is rejected: nothing is posted and the order stays ready.
-  rejectedEvent(f, release('rel-1', '2026-03-06T10:05:00-05:00', 'account_holder'), /still owes 9000/);
+  rejectedEvent(f, release('rel-1', '2026-03-06T10:05:00-05:00', 'account_holder'), /still owes \$90\.00/);
   assert.equal(orderOf(f, 'ro-3001').state, 'ready');
   const seen = f.call('payment.preview', {id: 'ro-3001', amount_cents: 9000});
   assert.deepEqual([seen.acceptable, seen.toward_customer_due_cents, seen.fronting_payer_cents, seen.storage_to_post_cents, seen.storage_days_to_post], [true, 9000, 0, 9000, 2]);

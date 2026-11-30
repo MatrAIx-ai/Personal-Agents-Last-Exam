@@ -4,7 +4,7 @@
 const time = require('./time.cjs');
 
 // Every collection whose rows are objects with an id. Core counts these.
-const COLLECTIONS = ['service_types', 'vehicles', 'authorized_persons', 'payment_methods', 'slots', 'appointments', 'orders',
+const COLLECTIONS = ['service_types', 'catalog', 'vehicles', 'authorized_persons', 'payment_methods', 'slots', 'appointments', 'orders',
   'estimates', 'coverage', 'invoices', 'ledger_entries', 'notices', 'receipts'];
 // Rows the App numbers in the order they were made.
 const SEQUENCED = ['appointments', 'orders', 'estimates', 'coverage', 'invoices', 'ledger_entries', 'notices', 'receipts'];
@@ -49,9 +49,6 @@ const entriesOf = (data, orderId) => data.ledger_entries.filter(e => e.order_id 
 const serviceType = (data, order) => order.service_type_id ? byId(data.service_types, order.service_type_id) : null;
 const diagnostic = (data, order) => Boolean(serviceType(data, order) && serviceType(data, order).diagnostic);
 const personOnFile = (data, person) => person === ACCOUNT_HOLDER || data.authorized_persons.some(p => p.id === person);
-const personName = (data, person) => person === ACCOUNT_HOLDER ? 'the account holder'
-  : ((byId(data.authorized_persons, person) || {}).display_name || person) + ' (' + person + ')';
-const vehicleName = vehicle => vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model + ' (' + vehicle.id + ')';
 
 // ---- activity -------------------------------------------------------------------
 function addNotice(data, at, kind, text, refs) {
@@ -89,5 +86,5 @@ function aheadOfClock(data, now) {
 
 module.exports = {COLLECTIONS, SEQUENCED, ACCOUNT_HOLDER, AUTHORIZED_STATES, collections, rows, byId, zone, bySeq, allocate, nextSeq,
   bookedAppointment, remaining, started, currentOrder, estimatesOf, linesOf, findLine, liveLines, authorized, alternatives,
-  invoiceOf, coverageOf, entriesOf, serviceType, diagnostic, personOnFile, personName, vehicleName, addNotice, addReceipt,
+  invoiceOf, coverageOf, entriesOf, serviceType, diagnostic, personOnFile, addNotice, addReceipt,
   latestRecord, aheadOfClock};

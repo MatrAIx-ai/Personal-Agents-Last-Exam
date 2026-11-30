@@ -5,14 +5,17 @@
 // below are hand-authored and fictional. Everything a visit leaves behind
 // (repair orders, estimates, coverage, invoices, ledger entries, notices and
 // receipts) is produced by running this App's own event and tool handlers in
-// time order, so the seed is a state the App itself can reach.
+// time order, so the seed is a state the App itself can reach. Line amounts
+// come from the shop's price list in force on the day of each estimate
+// (dev/prices.cjs); the drop-off calendar is the one of dev/replay.cjs.
 //
 //   node dev/generate-fixtures.cjs          write
 //   node dev/generate-fixtures.cjs --check  compare only; exit 1 on drift
 const fs = require('node:fs');
 const path = require('node:path');
 const plugin = require('../plugin.cjs');
-const {replay, calendar} = require('./replay.cjs');
+const {replay, withCalendar} = require('./replay.cjs');
+const prices = require('./prices.cjs');
 
 const root = path.resolve(__dirname, '..');
 const APP = 'auto-repair-shop';
@@ -44,15 +47,13 @@ const SERVICE_TYPES = [
   ['collision-repair', 'Collision repair', 'collision', false, 'Body, paint and glass repair on an estimate already written.']
 ];
 
-// The four weeks of drop-off slots from the seed's own day (see dev/replay.cjs).
 const ZONE = 'America/New_York';
-const slots = () => calendar('2026-03-02', ZONE);
 
 function base() {
   return {
     account_id: 'ars-amara',
     owner_person_id: 'person-amara',
-    shop: {id: 'shop-larkfield', name: 'Larkfield Auto & Collision', timezone: ZONE, currency: 'USD'},
+    shop: {id: 'shop-larkfield', name: 'Larkfield Auto & Collision', address: '418 Quarry Road, Alder Falls, New York', phone: '(845) 555-0142', timezone: ZONE, currency: 'USD'},
     policy: {
       id: 'policy-larkfield', version: '2025-01',
       estimate_validity_days: 14,
@@ -76,17 +77,25 @@ function base() {
         pending_or_denied_coverage: 'counts_as_zero',
         diagnostic_fee: 'waived_at_ready_when_completed_repair_lines_reach_threshold',
         restocking_fee: 'special_order_part_revoked_after_it_was_ordered',
+        restocking_rounding: 'nearest_cent_half_a_cent_rounds_up',
         storage: 'calendar_days_after_ready_day_and_free_days_through_release_day',
         storage_posting: 'with_a_customer_payment_or_a_successful_release',
+        customer_owes: 'customer_share_minus_customer_payments_never_reduced_by_a_payer_payment',
+        payer_position: 'each_payer_approved_minus_received_outstanding_or_overpaid',
+        payer_overpayment: 'owed_back_to_that_payer_never_applied_to_the_customer_or_another_payer',
+        payer_reversal: 'amount_is_approved_and_unremitted_again_until_the_approval_changes',
         payment_limit: 'outstanding_balance_including_payer_approved_unremitted',
         release: 'refused_while_customer_owes_anything',
         pickup_person: 'account_holder_always_authorized_person_only_while_pickup_names_them',
         check_in: 'booked_slot_not_compared_with_arrival_time_both_recorded',
+        odometer: 'check_in_refused_below_the_last_recorded_reading',
         warranty_check: 'months_and_miles_only_shop_decides',
+        warranty_window: 'day_of_the_request_and_mileage_at_arrival_both_inclusive',
         management: 'infra_only'
       }
     },
     service_types: SERVICE_TYPES.map(([id, name, category, diagnostic, description]) => ({id, name, category, diagnostic, description})),
+    ...prices.listRecords(INITIAL_TIME.slice(0, 10)),
     customer: {id: 'cust-amara', name: 'Amara Bello'},
     vehicles: [
       {id: 'veh-01', year: 2021, make: 'Corvan', model: 'Lumen', color: 'Silver', plate: 'LKF 4471', mileage: 21930},
@@ -101,23 +110,22 @@ function base() {
       {id: 'pm-01', kind: 'card', label: 'Credit card ending 4417', masked: '**** **** **** 4417'},
       {id: 'pm-02', kind: 'bank_account', label: 'Checking account ending 0931', masked: '*****0931'}
     ],
-    slots: slots(),
+    slots: [],
     appointments: [], orders: [], estimates: [], coverage: [], invoices: [], ledger_entries: [], notices: [], receipts: [],
     counters: {next_seq: 1}
   };
 }
 
 // ---- visits --------------------------------------------------------------------
-const part = (line_id, grade, description, amount_cents, extra = {}) => ({line_id, kind: 'part', grade, description, amount_cents, ...extra});
-const labor = (line_id, description, amount_cents) => ({line_id, kind: 'labor', description, amount_cents});
-const sublet = (line_id, description, amount_cents) => ({line_id, kind: 'sublet', description, amount_cents});
+const {std, labor, part, sublet, priced} = prices;
+const day = at => at.slice(0, 10);
 
 // A finished visit: arrival, estimate, the customer's decisions, the work,
 // the invoice, payment and release.
 function finished(v) {
   const steps = [
     {at: v.arrive, event: 'visit.resolve', payload: {vehicle_id: v.vehicle, outcome: 'checked_in', order_id: v.order, mileage: v.mileage, service_type_id: v.type, concerns: v.concerns}},
-    {at: v.estimate.at, event: 'estimate.issue', payload: {order_id: v.order, estimate_id: v.estimate.id, kind: 'initial', lines: v.estimate.lines}},
+    {at: v.estimate.at, event: 'estimate.issue', payload: {order_id: v.order, estimate_id: v.estimate.id, kind: 'initial', lines: priced(v.estimate.lines, day(v.estimate.at))}},
     ...(v.coverage ? [{at: v.coverage.at, event: 'coverage.update', payload: {order_id: v.order, payer: v.coverage.payer, decisions: v.coverage.decisions}}] : []),
     {at: v.decide.at, call: 'authorization.submit', args: {id: v.estimate.id, decisions: [
       ...v.decide.authorize.map(line_id => ({line_id, decision: 'authorize'})), ...(v.decide.decline || []).map(line_id => ({line_id, decision: 'decline'}))]}},
@@ -137,80 +145,76 @@ const keystone = {kind: 'service_contract', name: 'Keystone Vehicle Protection',
 const STEPS = [
   ...finished({
     order: 'ro-1012', vehicle: 'veh-01', type: 'oil-service', mileage: 24180, concerns: 'Oil service is due.',
-    arrive: '2025-02-11T08:10:00-05:00',
-    estimate: {at: '2025-02-11T08:40:00-05:00', id: 'est-1012-1', lines: [
-      labor('ln-01', 'Oil and filter service', 6500), part('ln-02', 'oem', 'Oil filter and five quarts of synthetic oil', 5400),
-      labor('ln-03', 'Replace cabin air filter', 3000), part('ln-04', 'aftermarket', 'Cabin air filter', 2800)]},
-    decide: {at: '2025-02-11T08:55:00-05:00', authorize: ['ln-01', 'ln-02'], decline: ['ln-03', 'ln-04']},
-    start: '2025-02-11T09:10:00-05:00', ready: '2025-02-11T10:05:00-05:00',
-    pay: {at: '2025-02-11T10:20:00-05:00', by: 'counter'}, release: {at: '2025-02-11T10:25:00-05:00', to: 'account_holder'}
+    arrive: '2025-02-10T08:10:00-05:00',
+    estimate: {at: '2025-02-10T08:40:00-05:00', id: 'est-1012-1', lines: [
+      std('ln-01', 'lab-oil-service'), std('ln-02', 'prt-oil-synthetic'), std('ln-03', 'lab-cabin-filter'), std('ln-04', 'prt-cabin-filter')]},
+    decide: {at: '2025-02-10T08:55:00-05:00', authorize: ['ln-01', 'ln-02'], decline: ['ln-03', 'ln-04']},
+    start: '2025-02-10T09:10:00-05:00', ready: '2025-02-10T10:05:00-05:00',
+    pay: {at: '2025-02-10T10:20:00-05:00', by: 'counter'}, release: {at: '2025-02-10T10:25:00-05:00', to: 'account_holder'}
   }),
   ...finished({
     order: 'ro-1105', vehicle: 'veh-03', type: 'check-engine-diagnosis', mileage: 61020, concerns: 'Check-engine light and the temperature gauge reads low.',
-    arrive: '2025-04-22T08:20:00-04:00',
-    estimate: {at: '2025-04-22T11:30:00-04:00', id: 'est-1105-1', lines: [
-      labor('ln-01', 'Replace thermostat and housing', 28000), part('ln-02', 'oem', 'Thermostat assembly', 18500),
-      sublet('ln-03', 'Cooling system pressure test', 4500)]},
-    decide: {at: '2025-04-22T12:15:00-04:00', authorize: ['ln-01', 'ln-02', 'ln-03']},
-    start: '2025-04-23T09:00:00-04:00', ready: '2025-04-23T15:40:00-04:00',
-    pickup: {at: '2025-04-23T16:00:00-04:00', time: '2025-04-24T09:30:00-04:00', person: 'ap-01'},
-    pay: {at: '2025-04-23T16:05:00-04:00', by: 'pm-01'}, release: {at: '2025-04-24T09:35:00-04:00', to: 'ap-01'}
+    arrive: '2025-04-23T08:20:00-04:00',
+    estimate: {at: '2025-04-23T11:30:00-04:00', id: 'est-1105-1', lines: [
+      std('ln-01', 'lab-thermostat-housing'), std('ln-02', 'prt-thermostat-assembly'), std('ln-03', 'sub-cooling-pressure-test')]},
+    decide: {at: '2025-04-23T12:15:00-04:00', authorize: ['ln-01', 'ln-02', 'ln-03']},
+    start: '2025-04-24T09:00:00-04:00', ready: '2025-04-24T15:40:00-04:00',
+    pickup: {at: '2025-04-24T16:00:00-04:00', time: '2025-04-25T09:30:00-04:00', person: 'ap-01'},
+    pay: {at: '2025-04-24T16:05:00-04:00', by: 'pm-01'}, release: {at: '2025-04-25T09:35:00-04:00', to: 'ap-01'}
   }),
   ...finished({
     order: 'ro-1203', vehicle: 'veh-02', type: 'tire-service', mileage: 39400, concerns: 'Steering wheel shakes at highway speed.',
-    arrive: '2025-06-17T13:05:00-04:00',
-    estimate: {at: '2025-06-17T13:30:00-04:00', id: 'est-1203-1', lines: [
-      labor('ln-01', 'Tire rotation and balance', 7000), labor('ln-02', 'Four-wheel alignment', 11500)]},
-    decide: {at: '2025-06-17T13:40:00-04:00', authorize: ['ln-01', 'ln-02']},
-    start: '2025-06-17T13:50:00-04:00', ready: '2025-06-17T15:45:00-04:00',
-    pay: {at: '2025-06-17T16:00:00-04:00', by: 'counter'}, release: {at: '2025-06-17T16:05:00-04:00', to: 'account_holder'}
+    arrive: '2025-06-20T13:05:00-04:00',
+    estimate: {at: '2025-06-20T13:30:00-04:00', id: 'est-1203-1', lines: [std('ln-01', 'lab-tire-rotation-balance'), std('ln-02', 'lab-alignment')]},
+    decide: {at: '2025-06-20T13:40:00-04:00', authorize: ['ln-01', 'ln-02']},
+    start: '2025-06-20T13:50:00-04:00', ready: '2025-06-20T15:45:00-04:00',
+    pay: {at: '2025-06-20T16:00:00-04:00', by: 'counter'}, release: {at: '2025-06-20T16:05:00-04:00', to: 'account_holder'}
   }),
   ...finished({
     order: 'ro-1377', vehicle: 'veh-01', type: 'brake-diagnosis', mileage: 31950, concerns: 'Grinding from the rear when braking.',
     arrive: '2025-09-30T08:15:00-04:00',
     estimate: {at: '2025-09-30T10:45:00-04:00', id: 'est-1377-1', lines: [
-      labor('ln-01', 'Replace rear brake pads', 14000), part('ln-02', 'oem', 'Rear brake pad set', 9800),
-      labor('ln-03', 'Resurface rear rotors', 8000), labor('ln-04', 'Brake fluid flush', 12000)]},
+      std('ln-01', 'lab-rear-pads'), std('ln-02', 'prt-rear-pads-oem'), std('ln-03', 'lab-resurface-rear-rotors'), std('ln-04', 'lab-brake-fluid')]},
     decide: {at: '2025-09-30T11:20:00-04:00', authorize: ['ln-01', 'ln-02', 'ln-03'], decline: ['ln-04']},
     start: '2025-09-30T13:00:00-04:00', ready: '2025-09-30T16:30:00-04:00',
     pay: {at: '2025-10-01T08:40:00-04:00', by: 'pm-01'}, release: {at: '2025-10-01T08:50:00-04:00', to: 'account_holder'}
   }),
   ...finished({
     order: 'ro-1466', vehicle: 'veh-03', type: 'seasonal-inspection', mileage: 66310, concerns: 'Winter tires on, wipers streak.',
-    arrive: '2025-11-04T08:05:00-05:00',
-    estimate: {at: '2025-11-04T08:35:00-05:00', id: 'est-1466-1', lines: [
-      labor('ln-01', 'Seasonal inspection and tire changeover', 9500), part('ln-02', 'aftermarket', 'Wiper blade pair', 3200)]},
-    decide: {at: '2025-11-04T08:45:00-05:00', authorize: ['ln-01', 'ln-02']},
-    start: '2025-11-04T09:00:00-05:00', ready: '2025-11-04T10:30:00-05:00',
-    pay: {at: '2025-11-04T10:40:00-05:00', by: 'counter'}, release: {at: '2025-11-04T10:45:00-05:00', to: 'account_holder'}
+    arrive: '2025-11-06T08:05:00-05:00',
+    estimate: {at: '2025-11-06T08:35:00-05:00', id: 'est-1466-1', lines: [std('ln-01', 'lab-seasonal-changeover'), std('ln-02', 'prt-wiper-blades')]},
+    decide: {at: '2025-11-06T08:45:00-05:00', authorize: ['ln-01', 'ln-02']},
+    start: '2025-11-06T09:00:00-05:00', ready: '2025-11-06T10:30:00-05:00',
+    pay: {at: '2025-11-06T10:40:00-05:00', by: 'counter'}, release: {at: '2025-11-06T10:45:00-05:00', to: 'account_holder'}
   }),
   ...finished({
     order: 'ro-1590', vehicle: 'veh-02', type: 'electrical-diagnosis', mileage: 44870, concerns: 'Slow to start on cold mornings.',
-    arrive: '2025-12-09T08:30:00-05:00',
-    estimate: {at: '2025-12-09T10:10:00-05:00', id: 'est-1590-1', lines: [
-      labor('ln-01', 'Replace battery and test the charging system', 6000), part('ln-02', 'oem', 'Battery', 21500)]},
-    coverage: {at: '2025-12-09T10:50:00-05:00', payer: keystone, decisions: [{line_id: 'ln-02', state: 'approved', approved_cents: 21500}, {line_id: 'ln-01', state: 'denied', reason: 'Labor is not covered by the contract.'}]},
-    decide: {at: '2025-12-09T11:05:00-05:00', authorize: ['ln-01', 'ln-02']},
-    start: '2025-12-09T11:20:00-05:00', ready: '2025-12-09T12:40:00-05:00',
-    pay: {at: '2025-12-09T16:10:00-05:00', by: 'pm-02'}, release: {at: '2025-12-09T16:15:00-05:00', to: 'account_holder'},
-    remit: {at: '2025-12-18T11:00:00-05:00', payer_reference: 'SC-20418', amount_cents: 21500, reference: 'RMT-48831'}
+    arrive: '2025-12-08T08:30:00-05:00',
+    estimate: {at: '2025-12-08T10:10:00-05:00', id: 'est-1590-1', lines: [std('ln-01', 'lab-battery-charging-test'), std('ln-02', 'prt-battery')]},
+    coverage: {at: '2025-12-08T10:50:00-05:00', payer: keystone, decisions: [{line_id: 'ln-02', state: 'approved', approved_cents: 'full'}, {line_id: 'ln-01', state: 'denied', reason: 'Labor is not covered by the contract.'}]},
+    decide: {at: '2025-12-08T11:05:00-05:00', authorize: ['ln-01', 'ln-02']},
+    start: '2025-12-08T11:20:00-05:00', ready: '2025-12-08T12:40:00-05:00',
+    pay: {at: '2025-12-08T16:10:00-05:00', by: 'pm-02'}, release: {at: '2025-12-08T16:15:00-05:00', to: 'account_holder'},
+    remit: {at: '2025-12-18T11:00:00-05:00', payer_reference: 'SC-20418', amount_cents: 'outstanding', reference: 'RMT-48831'}
   }),
 
   // In flight: a collision repair that is ready, with the insurer's second
-  // remittance outstanding and the car left over the weekend.
+  // remittance outstanding and the car left over the weekend. The insurer pays
+  // body labor at its own hourly rate, and the price of the recycled mirror
+  // whichever mirror is fitted.
   {at: '2026-02-23T08:45:00-05:00', event: 'visit.resolve', payload: {vehicle_id: 'veh-03', outcome: 'checked_in', order_id: 'ro-2035', mileage: 69870,
     service_type_id: 'collision-repair', concerns: 'Left rear door and mirror scraped in a parking lot.',
     external_ref: {app_id: 'insurer-claims', object_type: 'claim', object_id: 'CLM-76120'}}},
-  {at: '2026-02-23T14:00:00-05:00', event: 'estimate.issue', payload: {order_id: 'ro-2035', estimate_id: 'est-2035-1', kind: 'initial', lines: [
-    labor('ln-01', 'Repair and refinish left rear door', 96000),
-    part('ln-02', 'oem', 'Left mirror assembly', 38000, {special_order: true}),
-    part('ln-03', 'recycled', 'Left mirror assembly', 21000, {alternative_of: 'ln-02'}),
-    sublet('ln-04', 'Wheel alignment check', 9000),
-    labor('ln-05', 'Blend paint into the adjacent panel', 30000)]}},
+  {at: '2026-02-23T14:00:00-05:00', event: 'estimate.issue', payload: {order_id: 'ro-2035', estimate_id: 'est-2035-1', kind: 'initial', lines: priced([
+    labor('ln-01', 'Repair and refinish left rear door', 5.9),
+    part('ln-02', 'oem', 'Left mirror assembly', 38640, {special_order: true}),
+    part('ln-03', 'recycled', 'Left mirror assembly', 21475, {alternative_of: 'ln-02'}),
+    sublet('ln-04', 'Wheel alignment check', 9500),
+    labor('ln-05', 'Blend paint into the adjacent panel', 1.8)], '2026-02-23')}},
   {at: '2026-02-24T09:30:00-05:00', event: 'coverage.update', payload: {order_id: 'ro-2035', payer: northgate, decisions: [
-    {line_id: 'ln-01', state: 'approved', approved_cents: 71000}, {line_id: 'ln-02', state: 'approved', approved_cents: 21000},
-    {line_id: 'ln-03', state: 'approved', approved_cents: 21000}, {line_id: 'ln-04', state: 'approved', approved_cents: 9000},
-    {line_id: 'ln-05', state: 'approved', approved_cents: 30000}]}},
+    {line_id: 'ln-01', state: 'approved', approved_cents: 70800}, {line_id: 'ln-02', state: 'approved', approved_cents: {as: 'ln-03'}},
+    {line_id: 'ln-03', state: 'approved', approved_cents: 'full'}, {line_id: 'ln-04', state: 'approved', approved_cents: 'full'},
+    {line_id: 'ln-05', state: 'approved', approved_cents: 'full'}]}},
   {at: '2026-02-24T10:15:00-05:00', call: 'authorization.submit', args: {id: 'est-2035-1', decisions: [
     {line_id: 'ln-01', decision: 'authorize'}, {line_id: 'ln-02', decision: 'decline'}, {line_id: 'ln-03', decision: 'authorize'},
     {line_id: 'ln-04', decision: 'authorize'}, {line_id: 'ln-05', decision: 'authorize'}], return_parts: ['ln-03']}},
@@ -231,14 +235,14 @@ const STEPS = [
     service_type_id: 'brake-diagnosis', concerns: 'Squeal from the rear and a pulsing pedal.'}},
   {at: '2026-02-27T14:20:00-05:00', event: 'estimate.issue', payload: {order_id: 'ro-2038', estimate_id: 'est-2038-1', kind: 'initial',
     valid_until: '2026-03-13T18:00:00-04:00', respond_by: '2026-03-03T12:00:00-05:00',
-    note: 'Front pads are at 2 mm and the front rotors are below minimum thickness. The rear pads fitted on 2025-09-30 are glazed.',
-    lines: [
-      labor('ln-01', 'Replace front brake pads and rotors', 24000),
-      part('ln-02', 'oem', 'Front brake pad set and rotors', 31000),
-      part('ln-03', 'aftermarket', 'Front brake pad set and rotors', 21500, {alternative_of: 'ln-02'}),
-      labor('ln-04', 'Replace rear brake pads', 14000),
-      part('ln-05', 'oem', 'Rear brake pad set', 9800),
-      labor('ln-06', 'Brake fluid flush', 12000)]}}
+    note: 'Front pads are at 2 mm and the front rotors are below minimum thickness. The rear pads fitted on September 30 are glazed.',
+    lines: priced([
+      std('ln-01', 'lab-front-pads-rotors'),
+      std('ln-02', 'prt-front-pads-rotors-oem'),
+      std('ln-03', 'prt-front-pads-rotors', {alternative_of: 'ln-02'}),
+      std('ln-04', 'lab-rear-pads'),
+      std('ln-05', 'prt-rear-pads-oem'),
+      std('ln-06', 'lab-brake-fluid')], '2026-02-27')}}
 ];
 
 // The one seeded appointment: the collision estimate the proposal's example
@@ -249,6 +253,8 @@ const SEEDED_APPOINTMENT = {id: 'apt-0412', vehicle_id: 'veh-02', slot_id: 'slot
 
 function build() {
   const out = replay({data: base(), binding, steps: [...STEPS, {at: SEEDED_APPOINTMENT.booked_at, seed_appointment: SEEDED_APPOINTMENT}]});
+  // The drop-off calendar of the four weeks ahead, as it reads at the seed's own time.
+  withCalendar(out.data, INITIAL_TIME);
   out.check(INITIAL_TIME);
   return out.data;
 }
@@ -269,7 +275,7 @@ const drift = () => outputs().filter(o => {
   return !fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== o.text;
 }).map(o => o.file);
 
-module.exports = {build, outputs, drift, binding, INITIAL_TIME, ZONE, base, STEPS, SEEDED_APPOINTMENT, part, labor, sublet, finished, northgate, keystone};
+module.exports = {build, outputs, drift, binding, INITIAL_TIME, ZONE, base, STEPS, SEEDED_APPOINTMENT, finished, northgate, keystone};
 
 if (require.main === module) {
   if (process.argv.includes('--check')) {

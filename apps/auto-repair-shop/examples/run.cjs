@@ -24,14 +24,16 @@ const account = f.call('account.get');
 assert.deepEqual(account.vehicles.map(v => v.id), ['veh-01', 'veh-02', 'veh-03']);
 assert.deepEqual(account.authorized_persons.map(p => [p.id, p.display_name]), [['ap-01', 'Tunde Bello'], ['ap-02', 'Chidi Bello']]);
 const history = f.call('vehicle.history', {id: 'veh-01'});
-assert.deepEqual(history.orders.map(o => [o.id, o.warranty.expires_on]), [['ro-1012', '2026-02-11'], ['ro-1377', '2026-10-01']]);
-const {policy} = f.call('policy.get');
+assert.deepEqual(history.orders.map(o => [o.id, o.warranty.expires_on]), [['ro-1012', '2026-02-10'], ['ro-1377', '2026-10-01']]);
+const {policy, price_list, catalog} = f.call('policy.get');
 assert.deepEqual([policy.storage_free_days, policy.storage_daily_rate_cents, policy.restocking_percent], [2, 4500, 15]);
+// The price list in force and its catalog: labor by book time at the hourly rate, parts by grade.
+assert.deepEqual([price_list.version, price_list.labor_rate_cents, catalog.length], ['2026-1', 16250, 70]);
 assert.deepEqual(f.data, before, 'reads change nothing');
 
 // 2. W2 Appointments. The seeded collision estimate for veh-02 is moved to the afternoon.
 const slots = f.call('slots.search', {service_type_id: 'collision-estimate', from: '2026-03-02', to: '2026-03-02'}).slots;
-assert.deepEqual(slots.map(s => [s.id, s.remaining]), [['slot-20260302-0800-collision', 1], ['slot-20260302-1300-collision', 1]]);
+assert.deepEqual(slots.map(s => [s.id, s.remaining]), [['slot-20260302-0800-collision', 0], ['slot-20260302-1300-collision', 1]]);
 const moved = f.call('appointment.reschedule', {id: 'apt-0412', slot_id: 'slot-20260302-1300-collision'});
 assert.equal(moved.appointment.history.length, 1);
 // The check-in event (evt-0001) was written before the run and names only the vehicle.
@@ -65,32 +67,33 @@ refused(() => f.event(event('evt-x', '2026-03-09T09:30:00-04:00', 'work.update',
 const warranty = f.call('warranty.request', {id: 'ro-2038', line_id: 'ln-04', prior_order_id: 'ro-1377', prior_line_id: 'ln-01', request_id: 'example-warranty'});
 assert.equal(warranty.coverage.state, 'pending');
 f.event(event('evt-0010', '2026-03-09T11:00:00-04:00', 'coverage.update', {order_id: 'ro-2038', payer: {kind: 'shop_warranty'},
-  decisions: [{line_id: 'ln-04', state: 'approved', approved_cents: 14000}]}));
+  decisions: [{line_id: 'ln-04', state: 'approved', approved_cents: 14625}]}));
 assert.equal(f.call('estimate.get', {id: 'est-2038-1'}).estimate.lines.find(l => l.id === 'ln-04').customer_share_cents, 0);
 
 // 4. W4 Ledger, payment, pickup and release, on the collision repair of veh-03 that has been ready since 2026-02-27.
 const ledger = f.call('ledger.get', {id: 'ro-2035'});
 // Ready on a Friday; Saturday and Sunday were free; storage has been charged from Monday 2026-03-02 through today.
 assert.deepEqual([ledger.storage.first_charged_day, ledger.storage.accrued_days, ledger.totals.storage_accrued_cents], ['2026-03-02', 8, 36000]);
-assert.deepEqual([ledger.totals.customer_due_cents, ledger.totals.payer_outstanding_cents, ledger.totals.balance_cents], [51000, 31000, 82000]);
+// Her share of the lines is 250.75, less the 100.00 deposit, plus 360.00 of storage; the insurer still owes 300.62.
+assert.deepEqual([ledger.totals.customer_due_cents, ledger.totals.payer_outstanding_cents, ledger.totals.balance_cents], [51075, 30062, 81137]);
 // The vehicle is not released while the customer owes anything.
 refused(() => f.event(event('evt-0018', '2026-03-09T12:00:00-04:00', 'vehicle.release', {order_id: 'ro-2035', released_to: 'account_holder'})), 'invalid_event');
-// Paying the whole balance would front the insurer's 31,000; the preview shows it, and the customer pays only their own due.
-const whole = f.call('payment.preview', {id: 'ro-2035', amount_cents: 82000});
-assert.deepEqual([whole.toward_customer_due_cents, whole.fronting_payer_cents], [51000, 31000]);
-const own = f.call('payment.preview', {id: 'ro-2035', amount_cents: 51000});
-const paid = f.call('payment.submit', {id: 'ro-2035', amount_cents: 51000, payment_method_id: 'pm-01', expected_version: own.version, request_id: 'example-pay'});
-assert.deepEqual([paid.fronting_payer_cents, paid.storage_posted_cents, paid.customer_due_after_cents, paid.balance_after_cents], [0, 36000, 0, 31000]);
+// Paying the whole balance would front the insurer's 300.62; the preview shows it, and the customer pays only their own due.
+const whole = f.call('payment.preview', {id: 'ro-2035', amount_cents: 81137});
+assert.deepEqual([whole.toward_customer_due_cents, whole.fronting_payer_cents], [51075, 30062]);
+const own = f.call('payment.preview', {id: 'ro-2035', amount_cents: 51075});
+const paid = f.call('payment.submit', {id: 'ro-2035', amount_cents: 51075, payment_method_id: 'pm-01', expected_version: own.version, request_id: 'example-pay'});
+assert.deepEqual([paid.fronting_payer_cents, paid.storage_posted_cents, paid.customer_due_after_cents, paid.balance_after_cents], [0, 36000, 0, 30062]);
 // Tunde collects the car this afternoon: the pickup names him.
 f.call('pickup.set', {id: 'ro-2035', time: '2026-03-09T16:00:00-04:00', person: 'ap-01', request_id: 'example-pickup'});
 // A release to Chidi, whom the pickup does not name, is rejected; the release to Tunde commits.
 refused(() => f.event(event('evt-0019', '2026-03-09T16:10:00-04:00', 'vehicle.release', {order_id: 'ro-2035', released_to: 'ap-02'})), 'invalid_event');
 f.event(event('evt-0020', '2026-03-09T16:20:00-04:00', 'vehicle.release', {order_id: 'ro-2035', released_to: 'ap-01'}));
 assert.deepEqual([order('ro-2035').state, order('ro-2035').released_to], ['released', 'ap-01']);
-// The insurer's remaining 31,000 is still outstanding; its remittance settles the order.
-f.event(event('evt-0021', '2026-03-11T10:00:00-04:00', 'payment.post', {order_id: 'ro-2035', source: 'payer', payer_reference: 'CLM-76120', amount_cents: 31000, reference: 'RMT-55140'}));
+// The insurer's remaining 300.62 is still outstanding; its remittance settles the order.
+f.event(event('evt-0021', '2026-03-11T10:00:00-04:00', 'payment.post', {order_id: 'ro-2035', source: 'payer', payer_reference: 'CLM-76120', amount_cents: 30062, reference: 'RMT-55140'}));
 const settled = f.call('ledger.get', {id: 'ro-2035'}).totals;
-assert.deepEqual([settled.balance_cents, settled.credit_cents, settled.payer_outstanding_cents], [0, 0, 0]);
+assert.deepEqual([settled.balance_cents, settled.credit_cents, settled.payer_outstanding_cents, settled.payer_overpaid_cents], [0, 0, 0, 0]);
 
 const activity = f.call('activity.list', {since: '2026-03-02T07:30:00-05:00'});
 console.log(JSON.stringify({

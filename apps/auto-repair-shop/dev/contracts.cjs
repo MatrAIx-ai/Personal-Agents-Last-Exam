@@ -69,6 +69,8 @@ const ENTRY_KINDS = ['invoice', 'storage', 'online_payment', 'counter_payment', 
 // ---- records shared by the seed and by read results ---------------------------
 const shop = () => obj({
   id: id(), name: text(),
+  address: note(text(300), 'The shop\'s street address, as printed on its estimates and invoices.'),
+  phone: text(40),
   timezone: note(text(64), 'IANA time zone of the shop. A day is a calendar day in this zone.'),
   currency: note({type: 'string', pattern: '^[A-Z]{3}$'}, 'All amounts are integer cents of this one currency.')
 });
@@ -80,7 +82,7 @@ const policy = () => obj({
   estimate_validity_days: note(int(1, 365), 'An estimate issued without an expiry is valid for this many 24-hour periods from its issue.'),
   diagnostic_fee_cents: note(cents(), 'Charged on a visit whose service type is diagnostic.'),
   diagnostic_waiver_threshold_cents: note(cents(), 'The diagnostic fee is waived when the completed labor, part and sublet lines of the order reach this total.'),
-  restocking_percent: note(int(0, 100), 'Percentage of a special-order part line charged when the line is revoked after the part was ordered. Rounded to the nearest cent.'),
+  restocking_percent: note(int(0, 100), 'Percentage of a special-order part line charged when the line is revoked after the part was ordered. To the nearest cent; exactly half a cent is rounded up.'),
   storage_free_days: note(int(0, 60), 'Calendar days after the ready day that cost nothing.'),
   storage_daily_rate_cents: note(cents(), 'Charged for each calendar day started after the free days, through the release day.'),
   warranty_months: note(int(0, 120), 'Repair warranty given on an order when it is released.'),
@@ -95,15 +97,36 @@ const policy = () => obj({
     pending_or_denied_coverage: one('counts_as_zero'),
     diagnostic_fee: one('waived_at_ready_when_completed_repair_lines_reach_threshold'),
     restocking_fee: one('special_order_part_revoked_after_it_was_ordered'),
+    restocking_rounding: one('nearest_cent_half_a_cent_rounds_up'),
     storage: one('calendar_days_after_ready_day_and_free_days_through_release_day'),
     storage_posting: one('with_a_customer_payment_or_a_successful_release'),
+    customer_owes: one('customer_share_minus_customer_payments_never_reduced_by_a_payer_payment'),
+    payer_position: one('each_payer_approved_minus_received_outstanding_or_overpaid'),
+    payer_overpayment: one('owed_back_to_that_payer_never_applied_to_the_customer_or_another_payer'),
+    payer_reversal: one('amount_is_approved_and_unremitted_again_until_the_approval_changes'),
     payment_limit: one('outstanding_balance_including_payer_approved_unremitted'),
     release: one('refused_while_customer_owes_anything'),
     pickup_person: one('account_holder_always_authorized_person_only_while_pickup_names_them'),
     check_in: one('booked_slot_not_compared_with_arrival_time_both_recorded'),
+    odometer: one('check_in_refused_below_the_last_recorded_reading'),
     warranty_check: one('months_and_miles_only_shop_decides'),
+    warranty_window: one('day_of_the_request_and_mileage_at_arrival_both_inclusive'),
     management: one('infra_only')
   })
+});
+// The shop's price list in force and its standard items. Amounts on an estimate are task data: an estimate line
+// may or may not be a catalog item, and is charged at the amount the estimate states.
+const priceList = () => obj({
+  id: id(), version: text(40),
+  effective_from: note(day(), 'The shop-local day this list came into force.'),
+  labor_rate_cents: note(cents(), 'The hourly labor rate of this list.'),
+  note: text(600)
+});
+const catalogItem = () => obj({
+  id: id(), kind: any('labor', 'part', 'sublet'), name: text(300),
+  grade: note(nullable(any(...GRADES)), 'Grade of a part; null on labor and sublet items.'),
+  minutes: note(nullable(int(1, 6000)), 'Book time of a labor item in minutes; null on parts and sublet work. Its price is this time at the list\'s hourly rate.'),
+  price_cents: note(cents(), 'The list price, sales tax included.')
 });
 const serviceType = () => obj({
   id: id(), name: text(), category: any(...CATEGORIES),
@@ -139,8 +162,11 @@ const partRecord = () => obj({
   eta: note(nullable(dateTime()), 'Expected arrival; null when no arrival date is known.'),
   ordered: note(bool(), 'True once the shop reported the part ordered, backordered or received while the line was authorized. A revoke then costs the restocking fee on a special-order part.')
 });
+// The text of a notice or a receipt is written for the customer: a vehicle by year, make and model, a line by its
+// description, a time as the shop's wall clock and an amount in the shop's currency. The record IDs are in refs.
+const customerText = () => note(text(800), 'One sentence or more for the customer, in words: no record ID, stored instant or integer cents. The records it is about are named in refs.');
 const notice = () => obj({
-  id: id(), seq: int(1), at: dateTime(), kind: any(...NOTICE_KINDS), text: text(800),
+  id: id(), seq: int(1), at: dateTime(), kind: any(...NOTICE_KINDS), text: customerText(),
   refs: obj({
     event_id: eventId(), vehicle_id: id(), appointment_id: nullable(id()), order_id: id(), estimate_id: id(),
     line_ids: arr(id(), {maxItems: 200}), entry_id: id(), invoice_id: id(), released_to: id()
@@ -154,7 +180,7 @@ const decisionEffect = () => obj({
   restocking_fee_cents: cents()
 });
 const receipt = () => obj({
-  id: id(), seq: int(1), at: dateTime(), action: any(...WRITE_ACTIONS), request_id: requestId(), text: text(800),
+  id: id(), seq: int(1), at: dateTime(), action: any(...WRITE_ACTIONS), request_id: requestId(), text: customerText(),
   refs: obj({
     vehicle_id: id(), appointment_id: id(), slot_id: id(), previous_slot_id: id(), order_id: id(), estimate_id: id(),
     line_ids: arr(id(), {maxItems: 200}), coverage_id: id(), entry_id: id(), payment_method_id: id()
@@ -238,6 +264,8 @@ function seedSchema() {
       shop: shop(),
       policy: policy(),
       service_types: arr(serviceType(), {maxItems: 100}),
+      price_list: priceList(),
+      catalog: arr(catalogItem(), {maxItems: 1000}),
       customer: customer(),
       vehicles: arr(vehicle(), {minItems: 1, maxItems: 20}),
       authorized_persons: arr(authorizedPerson(), {maxItems: 50}),
@@ -267,7 +295,8 @@ function eventsSchema() {
   const visit = {
     anyOf: [
       obj({
-        vehicle_id: id(), outcome: one('checked_in'), order_id: id(), mileage: int(0, 2000000),
+        vehicle_id: id(), outcome: one('checked_in'), order_id: id(),
+        mileage: note(int(0, 2000000), 'The odometer reading at arrival. An event that reads fewer miles than the vehicle has on file is rejected.'),
         appointment_id: id(), service_type_id: id(), concerns: text(1000), external_ref: externalRef()
       }, ['appointment_id', 'service_type_id', 'concerns', 'external_ref']),
       obj({vehicle_id: id(), outcome: one('no_show'), appointment_id: id()}, ['appointment_id'])
@@ -389,13 +418,18 @@ const totals = () => obj({
   shop_warranty_cents: note(cents(), 'Covered by the shop under its own repair warranty.'),
   payer_approved_cents: note(cents(), 'Approved by third-party payers on the charged lines.'),
   payer_received_cents: cents(),
-  payer_outstanding_cents: note(cents(), 'Approved by payers and not yet remitted.'),
+  payer_outstanding_cents: note(cents(), 'Approved by payers and not yet remitted, summed over the payers that have paid less than they approve.'),
+  payer_overpaid_cents: note(cents(), 'Received from payers beyond what they now approve, summed over the payers that have paid more than they approve: '
+    + 'for example an approval that was lowered or withdrawn after it was paid. It is the payer\'s money, goes back as a reversal, and never lowers what the customer owes.'),
   customer_share_cents: note(cents(), 'charges_cents + storage_accrued_cents - shop_warranty_cents - payer_approved_cents.'),
   exposure_cents: note(cents(), 'The part of the customer\'s share that sits on lines with a payer decision still pending.'),
   customer_paid_cents: note(signedCents(), 'Customer payments minus refunds and reversals.'),
-  customer_due_cents: note(cents(), 'What the customer owes now, including storage accrued so far. A release is refused while this is above 0.'),
-  balance_cents: note(cents(), 'The outstanding balance: everything charged or accrued and not yet received from anyone. payment.submit accepts up to this amount.'),
-  credit_cents: note(cents(), 'Money received beyond the charges; it stays a credit until a refund event.')
+  customer_due_cents: note(cents(), 'What the customer owes now: customer_share_cents minus customer_paid_cents, never below 0. It includes storage accrued so far. '
+    + 'Nothing a payer has paid lowers it. A release is refused while this is above 0.'),
+  balance_cents: note(cents(), 'The outstanding balance: customer_due_cents plus payer_outstanding_cents, less what the customer has already paid beyond the share. '
+    + 'payment.submit accepts up to this amount. A payer\'s overpayment does not lower it.'),
+  credit_cents: note(cents(), 'The customer\'s credit: what the customer paid beyond the share to front a payer, once that payer has remitted the amount itself. '
+    + 'It stays a credit until a refund event. balance_cents - credit_cents - payer_overpaid_cents equals the charges less the shop warranty and everything received.')
 });
 const appointmentView = () => obj({
   id: id(), vehicle_id: id(), slot_id: id(),
@@ -508,9 +542,10 @@ function tools() {
       'Read the shop\'s versioned policy record: estimate validity, the diagnostic fee and its waiver threshold, the '
       + 'restocking percentage for special-order parts, free storage days and the daily storage rate, repair-warranty '
       + 'months and miles, business hours, the liability statement of the shop agreement, the rules this portal applies, '
-      + 'and the service types that can be booked. Read only.',
+      + 'the service types that can be booked, and the price list in force with its catalog of standard labor, part and '
+      + 'sublet items. An estimate states its own amounts; the catalog is what the shop charges for a standard item. Read only.',
       readInput(),
-      result({shop: shop(), policy: policy(), service_types: arr(serviceType())})),
+      result({shop: shop(), policy: policy(), service_types: arr(serviceType()), price_list: priceList(), catalog: arr(catalogItem())})),
 
     tool('slots.search', true,
       'Search drop-off slots for a service type between two shop-local calendar dates (inclusive). Returns the slots of '
@@ -559,8 +594,8 @@ function tools() {
 
     tool('ledger.get', true,
       'Read the ledger of one repair order: each charge with its coverage, fees, storage (accrued so far as a projection, '
-      + 'and posted), each payer\'s approved, received and outstanding amounts, the customer\'s payments, the customer\'s '
-      + 'share, what the customer owes now, the outstanding balance or credit, the invoice when there is one, and every '
+      + 'and posted), each payer\'s approved and received amounts and what it still owes or has overpaid, the customer\'s '
+      + 'payments and share, what the customer owes now, the outstanding balance or credit, the invoice when there is one, and every '
       + 'ledger entry. Before the invoice the sums are computed over the authorized lines and marked basis "estimate". Read only.',
       readInput({id: note(id(), 'The repair-order ID.')}, []),
       result({
@@ -572,7 +607,9 @@ function tools() {
         totals: totals(),
         payers: arr(obj({
           kind: note(nullable(any(...PAYER_KINDS)), 'Null when the payer is known only from a payment.'), name: nullable(text()), reference: text(100),
-          approved_cents: cents(), received_cents: signedCents(), outstanding_cents: cents()
+          approved_cents: cents(), received_cents: signedCents(),
+          outstanding_cents: note(cents(), 'approved_cents - received_cents when the payer has paid less than it approves; otherwise 0.'),
+          overpaid_cents: note(cents(), 'received_cents - approved_cents when the payer has paid more than it approves; otherwise 0.')
         })),
         storage: storageView(),
         invoice: nullable(invoice()),
@@ -677,7 +714,8 @@ function tools() {
     tool('warranty.request', false,
       'Ask the shop to cover a line under the warranty of an earlier repair it did on the same vehicle. Name the line of '
       + 'the current order and the completed line of the released order it repeats. The App checks only the warranty\'s '
-      + 'months and miles; a coverage record is created as pending and the shop\'s decision arrives later.' + writeHint,
+      + 'months and miles: the months against the day of this request, the miles against the reading taken when the vehicle '
+      + 'came in for the current order. A coverage record is created as pending and the shop\'s decision arrives later.' + writeHint,
       writeInput({
         id: note(id(), 'The current repair-order ID.'),
         line_id: note(id(), 'The line of that order to be covered.'),

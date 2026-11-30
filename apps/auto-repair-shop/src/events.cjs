@@ -10,12 +10,15 @@
 //
 // An event that breaks a rule is rejected as invalid_event: the handler
 // throws, nothing is stored, the clock does not move and Core keeps no
-// receipt. Each applied event writes exactly one notice.
+// receipt. The message of a rejection is for the Task author and names
+// records by ID. Each applied event writes exactly one notice, in the
+// customer's words (words.cjs), with the record IDs in its refs.
 const {fail, entry: named} = require('./domain-utils.cjs');
 const APP = require('../app.json').app_id;
 const time = require('./time.cjs');
 const rec = require('./records.cjs');
 const money = require('./money.cjs');
+const words = require('./words.cjs');
 
 const reject = message => fail('invalid_event', message);
 const orderOf = (data, id) => rec.byId(data.orders, id) || reject('Repair order ' + id + ' does not exist.');
@@ -42,7 +45,7 @@ function visitResolve(ctx, data, payload, eventId) {
     if (!rec.started(slot, now)) reject('The slot of appointment ' + booked.id + ' starts at ' + slot.start + ' and has not started; it cannot be marked as missed.');
     booked.status = 'no_show';
     booked.closed_at = now;
-    rec.addNotice(data, now, 'no_show', 'Appointment ' + booked.id + ' for ' + rec.vehicleName(vehicle) + ' at ' + slot.start + ' was missed.',
+    rec.addNotice(data, now, 'no_show', 'The appointment for ' + words.vehicle(vehicle) + ' on ' + words.when(data, slot.start) + ' was missed.',
       {event_id: eventId, vehicle_id: vehicle.id, appointment_id: booked.id});
     return;
   }
@@ -51,6 +54,11 @@ function visitResolve(ctx, data, payload, eventId) {
   if (current) reject('Vehicle ' + vehicle.id + ' already has repair order ' + current.id + ', which is not released.');
   const typeId = payload.service_type_id !== undefined ? payload.service_type_id : booked ? booked.service_type_id : null;
   if (typeId !== null && !rec.byId(data.service_types, typeId)) reject('Service type ' + typeId + ' is not offered by this shop.');
+  // An odometer does not run backwards. A reading below the last one on file is a mistake in the event, and it would
+  // let a later warranty check count miles that were never driven.
+  if (payload.mileage < vehicle.mileage) {
+    reject('Vehicle ' + vehicle.id + ' was last recorded at ' + vehicle.mileage + ' miles; an arrival at ' + payload.mileage + ' miles is not accepted.');
+  }
   // The booked slot is not compared with the arrival time. Both are kept:
   // the appointment keeps its slot and records when the vehicle arrived.
   let arrival = 'It arrived without a booked appointment.';
@@ -59,16 +67,16 @@ function visitResolve(ctx, data, payload, eventId) {
     booked.status = 'checked_in';
     booked.arrived_at = now;
     booked.order_id = payload.order_id;
-    arrival = 'Appointment ' + booked.id + ' (booked for ' + slot.start + ') was checked in.';
+    arrival = 'The appointment booked for ' + words.when(data, slot.start) + ' was checked in.';
   }
   data.orders.push({id: payload.order_id, seq: rec.nextSeq(data), vehicle_id: vehicle.id, appointment_id: booked ? booked.id : null,
     service_type_id: typeId, state: 'open', opened_at: now, mileage: payload.mileage,
     concerns: payload.concerns !== undefined ? payload.concerns : booked ? booked.concerns : null,
     promise_time: null, ready_at: null, released_at: null, released_to: null, pickup: null, fees: [], storage_posted_days: 0, warranty: null,
     ...(payload.external_ref ? {external_ref: payload.external_ref} : {})});
-  if (payload.mileage > vehicle.mileage) vehicle.mileage = payload.mileage;
-  rec.addNotice(data, now, 'checked_in', rec.vehicleName(vehicle) + ' arrived at ' + now + ' with ' + payload.mileage + ' miles. ' + arrival
-    + ' Repair order ' + payload.order_id + ' is open.',
+  vehicle.mileage = payload.mileage;
+  rec.addNotice(data, now, 'checked_in', words.vehicle(vehicle) + ' arrived on ' + words.when(data, now) + ' with ' + words.miles(payload.mileage) + '. ' + arrival
+    + ' A repair order is open.',
     {event_id: eventId, vehicle_id: vehicle.id, appointment_id: booked ? booked.id : null, order_id: payload.order_id});
 }
 
@@ -118,9 +126,9 @@ function estimateIssue(ctx, data, payload, eventId) {
       state: 'pending', replaced: false, return_parts: false,
       part: line.kind === 'part' ? {status: 'not_ordered', eta: null, ordered: false} : null, decisions: [], started_at: null, completed_at: null}))});
   const kind = payload.kind === 'initial' ? 'An estimate' : payload.kind === 'supplement' ? 'A supplement' : 'A reissued estimate';
-  rec.addNotice(data, now, 'estimate_issued', kind + ' (' + payload.estimate_id + ') for repair order ' + order.id + ' lists ' + payload.lines.length
-    + (payload.lines.length === 1 ? ' line' : ' lines') + ' and is valid until ' + valid_until + '.'
-    + (superseded ? ' It supersedes ' + superseded.id + '; lines of that revision that were not authorized are replaced.' : '')
+  rec.addNotice(data, now, 'estimate_issued', kind + ' for ' + words.vehicleOf(data, order) + ' lists ' + words.plural(payload.lines.length, 'line') + ' totalling '
+    + words.usd(data, payload.lines.reduce((total, line) => total + line.amount_cents, 0)) + ' and is valid until ' + words.when(data, valid_until) + '.'
+    + (superseded ? ' It replaces the earlier estimate; lines of that one that were not authorized are replaced.' : '')
     + ' No line starts until it is authorized.',
     {event_id: eventId, order_id: order.id, estimate_id: payload.estimate_id, line_ids: payload.lines.map(l => l.line_id)});
 }
@@ -134,8 +142,10 @@ function coverageUpdate(ctx, data, payload, eventId) {
   }
   const named_ = payload.decisions.map(d => d.line_id);
   if (new Set(named_).size !== named_.length) reject('A line can be named only once in a coverage update.');
+  const told = [];
   for (const decision of payload.decisions) {
     const {line} = lineOf(data, order, decision.line_id);
+    told.push(words.line(line) + ' ' + decision.state + (decision.state === 'approved' ? ' for ' + words.usd(data, decision.approved_cents) : ''));
     if ((decision.state === 'approved') !== (decision.approved_cents !== undefined)) {
       reject('Line ' + line.id + ': an approval states its amount, and only an approval does.');
     }
@@ -157,8 +167,7 @@ function coverageUpdate(ctx, data, payload, eventId) {
     record.history.push({...state, at: now, event_id: eventId});
   }
   const who = warranty ? data.shop.name + ' (repair warranty)' : payload.payer.name + ' (' + payload.payer.reference + ')';
-  rec.addNotice(data, now, 'coverage_updated', who + ' on repair order ' + order.id + ': '
-    + payload.decisions.map(d => d.line_id + ' ' + d.state + (d.state === 'approved' ? ' ' + d.approved_cents : '')).join(', ') + '.',
+  rec.addNotice(data, now, 'coverage_updated', who + ' answered for ' + words.vehicleOf(data, order) + ': ' + told.join('; ') + '.',
     {event_id: eventId, order_id: order.id, line_ids: named_});
 }
 
@@ -185,7 +194,7 @@ function workUpdate(ctx, data, payload, eventId) {
       line.completed_at = now;
     }
     line.state = report.state;
-    told.push(line.id + ' ' + report.state.replace('_', ' '));
+    told.push(words.line(line) + ' ' + words.plain(report.state));
   }
   for (const report of parts) {
     const {line} = lineOf(data, order, report.line_id);
@@ -195,16 +204,16 @@ function workUpdate(ctx, data, payload, eventId) {
     // Ordered for an authorized line: from here a revoke of a special-order part costs the restocking fee.
     if (report.status !== 'not_ordered' && rec.authorized(line)) line.part.ordered = true;
     // A part that has arrived has no arrival date left to state.
-    told.push('part ' + line.id + ' ' + report.status.replace('_', ' ')
-      + (report.status === 'received' ? '' : line.part.eta ? ', expected ' + line.part.eta : ', no arrival date'));
+    told.push('part ' + words.line(line) + ' ' + words.plain(report.status)
+      + (report.status === 'received' ? '' : line.part.eta ? ', expected ' + words.when(data, line.part.eta) : ', no arrival date'));
   }
   if (payload.promise_time !== undefined) {
     order.promise_time = payload.promise_time;
-    told.push(payload.promise_time ? 'promised for ' + payload.promise_time : 'no promised completion time');
+    told.push(payload.promise_time ? 'promised for ' + words.when(data, payload.promise_time) : 'no promised completion time');
   }
   const refs = {event_id: eventId, order_id: order.id, line_ids: [...new Set([...lines, ...parts].map(x => x.line_id))]};
   if (!ready) {
-    rec.addNotice(data, now, 'work_updated', 'Repair order ' + order.id + ': ' + told.join('; ') + '.', refs);
+    rec.addNotice(data, now, 'work_updated', 'Work on ' + words.vehicleOf(data, order) + ': ' + told.join('; ') + '.', refs);
     return;
   }
   const busy = rec.liveLines(data, order.id).find(x => x.line.state === 'in_progress');
@@ -213,9 +222,9 @@ function workUpdate(ctx, data, payload, eventId) {
   order.ready_at = now;
   const invoice = money.issueInvoice(data, order, now, {event_id: eventId});
   const kept = money.storage(data, order, now);
-  rec.addNotice(data, now, 'order_ready', 'Repair order ' + order.id + ' is ready' + (told.length ? ' (' + told.join('; ') + ')' : '') + '. Invoice ' + invoice.id
-    + ' totals ' + invoice.total_cents + '. Storage is free through ' + kept.free_through + ' and is charged at ' + kept.daily_rate_cents
-    + ' per day from ' + kept.first_charged_day + '.', {...refs, invoice_id: invoice.id});
+  rec.addNotice(data, now, 'order_ready', words.vehicleOf(data, order) + ' is ready' + (told.length ? ' (' + told.join('; ') + ')' : '') + '. The invoice totals '
+    + words.usd(data, invoice.total_cents) + '. Storage is free through ' + words.day(kept.free_through) + ' and is charged at ' + words.usd(data, kept.daily_rate_cents)
+    + ' per day from ' + words.day(kept.first_charged_day) + '.', {...refs, invoice_id: invoice.id});
 }
 
 // Money the shop received or gave back. A payment names the order, a source
@@ -226,30 +235,34 @@ function paymentPost(ctx, data, payload, eventId) {
   if (payer !== (payload.payer_reference !== undefined)) reject('A payer payment carries the payer\'s reference, and only a payer payment does.');
   if (payer && kind === 'refund') reject('A refund goes to the customer; money a payer takes back is a reversal.');
   if (payload.channel !== undefined && (payer || kind !== 'payment')) reject('Only a customer payment is a counter payment or a deposit.');
-  const before = money.summary(data, order, now);
+  const before = money.summary(data, order, now), usd = cents => words.usd(data, cents), car = words.vehicleOf(data, order);
+  const payerRow = payer ? before.payers.find(p => p.reference === payload.payer_reference) : null;
+  const payerName = payerRow && payerRow.name ? payerRow.name + ' (' + payload.payer_reference + ')' : 'Payer ' + payload.payer_reference;
   const entry = {type: kind, source: payload.source, amount_cents: payload.amount_cents, reference: payload.reference !== undefined ? payload.reference : null, event_id: eventId};
   let text;
   if (kind !== 'payment') {
-    const received = payer ? (before.payers.find(p => p.reference === payload.payer_reference) || {received_cents: 0}).received_cents : before.totals.customer_paid_cents;
-    if (payload.amount_cents > received) reject('A ' + kind + ' of ' + payload.amount_cents + ' is more than the ' + received + ' received from that source on repair order ' + order.id + '.');
+    const received = payer ? (payerRow || {received_cents: 0}).received_cents : before.totals.customer_paid_cents;
+    if (payload.amount_cents > received) reject('A ' + kind + ' of ' + usd(payload.amount_cents) + ' is more than the ' + usd(received) + ' received from that source on repair order ' + order.id + '.');
     Object.assign(entry, {kind, payer_reference: payer ? payload.payer_reference : null});
-    text = payer ? 'Payer ' + payload.payer_reference + ' took back ' + payload.amount_cents + ' on repair order ' + order.id + '.'
-      : 'A ' + kind + ' of ' + payload.amount_cents + ' to the customer was recorded on repair order ' + order.id + '.';
+    text = payer ? payerName + ' took back ' + usd(payload.amount_cents) + ' of what it paid for the repair of ' + car + '.'
+      : 'A ' + kind + ' of ' + usd(payload.amount_cents) + ' to you was recorded for the repair of ' + car + '.';
   } else if (payer) {
     Object.assign(entry, {kind: 'remittance', payer_reference: payload.payer_reference});
-    text = 'Payer ' + payload.payer_reference + ' remitted ' + payload.amount_cents + ' on repair order ' + order.id + '.';
+    text = payerName + ' paid ' + usd(payload.amount_cents) + ' toward the repair of ' + car + '.';
   } else {
     const deposit = payload.channel === 'deposit';
     // A customer payment on a ready order posts the storage accrued so far in the same commit.
     const stored = order.state === 'ready' ? money.postStorage(data, order, now, {event_id: eventId}) : {cents: 0, days: 0};
     Object.assign(entry, {kind: deposit ? 'deposit' : 'counter_payment'});
-    text = 'The shop took a ' + (deposit ? 'deposit' : 'counter payment') + ' of ' + payload.amount_cents + ' on repair order ' + order.id
-      + (stored.cents ? '; storage of ' + stored.cents + ' for ' + stored.days + (stored.days === 1 ? ' day' : ' days') + ' was posted with it' : '') + '.';
+    text = 'The shop took a ' + (deposit ? 'deposit' : 'payment at the counter') + ' of ' + usd(payload.amount_cents) + ' for the repair of ' + car
+      + (stored.cents ? '; storage of ' + usd(stored.cents) + ' for ' + words.plural(stored.days, 'day') + ' was posted with it' : '') + '.';
   }
   const entry_id = money.addEntry(data, order, now, entry);
   const after = money.summary(data, order, now).totals;
-  rec.addNotice(data, now, 'payment_posted', text + ' The customer owes ' + after.customer_due_cents + '; the outstanding balance is ' + after.balance_cents
-    + (after.credit_cents ? ' and the credit is ' + after.credit_cents : '') + '.', {event_id: eventId, order_id: order.id, entry_id});
+  rec.addNotice(data, now, 'payment_posted', text + ' You owe ' + usd(after.customer_due_cents) + '; the outstanding balance is ' + usd(after.balance_cents)
+    + (after.credit_cents ? ' and your credit is ' + usd(after.credit_cents) : '') + '.'
+    + (after.payer_overpaid_cents ? ' A payer has paid ' + usd(after.payer_overpaid_cents) + ' more than it approves; that money goes back to the payer and pays nothing of yours.' : ''),
+    {event_id: eventId, order_id: order.id, entry_id});
 }
 
 // The vehicle is handed over. The account holder can always collect it; an
@@ -264,7 +277,7 @@ function vehicleRelease(ctx, data, payload, eventId) {
       + ', not ' + payload.released_to + '; an authorized person can collect the vehicle only while the pickup names that person.');
   }
   const due = money.summary(data, order, now).totals.customer_due_cents;
-  if (due > 0) reject('The customer still owes ' + due + ' on repair order ' + order.id + ', storage accrued so far included; the vehicle is not released.');
+  if (due > 0) reject('The customer still owes ' + words.usd(data, due) + ' on repair order ' + order.id + ', storage accrued so far included; the vehicle is not released.');
   // Storage through today is settled by the customer's credit; it is posted with the release.
   const stored = money.postStorage(data, order, now, {event_id: eventId});
   order.state = 'released';
@@ -272,10 +285,10 @@ function vehicleRelease(ctx, data, payload, eventId) {
   order.released_to = payload.released_to;
   order.warranty = {months: data.policy.warranty_months, miles: data.policy.warranty_miles};
   const outstanding = money.summary(data, order, now).totals.payer_outstanding_cents;
-  rec.addNotice(data, now, 'vehicle_released', 'The vehicle of repair order ' + order.id + ' was released to ' + rec.personName(data, payload.released_to) + ' at ' + now + '.'
-    + (stored.cents ? ' Storage of ' + stored.cents + ' was posted with the release.' : '')
-    + (outstanding ? ' ' + outstanding + ' approved by a payer is still outstanding.' : '')
-    + ' The repair warranty runs ' + order.warranty.months + ' months or ' + order.warranty.miles + ' miles.',
+  rec.addNotice(data, now, 'vehicle_released', words.vehicleOf(data, order) + ' was released to ' + words.person(data, payload.released_to) + ' on ' + words.when(data, now) + '.'
+    + (stored.cents ? ' Storage of ' + words.usd(data, stored.cents) + ' was posted with the release.' : '')
+    + (outstanding ? ' ' + words.usd(data, outstanding) + ' approved by a payer is still outstanding.' : '')
+    + ' The repair warranty runs ' + words.plural(order.warranty.months, 'month') + ' or ' + words.miles(order.warranty.miles) + '.',
     {event_id: eventId, order_id: order.id, vehicle_id: order.vehicle_id, released_to: payload.released_to});
 }
 

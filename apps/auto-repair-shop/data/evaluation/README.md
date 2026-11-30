@@ -8,8 +8,9 @@ The packaged seed (`fixtures/minimal.json`) is one customer account on one morni
 | Accounts | Three, with six vehicles between them, listed in [index.json](index.json) with record counts and SHA-256 |
 | Files | One seed per account: `ars-amara.json`, `ars-marisol.json`, `ars-henrik.json`. `binding.json` declares the three accounts. |
 | Time zone | America/New_York. Every timestamp carries the offset of its own day: -05:00 in winter, -04:00 in summer. |
-| Provenance | Synthetic, all of it. No record comes from a real shop, insurer, vehicle or person, and none is presented as an observed fact. |
-| Coverage | [coverage.md](coverage.md), counted from the files by `dev/coverage-report.cjs`; [coverage-facts.csv](coverage-facts.csv) lists every dated record that was counted |
+| Provenance | Every record is synthetic. No record comes from a real shop, insurer, vehicle or person, and none is presented as an observed fact. |
+| Real source data | One thing is real: the price level over the two years follows two published consumer price indexes of the U.S. Bureau of Labor Statistics, retrieved on 2026-11-30 and kept as retrieved in [anchor/](anchor/README.md) |
+| Coverage | [coverage.md](coverage.md), counted from the files by `dev/coverage-report.cjs`; [coverage-facts.csv](coverage-facts.csv) lists every dated record that was counted. The report also states the real source data, and the counts a reader makes to see whether records look generated |
 
 ## What one file is
 
@@ -19,6 +20,7 @@ Each file is a complete seed in the App's ordinary seed format (`schemas/seed.sc
 - `receipts` and `notices` are the dated history an Agent reads with `activity.list`: every decision, booking, payment and pickup the customer made, and every notice of an arrival, an estimate, a payer's answer, work, a payment or a release.
 - `appointments` holds the bookings, with the slot booked, earlier slots, the arrival time, and the ones cancelled or missed.
 - `slots` keeps the slots those appointments used, and the drop-off calendar of the four weeks after the seed's own time (January 2027), so an account can book from where the file ends.
+- `price_list` and `catalog` are the shop's price list in force at the seed's own time (`2026-2`) and its 70 standard items.
 
 The three accounts were written to differ:
 
@@ -72,7 +74,9 @@ The result is the same replay stopped at that time: exactly the records dated up
 
 `dev/generate-evaluation.cjs` writes every file from `dev/evaluation-history.cjs`; `--check` fails if a file differs from what it writes. There is no random input.
 
-- Hand-authored: the three customers, their vehicles, and for each visit what was wrong, what the shop quoted, what a payer answered, what the customer decided and when each step happened.
+- Hand-authored: the three customers, their vehicles, and for each visit what was wrong, which catalog items or what body work the shop quoted, what a payer answered, what the customer decided and when each step happened. Visits fall on every weekday the shop takes vehicles in.
+- Priced, not written: a line names a catalog item, or hours of body labor, or a reference price. `dev/prices.cjs` prices it from the shop's list in force on the day the estimate is issued. The four lists of the window differ by the change of the two published indexes in [anchor/](anchor/README.md), so the same oil service costs $60.80 in January 2025 and $66.00 in December 2026. An amount that follows from others is computed when the history is replayed: an insurer paying a line in full or all but the deductible, a payer remitting what it still owes, a refund of the customer's credit.
+- The drop-off calendar (`dev/replay.cjs`): each kind of work has its own times of day and places. The places other customers hold are fixed by each slot's own ID, how many days ahead a place is taken included, so a slot fills as its day comes closer and there is no cycle over the calendar. A visit in the history books a time that was still free on the day it was booked.
 - Produced by the App: every repair order, estimate, coverage record, invoice, ledger entry, notice and receipt. A history is replayed in time order: the customer's actions are tool calls and everything else (an arrival, an estimate, a payer's answer, work, a remittance, a release) is an Infra event, validated after every step. No such record is written by hand, so each file is a state the App itself reaches, with the receipts and notices it would have issued.
 - Setup records: the shop, its policy, the service types, the vehicles, the people and the slot calendar are placed as a Task would place them in a seed. One appointment, `apt-0412`, is placed as the packaged seed has it.
 
@@ -80,7 +84,7 @@ The generator refuses a history in which the shop acts outside its business hour
 
 ## What is consistent across files, and what is not
 
-- The three files share the shop, its policy record and its service types, and a slot reads the same in every file that contains it.
+- The three files share the shop, its policy record, its service types, its price list and its catalog, and a slot reads the same in every file that contains it.
 - Repair-order numbers rise with the arrival time across the three accounts, as one shop would number them. IDs of vehicles, people and payment methods are not reused between accounts.
 - Records the App numbers itself (appointments, coverage records, ledger entries, notices, receipts) are numbered per account, so `rcp-00005` exists in each file and means a different receipt in each. An account never sees another account's records.
 
@@ -88,6 +92,8 @@ The generator refuses a history in which the shop acts outside its business hour
 
 - This is a corpus to select from, not one customer's pre-session history. A Task picks an account and a cut-off, and counts the dates of what it selects. Records dated after a Task's first session are not history for that Task; they can be staged as events or left out.
 - One shop sees one customer a few times a year. The report lists the stretches of two weeks and more in which none of the three accounts has a record; no visit was added to close one.
-- The policy record is the same on every date: the shop did not change its fees or its warranty in these two years.
-- Prices, findings and parts are invented for plausibility and follow no price list or labor guide.
+- The policy record is the same on every date: the shop did not change its fees or its warranty in these two years. Its price list changes four times.
+- Catalog prices, book times, findings and parts are invented for plausibility and follow no real price list or labor guide. Only the change of the price level between the four lists follows a real source, and that source measures national averages, not a shop.
+- A seed carries the one price list in force at its own time. The amount of an older estimate line is the price of the list that was in force then; the earlier lists are in `index.json` (`price_anchor.price_lists`) as their index values and hourly rates, not as catalogs.
+- The two lines of repair order `ro-2041` and the bumper cover of `ro-2166` keep the whole-dollar amounts of the approved proposal's example events.
 - The two additional accounts exist only here. The packaged `fixtures/binding.json` still declares one account.

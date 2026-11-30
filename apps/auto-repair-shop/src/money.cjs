@@ -5,6 +5,7 @@
 // are integer cents. Nothing here writes except issueInvoice and postStorage.
 const time = require('./time.cjs');
 const rec = require('./records.cjs');
+const words = require('./words.cjs');
 
 const REPAIR_KINDS = ['labor', 'part', 'sublet'];
 const sum = (list, pick) => list.reduce((total, row) => total + pick(row), 0);
@@ -25,7 +26,8 @@ function lineMoney(data, orderId, line) {
 }
 
 // ---- fees ----------------------------------------------------------------------------
-const restockingFee = (data, line) => Math.round(line.amount_cents * data.policy.restocking_percent / 100);
+// The percentage of the line amount, to the nearest cent; exactly half a cent is rounded up. Integer arithmetic only.
+const restockingFee = (data, line) => Math.floor((line.amount_cents * data.policy.restocking_percent + 50) / 100);
 // A revoke costs the restocking fee when the line is a special-order part the
 // shop reported ordered while it was authorized.
 const restockingDue = line => line.kind === 'part' && line.special_order === true && Boolean(line.part && line.part.ordered);
@@ -46,6 +48,7 @@ function chargedLines(data, order, invoice) {
   return all.filter(x => !x.line.replaced && rec.authorized(x.line)).map(x => ({line: x.line, estimate_id: x.estimate.id}));
 }
 
+const restockingText = (data, order, fee) => 'Restocking fee for the special-order part ' + words.line(rec.findLine(data, order.id, fee.line_id).line);
 // Fee rows. With an invoice they are the invoice's. Before it they are a
 // projection: the diagnostic fee as if the authorized lines were completed,
 // and the restocking fees already incurred.
@@ -58,8 +61,7 @@ function fees(data, order, invoice) {
       waived: waived(data, repairTotal(authorizedLines)), projected: true, line_id: null});
   }
   for (const fee of order.fees) {
-    out.push({kind: 'restocking', description: 'Restocking fee for special-order part ' + fee.line_id, amount_cents: fee.amount_cents,
-      waived: false, projected: true, line_id: fee.line_id});
+    out.push({kind: 'restocking', description: restockingText(data, order, fee), amount_cents: fee.amount_cents, waived: false, projected: true, line_id: fee.line_id});
   }
   return out;
 }
@@ -89,7 +91,7 @@ function summary(data, order, now) {
   const invoice = rec.invoiceOf(data, order.id);
   const charges = [], payers = new Map();
   const payerRow = (kind, name, reference) => {
-    if (!payers.has(reference)) payers.set(reference, {kind, name, reference, approved_cents: 0, received_cents: 0, outstanding_cents: 0});
+    if (!payers.has(reference)) payers.set(reference, {kind, name, reference, approved_cents: 0, received_cents: 0, outstanding_cents: 0, overpaid_cents: 0});
     const row = payers.get(reference);
     if (row.name === null && name) { row.name = name; row.kind = kind; }
     return row;
@@ -128,24 +130,34 @@ function summary(data, order, now) {
     if (entry.source === 'customer') customer_paid_cents += signed;
     else { payerRow(null, null, entry.payer_reference).received_cents += signed; payer_received_cents += signed; }
   }
-  let payer_outstanding_cents = 0;
+  // Each payer is settled on its own: what it approves against what it has
+  // paid. A payer that has paid more than it now approves (its approval was
+  // lowered or withdrawn after it paid, or it paid with no approval on record)
+  // has overpaid; that money is the payer's and goes back to it as a reversal.
+  let payer_outstanding_cents = 0, payer_overpaid_cents = 0;
   for (const row of payers.values()) {
     row.outstanding_cents = Math.max(0, row.approved_cents - row.received_cents);
+    row.overpaid_cents = Math.max(0, row.received_cents - row.approved_cents);
     payer_outstanding_cents += row.outstanding_cents;
+    payer_overpaid_cents += row.overpaid_cents;
   }
   const kept = storage(data, order, now);
   const charges_cents = lines_cents + fees_cents + kept.posted_cents;
   const customer_share_cents = Math.max(0, charges_cents + kept.accrued_cents - shop_warranty_cents - payer_approved_cents);
-  const net = charges_cents + kept.accrued_cents - shop_warranty_cents - customer_paid_cents - payer_received_cents;
-  const balance_cents = Math.max(0, net);
-  // What the customer owes can never exceed what is still unpaid overall.
-  const customer_due_cents = Math.min(balance_cents, Math.max(0, customer_share_cents - customer_paid_cents));
+  // The customer is settled on its own too: the share against the customer's
+  // own payments. Nothing a payer has paid lowers what the customer owes. What
+  // the customer paid beyond the share fronts the payers' outstanding amounts;
+  // once the payers have paid those themselves, it is the customer's credit.
+  const own = customer_share_cents - customer_paid_cents;
+  const customer_due_cents = Math.max(0, own), fronted_cents = Math.max(0, -own);
+  const balance_cents = customer_due_cents + Math.max(0, payer_outstanding_cents - fronted_cents);
+  const credit_cents = Math.max(0, fronted_cents - payer_outstanding_cents);
   return {
     invoice, charges, entries, storage: kept, fees: feeRows, payers: [...payers.values()],
     totals: {basis: invoice ? 'invoice' : 'estimate', lines_cents, fees_cents, storage_posted_cents: kept.posted_cents,
       storage_accrued_cents: kept.accrued_cents, charges_cents, shop_warranty_cents, payer_approved_cents, payer_received_cents,
-      payer_outstanding_cents, customer_share_cents, exposure_cents, customer_paid_cents, customer_due_cents, balance_cents,
-      credit_cents: Math.max(0, -net)}
+      payer_outstanding_cents, payer_overpaid_cents, customer_share_cents, exposure_cents, customer_paid_cents, customer_due_cents,
+      balance_cents, credit_cents}
   };
 }
 
@@ -156,13 +168,13 @@ function paymentSplit(data, order, now, amount) {
   const {totals, storage: kept} = summary(data, order, now);
   let refusal = null;
   if (!rec.invoiceOf(data, order.id)) {
-    refusal = {code: 'invalid_state', message: 'Repair order ' + order.id + ' has no invoice yet: it is ' + order.state
-      + '. A payment can be submitted once the order is ready. A deposit is taken by the shop.'};
+    refusal = {code: 'invalid_state', message: 'There is no invoice yet: the repair is still ' + order.state
+      + '. A payment can be made here once the vehicle is ready. A deposit is taken by the shop.'};
   } else if (totals.balance_cents === 0) {
-    refusal = {code: 'nothing_due', message: 'Nothing is outstanding on repair order ' + order.id + '.'};
+    refusal = {code: 'nothing_due', message: 'Nothing is outstanding on this repair.'};
   } else if (amount > totals.balance_cents) {
-    refusal = {code: 'amount_exceeds_balance', message: 'The amount ' + amount + ' is more than the outstanding balance ' + totals.balance_cents
-      + ' of repair order ' + order.id + '.'};
+    refusal = {code: 'amount_exceeds_balance', message: 'The amount ' + words.usd(data, amount) + ' is more than the outstanding balance, '
+      + words.usd(data, totals.balance_cents) + '.'};
   }
   const toward = Math.min(amount, totals.customer_due_cents);
   const after = totals.balance_cents - amount;
@@ -197,7 +209,7 @@ function issueInvoice(data, order, now, by) {
       waived: waived(data, repairTotal(completed.map(x => x.line))), line_id: null});
   }
   for (const fee of order.fees) {
-    feeRows.push({kind: 'restocking', description: 'Restocking fee for special-order part ' + fee.line_id, amount_cents: fee.amount_cents, waived: false, line_id: fee.line_id});
+    feeRows.push({kind: 'restocking', description: restockingText(data, order, fee), amount_cents: fee.amount_cents, waived: false, line_id: fee.line_id});
   }
   const lines = completed.map(x => ({line_id: x.line.id, estimate_id: x.estimate.id, kind: x.line.kind, description: x.line.description, amount_cents: x.line.amount_cents}));
   const total_cents = sum(lines, l => l.amount_cents) + sum(feeRows.filter(f => !f.waived), f => f.amount_cents);

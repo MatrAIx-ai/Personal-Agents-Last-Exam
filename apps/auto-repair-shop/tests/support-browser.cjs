@@ -39,8 +39,8 @@ const KEYS = {
   ArrowDown: {code: 'ArrowDown', vk: 40}, ArrowUp: {code: 'ArrowUp', vk: 38}, ArrowRight: {code: 'ArrowRight', vk: 39}, Home: {code: 'Home', vk: 36}
 };
 
-// `timezone` is the zone the browser reports as local time (an IANA name); a
-// date-and-time field is typed and shown in it.
+// `timezone` is the zone the browser reports as local time (an IANA name). The
+// page writes every time as the shop's wall clock, whatever this is.
 async function launch({width = 1280, height = 900, timeout = 10000, timezone = null} = {}) {
   const executable = findBrowser();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ars-browser-'));
@@ -157,7 +157,7 @@ async function launch({width = 1280, height = 900, timeout = 10000, timezone = n
     const click = (selector, what = selector) => clickElement(s => document.querySelector(s), [selector], 'a clickable ' + what);
     // A button by its exact visible text, optionally inside the element a selector names.
     const clickButton = (text, within = 'body') => clickElement(
-      (t, w) => [...document.querySelectorAll(w + ' button')].find(b => b.textContent.trim() === t), [text, within], 'the button "' + text + '"');
+      (t, w) => [...document.querySelectorAll(w + ' button')].find(b => b.innerText.trim() === t), [text, within], 'the button "' + text + '"');
     async function key(name) {
       const k = KEYS[name];
       const base = {key: name, code: k.code, windowsVirtualKeyCode: k.vk, nativeVirtualKeyCode: k.vk};
@@ -215,15 +215,6 @@ async function launch({width = 1280, height = 900, timeout = 10000, timezone = n
       await waitFor((s, l) => { const f = document.querySelector(s); return f.options[f.selectedIndex]?.textContent === l; }, [selector, label], 'the drop-down ' + selector + ' to show "' + label + '"');
       await sleep(1100);   // let the browser forget the typed start before another field is typed into
     }
-    // Type a date and a time into a date-and-time field: Tab to it, then type its parts in the order the field shows them (en-US).
-    async function typeDateTime(selector, {date, time}) {
-      const [year, month, day] = date.split('-'), [hour, minute] = time.split(':').map(Number);
-      await tabTo(selector);
-      await keys(month + day + year);
-      await key('Tab');
-      await keys(String(hour % 12 || 12).padStart(2, '0') + String(minute).padStart(2, '0') + (hour < 12 ? 'A' : 'P'));
-      await waitFor((s, v) => document.querySelector(s).value === v, [selector, date + 'T' + time], 'the field ' + selector + ' to hold ' + date + ' ' + time);
-    }
     // The answer to the next request whose body contains `containing` is lost on its way back:
     // the request reaches the server and is handled there, and the page gets a network error
     // instead of the response. Returns once the browser is set to do so; `lost` resolves when it has happened.
@@ -239,7 +230,12 @@ async function launch({width = 1280, height = 900, timeout = 10000, timezone = n
       const {data} = await cmd('Page.captureScreenshot', {format: 'png', captureBeyondViewport: true, clip});
       fs.writeFileSync(file, Buffer.from(data, 'base64'));
     }
-    return {evaluate, waitFor, settled, goto, reload, click, clickButton, type, clear, key, keys, tabTo, choose, typeDateTime, loseNextAnswer, screenshot, errors, cmd, sleep,
+    // A PNG of what is on screen now: the window as it is scrolled, with an open dialog where it is shown.
+    async function screenshotWindow(file) {
+      const {data} = await cmd('Page.captureScreenshot', {format: 'png'});
+      fs.writeFileSync(file, Buffer.from(data, 'base64'));
+    }
+    return {evaluate, waitFor, settled, goto, reload, click, clickButton, type, clear, key, keys, tabTo, choose, loseNextAnswer, screenshot, screenshotWindow, errors, cmd, sleep,
       close: () => send('Target.closeTarget', {targetId})};
   }
 

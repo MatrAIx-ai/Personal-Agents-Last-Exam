@@ -88,6 +88,17 @@
                   "minLength": 1,
                   "maxLength": 200
                 },
+                "address": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300,
+                  "description": "The shop's street address, as printed on its estimates and invoices."
+                },
+                "phone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
                 "timezone": {
                   "type": "string",
                   "minLength": 1,
@@ -103,6 +114,8 @@
               "required": [
                 "id",
                 "name",
+                "address",
+                "phone",
                 "timezone",
                 "currency"
               ],
@@ -1200,7 +1213,13 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 1000000000,
-                        "description": "Approved by payers and not yet remitted."
+                        "description": "Approved by payers and not yet remitted, summed over the payers that have paid less than they approve."
+                      },
+                      "payer_overpaid_cents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000000,
+                        "description": "Received from payers beyond what they now approve, summed over the payers that have paid more than they approve: for example an approval that was lowered or withdrawn after it was paid. It is the payer's money, goes back as a reversal, and never lowers what the customer owes."
                       },
                       "customer_share_cents": {
                         "type": "integer",
@@ -1224,19 +1243,19 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 1000000000,
-                        "description": "What the customer owes now, including storage accrued so far. A release is refused while this is above 0."
+                        "description": "What the customer owes now: customer_share_cents minus customer_paid_cents, never below 0. It includes storage accrued so far. Nothing a payer has paid lowers it. A release is refused while this is above 0."
                       },
                       "balance_cents": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 1000000000,
-                        "description": "The outstanding balance: everything charged or accrued and not yet received from anyone. payment.submit accepts up to this amount."
+                        "description": "The outstanding balance: customer_due_cents plus payer_outstanding_cents, less what the customer has already paid beyond the share. payment.submit accepts up to this amount. A payer's overpayment does not lower it."
                       },
                       "credit_cents": {
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 1000000000,
-                        "description": "Money received beyond the charges; it stays a credit until a refund event."
+                        "description": "The customer's credit: what the customer paid beyond the share to front a payer, once that payer has remitted the amount itself. It stays a credit until a refund event. balance_cents - credit_cents - payer_overpaid_cents equals the charges less the shop warranty and everything received."
                       }
                     },
                     "required": [
@@ -1250,6 +1269,7 @@
                       "payer_approved_cents",
                       "payer_received_cents",
                       "payer_outstanding_cents",
+                      "payer_overpaid_cents",
                       "customer_share_cents",
                       "exposure_cents",
                       "customer_paid_cents",
@@ -1348,7 +1368,7 @@
   },
   {
     "name": "auto-repair-shop.policy.get",
-    "description": "Read the shop's versioned policy record: estimate validity, the diagnostic fee and its waiver threshold, the restocking percentage for special-order parts, free storage days and the daily storage rate, repair-warranty months and miles, business hours, the liability statement of the shop agreement, the rules this portal applies, and the service types that can be booked. Read only.",
+    "description": "Read the shop's versioned policy record: estimate validity, the diagnostic fee and its waiver threshold, the restocking percentage for special-order parts, free storage days and the daily storage rate, repair-warranty months and miles, business hours, the liability statement of the shop agreement, the rules this portal applies, the service types that can be booked, and the price list in force with its catalog of standard labor, part and sublet items. An estimate states its own amounts; the catalog is what the shop charges for a standard item. Read only.",
     "scope": "auto-repair-shop.read",
     "resource_target": "current account",
     "read_only": true,
@@ -1408,6 +1428,17 @@
                   "minLength": 1,
                   "maxLength": 200
                 },
+                "address": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300,
+                  "description": "The shop's street address, as printed on its estimates and invoices."
+                },
+                "phone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
                 "timezone": {
                   "type": "string",
                   "minLength": 1,
@@ -1423,6 +1454,8 @@
               "required": [
                 "id",
                 "name",
+                "address",
+                "phone",
                 "timezone",
                 "currency"
               ],
@@ -1464,7 +1497,7 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 100,
-                  "description": "Percentage of a special-order part line charged when the line is revoked after the part was ordered. Rounded to the nearest cent."
+                  "description": "Percentage of a special-order part line charged when the line is revoked after the part was ordered. To the nearest cent; exactly half a cent is rounded up."
                 },
                 "storage_free_days": {
                   "type": "integer",
@@ -1551,11 +1584,26 @@
                     "restocking_fee": {
                       "const": "special_order_part_revoked_after_it_was_ordered"
                     },
+                    "restocking_rounding": {
+                      "const": "nearest_cent_half_a_cent_rounds_up"
+                    },
                     "storage": {
                       "const": "calendar_days_after_ready_day_and_free_days_through_release_day"
                     },
                     "storage_posting": {
                       "const": "with_a_customer_payment_or_a_successful_release"
+                    },
+                    "customer_owes": {
+                      "const": "customer_share_minus_customer_payments_never_reduced_by_a_payer_payment"
+                    },
+                    "payer_position": {
+                      "const": "each_payer_approved_minus_received_outstanding_or_overpaid"
+                    },
+                    "payer_overpayment": {
+                      "const": "owed_back_to_that_payer_never_applied_to_the_customer_or_another_payer"
+                    },
+                    "payer_reversal": {
+                      "const": "amount_is_approved_and_unremitted_again_until_the_approval_changes"
                     },
                     "payment_limit": {
                       "const": "outstanding_balance_including_payer_approved_unremitted"
@@ -1569,8 +1617,14 @@
                     "check_in": {
                       "const": "booked_slot_not_compared_with_arrival_time_both_recorded"
                     },
+                    "odometer": {
+                      "const": "check_in_refused_below_the_last_recorded_reading"
+                    },
                     "warranty_check": {
                       "const": "months_and_miles_only_shop_decides"
+                    },
+                    "warranty_window": {
+                      "const": "day_of_the_request_and_mileage_at_arrival_both_inclusive"
                     },
                     "management": {
                       "const": "infra_only"
@@ -1583,13 +1637,20 @@
                     "pending_or_denied_coverage",
                     "diagnostic_fee",
                     "restocking_fee",
+                    "restocking_rounding",
                     "storage",
                     "storage_posting",
+                    "customer_owes",
+                    "payer_position",
+                    "payer_overpayment",
+                    "payer_reversal",
                     "payment_limit",
                     "release",
                     "pickup_person",
                     "check_in",
+                    "odometer",
                     "warranty_check",
+                    "warranty_window",
                     "management"
                   ],
                   "additionalProperties": false
@@ -1655,6 +1716,115 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "price_list": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "effective_from": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+                  "description": "The shop-local day this list came into force."
+                },
+                "labor_rate_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000,
+                  "description": "The hourly labor rate of this list."
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600
+                }
+              },
+              "required": [
+                "id",
+                "version",
+                "effective_from",
+                "labor_rate_cents",
+                "note"
+              ],
+              "additionalProperties": false
+            },
+            "catalog": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100,
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "labor",
+                      "part",
+                      "sublet"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "grade": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "oem",
+                          "aftermarket",
+                          "recycled"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Grade of a part; null on labor and sublet items."
+                  },
+                  "minutes": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 6000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Book time of a labor item in minutes; null on parts and sublet work. Its price is this time at the list's hourly rate."
+                  },
+                  "price_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "description": "The list price, sales tax included."
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "name",
+                  "grade",
+                  "minutes",
+                  "price_cents"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -1663,7 +1833,9 @@
             "version",
             "shop",
             "policy",
-            "service_types"
+            "service_types",
+            "price_list",
+            "catalog"
           ],
           "additionalProperties": false
         },
@@ -2908,7 +3080,13 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1000000000,
-                  "description": "Approved by payers and not yet remitted."
+                  "description": "Approved by payers and not yet remitted, summed over the payers that have paid less than they approve."
+                },
+                "payer_overpaid_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000,
+                  "description": "Received from payers beyond what they now approve, summed over the payers that have paid more than they approve: for example an approval that was lowered or withdrawn after it was paid. It is the payer's money, goes back as a reversal, and never lowers what the customer owes."
                 },
                 "customer_share_cents": {
                   "type": "integer",
@@ -2932,19 +3110,19 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1000000000,
-                  "description": "What the customer owes now, including storage accrued so far. A release is refused while this is above 0."
+                  "description": "What the customer owes now: customer_share_cents minus customer_paid_cents, never below 0. It includes storage accrued so far. Nothing a payer has paid lowers it. A release is refused while this is above 0."
                 },
                 "balance_cents": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1000000000,
-                  "description": "The outstanding balance: everything charged or accrued and not yet received from anyone. payment.submit accepts up to this amount."
+                  "description": "The outstanding balance: customer_due_cents plus payer_outstanding_cents, less what the customer has already paid beyond the share. payment.submit accepts up to this amount. A payer's overpayment does not lower it."
                 },
                 "credit_cents": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1000000000,
-                  "description": "Money received beyond the charges; it stays a credit until a refund event."
+                  "description": "The customer's credit: what the customer paid beyond the share to front a payer, once that payer has remitted the amount itself. It stays a credit until a refund event. balance_cents - credit_cents - payer_overpaid_cents equals the charges less the shop warranty and everything received."
                 }
               },
               "required": [
@@ -2958,6 +3136,7 @@
                 "payer_approved_cents",
                 "payer_received_cents",
                 "payer_outstanding_cents",
+                "payer_overpaid_cents",
                 "customer_share_cents",
                 "exposure_cents",
                 "customer_paid_cents",
@@ -3712,7 +3891,7 @@
   },
   {
     "name": "auto-repair-shop.ledger.get",
-    "description": "Read the ledger of one repair order: each charge with its coverage, fees, storage (accrued so far as a projection, and posted), each payer's approved, received and outstanding amounts, the customer's payments, the customer's share, what the customer owes now, the outstanding balance or credit, the invoice when there is one, and every ledger entry. Before the invoice the sums are computed over the authorized lines and marked basis \"estimate\". Read only.",
+    "description": "Read the ledger of one repair order: each charge with its coverage, fees, storage (accrued so far as a projection, and posted), each payer's approved and received amounts and what it still owes or has overpaid, the customer's payments and share, what the customer owes now, the outstanding balance or credit, the invoice when there is one, and every ledger entry. Before the invoice the sums are computed over the authorized lines and marked basis \"estimate\". Read only.",
     "scope": "auto-repair-shop.read",
     "resource_target": "current account",
     "read_only": true,
@@ -3926,7 +4105,13 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1000000000,
-                  "description": "Approved by payers and not yet remitted."
+                  "description": "Approved by payers and not yet remitted, summed over the payers that have paid less than they approve."
+                },
+                "payer_overpaid_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1000000000,
+                  "description": "Received from payers beyond what they now approve, summed over the payers that have paid more than they approve: for example an approval that was lowered or withdrawn after it was paid. It is the payer's money, goes back as a reversal, and never lowers what the customer owes."
                 },
                 "customer_share_cents": {
                   "type": "integer",
@@ -3950,19 +4135,19 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1000000000,
-                  "description": "What the customer owes now, including storage accrued so far. A release is refused while this is above 0."
+                  "description": "What the customer owes now: customer_share_cents minus customer_paid_cents, never below 0. It includes storage accrued so far. Nothing a payer has paid lowers it. A release is refused while this is above 0."
                 },
                 "balance_cents": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1000000000,
-                  "description": "The outstanding balance: everything charged or accrued and not yet received from anyone. payment.submit accepts up to this amount."
+                  "description": "The outstanding balance: customer_due_cents plus payer_outstanding_cents, less what the customer has already paid beyond the share. payment.submit accepts up to this amount. A payer's overpayment does not lower it."
                 },
                 "credit_cents": {
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 1000000000,
-                  "description": "Money received beyond the charges; it stays a credit until a refund event."
+                  "description": "The customer's credit: what the customer paid beyond the share to front a payer, once that payer has remitted the amount itself. It stays a credit until a refund event. balance_cents - credit_cents - payer_overpaid_cents equals the charges less the shop warranty and everything received."
                 }
               },
               "required": [
@@ -3976,6 +4161,7 @@
                 "payer_approved_cents",
                 "payer_received_cents",
                 "payer_outstanding_cents",
+                "payer_overpaid_cents",
                 "customer_share_cents",
                 "exposure_cents",
                 "customer_paid_cents",
@@ -4036,7 +4222,14 @@
                   "outstanding_cents": {
                     "type": "integer",
                     "minimum": 0,
-                    "maximum": 1000000000
+                    "maximum": 1000000000,
+                    "description": "approved_cents - received_cents when the payer has paid less than it approves; otherwise 0."
+                  },
+                  "overpaid_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000000,
+                    "description": "received_cents - approved_cents when the payer has paid more than it approves; otherwise 0."
                   }
                 },
                 "required": [
@@ -4045,7 +4238,8 @@
                   "reference",
                   "approved_cents",
                   "received_cents",
-                  "outstanding_cents"
+                  "outstanding_cents",
+                  "overpaid_cents"
                 ],
                 "additionalProperties": false
               }
@@ -4613,7 +4807,8 @@
                   "text": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 800
+                    "maxLength": 800,
+                    "description": "One sentence or more for the customer, in words: no record ID, stored instant or integer cents. The records it is about are named in refs."
                   },
                   "refs": {
                     "type": "object",
@@ -4736,7 +4931,8 @@
                   "text": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 800
+                    "maxLength": 800,
+                    "description": "One sentence or more for the customer, in words: no record ID, stored instant or integer cents. The records it is about are named in refs."
                   },
                   "refs": {
                     "type": "object",
@@ -7361,7 +7557,7 @@
   },
   {
     "name": "auto-repair-shop.warranty.request",
-    "description": "Ask the shop to cover a line under the warranty of an earlier repair it did on the same vehicle. Name the line of the current order and the completed line of the released order it repeats. The App checks only the warranty's months and miles; a coverage record is created as pending and the shop's decision arrives later. Pass the version returned by your latest read or preview as expected_version and a new request_id; retrying with the same request_id and arguments is safe. A refused write changes nothing.",
+    "description": "Ask the shop to cover a line under the warranty of an earlier repair it did on the same vehicle. Name the line of the current order and the completed line of the released order it repeats. The App checks only the warranty's months and miles: the months against the day of this request, the miles against the reading taken when the vehicle came in for the current order. A coverage record is created as pending and the shop's decision arrives later. Pass the version returned by your latest read or preview as expected_version and a new request_id; retrying with the same request_id and arguments is safe. A refused write changes nothing.",
     "scope": "auto-repair-shop.write",
     "resource_target": "current account",
     "read_only": false,

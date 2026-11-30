@@ -14,6 +14,7 @@ const generator = require('../dev/generate-evaluation.cjs');
 const coverage = require('../dev/coverage-report.cjs');
 const history = require('../dev/evaluation-history.cjs');
 const packaged = require('../dev/generate-fixtures.cjs');
+const prices = require('../dev/prices.cjs');
 
 const root = path.resolve(__dirname, '..');
 const text = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -32,7 +33,9 @@ test('Evaluation history: the committed files are what the generator writes, and
   }
   const manifest = read('contribution/dataset.evaluation.json');
   assert.equal(manifest.expected_counts.records, seeds.reduce((n, s) => n + plugin.records(s.data).length, 0));
-  assert.deepEqual(manifest.sources.map(s => s.kind), ['synthetic']);
+  // The records are generated; the price indexes they are priced by were collected and are kept apart.
+  assert.deepEqual(manifest.sources.map(s => [s.source_id, s.kind]), [['generated-evaluation-history', 'synthetic'], ['bls-cpi-motor-vehicle', 'collected']]);
+  assert.deepEqual(manifest.record_source_ids, ['generated-evaluation-history']);
 });
 
 test('Evaluation history: every seed loads at its own time, reads through the tools and holds no record dated after it', () => {
@@ -138,4 +141,89 @@ test('Evaluation history: the dates cover every month of the window, are counted
   }
   // Scheduled dates are listed apart and are not counted: the January 2027 calendar adds no date.
   assert.ok(t.scheduled_values_not_counted > 0 && r.dates.every(date => date <= '2026-12-31'));
+});
+
+// ---- the price anchor ---------------------------------------------------------------------------------
+test('Evaluation history: the price anchor is the published index as retrieved, and catalogs and estimate lines are priced from it', () => {
+  const anchor = prices.anchor();
+  for (const series of anchor.source.series) {
+    const body = text('data/evaluation/anchor/' + series.file), doc = JSON.parse(body);
+    assert.equal(crypto.createHash('sha256').update(body).digest('hex'), series.sha256, series.file + ' is the response that was retrieved');
+    assert.deepEqual([doc.status, doc.Results.series.map(s => s.seriesID)], ['REQUEST_SUCCEEDED', [series.id]]);
+  }
+  // The reference month is the latest month both series publish; the month the agency skipped is absent, not filled in.
+  assert.deepEqual([anchor.months.service.at(-1), anchor.months.parts.at(-1)], [anchor.reference.month, anchor.reference.month]);
+  assert.ok(!anchor.months.service.includes('2025-10') && !anchor.months.parts.includes('2025-10'));
+  assert.ok(anchor.lists.every(l => l.index_month !== '2025-10'));
+  // A list is the reference prices times index(list month) / index(reference month); the hourly rate is quoted to the half dollar.
+  const index = file => Object.fromEntries(JSON.parse(text('data/evaluation/anchor/' + file)).Results.series[0].data.map(d => [d.year + '-' + d.period.slice(1), Number(d.value)]));
+  const service = index('CUUR0000SETD.json'), parts = index('CUUR0000SETC.json');
+  for (const list of anchor.lists) {
+    assert.equal(list.labor_rate_cents, Math.round(prices.REFERENCE_LABOR_RATE_CENTS * service[list.index_month] / service[anchor.reference.month] / 50) * 50, list.version);
+  }
+  assert.deepEqual(anchor.lists.map(l => l.labor_rate_cents), [15200, 15550, 16250, 16500], 'the rate rises with the index');
+  const battery = prices.ITEMS.get('prt-battery').reference;
+  assert.deepEqual(anchor.lists.map(l => prices.listRecords(l.effective_from).catalog.find(i => i.id === 'prt-battery').price_cents),
+    anchor.lists.map(l => Math.round(battery * parts[l.index_month] / parts[anchor.reference.month])));
+  // Every seed carries the list in force at its own time.
+  const zone = seeds[0].data.shop.timezone;
+  for (const {entry, data} of seeds) {
+    assert.deepEqual([data.price_list, data.catalog], Object.values(prices.listRecords(time.localDate(entry.virtual_now, zone))), entry.file);
+    assert.equal(data.price_list.version, '2026-2');
+  }
+  assert.equal(read('fixtures/minimal.json').price_list.version, '2026-1');
+  // An estimate line that is a catalog item costs what the list in force on the estimate's day says.
+  let fromList = 0, lines = 0;
+  for (const {data} of seeds) for (const estimate of data.estimates) {
+    const list = prices.listRecords(time.localDate(estimate.issued_at, zone)).catalog;
+    for (const line of estimate.lines) {
+      lines++;
+      const item = list.find(i => i.kind === line.kind && i.name === line.description && i.grade === (line.grade || null));
+      if (item) { fromList++; assert.equal(line.amount_cents, item.price_cents, estimate.id + ' ' + line.description); }
+    }
+  }
+  assert.ok(fromList > 100 && fromList < lines, fromList + ' of ' + lines + ' lines are catalog items; body work is estimated per job');
+  // The same job costs more late in the window than early in it: the oil service of January 2025 and of December 2026.
+  const oil = seeds.flatMap(s => s.data.estimates).flatMap(e => e.lines.filter(l => l.description === 'Oil and filter service').map(l => [e.issued_at.slice(0, 7), l.amount_cents])).sort();
+  assert.deepEqual([oil[0], oil.at(-1)], [['2025-01', 6080], ['2026-12', 6600]]);
+});
+
+// ---- what a reader counts ---------------------------------------------------------------------------------
+test('Evaluation history: the records do not show how they were generated', () => {
+  const v = coverage.report().variation, zone = seeds[0].data.shop.timezone;
+  // Repair orders are opened on every weekday the shop takes vehicles in, and on no day twice as often as on another.
+  const opened = v.repair_orders_opened_by_weekday, days = ['MON', 'TUE', 'WED', 'THU', 'FRI'].map(d => opened[d]);
+  assert.deepEqual([opened.SAT, opened.SUN], [0, 0]);
+  assert.ok(Math.min(...days) >= 6 && Math.max(...days) <= 2 * Math.min(...days), JSON.stringify(opened));
+  assert.equal(days.reduce((a, b) => a + b), seeds.reduce((n, s) => n + s.data.orders.length, 0));
+  // Amounts are prices, not round numbers.
+  assert.ok(v.line_amounts.whole_dollars * 5 < v.line_amounts.lines, v.line_amounts.whole_dollars + ' whole-dollar amounts of ' + v.line_amounts.lines);
+  assert.ok(v.line_amounts.distinct_amounts * 3 > v.line_amounts.lines * 2);
+  // The drop-off calendar: times of day and places differ by category, and the free places follow no cycle.
+  for (const data of [read('fixtures/minimal.json'), ...seeds.map(s => s.data)]) {
+    const now = seeds.some(s => s.data === data) ? history.CUT : packaged.INITIAL_TIME;
+    const ahead = data.slots.filter(s => Date.parse(s.start) > Date.parse(now));
+    assert.ok(new Set(ahead.map(s => s.capacity)).size >= 3 && new Set(ahead.map(s => time.local(s.start, zone).time)).size >= 5);
+    for (const category of new Set(ahead.map(s => s.category))) {
+      const free = ahead.filter(s => s.category === category).map(s => s.capacity - s.taken);
+      for (let period = 1; period <= 15; period++) {
+        assert.ok(free.some((value, i) => i >= period && value !== free[i - period]), category + ': the free places repeat every ' + period + ' slots');
+      }
+      assert.ok(new Set(free).size >= 3, category + ' has full, part-filled and empty slots');
+    }
+  }
+  // No sentence the App stored shows a record ID, a stored instant or raw cents. A claim or contract number and the last four digits of a card are the customer's own.
+  let sentences = 0;
+  for (const data of [read('fixtures/minimal.json'), ...seeds.map(s => s.data)]) {
+    const stored = [...data.notices.map(n => n.text), ...data.receipts.map(r => r.text), ...data.estimates.map(e => e.note).filter(Boolean),
+      ...data.invoices.flatMap(i => i.fees.map(fee => fee.description)), ...data.coverage.map(c => c.reason).filter(Boolean)];
+    for (const sentence of stored) {
+      sentences++;
+      assert.doesNotMatch(sentence, /\b(ln|est|veh|apt|slot|cov|led|rcp|ntc|pm|ap|inv|ro)-[0-9a-z]/, sentence);
+      assert.doesNotMatch(sentence, /\d{4}-\d\d-\d\d/, sentence);
+      const rest = sentence.replace(/\$[\d,]+\.\d\d/g, '').replace(/\b20\d\d\b/g, '').replace(/[A-Z]+-\d+/g, '').replace(/[\d,]+ miles/g, '').replace(/ending \d{4}/g, '');
+      assert.doesNotMatch(rest, /\d{4,}/, sentence);
+    }
+  }
+  assert.ok(sentences > 400);
 });

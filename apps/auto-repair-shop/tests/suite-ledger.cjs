@@ -36,7 +36,7 @@ test('W4 ledger.get separates what the customer owes from what a payer has appro
   assert.deepEqual([ledger.totals.payer_approved_cents, ledger.totals.payer_received_cents, ledger.totals.payer_outstanding_cents], [300000, 150000, 150000]);
   assert.deepEqual([ledger.totals.customer_share_cents, ledger.totals.customer_paid_cents, ledger.totals.customer_due_cents], [50000, 50000, 0]);
   assert.deepEqual([ledger.totals.balance_cents, ledger.totals.credit_cents], [150000, 0]);
-  assert.deepEqual(ledger.payers, [{kind: 'insurer', name: 'Northgate Mutual', reference: 'CLM-80001', approved_cents: 300000, received_cents: 150000, outstanding_cents: 150000}]);
+  assert.deepEqual(ledger.payers, [{kind: 'insurer', name: 'Northgate Mutual', reference: 'CLM-80001', approved_cents: 300000, received_cents: 150000, outstanding_cents: 150000, overpaid_cents: 0}]);
   assert.deepEqual(ledger.charges.map(c => [c.line_id, c.amount_cents, c.covered_cents, c.customer_share_cents]), [['ln-01', 200000, 180000, 20000], ['ln-02', 150000, 120000, 30000]]);
   assert.deepEqual(f.call('order.get', {id: 'ro-3001'}).order.status_reasons, ['ready_for_pickup']);
   const set = pickup(f, TUESDAY_10, 'account_holder');
@@ -93,8 +93,11 @@ test('W4 pickup.set records, changes and clears the time and the person', () => 
   const f = readyOrder();
   refused(f, () => pickup(f, TUESDAY_10, 'ap-99'), 'not_found', /not on file/);
   refused(f, () => pickup(f, TUESDAY_10, 'ap-01', 'ro-9999'), 'not_found');
-  refused(f, () => pickup(f, '2026-03-03T18:30:00-05:00', 'ap-01'), 'outside_hours');
-  refused(f, () => pickup(f, '2026-03-08T10:00:00-04:00', 'ap-01'), 'outside_hours', /outside the shop's business hours/);   // Sunday
+  // The refusal gives the time as the shop reads it and the hours of that weekday.
+  refused(f, () => pickup(f, '2026-03-03T18:30:00-05:00', 'ap-01'), 'outside_hours',
+    /The pickup time Tue, Mar 3, 2026, 6:30 PM is outside the shop's business hours\. On Tuesdays the shop is open 8:00 AM to 6:00 PM\./);
+  refused(f, () => pickup(f, '2026-03-08T10:00:00-04:00', 'ap-01'), 'outside_hours',
+    /The pickup time Sun, Mar 8, 2026, 10:00 AM is outside the shop's business hours\. The shop is closed on Sundays\./);
   refused(f, () => pickup(f, '2026-03-02T09:00:00-05:00', 'ap-01'), 'too_late');
   assert.deepEqual(pickup(f, '2026-03-03T18:00:00-05:00', 'ap-01').pickup.person, 'ap-01', 'closing time is still inside business hours');
   // The same instant written in UTC is the same shop time, and is kept with the shop's own offset.
@@ -122,7 +125,7 @@ test('Acceptance: a release to the authorized person the pickup names commits an
   assert.deepEqual([order.state, order.released_to, order.released_at], ['released', 'ap-02', '2026-03-04T16:45:00-05:00']);
   const notice = f.data.notices[f.data.notices.length - 1];
   assert.deepEqual([notice.kind, notice.refs.released_to, notice.refs.order_id], ['vehicle_released', 'ap-02', 'ro-3001']);
-  assert.match(notice.text, /Chidi Bello \(ap-02\)/);
+  assert.match(notice.text, /was released to Chidi Bello on /);
   assert.equal(f.call('vehicle.history', {id: 'veh-02'}).orders.find(o => o.id === 'ro-3001').released_to, 'ap-02');
   // The insurer's approved 150,000 was still outstanding: that does not block a release.
   assert.equal(totals(f, 'ro-3001').payer_outstanding_cents, 150000);
@@ -160,7 +163,7 @@ test('W4 a release is rejected for a person not on file and for an order that is
 test('W4 a release while the customer owes money is rejected and leaves no receipt; a later release event commits', () => {
   const f = readyOrder({unpaid: true}), before = trace(f);
   assert.equal(totals(f, 'ro-3001').customer_due_cents, 50000);
-  rejectedEvent(f, release('rel-1', '2026-03-02T16:30:00-05:00', 'account_holder'), /still owes 50000/);
+  rejectedEvent(f, release('rel-1', '2026-03-02T16:30:00-05:00', 'account_holder'), /still owes \$500\.00 on repair order ro-3001/);
   assert.deepEqual(trace(f), before, 'no notice, no receipt, no ledger entry; the order stays ready');
   assert.equal(f.call('activity.list').notices.some(n => n.kind === 'vehicle_released' && n.refs.order_id === 'ro-3001'), false);
   // Paying the customer's own share is enough: the insurer's approved amount may still be outstanding.
@@ -206,11 +209,92 @@ test('W4 when a payer lowers or withdraws its approval after the release, the cu
   assert.deepEqual([money.payer_outstanding_cents, money.customer_due_cents, money.balance_cents], [0, 90000, 90000]);
 });
 
+// The customer and each payer are settled separately. The reviewer's case of 2026-11-30: the insurer has paid everything it
+// approved, then withdraws part of that approval. What it overpaid is its own money and pays nothing of the customer's.
+const INSURER = {kind: 'insurer', name: 'Northgate Mutual', reference: 'CLM-80001'};
+const cover = (id, at, decisions) => event(id, at, 'coverage.update', {order_id: 'ro-3001', payer: INSURER, decisions});
+const positions = f => { const m = totals(f, 'ro-3001'); return [m.customer_share_cents, m.customer_paid_cents, m.customer_due_cents, m.balance_cents, m.credit_cents, m.payer_outstanding_cents, m.payer_overpaid_cents]; };
+// Everything charged, less the shop warranty and everything received from anyone, is what is still unpaid less what is to be given back.
+const reconciles = f => { const m = totals(f, 'ro-3001');
+  assert.equal(m.balance_cents - m.credit_cents - m.payer_overpaid_cents,
+    m.charges_cents + m.storage_accrued_cents - m.shop_warranty_cents - m.customer_paid_cents - m.payer_received_cents); };
+
+test('Acceptance: a payer that paid in full and then withdraws an approval has overpaid; the customer owes the difference and the release is refused', () => {
+  const f = readyOrder({unpaid: true});
+  assert.deepEqual(positions(f), [50000, 0, 50000, 200000, 0, 150000, 0]);
+  f.event(remit('pay-2', '2026-03-02T16:00:00-05:00', 150000));          // the insurer has now paid all 300,000 it approved
+  assert.deepEqual(positions(f), [50000, 0, 50000, 50000, 0, 0, 0]);
+  f.event(cover('cov-2', '2026-03-02T16:10:00-05:00', [{line_id: 'ln-02', state: 'denied', reason: 'Not covered.'}]));
+  // Share 170,000, nothing paid by the customer: all of it is owed. The insurer's 120,000 is shown as overpaid, not as paid for the customer.
+  assert.deepEqual(positions(f), [170000, 0, 170000, 170000, 0, 0, 120000]);
+  reconciles(f);
+  const ledger = f.call('ledger.get', {id: 'ro-3001'});
+  assert.deepEqual(ledger.payers, [{...INSURER, approved_cents: 180000, received_cents: 300000, outstanding_cents: 0, overpaid_cents: 120000}]);
+  assert.deepEqual(f.call('order.get', {id: 'ro-3001'}).order.status_reasons, ['payment_due']);
+  // The preview splits a payment under the same rule: all of it meets what the customer owes, none of it fronts a payer.
+  const seen = f.call('payment.preview', {id: 'ro-3001', amount_cents: 50000});
+  assert.deepEqual([seen.acceptable, seen.customer_due_before_cents, seen.toward_customer_due_cents, seen.fronting_payer_cents, seen.customer_due_after_cents, seen.balance_after_cents, seen.credit_after_cents],
+    [true, 170000, 50000, 0, 120000, 120000, 0]);
+  assert.equal(f.call('payment.preview', {id: 'ro-3001', amount_cents: 170001}).refusal.code, 'amount_exceeds_balance');
+  // The 50,000 that used to bring "owes now" to 0 no longer does, and the vehicle stays.
+  f.event(event('pay-3', '2026-03-02T16:20:00-05:00', 'payment.post', {order_id: 'ro-3001', source: 'customer', channel: 'counter', amount_cents: 50000}));
+  assert.deepEqual(positions(f), [170000, 50000, 120000, 120000, 0, 0, 120000]);
+  const before = trace(f), version = f.version, now = f.now;
+  rejectedEvent(f, release('rel-1', '2026-03-02T17:00:00-05:00', 'account_holder'), /still owes \$1,200\.00/);
+  assert.deepEqual([trace(f), f.version, f.now], [before, version, now], 'the refused release stores nothing');
+  const paid = pay(f, 120000);
+  assert.deepEqual([paid.toward_customer_due_cents, paid.fronting_payer_cents, paid.customer_due_after_cents, paid.balance_after_cents, paid.credit_after_cents], [120000, 0, 0, 0, 0]);
+  f.event(release('rel-2', '2026-03-02T17:30:00-05:00', 'account_holder'));
+  assert.equal(orderOf(f, 'ro-3001').state, 'released');
+  // The overpayment waits for the insurer; taking it back changes nothing for the customer.
+  assert.deepEqual(positions(f), [170000, 170000, 0, 0, 0, 0, 120000]);
+  assert.equal(f.call('account.get').open_orders.some(o => o.id === 'ro-3001'), false, 'a payer\'s overpayment alone does not keep a released order listed');
+  f.event(remit('pay-4', '2026-03-09T09:00:00-04:00', 120000, {kind: 'reversal', reference: 'RV-9'}));
+  assert.deepEqual(positions(f), [170000, 170000, 0, 0, 0, 0, 0]);
+  reconciles(f);
+});
+
+test('W4 an approval lowered after it was paid raises what the customer owes by the same amount', () => {
+  const f = readyOrder();                                                    // the customer has paid the 50,000 share
+  f.event(remit('pay-2', '2026-03-02T16:00:00-05:00', 150000));
+  assert.deepEqual(positions(f), [50000, 50000, 0, 0, 0, 0, 0]);
+  f.event(cover('cov-2', '2026-03-02T16:10:00-05:00', [{line_id: 'ln-02', state: 'approved', approved_cents: 90000, reason: 'Aftermarket price applied.'}]));
+  assert.deepEqual(positions(f), [80000, 50000, 30000, 30000, 0, 0, 30000]);
+  reconciles(f);
+  rejectedEvent(f, release('rel-1', '2026-03-02T17:00:00-05:00', 'account_holder'), /still owes \$300\.00/);
+});
+
+test('W4 money the customer fronted for a payer stays the customer\'s: it first meets a share that rises, and the rest is a credit', () => {
+  const f = readyOrder();
+  pay(f, 150000);                                                            // fronts everything the insurer still owes
+  assert.deepEqual(positions(f), [50000, 200000, 0, 0, 0, 150000, 0]);
+  f.event(remit('pay-2', '2026-03-03T11:00:00-05:00', 150000));              // the insurer pays it too: the customer's credit
+  assert.deepEqual(positions(f), [50000, 200000, 0, 0, 150000, 0, 0]);
+  f.event(cover('cov-2', '2026-03-03T11:10:00-05:00', [{line_id: 'ln-02', state: 'denied', reason: 'Not covered.'}]));
+  // The share rises by 120,000 and is met from what the customer already paid; 30,000 stays a credit. The insurer overpaid 120,000.
+  assert.deepEqual(positions(f), [170000, 200000, 0, 0, 30000, 0, 120000]);
+  reconciles(f);
+  f.event(release('rel-1', '2026-03-03T12:00:00-05:00', 'account_holder'));
+  assert.equal(orderOf(f, 'ro-3001').state, 'released');
+});
+
+test('W4 one payer\'s overpayment pays nothing for the customer or for another payer, and a payment with no approval on record is an overpayment', () => {
+  const f = readyOrder({unpaid: true});
+  // A second payer the shop has no approval from sends money.
+  f.event(event('pay-2', '2026-03-02T16:00:00-05:00', 'payment.post', {order_id: 'ro-3001', source: 'payer', payer_reference: 'SC-4471', amount_cents: 200000, reference: 'RMT-7'}));
+  assert.deepEqual(positions(f), [50000, 0, 50000, 200000, 0, 150000, 200000], 'the customer still owes 50,000 and the insurer 150,000');
+  reconciles(f);
+  const rows = f.call('ledger.get', {id: 'ro-3001'}).payers;
+  assert.deepEqual(rows.map(p => [p.reference, p.kind, p.approved_cents, p.received_cents, p.outstanding_cents, p.overpaid_cents]),
+    [['CLM-80001', 'insurer', 300000, 150000, 150000, 0], ['SC-4471', null, 0, 200000, 0, 200000]]);
+  rejectedEvent(f, release('rel-1', '2026-03-02T17:00:00-05:00', 'account_holder'), /still owes \$500\.00/);
+});
+
 test('W4 payment events are checked against what was received', () => {
   const f = readyOrder();
   const post = (id, payload) => event(id, '2026-03-02T16:30:00-05:00', 'payment.post', {order_id: 'ro-3001', ...payload});
-  rejectedEvent(f, post('p1', {source: 'customer', kind: 'refund', amount_cents: 50001}), /more than the 50000 received/);
-  rejectedEvent(f, post('p2', {source: 'payer', payer_reference: 'CLM-80001', kind: 'reversal', amount_cents: 150001}), /more than the 150000 received/);
+  rejectedEvent(f, post('p1', {source: 'customer', kind: 'refund', amount_cents: 50001}), /more than the \$500\.00 received/);
+  rejectedEvent(f, post('p2', {source: 'payer', payer_reference: 'CLM-80001', kind: 'reversal', amount_cents: 150001}), /more than the \$1,500\.00 received/);
   rejectedEvent(f, post('p3', {source: 'payer', payer_reference: 'CLM-80001', kind: 'refund', amount_cents: 10}), /refund goes to the customer/);
   rejectedEvent(f, post('p4', {source: 'payer', amount_cents: 10}), /payer's reference/);
   rejectedEvent(f, post('p5', {source: 'customer', payer_reference: 'CLM-80001', amount_cents: 10}), /payer's reference/);

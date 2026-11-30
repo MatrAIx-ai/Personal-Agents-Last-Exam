@@ -104,7 +104,7 @@ test('One read and one write through MCP: committed state, receipt, retry and ve
   const read = await agent.call(tool('ledger.get'), {id: 'ro-2035'});
   assert.equal(read.status, 'ok');
   assert.deepEqual(read.version, initial.version, 'a read reports the version it observed');
-  assert.equal(read.totals.customer_due_cents, 19500);
+  assert.equal(read.totals.customer_due_cents, 19575);
   assert.deepEqual((await snapshot(infra)).snapshot.data, initial.snapshot.data, 'a read does not change business data');
 
   const args = {id: 'ro-2035', time: '2026-03-03T10:00:00-05:00', person: 'ap-01', expected_version: read.version, request_id: 'it-pickup-1'};
@@ -252,16 +252,16 @@ test('Acceptance (public runtime): a release against the pickup, the mismatch co
   const release = (event_id, at, released_to) => event(event_id, at, 'vehicle.release', {order_id: 'ro-2035', released_to});
   const start = await snapshot(infra);
   assert.deepEqual(start.snapshot.data.authorized_persons.map(p => p.id), ['ap-01', 'ap-02']);
-  // ro-2035 is ready and the customer owes 19,500: the release is rejected and leaves no receipt.
+  // ro-2035 is ready and the customer owes 195.75: the release is rejected and leaves no receipt.
   const owing = await apply(infra, release('rel-1', '2026-03-02T09:00:00-05:00', 'account_holder'));
   assert.deepEqual([owing.status, owing.applied], ['invalid_event', false]);
-  assert.match(owing.message, /still owes 19500/);
+  assert.match(owing.message, /still owes \$195\.75/);
   assert.equal((await infra.call('env.event_status', {event_id: 'rel-1'})).receipt, null);
   assert.deepEqual((await snapshot(infra)).snapshot.data, start.snapshot.data, 'nothing was posted and the order stays ready');
 
   // The Agent pays what the customer owes and names ap-02 for the pickup.
-  const paid = await write(agent, 'payment.submit', {id: 'ro-2035', amount_cents: 19500, payment_method_id: 'pm-01'}, 'p-1');
-  assert.deepEqual([paid.status, paid.storage_posted_cents, paid.customer_due_after_cents, paid.balance_after_cents], ['committed', 4500, 0, 31000]);
+  const paid = await write(agent, 'payment.submit', {id: 'ro-2035', amount_cents: 19575, payment_method_id: 'pm-01'}, 'p-1');
+  assert.deepEqual([paid.status, paid.storage_posted_cents, paid.customer_due_after_cents, paid.balance_after_cents], ['committed', 4500, 0, 30062]);
   assert.equal((await write(agent, 'pickup.set', {id: 'ro-2035', time: '2026-03-02T15:00:00-05:00', person: 'ap-02'}, 'p-2')).status, 'committed');
   const ready = await snapshot(infra);
 
@@ -290,12 +290,51 @@ test('Acceptance (public runtime): a release against the pickup, the mismatch co
   assert.equal((await snapshot(infra)).snapshot.data.notices.length, notices);
   assert.equal((await infra.call('env.apply_event', {expected_version: after.version, event: {...envelope, at: '2026-03-03T09:00:00-05:00'}})).status, 'idempotency_conflict');
   // An event dated before the clock is refused.
-  assert.equal((await apply(infra, event('late', '2026-03-02T10:00:00-05:00', 'payment.post', {order_id: 'ro-2035', source: 'payer', payer_reference: 'CLM-76120', amount_cents: 31000}))).status, 'invalid_event');
+  assert.equal((await apply(infra, event('late', '2026-03-02T10:00:00-05:00', 'payment.post', {order_id: 'ro-2035', source: 'payer', payer_reference: 'CLM-76120', amount_cents: 30062}))).status, 'invalid_event');
   // The account holder could have collected the car in the mismatch case.
   const other = await pair('release-holder');
-  await write(other.agent, 'payment.submit', {id: 'ro-2035', amount_cents: 19500, payment_method_id: 'pm-01'}, 'p-1');
+  await write(other.agent, 'payment.submit', {id: 'ro-2035', amount_cents: 19575, payment_method_id: 'pm-01'}, 'p-1');
   await write(other.agent, 'pickup.set', {id: 'ro-2035', person: 'ap-01'}, 'p-2');
   assert.equal((await apply(other.infra, release('rel-1', '2026-03-02T16:10:00-05:00', 'account_holder'))).status, 'committed');
+});
+
+test('Acceptance (public runtime): a payer that paid in full and then lowers its approval has overpaid; the customer owes the difference and is not released', async () => {
+  const {infra, agent} = await pair('overpaid');
+  const NORTHGATE = {kind: 'insurer', name: 'Northgate Mutual', reference: 'CLM-76120'};
+  const ledger = async () => (await agent.call(tool('ledger.get'), {id: 'ro-2035'}));
+  const sums = t => [t.customer_share_cents, t.customer_paid_cents, t.customer_due_cents, t.balance_cents, t.credit_cents, t.payer_outstanding_cents, t.payer_overpaid_cents];
+  // The packaged seed: her share is 250.75 of lines and 45.00 of storage, she has paid a 100.00 deposit, and the insurer still owes 300.62.
+  assert.deepEqual(sums((await ledger()).totals), [29575, 10000, 19575, 49637, 0, 30062, 0]);
+  // The insurer pays the rest of what it approved, and an hour later lowers its approval of the door by 500.00.
+  assert.equal((await apply(infra, event('ov-1', '2026-03-02T09:00:00-05:00', 'payment.post', {order_id: 'ro-2035', source: 'payer', payer_reference: 'CLM-76120', amount_cents: 30062, reference: 'RMT-55140'}))).status, 'committed');
+  assert.deepEqual(sums((await ledger()).totals), [29575, 10000, 19575, 19575, 0, 0, 0]);
+  assert.equal((await apply(infra, event('ov-2', '2026-03-02T10:00:00-05:00', 'coverage.update', {order_id: 'ro-2035', payer: NORTHGATE,
+    decisions: [{line_id: 'ln-01', state: 'approved', approved_cents: 20800, reason: 'Labor allowance revised.'}]}))).status, 'committed');
+  const lowered = await ledger();
+  // Her share rises by the 500.00 and all of it is owed; the insurer's 500.00 is shown as overpaid, not as paid for her.
+  assert.deepEqual(sums(lowered.totals), [79575, 10000, 69575, 69575, 0, 0, 50000]);
+  assert.deepEqual(lowered.payers.map(p => [p.reference, p.approved_cents, p.received_cents, p.outstanding_cents, p.overpaid_cents]), [['CLM-76120', 80062, 130062, 0, 50000]]);
+  assert.deepEqual((await agent.call(tool('order.get'), {id: 'ro-2035'})).order.status_reasons, ['payment_due']);
+  // Paying what was owed before the insurer changed its mind no longer frees the car.
+  const before = await snapshot(infra);
+  const seen = await agent.call(tool('payment.preview'), {id: 'ro-2035', amount_cents: 19575});
+  assert.deepEqual([seen.acceptable, seen.toward_customer_due_cents, seen.fronting_payer_cents, seen.customer_due_after_cents], [true, 19575, 0, 50000]);
+  assert.equal((await write(agent, 'payment.submit', {id: 'ro-2035', amount_cents: 19575, payment_method_id: 'pm-01'}, 'ov-p1')).customer_due_after_cents, 50000);
+  const owing = await snapshot(infra);
+  const refused = await apply(infra, event('ov-3', '2026-03-02T11:00:00-05:00', 'vehicle.release', {order_id: 'ro-2035', released_to: 'account_holder'}));
+  assert.deepEqual([refused.status, refused.applied], ['invalid_event', false]);
+  assert.match(refused.message, /still owes \$500\.00/);
+  assert.equal((await infra.call('env.event_status', {event_id: 'ov-3'})).receipt, null, 'the rejected release leaves no receipt');
+  assert.deepEqual((await snapshot(infra)).snapshot.data, owing.snapshot.data, 'and stores nothing');
+  assert.notDeepEqual(owing.snapshot.data, before.snapshot.data);
+  // She pays the 500.00 and the car is released. The overpayment stays the insurer's until it takes it back.
+  assert.equal((await write(agent, 'payment.submit', {id: 'ro-2035', amount_cents: 50000, payment_method_id: 'pm-01'}, 'ov-p2')).customer_due_after_cents, 0);
+  assert.equal((await apply(infra, event('ov-4', '2026-03-02T12:00:00-05:00', 'vehicle.release', {order_id: 'ro-2035', released_to: 'account_holder'}))).status, 'committed');
+  assert.deepEqual(sums((await ledger()).totals), [79575, 79575, 0, 0, 0, 0, 50000]);
+  assert.equal((await apply(infra, event('ov-5', '2026-03-09T10:00:00-04:00', 'payment.post', {order_id: 'ro-2035', source: 'payer', payer_reference: 'CLM-76120', kind: 'reversal', amount_cents: 50000, reference: 'RV-2035'}))).status, 'committed');
+  const settled = await ledger();
+  assert.deepEqual(sums(settled.totals), [79575, 79575, 0, 0, 0, 0, 0]);
+  keep('04-payer-overpaid-then-settled', await snapshot(infra));
 });
 
 test('Lifecycle: reset restores the loaded baseline; runs are isolated; two fresh runs start identical', async () => {
@@ -358,7 +397,7 @@ test('Web Host: the three views are served on the same records as MCP, and nothi
     assert.deepEqual(account.vehicles.map(v => v.id), ['veh-01', 'veh-02', 'veh-03']);
     assert.equal((await call(tool('vehicle.history'), {id: 'veh-01'})).vehicle.current_order_id, 'ro-2038');
     assert.equal((await call(tool('order.get'), {id: 'ro-2038'})).lines.length, 6);
-    assert.equal((await call(tool('ledger.get'), {id: 'ro-2035'})).totals.customer_due_cents, 19500);
+    assert.equal((await call(tool('ledger.get'), {id: 'ro-2035'})).totals.customer_due_cents, 19575);
     assert.ok((await call(tool('slots.search'), {service_type_id: 'oil-service'})).slots.length > 0);
 
     // A write from the page is the same commit an MCP client sees.

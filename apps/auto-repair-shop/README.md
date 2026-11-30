@@ -1,6 +1,6 @@
 # Auto Repair Shop Portal
 
-A resettable customer portal of one fictional repair and collision shop, seen from one customer's account. The shop may not start a repair line until the customer has authorized that exact line of that estimate revision, and authorizing a line makes the customer liable for whatever no insurer or warranty pays. The App records what the customer authorized, on which revision, at what time, and what that cost; a Task supplies the customer, their history and the scenario. All records are synthetic. Public consumer pages on auto repair and shop-software estimate approval informed the workflow design only; no shop, insurer, vehicle make, price list or customer record was copied.
+A resettable customer portal of one fictional repair and collision shop, seen from one customer's account. The shop may not start a repair line until the customer has authorized that exact line of that estimate revision, and authorizing a line makes the customer liable for whatever no insurer or warranty pays. The App records what the customer authorized, on which revision, at what time, and what that cost; a Task supplies the customer, their history and the scenario. All records are synthetic. Public consumer pages on auto repair and shop-software estimate approval informed the workflow and the layout of the page; no shop, insurer, vehicle make, price list or customer record was copied. One thing in the data is real: how the shop's price level moves over 2025 and 2026 follows two published price indexes (see [Data](#data)).
 
 Approved scope: [environment proposal](../../proposals/environment/auto-repair-shop.md) (PR #245, approved at `4603a08`). Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 1.0.0.
 
@@ -8,7 +8,7 @@ Evidence for this version, with a verdict for each workflow and what is not deli
 
 ## Status
 
-This is the first runnable version (v1): milestones M1 to M3 of the proposal.
+This is the first runnable version (v1): milestones M1 to M3 of the proposal, revised after the implementation review of 2026-11-30. What that review found and what changed is listed in [evidence/README.md](evidence/README.md).
 
 | Area | State |
 | :--- | :--- |
@@ -19,12 +19,13 @@ This is the first runnable version (v1): milestones M1 to M3 of the proposal.
 | The three computed fees: diagnostic fee and waiver, restocking fee, storage | Implemented |
 | Seed / live data schema, record invariants on load and after every commit, reset | Implemented |
 | Default seed and its generator | Implemented |
-| Web views: Repair order, Appointments, Invoice & ledger | Implemented (see [gui/README.md](gui/README.md) for what they do not cover) |
-| Real-browser sequences for those three views, with a reference comparison | Recorded: 3 sequences, 28 frames in [evidence/gui/](evidence/gui/README.md), checked by `npm run test:browser` |
-| Evaluation history covering 2025-01-01 to 2026-12-31, with a monthly coverage report and a load-and-read-back check | Delivered in [data/evaluation/](data/evaluation/README.md): three accounts, six vehicles, 42 repair orders, all synthetic |
+| The shop's price list in force and its catalog of 70 standard labor, part and sublet items, read with `policy.get` | Implemented |
+| Web views: Estimate & repair, Appointments, Invoice & payment (the proposal's repair-order, appointments and invoice-and-ledger views) | Implemented, written for the customer (see [gui/README.md](gui/README.md) for what they do not cover) |
+| Real-browser sequences for those three views, at desktop and phone width, with a reference comparison | Recorded: 4 sequences, 35 frames in [evidence/gui/](evidence/gui/README.md), checked by `npm run test:browser` |
+| Evaluation history covering 2025-01-01 to 2026-12-31, with a monthly coverage report and a load-and-read-back check | Delivered in [data/evaluation/](data/evaluation/README.md): three accounts, six vehicles, 42 repair orders, all synthetic, priced by a real price index |
 | Evidence index | [evidence/README.md](evidence/README.md) |
 | Web views: garage, decision review, activity; the remaining browser actions and their browser checks | Not in v1 (M4) |
-| The six scenario seeds with reference walkthroughs; the catalog of labor and part items | Not in v1 (M4) |
+| The six scenario seeds with reference walkthroughs | Not in v1 (M4) |
 | Independent fresh-environment reproduction | Not in v1 (M5) |
 
 ## Run it
@@ -51,7 +52,7 @@ npm run test:browser         # node tests/browser.walkthrough.cjs --check
 npm run example:evaluation   # node examples/evaluation-history.cjs
 ```
 
-The browser check needs an installed Chrome, Chromium or Edge (or `ARS_BROWSER` naming one) and installs or downloads nothing. It works the page with the mouse and the keyboard, reads the same run back through separate Agent and Infra MCP connections after every step, and fails when the result differs from the record in `evidence/gui/`.
+The browser check needs an installed Chrome, Chromium or Edge (or `ARS_BROWSER` naming one) and installs or downloads nothing. It works the page with the mouse and the keyboard, reads the same run back through separate Agent and Infra MCP connections after every step, and fails when the result differs from the record in `evidence/gui/`. On every frame it also fails when the visible text shows a record ID, a stored instant, an amount in cents, a tool name or a rule code, or when the page is wider than the screen. The page has no drop-down list and no date field of the browser's own, so the check does not depend on the system's language or date order.
 
 From the repository root, the public verifier:
 
@@ -84,6 +85,20 @@ The page and the MCP tools are two entrances to the same handlers and the same s
 - **The three fees.** The diagnostic fee is charged on a visit whose service type is diagnostic and is waived at `ready` when the completed labor, part and sublet lines reach the policy threshold. The restocking fee is a percentage of a special-order part line that is revoked after the shop reported the part ordered while the line was authorized. Storage costs nothing on the ready day and the free days after it; each calendar day started after that, in the shop's time zone, is charged through the release day. Reads show accrued storage as a projection and count it in what the customer owes; it is posted to the ledger in the same commit as a customer payment or a release.
 - **Time.** Expiry, the appointment cutoff, the warranty window and storage are evaluated against the App's virtual time when a write or an event is applied; reads derive them and change nothing. Nothing changes state by time alone, so there is no scheduler and there are no expiry events.
 - **A preview is a read.** `authorization.preview` and `payment.preview` store nothing and return the version they were computed from, to be passed as `expected_version` to the write.
+- **Sentences are written for the customer.** The text of a notice, a receipt and a refusal names a vehicle by year, make and model, a line by its description (a part with its grade), a person by name, a time as the shop's wall clock ("Tue, Mar 3, 2026, 10:00 AM") and an amount in the shop's currency ("$195.75"). The page shows these sentences as they are. Record IDs, stored instants and integer cents are in the structured fields beside the text (`refs`, `details`, `line_id`), where a program reads them. Two kinds of message keep IDs, because their reader wrote those IDs: a `not_found` repeats the ID it was given, and a rejected Infra event names records by ID for the Task author.
+
+### What the customer owes, and what a payer owes
+
+The customer and each payer are settled separately.
+
+- **The customer's share** is the charges, less what the shop's warranty covers, less what payers approve now (`customer_share_cents`). It follows the approvals: when a `coverage.update` lowers or withdraws an approval, on a released order too, the share rises by that amount.
+- **What the customer owes now** is the share less the customer's own payments, never below 0 (`customer_due_cents`). Nothing a payer has paid lowers it. A release is refused while it is above 0.
+- **Each payer's position** is what it approves against what it has paid: `outstanding_cents` when it has paid less, `overpaid_cents` when it has paid more. A payer that paid in full and then lowers its approval has overpaid: that money is the payer's, goes back to it as a `payment.post` reversal, and pays nothing of the customer's or of another payer's. `ledger.get` shows it per payer and as `payer_overpaid_cents`.
+- **A payer reversal alone** changes only that payer's position: the amount is approved and not yet remitted again. It becomes the customer's when the approval itself is lowered or withdrawn.
+- **Paying ahead.** What the customer pays beyond the share meets the payers' outstanding amounts (`fronting_payer_cents` in `payment.preview`). Once those payers have paid themselves, it is the customer's credit (`credit_cents`), which stays until a refund event.
+- **The outstanding balance** (`balance_cents`), up to which `payment.submit` accepts a payment, is what the customer owes plus what payers still owe, less what the customer has already paid ahead. At every moment `balance_cents - credit_cents - payer_overpaid_cents` equals the charges, less the shop warranty, less everything received.
+
+Example, from `tests/suite-ledger.cjs`: an invoice of $3,500.00, of which the insurer approved $3,000.00 and has paid all of it. It then denies a $1,200.00 line. The customer's share is $1,700.00; with $500.00 paid, $1,200.00 is owed and the vehicle is not released. The ledger shows the insurer as overpaid by $1,200.00 until it takes that money back.
 
 ### Check-in does not compare the booked slot with the arrival time
 
@@ -102,7 +117,7 @@ An authorized person is a seeded record of this App: `{id, display_name, relatio
 | an authorized person | another person, the account holder, or nobody | Rejected as `invalid_event`; the order stays `ready` and nothing is stored |
 | an ID that is not on file | anything | Rejected as `invalid_event` |
 
-A release is also rejected while the customer owes anything, accrued storage included. A payer's approved amount may still be outstanding at release.
+A release is also rejected while the customer owes anything, accrued storage included. A payer's approved amount may still be outstanding at release, and a payer's overpayment does not count as paid by the customer.
 
 ## Operations, errors and permissions
 
@@ -112,7 +127,7 @@ Seventeen Agent operations, all prefixed `auto-repair-shop.`. The page calls the
 | :--- | :--- | :--- |
 | `account.get` | Read | none |
 | `vehicle.history` | Read | `id` (vehicle) |
-| `policy.get` | Read | none |
+| `policy.get` (rules, service types, the price list in force and its catalog) | Read | none |
 | `slots.search` | Read | `service_type_id`, optional `from`, `to` (shop-local dates) |
 | `order.get` | Read | `id` (repair order) |
 | `estimate.get` | Read | `id` (estimate) |
@@ -140,14 +155,14 @@ A task writes its events before the run and Infra passes them in unchanged. Even
 
 | Event | Payload | Rejected when |
 | :--- | :--- | :--- |
-| `visit.resolve` | `vehicle_id`, `outcome`; for `checked_in` also `order_id`, `mileage`, optional `service_type_id`, `concerns`, `external_ref`; optional `appointment_id` | `checked_in`: the order ID is used, or the vehicle has an order that is not released. `no_show`: the vehicle has no `booked` appointment, or its slot has not started. With `appointment_id`: that appointment is not the vehicle's `booked` one |
+| `visit.resolve` | `vehicle_id`, `outcome`; for `checked_in` also `order_id`, `mileage`, optional `service_type_id`, `concerns`, `external_ref`; optional `appointment_id` | `checked_in`: the order ID is used, the vehicle has an order that is not released, or `mileage` is below the vehicle's last recorded reading (the same reading is accepted). `no_show`: the vehicle has no `booked` appointment, or its slot has not started. With `appointment_id`: that appointment is not the vehicle's `booked` one |
 | `estimate.issue` | `order_id`, `estimate_id`, `kind`, `lines`; optional `supersedes` (required for a reissue), `valid_until`, `respond_by`, `note` | The order is not open; a line ID is already used on the order; the first estimate is not `initial` or a later one is; the named revision is already superseded |
 | `coverage.update` | `order_id`, `payer` (`kind`, `name`, `reference`), `decisions` | A line was replaced by a reissue; an approval has no amount; `kind: shop_warranty` for a line with no warranty request |
 | `work.update` | `order_id`; any of `lines` (`in_progress`, `completed`), `parts` (`status`, `eta`), `promise_time`, `ready` | The order is not open; a line that is not `authorized` is started; a line that is not `in_progress` is completed; `ready` while a line is in progress; nothing to report |
 | `payment.post` | `order_id`, `source` (`payer` or `customer`), `amount_cents`; optional `kind` (`payment`, `refund`, `reversal`), `channel` (`counter`, `deposit`), `payer_reference`, `reference` | A refund or reversal exceeds what that source paid; a payer payment has no `payer_reference` |
 | `vehicle.release` | `order_id`, `released_to` | The order is not `ready`; the customer owes anything; the person is not on file; an authorized person the pickup does not name |
 
-- `visit.resolve` with `checked_in` resolves the vehicle's one `booked` appointment as it stands when the event is applied: the seeded one, one the Agent booked, the same one after a reschedule, or a new one after a cancel and rebook. With no `booked` appointment the order opens without one, so the task's later events still find their order. The notice names the appointment it resolved or says there was none. The order's service type is the event's `service_type_id`, else the appointment's; a diagnostic service type carries the diagnostic fee.
+- `visit.resolve` with `checked_in` resolves the vehicle's one `booked` appointment as it stands when the event is applied: the seeded one, one the Agent booked, the same one after a reschedule, or a new one after a cancel and rebook. With no `booked` appointment the order opens without one, so the task's later events still find their order. The notice states the booked time of the appointment it resolved, or says there was none; its `refs.appointment_id` is the appointment's ID. The order's service type is the event's `service_type_id`, else the appointment's; a diagnostic service type carries the diagnostic fee.
 - An event that breaks a rule is rejected as `invalid_event`: nothing is stored, the clock does not move, and Core keeps no receipt (`env.event_status` returns `null`). Nothing retries it. A task that wants a second attempt, such as a release after the payment, schedules another event with another ID.
 - Each applied event writes one notice to the activity list. An identical event retry returns Core's original receipt without a second notice.
 - An order becomes `ready` only by `work.update` with `ready: true`, also when every line was declined. The ready day, from which storage is counted, is the shop's calendar day of that event.
@@ -163,80 +178,103 @@ The approved proposal fixes the rules; these are the readings v1 implements wher
 - **No-op decisions** are refused with `invalid_state` (for example `hold` on a held line), so a receipt always records a change.
 - **`ready`.** `work.update` with `ready` is rejected while a line is in progress. Lines that are authorized and never started, held or pending stay as they are and are not invoiced.
 - **Ordered parts.** A part counts as ordered, for the restocking fee, once the shop reports it `ordered`, `backordered` or `received` while its line is authorized. A status reported for a line that is not authorized is shown and does not create a fee.
+- **Restocking fee rounding.** The fee is the percentage of the line amount to the nearest cent; exactly half a cent is rounded up. With 15%, a line of $10.10 costs $1.52 and a line of $10.03 costs $1.50. The policy record states this as `rules.restocking_rounding`.
 - **`payment.submit` needs an invoice.** On an open order it is refused with `invalid_state`; a deposit before the invoice is taken by the shop and arrives as an event. On a released order with a balance it is accepted.
-- **Payer short payment and reversal.** The customer's share follows the payer's approval: it rises when a `coverage.update` lowers or withdraws an approval, on a released order too. A `payment.post` reversal alone moves the amount back to "approved and not yet remitted".
+- **Payer short payment, overpayment and reversal.** One rule covers all three, stated above under "What the customer owes, and what a payer owes": the customer's share follows the payer's approval, and what a payer has paid or taken back changes only that payer's position. The proposal says that when a payer "pays less or reverses" the customer's share rises; here a payer pays less by lowering its approval (`coverage.update`), which raises the share at once, while a reversal with the approval left standing makes the payer owe again. The policy record states the four parts as `rules.customer_owes`, `rules.payer_position`, `rules.payer_overpayment` and `rules.payer_reversal`.
 - **Shop warranty.** A warranty request can be made for any line of an order that is not released. Approved shop-warranty coverage reduces the customer's share and is not a payer that owes a remittance.
-- **Warranty window.** It ends with the calendar day `months` after the release day and at the release mileage plus `miles`, both inclusive. Mileage is taken from the two repair orders.
+- **Warranty window.** It ends with the calendar day `months` after the release day and at the release mileage plus `miles`, both inclusive. The day checked is the day of the request; the mileage checked is the reading taken when the vehicle came in for the current repair order. A refusal states both and the day the vehicle came in.
+- **Odometer.** A check-in that reads fewer miles than the vehicle has on file is rejected, and a seed in which a later visit reads less than an earlier one does not load. Without this a wrong reading could put a repair back inside a warranty by miles that were never driven.
 - **Pickup.** `pickup.set` replaces the pickup; a time or a person left out is none, and both left out clears it. A time must be inside business hours and not in the past.
 
 ## Data
 
 `fixtures/minimal.json` is the default seed, written by `dev/generate-fixtures.cjs`. The shop, policy, vehicles and visits are hand-authored and fictional; the repair orders, estimates, coverage records, invoices, ledger entries, notices and receipts are produced by running this App's own handlers in time order, so the seed is a state the App can reach.
 
-- Shop "Larkfield Auto & Collision", time zone `America/New_York`, currency USD; one policy record; 12 service types; a four-week slot calendar (160 slots, 2 to 27 March 2026).
+- Shop "Larkfield Auto & Collision", with a fictional address and telephone number, time zone `America/New_York`, currency USD; one policy record; 12 service types.
+- The price list in force on the seed's day (`2026-1`, labor at $162.50 an hour) and its catalog of 70 standard items: 36 labor operations with their book time, 32 parts with their grade, 2 kinds of sublet work.
+- A four-week drop-off calendar: 228 slots on 20 days, 2 to 27 March 2026.
 - One account with three vehicles, two authorized persons (one with a `person_id`) and two masked payment methods.
-- Six released repair orders dated 2025-02-11 to 2025-12-09, one `ready` order with a balance, on which storage is charged from 2026-03-02 (`ro-2035`), one `open` order with a six-line estimate awaiting authorization (`ro-2038`), and one booked appointment (`apt-0412`).
+- Six released repair orders dated 2025-02-10 to 2025-12-08, one `ready` order with a balance, on which storage is charged from 2026-03-02 (`ro-2035`), one `open` order with a six-line estimate awaiting authorization (`ro-2038`), and one booked appointment (`apt-0412`).
 - The clock starts at `2026-03-02T07:30:00-05:00` (`fixtures/clock.json`).
 
-The seed's records fall on 14 distinct shop-local dates between 2025-02-11 and 2026-02-27, in eight of the 24 months from January 2025 to December 2026. It is a small working seed and is not the delivered evaluation data.
+The seed's records fall on 14 distinct shop-local dates between 2025-02-10 and 2026-02-27, in eight of the 24 months from January 2025 to December 2026. It is a small working seed and is not the delivered evaluation data.
+
+### Prices, and the one real source
+
+Line amounts are not written by hand. `dev/prices.cjs` holds the shop's catalog at the price level of October 2026: hours of book time for a labor operation, a price for a part or for sublet work. The shop revises its list each January and July, and a line of an estimate is priced from the list in force on the day the estimate is issued. Body and paint work is not on the list: it is estimated per job, as hours of labor and part prices. Amounts include sales tax; no tax is itemized.
+
+How the level of the four lists moves is real. It follows two consumer price indexes of the U.S. Bureau of Labor Statistics, "Motor vehicle maintenance and repair" for labor and sublet work and "Motor vehicle parts and equipment" for parts, retrieved on 2026-11-30 and kept as retrieved in [data/evaluation/anchor/](data/evaluation/anchor/README.md). October 2026, the latest month published that day, is the reference; a list's price is the reference price times the index of the list's month over the index of October 2026. The hourly rate comes out at $152.00, $155.50, $162.50 and $165.00. The indexes are national averages and say nothing about this shop; no index value appears in a record. No price list, labor rate or record of any real shop is used.
+
+The two lines of repair order `ro-2041`, and the bumper cover fitted later on `ro-2166`, keep the whole-dollar amounts of the approved proposal's example events.
+
+### The drop-off calendar
+
+`dev/replay.cjs` builds the calendar. Each kind of work has its own times of day and number of places: five times a day for maintenance, three for diagnosis, two for repair and for body work, with one to three places, and no last time of the day on a Friday. The places other customers hold are fixed by each slot's own ID: whether another customer ever takes a place, and how many days ahead. A slot therefore fills as its day comes closer, a Monday or Friday morning fills more than a Wednesday afternoon, and the same slot reads the same in every seed taken at the same time. There is no cycle over the calendar.
 
 ### Evaluation history
 
-[data/evaluation/](data/evaluation/README.md) holds the delivered evaluation data: three customer accounts of the same shop with six vehicles and 42 repair orders, from January 2025 to the shop's closing time on 2026-12-31, one seed per account in the ordinary seed format. It is written by `dev/generate-evaluation.cjs` from hand-authored visits (`dev/evaluation-history.cjs`) replayed through this App's handlers, and it is synthetic throughout: the shop is fictional, so there is no real source and no real record from any date.
+[data/evaluation/](data/evaluation/README.md) holds the delivered evaluation data: three customer accounts of the same shop with six vehicles and 42 repair orders, from January 2025 to the shop's closing time on 2026-12-31, one seed per account in the ordinary seed format. It is written by `dev/generate-evaluation.cjs` from hand-authored visits (`dev/evaluation-history.cjs`) replayed through this App's handlers. Every record is synthetic; the price level is anchored on the two published indexes described above.
 
 - `ars-amara` is the account of the packaged seed. Cut at the packaged clock, her history is `fixtures/minimal.json` record for record; what follows includes the proposal's example events for `ro-2041`.
-- [coverage.md](data/evaluation/coverage.md) counts the dates from the files: 105 distinct shop-local dates, activity in all 24 months, with the gaps listed. `coverage-facts.csv` names every dated record counted.
+- [coverage.md](data/evaluation/coverage.md) counts the dates from the files: 104 distinct shop-local dates, activity in all 24 months, with the gaps listed. `coverage-facts.csv` names every dated record counted. The same report states the real source data with its hashes, and the counts a reader makes to see whether records look generated: repair orders are opened on Monday 9, Tuesday 8, Wednesday 9, Thursday 9 and Friday 7 times; 19 of the 152 line amounts are whole dollars.
 - `node dev/generate-evaluation.cjs --as-of <time> --account <id>` gives an account as it stood at an earlier time, for a Task that starts before the end of the window.
 - `npm run example:evaluation` loads the three seeds through `env.load_seed` on the public runtime and reads them back through the Agent tools; the result is in `evidence/dataset/readback.json`.
 
-The seed schema (`schemas/seed.schema.json`) is also the live data schema. The validator runs on load and after every commit and checks references, line states against the order state, ledger sums, at most one `booked` appointment and one unreleased order per vehicle, and that each policy rule field carries the implemented value.
+The seed schema (`schemas/seed.schema.json`) is also the live data schema. The validator runs on load and after every commit and checks references, line states against the order state, ledger sums, at most one `booked` appointment and one unreleased order per vehicle, that odometer readings do not go down, that a labor item of the catalog is priced at its book time times the list's hourly rate, and that each policy rule field carries the implemented value.
 
 ## Workflows and their tests
 
-`npm test` runs 73 App-only tests; `npm run test:runtime` runs 9 tests against the public runtime and the Web Host; `npm run test:browser` runs three sequences in a real browser. Test names below are the names the runner prints.
+`npm test` runs 82 App-only tests; `npm run test:runtime` runs 10 tests against the public runtime and the Web Host; `npm run test:browser` runs four sequences in a real browser. Test names below are the names the runner prints.
 
 | Workflow or requirement | Tests |
 | :--- | :--- |
-| W1 reads; another account's record is `not_found`; a read leaves the version unchanged | `tests/suite-reads.cjs` (7 tests, prefix "W1") |
-| W2 slots, book, reschedule, cancel; full slot, second appointment, change after the slot started | `tests/suite-appointments.cjs` (prefix "W2") |
+| W1 reads; the rules, the shop's identity, the price list and its catalog; another account's record is `not_found`; a read leaves the version unchanged | `tests/suite-reads.cjs` (8 tests, prefix "W1") |
+| W2 slots by category with their own times and places, book, reschedule, cancel; full slot, second appointment, change after the slot started | `tests/suite-appointments.cjs` (prefix "W2") |
+| A check-in that reads fewer miles than the vehicle has on file is rejected | `tests/suite-appointments.cjs`, "W2 a check-in that reads fewer miles…"; `tests/suite-seed.cjs` for the same invariant on a seed |
 | **Acceptance: a check-in event written before the run** reaches an appointment the Agent booked, rescheduled, or cancelled and rebooked; no-match control and rejected `no_show` | `tests/suite-appointments.cjs`, four tests prefixed "Acceptance"; `tests/runtime.integration.cjs`, "Acceptance (public runtime): the check-in event written before the run…" |
 | `no_show` before the slot starts or with no booked appointment; a pinned `appointment_id`; a used order ID | `tests/suite-appointments.cjs` |
 | W3 worked example; unauthorized work rejected; hold on a supplement; authorizing with coverage pending, then a denial; reissue with one line authorized and one held; `authorize` exactly at expiry; alternative pair; line in progress; five-line submission with one bad line; preview stores nothing; return of replaced parts | `tests/suite-authorization.cjs` (prefix "W3") |
-| Warranty request inside and outside the window, on the boundary day and mileage, a second request, an answer with no request | `tests/suite-authorization.cjs`, three tests on warranty |
+| Warranty request inside and outside the window, on the boundary day and mileage, the wording of the refusal, a second request, an answer with no request | `tests/suite-authorization.cjs`, three tests on warranty |
 | **An order with every line declined becomes `ready` only by `work.update`** and is invoiced for the diagnostic fee alone | `tests/suite-fees.cjs`, "Fees: an order with every line declined…" |
-| Diagnostic fee with and without the waiver; restocking fee before and after the part was ordered | `tests/suite-fees.cjs` |
+| Diagnostic fee with and without the waiver; restocking fee before and after the part was ordered, and its rounding at exactly half a cent | `tests/suite-fees.cjs`; "Fees: the restocking fee is the percentage to the nearest cent…" |
 | **Storage on the last free day and the first charged day**; across the daylight-saving change; posted with the payment | `tests/suite-fees.cjs`, "Fees: storage is free on the ready day…", "…across the daylight-saving change", "…posted in the same commit as the payment" |
 | W4 ledger sums of the proposal's example; payment preview split; payment above the balance; payment of a payer's approved money and the credit after the remittance; refund | `tests/suite-ledger.cjs` (prefix "W4") |
 | **Acceptance: a release against the pickup**: to the person the pickup names (commits), to another person or with no pickup person (rejected), to the account holder in each case (commits), to an ID not on file (rejected) | `tests/suite-ledger.cjs`, two tests prefixed "Acceptance" and "W4 a release is rejected for a person not on file…"; `tests/runtime.integration.cjs`, "Acceptance (public runtime): a release against the pickup…" |
 | **A release rejected while money is owed leaves no receipt**; accepted with only a payer amount outstanding | `tests/suite-ledger.cjs`, "W4 a release while the customer owes money…"; the runtime test above checks `env.event_status` is `null` |
 | A short payment by a payer after release | `tests/suite-ledger.cjs`, "W4 when a payer lowers or withdraws its approval after the release…" |
+| **Acceptance: a payer's overpayment never pays the customer's debt.** Paid in full, then an approval denied or lowered: the customer owes the difference, the release is refused and stores nothing, the ledger shows the payer as overpaid, the preview splits a payment under the same rule; money the customer paid ahead stays the customer's; one payer's overpayment pays nothing for another payer | `tests/suite-ledger.cjs`, "Acceptance: a payer that paid in full and then withdraws an approval…" and three tests after it; `tests/runtime.integration.cjs`, "Acceptance (public runtime): a payer that paid in full and then lowers its approval…" |
 | Seeds: in-flight states load; invalid seeds are refused; records dated after the clock; two fresh instances identical | `tests/suite-seed.cjs` |
 | Real MCP: Agent and Infra authority, retries, changed-argument retries, version conflicts, history loading, event receipts, reset, run isolation | `tests/runtime.integration.cjs` |
 | Web Host over HTTP: session and request token, Agent tools only, denied Infra calls, same records through MCP, stale form, repeated form | `tests/runtime.integration.cjs`, "Web Host: the three views are served…" |
-| The three Web views in a real browser: every button and form the views offer, a cancelled form, an empty required field, refusals shown by the App, a stale click, a lost answer and the repeated form, reload, changes made outside the page, markup shown as text, a read-only profile, management refused from the page | `tests/browser.walkthrough.cjs`, sequences "decide", "appointments", "ledger"; record in [evidence/gui/README.md](evidence/gui/README.md) |
-| Evaluation history: files match the generator, load at their own time, hold nothing later, cut-offs, one shop across accounts, date coverage counted from the files | `tests/suite-evaluation.cjs` (6 tests); `tests/runtime.integration.cjs`, "Evaluation history: every seed…" |
+| The three Web views in a real browser: every button and sheet the views offer, a sheet closed without sending, a button that stays unavailable while a required answer is empty, refusals shown in the App's words, a click on a page that is out of date, a lost answer and the repeated payment, reload, changes made outside the page, a payer's overpayment as the customer sees it, markup shown as text, a read-only profile, management refused from the page; and the same page on a phone-sized screen | `tests/browser.walkthrough.cjs`, sequences "decide", "appointments", "ledger", "phone"; record in [evidence/gui/README.md](evidence/gui/README.md) |
+| Every frame read as a customer reads it: no record ID, stored instant, cents, tool name or rule code in the visible text; the page not wider than the screen | the same script, on each of the 35 frames |
+| Evaluation history: files match the generator, load at their own time, hold nothing later, cut-offs, one shop across accounts, date coverage counted from the files | `tests/suite-evaluation.cjs` (8 tests); `tests/runtime.integration.cjs`, "Evaluation history: every seed…" |
+| The price anchor: the stored index responses are the ones retrieved (hash), the reference month is the latest published, the month the agency skipped is not filled in, every list and catalog follows from the index, a catalog line of an estimate costs what the list of its day says | `tests/suite-evaluation.cjs`, "Evaluation history: the price anchor…" |
+| The records do not show how they were generated: weekdays of opened orders, share of whole-dollar amounts, no cycle in the free places of the calendar, and no stored sentence with a record ID, a stored instant or raw cents | `tests/suite-evaluation.cjs`, "Evaluation history: the records do not show how they were generated" |
 
 Not covered in v1: the three Web views that are not built yet, a set of several decisions sent from the page, and the one-walkthrough-per-scenario replay, which needs the scenario seeds. The browser sequences were run in one browser on one operating system; see [evidence/README.md](evidence/README.md) for what was not run.
 
 ## Sources and licences
 
-Everything in this package is newly authored and MIT licensed: code, documentation, the shop, policy values, vehicles, customers and repair records. No data was scraped or copied; no shop, insurer, manufacturer or software brand, logo, price list or screenshot is reused; vehicle makes and models are invented; there are no images.
+Everything authored for this package is MIT licensed: code, documentation, the shop, policy values, the catalog and its prices, vehicles, customers and repair records. No data was scraped; no shop, insurer, manufacturer or software brand, logo, price list or screenshot is reused; vehicle makes and models are invented. The only images are the frames of this App's own page in `evidence/gui/`.
 
-These public pages were read as references for how estimates, authorization and invoices work in practice. They informed the workflow design only; the rules implemented here are this App's own stated policies and do not state the law of any place or the behavior of any product:
+One thing in the package was not authored here: the two files in `data/evaluation/anchor/` are responses of the public data API of the U.S. Bureau of Labor Statistics, stored as received. The Bureau states that what it publishes is in the public domain and asks to be cited as the source; the files' origin, retrieval time and hashes are in [data/evaluation/anchor/README.md](data/evaluation/anchor/README.md).
+
+These public pages were read as references for how estimates, authorization, invoices, payment and booking work in practice, and for how a customer's page of that kind is laid out. Nothing from them is copied into the package; [evidence/reference-comparison.md](evidence/reference-comparison.md) names the exact pages and pictures each view is compared with. The rules implemented here are this App's own stated policies and do not state the law of any place or the behavior of any product:
 
 - California Bureau of Automotive Repair, auto repairs: <https://www.bar.ca.gov/auto-repairs>
-- California Bureau of Automotive Repair, Write It Right: <https://www.bar.ca.gov/wir>
-- Tekmetric, estimate building: <https://www.tekmetric.com/feature/estimate-building>
-- Shopmonkey, estimates: <https://www.shopmonkey.io/product/estimates>
+- California Bureau of Automotive Repair, Write It Right, with its sample estimate, invoice and authorization: <https://www.bar.ca.gov/wir>
+- Tekmetric, estimate building, and its help centre on the customer's authorization, payment and booking screens: <https://www.tekmetric.com/feature/estimate-building>, <https://support.tekmetric.com>
+- Shopmonkey, estimates, and its help centre on the customer's authorization screen: <https://www.shopmonkey.io/product/estimates>, <https://support.shopmonkey.io>
 
-The package has no third-party dependencies and uses only Node.js built-in modules. The six shared schemas in `schemas/`, `schemas/state.schema.json`, `tests/schema-validator.cjs`, `service.cjs` and the structure of `gui/src/view.js` are copies from this repository's public runtime (MIT); `src/domain-utils.cjs` is adapted from the runtime's SDK template (MIT). `contribution/dataset.json` declares the fixtures as synthetic.
+The package has no third-party dependencies and uses only Node.js built-in modules. The six shared schemas in `schemas/`, `schemas/state.schema.json`, `tests/schema-validator.cjs`, `service.cjs` and the structure of `gui/src/view.js` are copies from this repository's public runtime (MIT); `src/domain-utils.cjs` is adapted from the runtime's SDK template (MIT). `contribution/dataset.json` and `contribution/dataset.evaluation.json` declare the records as synthetic and the price indexes as collected.
 
 ## Remaining work and limits
 
 Not in v1, planned:
 
-- **M4.** The garage, decision-review and activity Web views; the browser actions the v1 views do not offer (a multi-line decision with its preview, warranty requests, the return of replaced parts) and their real-browser checks, with account and run isolation seen from the browser; the six scenario seeds with one replayable reference walkthrough each (maintenance visit, diagnosis with recommended work, collision repair with a supplement in pending and approved twins, repeat failure inside the repair warranty, ready vehicle with a pending remittance and the storage clock, backordered special-order part with an alternative); the catalog of about 60 labor and part items as a record of its own.
-- **Delivery evidence still open.** `docs/submission-evidence.md` was added to `main` after this plan was approved. This version answers it for the three delivered views and for the data (see [evidence/README.md](evidence/README.md)). Two points wait for a reviewer: the reference pages are given by link and date with no capture of them, and the data has no real-source anchor because the shop is fictional.
+- **M4.** The garage, decision-review and activity Web views; the browser actions the v1 views do not offer (a multi-line decision with its preview, warranty requests, the return of replaced parts) and their real-browser checks, with account and run isolation seen from the browser; the six scenario seeds with one replayable reference walkthrough each (maintenance visit, diagnosis with recommended work, collision repair with a supplement in pending and approved twins, repeat failure inside the repair warranty, ready vehicle with a pending remittance and the storage clock, backordered special-order part with an alternative). The garage view is where the two years of an account's past repair orders are browsed from the page; until then they are read with `vehicle.history`.
+- **Waiting for a maintainer's word.** Whether the price anchor described under [Data](#data) is accepted as the real source data the evidence rules ask for. The review of 2026-11-30 left that decision to the maintainers; this version supplies the anchor and its provenance instead of asking for an exemption.
 - **M5.** Independent reproduction in a fresh environment, fixes and documentation. The independent reviewer is to be arranged with the maintainers.
 
 Outside the approved scope, and not supported: free-text chat with the shop; loaner cars, shuttles and towing; the shop's back office; taxes as a separate computation; inspection photos or documents; real payments; managing authorized persons; several shops or accounts in one instance; Mail, Calendar and Messaging connections; insurance claims themselves.
@@ -244,15 +282,16 @@ Outside the approved scope, and not supported: free-text chat with the shop; loa
 Known limits of v1:
 
 - The Web views submit one decision per click and offer no preview of a set of decisions; the full form of `authorization.submit` is available through MCP.
-- The page shows timestamps as the App stores them, with the shop's UTC offset. The pickup form takes a time in the browser's own zone; the App checks the instant against the shop's business hours and stores it with the shop's offset.
-- The page's drop-downs and its date-and-time field are the browser's own controls. The browser check fills them with the keyboard, because the browser draws their choices outside the page.
+- The v1 views show a vehicle's open repair orders and its appointments. Settled invoices of earlier visits, and with them most of the evaluation history, have no page yet (garage view, M4).
+- Catalog items and estimate lines are matched by kind, name and grade; an estimate line carries no reference to a catalog item, and a Task may issue an estimate at any amount.
+- `contribution/gui.json` declares the surface with `audience: ["reviewer"]` because the runtime's contribution check requires exactly that for the declared reference surface; the customer page is declared in its `pale.web` extension with the audiences `agent` and `user`.
 - Tested locally on macOS (arm64) with Node.js 22 and Chrome 158 only. Node.js 18 was not available locally; the repository's CI runs the business tests and the public verifier on both versions on Linux.
 
 Checks that only a deployment can make, and that this package does not claim: production authentication and HTTPS, multi-user sessions, rate limiting, remote hosting and behavior under real concurrent load. The Web Host is a loopback development host.
 
 ## Contracts
 
-`dev/contracts.cjs` is the single authoring source for `schemas/seed.schema.json`, `schemas/events.schema.json` and `tools.json`; `dev/generate-fixtures.cjs` writes `fixtures/minimal.json`, `fixtures/binding.json`, `fixtures/clock.json` and the record count in `contribution/dataset.json`; `dev/generate-evaluation.cjs` and `dev/coverage-report.cjs` write `data/evaluation/` and `contribution/dataset.evaluation.json`. All of them replay through `dev/replay.cjs` and the App's own handlers. After editing a source:
+`dev/contracts.cjs` is the single authoring source for `schemas/seed.schema.json`, `schemas/events.schema.json` and `tools.json`; `dev/generate-fixtures.cjs` writes `fixtures/minimal.json`, `fixtures/binding.json`, `fixtures/clock.json` and the record count in `contribution/dataset.json`; `dev/generate-evaluation.cjs` and `dev/coverage-report.cjs` write `data/evaluation/` and `contribution/dataset.evaluation.json`. All of them replay through `dev/replay.cjs` and the App's own handlers, and price their lines with `dev/prices.cjs`. After editing a source:
 
 ```sh
 npm run contracts         # regenerate; writes only inside this package
@@ -279,11 +318,12 @@ src/rules.cjs        authorization rules shared by the preview and the write
 src/views.cjs        read projections and the two previews
 src/operations.cjs   tool handlers
 src/events.cjs       Infra event handlers
+src/words.cjs        how a sentence names a vehicle, a line, a person, a time and an amount
 gui/                 business page and controller for the public Web Host
 schemas/, contribution/, fixtures/               contracts, declarations, the packaged seed
-data/evaluation/     evaluation history 2025-2026: three seeds, index, date-coverage report
+data/evaluation/     evaluation history 2025-2026: three seeds, index, date-coverage report, and anchor/ with the price indexes
 evidence/            evidence index, browser sequences with frames, reference comparison, dataset read-back
-dev/                 contract, seed and evaluation-history generators, coverage report (not used at run time)
+dev/                 contract, seed and evaluation-history generators, price lists and catalog, calendar, coverage report (not used at run time)
 tests/, examples/    App-only tests, harness, real-MCP tests, browser check and its driver, verifier inputs, walkthroughs
 ```
 
