@@ -1,6 +1,6 @@
 {
   "schema": "dayline.v1-evidence-index",
-  "recorded_at": "2026-11-29T02:05:12Z",
+  "recorded_at": "2026-11-30T00:45:51Z",
   "app_id": "dayline",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "196af038a66ae3f2cca7d67ecdee9767806aeab0",
-  "app_package_sha256": "41ad0901fadfcf2af859b1a1aa052d243d3df499c7b1214e8cecacf7775331fe",
-  "app_package_git_tree": "d903870bc88fecf35fba4c531ed5c8f1acb57e96",
+  "app_package_commit": "dd7107c4fda19fab1c8cc4c9d37d2c541908bb3d",
+  "app_package_sha256": "c9eee7f72f84b1eb2a24cc526e7e23b67e4c8b0d570c0e3ea4c4d5ccc521bc72",
+  "app_package_git_tree": "b529e4b6ab931c8a4498223c219c821cf88b9c4b",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -20,7 +20,8 @@
     "mcp-walkthrough.node22.json",
     "mcp-walkthrough.node18.json",
     "dataset-demo.node22.json",
-    "dataset-demo.node18.json"
+    "dataset-demo.node18.json",
+    "evidence/report.json"
   ],
   "tested_node": {
     "18": "v18.20.8",
@@ -31,7 +32,14 @@
     "operations": 11,
     "read": 8,
     "write": 3,
-    "events": 1
+    "events": 1,
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json",
+      "host": "runtime/web/server.cjs (public, unchanged)",
+      "tools": "Agent tools only, filtered by the run policy"
+    }
   },
   "checks": {
     "standalone_business": {
@@ -155,6 +163,36 @@
           "load_request_bytes": 595695
         }
       }
+    },
+    "browser_acceptance": {
+      "command": "node apps/dayline/tests/browser.cjs --out docs/validation/dayline/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "node22": {
+        "checks": 39,
+        "steps": 33,
+        "sequences": 9,
+        "passed": true
+      },
+      "node18": {
+        "checks": 39,
+        "steps": 33,
+        "sequences": 9,
+        "passed": true
+      },
+      "report": "evidence/report.json",
+      "index": "evidence/README.md"
     }
   },
   "reports": [
@@ -162,6 +200,8 @@
     "coverage.json",
     "dataset-demo.node18.json",
     "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/report.json",
     "mcp-walkthrough.node18.json",
     "mcp-walkthrough.node22.json",
     "public-runtime.node18.json",
@@ -172,19 +212,21 @@
   "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
   "not_claimed": [
     "agent or model trials",
-    "GUI or reviewer console",
+    "reviewer console",
     "production deployment",
     "official PR CI on the implementation commit",
-    "human review of realism and invented names"
+    "human review of realism and invented names",
+    "maintainer record of the added GUI scope"
   ],
   "added_scope_after_plan_approval": {
-    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26",
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; GUI follow-up of 2026-11-29 asking for an interactive GUI in addition to the approved MCP delivery",
     "items": [
       "evaluation dataset in apps/dayline/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 996,573 bytes of tracked files (was 983,080)",
+      "package size 1,080,417 bytes of tracked files (was 996,573)",
       "replacement of seeded later reads or saves by an Agent write at an earlier clock (2026-11-28 revision): since the re-review of 00b5b67 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_reading_history_count, later_reading_list_count) and Core's snapshot keeps the loaded seed in initial_data",
-      "dataset realism check of 2026-11-28: fixed clock times of El Faro and Capitol Courier editions moved up to 20 minutes within their day (202 editions, no date changed); varied story-group lead, save delay and seconds on reads and saves; tests/time-spread.cjs and B24"
+      "dataset realism check of 2026-11-28: fixed clock times of El Faro and Capitol Courier editions moved up to 20 minutes within their day (202 editions, no date changed); varied story-group lead, save delay and seconds on reads and saves; tests/time-spread.cjs and B24",
+      "business web page (GUI follow-up of 2026-11-29 on #213; scope posted for the maintainer to record): gui/ (page and controller, laid out like Google News), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/dayline/evidence/"
     ]
   },
   "first_submission": {
@@ -224,11 +266,15 @@
     {
       "package": "196af038a66ae3f2cca7d67ecdee9767806aeab0",
       "note": "package 196af03: re-review of 00b5b67 (Task evaluation): later_history_removed removed from every Agent receipt and output schema, because it revealed reader activity dated after the clock; the runtime diagnostics log counts replaced later entries for Infra; B23 compares every Agent result with and without the later entry on 12 dataset cases; the dataset demo's last stage does the same over MCP on three runs and reads the diagnostics log"
+    },
+    {
+      "package": "dd7107c4fda19fab1c8cc4c9d37d2c541908bb3d",
+      "note": "package dd7107c: GUI follow-up of 2026-11-29: business web page for the public Web Host, laid out like Google News (section tabs, story cards grouping each story's editions, Full coverage grid, reading pane, reading list), using only the Agent tools; launcher with the evaluation dataset; browser acceptance of the four approved workflow checks plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
     }
   ],
   "previous_submission": {
-    "head": "00b5b675a5e8bfe3f75d346ed0f5e17b66af2c73",
-    "app_package_commit": "d7f25c361df8df0fa65f941a1aa04be69f90f9bc",
-    "app_package_sha256": "ede25f4bb660a1d9aa819805966c633d3eb853461c02ddb998980efef4692702"
+    "head": "ce9189810cebf45c809c1ef3ede0853aff9905b7",
+    "app_package_commit": "196af038a66ae3f2cca7d67ecdee9767806aeab0",
+    "app_package_sha256": "41ad0901fadfcf2af859b1a1aa052d243d3df499c7b1214e8cecacf7775331fe"
   }
 }

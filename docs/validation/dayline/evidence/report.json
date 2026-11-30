@@ -1,0 +1,444 @@
+{
+  "schema": "dayline.browser-acceptance.v1",
+  "app_id": "dayline",
+  "package_sha256": "c9eee7f72f84b1eb2a24cc526e7e23b67e4c8b0d570c0e3ea4c4d5ccc521bc72",
+  "package_commit": "dd7107c4fda19fab1c8cc4c9d37d2c541908bb3d",
+  "package_tree_clean": true,
+  "node": "v22.23.2",
+  "playwright": "1.56.1",
+  "browser": "Chromium 141.0.7390.37",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-10-14T07:00:00-07:00",
+  "reader_account": "dayline-ana",
+  "started_at": "2026-11-30T00:44:49.446Z",
+  "runs": {
+    "browser-dayline-a": {
+      "profile": "sandbox",
+      "state_dir": "dayline-web-t0wvIX"
+    },
+    "browser-dayline-b": {
+      "profile": "sandbox",
+      "state_dir": "dayline-web-11UPYI"
+    },
+    "browser-dayline-new-reader": {
+      "profile": "sandbox",
+      "state_dir": "dayline-web-PtAr92"
+    },
+    "browser-dayline-read-only": {
+      "profile": "scenario",
+      "state_dir": "dayline-web-sdaRgj"
+    }
+  },
+  "checks": [
+    "The access link opens a session and lands on the first front page",
+    "W1 the Valley front page shows its five entries as story cards, in editorial order",
+    "W1 the gulls-owls story card on the Valley page groups the editions front_page.get returns for that story",
+    "W1 the two Valley Line editions on the Valley page share one card, the earlier entry leading",
+    "W1 times keep the record's offset in a non-Pacific browser",
+    "W1 the story page shows exactly the editions story.get returns, in its order",
+    "W1 the Sports page shows its entries as story cards, the three gulls-owls editions in one card",
+    "W1 both sections lead to the same story group",
+    "W2 the credit matches the edition's publisher-disclosed credit",
+    "W2 the credited edition opens with the headline Dayline returns",
+    "W2 a −03:00 edition shows its own offset",
+    "W3 the recap starts unsaved",
+    "W3 the save is committed once, dated at the clock, and the version advances",
+    "W3 the save persists across a reload",
+    "W3 mark as read records the edition first in the private history",
+    "W3 cancel leaves the recap saved",
+    "W3 remove deletes the save and keeps the history entry",
+    "W3 the recap's card leaves the reading list page",
+    "W4 a save in one account instance is absent from the other",
+    "S1 the independent write commits",
+    "S1 a stale save is refused and nothing is saved",
+    "S1 after Refresh the save commits",
+    "S1 the independent read is visible after Refresh",
+    "S2 the save committed although the page lost the response",
+    "S2 the retry resends the same request ID",
+    "S2 the retry does not save twice",
+    "S3 an unknown edition shows a not-found message",
+    "S3 a search with no hits says so",
+    "S3 setup: a third run holds a reader with no history and no saves",
+    "S3 empty reading list and history show their messages",
+    "S4 the read-only run exposes no write tools and shows no write buttons",
+    "S4 the read-only reading list shows its saved editions without write controls",
+    "S4 the Host refuses a write tool outside the policy",
+    "M Sports front page fits a 390 px screen",
+    "M the Sports front page is one column of story cards, ahead of the reader",
+    "M Reading list fits a 390 px screen",
+    "M Credited El Faro edition fits a 390 px screen",
+    "M an opened edition comes first on a phone, above its story",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "w1",
+      "title": "Story discovery from two sections",
+      "reference": {
+        "product": "Google News",
+        "page": "Section page, then Full Coverage",
+        "url": "https://news.google.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click the Valley tab.",
+          "expected": "One story card per story in editorial order, lead story first; each card groups the outlets' editions of its story; the lead opens in the reader.",
+          "observed": "4 story cards for 5 entries: library-hours (library-1); rail-funding (rail-local-1, rail-harbor-1); burn-ban (burnban-valley-1); gulls-owls (gulls-valley-1); lead \"Valley libraries add Sunday hours starting Nov. 1\" open in the reader",
+          "screenshot": "w1-01.png",
+          "url_route": "#/front/local"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Eastbank's Ortega comes through in extra innings\".",
+          "expected": "The Valley Daily edition opens with its byline and publication time in its own offset.",
+          "observed": "\"Eastbank's Ortega comes through in extra innings\", published Oct 14, 2026, 6:50 AM PDT",
+          "screenshot": "w1-02.png",
+          "url_route": "#/front/local/gulls-valley-1"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Full coverage of this story\".",
+          "expected": "The story group lists every edition, oldest first, with the same edition selected.",
+          "observed": "Gulls vs. Owls, Oct. 13: 4 editions, oldest first",
+          "screenshot": "w1-03.png",
+          "url_route": "#/story/gulls-owls/gulls-valley-1"
+        },
+        {
+          "n": 4,
+          "action": "Click the Sports tab; its lead, \"Ortega's double in the 11th sends Gulls past Owls 5-4\", opens in the reader.",
+          "expected": "A different outlet's edition of the same story opens; the story's card groups its three editions on this page.",
+          "observed": "Sports lead \"Ortega's double in the 11th sends Gulls past Owls 5-4\" (Harbor Ledger · Sports · Harbor city); its card also lists gulls-wire-recap-1, gulls-valley-1",
+          "screenshot": "w1-04.png",
+          "url_route": "#/front/sports"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Full coverage of this story\" again.",
+          "expected": "The same story group as from the Valley page.",
+          "observed": "Story \"Gulls vs. Owls, Oct. 13\" again, now with the Sports lead selected",
+          "screenshot": "w1-05.png",
+          "url_route": "#/story/gulls-owls/gulls-recap-1"
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Trace a credited edition",
+      "reference": {
+        "product": "Google News",
+        "page": "No matching page; Dayline-only sequence",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click the World tab, then \"Valdora controllers' strike to hit two airports Friday\".",
+          "expected": "The Tallywire edition shows a \"Credited reporting\" section naming its source.",
+          "observed": "Credit: \"Translated from reporting by El Faro del Litoral\"",
+          "screenshot": "w2-01.png",
+          "url_route": "#/front/world/strike-wire-1"
+        },
+        {
+          "n": 2,
+          "action": "Click the credit.",
+          "expected": "The credited El Faro edition opens inside its own story group, in Spanish, with its own −03:00 time.",
+          "observed": "\"Paro del viernes: confirman que afectará a San Telmo y Bahía Honda; en Puerto Claro siguen las negociaciones\" (El Faro del Litoral), published Oct 13, 2026, 9:30 PM UTC−3",
+          "screenshot": "w2-02.png",
+          "url_route": "#/edition/strike-faro-1"
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Save, keep and remove a recap",
+      "reference": {
+        "product": "Google News",
+        "page": "Save a story, then Saved stories",
+        "url": "https://news.google.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click the Sports tab; its lead is the recap.",
+          "expected": "The recap is not saved or read; \"Mark as read\" and \"Save to reading list\" are offered.",
+          "observed": "You — Not read yet; buttons: Mark as read, Save to reading list",
+          "screenshot": "w3-01.png",
+          "url_route": "#/front/sports"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Save to reading list\".",
+          "expected": "A confirmation in the status line; the button becomes \"Remove from reading list\"; Dayline commits one save at the clock.",
+          "observed": "Status \"Saved to your reading list.\"; MCP saved.list: 18 entries, recap saved_at 2026-10-14T07:00:00-07:00, version {\"epoch\":2,\"revision\":1}",
+          "screenshot": "w3-02.png",
+          "url_route": "#/front/sports"
+        },
+        {
+          "n": 3,
+          "action": "Reload the browser tab, then click the Reading list tab.",
+          "expected": "The recap is the first saved card after the reload, with its saved time and a Remove control.",
+          "observed": "Reading list: 18 editions, first card \"Ortega's double in the 11th sends Gulls past Owls 5-4\", Saved Oct 14, 7:00 AM PDT",
+          "screenshot": "w3-03.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Mark as read\".",
+          "expected": "The edition shows as read and is first in History.",
+          "observed": "You — Read Oct 14, 2026, 7:00 AM PDT · saved Oct 14, 2026, 7:00 AM PDT; MCP history.list first: gulls-recap-1",
+          "screenshot": "w3-04.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 5,
+          "action": "Click \"Remove from reading list\".",
+          "expected": "A confirmation dialog explains that history is not changed.",
+          "observed": "Remove from reading list? — “Ortega's double in the 11th sends Gulls past Owls 5-4” will leave your reading list. Your reading history is not changed. — Cancel — Remove",
+          "screenshot": "w3-05.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 6,
+          "action": "Click \"Cancel\".",
+          "expected": "Nothing is removed.",
+          "observed": "Status \"Nothing was removed.\"; MCP still lists the recap",
+          "screenshot": "w3-06.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 7,
+          "action": "Click \"Remove\" on the recap's reading-list card, then \"Remove\" in the dialog.",
+          "expected": "The recap leaves the reading list; its history entry stays.",
+          "observed": "Status \"Removed from your reading list.\"; MCP saved.list 17 entries; history still starts with the recap",
+          "screenshot": "w3-07.png",
+          "url_route": "#/saved"
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "Private reading lists in two account instances",
+      "reference": {
+        "product": "Google News",
+        "page": "No matching page; Dayline-only sequence",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Reader A: click the Calder tab and save \"Calder budget heads to governor after late Senate vote\", then click the Reading list tab.",
+          "expected": "Saved in A.",
+          "observed": "Reader A reading list: 18 editions, first \"Calder budget heads to governor after late Senate vote\"",
+          "screenshot": "w4-01.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 2,
+          "action": "Reader B (a second run with the same catalog): click the Reading list tab.",
+          "expected": "B's list does not contain A's save.",
+          "observed": "Reader B reading list: 17 editions, without \"budget-wire-1\"; MCP A has it, B does not",
+          "screenshot": "w4-02.png",
+          "url_route": "#/saved"
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "title": "Stale page after an independent update",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click the National tab; \"Stamp price to rise to 78 cents in January\" is already saved, so open \"First-class stamps going up 5 cents\".",
+          "expected": "Unsaved and unread.",
+          "observed": "You — Not read yet",
+          "screenshot": "s1-01.png",
+          "url_route": "#/front/national/postal-wire-1"
+        },
+        {
+          "n": 2,
+          "action": "A separate Agent MCP session marks \"Valley Line repairs get green light\" read.",
+          "expected": "The open page is not changed by itself.",
+          "observed": "MCP history.mark_read: committed, version {\"epoch\":2,\"revision\":5}",
+          "screenshot": null,
+          "url_route": "#/front/national/postal-wire-1"
+        },
+        {
+          "n": 3,
+          "action": "On the open page, click \"Save to reading list\".",
+          "expected": "Dayline refuses the stale version; the page says so and saves nothing.",
+          "observed": "Status \"Something changed since this page was loaded (for example in another window or by the assistant). Refresh, then try again.\"; MCP saved.list unchanged",
+          "screenshot": "s1-03.png",
+          "url_route": "#/front/national/postal-wire-1"
+        },
+        {
+          "n": 4,
+          "action": "Click \"Refresh\", then \"Save to reading list\"; then click the Valley tab.",
+          "expected": "The save succeeds on the current version; the Valley front page now shows the independent read.",
+          "observed": "Saved after Refresh; \"Valley Line repairs get green light\" now tagged Read",
+          "screenshot": "s1-04.png",
+          "url_route": "#/front/local"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Retry after a lost response",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open \"Valley libraries add Sunday hours starting Nov. 1\"; the next response to a save is dropped after Dayline commits it.",
+          "expected": "Unsaved.",
+          "observed": "You — Not read yet",
+          "screenshot": null,
+          "url_route": "#/front/local/library-1"
+        },
+        {
+          "n": 2,
+          "action": "Click \"Save to reading list\" (the response is lost).",
+          "expected": "The page reports the dropped connection and that a retry cannot apply the save twice.",
+          "observed": "Status \"The connection dropped before Dayline answered. Try again: the same request is resent, so it cannot be applied twice.\"; MCP shows the save committed",
+          "screenshot": "s2-02.png",
+          "url_route": "#/front/local/library-1"
+        },
+        {
+          "n": 3,
+          "action": "Click \"Save to reading list\" again.",
+          "expected": "The same request ID is resent; Dayline returns the original result; one save exists.",
+          "observed": "Request IDs web-0c7b973a-e604-46fc-87b5-cc52feb9c160 = web-0c7b973a-e604-46fc-87b5-cc52feb9c160; MCP saved.list still 20 entries",
+          "screenshot": "s2-03.png",
+          "url_route": "#/front/local/library-1"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Unknown edition, no results and empty lists",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to an edition that does not exist (#/edition/no-such-edition).",
+          "expected": "A not-found message, no reader.",
+          "observed": "Edition not found — Dayline has no such edition, story or front page.",
+          "screenshot": "s3-01.png",
+          "url_route": "#/edition/no-such-edition"
+        },
+        {
+          "n": 2,
+          "action": "Search for \"zzqx\".",
+          "expected": "No editions found.",
+          "observed": "No editions found — Try other words or remove a filter.",
+          "screenshot": "s3-02.png",
+          "url_route": "#/search/zzqx"
+        },
+        {
+          "n": 3,
+          "action": "A reader with nothing saved opens \"Reading list\".",
+          "expected": "An empty-state message explains how to save.",
+          "observed": "Your reading list is empty — Use “Save to reading list” on any edition to keep it here.",
+          "screenshot": "s3-03.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 4,
+          "action": "The same reader opens \"History\".",
+          "expected": "An empty-state message.",
+          "observed": "No reading history yet — Editions you mark as read appear here, most recent first.",
+          "screenshot": "s3-04.png",
+          "url_route": "#/history"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Read-only account (scenario profile)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the first front page in a run whose policy allows reads only.",
+          "expected": "The reader shows the edition with a read-only note and no write buttons.",
+          "observed": "Read-only access: this account cannot mark editions read or save them. (8 read tools discovered)",
+          "screenshot": "s4-01.png",
+          "url_route": "#/front"
+        },
+        {
+          "n": 2,
+          "action": "Click the Reading list tab in the same run.",
+          "expected": "The saved editions are listed without Remove controls.",
+          "observed": "17 saved cards, 0 write controls; Read-only access: this account cannot mark editions read or save them.",
+          "screenshot": "s4-02.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 3,
+          "action": "Send a save directly to the Host from the page.",
+          "expected": "The Host refuses it; nothing is saved.",
+          "observed": "HTTP 403 \"Business operation not permitted\"; MCP saved.list unchanged",
+          "screenshot": null,
+          "url_route": "#/saved"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open the Sports front page.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px; list first",
+          "screenshot": "m1-01.png",
+          "url_route": "#/front/sports"
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open the Reading list.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px; list first",
+          "screenshot": "m1-02.png",
+          "url_route": "#/saved"
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open the Credited El Faro edition.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Page width 390 px; reader first",
+          "screenshot": "m1-03.png",
+          "url_route": "#/edition/strike-faro-1"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-dayline-a",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-dayline-read-only",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    }
+  ],
+  "passed": true,
+  "finished_at": "2026-11-30T00:45:10.988Z"
+}
