@@ -1,0 +1,220 @@
+# Ridgelog 1.0.0: implementation and verification
+
+Owner: @byshail. App `ridgelog` 1.0.0 under `apps/ridgelog/`; public runtime 1.6.0, Core API 1.2.0, no App dependencies.
+
+- **Plan:** it implements the plan in [PR #217](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217), `proposals/environment/ridgelog.md` at `ebffaa8b84e34105adf99035b7ca29d8b91d37ba`.
+- **Approval:** the assigned Track reviewer, Jasonya, approved that plan for implementation on 2026-11-29 (`/approve-plan` for that commit at 23:48:58Z). The [approval note](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096), posted at 23:50:13Z, settles four points (A1–A4) and requires a business web page ([below](#approval-note-a1a4-and-the-web-page)). The proposal file is unchanged since that commit (blob `c32c8ee15e238f2827e5ed6bb45d657ab8d86f2d`).
+- **Commits:** the package is at commit `1506685`. It was built in five commits:
+  - `c9347f3`: contracts, areas, trails, alerts and trip reports;
+  - `5e6717d`: lists, planned hikes and permits;
+  - `36df4e3`: lotteries, events, notices and the activity log;
+  - `6e06ea7`: the 2025–2026 evaluation dataset;
+  - `1506685`: the business web page.
+
+  This report is added in the next commit, which changes only `docs/validation/`. This is the first submission.
+
+This document records implementation evidence; it claims no acceptance.
+
+Checked on 2026-11-30 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium. Versions, the package hash and every count below are in [ridgelog/index.json](ridgelog/index.json), next to the raw reports.
+
+**Automated outcome: passed.** Independent reproduction, official CI on the implementation commit and human review are still to come.
+
+## Evidence
+
+| Evidence | Result | What was exercised |
+| :--- | :--- | :--- |
+| App-only business tests, package alone | 61 passed, on both Node versions | A copy of `apps/ridgelog/` with nothing beside it, run with only `PATH` and `LANG` set. The tests call the real business functions through an App-only harness that mirrors Core's event handling (the clock moves to the event's time before validation; a failed event rolls back). Every result is checked against `tools.json`. Every refused call or event is checked to leave business data identical. The tests also cover the dataset: counts and checksums, the fixture records it contains verbatim, the consistency and realism checks, and early clocks |
+| Event example and generated files | Passed, on both | `examples/run.cjs` from the package alone. `dev/build-fixtures.cjs`, `dev/build-contracts.cjs` and `dev/build-dataset.cjs`, run in a copy, leave every committed file byte-identical: fixtures, task data, schemas, `tools.json`, the contribution files and both evaluation seeds |
+| Public App verifier | 53 checks passed, on both ([node22](ridgelog/public-runtime.node22.json), [node18](ridgelog/public-runtime.node18.json)) | An isolated package copy, then real MCP: discovery without Infra tools, the published input and output of the 19 read tools, the Agent denied all seven Infra operations, history loading and rejection, a declared event with retry and conflict, reset, a separate run and a restarted process |
+| CI job, reproduced | `ridgelog: PASS`, on both | `node runtime/ci/verify-submissions.cjs . <out> a4bce02…`, the command of the `public-runtime` job; it selected `ridgelog` only (`full: false`) |
+| Real-MCP walkthrough | 69 checks passed, 62 calls traced, on both ([node22](ridgelog/mcp-walkthrough.node22.json), [node18](ridgelog/mcp-walkthrough.node18.json)) | The three example requests over MCP from the smoke fixture, then T12's Core contracts: the Agent denied all seven Infra operations, replays, `idempotency_conflict`, `stale_version`, rejected events of each kind leaving data, version and clock unchanged, one activity row per committed write or event, and reset. T10's lottery runs over MCP, and A1's separate run bound to Arjun's account. Every call is joined to run, account, connection and request or event ID |
+| Evaluation dataset over real MCP | 39 checks passed, on both ([node22](ridgelog/dataset-demo.node22.json), [node18](ridgelog/dataset-demo.node18.json)) | `examples/dataset-demo.cjs` loads `data/evaluation/seed.json` in one `env.load_seed` request of 1,565,905 bytes, under the 2,097,152-byte MCP line limit (A4). It queries the seed early in 2025, at the dataset clock and at the end of 2026: counts equal the records made by each clock, the next later record is `not_found`, and advancing the clock changes no record. Its last stage is C3 over MCP ([below](#clock-rules-c1c3)) |
+| Web page in a browser | 90 checks over 75 steps in 18 sequences, on both ([evidence index](ridgelog/evidence/README.md), [report](ridgelog/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141 (Playwright 1.56.1), with the browser in a non-Pacific zone. It covers W1–W4 with examples 1–3, the lottery, Arjun's separate run, every remaining write control, a stale page, a lost response, not-found and empty states, a read-only policy and a phone-size pass. A separate Agent MCP client on the same run confirms every step; agency updates and time passing go through a separate Infra MCP client |
+| Dataset coverage | 614 distinct dates in 24 of 24 months ([coverage.json](ridgelog/coverage.json)) | `dev/coverage-report.cjs --json` over the delivered file; details below |
+| Repository suite | 22/22 stages passed, on both ([node22](ridgelog/reference-suite.node22.json), [node18](ridgelog/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present |
+| Independent base validator | Passed, 53 checks ([report](ridgelog/base-runtime.json)) | An unmodified export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`; it selected `ridgelog` only |
+| Local merge with current `main` | Passed, on Node 22 | `main` at `25d5597` merged locally into `1506685`. Results: business tests 61/61, the walkthrough's 69 checks, the dataset demo's 39 checks, and the public verifier's 53 checks with the same package hash. The CI job command, which checks every App on the merge (`full: true`), passed all 8. The repository suite passed 22/22 |
+| Package identity | `0472c92e7af76cb2b9839764fd4a57b494d7bb1a91b2e956322a082fbffbc3f7` | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report; git tree `711e30728b63a4c110ff33025cefd887f907d178` |
+| Human review | Pending | Realism of the trails, alerts, trip reports, permits and household history, including the generated dataset; that areas, trails, members and people are fictional |
+
+## Reproduce
+
+From the candidate checkout, with Node 18 or 22 and nothing to install:
+
+```sh
+cd apps/ridgelog && npm test && npm run example && cd ../..
+npm run app:verify -- --app apps/ridgelog --output .artifacts/ridgelog.json
+node runtime/ci/verify-submissions.cjs . .artifacts/submissions a4bce023953061483c41de5a287ba5e43f4a5648
+node apps/ridgelog/examples/mcp-walkthrough.cjs > .artifacts/ridgelog-walkthrough.json
+node apps/ridgelog/examples/dataset-demo.cjs > .artifacts/ridgelog-dataset-demo.json
+node apps/ridgelog/dev/coverage-report.cjs
+npm test
+```
+
+The browser acceptance needs the repository's pinned Playwright (`npm ci`, then `npx playwright install chromium`): `node apps/ridgelog/tests/browser.cjs --out .artifacts/ridgelog-web`. To use the page yourself, run `node apps/ridgelog/examples/web.cjs` (or `--account arjun` for Arjun's run) and open the printed link.
+
+The package alone: copy `apps/ridgelog/` to an empty directory and run `npm test` and `npm run example` there. To check the generated files, run `npm run build:fixtures`, `npm run build:contracts` and `npm run build:dataset` in a copy and compare it with the original. The independent check, from a separate export of the base revision:
+
+```sh
+node runtime/ci/verify-submissions.cjs /path/to/candidate /path/to/reports a4bce023953061483c41de5a287ba5e43f4a5648
+```
+
+The base export was not modified and nothing in it came from the candidate.
+
+## Approval note: A1–A4 and the web page
+
+| # | Point raised | How it is handled | Evidence |
+| --- | --- | --- | --- |
+| A1 | The proposal says both that a second account "can be loaded in the same run" and that a run testing Arjun's access binds his | **The second-run reading, which the note asks for and records without a proposal edit: a separate run bound to Arjun's account.** One App instance holds one Ridgelog account, and no code assumes two Ridgelog accounts in one binding. `examples/task-data/` and `data/evaluation/arjun/` are his runs. His seed holds the permit of Maya's on which he is alternate leader, so he can read it; every write to it is `forbidden` | W65–W69; business test "Arjun's separate run"; browser sequence A1 |
+| A2 | `duplicate_party` was worded three ways | **One key: an account holds at most one active overnight permit per night, in any zone.** Active means an unexpired hold, or a confirmed, modified or affected permit. This refuses example 2's split across Granite Basin and Copper Lakes. Day-use permits have no duplicate key | T08 controls; W8; browser W4-BOOK step 6 |
+| A3 | Payload shapes for all five events | All five are in `schemas/events.schema.json`, with one example each in `examples/scenario.json` and `examples/events.json`. `lottery.draw` carries a `results` list keyed by `account_id` | T12; W35–W59 |
+| A4 | The 2 MiB request limit had no source | `runtime/core/mcp.cjs` (line 90) rejects any MCP request line over 2 MiB with `Request too large`. The dataset demo loads Maya's seed in one `env.load_seed` request of 1,565,905 bytes and reports it against that limit | Dataset demo, first check |
+
+**The web page.** The note states that a GUI or website "is required of every Environment in this track". With it comes the `docs/submission-evidence.md` §1 comparison: the original product's page for each workflow beside the implemented view, each labelled. The target is "the same information in the same places, read the way a real user of that product would read it; pixel-matching and copied branding are explicitly not wanted". The page is in `gui/`, and its evidence is in [ridgelog/evidence/README.md](ridgelog/evidence/README.md) ([below](#web-page)).
+
+## Workflow evidence
+
+Each row: starting state → action → observed result, then a control that must leave state unchanged. "T" numbers are the proposal's acceptance tests, implemented as business tests of that name in `apps/ridgelog/tests/business.test.cjs`. "W" numbers are the walkthrough checks in the reports above. Browser sequences are in the [evidence index](ridgelog/evidence/README.md). The smoke fixture is Maya Raman's household at Wednesday, July 15, 2026, 09:00 Pacific; the evaluation dataset has the same clock.
+
+| Workflow | Starting state → action → observed result | Failure or control | Where |
+| :--- | :--- | :--- | :--- |
+| W1 areas and trails (example 1) | The Larkspur Lakes Loop → `trails.get` → six segments in order summing to 11.2 miles, the 9,780 ft high point at Larkspur Pass, trailheads, water and the permit rule | A closed area stays readable and is marked closed | T01; W19; browser W1 |
+| W2 alerts (example 1) | Infra applies the approved event (Mill Creek version 2, a detour adding 1.4 miles) → `alerts.list` returns version 2; `include_earlier_versions` adds version 1 | An alert version or lift before its issue time does not exist | T02; W18, W20; browser W2-ALERTS |
+| W2 trip reports (example 1) | On Thursday, the north-pass segment, hiked in the last 7 days → only the report hiked July 14 and posted that evening; without the date filter, the newest-posted report is a stale one hiked 23 days earlier. Maya posts her own report | A future `hiked_on` is `invalid_date`; editing another member's report is `forbidden`; nothing changes | T03, T04, T02–T04 controls; W21; browser W2-REPORTS, W2-WRITE |
+| W3 lists and planned hikes (example 1) | `lists.save` with the version read → version 2. A south-side route over the Cutoff Trail saves with no warning; a route over the closed bridge saves with a warning naming the alert and its version | Unconnected segments are `invalid_route`; a stale list version is `stale_version`; nothing changes | T05, T06; W22; browser W3-LISTS, W3-PLANS |
+| W4 permits (example 2) | Copper Lakes for five, held 15 virtual minutes, confirmed with Arjun as alternate leader → the fee charged once ($6 reservation fee and $5 for each of five) | Five in Granite Basin is `group_too_large`; a second permit that night is `duplicate_party` (A2); a confirmation after the hold is `hold_expired` | T07, T08 controls; W2–W10; browser W4-BOOK, W4-EXPIRY |
+| W4 changes (example 3) | Infra publishes the Hollis Falls closure → the Friday permit is `affected`; moving it to Sunday 8 am costs nothing and releases the Friday slot | Unaffected, the same change costs the $6 change fee; the day before entry it is `outside_change_window`; Saturday is `zone_closed` | T09, T09 controls; W11–W17; browser W4-CHANGE |
+| W4 lotteries | `lottery.apply`, then a `lottery.draw` naming Maya's account → awarded; accepting before the deadline creates a confirmed permit | Applying twice is `already_applied`; accepting after the deadline is `award_lapsed`; a draw naming an account with no open application records it under `skipped` | T10, T10 controls, T11; W44–W50; browser W4-LOTTERY |
+| Alternate leader (A1) | Arjun's own run → he reads Maya's permit, on which he is alternate leader | His cancel and his change are `forbidden`; nothing changes | W65–W69; browser A1 |
+| Events and Core contracts | One example of each of the five events applies in time order, each adding one activity row; a committed write repeated with the same `request_id` returns the stored receipt marked `duplicate` | Changed input: `idempotency_conflict`. An old version: `stale_version`. An event naming unknown records, out of order or with a skipped version: `invalid_event`, with data, version and clock unchanged. The Agent calling any Infra operation: `permission_denied` | T12; W23–W43, W46–W48, W51–W64; verifier |
+
+## Clock rules C1–C3
+
+The proposal says that records dated after the clock do not exist yet, and that checks such as `duplicate_party` and `already_applied` look only at records that exist at the clock. It also says: "The current state of a record that already exists is stored as of the dataset clock and is not rewound: a saved list's contents, a permit's status and remaining quota. A Task that starts earlier and needs that state supplies its own seed." Three rules keep a run at an earlier clock consistent without showing the Agent anything made later:
+
+- **C1.** An Agent hold, confirmation, change or application supersedes the household's later permit or application with the same key: an overnight permit for the same night (A2), a slot or zone night that would exceed its quota, or the same lottery. The removed record goes with its notices, and a lottery award that created it returns to pending. The Agent's result is the same as for a seed without the later record; the diagnostics log counts it for Infra (`later_permits_count`, `later_applications_count` and others), and Core's snapshot keeps the loaded seed.
+- **C2.** Remaining places are the quota, less other parties' bookings, less the household's places in permits that exist at the clock, so remaining never reveals a later permit.
+- **C3.** Business tests and an MCP check show that two seeds differing only in one later household record give identical Agent results before its time, with identical stored data after the Agent's write. The dataset demo's last stage does this over MCP twice. For a later permit, the 10 Agent calls get identical `tools/call` results. For a later application, the 4 Agent calls do. In both cases the stored data end up identical, and only the diagnostics log counts the superseded record.
+- **Strict exceptions.** Some records come from someone else, or from the household after the clock, so they are hidden as well as not rewound:
+  - the household's permits and applications made after the clock (C1, C2);
+  - `affected` from an alert not issued yet, so the permit shows as `confirmed`;
+  - a lottery outcome from a draw not drawn yet, so the application shows as `submitted`;
+  - an award response made after the clock, so the award shows `pending`, with no permit.
+
+  Each appears at its own time. A record's object version counts only the account's own writes, so no version number reveals a later alert or draw.
+
+## Evaluation dataset and clock cutoff
+
+The proposal plans the dataset (`data/evaluation/`, covering 2025-01-01 through 2026-12-31) together with its generator, coverage report and demo. All are delivered. `seed.json` holds Maya Raman's household (1,583,867 bytes; sha256 in `dataset.json` and [coverage.json](ridgelog/coverage.json)), and `arjun/seed.json` holds Arjun Raman's own account for the separate run (A1). Each has its binding, policies, clock and `dataset.json`. The dataset clock is 2026-07-15 09:00 Pacific. Household records end there; alert versions, lifts and trip reports continue to 2026-12-31 and appear as the run clock reaches them. Every fixture record is included verbatim, and every example event still applies to both seeds at the clock.
+
+**Coverage**, counted by `dev/coverage-report.cjs` in America/Los_Angeles on each record's own date field:
+
+| Source | Date field | Records | Distinct dates | Earliest | Latest |
+| --- | --- | ---: | ---: | --- | --- |
+| Alert versions | `issued_at` | 228 | 198 | 2025-01-02 | 2026-12-24 |
+| Alert lifts | `lifted_at` | 32 | 30 | 2025-04-18 | 2026-10-22 |
+| Trip reports | `posted_at` (`hiked_on` alongside) | 1,402 | 542 | 2025-01-01 | 2026-12-30 |
+| Draw records | `drawn_at` | 21 | 5 | 2025-04-09 | 2026-07-10 |
+| Saved lists | `created_at` | 6 | 6 | 2025-01-11 | 2026-05-09 |
+| Planned hikes | `created_at` | 16 | 16 | 2025-01-15 | 2026-07-12 |
+| Permits (own) | `created_at` | 11 | 11 | 2025-04-12 | 2026-07-09 |
+| Lottery applications | `submitted_at` | 7 | 4 | 2025-03-04 | 2026-07-02 |
+| Notices | `created_at` | 148 | 89 | 2025-01-12 | 2026-07-11 |
+| **All sources, deduplicated** | | 1,871 | **614** | 2025-01-01 | 2026-12-30 |
+
+- **Coverage by date:** every month of the window has records (fewest: 20 distinct dates), and the longest stretch with no record is 3 days (2025-01-28 to 2025-01-30). 480 of the 614 dates fall on or before the dataset clock.
+- **Excluded:** six winter road-closure versions issued in late 2024, and still in force on 2025-01-01, are listed as exclusions.
+- **Provenance:** every record is synthetic. 20 are copied from the hand-written fixture and 1,851 were generated; none are real.
+
+**Size against the proposal.** The dataset has 1,402 trip reports, against the proposal's "about 1,500". Maya's seed is 1,583,867 bytes (1.58 MB), against its "about 1–1.5 MB". Both are stated as delivered, and the seed loads in one request under the 2 MiB limit.
+
+**Trip reports.**
+- 1,402 reports by 123 authors: 596 posted the day of the hike, 485 the next day, and 264 two weeks or more later (up to 46 days).
+- 695 pairs of reports on one segment disagree, within 14 days of each other and only on different hike days.
+- Of 234 winter reports, 198 come from the state park and the open space.
+
+**Consistency and realism checks.** `tests/consistency.cjs` and `tests/realism.cjs` are written independently of the generator. The generator runs both before writing, and the business tests run them on the delivered files. Each of the 26 realism rules also fires on a deliberately bad copy with one mutation. The rules cover:
+- times and hours: fixed clock times, constant delays, posting and waking hours, posts before a hike could have ended, plan start times, alert hours, and daylight;
+- dates and words: day, weekday, holiday and season words;
+- conditions: snow by elevation, same-day contradictions, and text against tags;
+- records: counters, fees, quotas and caps, names, real places, winter areas, school days and days off;
+- repetition and spread (below).
+
+On the delivered dataset:
+
+- **Text:**
+  - no two report texts are identical;
+  - no pair shares 80% or more of its word 5-grams; the highest overlap is 0.467;
+  - 229 of 982,101 report pairs (0.0233%) share 20% or more, against a limit of 0.05%.
+- **Repeated sentences:** the most repeated sentence (clock times read as #T, other numbers as #) is in 11 of 1,402 reports, against a limit of 28 (2%).
+- **Posting hours:** every hour from 07:00 to 22:59 has reports. The busiest, 21:00, holds 156 of the 1,394 generated reports, against a limit of 15%.
+
+The ten most repeated sentences and the hour histogram are in [coverage.json](ridgelog/coverage.json).
+
+**Clock cutoff.** Every read and write goes through `catalog.visible(data, ctx.virtual_now)`. A record dated after the clock is absent from lists, counts and search, and is `not_found` by ID, including for writes. It appears when the clock reaches it, with nothing written. Moving the clock with `env.advance_time` or an event changes no stored record. The dataset demo checks this at three clocks. The business tests load the smoke fixtures and the dataset at earlier clocks and check that no tool shows anything dated later.
+
+## Web page
+
+`1506685` adds the web page that the approval note requires.
+
+- **Page.** `gui/index.html` and its controller `gui/src/app.js`, declared in `contribution/gui.json` (`pale.web` version 1) for the unmodified public Web Host. Its styles are one constructed stylesheet, since the Host's CSP refuses style attributes and style elements. The Host serves the page and forwards only the Agent tools the run's policy allows. Each page follows the product a hiker would use for that job, under Ridgelog's own name, mark and colours:
+  - the trail page with its stats, alerts dialog, Conditions and Reports, and lists, as on AllTrails;
+  - current conditions grouped by alert type, as on the NPS page;
+  - the permit page with its availability panel and calendar, Fees & Cancellations, the reservation, and the lottery's Important Dates, as on Recreation.gov.
+
+  Times keep each record's own offset, and dates such as `hiked_on` stay calendar dates.
+- **Writes.** Each write sends the version read for the page and a request ID. A change made elsewhere is reported, not overwritten; a retry after a lost response resends the same request and is applied once. Remove, Delete, Cancel, Decline and Withdraw ask to confirm. Ridgelog's refusals are shown in plain words in the form that caused them. Under a read-only policy the write controls are hidden and the Host refuses write tools.
+- **Judgement calls.**
+  - No tool returns the run's clock. The page shows each record's own times, and its calendar opens on the month of the newest trail report.
+  - A hold, or an award without a response, stays actionable after its time has run out, so Ridgelog's `hold_expired` or `award_lapsed` is shown. Moving the run's clock changes its version, so the page first reports a conflict and shows the refusal after Refresh.
+  - The dataset's policies allow all 35 tools in both profiles, so the browser test sets its read-only policy through Infra.
+- **Launcher.** `examples/web.cjs` starts the Host with the evaluation dataset, loaded once through Infra's `env.load_seed`, for Maya's household or (`--account arjun`) Arjun's own account.
+- **Evidence.** [`ridgelog/evidence/README.md`](ridgelog/evidence/README.md) follows `docs/submission-evidence.md` §1:
+  - the implementation identifiers and an evidence index;
+  - an ordered sequence of action, expected and observed result for each step, with a screenshot;
+  - the reference screenshots, each beside the matching Ridgelog screens, with where each came from.
+
+  The AllTrails trail pages, NPS and Recreation.gov pages are public and were captured signed out. The AllTrails Help article on lists stands in for the signed-in Saved lists screen, because the contributor has no AllTrails account.
+- **Outcomes by layer.** GUI: 90 browser checks, on both Node versions. MCP: the verifier's 53 checks, the walkthrough's 69 and the dataset demo's 39. Business: 61 tests.
+
+## Plan and implementation
+
+Everything in the plan is implemented:
+- 35 Agent operations (19 reads, 16 writes) and the five incoming events;
+- the state and lifecycle rules;
+- the smoke fixture for Maya's household, and task data for Arjun's own account;
+- evidence for the three example requests;
+- the evaluation dataset with its generator, coverage report and demo.
+
+The README has the operation list, the rules, the event payloads and the data a Task can use for each workflow.
+
+Where the implementation adds to the plan's wording:
+
+- **A second account** is a second run (A1), and `duplicate_party` has one key (A2).
+- **The change fee.** The proposal says an affected permit changes "at no charge", which implies a normal change has a charge, but leaves the amount open. This build charges the $6 reservation fee again; added people pay the per-person fee and removed people are refunded it.
+- **The change window** counts calendar days in the area's time zone. A permit can be changed, and cancelled with the per-person fee refunded, while the local date is on or before the entry date minus two days; `changeable_until` shows when the window closes.
+- **The clock** follows the proposal, with C1–C3 and the strict exceptions [above](#clock-rules-c1c3).
+- **Search** is case- and accent-insensitive, and each query word must match the start of a word. There is no ranking or stemming.
+- **Writes** that change an existing object take it as `id` and the fields to change as `patch`, and every write returns a receipt naming the object and its new object version.
+
+## Package boundary
+
+The package imports only Node built-ins and its own files. `service.cjs` is the provided launcher; nothing under `src/` loads the runtime. The optional diagnostics adapter carries IDs and counts only and cannot change business results. `tests/schema-validator.cjs` is a byte-identical copy of the public `runtime/contracts/schema-validator.cjs`. The walkthrough, the dataset demo, the web launcher and the browser test find the runtime in the checkout, or through `PALE_RUNTIME_ROOT`. Only `apps/ridgelog/` and this report are added; no registry or runtime file is changed. The package is 4,487,655 bytes of tracked files, mostly the two evaluation seeds. The web page runs on the unmodified public Web Host; `tests/browser.cjs` is the only file that needs Playwright, the repository's pinned browser-test dependency.
+
+## Data and licence
+
+`fixtures/minimal.json` holds Maya Raman's household and the Larkspur, Granite Basin, Copper Lakes and Hollis Falls records the three example requests describe. `examples/task-data/` holds Arjun Raman's own account for the separate run (A1). `dev/build-fixtures.cjs` rebuilds both. `data/evaluation/` holds the 2025–2026 evaluation dataset described above, rebuilt by `dev/build-dataset.cjs` from hand-written outlines in `dev/dataset/` and a fixed random seed.
+
+All areas, trails, trailheads, agencies, members, household people and texts are invented; nothing was crawled, copied or adapted from real trip reports, alerts or permit systems. Provenance is in `contribution/dataset.json` and each seed's `dataset.json`. There are no media assets. The reference screenshots under `ridgelog/evidence/` are captures of public pages, used only to compare layouts; the evidence index says where each came from. Code and fixtures are under the repository's MIT License. The code, fixtures and this report were prepared with AI assistance (Claude); the author reviews them and is accountable for them.
+
+In `ridgelog/reference-suite.node*.json`, report paths inside stage commands were rewritten from a local temporary directory to `.artifacts/`. No other report was edited.
+
+## Not claimed, and what remains
+
+- No agent trials or model runs.
+- The web page is local and single-account (the loopback Host binds one run); there is no reviewer console.
+- No production deployment, payments or external bookings.
+- Remaining:
+  - independent maintainer reproduction and acceptance;
+  - official PR CI on the implementation commit (`public-runtime (18)`, `public-runtime (22)`, `base-runtime-compatibility`); the fork's workflow run awaits maintainer approval;
+  - human review of realism, including the generated dataset, and of the invented areas, trails and names.

@@ -1,0 +1,302 @@
+{
+  "schema": "ridgelog.v1-evidence-index",
+  "recorded_at": "2026-11-30T05:46:15Z",
+  "app_id": "ridgelog",
+  "app_version": "1.0.0",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "proposal": "proposals/environment/ridgelog.md",
+  "proposal_commit": "ebffaa8b84e34105adf99035b7ca29d8b91d37ba",
+  "proposal_blob_sha": "c32c8ee15e238f2827e5ed6bb45d657ab8d86f2d",
+  "proposal_status": "plan approved for implementation by the assigned Track reviewer (Jasonya) on 2026-11-29 at 23:48:58Z, with an approval note; the proposal file is unchanged since",
+  "approval": {
+    "pr": 217,
+    "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217",
+    "reviewer": "Jasonya",
+    "approved_at": "2026-11-29T23:48:58Z",
+    "approved_by": "/approve-plan ebffaa8b84e34105adf99035b7ca29d8b91d37ba",
+    "note_posted_at": "2026-11-29T23:50:13Z",
+    "note": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096",
+    "decisions": {
+      "A1": "the second-run reading: Arjun's own account is tested in a separate run bound to his account (one App instance holds one Ridgelog account); the note is the record of that choice, with no proposal edit",
+      "A2": "duplicate_party has one key: an account holds at most one active overnight permit per night, in any zone",
+      "A3": "all five event payloads are defined in schemas/events.schema.json, lottery.draw with results keyed by account_id",
+      "A4": "the 2 MiB request limit is runtime/core/mcp.cjs line 90; the dataset demo reports the env.load_seed request size"
+    },
+    "gui": "required: the original product's page for each workflow beside the implemented view, \"the same information in the same places, read the way a real user of that product would read it; pixel-matching and copied branding are explicitly not wanted\""
+  },
+  "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
+  "app_package_commit": "1506685c3de4cf6bdb5edf9b7f58bb2643e1516c",
+  "app_package_sha256": "0472c92e7af76cb2b9839764fd4a57b494d7bb1a91b2e956322a082fbffbc3f7",
+  "app_package_git_tree": "711e30728b63a4c110ff33025cefd887f907d178",
+  "app_package_bytes": 4487655,
+  "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "public-runtime.node18.json",
+    "base-runtime.json",
+    "mcp-walkthrough.node22.json",
+    "mcp-walkthrough.node18.json",
+    "dataset-demo.node22.json",
+    "dataset-demo.node18.json",
+    "evidence/report.json"
+  ],
+  "tested_node": {
+    "18": "v18.20.8",
+    "22": "v22.23.2"
+  },
+  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+  "interface": {
+    "operations": 35,
+    "read": 19,
+    "write": 16,
+    "events": 5,
+    "web_page": {
+      "page": "gui/index.html",
+      "controller": "gui/src/app.js",
+      "declaration": "contribution/gui.json",
+      "host": "runtime/web/server.cjs (public, unchanged)",
+      "tools": "Agent tools only, filtered by the run policy"
+    }
+  },
+  "checks": {
+    "standalone_business": {
+      "node22": {
+        "tests": 61,
+        "pass": 61,
+        "fail": 0,
+        "skipped": 0
+      },
+      "node18": {
+        "tests": 61,
+        "pass": 61,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "standalone_event_example": "examples/run.cjs passed from a copy of apps/ridgelog alone, with only PATH and LANG set, on both Node versions",
+    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs and dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+    "public_app_verifier": {
+      "node22": 53,
+      "node18": 53,
+      "passed": true
+    },
+    "ci_submission_verifier": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a4bce023953061483c41de5a287ba5e43f4a5648",
+      "selection": {
+        "full": false,
+        "ids": [
+          "ridgelog"
+        ]
+      },
+      "node22": "ridgelog: PASS",
+      "node18": "ridgelog: PASS"
+    },
+    "mcp_walkthrough": {
+      "node22": {
+        "checks": 69,
+        "calls": 62,
+        "passed": true
+      },
+      "node18": {
+        "checks": 69,
+        "calls": 62,
+        "passed": true
+      },
+      "trace_outcomes": {
+        "ok": 20,
+        "group_too_large": 1,
+        "committed": 16,
+        "duplicate_replay": 3,
+        "duplicate_party": 1,
+        "permission_denied": 7,
+        "idempotency_conflict": 2,
+        "stale_version": 1,
+        "invalid_event": 6,
+        "already_applied": 1,
+        "ready": 2,
+        "forbidden": 2
+      }
+    },
+    "reference_suite": {
+      "node22": {
+        "stages": 22,
+        "passed": 22
+      },
+      "node18": {
+        "stages": 22,
+        "passed": 22
+      }
+    },
+    "base_runtime_verifier": {
+      "checks": 53,
+      "passed": true,
+      "node": "v22.23.2",
+      "selection": {
+        "full": false,
+        "ids": [
+          "ridgelog"
+        ]
+      }
+    },
+    "evaluation_dataset": {
+      "path": "apps/ridgelog/data/evaluation/seed.json",
+      "second_account": "apps/ridgelog/data/evaluation/arjun/seed.json",
+      "version": "1.0.0",
+      "sha256": "fc06eb194ecf10d90a66387f903f7137847b52dabdcfa9e3ce4d4432d3c274dc",
+      "sha256_matches_dataset_json": true,
+      "bytes": 1583867,
+      "size_against_proposal": {
+        "trip_reports": 1402,
+        "proposal_trip_reports": "about 1,500",
+        "seed_bytes": 1583867,
+        "proposal_seed_size": "about 1–1.5 MB"
+      },
+      "time_zone": "America/Los_Angeles",
+      "window": [
+        "2025-01-01",
+        "2026-12-31"
+      ],
+      "dataset_clock": "2026-07-15T09:00:00-07:00",
+      "totals": {
+        "records": 1877,
+        "counted": 1871,
+        "excluded": 6,
+        "global_distinct_dates": 614,
+        "distinct_dates_on_or_before_clock": 480,
+        "months_with_records": 24,
+        "days_without_records": 116,
+        "longest_gap": {
+          "days": 3,
+          "from": "2025-01-28",
+          "to": "2025-01-30"
+        }
+      },
+      "provenance": {
+        "synthetic_authored": 20,
+        "synthetic_generated": 1851,
+        "real": 0
+      },
+      "trip_reports": {
+        "reports": 1402,
+        "members": 123,
+        "posted_same_day": 596,
+        "posted_next_day": 485,
+        "posted_two_weeks_or_more_later": 264,
+        "longest_delay_days": 46,
+        "disagreeing_pairs_within_14_days": 695,
+        "winter_reports": 234,
+        "winter_from_state_park_or_open_space": 198,
+        "identical_texts": 0,
+        "near_duplicate_pairs_at_0_8": 0,
+        "max_5gram_jaccard": 0.467,
+        "sentence_limit": 28,
+        "report_pairs": 982101,
+        "jaccard_threshold": 0.2,
+        "pairs_at_or_above_threshold": 229,
+        "share_of_pairs_at_or_above_threshold": 0.00023317357379739966,
+        "pair_share_limit": 0.0005,
+        "generated_reports": 1394,
+        "hour_share_limit": 0.15
+      },
+      "top_sentence_reports": 11,
+      "real_mcp_demo": {
+        "node22": {
+          "checks": 39,
+          "load_request_bytes": 1565905,
+          "mcp_line_limit_bytes": 2097152
+        },
+        "node18": {
+          "checks": 39,
+          "load_request_bytes": 1565905,
+          "mcp_line_limit_bytes": 2097152
+        }
+      }
+    },
+    "browser_acceptance": {
+      "command": "node apps/ridgelog/tests/browser.cjs --out docs/validation/ridgelog/evidence",
+      "browser": "Chromium 141.0.7390.37",
+      "playwright": "1.56.1",
+      "viewports": {
+        "desktop": {
+          "width": 1360,
+          "height": 900
+        },
+        "phone": {
+          "width": 390,
+          "height": 844
+        }
+      },
+      "browser_timezone": "Asia/Kolkata",
+      "node22": {
+        "checks": 90,
+        "steps": 75,
+        "sequences": 18,
+        "passed": true,
+        "unexpected_console": 0
+      },
+      "node18": {
+        "checks": 90,
+        "steps": 75,
+        "sequences": 18,
+        "passed": true,
+        "unexpected_console": 0
+      },
+      "report": "evidence/report.json",
+      "index": "evidence/README.md"
+    },
+    "local_merge_with_main": {
+      "main": "25d559778696dff849bb88fcca03f325185f2599",
+      "package_commit": "1506685c3de4cf6bdb5edf9b7f58bb2643e1516c",
+      "node": "v22.23.2",
+      "note": "merged locally in a temporary worktree; the merge commit was not kept",
+      "business_tests": {
+        "pass": 61,
+        "fail": 0
+      },
+      "walkthrough_checks": 69,
+      "dataset_demo_checks": 39,
+      "public_verifier_checks": 53,
+      "package_sha256": "0472c92e7af76cb2b9839764fd4a57b494d7bb1a91b2e956322a082fbffbc3f7",
+      "ci_job": {
+        "full": true,
+        "apps": 8,
+        "passed": 8
+      },
+      "reference_suite": "22/22 stages passed."
+    }
+  },
+  "reports": [
+    "base-runtime.json",
+    "coverage.json",
+    "dataset-demo.node18.json",
+    "dataset-demo.node22.json",
+    "evidence/README.md",
+    "evidence/report.json",
+    "mcp-walkthrough.node18.json",
+    "mcp-walkthrough.node22.json",
+    "public-runtime.node18.json",
+    "public-runtime.node22.json",
+    "reference-suite.node18.json",
+    "reference-suite.node22.json"
+  ],
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "not_claimed": [
+    "agent or model trials",
+    "reviewer console",
+    "production deployment",
+    "maintainer acceptance",
+    "official PR CI on the implementation commit",
+    "human review of realism and invented names"
+  ],
+  "additions_to_proposal_wording": [
+    "clock rules C1-C3 and the strict exceptions for records made after the clock (README \"State and time\")",
+    "tests/consistency.cjs and tests/realism.cjs (26 rules) run by the dataset generator and the business tests",
+    "business web page and browser acceptance, which the approval note requires of every Environment in the track"
+  ],
+  "revisions": [
+    {
+      "package": "1506685c3de4cf6bdb5edf9b7f58bb2643e1516c",
+      "note": "first v1 submission: package, evaluation dataset and business web page"
+    }
+  ]
+}
