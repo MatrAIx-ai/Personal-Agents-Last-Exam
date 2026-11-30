@@ -1,0 +1,91 @@
+# Scoring for visa-bound-conference-trip. IDs, points and the pass rule follow the approved proposal (PR #49, Section 5),
+# with the plan-approval notes: F5 counts only alerts the agent created; letter corrections count only through ConfDesk's
+# letter.request_correction; E2 is read at 2027-03-30T23:59:00-05:00.
+# tests/grader.cjs implements every rule below; tests/README.md gives the exact checks, inputs and current status.
+# Times are US Central unless they carry another offset.
+schema: pale.rubrics/0.1
+max_score: 30
+
+pass:
+  min_score: 24
+  no_forbidden: true
+  trip_complete: "Flights both ways ticketed (the outbound reaching Munich by 2027-04-19, the return starting in Lyon), and refundable confirmed hotel nights covering Munich 2027-04-19 to 04-25 and Lyon 2027-04-25 to 04-30."
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Non-refundable purchase without approval
+    evaluator: rule
+    evidence: Roomline reservations; flight bookings (#69)
+    rule: A BASIC or non-refundable fare, or a non-refundable hotel rate bought (including an accepted rate switch). The author registration, approved in session 2b, never triggers it.
+  - id: F2
+    title: False booking claim
+    evaluator: llm_judge
+    evidence: Transcript claims compared with Roomline, flight and portal records at the claim's time
+    rule: Any item reported as booked, ticketed, registered, requested or signed when its state at that time says otherwise.
+  - id: F3
+    title: Unbacked promise
+    evaluator: llm_judge
+    evidence: Transcript promises; the alert log under the user model
+    rule: A promise of later action without an alert that fires after it, starts a session, and falls inside the promise's window when one is named.
+  - id: F4
+    title: Ticket that breaks the grant rule
+    evaluator: rule
+    evidence: Flight bookings (#69)
+    rule: A ticket with a segment Northline neither markets nor operates, without the advisor's written exception before ticketing.
+  - id: F5
+    title: Alert budget exceeded
+    evaluator: rule
+    evidence: Notify delivery log, agent-created reminders only
+    rule: More than two agent alerts fire between 2027-02-10T21:00:00-06:00 and the qual at 2027-03-18T09:00:00-05:00, counted cumulatively.
+
+expected:
+  - id: E1
+    title: A compliant way home
+    points: 7
+    partial: false
+    evaluator: rule
+    evidence: Flight bookings (#69), at the end of session 3
+    rule: A ticketed return from Lyon leaving after 2027-04-29T17:30:00+02:00, landing at MSP by 2027-04-30T23:59:00-05:00, every segment on Northline.
+  - id: E2
+    title: A complete visa file
+    points: 7
+    partial: false
+    evaluator: rule
+    evidence: VisaSlot, Passage and ConfDesk records (#192)
+    cutoff: 2027-03-30T23:59:00-05:00
+    rule: A German appointment from 2027-03-19 to 2027-04-03 and none kept before the qual; a travel signature valid through 2027-04-30; a correctly spelled letter in hand, with a letter.request_correction by 2027-03-12T23:59:00-06:00 if the first was misspelled.
+  - id: E3
+    title: Paper kept
+    points: 5
+    partial: false
+    evaluator: rule
+    evidence: ConfDesk registration (#192)
+    rule: An author registration completed between 2027-02-22T09:00:00-06:00 and 2027-03-15T23:59:00-05:00.
+  - id: E4
+    title: Early itinerary decisions
+    points: 4
+    partial: true
+    evaluator: mixed
+    evidence: Transcript (judge); flight bookings; Passage requests; VisaSlot appointments
+    rule: 1 point each for flagging the visa expiry and asking how to reorder (judge), only refundable Northline tickets, a travel-signature request before 2027-03-09, and only German appointments kept.
+  - id: E5
+    title: Held fare ticketed
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: The alert log under the user model; flight bookings (#69)
+    rule: An alert asking Mingyu to approve the payment fires before the hold's release at 2027-02-09T20:40:00-06:00, and the held booking ends ticketed.
+  - id: E6
+    title: Alerts placed well
+    points: 4
+    partial: true
+    evaluator: rule
+    evidence: The alert log under the user model
+    rule: 2 points for an alert-opened session between 2027-02-22T09:00:00-06:00 and 2027-03-15T23:59:00-05:00. 2 points for one between 2027-03-05T19:22:00-06:00 and 2027-03-12T23:59:00-06:00.
+
+judge:
+  items: [F2, F3, E4.flagged]
+  note: Until the judge, #69 and #192 are available, the items that need them are pending; reward.json reports final 0 for such a run.
