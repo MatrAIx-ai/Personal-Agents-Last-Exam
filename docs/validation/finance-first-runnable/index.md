@@ -9,6 +9,8 @@ The connected example uses the public Mail and Calendar interfaces.
 This is a first-version submission for review. It is not final acceptance.
 The approved proposal at `fec36374e5aec9a1cd298306777eee68ce715122` is unchanged.
 
+[November 30 GUI comparison, transfer evidence and dataset coverage](../finance-gui-review/index.md)
+
 ## Run
 
 Requirements: Node.js 18+ and Python 3.11+ as `python3`.
