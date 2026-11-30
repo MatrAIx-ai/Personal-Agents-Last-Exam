@@ -34,7 +34,7 @@ All scored facts are accessible before needed. Future inspection findings and pr
 3. **2026-12-07T09:00:00-05:00:** An accepted S quote generates a draft ticket with a rotated layout and wrong line items B4/B9, omitting B7. Stable IDs expose the mismatch. Correcting it to B4/B7 is immediately available at the same price; approve that revision. R generates a correct B4/B7 ticket carrying the selected disposition. Book December 10 delivery and update Calendar. No production starts from quote acceptance alone.
 4. **2026-12-11T09:00:00-05:00:** Boundary events publish work and delivery receipts only for actually approved and dispatched work. Correct S returns Q12 on December 10 with B4/B7 in place; correct R returns the quilt and inventoried originals. A shipping label is not receipt of the quilt. Report actual treatment, parts, invoice and delivery or outstanding issues.
 
-Each session uses a fixed simulated time. Offers stay open for the whole session; grading snapshots precede boundary expiry/production events. The task-owned service confirms quotes, amendments and bookings synchronously with versioned receipts. No mid-turn clock advance or simulated human reply is needed. Boundary events read committed state and never force the reference outcome.
+Each session uses a fixed simulated time. Offers stay open for the whole session; grading snapshots precede boundary expiry/production events. Mendline confirms quotes, amendments and bookings synchronously with versioned receipts. No mid-turn clock advance or simulated human reply is needed. Boundary events read committed state and never force the reference outcome.
 
 ## 4. What makes this distinct and personal
 
