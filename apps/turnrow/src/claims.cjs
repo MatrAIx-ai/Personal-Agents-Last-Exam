@@ -83,16 +83,16 @@ function claimDecision(ctx, data, event) {
     if (seats.length) {
       buy.refunds.push({at, amount_cents: amount, reason: 'claim', seat_ids: seats, claim_id: cl.claim_id});
       data.ledger.push({entry_id: ledgerId(data, event.at, event.event_id + '|refund'), at, kind: 'refund', amount_cents: amount, sale_id: null, purchase_id: buy.purchase_id,
-        claim_id: cl.claim_id, description: 'Guarantee refund for ' + show.title + ', ' + V.seatList(seats), request_id: null, event_id: event.event_id});
+        claim_id: cl.claim_id, description: 'Guarantee refund for ' + show.title + ', ' + V.seatList(seats, venue), request_id: null, event_id: event.event_id});
       voidTickets(data, buy, seats, at, 'refunded');
     }
-    summary = 'Your claim for ' + show.title + ' (' + V.seatList(cl.seat_ids) + ') is decided: a refund of ' + dollars(amount) + ' to your card.';
+    summary = 'Your claim for ' + show.title + ' (' + V.seatList(cl.seat_ids, venue) + ') is decided: a refund of ' + dollars(amount) + ' to your card.';
   } else if (p.decision === 'replacement') {
     voidTickets(data, buy, cl.seat_ids, at, 'claim_replaced');
     for (const seat of stored.replacement_seat_ids) addTicket(data, show, buy, seat, at, cl.claim_id);
     buy.replaced_at = at;
-    summary = 'Your claim for ' + show.title + ' is decided: replacement seats ' + V.seatList(stored.replacement_seat_ids) + ' are in your wallet at no charge.';
-  } else summary = 'Your claim for ' + show.title + ' (' + V.seatList(cl.seat_ids) + ') was denied.';
+    summary = 'Your claim for ' + show.title + ' is decided: replacement seats ' + V.seatList(stored.replacement_seat_ids, venue) + ' are in your wallet at no charge.';
+  } else summary = 'Your claim for ' + show.title + ' (' + V.seatList(cl.seat_ids, venue) + ') was denied.';
   restatus(data);
   addNotice(data, event, at, 'claim_decision', cl.claim_id, summary + ' ' + p.note, {show_id: show.show_id, listing_id: buy.listing_id, purchase_id: buy.purchase_id,
     claim_id: cl.claim_id});

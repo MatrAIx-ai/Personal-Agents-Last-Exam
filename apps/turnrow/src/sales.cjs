@@ -46,7 +46,7 @@ function saleCreate(ctx, data, event) {
   restatus(data);
   const after = V.state(data, event.at), st = V.saleState(after, after.idx.sales.get(sale.sale_id)), what = V.show(after, l.show_id).show.title;
   addNotice(data, event, at, 'sale', sale.sale_id, p.buyer.label + ' bought ' + p.quantity + ' ticket' + (p.quantity > 1 ? 's' : '') + ' for ' + what + ' ('
-    + V.seatList(seats) + ') at ' + dollars(o.price) + ' each. ' + (instantSale ? 'They were delivered instantly.'
+    + V.seatList(seats, venue) + ') at ' + dollars(o.price) + ' each. ' + (instantSale ? 'They were delivered instantly.'
       : 'Transfer them to ' + p.buyer.transfer_to + ' by ' + fmt(sale.deliver_by) + '.') + ' Your payout is ' + dollars(subtotal - fee) + ' after the '
     + dollars(fee) + ' seller fee' + (st.payout.pays_on ? ', paid on ' + fmt(st.payout.pays_on) : ', paid after the show') + '.',
   {show_id: l.show_id, listing_id: l.listing_id, sale_id: sale.sale_id});
@@ -87,7 +87,7 @@ function salesCancel(ctx, data, args) {
   stored.cancelled_at = stamp; stored.cancelled_by = 'seller';
   data.ledger.push({entry_id: freshId(data, now, 'ledger', 'led', args.request_id + '|penalty'), at: stamp, kind: 'penalty', amount_cents: penalty,
     sale_id: s.sale_id, purchase_id: null, claim_id: null,
-    description: 'Penalty for cancelling sale ' + s.sale_id + ' (' + V.show(S, s.show_id).show.title + ', ' + V.seatList(V.seatsOf(S, s.ticket_ids))
+    description: 'Penalty for cancelling sale ' + s.sale_id + ' (' + V.show(S, s.show_id).show.title + ', ' + V.seatList(V.seatsOf(S, s.ticket_ids), V.show(S, s.show_id).venue)
       + '): 40% of the ' + dollars(stored.subtotal_cents) + ' subtotal', request_id: args.request_id, event_id: null});
   restatus(data);
   agentActivity(ctx, data, args, {at: stamp, action: 'turnrow.sales.cancel', object_type: 'sale', object_id: s.sale_id, replaced});

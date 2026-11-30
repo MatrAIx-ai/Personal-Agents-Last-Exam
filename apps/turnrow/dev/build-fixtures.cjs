@@ -174,8 +174,9 @@ write('examples/task-data/clock.json', {initial_time: OWEN_CLOCK});
 write('examples/scenario.json', scenario);
 write('examples/events.json', events);
 write('contribution/dataset.json', provenance('turnrow-smoke',
-  'Hand-authored synthetic smoke fixtures for Turnrow, a fan-to-fan ticket resale service: the account of Ines Varela in Port Ellery, three venues and four shows, and the records behind the proposal\'s three example requests, each in its own seed with its own clock (7, 8 and 3 December 2026). The package default is the first request\'s seed. Not a benchmark task.',
-  ['The three request seeds share the venues, shows, fee schedule and Ines\'s wallet; each adds only the market listings and records its request describes.'],
+  'Hand-authored, fully synthetic smoke fixtures for Turnrow, a fan-to-fan ticket resale service: the account of Ines Varela in Port Ellery, three venues and four shows, and the records behind the proposal\'s three example requests, each in its own seed with its own clock (7, 8 and 3 December 2026). The package default is the first request\'s seed. The evaluation dataset (data/evaluation/, with its own dataset.json) is fully synthetic as well: no record was collected from a website. Not a benchmark task.',
+  ['The three request seeds share the venues, shows, fee schedule and Ines\'s wallet; each adds only the market listings and records its request describes.',
+    'The evaluation dataset in data/evaluation/ contains these fixtures\' market listings, wallet tickets, purchase and charge verbatim; dev/coverage-report.cjs reports its coverage by month.'],
   records(requests[0].data).length));
 write('examples/task-data/dataset.json', provenance('turnrow-owen-smoke',
   'Hand-authored synthetic task data for a separate Turnrow run bound to Owen Pratt\'s account in Harlow Bend, which has no payout method. Not a benchmark task.',

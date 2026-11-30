@@ -33,6 +33,14 @@ function offsetMinutes(ms, timeZone) {
   const p = wallParts(ms, timeZone);
   return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000) / 60000);
 }
+// The instant of a local date and HH:MM in a time zone (the host's own zone never matters).
+function zonedInstant(date, hhmm, timeZone) {
+  const [y, m, d] = date.split('-').map(Number), [h, mi] = hhmm.split(':').map(Number), wall = Date.UTC(y, m - 1, d, h, mi);
+  let ms = wall - offsetMinutes(wall, timeZone) * 60000;
+  const second = wall - offsetMinutes(ms, timeZone) * 60000;
+  if (second !== ms) ms = second;
+  return ms;
+}
 // An instant written as local time in the zone with its offset, e.g. 2026-12-10T15:00:00-08:00.
 function zonedTime(ms, timeZone) {
   const p = wallParts(ms, timeZone), off = offsetMinutes(ms, timeZone), two = n => String(n).padStart(2, '0');
@@ -82,5 +90,5 @@ const seatOrder = (a, b) => {
   return x.section_id.localeCompare(y.section_id) || x.row.localeCompare(y.row) || x.number - y.number;
 };
 
-module.exports = {fail, copy, instant, hasOffset, HOUR, atOrBefore, localDate, zonedTime, validTimeZone, validDate, plusHours, stampOf, rate, dollars,
+module.exports = {fail, copy, instant, hasOffset, HOUR, atOrBefore, localDate, zonedInstant, zonedTime, validTimeZone, validDate, plusHours, stampOf, rate, dollars,
   newId, references, personName, person, seatParts, seatOrder};

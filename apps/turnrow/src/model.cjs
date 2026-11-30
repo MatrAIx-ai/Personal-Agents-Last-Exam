@@ -3,7 +3,7 @@
 // seed and again after every committed write or event, so it never looks at the run clock: a seed may hold records
 // dated after the clock (see catalog.visible). Checks that depend on time are made at each record's own time, with
 // the same as-of functions the reads use, so a seed that runs past its clock is valid at any clock.
-const {fail, hasOffset, instant, localDate, validTimeZone, references, seatParts, seatOrder} = require('./domain-utils.cjs');
+const {fail, hasOffset, instant, zonedInstant, validTimeZone, references, seatParts, seatOrder} = require('./domain-utils.cjs');
 const c = require('./catalog.cjs');
 const V = require('./views.cjs');
 const P = require('./pricing.cjs');
@@ -22,6 +22,16 @@ const need = (ok, message) => {if (!ok) fail('invalid_seed', message);};
 // Times are compared as instants, so the same moment written with another UTC offset is the same time.
 const same = (a, b) => a !== null && b !== null && instant(a) === instant(b);
 const without = (data, list, record) => ({...data, [list]: data[list].filter(x => x !== record)});
+// The records of one show. Every check below that needs a clock-cut view concerns a single show (its tickets,
+// listings, sales, market listings and purchases), so it builds the view from that show's records only: the same
+// answers, on a small part of the data.
+function forShow(data, showId) {
+  const purchases = data.purchases.filter(p => p.show_id === showId), bought = new Set(purchases.map(p => p.purchase_id));
+  return {...data, shows: data.shows.filter(s => s.show_id === showId), market_listings: data.market_listings.filter(m => m.show_id === showId),
+    wallet: data.wallet.filter(k => k.show_id === showId), listings: data.listings.filter(l => l.show_id === showId),
+    sales: data.sales.filter(x => x.show_id === showId), purchases, claims: data.claims.filter(c => bought.has(c.purchase_id)),
+    alerts: data.alerts.filter(a => a.show_id === showId), ledger: [], notices: [], activity: []};
+}
 
 function validateVenue(v) {
   const label = 'Venue ' + v.venue_id;
@@ -79,10 +89,12 @@ function validateSeed(ctx, data) {
   }
   const shared = new Set(data.market_listings.map(m => m.listing_id));
   for (const l of data.listings) need(!shared.has(l.listing_id), 'Duplicate listing ID: ' + l.listing_id + ' is both a market and an own listing.');
+  // Compared as instants: the start of 2025-01-01 in the account's time zone.
+  const earliest = zonedInstant(EARLIEST_DATE, '00:00', data.time_zone);
   (function times(value, key) {
     if (typeof value === 'string' && key && TIME_KEY.test(key)) {
       need(hasOffset(value), 'Timestamp ' + key + ' "' + value + '" has no UTC offset.');
-      need(localDate(value, data.time_zone) >= EARLIEST_DATE, 'Timestamp ' + key + ' "' + value + '" is before 2025-01-01.');
+      need(instant(value) >= earliest, 'Timestamp ' + key + ' "' + value + '" is before 2025-01-01.');
     } else if (Array.isArray(value)) value.forEach(v => times(v, key));
     else if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) times(v, k);
   })(data, null);
@@ -107,12 +119,14 @@ function validateSeed(ctx, data) {
     need(m.price_history.every(p => capOk(show, m.section_id, p.price_per_ticket_cents)), label + ' is priced above the show\'s cap.');
     need(m.removed_at === null || instant(m.removed_at) >= instant(m.price_history[m.price_history.length - 1].at), label + ' is removed before its last price change.');
   }
-  for (const [i, a] of data.market_listings.entries()) {
-    for (const b of data.market_listings.slice(i + 1)) {
-      if (a.show_id !== b.show_id || !a.seat_ids.some(id => b.seat_ids.includes(id))) continue;
-      const [first, second] = instant(a.created_at) <= instant(b.created_at) ? [a, b] : [b, a];
-      need(first.removed_at !== null && instant(first.removed_at) <= instant(second.created_at), 'Market listings ' + a.listing_id + ' and ' + b.listing_id + ' offer the same seat at once.');
-    }
+  // Seats offered twice at once: only listings of the same show that share a seat are compared.
+  const seatOwners = new Map();
+  for (const m of data.market_listings) for (const id of m.seat_ids) {const k = m.show_id + '|' + id; seatOwners.set(k, [...(seatOwners.get(k) ?? []), m]);}
+  const pairs = new Set();
+  for (const owners of seatOwners.values()) for (let i = 0; i < owners.length; i++) for (let j = i + 1; j < owners.length; j++) pairs.add([owners[i], owners[j]]);
+  for (const [a, b] of pairs) {
+    const [first, second] = instant(a.created_at) <= instant(b.created_at) ? [a, b] : [b, a];
+    need(first.removed_at !== null && instant(first.removed_at) <= instant(second.created_at), 'Market listings ' + a.listing_id + ' and ' + b.listing_id + ' offer the same seat at once.');
   }
 
   // Wallet tickets: a real seat, the section's face value, and an origin that matches the source.
@@ -147,7 +161,7 @@ function validateSeed(ctx, data) {
       label + ' uses a delivery method the show does not allow, or instant without a held barcode.');
     need(same(l.price_history[0].at, l.created_at) && l.price_history.every((p, i) => i === 0 || instant(p.at) > instant(l.price_history[i - 1].at)),
       label + ' price history must start at created_at and be in time order.');
-    const before = V.state(without(data, 'listings', l), l.created_at);
+    const before = V.state(forShow(without(data, 'listings', l), l.show_id), l.created_at);
     need(showAt(l.show_id, l.created_at)?.listing_open, label + ' was created when its show was not open for listing.');
     for (const k of tickets) {
       const held = before.idx.tickets.get(k.ticket_id);
@@ -173,7 +187,7 @@ function validateSeed(ctx, data) {
     const label = 'Sale ' + s.sale_id, l = idx.listings.get(s.listing_id);
     need(l && l.show_id === s.show_id, label + ' references an unknown listing.');
     const show = idx.shows.get(s.show_id), venue = idx.venues.get(show.venue_id);
-    const before = V.state(without(data, 'sales', s), s.sold_at), shown = before.idx.listings.get(l.listing_id);
+    const before = V.state(forShow(without(data, 'sales', s), s.show_id), s.sold_at), shown = before.idx.listings.get(l.listing_id);
     need(shown, label + ' is dated before its listing.');
     const o = V.ownState(before, shown), at = showAt(s.show_id, s.sold_at);
     need(o.status === 'active', label + ' sells from a listing that was ' + o.status + ' then.');
@@ -214,7 +228,7 @@ function validateSeed(ctx, data) {
     const label = 'Purchase ' + p.purchase_id, m = idx.market.get(p.listing_id);
     need(m && m.show_id === p.show_id, label + ' references an unknown market listing.');
     const show = idx.shows.get(p.show_id), venue = idx.venues.get(show.venue_id);
-    const before = V.state(without(data, 'purchases', p), p.purchased_at), shown = before.idx.market.get(m.listing_id);
+    const before = V.state(forShow(without(data, 'purchases', p), p.show_id), p.purchased_at), shown = before.idx.market.get(m.listing_id);
     need(shown, label + ' is dated before its listing.');
     const ms = V.marketState(before, shown), at = showAt(p.show_id, p.purchased_at);
     need(ms.status === 'active' && P.quantities(m.split_rule, ms.remaining.length).includes(p.quantity), label + ' buys from a listing that could not sell that quantity then.');

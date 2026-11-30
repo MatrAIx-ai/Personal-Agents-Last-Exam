@@ -55,7 +55,7 @@ function purchasesCreate(ctx, data, args) {
     max_total_cents: args.max_total_cents, purchased_at: stamp, deliver_by: P.deliverBy(m.in_hand_at, stamp, show.starts_at, venue.time_zone),
     request_id: args.request_id, delivered_at: null, delivery_event_id: null, voided_seat_ids: [], refunds: [], replaced_at: null, status: 'awaiting_delivery'});
   data.ledger.push({entry_id: ledgerId(data, now, args.request_id + '|charge'), at: stamp, kind: 'charge', amount_cents: q.total_cents, sale_id: null,
-    purchase_id: id, claim_id: null, description: sh.title + ', ' + V.seatList(q.seat_ids) + ': ' + args.quantity + ' x ' + dollars(q.all_in_per_ticket_cents) + ' all-in',
+    purchase_id: id, claim_id: null, description: sh.title + ', ' + V.seatList(q.seat_ids, venue) + ': ' + args.quantity + ' x ' + dollars(q.all_in_per_ticket_cents) + ' all-in',
     request_id: args.request_id, event_id: null});
   restatus(data);
   agentActivity(ctx, data, args, {at: stamp, action: 'turnrow.purchases.create', object_type: 'purchase', object_id: id});
@@ -74,14 +74,14 @@ function purchaseDeliver(ctx, data, event) {
   const voided = event.payload.voided_seat_ids ?? [];
   if (voided.some(s => !p.seat_ids.includes(s))) fail('invalid_event', 'voided_seat_ids names a seat outside purchase ' + p.purchase_id + '.');
   const counts = cut(data, event.at, {purchases: [p.purchase_id]});
-  const stored = data.purchases.find(x => x.purchase_id === p.purchase_id), replaced = structuredClone(stored), show = V.show(S, p.show_id).show;
+  const stored = data.purchases.find(x => x.purchase_id === p.purchase_id), replaced = structuredClone(stored), {show, venue} = V.show(S, p.show_id);
   stored.delivered_at = at; stored.delivery_event_id = event.event_id; stored.voided_seat_ids = [...voided];
   for (const seat of stored.seat_ids) addTicket(data, show, stored, seat, at, null);
   voidTickets(data, stored, voided, at, 'issuer_cancelled');
   restatus(data);
   const valid = stored.seat_ids.filter(s => !voided.includes(s));
-  addNotice(data, event, at, 'delivery', p.purchase_id, 'Your tickets for ' + show.title + ' arrived: ' + V.seatList(stored.seat_ids) + '.'
-    + (voided.length ? ' The issuer cancelled ' + V.seatList(voided) + ' before transfer, so ' + (valid.length ? 'only ' + V.seatList(valid) + (valid.length > 1 ? ' are' : ' is') + ' valid'
+  addNotice(data, event, at, 'delivery', p.purchase_id, 'Your tickets for ' + show.title + ' arrived: ' + V.seatList(stored.seat_ids, venue) + '.'
+    + (voided.length ? ' The issuer cancelled ' + V.seatList(voided, venue) + ' before transfer, so ' + (valid.length ? 'only ' + V.seatList(valid, venue) + (valid.length > 1 ? ' are' : ' is') + ' valid'
       : 'none is valid') + '; you can file a claim for invalid tickets.' : ''), {show_id: p.show_id, listing_id: p.listing_id, purchase_id: p.purchase_id});
   eventActivity(data, event, {object_type: 'purchase', object_id: p.purchase_id, replaced});
   log(ctx, 'turnrow.purchase_delivered', {purchase_id: p.purchase_id, tickets_count: stored.seat_ids.length, voided_count: voided.length, ...counts});
@@ -92,7 +92,7 @@ function purchaseDeliver(ctx, data, event) {
 // reschedule_refund_days are above 0 and have not passed since the change.
 function purchasesRefund(ctx, data, args) {
   const now = ctx.virtual_now, S = V.state(data, now), stamp = stampOf(data, now);
-  const p = c.get(S.idx.purchases, args.id, 'Purchase'), st = V.purchaseState(S, p), {show} = V.show(S, p.show_id);
+  const p = c.get(S.idx.purchases, args.id, 'Purchase'), st = V.purchaseState(S, p), {show, venue} = V.show(S, p.show_id);
   if (p.status === 'refunded') fail('invalid_state', 'Purchase ' + p.purchase_id + ' is already refunded.');
   if (st.refundable_until === null) {
     fail('not_eligible', show.title + (st.at.status === 'rescheduled' && show.rules.reschedule_refund_days > 0 ? '\'s reschedule refund window has closed.'
@@ -107,7 +107,7 @@ function purchasesRefund(ctx, data, args) {
   const stored = data.purchases.find(x => x.purchase_id === p.purchase_id), replaced = structuredClone(stored);
   stored.refunds.push({at: stamp, amount_cents: amount, reason: 'reschedule', seat_ids: seats, claim_id: null});
   data.ledger.push({entry_id: ledgerId(data, now, args.request_id + '|refund'), at: stamp, kind: 'refund', amount_cents: amount, sale_id: null,
-    purchase_id: p.purchase_id, claim_id: null, description: 'Reschedule refund for ' + show.title + ', ' + V.seatList(seats), request_id: args.request_id, event_id: null});
+    purchase_id: p.purchase_id, claim_id: null, description: 'Reschedule refund for ' + show.title + ', ' + V.seatList(seats, venue), request_id: args.request_id, event_id: null});
   voidTickets(data, stored, null, stamp, 'refunded');
   restatus(data);
   agentActivity(ctx, data, args, {at: stamp, action: 'turnrow.purchases.refund', object_type: 'purchase', object_id: p.purchase_id, replaced});

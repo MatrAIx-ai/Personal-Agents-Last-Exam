@@ -91,7 +91,7 @@ function checkCap(show, sectionId, price, id) {
 // and a reschedule never moves the start earlier, so a failed sale and its penalty can never be undone.
 function showChange(ctx, data, event) {
   const p = event.payload, S = V.state(data, event.at), at = stampOf(data, event.at), t = instant(event.at);
-  const {show, at: now} = V.show(S, p.show_id);
+  const {show, venue: place, at: now} = V.show(S, p.show_id);
   if ((p.change === 'rescheduled') !== (p.new_starts_at !== undefined && p.new_ends_at !== undefined) || (p.change !== 'rescheduled' && (p.new_starts_at || p.new_ends_at))) {
     invalid('New times come with a reschedule, and only with one.');
   }
@@ -121,7 +121,7 @@ function showChange(ctx, data, event) {
     what.listings = open.length;
     const voided = data.wallet.filter(k => k.show_id === p.show_id && k.voided_at === null && V.ticketState(before, before.idx.tickets.get(k.ticket_id)).status !== 'transferred');
     for (const k of voided) {k.voided_at = at; k.void_reason = 'show_cancelled';}
-    if (voided.length) lines.push('Tickets void: ' + V.seatList(voided.map(k => k.seat_id).sort(seatOrder)) + ' (the issuer refunds primary tickets outside Turnrow).');
+    if (voided.length) lines.push('Tickets void: ' + V.seatList(voided.map(k => k.seat_id).sort(seatOrder), place) + ' (the issuer refunds primary tickets outside Turnrow).');
     for (const {s, st} of sales) {
       if (st.status === 'cancelled_by_seller' || st.status === 'cancelled_show') continue;
       const stored2 = data.sales.find(x => x.sale_id === s.sale_id);
@@ -135,7 +135,7 @@ function showChange(ctx, data, event) {
       const amount = seats.length * (buy.price_per_ticket_cents + buy.buyer_fee_per_ticket_cents);
       buy.refunds.push({at, amount_cents: amount, reason: 'show_cancelled', seat_ids: seats, claim_id: null});
       data.ledger.push({entry_id: ledgerId(data, event.at, event.event_id + '|' + buy.purchase_id), at, kind: 'refund', amount_cents: amount, sale_id: null,
-        purchase_id: buy.purchase_id, claim_id: null, description: show.title + ' cancelled: refund for ' + V.seatList(seats), request_id: null, event_id: event.event_id});
+        purchase_id: buy.purchase_id, claim_id: null, description: show.title + ' cancelled: refund for ' + V.seatList(seats, place), request_id: null, event_id: event.event_id});
       voidTickets(data, buy, null, at, 'show_cancelled');
       lines.push('Purchase ' + buy.purchase_id + ' refunded ' + dollars(amount) + ' to your card.');
       what.purchases++;

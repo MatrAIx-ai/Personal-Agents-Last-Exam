@@ -191,9 +191,13 @@ function saleOut(S, s) {
     penalty_cents: st.penalty, buyer_label: s.buyer.label, transfer_to: s.buyer.transfer_to, delivery_method: s.delivery_method, sold_at: s.sold_at,
     deliver_by: s.deliver_by, delivered_at: s.delivered_at, cancelled_at: s.cancelled_at, status: st.status, payout: st.payout};
 }
-const seatList = seats => {
-  const p = seats.map(seatParts), rows = [...new Set(p.map(x => x.section_id + ' Row ' + x.row))];
-  return rows.length === 1 ? 'Section ' + rows[0] + ' seat' + (p.length > 1 ? 's ' : ' ') + p.map(x => x.number).join(', ') : seats.join(', ');
+// Seats as a person reads them: "Section 104 Row F seats 9 and 10", "Orchestra Row C seats 11 and 12".
+const seatList = (seats, venue = null) => {
+  const p = [...seats].sort(seatOrder).map(seatParts), rows = [...new Set(p.map(x => x.section_id + '|' + x.row))];
+  if (rows.length !== 1) return seats.join(', ');
+  const name = venue ? sectionName(venue, p[0].section_id) : 'Section ' + p[0].section_id, n = p.map(x => x.number);
+  const numbers = n.length === 1 ? 'seat ' + n[0] : 'seats ' + (n.length === 2 ? n.join(' and ') : n.slice(0, -1).join(', ') + ' and ' + n.at(-1));
+  return name + ' Row ' + p[0].row + ' ' + numbers;
 };
 
 // ---- The ledger: stored card-side rows, one payout per sale, and a failed sale's penalty at the show's start ----
@@ -205,7 +209,7 @@ function ledgerEntries(S) {
     purchase_id: e.purchase_id, claim_id: e.claim_id, description: e.description, pays_on: null, paid_at: null, breakdown: null}));
   const derived = [];
   for (const s of S.data.sales) {
-    const st = saleState(S, s), what = st.show.title + ', ' + seatList(seatsOf(S, s.ticket_ids));
+    const st = saleState(S, s), what = st.show.title + ', ' + seatList(seatsOf(S, s.ticket_ids), st.venue);
     derived.push({entry_id: 'payout-' + s.sale_id, at: s.sold_at, kind: 'payout', direction: 'credit', amount_cents: st.payout.net_cents,
       status: st.payout.status, method_label: bank, show_id: s.show_id, sale_id: s.sale_id, purchase_id: null, claim_id: null,
       description: 'Payout for ' + what + ': ' + dollars(s.subtotal_cents) + ' less the ' + dollars(s.seller_fee_cents) + ' seller fee'

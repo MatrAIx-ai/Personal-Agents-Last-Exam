@@ -97,12 +97,12 @@ function recheck(data, event) {
   const counts = fired.length ? cut(data, event.at, {alerts: fired.map(f => f.alert.alert_id)}) : {};
   const before = [];
   for (const {alert, match} of fired) {
-    const stored = data.alerts.find(x => x.alert_id === alert.alert_id), t = termsOf(alert), title = V.show(S, alert.show_id).show.title;
+    const stored = data.alerts.find(x => x.alert_id === alert.alert_id), t = termsOf(alert), {show, venue} = V.show(S, alert.show_id);
     before.push(structuredClone(stored));
     Object.assign(stored, {triggered_at: at, triggered_listing_id: match.record.listing_id, trigger_event_id: event.event_id});
-    addNotice(data, event, at, 'alert_triggered', alert.alert_id, 'Price alert for ' + title + ': Section ' + match.section_id + ' Row ' + match.row + ' ('
-      + V.seatList(P.allocate(match.seats, t.quantity)) + ') is ' + dollars(match.all_in) + ' all-in per ticket for ' + t.quantity + ', at or under your '
-      + dollars(t.max_all_in_per_ticket_cents) + '. Listing ' + match.record.listing_id + '.', {show_id: alert.show_id, listing_id: match.record.listing_id,
+    addNotice(data, event, at, 'alert_triggered', alert.alert_id, 'Price alert for ' + show.title + ': ' + V.seatList(P.allocate(match.seats, t.quantity), venue)
+      + ' are ' + dollars(match.all_in) + ' each all-in for ' + t.quantity + ', within your ' + dollars(t.max_all_in_per_ticket_cents) + '. Listing '
+      + match.record.listing_id + '.', {show_id: alert.show_id, listing_id: match.record.listing_id,
       alert_id: alert.alert_id});
   }
   restatus(data);

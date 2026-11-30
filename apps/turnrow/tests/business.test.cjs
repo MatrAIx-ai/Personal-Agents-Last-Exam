@@ -608,7 +608,7 @@ test('T10: a not_delivered claim on 3 December with replacement, then the exampl
     [['ORCH-C-11', 'held', claim.claim_id], ['ORCH-C-12', 'held', claim.claim_id]]);
   const [n] = notices(f);
   assert.deepEqual([notices(f).length, n.kind, n.claim_id], [1, 'claim_decision', claim.claim_id]);
-  assert.match(n.summary, /ORCH Row C seats 11, 12/);
+  assert.match(n.summary, /Orchestra Row C seats 11 and 12/);
   assert.deepEqual(ledger(f).map(e => e.kind), ['charge'], 'A replacement charges nothing');
 });
 
@@ -1030,4 +1030,196 @@ test('Times follow America/Los_Angeles: a write in summer is stamped -07:00, in 
   assert.equal(stampOf({time_zone: 'America/Los_Angeles'}, '2026-07-01T17:00:00Z'), '2026-07-01T10:00:00-07:00');
   assert.equal(stampOf({time_zone: 'America/Los_Angeles'}, '2026-12-07T20:20:00Z'), '2026-12-07T12:20:00-08:00');
   assert.match(tools.find(t => t.name === 'turnrow.account.get').description, /America\/Los_Angeles.*-08:00 in winter and -07:00 in summer/);
+});
+
+// ===================================================================================================================
+// The evaluation dataset (build 3)
+// ===================================================================================================================
+const fsx = require('node:fs'), pathx = require('node:path'), cryptox = require('node:crypto');
+const {consistency, textOverlap} = require('./consistency.cjs');
+const {realism, RULES, textStats} = require('./realism.cjs');
+const {sliceFrom} = require('../dev/slice-seed.cjs');
+const EVAL = pathx.join(__dirname, '../data/evaluation');
+const evalText = fsx.readFileSync(pathx.join(EVAL, 'seed.json'), 'utf8'), DATASET = JSON.parse(evalText);
+const evalJson = file => JSON.parse(fsx.readFileSync(pathx.join(EVAL, file), 'utf8'));
+const DATASET_CLOCK = evalJson('clock.json').initial_time;
+const twoSeatsSeed = require('../fixtures/two-seats.json'), neverArrivedSeed = require('../fixtures/never-arrived.json');
+const SMOKE = {market: [...twoSeatsSeed.market_listings, ...neverArrivedSeed.market_listings], wallet: sellPair.wallet, purchases: neverArrivedSeed.purchases,
+  ledger: neverArrivedSeed.ledger, shows: sellPair.shows};
+const onDataset = (virtual_now = DATASET_CLOCK) => fixture({seed: DATASET, virtual_now, logging: false});
+
+test('The evaluation dataset: fully synthetic provenance, record counts, checksum and the 2 MiB line limit', () => {
+  const {compile} = require('./schema-validator.cjs'), datasetValid = compile(require('../schemas/dataset.schema.json'), pathx.resolve(__dirname, '../schemas'));
+  const meta = evalJson('dataset.json');
+  assert.ok(datasetValid(meta), 'dataset.json follows the dataset schema');
+  assert.ok(meta.sources.every(s => s.kind === 'synthetic'));
+  assert.equal(meta.sources.find(s => s.source_id === 'generated').generation.parameters.real_records, 0);
+  assert.match(meta.description, /^Fully synthetic/);
+  assert.equal(meta.expected_counts.records, plugin.records(DATASET).length);
+  const out = meta.sources.find(s => s.source_id === 'generated').generation.parameters.outputs['seed.json'];
+  assert.deepEqual(out, {bytes: Buffer.byteLength(evalText), sha256: cryptox.createHash('sha256').update(evalText).digest('hex')});
+  // One env.load_seed request carries the whole seed: under runtime/core/mcp.cjs's 2 MiB line limit.
+  assert.ok(Buffer.byteLength(JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'env.load_seed', arguments: {data: DATASET}}})) < 2 * 1024 * 1024);
+  // The proposal's dataset plan: about 60 shows (about 40 Saltjacks home games), three venues in about 720 row ranges,
+  // 30 sales (24 season games), 14 purchases, 2 claims, about 30 alerts, one late fee and one failed delivery.
+  assert.equal(DATASET.venues.reduce((n, v) => n + v.rows.length, 0), 722);
+  assert.deepEqual([DATASET.sales.length, DATASET.sales.filter(s => s.show_id.startsWith('show-saltjacks')).length, DATASET.purchases.length, DATASET.claims.length],
+    [30, 24, 14, 2]);
+  assert.equal(DATASET.sales.filter(s => s.late_fee_cents > 0).length, 1);
+  assert.equal(evalJson('binding.json').accounts[0].account_id, DATASET.account_id);
+  assert.deepEqual(evalJson('policies.json'), require('../fixtures/policies.json'));
+  // contribution/dataset.json (the package's smoke dataset) says the evaluation dataset is fully synthetic too.
+  assert.match(require('../contribution/dataset.json').description, /fully synthetic/i);
+});
+
+test('The evaluation dataset validates in well under a second (limit 1 s) and keeps every personal record at or before its clock', () => {
+  const ctx = {app_id: 'turnrow', role: 'agent', virtual_now: DATASET_CLOCK, binding};
+  let best = Infinity;
+  for (let i = 0; i < 3; i++) {const t = process.hrtime.bigint(); plugin.validateSeed(ctx, DATASET); best = Math.min(best, Number(process.hrtime.bigint() - t) / 1e6);}
+  assert.ok(best < 1000, 'validateSeed took ' + best.toFixed(0) + ' ms');
+  assert.ok(seedValid(DATASET));
+});
+
+test('dev/build-dataset.cjs rebuilds the delivered seed byte for byte', () => {
+  const {build} = require('../dev/build-dataset.cjs');
+  assert.equal(JSON.stringify(build().seed, null, 2) + '\n', evalText);
+});
+
+test('Consistency: the dataset passes every check (references, ledger, wallet history, the clock, the smoke records, example 2), and a broken copy fails each', () => {
+  assert.deepEqual(consistency(DATASET, {clock: DATASET_CLOCK, smoke: SMOKE}), []);
+  for (const seed of [sellPair, twoSeatsSeed, neverArrivedSeed]) assert.deepEqual(consistency(seed, {clock: '2026-12-03T09:00:00-08:00'}), []);
+  const broken = structuredClone(DATASET);
+  broken.purchases[0].listing_id = 'mkt-nowhere';
+  broken.ledger.find(e => e.kind === 'charge' && e.purchase_id === broken.purchases[1].purchase_id).amount_cents += 100;
+  const k = broken.wallet.find(x => x.voided_at === null && x.source === 'primary_import');
+  Object.assign(k, {voided_at: '2025-05-01T10:00:00-07:00', void_reason: 'show_cancelled'});
+  const paid = broken.sales.find(s => s.payout.paid_at); paid.payout.paid_at = '2026-01-02T10:00:00-08:00';
+  broken.notices.push({...broken.notices[0], notice_id: 'ntc-late', created_at: '2026-12-10T10:00:00-08:00'});
+  broken.market_listings.find(m => m.listing_id === 'lst-sj-124b').price_history[0].price_per_ticket_cents = 6300;
+  broken.market_listings.push({listing_id: 'mkt-extra', show_id: SJ, seller_label: 'Market seller 1111', section_id: '115', row: 'C', seat_ids: ['115-C-1', '115-C-2'],
+    split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: '2026-12-01T10:00:00-08:00', created_at: '2026-12-01T10:00:00-08:00', created_event_id: null,
+    price_history: [{at: '2026-12-01T10:00:00-08:00', price_per_ticket_cents: 6000, event_id: null}], removed_at: null, removed_event_id: null});
+  const problems = consistency(broken, {clock: DATASET_CLOCK, smoke: SMOKE}).join('\n');
+  for (const re of [/names unknown market listing/, /is not charged once/, /void for a cancellation that did not happen/, /paid other than at pays_on/,
+    /dated after the clock/, /lst-sj-124b is not in the dataset verbatim/, /Example 2 has 2 qualifying listings/]) assert.match(problems, re);
+});
+
+test('Realism: the dataset passes every rule, and each rule fires on a deliberately bad copy', t => {
+  assert.deepEqual(realism(DATASET), []);
+  // The smoke seeds pass too (the rules about spread need at least 20 records).
+  for (const r of require('../fixtures/requests.json')) assert.deepEqual(realism(require('../fixtures/' + r.seed), {clock: r.virtual_now}), [], r.seed);
+  const st = textStats(DATASET);
+  t.diagnostic('free texts: ' + st.free_texts + '; most repeated sentence in ' + (st.top_sentences[0]?.records ?? 0) + ' (limit ' + st.sentence_limit + '); highest 5-gram Jaccard ' + st.max_jaccard);
+  t.diagnostic('notice template sentences (Turnrow\'s own messages, reported): ' + st.notice_templates.slice(0, 3).map(x => x.notices + ' "' + x.sentence + '"').join('; '));
+  const showOf = (s, id) => s.shows.find(x => x.show_id === id), game = s => s.shows.find(x => x.kind === 'sports' && x.changes.length === 0);
+  const concert = s => s.shows.find(x => x.venue_id === 'venue-wexley-pavilion' && x.changes.length === 0 && x.starts_at.startsWith('2025-08'));
+  const theatre = s => s.shows.find(x => x.kind === 'theatre' && x.title === 'Brine and Bellwether');
+  const generatedMarket = s => s.market_listings.filter(m => m.listing_id.startsWith('mkt-') && !m.listing_id.includes('-t'));
+  const MUTATIONS = {
+    'season calendar': s => {const g = game(s); g.starts_at = '2025-01-14T19:30:00-08:00'; g.ends_at = '2025-01-14T22:30:00-08:00';},
+    'holidays': s => {const c = concert(s); c.starts_at = '2025-12-25T20:00:00-08:00'; c.ends_at = '2025-12-25T23:00:00-08:00';},
+    'title season words': s => {concert(s).title = 'Winter Lights Revue';},
+    'start times': s => {const c = concert(s); c.starts_at = c.starts_at.slice(0, 11) + '14:00:00' + c.starts_at.slice(19);},
+    'theatre runs': s => {const p = theatre(s); p.starts_at = '2025-05-30T19:30:00-07:00'; p.ends_at = '2025-05-30T21:55:00-07:00';},
+    'announcement lead': s => {const c = concert(s); c.announced_at = new Date(Date.parse(c.starts_at) - 2 * 86400000).toISOString().replace('.000Z', 'Z');},
+    'person hours': s => {const l = s.listings.find(x => x.price_history.length > 1); l.price_history[1].at = l.price_history[1].at.slice(0, 11) + '03:10:00' + l.price_history[1].at.slice(19);},
+    'seller hours': s => {const m = generatedMarket(s)[3]; m.created_at = m.created_at.slice(0, 11) + '04:12:00' + m.created_at.slice(19); m.price_history[0].at = m.created_at;},
+    'fixed clock time': s => {for (const m of generatedMarket(s)) {m.created_at = m.created_at.slice(0, 11) + '19:30:00' + m.created_at.slice(19); m.price_history[0].at = m.created_at;}},
+    'constant delay': s => {for (const x of s.sales) if (x.delivered_at && x.delivery_method !== 'instant') x.delivered_at = new Date(Date.parse(x.sold_at) + 7200000).toISOString().replace('.000Z', 'Z');},
+    'weekend skew': s => {
+      const tuesday = iso => {const d = new Date(Date.parse(iso)), back = (d.getUTCDay() + 5) % 7; return new Date(Date.parse(iso) - back * 86400000).toISOString().replace('.000Z', 'Z');};
+      for (const l of s.listings) for (const h of l.price_history) h.at = tuesday(h.at);
+      for (const a of s.alerts) a.created_at = tuesday(a.created_at);
+      for (const p of s.purchases) p.purchased_at = tuesday(p.purchased_at);
+    },
+    'lead time': s => {const l = s.listings[2]; l.created_at = new Date(Date.parse(showOf(s, l.show_id).starts_at) - 86400000).toISOString().replace('.000Z', 'Z');},
+    'price cap': s => {const m = generatedMarket(s).find(x => showOf(s, x.show_id).rules.price_cap_ratio !== null); m.price_history[0].price_per_ticket_cents = 99900;},
+    'price level': s => {const m = generatedMarket(s).find(x => showOf(s, x.show_id).kind === 'theatre'); m.price_history.forEach(h => {h.price_per_ticket_cents = 90000;});},
+    'price drift': s => {const m = generatedMarket(s).find(x => x.price_history.length === 2); m.price_history.push({at: '2026-12-30T10:00:00-08:00', price_per_ticket_cents: Math.round(m.price_history[0].price_per_ticket_cents * 1.3), event_id: null});},
+    'money': s => {s.sales[4].seller_fee_cents += 1;},
+    'late and failed': s => {for (const x of s.sales.filter(y => y.delivered_at && y.delivery_method !== 'instant').slice(0, 3)) x.delivered_at = new Date(Date.parse(x.deliver_by) + 3600000).toISOString().replace('.000Z', 'Z');},
+    'sentence repetition': s => {s.claims[1].note = s.claims[0].note;},
+    'near duplicate texts': s => {s.claims[1].decision_note = s.claims[0].decision_note + ' Thank you for your patience.';},
+    'text and its date': s => {s.claims[0].note += ' The show is on Monday.';},
+    'buyer labels': s => {s.sales[1].buyer.transfer_to = s.sales[0].buyer.transfer_to;},
+    'imports': s => {const k = s.wallet.find(x => x.source === 'primary_import'); k.imported_at = showOf(s, k.show_id).ends_at;},
+    'real names': s => {s.shows[5].performer = 'Live Nation presents ' + s.shows[5].performer;},
+  };
+  assert.deepEqual(Object.keys(MUTATIONS).sort(), [...RULES].sort());
+  for (const [rule, mutate] of Object.entries(MUTATIONS)) {
+    const bad = structuredClone(DATASET);
+    mutate(bad);
+    const fired = realism(bad).map(p => p.rule);
+    assert.ok(fired.includes(rule), rule + ' should fire on its bad copy; fired: ' + ([...new Set(fired)].join(', ') || 'nothing'));
+  }
+  assert.deepEqual(textOverlap(DATASET.claims.map(c => c.note)).identical, []);
+});
+
+test('Early clocks: the dataset at three clocks shows nothing dated later, and advancing the clock changes no record', () => {
+  const f = onDataset('2025-06-15T12:00:00-07:00'), stored = f.data, upTo = at => iso => Date.parse(iso) <= Date.parse(at);
+  const counts = () => [f.call('turnrow.shows.search', {limit: 100}).total, f.call('turnrow.wallet.list', {}).tickets.length, f.call('turnrow.my_listings.list', {}).listings.length,
+    f.call('turnrow.sales.list', {}).sales.length, f.call('turnrow.purchases.list', {}).purchases.length, f.call('turnrow.alerts.list', {}).alerts.length,
+    f.call('turnrow.notices.list', {limit: 500}).notices.length];
+  const expected = at => [DATASET.shows.filter(s => upTo(at)(s.announced_at)).length, DATASET.wallet.filter(k => upTo(at)(k.imported_at)).length,
+    DATASET.listings.filter(l => upTo(at)(l.created_at)).length, DATASET.sales.filter(s => upTo(at)(s.sold_at)).length,
+    DATASET.purchases.filter(p => upTo(at)(p.purchased_at)).length, DATASET.alerts.filter(a => upTo(at)(a.created_at)).length,
+    Math.min(500, DATASET.notices.filter(n => upTo(at)(n.created_at)).length)];
+  for (const at of ['2025-06-15T12:00:00-07:00', DATASET_CLOCK, '2026-12-31T12:00:00-08:00']) {
+    f.advance(at);
+    assert.deepEqual(counts(), expected(at), at);
+  }
+  assert.deepEqual(f.data, stored);
+  // Later market listings do not exist before their time.
+  const early = onDataset('2026-12-03T09:00:00-08:00');
+  unchanged(early, () => early.call('turnrow.listings.get', {listing_id: 'lst-sj-124b'}), {code: 'not_found'});
+});
+
+test('The example requests run on the dataset at their own clocks, with their example events', () => {
+  // Example 3 at the dataset clock.
+  const three = onDataset();
+  three.call('turnrow.claims.file', {purchase_id: PUR_GO, reason: 'not_delivered', preferred_remedy: 'replacement', note: 'Theo\'s birthday is tomorrow.'});
+  three.event(DECISION);
+  assert.deepEqual(three.call('turnrow.wallet.list', {show_id: GO}).tickets.filter(t => t.claim_id).map(t => t.seat_id), ['ORCH-C-11', 'ORCH-C-12']);
+  // Example 2 on Tuesday 8 December.
+  const two = onDataset('2026-12-08T20:10:00-08:00');
+  assert.equal(buy124b(two, {max_total_cents: 14836}).purchase.total_cents, 14836);
+  two.event(DELIVERY);
+  assert.equal(two.call('turnrow.purchases.list', {show_id: SJ}).purchases[0].status, 'delivered');
+  // Example 1 on Monday 7 December, and the package scenario.
+  const one = onDataset('2026-12-07T12:20:00-08:00');
+  listF9F10(one);
+  one.event(scenario);
+  one.event(SALE);
+  one.advance('2026-12-09T19:05:00-08:00');
+  assert.equal(one.call('turnrow.sales.deliver', {id: 'sale-sc-7710', transfer_to: BUYER}).sale.payout.net_cents, 18360);
+});
+
+test('A task can load a smaller seed for its own dates: the 2026-01-01 slice is valid, keeps every reference and holds no earlier show', () => {
+  const sliced = sliceFrom(DATASET, '2026-01-01');
+  assert.ok(seedValid(sliced));
+  // It carries its own dataset record, so Core accepts its record count when it is loaded with a bundle.
+  const {compile} = require('./schema-validator.cjs'), record = require('../dev/slice-seed.cjs').datasetFor(evalJson('dataset.json'), sliced, '2026-01-01');
+  assert.ok(compile(require('../schemas/dataset.schema.json'), pathx.resolve(__dirname, '../schemas'))(record));
+  assert.deepEqual([record.dataset_id, record.expected_counts.records], ['turnrow-evaluation-2025-2026-from-2026-01-01', plugin.records(sliced).length]);
+  plugin.validateSeed({app_id: 'turnrow', role: 'agent', virtual_now: '2026-01-15T10:00:00-08:00', binding}, sliced);
+  assert.deepEqual(consistency(sliced, {clock: DATASET_CLOCK}), []);
+  assert.ok(sliced.shows.every(s => s.starts_at >= '2026-01-01'));
+  assert.ok(sliced.shows.length < DATASET.shows.length && sliced.market_listings.length < DATASET.market_listings.length);
+  assert.ok(Buffer.byteLength(JSON.stringify(sliced)) < Buffer.byteLength(JSON.stringify(DATASET)));
+  // At the same clock, the slice answers like the full dataset for its shows.
+  const a = fixture({seed: sliced, virtual_now: '2026-05-10T12:00:00-07:00', logging: false}), b = onDataset('2026-05-10T12:00:00-07:00');
+  assert.deepEqual(a.call('turnrow.sales.list', {}), b.call('turnrow.sales.list', {from: '2026-01-01'}));
+  assert.deepEqual(a.call('turnrow.listings.search', {show_id: 'show-saltjacks-260516'}), b.call('turnrow.listings.search', {show_id: 'show-saltjacks-260516'}));
+});
+
+test('The coverage report reads the delivered seed, matches its checksum and says it is fully synthetic, by month', () => {
+  const {spawnSync} = require('node:child_process');
+  const run = spawnSync(process.execPath, [pathx.join(__dirname, '../dev/coverage-report.cjs'), '--json'], {encoding: 'utf8'});
+  assert.equal(run.status, 0, run.stderr);
+  const report = JSON.parse(run.stdout);
+  assert.equal(report.seed.matches_dataset_json, true);
+  assert.deepEqual([report.provenance.fully_synthetic, report.provenance.real], [true, 0]);
+  assert.equal(report.monthly.length, 24);
+  assert.equal(report.totals.months_with_records, 24);
+  assert.ok(report.totals.global_distinct_dates >= 320);
 });
