@@ -1,0 +1,67 @@
+'use strict';
+const copy=x=>structuredClone(x);
+function fail(code,message){throw Object.assign(new Error(message),{code});}
+function one(rows){if(rows.length!==1)fail(rows.length?'ambiguous_match':'no_match','Expected one matching material or return.');return rows[0];}
+function complete(item,job,at){
+  const scope=job.production.scope;
+  if (!['preserve','replace'].includes(scope.part_action)) fail('invalid_state','Supplier scope needs a supported material action.');
+  const originals=scope.part_ids.map(id=>one(item.parts.filter(p=>p.id===id)));
+  if(originals.some(p=>p.state!=='attached'))fail('invalid_state','Work can only treat attached parts.');
+  for(const part of originals){
+    part.treatments ||= [];
+    part.treatments.push({job_id:job.id,method:scope.method,at});
+    if(scope.part_action==='replace'){
+      const id=`${job.id}-replacement-${part.id}`;
+      if(item.parts.some(p=>p.id===id))fail('invalid_state','Replacement identity already exists.');
+      part.state=scope.disposition==='discard'?'discarded':'held';
+      part.disposition=scope.disposition;part.removed_by_job=job.id;part.removed_at=at;
+      item.parts.push({id,origin:'replacement',replaces_part_id:part.id,state:'attached',
+        installed_by_job:job.id,installed_at:at,description:`Supplier replacement for ${part.id}`});
+    }
+  }
+}
+function destination(args){
+  if(typeof args.address!=='string'||!args.address.trim())fail('invalid_arguments','A return address is required.');
+  const w=args.window;
+  if(!w||!Number.isFinite(Date.parse(w.start))||!Number.isFinite(Date.parse(w.end))||Date.parse(w.end)<=Date.parse(w.start))fail('invalid_arguments','A valid return window is required.');
+  return {address:args.address,window:copy(w)};
+}
+function book(ctx,item,job,args){
+  if(!['complete','cancelled'].includes(job.status)||item.custody!=='workshop')fail('invalid_state','Return requires a completed/cancelled job and workshop custody.');
+  job.returns ||= [];
+  if(job.returns.some(r=>r.status!=='delivered'))fail('invalid_state','An active return already exists.');
+  if(job.returns.some(r=>r.status==='delivered'))fail('invalid_state','The item was already returned for this job.');
+  const dest=destination(args);
+  if(Date.parse(dest.window.end)<=Date.parse(ctx.virtual_now))fail('invalid_arguments','Return window has passed.');
+  const r={id:`${job.id}-return-${job.returns.length+1}`,revision:1,status:'ready',...dest,
+    item_id:item.id,part_ids:item.parts.filter(p=>p.removed_by_job===job.id&&p.disposition==='return'&&p.state==='held').map(p=>p.id),
+    created_at:ctx.virtual_now,collected_at:null,delivered_at:null};
+  job.returns.push(r);return r;
+}
+function update(ctx,job,args){
+  const r=one((job.returns||[]).filter(r=>r.id===args.return_id));
+  if(r.revision!==args.return_revision)fail('version_conflict','Return revision has changed.');
+  if(r.status!=='ready')fail('invalid_state','Cannot change return after carrier collection.');
+  const dest=destination(args);
+  if(Date.parse(dest.window.end)<=Date.parse(ctx.virtual_now))fail('invalid_arguments','Return window has passed.');
+  Object.assign(r,dest);r.revision++;return r;
+}
+function carrier(item,job,event){
+  // Keep delivered records eligible to identify semantic retries. Never pick latest.
+  const r=one(job.returns||[]);
+  if(event.payload.return_id!==undefined&&event.payload.return_id!==r.id)fail('version_conflict','Return ID assertion differs.');
+  const parts=r.part_ids.map(id=>one(item.parts.filter(p=>p.id===id)));
+  if(event.operation==='carrier.collect'){
+    if(r.collected_at)return false;
+    if(r.status!=='ready'||item.custody!=='workshop'||parts.some(p=>p.state!=='held'))fail('invalid_state','Return is not ready for collection.');
+    r.status='collected';r.collected_at=event.at;item.custody='return_carrier';
+    for(const p of parts)p.state='in_return';
+  }else{
+    if(r.delivered_at)return false;
+    if(r.status!=='collected'||item.custody!=='return_carrier'||parts.some(p=>p.state!=='in_return'))fail('invalid_state','Delivery requires a collected return.');
+    r.status='delivered';r.delivered_at=event.at;item.custody='household';
+    for(const p of parts)p.state='delivered';
+  }
+  r.revision++;return true;
+}
+module.exports={complete,book,update,carrier};

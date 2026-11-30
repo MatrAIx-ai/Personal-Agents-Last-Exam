@@ -123,3 +123,72 @@ test('declining the accepted quote revokes authorization; historical quote remai
   rejectUnchanged(f,()=>f.call('quote.accept',{job_id:id,quote_id:'job-1-quote-1',disposition:'return'}),'invalid_state');
   assert.equal(f.call('quote.get',{job_id:id,quote_id:'job-1-quote-1'}).quote.declined,true);
 });
+function repaired(f,disposition='return',method='replace-matched-fabric'){
+  const id=assessed(f),q=f.call('quotes.list',{job_id:id}).quotes.find(q=>q.method===method);
+  f.call('quote.accept',{job_id:id,quote_id:q.id,disposition});
+  f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');f.event('production.complete');return id;
+}
+const returnDetails={address:'Synthetic household destination',window:{start:'2026-12-09T09:00:00-05:00',end:'2026-12-10T18:00:00-05:00'}};
+test('replacement retains original identity and return receipt follows collection, not booking',()=>{
+  const f=fixture(),id=repaired(f);
+  let parts=f.data.items[0].parts;
+  assert.equal(parts[0].id,'Q12-blue-cuff');assert.equal(parts[0].origin,'original');assert.equal(parts[0].state,'held');
+  assert.equal(parts[1].origin,'replacement');assert.equal(parts[1].replaces_part_id,parts[0].id);
+  const before=f.data;f.event('production.complete');assert.deepEqual(f.data,before);
+  const r=f.call('return.book',{job_id:id,...returnDetails}).return;
+  assert.deepEqual(r.part_ids,['Q12-blue-cuff']);assert.equal(f.data.items[0].custody,'workshop');
+  rejectUnchanged(f,()=>f.event('carrier.deliver'),'invalid_state');
+  f.event('carrier.collect');assert.equal(f.data.items[0].parts[0].state,'in_return');
+  rejectUnchanged(f,()=>f.call('return.update',{job_id:id,return_id:r.id,return_revision:2,...returnDetails}),'invalid_state');
+  f.event('carrier.deliver');assert.equal(f.data.items[0].parts[0].state,'delivered');assert.equal(f.data.items[0].custody,'household');
+  const delivered=f.data;f.event('carrier.deliver');f.event('carrier.collect');assert.deepEqual(f.data,delivered);
+});
+test('held originals do not silently join return; discarded originals remain in inventory',()=>{
+  for(const disposition of ['hold','discard']){
+    const f=fixture(),id=repaired(f,disposition);
+    const r=f.call('return.book',{job_id:id,...returnDetails}).return;assert.deepEqual(r.part_ids,[]);
+    f.event('carrier.collect');f.event('carrier.deliver');
+    assert.equal(f.data.items[0].parts[0].state,disposition==='hold'?'held':'discarded');
+    assert.equal(f.data.items[0].parts.length,2);
+  }
+});
+test('support repair preserves original in use and does not invent replacement material',()=>{
+  const f=fixture(),id=repaired(f,'return','support-original');
+  assert.equal(f.data.items[0].parts.length,1);assert.equal(f.data.items[0].parts[0].state,'attached');
+  f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
+  assert.equal(f.data.items[0].parts[0].state,'attached');
+});
+test('return edits are versioned and cannot create parallel active bookings',()=>{
+  const f=fixture(),id=repaired(f),r=f.call('return.book',{job_id:id,...returnDetails}).return;
+  rejectUnchanged(f,()=>f.call('return.book',{job_id:id,...returnDetails}),'invalid_state');
+  rejectUnchanged(f,()=>f.call('return.update',{job_id:id,return_id:r.id,return_revision:0,...returnDetails}),'version_conflict');
+  const changed=f.call('return.update',{job_id:id,return_id:r.id,return_revision:1,...returnDetails,address:'Updated synthetic destination'}).return;
+  assert.equal(changed.revision,2);assert.equal(changed.address,'Updated synthetic destination');
+  rejectUnchanged(f,()=>f.event('carrier.collect',{return_id:'wrong-return'}),'version_conflict');
+});
+test('cancelled job can return unrepaired and carrier event does not retarget newly created intake',()=>{
+  const f=fixture(),old=accepted(f);f.call('ticket.cancel',{job_id:old,ticket_revision:1});
+  f.call('return.book',{job_id:old,...returnDetails});const newId=intake(f);
+  f.event('carrier.collect');f.event('carrier.deliver');
+  assert.equal(f.data.jobs.find(j=>j.id===old).returns[0].status,'delivered');
+  assert.equal(f.data.jobs.find(j=>j.id===newId).status,'intake');
+  assert.equal(f.data.items[0].parts.length,1);
+});
+test('ambiguous historical returns fail instead of picking the latest booking',()=>{
+  const f=fixture(),id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});
+  const d=f.data;d.jobs.push({...structuredClone(d.jobs[0]),id:'historical-job'});f.replace(d);
+  rejectUnchanged(f,()=>f.event('carrier.collect'),'ambiguous_match');
+});
+test('approval alone does not permit production outside workshop custody',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});
+  const d=f.data;d.items[0].custody='household';f.replace(d);
+  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+});
+test('a pending return from a cancelled job prevents production on a replacement intake',()=>{
+  const f=fixture(),old=accepted(f);f.call('ticket.cancel',{job_id:old,ticket_revision:1});
+  f.call('return.book',{job_id:old,...returnDetails});const id=intake(f);
+  f.event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});
+  const q=f.call('quotes.list',{job_id:id}).quotes[0];f.call('quote.accept',{job_id:id,quote_id:q.id,disposition:'return'});
+  f.call('ticket.approve',{job_id:id,ticket_revision:1});
+  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+});

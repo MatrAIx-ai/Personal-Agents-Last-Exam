@@ -16,6 +16,16 @@ method/parts/price. Disposition-only ticket amendments revoke approval, as do br
 updates and declining an accepted quote. Historical quotes remain readable. Ownership
 is separate from custody. Offers bind stable part IDs and integer-cent prices.
 
+Supplier offers now declare a material action (`preserve` or `replace`) separately
+from their display method. Completion retains original identities, records their
+treatment/removal, and creates separately identified replacements. Removed parts
+remain held, are assigned to return, or are explicitly discarded under the accepted
+scope. Return bookings inventory only originals designated for return. Booking,
+carrier collection and actual delivery are separate states; retries do not duplicate
+parts or deliveries. Destination edits require the current booking revision and stop
+at collection. An item with a pending return cannot start another production job.
+The minimal fixture starts with workshop custody; inbound transport is still pending.
+
 Implementation decisions addressing the November 30 review:
 
 - Intake accepts only items already in the seed. It creates jobs, not new item
@@ -36,6 +46,6 @@ adapter. Notifications are not yet implemented or published.
 
 Still required for full approved delivery: schemas/manifest/tool declarations and
 real MCP verification; after-start
-hold/fees; custody, returns, original-material state conservation, invoices,
+hold/fees; inbound custody and missing-material recovery, invoices,
 refunds and cases; host-published Mail and Notes/Calendar demonstrations; six GUI
 workflows; full synthetic dataset, original PNG assets, provenance and evidence.

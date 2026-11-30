@@ -2,6 +2,7 @@
 // Business transitions only. Core owns transactions, global versions, request/event
 // idempotency, access control and clock advancement. No IO or publishing here.
 const copy = value => structuredClone(value);
+const materials = require('./materials.cjs');
 function fail(code, message) { throw Object.assign(new Error(message), {code}); }
 function unique(rows) {
   if (!rows.length) fail('no_match', 'No matching record in this account and episode.');
@@ -77,7 +78,7 @@ function appendQuote(j,spec,offer) {
   // Copy only supplier scope fields; a specification cannot inject runtime IDs.
   const q={id:nextId(j.quotes,`${j.id}-quote`),generation:j.quote_generation,
     assessment_spec_id:spec.id,expires_at:spec.expires_at,method:offer.method,
-    part_ids:copy(offer.part_ids),costs:copy(offer.costs),completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
+    part_ids:copy(offer.part_ids),part_action:offer.part_action,costs:copy(offer.costs),completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
   j.quotes.push(q);return q;
 }
 function invalidateTicket(j) {
@@ -89,6 +90,7 @@ function issue(ctx, data, j, specId) {
   if (!spec.offers.length || Date.parse(spec.expires_at) <= now(ctx)) fail('invalid_state', 'Assessment has no current offers.');
   const i = item(data, j.item_id);
   for (const offer of spec.offers) {
+    if (!['preserve','replace'].includes(offer.part_action)) fail('invalid_seed','Offer needs an explicit supported part action.');
     if (!offer.part_ids.length || offer.part_ids.some(id => !i.parts.some(p => p.id === id))) fail('invalid_seed', 'Offer references another item or missing part.');
     if (!offer.costs.every(c => Number.isSafeInteger(c.amount_cents) && c.amount_cents >= 0)) fail('invalid_seed', 'Costs must be nonnegative integer cents.');
   }
@@ -118,6 +120,11 @@ function handleTool(ctx, data, name, args) {
   if (name === 'mendline.quotes.list') return {data,result:{quotes:j.quotes.map(q => quoteView(ctx,q))}};
   if (name === 'mendline.quote.get') return {data,result:{quote:quoteView(ctx,unique(j.quotes.filter(q=>q.id===args.quote_id)))}};
   if (name === 'mendline.ticket.get') return {data,result:{ticket:copy(j.ticket)}};
+  if (name === 'mendline.return.book' || name === 'mendline.return.update') {
+    const r=name.endsWith('.book')?materials.book(ctx,item(data,j.item_id),j,args):materials.update(ctx,j,args);
+    stamp(ctx,j,name.endsWith('.book')?'return_booked':'return_updated',{return_id:r.id,return_revision:r.revision});
+    return {data,result:{return:copy(r)}};
+  }
   editable(j);
   if (name === 'mendline.intake.update') {
     if (typeof args.brief !== 'string' || !args.brief.trim()) fail('invalid_arguments','Brief must be nonempty text.');
@@ -140,7 +147,7 @@ function handleTool(ctx, data, name, args) {
     const q = activeQuote(ctx,j,args.quote_id);
     disposition(data,j,q,args.disposition);
     j.ticket = {revision:(j.ticket?.revision || 0)+1, quote_id:q.id, quote_generation:q.generation,
-      method:q.method, part_ids:copy(q.part_ids), costs:copy(q.costs),
+      method:q.method, part_action:q.part_action, part_ids:copy(q.part_ids), costs:copy(q.costs),
       completion_window:copy(q.completion_window), disposition:args.disposition,
       status:'draft', approval:null};
     j.status = 'ticket_draft';
@@ -171,17 +178,19 @@ function handleTool(ctx, data, name, args) {
   } else fail('unknown_tool','Unsupported Mendline operation.');
   return {data,result:{job:copy(j)}};
 }
-function resolveJob(data, payload) {
+function resolveJob(data, payload, includeTerminal = false) {
   // Optional job_id is an assertion, never a way to bypass active-job selection.
-  const j = unique(data.jobs.filter(j => j.item_id === payload.item_id && j.service_episode === payload.service_episode && !terminal(j)));
+  const j = unique(data.jobs.filter(j => j.item_id === payload.item_id && j.service_episode === payload.service_episode && (includeTerminal ? (j.returns || []).length > 0 : !terminal(j))));
   if (payload.job_id !== undefined && payload.job_id !== j.id) fail('version_conflict','Resolved job differs from assertion.');
   if (payload.quote_version !== undefined && payload.quote_version !== j.quote_generation) fail('version_conflict','Quote generation differs from assertion.');
   return j;
 }
 function applyEvent(ctx, data, event) {
-  const j = resolveJob(data,event.payload);
+  const j = resolveJob(data,event.payload,event.operation.startsWith('carrier.'));
   const ec = {...ctx,virtual_now:event.at};
-  if (event.operation === 'assessment.issue' || event.operation === 'assessment.revise') {
+  if (event.operation === 'carrier.collect' || event.operation === 'carrier.deliver') {
+    if(materials.carrier(item(data,j.item_id),j,event))stamp(ec,j,event.operation,{return_id:j.returns[0].id});
+  } else if (event.operation === 'assessment.issue' || event.operation === 'assessment.revise') {
     if (event.operation === 'assessment.issue' && j.assessment_spec_id !== null) fail('invalid_state','First assessment already issued.');
     if (event.operation === 'assessment.revise' && j.assessment_spec_id === null) fail('invalid_state','No assessment to revise.');
     issue(ec,data,j,event.payload.assessment_spec_id);
@@ -190,11 +199,14 @@ function applyEvent(ctx, data, event) {
     const t=j.ticket;
     if (j.status !== 'approved' || t?.status !== 'approved' || t.approval?.ticket_revision !== t.revision || t.approval.quote_id !== t.quote_id) fail('invalid_state','Production needs current exact-scope approval.');
     activeQuote(ec,j,t.quote_id);
+    if (item(data,j.item_id).custody !== 'workshop') fail('invalid_state','Workshop custody is required before production.');
+    if(data.jobs.some(other=>other.item_id===j.item_id&&(other.returns||[]).some(r=>r.status!=='delivered'))) fail('invalid_state','An item awaiting return cannot start production.');
     j.production={ticket_revision:t.revision,quote_id:t.quote_id,scope:copy(t),started_at:event.at,completed_at:null};
     j.status='in_production'; stamp(ec,j,'production_started',{ticket_revision:t.revision});
   } else if (event.operation === 'production.complete') {
     if (j.production?.completed_at) return data;
     if (j.status !== 'in_production') fail('invalid_state','Production has not started.');
+    materials.complete(item(data,j.item_id),j,event.at);
     j.production.completed_at=event.at; j.status='complete'; stamp(ec,j,'production_completed');
   } else fail('invalid_event','Unsupported Mendline event.');
   return data;
