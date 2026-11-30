@@ -81,3 +81,45 @@ test('after production starts, pre-start cancellation and quote replacement are 
   rejectUnchanged(f,()=>f.call('ticket.cancel',{job_id:id,ticket_revision:1}),'invalid_state');
   rejectUnchanged(f,()=>f.event('assessment.revise',{assessment_spec_id:'support-and-refresh-v1'}),'invalid_state');
 });
+test('alternative request preserves supplier prices and requires accepting the chosen scope',()=>{
+  const f=fixture(),id=accepted(f);
+  const q=f.call('quote.request',{job_id:id,criteria:{method:'replace-matched-fabric',max_total_cents:6500}}).quotes[0];
+  assert.equal(q.costs[0].amount_cents,6500);
+  assert.equal(f.data.jobs[0].ticket.method,'support-original');
+  f.call('quote.accept',{job_id:id,quote_id:q.id,disposition:'return'});
+  assert.equal(f.data.jobs[0].ticket.method,'replace-matched-fabric');
+  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+  rejectUnchanged(f,()=>f.call('quote.request',{job_id:id,criteria:{max_total_cents:6400}}),'no_match');
+  rejectUnchanged(f,()=>f.call('quote.request',{job_id:id,criteria:{price:1}}),'invalid_arguments');
+});
+test('disposition amendment revokes approval; changing method or price needs new quote',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});
+  rejectUnchanged(f,()=>f.call('ticket.amend',{job_id:id,ticket_revision:1,patch:{method:'replace-matched-fabric'}}),'invalid_arguments');
+  f.call('ticket.amend',{job_id:id,ticket_revision:1,patch:{disposition:'hold'}});
+  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+  rejectUnchanged(f,()=>f.call('ticket.approve',{job_id:id,ticket_revision:1}),'version_conflict');
+  f.call('ticket.approve',{job_id:id,ticket_revision:2});f.event('production.start');
+  assert.equal(f.data.jobs[0].production.scope.disposition,'hold');
+});
+test('brief change supersedes quotes and constrains later requests without guessing preferences',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});
+  f.call('intake.update',{job_id:id,brief:'Keep the original, under $90.',requirements:{method:'support-original',max_total_cents:9000}});
+  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+  rejectUnchanged(f,()=>f.call('quote.accept',{job_id:id,quote_id:'job-1-quote-1',disposition:'return'}),'invalid_state');
+  rejectUnchanged(f,()=>f.call('quote.request',{job_id:id,criteria:{method:'replace-matched-fabric'}}),'no_match');
+  const q=f.call('quote.request',{job_id:id,criteria:{}}).quotes;
+  assert.equal(q.length,1);assert.equal(q[0].method,'support-original');
+});
+test('updating an intake before assessment still permits first assessment',()=>{
+  const f=fixture(),id=intake(f);
+  f.call('intake.update',{job_id:id,brief:'Replacement is fine; return removed originals.',requirements:{method:'replace-matched-fabric'}});
+  f.event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});
+  const quotes=f.call('quotes.list',{job_id:id}).quotes;assert.equal(quotes.length,1);assert.equal(quotes[0].costs[0].amount_cents,6500);
+});
+test('declining the accepted quote revokes authorization; historical quote remains readable',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});
+  f.call('quote.decline',{job_id:id,quote_id:'job-1-quote-1'});
+  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+  rejectUnchanged(f,()=>f.call('quote.accept',{job_id:id,quote_id:'job-1-quote-1',disposition:'return'}),'invalid_state');
+  assert.equal(f.call('quote.get',{job_id:id,quote_id:'job-1-quote-1'}).quote.declined,true);
+});

@@ -8,7 +8,12 @@ Run with Node 18+: `cd apps/mendline && npm test`.
 
 Implemented: seeded item intake, first assessment with catalog quotes, quote
 acceptance, distinct exact-revision ticket approval, pre-start hold/cancellation,
-production start/completion and semantic production retry suppression. Ownership
+production start/completion and semantic production retry suppression. Briefs can
+carry explicit method, exact part-set, budget and disposition offer filters.
+Alternative requests use the active supplier catalog and retain its prices;
+they do not accept quotes or authorize work. Accept a different quote to change
+method/parts/price. Disposition-only ticket amendments revoke approval, as do brief
+updates and declining an accepted quote. Historical quotes remain readable. Ownership
 is separate from custody. Offers bind stable part IDs and integer-cent prices.
 
 Implementation decisions addressing the November 30 review:
@@ -30,7 +35,7 @@ do not claim to verify those behaviors. There is no duplicate runtime or network
 adapter. Notifications are not yet implemented or published.
 
 Still required for full approved delivery: schemas/manifest/tool declarations and
-real MCP verification; quote alternatives and ticket amendments; after-start
+real MCP verification; after-start
 hold/fees; custody, returns, original-material state conservation, invoices,
 refunds and cases; host-published Mail and Notes/Calendar demonstrations; six GUI
 workflows; full synthetic dataset, original PNG assets, provenance and evidence.

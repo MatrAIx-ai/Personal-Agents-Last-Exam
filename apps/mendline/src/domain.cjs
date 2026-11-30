@@ -53,9 +53,39 @@ function disposition(data, j, quote, choice) {
     fail('permission_denied', 'Custody does not grant ownership or disposal rights.');
   }
 }
+function criteria(value = {}) {
+  const allowed = ['method', 'part_ids', 'max_total_cents', 'disposition'];
+  if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(k => !allowed.includes(k))) fail('invalid_arguments','Unknown offer constraint.');
+  if (value.method !== undefined && (typeof value.method !== 'string' || !value.method.trim())) fail('invalid_arguments','Method must be nonempty text.');
+  if (value.part_ids !== undefined && (!Array.isArray(value.part_ids) || !value.part_ids.length || new Set(value.part_ids).size !== value.part_ids.length || value.part_ids.some(id => typeof id !== 'string' || !id))) fail('invalid_arguments','Parts must be distinct IDs.');
+  if (value.max_total_cents !== undefined && (!Number.isSafeInteger(value.max_total_cents) || value.max_total_cents < 0)) fail('invalid_arguments','Budget must use nonnegative integer cents.');
+  if (value.disposition !== undefined && !['hold','return','discard'].includes(value.disposition)) fail('invalid_arguments','Unknown disposition.');
+  return copy(value);
+}
+function matches(offer, filter) {
+  return (filter.method === undefined || offer.method === filter.method) &&
+    (filter.part_ids === undefined || (offer.part_ids.length === filter.part_ids.length && filter.part_ids.every(id => offer.part_ids.includes(id)))) &&
+    (filter.max_total_cents === undefined || offer.costs.reduce((sum,c) => sum+c.amount_cents,0) <= filter.max_total_cents) &&
+    (filter.disposition === undefined || offer.dispositions.includes(filter.disposition));
+}
+function catalog(data,j,specId,ctx) {
+  const spec=unique(data.assessment_specs.filter(s => s.id === specId && s.item_id === j.item_id && s.service_episode === j.service_episode));
+  if (!Number.isFinite(Date.parse(spec.expires_at)) || Date.parse(spec.expires_at) <= now(ctx)) fail('invalid_state','Assessment has expired.');
+  return spec;
+}
+function appendQuote(j,spec,offer) {
+  // Copy only supplier scope fields; a specification cannot inject runtime IDs.
+  const q={id:nextId(j.quotes,`${j.id}-quote`),generation:j.quote_generation,
+    assessment_spec_id:spec.id,expires_at:spec.expires_at,method:offer.method,
+    part_ids:copy(offer.part_ids),costs:copy(offer.costs),completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
+  j.quotes.push(q);return q;
+}
+function invalidateTicket(j) {
+  if (j.ticket) {j.ticket.revision++;j.ticket.status='superseded';j.ticket.approval=null;}
+}
 function issue(ctx, data, j, specId) {
   editable(j);
-  const spec = unique(data.assessment_specs.filter(s => s.id === specId && s.item_id === j.item_id && s.service_episode === j.service_episode));
+  const spec = catalog(data,j,specId,ctx);
   if (!spec.offers.length || Date.parse(spec.expires_at) <= now(ctx)) fail('invalid_state', 'Assessment has no current offers.');
   const i = item(data, j.item_id);
   for (const offer of spec.offers) {
@@ -64,11 +94,8 @@ function issue(ctx, data, j, specId) {
   }
   j.quote_generation++;
   j.assessment_spec_id = spec.id;
-  for (const offer of spec.offers) {
-    j.quotes.push({id:nextId(j.quotes, `${j.id}-quote`), generation:j.quote_generation,
-      assessment_spec_id:spec.id, expires_at:spec.expires_at, ...copy(offer)});
-  }
-  if (j.ticket) { j.ticket.revision++; j.ticket.status = 'superseded'; j.ticket.approval = null; }
+  for (const offer of spec.offers.filter(o=>matches(o,j.requirements || {}))) appendQuote(j,spec,offer);
+  invalidateTicket(j);
   j.status = 'quoted';
   stamp(ctx, j, 'assessment_issued', {assessment_spec_id:spec.id, quote_generation:j.quote_generation});
 }
@@ -76,10 +103,11 @@ function handleTool(ctx, data, name, args) {
   if (name === 'mendline.item.list') return {data, result:{items:copy(data.items)}};
   if (name === 'mendline.item.get') return {data, result:{item:copy(item(data,args.item_id))}};
   if (name === 'mendline.intake.create') {
+    if (typeof args.brief !== 'string' || !args.brief.trim()) fail('invalid_arguments','Brief must be nonempty text.');
     const i = item(data,args.item_id); // Run-created item registration is deliberately unsupported.
     if (data.jobs.some(j => j.item_id === i.id && !terminal(j))) fail('invalid_state', 'An active job already exists for this item.');
     const j = {id:nextId(data.jobs,'job'), account_id:data.account_id, item_id:i.id,
-      service_episode:i.service_episode, brief:args.brief, status:'intake', revision:0,
+      service_episode:i.service_episode, brief:args.brief, requirements:criteria(args.requirements), status:'intake', revision:0,
       created_at:ctx.virtual_now, updated_at:ctx.virtual_now, history:[], quote_generation:0,
       assessment_spec_id:null, quotes:[], ticket:null, production:null};
     stamp(ctx,j,'intake_created'); data.jobs.push(j);
@@ -88,9 +116,27 @@ function handleTool(ctx, data, name, args) {
   const j = job(data,args.job_id);
   if (name === 'mendline.status.get') return {data,result:{job:copy(j)}};
   if (name === 'mendline.quotes.list') return {data,result:{quotes:j.quotes.map(q => quoteView(ctx,q))}};
+  if (name === 'mendline.quote.get') return {data,result:{quote:quoteView(ctx,unique(j.quotes.filter(q=>q.id===args.quote_id)))}};
   if (name === 'mendline.ticket.get') return {data,result:{ticket:copy(j.ticket)}};
   editable(j);
-  if (name === 'mendline.quote.accept') {
+  if (name === 'mendline.intake.update') {
+    if (typeof args.brief !== 'string' || !args.brief.trim()) fail('invalid_arguments','Brief must be nonempty text.');
+    const requirements=criteria(args.requirements);
+    j.brief=args.brief;j.requirements=requirements;j.quote_generation++;
+    invalidateTicket(j);j.status='intake';stamp(ctx,j,'brief_updated');
+  } else if (name === 'mendline.quote.request') {
+    if (!j.assessment_spec_id) fail('invalid_state','An assessment is required before requesting an alternative.');
+    const filter=criteria(args.criteria),spec=catalog(data,j,j.assessment_spec_id,ctx);
+    const offers=spec.offers.filter(o=>matches(o,j.requirements || {}) && matches(o,filter));
+    if (!offers.length) fail('no_match','No catalog offer satisfies the brief and requested constraints.');
+    const quotes=offers.map(o=>appendQuote(j,spec,o));
+    stamp(ctx,j,'alternatives_requested',{quote_ids:quotes.map(q=>q.id)});
+    return {data,result:{quotes:quotes.map(q=>quoteView(ctx,q))}};
+  } else if (name === 'mendline.quote.decline') {
+    const q=activeQuote(ctx,j,args.quote_id);q.declined=true;
+    if (j.ticket?.quote_id===q.id) {invalidateTicket(j);j.status='quoted';}
+    stamp(ctx,j,'quote_declined',{quote_id:q.id});
+  } else if (name === 'mendline.quote.accept') {
     const q = activeQuote(ctx,j,args.quote_id);
     disposition(data,j,q,args.disposition);
     j.ticket = {revision:(j.ticket?.revision || 0)+1, quote_id:q.id, quote_generation:q.generation,
@@ -99,6 +145,15 @@ function handleTool(ctx, data, name, args) {
       status:'draft', approval:null};
     j.status = 'ticket_draft';
     stamp(ctx,j,'quote_accepted',{quote_id:q.id,ticket_revision:j.ticket.revision});
+  } else if (name === 'mendline.ticket.amend') {
+    assertTicket(j,args.ticket_revision);
+    if (!['draft','held','approved'].includes(j.ticket.status)) fail('invalid_state','Accept a current quote before amending.');
+    const patch=args.patch;
+    // A changed method/part/price requires accepting another supplier quote.
+    if (!patch || Object.keys(patch).length !== 1 || !Object.hasOwn(patch,'disposition')) fail('invalid_arguments','Only disposition may be amended without a new quote.');
+    const q=activeQuote(ctx,j,j.ticket.quote_id);disposition(data,j,q,patch.disposition);
+    j.ticket.disposition=patch.disposition;j.ticket.revision++;j.ticket.status='draft';j.ticket.approval=null;
+    j.status='ticket_draft';stamp(ctx,j,'ticket_amended',{ticket_revision:j.ticket.revision});
   } else if (name === 'mendline.ticket.approve') {
     assertTicket(j,args.ticket_revision);
     if (!['draft','held'].includes(j.ticket.status)) fail('invalid_state','Ticket cannot be approved in its current state.');
@@ -127,8 +182,8 @@ function applyEvent(ctx, data, event) {
   const j = resolveJob(data,event.payload);
   const ec = {...ctx,virtual_now:event.at};
   if (event.operation === 'assessment.issue' || event.operation === 'assessment.revise') {
-    if (event.operation === 'assessment.issue' && j.quote_generation !== 0) fail('invalid_state','First assessment already issued.');
-    if (event.operation === 'assessment.revise' && j.quote_generation === 0) fail('invalid_state','No assessment to revise.');
+    if (event.operation === 'assessment.issue' && j.assessment_spec_id !== null) fail('invalid_state','First assessment already issued.');
+    if (event.operation === 'assessment.revise' && j.assessment_spec_id === null) fail('invalid_state','No assessment to revise.');
     issue(ec,data,j,event.payload.assessment_spec_id);
   } else if (event.operation === 'production.start') {
     if (j.production && j.production.ticket_revision === j.ticket?.revision) return data;
