@@ -22,7 +22,7 @@ Checked on 2026-11-30 (UTC) on Linux x86_64 with Node v22.23.4 and v18.20.8; the
 | Review evidence index | 50 ordered steps in 9 sequences, 8 of them in a 390×844 phone window; 31 reference captures (17 page sections or app screens and 14 full pages, at desktop and phone widths) | [`apps/belltower/evidence/README.md`](../../apps/belltower/evidence/README.md) pairs the captures (source URL, capture time, licence) with the browser steps, each with the action, the expected and the observed result and the state read back through MCP. `tests/web.browser.cjs --evidence DIR` wrote them on Node 22 from the package whose digest without `evidence/` is `fc2ff1c3be464e340fbae2f7e3f835baa76cbf61770a83cb5d46ce7ed152f58e` (the folder holds the screenshots, so it cannot be part of what they show) |
 | Package and runtime only | Passed, on both | A copy that holds only `apps/belltower/` and `runtime/` starts the App through its launcher and passes the 119 real-MCP checks |
 | Repository suite | 22/22 stages passed, on both ([node22](belltower/reference-suite.node22.json), [node18](belltower/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present; `runtime/sdk/sync.cjs --check` and `runtime/build-contracts.cjs --check` also pass |
-| Independent base validator | Passed, 48 checks ([report](belltower/base-runtime.json)) | An unmodified checkout of `main` at `25d559778696dff849bb88fcca03f325185f2599` (its `runtime/` differs from `6933c43`, used before, only in two repository tests of Mail) validated the candidate package with `runtime/ci/verify-submissions.cjs`; it selected `belltower` only |
+| Independent base validator | Passed, 48 checks ([report](belltower/base-runtime.json)) | An unmodified checkout of `main` at `b4c340d3981a0d0cf21ed8fef99ab320f659c07c` (its `runtime/` differs from `6933c43`, used before, only in two repository tests of Mail) validated the candidate package with `runtime/ci/verify-submissions.cjs`; it selected `belltower` only |
 | Package identity | `c7836b6880dc9785b4ec4d3769efc568a6ed6afea43becfd990f6da6413f2f56` | The same package hash in the two verifier reports, the base validator report and the two browser reports; git tree `a177fe771210b7de069bedd40044441f9c665d7d` |
 | Human review | Pending | Realism of headlines, notice wording and publishers' notes, notification wording, that sources, places and people are fictional, and the web pages |
 
@@ -51,7 +51,7 @@ node apps/belltower/examples/web.cjs --runtime runtime                          
 The package alone: copy `apps/belltower/` to an empty directory and run `npm test` and `npm run example` there. The independent check, from a separate checkout of the base revision:
 
 ```sh
-node runtime/ci/verify-submissions.cjs /path/to/candidate /path/to/reports 25d559778696dff849bb88fcca03f325185f2599
+node runtime/ci/verify-submissions.cjs /path/to/candidate /path/to/reports b4c340d3981a0d0cf21ed8fef99ab320f659c07c
 ```
 
 The base checkout was not modified and nothing in it came from the candidate.
