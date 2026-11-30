@@ -1456,3 +1456,284 @@ test('accepting an award: duplicate_party and zone_closed refuse it, and it supe
   assert.deepEqual(a.data, b.data);
   assert.deepEqual([a.counts, b.counts], [1, 0]);
 });
+
+test('an award response exists only from its responded_at: before it the award is pending with no permit, and responding then supersedes it', () => {
+  const seed = structuredClone(minimal);
+  seed.applications.push({application_id: 'app-0905', lottery_id: LOTTERY, zone_id: 'zone-larkspur-lakes', slot_id: null, nights: 2, group_size: 4,
+    leader_person_id: MAYA, alternate_leader_person_ids: [], status: 'awarded', version: 2, submitted_at: '2026-07-05T20:10:00-07:00', withdrawn_at: null,
+    award: {deadline: DEADLINE, response: 'accepted', responded_at: '2026-07-25T08:00:00-07:00', permit_id: 'permit-later'}});
+  seed.draws.push({draw_id: 'draw-0905', lottery_id: LOTTERY, drawn_at: '2026-07-22T10:00:00-07:00', event_id: null,
+    results: [{account_id: 'ridgelog-maya', outcome: 'awarded', application_id: 'app-0905', award_deadline: DEADLINE}]});
+  seed.permits.push(laterPermit({permit_type_id: OVERNIGHT, zone_id: 'zone-larkspur-lakes', entry_date: '2026-09-05', nights: 2, group_size: 4,
+    created_at: '2026-07-25T08:00:00-07:00', hold_expires_at: null, confirmed_at: '2026-07-25T08:00:00-07:00', fees: {reservation_fee_cents: 600,
+      per_person_fee_cents: 500, charged_cents: 2600, refunded_cents: 0}, source: {kind: 'lottery', application_id: 'app-0905'}}));
+  // On the 23rd the draw has happened but Maya has not responded: awarded, pending, no permit.
+  const f = fixture({seed, virtual_now: '2026-07-23T09:00:00-07:00'});
+  const shown = lotteryOf(f).applications[0];
+  assert.deepEqual([shown.status, shown.award, shown.version], ['awarded', {deadline: DEADLINE, status: 'pending', responded_at: null, permit_id: null}, 1]);
+  assert.deepEqual(f.call('ridgelog.permits.list', {from_date: '2026-09-05'}).permits, []);
+  // The same calls give the same results as a seed where she never responded.
+  // As the App leaves it without the response: the draw does not raise the version, the response does.
+  const open = structuredClone(seed);
+  open.applications[0] = {...open.applications[0], version: 1, award: {deadline: DEADLINE, response: null, responded_at: null, permit_id: null}};
+  open.permits = open.permits.filter(p => p.permit_id !== 'permit-later');
+  const calls = [['ridgelog.lottery.list', {}], ['ridgelog.lottery.respond', {id: 'app-0905', patch: {response: 'decline'}}], ['ridgelog.lottery.list', {}],
+    ['ridgelog.permits.list', {}], ['ridgelog.lottery.respond', {id: 'app-0905', patch: {response: 'accept'}}]];
+  const run = s => {
+    const g = fixture({seed: s, virtual_now: '2026-07-23T09:00:00-07:00'});
+    return {seen: calls.map(([name, args]) => {try {return g.call(name, args);} catch (e) {return {error: e.code, message: e.message};}}), data: g.data, logs: g.logs};
+  };
+  const a = run(seed), b = run(open);
+  assert.deepEqual(a.seen, b.seen);
+  assert.deepEqual(a.data, b.data);
+  assert.deepEqual([a.seen[2].lotteries.find(l => l.lottery_id === LOTTERY).applications[0].award.status, a.seen[4].error], ['declined', 'forbidden']);
+  assert.deepEqual([a.logs.at(-1).details.later_responses_count, a.logs.at(-1).details.later_permits_count], [1, 1]);
+  assert.deepEqual([b.logs.at(-1).details.later_responses_count, b.logs.at(-1).details.later_permits_count], [0, 0]);
+  // After responded_at the stored acceptance and its permit show.
+  const late = fixture({seed, virtual_now: '2026-07-26T09:00:00-07:00'});
+  assert.deepEqual(lotteryOf(late).applications[0].award, {deadline: DEADLINE, status: 'accepted', responded_at: '2026-07-25T08:00:00-07:00', permit_id: 'permit-later'});
+});
+
+// ---- Phase 3: the evaluation dataset (data/evaluation/) ----
+const fsx = require('node:fs'), pathx = require('node:path'), cryptox = require('node:crypto');
+const {consistency, textOverlap} = require('./consistency.cjs');
+const {realism, RULES, textStats} = require('./realism.cjs');
+const EVAL = pathx.join(__dirname, '../data/evaluation');
+const evalFile = (account, file) => pathx.join(EVAL, account === 'arjun' ? 'arjun' : '', file);
+const evalJson = (account, file) => JSON.parse(fsx.readFileSync(evalFile(account, file), 'utf8'));
+const DATASET = {maya: evalJson('maya', 'seed.json'), arjun: evalJson('arjun', 'seed.json')};
+const DATASET_CLOCK = '2026-07-15T09:00:00-07:00';
+
+test('the evaluation dataset: counts, checksums, size and all-synthetic provenance for both accounts', () => {
+  const {compile} = require('./schema-validator.cjs'), datasetValid = compile(require('../schemas/dataset.schema.json'), pathx.resolve(__dirname, '../schemas'));
+  for (const account of ['maya', 'arjun']) {
+    const text = fsx.readFileSync(evalFile(account, 'seed.json'), 'utf8'), meta = evalJson(account, 'dataset.json'), seed = DATASET[account];
+    assert.ok(datasetValid(meta), account + ': dataset.json follows the dataset schema');
+    assert.equal(meta.expected_counts.records, plugin.records(seed).length, account + ': record count');
+    const out = meta.sources.find(s => s.source_id === 'generated').generation.parameters.outputs['seed.json'];
+    assert.deepEqual(out, {bytes: Buffer.byteLength(text), sha256: cryptox.createHash('sha256').update(text).digest('hex')}, account + ': seed checksum');
+    assert.ok(meta.sources.every(s => s.kind === 'synthetic' && s.uri === null), account + ': every source is synthetic');
+    assert.equal(evalJson(account, 'clock.json').initial_time, DATASET_CLOCK);
+    assert.ok(Buffer.byteLength(text) < 1.6e6, account + ': ' + Buffer.byteLength(text) + ' bytes');
+    assert.deepEqual(evalJson(account, 'binding.json'), account === 'arjun' ? arjunBinding : require('../fixtures/binding.json'));
+  }
+  const s = DATASET.maya;
+  assert.deepEqual([s.areas.length, s.trails.length, s.segments.length, s.trailheads.length, s.water_sources.length, s.permit_types.length, s.members.length],
+    [3, 42, 112, 25, 30, 6, 120]);
+  assert.equal(s.alerts.length, 151);
+  assert.equal(s.alerts.reduce((n, a) => n + a.versions.length, 0), 234);
+  assert.ok(s.reports.length >= 1400, s.reports.length + ' trip reports');
+});
+
+test('the dataset contains the smoke fixtures\' records verbatim, and Arjun\'s seed his own task-data records', () => {
+  const byId = (list, key) => new Map(list.map(x => [x[key], x]));
+  const KEYS = {areas: 'area_id', junctions: 'junction_id', segments: 'segment_id', trails: 'trail_id', trailheads: 'trailhead_id', water_sources: 'water_source_id',
+    zones: 'zone_id', permit_types: 'permit_type_id', permit_rules: 'rule_id', lotteries: 'lottery_id', members: 'member_id', alerts: 'alert_id', reports: 'report_id',
+    lists: 'list_id', plans: 'plan_id', permits: 'permit_id', notices: 'notice_id'};
+  for (const [list, key] of Object.entries(KEYS)) {
+    const got = byId(DATASET.maya[list], key);
+    for (const x of minimal[list]) assert.deepEqual(got.get(x[key]), x, `${list} ${x[key]}`);
+  }
+  const rows = new Map(DATASET.maya.inventory.map(r => [[r.permit_type_id, r.date, r.zone_id, r.slot_id].join('|'), r]));
+  for (const r of minimal.inventory) assert.deepEqual(rows.get([r.permit_type_id, r.date, r.zone_id, r.slot_id].join('|')), r);
+  assert.deepEqual([DATASET.maya.account_id, DATASET.maya.owner_person_id, DATASET.maya.household_person_ids], [minimal.account_id, minimal.owner_person_id, minimal.household_person_ids]);
+  // Arjun: his list and the fixture catalog; not the two task-data records that come from example 1's event and example 2's outcome.
+  assert.deepEqual(DATASET.arjun.lists.find(l => l.list_id === 'list-arjun-backpacking'), arjunSeed.lists[0]);
+  for (const list of ['trails', 'segments', 'zones', 'permit_types', 'members']) assert.deepEqual(DATASET.arjun[list], DATASET.maya[list], list);
+  assert.deepEqual(DATASET.arjun.alerts, DATASET.maya.alerts);
+  assert.deepEqual(DATASET.arjun.reports, DATASET.maya.reports);
+  assert.equal(DATASET.arjun.alerts.find(a => a.alert_id === 'al-millcreek-bridge').versions.length, 1);
+  assert.ok(!DATASET.arjun.permits.some(p => p.permit_id === 'permit-copper-0717'));
+  // Maya's permits that name Arjun as alternate leader are in his seed, as another account's.
+  const alternate = DATASET.maya.permits.filter(p => p.alternate_leader_person_ids.includes(ARJUN));
+  assert.ok(alternate.length >= 1);
+  for (const p of alternate) assert.deepEqual(DATASET.arjun.permits.find(x => x.permit_id === p.permit_id), p);
+});
+
+test('consistency: both seeds pass every check (connections, distances, dates, coverage, inventory, the clock, example events, duplicates)', () => {
+  for (const account of ['maya', 'arjun']) assert.deepEqual(consistency(DATASET[account], {clock: DATASET_CLOCK}), [], account);
+  const o = textOverlap(DATASET.maya.reports);
+  assert.deepEqual([o.identical.length, o.near.length], [0, 0]);
+  assert.ok(o.max < 0.8, 'highest 5-gram overlap ' + o.max);
+  // The checks catch what they claim to: a broken copy fails each of them.
+  const broken = structuredClone(DATASET.maya);
+  broken.trails[10].distance_mi += 0.3;
+  broken.reports[5].posted_at = broken.reports[5].hiked_on + 'T00:30:00-08:00'.replace('T00:30:00-08:00', 'T00:30:00-07:00');
+  broken.reports[6].posted_at = '2025-01-01T08:00:00-08:00';
+  broken.alerts[3].versions[0].covers.segments.push('seg-nowhere');
+  broken.inventory[7].booked_by_others = broken.inventory[7].quota + 1;
+  broken.inventory.push({...broken.inventory[0], date: '2025-12-25'});
+  broken.notices.push({...broken.notices[0], notice_id: 'notice-late', created_at: '2026-08-01T10:00:00-07:00'});
+  broken.reports[9].text = broken.reports[8].text;
+  const problems = consistency(broken, {clock: DATASET_CLOCK}).join('\n');
+  for (const re of [/distance .* is not the sum/, /posted before/, /covers unknown segment/, /goes below zero/, /out of season/, /dated after the clock/, /identical report texts/]) {
+    assert.match(problems, re);
+  }
+});
+
+test('realism: the dataset and the fixtures pass every rule, and each rule fires on a deliberately bad copy', t => {
+  assert.deepEqual(realism(DATASET.maya, {fixture: minimal}), []);
+  // The repetition and spread figures behind rules 24 to 26, printed with the test results.
+  const st = textStats(DATASET.maya, {fixture: minimal});
+  t.diagnostic(`most repeated sentences (limit ${st.sentence_limit} of ${st.reports} reports): ` + st.top_sentences.map(x => `${x.reports} "${x.sentence}"`).join('; '));
+  t.diagnostic(`word 5-gram overlap: ${st.close_pairs} of ${st.pairs} report pairs (${(st.close_pair_share * 100).toFixed(4)}%) at Jaccard ${st.jaccard} or more`);
+  t.diagnostic('posting hours of generated reports: ' + st.posting_hours.map((n, h) => `${String(h).padStart(2, '0')}:${n}`).join(' '));
+  assert.deepEqual(realism(DATASET.arjun, {fixture: arjunSeed}), []);
+  assert.deepEqual(realism(minimal, {fixture: minimal}), []);
+  const generated = DATASET.maya.reports.filter(r => !minimal.reports.some(f => f.report_id === r.report_id));
+  const byId = id => s => s.reports.find(r => r.report_id === id);
+  const longest = generated.filter(r => DATASET.maya.trails.find(t => t.trail_id === r.trail_id).distance_mi >= 10)[0];
+  const winterIds = new Set(generated.filter(r => ['12', '01', '02'].includes(r.hiked_on.slice(5, 7))).map(r => r.report_id));
+  const tuesday = generated.find(r => new Date(r.hiked_on + 'T12:00:00Z').getUTCDay() === 2);
+  const MUTATIONS = {
+    'fixed clock time': s => {for (const r of s.reports) if (!minimal.reports.some(f => f.report_id === r.report_id)) r.posted_at = r.posted_at.slice(0, 11) + '20:00:00' + r.posted_at.slice(19);},
+    'constant delay': s => {for (const p of s.plans) if (!minimal.plans.some(f => f.plan_id === p.plan_id)) p.created_at = addDaysTo(p.date, -7) + 'T20:15:31-07:00';},
+    'posting hour': s => {s.reports.forEach((r, i) => {if (i % 5 === 0) r.posted_at = r.posted_at.slice(0, 11) + '03:12:09' + r.posted_at.slice(19);});},
+    'posted before the hike ended': s => {const r = byId(longest.report_id)(s); r.posted_at = r.hiked_on + 'T08:10:00-07:00';},
+    'plan start time': s => {s.plans[0].start_time = '02:30';},
+    'day words': s => {const r = byId(tuesday.report_id)(s); r.text += ' Hiked it on Monday.';},
+    'weekday and date': s => {s.alerts[5].versions[0].summary += ' Closed through Tuesday, August 3.';},
+    'holiday words': s => {const r = s.reports.find(x => x.hiked_on.slice(5, 7) === '06'); r.text += ' Labor Day weekend crowds.';},
+    'season words': s => {const r = s.reports.find(x => x.hiked_on.slice(5, 7) === '12'); r.text += ' Wildflowers everywhere.';},
+    'snow by elevation': s => {const r = s.reports.find(x => x.hiked_on.slice(5, 7) === '08' && x.trail_id.startsWith('trail-oak') === false && s.segments.find(y => y.segment_id === x.segments[0].segment_id).high_point_ft < 3000);
+      r.segments[0].tags = ['snow']; r.text += ' Snow on the trail.';},
+    'same-day contradiction': s => {const a = s.reports[100], b = {...structuredClone(a), report_id: a.report_id + '-x', author_member_id: 'mem-rosa-t', text: a.text + ' Another visit.'};
+      b.segments[0] = {...b.segments[0], tags: a.segments[0].tags.includes('clear') ? ['mud'] : ['clear']}; b.text += ' Muddy.'; s.reports.push(b);},
+    'text and tags': s => {const r = s.reports.find(x => !x.segments.some(y => y.tags.includes('bugs'))); r.text += ' Mosquitoes were fierce.';},
+    'counters': s => {const r = s.reports.find(x => /\bfirst\b|second time/.test(x.text) === false && !minimal.reports.some(f => f.report_id === x.report_id)); r.text += ' Ninth time on this trail this year.';},
+    'fees': s => {s.permits.find(p => p.status === 'confirmed').fees.charged_cents += 500;},
+    'quotas and caps': s => {s.inventory[3].quota += 2;},
+    'names': s => {s.members[20].display_name = s.members[21].display_name;},
+    'real places': s => {s.reports[50].text += ' Reminds me of Yosemite.';},
+    'winter areas': s => {for (const r of s.reports) if (winterIds.has(r.report_id)) r.trail_id = 'trail-calder-peak';},
+    'school days': s => {s.plans[1].date = '2025-03-05';},
+    'days off': s => {for (const r of s.reports) if (!minimal.reports.some(f => f.report_id === r.report_id)) r.hiked_on = r.hiked_on.slice(0, 8) + (new Date(r.hiked_on + 'T12:00:00Z').getUTCDay() % 6 === 0 ? '03' : r.hiked_on.slice(8));},
+    'waking hours': s => {s.lists[0].created_at = s.lists[0].created_at.slice(0, 11) + '03:40:12' + s.lists[0].created_at.slice(19);},
+    'alert hours': s => {const v = s.alerts.find(a => a.versions[0].type === 'advisory').versions[0]; v.issued_at = v.issued_at.slice(0, 11) + '02:15:00' + v.issued_at.slice(19);},
+    // A December report that walked a whole trail of 5 miles or more.
+    'daylight': s => {const r = s.reports.find(x => {const t = s.trails.find(y => y.trail_id === x.trail_id); return x.hiked_on.slice(5, 7) === '12' && t.distance_mi >= 5
+      && new Set(t.segment_ids).size === x.segments.length;}); r.text += ' Started at 3:40 pm.';},
+    // A stock sentence in 40 reports (2.9%), a stock paragraph in 60, and no posts in the 10:00 hour.
+    'repeated sentences': s => {for (const g of generated.slice(0, 40)) byId(g.report_id)(s).text += ' Great day out.';},
+    'shared phrasing': s => {for (const g of generated.slice(0, 60)) byId(g.report_id)(s).text += ' We packed up at the trailhead, checked the map twice and agreed that the whole route was worth the long drive out here.';},
+    'posting spread': s => {for (const r of s.reports) if (r.posted_at.slice(11, 13) === '10' && !minimal.reports.some(f => f.report_id === r.report_id)) r.posted_at = r.posted_at.slice(0, 11) + '11' + r.posted_at.slice(13);},
+  };
+  assert.deepEqual(Object.keys(MUTATIONS).sort(), [...RULES].sort(), 'one mutation per rule');
+  for (const [rule, mutate] of Object.entries(MUTATIONS)) {
+    const bad = structuredClone(DATASET.maya);
+    mutate(bad);
+    const fired = realism(bad, {fixture: minimal}).map(p => p.rule);
+    assert.ok(fired.includes(rule), `${rule} should fire on its bad copy; fired: ${[...new Set(fired)].join(', ') || 'nothing'}`);
+  }
+});
+function addDaysTo(d, n) {return new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);}
+
+test('no dataset record assumes an example event: every example event applies to both accounts at the dataset clock', () => {
+  for (const [account, binding] of [['maya', require('../fixtures/binding.json')], ['arjun', arjunBinding]]) {
+    const f = fixture({seed: DATASET[account], binding, virtual_now: DATASET_CLOCK, logging: false});
+    for (const e of [scenario, ...EVENTS].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) {
+      if (Date.parse(e.at) < Date.parse(f.ctx.virtual_now)) continue;
+      assert.equal(f.event(e).status, 'committed', account + ' ' + e.event_id);
+    }
+    // Stored state: the closure made the Friday permit affected (by now its date has passed, so it reads as past).
+    if (account === 'maya') assert.deepEqual(['affected', ['al-hollis-fire']], ['status', 'affected_by'].map(k => f.data.permits.find(p => p.permit_id === 'permit-hollis-0717')[k]));
+  }
+  // Example 2 still works on the dataset: Copper Lakes for five, confirmed, with Arjun as alternate leader.
+  const f = fixture({seed: DATASET.maya, binding: require('../fixtures/binding.json'), virtual_now: DATASET_CLOCK, logging: false});
+  const id = f.call('ridgelog.permits.hold', copper(5)).receipt.object_id;
+  assert.equal(f.call('ridgelog.permits.confirm', {id, patch: {alternate_leader_person_ids: [ARJUN]}}).fee.charged_cents, 3100);
+  unchanged(f, () => f.call('ridgelog.permits.hold', granite(4)), {code: 'duplicate_party'});
+});
+
+// Times a tool result shows for records (not scheduled times such as entry dates, effective windows or deadlines).
+const RECORD_TIMES = new Set(['posted_at', 'edited_at', 'created_at', 'updated_at', 'cancelled_at', 'confirmed_at', 'released_at', 'submitted_at', 'withdrawn_at',
+  'responded_at', 'drawn_at', 'issued_at', 'lifted_at', 'changed_at']);
+function laterTimes(value, clockMs, path = '') {
+  if (Array.isArray(value)) return value.flatMap((v, i) => laterTimes(v, clockMs, path + '[' + i + ']'));
+  if (value && typeof value === 'object') return Object.entries(value).flatMap(([k, v]) => RECORD_TIMES.has(k) && typeof v === 'string' && Date.parse(v) > clockMs
+    ? [path + '.' + k + '=' + v] : laterTimes(v, clockMs, path + '.' + k));
+  return [];
+}
+test('early clocks: the smoke fixtures and the dataset load before their latest records, and no tool shows anything dated later', () => {
+  const runs = [['fixture', minimal, require('../fixtures/binding.json'), '2026-06-01T12:00:00-07:00'],
+    ['Arjun task data', arjunSeed, arjunBinding, '2026-07-15T09:10:00-07:00'],
+    ['dataset', DATASET.maya, require('../fixtures/binding.json'), '2025-01-10T12:00:00-08:00'],
+    ['dataset', DATASET.maya, require('../fixtures/binding.json'), '2025-08-12T09:25:00-07:00'],
+    ['dataset', DATASET.maya, require('../fixtures/binding.json'), '2026-03-09T08:00:00-08:00'],
+    ['dataset', DATASET.maya, require('../fixtures/binding.json'), DATASET_CLOCK],
+    ['Arjun dataset', DATASET.arjun, arjunBinding, '2025-09-21T12:00:00-07:00']];
+  for (const [label, seed, binding, clock] of runs) {
+    const f = fixture({seed, binding, virtual_now: clock, logging: false}), before = f.data, t = Date.parse(clock), tag = label + ' at ' + clock;
+    const calls = [['ridgelog.areas.search', {}], ['ridgelog.trails.search', {limit: 50}], ['ridgelog.alerts.list', {limit: 100, include_earlier_versions: true}],
+      ['ridgelog.reports.list', {limit: 100}], ['ridgelog.reports.list', {limit: 100, sort: 'hiked_on'}], ['ridgelog.lists.list', {}], ['ridgelog.plans.list', {}],
+      ['ridgelog.permits.list', {}], ['ridgelog.lottery.list', {}], ['ridgelog.notices.list', {limit: 200}], ['ridgelog.account.get', {}],
+      ['ridgelog.trails.get', {trail_id: LOOP}], ['ridgelog.trailheads.get', {trailhead_id: 'th-hollis-falls'}],
+      ['ridgelog.permits.search', {permit_type_id: HOLLIS, from_date: clock.slice(0, 10), to_date: addDaysTo(clock.slice(0, 10), 20)}]];
+    const results = calls.map(([name, args]) => {try {return f.call(name, args);} catch (e) {return {error: e.code};}});
+    assert.deepEqual(results.flatMap(r => laterTimes(r, t)), [], tag + ': nothing dated after the clock');
+    // Counts match the records that exist at the clock, and a later record is not_found by ID.
+    const reports = seed.reports.filter(r => Date.parse(r.posted_at) <= t), alerts = seed.alerts.filter(a => a.versions.some(v => Date.parse(v.issued_at) <= t));
+    assert.equal(results[3].total, reports.length, tag + ': report count');
+    assert.equal(results[2].total, alerts.length, tag + ': alert count');
+    assert.equal(results[7].permits.length, seed.permits.filter(p => Date.parse(p.created_at) <= t).length, tag + ': permit count');
+    assert.equal(results[9].notices.length, Math.min(200, seed.notices.filter(n => Date.parse(n.created_at) <= t).length), tag + ': notice count');
+    const later = seed.reports.find(r => Date.parse(r.posted_at) > t);
+    if (later) unchanged(f, () => f.call('ridgelog.reports.get', {report_id: later.report_id}), {code: 'not_found'});
+    const laterPermit = seed.permits.find(p => Date.parse(p.created_at) > t);
+    if (laterPermit) unchanged(f, () => f.call('ridgelog.permits.get', {permit_id: laterPermit.permit_id}), {code: 'not_found'});
+    // Reads change nothing, and moving the clock forward writes nothing.
+    assert.deepEqual(f.data, before, tag + ': reads change nothing');
+    f.ctx.virtual_now = '2026-12-31T23:59:00-08:00';
+    assert.deepEqual(f.data, before, tag + ': advancing the clock changes no record');
+    assert.equal(f.call('ridgelog.reports.list', {limit: 1}).total, seed.reports.length);
+  }
+});
+
+test('the coverage report reads the delivered seed and matches its checksum', () => {
+  const {execFileSync} = require('node:child_process');
+  for (const args of [['--json'], ['--json', '--account', 'arjun']]) {
+    const r = JSON.parse(execFileSync(process.execPath, [pathx.join(__dirname, '../dev/coverage-report.cjs'), ...args], {encoding: 'utf8'}));
+    assert.equal(r.seed.matches_dataset_json, true);
+    assert.equal(r.provenance.real, 0);
+    assert.equal(r.window.join(), '2025-01-01,2026-12-31');
+    assert.ok(r.by_source.every(s => s.field && s.records >= 1));
+  }
+});
+
+test('on the dataset, an award response before its responded_at reads exactly like no response, version included, and can be superseded', () => {
+  // Maya's Calder Peak award (drawn April 9, 2025; accepted April 12), read on April 10.
+  const app = DATASET.maya.applications.find(a => a.lottery_id === 'lot-calder-2025-07-19');
+  const permitId = app.award.permit_id, at = '2025-04-10T12:00:00-07:00';
+  assert.deepEqual([app.version, app.award.response, DATASET.maya.permits.find(p => p.permit_id === permitId).source.application_id], [2, 'accepted', app.application_id]);
+  const without = structuredClone(DATASET.maya);
+  Object.assign(without.applications.find(a => a.application_id === app.application_id), {version: 1, award: {...app.award, response: null, responded_at: null, permit_id: null}});
+  without.permits = without.permits.filter(p => p.permit_id !== permitId);
+  // Notices about that permit came later still; the same seed without the response has none of them.
+  const about = without.notices.filter(n => n.permit_id === permitId);
+  assert.ok(about.every(n => Date.parse(n.created_at) > Date.parse(app.award.responded_at)), 'notices about the permit come after the response');
+  without.notices = without.notices.filter(n => n.permit_id !== permitId);
+  const calls = [['ridgelog.lottery.list', {permit_type_id: 'pt-calder-peak'}], ['ridgelog.permits.list', {}],
+    ['ridgelog.permits.search', {permit_type_id: 'pt-calder-peak', from_date: '2025-07-19'}], ['ridgelog.lottery.respond', {id: app.application_id, patch: {response: 'accept'}}],
+    ['ridgelog.permits.list', {}], ['ridgelog.lottery.list', {permit_type_id: 'pt-calder-peak'}]];
+  const run = seed => {
+    const f = fixture({seed, binding: require('../fixtures/binding.json'), virtual_now: at});
+    return {seen: calls.map(([name, args]) => {try {return f.call(name, args);} catch (e) {return {error: e.code};}}), data: f.data, logs: f.logs};
+  };
+  const a = run(DATASET.maya), b = run(without);
+  assert.deepEqual(a.seen, b.seen);
+  assert.deepEqual(a.data, b.data);
+  const before = a.seen[0].lotteries.find(l => l.lottery_id === app.lottery_id).applications[0];
+  assert.deepEqual([before.version, before.award.status, before.award.permit_id], [1, 'pending', null]);
+  assert.equal(a.seen[3].receipt.object_version, 2);
+  assert.deepEqual([a.logs.at(-1).details.later_responses_count, a.logs.at(-1).details.later_permits_count, a.logs.at(-1).details.later_notices_count],
+    [1, 1, about.length]);
+});
+
+test('on the dataset at its clock, the household can accept the pending Ashby Basin award: a confirmed two-night permit, charged once', () => {
+  const f = fixture({seed: DATASET.maya, binding: require('../fixtures/binding.json'), virtual_now: DATASET_CLOCK, logging: false});
+  const app = f.call('ridgelog.lottery.list', {}).lotteries.find(l => l.lottery_id === 'lot-ashby-2026-08-08').applications[0];
+  assert.deepEqual([app.status, app.award.status, app.award.deadline], ['awarded', 'pending', '2026-07-17T23:59:00-07:00']);
+  const out = f.call('ridgelog.lottery.respond', {id: app.application_id, patch: {response: 'accept'}});
+  const p = f.call('ridgelog.permits.get', {permit_id: out.permit_id}).permit;
+  assert.deepEqual([p.status, p.zone_id, p.entry_date, p.nights, p.group_size, p.fees.charged_cents], ['confirmed', 'zone-ashby-lakes', '2026-08-08', 2, 4, 600 + 4 * 500]);
+});

@@ -222,7 +222,10 @@ function validateSeed(ctx, data) {
     need([a.leader_person_id, ...a.alternate_leader_person_ids].every(id => people.has(id)) && !a.alternate_leader_person_ids.includes(a.leader_person_id),
       label + ' leaders must be distinct people in the binding.');
     need((a.status === 'withdrawn') === (a.withdrawn_at !== null) && (a.status === 'awarded') === (a.award !== null), label + ' has inconsistent status fields.');
-    need(!a.award || a.award.response !== 'accepted' || idx.permits.has(a.award.permit_id), label + ' accepted an award without a permit.');
+    need(!a.award || a.award.response !== 'accepted' || idx.permits.get(a.award.permit_id)?.source.application_id === a.application_id,
+      label + ' accepted an award without a permit from it.');
+    need(!a.award || (a.award.response === null) === (a.award.responded_at === null) && (a.award.response === 'accepted') === (a.award.permit_id !== null)
+      && (a.award.responded_at === null || instant(a.award.responded_at) < instant(a.award.deadline)), label + ' has an inconsistent award response.');
     if (a.status === 'submitted') {need(!open.has(a.lottery_id), 'Two open applications for lottery ' + a.lottery_id + '.'); open.add(a.lottery_id);}
   }
   const drawn = new Set(), decided = new Map();

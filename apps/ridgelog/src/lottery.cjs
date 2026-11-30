@@ -22,8 +22,12 @@ const decidedBy = (vis, a) => vis.draws.find(d => d.results.some(r => r.applicat
 function applicationStatus(vis, a) {
   return (a.status === 'awarded' || a.status === 'unsuccessful') && !decidedBy(vis, a) ? 'submitted' : a.status;
 }
+// A response exists only from the account's responded_at. Before that the award shows as pending (or lapsed after its
+// deadline) with no permit, so a later acceptance or decline changes no result.
+const responded = (a, now) => a.award.response !== null && instant(a.award.responded_at) <= instant(now);
+const hiddenResponse = (a, now) => a.status === 'awarded' && a.award !== null && a.award.response !== null && !responded(a, now);
 function awardStatus(a, now) {
-  if (a.award.response !== null) return a.award.response;
+  if (responded(a, now)) return a.award.response;
   return instant(now) >= instant(a.award.deadline) ? 'lapsed' : 'pending';
 }
 
@@ -34,9 +38,10 @@ function applicationOut(ctx, idx, vis, a, now) {
     application_id: a.application_id, lottery_id: a.lottery_id, zone_id: a.zone_id, slot_id: a.slot_id, nights: a.nights, group_size: a.group_size,
     leader: person(ctx, a.leader_person_id), alternate_leaders: a.alternate_leader_person_ids.map(id => person(ctx, id)), status,
     submitted_at: a.submitted_at, withdrawn_at: shown(a.withdrawn_at, now),
-    award: status !== 'awarded' ? null : {deadline: a.award.deadline, status: awardStatus(a, now), responded_at: shown(a.award.responded_at, now),
-      permit_id: a.award.permit_id !== null && idx.permits.has(a.award.permit_id) ? a.award.permit_id : null},
-    version: a.version,
+    award: status !== 'awarded' ? null : {deadline: a.award.deadline, status: awardStatus(a, now), responded_at: responded(a, now) ? a.award.responded_at : null,
+      permit_id: responded(a, now) && a.award.permit_id !== null && idx.permits.has(a.award.permit_id) ? a.award.permit_id : null},
+    // A response raised the version; until its responded_at the application shows the version it had before.
+    version: hiddenResponse(a, now) ? a.version - 1 : a.version,
   };
 }
 
@@ -131,17 +136,30 @@ function lotteryRespond(ctx, data, args) {
   const now = ctx.virtual_now, vis = c.visible(data, now), idx = c.index(vis);
   const a = c.get(idx.applications, args.id, 'Lottery application'), status = applicationStatus(vis, a);
   if (status !== 'awarded') fail('forbidden', 'Application ' + a.application_id + ' is ' + status + '; there is no award to respond to.');
-  if (a.award.response !== null) fail('forbidden', 'The award for application ' + a.application_id + ' was already ' + a.award.response + '.');
+  if (responded(a, now)) fail('forbidden', 'The award for application ' + a.application_id + ' was already ' + a.award.response + '.');
   if (instant(now) >= instant(a.award.deadline)) fail('award_lapsed', 'The award lapsed at ' + a.award.deadline + '.');
-  const stored = copy(data.applications.find(x => x.application_id === a.application_id));
-  let permitId = null, fee = null, later = {};
+  // A response the seed records after the clock is superseded (C1): it and a permit it created are removed, and the
+  // activity row records the award as it stood at the clock.
+  let later = {later_responses_count: 0, later_permits_count: 0, later_notices_count: 0};
+  const raw = data.applications.find(x => x.application_id === a.application_id);
+  if (raw.award.response !== null) {
+    const removed = P.removePermits(data, new Set(raw.award.permit_id ? [raw.award.permit_id] : []));
+    later = {later_responses_count: 1, later_permits_count: removed.later_permits_count, later_notices_count: removed.later_notices_count};
+    raw.award = {...raw.award, response: null, responded_at: null, permit_id: null};
+    raw.version -= 1;
+  }
+  const stored = copy(raw);
+  let permitId = null, fee = null;
   if (args.patch.response === 'accept') {
     const lottery = idx.lotteries.get(a.lottery_id), type = idx.permitTypes.get(lottery.permit_type_id);
     const t = {entry_date: lottery.entry_date, zone_id: a.zone_id, slot_id: a.slot_id, nights: a.nights, group_size: a.group_size};
     const places = P.assessPlaces(idx, vis, now, type, t, null);
     if (places.problems.length) fail(places.problems[0].code, places.problems[0].message);
     permitId = newId('permit', data.account_id, args.request_id, new Set(data.permits.map(p => p.permit_id)));
-    later = P.supersede(data, now, type, t, t.group_size, permitId);
+    const more = P.supersede(data, now, type, t, t.group_size, permitId);
+    later = {...more, later_responses_count: later.later_responses_count,
+      later_permits_count: (later.later_permits_count ?? 0) + more.later_permits_count,
+      later_notices_count: (later.later_notices_count ?? 0) + more.later_notices_count};
     const charge = P.confirmCharge(type, t.group_size);
     fee = {charged_cents: charge, refunded_cents: 0};
     data.permits.push({permit_id: permitId, account_id: data.account_id, permit_type_id: type.permit_type_id, ...t,

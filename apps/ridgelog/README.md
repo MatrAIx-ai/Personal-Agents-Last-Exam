@@ -28,10 +28,10 @@ This build delivers:
 - **All five incoming events, notices and the activity log.**
 - **The smoke fixtures** behind the three example requests, and one example of each event (`examples/scenario.json`, `examples/events.json`).
 - **Acceptance tests T01–T12** from the proposal, with their controls. T12's Core contracts also run over real MCP in `examples/mcp-walkthrough.cjs`, alongside the three example requests and Arjun's separate run.
+- **The 2025–2026 evaluation dataset** (`data/evaluation/`), its generator, consistency and realism checks, coverage report and real-MCP demo ([below](#evaluation-dataset-2025-01-01-to-2026-12-31)).
 
 The following come in the next builds:
 
-- the 2025–2026 evaluation dataset, its coverage report and demo;
 - the business web page;
 - the validation evidence.
 
@@ -135,6 +135,7 @@ People are stored as `person_id`; names come from the run's `binding.json`. The 
   - **C1 and C2:** the household's permits and applications made after the clock, as above.
   - **`affected`** from an alert not issued yet: the permit shows as `confirmed`, with the normal change window and refund, until the alert's `issued_at`.
   - **A lottery outcome** from a draw not drawn yet: the application shows as `submitted`, with no award, until the draw's `drawn_at`. Withdrawing it before then supersedes that later result (it becomes `skipped`).
+  - **An award response** the account made after the clock: until its `responded_at`, the application shows `awarded` with its deadline, the award `pending`, and no permit. Responding before then supersedes the later response (C1); a permit it created is removed (`later_responses_count`, `later_permits_count` in the diagnostics log).
 
 ## Agent tools
 
@@ -319,6 +320,99 @@ The smoke fixtures are hand-written literals in `dev/build-fixtures.cjs`, which 
 - **Example events.** `examples/events.json` holds one example of each other event; the README shows them all, and they apply to the smoke fixture in time order.
 - **Arjun's separate run.** `examples/task-data/` holds Arjun's own account. Its catalog is the minimal catalog plus the scenario event. It also holds Maya's confirmed Copper Lakes permit for the 17th, with Arjun as alternate leader.
 
+## Evaluation dataset, 2025-01-01 to 2026-12-31
+
+`data/evaluation/` is the evaluation data the proposal's work breakdown describes. The smoke fixtures above stay small. It holds two seeds over one shared catalog, because one App instance holds one account (A1):
+- `seed.json`: Maya Raman's household (`ridgelog-maya`), 1,583,867 bytes and 2,244 records.
+- `arjun/seed.json`: Arjun Raman's own account (`ridgelog-arjun`), for his separate run.
+
+Each seed has its `binding.json`, `policies.json` (all 35 tools allowed), `clock.json` and `dataset.json`. The `dataset.json` records the sources, the record count and the seed's SHA-256.
+
+- **Catalog.** Three areas (the fixture's wilderness, state park and county open space), 42 trails on 112 segments, 25 trailheads, 30 water sources and five overnight zones. There are 6 permit types, with 2,332 inventory rows covering the 2025 and 2026 seasons, only on in-season days (and rule days for timed entry). Quotas are constant per zone or slot. There are 22 lotteries, including a spring (preseason) lottery each year for Calder Peak's July and August Saturdays.
+- **Alerts.** 151 alerts with 234 versions follow the seasons:
+  - winter road closures, each with a latest opening date, updated and then lifted in spring;
+  - snow advisories lifted at melt-out;
+  - spring washouts and high water;
+  - summer fire restrictions, and the 2025 Cedar Fire closure of the Ashby Basin;
+  - autumn storm and windstorm closures;
+  - coastal surf, pupping and elk alerts;
+  - the open space's wet-weather and Red Flag closures.
+- **Trip reports.** 1,402 reports by 120 invented members, plus the household, from a condition model: snowline by aspect and date, storms, rain and mud, downed trees and trail crews, springs running dry, mosquitoes and ticks, crowds. The model is calibrated so the fixture's hand-written reports hold.
+  - Reports skip segments and trailheads closed that day. Some turn around at snow or a closure, and record where.
+  - 264 were posted two weeks or more after the hike, many without saying so.
+  - 695 pairs of reports on one segment disagree, within 14 days of each other and only on different days.
+  - Of the 234 winter reports, 198 come from the state park and the open space.
+  - **Voices.** Each member writes in one style throughout (`dev/dataset/voice.cjs`): terse, chatty, numbers-heavy, family, dog walker, trail runner, photographer, or section by section. Some also have a dog's or children's names, or write elevations as "9.8k". Reports run from two words to a paragraph of about a hundred.
+  - **Details.** Sentences are built from recombining clauses. Each names something specific to the hike: the segment or junction, where the snow starts, the kind of mud or downed tree, water at a named source, the month's bugs, or the day's crowd.
+  - **Start times.** 458 reports give a clock start time, 130 put it their own way ("early start", "started around 7 am"), and 814 give none.
+  - **Posting times.** Times spread over the day: weekend mid-mornings and afternoons, weekday evenings, some lunch breaks, before work, and a few late nights.
+- **Size against the proposal.** 1,402 trip reports, against the proposal's "about 1,500". Maya's seed is 1,583,867 bytes (1.58 MB), against its "about 1–1.5 MB". Arjun's seed is 1,513,755 bytes. Both stay under the 2 MiB load limit (see Loading it).
+- **Household history.** Maya's household history from 2025-01-01 to the dataset clock is replayed through the App's own handlers and events in time order. Its fees, statuses, object versions and notices therefore follow the App's rules. It includes:
+  - six saved lists and 16 planned hikes (12 past by the clock, one cancelled);
+  - the household's own reports;
+  - permits from both seasons: one cancelled with the per-person refund, and one made `affected` by the Cedar Fire and moved at no charge;
+  - an abandoned hold, now expired;
+  - seven lottery applications: one award accepted, one declined, one withdrawn, and the Ashby Basin summer award still pending at the clock;
+  - 21 draw records and 148 notices.
+
+  Arjun's account has a shorter history from September 2025, with his own lists, plans, a Copper Lakes permit, a Calder Peak award he accepted, and Maya's Granite Basin permit, on which he is alternate leader.
+- **Clock.** The dataset clock is 2026-07-15 09:00 Pacific (`clock.json`). Household records end at it. Alert versions, lifts and trip reports continue to 2026-12-31 and appear as the run clock reaches them.
+  - **Alerts after the clock** are stored records, not events, so they change no permit. None of them closes a zone or slot that has inventory in season.
+- **Fixture records and example events.** The dataset contains every record of `fixtures/minimal.json` verbatim. Arjun's seed contains his task-data list, but not the two task-data records that come from example 1's event (Mill Creek version 2) and example 2's outcome (Maya's Copper Lakes permit). No record assumes an example event was applied: every event in `examples/scenario.json` and `examples/events.json` applies to both seeds at the clock.
+- **Provenance.** Everything is synthetic: 20 dated records copied from the hand-written fixture, and the rest written by `dev/build-dataset.cjs` from hand-written outlines in `dev/dataset/` and a fixed-seed generator. The generator rebuilds byte-identical files.
+- **Coverage.** Counted in America/Los_Angeles on each record's own date field (see `dev/coverage-report.cjs`): 614 distinct dates in all 24 months, 480 of them on or before the clock, and no stretch without a record longer than 3 days. Six winter road-closure versions issued in November and December 2024, and still in force on 2025-01-01, are listed as exclusions.
+- **Text.** No two report texts are identical, even ignoring case and punctuation. No pair shares 80% or more of its word 5-grams; the highest overlap is 0.467.
+  - **Repeated sentences.** No normalised sentence is in more than 11 of the 1,402 reports; the limit is 28 (2%). Normalising reads clock times as #T and other numbers as #.
+  - **5-gram overlap.** 229 of 982,101 report pairs (0.0233%) share 20% or more of their word 5-grams.
+  - **Posting hours.** Every hour from 07:00 to 22:59 has posts. The busiest hour, 21:00, holds 11.2%.
+  - `npm run dataset:coverage` prints the ten most repeated sentences and the hour histogram.
+
+**Checks.**
+- **`tests/consistency.cjs`** checks that:
+  - every segment joins two junctions and every trail connects end to end, with its distance the sum of its segments;
+  - every report is posted on or after its hike day and is not on a segment or trailhead closed that day;
+  - alert coverage points to existing records;
+  - inventory never goes below zero, exists only in season and keeps one quota per zone or slot;
+  - household records end at the clock;
+  - affected permits are covered by their alert;
+  - no record collides with an example event;
+  - there are no identical or near-duplicate texts.
+- **`tests/realism.cjs`** has its own calendar and rules, separate from the generator. The generator runs both modules before writing, and the business tests run them on the delivered files. Each realism rule also fires on a deliberately bad copy with one mutation. The rules:
+  - **fixed clock time:** no clock minute takes more than 10% of a kind of record, and seconds vary;
+  - **constant delay:** varied delays between hike and post, hold and confirm, plan and hike;
+  - **posting hour:** few posts between midnight and 6 am, and most in the evening or on a day off;
+  - **posted before the hike ended:** a same-day post comes after the hike could have ended;
+  - **plan start time:** plausible start and turnaround times, with early starts for long hikes;
+  - **day words:** "on Tuesday", "yesterday", "today" and "N weeks ago" match the dates;
+  - **weekday and date:** every "Weekday, Month day" in a text names the right weekday;
+  - **holiday words:** only near the holiday;
+  - **season words:** wildflowers, fall color, whales, frost, mosquitoes, ticks, heat, green or golden hills, snowshoes, elk bugling and rattlesnakes only in their months;
+  - **snow by elevation:** snow and ice only above a monthly floor;
+  - **same-day contradiction:** reports on one segment and day never contradict each other;
+  - **text and tags:** a text's claims match its tags;
+  - **counters:** "third time this year" counts correctly;
+  - **fees:** charges and refunds follow the permit type;
+  - **quotas and caps:** one quota per zone or slot, and parties within their caps;
+  - **names:** varied, unique names;
+  - **real places:** no real parks or services named;
+  - **winter areas:** winter reports come mostly from the coast and the hills;
+  - **school days:** the teenager does not hike on school days;
+  - **days off:** most hikes fall on days off;
+  - **waking hours:** household records are made at waking hours;
+  - **alert hours:** routine alerts are issued in working hours;
+  - **daylight:** a stated start time leaves room to finish the hike by dusk;
+  - **repeated sentences:** no normalised sentence is in more than 2% of reports;
+  - **shared phrasing:** at most 0.05% of report pairs share 20% or more of their word 5-grams;
+  - **posting spread:** every posting hour from 07:00 to 22:59 has reports, and none holds more than 15%.
+
+  The last three apply to datasets of 200 reports or more.
+
+**Loading it.**
+- **Core load.** `examples/dataset-demo.cjs` loads Maya's seed through Infra in one `env.load_seed` call. The request is 1,565,905 bytes, under the 2 MiB MCP line limit of `runtime/core/mcp.cjs` line 90.
+- **Three clocks.** The demo queries the seed early in 2025, at the dataset clock and at the end of 2026, through every read tool. It checks that nothing dated after the clock is visible and that advancing the clock changes no record.
+- **C3 over MCP.** The demo's last stage runs fresh runs at an earlier clock whose seeds differ only in one later household permit (and, in a second pair, one later lottery application). The same Agent calls get identical `tools/call` results and end with identical stored data. Only the diagnostics log differs, counting the superseded record (`later_permits_count`, `later_applications_count`).
+- **For Task authors.** A full-dataset load at an earlier clock is meant for reading. Records made after that clock stay invisible and are superseded if the Agent collides with them (C1). Their current state (not rewound) is the state as of the dataset clock. A Task that needs a different household history should supply its own seed.
+
 ## Commands
 
 From this directory:
@@ -327,8 +421,11 @@ From this directory:
 npm test                          # business tests (App-only harness that mirrors Core)
 npm run example                   # apply examples/scenario.json and print the result
 npm run walkthrough               # real-MCP evidence report: the three example requests, Arjun's run and T12 (needs the public runtime)
+npm run dataset:demo              # real-MCP load and query of the evaluation dataset, then C3 over MCP (JSON on stdout)
+npm run dataset:coverage          # coverage report for data/evaluation/seed.json (add -- --json, or -- --account arjun)
 node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
 node dev/build-fixtures.cjs       # regenerate the smoke fixtures and task data
+node dev/build-dataset.cjs        # regenerate data/evaluation/ (byte-identical on rerun; runs the consistency and realism checks first)
 ```
 
 From the checkout root:
@@ -336,6 +433,20 @@ From the checkout root:
 ```bash
 npm run app:verify -- --app apps/ridgelog
 ```
+
+## Package map
+
+| Path | Holds |
+| --- | --- |
+| `app.json`, `package.json`, `service.cjs`, `plugin.cjs`, `LICENSE` | Manifest, scripts, the launcher and the hook exports |
+| `tools.json`, `schemas/` | The 35 Agent tools, the seed, state and event schemas (generated by `dev/build-contracts.cjs`), and the shared dataset and catalog contracts |
+| `src/` | Seed validation (`model.cjs`), the clock cut and read shapes (`catalog.cjs`), tool handlers (`operations.cjs`, `plans.cjs`, `permits.cjs`, `lottery.cjs`, `notices.cjs`), events (`events.cjs`) and activity rows |
+| `fixtures/`, `examples/task-data/` | Smoke fixtures for Maya's household and Arjun's separate run |
+| `examples/` | The approved event and one of each other event, the App-only example, the real-MCP walkthrough and the dataset demo |
+| `data/evaluation/` | The evaluation dataset for Maya's household and, under `arjun/`, for Arjun's account |
+| `dev/` | Generators for the contracts, the fixtures and the dataset (with its outlines, condition model and report voices in `dev/dataset/`), and the coverage report |
+| `tests/` | Business tests, the App-only harness, the schema validator, and the dataset's consistency and realism checks |
+| `contribution/` | Contribution declaration, dataset provenance and the (empty) asset catalog |
 
 ## Limitations
 
