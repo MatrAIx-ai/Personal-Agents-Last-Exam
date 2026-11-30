@@ -1,6 +1,6 @@
 # Local validation evidence
 
-These runs use only the public synthetic design in the approved proposal. Run the commands in the [task README](../README.md) to reproduce them.
+These runs use only the public synthetic design in the approved proposal. Run the commands in the [development README](../../../../dev/legacy/README.md) to reproduce them.
 
 | Evidence | Result |
 | --- | --- |
@@ -10,4 +10,4 @@ These runs use only the public synthetic design in the approved proposal. Run th
 
 The replay output preserves the simulated request and event timing, delivered artifacts, audit records, protected source digests and explicit semantic findings. These are scripted references and negative controls. For the Files test, the timestamps for real execution and wall-clock duration are in the JSON alongside the simulated event observations. No credentials or private records were used.
 
-Official designated-model rollouts completed: **0 of 18 planned** (15 unhinted and 3 separate fixed-hint runs). The outstanding dependencies are the official Task runner and user-history/hint contract, maintainer agreement on full action audit and output permissions, and access to the designated model roster. Therefore this evidence documents local reference and public app behavior only. It does not establish official task difficulty or readiness for final validation.
+These records predate the Harbor migration. See the [Harbor evidence](../README.md) for the current baselines.
