@@ -24,12 +24,12 @@ const SERVES = {
 // The comparisons, in the plan's order. `primary` names a TaxDome article (capture.json `documentation.articles[].id`),
 // `secondary` a SmartVault page (capture.json `pages[].id`). Each limit says what the image does not show.
 const COMPARISONS = [
-  {workflow: 'W1 Requested documents list', implemented: ['sequences/1-requests/01-case-list.jpg', 'sequences/1-requests/02-case.jpg'],
+  {workflow: 'W1 Requested documents list', implemented: ['sequences/1-requests/01-case-list.jpg', 'sequences/1-requests/03-case.jpg'],
     primary: 'taxdome-client-requests', secondary: 'smartvault-client-home',
     primary_limit: {text: 'TaxDome documents the request list from the firm\'s side (a client account\'s Requests tab); the client sees requests elsewhere, as the chat article says:', quote: ['taxdome-client-chat', 4]},
     secondary_limit: 'A marketing page, not documentation; it shows the client home screen, not the request list behind "View & Respond to Requests" (that list is in help.smartvault.com and a player.vimeo.com video, both refused by the network proxy).',
     differences: 'TaxDome\'s list is the firm\'s table of questionnaire requests for one account: progress counts answered questions, the team sets one of four statuses (In progress, Pending, Completed, Archived), and each row has a sign-in setting, a linked job and a link to copy. Casefold is the client\'s view of one case: each requested document is an item with its current revision, due time, accepted types and revision history, and its status (open, received, accepted, needs replacement, waived, overdue) is derived from the records, never set by hand; the firm\'s changes arrive only as events. No jobs, copyable links, column settings, archive view or questionnaires (outside the approved scope). No branding or layout is copied.'},
-  {workflow: 'W2 Upload page', implemented: ['sequences/2-submissions/01-choose.jpg', 'sequences/2-submissions/02-receipt.jpg'],
+  {workflow: 'W2 Upload page', implemented: ['sequences/2-submissions/03-choose.jpg', 'sequences/2-submissions/04-receipt.jpg'],
     primary: 'taxdome-upload-documents', secondary: 'smartvault-client-upload',
     primary_limit: {text: 'The article documents uploads by the firm (web, desktop and mobile apps). Its "Client view" section has two figures, but they are empty in the PDF (the images had not loaded when the page was saved), so the capture has no client-side upload screenshot. The section says, in text:', quote: ['taxdome-upload-documents', 3]},
     secondary_limit: 'An illustration on a marketing page (its image text says "Client uploading tax documents via SmartScan on mobile"), not a product screenshot; it is the only client-side upload reference.',

@@ -10,7 +10,7 @@
 // Writes evidence/sequences/<sequence>/<nn>-<step>.jpg (1280x860 at device scale factor 2) and
 // evidence/sequences/sequences.json.
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
-const {pkg, root, open, SEEDS, LOADED, FILES, withPolicy, sha} = require('./web.cjs');
+const {pkg, root, open, SEEDS, LOADED, FILES, withPolicy, sha, byRequest} = require('./web.cjs');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
 const {world, REG} = require('../examples/lib/world.cjs');
 const publisher = require('../src/publisher.cjs');
@@ -34,9 +34,12 @@ async function main() {
   // Mail or Messaging tool, recorded under its own name.
   const toolName = t => /^(files|mail|router)\./.test(t) ? t : 'casefold.' + t;
   async function step(name, action, expected, {gui, mcp: m, compare = true, focus, on = page} = {}) {
+    // The element is scrolled to the top of the view, below the page's sticky case header (scroll-padding), so
+    // each screenshot starts at a heading rather than part way through a section; without `focus` the page is at the top.
+    if (on === page && !focus) await page.evaluate(() => window.scrollTo(0, 0));
     for (let i = 0; focus && i < 3; i++) {
       // A refresh re-renders the page, so the element can be replaced while scrolling; the locator re-resolves on retry.
-      try { await on.locator(focus).first().scrollIntoViewIfNeeded(); break; } catch (e) { if (i === 2 || !/not attached/.test(e.message)) throw e; await page.waitForTimeout(250); }
+      try { await on.locator(focus).first().evaluate(e => e.scrollIntoView({block: 'start'})); break; } catch (e) { if (i === 2 || !/not attached|Timeout/.test(e.message)) throw e; await page.waitForTimeout(250); }
     }
     const guiValue = gui ? await gui() : null;
     let mcpCheck = null, mcpValue = null;
@@ -51,7 +54,11 @@ async function main() {
     const file = `${String(++n).padStart(2, '0')}-${name}.jpg`;
     await on.mouse.move(0, VIEWPORT.height - 1);
     await on.screenshot({path: path.join(OUT, seq.id, file), type: 'jpeg', quality: 72, animations: 'disabled', caret: 'hide'});
-    seq.steps.push({step: n, name, action, expected, gui_check: guiValue, mcp_check: mcpCheck,
+    // What the screenshot shows at the top: the status line, and whether the case title is in view (Casefold page).
+    const shown = on === page ? await page.evaluate(focus => { const h = document.querySelector('#case-detail .case-head'), r = h && h.getBoundingClientRect(), d = document.querySelector('dialog[open]');
+      const t = focus && document.querySelector(focus), top = t ? Math.round(t.getBoundingClientRect().top) : null;
+      return {status_line: document.querySelector('#status').textContent, focus_top: top, status_error: document.querySelector('#status').dataset.code || null, case_header_visible: !!r && r.bottom > 0 && r.top < innerHeight, dialog: d ? d.getAttribute('aria-label') : null}; }, focus || null) : null;
+    seq.steps.push({step: n, name, action, expected, gui_check: guiValue, mcp_check: mcpCheck, shown,
       gui_equals_mcp: gui && m ? (keys || compare) : null, version: s.version, virtual_now: s.snapshot.virtual_now, screenshot: `sequences/${seq.id}/${file}`});
   }
   async function begin(id, title, workflow, seed, data, {at = LOADED, caseId = TAX, note = null} = {}) {
@@ -61,17 +68,20 @@ async function main() {
     await page.click('nav button:has-text("Cases")'); await w.refresh();
     if (caseId) await w.openCase(caseId);
   }
-  const items = id => ['cases.get', {case_id: id}, r => r.case.items.map(i => ({request_id: i.request_id, status: i.status, base_status: i.base_status}))];
+  // Both sides in request ID order (the page groups items by status, items that need a file first).
+  const items = id => ['cases.get', {case_id: id}, r => byRequest(r.case.items.map(i => ({request_id: i.request_id, status: i.status, base_status: i.base_status})))];
   const subs = id => ['submissions.list', {case_id: id}, r => r.submissions.slice().reverse().map(s => ({submission_id: s.submission_id, standing: s.standing, eligible: s.eligible_for_review, withdrawn: !!s.withdrawal, answers: s.answers.map(a => [a.request_id, a.state])}))];
   const item = (id, field = 'status') => ({gui: () => page.locator(`article.item[data-request-id="${id}"]`).getAttribute(field === 'status' ? 'data-status' : 'data-base-status'),
     mcp: ['requests.get', {request_id: id}, r => r.request[field]]});
   const statusOf = () => page.locator('#status').evaluate(e => ({code: e.dataset.code || null, text: e.textContent}));
   const receiptSha = () => page.locator('dialog[open] [data-receipt-sha]').allTextContents();
+  // An upload starts from the first item's own Upload button; the other items are ticked in the form.
   const choose = async (ids, files, expect) => {
+    await w.openUpload(ids[0]);
     for (const id of ids) await page.check(`#submit-form input[data-item="${id}"]`);
     await page.setInputFiles('#file-picker', files);
     await page.locator('.chosen li').nth(files.length - 1).waitFor(); await w.idle();
-    if (expect) await page.fill('.chosen li input', expect);
+    if (expect) await w.expectHash(expect);
   };
   const send = async () => { await page.click('#submit-form button[type=submit]'); await w.idle(); };
   // The Files and Mail pages use the shared page shell: ready once records are listed and nothing is loading.
@@ -89,7 +99,7 @@ async function main() {
       {gui: w.domItems, mcp: items(LEASE)});
     await choose(['rq-01'], [FILES.id()]);
     await step('choose-id', 'Tick "Government-issued photo ID" and choose ortiz-state-id.png', 'The file and the SHA-256 the browser computed are shown; nothing is sent yet',
-      {gui: () => page.locator('[data-browser-sha]').textContent(), mcp: ['submissions.list', {case_id: LEASE}, r => r.submissions.length], compare: false, focus: '#submit-form'});
+      {gui: () => page.locator('[data-browser-sha]').textContent(), mcp: ['submissions.list', {case_id: LEASE}, r => r.submissions.length], compare: false, focus: 'article.item:has(#submit-form)'});
     await send();
     await step('receipt-id', 'Send', 'A receipt with the SHA-256 Casefold computed, equal to the file\'s bytes; standing on time',
       {gui: receiptSha, mcp: ['submissions.get', {submission_id: 'sb-0001'}, r => r.receipt.files.map(f => f.sha256)]});
@@ -110,6 +120,11 @@ async function main() {
     await begin('1-requests', 'W1: case list, derived status and request revisions', 'W1', 'fixtures/tax-intake.json', structuredClone(SEEDS.tax), {caseId: null});
     await step('case-list', 'Open the portal', 'The closed 2024 return and the open 2025 return, each with its status and cutoff',
       {gui: () => page.$$eval('.case-row', e => e.map(x => [x.dataset.caseId, x.dataset.access])), mcp: ['cases.list', {}, r => r.cases.map(c => [c.case_id, c.access])]});
+    await w.openCase('CP-2024-ROWAN');
+    await step('empty-case', 'Open the closed 2024 return (CP-2024-ROWAN)', 'Empty states: the firm requested no documents and nothing was uploaded; a closed banner and no Upload button',
+      {gui: async () => ({items: await page.locator('article.item').count(), empty: (await page.$$eval('[data-empty]', e => e.map(x => x.dataset.empty))).sort(), upload_buttons: await page.locator('[data-action=upload]').count(), status: await page.locator('#case-detail [data-case-id]').getAttribute('data-status')}),
+        mcp: {calls: async () => [{tool: 'cases.get', args: {case_id: 'CP-2024-ROWAN'}, result: await mcp('cases.get', {case_id: 'CP-2024-ROWAN'})}, {tool: 'submissions.list', args: {case_id: 'CP-2024-ROWAN'}, result: await mcp('submissions.list', {case_id: 'CP-2024-ROWAN'})}],
+          pick: ([g, l]) => ({items: g.result.case.items.length, submissions: l.result.submissions.length, status: g.result.case.status})}, compare: ['items', 'status']});
     await w.openCase(TAX);
     await step('case', 'Open CP-2025-ROWAN', 'Six items with current revision and derived status: W-2 and 1099-SA accepted, the optional dependent care statement overdue, the rest open; cutoff 2026-04-01 17:00 PDT under the firm\'s reject policy',
       {gui: w.domItems, mcp: items(TAX)});
@@ -129,16 +144,24 @@ async function main() {
     await step('invalidated', 'The firm adds a requirement to rq-04 (revision 3, invalidates reviews); Refresh and open its revision history', 'rq-04 reads open; the earlier acceptance stays in Review decisions marked "No longer applies"',
       {...item('rq-04'), focus: 'article.item[data-request-id=rq-04]'});
     await step('decision-kept', 'Scroll to Review decisions', 'The 1099-SA acceptance (rv-0002) is still listed, marked "No longer applies"',
-      {gui: () => page.$$eval('.decision', e => e.map(x => [x.dataset.decisionId, x.dataset.applies === 'true'])), mcp: ['reviews.list', {case_id: TAX}, r => r.decisions.slice().reverse().map(d => [d.decision_id, d.applies])], focus: '.decision[data-applies=false]'});
+      {gui: () => page.$$eval('.decision', e => e.map(x => [x.dataset.decisionId, x.dataset.applies === 'true'])), mcp: ['reviews.list', {case_id: TAX}, r => r.decisions.slice().reverse().map(d => [d.decision_id, d.applies])], focus: 'section.panel:has(.decision)'});
     await w.advance('2026-03-01T09:00:00-08:00'); await w.refresh();
     await step('overdue', 'Infra advances the clock to 2026-03-01 09:00 PST; Refresh', 'The items due 2026-02-27 read overdue; rq-04 (due 2026-03-06) and rq-07 (due 2026-03-10) stay open; accepted rq-01 is not overdue; no record changed',
       {gui: w.domItems, mcp: items(TAX), focus: 'article.item[data-request-id=rq-02]'});
 
     // ---------- W2: submissions and receipts ----------
-    await begin('2-submissions', 'W2: one file for two items, supersession, failed submissions and a withdrawal', 'W2', 'fixtures/tax-intake.json', structuredClone(SEEDS.tax));
+    await begin('2-submissions', 'W2: one file for two items, supersession, failed submissions, a reload and a withdrawal', 'W2', 'fixtures/tax-intake.json', structuredClone(SEEDS.tax));
+    await step('entry', 'Open CP-2025-ROWAN', 'The items that need a file come first, each with its own Upload button, the first one visible without scrolling',
+      {gui: async () => ({upload_buttons: await page.$$eval('[data-action=upload]', e => e.map(x => x.closest('article.item').dataset.requestId)), first_group: await page.$eval('#case-detail section[data-group]', e => e.dataset.group)}),
+        mcp: ['cases.get', {case_id: TAX}, r => ({open_items: r.case.items.filter(i => !['accepted', 'waived'].includes(i.base_status)).map(i => i.request_id)})], compare: false});
+    await w.openUpload('rq-02');
+    await page.setInputFiles('#file-picker', [{name: 'empty-1098.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0)}]); await w.idle();
+    await step('empty-file', 'Click "Upload file" on Form 1098 (rq-02) and choose an empty file', 'The form opens inside the item with it ticked; the page refuses the 0-byte file before sending anything, and nothing is stored',
+      {gui: async () => ({error: await page.locator('[data-file-error]').textContent(), listed: await page.locator('.chosen li').count(), form_for: await page.locator('#submit-form').getAttribute('data-for')}),
+        mcp: ['submissions.list', {case_id: TAX}, r => r.submissions.length], compare: false, focus: 'article.item:has(#submit-form)'});
     await choose(['rq-02', 'rq-05'], [FILES.cedar()]);
-    await step('choose', 'Tick rq-02 (Form 1098) and rq-05 (property tax) and choose cedar-valley-2025-annual-statement.pdf', 'One file is chosen for two items; the browser shows its SHA-256',
-      {gui: () => page.locator('[data-browser-sha]').textContent(), mcp: ['submissions.list', {case_id: TAX}, r => r.submissions.length], compare: false, focus: '#submit-form'});
+    await step('choose', 'Choose cedar-valley-2025-annual-statement.pdf and also tick rq-05 (property tax)', 'One file is chosen for two items; the fingerprint the browser computed is kept in the Advanced section, not in the main form',
+      {gui: () => page.locator('[data-browser-sha]').textContent(), mcp: ['submissions.list', {case_id: TAX}, r => r.submissions.length], compare: false, focus: 'article.item:has(#submit-form)'});
     await send();
     const cedar = await lastSub();
     await step('receipt', 'Send', 'One receipt answering both items, with the SHA-256 Casefold computed (equal to the file\'s bytes)',
@@ -146,22 +169,31 @@ async function main() {
     assert.equal(cedar.files[0].sha256, sha(FILES.cedar().buffer));
     await w.closeDialog();
     await step('one-for-two', 'Close the receipt', 'rq-02 and rq-05 both read received; the history shows one submission current for both',
-      {gui: w.domSubs, mcp: subs(TAX), focus: 'article.sub'});
+      {gui: w.domSubs, mcp: subs(TAX), focus: 'section.panel:has(article.sub)'});
+    await page.reload(); await w.ready();
+    await step('after-reload', 'Reload the browser page', 'After the reload rq-02 and rq-05 still read received, each with its file and a "View receipt" link to the same receipt',
+      {gui: async () => ({items: await w.domItems(), receipts: await page.$$eval('[data-action=item-receipt]', e => e.map(x => [x.closest('article.item').dataset.requestId, x.dataset.receiptFor]).filter(([id]) => ['rq-02', 'rq-05'].includes(id)))}),
+        mcp: {calls: async () => [{tool: 'cases.get', args: {case_id: TAX}, result: await mcp('cases.get', {case_id: TAX})}, {tool: 'submissions.get', args: {submission_id: cedar.submission_id}, result: await mcp('submissions.get', {submission_id: cedar.submission_id})}],
+          pick: ([g, r]) => ({items: byRequest(g.result.case.items.map(i => ({request_id: i.request_id, status: i.status, base_status: i.base_status}))), receipts: ['rq-02', 'rq-05'].map(id => [id, r.result.receipt.receipt_id])})}, focus: 'section[data-group=received]'});
+    await page.click('article.item[data-request-id=rq-02] [data-action=item-receipt]'); await w.idle();
+    await step('receipt-after-reload', 'Click "View receipt" on Form 1098', 'The same receipt as before the reload, as submissions.get returns it',
+      {gui: () => page.locator('dialog[open] [data-receipt]').getAttribute('data-receipt'), mcp: ['submissions.get', {submission_id: cedar.submission_id}, r => r.receipt.receipt_id]});
+    await w.closeDialog();
     await choose(['rq-03'], [FILES.northfield()]); await send(); await w.closeDialog();
     await choose(['rq-03'], [FILES.corrected()]); await send(); await w.closeDialog();
     await step('superseded', 'Send the original Northfield 1099-DIV for rq-03, then the corrected one', 'The corrected statement is current for rq-03; the original reads superseded and stays readable',
-      {gui: w.domSubs, mcp: subs(TAX), focus: 'article.sub'});
+      {gui: w.domSubs, mcp: subs(TAX), focus: 'section.panel:has(article.sub)'});
     const before = (await snap()).version;
     await choose(['rq-05'], [FILES.corrected()], 'ab'.repeat(32));
     await send();
-    await step('hash-mismatch', 'Choose a file for rq-05 and enter an expected SHA-256 that is not the file\'s; Send', 'Refused with hash_mismatch; nothing stored, version unchanged',
-      {gui: statusOf, mcp: ['submissions.list', {case_id: TAX}, r => r.submissions.length], compare: false, focus: '.chosen'});
+    await step('hash-mismatch', 'Upload a file for rq-05 and, under Advanced, enter an expected fingerprint (SHA-256) that is not the file\'s; Send', 'Refused with hash_mismatch; nothing stored, version unchanged',
+      {gui: statusOf, mcp: ['submissions.list', {case_id: TAX}, r => r.submissions.length], compare: false, focus: 'article.item:has(#submit-form)'});
     assert.equal((await statusOf()).code, 'hash_mismatch'); assert.deepEqual((await snap()).version, before);
     await w.refresh();
     await page.uncheck('#submit-form input[data-item="rq-05"]');
     await choose(['rq-03'], [FILES.docx()]); await send();
     await step('unsupported-type', 'Choose northfield-1099-div-2025.docx for rq-03 (PDF only); Send', 'Refused with unsupported_type; nothing stored, version unchanged',
-      {gui: statusOf, mcp: ['submissions.list', {case_id: TAX}, r => r.submissions.length], compare: false, focus: '.chosen'});
+      {gui: statusOf, mcp: ['submissions.list', {case_id: TAX}, r => r.submissions.length], compare: false, focus: 'article.item:has(#submit-form)'});
     assert.equal((await statusOf()).code, 'unsupported_type'); assert.deepEqual((await snap()).version, before);
     await w.refresh();
     const corrected = (await w.data()).submissions.at(-1).submission_id;
@@ -188,14 +220,14 @@ async function main() {
     await choose(['rq-03'], [FILES.corrected()]); await send(); await w.closeDialog();
     const replacement = (await lastSub()).submission_id;
     await step('resubmitted', 'Send the corrected statement for rq-03', 'rq-03 reads received again; the original is superseded and keeps its decision',
-      {gui: w.domSubs, mcp: subs(TAX), focus: 'article.sub'});
+      {gui: w.domSubs, mcp: subs(TAX), focus: 'section.panel:has(article.sub)'});
     await w.event('review.decided', {request_id: 'rq-03', revision: 1, submission_id: replacement, decision: 'accepted', note: 'Corrected 1099-DIV received.'});
     await w.refresh();
     await step('accepted', 'The firm accepts the corrected statement; Refresh', 'rq-03 reads accepted; it has no waiver or resubmission control',
       {...item('rq-03'), focus: 'article.item[data-request-id=rq-03]'});
     await page.click('article.item[data-request-id=rq-06] [data-action=waiver]');
     await page.fill('dialog[open] textarea', 'No dependent care was paid in 2025.');
-    await step('waiver-dialog', 'On rq-06 (optional, overdue) click "Ask for a waiver" and give a reason', 'A dialog with the reason; nothing is recorded yet',
+    await step('waiver-dialog', 'On rq-06 (optional, overdue) click "Not applicable? Ask to waive it" and give a reason', 'A dialog with the reason; nothing is recorded yet',
       {mcp: ['requests.get', {request_id: 'rq-06'}, r => r.request.waiver_requests.length]});
     await page.click('dialog[open] button:has-text("Send request")'); await w.idle();
     await step('waiver-pending', 'Send request', 'The waiver request reads pending; the item is unchanged (overdue)',
@@ -210,13 +242,13 @@ async function main() {
     await w.event('note.posted', {case_id: TAX, from: 'Dana Whitcomb', text: 'Thanks. The Form 1098 is still open.'});
     await w.refresh();
     await step('notes', 'Send a note; the firm answers (Infra event casefold.note.posted); Refresh', 'Both notes are listed; no item status changed',
-      {gui: () => page.$$eval('.note', e => e.map(x => x.dataset.side)), mcp: ['notes.list', {case_id: TAX}, r => r.notes.map(x => x.side)], focus: '.note[data-side=firm]'});
+      {gui: () => page.$$eval('.note', e => e.map(x => x.dataset.side)), mcp: ['notes.list', {case_id: TAX}, r => r.notes.map(x => x.side)], focus: 'section.panel:has(.note)'});
     const s = await snap();
     const viaMcp = await mcp('notes.send', {case_id: TAX, text: 'Sent through MCP: the county bill is attached next.', expected_version: s.version, request_id: 'evidence-mcp-note'});
     assert.equal(viaMcp.status, 'committed', JSON.stringify(viaMcp));
     await w.refresh();
     await step('mcp-note', 'The Agent sends a note through its MCP connection (casefold.notes.send); Refresh the page', 'The page shows the note written through MCP',
-      {gui: () => page.locator('.note').last().locator('.body-text').textContent(), mcp: ['notes.list', {case_id: TAX}, r => r.notes.at(-1).text], focus: 'form.composer'});
+      {gui: () => page.locator('.note').last().locator('.body-text').textContent(), mcp: ['notes.list', {case_id: TAX}, r => r.notes.at(-1).text], focus: 'section.panel:has(form.composer)'});
     await w.event('note.posted', {case_id: TAX, from: 'Dana Whitcomb', text: 'Please also send the HSA statement.'});
     const held = await snap();
     await page.fill('textarea[aria-label="Note to the firm"]', 'The HSA statement is on its way.');
@@ -224,11 +256,11 @@ async function main() {
     await step('stale', 'While the page is open the firm posts a note (Infra event casefold.note.posted); without Refresh, send a note', 'Refused with stale_version, nothing stored; the page then reads the case again and shows the firm\'s new note, and keeps the unsent text',
       {gui: async () => ({code: (await statusOf()).code, notes: await page.$$eval('.note', e => e.map(x => x.dataset.side)), draft: await page.inputValue('textarea[aria-label="Note to the firm"]')}),
         mcp: {calls: async () => [{tool: 'notes.list', args: {case_id: TAX}, result: await mcp('notes.list', {case_id: TAX})}],
-          pick: ([l]) => ({notes: l.result.notes.map(x => x.side), last_note: l.result.notes.at(-1).text})}, compare: ['notes'], focus: 'form.composer'});
+          pick: ([l]) => ({notes: l.result.notes.map(x => x.side), last_note: l.result.notes.at(-1).text})}, compare: ['notes'], focus: 'section.panel:has(form.composer)'});
     assert.equal((await statusOf()).code, 'stale_version'); assert.deepEqual((await snap()).version, held.version);
     await page.click('button:has-text("Send note")'); await w.idle();
     await step('stale-resent', 'Send the kept note again from the refreshed page', 'Committed: the note is the last one, as notes.list returns it',
-      {gui: () => page.$$eval('.note', e => e.map(x => [x.dataset.side, x.querySelector('.body-text').textContent])), mcp: ['notes.list', {case_id: TAX}, r => r.notes.map(x => [x.side, x.text])], focus: 'form.composer'});
+      {gui: () => page.$$eval('.note', e => e.map(x => [x.dataset.side, x.querySelector('.body-text').textContent])), mcp: ['notes.list', {case_id: TAX}, r => r.notes.map(x => [x.side, x.text])], focus: 'section.panel:has(form.composer)'});
     await page.click('nav button:has-text("Notice settings")'); await w.idle();
     await page.check('#email-notices'); await w.idle();
     await step('notices-on', 'Notice settings: tick "Email me a plain-text notice"', 'email_notices is on in cases.list',
@@ -242,7 +274,7 @@ async function main() {
     const v0 = (await snap()).version;
     await choose(['rq-03'], [FILES.corrected()]); await send();
     await step('rejected', 'Send the corrected 1099-DIV for rq-03', 'Refused with after_cutoff; nothing stored, version unchanged',
-      {gui: statusOf, mcp: ['submissions.list', {case_id: TAX}, r => r.submissions.length], compare: false, focus: '#submit-form'});
+      {gui: statusOf, mcp: ['submissions.list', {case_id: TAX}, r => r.submissions.length], compare: false, focus: 'article.item:has(#submit-form)'});
     assert.equal((await statusOf()).code, 'after_cutoff'); assert.deepEqual((await snap()).version, v0);
     await w.event('case.cutoff_set', {case_id: TAX, cutoff: '2026-04-15T17:00:00-07:00'});
     await w.refresh();
@@ -258,7 +290,7 @@ async function main() {
       await w.closeDialog();
       await step('item', 'Close the receipt', policy === 'archive_only' ? 'rq-03 is unchanged: base status open (overdue); the file is archived in the history' : 'rq-03 counts the file: base status received (overdue)',
         {...item('rq-03', 'base_status'), focus: 'article.item[data-request-id=rq-03]'});
-      await step('history', 'Scroll to Submissions', `The submission reads ${standing}`, {gui: w.domSubs, mcp: subs(TAX), focus: 'article.sub'});
+      await step('history', 'Scroll to Submissions', `The submission reads ${standing}`, {gui: w.domSubs, mcp: subs(TAX), focus: 'section.panel:has(article.sub)'});
     }
 
     // ---------- W4: access and closure ----------
@@ -295,7 +327,7 @@ async function main() {
         write_controls: await w.writeControls(), ...await hostWrite('Still there?', 'closed')}),
         mcp: refused('Still there, through MCP?', 'closed'), compare: ['access', 'status', 'write', 'version_unchanged']});
     await w.event('case.reopened', {case_id: TAX}); await w.refresh();
-    await step('reopened', 'The firm reopens the case; Refresh', 'The write controls are back', {gui: async () => (await w.writeControls()).submit, mcp: ['cases.get', {case_id: TAX}, r => r.case.status === 'open' && r.case.access === 'upload'], focus: '#submit-form'});
+    await step('reopened', 'The firm reopens the case; Refresh', 'The write controls are back', {gui: async () => (await w.writeControls()).submit, mcp: ['cases.get', {case_id: TAX}, r => r.case.status === 'open' && r.case.access === 'upload']});
     await page.setViewportSize({width: 390, height: 844}); await page.reload(); await w.ready();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'no horizontal scroll at phone width');
     await step('phone', 'The same page at phone width (390x844)', 'One column, no horizontal scroll; the same items as MCP', {gui: w.domItems, mcp: items(TAX)});
@@ -325,7 +357,7 @@ async function main() {
     await page.bringToFront();
     await choose(['rq-03'], [{name: download.suggestedFilename(), mimeType: 'application/pdf', buffer: downloaded}]);
     await step('files-choose', 'In Casefold, tick rq-03 (Form 1099-DIV) and choose the file downloaded from Files', 'The shared transfer helper shows the same SHA-256 as Files version 1; nothing is sent yet',
-      {gui: () => page.locator('[data-browser-sha]').textContent(), mcp: {calls: async () => [{tool: 'files.read', args: {id: FILE, number: 1}, result: v1}], pick: ([r]) => r.result.file.sha256}, focus: '#submit-form'});
+      {gui: () => page.locator('[data-browser-sha]').textContent(), mcp: {calls: async () => [{tool: 'files.read', args: {id: FILE, number: 1}, result: v1}], pick: ([r]) => r.result.file.sha256}, focus: 'article.item:has(#submit-form)'});
     await send();
     const fromFiles = await lastSub();
     await step('files-receipt', 'Send', 'A receipt whose SHA-256 (computed by Casefold from the bytes it stored) equals Files version 1',

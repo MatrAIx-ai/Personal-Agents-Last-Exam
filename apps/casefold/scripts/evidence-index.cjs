@@ -7,7 +7,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const DIR = path.resolve(__dirname, '../evidence');
 const read = f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'));
-const seq = read('sequences/sequences.json'), ref = read('reference/references.json');
+const seq = read('sequences/sequences.json'), ref = read('reference/references.json'), pairs = read('reference/pairs/pairs.json');
 const R = name => read(`reports/${name}.json`);
 const tests = R('business-tests'), browser = R('browser-check'), runtime = R('runtime-check'), dataset = R('dataset-load'), verifier = R('public-verifier');
 const filesDemo = R('files-integration'), mailDemo = R('mail-integration');
@@ -171,6 +171,14 @@ const md = [
       ...rest.flatMap(r => [`Secondary reference: ${r.product}, [${r.url}](${r.url}), captured ${r.captured_on} (${r.size} px, SHA-256 \`${r.sha256}\`). It shows: ${r.shows} The page says: ${r.quotes.map(q => `"${q}"`).join(' ')} Limit: ${r.limit}`, '',
         `<img src="${r.screenshot}" width="320" alt="${r.product} public page: ${c.workflow}">`, ''])];
   }),
+  '### Side-by-side images',
+  '',
+  `Built by \`scripts/reference-pairs.cjs\` from the reference screenshots above and the captured Casefold screenshots (record: [reference/pairs/pairs.json](reference/pairs/pairs.json)); people\'s names in the vendors\' sample data are blurred. Functional parity for each workflow (entry, action, confirmation, error and empty states, the result after a reload, intended differences with reproductions): [parity.md](parity.md).`,
+  '',
+  '| Image | Compares | Reference | Casefold screenshot |',
+  '| :--- | :--- | :--- | :--- |',
+  ...pairs.pairs.map(p => `| [${p.file.split('/').pop()}](${p.file}) | ${cell(p.compares)} | ${p.reference.product} ${p.reference.role}${p.reference.article_title ? `, article "${cell(p.reference.article_title)}"` : `, ${p.reference.url}`} | [${p.casefold.sequence} step ${p.casefold.step}](${p.casefold.screenshot}), ${cell(p.casefold.viewport)} |`),
+  '',
   'Views the plan expects no public page to show from the client\'s side, described from the public text instead of a screenshot (for the reviewer to accept, as the plan says):',
   '',
   '| Workflow | Public source and wording | Description and difference | Casefold |',
@@ -193,13 +201,15 @@ const md = [
   '',
   '## Regenerate',
   '',
-  '`npm run evidence` in `apps/casefold` runs the last four commands (everything except the network capture and the crop from the TaxDome PDFs, which are not in the repository); on the same code it writes the same bytes, screenshots included.',
+  '`npm run evidence` in `apps/casefold` runs the last six commands (everything except the network capture and the crop from the TaxDome PDFs, which are not in the repository); on the same code it writes the same bytes, screenshots included.',
   '',
   '```sh',
   'node apps/casefold/scripts/reference-capture.cjs  # network: public reference pages and host probes (run on purpose)',
   'node apps/casefold/scripts/reference-documentation.cjs <the three TaxDome article PDFs>  # crop the TaxDome help screenshots (PDFs saved from the public articles)',
   'node apps/casefold/scripts/reference-manifest.cjs # the comparison, from the capture record',
   'node apps/casefold/tests/evidence.capture.cjs     # sequences and screenshots',
+  'node apps/casefold/scripts/reference-pairs.cjs    # side-by-side reference and Casefold images',
+  'node apps/casefold/scripts/parity-doc.cjs         # parity.md, the functional parity record',
   'node apps/casefold/scripts/evidence-reports.cjs   # business, browser, runtime, dataset, Files, Mail and verifier reports',
   'node apps/casefold/scripts/evidence-index.cjs     # this file',
   '```',

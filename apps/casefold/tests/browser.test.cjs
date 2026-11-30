@@ -85,8 +85,25 @@ async function main() {
     same('Cutoff and late-submission policy are shown as cases.get gives them', shown, {cutoff: got.cutoff, policy: got.late_submission_policy});
     await shot('case');
 
-    // W2: one file answering two items, with its receipt; the hash Casefold computed equals the bytes.
+    // GUI follow-up (PR #222): each item that needs a file has its own Upload button, the first one visible without
+    // scrolling at 1280x800 and 390x844; items that need action come first.
+    same('The first group of items is the one that needs files', await page.$eval('#case-detail section[data-group]', e => e.dataset.group), 'needed');
+    for (const [width, height] of [[1280, 800], [390, 844]]) {
+      await page.setViewportSize({width, height}); await page.evaluate(() => window.scrollTo(0, 0));
+      const box = await page.locator('[data-action=upload]').first().boundingBox();
+      record(`The first Upload button is above the fold at ${width}x${height}`, !!box && box.y >= 0 && box.y + box.height <= height);
+    }
+    await page.setViewportSize({width: 1280, height: 900});
+    same('Every item that needs a file has an Upload button', await page.$$eval('article.item', els => els.filter(e => ['open', 'needs_replacement'].includes(e.dataset.baseStatus)).every(e => e.querySelector('[data-action=upload]'))), true);
+
+    // W2: one file answering two items, with its receipt; the hash Casefold computed equals the bytes. The upload
+    // starts from rq-02's own button, so the form opens inside that item with it ticked.
     const cedar = FILES.cedar();
+    await w.openUpload('rq-02');
+    same('The upload form opens inside the item it started from, with that item ticked', [await page.locator('article.item[data-request-id=rq-02] #submit-form').count(), await page.isChecked('#submit-form input[data-item=rq-02]')], [1, true]);
+    await page.setInputFiles('#file-picker', [cedar]); await page.locator('.chosen li').first().waitFor(); await w.idle();
+    const mainText = await page.evaluate(() => document.querySelector('#content').innerText);
+    record('No hash is visible in the main form or page: the fingerprint is computed but kept in the Advanced section', !/[0-9a-f]{64}|SHA-256/.test(mainText) && await page.locator('#submit-form [data-browser-sha]').count() === 1 && !await page.locator('#submit-form [data-browser-sha]').isVisible());
     await w.submit(['rq-02', 'rq-05'], [cedar]);
     let d = await data();
     const s1 = d.submissions.at(-1);
@@ -95,6 +112,7 @@ async function main() {
     same('Receipt shows the SHA-256 Casefold computed', [receiptSha, s1.files[0].sha256], [sha(cedar.buffer), sha(cedar.buffer)]);
     same('Receipt in the page equals submissions.get', receiptSha, (await mcp('submissions.get', {submission_id: s1.submission_id})).receipt.files[0].sha256);
     await shot('receipt');
+    record('The receipt summary shows no hash until its Details section is opened', !await page.locator('dialog[open] [data-receipt-sha]').isVisible() && !/[0-9a-f]{64}/.test(await page.locator('dialog[open]').innerText()));
     await w.closeDialog();
     const twoItems = items => items.filter(i => ['rq-02', 'rq-05'].includes(i.request_id)).map(i => i.status);
     same('Both items read received in the page and through MCP', [twoItems(await w.domItems()), twoItems(await w.mcpItems(TAX))], [['received', 'received'], ['received', 'received']]);
@@ -102,6 +120,14 @@ async function main() {
     // The Receipt control reads submissions.get again.
     await page.click(`article.sub[data-submission-id="${s1.submission_id}"] [data-action=receipt]`); await w.idle();
     same('The Receipt control shows the receipt submissions.get returns', await page.locator('dialog[open] [data-receipt]').getAttribute('data-receipt'), (await mcp('submissions.get', {submission_id: s1.submission_id})).receipt.receipt_id);
+    await w.closeDialog();
+    // After a reload the confirmation is still there: each item reads received, as MCP says, and links its receipt.
+    await page.reload(); await w.ready();
+    same('After a reload both items still read received, in the page and through MCP', [twoItems(await w.domItems()), twoItems(await w.mcpItems(TAX))], [['received', 'received'], ['received', 'received']]);
+    same('After a reload each item links the receipt of its current file', await page.$$eval('article.item[data-request-id=rq-02] [data-action=item-receipt], article.item[data-request-id=rq-05] [data-action=item-receipt]', els => els.map(e => e.dataset.receiptFor)), [s1.receipt_id, s1.receipt_id]);
+    await page.click('article.item[data-request-id=rq-02] [data-action=item-receipt]'); await w.idle();
+    same('The item\'s receipt link opens the receipt submissions.get returns', await page.locator('dialog[open] [data-receipt]').getAttribute('data-receipt'), (await mcp('submissions.get', {submission_id: s1.submission_id})).receipt.receipt_id);
+    await shot('after-reload-receipt');
     await w.closeDialog();
 
     // A lost response: the request committed but the answer never reached the page. The page shows the error and
@@ -394,6 +420,7 @@ async function main() {
       const inside = e => { const r = e.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1 && r.width > 0; };
       return {dialog: d.scrollWidth <= d.clientWidth + 1, cells: cells.every(c => inside(c) && c.scrollWidth <= c.clientWidth + 1), sha: d.querySelector('[data-receipt-sha]').textContent.length};
     });
+    await page.click('dialog[open] details[data-receipt-details] summary');
     same('Receipt with a long unbroken file name: name, size and SHA-256 stay inside the dialog at 1280 px', await receiptFits(), {dialog: true, cells: true, sha: 64});
     await page.setViewportSize({width: 390, height: 844});
     same('Receipt with a long unbroken file name: name, size and SHA-256 stay inside the dialog at 390 px', await receiptFits(), {dialog: true, cells: true, sha: 64});
@@ -432,6 +459,7 @@ async function main() {
       await route.continue();
     });
     const subsBefore = (await data()).submissions.length;
+    await w.openUpload('rq-03');
     await page.check('#submit-form input[data-item="rq-03"]');
     await page.setInputFiles('#file-picker', [pdfOf('second-click')]);
     await page.locator('.chosen li').first().waitFor(); await w.idle();
@@ -451,10 +479,18 @@ async function main() {
     before = await snap();
     const choose = async files => { await page.setInputFiles('#file-picker', files); await page.waitForTimeout(50); await w.idle(); };
     const refusal = async () => ({error: await page.locator('[data-file-error]').textContent(), listed: await page.locator('.chosen li').count(), picker: await page.$eval('#file-picker', e => e.files.length)});
+    await w.openUpload('rq-05');
     await choose([pdfOf('fine')]);
     await choose([{name: 'empty.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0)}]);
     const empty = await refusal();
     record('A 0-byte file is refused in the page with a clear message, and the list and the picker are emptied', /empty\.pdf is empty \(0 bytes\)/.test(empty.error) && empty.listed === 0 && empty.picker === 0);
+    same('The page-side refusal is shown in the status line', await w.statusCode(), 'upload_input');
+    await choose([pdfOf('valid-after-empty')]);
+    same('Choosing a valid file after the 0-byte refusal clears the error in the form and in the status line',
+      [await page.locator('[data-file-error]').textContent(), await page.locator('#status[data-error=true]').count(), await page.locator('#status').textContent(), await page.locator('.chosen li').count()], ['', 0, '1 file ready to send.', 1]);
+    await choose([{name: 'empty.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0)}]);
+    await page.click('#submit-form [data-action=cancel-upload]'); await w.openUpload('rq-05');
+    same('Closing and reopening the upload form clears a page-side error', [await page.locator('#status[data-error=true]').count(), await page.locator('[data-file-error]').textContent()], [0, '']);
     await choose(Array.from({length: 9}, (_, k) => pdfOf('nine-' + k)));
     const nine = await refusal();
     record('Nine files are refused in the page: at most 8 in one submission', /You chose 9 files; one submission takes at most 8/.test(nine.error) && nine.listed === 0 && nine.picker === 0);
@@ -484,7 +520,7 @@ async function main() {
     const coreRefusal = {code: await w.statusCode(), text: await page.locator('#status').textContent()};
     record('Core\'s invalid_arguments is shown as a readable message', coreRefusal.code === 'invalid_arguments' && /outside its limits \(at most 8 files/.test(coreRefusal.text) && !/inputSchema/.test(coreRefusal.text));
     await unchanged('The refused submission changes nothing', before);
-    same('After that refusal the chosen list still names the one file Send sends', [await page.locator('.chosen li').count(), await page.locator('[data-chosen-count]').textContent()], [1, '1 file chosen; Send sends exactly this file. Choosing files again replaces the list.']);
+    same('After that refusal the chosen list still names the one file Send sends', [await page.locator('.chosen li').count(), await page.locator('[data-chosen-count]').textContent()], [1, '1 file ready to send. Choosing files again replaces this list.']);
     await page.click('button:has-text("Clear chosen files")');
     same('Clear empties the chosen list', await page.locator('.chosen li').count(), 0);
     await page.uncheck('#submit-form input[data-item="rq-05"]');
@@ -516,7 +552,7 @@ async function main() {
     const rq01 = (await mcp('requests.get', {request_id: 'rq-01'})).request;
     const rv1 = (await mcp('reviews.list', {case_id: TAX})).decisions.find(x => x.request_id === 'rq-01');
     same('A decision row shows the title of the revision it decided, not the current title', await page.locator(`.decision[data-decision-id="${rv1.decision_id}"] .row strong`).textContent(), rq01.revisions[rv1.revision - 1].title);
-    same('An answer line shows the title of the revision it answered', (await page.locator(`article.sub[data-submission-id="${rv1.submission_id}"] [data-answer=rq-01] span`).first().textContent()).startsWith(rq01.revisions[0].title + ' (rq-01, revision 1)'), true);
+    same('An answer line shows the title of the revision it answered', (await page.locator(`article.sub[data-submission-id="${rv1.submission_id}"] [data-answer=rq-01] span`).first().textContent()) === rq01.revisions[0].title, true);
     record('The item itself shows the current title', await page.locator('article.item[data-request-id=rq-01] h4').textContent() === rq01.current_revision.title);
     // needs_replacement, then a new file: the reviewer line names the earlier file, not the new current one.
     const first5 = (await mcp('submissions.list', {case_id: TAX})).submissions.filter(x => x.answers.some(a => a.request_id === 'rq-02')).at(-1).submission_id;
@@ -526,7 +562,7 @@ async function main() {
     const rq02 = (await mcp('cases.get', {case_id: TAX})).case.items.find(i => i.request_id === 'rq-02');
     same('After a replacement the item reads received, as MCP says', (await w.domItems()).find(i => i.request_id === 'rq-02').status, rq02.status);
     same('The needs_replacement line is labelled as applying to the earlier file', [await page.locator('article.item[data-request-id=rq-02] [data-decision-on]').getAttribute('data-decision-on'), /^Reviewer, on an earlier file/.test(await page.locator('article.item[data-request-id=rq-02] [data-decision]').textContent())], [first5, true]);
-    record('No unqualified "Reviewer: needs replacement" line under the new current file', !/Reviewer: needs replacement/.test(await page.locator('article.item[data-request-id=rq-02]').textContent()) && await page.locator(`article.item[data-request-id=rq-02] [data-current-file="${rq02.current_submission_id}"]`).count() === 1);
+    record('No unqualified "Reviewer: new file needed" line under the new current file', !/Reviewer: new file needed/.test(await page.locator('article.item[data-request-id=rq-02]').textContent()) && await page.locator(`article.item[data-request-id=rq-02] [data-current-file="${rq02.current_submission_id}"]`).count() === 1);
     // A granted waiver on an item reopened by an invalidating revision: still granted in the data (decision 25),
     // and the page says it no longer applies.
     await page.click('article.item[data-request-id=rq-06] [data-action=waiver]');
@@ -538,7 +574,7 @@ async function main() {
     const rq06 = (await mcp('requests.get', {request_id: 'rq-06'})).request;
     same('Reopened item: the waiver request is still granted in MCP, and the item reads open', [rq06.waiver_requests.at(-1).state, rq06.status], ['granted', 'open']);
     const waiverShown = page.locator('article.item[data-request-id=rq-06] [data-waiver]');
-    same('Reopened item: the page qualifies the granted waiver as no longer applying', [await waiverShown.getAttribute('data-waiver'), await waiverShown.getAttribute('data-waiver-applies'), /Granted for revision 1\. Revision 2 invalidated earlier reviews, so this waiver no longer applies/.test(await waiverShown.textContent())], ['granted', 'false', true]);
+    same('Reopened item: the page qualifies the granted waiver as no longer applying', [await waiverShown.getAttribute('data-waiver'), await waiverShown.getAttribute('data-waiver-applies'), /Granted for version 1\. The firm changed the request in version 2, so this waiver no longer applies/.test(await waiverShown.textContent())], ['granted', 'false', true]);
     await shot('qa-titles-waiver');
 
     // Withdraw is not offered when the App would refuse it: after the cutoff under reject.

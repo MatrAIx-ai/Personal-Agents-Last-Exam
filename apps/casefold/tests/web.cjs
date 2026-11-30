@@ -14,6 +14,7 @@ const {start} = require(path.join(root, 'runtime/web/server.cjs')), {Client} = r
 const binding = require('../fixtures/binding.json'), POLICIES = require('../fixtures/policies.json'), plugin = require('../plugin.cjs');
 const SEEDS = {tax: require('../fixtures/tax-intake.json'), baseline: require('../fixtures/baseline.json')};
 const LOADED = '2026-02-16T09:00:00-08:00';
+const byRequest = items => items.slice().sort((a, b) => a.request_id.localeCompare(b.request_id));
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const file = (rel, mimeType) => ({name: path.basename(rel), mimeType, buffer: fs.readFileSync(path.join(pkg, rel))});
 const FILES = {
@@ -79,24 +80,40 @@ async function open({run, viewport = {width: 1280, height: 900}, deviceScaleFact
         return r;
       },
       async openCase(id) { await page.click(`.case-row[data-case-id="${id}"]`); await w.idle(); await page.locator(`#case-detail [data-case-id="${id}"]`).waitFor(); },
-      // Choose files and the items they answer, optionally with an expected hash, then Send.
+      // Open the upload form from an item's own Upload button (the form opens inside that item's card with the item
+      // ticked). Nothing is clicked when the form is already open for that item, so a kept draft stays as it is.
+      async openUpload(id) {
+        if (await page.locator(`#submit-form[data-for="${id}"]`).count()) return;
+        await page.click(`article.item[data-request-id="${id}"] [data-action=upload]`);
+        await page.locator(`#submit-form[data-for="${id}"]`).waitFor();
+      },
+      // Enter an expected fingerprint (SHA-256) for the first chosen file, in the form's Advanced section.
+      async expectHash(value) {
+        if (!await page.locator('#submit-form details[data-advanced][open]').count()) await page.click('#submit-form details[data-advanced] summary');
+        await page.fill('#submit-form [data-expect="0"]', value);
+      },
+      // Choose files and the items they answer, starting from the first item's Upload button, optionally with an
+      // expected hash, then Send.
       async submit(items, files, {expect} = {}) {
+        await w.openUpload(items[0]);
         for (const id of items) await page.check(`#submit-form input[data-item="${id}"]`);
         await page.setInputFiles('#file-picker', files);
         await page.locator('.chosen li').nth(files.length - 1).waitFor(); await w.idle();
-        if (expect) await page.fill('.chosen li input', expect);
+        if (expect) await w.expectHash(expect);
         await page.click('#submit-form button[type=submit]'); await w.idle();
       },
       async closeDialog() { if (await page.locator('dialog[open]').count()) { await page.click('dialog[open] button:has-text("Close")'); } },
       statusCode: () => page.locator('#status').getAttribute('data-code'),
-      // What the page shows, read from the DOM, and what MCP returns for the same case.
-      domItems: () => page.$$eval('article.item', els => els.map(e => ({request_id: e.dataset.requestId, status: e.dataset.status, base_status: e.dataset.baseStatus}))),
-      mcpItems: async id => (await mcp('cases.get', {case_id: id})).case.items.map(i => ({request_id: i.request_id, status: i.status, base_status: i.base_status})),
+      // What the page shows, read from the DOM, and what MCP returns for the same case. The page groups items by
+      // status (items that need a file first), so both sides are compared in request ID order.
+      domItems: () => page.$$eval('article.item', els => els.map(e => ({request_id: e.dataset.requestId, status: e.dataset.status, base_status: e.dataset.baseStatus})).sort((a, b) => a.request_id.localeCompare(b.request_id))),
+      mcpItems: async id => byRequest((await mcp('cases.get', {case_id: id})).case.items.map(i => ({request_id: i.request_id, status: i.status, base_status: i.base_status}))),
       domSubs: () => page.$$eval('article.sub', els => els.map(e => ({submission_id: e.dataset.submissionId, standing: e.dataset.standing, eligible: e.dataset.eligible === 'true', withdrawn: e.dataset.withdrawn === 'true',
         answers: [...e.querySelectorAll('[data-answer]')].map(a => [a.dataset.answer, a.dataset.state])}))),
       mcpSubs: async id => (await mcp('submissions.list', {case_id: id})).submissions.slice().reverse().map(s => ({submission_id: s.submission_id, standing: s.standing, eligible: s.eligible_for_review, withdrawn: !!s.withdrawal,
         answers: s.answers.map(a => [a.request_id, a.state])})),
-      writeControls: () => page.evaluate(() => ({submit: !!document.querySelector('#submit-form'), note: !!document.querySelector('textarea[aria-label="Note to the firm"]'),
+      // `submit`: an Upload button on an item (or the upload form already open).
+      writeControls: () => page.evaluate(() => ({submit: !!document.querySelector('[data-action=upload], #submit-form'), note: !!document.querySelector('textarea[aria-label="Note to the firm"]'),
         waiver: document.querySelectorAll('[data-action=waiver]').length, withdraw: document.querySelectorAll('[data-action=withdraw]').length})),
       // A write sent straight to the Host's business API, bypassing the hidden controls (marked, so it does not
       // count as a call the page itself made).
@@ -123,4 +140,4 @@ async function open({run, viewport = {width: 1280, height: 900}, deviceScaleFact
     return w;
   } catch (e) { await close(); throw e; }
 }
-module.exports = {pkg, root, open, SEEDS, LOADED, FILES, POLICIES, withPolicy, sha};
+module.exports = {pkg, root, open, SEEDS, LOADED, FILES, POLICIES, withPolicy, sha, byRequest};
