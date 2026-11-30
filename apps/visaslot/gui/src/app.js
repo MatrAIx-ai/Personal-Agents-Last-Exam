@@ -20,7 +20,8 @@ const day=iso=>wall(iso,{clock:false});
 const clock=iso=>{const m=/T(\d{2}):(\d{2})/.exec(iso||'');if(!m)return '';const h=+m[1];return (h%12||12)+':'+m[2]+' '+(h<12?'AM':'PM');};
 const ruleLabel={file_submitted:'Visa file registered',consulate_competent:'Competent consulate',name_matches_passport:'Name on the letter matches the passport',
  letter_issued_by_appointment:'Letter issued by the appointment',signature_valid_through_return:'Travel signature valid through the return',covers_every_night:'A stay for every night'};
-const missingText=m=>(ruleLabel[m.rule]||m.rule)+': '+(m.nights?'no stay for '+m.nights.map(n=>day(n)).join(', '):'expected '+m.expected+', found '+(m.found??'nothing'));
+const shown=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?day(v):countryName[v]||v;
+const missingText=m=>(ruleLabel[m.rule]||m.rule)+': '+(m.nights?'no stay for '+m.nights.map(n=>day(n)).join(', '):'expected '+shown(m.expected)+', found '+(m.found==null?'nothing':shown(m.found)));
 const resultLabel={complete:'Complete',refused:'Refused: documents missing',no_appointment:'No appointment'};
 
 // The booking page keeps its own state between renders: the consulate, the open slots it found,
@@ -55,8 +56,12 @@ async function search(ui){
 async function book(ui){
  const s=st.slot,m=st.moving;if(!s)return;
  try{
-  const r=m?await ui.perform('visaslot.reschedule',{id:m.id,appointment_version:m.version,slot_at:s.slot_at,slot_version:s.version})
-   :await ui.perform('visaslot.book',{consulate_id:s.consulate_id,slot_at:s.slot_at,slot_version:s.version});
+  const send=()=>m?ui.perform('visaslot.reschedule',{id:m.id,appointment_version:m.version,slot_at:s.slot_at,slot_version:s.version})
+   :ui.perform('visaslot.book',{consulate_id:s.consulate_id,slot_at:s.slot_at,slot_version:s.version});
+  // A change elsewhere only makes the page's version stale: read again and send once more, so the
+  // consulate itself answers (for example that the slot was taken). The page's choices are kept.
+  let r;
+  try{r=await send();}catch(e){if(e.code!=='stale_version')throw e;const keep={...st};await ui.refresh();Object.assign(st,keep);r=await send();}
   resetBooking();await ui.navigate('booked');await ui.select(r.appointment.id);
  }catch(e){
   // Someone else took the slot, or it changed: say so and show what is open now.
@@ -70,9 +75,12 @@ function calendar(ui){
  return el('div',{class:'months'},...months.map(ym=>{
   const [y,mo]=ym.split('-').map(Number),first=new Date(Date.UTC(y,mo-1,1)).getUTCDay(),days=new Date(Date.UTC(y,mo,0)).getUTCDate();
   const cells=[...Array(first)].map(()=>el('span',{class:'cal-pad'}));
+  // As on the visa centers' booking calendars: open days, weekdays with nothing open, weekends.
+  const today=(st.asOf||'').slice(0,10);
   for(let d=1;d<=days;d++){
-   const key=ym+'-'+String(d).padStart(2,'0'),open=byDay.get(key);
-   cells.push(open?el('button',{type:'button',class:'cal-day open','aria-pressed':String(st.day===key),'aria-label':day(key)+', '+open.length+' open',onclick:()=>{st.day=key;st.slot=null;rerender(ui);}},String(d)):el('span',{class:'cal-day'},String(d)));
+   const key=ym+'-'+String(d).padStart(2,'0'),open=byDay.get(key),wd=new Date(key+'T00:00:00Z').getUTCDay();
+   cells.push(open?el('button',{type:'button',class:'cal-day open','aria-pressed':String(st.day===key),'aria-label':day(key)+', '+open.length+' open',onclick:()=>{st.day=key;st.slot=null;rerender(ui);}},String(d))
+    :el('span',{class:'cal-day '+(key<=today?'past':wd===0||wd===6?'off':'full'),title:key<=today?'':wd===0||wd===6?'Weekend':'No appointments'},String(d)));
   }
   return el('section',{class:'month'},el('h4',{},new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(Date.UTC(y,mo-1,1)))),
    el('div',{class:'cal-grid'},...['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(w=>el('span',{class:'cal-head'},w)),...cells));
@@ -85,17 +93,19 @@ function bookingPanel(ui){
  select.value=m?m.consulate_id:st.consulate;
  const times=st.day?(st.slots||[]).filter(s=>s.slot_at.startsWith(st.day)):[];
  return el('div',{class:'booking'},
+  st.message?el('p',{class:'check bad',role:'alert'},st.message):null,
   m?el('p',{class:'moving'},'Choose a new time for your appointment on '+wall(m.slot_at)+'. Your current time is kept until the new one is booked. ',
    el('button',{type:'button',class:'link',onclick:()=>{resetBooking();ui.navigate('booked').catch(ui.error);}},'Keep current time')):null,
   el('ol',{class:'steps'},
    el('li',{class:'step'},el('h3',{},'1 · Consulate'),el('div',{class:'row'},select,
     el('button',{type:'button',class:'primary',onclick:()=>search(ui)},st.slots?'Refresh dates':'Show available dates')),
-    el('small',{},'Apply at the consulate of the country where you spend the most nights.')),
+    el('small',{},'Apply at the consulate of the country where you spend the most nights.'),
+    el('div',{class:'visa-type'},el('span',{},'Visa'),el('strong',{},'Schengen short stay (up to 90 days)'))),
    st.slots?el('li',{class:'step'},el('h3',{},'2 · Date'),st.slots.length?calendar(ui):null,
+    st.slots.length?el('div',{class:'legend'},...[['open','Available'],['full','No appointments'],['sel','Selected'],['off','Weekend']].map(([k,t])=>el('span',{},el('i',{class:'key '+k}),t))):null,
     st.asOf?el('small',{},'Open appointments as of '+wall(st.asOf)+'. Times are the consulate’s local time.'):null):null,
    st.day?el('li',{class:'step'},el('h3',{},'3 · Time on '+day(st.day)),el('div',{class:'times'},...times.map(s=>
-    el('button',{type:'button',class:'time','aria-pressed':String(st.slot===s),onclick:()=>{st.slot=s;rerender(ui);}},clock(s.slot_at))))):null),
-  st.message?el('p',{class:'check bad',role:'alert'},st.message):null);
+    el('button',{type:'button',class:'time','aria-pressed':String(st.slot===s),onclick:()=>{st.slot=s;rerender(ui);}},clock(s.slot_at))))):null));
 }
 function bookingSummary(ui){
  const s=st.slot,m=st.moving;
@@ -161,7 +171,7 @@ Object.assign(config,{
   metadata('Appointment',wall(a.slot_at)+' (consulate time)'),
   a.cancellation?metadata('Cancelled by',a.cancellation.by==='consulate'?'The consulate'+(a.cancellation.reason?': '+a.cancellation.reason:''):'You'):null,
   a.check?metadata('Check at the appointment',(resultLabel[a.check.result]||a.check.result)+', '+wall(a.check.held_at)):null,
-  ...(a.check?a.check.missing.map(m=>textBlock('Missing: '+missingText(m))):[]),
+  a.check&&a.check.missing.length?el('div',{class:'check bad'},el('strong',{},'Missing at the appointment'),...a.check.missing.map(m=>el('span',{},missingText(m)))):null,
   a.status==='booked'?el('div',{class:'actions inline'},el('button',{type:'button',onclick:()=>{resetBooking();st.moving=a;st.consulate=a.consulate_id;ui.navigate('find').then(()=>search(ui)).catch(ui.error);}},'Move to another time')):null,
   a.status!=='cancelled'?fileSection(a,ui):null,
   el('h3',{},'History'),el('ul',{class:'history'},...a.history.map(h=>el('li',{},el('strong',{},h.action.replace(/_/g,' ')),' '+wall(h.at)+(h.slot_at?' · for '+wall(h.slot_at):''))))),
@@ -196,6 +206,10 @@ body[data-app=visaslot] .collection-count{display:none}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px}
 .cal-head{color:var(--muted);font-size:11px;padding:2px 0}
 .cal-day{padding:7px 0;border-radius:7px;color:#a3abb8}
+.cal-day.full{background:#fbeceb;color:#b5574f}.cal-day.off{background:#f1f2f4;color:#9aa1ab}.cal-day.past{color:#c9ced6}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted)}.legend span{display:flex;align-items:center;gap:5px}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px}.key.open{background:#eef7f1;border:1px solid #b9d3c3}.key.full{background:#fbeceb}.key.sel{background:#1f6b43}.key.off{background:#f1f2f4;border:1px solid #dde1e8}
+.visa-type{display:flex;gap:10px;font-size:13px}.visa-type span{color:var(--muted)}
 button.cal-day{border:1px solid #b9d3c3;background:#eef7f1;color:#1f6b43;font-weight:600;cursor:pointer;font-size:12px}
 button.cal-day[aria-pressed=true]{background:#1f6b43;color:#fff;border-color:#1f6b43}
 .times{display:flex;flex-wrap:wrap;gap:8px}

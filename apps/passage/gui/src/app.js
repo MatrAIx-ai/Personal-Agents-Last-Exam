@@ -29,22 +29,31 @@ const st={confirming:false,notice:null};
 const rerender=ui=>ui.navigate(ui.section).catch(ui.error);
 async function sendRequest(ui){
  try{
-  const r=await ui.perform('passage.travel_signature.request',{});
+  // A change elsewhere (for example the office processing a request) only makes the page's version
+  // stale: read again and send once more, so the office answers.
+  let r;
+  try{r=await ui.perform('passage.travel_signature.request',{});}catch(e){if(e.code!=='stale_version')throw e;await ui.refresh();r=await ui.perform('passage.travel_signature.request',{});}
   st.confirming=false;
-  st.notice=r.created?{ok:true,text:'Request submitted on '+day(r.request.submitted_on)+'. A receipt was emailed to you; the office expects to sign by '+day(r.request.due_on)+'.'}
-   :{ok:false,text:'You already have a request in processing, submitted on '+day(r.request.submitted_on)+' and expected by '+day(r.request.due_on)+'. No new request was sent.'};
+  st.notice=r.created?{ok:true,head:'Form submitted',text:'Thank you. The office received your travel signature request on '+day(r.request.submitted_on)+' and expects to sign your I-20 by '+day(r.request.due_on)+'. A receipt was emailed to you.'}
+   :{ok:false,head:'Request already in processing',text:'You already have a request in processing, submitted on '+day(r.request.submitted_on)+' and expected by '+day(r.request.due_on)+'. No new request was sent.'};
   await ui.navigate('requests');
  }catch(e){st.notice={ok:false,text:e.message};await rerender(ui);}
 }
+// The request is an e-form, as in the offices' student portals: who and which document, two
+// statements the student confirms (required), then Submit. Passage itself takes no fields.
 function requestBox(ui){
- const pending=ui.records.find(r=>r.status==='submitted');
- if(st.confirming)return el('div',{class:'confirm-box'},
-  el('p',{},'Send a travel signature request for your I-20 to the international office? You get an email receipt now and another when it is signed.'),
-  el('div',{class:'actions'},el('button',{type:'button',class:'primary',onclick:()=>sendRequest(ui)},'Send request'),
-   el('button',{type:'button',onclick:()=>{st.confirming=false;rerender(ui);}},'Not now')));
- return el('div',{class:'actions'},el('button',{type:'button',class:pending?'':'primary',onclick:()=>{st.confirming=true;st.notice=null;rerender(ui);}},'Request travel signature'));
+ const pending=ui.records.find(r=>r.status==='submitted'),doc=ui.aux.status?.documents?.[0];
+ const days=ui.records[0]?.business_days;
+ if(st.confirming)return el('form',{class:'eform',onsubmit:e=>{e.preventDefault();sendRequest(ui);}},
+  el('h3',{},'F-1 Travel Signature Request'),el('small',{},'(*) Information required'),
+  doc?metadata('Student',doc.holder_name):null,doc?metadata('Document','Form I-20, '+doc.school):null,
+  el('label',{class:'cert'},el('input',{type:'checkbox',required:true}),el('span',{},'I have checked that my US address and phone number on file are current. *')),
+  el('label',{class:'cert'},el('input',{type:'checkbox',required:true}),el('span',{},'I understand the office signs '+(days?'within '+days+' business days':'within its stated processing time')+' (weekends and office holidays do not count) and emails me when my I-20 is ready. *')),
+  el('div',{class:'actions'},el('button',{type:'submit',class:'primary'},'Submit'),
+   el('button',{type:'button',onclick:()=>{st.confirming=false;rerender(ui);}},'Cancel')));
+ return el('div',{class:'actions'},el('button',{type:'button',class:pending?'':'primary',onclick:()=>{st.confirming=true;st.notice=null;ui.navigate('documents').catch(ui.error);}},'Request travel signature'));
 }
-const noticeLine=()=>st.notice?el('p',{class:'notice '+(st.notice.ok?'ok':'warn'),role:'status'},st.notice.text):null;
+const noticeLine=()=>st.notice?el('div',{class:'submitted '+(st.notice.ok?'ok':'warn'),role:'status'},el('strong',{},st.notice.head.toUpperCase()),el('p',{},st.notice.text)):null;
 
 function signatureCard(s,current){
  return el('article',{class:'sig '+s.status+(current?' current':'')},
@@ -82,14 +91,15 @@ Object.assign(config,{
   {id:'documents',label:'I-20 & signature',symbol:'◎',filter:()=>false,count:false},
   {id:'requests',label:'My requests',symbol:'✉',filter:()=>false,count:false}
  ],
- renderList:(items,ui)=>ui.section==='documents'?documentPanel(ui):el('div',{class:'requests'},noticeLine(),...(ui.records.length?ui.records.map(requestRow):[el('div',{class:'empty'},el('h3',{},'No requests yet'),el('p',{},'Use Request travel signature to send one.'))])),
+ // The e-form opens in the main column, above the I-20, as in the offices' portals.
+ renderList:(items,ui)=>ui.section==='documents'?el('div',{},st.confirming?requestBox(ui):null,documentPanel(ui)):el('div',{class:'requests'},noticeLine(),...(ui.records.length?ui.records.map(requestRow):[el('div',{class:'empty'},el('h3',{},'No requests yet'),el('p',{},'Use Request travel signature to send one.'))])),
  emptyView:ui=>{
   const doc=ui.aux.status?.documents?.[0],pending=ui.records.find(r=>r.status==='submitted');
   return el('div',{class:'empty next-step'},
    el('h3',{},pending?'Your request is in processing':'Need a new travel signature?'),
    el('p',{},pending?'Expected by '+day(pending.due_on)+'. The office emails you when your I-20 is signed.':
     'The office signs within a set number of business days; weekends and office holidays do not count. You get an email when it is received and when it is signed.'),
-   requestBox(ui),
+   st.confirming?el('p',{class:'muted'},'Fill in the request form on the left.'):requestBox(ui),
    doc?el('small',{},'One request at a time: asking again while one is in processing does not send a new one.'):null);
  },
  sectionAfter:()=>null
@@ -112,6 +122,12 @@ body[data-app=passage] #records{padding:0 26px 30px}
 .sig-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.sig-head strong{font-size:14px}
 .request .metadata-line{padding:7px 0}.request .metadata-line:last-of-type{border-bottom:0}
 .next-step .actions{justify-content:center;margin:18px 0 12px}
+.eform{display:grid;gap:10px;margin:16px 0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;font-size:13px;color:var(--ink,#2b3545)}
+.eform h3{font-size:15px;margin:0;color:#2b3545}.eform .metadata-line{padding:6px 0}
+.cert{display:flex;gap:9px;align-items:flex-start;line-height:1.5}.cert input{width:auto;flex:none;margin-top:3px}
+.eform .actions{justify-content:flex-start;margin:4px 0 0}
+.submitted{display:grid;gap:6px;margin:6px 0 4px;padding:12px 16px;border-radius:10px;font-size:13px;line-height:1.6}
+.submitted strong{letter-spacing:.04em;font-size:12px}.submitted.ok{background:#eaf6ef;color:#1f6b43}.submitted.warn{background:#fff4e5;color:#8a4b0f}
 .confirm-box{margin:16px 0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;font-size:13px;line-height:1.6;color:var(--ink,#2b3545)}
 .confirm-box .actions{justify-content:flex-start;margin:12px 0 0}
 .requests>.notice{margin:6px 0 4px}

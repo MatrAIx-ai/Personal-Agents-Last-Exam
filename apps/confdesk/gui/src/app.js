@@ -49,7 +49,13 @@ async function toItems(ui){
 }
 async function confirmRegistration(ui){
  wz.message=null;
- try{await ui.perform('confdesk.register.confirm',{preview_id:wz.preview.preview_id,payment_label:wz.payment});resetWizard();await ui.navigate('registration');}
+ const send=()=>ui.perform('confdesk.register.confirm',{preview_id:wz.preview.preview_id,payment_label:wz.payment});
+ try{
+  // Another change since the page last read the desk (for example the clock) only makes the page's
+  // version stale; read again and send once more, so the desk itself answers.
+  try{await send();}catch(e){if(e.code!=='stale_version')throw e;const keep={...wz};await ui.refresh();Object.assign(wz,keep);await send();}
+  resetWizard();await ui.navigate('registration');
+ }
  catch(e){
   wz.message=e.message;
   // An expired or outdated preview cannot be confirmed; start again from the items with a fresh one.
@@ -74,7 +80,9 @@ function wizard(ui){
   el('div',{class:'who'},metadata('Name',r?.attendee?.name_on_file),metadata('Organisation',r?.attendee?.affiliation)),
   el('div',{class:'wz-actions'},next('Next',()=>toItems(ui))));
  else if(wz.step===2)body=el('div',{class:'wz-body'},
-  el('h3',{},'Event and item selection'),el('p',{class:'muted'},c.short_name+' · '+c.city+' · '+day(c.starts_on)+' to '+day(c.ends_on)),
+  el('h3',{},'Event and item selection'),
+  el('div',{class:'status-box'},el('h4',{},'Participant status information'),el('span',{},'Registration date: '+wall(wz.preview.previewed_at)),el('span',{},'Participant status: Author, paper #'+p.paper.number)),
+  el('p',{class:'muted'},c.short_name+' · '+c.city+' · '+day(c.starts_on)+' to '+day(c.ends_on)),
   feeTable(wz.preview),el('small',{},'This price is held until '+wall(wz.preview.expires_at)+'. Registration closes '+wall(c.registration.closes_at)+'.'),
   el('div',{class:'wz-actions'},back(),next('Next',()=>{wz.step=3;rerender(ui);})));
  else if(wz.step===3)body=el('div',{class:'wz-body'},
@@ -86,9 +94,12 @@ function wizard(ui){
   const buy=next('Confirm purchase',()=>confirmRegistration(ui),!wz.agree);
   body=el('div',{class:'wz-body'},
    el('h3',{},'Confirm registration'),
-   el('div',{class:'who'},metadata('Participant',r?.attendee?.name_on_file),metadata('Organisation',r?.attendee?.affiliation),
-    metadata('Status','Author · paper #'+p.paper.number),metadata('Payment',wz.payment)),
+   el('p',{class:'confirm-note'},'Please confirm your entries with Confirm purchase. Only then are you registered.'),
+   el('div',{class:'status-box'},el('h4',{},'Name and organization'),el('strong',{},r?.attendee?.name_on_file||''),el('span',{},r?.attendee?.affiliation||'')),
+   el('div',{class:'status-box'},el('h4',{},'Participant status information'),el('span',{},'Registration date: '+wall(wz.preview.previewed_at)),el('span',{},'Status: Author, paper #'+p.paper.number)),
    feeTable(wz.preview),
+   el('div',{class:'status-box'},el('h4',{},'Payment details'),el('span',{},wz.payment)),
+   el('h4',{class:'terms-head'},'Confirmation of registration terms'),
    el('label',{class:'terms'},box,el('span',{},'I confirm the details above and agree to pay the fee shown with this payment method. The registration covers one presenting author; a paper without an author registration by the deadline is removed from the program.')),
    el('div',{class:'wz-actions'},back(),buy));
  }
@@ -148,6 +159,8 @@ function nextStep(ui){
 Object.assign(config,{
  symbol:'✎',searchLabel:'Search letters',initialSection:'registration',
  load:async ui=>{
+  // A refresh reads the desk again, so an earlier refusal no longer applies.
+  wz.message=null;
   const aux={
    conference:ui.has('confdesk.conference.get')?(await ui.call('confdesk.conference.get',{})).conference:null,
    paper:ui.has('confdesk.paper.status')?await ui.call('confdesk.paper.status',{}):null,
@@ -211,6 +224,10 @@ body[data-app=confdesk] #records{padding:0 26px 30px}
 .terms{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5;padding:10px 12px;background:#f7f8fb;border-radius:10px}
 .terms input{margin-top:3px}
 .wz-actions{display:flex;gap:8px;justify-content:flex-end}
+body[data-app=confdesk] .empty>button{margin-top:16px}
+.status-box{display:grid;gap:3px;padding:10px 12px;border-radius:8px;background:#f4f6fa;font-size:13px}
+.status-box h4,.terms-head{margin:0 0 2px;font-size:12px;font-weight:650;color:#24427a;text-transform:uppercase;letter-spacing:.04em}
+.confirm-note{margin:0;padding:8px 12px;border-radius:8px;background:#fff8d6;color:#5f4b00;font-size:13px}
 .alert{padding:10px 14px;border-radius:10px;background:#fdf0ee;color:#9b3326;font-size:13px;margin:0}
 .muted{color:var(--muted)}
 .letters{display:grid;gap:14px;padding-top:6px}
