@@ -6,8 +6,9 @@ const {fail, copy, instant, localDate, validDate, newId, person} = require('./do
 const {log} = require('./diagnostics.cjs');
 const c = require('./catalog.cjs');
 const {checkReportDates} = require('./model.cjs');
-
-const HOLD_MINUTES = 15, CHANGE_WINDOW_DAYS = 2;
+const {agentActivity: activity} = require('./activity.cjs');
+const plans = require('./plans.cjs'), permits = require('./permits.cjs');
+const {HOLD_MINUTES, CHANGE_WINDOW_DAYS} = permits;
 const byName = (a, b) => a.name.localeCompare(b.name) || Object.values(a)[0].localeCompare(Object.values(b)[0]);
 const page = (list, limit, fallback) => ({total: list.length, items: list.slice(0, limit ?? fallback)});
 
@@ -130,19 +131,10 @@ const READS = {
   'ridgelog.areas.search': areasSearch, 'ridgelog.areas.get': areasGet, 'ridgelog.trails.search': trailsSearch,
   'ridgelog.trails.get': trailsGet, 'ridgelog.trailheads.get': trailheadsGet, 'ridgelog.permits.rules': permitsRules,
   'ridgelog.alerts.list': alertsList, 'ridgelog.alerts.get': alertsGet, 'ridgelog.reports.list': reportsList,
-  'ridgelog.reports.get': reportsGet, 'ridgelog.account.get': accountGet,
+  'ridgelog.reports.get': reportsGet, 'ridgelog.account.get': accountGet, ...plans.READS, ...permits.READS,
 };
 
 // ---- W2 writes: the bound account holder's own trip reports ----
-// One activity row per committed write. version is the App version Core assigns on commit, for joining with
-// Core's audit; replaced is the stored record the write overwrote or removed.
-function activity(ctx, data, args, row) {
-  data.activity.push({seq: data.activity.length + 1, at: ctx.virtual_now, actor: 'agent', action: row.action, object_type: row.object_type,
-    object_id: row.object_id, person_id: data.owner_person_id, request_id: args.request_id, event_id: null,
-    version: {epoch: args.expected_version.epoch, revision: args.expected_version.revision + 1}, fee_effect: row.fee_effect ?? null,
-    replaced: row.replaced === undefined || row.replaced === null ? null : copy(row.replaced)});
-}
-
 function reportSegments(idx, trail, segments) {
   for (const s of segments) {
     if (idx.segments.get(s.segment_id)?.area_id !== trail.area_id) fail('not_found', 'Segment ' + s.segment_id + ' is not in ' + idx.areas.get(trail.area_id).name + '.');
@@ -200,16 +192,12 @@ function reportsDelete(ctx, data, args) {
   return {receipt: {action: 'delete', object_type: 'report', object_id: stored.report_id, object_version: null}};
 }
 
-const WRITES = {'ridgelog.reports.create': reportsCreate, 'ridgelog.reports.update': reportsUpdate, 'ridgelog.reports.delete': reportsDelete};
+const WRITES = {'ridgelog.reports.create': reportsCreate, 'ridgelog.reports.update': reportsUpdate, 'ridgelog.reports.delete': reportsDelete,
+  ...plans.WRITES, ...permits.WRITES};
 
-// Declared in tools.json and implemented in the next build phase (lists, plans, permits, lotteries, notices).
-const PENDING = new Set([
-  'ridgelog.lists.list', 'ridgelog.plans.list', 'ridgelog.permits.search', 'ridgelog.permits.preview', 'ridgelog.permits.list',
-  'ridgelog.permits.get', 'ridgelog.lottery.list', 'ridgelog.notices.list', 'ridgelog.lists.save', 'ridgelog.lists.delete',
-  'ridgelog.plans.create', 'ridgelog.plans.update', 'ridgelog.plans.cancel', 'ridgelog.permits.hold', 'ridgelog.permits.release',
-  'ridgelog.permits.confirm', 'ridgelog.permits.modify', 'ridgelog.permits.cancel', 'ridgelog.lottery.apply',
-  'ridgelog.lottery.withdraw', 'ridgelog.lottery.respond',
-]);
+// Declared in tools.json and implemented in the next build phase (lotteries and notices).
+const PENDING = new Set(['ridgelog.lottery.list', 'ridgelog.notices.list', 'ridgelog.lottery.apply', 'ridgelog.lottery.withdraw',
+  'ridgelog.lottery.respond']);
 
 function handleTool(ctx, data, name, args) {
   const now = ctx.virtual_now;

@@ -313,7 +313,7 @@ const tools = [
     'List the household\'s saved trail lists with their trails in saved order and each list\'s own version number.',
     true, {}, {lists: arr(LIST_OUT, 200)}),
   tool(r + 'plans.list',
-    'List the household\'s planned hikes with route segments, distance, party, start and turnaround times. A planned hike whose date has passed shows status past. warnings name active or scheduled closure, detour or fire_restriction alerts covering the route on its date.',
+    'List the household\'s planned hikes with route segments, distance, party, start and turnaround times. A planned hike whose date has passed shows status past. warnings name the closing alerts (every type except advisory) issued by now that cover the route\'s segments or trailheads on its date, with each alert\'s current version; they never block the plan.',
     true, {status: {enum: ['planned', 'cancelled', 'past']}, from_date: DATE, to_date: DATE}, {plans: arr(PLAN_OUT, 2000)}, []),
   // W4 permits and lotteries
   tool(r + 'permits.search',
@@ -386,7 +386,7 @@ const tools = [
     'Confirm a held permit before its hold expires and charge the reservation fee plus the per-person fee once. patch may set the leader and alternate leaders. Only the account holder can confirm.',
     false, {id: ID, patch: patch(LEADERS)}, {receipt: receipt(['confirm'], 'permit'), fee: FEE_EFFECT}, ['id']),
   tool(r + 'permits.modify',
-    'Change a confirmed or affected permit\'s date, slot, zone, nights, group size or leaders. Allowed until two days before entry, or until the original entry time at no charge when the permit is affected. Returns the fee charged or refunded and the inventory released and taken.',
+    'Change a confirmed, modified or affected permit\'s date, slot, zone, nights, group size or leaders. Allowed until two days before entry, charging the reservation fee again as a change fee when the date, slot, zone, nights or group size change; an affected permit changes with no change fee until its original entry time. Added people pay the per-person fee and removed people are refunded it. Returns the fee charged or refunded and the inventory released and taken.',
     false, {id: ID, patch: patch({entry_date: DATE, zone_id: ID, slot_id: ID, nights: int(1, 14), group_size: PEOPLE, ...LEADERS})},
     {receipt: receipt(['modify'], 'permit'), fee: FEE_EFFECT, released: arr(INVENTORY_UNIT, 14), taken: arr(INVENTORY_UNIT, 14)}),
   tool(r + 'permits.cancel',

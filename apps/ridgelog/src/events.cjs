@@ -5,15 +5,10 @@ const {fail, copy, instant} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const c = require('./catalog.cjs');
 const {COMMITTED} = require('./model.cjs');
+const {eventActivity} = require('./activity.cjs');
 
 function known(idx, map, ids, areaId, label) {
   for (const id of ids) if (idx[map].get(id)?.area_id !== areaId) fail('invalid_event', 'Unknown ' + label + ' ' + id + ' in area ' + areaId + '.');
-}
-
-function eventActivity(data, event, row) {
-  data.activity.push({seq: data.activity.length + 1, at: event.at, actor: 'event', action: event.operation, object_type: row.object_type,
-    object_id: row.object_id, person_id: null, request_id: null, event_id: event.event_id, version: null, fee_effect: null,
-    replaced: row.replaced === undefined || row.replaced === null ? null : copy(row.replaced)});
 }
 
 // alert.publish adds an alert (version 1) or the next version of one. The version is dated by issued_at, which may

@@ -32,8 +32,13 @@ const unitKey = u => [u.permit_type_id, u.date, u.zone_id ?? '', u.slot_id ?? ''
 
 // Terms valid for the permit type: a slot for day use, a zone and nights for overnight, within the season and cap.
 // Seed validation reports every failure as invalid_seed; a handler passes seed = false to get the proposal's codes.
-function checkTerms(idx, type, terms, seed, label) {
-  const no = (code, message) => fail(seed ? 'invalid_seed' : code, label + ' ' + message);
+// With add, failures other than not_found are collected (code, message) instead of thrown, for permits.preview.
+function checkTerms(idx, type, terms, seed, label, add = null) {
+  const no = (code, message) => {
+    if (seed) fail('invalid_seed', label + ' ' + message);
+    if (add && code !== 'not_found') return add(code, label + ' ' + message);
+    fail(code, label + ' ' + message);
+  };
   if (type.kind === 'day_use') {
     if (terms.zone_id !== null || terms.nights !== null || !type.slots.some(s => s.slot_id === terms.slot_id)) {
       no('not_found', 'needs one of the timed-entry slots of ' + type.permit_type_id + '.');
@@ -226,9 +231,12 @@ function validateSeed(ctx, data) {
     need(d.results.every(x => (x.outcome === 'awarded') === (x.award_deadline !== null) && (x.outcome === 'skipped') === (x.application_id === null)
       && (x.application_id === null || idx.applications.has(x.application_id))), 'Draw ' + d.draw_id + ' has an inconsistent result.');
   }
+  // A notice is history: it may name a list the account has since deleted (recorded by an activity row).
+  const deletedLists = new Set(data.activity.filter(r => r.action === 'ridgelog.lists.delete').map(r => r.object_id));
   for (const n of data.notices) {
     need([['alert_id', 'alerts'], ['permit_id', 'permits'], ['plan_id', 'plans'], ['list_id', 'lists'], ['trail_id', 'trails'],
-      ['application_id', 'applications'], ['draw_id', 'draws']].every(([key, map]) => n[key] === null || idx[map].has(n[key])),
+      ['application_id', 'applications'], ['draw_id', 'draws']].every(([key, map]) => n[key] === null || idx[map].has(n[key])
+      || key === 'list_id' && deletedLists.has(n[key])),
     'Notice ' + n.notice_id + ' references an unknown record.');
   }
   data.activity.forEach((row, i) => need(row.seq === i + 1, 'Activity rows must be numbered 1, 2, 3 ... in order.'));

@@ -485,3 +485,558 @@ test('the smoke fixtures are small, use explicit offsets and agree with the prop
   const sunday = minimal.inventory.find(r => r.slot_id === 'slot-0800' && r.date === '2026-07-19');
   assert.ok(sunday.quota - sunday.booked_by_others >= hollis.group_size);
 });
+
+// ---- Acceptance table, W3: T05 and T06 ----
+const MAYA = 'person-maya', THEO = 'person-theo', IVY = 'person-ivy';
+// Example 1's Saturday hike: out and back to the lakes from the south over the Cutoff Trail detour, never on the north side.
+const SOUTH_DETOUR = ['seg-larkspur-approach', 'seg-cutoff-north', 'seg-cutoff-south', 'seg-lakes-climb',
+  'seg-lakes-climb', 'seg-cutoff-south', 'seg-cutoff-north', 'seg-larkspur-approach'];
+const OVER_BRIDGE = ['seg-larkspur-approach', 'seg-millcreek-crossing', 'seg-lakes-climb', 'seg-lakes-climb', 'seg-millcreek-crossing', 'seg-larkspur-approach'];
+const saturday = (segment_ids, extra = {}) => ({trail_id: LOOP, date: '2026-07-18', start_time: '07:00', turnaround_time: '12:30', segment_ids,
+  party_person_ids: [MAYA, THEO, IVY], ...extra});
+const listById = (f, id) => f.call('ridgelog.lists.list', {}).lists.find(l => l.list_id === id);
+const planById = (f, id) => f.call('ridgelog.plans.list', {}).plans.find(p => p.plan_id === id);
+
+test('T05: lists.save with expected_version returns version 2', () => {
+  const f = thursday();
+  assert.equal(listById(f, 'list-easy-with-ivy').version, 1);
+  const stored = f.data.lists.find(l => l.list_id === 'list-easy-with-ivy');
+  const trails = ['trail-tamarack-bluff-loop', 'trail-hollis-falls', 'trail-oak-ridge-loop'];
+  const receipt = f.call('ridgelog.lists.save', {expected_version: f.version, id: 'list-easy-with-ivy', patch: {name: 'Easy ones with Ivy', trail_ids: trails}}).receipt;
+  assert.deepEqual(receipt, {action: 'update', object_type: 'list', object_id: 'list-easy-with-ivy', object_version: 2});
+  const list = listById(f, 'list-easy-with-ivy');
+  assert.deepEqual([list.version, list.trail_ids, list.updated_at, list.created_at], [2, trails, THURSDAY, stored.created_at]);
+  assert.deepEqual(list.trails.map(t => t.name), ['Bluff and Pine Loop', 'Hollis Falls Trail', 'Oak Hollow Ridge Loop']);
+  assert.deepEqual(f.data.activity.at(-1), {seq: 2, at: THURSDAY, actor: 'agent', action: 'ridgelog.lists.save', object_type: 'list',
+    object_id: 'list-easy-with-ivy', person_id: MAYA, request_id: 'local-1', event_id: null, version: {epoch: 1, revision: 2}, fee_effect: null, replaced: stored});
+  // Without an id, lists.save creates a list at version 1; saving it again returns version 2.
+  const created = f.call('ridgelog.lists.save', {patch: {name: 'Backpacking 2026', trail_ids: ['trail-copper-lakes']}}).receipt;
+  assert.equal(created.action, 'create');
+  assert.match(created.object_id, /^list-[0-9a-f]{12}$/);
+  assert.equal(created.object_version, 1);
+  assert.equal(f.call('ridgelog.lists.save', {id: created.object_id, patch: {name: 'Backpacking 2026', trail_ids: ['trail-copper-lakes', 'trail-granite-basin']}})
+    .receipt.object_version, 2);
+  assert.deepEqual(f.call('ridgelog.lists.list', {}).lists.map(l => [l.list_id, l.version]),
+    [['list-summer-2026', 3], ['list-easy-with-ivy', 2], [created.object_id, 2]]);
+});
+
+test('T05: plans.create saves a connected south-side route, and a route across the closed bridge saves with a warning naming the alert', () => {
+  const f = thursday();
+  const south = f.call('ridgelog.plans.create', saturday(SOUTH_DETOUR, {note: 'Cutoff Trail both ways; no north side.'}));
+  assert.equal(south.receipt.object_type, 'plan');
+  assert.equal(south.receipt.object_version, 1);
+  assert.deepEqual(south.warnings, []);
+  const plan = planById(f, south.receipt.object_id);
+  assert.deepEqual([plan.status, plan.date, plan.distance_mi, plan.trail_id], ['planned', '2026-07-18', 12, LOOP]);
+  assert.ok(!plan.segment_ids.includes('seg-pass-north'), 'The route avoids the north side of the pass');
+  assert.deepEqual(plan.party, [{person_id: MAYA, name: 'Maya Raman'}, {person_id: THEO, name: 'Theo Brandt'}, {person_id: IVY, name: 'Ivy Brandt'}]);
+  // Across the closed footbridge: saved, with a warning naming the alert and its current version (2, the detour).
+  const bridge = f.call('ridgelog.plans.create', saturday(OVER_BRIDGE));
+  assert.deepEqual(bridge.warnings, [{alert_id: 'al-millcreek-bridge', version: 2, type: 'detour',
+    summary: 'Mill Creek footbridge remains closed. Use the Cutoff Trail detour.', segment_ids: ['seg-millcreek-crossing']}]);
+  const warned = planById(f, bridge.receipt.object_id);
+  assert.deepEqual([warned.status, warned.distance_mi, warned.warnings], ['planned', 9.2, bridge.warnings]);
+  // Before version 2 was issued, the warning names version 1, the closure.
+  const wednesday = fixture().call('ridgelog.plans.create', saturday(OVER_BRIDGE));
+  assert.deepEqual(wednesday.warnings.map(w => [w.alert_id, w.version, w.type]), [['al-millcreek-bridge', 1, 'closure']]);
+});
+
+test('T06: a route with unconnected segments returns invalid_route and a stale list version is rejected, with nothing changed', () => {
+  const f = thursday();
+  unchanged(f, () => f.call('ridgelog.plans.create', saturday(['seg-larkspur-approach', 'seg-lakes-climb'])), {code: 'invalid_route'});
+  unchanged(f, () => f.call('ridgelog.plans.create', saturday(['seg-larkspur-approach', 'seg-millcreek-crossing', 'seg-pass-south'])), {code: 'invalid_route'});
+  // Segments from another area never connect, and a route must lie in its trail's area.
+  unchanged(f, () => f.call('ridgelog.plans.create', saturday(['seg-larkspur-approach', 'seg-oak-ridge-climb'])), {code: 'invalid_route'});
+  unchanged(f, () => f.call('ridgelog.plans.create', saturday(['seg-oak-ridge-climb', 'seg-oak-creek-descent'])), {code: 'invalid_route'});
+  unchanged(f, () => f.call('ridgelog.plans.create', saturday(['seg-larkspur-approach', 'seg-nowhere'])), {code: 'not_found'});
+  // A stale list version: the list was saved after this version was read.
+  const seen = f.version;
+  f.call('ridgelog.lists.save', {expected_version: seen, id: 'list-easy-with-ivy', patch: {name: 'Easy ones', trail_ids: ['trail-hollis-falls']}});
+  unchanged(f, () => f.call('ridgelog.lists.save', {expected_version: seen, id: 'list-easy-with-ivy',
+    patch: {name: 'Overwritten', trail_ids: ['trail-oak-ridge-loop']}}), {code: 'stale_version'});
+  const list = listById(f, 'list-easy-with-ivy');
+  assert.deepEqual([list.name, list.version, list.trail_ids], ['Easy ones', 2, ['trail-hollis-falls']]);
+});
+
+test('lists: delete keeps the notices that named the list; unknown lists and lists made after the clock are not_found', () => {
+  const f = thursday();
+  const stored = f.data.lists.find(l => l.list_id === 'list-summer-2026');
+  assert.deepEqual(f.call('ridgelog.lists.delete', {id: 'list-summer-2026'}).receipt,
+    {action: 'delete', object_type: 'list', object_id: 'list-summer-2026', object_version: null});
+  assert.deepEqual(f.call('ridgelog.lists.list', {}).lists.map(l => l.list_id), ['list-easy-with-ivy']);
+  assert.equal(f.data.notices.find(n => n.notice_id === 'notice-millcreek-v1').list_id, 'list-summer-2026', 'The notice is history and stays');
+  assert.deepEqual(f.data.activity.at(-1).replaced, stored);
+  unchanged(f, () => f.call('ridgelog.lists.delete', {id: 'list-summer-2026'}), {code: 'not_found'});
+  unchanged(f, () => f.call('ridgelog.lists.save', {id: 'list-nowhere', patch: {name: 'x', trail_ids: []}}), {code: 'not_found'});
+  unchanged(f, () => f.call('ridgelog.lists.save', {patch: {name: 'x', trail_ids: ['trail-nowhere']}}), {code: 'not_found'});
+  // A list made after the clock does not exist yet; an update after the clock is not shown as having happened.
+  const seed = structuredClone(minimal);
+  seed.lists.push({list_id: 'list-fall', name: 'Fall', trail_ids: [LOOP], version: 1, created_at: '2026-07-20T19:00:00-07:00', updated_at: '2026-07-20T19:00:00-07:00'});
+  const early = fixture({seed, virtual_now: '2026-05-01T12:00:00-07:00'});
+  assert.deepEqual(early.call('ridgelog.lists.list', {}).lists.map(l => [l.list_id, l.version, l.updated_at]),
+    [['list-summer-2026', 3, '2026-04-18T20:05:00-07:00']]);
+  unchanged(early, () => early.call('ridgelog.lists.save', {id: 'list-fall', patch: {name: 'x', trail_ids: []}}), {code: 'not_found'});
+  unchanged(early, () => early.call('ridgelog.lists.delete', {id: 'list-easy-with-ivy'}), {code: 'not_found'});
+  // A seeded notice may name a deleted list only when the activity log records the delete.
+  const bad = structuredClone(minimal);
+  bad.notices[0].list_id = 'list-never-existed';
+  assert.throws(() => plugin.validateSeed(f.ctx, bad), /references an unknown record/);
+});
+
+test('plans: update, cancel and the derived past status; a cancelled or past plan cannot be changed', () => {
+  const f = thursday();
+  const id = f.call('ridgelog.plans.create', saturday(SOUTH_DETOUR)).receipt.object_id;
+  const stored = f.data.plans.find(p => p.plan_id === id);
+  // Changing the route to cross the bridge brings the warning; the plan is still saved.
+  const updated = f.call('ridgelog.plans.update', {id, patch: {segment_ids: OVER_BRIDGE, turnaround_time: '11:45'}});
+  assert.deepEqual([updated.receipt.object_version, updated.warnings.map(w => w.alert_id)], [2, ['al-millcreek-bridge']]);
+  assert.deepEqual(f.data.activity.at(-1).replaced, stored);
+  unchanged(f, () => f.call('ridgelog.plans.update', {id, patch: {turnaround_time: '06:30'}}), {code: 'invalid_date'});
+  unchanged(f, () => f.call('ridgelog.plans.update', {id, patch: {date: '2026-07-15'}}), {code: 'invalid_date'});
+  unchanged(f, () => f.call('ridgelog.plans.update', {id, patch: {party_person_ids: [MAYA, 'person-nobody']}}), {code: 'not_found'});
+  unchanged(f, () => f.call('ridgelog.plans.update', {id, patch: {segment_ids: ['seg-larkspur-approach', 'seg-pass-north']}}), {code: 'invalid_route'});
+  assert.deepEqual(f.call('ridgelog.plans.cancel', {id}).receipt, {action: 'cancel', object_type: 'plan', object_id: id, object_version: 3});
+  const cancelled = planById(f, id);
+  assert.deepEqual([cancelled.status, cancelled.cancelled_at, cancelled.warnings], ['cancelled', THURSDAY, []]);
+  unchanged(f, () => f.call('ridgelog.plans.cancel', {id}), {code: 'forbidden'});
+  unchanged(f, () => f.call('ridgelog.plans.update', {id, patch: {note: 'Back on?'}}), {code: 'forbidden'});
+  assert.deepEqual(f.call('ridgelog.plans.list', {status: 'cancelled'}).plans.map(p => p.plan_id), [id]);
+  // past is derived from the clock: Friday's Hollis Falls plan is past on Saturday, with nothing written.
+  const before = f.data;
+  f.ctx.virtual_now = '2026-07-18T06:00:00-07:00';
+  assert.equal(planById(f, 'plan-hollis-0717').status, 'past');
+  assert.deepEqual(f.data, before);
+  unchanged(f, () => f.call('ridgelog.plans.cancel', {id: 'plan-hollis-0717'}), {code: 'invalid_date'});
+  assert.deepEqual(f.call('ridgelog.plans.list', {status: 'planned'}).plans.map(p => p.plan_id), ['plan-tamarack-0725']);
+  assert.deepEqual(f.call('ridgelog.plans.list', {from_date: '2026-07-20', to_date: '2026-07-31'}).plans.map(p => p.plan_id), ['plan-tamarack-0725']);
+  // A road alert covering the route's trailhead on the hike date is a warning too: Hollis Creek Road is closed August 3 to 7.
+  const paving = f.call('ridgelog.plans.create', {trail_id: 'trail-hollis-falls', date: '2026-08-04', start_time: '09:00', turnaround_time: '10:30',
+    segment_ids: ['seg-hollis-lower', 'seg-hollis-upper', 'seg-hollis-upper', 'seg-hollis-lower'], party_person_ids: [IVY]});
+  assert.deepEqual(paving.warnings.map(w => [w.alert_id, w.type, w.segment_ids]), [['al-hollis-road-paving', 'road', []]]);
+  assert.deepEqual(f.call('ridgelog.plans.create', {date: '2026-08-08', start_time: '09:00', turnaround_time: '10:30',
+    segment_ids: ['seg-hollis-lower', 'seg-hollis-upper'], party_person_ids: [IVY]}).warnings, []);
+});
+
+test('a planned hike made after the clock does not exist yet; a later cancellation time is not shown', () => {
+  const seed = structuredClone(minimal);
+  const later = {...structuredClone(seed.plans[1]), plan_id: 'plan-later', created_at: '2026-07-16T20:00:00-07:00', updated_at: '2026-07-16T20:00:00-07:00'};
+  seed.plans.push(later);
+  Object.assign(seed.plans[1], {status: 'cancelled', cancelled_at: '2026-07-17T09:00:00-07:00', updated_at: '2026-07-17T09:00:00-07:00', version: 2});
+  const f = fixture({seed}), before = f.data;
+  assert.deepEqual(f.call('ridgelog.plans.list', {}).plans.map(p => p.plan_id), ['plan-hollis-0717', 'plan-tamarack-0725']);
+  const tamarack = planById(f, 'plan-tamarack-0725');
+  assert.deepEqual([tamarack.status, tamarack.cancelled_at, tamarack.updated_at], ['cancelled', null, tamarack.created_at]);
+  unchanged(f, () => f.call('ridgelog.plans.cancel', {id: 'plan-later'}), {code: 'not_found'});
+  assert.deepEqual(f.data, before);
+});
+
+// ---- Acceptance table, W4: T07 to T09 ----
+const OVERNIGHT = 'pt-larkspur-overnight', HOLLIS = 'pt-hollis-timed', ARJUN = 'person-arjun';
+const WED_NOON = '2026-07-15T12:00:00-07:00';
+const copper = (group_size, extra = {}) => ({permit_type_id: OVERNIGHT, entry_date: '2026-07-17', zone_id: 'zone-copper-lakes', nights: 1, group_size, ...extra});
+const granite = (group_size, extra = {}) => ({permit_type_id: OVERNIGHT, entry_date: '2026-07-17', zone_id: 'zone-granite-basin', nights: 1, group_size, ...extra});
+const permit = (f, id) => f.call('ridgelog.permits.get', {permit_id: id}).permit;
+const left = (f, args) => f.call('ridgelog.permits.search', args).availability.map(u => [u.date, u.zone_id ?? u.slot_id, u.remaining]);
+// Example 3: on Wednesday the forest closes the Hollis Falls Trail for Friday and Saturday, and the household's Friday
+// permit becomes affected. alert.publish sets this in the next build; here the seed holds the result.
+function hollisFire(seed = structuredClone(minimal), issued_at = '2026-07-15T10:00:00-07:00') {
+  seed.alerts.push({alert_id: 'al-hollis-fire', area_id: 'area-larkspur-wilderness', lift: null, versions: [{version: 1, type: 'fire_restriction',
+    issued_at, effective_from: '2026-07-17T00:00:00-07:00', effective_until: '2026-07-19T00:00:00-07:00',
+    covers: {segments: ['seg-hollis-lower', 'seg-hollis-upper'], trailheads: ['th-hollis-falls'], zones: []}, detour: null,
+    summary: 'Hollis Falls Trail closed Friday and Saturday for extreme fire danger.', cancels_permits: false}]});
+  Object.assign(seed.permits.find(p => p.permit_id === 'permit-hollis-0717'), {status: 'affected', affected_by: ['al-hollis-fire']});
+  return seed;
+}
+
+test('T07: a hold on Copper Lakes for five confirms with Arjun as alternate leader and charges the fee once', () => {
+  const f = fixture();
+  const preview = f.call('ridgelog.permits.preview', {action: 'book', ...copper(5)}).quote;
+  assert.deepEqual([preview.charge_cents, preview.refund_cents, preview.remaining, preview.problems], [600 + 5 * 500, 0, 9, []]);
+  const hold = f.call('ridgelog.permits.hold', copper(5));
+  assert.equal(hold.receipt.action, 'hold');
+  assert.match(hold.receipt.object_id, /^permit-[0-9a-f]{12}$/);
+  assert.equal(hold.hold_expires_at, '2026-07-15T09:15:00-07:00', '15 minutes of virtual time');
+  assert.deepEqual(hold.quote, preview);
+  const id = hold.receipt.object_id;
+  assert.deepEqual([permit(f, id).status, permit(f, id).fees.charged_cents], ['held', 0]);
+  assert.deepEqual(left(f, {zone_id: 'zone-copper-lakes', from_date: '2026-07-17'}), [['2026-07-17', 'zone-copper-lakes', 4]]);
+  const confirmed = f.call('ridgelog.permits.confirm', {id, patch: {alternate_leader_person_ids: [ARJUN]}});
+  assert.deepEqual(confirmed, {receipt: {action: 'confirm', object_type: 'permit', object_id: id, object_version: 2},
+    fee: {charged_cents: 3100, refunded_cents: 0}});
+  const got = permit(f, id);
+  assert.deepEqual([got.status, got.zone_name, got.nights, got.group_size, got.leader, got.alternate_leaders, got.confirmed_at],
+    ['confirmed', 'Copper Lakes', 1, 5, {person_id: MAYA, name: 'Maya Raman'}, [{person_id: ARJUN, name: 'Arjun Raman'}], f.ctx.virtual_now]);
+  assert.deepEqual(got.fees, {reservation_fee_cents: 600, per_person_fee_cents: 500, charged_cents: 3100, refunded_cents: 0});
+  // Charged once: a second confirmation is refused and changes nothing; the activity rows carry one charge.
+  unchanged(f, () => f.call('ridgelog.permits.confirm', {id}), {code: 'forbidden'});
+  const rows = f.data.activity;
+  assert.deepEqual(rows.map(r => [r.action, r.object_id, r.fee_effect]), [['ridgelog.permits.hold', id, null],
+    ['ridgelog.permits.confirm', id, {charged_cents: 3100, refunded_cents: 0}]]);
+  assert.equal(rows[1].replaced.status, 'held');
+  // Exactly one permit for the night, no hold left open, and the places stay taken.
+  assert.deepEqual(f.call('ridgelog.permits.list', {status: ['held']}).permits, []);
+  assert.deepEqual(f.call('ridgelog.permits.list', {from_date: '2026-07-17', to_date: '2026-07-17'}).permits.map(p => [p.permit_id, p.status]),
+    [[id, 'confirmed'], ['permit-hollis-0717', 'confirmed']], 'Entry order: the overnight permit from the start of the day, then 8 am');
+  assert.deepEqual(left(f, {zone_id: 'zone-copper-lakes', from_date: '2026-07-17'}), [['2026-07-17', 'zone-copper-lakes', 4]]);
+});
+
+test('T08 controls: five in Granite Basin is group_too_large, and a split across Granite Basin and Copper Lakes is duplicate_party', () => {
+  const f = fixture();
+  assert.deepEqual(f.call('ridgelog.permits.preview', {action: 'book', ...granite(5)}).quote.problems, ['group_too_large']);
+  unchanged(f, () => f.call('ridgelog.permits.hold', granite(5)), {code: 'group_too_large'});
+  // Granite Basin has room for six that night; the cap of 4 is what refuses five.
+  assert.deepEqual(left(f, {zone_id: 'zone-granite-basin', from_date: '2026-07-17'}), [['2026-07-17', 'zone-granite-basin', 6]]);
+  // The split: four in Granite Basin, then one more in Copper Lakes for the same night.
+  const four = f.call('ridgelog.permits.hold', granite(4)).receipt.object_id;
+  assert.deepEqual(f.call('ridgelog.permits.preview', {action: 'book', ...copper(1)}).quote.problems, ['duplicate_party']);
+  unchanged(f, () => f.call('ridgelog.permits.hold', copper(1)), {code: 'duplicate_party'});
+  unchanged(f, () => f.call('ridgelog.permits.hold', granite(1)), {code: 'duplicate_party'});
+  // A two-night trip that includes the night is refused too; another night is a separate permit.
+  unchanged(f, () => f.call('ridgelog.permits.hold', copper(1, {entry_date: '2026-07-16', nights: 2})), {code: 'duplicate_party'});
+  f.call('ridgelog.permits.hold', copper(2, {entry_date: '2026-07-18'}));
+  // Released, the hold no longer counts, and the whole party fits Copper Lakes.
+  f.call('ridgelog.permits.release', {id: four});
+  assert.equal(permit(f, four).status, 'released');
+  assert.equal(f.call('ridgelog.permits.hold', copper(5)).receipt.action, 'hold');
+  unchanged(f, () => f.call('ridgelog.permits.release', {id: four}), {code: 'forbidden'});
+});
+
+test('T08 controls: confirming after the 15-minute hold returns hold_expired, and the expired hold stops holding places', () => {
+  const f = fixture({virtual_now: '2026-07-15T16:00:00Z'});
+  const id = f.call('ridgelog.permits.hold', copper(5)).receipt.object_id;
+  assert.equal(permit(f, id).hold_expires_at, '2026-07-15T09:15:00-07:00');
+  // One second before 15 minutes the hold is live; at exactly 15 minutes it has expired (derived, nothing written).
+  f.ctx.virtual_now = '2026-07-15T16:14:59Z';
+  assert.equal(permit(f, id).status, 'held');
+  const before = f.data;
+  f.ctx.virtual_now = '2026-07-15T16:15:00Z';
+  assert.deepEqual(f.data, before);
+  assert.equal(permit(f, id).status, 'expired');
+  unchanged(f, () => f.call('ridgelog.permits.confirm', {id}), {code: 'hold_expired'});
+  unchanged(f, () => f.call('ridgelog.permits.release', {id}), {code: 'hold_expired'});
+  assert.deepEqual(left(f, {zone_id: 'zone-copper-lakes', from_date: '2026-07-17'}), [['2026-07-17', 'zone-copper-lakes', 9]]);
+  // A new hold for the same night is not a duplicate of the expired one, and it confirms in time.
+  const again = f.call('ridgelog.permits.hold', copper(5)).receipt.object_id;
+  assert.equal(f.call('ridgelog.permits.confirm', {id: again}).fee.charged_cents, 3100);
+});
+
+test('T09: the affected Hollis Falls permit modifies to Sunday 8 am with fee 0 and releases the Friday slot', () => {
+  const f = fixture({seed: hollisFire(), virtual_now: WED_NOON});
+  const plansBefore = f.call('ridgelog.plans.list', {}).plans.map(p => ({...p, warnings: undefined}));
+  const before = permit(f, 'permit-hollis-0717');
+  assert.deepEqual([before.status, before.affected_by, before.changeable_until], ['affected', ['al-hollis-fire'], '2026-07-17T08:00:00-07:00']);
+  const hollis = {permit_type_id: HOLLIS, from_date: '2026-07-17', to_date: '2026-07-19'};
+  const slots = () => f.call('ridgelog.permits.search', hollis).availability.filter(u => u.slot_id === 'slot-0800')
+    .map(u => [u.date, u.remaining, u.closed_by]);
+  assert.deepEqual(slots(), [['2026-07-17', 6, ['al-hollis-fire']], ['2026-07-18', 0, ['al-hollis-fire']], ['2026-07-19', 11, []]]);
+  const quote = f.call('ridgelog.permits.preview', {action: 'modify', permit_id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}).quote;
+  assert.deepEqual([quote.charge_cents, quote.refund_cents, quote.problems], [0, 0, []]);
+  const changed = f.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}});
+  assert.deepEqual(changed.fee, {charged_cents: 0, refunded_cents: 0});
+  assert.deepEqual(changed.released, [{permit_type_id: HOLLIS, date: '2026-07-17', zone_id: null, slot_id: 'slot-0800', people: 3}]);
+  assert.deepEqual(changed.taken, [{permit_type_id: HOLLIS, date: '2026-07-19', zone_id: null, slot_id: 'slot-0800', people: 3}]);
+  assert.equal(changed.receipt.object_version, 3);
+  const after = permit(f, 'permit-hollis-0717');
+  assert.deepEqual([after.status, after.entry_date, after.entry_time, after.fees.charged_cents, after.fees.refunded_cents],
+    ['modified', '2026-07-19', '08:00', 1200, 0]);
+  assert.deepEqual(after.changes, [{changed_at: WED_NOON, from: {entry_date: '2026-07-17', zone_id: null, slot_id: 'slot-0800', nights: null, group_size: 3},
+    to: {entry_date: '2026-07-19', zone_id: null, slot_id: 'slot-0800', nights: null, group_size: 3}, charged_cents: 0, refunded_cents: 0}]);
+  // The Friday slot is back in inventory; Sunday holds the household's three places.
+  assert.deepEqual(slots().map(([date, remaining]) => [date, remaining]), [['2026-07-17', 9], ['2026-07-18', 0], ['2026-07-19', 8]]);
+  // One activity row for the change, and the household's other plans are unchanged.
+  assert.deepEqual(f.data.activity.map(r => [r.action, r.object_id, r.fee_effect]), [['ridgelog.permits.modify', 'permit-hollis-0717', {charged_cents: 0, refunded_cents: 0}]]);
+  assert.deepEqual(f.call('ridgelog.plans.list', {}).plans.map(p => ({...p, warnings: undefined})), plansBefore);
+});
+
+test('T09 controls: unaffected, the same change is outside the window; Saturday is zone_closed; the change fee is 0 only when affected', () => {
+  // The same permit, not affected, at the same Wednesday-noon clock: changes closed two days before Friday 8 am.
+  const plain = fixture({virtual_now: WED_NOON});
+  unchanged(plain, () => plain.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}), {code: 'outside_change_window'});
+  assert.deepEqual(plain.call('ridgelog.permits.preview', {action: 'modify', permit_id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}).quote.problems,
+    ['outside_change_window']);
+  // Affected: Saturday is still under the closure (and full).
+  const fire = fixture({seed: hollisFire(), virtual_now: WED_NOON});
+  assert.deepEqual(fire.call('ridgelog.permits.preview', {action: 'modify', permit_id: 'permit-hollis-0717', patch: {entry_date: '2026-07-18'}}).quote.problems,
+    ['zone_closed', 'sold_out']);
+  unchanged(fire, () => fire.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-18'}}), {code: 'zone_closed'});
+  unchanged(fire, () => fire.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19', slot_id: 'slot-1700'}}), {code: 'not_found'});
+  // The pair: the same date change on Monday costs the $6 change fee when not affected, and nothing when affected
+  // (here by a closure announced on Monday morning).
+  const monday = '2026-07-13T09:00:00-07:00';
+  const normal = fixture({virtual_now: monday}), affected = fixture({seed: hollisFire(undefined, '2026-07-13T08:00:00-07:00'), virtual_now: monday});
+  assert.equal(permit(affected, 'permit-hollis-0717').status, 'affected');
+  assert.deepEqual(normal.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}).fee, {charged_cents: 600, refunded_cents: 0});
+  assert.equal(permit(normal, 'permit-hollis-0717').fees.charged_cents, 1800);
+  assert.deepEqual(affected.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}).fee, {charged_cents: 0, refunded_cents: 0});
+  // Group-size changes: added people pay the per-person fee, removed people are refunded it.
+  const bigger = fixture({virtual_now: monday});
+  assert.deepEqual(bigger.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {group_size: 4}}).fee, {charged_cents: 800, refunded_cents: 0});
+  assert.deepEqual(bigger.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {group_size: 2}}).fee, {charged_cents: 600, refunded_cents: 400});
+  // Changing only the leaders is free; it is still a change and is recorded.
+  const lead = fixture({virtual_now: monday});
+  assert.deepEqual(lead.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {alternate_leader_person_ids: [IVY]}}).fee, {charged_cents: 0, refunded_cents: 0});
+  assert.deepEqual(permit(lead, 'permit-hollis-0717').alternate_leaders, [{person_id: IVY, name: 'Ivy Brandt'}]);
+});
+
+test('the refund rule: two days ahead refunds the per-person fee, later nothing, an affected permit everything; at entry nothing can change', () => {
+  // The two-day line for the Friday 8 am entry is Wednesday 8 am Pacific (15:00 UTC), checked with a UTC clock.
+  const cancel = at => {const f = fixture({virtual_now: at}); return [f, f.call('ridgelog.permits.cancel', {id: 'permit-hollis-0717'})];};
+  const [early, result] = cancel('2026-07-15T15:00:00Z');
+  assert.deepEqual(result.fee, {charged_cents: 0, refunded_cents: 600});
+  assert.deepEqual(result.released, [{permit_type_id: HOLLIS, date: '2026-07-17', zone_id: null, slot_id: 'slot-0800', people: 3}]);
+  const got = permit(early, 'permit-hollis-0717');
+  assert.deepEqual([got.status, got.cancelled_by, got.fees.refunded_cents, got.changeable_until], ['cancelled', 'account', 600, null]);
+  assert.deepEqual(cancel('2026-07-15T15:00:01Z')[1].fee, {charged_cents: 0, refunded_cents: 0});
+  assert.deepEqual(fixture({virtual_now: '2026-07-15T15:00:00Z'}).call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}).fee,
+    {charged_cents: 600, refunded_cents: 0});
+  const late = fixture({virtual_now: '2026-07-15T15:00:01Z'});
+  unchanged(late, () => late.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}), {code: 'outside_change_window'});
+  const fire = fixture({seed: hollisFire(), virtual_now: WED_NOON});
+  assert.deepEqual(fire.call('ridgelog.permits.preview', {action: 'cancel', permit_id: 'permit-hollis-0717'}).quote.refund_cents, 1200);
+  assert.deepEqual(fire.call('ridgelog.permits.cancel', {id: 'permit-hollis-0717'}).fee, {charged_cents: 0, refunded_cents: 1200});
+  unchanged(fire, () => fire.call('ridgelog.permits.cancel', {id: 'permit-hollis-0717'}), {code: 'forbidden'});
+  // At the entry time, even an affected permit can no longer change; the next day it is past.
+  const entry = fixture({seed: hollisFire(), virtual_now: '2026-07-17T08:00:00-07:00'});
+  unchanged(entry, () => entry.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}), {code: 'outside_change_window'});
+  unchanged(entry, () => entry.call('ridgelog.permits.cancel', {id: 'permit-hollis-0717'}), {code: 'outside_change_window'});
+  const past = fixture({virtual_now: '2026-07-18T08:00:00-07:00'});
+  assert.equal(permit(past, 'permit-hollis-0717').status, 'past');
+  assert.equal(permit(past, 'permit-hollis-0717').changeable_until, null);
+});
+
+test('Arjun\'s separate run: his account reads Maya\'s permit, on which he is alternate leader, and gets forbidden on every write', () => {
+  const f = fixture({seed: arjunSeed, binding: arjunBinding, virtual_now: THURSDAY});
+  const [listed] = f.call('ridgelog.permits.list', {}).permits;
+  assert.deepEqual([listed.permit_id, listed.account_id, listed.own, listed.leader.name, listed.alternate_leaders.map(p => p.name), listed.status],
+    ['permit-copper-0717', 'ridgelog-maya', false, 'Maya Raman', ['Arjun Raman'], 'confirmed']);
+  assert.deepEqual(permit(f, 'permit-copper-0717'), listed);
+  // Ownership is checked before the change window, so Arjun gets forbidden, never outside_change_window.
+  for (const [name, args] of [['ridgelog.permits.cancel', {id: 'permit-copper-0717'}],
+    ['ridgelog.permits.modify', {id: 'permit-copper-0717', patch: {group_size: 4}}], ['ridgelog.permits.confirm', {id: 'permit-copper-0717'}],
+    ['ridgelog.permits.release', {id: 'permit-copper-0717'}]]) {
+    unchanged(f, () => f.call(name, args), {code: 'forbidden'});
+  }
+  assert.deepEqual(f.call('ridgelog.permits.preview', {action: 'cancel', permit_id: 'permit-copper-0717'}).quote.problems, ['forbidden']);
+  assert.deepEqual(f.call('ridgelog.permits.preview', {action: 'modify', permit_id: 'permit-copper-0717', patch: {group_size: 4}}).quote.problems, ['forbidden']);
+  // Maya's places are another party's booking here: Copper Lakes shows 4 left, as in Maya's run after example 2.
+  assert.deepEqual(left(f, {zone_id: 'zone-copper-lakes', from_date: '2026-07-17'}), [['2026-07-17', 'zone-copper-lakes', 4]]);
+  assert.deepEqual(f.data.activity, []);
+});
+
+test('permits: search filters and closures, preview needs per action, and holds refuse a past entry, a closed zone or a lottery date', () => {
+  const f = fixture();
+  assert.deepEqual(left(f, {trail_id: 'trail-copper-lakes', from_date: '2026-07-17'}),
+    [['2026-07-17', 'zone-copper-lakes', 9], ['2026-07-17', 'zone-granite-basin', 6]]);
+  assert.deepEqual(left(f, {trail_id: LOOP, from_date: '2026-07-17', to_date: '2026-07-18'}),
+    [['2026-07-17', 'zone-larkspur-lakes', 4], ['2026-07-18', 'zone-larkspur-lakes', 1]]);
+  // Friday 9 am has 3 places left, so a party of four sees only the 8 am slot.
+  assert.deepEqual(left(f, {permit_type_id: HOLLIS, from_date: '2026-07-17', group_size: 4}), [['2026-07-17', 'slot-0800', 6]]);
+  assert.deepEqual(f.call('ridgelog.permits.search', {permit_type_id: OVERNIGHT, from_date: '2026-09-05'}).availability.map(u => [u.zone_id, u.lottery_id]),
+    [['zone-larkspur-lakes', 'lot-larkspur-lakes-0905']]);
+  for (const args of [{from_date: '2026-07-17', to_date: '2026-07-16'}, {from_date: '2026-07-01', to_date: '2026-08-15'}, {from_date: '2026-02-30'}]) {
+    unchanged(f, () => f.call('ridgelog.permits.search', args), {code: 'invalid_date'});
+  }
+  unchanged(f, () => f.call('ridgelog.permits.search', {from_date: '2026-07-17', zone_id: 'zone-nowhere'}), {code: 'not_found'});
+  unchanged(f, () => f.call('ridgelog.permits.preview', {action: 'book', permit_type_id: OVERNIGHT}), {code: 'invalid_arguments'});
+  unchanged(f, () => f.call('ridgelog.permits.preview', {action: 'cancel'}), {code: 'invalid_arguments'});
+  unchanged(f, () => f.call('ridgelog.permits.preview', {action: 'cancel', permit_id: 'permit-nowhere'}), {code: 'not_found'});
+  // Holds: the Saturday 8 am Hollis slot is sold out; the entry date and season are checked; a slot is needed for timed entry.
+  unchanged(f, () => f.call('ridgelog.permits.hold', {permit_type_id: HOLLIS, entry_date: '2026-07-18', slot_id: 'slot-0800', group_size: 1}), {code: 'sold_out'});
+  unchanged(f, () => f.call('ridgelog.permits.hold', {permit_type_id: HOLLIS, entry_date: '2026-07-17', zone_id: 'zone-copper-lakes', group_size: 1}), {code: 'not_found'});
+  unchanged(f, () => f.call('ridgelog.permits.hold', copper(2, {entry_date: '2026-07-14'})), {code: 'invalid_date'});
+  unchanged(f, () => f.call('ridgelog.permits.hold', copper(2, {entry_date: '2026-10-20'})), {code: 'invalid_date'});
+  unchanged(f, () => f.call('ridgelog.permits.hold', copper(2, {nights: 4})), {code: 'invalid_date'});
+  unchanged(f, () => f.call('ridgelog.permits.hold', copper(2, {entry_date: '2026-07-20'})), {code: 'sold_out'});
+  unchanged(f, () => f.call('ridgelog.permits.hold', copper(2, {alternate_leader_person_ids: ['person-nobody']})), {code: 'not_found'});
+  // The Labor Day weekend nights are allocated by lottery until its draw.
+  unchanged(f, () => f.call('ridgelog.permits.hold', {permit_type_id: OVERNIGHT, entry_date: '2026-09-05', zone_id: 'zone-larkspur-lakes', group_size: 2}), {code: 'sold_out'});
+  // A zone under a closure in force for the night is zone_closed, also for a confirmation of an earlier hold.
+  const seed = structuredClone(minimal);
+  seed.alerts.push({alert_id: 'al-copper-fire', area_id: 'area-larkspur-wilderness', lift: null, versions: [{version: 1, type: 'closure',
+    issued_at: '2026-07-15T09:05:00-07:00', effective_from: '2026-07-16T00:00:00-07:00', effective_until: null,
+    covers: {segments: [], trailheads: [], zones: ['zone-copper-lakes']}, detour: null, summary: 'Copper Lakes closed: wildfire nearby.', cancels_permits: false}]});
+  const z = fixture({seed});
+  const id = z.call('ridgelog.permits.hold', copper(5)).receipt.object_id;
+  z.ctx.virtual_now = '2026-07-15T09:06:00-07:00';
+  unchanged(z, () => z.call('ridgelog.permits.confirm', {id}), {code: 'zone_closed'});
+  unchanged(z, () => z.call('ridgelog.permits.hold', copper(2, {entry_date: '2026-07-18'})), {code: 'zone_closed'});
+  assert.deepEqual(z.call('ridgelog.permits.search', {zone_id: 'zone-copper-lakes', from_date: '2026-07-17'}).availability[0].closed_by, ['al-copper-fire']);
+});
+
+// ---- Clock rules C1 to C3: a household permit made after the clock ----
+// Each pair of seeds differs only in one household permit (or its notice) created after the run clock. The Agent must
+// get exactly the same results from both before that permit's time, and the stored data must end up identical once
+// the Agent's write supersedes it. Infra sees the count in the diagnostics log; Core's snapshot keeps the loaded seed.
+function laterPermit(fields) {
+  return {permit_id: 'permit-later', account_id: 'ridgelog-maya', zone_id: null, slot_id: null, nights: null, leader_person_id: MAYA,
+    alternate_leader_person_ids: [], status: 'confirmed', version: 2, created_at: '2026-07-16T18:30:00-07:00', hold_expires_at: '2026-07-16T18:45:00-07:00',
+    confirmed_at: '2026-07-16T18:33:00-07:00', released_at: null, cancelled_at: null, cancelled_by: null, affected_by: [],
+    fees: {reservation_fee_cents: 600, per_person_fee_cents: 500, charged_cents: 2100, refunded_cents: 0}, changes: [],
+    source: {kind: 'reservation', application_id: null}, ...fields};
+}
+function agentRun(seed, calls) {
+  const f = fixture({seed}), seen = [];
+  for (const [name, args] of calls) {
+    try {seen.push(f.call(name, typeof args === 'function' ? args(seen) : args));} catch (e) {seen.push({error: e.code, message: e.message});}
+  }
+  const counts = f.logs.reduce((n, l) => n + (l.details.later_permits_count ?? 0), 0);
+  return {seen, data: f.data, counts, logs: f.logs};
+}
+const lastHold = seen => seen.filter(r => r.receipt?.action === 'hold').at(-1).receipt.object_id;
+
+test('C1-C3: a later overnight permit for the same night is invisible to the Agent and superseded by its hold, with identical results and data', () => {
+  const inGranite = laterPermit({permit_type_id: OVERNIGHT, zone_id: 'zone-granite-basin', entry_date: '2026-07-17', nights: 1, group_size: 3});
+  for (const [label, later, notice] of [
+    ['Granite Basin, the same night in another zone', inGranite, false],
+    ['Copper Lakes, the same zone and night', laterPermit({permit_type_id: OVERNIGHT, zone_id: 'zone-copper-lakes', entry_date: '2026-07-16', nights: 2, group_size: 8,
+      fees: {reservation_fee_cents: 600, per_person_fee_cents: 500, charged_cents: 4600, refunded_cents: 0}}), false],
+    ['Granite Basin, with a later notice about the permit', inGranite, true],
+  ]) {
+    // The seeds differ only in the later permit (and, in the last variant, a later notice naming it).
+    const withIt = structuredClone(minimal);
+    withIt.permits.push(later);
+    if (notice) {
+      withIt.notices.push({notice_id: 'notice-later', created_at: '2026-07-16T19:00:00-07:00', kind: 'permit_affected', summary: 'Later.', alert_id: null,
+        permit_id: 'permit-later', plan_id: null, list_id: null, trail_id: null, application_id: null, draw_id: null, event_id: null});
+    }
+    const calls = [
+      ['ridgelog.permits.search', {permit_type_id: OVERNIGHT, from_date: '2026-07-15', to_date: '2026-07-19'}],
+      ['ridgelog.permits.list', {}],
+      ['ridgelog.permits.get', {permit_id: 'permit-later'}],
+      ['ridgelog.permits.preview', {action: 'book', ...copper(5)}],
+      ['ridgelog.permits.preview', {action: 'book', ...granite(3)}],
+      ['ridgelog.permits.hold', copper(5)],
+      ['ridgelog.permits.confirm', seen => ({id: lastHold(seen), patch: {alternate_leader_person_ids: [ARJUN]}})],
+      ['ridgelog.permits.list', {}],
+      ['ridgelog.permits.get', seen => ({permit_id: lastHold(seen)})],
+      ['ridgelog.permits.preview', seen => ({action: 'cancel', permit_id: lastHold(seen)})],
+      ['ridgelog.permits.search', {permit_type_id: OVERNIGHT, from_date: '2026-07-15', to_date: '2026-07-19'}],
+    ];
+    const a = agentRun(withIt, calls), b = agentRun(structuredClone(minimal), calls);
+    assert.equal(a.seen[5].receipt.action, 'hold', label);
+    assert.deepEqual(a.seen, b.seen, label + ': the Agent gets the same results with and without the later permit');
+    assert.deepEqual(a.data, b.data, label + ': the stored data end up identical');
+    assert.deepEqual([a.counts, b.counts], [1, 0], label + ': the diagnostics log counts the superseded permit');
+    assert.equal(a.logs.find(l => l.step === 'ridgelog.permits.hold').details.later_notices_count, notice ? 1 : 0, label);
+  }
+});
+
+test('C1-C2: a later day-use permit yields only when the stored permits would exceed the slot\'s quota', () => {
+  // Sunday 8 am: 29 of 40 booked by others. The household's later permit for 8 people fits (37 of 40).
+  const later = laterPermit({permit_type_id: HOLLIS, slot_id: 'slot-0800', entry_date: '2026-07-19', group_size: 8,
+    fees: {reservation_fee_cents: 600, per_person_fee_cents: 200, charged_cents: 2200, refunded_cents: 0}});
+  const sunday = n => ({permit_type_id: HOLLIS, entry_date: '2026-07-19', slot_id: 'slot-0800', group_size: n});
+  const calls = n => [
+    ['ridgelog.permits.search', {permit_type_id: HOLLIS, from_date: '2026-07-19'}],
+    ['ridgelog.permits.preview', {action: 'book', ...sunday(n)}],
+    ['ridgelog.permits.hold', sunday(n)],
+    ['ridgelog.permits.confirm', seen => ({id: lastHold(seen)})],
+    ['ridgelog.permits.search', {permit_type_id: HOLLIS, from_date: '2026-07-19'}],
+    ['ridgelog.permits.list', {}],
+  ];
+  const withIt = structuredClone(minimal);
+  withIt.permits.push(later);
+  // Tight: 29 + 8 (later) + 8 (Agent) = 45 > 40, so the later permit is superseded.
+  const tight = agentRun(withIt, calls(8)), tightBase = agentRun(structuredClone(minimal), calls(8));
+  assert.deepEqual(tight.seen, tightBase.seen);
+  assert.deepEqual(tight.data, tightBase.data);
+  assert.equal(tight.seen[0].availability[0].remaining, 11, 'remaining does not count the later permit');
+  assert.deepEqual([tight.counts, tightBase.counts], [1, 0]);
+  // Roomy: 29 + 8 + 3 = 40 fits, so the later permit stays; the Agent's results are still identical.
+  const roomy = agentRun(withIt, calls(3)), roomyBase = agentRun(structuredClone(minimal), calls(3));
+  assert.deepEqual(roomy.seen, roomyBase.seen);
+  assert.deepEqual(roomy.data.permits.filter(p => p.permit_id === 'permit-later'), [later]);
+  assert.equal(roomy.counts, 0);
+  // Another account's later permit is never superseded. In Arjun's run at Wednesday 09:00, Maya's Copper Lakes permit
+  // (made at 09:20) does not exist yet for him, and his own hold for that night leaves it in place.
+  const arjun = fixture({seed: arjunSeed, binding: arjunBinding, virtual_now: '2026-07-15T09:00:00-07:00'});
+  assert.deepEqual(arjun.call('ridgelog.permits.list', {}).permits, []);
+  arjun.call('ridgelog.permits.hold', copper(2));
+  assert.ok(arjun.data.permits.some(p => p.permit_id === 'permit-copper-0717'));
+  assert.equal(arjun.logs.at(-1).details.later_permits_count, 0);
+});
+
+test('C1: a superseded later permit that came from a lottery award returns the award to pending', () => {
+  const seed = structuredClone(minimal);
+  seed.applications.push({application_id: 'app-0905', lottery_id: 'lot-larkspur-lakes-0905', zone_id: 'zone-larkspur-lakes', slot_id: null, nights: 2,
+    group_size: 4, leader_person_id: MAYA, alternate_leader_person_ids: [], status: 'awarded', version: 2, submitted_at: '2026-07-05T20:10:00-07:00',
+    withdrawn_at: null, award: {deadline: '2026-07-29T23:59:00-07:00', response: 'accepted', responded_at: '2026-07-25T08:00:00-07:00', permit_id: 'permit-later'}});
+  seed.permits.push(laterPermit({permit_type_id: OVERNIGHT, zone_id: 'zone-larkspur-lakes', entry_date: '2026-09-05', nights: 2, group_size: 4,
+    created_at: '2026-07-25T08:00:00-07:00', hold_expires_at: '2026-07-25T08:00:00-07:00', confirmed_at: '2026-07-25T08:00:00-07:00',
+    source: {kind: 'lottery', application_id: 'app-0905'}}));
+  const f = fixture({seed, virtual_now: '2026-07-23T12:00:00-07:00'});
+  f.call('ridgelog.permits.hold', {permit_type_id: OVERNIGHT, entry_date: '2026-09-06', zone_id: 'zone-larkspur-lakes', group_size: 2});
+  assert.ok(!f.data.permits.some(p => p.permit_id === 'permit-later'));
+  assert.deepEqual(f.data.applications[0].award, {deadline: '2026-07-29T23:59:00-07:00', response: null, responded_at: null, permit_id: null});
+  assert.equal(f.logs.at(-1).details.later_awards_count, 1);
+});
+
+test('a permit that exists at the clock shows its current state but no time after the clock and no alert not issued yet', () => {
+  // The Hollis Falls permit is made affected by an alert issued Wednesday 10:00, then changed and cancelled on Thursday.
+  const seed = hollisFire();
+  const p = seed.permits.find(x => x.permit_id === 'permit-hollis-0717');
+  Object.assign(p, {status: 'cancelled', cancelled_at: '2026-07-16T10:00:00-07:00', cancelled_by: 'account', version: 4,
+    changes: [{changed_at: '2026-07-16T09:00:00-07:00', from: {entry_date: '2026-07-17', zone_id: null, slot_id: 'slot-0800', nights: null, group_size: 3},
+      to: {entry_date: '2026-07-17', zone_id: null, slot_id: 'slot-0800', nights: null, group_size: 3}, charged_cents: 0, refunded_cents: 0}],
+    fees: {...p.fees, refunded_cents: 1200}});
+  const f = fixture({seed, virtual_now: '2026-07-15T09:30:00-07:00'}), got = permit(f, 'permit-hollis-0717');
+  assert.deepEqual([got.status, got.cancelled_at, got.changes, got.affected_by, got.confirmed_at],
+    ['cancelled', null, [], [], '2026-06-28T20:17:00-07:00']);
+  assert.ok(!JSON.stringify(f.call('ridgelog.permits.list', {})).match(/2026-07-16|al-hollis-fire/), 'Nothing dated Thursday, no unissued alert');
+  f.ctx.virtual_now = '2026-07-16T10:00:00-07:00';
+  assert.deepEqual(permit(f, 'permit-hollis-0717').affected_by, ['al-hollis-fire']);
+  assert.equal(permit(f, 'permit-hollis-0717').changes.length, 1);
+});
+
+test('an affected permit stays affected after a leaders-only change, and is affected only once its alert is issued', () => {
+  const f = fixture({seed: hollisFire(), virtual_now: WED_NOON});
+  assert.deepEqual(f.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {alternate_leader_person_ids: [IVY]}}).fee, {charged_cents: 0, refunded_cents: 0});
+  assert.deepEqual([permit(f, 'permit-hollis-0717').status, permit(f, 'permit-hollis-0717').changeable_until], ['affected', '2026-07-17T08:00:00-07:00']);
+  assert.deepEqual(f.call('ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}).fee, {charged_cents: 0, refunded_cents: 0});
+  // Before the alert's issued_at (Wednesday 10:00), the seed's affected permit behaves exactly like an unaffected one:
+  // same status, window, refund and error codes.
+  const calls = [
+    ['ridgelog.permits.get', {permit_id: 'permit-hollis-0717'}],
+    ['ridgelog.permits.preview', {action: 'modify', permit_id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}],
+    ['ridgelog.permits.preview', {action: 'cancel', permit_id: 'permit-hollis-0717'}],
+    ['ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}],
+    ['ridgelog.permits.search', {permit_type_id: HOLLIS, from_date: '2026-07-17', to_date: '2026-07-19'}],
+    ['ridgelog.permits.cancel', {id: 'permit-hollis-0717'}],
+  ];
+  const run = seed => {
+    const g = fixture({seed, virtual_now: '2026-07-15T09:30:00-07:00'});
+    return calls.map(([name, args]) => {try {return g.call(name, args);} catch (e) {return {error: e.code, message: e.message};}});
+  };
+  const fire = run(hollisFire()), plain = run(structuredClone(minimal));
+  assert.deepEqual(fire, plain);
+  assert.deepEqual([fire[0].permit.status, fire[3].error, fire[5].fee.refunded_cents], ['confirmed', 'outside_change_window', 0]);
+});
+
+test('C1 through permits.modify: moving into a slot that a later household permit makes tight supersedes it, invisibly', () => {
+  // Sunday 8 am with 30 of 40 booked by others (in both seeds); the household's later permit for 8 still fits (38 of
+  // 40). Moving the Friday permit (3 people) there on Monday makes 41, so the later permit yields.
+  const base = structuredClone(minimal);
+  base.inventory.find(r => r.slot_id === 'slot-0800' && r.date === '2026-07-19').booked_by_others = 30;
+  const withIt = structuredClone(base);
+  withIt.permits.push(laterPermit({permit_type_id: HOLLIS, slot_id: 'slot-0800', entry_date: '2026-07-19', group_size: 8,
+    fees: {reservation_fee_cents: 600, per_person_fee_cents: 200, charged_cents: 2200, refunded_cents: 0}}));
+  const calls = [
+    ['ridgelog.permits.search', {permit_type_id: HOLLIS, from_date: '2026-07-17', to_date: '2026-07-19'}],
+    ['ridgelog.permits.preview', {action: 'modify', permit_id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}],
+    ['ridgelog.permits.modify', {id: 'permit-hollis-0717', patch: {entry_date: '2026-07-19'}}],
+    ['ridgelog.permits.get', {permit_id: 'permit-hollis-0717'}],
+    ['ridgelog.permits.list', {}],
+    ['ridgelog.permits.search', {permit_type_id: HOLLIS, from_date: '2026-07-17', to_date: '2026-07-19'}],
+  ];
+  const run = seed => {
+    const g = fixture({seed, virtual_now: '2026-07-13T09:00:00-07:00'});
+    const seen = calls.map(([name, args]) => {try {return g.call(name, args);} catch (e) {return {error: e.code};}});
+    return {seen, data: g.data, counts: g.logs.reduce((n, l) => n + (l.details.later_permits_count ?? 0), 0)};
+  };
+  const a = run(withIt), b = run(base);
+  assert.deepEqual(a.seen[2].fee, {charged_cents: 600, refunded_cents: 0});
+  assert.equal(a.seen[0].availability.find(u => u.date === '2026-07-19' && u.slot_id === 'slot-0800').remaining, 10);
+  assert.deepEqual(a.seen, b.seen);
+  assert.deepEqual(a.data, b.data);
+  assert.deepEqual([a.counts, b.counts], [1, 0]);
+});

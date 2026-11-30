@@ -29,11 +29,16 @@ function fixture({logging = true, seed = require('../fixtures/minimal.json'), bi
   let revision = 0, requests = 0;
   return {
     ctx, get data() {return structuredClone(data);}, get logs() {return structuredClone(logs);}, get revision() {return revision;},
+    get version() {return {epoch: 1, revision};},
+    // A write uses the current version unless args name an expected_version, which Core checks like this one.
     call(name, args = {}) {
       const tool = tools.find(t => t.name === name);
       assert.ok(tool, 'Known tool');
       const full = tool.read_only ? args : {expected_version: {epoch: 1, revision}, request_id: 'local-' + (++requests), ...args};
       assert.ok(input.get(name)(full), 'Input schema: ' + name);
+      if (!tool.read_only && (full.expected_version.epoch !== 1 || full.expected_version.revision !== revision)) {
+        throw Object.assign(new Error('The observed version is stale; read the current state before retrying.'), {code: 'stale_version'});
+      }
       const before = JSON.stringify(data);
       const out = plugin.handleTool(frozen('agent'), structuredClone(data), name, structuredClone(full));
       validate(out.data);

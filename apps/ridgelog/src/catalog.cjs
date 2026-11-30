@@ -104,6 +104,12 @@ function alertOut(alert, now, earlier) {
 // Alerts still in force or announced (active or scheduled) touching the given segments, trailheads or zones.
 const inForce = (data, now, scope) => data.alerts
   .filter(a => ['active', 'scheduled'].includes(alertStatus(a, now)) && covers(current(a), scope)).sort(newestIssued);
+// Closing alerts (every type except advisory) issued by now and not lifted whose current version passes test and
+// whose effective window overlaps [from, until) (instants in ms). Callers pass clock-cut data.
+const closingAlerts = (data, test, from, until) => data.alerts.filter(a => {
+  const v = current(a);
+  return !a.lift && closes(v) && test(v) && instant(v.effective_from) < until && (v.effective_until === null || instant(v.effective_until) > from);
+}).sort(newestIssued);
 
 // ---- Areas, trails, trailheads ----
 function areaClosed(area, now) {
@@ -195,6 +201,6 @@ const matches = (query, fields) => {
 };
 
 module.exports = {
-  visible, index, get, walk, routeMiles, returnsToStart, current, alertStatus, closes, covers, newestIssued, alertBrief, alertOut, inForce,
+  visible, index, get, walk, routeMiles, returnsToStart, current, alertStatus, closes, covers, newestIssued, alertBrief, alertOut, inForce, closingAlerts,
   areaClosed, areaSummary, trailSummary, trailheadFields, trailFull, ruleOut, reportOut, matches, person, junctionOut,
 };

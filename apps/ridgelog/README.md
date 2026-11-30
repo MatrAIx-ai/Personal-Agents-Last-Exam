@@ -9,7 +9,7 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Ridgelog is a fi
 
 ## Build status
 
-This is the first build. It delivers:
+This build delivers:
 
 - **All contracts, frozen:**
   - the 35 Agent tools in `tools.json`, with complete input and output schemas;
@@ -19,27 +19,28 @@ This is the first build. It delivers:
 - **Seed validation and the clock cut** for every record kind.
 - **W1 (areas and trails).**
 - **W2 (alerts and trip reports):** reading alerts and reports, and the bound member's own trip reports.
+- **W3 (saved lists and planned hikes).**
+- **W4 permits:** availability, preview, holds, confirmation, changes and cancellation under the refund rule, alternate-leader access, and the clock rules C1 and C2.
 - **The `alert.publish` event,** including the proposal's Mill Creek example.
 - **The smoke fixtures** behind the three example requests.
-- **Acceptance tests T01–T04** from the proposal, with their controls.
+- **Acceptance tests T01–T09** from the proposal, with their controls.
 
 The following come in the next builds:
 
-- W3 (lists and planned hikes) and W4 (permits and lotteries);
-- notices;
-- `alert.lift`, `report.publish`, `lottery.draw` and `inventory.update`, and the permit effects of `alert.publish`;
+- W4 lotteries (apply, withdraw, respond) and notices;
+- `alert.lift`, `report.publish`, `lottery.draw` and `inventory.update`, and the permit effects of `alert.publish` (marking covered permits `affected`, or cancelling them);
 - the 2025–2026 evaluation dataset;
 - the MCP walkthrough;
-- tests T05–T12.
+- tests T10–T12.
 
 ## Decisions from the approval note
 
-The approval on #217 asked for four points to be settled. The decisions below are fixed now. A1 and A3 are in this build. A2 is enforced by the permit handlers of a later build, and A4's dataset load comes with the evaluation dataset.
+The approval on #217 asked for four points to be settled. A1, A2 and A3 are in this build. A4's dataset load comes with the evaluation dataset.
 
 | # | Point raised | Decision |
 | --- | --- | --- |
 | A1 | Where Arjun's own account is tested | **In a separate run bound to Arjun's account.** One App instance holds one Ridgelog account; no code assumes two Ridgelog accounts in one binding. `examples/task-data/` is Arjun's run: his binding, seed and policies. His seed holds Maya's Copper Lakes permit, on which he is alternate leader, so his account can read it. |
-| A2 | `duplicate_party` was worded three ways | **One key: an account may hold at most one active overnight permit per night, in any zone.** Active means held, confirmed, modified or affected. The party is the account's booking. This key will refuse the Granite Basin plus Copper Lakes split in example 2. Day-use permits get no duplicate key. |
+| A2 | `duplicate_party` was worded three ways | **One key: an account holds at most one active overnight permit per night, in any zone.** Active means an unexpired hold, or a confirmed, modified or affected permit. The party is the account's booking. This key refuses the Granite Basin plus Copper Lakes split in example 2. Day-use permits have no duplicate key. |
 | A3 | Payload shapes for all five events | All five are defined in `schemas/events.schema.json` and shown [below](#incoming-events). `lottery.draw` carries a `results` list keyed by `account_id`. |
 | A4 | The 2 MiB request limit had no source | `runtime/core/mcp.cjs` (line 90) rejects any MCP request line over 2 MiB with `Request too large`, and `runtime/web/server.cjs` (line 28) applies the same limit to Web Host bodies. The evaluation dataset must load in one `env.load_seed` request under that limit, and its demo will report the actual request size. |
 
@@ -65,6 +66,52 @@ People are stored as `person_id`; names come from the run's `binding.json`. The 
 **Remaining quota** is derived, never stored. It is `quota − booked_by_others − the household's own active holds and permits that exist at the clock`. Another account's booking is already counted in `booked_by_others`.
 
 **Alert coverage.** Every alert type except `advisory` closes what its current version covers during its effective window. These are `closure`, `detour`, `fire_restriction` and `road`. A `detour` also names `via_segments`, the way around. An alert is `scheduled` before `effective_from`, `active` until `effective_until`, and then `expired`; after a lift it is `lifted`.
+
+## Lists, plans and permits
+
+**Lists.** `ridgelog.lists.save` without `id` creates a list at version 1. With `id`, it replaces the list as a whole (name and ordered trails) and raises the list's own `version`. A stale `expected_version` is rejected by Core (`stale_version`). A list's contents and version are its current state and are not rewound to the clock.
+
+**Planned hikes.**
+- The route is a list of segments in hiking order, and consecutive segments must share a junction (`invalid_route`). A route lies in one area, its trail's area.
+- The party is a list of `person_id`s from the binding.
+- A plan never blocks on conditions. Each closing alert issued by now that covers a route segment or trailhead on the hike date becomes a `warnings` entry naming the alert ID and its current version.
+- A plan is `past` once its date has passed in its area; that is derived, never written.
+- A new or changed plan must be dated today or later, with the turnaround after the start (`invalid_date`).
+
+**Permits.**
+- **Holds.** `ridgelog.permits.hold` holds places for 15 virtual minutes. An expired hold shows status `expired` and no longer counts against quota; confirming it returns `hold_expired`. Expiry is derived from the clock, never written.
+- **Entry time.** For timed entry, the entry time is the slot's start. For an overnight permit it is 00:00 on the entry date, in the area's time zone.
+- **Checks, in the order a write applies them:**
+  1. `not_found` for a record that does not exist at the clock;
+  2. `forbidden` for another account's permit;
+  3. the permit's lifecycle;
+  4. `outside_change_window`;
+  5. `invalid_date` and `group_too_large` for the terms;
+  6. `zone_closed`, when a closing alert covers the zone, every trailhead that reaches it, or a timed-entry trail, at that time;
+  7. `duplicate_party` (A2);
+  8. `sold_out`. This also applies to an entry date allocated by a lottery that has not been drawn yet.
+- **State conflicts.** The proposal lists no code for a state conflict, so these return `forbidden`. Examples are confirming a permit that is already confirmed, releasing a confirmed permit, cancelling a cancelled one, and changing a cancelled plan. A change to a past plan returns `invalid_date`.
+- **Refund rule.**
+  - Confirming charges the $6 reservation fee plus the per-person fee for each person, once.
+  - A change is allowed until two days (48 hours) before entry, or, for an `affected` permit, until the original entry time.
+  - A change to the date, slot, zone, nights or group size of a permit that is not `affected` costs the reservation fee again as a change fee. The proposal does not state this amount; this build sets it.
+  - For an `affected` permit the change itself costs nothing.
+  - In both cases, added people pay the per-person fee and removed people are refunded it.
+  - Cancelling two or more days before entry refunds the per-person fee; later, nothing.
+  - An `affected` permit cancels with a full refund, including the reservation fee.
+  - After the entry time, nothing can be changed or cancelled (`outside_change_window`).
+  - `ridgelog.permits.modify` and `ridgelog.permits.cancel` return the fee charged or refunded, and the inventory released (and taken).
+- **Leaders.** A permit has a leader (by default the account holder) and up to two alternate leaders, as `person_id`s. Only the account holder confirms, changes or cancels. An alternate leader's own account, in a separate run (A1), sees the permit in `ridgelog.permits.list` with `own: false` and gets `forbidden` on every write. Its seed carries the permit as it stood when the task was written; Ridgelog does not share state between App instances.
+
+**Clock rules for the household's later permits.** A seed loaded before its latest records can hold household permits made after the clock. They do not exist for any tool.
+- **C2.** Remaining places are `quota − booked_by_others − the household's places in permits that exist at the clock`, so remaining never reveals a later permit. `duplicate_party` and `sold_out` look only at permits that exist at the clock.
+- **C1.** An Agent hold, confirmation or change supersedes the household's later permits that would collide with it, and its result is the same as for a seed without them. Two kinds collide:
+  - an overnight permit for any of the same nights (the A2 key);
+  - for a slot or zone night whose stored permits would otherwise exceed the quota, later permits in that unit, latest first.
+
+  Notices about a superseded permit go with it, and a lottery award that created one returns to pending. The diagnostics log counts what was superseded (`later_permits_count`, `later_notices_count`, `later_awards_count`). Core's snapshot keeps the loaded seed in `initial_data`.
+
+A record that exists at the clock shows its current state, but no time after the clock: a later `updated_at` shows the creation time, and later `cancelled_at`, `confirmed_at` or `changes` are not shown. It also names no alert that has not been issued yet.
 
 ## Agent tools
 
@@ -242,6 +289,6 @@ npm run app:verify -- --app apps/ridgelog
 ## Limitations
 
 - No photos, maps, GPS tracks, forecasts or navigation; distances, elevations and condition tags are numbers and text (`capabilities.resources: false`).
-- One Ridgelog account per App instance; an alternate leader's own account is tested in a separate run (A1).
+- One Ridgelog account per App instance; an alternate leader's own account is tested in a separate run (A1), whose seed carries the permits it can see. Changes in one instance do not reach another.
 - No GUI, reviewer console, payments or external bookings; every record is synthetic.
 - Search matches the start of words, case- and accent-insensitive, with no ranking or stemming.

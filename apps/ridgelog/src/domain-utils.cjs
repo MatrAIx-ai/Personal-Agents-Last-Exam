@@ -18,6 +18,35 @@ function localDate(value, timeZone) {
   const parts = Object.fromEntries(formats.get(timeZone).formatToParts(new Date(instant(value))).map(p => [p.type, p.value]));
   return parts.year + '-' + parts.month + '-' + parts.day;
 }
+// Wall-clock parts of an instant in a time zone, and the zone's offset from UTC (minutes) at that instant.
+const clocks = new Map();
+function wallParts(ms, timeZone) {
+  if (!clocks.has(timeZone)) {
+    clocks.set(timeZone, new Intl.DateTimeFormat('en-US', {timeZone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'}));
+  }
+  const p = Object.fromEntries(clocks.get(timeZone).formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  return {year: +p.year, month: +p.month, day: +p.day, hour: +p.hour % 24, minute: +p.minute, second: +p.second};
+}
+function offsetMinutes(ms, timeZone) {
+  const p = wallParts(ms, timeZone);
+  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000) / 60000);
+}
+// The instant of a local date and HH:MM in a time zone (the host's own zone never matters).
+function zonedInstant(date, hhmm, timeZone) {
+  const [y, m, d] = date.split('-').map(Number), [h, mi] = hhmm.split(':').map(Number), wall = Date.UTC(y, m - 1, d, h, mi);
+  let ms = wall - offsetMinutes(wall, timeZone) * 60000;
+  const second = wall - offsetMinutes(ms, timeZone) * 60000;
+  if (second !== ms) ms = second;
+  return ms;
+}
+// An instant written as local time in the zone with its offset, e.g. 2026-07-15T09:15:00-07:00.
+function zonedTime(ms, timeZone) {
+  const p = wallParts(ms, timeZone), off = offsetMinutes(ms, timeZone), two = n => String(n).padStart(2, '0');
+  const sign = off < 0 ? '-' : '+', abs = Math.abs(off);
+  return p.year + '-' + two(p.month) + '-' + two(p.day) + 'T' + two(p.hour) + ':' + two(p.minute) + ':' + two(p.second)
+    + sign + two(Math.floor(abs / 60)) + ':' + two(abs % 60);
+}
 function validTimeZone(timeZone) {
   try {new Intl.DateTimeFormat('en-US', {timeZone}); return true;} catch {return false;}
 }
@@ -49,4 +78,8 @@ const personName = (ctx, id) => ctx.binding.people.find(p => p.person_id === id)
 const person = (ctx, id) => ({person_id: id, name: personName(ctx, id)});
 const round2 = n => Math.round(n * 100) / 100;
 
-module.exports = {fail, copy, text, instant, hasOffset, localDate, validTimeZone, validDate, validMonthDay, inSeason, addDays, newId, references, personName, person, round2};
+// A timestamp shown to the Agent: a time after the run clock is not shown (null), since it has not happened yet.
+const shown = (value, now) => value !== null && instant(value) <= instant(now) ? value : null;
+
+module.exports = {fail, copy, text, instant, hasOffset, localDate, zonedInstant, zonedTime, validTimeZone, validDate, validMonthDay, inSeason, addDays,
+  newId, references, personName, person, round2, shown};
