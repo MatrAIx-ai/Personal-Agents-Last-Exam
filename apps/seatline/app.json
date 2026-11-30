@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "app_id": "seatline",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "@genglinliu; upstream #45"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "seatline.transfer_accepted",
+    "seatline.transfer_rejected",
+    "seatline.delivery_released",
+    "seatline.refund_approved",
+    "seatline.refund_processing",
+    "seatline.refund_paid",
+    "seatline.refund_rejected",
+    "seatline.admission_checked",
+    "seatline.show_changed",
+    "seatline.price_changed",
+    "seatline.inventory_changed",
+    "seatline.mandate_revoked"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "Original Ticketmaster-inspired seat selection, checkout and ticket wallet",
+    "real_delivery": false
+  },
+  "limitations": [
+    "M1: one owner, one 40-seat venue and two shows. Remaining scenes, full corpus and independent review are M2/M3.",
+    "Synthetic tickets, credentials and payment records only; no live ticketing, real barcode, purchase or banking access."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
