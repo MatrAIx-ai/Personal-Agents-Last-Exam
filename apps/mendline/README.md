@@ -118,7 +118,14 @@ rejects an unbound recipient and conflicting receipt, and checks that resetting
 Mendline preserves received Mail. It uses the unmodified reference Mail package's
 `mail-maya` account ID as a synthetic fixture identifier. The full wire and receipt
 are recorded in `evidence/mendline/mail-integration.json` at the repository root.
-Missing-dependency and crash/unknown-acknowledgement recovery remain to be tested;
+The integration test also removes Mail from the receiver registry: publishing is
+rejected and the source notice/version stay unchanged. It then commits a second
+message to Mail without acknowledging it in Mendline and closes the router. A real
+restart is rejected by Core 1.6.0’s same-publisher/old-run session guard; the source
+notice stays pending and exactly one receiver message remains. This is verified
+fail-closed behavior, not automatic recovery. Do not delete the session guard or
+retry in a new run to bypass it: cross-run identity can create another delivery.
+An approved host recovery protocol remains an infrastructure dependency.
 Mail/Notes/Calendar production assembly and GUI evidence remain pending.
 
 The personal-App example runs two isolated real-MCP scenarios against Notes 1.0.0
