@@ -19,8 +19,8 @@ const FINAL = 'Payment is final and closes the right to dispute.';
 // ---- Reads ------------------------------------------------------------------
 
 const READS = {
-  'account.get'(data, args, now) {
-    return {account: V.accountView(data, now)};
+  'account.get'(data, args, now, ctx) {
+    return {account: V.accountView(data, now, ctx)};
   },
   'account.statements'(data, args) {
     return {statements: data.statements.filter(s => args.period === undefined || s.period === args.period).map(copy),
@@ -65,7 +65,8 @@ const READS = {
         `An issued or escalated notice can be disputed once, within ${p.dispute_window_days} days of issue.`,
         'While a dispute is submitted, the notice\'s fees and due date are frozen and it cannot be paid.',
         `Granted: the notice is dismissed at $0.00. Denied: it returns to its prior state, due ${p.denial_due_days} days after the decision. Withdrawn: it returns with the days that remained. All three are final.`,
-        'sold_or_not_in_possession needs a transfer date after the toll date. Evidence is a list of shared object references {app_id, account_id, object_id}; Crossway records them as given.',
+        'A dispute for a vehicle that was sold or not in your possession needs the transfer date, and the toll must be after that date.',
+        'A supporting document is given as a reference to a record in another of your apps, normally an email in Mail. Crossway records the reference as given and does not open the document.',
         FINAL,
       ]};
   },
@@ -219,7 +220,7 @@ const WRITES = {
       title: `Top-up receipt: ${money(p.amount_cents)} from ${R.cardLabel(c)}`,
       fields: [['Receipt', r.id], ['Card', `${R.cardLabel(c)}, cardholder ${c.holder_name}`], ['Amount', money(p.amount_cents)],
         ['New balance', money(data.balance_cents)], ['Account status', R.accountStatus(data) + (wasSuspended ? ' (suspension lifted)' : '')]]});
-    return {receipt: copy(r), account: V.accountView(data, now)};
+    return {receipt: copy(r), account: V.accountView(data, now, ctx)};
   },
   'vehicles.add'(ctx, data, args, now) {
     const pol = R.policy(data), temporary = Boolean(args.temporary);
@@ -366,7 +367,7 @@ function handleTool(ctx, data, name, args) {
   if (READS[op]) {
     // Compute due time effects on a copy so that reads never change state.
     const view = settle({...ctx, log: undefined}, copy(data));
-    return {data, result: READS[op](view, input, now)};
+    return {data, result: READS[op](view, input, now, ctx)};
   }
   if (!WRITES[op]) fail('unknown_tool', 'Unknown Crossway operation.');
   settle(ctx, data);

@@ -25,26 +25,26 @@ const ICONS={
 const P = 'crossway.';
 const VIEWS = [
   {id: 'account', label: 'Account overview', title: 'Account overview'},
-  {id: 'topup', label: 'Top up', title: 'Top up the balance'},
+  {id: 'topup', label: 'Add funds', title: 'Add funds to the balance'},
   {id: 'statements', label: 'Statements', title: 'Monthly statements'},
-  {id: 'vehicles', label: 'Vehicles and transponders', title: 'Vehicles and transponders'},
+  {id: 'vehicles', label: 'Vehicles and tags', title: 'Vehicles and tags'},
   {id: 'tolls', label: 'Toll activity', title: 'Toll activity'},
   {id: 'notices', label: 'Notices', title: 'Violation notices'},
   {id: 'pay', label: 'Pay notices', title: 'Pay violation notices'},
   {id: 'disputes', label: 'Disputes', title: 'Disputes'},
-  {id: 'policies', label: 'Policies', title: 'Rates and policies'},
+  {id: 'policies', label: 'Rates and policies', title: 'Rates and policies'},
 ];
 // Tools each page calls, so the page can say which ones the current profile lacks.
 const TOOLS = {
-  account: ['crossway.account.get', 'crossway.account.replenish.set'],
+  account: ['crossway.account.get', 'crossway.tolls.list', 'crossway.transponders.list', 'crossway.notices.list', 'crossway.account.replenish.set'],
   topup: ['crossway.account.get', 'crossway.account.topup.preview', 'crossway.account.topup.confirm'],
-  statements: ['crossway.account.statements'],
+  statements: ['crossway.account.statements', 'crossway.tolls.list', 'crossway.transponders.list'],
   vehicles: ['crossway.vehicles.list', 'crossway.transponders.list', 'crossway.policies.get', 'crossway.vehicles.add',
     'crossway.vehicles.update', 'crossway.vehicles.end', 'crossway.transponders.assign'],
-  tolls: ['crossway.tolls.list', 'crossway.policies.get'],
+  tolls: ['crossway.tolls.list', 'crossway.policies.get', 'crossway.transponders.list'],
   notices: ['crossway.notices.list', 'crossway.notices.get'],
   pay: ['crossway.notices.list', 'crossway.account.get', 'crossway.notices.pay.preview', 'crossway.notices.pay.confirm'],
-  disputes: ['crossway.disputes.reasons', 'crossway.notices.list', 'crossway.disputes.get', 'crossway.policies.get',
+  disputes: ['crossway.disputes.reasons', 'crossway.notices.list', 'crossway.disputes.get', 'crossway.policies.get', 'crossway.account.get',
     'crossway.transponders.list', 'crossway.disputes.preview', 'crossway.disputes.confirm', 'crossway.disputes.withdraw'],
   policies: ['crossway.policies.get'],
 };
@@ -55,7 +55,12 @@ const CSS = `
 .cw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .cw-stat{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fff;min-width:0}
 .cw-stat strong{display:block;font-size:19px;letter-spacing:-.02em}
+.cw-stat small{font-size:12px;color:#586579}
 .cw-panel{border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;background:#fff}
+.cw-hero{border:1px solid var(--line);border-radius:10px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;background:#fff}
+.cw-hero .cw-balance{font-size:34px;font-weight:700;letter-spacing:-.02em;line-height:1.1;display:block}
+.cw-hero .cw-sub{margin-top:2px}
+.cw-hero .cw-row{margin-left:auto}
 .cw-table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-width:100%}
 table.cw-table{border-collapse:collapse;width:100%;font-size:13px}
 .cw-table th,.cw-table td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
@@ -63,12 +68,20 @@ table.cw-table{border-collapse:collapse;width:100%;font-size:13px}
 .cw-table tr.cw-click{cursor:pointer}
 .cw-table tr.cw-click:hover td{background:#f8faff}
 .cw-table tr[aria-selected=true] td{background:var(--soft)}
+.cw-table tr.cw-month td{background:#f6f7fa;font-weight:600;white-space:normal}
+.cw-table tr.cw-month span{font-weight:400;color:#586579;margin-left:10px}
+.cw-table tr.cw-detail>td{background:#fbfcfe;white-space:normal;padding:12px 10px}
+.cw-statement{display:flex;flex-direction:column;gap:10px}
+.cw-statement .cw-table td,.cw-statement .cw-table th{padding:6px 7px}
+.cw-table.cw-wrap th,.cw-table.cw-wrap td{white-space:normal;overflow-wrap:normal;word-break:normal}
+.cw-table.cw-wrap td.num{white-space:nowrap}
 .cw-table .num{text-align:right}
 .cw-table input[type=checkbox]{width:auto}
-.cw-badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:#eef1f6;color:#3b475a}
+.cw-badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:#eef1f6;color:#3b475a;white-space:nowrap}
+.cw-table button{white-space:nowrap}
 .cw-badge.issued,.cw-badge.low_balance{background:#fff4d6;color:#7a5a00}
 .cw-badge.escalated,.cw-badge.denied,.cw-badge.noticed{background:#ffe3d6;color:#8a3200}
-.cw-badge.collections,.cw-badge.suspended,.cw-badge.expired,.cw-badge.failed,.cw-badge.bad{background:#fbd5d5;color:#8a1010}
+.cw-badge.collections,.cw-badge.suspended,.cw-badge.expired,.cw-badge.failed,.cw-badge.bad,.cw-badge.declined,.cw-badge.closed{background:#fbd5d5;color:#8a1010}
 .cw-badge.paid,.cw-badge.active,.cw-badge.granted,.cw-badge.debited,.cw-badge.good,.cw-badge.approved{background:#dcf3e4;color:#1d6b3a}
 .cw-badge.disputed,.cw-badge.submitted{background:#e1e9f7;color:#2b55a0}
 .cw-badge.dismissed,.cw-badge.ended,.cw-badge.withdrawn,.cw-badge.unmatched,.cw-badge.neutral{background:#eceef2;color:#5b6576}
@@ -88,18 +101,18 @@ table.cw-table{border-collapse:collapse;width:100%;font-size:13px}
 .nav-symbol img{width:16px;height:16px;display:block;image-rendering:pixelated}
 .brand-mark img{width:20px;height:20px;display:block;image-rendering:pixelated}
 .cw-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
-.cw-id{color:#586579;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .cw-sub{display:block;color:#586579;font-size:12px}
 .cw-confirm{border:2px solid #c0392b;border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:#fff6f5}
-.cw-preview dl,.cw-confirm dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
-.cw-preview dt,.cw-confirm dt{color:#586579}
-.cw-preview dd,.cw-confirm dd{margin:0;font-weight:600}
+.cw-preview dl,.cw-confirm dl,.cw-facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}
+.cw-preview dt,.cw-confirm dt,.cw-facts dt{color:#586579}
+.cw-preview dd,.cw-confirm dd,.cw-facts dd{margin:0;font-weight:600}
 .cw-why{color:#586579;font-size:12px;white-space:normal}
+.cw-pager{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
 /* The shared stylesheet sets these App-filled elements at 10-11px; Crossway keeps its own text at 12px or more. */
 body[data-app=crossway] .sidebar-foot strong{font-size:13px}
 body[data-app=crossway] .sidebar-foot small{font-size:12px}
 body[data-app=crossway] #status{font-size:12px}
-@media(max-width:760px){.cw-view{padding:16px}.cw-clock{margin-left:0;text-align:left}}
+@media(max-width:760px){.cw-view{padding:16px}.cw-clock{margin-left:0;text-align:left}.cw-hero .cw-row{margin-left:0}}
 `;
 
 // ---- Presentation helpers (formatting only) ------------------------------------
@@ -122,24 +135,50 @@ function when(s) {
   return `${day(m[1])}, ${hour}:${m[3]} ${h < 12 ? 'AM' : 'PM'} ${zone(m[4])}`;
 }
 const period = p => { const m = /^(\d{4})-(\d{2})$/.exec(p); return m ? `${MONTH_NAMES[Number(m[2]) - 1]} ${m[1]}` : p; };
+// Calendar arithmetic on the date strings the tools use, for date pickers and month pages only.
+const addDays = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+const monthEnd = p => new Date(Date.UTC(Number(p.slice(0, 4)), Number(p.slice(5, 7)), 0)).toISOString().slice(0, 10);
 const human = s => String(s).replace(/_/g, ' ');
-function badge(value, tone = String(value), text = human(value)) { return el('span', {class: 'cw-badge ' + tone}, text); }
+// The words a holder reads for each value the tools return. The value itself
+// stays on the element as data-value.
+const WORDS = {
+  account: {active: 'Active', low_balance: 'Low balance', suspended: 'Suspended'},
+  card: {active: 'Active', declined: 'Declined', closed: 'Closed'},
+  vehicle: {active: 'Active', ended: 'Ended'},
+  read: {transponder: 'Tag', plate: 'Plate image'},
+  rate: {account: 'account rate', mail: 'mail rate'},
+  disposition: {debited: 'Paid from balance', noticed: 'Billed by mail', unmatched: 'Not billed'},
+  notice: {issued: 'Issued', escalated: 'Late fee added', collections: 'In collections', paid: 'Paid', disputed: 'In dispute', dismissed: 'Dismissed'},
+  dispute: {submitted: 'Under review', granted: 'Granted', denied: 'Denied', withdrawn: 'Withdrawn'},
+  history: {issued: 'Notice issued', escalated: 'Late fee added', sent_to_collections: 'Sent to collections', paid: 'Paid', disputed: 'Dispute filed',
+    dismissed: 'Dismissed after a granted dispute', dispute_denied: 'Dispute denied', dispute_withdrawn: 'Dispute withdrawn'},
+  collects: {both_directions: 'Both directions', one_direction: 'One direction'},
+  app: {mail: 'Mail', calendar: 'Calendar'},
+};
+const word = (group, value) => (WORDS[group] && WORDS[group][value]) || human(value);
+function badge(group, value, tone = String(value)) { return el('span', {class: 'cw-badge ' + tone, 'data-value': String(value)}, word(group, value)); }
 // A yes/no flag whose colour says whether the answer is good news for the holder.
-const flag = (v, {yes = 'good', no = 'bad'} = {}) => badge(v ? 'yes' : 'no', v ? yes : no);
-const idText = id => el('span', {class: 'cw-id'}, id);
-const evidenceText = e => (e.app_id === 'mail' ? `Mail message ${e.object_id} (mailbox ${e.account_id})` : `${e.app_id} record ${e.object_id} (account ${e.account_id})`);
+const flag = (v, {yes = 'good', no = 'bad'} = {}) => el('span', {class: 'cw-badge ' + (v ? yes : no), 'data-value': v ? 'yes' : 'no'}, v ? 'Yes' : 'No');
+const expiry = c => `${String(c.exp_month).padStart(2, '0')}/${c.exp_year}`;
+// A supporting document, as the holder knows it: where it is and its number there.
+const evidenceText = e => (e.app_id === 'mail' ? `Email ${e.object_id} in Mail (${e.account_id})` : `Record ${e.object_id} in ${word('app', e.app_id)} (${e.account_id})`);
 function stat(label, value, extra = {}) { return el('div', {class: 'cw-stat', ...extra}, el('small', {}, label), el('strong', {}, value)); }
-function table(columns, rows, {onRow, selected, id} = {}) {
+// A table. A column may give `raw`, the tool's own value, kept on the cell as
+// data-value; `title` names the record for assistive tools and tests. `expand`
+// opens one row to a detail row beneath it.
+function table(columns, rows, {onRow, selected, id, title, expand, wrap} = {}) {
   const head = el('tr', {}, ...columns.map(c => el('th', {class: c.num ? 'num' : ''}, c.label)));
   const body = el('tbody', {});
   for (const row of rows) {
-    const tr = el('tr', {'data-record-id': id ? id(row) : row.id, class: onRow ? 'cw-click' : '', 'aria-selected': selected && selected === (id ? id(row) : row.id) ? 'true' : false},
-      ...columns.map(c => { const v = c.value(row); return el('td', {class: c.num ? 'num' : '', 'data-col': c.key || null}, v instanceof Node ? v : String(v ?? '')); }));
+    const key = id ? id(row) : row.id;
+    const tr = el('tr', {'data-record-id': key, title: title ? title(row) : null, class: onRow ? 'cw-click' : '', 'aria-selected': selected && selected === key ? 'true' : false},
+      ...columns.map(c => { const v = c.value(row); return el('td', {class: c.num ? 'num' : '', 'data-col': c.key || null, 'data-value': c.raw ? String(c.raw(row) ?? '') : null}, v instanceof Node ? v : String(v ?? '')); }));
     if (onRow) tr.addEventListener('click', () => onRow(row));
     body.append(tr);
+    if (expand && expand.id === key) body.append(el('tr', {class: 'cw-detail', 'data-detail-for': key}, el('td', {colspan: String(columns.length)}, expand.node)));
   }
-  if (!rows.length) body.append(el('tr', {}, el('td', {colspan: String(columns.length), class: 'cw-note'}, 'Nothing to show.')));
-  return el('div', {class: 'cw-table-wrap'}, el('table', {class: 'cw-table'}, el('thead', {}, head), body));
+  if (!rows.length) body.append(el('tr', {'data-empty': 'true'}, el('td', {colspan: String(columns.length), class: 'cw-note'}, 'Nothing to show.')));
+  return el('div', {class: 'cw-table-wrap'}, el('table', {class: wrap ? 'cw-table cw-wrap' : 'cw-table'}, el('thead', {}, head), body));
 }
 function input(field, attrs = {}) { return el('input', {'data-field': field, ...attrs}); }
 function select(field, options, value, attrs = {}) {
@@ -158,7 +197,7 @@ const MESSAGES = {
   stale_version: 'This page is out of date: the account changed since it was loaded. Refresh and try again.',
   permission_denied: 'This action is not allowed for this account\'s permission profile.',
 };
-let csrf = '', tools = [], busy = false, renderTicket = 0;
+let csrf = '', tools = [], busy = false, renderTicket = 0, asOf = '';
 const pendingWrites = new Map();  // unchanged form submission -> request ID, so a retry after a lost response is not repeated
 const app = document.querySelector('#app');
 
@@ -184,6 +223,22 @@ async function write(name, args, version) {
   const r = await call(P + name, payload);
   pendingWrites.delete(key);
   return r;
+}
+// Every toll the filter matches, newest first. The tool returns at most 500
+// rows a call, so a longer period is read in steps that end where the last
+// one stopped.
+async function allTolls(filter) {
+  const rows = [], seen = new Set();
+  let to = filter.to, total = null;
+  for (let step = 0; step < 60; step++) {
+    const r = await read('tolls.list', {...filter, ...(to ? {to} : {}), limit: 500});
+    if (total === null) total = r.total;
+    let added = 0;
+    for (const t of r.tolls) if (!seen.has(t.id)) { seen.add(t.id); rows.push(t); added++; }
+    if (rows.length >= total || !added) break;
+    to = r.tolls[r.tolls.length - 1].at.slice(0, 10);
+  }
+  return {total, tolls: rows};
 }
 function setBusy(value) {
   busy = value;
@@ -217,7 +272,7 @@ function clearOutcome() {
 }
 const missing = view => TOOLS[view].filter(name => !tools.some(t => t.name === name));
 // Labelled facts, for previews and confirmations: never a raw key/value dump.
-const facts = pairs => el('dl', {}, ...pairs.filter(Boolean).flatMap(([k, v, key]) => [el('dt', {}, k), el('dd', key ? {'data-key': key} : {}, v)]));
+const facts = (pairs, cls = null) => el('dl', cls ? {class: cls} : {}, ...pairs.filter(Boolean).flatMap(([k, v, key]) => [el('dt', {}, k), el('dd', key ? {'data-key': key} : {}, v)]));
 // A confirmation step shown in place of a one-click destructive action.
 function confirmStep({title, lines, confirm, keep = 'Cancel', run, slot}) {
   const alert = el('p', {role: 'alert', class: 'cw-alert'});
@@ -235,8 +290,8 @@ function confirmStep({title, lines, confirm, keep = 'Cancel', run, slot}) {
 // Card choices. A card that cannot be charged stays listed but is disabled,
 // with the reason in its label, so no choice on the page is certain to fail.
 function cardReason(c) {
-  if (c.expired) return `expired ${String(c.exp_month).padStart(2, '0')}/${c.exp_year}`;
-  if (!c.chargeable) return human(c.status);
+  if (c.expired) return `expired ${expiry(c)}`;
+  if (!c.chargeable) return word('card', c.status).toLowerCase();
   return '';
 }
 function cardSelect(field, cards, {current = null, offerDefault = null} = {}) {
@@ -266,35 +321,90 @@ function requireCard(select) {
 
 // ---- Views ----------------------------------------------------------------------
 // Each view reads what it shows, then renders. `ui` carries transient page state
-// (selection, filters, a preview being confirmed, the last receipt shown),
-// never business records.
+// (selection, filters, the page of a long list, a preview being confirmed, the
+// last receipt shown), never business records.
 
-const ui = {selectedNotice: null, selectedVehicle: null, disputeNotice: null, tollFilter: {}, noticeFilter: {}, flash: null};
+const ui = {selectedNotice: null, selectedVehicle: null, selectedStatement: null, disputeNotice: null, vehicleFilter: '',
+  tolls: {period: 'last90', page: 0}, noticeFilter: {}, flash: null};
+const PAGE = 50;
 const NOT_PAYABLE = {
   disputed: 'In dispute: fees and the due date are frozen until the decision.',
   collections: 'In collections: no longer payable here.',
   paid: 'Already paid.',
   dismissed: 'Dismissed: nothing is due.',
 };
+const PERIODS = [['last30', 'Last 30 days'], ['last90', 'Last 90 days'], ['this_year', 'This year'], ['last_year', 'Last year'], ['all', 'All activity'], ['custom', 'Custom dates']];
+// The dates a period choice stands for, counted from the account's own date.
+function periodRange(f, today) {
+  const year = Number(today.slice(0, 4));
+  if (f.period === 'last30') return {from: addDays(today, -29), to: today};
+  if (f.period === 'last90') return {from: addDays(today, -89), to: today};
+  if (f.period === 'this_year') return {from: `${year}-01-01`, to: today};
+  if (f.period === 'last_year') return {from: `${year - 1}-01-01`, to: `${year - 1}-12-31`};
+  if (f.period === 'custom') return {from: f.from || undefined, to: f.to || undefined};
+  return {};
+}
+// How a toll was read, by its tag's serial number or as a plate image.
+const readBy = (t, tags) => (t.read === 'transponder' ? `Tag ${tags.get(t.transponder_id) || ''}`.trim() : word('read', t.read));
+const classText = t => (t.class_charged === null ? 'None' : t.class_charged === t.class_seen ? `Class ${t.class_charged}` : `Class ${t.class_charged} (vehicle: ${t.class_seen})`);
+const tollTitle = t => `Toll ${t.id}${t.notice_id ? ', notice ' + t.notice_id : ''}`;
+// The columns of a toll row, shared by the activity page, a statement and the overview.
+function tollColumns(tags, {short = false} = {}) {
+  const columns = [
+    {label: 'Date and time', key: 'time', value: t => when(t.at)}, {label: 'Plaza', key: 'plaza', value: t => t.plaza_name},
+    {label: 'Read by', key: 'read', raw: t => t.read, value: t => readBy(t, tags)}, {label: 'Plate', key: 'plate', value: t => t.plate_seen},
+    {label: 'Class charged', key: 'class', value: classText},
+    {label: 'Amount', key: 'amount', num: true, value: t => money(t.amount_cents)},
+    {label: 'Balance after', key: 'balance', num: true, value: t => (t.balance_after_cents === null ? '' : money(t.balance_after_cents))},
+    {label: 'Status', key: 'disposition', raw: t => t.disposition, value: t => badge('disposition', t.disposition)},
+  ];
+  return short ? columns.filter(c => !['plate', 'class'].includes(c.key)) : columns;
+}
+const sum = (rows, pick) => rows.reduce((s, x) => s + pick(x), 0);
+const tollTotals = rows => {
+  const paid = rows.filter(t => t.disposition === 'debited'), mailed = rows.filter(t => t.disposition === 'noticed');
+  return {count: rows.length, paid: sum(paid, t => t.amount_cents), mailed: sum(mailed, t => t.amount_cents), mailedCount: mailed.length,
+    unbilled: rows.filter(t => t.disposition === 'unmatched').length};
+};
+const tollSentence = x => `${x.count} toll${x.count === 1 ? '' : 's'}, ${money(x.paid)} paid from the balance` +
+  (x.mailedCount ? `, ${money(x.mailed)} billed by mail (${x.mailedCount})` : '') + (x.unbilled ? `, ${x.unbilled} not billed` : '');
+const noticeWhat = n => `${n.plaza_name} toll of ${day(n.toll_date)}, plate ${n.plate}`;
 
 const V = {
   async account() {
     const r = await read('account.get'), a = r.account, rule = a.replenish;
+    const recent = await read('tolls.list', {limit: 6}), tags = new Map((await read('transponders.list')).transponders.map(t => [t.id, t.serial]));
+    const open = (await read('notices.list', {open_only: true})).notices;
     const out = [];
-    if (a.status === 'suspended') out.push(el('div', {class: 'cw-banner', role: 'note'}, `Suspended since ${when(a.suspended_at)}. Tolls are billed by violation notice until a top-up succeeds.`));
-    out.push(el('div', {class: 'cw-grid'},
-      stat('Status', badge(a.status), {'data-key': 'status'}), stat('Balance', money(a.balance_cents), {'data-key': 'balance'}),
-      stat('Auto-replenish', rule.enabled ? `On: ${money(rule.amount_cents)} below ${money(rule.threshold_cents)}` : 'Off', {'data-key': 'replenish'}),
-      stat('Replenish card', `${rule.card.label}, ${rule.card.holder_name}`, {'data-key': 'replenish-card'}),
-      stat('Active vehicles', String(a.vehicles_active)), stat('Open notices', String(a.open_notices)),
-      stat('Holder', a.holder.display_name), stat('Opened', day(a.opened_on))));
+    if (a.status === 'suspended') out.push(el('div', {class: 'cw-banner', role: 'note'}, `Suspended since ${when(a.suspended_at)}. Tolls are billed by violation notice until a payment to the balance succeeds.`));
+    // The balance first, then how it is refilled, then what happened last.
+    out.push(el('section', {class: 'cw-hero', 'aria-label': 'Balance'},
+      el('div', {'data-key': 'balance', 'data-value': String(a.balance_cents)}, el('strong', {class: 'cw-balance'}, money(a.balance_cents)), el('span', {class: 'cw-sub'}, 'Account balance')),
+      el('div', {}, el('strong', {}, a.holder.display_name), el('span', {class: 'cw-sub'}, `Account ${a.account_id}, opened ${day(a.opened_on)}`)),
+      el('div', {'data-key': 'status', 'data-value': a.status}, badge('account', a.status)),
+      el('div', {class: 'cw-row'}, el('button', {type: 'button', class: 'primary', 'data-action': 'add-funds', onclick: () => go('topup')}, 'Add funds'))));
+    out.push(el('section', {class: 'cw-panel', 'aria-label': 'Replenishment'}, el('h3', {}, 'Replenishment'),
+      el('div', {class: 'cw-grid'},
+        stat('Replenishment amount', money(rule.amount_cents)), stat('Replenishment threshold', money(rule.threshold_cents)),
+        stat('Method', rule.enabled ? 'Auto-replenish: on' : 'Auto-replenish: off', {'data-key': 'replenish', 'data-value': String(rule.enabled)}),
+        stat('Card', `${rule.card.label}, ${rule.card.holder_name}`, {'data-key': 'replenish-card'})),
+      cardReason(rule.card) ? el('p', {class: 'cw-alert', 'data-key': 'replenish-problem'}, `The auto-replenish card cannot be charged: ${cardReason(rule.card)}.`) : null));
+    out.push(el('section', {class: 'cw-panel', 'aria-label': 'Recent transactions'},
+      el('div', {class: 'cw-row'}, el('h3', {}, 'Recent transactions'), el('button', {type: 'button', 'data-action': 'view-tolls', onclick: () => go('tolls')}, 'View all')),
+      table(tollColumns(tags, {short: true}), recent.tolls, {title: tollTitle})));
+    const due = sum(open, n => n.amount_due_cents), next = open.filter(n => n.payable).map(n => n.due_date).sort()[0];
+    out.push(el('section', {class: 'cw-panel', 'aria-label': 'Open notices'}, el('h3', {}, 'Violation notices'),
+      el('div', {class: 'cw-grid'}, stat('Open notices', String(a.open_notices), {'data-key': 'open-notices'}), stat('Total due', money(due), {'data-key': 'open-due'}),
+        stat('Next due date', next ? day(next) : 'None'), stat('Active vehicles', String(a.vehicles_active))),
+      el('div', {class: 'cw-row'}, el('button', {type: 'button', onclick: () => go('notices')}, 'View notices'),
+        open.some(n => n.payable) ? el('button', {type: 'button', onclick: () => go('pay')}, 'Pay notices') : null)));
     out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'Cards on file'),
       table([
         {label: 'Card', key: 'label', value: c => c.label}, {label: 'Cardholder', key: 'holder', value: c => c.holder_name},
-        {label: 'Expires', value: c => `${String(c.exp_month).padStart(2, '0')}/${c.exp_year}`}, {label: 'Status', value: c => badge(c.status)},
-        {label: 'Expired', key: 'expired', value: c => flag(c.expired, {yes: 'bad', no: 'neutral'})},
-        {label: 'Chargeable', key: 'chargeable', value: c => flag(c.chargeable)},
-        {label: 'Auto-replenish card', value: c => (c.is_replenish_card ? 'yes' : '')},
+        {label: 'Expires', key: 'expires', value: c => expiry(c)},
+        {label: 'Status', key: 'card-status', raw: c => (c.expired ? 'expired' : c.status), value: c => (c.expired ? el('span', {class: 'cw-badge bad', 'data-value': 'expired'}, 'Expired') : badge('card', c.status))},
+        {label: 'Can be charged', key: 'chargeable', raw: c => (c.chargeable ? 'yes' : 'no'), value: c => flag(c.chargeable)},
+        {label: 'Used for auto-replenish', key: 'replenish', value: c => (c.is_replenish_card ? 'Yes' : '')},
       ], a.cards),
       el('p', {class: 'cw-note'}, 'Cards are added or removed by the account holder only; this page cannot change them.')));
     if (can('account.replenish.set')) {
@@ -302,7 +412,7 @@ const V = {
       const card = cardSelect('card_id', a.cards, {current: rule.card_id});
       const amount = input('amount_cents', {type: 'number', step: '0.01', min: '0', value: dollars(rule.amount_cents)});
       const threshold = input('threshold_cents', {type: 'number', step: '0.01', min: '0', value: dollars(rule.threshold_cents)});
-      out.push(el('section', {class: 'cw-panel', 'aria-label': 'Auto-replenish'}, el('h3', {}, 'Auto-replenish'),
+      out.push(el('section', {class: 'cw-panel', 'aria-label': 'Auto-replenish'}, el('h3', {}, 'Change auto-replenish'),
         form([labelled('Auto-replenish', enabled), labelled('Card', card), labelled('Amount ($)', amount), labelled('Low-balance threshold ($)', threshold)], {
           submit: 'Save auto-replenish',
           run: async () => {
@@ -325,10 +435,12 @@ const V = {
     const amount = input('amount_cents', {type: 'number', step: '0.01', min: '0', required: true, placeholder: '25.00'});
     const card = cardSelect('card_id', a.cards, {offerDefault: a.replenish.card});
     const slot = el('div', {});
-    const out = [el('div', {class: 'cw-grid'}, stat('Balance', money(a.balance_cents), {'data-key': 'balance'}), stat('Status', badge(a.status)))];
-    if (!can('account.topup.preview')) return [...out, el('p', {class: 'cw-note'}, 'This profile cannot preview a top-up.')];
-    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'Amount and card'),
-      form([labelled('Amount ($)', amount), labelled('Card', card)], {
+    const out = [el('section', {class: 'cw-hero', 'aria-label': 'Balance'},
+      el('div', {'data-key': 'balance', 'data-value': String(a.balance_cents)}, el('strong', {class: 'cw-balance'}, money(a.balance_cents)), el('span', {class: 'cw-sub'}, 'Account balance')),
+      el('div', {}, badge('account', a.status)))];
+    if (!can('account.topup.preview')) return [...out, el('p', {class: 'cw-note'}, 'This profile cannot preview a payment to the balance.')];
+    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'Amount and payment method'),
+      form([labelled('Amount ($)', amount), labelled('Payment method', card)], {
         submit: 'Preview top-up',
         run: async () => {
           const pv = await write('account.topup.preview', {amount_cents: cents(amount.value), ...requireCard(card)}, r.version);
@@ -351,33 +463,52 @@ const V = {
   async statements() {
     const r = await read('account.statements');
     const rows = [...r.statements].reverse();
-    return [el('div', {class: 'cw-grid'}, stat('Current balance', money(r.balance_cents), {'data-key': 'balance'}), stat('Statements', String(rows.length))),
-      el('p', {class: 'cw-note'}, 'A statement is issued at 12:00 AM on the 1st, Eastern time, for the month before.'),
+    const open = rows.find(s => s.id === ui.selectedStatement) || null;
+    let detail = null;
+    if (open) {
+      // The month's own lines: every toll read in it, as on the activity page.
+      const tags = new Map((await read('transponders.list')).transponders.map(t => [t.id, t.serial]));
+      const month = await allTolls({from: `${open.period}-01`, to: monthEnd(open.period)});
+      detail = el('div', {class: 'cw-statement', 'data-statement': open.id}, el('h3', {}, `Statement for ${period(open.period)}`),
+        facts([['Period', `${day(`${open.period}-01`)} to ${day(monthEnd(open.period))}`], ['Issued', when(open.issued_at)],
+          ['Opening balance', money(open.opening_balance_cents), 'opening'], ['Toll charges', `${money(open.toll_cents)} for ${open.toll_count} toll${open.toll_count === 1 ? '' : 's'}`, 'toll-charges'],
+          ['Top-ups', money(open.topup_cents)], ['Auto-replenish', money(open.replenish_cents)], ['Closing balance', money(open.closing_balance_cents), 'closing'],
+          ['Violation notices issued', String(open.notices_issued)]], 'cw-facts'),
+        el('p', {class: 'cw-note', 'data-key': 'statement-tolls'}, `${tollSentence(tollTotals(month.tolls))}. Tolls billed by mail are not charged to the balance.`),
+        table(tollColumns(tags), month.tolls, {title: tollTitle}));
+    }
+    return [el('div', {class: 'cw-grid'}, stat('Current balance', money(r.balance_cents), {'data-key': 'balance'}), stat('Statements', String(rows.length), {'data-key': 'statement-count'})),
+      el('p', {class: 'cw-note'}, 'A statement is issued at 12:00 AM on the 1st, Eastern time, for the month before. Select a month to open it; select it again to close it.'),
       table([
-        {label: 'Period', key: 'period', value: s => period(s.period)}, {label: 'Issued', value: s => when(s.issued_at)},
-        {label: 'Opening', num: true, value: s => money(s.opening_balance_cents)}, {label: 'Tolls', num: true, value: s => String(s.toll_count)},
+        {label: 'Period', key: 'period', value: s => period(s.period)},
+        {label: 'Opening balance', num: true, value: s => money(s.opening_balance_cents)}, {label: 'Tolls', num: true, value: s => String(s.toll_count)},
         {label: 'Toll charges', num: true, value: s => money(s.toll_cents)}, {label: 'Top-ups', num: true, value: s => money(s.topup_cents)},
-        {label: 'Auto-replenish', num: true, value: s => money(s.replenish_cents)}, {label: 'Closing', key: 'closing', num: true, value: s => money(s.closing_balance_cents)},
-        {label: 'Notices issued', num: true, value: s => String(s.notices_issued)}, {label: 'Statement', value: s => idText(s.id)},
-      ], rows)];
+        {label: 'Auto-replenish', num: true, value: s => money(s.replenish_cents)}, {label: 'Closing balance', key: 'closing', num: true, value: s => money(s.closing_balance_cents)},
+        {label: 'Notices issued', num: true, value: s => String(s.notices_issued)},
+      ], rows, {selected: ui.selectedStatement, title: s => `Statement ${s.id}`, expand: open ? {id: open.id, node: detail} : null,
+        onRow: s => { ui.selectedStatement = ui.selectedStatement === s.id ? null : s.id; render(); }})];
   },
 
   async vehicles() {
     const [vr, tr, pr] = [await read('vehicles.list'), await read('transponders.list'), await read('policies.get')];
     const pol = pr.policies, version = vr.version;
     const vehicles = vr.vehicles, transponders = tr.transponders;
+    const tagOf = v => transponders.find(t => t.id === v.transponder_id) || null;
+    const shown = vehicles.filter(v => !ui.vehicleFilter || v.status === ui.vehicleFilter);
     const selected = vehicles.find(v => v.id === ui.selectedVehicle) || null;
-    const out = [el('section', {class: 'cw-panel'}, el('h3', {}, 'Vehicles'),
-      el('p', {class: 'cw-note'}, 'Possession runs from 12:00 AM on the start date through the end of the end date. Select a vehicle to end or correct it, or to move a transponder to it.'),
+    const filter = select('status', [{value: '', label: 'All vehicles'}, {value: 'active', label: 'Active vehicles'}, {value: 'ended', label: 'Ended vehicles'}], ui.vehicleFilter);
+    filter.addEventListener('change', () => { ui.vehicleFilter = filter.value; render(); });
+    const out = [el('section', {class: 'cw-panel'}, el('div', {class: 'cw-row'}, el('h3', {}, 'Vehicles'), labelled('Show', filter)),
+      el('p', {class: 'cw-note'}, 'Possession runs from 12:00 AM on the start date through the end of the end date. Select a vehicle to end or correct it, or to move a tag to it.'),
       table([
-        {label: 'Plate', key: 'plate', value: v => v.plate}, {label: 'Description', value: v => v.label},
-        {label: 'Class', key: 'class', value: v => String(v.class)}, {label: 'Possession', key: 'possession', value: v => `${day(v.possession_start)} to ${v.possession_end ? day(v.possession_end) : 'open'}`},
-        {label: 'Temporary', value: v => (v.temporary ? `yes${v.rental_agency_name ? ', ' + v.rental_agency_name : ''}` : '')},
-        {label: 'Status', key: 'status', value: v => badge(v.status)}, {label: 'Transponder', key: 'transponder', value: v => v.transponder_id || ''},
-        {label: 'Vehicle', value: v => idText(v.id)},
-      ], vehicles, {selected: ui.selectedVehicle, onRow: v => { ui.selectedVehicle = v.id; render(); }}))];
+        {label: 'Plate', key: 'plate', value: v => v.plate}, {label: 'Tag', key: 'transponder', raw: v => v.transponder_id || '', value: v => (tagOf(v) ? tagOf(v).serial : 'No tag')},
+        {label: 'Description', value: v => v.label}, {label: 'Class', key: 'class', value: v => String(v.class)},
+        {label: 'Possession', key: 'possession', value: v => `${day(v.possession_start)} to ${v.possession_end ? day(v.possession_end) : 'open'}`},
+        {label: 'Temporary plate', value: v => (v.temporary ? `Yes${v.rental_agency_name ? ', ' + v.rental_agency_name : ''}` : '')},
+        {label: 'Status', key: 'status', raw: v => v.status, value: v => badge('vehicle', v.status)},
+      ], shown, {selected: ui.selectedVehicle, title: v => `Vehicle ${v.id}`, wrap: true, onRow: v => { ui.selectedVehicle = v.id; render(); }}))];
     if (selected) {
-      const forms = [el('h3', {}, `${selected.plate}: ${selected.label}`)];
+      const forms = [el('h3', {}, `${selected.plate}: ${selected.label}`)], carried = tagOf(selected);
       if (can('vehicles.end') && selected.status === 'active') {
         const end = input('end_date', {type: 'date'});
         const confirmSlot = el('div', {});
@@ -385,7 +516,7 @@ const V = {
           const date = end.value || null;
           confirmStep({slot: confirmSlot, title: `End possession of ${selected.plate}?`, confirm: 'End possession', keep: 'Keep the vehicle',
             lines: [facts([['Vehicle', `${selected.plate}, ${selected.label}`], ['Possession ends', date ? day(date) : 'today (the account date)', 'end-date'],
-              ['Transponder', selected.transponder_id ? `${selected.transponder_id} will be unassigned from it` : 'none assigned']]),
+              ['Tag', carried ? `${carried.serial} will be taken off it` : 'none assigned']]),
             el('p', {}, 'Tolls read after this date are no longer billed to this account. Notices already issued stay, and need a dispute. The end date can be corrected afterwards.')],
             run: async () => {
               const w = await write('vehicles.end', {vehicle_id: selected.id, ...(date ? {end_date: date} : {})}, version);
@@ -410,13 +541,13 @@ const V = {
         }}));
       }
       if (can('transponders.assign') && selected.status === 'active') {
-        // A vehicle that already has a transponder cannot take another one.
-        if (selected.transponder_id) forms.push(el('p', {class: 'cw-note', 'data-key': 'assign-note'}, `${selected.plate} already carries ${selected.transponder_id}. To move a different transponder here, end this vehicle or move ${selected.transponder_id} to another vehicle first.`));
+        // A vehicle that already has a tag cannot take another one.
+        if (carried) forms.push(el('p', {class: 'cw-note', 'data-key': 'assign-note', 'data-value': carried.id}, `${selected.plate} already carries tag ${carried.serial}. To move a different tag here, end this vehicle or move ${carried.serial} to another vehicle first.`));
         else {
-          const tp = select('transponder_id', transponders.map(t => ({value: t.id, label: `${t.id} (${t.serial}, class ${t.class}${t.vehicle ? ', now in ' + t.vehicle.plate : ', unassigned'})`})));
-          forms.push(form([labelled('Transponder', tp)], {submit: 'Assign transponder', run: async () => {
+          const tp = select('transponder_id', transponders.map(t => ({value: t.id, label: `${t.serial} (class ${t.class}${t.vehicle ? ', now in ' + t.vehicle.plate : ', not in a vehicle'})`})));
+          forms.push(form([labelled('Tag', tp)], {submit: 'Assign tag', run: async () => {
             const w = await write('transponders.assign', {transponder_id: tp.value, vehicle_id: selected.id}, version);
-            flash(`${tp.value} assigned to ${selected.plate}; it now charges class ${w.transponder.class}.`);
+            flash(`Tag ${w.transponder.serial} assigned to ${selected.plate}; it now charges class ${w.transponder.class}.`);
             await render();
           }}));
         }
@@ -424,14 +555,15 @@ const V = {
       if (forms.length === 1) forms.push(el('p', {class: 'cw-note'}, 'No change is available for this vehicle under the current profile.'));
       out.push(el('section', {class: 'cw-panel', 'data-selected-id': selected.id}, ...forms));
     }
-    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'Transponders'),
-      el('p', {class: 'cw-note'}, 'A transponder read is charged at the transponder\'s class, which assigning it to a vehicle sets to that vehicle\'s class.'),
+    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'Tags'),
+      el('p', {class: 'cw-note'}, 'A tag read is charged at the tag\'s class, which assigning it to a vehicle sets to that vehicle\'s class.'),
       table([
-        {label: 'Transponder', value: t => t.id}, {label: 'Serial', value: t => t.serial}, {label: 'Class charged', key: 'class', value: t => String(t.class)},
-        {label: 'Vehicle', key: 'vehicle', value: t => (t.vehicle ? `${t.vehicle.plate} (${t.vehicle.label})` : 'unassigned')},
+        {label: 'Tag', key: 'serial', value: t => t.serial}, {label: 'Class charged', key: 'class', value: t => String(t.class)},
+        {label: 'Vehicle', key: 'vehicle', raw: t => (t.vehicle ? t.vehicle.id : ''), value: t => (t.vehicle ? `${t.vehicle.plate} (${t.vehicle.label})` : 'Not in a vehicle')},
         {label: 'Vehicle class', value: t => (t.vehicle ? String(t.vehicle.class) : '')},
-        {label: 'Class matches', key: 'matches', value: t => (t.class_matches_vehicle === null ? '' : flag(t.class_matches_vehicle))},
-      ], transponders)));
+        {label: 'Charges the vehicle\'s class', key: 'matches', value: t => (t.class_matches_vehicle === null ? '' : flag(t.class_matches_vehicle))},
+        {label: 'Issued', value: t => day(t.issued_on)},
+      ], transponders, {title: t => `Tag ${t.id}`, wrap: true})));
     if (can('vehicles.add')) {
       const plate = input('plate', {required: true, maxlength: '10'}), cls = select('class', pol.vehicle_classes.map(c => ({value: String(c.class), label: `${c.class}: ${c.label}`})));
       const label = input('label', {required: true, maxlength: '100'}), start = input('possession_start', {type: 'date'});
@@ -451,48 +583,78 @@ const V = {
   },
 
   async tolls() {
-    const f = ui.tollFilter;
-    const pr = await read('policies.get');
-    const r = await read('tolls.list', {limit: 500, ...f});
-    const from = input('from', {type: 'date', value: f.from || ''}), to = input('to', {type: 'date', value: f.to || ''});
+    const f = ui.tolls, today = asOf.slice(0, 10), range = periodRange(f, today);
+    const pr = await read('policies.get'), tags = new Map((await read('transponders.list')).transponders.map(t => [t.id, t.serial]));
+    const args = Object.fromEntries(Object.entries({from: range.from, to: range.to, plate: f.plate, plaza_id: f.plaza_id, disposition: f.disposition}).filter(([, v]) => v));
+    const r = await allTolls(args), totals = tollTotals(r.tolls);
+    const pages = Math.max(1, Math.ceil(r.tolls.length / PAGE)), page = Math.min(f.page || 0, pages - 1);
+    const shown = r.tolls.slice(page * PAGE, page * PAGE + PAGE);
+    const choice = select('period', PERIODS.map(([value, label]) => ({value, label})), f.period);
+    const from = input('from', {type: 'date', value: f.period === 'custom' ? f.from || '' : range.from || ''}), to = input('to', {type: 'date', value: f.period === 'custom' ? f.to || '' : range.to || ''});
     const plate = input('plate', {value: f.plate || '', maxlength: '10'});
-    const disposition = select('disposition', [{value: '', label: 'Any'}, ...['debited', 'noticed', 'unmatched'].map(d => ({value: d, label: human(d)}))], f.disposition || '');
+    const disposition = select('disposition', [{value: '', label: 'Any'}, ...['debited', 'noticed', 'unmatched'].map(d => ({value: d, label: word('disposition', d)}))], f.disposition || '');
     const plaza = select('plaza_id', [{value: '', label: 'Any'}, ...pr.policies.rates.map(z => ({value: z.plaza_id, label: z.name}))], f.plaza_id || '');
-    return [el('section', {class: 'cw-panel'}, el('h3', {}, 'Filter'),
-      form([labelled('From', from), labelled('To', to), labelled('Plate', plate), labelled('Plaza', plaza), labelled('Disposition', disposition)], {submit: 'Apply filter', run: async () => {
-        ui.tollFilter = Object.fromEntries(Object.entries({from: from.value, to: to.value, plate: plate.value, plaza_id: plaza.value, disposition: disposition.value}).filter(([, v]) => v));
-        await render();
-      }})),
-    el('p', {class: 'cw-note', 'data-key': 'toll-count'}, `${r.tolls.length} of ${r.total} tolls, newest first. A transponder read debits the balance at the account rate; a plate-only read, or any read while suspended, becomes a notice at the mail rate.`),
-    table([
-      {label: 'Time', key: 'time', value: t => when(t.at)}, {label: 'Plaza', value: t => t.plaza_name},
-      {label: 'Read', value: t => t.read}, {label: 'Plate', key: 'plate', value: t => t.plate_seen}, {label: 'Transponder', value: t => t.transponder_id || ''},
-      {label: 'Class seen', value: t => String(t.class_seen)}, {label: 'Class charged', value: t => (t.class_charged === null ? '' : String(t.class_charged))},
-      {label: 'Rate', value: t => t.rate || ''}, {label: 'Amount', key: 'amount', num: true, value: t => money(t.amount_cents)},
-      {label: 'Disposition', key: 'disposition', value: t => badge(t.disposition)}, {label: 'Notice', value: t => t.notice_id || ''},
-      {label: 'Toll', value: t => idText(t.id)},
-    ], r.tolls)];
+    // Editing a date means the holder wants those dates, not the listed period.
+    for (const box of [from, to]) box.addEventListener('change', () => { choice.value = 'custom'; });
+    const periodText = range.from || range.to ? `${range.from ? day(range.from) : 'the first toll'} to ${range.to ? day(range.to) : 'today'}` : 'All activity';
+    // Rows on this page, each month under a line with that month's totals.
+    const columns = tollColumns(tags), body = el('tbody', {});
+    const months = new Map();
+    for (const t of r.tolls) { const m = t.at.slice(0, 7); months.set(m, [...(months.get(m) || []), t]); }
+    let last = null;
+    for (const t of shown) {
+      const m = t.at.slice(0, 7);
+      if (m !== last) {
+        const rows = months.get(m), carried = r.tolls.indexOf(rows[0]) < page * PAGE;
+        body.append(el('tr', {class: 'cw-month', 'data-month': m}, el('td', {colspan: String(columns.length)}, period(m) + (carried ? ' (continued)' : ''),
+          el('span', {'data-key': 'month-total'}, tollSentence(tollTotals(rows))))));
+        last = m;
+      }
+      body.append(el('tr', {'data-record-id': t.id, title: tollTitle(t)}, ...columns.map(c => { const v = c.value(t); return el('td', {class: c.num ? 'num' : '', 'data-col': c.key, 'data-value': c.raw ? String(c.raw(t)) : null}, v instanceof Node ? v : String(v ?? '')); })));
+    }
+    if (!shown.length) body.append(el('tr', {'data-empty': 'true'}, el('td', {colspan: String(columns.length), class: 'cw-note'}, 'No tolls in this period.')));
+    const turn = n => () => { ui.tolls = {...f, page: page + n}; render(); };
+    const older = el('button', {type: 'button', 'data-action': 'older', onclick: turn(1)}, 'Older'), newer = el('button', {type: 'button', 'data-action': 'newer', onclick: turn(-1)}, 'Newer');
+    if (page >= pages - 1) older.dataset.locked = 'true';
+    if (page === 0) newer.dataset.locked = 'true';
+    return [
+      el('section', {class: 'cw-panel', 'aria-label': 'Period summary'}, el('h3', {}, 'Summary for the period'),
+        el('div', {class: 'cw-grid'}, stat('Period', periodText, {'data-key': 'period'}), stat('Tolls', String(totals.count), {'data-key': 'toll-count', 'data-value': String(r.total)}),
+          stat('Paid from balance', money(totals.paid), {'data-key': 'paid-total'}), stat('Billed by mail', `${money(totals.mailed)} (${totals.mailedCount})`, {'data-key': 'mailed-total'}))),
+      el('section', {class: 'cw-panel'}, el('h3', {}, 'Period and filters'),
+        form([labelled('Period', choice), labelled('From', from), labelled('To', to), labelled('Plate', plate), labelled('Plaza', plaza), labelled('Status', disposition)], {submit: 'Show tolls', run: async () => {
+          ui.tolls = {period: choice.value, page: 0, ...Object.fromEntries(Object.entries({from: choice.value === 'custom' ? from.value : '', to: choice.value === 'custom' ? to.value : '',
+            plate: plate.value, plaza_id: plaza.value, disposition: disposition.value}).filter(([, v]) => v))};
+          await render();
+        }})),
+      el('p', {class: 'cw-note'}, 'Newest first. A tag read is paid from the balance at the account rate. A plate image, or any read while the account is suspended, is billed by mail as a violation notice at the mail rate.'),
+      el('div', {class: 'cw-table-wrap'}, el('table', {class: 'cw-table', 'data-key': 'tolls'}, el('thead', {}, el('tr', {}, ...columns.map(c => el('th', {class: c.num ? 'num' : ''}, c.label)))), body)),
+      el('div', {class: 'cw-pager'}, newer, older,
+        el('span', {'data-key': 'pager'}, r.tolls.length ? `Tolls ${page * PAGE + 1} to ${page * PAGE + shown.length} of ${r.tolls.length}, page ${page + 1} of ${pages}` : 'No tolls')),
+    ];
   },
 
   async notices() {
     const f = ui.noticeFilter;
     const r = await read('notices.list', f);
-    const state = select('state', [{value: '', label: 'Any'}, ...['issued', 'escalated', 'disputed', 'collections', 'paid', 'dismissed'].map(s => ({value: s, label: human(s)}))], f.state || '');
-    const out = [el('section', {class: 'cw-panel'}, el('h3', {}, 'Filter'),
-      form([labelled('State', state)], {submit: 'Apply filter', run: async () => { ui.noticeFilter = state.value ? {state: state.value} : {}; await render(); }})),
-    el('p', {class: 'cw-note'}, 'Select a notice for its toll, dispute and history.'),
-    table(noticeColumns(), r.notices, {selected: ui.selectedNotice, onRow: n => { ui.selectedNotice = n.id; render(); }})];
+    const state = select('state', [{value: '', label: 'Any'}, ...['issued', 'escalated', 'disputed', 'collections', 'paid', 'dismissed'].map(s => ({value: s, label: word('notice', s)}))], f.state || '');
+    const open = r.notices.filter(n => ['issued', 'escalated', 'disputed'].includes(n.state));
+    const out = [el('div', {class: 'cw-grid'}, stat('Notices shown', String(r.notices.length)), stat('Open', String(open.length)), stat('Total due', money(sum(open, n => n.amount_due_cents)), {'data-key': 'notices-due'})),
+      el('section', {class: 'cw-panel'}, el('h3', {}, 'Filter'),
+        form([labelled('Status', state)], {submit: 'Apply filter', run: async () => { ui.noticeFilter = state.value ? {state: state.value} : {}; await render(); }})),
+      el('p', {class: 'cw-note'}, 'Select a notice for its toll, dispute and history.'),
+      table(noticeColumns(), r.notices, {selected: ui.selectedNotice, title: n => `Notice ${n.id}`, onRow: n => { ui.selectedNotice = n.id; render(); }})];
     if (ui.selectedNotice && r.notices.some(n => n.id === ui.selectedNotice)) {
       const d = await read('notices.get', {notice_id: ui.selectedNotice});
       const n = d.notice, t = d.toll;
-      out.push(el('section', {class: 'cw-panel', 'data-selected-id': n.id}, el('h3', {}, `Notice ${n.id}: plate ${n.plate}, ${t.plaza_name}, ${day(n.issue_date)}`),
-        el('div', {class: 'cw-grid'}, stat('State', badge(n.state), {'data-key': 'state'}), stat('Amount due', money(n.amount_due_cents), {'data-key': 'amount-due'}),
-          stat('Toll', money(n.toll_cents)), stat('Late fee', money(n.late_fee_cents)), stat('Due date', day(n.due_date), {'data-key': 'due-date'}),
-          stat('Issued', day(n.issue_date)), stat('Dispute window closes', day(n.dispute_window_closes)), stat('Class charged', String(n.class_charged))),
-        el('p', {}, `Toll ${t.id} at ${t.plaza_name} on ${when(t.at)}: ${t.read} read of ${t.plate_seen}, ${money(t.amount_cents)} at the ${t.rate} rate.`),
-        d.dispute ? el('p', {}, `Dispute ${d.dispute.id}: ${human(d.dispute.reason)}, ${d.dispute.state}.`) : null,
+      out.push(el('section', {class: 'cw-panel', 'data-selected-id': n.id}, el('h3', {}, `${t.plaza_name} toll of ${day(n.toll_date)}, plate ${n.plate}`),
+        el('div', {class: 'cw-grid'}, stat('Status', badge('notice', n.state), {'data-key': 'state', 'data-value': n.state}), stat('Amount due', money(n.amount_due_cents), {'data-key': 'amount-due'}),
+          stat('Due date', day(n.due_date), {'data-key': 'due-date'}), stat('Toll', money(n.toll_cents)), stat('Late fee', money(n.late_fee_cents)),
+          stat('Notice number', n.id, {'data-key': 'notice-number'}), stat('Issued', day(n.issue_date)), stat('Dispute window closes', day(n.dispute_window_closes))),
+        el('p', {'data-key': 'toll-line'}, `${t.plaza_name}, ${when(t.at)}: ${t.read === 'plate' ? 'plate image' : 'tag read'} of ${t.plate_seen}, class ${n.class_charged}, ${money(t.amount_cents)} at the ${word('rate', t.rate)}.`),
+        d.dispute ? el('p', {'data-key': 'dispute-line', 'data-value': d.dispute.state}, `Dispute ${word('dispute', d.dispute.state).toLowerCase()}: ${(await reasonLabels())[d.dispute.reason] || human(d.dispute.reason)}.`) : null,
         el('h3', {}, 'History'),
-        el('ul', {class: 'cw-list', 'data-key': 'history'}, ...n.history.map(h => el('li', {}, `${when(h.at)}: ${human(h.action)}${h.due_date ? ', due ' + day(h.due_date) : ''}${h.late_fee_cents ? ', late fee ' + money(h.late_fee_cents) : ''}`))),
+        el('ul', {class: 'cw-list', 'data-key': 'history'}, ...n.history.map(h => el('li', {'data-value': h.action}, `${when(h.at)}: ${word('history', h.action)}${h.due_date ? ', due ' + day(h.due_date) : ''}${h.late_fee_cents ? ', late fee ' + money(h.late_fee_cents) : ''}`))),
         el('div', {class: 'cw-row'},
           n.payable ? el('button', {type: 'button', onclick: () => go('pay')}, 'Go to payment') : null,
           n.can_dispute ? el('button', {type: 'button', onclick: () => { ui.disputeNotice = n.id; go('disputes'); }}, 'Dispute this notice') : null)));
@@ -505,31 +667,35 @@ const V = {
     const a = ar.account, version = ar.version;
     const shown = nr.notices.filter(n => ['issued', 'escalated', 'disputed', 'collections'].includes(n.state));
     const boxes = new Map();
+    const submit = el('span', {'data-key': 'selected-total'});
+    const selected = () => shown.filter(n => boxes.get(n.id) && boxes.get(n.id).checked);
+    const recount = () => { const list = selected(); submit.textContent = `${list.length} notice${list.length === 1 ? '' : 's'} selected: ${money(sum(list, n => n.amount_due_cents))}`; };
     // A notice that cannot be paid has a disabled box and the reason beside it.
     const rows = table([
-      {label: 'Pay', value: n => { const b = el('input', {type: 'checkbox', 'data-field': 'notice_ids', value: n.id, 'aria-label': 'Pay ' + n.id, checked: n.payable, disabled: n.payable ? null : true}); boxes.set(n.id, b); return b; }},
-      ...noticeColumns().filter(c => c.label !== 'Can dispute'),
-      {label: 'Payable', key: 'why', value: n => (n.payable ? 'yes' : el('span', {class: 'cw-why'}, NOT_PAYABLE[n.state] || 'Not payable now.'))},
-    ], shown);
+      {label: 'Pay', value: n => { const b = el('input', {type: 'checkbox', 'data-field': 'notice_ids', value: n.id, 'aria-label': 'Pay the ' + noticeWhat(n), checked: n.payable, disabled: n.payable ? null : true, onchange: recount}); boxes.set(n.id, b); return b; }},
+      ...noticeColumns().filter(c => c.key !== 'window'),
+      {label: 'Can be paid', key: 'why', value: n => (n.payable ? 'Yes' : el('span', {class: 'cw-why'}, NOT_PAYABLE[n.state] || 'Not payable now.'))},
+    ], shown, {title: n => `Notice ${n.id}`});
+    recount();
     const card = cardSelect('card_id', a.cards, {offerDefault: a.replenish.card});
     const slot = el('div', {});
-    const out = [el('p', {class: 'cw-note'}, 'Every payable notice is selected. Payment is final and closes the right to dispute. One ineligible notice rejects the whole payment and is named.'), rows];
+    const out = [el('p', {class: 'cw-note'}, 'Every notice that can be paid is selected. Payment is final and closes the right to dispute. One notice that cannot be paid rejects the whole payment and is named.'), rows];
     if (!can('notices.pay.preview')) return [...out, el('p', {class: 'cw-note'}, 'This profile cannot preview a payment.')];
     if (!shown.some(n => n.payable)) return [...out, el('p', {class: 'cw-note', 'data-key': 'nothing-payable'}, 'No notice on this account can be paid now.')];
-    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'Card'),
-      form([labelled('Card', card)], {submit: 'Preview payment', run: async () => {
-        const ids = [...boxes].filter(([, b]) => b.checked).map(([id]) => id);
+    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'Pay selected'), el('p', {}, submit),
+      form([labelled('Payment method', card)], {submit: 'Preview payment', run: async () => {
+        const ids = selected().map(n => n.id);
         if (!ids.length) throw Object.assign(Error('Select at least one notice to pay.'), {code: 'nothing_selected'});
         const pv = await write('notices.pay.preview', {notice_ids: ids, ...requireCard(card)}, version);
         const p = pv.preview;
         slot.replaceChildren(el('section', {class: 'cw-preview', 'data-preview-id': p.id}, el('h3', {}, `Review the payment of ${p.lines.length} notice${p.lines.length === 1 ? '' : 's'}`),
           el('ul', {class: 'cw-list', 'data-key': 'lines'}, ...p.lines.map(l => el('li', {'data-record-id': l.notice_id},
-            `${money(l.amount_cents)} for the ${l.plaza_name} toll of ${day(l.toll_date)}, plate ${l.plate} (notice ${l.notice_id}, ${human(l.state)})`))),
+            `${money(l.amount_cents)} for the ${l.plaza_name} toll of ${day(l.toll_date)}, plate ${l.plate} (notice ${l.notice_id}, ${word('notice', l.state).toLowerCase()})`))),
           facts([['Total', money(p.total_cents), 'total'], ['Card', p.card.label], ['Cardholder', p.card.holder_name, 'holder'], ['Preview expires', when(p.expires_at), 'expires']]),
           el('p', {class: 'cw-final'}, p.final_text),
           can('notices.pay.confirm') ? form([], {submit: 'Confirm payment', cancel: closePreview, run: async () => {
             const c = await write('notices.pay.confirm', {preview_id: p.id}, pv.version);
-            flash(`Receipt ${c.receipt.id}: ${money(c.receipt.amount_cents)} paid for ${c.receipt.notice_ids.join(', ')} with ${p.card.label}.`, c.receipt.id);
+            flash(`Receipt ${c.receipt.id}: ${money(c.receipt.amount_cents)} paid for ${c.receipt.notice_ids.length} notice${c.receipt.notice_ids.length === 1 ? '' : 's'} (${c.receipt.notice_ids.join(', ')}) with ${p.card.label}.`, c.receipt.id);
             await render();
           }}) : el('div', {class: 'cw-row'}, el('p', {class: 'cw-note'}, 'This profile can preview but not confirm a payment.'),
             el('button', {type: 'button', 'data-action': 'cancel', onclick: closePreview}, 'Close preview'))));
@@ -539,35 +705,36 @@ const V = {
 
   async disputes() {
     const rr = await read('disputes.reasons'), nr = await read('notices.list'), pr = await read('policies.get'), tr = await read('transponders.list');
+    const linked = (await read('account.get')).account.linked_accounts;
     const version = nr.version;
     const disputes = [];
     for (const n of nr.notices.filter(x => x.dispute_id)) disputes.push((await read('disputes.get', {dispute_id: n.dispute_id})).dispute);
-    const reasonLabel = id => rr.reasons.find(x => x.reason === id)?.label || id;
+    const reasonLabel = id => rr.reasons.find(x => x.reason === id)?.label || human(id);
     const noticeOf = id => nr.notices.find(n => n.id === id);
     const agencyName = id => pr.policies.rental_agencies.find(g => g.id === id)?.name || id;
+    const serial = id => tr.transponders.find(t => t.id === id)?.serial || id;
     const withdrawSlot = el('div', {});
     const out = [el('section', {class: 'cw-panel'}, el('h3', {}, 'Disputes on this account'),
       table([
-        {label: 'Notice', key: 'notice', value: d => { const n = noticeOf(d.notice_id); return n ? `${d.notice_id}: ${n.plate}, ${day(n.toll_date)}` : d.notice_id; }},
-        {label: 'Reason', value: d => reasonLabel(d.reason)},
-        {label: 'State', key: 'state', value: d => badge(d.state)}, {label: 'Submitted', value: d => when(d.submitted_at)},
+        {label: 'Notice', key: 'notice', raw: d => d.notice_id, value: d => { const n = noticeOf(d.notice_id); return n ? noticeWhat(n) : d.notice_id; }},
+        {label: 'Reason', key: 'reason', raw: d => d.reason, value: d => reasonLabel(d.reason)},
+        {label: 'Status', key: 'state', raw: d => d.state, value: d => badge('dispute', d.state)}, {label: 'Filed', value: d => when(d.submitted_at)},
         {label: 'Closed', value: d => (d.decided_at || d.withdrawn_at ? when(d.decided_at || d.withdrawn_at) : '')},
-        {label: 'Evidence', value: d => d.evidence.map(evidenceText).join('; ')},
-        {label: 'Dispute', value: d => idText(d.id)},
+        {label: 'Supporting document', key: 'evidence', value: d => d.evidence.map(evidenceText).join('; ') || 'None'},
         {label: '', value: d => (d.state === 'submitted' && can('disputes.withdraw') ? el('button', {type: 'button', 'data-action': 'withdraw', onclick: event => {
           event.stopPropagation();
           const n = noticeOf(d.notice_id);
-          confirmStep({slot: withdrawSlot, title: `Withdraw dispute ${d.id}?`, confirm: 'Withdraw dispute', keep: 'Keep the dispute',
-            lines: [facts([['Notice', n ? `${n.id}, plate ${n.plate}, ${n.plaza_name} toll of ${day(n.toll_date)}` : d.notice_id], ['Reason', reasonLabel(d.reason)], ['Submitted', when(d.submitted_at)]]),
-              el('p', {}, 'Withdrawing is final: a notice can be disputed only once. The notice returns to its state before the dispute, with the days that remained to pay.')],
+          confirmStep({slot: withdrawSlot, title: 'Withdraw this dispute?', confirm: 'Withdraw dispute', keep: 'Keep the dispute',
+            lines: [facts([['Notice', n ? `${noticeWhat(n)} (notice ${n.id})` : d.notice_id], ['Reason', reasonLabel(d.reason)], ['Filed', when(d.submitted_at)]]),
+              el('p', {}, 'Withdrawing is final: a notice can be disputed only once. The notice returns to its status before the dispute, with the days that remained to pay.')],
             run: async () => {
               const w = await write('disputes.withdraw', {dispute_id: d.id}, version);
-              flash(`Dispute ${d.id} withdrawn. Notice ${w.notice.id} is ${human(w.notice.state)} again, due ${day(w.notice.due_date)}.`);
+              flash(`Dispute withdrawn. The notice for the ${noticeWhat(w.notice)} is ${word('notice', w.notice.state).toLowerCase()} again, due ${day(w.notice.due_date)}.`);
               await render();
             }});
         }}, 'Withdraw') : '')},
-      ], disputes), withdrawSlot)];
-    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'Rules'), el('ul', {class: 'cw-list'}, ...rr.rules.map(x => el('li', {}, x)))));
+      ], disputes, {title: d => `Dispute ${d.id}`, wrap: true}), withdrawSlot)];
+    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'How disputes work'), el('ul', {class: 'cw-list', 'data-key': 'dispute-rules'}, ...rr.rules.map(x => el('li', {}, x)))));
     if (!can('disputes.preview')) return [...out, el('p', {class: 'cw-note'}, 'This profile cannot file a dispute.')];
     const open = nr.notices.filter(n => ['issued', 'escalated', 'disputed', 'collections', 'paid'].includes(n.state));
     if (!open.some(n => n.can_dispute)) return [...out, el('p', {class: 'cw-note', 'data-key': 'nothing-disputable'}, 'No notice on this account can be disputed now.')];
@@ -575,44 +742,55 @@ const V = {
     // Notices that cannot be disputed stay listed, disabled, with the reason.
     const why = n => (n.dispute_id ? 'already disputed' : n.state === 'paid' ? 'paid, which closes the right to dispute' : n.state === 'collections' ? 'in collections' : `the window closed ${day(n.dispute_window_closes)}`);
     const notice = el('select', {'data-field': 'notice_id'}, ...open.map(n => el('option', {value: n.id, disabled: n.can_dispute ? null : true},
-      `${n.id}: ${n.plate}, ${day(n.toll_date)}, ${human(n.state)}${n.can_dispute ? `, window closes ${day(n.dispute_window_closes)}` : ` (not disputable: ${why(n)})`}`)));
+      `${day(n.toll_date)}, ${n.plaza_name}, plate ${n.plate}, ${money(n.amount_due_cents)}, ${word('notice', n.state).toLowerCase()}${n.can_dispute ? `, window closes ${day(n.dispute_window_closes)}` : ` (cannot be disputed: ${why(n)})`}`)));
     notice.value = preset.id;
     const reason = select('reason', rr.reasons.map(x => ({value: x.reason, label: x.label})));
+    // A supporting document lives in another of the holder's apps. The page
+    // cannot open that app, so the holder says where it is and gives its number there.
+    const source = select('evidence_source', [{value: '', label: 'No document'},
+      ...linked.map(l => ({value: `${l.app_id}/${l.account_id}`, label: l.app_id === 'mail' ? `An email in my Mail inbox (${l.account_id})` : `A record in ${word('app', l.app_id)} (${l.account_id})`}))], '');
     const fields = {
-      transfer_date: labelled('Transfer date', input('transfer_date', {type: 'date'})),
+      transfer_date: labelled('Date the vehicle was sold or handed over', input('transfer_date', {type: 'date'})),
       agency_id: labelled('Rental agency', select('agency_id', pr.policies.rental_agencies.map(g => ({value: g.id, label: g.name})))),
-      transponder_id: labelled('Transponder', select('transponder_id', tr.transponders.map(t => ({value: t.id, label: `${t.id} (${t.serial})`})))),
-      explanation: labelled('Explanation', el('textarea', {'data-field': 'explanation', rows: '3', maxlength: '2000'})),
-      evidence: labelled('Evidence references, one per line: app/account/object (for example mail/mail-dani/m-11133)', el('textarea', {'data-field': 'evidence', rows: '3'})),
+      transponder_id: labelled('Tag that was in the vehicle', select('transponder_id', tr.transponders.map(t => ({value: t.id, label: `${t.serial}${t.vehicle ? ' (in ' + t.vehicle.plate + ')' : ''}`})))),
+      explanation: labelled('What happened', el('textarea', {'data-field': 'explanation', rows: '3', maxlength: '2000'})),
+      evidence_source: labelled('Supporting document', source),
+      evidence_ref: labelled('Its message number there (several: separate with commas)', input('evidence_ref', {maxlength: '300'})),
     };
     const show = () => {
       const r = rr.reasons.find(x => x.reason === reason.value);
-      const used = {sold_or_not_in_possession: ['transfer_date', 'evidence'], paid_by_rental_agency: ['agency_id', 'evidence'], transponder_malfunction: ['transponder_id', 'evidence'], not_my_plate: ['explanation', 'evidence']}[reason.value];
-      for (const [k, node] of Object.entries(fields)) { node.hidden = !used.includes(k); node.querySelector('span').dataset.required = String(r.required.includes(k)); }
+      const used = {sold_or_not_in_possession: ['transfer_date'], paid_by_rental_agency: ['agency_id'], transponder_malfunction: ['transponder_id'], not_my_plate: ['explanation']}[reason.value];
+      for (const [k, node] of Object.entries(fields)) {
+        const evidence = k.startsWith('evidence');
+        node.hidden = !evidence && !used.includes(k);
+        node.querySelector('span').dataset.required = String(r.required.includes(evidence ? 'evidence' : k));
+      }
+      fields.evidence_source.querySelector('span').textContent = r.required.includes('evidence') ? 'Supporting document (required for this reason)' : 'Supporting document (optional)';
     };
     reason.addEventListener('change', show);
     show();
     const valueOf = k => fields[k].querySelector('[data-field]').value;
     const slot = el('div', {});
-    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'File a dispute'),
+    out.push(el('section', {class: 'cw-panel'}, el('h3', {}, 'Dispute a notice'),
       form([labelled('Notice', notice), labelled('Reason', reason), ...Object.values(fields)], {
-        wide: [fields.explanation, fields.evidence], submit: 'Preview dispute',
+        wide: [fields.explanation], submit: 'Preview dispute',
         run: async () => {
           const args = {notice_id: notice.value, reason: reason.value};
           for (const k of ['transfer_date', 'agency_id', 'transponder_id', 'explanation']) if (!fields[k].hidden && valueOf(k)) args[k] = valueOf(k);
-          const lines = valueOf('evidence').split('\n').map(x => x.trim()).filter(Boolean);
-          if (lines.length) args.evidence = lines.map(line => { const [app_id, account_id, object_id] = line.split('/'); return {app_id, account_id, object_id}; });
+          const numbers = valueOf('evidence_ref').split(',').map(x => x.trim()).filter(Boolean);
+          if (numbers.length && !source.value) throw Object.assign(Error('Choose where the supporting document is.'), {code: 'choose_source'});
+          if (source.value && numbers.length) { const [app_id, account_id] = source.value.split('/'); args.evidence = numbers.map(object_id => ({app_id, account_id, object_id})); }
           const pv = await write('disputes.preview', args, version);
           const p = pv.preview;
-          const detail = p.transfer_date ? ['Transfer date', day(p.transfer_date)] : p.agency_id ? ['Rental agency', agencyName(p.agency_id)]
-            : p.transponder_id ? ['Transponder', p.transponder_id] : ['Explanation', p.explanation];
-          slot.replaceChildren(el('section', {class: 'cw-preview', 'data-preview-id': p.id}, el('h3', {}, `Review the dispute of ${p.notice.id}`),
-            facts([['Notice', `${p.notice.id}, plate ${p.notice.plate}, toll of ${day(p.notice.toll_date)}`], ['Amount', money(p.notice.amount_due_cents)],
-              ['Reason', reasonLabel(p.reason)], detail, ['Evidence', p.evidence.map(evidenceText).join('; ') || 'none', 'evidence'], ['Preview expires', when(p.expires_at), 'expires']]),
+          const detail = p.transfer_date ? ['Sold or handed over on', day(p.transfer_date)] : p.agency_id ? ['Rental agency', agencyName(p.agency_id)]
+            : p.transponder_id ? ['Tag', serial(p.transponder_id)] : ['What happened', p.explanation];
+          slot.replaceChildren(el('section', {class: 'cw-preview', 'data-preview-id': p.id}, el('h3', {}, 'Review the dispute'),
+            facts([['Notice', `${noticeWhat(p.notice)} (notice ${p.notice.id})`], ['Amount', money(p.notice.amount_due_cents)],
+              ['Reason', reasonLabel(p.reason)], detail, ['Supporting document', p.evidence.map(evidenceText).join('; ') || 'None', 'evidence'], ['Preview expires', when(p.expires_at), 'expires']]),
             el('ul', {class: 'cw-list'}, ...p.rules.map(x => el('li', {}, x))),
             can('disputes.confirm') ? form([], {submit: 'Submit dispute', cancel: closePreview, run: async () => {
               const c = await write('disputes.confirm', {preview_id: p.id}, pv.version);
-              flash(`Dispute ${c.dispute.id} submitted for ${c.notice.id}. Receipt ${c.receipt.id}.`, c.receipt.id);
+              flash(`Dispute filed for the ${noticeWhat(c.notice)} (notice ${c.notice.id}). Receipt ${c.receipt.id}.`, c.receipt.id);
               await render();
             }}) : el('div', {class: 'cw-row'}, el('p', {class: 'cw-note'}, 'This profile can preview but not submit a dispute.'),
               el('button', {type: 'button', 'data-action': 'cancel', onclick: closePreview}, 'Close preview'))));
@@ -624,28 +802,41 @@ const V = {
   async policies() {
     const p = (await read('policies.get')).policies;
     const classes = p.vehicle_classes.map(c => c.class);
-    return [el('div', {class: 'cw-grid'}, stat('Authority', p.authority), stat('Time zone', p.time_zone), stat('Late fee', money(p.late_fee_cents)),
-      stat('Notice due', `${p.notice_due_days} days`), stat('Escalated due', `${p.escalated_due_days} days later`), stat('Dispute window', `${p.dispute_window_days} days`),
-      stat('Due after a denial', `${p.denial_due_days} days`), stat('Previews expire', `${p.preview_minutes} minutes`), stat('Temporary plates', `up to ${p.temporary_plate_max_days} days`),
-      stat('Top-up', `${money(p.topup_range_cents[0])} to ${money(p.topup_range_cents[1])}`), stat('Replenish amount', `${money(p.replenish_amount_range_cents[0])} to ${money(p.replenish_amount_range_cents[1])}`),
-      stat('Threshold', `${money(p.threshold_range_cents[0])} to ${money(p.threshold_range_cents[1])}`)),
-    el('section', {class: 'cw-panel'}, el('h3', {}, 'Rules'), el('ol', {class: 'cw-list', 'data-key': 'rules'}, ...p.rules.map(x => el('li', {}, x)))),
-    el('section', {class: 'cw-panel'}, el('h3', {}, 'Vehicle classes'), el('ul', {class: 'cw-list'}, ...p.vehicle_classes.map(c => el('li', {}, `Class ${c.class}: ${c.label}`)))),
-    el('section', {class: 'cw-panel'}, el('h3', {}, 'Rates by plaza'),
+    const rateColumns = [
+      ...classes.map((c, i) => ({label: `Account, class ${c}`, num: true, value: z => money(z.account_cents_by_class[i])})),
+      ...classes.map((c, i) => ({label: `By mail, class ${c}`, num: true, value: z => money(z.mail_cents_by_class[i])}))];
+    // Rates first, as on a toll authority's rate page; then fees, deadlines and the rules.
+    return [el('section', {class: 'cw-panel', 'data-key': 'rates'}, el('h3', {}, `Rates by plaza since ${day(p.rates_effective_from)}`),
+      el('p', {class: 'cw-note'}, 'The account rate is charged to a tag read; the mail rate is billed for a plate image or while the account is suspended.'),
       table([{label: 'Plaza', value: z => z.name}, {label: 'Road', value: z => z.road},
-        ...classes.map((c, i) => ({label: `Account, class ${c}`, num: true, value: z => money(z.account_cents_by_class[i])})),
-        ...classes.map((c, i) => ({label: `By mail, class ${c}`, num: true, value: z => money(z.mail_cents_by_class[i])}))], p.rates, {id: z => z.plaza_id})),
+        {label: 'Collects', key: 'collects', raw: z => z.collects, value: z => (z.collects === 'one_direction' ? z.collects_toward : word('collects', z.collects))},
+        ...rateColumns], p.rates, {id: z => z.plaza_id, wrap: true})),
+    ...p.previous_rates.map(h => el('section', {class: 'cw-panel', 'data-key': 'previous-rates'}, el('h3', {}, `Earlier rates: ${day(h.effective_from)} to ${day(h.effective_to)}`),
+      el('p', {class: 'cw-note'}, 'A toll is charged at the rate in force when it was read.'),
+      table([{label: 'Plaza', value: z => z.name}, ...rateColumns], h.rates, {id: z => z.plaza_id, wrap: true}))),
+    el('section', {class: 'cw-panel'}, el('h3', {}, 'Vehicle classes'), el('ul', {class: 'cw-list'}, ...p.vehicle_classes.map(c => el('li', {}, `Class ${c.class}: ${c.label}`)))),
+    el('section', {class: 'cw-panel'}, el('h3', {}, 'Fees, deadlines and limits'),
+      el('div', {class: 'cw-grid'}, stat('Late fee', money(p.late_fee_cents)),
+        stat('Notice due', `${p.notice_due_days} days`), stat('After the late fee', `${p.escalated_due_days} more days`), stat('Dispute window', `${p.dispute_window_days} days`),
+        stat('Due after a denial', `${p.denial_due_days} days`), stat('Previews expire', `${p.preview_minutes} minutes`), stat('Temporary plates', `up to ${p.temporary_plate_max_days} days`),
+        stat('Top-up', `${money(p.topup_range_cents[0])} to ${money(p.topup_range_cents[1])}`), stat('Replenish amount', `${money(p.replenish_amount_range_cents[0])} to ${money(p.replenish_amount_range_cents[1])}`),
+        stat('Threshold', `${money(p.threshold_range_cents[0])} to ${money(p.threshold_range_cents[1])}`), stat('Authority', p.authority), stat('Time zone', 'US Eastern', {'data-value': p.time_zone}))),
+    el('section', {class: 'cw-panel'}, el('h3', {}, 'Rules'), el('ol', {class: 'cw-list', 'data-key': 'rules'}, ...p.rules.map(x => el('li', {}, x)))),
     el('section', {class: 'cw-panel'}, el('h3', {}, 'Rental agencies'), el('ul', {class: 'cw-list'}, ...p.rental_agencies.map(g => el('li', {}, g.name))))];
   },
 };
 
+// Reason sentences by reason, read once a render when a notice with a dispute is opened.
+async function reasonLabels() {
+  return Object.fromEntries((await read('disputes.reasons')).reasons.map(x => [x.reason, x.label]));
+}
+
 function noticeColumns() {
   return [
-    {label: 'Toll date', key: 'toll-date', value: n => day(n.toll_date)}, {label: 'Plate', key: 'plate', value: n => n.plate},
-    {label: 'Plaza', value: n => n.plaza_name}, {label: 'State', key: 'state', value: n => badge(n.state)},
-    {label: 'Amount due', key: 'amount', num: true, value: n => money(n.amount_due_cents)}, {label: 'Due date', key: 'due', value: n => day(n.due_date)},
-    {label: 'Dispute window closes', value: n => day(n.dispute_window_closes)}, {label: 'Can dispute', value: n => flag(n.can_dispute, {yes: 'good', no: 'neutral'})},
-    {label: 'Notice', value: n => idText(n.id)},
+    {label: 'Toll date', key: 'toll-date', value: n => day(n.toll_date)}, {label: 'Plaza', key: 'plaza', value: n => n.plaza_name},
+    {label: 'Plate', key: 'plate', value: n => n.plate}, {label: 'Status', key: 'state', raw: n => n.state, value: n => badge('notice', n.state)},
+    {label: 'Due date', key: 'due', value: n => day(n.due_date)}, {label: 'Amount due', key: 'amount', num: true, value: n => money(n.amount_due_cents)},
+    {label: 'Can be disputed', key: 'window', raw: n => (n.can_dispute ? 'yes' : 'no'), value: n => (n.can_dispute ? `Until ${day(addDays(n.dispute_window_closes, -1))}` : 'No')},
   ];
 }
 // The latest receipt for the page where the action happened. It stays on that
@@ -694,6 +885,7 @@ async function render() {
     document.title = meta.title + ' | Crossway';
     const head = can('account.get') ? (await read('account.get')).account : null;
     if (head) {
+      asOf = head.as_of;
       holder.textContent = head.holder.display_name;
       holderNote.textContent = `Account ${head.account_id}`;
       clock.textContent = `Account time: ${when(head.as_of)} (US Eastern)`;
@@ -704,7 +896,7 @@ async function render() {
       el('div', {class: 'cw-row'}, el('button', {type: 'button', onclick: () => go('account')}, 'Go to the account overview'))];
     else {
       const absent = missing(id).filter(name => !name.match(/\.(confirm|set|add|update|end|assign|withdraw|preview)$/));
-      body = absent.length ? [el('p', {class: 'cw-alert'}, `This page needs ${absent.join(', ')}, which the current profile does not allow.`)] : await V[id]();
+      body = absent.length ? [el('p', {class: 'cw-alert'}, 'This page is not available under the current permission profile.')] : await V[id]();
     }
     if (ticket !== renderTicket) return;
     // The last receipt stays on the page where it was made; another page drops it.

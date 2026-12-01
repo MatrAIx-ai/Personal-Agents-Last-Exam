@@ -14,7 +14,7 @@ const REASONS = {
     required: ['agency_id', 'evidence'],
   },
   transponder_malfunction: {
-    label: 'My transponder was mounted but was not read',
+    label: 'My tag was mounted but was not read',
     required: ['transponder_id'],
   },
   not_my_plate: {

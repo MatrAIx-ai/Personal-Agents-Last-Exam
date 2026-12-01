@@ -109,7 +109,7 @@ function report() {
     date_fields: SOURCES.map(s => ({collection: s.label || s.collection, field: `${s.collection}.${s.field}`, meaning: s.meaning})),
     excluded_fields: EXCLUDED_FIELDS,
     provenance: {kind: 'synthetic', real_records: 0, real_anchor: null, generator: 'apps/crossway/scripts/generate-seed.cjs (deterministic; --check reproduces every seed file byte for byte)',
-      note: 'No record is real or collected: plazas, rates, plates, people, cards and notices are fictional. The generator and story text were written with AI coding assistance; the records are its deterministic output. Human read-through: approved by Rohan Pandey on 2026-11-29.'},
+      note: 'No record is real or collected: plazas, rates, plates, people, cards and notices are fictional. The generator and story text were written with AI coding assistance; the records are its deterministic output. Human read-through of these files: pending (contribution/dataset.json review).'},
     totals: {records: seeds.reduce((n, s) => n + s.records, 0), distinct_dates_global: all.size, earliest: sorted[0], latest: sorted.at(-1),
       months_in_window: months().length, months_with_records: monthly.filter(m => m.records > 0).length,
       excluded: seeds.reduce((n, s) => n + s.excluded.length, 0)},

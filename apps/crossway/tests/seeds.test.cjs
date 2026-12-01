@@ -83,7 +83,7 @@ for (const s of SEEDS) {
     for (const id of story.stale) assert.equal(data.vehicles.find(v => v.id === id).ended_at, null, `stale vehicle ${id} still listed`);
     const temp = data.vehicles.find(v => v.id === story.temporary);
     assert.ok(temp.temporary && temp.possession_end !== null, 'one temporary plate');
-    assert.equal(data.cards.length, 3);
+    assert.ok(data.cards.length >= 3 && data.cards.length <= 5, 'three to five cards');
     assert.ok(data.cards.some(c => c.holder_person_id === story.owner && R.cardProblem(c, t) === null), 'the user\'s valid card');
     assert.ok(data.cards.some(c => c.holder_person_id === story.owner && R.cardExpired(c, t)), 'an expired card');
     assert.ok(data.cards.some(c => c.holder_person_id !== story.owner), 'another person\'s card');

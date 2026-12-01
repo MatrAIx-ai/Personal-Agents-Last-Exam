@@ -29,6 +29,7 @@ const obj = (props, required = Object.keys(props)) => ({type: 'object', properti
 const en = (...values) => ({enum: values});
 const HISTORY = arr({type: 'object', properties: {at: DT, action: str(40)}, required: ['at', 'action']}, 500);
 const EVIDENCE = obj({app_id: REF_ID, account_id: REF_ID, object_id: REF_ID});
+const RATES = arr(AMOUNT, 9, {minItems: 1});
 const NOTICE_STATES = ['issued', 'escalated', 'collections', 'paid', 'disputed', 'dismissed'];
 const REASONS = ['sold_or_not_in_possession', 'paid_by_rental_agency', 'transponder_malfunction', 'not_my_plate'];
 
@@ -46,7 +47,12 @@ const seed = {
     authority: obj({
       name: str(100),
       time_zone: {const: 'America/New_York'},
-      plazas: arr(obj({id: ID, name: str(100), road: str(100), account_cents: arr(AMOUNT, 9, {minItems: 1}), mail_cents: arr(AMOUNT, 9, {minItems: 1})}), 100),
+      // A plaza collects in both directions, or in one (collects_toward says which).
+      plazas: arr(obj({id: ID, name: str(100), road: str(100), collects: en('both_directions', 'one_direction'), collects_toward: nul(str(100)),
+        account_cents: RATES, mail_cents: RATES}), 100),
+      // The current rate table's first day, and the tables it replaced.
+      rates_effective_from: DATE,
+      rate_history: arr(obj({effective_from: DATE, effective_to: DATE, plazas: arr(obj({id: ID, account_cents: RATES, mail_cents: RATES}), 100)}), 50),
       rental_agencies: arr(obj({id: ID, name: str(100)}), 50),
       plates_on_other_accounts: arr(PLATE, 1000, {uniqueItems: true}),
       policy: obj({

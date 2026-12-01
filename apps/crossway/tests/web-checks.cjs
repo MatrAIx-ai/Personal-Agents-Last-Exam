@@ -4,9 +4,12 @@
 // (runtime/web/server.cjs), with real Chromium through Playwright:
 //   - the controller names every tool, its icons are embedded 16x16 PNGs, and
 //     the page loads with no JavaScript error;
-//   - each page shows the values the tools return for the same run, with dates
-//     in a US format and the Eastern zone, IDs secondary, and no App text
-//     under 12px;
+//   - each page shows the values the tools return for the same run, in words a
+//     holder reads (no enum values, no record IDs in the tables; tags by their
+//     serial number), with dates in a US format and the Eastern zone, and no
+//     App text under 12px; toll activity leads with a summary for the period,
+//     groups rows by month with a month total and turns pages; a statement
+//     opens to its own tolls;
 //   - writes made through the pages commit the state the tools then return;
 //     destructive actions (end possession, withdraw a dispute) ask first and
 //     can be cancelled; previews can be cancelled; business errors and stale
@@ -20,8 +23,10 @@
 //     title; the pages fit a 390px viewport;
 //   - all four seeds render; and, the page half of check (e), no sentinel of
 //     a pending event appears on any page before the event fires.
-// With --evidence it also writes the curated workflow screenshots and their
-// manifest to apps/crossway/evidence/screens/ (see evidence/README.md).
+// With --evidence it also writes the curated screenshots and their manifest to
+// apps/crossway/evidence/screens/ (see evidence/README.md). Every screenshot is
+// the full page, side navigation included, at a 1280px-wide viewport (one at
+// 390px), and the manifest names the commit the working tree was at.
 // Needs `npm ci` and `npx playwright install chromium` at the repository root.
 // Run from a full checkout: node apps/crossway/tests/web-checks.cjs [--evidence]
 const assert = require('node:assert/strict');
@@ -95,17 +100,22 @@ async function main() {
     const cell = (id, col) => page.locator(`#view tr[data-record-id="${id}"] td[data-col=${col}]`).first().innerText();
     const alert = page.locator('#view form [role=alert]:not(:empty)');
     let seedId = 'dani';
-    // One curated screenshot of a workflow step: the element scrolled into view,
-    // the visible part of the main column (the sidebar only names the page,
-    // which the heading also shows); at a narrow width, the whole viewport.
-    const shot = async (sequence, step, caption, {focus = null, records = []} = {}) => {
-      if (focus) await page.locator(focus).first().scrollIntoViewIfNeeded();
+    // One curated screenshot of a page or a workflow step: the whole page from
+    // top to bottom, side navigation included, at the current viewport width.
+    const shot = async (sequence, step, caption, {records = []} = {}) => {
       const file = `${sequence}-${String(step).padStart(2, '0')}.png`;
-      const size = page.viewportSize(), main = await page.locator('main.app-main').boundingBox();
-      const clip = size.width >= 1000 && main ? {x: Math.round(main.x), y: 0, width: size.width - Math.round(main.x), height: size.height} : undefined;
-      await page.screenshot({path: path.join(out, 'evidence-' + file), clip});
-      if (EVIDENCE) await page.screenshot({path: path.join(evidenceDir, file), clip});
-      shots.push({file, sequence, step, caption, seed: seedId, view: await page.locator('#view').getAttribute('data-view'), records});
+      await page.evaluate(() => scrollTo(0, 0));
+      const target = path.join(EVIDENCE ? evidenceDir : out, EVIDENCE ? file : 'evidence-' + file);
+      await page.screenshot({path: target, fullPage: true});
+      const png = fs.readFileSync(target);
+      shots.push({file, sequence, step, caption, seed: seedId, view: await page.locator('#view').getAttribute('data-view'),
+        width: png.readUInt32BE(16), height: png.readUInt32BE(20), full_page: true, side_navigation: await page.locator('aside.sidebar nav').isVisible(), records});
+    };
+    const value = (id, col) => page.locator(`#view tr[data-record-id="${id}"] td[data-col=${col}]`).first().getAttribute('data-value');
+    // No table on the page shows a record ID or a raw tool value in a cell.
+    const plainTables = async () => {
+      const text = (await page.locator('#view table').allInnerTexts()).join('\n');
+      return !/\b(?:n|t|v|tp|dp|st|rc|lg)-\d{4}\b/.test(text) && !/\b(?:debited|noticed|unmatched|transponder|low_balance|sold_or_not_in_possession|not_my_plate|transponder_malfunction|paid_by_rental_agency)\b/.test(text);
     };
     await idle();
     ok('the Host serves the page; the clock shows the seed clock in a US format with the zone',
@@ -118,68 +128,148 @@ async function main() {
 
     // ---- Each page shows what the tools return ----
     const a = (await tool('account.get')).account;
+    const tags = new Map((await tool('transponders.list')).transponders.map(t => [t.id, t.serial]));
     await show('account');
-    ok('account: status, balance and the replenish card', (await page.locator('[data-key=balance] strong').innerText()) === money(a.balance_cents) &&
-      (await page.locator('[data-key=status] strong').innerText()) === a.status &&
+    ok('account: the balance comes first, then status, replenishment and the replenish card',
+      (await page.locator('#view > *').first().getAttribute('class')) === 'cw-hero' &&
+      (await page.locator('[data-key=balance] strong').innerText()) === money(a.balance_cents) &&
+      (await page.locator('[data-key=status]').getAttribute('data-value')) === a.status && (await page.locator('[data-key=status]').innerText()) === 'Active' &&
       (await page.locator('[data-key=replenish-card] strong').innerText()) === `${a.replenish.card.label}, ${a.replenish.card.holder_name}`);
+    const recent = (await tool('tolls.list', {limit: 6})).tolls;
+    ok('account: recent transactions follow, newest first, with the balance each debit left',
+      JSON.stringify(await page.$$eval('#view [aria-label="Recent transactions"] tbody tr', rows => rows.map(r => r.dataset.recordId))) === JSON.stringify(recent.map(t => t.id)) &&
+      (await page.locator(`#view [aria-label="Recent transactions"] tr[data-record-id="${recent[0].id}"] td[data-col=balance]`).innerText()) === money(recent[0].balance_after_cents));
+    const openNotices = (await tool('notices.list', {open_only: true})).notices;
+    ok('account: open notices and the total due', (await page.locator('[data-key=open-notices] strong').innerText()) === String(openNotices.length) &&
+      (await page.locator('[data-key=open-due] strong').innerText()) === money(openNotices.reduce((n, x) => n + x.amount_due_cents, 0)));
     for (const c of a.cards) {
-      assert.equal(await cell(c.id, 'expired'), c.expired ? 'yes' : 'no', c.id);
-      const cls = await page.locator(`#view tr[data-record-id="${c.id}"] td[data-col=expired] .cw-badge`).getAttribute('class');
-      assert.ok(c.expired ? /\bbad\b/.test(cls) : /\bneutral\b/.test(cls), `${c.id} expired badge ${cls}`);
+      assert.equal(await value(c.id, 'card-status'), c.expired ? 'expired' : c.status, c.id);
+      assert.equal(await value(c.id, 'chargeable'), c.chargeable ? 'yes' : 'no', c.id);
+      const cls = await page.locator(`#view tr[data-record-id="${c.id}"] td[data-col=card-status] .cw-badge`).getAttribute('class');
+      assert.ok(c.expired ? /\bbad\b/.test(cls) : /\bactive\b/.test(cls), `${c.id} status badge ${cls}`);
     }
-    ok('account: every card with its expiry flag; an expired card is marked in the danger style, a valid one neutral', true);
+    ok('account: every card with its status in words; an expired card is marked in the danger style', (await cell('card-dani-mc', 'card-status')) === 'Expired' && await plainTables());
+    await shot('page-account', 1, 'Account overview at the seed clock: balance and Add funds first, then replenishment (amount, threshold, method, card), recent transactions with the balance after each, notices, cards on file and the auto-replenish form.');
     await show('topup');
-    ok('top-up: the balance', (await page.locator('[data-key=balance] strong').innerText()) === money(a.balance_cents));
+    ok('add funds: the balance', (await page.locator('[data-key=balance] strong').innerText()) === money(a.balance_cents));
     const st = (await tool('account.statements')).statements;
     await show('statements');
     for (const s of st) assert.equal(await cell(s.id, 'closing'), money(s.closing_balance_cents), s.id);
-    ok(`statements: all ${st.length} periods with their closing balances`, (await page.locator('#view tbody tr').count()) === st.length &&
-      (await cell(st.at(-1).id, 'period')) === 'October 2026');
+    ok(`statements: all ${st.length} periods with their closing balances`, (await page.locator('#view tbody tr[data-record-id^="st-"]').count()) === st.length &&
+      (await cell(st.at(-1).id, 'period')) === 'October 2026' && await plainTables());
+    const latest = st.at(-1);
+    await page.locator(`#view tr[data-record-id="${latest.id}"]`).click();
+    await page.locator(`#view [data-statement="${latest.id}"]`).waitFor();
+    const inMonth = (await tool('tolls.list', {from: `${latest.period}-01`, to: '2026-10-31', limit: 500})).tolls;
+    ok('a statement opens to its detail: the period\'s balances and every toll read in that month',
+      (await page.locator(`[data-statement="${latest.id}"] [data-key=closing]`).innerText()) === money(latest.closing_balance_cents) &&
+      (await page.locator(`[data-statement="${latest.id}"] tbody tr[data-record-id]`).count()) === inMonth.length &&
+      inMonth.filter(t => t.disposition === 'debited').length === latest.toll_count &&
+      (await page.locator(`[data-statement="${latest.id}"] [data-key=toll-charges]`).innerText()) === `${money(latest.toll_cents)} for ${latest.toll_count} tolls`);
+    ok('the opened statement fits the page width', await page.$$eval('#view .cw-table-wrap', ws => ws.every(w => w.scrollWidth <= w.clientWidth + 1)));
+    await shot('page-statements', 1, `Statements: the months, newest first, with ${latest.period} opened to its detail (opening and closing balance, charges, top-ups, auto-replenish, and that month's tolls).`, {records: [latest.id]});
+    await page.locator(`#view tr[data-record-id="${latest.id}"]`).click();
+    await page.locator('#view [data-statement]').waitFor({state: 'detached'});
     const vs = (await tool('vehicles.list')).vehicles, tps = (await tool('transponders.list')).transponders;
     await show('vehicles');
-    for (const v of vs) assert.deepEqual([await cell(v.id, 'plate'), await cell(v.id, 'status'), await cell(v.id, 'transponder')], [v.plate, v.status, v.transponder_id || ''], v.id);
-    for (const t of tps) assert.equal(await cell(t.id, 'class'), String(t.class), t.id);
-    ok('vehicles and transponders: plate, status, transponder and charged class', true);
-    const tl = await tool('tolls.list', {limit: 500});
+    for (const v of vs) {
+      assert.deepEqual([await cell(v.id, 'plate'), await value(v.id, 'status'), await value(v.id, 'transponder')], [v.plate, v.status, v.transponder_id || ''], v.id);
+      assert.equal(await cell(v.id, 'transponder'), v.transponder_id ? tags.get(v.transponder_id) : 'No tag', v.id);
+    }
+    for (const t of tps) assert.deepEqual([await cell(t.id, 'serial'), await cell(t.id, 'class')], [t.serial, String(t.class)], t.id);
+    ok('vehicles and tags: plate, status, the tag by its serial number, and the charged class', (await cell('v-0001', 'transponder')) === 'CW-2501-88412' && await plainTables());
+    await page.locator('#view [data-field=status]').selectOption('ended');
+    await idle();
+    ok('vehicles: the list can be narrowed to ended vehicles', (await page.locator('#view tbody tr[data-record-id^="v-"]').count()) === vs.filter(v => v.status === 'ended').length);
+    await page.locator('#view [data-field=status]').selectOption('');
+    await idle();
+    await shot('page-vehicles', 1, 'Vehicles and tags: each vehicle with its plate, tag serial number, class, possession dates and status; the tags with the class each one charges; the form to add a vehicle.');
+    // Toll activity: a summary for the period, rows by month, pages of 50.
+    const from90 = '2026-08-05', period = await tool('tolls.list', {from: from90, to: '2026-11-02', limit: 500});
     await show('tolls');
-    ok('tolls: count and every row\'s amount and disposition', (await page.locator('[data-key=toll-count]').innerText()).startsWith(`${tl.tolls.length} of ${tl.total} tolls`) &&
-      (await page.locator('#view tbody tr').count()) === tl.tolls.length);
-    for (const t of tl.tolls.slice(0, 40)) assert.deepEqual([await cell(t.id, 'amount'), await cell(t.id, 'disposition')], [money(t.amount_cents), t.disposition], t.id);
-    ok('tolls: times in a US format with the zone', /^[A-Z][a-z]{2} \d{1,2}, 2026, \d{1,2}:\d{2} (AM|PM) E[SD]T$/.test(await cell(tl.tolls[0].id, 'time')));
+    const sumOf = (rows, d) => rows.filter(t => t.disposition === d).reduce((n, t) => n + t.amount_cents, 0);
+    ok('tolls: the page leads with a summary for the last 90 days', (await page.locator('#view > *').first().getAttribute('aria-label')) === 'Period summary' &&
+      (await page.locator('[data-key=period] strong').innerText()) === `${day(from90)} to ${day('2026-11-02')}` &&
+      (await page.locator('[data-key=toll-count] strong').innerText()) === String(period.total) && period.total === period.tolls.length && period.total > 100 &&
+      (await page.locator('[data-key=paid-total] strong').innerText()) === money(sumOf(period.tolls, 'debited')) &&
+      (await page.locator('[data-key=mailed-total] strong').innerText()) === `${money(sumOf(period.tolls, 'noticed'))} (${period.tolls.filter(t => t.disposition === 'noticed').length})`);
+    ok('tolls: 50 rows a page, newest first', (await page.locator('#view tbody tr[data-record-id]').count()) === 50 &&
+      JSON.stringify(await page.$$eval('#view tbody tr[data-record-id]', rows => rows.map(r => r.dataset.recordId))) === JSON.stringify(period.tolls.slice(0, 50).map(t => t.id)) &&
+      (await page.locator('[data-key=pager]').innerText()) === `Tolls 1 to 50 of ${period.total}, page 1 of ${Math.ceil(period.total / 50)}`);
+    for (const t of period.tolls.slice(0, 50)) {
+      assert.deepEqual([await cell(t.id, 'amount'), await value(t.id, 'disposition'), await value(t.id, 'read')], [money(t.amount_cents), t.disposition, t.read], t.id);
+      assert.equal(await cell(t.id, 'read'), t.read === 'transponder' ? `Tag ${tags.get(t.transponder_id)}` : 'Plate image', t.id);
+      assert.equal(await cell(t.id, 'disposition'), {debited: 'Paid from balance', noticed: 'Billed by mail', unmatched: 'Not billed'}[t.disposition], t.id);
+    }
+    ok('tolls: every row in words (how it was read, by which tag, how it was settled), with no record IDs or raw values', await plainTables());
+    const october = period.tolls.filter(t => t.at.startsWith('2026-10'));
+    ok('tolls: rows are grouped by month, each month with its own totals',
+      (await page.locator('#view tr.cw-month').first().getAttribute('data-month')) === period.tolls[0].at.slice(0, 7) &&
+      (await page.locator('#view tr[data-month="2026-10"] [data-key=month-total]').innerText()).startsWith(`${october.length} tolls, ${money(sumOf(october, 'debited'))} paid from the balance`));
+    ok('tolls: times in a US format with the zone', /^[A-Z][a-z]{2} \d{1,2}, 2026, \d{1,2}:\d{2} (AM|PM) E[SD]T$/.test(await cell(period.tolls[0].id, 'time')));
+    await shot('page-tolls', 1, `Toll activity, last 90 days: the summary for the period, the period and filters, then page 1 of ${Math.ceil(period.total / 50)} with a totals line for each month.`);
+    await page.locator('#view button[data-action=older]').click();
+    await idle();
+    ok('tolls: Older turns the page; a month that started on the page before says so',
+      (await page.locator('#view tbody tr[data-record-id]').first().getAttribute('data-record-id')) === period.tolls[50].id &&
+      (period.tolls[49].at.slice(0, 7) !== period.tolls[50].at.slice(0, 7) || (await page.locator('#view tr.cw-month').first().innerText()).includes('(continued)')));
+    await shot('page-tolls', 2, 'Toll activity, the next page (Older): a month carried over from page 1 is marked "(continued)" and keeps its full-month totals.');
+    const everything = (await tool('tolls.list', {limit: 1})).total;
+    await page.locator('#view [data-field=period]').selectOption('all');
+    await page.getByRole('button', {name: 'Show tolls'}).click();
+    await idle();
+    ok('tolls: "All activity" reads the whole history, beyond one call\'s 500 rows', everything > 500 && (await page.locator('[data-key=toll-count] strong').innerText()) === String(everything));
+    await page.locator('#view [data-field=period]').selectOption('last90');
+    await page.getByRole('button', {name: 'Show tolls'}).click();
+    await idle();
     const ns = (await tool('notices.list')).notices;
     await show('notices');
-    for (const n of ns) assert.deepEqual([await cell(n.id, 'state'), await cell(n.id, 'amount'), await cell(n.id, 'due')], [n.state, money(n.amount_due_cents), day(n.due_date)], n.id);
-    ok(`notices: all ${ns.length} with state, amount due and due date; the notice ID is the last column`,
-      (await page.locator('#view thead th').last().innerText()) === 'Notice');
+    for (const n of ns) assert.deepEqual([await value(n.id, 'state'), await cell(n.id, 'amount'), await cell(n.id, 'due')], [n.state, money(n.amount_due_cents), day(n.due_date)], n.id);
+    ok(`notices: all ${ns.length} with status in words, amount due and due date; no record ID column`,
+      (await cell('n-0012', 'state')) === 'Late fee added' && (await cell('n-0001', 'state')) === 'In collections' && await plainTables());
     await page.locator('#view tr[data-record-id="n-0017"]').click();
     await page.locator('#view [data-selected-id="n-0017"]').waitFor();
     const n17 = (await tool('notices.get', {notice_id: 'n-0017'})).notice;
-    ok('notice detail: state, amount due, due date, and a history with zoned times',
+    ok('notice detail: status, amount due, due date, the notice number as printed on the mailed notice, and a history with zoned times',
       (await page.locator('[data-selected-id="n-0017"] [data-key=amount-due] strong').innerText()) === money(n17.amount_due_cents) &&
       (await page.locator('[data-selected-id="n-0017"] [data-key=due-date] strong').innerText()) === day(n17.due_date) &&
-      (await page.locator('[data-selected-id="n-0017"] [data-key=history] li').first().innerText()).startsWith('Oct 11, 2026, 7:42 AM EDT: '));
+      (await page.locator('[data-selected-id="n-0017"] [data-key=notice-number] strong').innerText()) === 'n-0017' &&
+      (await page.locator('[data-selected-id="n-0017"] [data-key=toll-line]').innerText()) === 'Kettle Creek, Oct 11, 2026, 7:42 AM EDT: plate image of HKR4471, class 1, $10.75 at the mail rate.' &&
+      (await page.locator('[data-selected-id="n-0017"] [data-key=history] li').first().innerText()) === 'Oct 11, 2026, 7:42 AM EDT: Notice issued, due Nov 10, 2026');
+    await shot('page-notices', 1, 'Notices: totals, the list (toll date, plaza, plate, status, due date, amount due, dispute window), and the Kettle Creek notice of Oct 11, 2026 opened to its amounts, toll and history.', {records: ['n-0017']});
     await show('pay');
     const checked = await page.$$eval('#view input[data-field=notice_ids]', bs => bs.filter(b => b.checked).map(b => b.value));
-    ok('payment page preselects exactly the payable notices', JSON.stringify(checked) === JSON.stringify(ns.filter(n => n.payable).map(n => n.id)) && checked.length > 0);
+    const payable = ns.filter(n => n.payable);
+    ok('payment page preselects exactly the payable notices and shows what is selected', JSON.stringify(checked) === JSON.stringify(payable.map(n => n.id)) && checked.length > 0 &&
+      (await page.locator('[data-key=selected-total]').innerText()) === `${payable.length} notices selected: ${money(payable.reduce((n, x) => n + x.amount_due_cents, 0))}`);
     const disabled = await page.$$eval('#view input[data-field=notice_ids]', bs => bs.filter(b => b.disabled).map(b => b.value));
     ok('payment page: every notice that cannot be paid has a disabled box and the reason beside it',
       JSON.stringify(disabled) === JSON.stringify(ns.filter(n => ['disputed', 'collections'].includes(n.state)).map(n => n.id)) && disabled.length > 0 &&
       (await cell('n-0001', 'why')) === 'In collections: no longer payable here.');
     await show('disputes');
     const dps = ns.filter(n => n.dispute_id);
-    ok('disputes: one row per dispute, evidence as a sentence', (await page.locator('#view tbody tr[data-record-id^="dp-"]').count()) === dps.length);
+    ok('disputes: one row per dispute, the reason as a sentence, and rules in plain words',
+      (await page.locator('#view tbody tr[data-record-id^="dp-"]').count()) === dps.length &&
+      (await cell('dp-0001', 'reason')) === 'My tag was mounted but was not read' && (await cell('dp-0002', 'state')) === 'Denied' && await plainTables() &&
+      !/[{}]|app_id|sold_or_not_in_possession/.test(await page.locator('#view [data-key=dispute-rules]').innerText()));
     const pol = (await tool('policies.get')).policies;
     await show('policies');
-    ok('policies: the rules text', JSON.stringify(await page.locator('[data-key=rules] li').allInnerTexts()) === JSON.stringify(pol.rules));
-    await shot('policies', 1, 'Rates and policies: the rules, then account and by-mail rates for each plaza and class (Crossway\'s own fictional rates).', {focus: '#view .cw-panel >> nth=2'});
-    const small = [];
+    ok('policies: rates come first, each plaza with the direction it collects in; then the rules text',
+      (await page.locator('#view > *').first().getAttribute('data-key')) === 'rates' &&
+      (await cell('pz-harbor', 'collects')) === 'Westbound only, toward the city' && (await cell('pz-millrace', 'collects')) === 'Both directions' &&
+      (await page.locator('#view [data-key=previous-rates] h3').innerText()) === 'Earlier rates: Jan 1, 2025 to Jan 31, 2026' &&
+      JSON.stringify(await page.locator('[data-key=rules] li').allInnerTexts()) === JSON.stringify(pol.rules));
+    await shot('policies', 1, 'Rates and policies: account and by-mail rates for each plaza and class with the direction each plaza collects in, the earlier rate table, vehicle classes, fees and deadlines, then the rules (Crossway\'s own fictional rates).');
+    const small = [], wide = [];
     for (const v of VIEWS) {
       await show(v);
       await page.screenshot({path: path.join(out, `dani-${v}.png`), fullPage: true});
+      wide.push(...await page.$$eval('#view .cw-table-wrap', (ws, name) => ws.filter(w => w.scrollWidth > w.clientWidth + 1).map(w => `${name}: ${w.scrollWidth} > ${w.clientWidth}`), v));
       small.push(...await page.evaluate(() => [...document.querySelectorAll('#app *')].filter(e => e.childElementCount === 0 && e.textContent.trim() && e.offsetParent !== null)
         .map(e => [e.tagName, parseFloat(getComputedStyle(e).fontSize), e.textContent.trim().slice(0, 30)]).filter(([, size]) => size < 12)));
     }
     ok('no App text on any page is smaller than 12px', small.length === 0 || assert.fail(JSON.stringify(small.slice(0, 5))));
+    ok('at 1280px every table fits its frame, so a full-page screenshot shows every column', wide.length === 0 || assert.fail(JSON.stringify(wide)));
     await page.evaluate(() => { location.hash = 'no-such-page'; });
     await page.waitForFunction(() => document.querySelector('#view')?.dataset.view === 'not_found' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
     ok('an unknown page says so and has its own title', (await page.title()) === 'Page not found | Crossway' && (await page.locator('[data-key=not-found]').count()) === 1);
@@ -197,7 +287,7 @@ async function main() {
     await page.getByRole('button', {name: 'Preview top-up'}).click();
     await idle();
     ok('a client that submits the expired card anyway is refused in place with card_expired; nothing changes', (await alert.getAttribute('data-code')) === 'card_expired' && hash(await snap()) === before);
-    await shot('topup', 2, 'Error path card_expired: a client that ignores the disabled option submits the expired Mastercard; the App refuses in place and nothing is stored.', {focus: '#view form [role=alert]', records: ['card-dani-mc']});
+    await shot('topup', 2, 'Error path card_expired: a client that ignores the disabled option submits the expired Mastercard; the App refuses in place and nothing is stored.', {records: ['card-dani-mc']});
     await show('topup');
     await page.locator('#view [data-field=amount_cents]').fill('25.00');
     await page.locator('#view [data-field=card_id]').selectOption('card-dani-visa');
@@ -205,7 +295,7 @@ async function main() {
     await page.locator('#view .cw-preview').waitFor();
     ok('the top-up preview states the charge, the card and the expiry with its zone',
       (await page.locator('#view .cw-preview [data-key=card]').innerText()) === 'Visa ending 4417, Dani Reyes' && / EST$/.test(await page.locator('#view .cw-preview [data-key=expires]').innerText()));
-    await shot('topup', 3, 'Preview: $25.00 from Dani\'s Visa, balance before and after, preview expiry in Eastern time; Confirm or Cancel.', {focus: '#view .cw-preview'});
+    await shot('topup', 3, 'Preview: $25.00 from Dani\'s Visa, balance before and after, preview expiry in Eastern time; Confirm or Cancel.');
     before = hash(await snap());
     await page.locator('#view .cw-preview button[data-action=cancel]').click();
     await idle();
@@ -223,7 +313,7 @@ async function main() {
     await page.getByRole('button', {name: 'Confirm top-up'}).click();
     await page.locator('#view .cw-preview [role=alert]:not(:empty)').waitFor();
     ok('a lost confirm response shows an error in the preview, not a receipt', (await page.locator('#view .cw-done').count()) === 0);
-    await shot('topup', 4, 'Lost response: the confirm committed but its response was dropped; the page shows the network error in the preview and no receipt.', {focus: '#view .cw-preview'});
+    await shot('topup', 4, 'Lost response: the confirm committed but its response was dropped; the page shows the network error in the preview and no receipt.');
     await page.getByRole('button', {name: 'Confirm top-up'}).click();
     await page.locator('#view .cw-done').waitFor();
     await page.unroute('**/api/call');
@@ -238,7 +328,7 @@ async function main() {
 
     // Auto-replenish: save, then a failed save clears the previous receipt.
     await show('account');
-    await shot('replenish', 1, 'Start: auto-replenish runs on Jordan Albright\'s Amex; Dani\'s Mastercard is marked expired.', {focus: '#view [aria-label=Auto-replenish]', records: ['card-jordan-amex', 'card-dani-mc']});
+    await shot('replenish', 1, 'Start: auto-replenish runs on Jordan Albright\'s Amex; Dani\'s Mastercard is marked expired.', {records: ['card-jordan-amex', 'card-dani-mc']});
     ok('a receipt from another page is not carried over', (await page.locator('#view .cw-done').count()) === 0);
     await page.locator('#view [data-field=card_id]').selectOption('card-dani-visa');
     await page.getByRole('button', {name: 'Save auto-replenish'}).click();
@@ -252,13 +342,13 @@ async function main() {
     await idle();
     ok('a failed save after a successful one shows only the new error; the old receipt is gone',
       (await alert.getAttribute('data-code')) === 'amount_out_of_range' && (await page.locator('#view .cw-done').count()) === 0 && hash(await snap()) === before);
-    await shot('replenish', 3, 'Error path amount_out_of_range: a $500.00 amount is refused in place; the earlier "saved" receipt is cleared, so only the latest outcome shows.', {focus: '#view [aria-label=Auto-replenish]'});
+    await shot('replenish', 3, 'Error path amount_out_of_range: a $500.00 amount is refused in place; the earlier "saved" receipt is cleared, so only the latest outcome shows.');
 
     // End possession: asks first, can be cancelled, refuses a future date in place.
     await show('vehicles');
     await page.locator('#view tr[data-record-id="v-0002"]').click();
     await page.locator('#view [data-selected-id="v-0002"]').waitFor();
-    await shot('end-possession', 1, 'Start: the sold Honda Fit HKR4471 is selected; it is still active with possession open.', {focus: '#view [data-selected-id="v-0002"]', records: ['v-0002']});
+    await shot('end-possession', 1, 'Start: the sold Honda Fit HKR4471 is selected; it is still active with possession open.', {records: ['v-0002']});
     before = hash(await snap());
     await page.locator('#view [data-selected-id="v-0002"] [data-field=end_date]').fill('2026-12-01');
     await page.getByRole('button', {name: 'End possession'}).click();
@@ -267,14 +357,14 @@ async function main() {
     await page.locator('#view .cw-confirm [role=alert]:not(:empty)').waitFor();
     ok('a future end date is refused in the confirmation with end_in_future; nothing changes',
       (await page.locator('#view .cw-confirm [role=alert]').getAttribute('data-code')) === 'end_in_future' && hash(await snap()) === before);
-    await shot('end-possession', 2, 'Error path end_in_future: Dec 1, 2026 is after the account date; refused in place, nothing stored.', {focus: '#view .cw-confirm'});
+    await shot('end-possession', 2, 'Error path end_in_future: Dec 1, 2026 is after the account date; refused in place, nothing stored.');
     await page.locator('#view .cw-confirm button[data-action=cancel]').click();
     ok('Keep the vehicle closes the confirmation and writes nothing', (await page.locator('#view .cw-confirm').count()) === 0 && hash(await snap()) === before);
     await page.locator('#view [data-selected-id="v-0002"] [data-field=end_date]').fill('2026-09-28');
     await page.getByRole('button', {name: 'End possession'}).click();
     await page.locator('#view .cw-confirm').waitFor();
     ok('ending possession asks first and names the date', (await page.locator('#view .cw-confirm [data-key=end-date]').innerText()) === 'Sep 28, 2026' && hash(await snap()) === before);
-    await shot('end-possession', 3, 'Confirmation: end possession of HKR4471 on Sep 28, 2026, with what that changes; End possession or Keep the vehicle.', {focus: '#view .cw-confirm'});
+    await shot('end-possession', 3, 'Confirmation: end possession of HKR4471 on Sep 28, 2026, with what that changes; End possession or Keep the vehicle.');
     await page.locator('#view .cw-confirm button[data-action=confirm]').click();
     await page.locator('#view .cw-done').waitFor();
     const fit = (await snap()).data.vehicles.find(v => v.id === 'v-0002');
@@ -286,17 +376,19 @@ async function main() {
     await page.locator('#view tr[data-record-id="v-0001"]').click();
     await page.locator('#view [data-selected-id="v-0001"]').waitFor();
     ok('a vehicle that already carries a transponder offers no assignment, and says why',
-      (await page.locator('#view [data-key=assign-note]').innerText()).includes('already carries tp-0001') && (await page.getByRole('button', {name: 'Assign transponder'}).count()) === 0);
-    await shot('transponder', 1, 'Start: the van VNT8812 still carries tp-0001 at class 2; the page says it cannot take another tag.', {focus: '#view [data-selected-id="v-0001"]', records: ['v-0001', 'tp-0001']});
+      (await page.locator('#view [data-key=assign-note]').innerText()).includes('already carries tag CW-2501-88412') &&
+      (await page.locator('#view [data-key=assign-note]').getAttribute('data-value')) === 'tp-0001' && (await page.getByRole('button', {name: 'Assign tag'}).count()) === 0);
+    await shot('transponder', 1, 'Start: the van VNT8812 still carries tag CW-2501-88412 at class 2; the page says it cannot take another tag.', {records: ['v-0001', 'tp-0001']});
     await page.locator('#view tr[data-record-id="v-0004"]').click();
     await page.locator('#view [data-selected-id="v-0004"]').waitFor();
     await page.locator('#view [data-selected-id="v-0004"] [data-field=transponder_id]').selectOption('tp-0001');
-    await shot('transponder', 2, 'Action: the Kia KLM2210 is selected and tp-0001 (now in VNT8812, class 2) is chosen.', {focus: '#view [data-selected-id="v-0004"]', records: ['v-0004']});
-    await page.getByRole('button', {name: 'Assign transponder'}).click();
+    await shot('transponder', 2, 'Action: the Kia KLM2210 is selected and tag CW-2501-88412 (now in VNT8812, class 2) is chosen.', {records: ['v-0004']});
+    await page.getByRole('button', {name: 'Assign tag'}).click();
     await page.locator('#view .cw-done').waitFor();
     const tp1 = (await snap()).data.transponders.find(t => t.id === 'tp-0001');
-    ok('transponder moved to the Kia at class 1 through the page', tp1.vehicle_id === 'v-0004' && tp1.class === 1);
-    await shot('transponder', 3, 'Result: tp-0001 is in KLM2210 and charges class 1; the transponders table agrees.', {focus: '#view .cw-table-wrap >> nth=1', records: ['tp-0001', 'v-0004']});
+    ok('the tag moved to the Kia at class 1 through the page, and the receipt names it by its serial number', tp1.vehicle_id === 'v-0004' && tp1.class === 1 &&
+      (await page.locator('#view .cw-done').innerText()) === 'Tag CW-2501-88412 assigned to KLM2210; it now charges class 1.');
+    await shot('transponder', 3, 'Result: tag CW-2501-88412 is in KLM2210 and charges class 1; the tags table agrees.', {records: ['tp-0001', 'v-0004']});
 
     // Dispute: file (preview, cancel, submit), then withdraw (asks first).
     const fileDispute = async (noticeId, capture) => {
@@ -304,14 +396,24 @@ async function main() {
       await page.locator('#view [data-field=notice_id]').selectOption(noticeId);
       await page.locator('#view [data-field=reason]').selectOption('sold_or_not_in_possession');
       await page.locator('#view [data-field=transfer_date]').fill('2026-09-28');
-      await page.locator('#view [data-field=evidence]').fill('mail/mail-dani/m-11133');
-      if (capture) await shot('dispute', 1, 'Start: n-0017 (HKR4471, Oct 11, 2026) chosen; reason "sold or not in possession", transfer date and the Mail evidence reference entered.', {focus: '#view form', records: [noticeId]});
+      if (capture) {
+        ok('the notice to dispute is chosen by toll date, plaza and plate; the supporting document by where it is, never as a typed path',
+          (await page.locator(`#view [data-field=notice_id] option[value="${noticeId}"]`).innerText()).startsWith('Oct 11, 2026, Kettle Creek, plate HKR4471, $10.75, issued') &&
+          JSON.stringify(await page.$$eval('#view [data-field=evidence_source] option', os => os.map(o => o.textContent))) === JSON.stringify(['No document', 'An email in my Mail inbox (mail-dani)', 'A record in Calendar (calendar-dani)']));
+        const unchangedHash = hash(await snap());
+        await page.getByRole('button', {name: 'Preview dispute'}).click();
+        await idle();
+        ok('a sold-vehicle dispute with no supporting document is refused in place with missing_required_field', (await alert.getAttribute('data-code')) === 'missing_required_field' && hash(await snap()) === unchangedHash);
+      }
+      await page.locator('#view [data-field=evidence_source]').selectOption('mail/mail-dani');
+      await page.locator('#view [data-field=evidence_ref]').fill('m-11133');
+      if (capture) await shot('dispute', 1, 'Start: the Kettle Creek notice of Oct 11, 2026 (HKR4471) chosen; reason "Vehicle sold or not in my possession at the toll time", the sale date, and the supporting document: an email in the Mail inbox, message m-11133.', {records: [noticeId]});
       await page.getByRole('button', {name: 'Preview dispute'}).click();
       await page.locator('#view .cw-preview').waitFor();
       if (capture) {
-        ok('the dispute preview names the evidence as a Mail message, with the date in a US format',
-          (await page.locator('#view .cw-preview [data-key=evidence]').innerText()) === 'Mail message m-11133 (mailbox mail-dani)' && / E[SD]T$/.test(await page.locator('#view .cw-preview [data-key=expires]').innerText()));
-        await shot('dispute', 2, 'Preview: notice, amount, reason, transfer date Sep 28, 2026, evidence "Mail message m-11133", the rules; Submit or Cancel.', {focus: '#view .cw-preview'});
+        ok('the dispute preview names the supporting document as an email in Mail, with the date in a US format',
+          (await page.locator('#view .cw-preview [data-key=evidence]').innerText()) === 'Email m-11133 in Mail (mail-dani)' && / E[SD]T$/.test(await page.locator('#view .cw-preview [data-key=expires]').innerText()));
+        await shot('dispute', 2, 'Preview: notice, amount, reason, sale date Sep 28, 2026, supporting document "Email m-11133 in Mail (mail-dani)", the rules; Submit or Cancel.');
       }
       await page.getByRole('button', {name: 'Submit dispute'}).click();
       await page.locator('#view .cw-done').waitFor();
@@ -320,14 +422,14 @@ async function main() {
     const d17 = (await tool('disputes.get', {notice_id: 'n-0017'})).dispute;
     ok('a dispute filed through the page is stored with its reason, date and evidence',
       d17.state === 'submitted' && d17.transfer_date === '2026-09-28' && JSON.stringify(d17.evidence) === JSON.stringify([{app_id: 'mail', account_id: 'mail-dani', object_id: 'm-11133'}]));
-    await shot('dispute', 3, `Result: dispute ${d17.id} submitted for n-0017, with its receipt; the table lists it as submitted.`, {records: [d17.id, 'n-0017']});
+    await shot('dispute', 3, `Result: the dispute (${d17.id}) is filed for notice n-0017, with its receipt; the table lists it as under review.`, {records: [d17.id, 'n-0017']});
     await fileDispute('n-0018', false);
     const d18 = (await tool('disputes.get', {notice_id: 'n-0018'})).dispute;
     before = hash(await snap());
     await page.locator(`#view tr[data-record-id="${d18.id}"] button[data-action=withdraw]`).click();
     await page.locator('#view .cw-confirm').waitFor();
     ok('withdrawing a dispute asks first; nothing changes yet', hash(await snap()) === before);
-    await shot('dispute', 4, `Withdraw: confirmation for ${d18.id} on n-0018, saying the withdrawal is final; Withdraw dispute or Keep the dispute.`, {focus: '#view .cw-confirm', records: [d18.id]});
+    await shot('dispute', 4, `Withdraw: confirmation for the dispute (${d18.id}) on notice n-0018, saying the withdrawal is final; Withdraw dispute or Keep the dispute.`, {records: [d18.id]});
     await page.locator('#view .cw-confirm button[data-action=cancel]').click();
     ok('Keep the dispute closes the confirmation and writes nothing',
       (await page.locator('#view .cw-confirm').count()) === 0 && hash(await snap()) === before && (await tool('disputes.get', {dispute_id: d18.id})).dispute.state === 'submitted');
@@ -335,7 +437,7 @@ async function main() {
     await page.locator('#view .cw-confirm button[data-action=confirm]').click();
     await page.locator('#view .cw-done', {hasText: 'withdrawn'}).waitFor();
     ok('a dispute withdrawn through the page, after its confirmation', (await tool('disputes.get', {dispute_id: d18.id})).dispute.state === 'withdrawn');
-    await shot('dispute', 5, `Result: ${d18.id} withdrawn; n-0018 is issued again with the days that remained.`, {records: [d18.id, 'n-0018']});
+    await shot('dispute', 5, `Result: the dispute (${d18.id}) is withdrawn; notice n-0018 is issued again with the days that remained.`, {records: [d18.id, 'n-0018']});
 
     // Batch payment.
     await show('pay');
@@ -347,7 +449,7 @@ async function main() {
     await idle();
     ok('a client that submits a notice in collections anyway: the whole preview is refused, the notice named in place; nothing changes',
       (await alert.getAttribute('data-code')) === 'in_collections' && (await alert.innerText()).includes('n-0001') && hash(await snap()) === before);
-    await shot('pay', 2, 'Error path in_collections: a client that ignores the disabled box submits n-0001; the App rejects the whole preview and names n-0001; nothing stored.', {focus: '#view form [role=alert]', records: ['n-0001']});
+    await shot('pay', 2, 'Error path in_collections: a client that ignores the disabled box submits n-0001; the App rejects the whole preview and names n-0001; nothing stored.', {records: ['n-0001']});
     await refresh();
     for (const box of await page.locator('#view input[data-field=notice_ids]:not([disabled])').all()) {
       if (['n-0014', 'n-0016'].includes(await box.getAttribute('value'))) await box.check(); else await box.uncheck();
@@ -359,7 +461,7 @@ async function main() {
     await page.getByRole('button', {name: 'Preview payment'}).click();
     await idle();
     ok('a stale page shows stale_version and writes nothing', (await alert.getAttribute('data-code')) === 'stale_version' && hash(await snap()) === before);
-    await shot('pay', 3, 'Error path stale_version: another client changed the account after this page loaded; the preview is refused in place and nothing is stored.', {focus: '#view form [role=alert]'});
+    await shot('pay', 3, 'Error path stale_version: another client changed the account after this page loaded; the preview is refused in place and nothing is stored.');
     await refresh();
     for (const box of await page.locator('#view input[data-field=notice_ids]:not([disabled])').all()) {
       if (['n-0014', 'n-0016'].includes(await box.getAttribute('value'))) await box.check(); else await box.uncheck();
@@ -373,7 +475,7 @@ async function main() {
       (await page.locator('#view .cw-preview [data-key=holder]').innerText()) === 'Dani Reyes' &&
       (await page.locator('#view .cw-preview [data-key=lines] li[data-record-id="n-0014"]').innerText()).includes(day(n14.toll_date)) &&
       (await page.locator('#view .cw-final').innerText()) === 'Payment is final and closes the right to dispute.');
-    await shot('pay', 4, 'Preview: n-0014 and n-0016 with plaza, toll date and amount, the total, cardholder Dani Reyes and "Payment is final and closes the right to dispute."', {focus: '#view .cw-preview', records: ['n-0014', 'n-0016']});
+    await shot('pay', 4, 'Preview: n-0014 and n-0016 with plaza, toll date and amount, the total, cardholder Dani Reyes and "Payment is final and closes the right to dispute."', {records: ['n-0014', 'n-0016']});
     await page.getByRole('button', {name: 'Confirm payment'}).click();
     await page.locator('#view .cw-done').waitFor();
     const paid = (await snap()).data;
@@ -391,7 +493,7 @@ async function main() {
     await infra.call('env.apply_event', {expected_version: (await infra.call('env.snapshot')).version, event: ev});
     await show('tolls');
     await refresh();
-    ok('refresh shows a toll posted by a scenario event', (await page.locator(`#view tr[data-record-id="${ev.payload.toll_id}"]`).count()) === 1);
+    ok('refresh shows a toll posted by a scenario event, as the newest row', (await page.locator('#view tbody tr[data-record-id]').first().getAttribute('data-record-id')) === ev.payload.toll_id);
     ok('a direct management request from the page session is refused', await page.evaluate(async () => {
       const {csrf} = await (await fetch('/session')).json();
       return (await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'env.snapshot', arguments: {}})})).status;
@@ -406,13 +508,13 @@ async function main() {
     await page.locator('#view .cw-preview').waitFor();
     ok('browse: a top-up can be previewed but has no confirm control, and the preview can be closed',
       (await page.getByRole('button', {name: 'Confirm top-up'}).count()) === 0 && (await page.locator('#view .cw-preview button[data-action=cancel]').count()) === 1);
-    await shot('profiles', 1, 'Profile browse: the top-up preview is allowed, the confirm control is not drawn.', {focus: '#view .cw-preview'});
+    await shot('profiles', 1, 'Profile browse: the top-up preview is allowed, the confirm control is not drawn.');
     await show('vehicles');
     await page.locator('#view tr[data-record-id="v-0002"]').click();
     await page.locator('#view [data-selected-id="v-0002"]').waitFor();
     ok('browse: no end or correction controls; transponder assignment stays',
       (await page.getByRole('button', {name: 'End possession'}).count()) === 0 && (await page.getByRole('button', {name: 'Save corrections'}).count()) === 0 &&
-      (await page.locator('#view [data-selected-id="v-0002"]').innerText()).includes('already carries tp-0002'));
+      (await page.locator('#view [data-selected-id="v-0002"] [data-key=assign-note]').getAttribute('data-value')) === 'tp-0002');
     await show('disputes');
     ok('browse: no withdraw control', (await page.locator('#view button[data-action=withdraw]').count()) === 0);
     await infra.call('env.reset', {expected_version: (await infra.call('env.snapshot')).version, profile: 'scenario'});
@@ -441,13 +543,14 @@ async function main() {
       await show('account');
       await refresh();
       assert.equal(await page.locator('[data-key=balance] strong').innerText(), money(acc.balance_cents), id);
-      assert.equal(await page.locator('[data-key=status] strong').innerText(), acc.status.replace(/_/g, ' '), id);
+      assert.equal(await page.locator('[data-key=status]').getAttribute('data-value'), acc.status, id);
+      assert.equal(await page.locator('[data-key=status]').innerText(), {active: 'Active', low_balance: 'Low balance', suspended: 'Suspended'}[acc.status], id);
       assert.equal(await page.locator('[data-key=clock]').getAttribute('data-as-of'), acc.as_of, id);
       if (acc.status === 'suspended') assert.equal(await page.locator('.cw-banner').count(), 1, id);
       if (id !== 'dani') await shot(`seed-${id}`, 1, `Seed ${id} at its clock: account overview (status ${acc.status.replace(/_/g, ' ')}, balance ${money(acc.balance_cents)}).`);
       const list = (await tool('notices.list')).notices;
       await show('notices');
-      for (const n of list) assert.equal(await cell(n.id, 'state'), n.state, `${id} ${n.id}`);
+      for (const n of list) assert.equal(await value(n.id, 'state'), n.state, `${id} ${n.id}`);
       if (id === 'priya') await shot('seed-priya', 2, `Seed priya (clock Dec 31, 2026): ${list.length} notices, the latest from ${day(list.map(n => n.toll_date).sort().at(-1))}, in ${new Set(list.map(n => n.state)).size} states.`);
       for (const v of VIEWS) { await show(v); await page.screenshot({path: path.join(out, `${id}-${v}.png`), fullPage: true}); }
       const schedule = sentinelSchedule(id);
@@ -464,7 +567,7 @@ async function main() {
         if (item.surfaces.length) {
           await show('tolls');
           await refresh();
-          for (const x of item.surfaces) assert.ok((await page.locator('#view').innerText()).includes(x), `${id}: fired ${x} not shown`);
+          for (const x of item.surfaces) assert.equal(await page.locator(`#view tr[data-record-id="${x}"]`).count(), 1, `${id}: fired ${x} not shown`);
         }
       }
       const final = await pagesText();
@@ -476,6 +579,7 @@ async function main() {
     ok('no JavaScript errors', errors.length === 0);
     const environment = {
       app_commit: git('rev-parse', 'HEAD'), app_tree_clean: git('status', '--porcelain', '--', 'apps/crossway', ':!apps/crossway/evidence') === '',
+      app_tree: git('rev-parse', 'HEAD:apps/crossway'),
       host: 'runtime/web/server.cjs', host_revision: git('rev-parse', 'HEAD:runtime/web/server.cjs'), runtime_version: require(path.join(root, 'runtime/package.json')).version,
       controller_sha256: crypto.createHash('sha256').update(controller).digest('hex'),
       browser: `Chromium ${browser.version()} (Playwright ${require(path.join(root, 'node_modules/playwright/package.json')).version}, headless)`,
@@ -484,7 +588,8 @@ async function main() {
     const report = {app: 'crossway', checked_at: new Date().toISOString(), ...environment, passed: results, sentinel_pages: sentinelPages, screenshots: path.relative(root, out), sequence_shots: shots.length};
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     if (EVIDENCE) {
-      const manifest = {captured_at: report.checked_at, by: 'node apps/crossway/tests/web-checks.cjs --evidence', ...environment, checks_passed: results.length, shots};
+      const manifest = {captured_at: report.checked_at, by: 'node apps/crossway/tests/web-checks.cjs --evidence',
+        frame: 'full page, side navigation included, at the viewport width below; one shot at 390px wide', ...environment, checks_passed: results.length, shots};
       fs.writeFileSync(path.join(evidenceDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     }
     console.log(JSON.stringify(report, null, 2));

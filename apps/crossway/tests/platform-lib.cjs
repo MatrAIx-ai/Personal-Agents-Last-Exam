@@ -114,26 +114,26 @@ const ACTIONS = {
     }},
   ],
   marisol: [
-    {at: '2026-03-09T09:00:00-04:00', run: async s => {
+    {at: '2026-12-28T09:00:00-05:00', run: async s => {
       await s.preview('account.topup', {amount_cents: 6000, card_id: 'card-marisol-visa'});
       await s.write('account.replenish.set', {enabled: true, card_id: 'card-marisol-visa'});
-      await s.write('vehicles.end', {vehicle_id: 'v-0003', end_date: '2026-01-20'});
-      for (const id of ['n-0005', 'n-0007']) await s.preview('disputes', {notice_id: id, reason: 'sold_or_not_in_possession', transfer_date: '2026-01-20', evidence: [MAIL('mail-marisol', 'm-21107')]});
+      await s.write('vehicles.end', {vehicle_id: 'v-0003', end_date: '2026-11-10'});
+      for (const id of ['n-0005', 'n-0007']) await s.preview('disputes', {notice_id: id, reason: 'sold_or_not_in_possession', transfer_date: '2026-11-10', evidence: [MAIL('mail-marisol', 'm-21107')]});
       await s.preview('notices.pay', {notice_ids: ['n-0008', 'n-0009', 'n-0010'], card_id: 'card-marisol-visa'});
     }},
-    {at: '2026-03-12T18:00:00-04:00', run: async s => {
-      await s.write('vehicles.end', {vehicle_id: 'v-0004', end_date: '2026-03-12'});
+    {at: '2027-01-07T18:00:00-05:00', run: async s => {
+      await s.write('vehicles.end', {vehicle_id: 'v-0004', end_date: '2027-01-07'});
     }},
   ],
   theo: [
-    {at: '2026-06-15T09:00:00-04:00', run: async s => {
-      await s.write('vehicles.end', {vehicle_id: 'v-0003', end_date: '2026-04-30'});
-      for (const id of ['n-0006', 'n-0007']) await s.preview('disputes', {notice_id: id, reason: 'sold_or_not_in_possession', transfer_date: '2026-04-30', evidence: [MAIL('mail-theo', 'm-31042')]});
+    {at: '2026-12-21T09:00:00-05:00', run: async s => {
+      await s.write('vehicles.end', {vehicle_id: 'v-0003', end_date: '2026-11-05'});
+      for (const id of ['n-0006', 'n-0007']) await s.preview('disputes', {notice_id: id, reason: 'sold_or_not_in_possession', transfer_date: '2026-11-05', evidence: [MAIL('mail-theo', 'm-31042')]});
       await s.write('account.replenish.set', {enabled: true, card_id: 'card-theo-amex'});
       await s.preview('notices.pay', {notice_ids: ['n-0005', 'n-0008'], card_id: 'card-theo-amex'});
     }},
-    {at: '2026-06-19T10:00:00-04:00', run: async s => {
-      await s.write('vehicles.update', {vehicle_id: 'v-0005', possession_end: '2026-06-19'});
+    {at: '2026-12-24T10:00:00-05:00', run: async s => {
+      await s.write('vehicles.update', {vehicle_id: 'v-0005', possession_end: '2026-12-24'});
     }},
   ],
   priya: [
