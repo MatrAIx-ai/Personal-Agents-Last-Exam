@@ -1,12 +1,14 @@
 {
-  "captured_at": "2026-11-28T03:51:57.471Z",
+  "captured_at": "2026-12-01T09:57:54.653Z",
   "by": "node apps/crossway/tests/web-checks.cjs --evidence",
-  "app_commit": "962bdff059e18b830b7e92da19ff4b3ad69f71af",
+  "frame": "full page, side navigation included, at the viewport width below; one shot at 390px wide",
+  "app_commit": "3e8d4ffe768dd0eed035b75b3bfe541a45895dcb",
   "app_tree_clean": true,
+  "app_tree": "34e5e8d972bff8b112ff71f5ccdb0bd6c831ae0c",
   "host": "runtime/web/server.cjs",
   "host_revision": "bf8c174224f8549a894b25bf7722059572b761c5",
   "runtime_version": "1.6.0",
-  "controller_sha256": "82cb9846ce29e4cef5f652d1e2c9d0da39d95dbc29cbbc8194f8b2eefec74c88",
+  "controller_sha256": "9245ba554d7db60a6ba72721968808280e2c465f85f81c7f6d9682fb50f1f464",
   "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1, headless)",
   "node": "v24.10.0",
   "viewport": {
@@ -15,15 +17,101 @@
   },
   "run_id": "web",
   "seed": "dani (fixtures/minimal.json) at 2026-11-02T09:00:00-05:00, then marisol, theo and priya at their clocks",
-  "checks_passed": 59,
+  "checks_passed": 72,
   "shots": [
+    {
+      "file": "page-account-01.png",
+      "sequence": "page-account",
+      "step": 1,
+      "caption": "Account overview at the seed clock: balance and Add funds first, then replenishment (amount, threshold, method, card), recent transactions with the balance after each, notices, cards on file and the auto-replenish form.",
+      "seed": "dani",
+      "view": "account",
+      "width": 1280,
+      "height": 1508,
+      "full_page": true,
+      "side_navigation": true,
+      "records": []
+    },
+    {
+      "file": "page-statements-01.png",
+      "sequence": "page-statements",
+      "step": 1,
+      "caption": "Statements: the months, newest first, with 2026-10 opened to its detail (opening and closing balance, charges, top-ups, auto-replenish, and that month's tolls).",
+      "seed": "dani",
+      "view": "statements",
+      "width": 1280,
+      "height": 2845,
+      "full_page": true,
+      "side_navigation": true,
+      "records": [
+        "st-2026-10"
+      ]
+    },
+    {
+      "file": "page-vehicles-01.png",
+      "sequence": "page-vehicles",
+      "step": 1,
+      "caption": "Vehicles and tags: each vehicle with its plate, tag serial number, class, possession dates and status; the tags with the class each one charges; the form to add a vehicle.",
+      "seed": "dani",
+      "view": "vehicles",
+      "width": 1280,
+      "height": 1044,
+      "full_page": true,
+      "side_navigation": true,
+      "records": []
+    },
+    {
+      "file": "page-tolls-01.png",
+      "sequence": "page-tolls",
+      "step": 1,
+      "caption": "Toll activity, last 90 days: the summary for the period, the period and filters, then page 1 of 3 with a totals line for each month.",
+      "seed": "dani",
+      "view": "tolls",
+      "width": 1280,
+      "height": 2625,
+      "full_page": true,
+      "side_navigation": true,
+      "records": []
+    },
+    {
+      "file": "page-tolls-02.png",
+      "sequence": "page-tolls",
+      "step": 2,
+      "caption": "Toll activity, the next page (Older): a month carried over from page 1 is marked \"(continued)\" and keeps its full-month totals.",
+      "seed": "dani",
+      "view": "tolls",
+      "width": 1280,
+      "height": 2625,
+      "full_page": true,
+      "side_navigation": true,
+      "records": []
+    },
+    {
+      "file": "page-notices-01.png",
+      "sequence": "page-notices",
+      "step": 1,
+      "caption": "Notices: totals, the list (toll date, plaza, plate, status, due date, amount due, dispute window), and the Kettle Creek notice of Oct 11, 2026 opened to its amounts, toll and history.",
+      "seed": "dani",
+      "view": "notices",
+      "width": 1280,
+      "height": 1589,
+      "full_page": true,
+      "side_navigation": true,
+      "records": [
+        "n-0017"
+      ]
+    },
     {
       "file": "policies-01.png",
       "sequence": "policies",
       "step": 1,
-      "caption": "Rates and policies: the rules, then account and by-mail rates for each plaza and class (Crossway's own fictional rates).",
+      "caption": "Rates and policies: account and by-mail rates for each plaza and class with the direction each plaza collects in, the earlier rate table, vehicle classes, fees and deadlines, then the rules (Crossway's own fictional rates).",
       "seed": "dani",
       "view": "policies",
+      "width": 1280,
+      "height": 3009,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
@@ -33,6 +121,10 @@
       "caption": "An address that names no page: \"Page not found\" in the heading and the browser title, with a way back.",
       "seed": "dani",
       "view": "not_found",
+      "width": 1280,
+      "height": 800,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
@@ -42,6 +134,10 @@
       "caption": "Start: Dani's balance and status; the card list offers her own cards, and the expired Mastercard is disabled with its expiry.",
       "seed": "dani",
       "view": "topup",
+      "width": 1280,
+      "height": 800,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "card-dani-mc"
       ]
@@ -53,6 +149,10 @@
       "caption": "Error path card_expired: a client that ignores the disabled option submits the expired Mastercard; the App refuses in place and nothing is stored.",
       "seed": "dani",
       "view": "topup",
+      "width": 1280,
+      "height": 800,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "card-dani-mc"
       ]
@@ -64,6 +164,10 @@
       "caption": "Preview: $25.00 from Dani's Visa, balance before and after, preview expiry in Eastern time; Confirm or Cancel.",
       "seed": "dani",
       "view": "topup",
+      "width": 1280,
+      "height": 800,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
@@ -73,6 +177,10 @@
       "caption": "Lost response: the confirm committed but its response was dropped; the page shows the network error in the preview and no receipt.",
       "seed": "dani",
       "view": "topup",
+      "width": 1280,
+      "height": 809,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
@@ -82,8 +190,12 @@
       "caption": "Retry with the same request ID returns the first receipt: one charge, balance up by $25.00.",
       "seed": "dani",
       "view": "topup",
+      "width": 1280,
+      "height": 800,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
-        "rc-0041"
+        "rc-0117"
       ]
     },
     {
@@ -93,6 +205,10 @@
       "caption": "Start: auto-replenish runs on Jordan Albright's Amex; Dani's Mastercard is marked expired.",
       "seed": "dani",
       "view": "account",
+      "width": 1280,
+      "height": 1508,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "card-jordan-amex",
         "card-dani-mc"
@@ -105,6 +221,10 @@
       "caption": "Saved: the receipt names the rule as stored (on, $40.00 below $15.00, Dani's Visa).",
       "seed": "dani",
       "view": "account",
+      "width": 1280,
+      "height": 1585,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "card-dani-visa"
       ]
@@ -116,6 +236,10 @@
       "caption": "Error path amount_out_of_range: a $500.00 amount is refused in place; the earlier \"saved\" receipt is cleared, so only the latest outcome shows.",
       "seed": "dani",
       "view": "account",
+      "width": 1280,
+      "height": 1562,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
@@ -125,6 +249,10 @@
       "caption": "Start: the sold Honda Fit HKR4471 is selected; it is still active with possession open.",
       "seed": "dani",
       "view": "vehicles",
+      "width": 1280,
+      "height": 1421,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "v-0002"
       ]
@@ -136,6 +264,10 @@
       "caption": "Error path end_in_future: Dec 1, 2026 is after the account date; refused in place, nothing stored.",
       "seed": "dani",
       "view": "vehicles",
+      "width": 1280,
+      "height": 1692,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
@@ -145,6 +277,10 @@
       "caption": "Confirmation: end possession of HKR4471 on Sep 28, 2026, with what that changes; End possession or Keep the vehicle.",
       "seed": "dani",
       "view": "vehicles",
+      "width": 1280,
+      "height": 1661,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
@@ -154,6 +290,10 @@
       "caption": "Result: the receipt and the table show HKR4471 ended, possession Jan 6, 2025 to Sep 28, 2026.",
       "seed": "dani",
       "view": "vehicles",
+      "width": 1280,
+      "height": 1328,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "v-0002"
       ]
@@ -162,9 +302,13 @@
       "file": "transponder-01.png",
       "sequence": "transponder",
       "step": 1,
-      "caption": "Start: the van VNT8812 still carries tp-0001 at class 2; the page says it cannot take another tag.",
+      "caption": "Start: the van VNT8812 still carries tag CW-2501-88412 at class 2; the page says it cannot take another tag.",
       "seed": "dani",
       "view": "vehicles",
+      "width": 1280,
+      "height": 1497,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "v-0001",
         "tp-0001"
@@ -174,9 +318,13 @@
       "file": "transponder-02.png",
       "sequence": "transponder",
       "step": 2,
-      "caption": "Action: the Kia KLM2210 is selected and tp-0001 (now in VNT8812, class 2) is chosen.",
+      "caption": "Action: the Kia KLM2210 is selected and tag CW-2501-88412 (now in VNT8812, class 2) is chosen.",
       "seed": "dani",
       "view": "vehicles",
+      "width": 1280,
+      "height": 1591,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "v-0004"
       ]
@@ -185,9 +333,13 @@
       "file": "transponder-03.png",
       "sequence": "transponder",
       "step": 3,
-      "caption": "Result: tp-0001 is in KLM2210 and charges class 1; the transponders table agrees.",
+      "caption": "Result: tag CW-2501-88412 is in KLM2210 and charges class 1; the tags table agrees.",
       "seed": "dani",
       "view": "vehicles",
+      "width": 1280,
+      "height": 1497,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "tp-0001",
         "v-0004"
@@ -197,9 +349,13 @@
       "file": "dispute-01.png",
       "sequence": "dispute",
       "step": 1,
-      "caption": "Start: n-0017 (HKR4471, Oct 11, 2026) chosen; reason \"sold or not in possession\", transfer date and the Mail evidence reference entered.",
+      "caption": "Start: the Kettle Creek notice of Oct 11, 2026 (HKR4471) chosen; reason \"Vehicle sold or not in my possession at the toll time\", the sale date, and the supporting document: an email in the Mail inbox, message m-11133.",
       "seed": "dani",
       "view": "disputes",
+      "width": 1280,
+      "height": 1131,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "n-0017"
       ]
@@ -208,18 +364,26 @@
       "file": "dispute-02.png",
       "sequence": "dispute",
       "step": 2,
-      "caption": "Preview: notice, amount, reason, transfer date Sep 28, 2026, evidence \"Mail message m-11133\", the rules; Submit or Cancel.",
+      "caption": "Preview: notice, amount, reason, sale date Sep 28, 2026, supporting document \"Email m-11133 in Mail (mail-dani)\", the rules; Submit or Cancel.",
       "seed": "dani",
       "view": "disputes",
+      "width": 1280,
+      "height": 1456,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
       "file": "dispute-03.png",
       "sequence": "dispute",
       "step": 3,
-      "caption": "Result: dispute dp-0003 submitted for n-0017, with its receipt; the table lists it as submitted.",
+      "caption": "Result: the dispute (dp-0003) is filed for notice n-0017, with its receipt; the table lists it as under review.",
       "seed": "dani",
       "view": "disputes",
+      "width": 1280,
+      "height": 1187,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "dp-0003",
         "n-0017"
@@ -229,9 +393,13 @@
       "file": "dispute-04.png",
       "sequence": "dispute",
       "step": 4,
-      "caption": "Withdraw: confirmation for dp-0004 on n-0018, saying the withdrawal is final; Withdraw dispute or Keep the dispute.",
+      "caption": "Withdraw: confirmation for the dispute (dp-0004) on notice n-0018, saying the withdrawal is final; Withdraw dispute or Keep the dispute.",
       "seed": "dani",
       "view": "disputes",
+      "width": 1280,
+      "height": 1460,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "dp-0004"
       ]
@@ -240,9 +408,13 @@
       "file": "dispute-05.png",
       "sequence": "dispute",
       "step": 5,
-      "caption": "Result: dp-0004 withdrawn; n-0018 is issued again with the days that remained.",
+      "caption": "Result: the dispute (dp-0004) is withdrawn; notice n-0018 is issued again with the days that remained.",
       "seed": "dani",
       "view": "disputes",
+      "width": 1280,
+      "height": 1241,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "dp-0004",
         "n-0018"
@@ -255,6 +427,10 @@
       "caption": "Start: every payable notice is preselected; notices in dispute or in collections have a disabled box and the reason.",
       "seed": "dani",
       "view": "pay",
+      "width": 1280,
+      "height": 860,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "n-0012",
         "n-0013",
@@ -271,6 +447,10 @@
       "caption": "Error path in_collections: a client that ignores the disabled box submits n-0001; the App rejects the whole preview and names n-0001; nothing stored.",
       "seed": "dani",
       "view": "pay",
+      "width": 1280,
+      "height": 935,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "n-0001"
       ]
@@ -282,6 +462,10 @@
       "caption": "Error path stale_version: another client changed the account after this page loaded; the preview is refused in place and nothing is stored.",
       "seed": "dani",
       "view": "pay",
+      "width": 1280,
+      "height": 935,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
@@ -291,6 +475,10 @@
       "caption": "Preview: n-0014 and n-0016 with plaza, toll date and amount, the total, cardholder Dani Reyes and \"Payment is final and closes the right to dispute.\"",
       "seed": "dani",
       "view": "pay",
+      "width": 1280,
+      "height": 1167,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
         "n-0014",
         "n-0016"
@@ -300,11 +488,15 @@
       "file": "pay-05.png",
       "sequence": "pay",
       "step": 5,
-      "caption": "Result: receipt rc-0044, $42.75 for n-0014 and n-0016 on Dani's Visa; both left the payable list.",
+      "caption": "Result: receipt rc-0120, $42.75 for n-0014 and n-0016 on Dani's Visa; both left the payable list.",
       "seed": "dani",
       "view": "pay",
+      "width": 1280,
+      "height": 847,
+      "full_page": true,
+      "side_navigation": true,
       "records": [
-        "rc-0044",
+        "rc-0120",
         "n-0014",
         "n-0016"
       ]
@@ -316,6 +508,10 @@
       "caption": "Profile browse: the top-up preview is allowed, the confirm control is not drawn.",
       "seed": "dani",
       "view": "topup",
+      "width": 1280,
+      "height": 800,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
@@ -325,49 +521,69 @@
       "caption": "The notices page at 390px wide: the table scrolls inside its frame, the page does not.",
       "seed": "dani",
       "view": "notices",
+      "width": 390,
+      "height": 1321,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
       "file": "seed-marisol-01.png",
       "sequence": "seed-marisol",
       "step": 1,
-      "caption": "Seed marisol at its clock: account overview (status suspended, balance $3.50).",
+      "caption": "Seed marisol at its clock: account overview (status suspended, balance $6.75).",
       "seed": "marisol",
       "view": "account",
+      "width": 1280,
+      "height": 1641,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
       "file": "seed-theo-01.png",
       "sequence": "seed-theo",
       "step": 1,
-      "caption": "Seed theo at its clock: account overview (status active, balance $24.00).",
+      "caption": "Seed theo at its clock: account overview (status active, balance $29.50).",
       "seed": "theo",
       "view": "account",
+      "width": 1280,
+      "height": 1543,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
       "file": "seed-priya-01.png",
       "sequence": "seed-priya",
       "step": 1,
-      "caption": "Seed priya at its clock: account overview (status low balance, balance $12.50).",
+      "caption": "Seed priya at its clock: account overview (status low balance, balance $9.25).",
       "seed": "priya",
       "view": "account",
+      "width": 1280,
+      "height": 1541,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     },
     {
       "file": "seed-priya-02.png",
       "sequence": "seed-priya",
       "step": 2,
-      "caption": "Seed priya (clock Dec 31, 2026): 12 notices, the latest from Dec 30, 2026, in 6 states.",
+      "caption": "Seed priya (clock Dec 31, 2026): 12 notices, the latest from Dec 30, 2026, in 5 states.",
       "seed": "priya",
       "view": "notices",
+      "width": 1280,
+      "height": 974,
+      "full_page": true,
+      "side_navigation": true,
       "records": []
     }
   ],
   "compression": {
     "by": "python3 -I apps/crossway/evidence/compress-screens.py",
     "method": "128-colour palette PNG (Pillow median cut), optimized",
-    "bytes_before": 2951252,
-    "bytes_after": 1068594
+    "bytes_before": 8168288,
+    "bytes_after": 2969818
   }
 }
