@@ -43,11 +43,25 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     page.on('response', async res => { if (res.url().endsWith('/api/call') && res.status() !== 200) answers.push({status: res.status(), body: await res.text().catch(() => '')}); });
     page.on('console', m => { if (m.type() === 'error' && !(expectNetworkError && /Failed to load resource|ERR_FAILED/.test(m.text())) && !/status of 400/.test(m.text())) errors.push('console: ' + m.text()); });
     const idle = () => page.locator('#app[aria-busy=false]').waitFor();
-    const nav = async label => { await page.locator('nav button').filter({hasText: label}).first().click(); await idle(); };
-    const dialog = page.locator('dialog[open]');
+    // The full-screen viewer is a dialog of its own; the forms and confirmations are the others.
+    const viewerOpen = p => p.locator('dialog.fs-viewer[open]');
+    const closeViewer = async (p = page) => { if (await viewerOpen(p).count()) { await viewerOpen(p).locator('.fs-back').click(); await viewerOpen(p).waitFor({state: 'detached'}); } };
+    // At phone width the navigation is a drawer opened from the top bar.
+    const navIn = async (p, label) => { await closeViewer(p); if (await p.locator('.fs-menu-button').isVisible()) await p.locator('.fs-menu-button').click();
+      await p.waitForTimeout(250); await p.locator('nav button').filter({hasText: label}).first().click(); await p.locator('#app[aria-busy=false]').waitFor(); };
+    const nav = label => navIn(page, label);
+    const albumMenu = async (p, name) => { await p.locator('.fs-album-head .fs-more summary').click(); await p.locator('.fs-album-head .fs-menu').getByRole('button', {name, exact: true}).click(); };
+    const dialog = page.locator('dialog[open]:not(.fs-viewer)');
     const submit = async () => { await dialog.locator('button[type=submit]').click(); };
     const shot = async (name, p = page, full = false) => { const file = path.join(out, name + '.png'); await p.screenshot({path: file, fullPage: full}); report.screenshots.push(path.basename(file)); };
-    const select = async id => { await page.locator('#records [data-record-id="' + id + '"]').first().click(); await page.locator('.detail[data-selected-id="' + id + '"]').waitFor(); await idle(); };
+    // Clicking a tile opens the viewer, whose info column is the page's photo panel.
+    const select = async id => { await closeViewer(); await page.locator('#records [data-record-id="' + id + '"]').first().click(); await viewerOpen(page).waitFor(); await page.locator('.detail[data-selected-id="' + id + '"]').waitFor(); await idle(); };
+    // Holds every read the page sends (images, "who can see this", view reads) until released, so a
+    // control drawn before a change elsewhere is clicked before the page can notice that change.
+    const holdReads = async () => { let release; const gate = new Promise(r => { release = r; });
+      await page.route('**/api/call', async route => { if (!/\.(update|trash|restore|purge|create|delete|invite|save_item|revoke|respond)$/.test(route.request().postDataJSON().name)) await gate; await route.continue().catch(() => {}); });
+      return async () => { release(); await page.waitForTimeout(500); await page.unroute('**/api/call'); }; };
+    const moreButton = async name => { await page.locator('.detail .fs-more summary').click(); await page.locator('.detail .fs-menu').getByRole('button', {name, exact: true}).click(); };
     const detailButton = name => page.locator('.detail').getByRole('button', {name, exact: true});
     // What a person reads: no record IDs, no null/undefined, no JSON and no wording meant for the
     // Agent (argument names, error codes) anywhere in the visible page, open dialogs included.
@@ -82,8 +96,8 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     // The first view opens the newest item that has an image file; the grid keeps newest-first order.
     const photos = (await mcp.call('fernshelf.items.search', {limit: 200})).rows.filter(r => r.state === 'active' && !r.archived), opensOn = photos.find(r => r.has_file);
     await page.locator('.detail[data-selected-id="' + opensOn.id + '"] .fs-media.large img').waitFor();
-    check('The page opens on the newest item with an image file and shows its image, the grid still starting with the newest item',
-      await page.locator('.detail').getAttribute('data-selected-id') === opensOn.id && opensOn.id !== photos[0].id && await page.locator('#records .fs-tile').first().getAttribute('data-record-id') === photos[0].id,
+    check('The page opens on the newest item with an image file and shows its image, the grid starting with the newest item',
+      await page.locator('.detail').getAttribute('data-selected-id') === opensOn.id && await page.locator('#records .fs-tile').first().getAttribute('data-record-id') === photos[0].id,
       {opened: await page.locator('.detail').getAttribute('data-selected-id'), opensOn: opensOn.id, newest: photos[0].id});
     await shot('desktop-photos'); await readable(page, 'Photos');
 
@@ -117,7 +131,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     assert.equal((await mcp.call('fernshelf.albums.update', {id: best, title: 'Best of 2026 (second)', expected_version: await version(), request_id: 'outside-rename-2'})).status, 'committed');
     await nav('Photos'); await caption('it-2611-0935', 'Edited in the page again');
     await nav('Albums'); await page.locator('[data-album-id="' + best + '"]').click(); await idle();
-    await page.getByRole('button', {name: 'Rename', exact: true}).click();
+    await albumMenu(page, 'Rename');
     await shownFields('Rename album', ['title']);
     check('The Rename form shows the title as it is now', (await dialog.locator('[data-field=title]').inputValue()) === 'Best of 2026 (second)');
     assert.equal((await mcp.call('fernshelf.albums.update', {id: best, title: 'Best of 2026 (third)', expected_version: await version(), request_id: 'outside-rename-3'})).status, 'committed');
@@ -168,7 +182,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await detailButton('Move later').click();
     await until('reordered', async () => (await album(trip)).entries[0].id === chosenIds[1]);
     check('Move later: albums.update order', true);
-    await idle();
+    await idle(); await closeViewer();
 
     // W3: invite, link, revoke.
     await page.getByRole('button', {name: 'Invite', exact: true}).click();
@@ -186,6 +200,14 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await dialog.getByRole('button', {name: 'Revoke link'}).click(); await dialog.waitFor({state: 'hidden'});
     await until('revoked', async () => (await album(trip)).links.find(l => l.id === link.id).state === 'revoked');
     check('Revoke link: link revoked', true); await idle();
+    await page.getByRole('button', {name: 'Create link', exact: true}).click();
+    await dialog.getByRole('button', {name: 'in 7 days'}).click(); await submit(); await dialog.waitFor({state: 'hidden'});
+    const asOf = (await mcp.call('fernshelf.storage.summary')).storage.as_of;
+    const preset = await until('preset link', async () => (await album(trip)).links.find(l => l.state === 'active'));
+    check('Create link: the "in 7 days" preset sets the expiry seven days after the library\'s time', Date.parse(preset.expires_at) === Date.parse(asOf) + 7 * 864e5, {expires: preset.expires_at, asOf});
+    await idle();
+    await page.locator('.fs-sharing').getByRole('button', {name: 'Revoke', exact: true}).click();
+    await dialog.getByRole('button', {name: 'Revoke link'}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
     await shot('desktop-album'); await readable(page, 'Album page');
 
     // Photo panel: favourite, caption (hostile text), people, trash and restore.
@@ -218,9 +240,103 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await until('cover', async () => (await item('it-2611-0942')).stack.cover_id !== stack.cover_id);
     check('Make cover: the stack cover changes', true); await idle();
 
+    // The viewer: previous and next through the grid's order with the arrow keys, Info hides and shows
+    // the panel, Esc closes. A plain button in the viewer drawn before a change elsewhere is refused.
+    await nav('Photos');
+    const order = await page.locator('#records .fs-tile').evaluateAll(n => n.map(x => x.dataset.recordId));
+    await select(order[1]);
+    await page.keyboard.press('ArrowRight'); await page.locator('.detail[data-selected-id="' + order[2] + '"]').waitFor(); await idle();
+    await page.keyboard.press('ArrowLeft'); await page.locator('.detail[data-selected-id="' + order[1] + '"]').waitFor(); await idle();
+    check('Viewer: the arrow keys move to the next and previous item of the grid', true);
+    await viewerOpen(page).getByRole('button', {name: 'Next'}).click(); await page.locator('.detail[data-selected-id="' + order[2] + '"]').waitFor(); await idle();
+    check('Viewer: the Next button moves on', true);
+    await viewerOpen(page).getByRole('button', {name: 'Info'}).click();
+    check('Viewer: Info hides the panel', !(await page.locator('.detail').isVisible()));
+    await shot('desktop-viewer'); await viewerOpen(page).getByRole('button', {name: 'Info'}).click();
+    check('Viewer: Info shows the panel again', await page.locator('.detail').isVisible());
+    const vItem = await item(order[2]);
+    let free = await holdReads();
+    assert.equal((await mcp.call('fernshelf.items.update', {id: order[3], patch: {caption: 'Changed while the viewer was open'}, expected_version: await version(), request_id: 'outside-viewer-1'})).status, 'committed');
+    await detailButton(vItem.favorite ? '♥ Favourite' : '♡ Favourite').click();
+    await page.locator('.fs-toast', {hasText: 'Something changed in the library'}).first().waitFor();
+    check('Viewer: a button drawn before a change elsewhere is refused (stale_version) and nothing is written', (await item(order[2])).favorite === vItem.favorite);
+    await free();
+    await page.keyboard.press('Escape'); await viewerOpen(page).waitFor({state: 'detached'});
+    check('Viewer: Esc closes it and the panel returns beside the grid', await page.locator('.workspace > .detail').count() === 1);
+    await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
+
+    // Bulk actions in Photos: favourite and archive several items, one call per item, each with the
+    // version the previous call returned; and the same bulk drawn before a change elsewhere.
+    const reserved = new Set([...(await mcp.call('fernshelf.removals.list')).removals.flatMap(r => r.item_ids), 'it-2611-0931', 'it-2611-0934', 'it-2611-0942', 'it-2611-0935', 'it-2611-0943', ...chosenIds]);
+    const rows = (await mcp.call('fernshelf.items.search', {limit: 200})).rows.filter(r => r.state === 'active' && !r.archived && !r.favorite && !reserved.has(r.id));
+    const pair = rows.slice(5, 7).map(r => r.id);
+    const tick = async id => { await page.locator('#records [data-record-id="' + id + '"]').hover(); await page.locator('#records [data-record-id="' + id + '"] .fs-check').click(); };
+    for (const id of pair) await tick(id);
+    check('Ticking the circles of two tiles starts selecting: "2 selected"', (await page.locator('.fs-bulk strong').innerText()) === '2 selected');
+    await page.locator('.fs-bulk').getByRole('button', {name: 'Favourite', exact: true}).click();
+    await until('bulk favourite', async () => (await Promise.all(pair.map(item))).every(i => i.favorite)); await idle();
+    check('Bulk favourite: both items favourited', true);
+    for (const id of pair) await tick(id);
+    await page.locator('.fs-bulk').getByRole('button', {name: 'Archive', exact: true}).click();
+    await until('bulk archive', async () => (await Promise.all(pair.map(item))).every(i => i.archived)); await idle();
+    check('Bulk archive: both items archived and gone from Photos', await page.locator('#records [data-record-id="' + pair[0] + '"]').count() === 0);
+    await nav('Archive');
+    for (const id of pair) await tick(id);
+    await page.locator('.fs-bulk').getByRole('button', {name: 'Unarchive', exact: true}).click();
+    await until('bulk unarchive', async () => (await Promise.all(pair.map(item))).every(i => !i.archived)); await idle();
+    check('Bulk unarchive from the Archive view', true);
+    await nav('Photos');
+    const pair2 = rows.slice(8, 10).map(r => r.id);
+    for (const id of pair2) await tick(id);
+    free = await holdReads();
+    assert.equal((await mcp.call('fernshelf.items.update', {id: rows[11].id, patch: {caption: 'Changed during a selection'}, expected_version: await version(), request_id: 'outside-bulk-1'})).status, 'committed');
+    await page.locator('.fs-bulk').getByRole('button', {name: 'Favourite', exact: true}).click();
+    await page.locator('.fs-toast', {hasText: 'Something changed in the library'}).first().waitFor();
+    check('Bulk favourite drawn before a change elsewhere is refused and nothing is written', (await Promise.all(pair2.map(item))).every(i => !i.favorite));
+    await free(); await idle();
+
+    // Search filters: a person chosen in the Filters panel is the App's label_id filter.
+    await page.getByRole('button', {name: 'Search filters'}).click();
+    await dialog.locator('select[data-filter=label_id]').selectOption('pl-dana'); await submit(); await dialog.waitFor({state: 'hidden'}); await idle();
+    const danaRows = (await mcp.call('fernshelf.items.search', {label_id: 'pl-dana', limit: 200})).rows.filter(r => r.state === 'active' && !r.archived).map(r => r.id);
+    const shownIds = await page.locator('#records .fs-tile').evaluateAll(n => n.map(x => x.dataset.recordId));
+    check('Filters: Person shows exactly the items items.search returns for that label, with a removable chip', JSON.stringify(shownIds) === JSON.stringify(danaRows) &&
+      (await page.locator('.fs-filter-chip').innerText()).includes('Person: Dana'), {shownIds, danaRows});
+    await shot('desktop-search-filter'); await readable(page, 'Filtered search');
+    await page.locator('.fs-chips').getByRole('button', {name: 'Clear all'}).click(); await idle();
+
+    // Trash: ordered by when items were moved there, each tile with its days left.
+    await nav('Trash');
+    const trashRows = (await mcp.call('fernshelf.items.search', {state: 'trashed', limit: 200})).rows.sort((a, b) => Date.parse(b.trashed_at) - Date.parse(a.trashed_at));
+    const trashShown = await page.locator('#records .fs-tile').evaluateAll(n => n.map(x => [x.dataset.recordId, x.querySelector('.fs-corner')?.innerText || '']));
+    check('Trash: newest deletion first, each tile labelled with its days left', JSON.stringify(trashShown.map(x => x[0])) === JSON.stringify(trashRows.map(r => r.id)) &&
+      trashShown.every(([id, t]) => t === (trashRows.find(r => r.id === id).days_left === 1 ? '1 day' : trashRows.find(r => r.id === id).days_left + ' days')), trashShown);
+    check('Trash: the banner states the retention rule', /deleted for good 30 days after/.test(await page.locator('.fs-banner').innerText()));
+
+    // Storage: a duplicate copy opens a comparison of the items with the same content; Move to trash
+    // there, then the same comparison drawn before a change elsewhere.
+    await nav('Storage');
+    const dupIds = await page.locator('#records .fs-day-tiles').last().locator('.fs-tile').evaluateAll(n => n.map(x => x.dataset.recordId));
+    const firstCopy = dupIds[0];
+    await page.locator('#records .fs-day-tiles').last().locator('[data-record-id="' + firstCopy + '"]').click(); await dialog.locator('.fs-compare').waitFor();
+    check('Compare copies lists the items with the same content side by side', await dialog.locator('.fs-compare-copy').count() >= 2, await dialog.locator('.fs-compare-copy').count());
+    await shot('desktop-compare'); await readable(page, 'Compare copies');
+    await dialog.locator('.fs-compare-copy').first().getByRole('button', {name: 'Move to trash'}).click(); await dialog.waitFor({state: 'hidden'});
+    await until('copy trashed', async () => (await item(firstCopy)).state === 'trashed'); await idle();
+    check('Compare copies: Move to trash on one copy trashes it (items.trash)', true);
+    const secondCopy = (await page.locator('#records .fs-day-tiles').last().locator('.fs-tile').evaluateAll(n => n.map(x => x.dataset.recordId)))[0];
+    await page.locator('#records .fs-day-tiles').last().locator('[data-record-id="' + secondCopy + '"]').click(); await dialog.locator('.fs-compare').waitFor();
+    free = await holdReads();
+    assert.equal((await mcp.call('fernshelf.items.update', {id: rows[12].id, patch: {caption: 'Changed during a comparison'}, expected_version: await version(), request_id: 'outside-compare-1'})).status, 'committed');
+    await dialog.locator('.fs-compare-copy').first().getByRole('button', {name: 'Move to trash'}).click();
+    await page.locator('.fs-toast', {hasText: 'Something changed in the library'}).first().waitFor();
+    check('Compare copies drawn before a change elsewhere: Move to trash is refused and nothing is trashed', (await item(secondCopy)).state === 'active');
+    await free(); await dialog.getByRole('button', {name: 'Close'}).click(); await dialog.waitFor({state: 'hidden'});
+    await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
+
     // W5: trash and restore one item; bulk trash and delete forever.
     await nav('Photos'); await select('it-2611-0931');
-    await detailButton('Move to trash').click();
+    await moreButton('Move to trash');
     await until('trashed', async () => (await item('it-2611-0931')).state === 'trashed');
     check('Move to trash: item trashed', true); await idle();
     await nav('Trash'); await select('it-2611-0931');
@@ -256,6 +372,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await select(albumScoped.item_ids[0]);
     await page.locator('.detail .fs-exposure .fs-surface').first().waitFor();
     check('Before answering, the photo panel shows where the item is visible (exposure.get)', (await page.locator('.detail .fs-exposure').innerText()).includes('Reunion 2026'));
+    await closeViewer();
     await page.locator('[data-request-id="' + albumScoped.id + '"]').getByRole('button', {name: 'Honour…'}).click();
     await shownFields('Honour', ['note']);
     await dialog.locator('[data-field=note]').fill('Taken out of the reunion album.'); await submit();
@@ -272,7 +389,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     // Showing an honoured item again is accepted, with a warning naming the requester.
     await select(albumScoped.item_ids[0]);
     await detailButton('Add to album').click();
-    await dialog.getByRole('button', {name: /Browser trip/}).click();
+    await dialog.getByRole('button', {name: /Browser trip/}).first().click();
     const warned = page.locator('dialog.fs-dialog[open]', {hasText: /Shown again to people who asked for removal/i}); await warned.waitFor();
     check('Re-sharing an honoured item shows the removal_honored warning', (await warned.innerText()).includes(albumScoped.from.display_name.split(' ')[0]) &&
       (await album(trip)).entries.some(e => e.id === albumScoped.item_ids[0]));
@@ -292,7 +409,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await dialog.getByRole('button', {name: 'Save to my library'}).click(); await dialog.waitFor({state: 'hidden'});
     await until('saved', async () => (await mcp.call('fernshelf.items.search', {source: 'saved_from_share'})).total === savedBefore + 1);
     check('Save to my library: albums.save_item', true); await idle();
-    await page.locator('.fs-album-head').getByRole('button', {name: 'Delete album'}).click();
+    await albumMenu(page, 'Delete album');
     await dialog.getByRole('button', {name: 'Delete album'}).click();
     const refusal = dialog.locator('.form-error[data-code=confirm_required]'); await refusal.waitFor();
     check('A refused delete (confirm_required) says what to do and changes nothing',
@@ -336,21 +453,27 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     p.on('console', m => { if (m.type() === 'error') errors.push('phone console: ' + m.text()); });
     await p.goto(host.accessUrl); await p.locator('#app[aria-busy=false]').waitFor(); await p.locator('#records .fs-tile').first().waitFor();
     const overflow = async () => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    const bar = await p.locator('.toolbar').boundingBox();
+    check('390 px: one top bar with the menu, search and account, no inner scroll box for the grid', bar.height <= 64 && await p.locator('.fs-menu-button').isVisible() &&
+      await p.evaluate(() => getComputedStyle(document.querySelector('#records')).overflowY) === 'visible', bar);
+    await p.locator('.fs-menu-button').click(); await p.locator('.sidebar nav').waitFor(); await p.waitForTimeout(500);
     const cut = await p.locator('nav button').evaluateAll(ns => ns.filter(n => { const r = n.getBoundingClientRect(); return r.left < 0 || r.right > window.innerWidth || n.scrollWidth > n.clientWidth; }).map(n => n.innerText));
-    check('390 px: every navigation entry is shown whole', cut.length === 0, cut);
+    check('390 px: the menu drawer shows every navigation entry whole', cut.length === 0, cut);
+    await shot('phone-drawer', p); await p.locator('.fs-scrim').click({position: {x: 370, y: 400}});
     for (const view of ['Photos', 'Albums', 'Requests', 'Storage', 'Trash']) {
-      await p.locator('nav button').filter({hasText: view}).first().click(); await p.locator('#app[aria-busy=false]').waitFor();
+      await navIn(p, view);
       await p.waitForTimeout(300);
       check('390 px: ' + view + ' has no horizontal page overflow', await overflow() <= 0, await overflow());
       await shot('phone-' + view.toLowerCase(), p); await readable(p, '390 px ' + view);
     }
-    await p.locator('nav button').filter({hasText: 'Photos'}).first().click(); await p.locator('#app[aria-busy=false]').waitFor();
+    await navIn(p, 'Photos');
     const phoneId = await p.locator('#records .fs-tile').nth(3).getAttribute('data-record-id');
-    await p.locator('#records .fs-tile').nth(3).click(); await p.locator('.detail[data-selected-id="' + phoneId + '"]').waitFor();
-    await p.waitForTimeout(600);
-    check('390 px: tapping a photo scrolls to its panel', await p.locator('.detail .fs-photo h2').isVisible());
+    await p.locator('#records .fs-tile').nth(3).click(); await viewerOpen(p).waitFor(); await p.locator('.detail[data-selected-id="' + phoneId + '"]').waitFor({state: 'attached'});
+    check('390 px: tapping a photo opens the full-screen viewer', await viewerOpen(p).locator('.fs-stage .fs-media').isVisible());
+    await viewerOpen(p).getByRole('button', {name: 'Info'}).click();
+    check('390 px: Info opens the photo panel as a full-screen sheet', await p.locator('.detail .fs-photo h2').isVisible());
     await shot('phone-photo-detail', p, true);
-    await p.locator('nav button').filter({hasText: 'Albums'}).first().click(); await p.locator('[data-album-id="al-reunion-2026"]').click(); await p.locator('#app[aria-busy=false]').waitFor();
+    await navIn(p, 'Albums'); await p.locator('[data-album-id="al-reunion-2026"]').click(); await p.locator('#app[aria-busy=false]').waitFor();
     check('390 px: album page has no horizontal page overflow', await overflow() <= 0);
     await shot('phone-album', p, true); await readable(p, '390 px album page');
     await phone.close();
@@ -378,11 +501,12 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     let hold = null;
     await q.route('**/api/call', async route => { if (hold && !hold.taken && route.request().postDataJSON().name === 'fernshelf.exposure.get') { hold.taken = true; await hold.released; } await route.continue(); });
     const holdNext = () => { let release; hold = {taken: false, released: new Promise(r => { release = r; })}; hold.release = release; return hold; };
-    const qIdle = () => q.locator('#app[aria-busy=false]').waitFor(), qDialog = q.locator('dialog[open]');
-    const qNav = async label => { await q.locator('nav button').filter({hasText: label}).first().click(); await qIdle(); };
+    const qIdle = () => q.locator('#app[aria-busy=false]').waitFor(), qDialog = q.locator('dialog[open]:not(.fs-viewer)');
+    const qNav = label => navIn(q, label);
     const qAlbum = async title => { await qNav('Albums'); await q.locator('.fs-album-card').filter({hasText: title}).click(); await qIdle(); };
     // Open a photo with its exposure read held, then the dialog.
-    const holdingPhoto = async id => { const h = holdNext(); await q.locator('#records [data-record-id="' + id + '"]').first().click(); await q.locator('.detail[data-selected-id="' + id + '"]').waitFor(); await until('held read', () => h.taken); return h; };
+    // The viewer is closed again once the read is held: the dialog is opened from the page behind it.
+    const holdingPhoto = async id => { const h = holdNext(); await closeViewer(q); await q.locator('#records [data-record-id="' + id + '"]').first().click(); await q.locator('.detail[data-selected-id="' + id + '"]').waitFor({state: 'attached'}); await until('held read', () => h.taken); await closeViewer(q); return h; };
     // Release the held read and wait until the page has read its whole view again behind the dialog.
     const behind = async (h, what, shows) => {
       const n = sent.length; h.release();
@@ -395,21 +519,18 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
       check(what + ': confirming shows the conflict and nothing is written', await unchanged());
       await qDialog.getByRole('button', {name: /^(Cancel|Close)$/}).click(); await qDialog.waitFor({state: 'hidden'}); await qIdle();
     };
-    // Delete album, drawn for an album nobody sees; a link and a joined member are added elsewhere.
-    // Nothing is held: at phone width the album's lower images load only when the list scrolls, so
-    // scrolling it behind the dialog makes the page's own image reads answer with the newer version.
+    // Delete album, drawn for an album nobody sees, at phone width; a link and a joined member are
+    // added elsewhere, then a held read is answered and the page reads its view again.
     await q.setViewportSize({width: 390, height: 500});
     await q.goto(dh.accessUrl); await qIdle(); await q.locator('#records .fs-tile').first().waitFor();
-    const quiet = async () => { for (let n = -1; n !== sent.length;) { n = sent.length; await q.waitForTimeout(1200); } await qIdle(); };
-    await qAlbum('Pip'); await quiet();
-    await q.locator('.fs-album-head').getByRole('button', {name: 'Delete album'}).click();
+    await qAlbum('Pip');
+    const hp = await holdingPhoto((await dalbum('al-pip')).entries[0].id);
+    await albumMenu(q, 'Delete album');
     check('Delete album on an album nobody sees asks for no extra confirmation', await qDialog.locator('input[type=checkbox]').count() === 0);
     let dv = (await dm.call('fernshelf.links.create', {id: 'al-pip', expected_version: await dversion(), request_id: 'dialog-g-link'})).version;
     dv = (await dm.call('fernshelf.albums.members.invite', {id: 'al-pip', person_id: 'person-kofi', role: 'viewer', expected_version: dv, request_id: 'dialog-g-invite'})).version;
     assert.equal((await di.call('env.apply_event', {expected_version: await dversion(), event: {event_id: 'ev-web-g', at: '2026-11-20T09:30:00-08:00', operation: 'fernshelf.member.changed', payload: {album_id: 'al-pip', person_id: 'person-kofi', change: 'join'}}})).status, 'committed');
-    await q.evaluate(() => { document.querySelector('#records').scrollTop = 1e5; });
-    await until('Pip read again behind the dialog', async () => /Kofi Darrow[\s\S]*Joined/.test(await q.locator('.fs-sharing').innerText()));
-    check('Delete album: the album page behind the dialog was read again and lists the member who joined elsewhere', await qDialog.count() === 1);
+    await behind(hp, 'Delete album: the album page behind the dialog was read again and lists the member who joined elsewhere', async () => /Kofi Darrow[\s\S]*Joined/.test(await q.locator('.fs-sharing').innerText()));
     await qDialog.getByRole('button', {name: 'Delete album'}).click();
     await staleOnConfirm('Delete album drawn before a link and a member were added elsewhere', async () => { const a = await dalbum('al-pip'); return a.deleted_at === null && a.links.some(l => l.state === 'active') && a.members.some(m => m.person_id === 'person-kofi' && m.status === 'joined'); });
     await q.setViewportSize({width: 1280, height: 900});
@@ -417,7 +538,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     // Delete album with the box ticked; Kofi is invited and joins elsewhere, then a held read is answered.
     await qAlbum('Winter visit');
     let h = await holdingPhoto((await dalbum('al-winter-visit')).entries[1].id);
-    await q.locator('.fs-album-head').getByRole('button', {name: 'Delete album'}).click();
+    await albumMenu(q, 'Delete album');
     check('Delete album is drawn with no joined member', /0 joined members and 1 active link/.test(await qDialog.innerText()));
     await qDialog.locator('input[type=checkbox]').check();
     assert.equal((await dm.call('fernshelf.albums.members.invite', {id: 'al-winter-visit', person_id: 'person-kofi', role: 'viewer', expected_version: await dversion(), request_id: 'dialog-b-invite'})).status, 'committed');
@@ -451,7 +572,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await q.locator('.detail').getByRole('button', {name: 'Add to album', exact: true}).click();
     assert.equal((await dm.call('fernshelf.albums.update', {id: 'al-best-2026', title: 'Best of 2026 (renamed elsewhere)', expected_version: await dversion(), request_id: 'dialog-choose-rename'})).status, 'committed');
     await behind(h, 'Add to album: the view behind the chooser was read again', async () => true);
-    await qDialog.getByRole('button', {name: /Best of 2026/}).click();
+    await qDialog.getByRole('button', {name: /Best of 2026/}).first().click();
     await staleOnConfirm('Add to album drawn before the album changed elsewhere', async () => !(await dalbum('al-best-2026')).entries.some(e => e.id === loose));
 
     // Delete forever, drawn before the item is restored elsewhere.
@@ -463,6 +584,19 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await behind(h, 'Delete forever: the trash behind the dialog no longer lists the restored item', async () => await q.locator('#records [data-record-id="' + binned + '"]').count() === 0);
     await qDialog.getByRole('button', {name: 'Delete forever'}).click();
     await staleOnConfirm('Delete forever drawn before the item was restored elsewhere', async () => (await dm.call('fernshelf.items.get', {id: binned})).item.state === 'active');
+    // Empty trash, drawn before an item is restored elsewhere; then Restore all.
+    await qNav('Trash');
+    const binned2 = await q.locator('#records .fs-tile').first().getAttribute('data-record-id');
+    h = await holdingPhoto(binned2);
+    await q.getByRole('button', {name: 'Empty trash…'}).click();
+    assert.equal((await dm.call('fernshelf.items.restore', {ids: [binned2], expected_version: await dversion(), request_id: 'dialog-empty-restore'})).status, 'committed');
+    await behind(h, 'Empty trash: the trash behind the dialog no longer lists the restored item', async () => await q.locator('#records [data-record-id="' + binned2 + '"]').count() === 0);
+    await qDialog.getByRole('button', {name: 'Empty trash'}).click();
+    await staleOnConfirm('Empty trash drawn before an item was restored elsewhere', async () => (await dm.call('fernshelf.items.search', {state: 'trashed'})).total > 0);
+    const inTrash = (await dm.call('fernshelf.items.search', {state: 'trashed', limit: 200})).rows.map(r => r.id);
+    await q.getByRole('button', {name: 'Restore all'}).click();
+    await until('restore all', async () => (await dm.call('fernshelf.items.search', {state: 'trashed'})).total === 0); await qIdle();
+    check('Restore all: every item in the trash (' + inTrash.length + ') is restored', (await Promise.all(inTrash.map(id => dm.call('fernshelf.items.get', {id})))).every(r => r.item.state === 'active'));
     await readable(q, 'Dialogs after conflicts');
     await dc.close();
 
@@ -477,7 +611,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     const sp = t => t.replace(/[\s\u202f\u00a0]+/g, ' ');
     const inZone = iso => sp(new Intl.DateTimeFormat('en-US', {timeZone: ZONE, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}).format(new Date(iso)));
     const wall = iso => { const q = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {timeZone: ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).formatToParts(new Date(iso)).map(x => [x.type, x.value])); return q.year + '-' + q.month + '-' + q.day + 'T' + q.hour + ':' + q.minute; };
-    const zIdle = () => z.locator('#app[aria-busy=false]').waitFor(), zDialog = z.locator('dialog[open]'), zField = zDialog.locator('[data-field="patch.taken_at"]');
+    const zIdle = () => z.locator('#app[aria-busy=false]').waitFor(), zDialog = z.locator('dialog[open]:not(.fs-viewer)'), zField = zDialog.locator('[data-field="patch.taken_at"]');
     const zid = 'it-2611-0950', zitem = (await zm.call('fernshelf.items.get', {id: zid})).item;
     const zEdit = async () => { await z.locator('.detail').getByRole('button', {name: 'Edit details', exact: true}).click(); await zField.waitFor(); };
     await z.goto(zh.accessUrl); await zIdle(); await z.locator('#records .fs-tile').first().waitFor();
@@ -489,7 +623,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     const earlier = new Date(Date.parse(zitem.taken_at) - 2 * 3600e3).toISOString();
     await zField.fill(wall(earlier)); await zDialog.locator('button[type=submit]').click(); await zDialog.waitFor({state: 'hidden'}); await zIdle();
     const corrected = (await zm.call('fernshelf.items.get', {id: zid})).item;
-    check(ZONE + ' browser: the corrected capture time is read back from the browser\'s zone (two hours earlier, same instant)', Date.parse(corrected.taken_at) === Date.parse(earlier), {sent: wall(earlier), stored: corrected.taken_at});
+    check(ZONE + ' browser: the corrected capture time is read back from the browser\'s zone (two hours earlier, the same instant to the minute the field holds)', Date.parse(corrected.taken_at) === Math.floor(Date.parse(earlier) / 60000) * 60000, {sent: wall(earlier), stored: corrected.taken_at});
     await zEdit();
     await zField.fill(wall(new Date(Date.parse(zitem.added_at) + 86400e3).toISOString())); await zDialog.locator('button[type=submit]').click();
     const zRefusal = zDialog.locator('.form-error[data-code=invalid_arguments]'); await zRefusal.waitFor();

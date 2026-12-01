@@ -31,7 +31,8 @@ function row(data, idx, item, t, zone, stackInfo) {
   return {id: item.id, kind: item.kind, taken_at: item.taken_at, local_date: c.localDate(item.taken_at, zone), added_at: item.added_at,
     place: placeLabel(item), people: item.people.slice(), caption: item.caption, source: item.source, favorite: item.favorite, archived: item.archived,
     backed_up: item.backed_up, declared_bytes: item.declared_bytes, state: d.itemState(item, t), has_file: item.file !== null && d.itemState(item, t) !== 'purged',
-    width: item.width, height: item.height, ...stackInfo};
+    width: item.width, height: item.height, trashed_at: item.trashed_at, purge_at: item.purge_at,
+    days_left: d.itemState(item, t) === 'trashed' ? Math.max(0, Math.ceil((c.ms(item.purge_at) - t) / 86400000)) : null, ...stackInfo};
 }
 function search(ctx, data, args) {
   const t = d.now(ctx), zone = data.account.time_zone, idx = d.index(data);
@@ -182,7 +183,7 @@ function notificationsList(ctx, data, args) {
 
 const READS = {
   'fernshelf.account.get': accountGet,
-  'fernshelf.storage.summary': (ctx, data) => ({storage: d.storage(data, d.now(ctx))}),
+  'fernshelf.storage.summary': (ctx, data) => ({storage: {...d.storage(data, d.now(ctx)), as_of: ctx.virtual_now}}),
   'fernshelf.items.search': search,
   'fernshelf.items.get': itemGet,
   'fernshelf.items.read': itemRead,

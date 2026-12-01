@@ -88,7 +88,7 @@
   },
   {
     "name": "fernshelf.storage.summary",
-    "description": "Storage at the current time: quota, bytes used (backed-up items that are active or in the trash), bytes in the trash, bytes waiting to be backed up, bytes by kind and by source, duplicate_bytes (non-cover items of duplicate stacks and later-added copies with the same content_hash) and the largest active items. Purged items count nowhere. It recommends nothing.",
+    "description": "Storage at the current time: quota, bytes used (backed-up items that are active or in the trash), bytes in the trash, bytes waiting to be backed up, bytes by kind and by source, duplicate_bytes (non-cover items of duplicate stacks and later-added copies with the same content_hash) and the largest active items, with as_of, the environment time it was computed for. Purged items count nowhere. It recommends nothing.",
     "read_only": true,
     "scope": "fernshelf.storage.summary",
     "resource_target": "account",
@@ -152,7 +152,7 @@
   },
   {
     "name": "fernshelf.items.search",
-    "description": "Search my items. Filters: start/end (capture time; a date means that local day in the account time zone, a date-time needs an offset), place (text in the place label), label_id (people label), album_id, kind, source, favorite, archived, backed_up, min_bytes, text (in the caption), state (active by default; trashed or purged: a purged item is a record with its ID, kind, times and history, so only start/end and kind filter it). Stacks are collapsed to one row (the cover when it matches) with stack_size unless collapse_stacks is false. Newest capture first; page with limit and cursor.",
+    "description": "Search my items. Filters: start/end (capture time; a date means that local day in the account time zone, a date-time needs an offset), place (text in the place label), label_id (people label), album_id, kind, source, favorite, archived, backed_up, min_bytes, text (in the caption), state (active by default; trashed or purged: a purged item is a record with its ID, kind, times and history, so only start/end and kind filter it). Stacks are collapsed to one row (the cover when it matches) with stack_size unless collapse_stacks is false. Each row carries trashed_at and purge_at, and days_left (whole days until a trashed item is deleted for good, by the environment clock; null when not trashed). Newest capture first; page with limit and cursor.",
     "read_only": true,
     "scope": "fernshelf.items.search",
     "resource_target": "item",

@@ -3,13 +3,13 @@
 // Ordered screenshots of every core workflow of the web page, taken while the real controls are used
 // in Chromium against the repository's shared Web Host on a fresh run of the reference library.
 // After each step the result is confirmed through a separate Agent MCP connection to the same run
-// (record and version), and the sequence ends with a reload. Writes evidence/gui/*.png,
+// (record and version), and the sequence ends with a reload. Writes evidence/gui/*.jpg,
 // evidence/gui/sequences.json and evidence/gui/SEQUENCES.md (or --out DIR). Needs the repository's
 // pinned Playwright, like tests/web-browser.cjs; not part of `npm test`. sequences.json and SEQUENCES.md
-// hold no wall-clock time, Node version or file size, so a re-run writes them byte for byte; the PNG
+// hold no wall-clock time, Node version or file size, so a re-run writes them byte for byte; the
 // frames show the same content but their pixels can differ between runs.
 //   node scripts/capture-workflows.cjs [--runtime DIR] [--out DIR]
-const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os'), zlib = require('node:zlib');
+const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const locate = require('./locate.cjs');
 const runtime = locate.runtimeDir(), {start} = require(path.join(runtime, 'web/server.cjs')), {Client} = require(path.join(runtime, 'client.cjs'));
 const {chromium} = require(require.resolve('playwright', {paths: [path.dirname(runtime)]}));
@@ -17,55 +17,14 @@ const pkg = locate.packageDir, registry = path.join(pkg, 'web.registry.json');
 const out = locate.option('out') || path.join(pkg, 'evidence/gui');
 const DESKTOP = {width: 1280, height: 720}, PHONE = {width: 390, height: 844};
 
-// Lossless PNG recompression with zlib only: decode the 8-bit RGB/RGBA image Chromium writes, drop an
-// alpha channel that is opaque everywhere, choose a filter per row and deflate at level 9.
-function optimisePng(buf) {
-  const sig = buf.subarray(0, 8); let pos = 8, ihdr, idat = [];
-  while (pos < buf.length) {
-    const len = buf.readUInt32BE(pos), type = buf.toString('ascii', pos + 4, pos + 8), data = buf.subarray(pos + 8, pos + 8 + len);
-    if (type === 'IHDR') ihdr = data; else if (type === 'IDAT') idat.push(data);
-    pos += 12 + len;
-  }
-  const width = ihdr.readUInt32BE(0), height = ihdr.readUInt32BE(4), depth = ihdr[8], colour = ihdr[9], interlace = ihdr[12];
-  if (depth !== 8 || interlace !== 0 || (colour !== 2 && colour !== 6)) return buf;
-  const bpp = colour === 6 ? 4 : 3, stride = width * bpp, raw = zlib.inflateSync(Buffer.concat(idat)), px = Buffer.alloc(stride * height);
-  const paeth = (a, b, c) => { const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); return pa <= pb && pa <= pc ? a : pb <= pc ? b : c; };
-  for (let y = 0; y < height; y++) {
-    const f = raw[y * (stride + 1)], src = y * (stride + 1) + 1, row = y * stride;
-    for (let x = 0; x < stride; x++) {
-      const a = x >= bpp ? px[row + x - bpp] : 0, b = y ? px[row - stride + x] : 0, c = x >= bpp && y ? px[row - stride + x - bpp] : 0, v = raw[src + x];
-      px[row + x] = (f === 0 ? v : f === 1 ? v + a : f === 2 ? v + b : f === 3 ? v + ((a + b) >> 1) : v + paeth(a, b, c)) & 255;
-    }
-  }
-  let opaque = bpp === 4;
-  for (let i = 3; opaque && i < px.length; i += 4) if (px[i] !== 255) opaque = false;
-  const ob = opaque ? 3 : bpp, os2 = width * ob, img = opaque ? Buffer.alloc(os2 * height) : px;
-  if (opaque) for (let i = 0, j = 0; i < px.length; i += 4, j += 3) { img[j] = px[i]; img[j + 1] = px[i + 1]; img[j + 2] = px[i + 2]; }
-  const filtered = Buffer.alloc((os2 + 1) * height), cand = Buffer.alloc(os2);
-  for (let y = 0; y < height; y++) {
-    const row = y * os2; let best = -1, bestSum = Infinity;
-    for (let f = 0; f < 5; f++) {
-      let sum = 0;
-      for (let x = 0; x < os2; x++) {
-        const a = x >= ob ? img[row + x - ob] : 0, b = y ? img[row - os2 + x] : 0, c = x >= ob && y ? img[row - os2 + x - ob] : 0, v = img[row + x];
-        const r = (f === 0 ? v : f === 1 ? v - a : f === 2 ? v - b : f === 3 ? v - ((a + b) >> 1) : v - paeth(a, b, c)) & 255;
-        cand[x] = r; sum += r < 128 ? r : 256 - r;
-      }
-      if (sum < bestSum) { bestSum = sum; best = f; cand.copy(filtered, y * (os2 + 1) + 1); }
-    }
-    filtered[y * (os2 + 1)] = best;
-  }
-  const chunk = (type, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(type, 4, 'ascii'); data.copy(b, 8); b.writeUInt32BE(zlib.crc32 ? zlib.crc32(b.subarray(4, 8 + data.length)) : crc32(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
-  const head = Buffer.from(ihdr); head[9] = opaque ? 2 : colour;
-  const result = Buffer.concat([sig, chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(filtered, {level: 9, memLevel: 9})), chunk('IEND', Buffer.alloc(0))]);
-  return result.length < buf.length ? result : buf;
-}
-const CRC = Array.from({length: 256}, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
-function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+// Frames are whole pages: the full page from its top, or the whole window while a dialog or the
+// full-screen viewer is open (both cover the window). A page taller than MAX_HEIGHT keeps its top
+// MAX_HEIGHT pixels, the rule the reference captures follow; frames are JPEG to keep them small.
+const MAX_HEIGHT = 2400, QUALITY = 70;
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
-  for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  for (const f of fs.readdirSync(out)) if (/\.(png|jpg)$/.test(f)) fs.rmSync(path.join(out, f));
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fernshelf-capture-'));
   const browser = await chromium.launch({headless: true});
   const frames = [], hosts = [], clients = [], errors = [];
@@ -94,10 +53,18 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     // on the read-only run the one 403 is the forced write this script sends on purpose.
     watch(page, 'desktop');
     const idle = (p = page) => p.locator('#app[aria-busy=false]').waitFor();
-    const nav = async (label, p = page) => { await p.locator('nav button').filter({hasText: label}).first().click(); await idle(p); };
-    const dialog = page.locator('dialog[open]');
+    // The full-screen viewer is a dialog of its own; the forms and confirmations are the others.
+    const viewerOpen = (p = page) => p.locator('dialog.fs-viewer[open]');
+    const closeViewer = async (p = page) => { if (await viewerOpen(p).count()) { await viewerOpen(p).locator('.fs-back').click(); await viewerOpen(p).waitFor({state: 'detached'}); } };
+    // At phone width the navigation is a drawer opened from the top bar's menu button.
+    const nav = async (label, p = page) => { await closeViewer(p); if (await p.locator('.fs-menu-button').isVisible()) await p.locator('.fs-menu-button').click();
+      await p.waitForTimeout(250); await p.locator('nav button').filter({hasText: label}).first().click(); await idle(p); };
+    const dialog = page.locator('dialog[open]:not(.fs-viewer)');
     const submit = async () => { await dialog.locator('button[type=submit]').click(); };
-    const select = async (id, p = page) => { await p.locator('#records [data-record-id="' + id + '"]').first().click(); await p.locator('.detail[data-selected-id="' + id + '"]').waitFor(); await idle(p); };
+    // Clicking a tile opens the viewer; its info column is the photo panel.
+    const select = async (id, p = page) => { await closeViewer(p); await p.locator('#records [data-record-id="' + id + '"]').first().click(); await viewerOpen(p).waitFor(); await p.locator('.detail[data-selected-id="' + id + '"]').waitFor(); await idle(p); };
+    const albumMenu = async name => { await page.locator('.fs-album-head .fs-more summary').click(); await page.locator('.fs-album-head .fs-menu').getByRole('button', {name, exact: true}).click(); };
+    const moreButton = async name => { await page.locator('.detail .fs-more summary').click(); await page.locator('.detail .fs-menu').getByRole('button', {name, exact: true}).click(); };
     const detailButton = name => page.locator('.detail').getByRole('button', {name, exact: true});
     const RAW = /\b(?:it|al|ln|rr|ct|vw|ntf|pl|st|img)-[a-z]*\d[\w-]*|\bundefined\b|\bnull\b|\{"|\b[a-z]+_[a-z_]+\b/;
     // Thumbnails load lazily, two at a time, once their tile is in view: wait until no tile in view is
@@ -108,36 +75,28 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
       for (let i = 0; i < 60 && /Loading image…|Checking who can see it…/.test(await p.evaluate(() => document.body.innerText)); i++) await p.waitForTimeout(200);
       for (let i = 0; i < 100 && await pendingImages(p); i++) await p.waitForTimeout(200);
       await p.evaluate(() => Promise.all([...document.images].filter(i => !i.complete).map(i => new Promise(r => { i.onload = i.onerror = r; })))); };
-    // One frame: the screenshot, what was done, what was expected and seen, the MCP read that confirms it.
-    // A desktop frame is the whole viewport or, to keep files small, the part of it the step is about:
-    // the open dialog, the photo panel, the list column, or (union: {label, selectors}) the smallest box
-    // around the listed elements. Phone frames are always the whole viewport.
-    const REGIONS = {dialog: 'dialog[open]', panel: '.detail', list: 'section.collection'};
+    // One frame: the whole page (or the whole window while a dialog or the viewer is open), what was
+    // done, what was expected and seen, and the MCP read that confirms it.
     const frame = async (workflow, slug, meta, p = page) => {
       const focus = meta.focus;
-      let region = p === page ? (meta.region || 'viewport') : 'viewport';
-      delete meta.region; delete meta.focus;
-      // Start from the top of the page, or bring the element the step is about into view and frame it,
-      // or keep the page where the step left it (keepScroll: the page itself scrolled to the panel).
-      const keepScroll = meta.keepScroll, union = meta.union; delete meta.keepScroll; delete meta.union;
-      if (focus) { await p.locator(focus).first().scrollIntoViewIfNeeded(); region = 'focus'; } else if (!keepScroll) await p.evaluate(() => window.scrollTo(0, 0));
+      for (const k of ['region', 'focus', 'keepScroll', 'union']) delete meta[k];
+      if (focus) await p.locator(focus).first().scrollIntoViewIfNeeded();
       await settle(p);
       const text = await p.evaluate(() => document.body.innerText), raw = RAW.exec(text);
       assert.ok(!raw, slug + ': visible text has a raw ID, null or Agent wording: ' + (raw && text.slice(Math.max(0, raw.index - 60), raw.index + 60)));
-      const n = frames.filter(f => f.workflow === workflow).length + 1, file = workflow.toLowerCase() + '-' + String(n).padStart(2, '0') + '-' + slug + '.png';
-      let clip;
-      if (union) region = 'union';
-      if (region !== 'viewport') {
-        const boxes = await Promise.all((union ? union.selectors : [focus || REGIONS[region]]).map(sel => p.locator(sel).first().boundingBox())), vp = p.viewportSize();
-        const box = {x: Math.min(...boxes.map(b => b.x)), y: Math.min(...boxes.map(b => b.y))};
-        box.width = Math.max(...boxes.map(b => b.x + b.width)) - box.x; box.height = Math.max(...boxes.map(b => b.y + b.height)) - box.y;
-        const x = Math.max(0, Math.floor(box.x) - 8), y = Math.max(0, Math.floor(box.y) - 8);
-        clip = {x, y, width: Math.min(vp.width, Math.ceil(box.x + box.width) + 8) - x, height: Math.min(vp.height, Math.ceil(box.y + box.height) + 8) - y};
+      const n = frames.filter(f => f.workflow === workflow).length + 1, file = workflow.toLowerCase() + '-' + String(n).padStart(2, '0') + '-' + slug + '.jpg';
+      const covered = await p.locator('dialog[open]').count(), vp = p.viewportSize();
+      let shot, region;
+      if (covered) { shot = await p.screenshot({type: 'jpeg', quality: QUALITY}); region = 'whole window (' + (await viewerOpen(p).count() && !(await dialog.count()) ? 'viewer' : 'dialog') + ' open)'; }
+      else {
+        await p.evaluate(() => window.scrollTo(0, 0)); await settle(p);
+        const height = await p.evaluate(() => document.documentElement.scrollHeight);
+        shot = await p.screenshot({type: 'jpeg', quality: QUALITY, fullPage: true, clip: {x: 0, y: 0, width: vp.width, height: Math.min(height, MAX_HEIGHT)}});
+        region = height > MAX_HEIGHT ? 'full page, top ' + MAX_HEIGHT + ' px' : 'full page';
       }
-      const png = optimisePng(await p.screenshot(clip ? {clip} : {}));
-      fs.writeFileSync(path.join(out, file), png);
-      frames.push({workflow, n, file, viewport: p === page ? 'desktop' : 'phone', region: focus ? 'element' : union ? union.label : region, ...meta});
-      console.log('frame ' + file + ' (' + png.length + ' bytes)');
+      fs.writeFileSync(path.join(out, file), shot);
+      frames.push({workflow, n, file, viewport: p === page ? 'desktop' : 'phone', region, ...meta});
+      console.log('frame ' + file + ' (' + shot.length + ' bytes)');
     };
 
     await page.goto(host.accessUrl); await idle(); await page.locator('#records .fs-tile').first().waitFor();
@@ -149,10 +108,10 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     // newest-first search.
     const featured = r.rows.find(x => x.has_file);
     await page.locator('.detail[data-selected-id="' + featured.id + '"] .fs-media.large img').waitFor(); await idle();
-    await frame('W1', 'photos-grid', {union: {label: 'grid and panel', selectors: ['section.collection h2', '.detail .fs-media', '.detail h2 + *']}, stage: 'start', action: 'Open the access link printed by the Host.', expected: 'Photos grid by month, newest first, with the drawn stand-in images and placeholder tiles; the photo panel opens on the newest item that has an image file and shows the image and its caption.',
+    await frame('W1', 'photos-grid', {union: {label: 'grid and panel', selectors: ['section.collection h2', '.detail .fs-media', '.detail h2 + *']}, stage: 'start', action: 'Open the access link printed by the Host.', expected: 'Photos grid by day, newest first, each day headed by its date and place, tiles in their own aspect ratio; the photo panel beside the grid opens on the newest item that has an image file and shows the image and its caption.',
       observed: (await page.locator('#records .fs-tile').count()) + ' tiles shown; page title ' + JSON.stringify(await page.title()) + '; panel ' + JSON.stringify(await page.locator('.detail h2').innerText()) + ' with ' + (await page.locator('.detail .fs-media.loaded img').count() ? 'its image' : 'no image') + '.',
       mcp: {call: 'fernshelf.items.search {"archived":false}', result: r.total + ' rows (stacks collapsed; archived items are under Archive); the first row with an image file is ' + JSON.stringify(featured.caption), version: ver(r)},
-      test: 'web-browser.cjs "The page opens on the newest item with an image file and shows its image, the grid still starting with the newest item"'});
+      test: 'web-browser.cjs "The page opens on the newest item with an image file and shows its image, the grid starting with the newest item"'});
     await page.locator('.toolbar input[type=search]').fill('hall');
     await page.waitForTimeout(700); await idle(); await until('filtered', async () => (await page.locator('#records .fs-tile').count()) < 20);
     const filtered = await page.locator('#records .fs-tile').count();
@@ -162,17 +121,28 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     await select('it-2611-0931');
     await page.locator('.detail .fs-exposure .fs-surface').first().waitFor();
     r = await mcp.call('fernshelf.exposure.get', {id: 'it-2611-0931'});
-    await frame('W1', 'photo-who-can-see', {focus: '.detail .fs-exposure', stage: 'outcome', action: 'Click the photo "Everyone on the hall steps".', expected: 'Photo panel with the image, details and "who can see this": Reunion 2026, its joined members, the link and Kofi\'s view and save.',
+    await frame('W1', 'photo-who-can-see', {focus: '.detail .fs-exposure', stage: 'outcome', action: 'Click the photo "Everyone on the hall steps".', expected: 'The full-screen viewer opens on the photo with its info panel: details and "who can see this": Reunion 2026, its joined members, the link and Kofi\'s view and save.',
       observed: 'Panel lists ' + JSON.stringify((await page.locator('.detail .fs-exposure').innerText()).split('\n').filter(Boolean).slice(0, 3).join(' / ')) + '.',
       mcp: {call: 'fernshelf.exposure.get {"id":"it-2611-0931"}', result: 'visible_to ' + r.visible_to.length + ' people, albums ' + r.albums.map(a => a.title).join(', ') + ', ' + r.views.length + ' recorded view(s)', version: ver(r)},
       test: 'web-browser.cjs "Before answering, the photo panel shows where the item is visible (exposure.get)"'});
-    await page.locator('.toolbar input[type=search]').fill(''); await page.waitForTimeout(700); await idle();
+    await closeViewer(); await page.locator('.toolbar input[type=search]').fill(''); await page.waitForTimeout(700); await idle();
     await nav('Storage');
     r = await mcp.call('fernshelf.storage.summary', {});
     const usedBefore = r.storage.used_bytes;
     await frame('W1', 'storage', {region: 'list', stage: 'outcome', action: 'Open Storage.', expected: 'Plan, used and free space, trash, duplicates, largest items.',
       observed: JSON.stringify((await page.locator('#app').innerText()).match(/[\d.]+ GB of [\d.]+ GB[^\n]*/)?.[0] || 'meter shown') + '.',
       mcp: {call: 'fernshelf.storage.summary {}', result: 'used_bytes ' + r.storage.used_bytes + ', trash_bytes ' + r.storage.trash_bytes, version: ver(r)}, test: 'web-smoke.cjs reads for Storage'});
+
+    await nav('Photos');
+    await page.getByRole('button', {name: 'Search filters'}).click();
+    await dialog.locator('select[data-filter=label_id]').selectOption('pl-dana');
+    await frame('W1', 'search-filters', {stage: 'action', action: 'Click Filters beside the search box and choose Dana as the person.', expected: 'A panel with the filters items.search accepts: person, place, dates, type, album, favourites, archived.', observed: (await dialog.locator('[data-filter]').count()) + ' filter controls.',
+      mcp: null, test: 'web-browser.cjs "Filters: Person shows exactly the items items.search returns for that label, with a removable chip"'});
+    await submit(); await dialog.waitFor({state: 'hidden'}); await idle();
+    r = await mcp.call('fernshelf.items.search', {label_id: 'pl-dana', archived: false});
+    await frame('W1', 'search-filtered', {stage: 'outcome', action: 'Click Search.', expected: 'Only photos labelled Dana, under a removable "Person: Dana" chip.', observed: (await page.locator('#records .fs-tile').count()) + ' tiles; chip ' + JSON.stringify(await page.locator('.fs-filter-chip').first().innerText()) + '.',
+      mcp: {call: 'fernshelf.items.search {"label_id":"pl-dana","archived":false}', result: r.total + ' rows', version: ver(r)}, test: 'web-browser.cjs "Filters: Person shows exactly the items items.search returns for that label, with a removable chip"'});
+    await page.locator('.fs-chips').getByRole('button', {name: 'Clear all'}).click(); await idle();
 
     // W2: edit an item (save, cancel, invalid), new album, add items, rename, a stale rename, remove from album.
     await nav('Photos'); await select('it-2611-0943');
@@ -226,7 +196,7 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     assert.deepEqual(r.album.entries.map(e => e.id), chosen);
     await frame('W2', 'add-items-done', {region: 'list', stage: 'outcome', action: 'Click Add.', expected: 'The album shows the three photos in the order picked.', observed: (await page.locator('#records .fs-tile').count()) + ' photos in the album.',
       mcp: {call: 'fernshelf.albums.get {"id":"<new album>"}', result: r.album.entries.length + ' items, in the picked order', version: ver(r)}, test: 'web-browser.cjs "Add items: albums.update add_ids committed in order"'});
-    await page.getByRole('button', {name: 'Rename', exact: true}).click();
+    await albumMenu('Rename');
     await dialog.locator('[data-field=title]').fill('Coast weekend 2026');
     await frame('W2', 'rename-form', {region: 'dialog', stage: 'action', action: 'Click Rename and type a new title.', expected: 'A form with the current title, the only field.', observed: 'Form with "Coast weekend 2026".',
       mcp: {call: 'fernshelf.albums.get', result: 'title ' + JSON.stringify(r.album.title), version: ver(r)}, test: 'web-browser.cjs "The Rename form shows the title as it is now"'});
@@ -235,7 +205,7 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     await page.locator('.fs-album-meta[data-album-title="Coast weekend 2026"]').waitFor();
     await frame('W2', 'rename-saved', {region: 'list', stage: 'outcome', action: 'Click Save.', expected: 'The album page shows the new title.', observed: 'Title "Coast weekend 2026".',
       mcp: {call: 'fernshelf.albums.get', result: 'title ' + JSON.stringify(r.album.title), version: ver(r)}, test: 'web-smoke.cjs W2 rename'});
-    await page.getByRole('button', {name: 'Rename', exact: true}).click();
+    await albumMenu('Rename'); await dialog.locator('[data-field=title]').waitFor();
     const elsewhere = await mcp.call('fernshelf.albums.update', {id: coast, title: 'Coast weekend (renamed elsewhere)', expected_version: r.version, request_id: 'capture-elsewhere-1'});
     assert.equal(elsewhere.status, 'committed');
     await dialog.locator('[data-field=title]').fill('Coast trip');
@@ -251,7 +221,7 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
       mcp: {call: 'fernshelf.albums.get', result: 'title ' + JSON.stringify(r.album.title), version: ver(r)}, test: 'web-browser.cjs "Refresh shows the change made elsewhere"'});
     await select(chosen[2]);
     await page.locator('.detail').getByRole('button', {name: /^Remove from “/}).click();
-    r = await until('removed', async () => { const x = await album(coast); return x.album.entries.length === 2 && x; }); await idle();
+    r = await until('removed', async () => { const x = await album(coast); return x.album.entries.length === 2 && x; }); await idle(); await closeViewer();
     await frame('W2', 'remove-from-album', {region: 'list', stage: 'outcome', action: 'Open the third photo in the album and click Remove from "Coast weekend (renamed elsewhere)".', expected: 'The album keeps two photos; the photo stays in the library.',
       observed: (await page.locator('#records .fs-tile').count()) + ' photos in the album.', mcp: {call: 'fernshelf.albums.get; fernshelf.items.get', result: r.album.entries.length + ' items; removed photo state ' + (await item(chosen[2])).item.state, version: ver(r)},
       test: 'web-smoke.cjs W2; w2-organising.test.cjs T07 (remove_ids)'});
@@ -290,6 +260,9 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     r = await until('revoked', async () => { const x = await album(coast); return x.album.links.every(l => l.state === 'revoked') && x; }); await idle();
     await frame('W3', 'link-revoked', {region: 'list', stage: 'outcome', action: 'Click Revoke link.', expected: 'The link is listed as revoked.', observed: 'Link shown as revoked.',
       mcp: {call: 'fernshelf.albums.get', result: 'link state revoked', version: ver(r)}, test: 'web-browser.cjs "Revoke link: link revoked"'});
+    await nav('Sharing');
+    await frame('W3', 'sharing-overview', {stage: 'outcome', action: 'Open Sharing.', expected: 'Shared albums as cards, then who sees what: members by state and active links.', observed: (await page.locator('[data-shared-album]').count()) + ' shared albums.',
+      mcp: {call: 'fernshelf.albums.list', result: (r = await mcp.call('fernshelf.albums.list', {})).albums.filter(a => a.state === 'shared').length + ' shared albums', version: ver(r)}, test: 'web-smoke.cjs reads for Sharing'});
     await nav('Albums'); await page.locator('[data-album-id="al-reunion-2026"]').click(); await idle();
     await page.locator('.fs-person', {hasText: 'Kofi Darrow'}).getByRole('button', {name: 'Change role'}).click();
     await dialog.locator('select[data-field=role]').selectOption('contributor');
@@ -315,7 +288,7 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     await frame('W3', 'contribution-saved', {region: 'panel', stage: 'outcome', action: 'Click Save to my library, then open the copy in Photos.', expected: 'A copy in my library with the member\'s caption, source "saved from a shared album"; like the shared photo, it has no image file.', observed: 'Panel for the copy: ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.',
       mcp: {call: 'fernshelf.items.search {"source":"saved_from_share"}', result: r.total + ' saved copies (+1)', version: ver(r)}, test: 'web-browser.cjs "Save to my library: albums.save_item"'});
     await nav('Albums'); await page.locator('[data-album-id="al-reunion-2026"]').click(); await idle();
-    await page.locator('.fs-album-head').getByRole('button', {name: 'Delete album'}).click();
+    await albumMenu('Delete album');
     await dialog.getByRole('button', {name: 'Delete album'}).click();
     await dialog.locator('.form-error[data-code=confirm_required]').waitFor();
     r = await album('al-reunion-2026');
@@ -324,7 +297,7 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
       test: 'web-browser.cjs "A refused delete (confirm_required) says what to do and changes nothing"'});
     await dialog.getByRole('button', {name: 'Cancel'}).click(); await dialog.waitFor({state: 'hidden'});
     await nav('Albums'); await page.locator('[data-album-id="' + coast + '"]').click(); await idle();
-    await page.locator('.fs-album-head').getByRole('button', {name: 'Delete album'}).click();
+    await albumMenu('Delete album');
     await dialog.locator('input[type=checkbox]').check();
     await frame('W3', 'delete-with-end-access', {region: 'dialog', stage: 'intermediate', action: 'On the album Iris joined, click Delete album and tick "Also end access".', expected: 'The confirmation names the joined member it ends access for.', observed: JSON.stringify((await dialog.innerText()).split('\n').filter(Boolean).slice(0, 3).join(' / ')) + '.',
       mcp: {call: 'fernshelf.albums.get', result: 'Iris joined', version: ver(await album(coast))}, test: 'edge-cases.test.cjs "albums.delete asks for confirm only while…"'});
@@ -347,6 +320,7 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     r = await mcp.call('fernshelf.exposure.get', {id: albumScoped.item_ids[0]});
     await frame('W4', 'where-visible', {focus: '.detail .fs-exposure', stage: 'intermediate', action: 'Click the photo Kofi\'s request names.', expected: 'The panel shows where it is visible before answering.', observed: 'Who can see this lists ' + r.albums.map(a => a.title).join(', ') + '.',
       mcp: {call: 'fernshelf.exposure.get', result: 'albums ' + r.albums.map(a => a.title).join(', ') + '; visible_to ' + r.visible_to.length, version: ver(r)}, test: 'web-browser.cjs "Before answering, the photo panel shows where the item is visible (exposure.get)"'});
+    await closeViewer();
     await page.locator('[data-request-id="' + albumScoped.id + '"]').getByRole('button', {name: 'Honour…'}).click();
     await dialog.locator('[data-field=note]').fill('Taken out of the reunion album.');
     await frame('W4', 'honour-form', {region: 'dialog', stage: 'action', action: 'Click Honour… on Kofi\'s request and write a note.', expected: 'A form with the note only.', observed: 'Note typed.',
@@ -373,7 +347,7 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     await detailButton('Add to album').click();
     await frame('W4', 're-share-chooser', {region: 'dialog', stage: 'action', action: 'On the honoured photo, click Add to album.', expected: 'A chooser of my albums.', observed: 'Chooser open.',
       mcp: {call: 'fernshelf.albums.list', result: (await mcp.call('fernshelf.albums.list', {})).albums.length + ' albums', version: ver(r)}, test: 'web-browser.cjs "Re-sharing an honoured item shows the removal_honored warning"'});
-    await dialog.getByRole('button', {name: /Family 2026/}).click();
+    await dialog.getByRole('button', {name: /Family 2026/}).first().click();
     const warned = page.locator('dialog.fs-dialog[open]', {hasText: /Shown again to people who asked for removal/i}); await warned.waitFor();
     r = await album('al-family-2026');
     await frame('W4', 're-share-warning', {region: 'dialog', stage: 'outcome', action: 'Choose Family 2026, which is shared.', expected: 'Accepted, with a notice naming Kofi, the photo and when his request was honoured.', observed: JSON.stringify((await warned.innerText()).split('\n').filter(Boolean).slice(0, 2).join(' / ')) + '.',
@@ -414,16 +388,21 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     const victimAlbums = r.item.albums.length;
     await frame('W5', 'before-trash', {region: 'panel', stage: 'start', action: 'Open a photo.', expected: 'The panel offers Move to trash.', observed: 'Panel for ' + JSON.stringify(await page.locator('.detail h2').innerText()) + '.',
       mcp: {call: 'fernshelf.items.get', result: 'state ' + r.item.state, version: ver(r)}, test: 'web-browser.cjs "Move to trash: item trashed"'});
-    await detailButton('Move to trash').click();
+    await moreButton('Move to trash');
     r = await until('trashed', async () => { const x = await item(victim); return x.item.state === 'trashed' && x; }); await idle();
-    await nav('Trash'); await select(victim);
-    await frame('W5', 'in-trash', {stage: 'outcome', action: 'Click Move to trash, then open Trash.', expected: 'The photo is in the trash and says when it is deleted for good.', observed: JSON.stringify(await page.locator('.detail .fs-warning').innerText()) + '.',
+    await nav('Trash');
+    const trashRows = (await mcp.call('fernshelf.items.search', {state: 'trashed', limit: 200}));
+    await frame('W5', 'trash', {stage: 'outcome', action: 'Click Move to trash (in the photo\'s ⋮ menu), then open Trash.', expected: 'The trash ordered by when items were moved there, newest first, each tile with its days left, under the 30-day rule.',
+      observed: (await page.locator('#records .fs-tile').count()) + ' tiles; first group ' + JSON.stringify(await page.locator('.fs-day-head span').first().innerText()) + '.',
+      mcp: {call: 'fernshelf.items.search {"state":"trashed"}', result: trashRows.total + ' rows with trashed_at and days_left', version: ver(trashRows)}, test: 'web-browser.cjs "Trash: newest deletion first, each tile labelled with its days left"'});
+    await select(victim);
+    await frame('W5', 'in-trash', {stage: 'outcome', action: 'Open the photo in Trash.', expected: 'The viewer\'s info panel says when it was moved to the trash and when it is deleted for good, with Restore and Delete forever.', observed: JSON.stringify(await page.locator('.detail .fs-warning').innerText()) + '.',
       mcp: {call: 'fernshelf.items.get', result: 'state trashed, purge_at ' + r.item.purge_at, version: ver(r)}, test: 'web-browser.cjs "Trashed item shows when it will be deleted for good"'});
     await detailButton('Restore').click();
-    r = await until('restored', async () => { const x = await item(victim); return x.item.state === 'active' && x; }); await idle();
+    r = await until('restored', async () => { const x = await item(victim); return x.item.state === 'active' && x; }); await idle(); await closeViewer();
     await frame('W5', 'restored', {region: 'list', stage: 'outcome', action: 'Click Restore.', expected: 'The photo leaves the trash and is back in the ' + victimAlbums + ' album(s) it was in.', observed: 'Trash no longer lists it.',
       mcp: {call: 'fernshelf.items.get', result: 'state active, in ' + r.item.albums.length + ' album(s)', version: ver(r)}, test: 'web-browser.cjs "Restore: item back in its albums"'});
-    await page.getByRole('button', {name: 'Select', exact: true}).click(); await idle();
+    await closeViewer(); await page.getByRole('button', {name: 'Select', exact: true}).click(); await idle();
     const binned = (await page.locator('#records .fs-tile').evaluateAll(n => n.map(x => x.dataset.recordId))).slice(0, 2);
     for (const id of binned) await page.locator('#records [data-record-id="' + id + '"]').click();
     await page.locator('.fs-bulk').getByRole('button', {name: 'Delete forever'}).click();
@@ -435,7 +414,7 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     await frame('W5', 'freed', {region: 'dialog', stage: 'outcome', action: 'Click Delete forever.', expected: 'The freed space is shown.', observed: JSON.stringify((await freed.innerText()).match(/[\d.]+ [KMG]?B freed/)?.[0]) + '.',
       mcp: {call: 'fernshelf.items.get (both)', result: 'both purged', version: ver(r)}, test: 'web-browser.cjs "Delete forever: items.purge with confirm, and the freed space is shown"'});
     await freed.getByRole('button', {name: 'Close'}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
-    await page.getByRole('button', {name: 'Select', exact: true}).click().catch(() => {}); await idle();
+    await idle();
     const last = await page.locator('#records .fs-tile').first().getAttribute('data-record-id');
     await select(last);
     await detailButton('Delete forever').click();
@@ -449,6 +428,12 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
       test: 'web-browser.cjs "Delete forever drawn before the item was restored elsewhere: confirming shows the conflict and nothing is written"'});
     await dialog.getByRole('button', {name: /^(Cancel|Close)$/}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
     await nav('Storage');
+    const dup = page.locator('#records .fs-day-tiles').last().locator('.fs-tile').first(), dupId = await dup.getAttribute('data-record-id');
+    await dup.click(); await dialog.locator('.fs-compare').waitFor();
+    r = await item(dupId);
+    await frame('W5', 'compare-copies', {stage: 'intermediate', action: 'In Storage, click a photo under Duplicate copies.', expected: 'The items with the same content side by side with time, size, pixel size, source and state, each with Move to trash.', observed: (await dialog.locator('.fs-compare-copy').count()) + ' copies compared.',
+      mcp: {call: 'fernshelf.items.get', result: 'content_hash shared by the copies; source ' + r.item.source, version: ver(r)}, test: 'web-browser.cjs "Compare copies: Move to trash on one copy trashes it (items.trash)"'});
+    await dialog.getByRole('button', {name: 'Close'}).click(); await dialog.waitFor({state: 'hidden'});
     r = await mcp.call('fernshelf.storage.summary', {});
     await frame('W5', 'storage-after', {region: 'list', stage: 'outcome', action: 'Open Storage.', expected: 'Used space is lower by the bytes deleted for good.', observed: JSON.stringify((await page.locator('#app').innerText()).match(/[\d.]+ GB of [\d.]+ GB[^\n]*/)?.[0] || 'meter shown') + '.',
       mcp: {call: 'fernshelf.storage.summary', result: 'used_bytes ' + r.storage.used_bytes + ' (' + (r.storage.used_bytes - usedBefore) + ' since the start)', version: ver(r)}, test: 'w5-storage.test.cjs T13 (only a purge frees bytes)'});
@@ -469,12 +454,18 @@ function crc32(b) { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255
     const p = await phone.newPage(); p.setDefaultTimeout(45000); watch(p, 'phone');
     await p.goto(host.accessUrl); await idle(p); await p.locator('#records .fs-tile').first().waitFor();
     await until('phone thumbnails', () => p.locator('#records .fs-tile img').count());
-    await frame('Phone', 'photos', {stage: 'start', action: 'Open the page at 390 px.', expected: 'The grid and the whole navigation fit the width.', observed: 'No horizontal overflow: ' + (await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)) + '.',
-      mcp: null, test: 'web-browser.cjs "390 px: Photos has no horizontal page overflow"'}, p);
-    await p.locator('#records [data-record-id="' + featured.id + '"]').click(); await p.locator('.detail[data-selected-id="' + featured.id + '"]').waitFor(); await p.waitForTimeout(800);
-    await frame('Phone', 'photo-panel', {keepScroll: true, stage: 'outcome', action: 'Tap the photo ' + JSON.stringify(featured.caption) + '.', expected: 'The page scrolls to its panel, which shows the image.',
-      observed: 'Panel title in view: ' + (await p.locator('.detail .fs-photo h2').evaluate(h => { const b = h.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; })) + '.',
-      mcp: null, test: 'web-browser.cjs "390 px: tapping a photo scrolls to its panel"'}, p);
+    await frame('Phone', 'photos', {stage: 'start', action: 'Open the page at 390 px.', expected: 'One top bar (menu, search, account); the day-grouped grid is the page, full width, with no inner scroll box.', observed: 'No horizontal overflow: ' + (await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)) + '; top bar ' + Math.round((await p.locator('.toolbar').boundingBox()).height) + ' px high.',
+      mcp: null, test: 'web-browser.cjs "390 px: one top bar with the menu, search and account, no inner scroll box for the grid"'}, p);
+    await p.locator('.fs-menu-button').click(); await p.locator('.sidebar nav').waitFor(); await p.waitForTimeout(400);
+    await frame('Phone', 'menu-drawer', {stage: 'intermediate', action: 'Tap the menu button.', expected: 'The navigation opens as a drawer with every entry whole, the storage meter at its foot.', observed: (await p.locator('nav button').count()) + ' entries in the drawer.',
+      mcp: null, test: 'web-browser.cjs "390 px: the menu drawer shows every navigation entry whole"'}, p);
+    await p.locator('.fs-scrim').click({position: {x: 370, y: 400}});
+    await p.locator('#records [data-record-id="' + featured.id + '"]').click(); await viewerOpen(p).waitFor(); await p.locator('.detail[data-selected-id="' + featured.id + '"]').waitFor({state: 'attached'}); await p.waitForTimeout(800);
+    await frame('Phone', 'viewer', {stage: 'outcome', action: 'Close the drawer and tap the photo ' + JSON.stringify(featured.caption) + '.', expected: 'The full-screen viewer opens on the photo, with previous and next.',
+      observed: 'Viewer open: ' + (await viewerOpen(p).count() === 1) + '.', mcp: null, test: 'web-browser.cjs "390 px: tapping a photo opens the full-screen viewer"'}, p);
+    await viewerOpen(p).getByRole('button', {name: 'Info'}).click(); await p.waitForTimeout(500);
+    await frame('Phone', 'photo-info', {stage: 'outcome', action: 'Tap Info.', expected: 'The photo panel opens as a full-screen sheet.',
+      observed: 'Panel title visible: ' + (await p.locator('.detail .fs-photo h2').isVisible()) + '.', mcp: null, test: 'web-browser.cjs "390 px: Info opens the photo panel as a full-screen sheet"'}, p);
     await nav('Albums', p); await p.locator('[data-album-id="al-reunion-2026"]').click(); await idle(p);
     await frame('Phone', 'album', {stage: 'outcome', action: 'Open Albums, then Reunion 2026.', expected: 'The album page fits the width.', observed: 'No horizontal overflow: ' + (await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)) + '.',
       mcp: null, test: 'web-browser.cjs "390 px: album page has no horizontal page overflow"'}, p);
@@ -516,8 +507,9 @@ function markdown(r) {
     ', clock ' + r.clock + ', browser time zone ' + r.time_zone + '). Desktop frames are ' + r.viewports.desktop.width + '×' + r.viewports.desktop.height + ', phone frames ' + r.viewports.phone.width + '×' + r.viewports.phone.height +
     '. After every step the script reads the record through a separate Agent MCP connection to the same run; that read and the version it answered are in the last columns. ' +
     'Every frame was checked by the script for raw record IDs, `null` and Agent wording in the visible text. ' + r.frames.length + ' frames' + (r.passed ? '.' : '; the run did not finish.'), '',
-    'Placeholder tiles: ' + r.library.items_with_image_file + ' of the ' + r.library.items + ' items in the reference library (' + r.library.active_items_with_image_file + ' of the ' + r.library.active_items +
-    ' active ones) have an image file, a drawn stand-in image; the rest of the library, and every photo another member adds to a shared album, is metadata only, so the page shows it as a placeholder tile with its caption or place. ' +
+    'Frames are whole pages: the full page from its top (pages taller than ' + MAX_HEIGHT + ' px keep their top ' + MAX_HEIGHT + ' px), or the whole window while a dialog or the full-screen viewer is open. ' +
+    'Neutral tiles: ' + r.library.items_with_image_file + ' of the ' + r.library.items + ' items in the reference library (' + r.library.active_items_with_image_file + ' of the ' + r.library.active_items +
+    ' active ones) have an image file, a synthetic picture made with an image-generation model; the runtime profile allows at most 64 files and 1 MiB per bundle. The newest months of the grid are mostly pictures; older items, videos, screenshots and every photo another member adds to a shared album are metadata only and show a neutral tile with a type icon. ' +
     'Frames about one photo use a photo with an image file and a caption, except W3 10–11 (a member\'s photo and its saved copy, which have no file) and W5 4 (an item in the trash, whose image the page does not read).', '',
     'Reproducible: this file and `sequences.json` hold no wall-clock time, Node version or file size, and a re-run of the script writes them byte for byte; the frames show the same content, but their pixels can differ between runs.', ''];
   for (const wf of [...new Set(r.frames.map(f => f.workflow))]) {

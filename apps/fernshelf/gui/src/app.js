@@ -57,7 +57,8 @@ const SAY={
 // A refusal whose own message is already plain (no IDs, no raw timestamps) keeps it: it says which field is wrong.
 const plain=m=>typeof m==='string'&&!/\b(?:it|al|ln|rr|ct|pl|st|vw|ntf|person|img)-[\w-]+|\d{4}-\d\d-\d\dT|confirm: true|patch|_ids?\b/.test(m);
 const say=e=>(['invalid_arguments','invalid_window'].includes(e?.code)&&plain(e.message)?e.message:SAY[e?.code])||(/locked/i.test(e?.message||'')?'The library is busy for a moment. Try again.':/fetch|network/i.test(e?.message||'')?'The connection was interrupted. Try again; nothing is done twice.':e?.message||'Something went wrong.');
-const fail=e=>ui.error(Error(say(e)));
+// A refusal outside a dialog is shown in the status line and as a dismissible message at the top right.
+const fail=e=>{const m=say(e);ui.error(Error(m));toast(m);};
 // The shared schema forms show a refusal's message as it came; this page replaces it with its own
 // sentence as soon as the form marks the error with its code.
 new MutationObserver(list=>{for(const m of list){const t=m.target;if(t.classList?.contains('form-error')&&t.dataset.code&&!t.closest('.fs-dialog'))t.textContent=say({code:t.dataset.code,message:t.textContent});}})
@@ -78,6 +79,23 @@ const can=name=>ui.has(name);
 const record=id=>ui.records.find(r=>r.id===id);
 const narrow=()=>matchMedia('(max-width:760px)').matches;
 const hue=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return h%360;};
+// Day headings as the reference products write them ("Sat, Nov 14, 2026"), in the account's zone.
+const dayHead=v=>fmt(v,{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+const localDay=v=>fmt(v,{year:'numeric',month:'2-digit',day:'2-digit'});
+const monthShort=v=>fmt(v,{month:'short',year:'numeric'});
+const weekdayTime=v=>fmt(v,{weekday:'short',hour:'numeric',minute:'2-digit',second:'2-digit'});
+// Width over height of a tile; items without a pixel size are square.
+const aspect=i=>i.width&&i.height?Math.min(2.4,Math.max(0.42,i.width/i.height)):1;
+const megapixels=i=>i.width&&i.height?Math.round(i.width*i.height/1e6)+' MP':null;
+const initials=name=>String(name||'?').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+// The most common place among a day's items, for the muted second line under its heading.
+function commonPlace(list){const n=new Map();for(const i of list){const p=placeOf(i);if(p)n.set(p,(n.get(p)||0)+1);}let best=null,c=0;for(const [p,k] of n)if(k>c){best=p;c=k;}return best;}
+// A short message at the top right for a refusal that did not come from a dialog.
+function toast(text){
+ let box=document.querySelector('.fs-toasts');if(!box){box=el('div',{class:'fs-toasts','aria-live':'assertive'});document.body.append(box);}
+ const t=el('div',{class:'fs-toast',role:'alert'},el('span',{},text),el('button',{type:'button',class:'fs-x','aria-label':'Dismiss',onclick:()=>t.remove()},'×'));
+ box.append(t);setTimeout(()=>t.remove(),9000);
+}
 
 // Image bytes come only from fernshelf.items.read on the Agent connection, so a policy that
 // withholds the tool, or an item the App refuses (trash, no file), shows a placeholder.
@@ -119,39 +137,52 @@ const look=(name,args)=>read(name,args).then(r=>{noticed(r.version);return r;});
 function later(job,first=false){return new Promise((resolve,reject)=>{queue[first?'unshift':'push']({job,resolve,reject});pump();});}
 function pump(){while(inFlight<2&&queue.length){const {job,resolve,reject}=queue.shift();inFlight++;job().then(resolve,reject).finally(()=>{inFlight--;pump();});}}
 const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);e.target.loadImage?.();}},{rootMargin:'200px'});
-function media(item,{large=false,known=true}={}){
+// A tile without an image is a flat neutral square with a small type icon; with a file it is the
+// picture alone. Captions are never printed on a tile: they are its accessible name and tooltip.
+const TYPE_ICON=i=>i.state==='trashed'?'⌫':i.kind==='video'?'▶':i.source==='screenshot'?'▯':'◧';
+function media(item,{large=false,known=true,onImage=null}={}){
  const box=el('div',{class:'fs-media'+(large?' large':''),'data-kind':item.kind});
- box.style.setProperty('--h',hue(item.id));
  const note=item.state==='trashed'?'In the trash':item.backed_up===false?'Waiting to back up':item.kind==='video'?'Video · metadata only':'No image file';
  const hasFile=item.has_file??(item.file?true:!known),reading=hasFile&&item.state!=='trashed'&&item.state!=='purged'&&can(T.read);
- box.append(el('span',{class:'fs-glyph','aria-hidden':'true'},item.kind==='video'?'▶':'◧'));
+ box.classList.add(reading?'pending':'none');
+ box.append(el('span',{class:'fs-glyph','aria-hidden':'true'},TYPE_ICON(item)));
  if(large)box.append(el('small',{},reading?'Loading image…':note));
- else if(item.caption||placeOf(item))box.append(el('span',{class:'fs-caption'},item.caption||placeOf(item)));
  if(reading){
-  const show=img=>{box.replaceChildren(el('img',{src:img.url,alt:item.caption||titleOf(item),'data-sha256':img.sha256}));box.classList.add('loaded');};
+  const show=img=>{box.replaceChildren(el('img',{src:img.url,alt:item.caption||titleOf(item),'data-sha256':img.sha256}));box.classList.remove('pending');box.classList.add('loaded');onImage?.(img);};
   box.loadImage=()=>(images.has(item.id)?Promise.resolve(images.get(item.id)):later(()=>box.isConnected?look(T.read,{id:item.id}):Promise.resolve(null),large).then(r=>{
    if(!r)return null;
-   const bytes=Uint8Array.from(atob(r.file.base64),c=>c.charCodeAt(0)),img={url:URL.createObjectURL(new Blob([bytes],{type:r.file.mime_type})),sha256:r.file.sha256};
+   const bytes=Uint8Array.from(atob(r.file.base64),c=>c.charCodeAt(0)),img={url:URL.createObjectURL(new Blob([bytes],{type:r.file.mime_type})),sha256:r.file.sha256,filename:r.file.filename};
    images.set(item.id,img);return img;
   })).then(img=>{if(img)show(img);})
-   .catch(e=>{box.dataset.refused=e.code||'unavailable';const small=box.querySelector('small');if(small)small.textContent=e.code==='no_file'?note:'Image not available';});
+   .catch(e=>{box.dataset.refused=e.code||'unavailable';box.classList.remove('pending');box.classList.add('none');const small=box.querySelector('small');if(small)small.textContent=e.code==='no_file'?note:'Image not available';});
   // Observe once the box is in the page; boxes observed before insertion were not reported.
   if(large||images.has(item.id))box.loadImage();else requestAnimationFrame(()=>{if(box.isConnected)observer.observe(box);});
  }
  return box;
 }
-function tile(item,{selectable=true,label,known=true}={}){
+const duration=ms=>{const s=Math.round(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+// A tile: the picture with small overlays (favourite bottom left; stack count, video or days left
+// top right; a select circle top left that shows on hover and focus). Clicking it opens the viewer;
+// clicking the circle, or any tile while selecting, selects instead.
+function tile(item,{selectable=true,label,known=true,open=null}={}){
+ const name=label||titleOf(item);
  const b=el('button',{type:'button',class:'record fs-tile'+(chosen.has(item.id)?' chosen':''),'data-record-id':item.id,'aria-pressed':String(item.id===ui.selected?.id),
-  'aria-label':label||titleOf(item),title:label||titleOf(item),onclick:()=>{
-   if(picking&&selectable){chosen.has(item.id)?chosen.delete(item.id):chosen.add(item.id);b.classList.toggle('chosen');updateBulk();return;}
-   picked=item.id;ui.select(item.id).then(()=>{if(narrow())document.querySelector('.detail')?.scrollIntoView({behavior:'smooth'});}).catch(fail);
+  'aria-label':name,title:name,onclick:ev=>{
+   const circle=ev.target.closest?.('.fs-check');
+   if(selectable&&(picking||circle)&&bulkWrites()){
+    if(!picking){picking=true;document.querySelector('.fs-pane')?.classList.add('picking');}
+    chosen.has(item.id)?chosen.delete(item.id):chosen.add(item.id);b.classList.toggle('chosen',chosen.has(item.id));updateBulk();return;
+   }
+   picked=item.id;(open||openViewer)(item.id);
   }},media(item,{known}));
- const marks=el('span',{class:'fs-marks'});
- if(item.favorite)marks.append(badge('♥','fav'));
- if(item.stack_size>1)marks.append(badge('⧉ '+item.stack_size));
+ b.style.setProperty('--a',String(aspect(item)));
+ const marks=el('span',{class:'fs-marks'}),corner=el('span',{class:'fs-corner'});
+ if(item.favorite)marks.append(el('span',{class:'fs-heart','aria-label':'Favourite'},'♥'));
  if(item.backed_up===false)marks.append(badge('Waiting'));
- if(item.kind==='video')marks.append(badge('▶'));
- b.append(marks,el('span',{class:'fs-check','aria-hidden':'true'},'✓'));
+ if(item.state==='trashed'&&item.days_left!=null)corner.append(badge(item.days_left===0?'Today':plural(item.days_left,'day'),item.days_left<=3?'urgent':'days'));
+ else if(item.stack_size>1)corner.append(badge(item.stack_size+' ⧉','stack'));
+ else if(item.kind==='video')corner.append(badge(item.duration_ms?duration(item.duration_ms)+' ▶':'▶','video'));
+ b.append(marks,corner,el('span',{class:'fs-check',title:'Select'},'✓'));
  return b;
 }
 
@@ -240,8 +271,15 @@ function changeRole(id,personId){
 function createLink(id){
  return openForm({title:'Create a link',submit:'Create link',tool:T.link,load:()=>albumNow(id),
   intro:({album})=>el('p',{class:'muted'},'Anyone with the link can see “'+album.title+'” until it expires or you revoke it.'),
-  fields:()=>[{key:'expires_at',label:'Expires',type:'datetime',help:'Leave empty for a link that does not expire. In your browser’s local time.'}],
-  args:v=>({id,...(v.expires_at?{expires_at:v.expires_at}:{})})});
+  fields:()=>[{key:'expires_at',label:'Expire after',type:'datetime',help:'Leave empty for a link that does not expire. In your browser’s local time.'}],
+  args:v=>({id,...(v.expires_at?{expires_at:v.expires_at}:{})})}).then(d=>{
+   // Presets fill the exact field, counted from the library's own time (the storage read's as_of).
+   const field=d.querySelector('[data-field=expires_at]'),from=Date.parse(A.storage?.as_of)||Date.now();
+   const shift=(n,unit)=>{const t=new Date(from);if(unit==='d')t.setTime(from+n*864e5);else t.setMonth(t.getMonth()+n);return t.toISOString();};
+   const chips=el('div',{class:'fs-presets',role:'group','aria-label':'Expiry presets'});
+   for(const [label,value] of [['Never',''],['in 1 day',shift(1,'d')],['in 7 days',shift(7,'d')],['in 30 days',shift(30,'d')],['in 3 months',shift(3,'m')],['in 1 year',shift(12,'m')]])
+    chips.append(el('button',{type:'button',class:'fs-preset',onclick:()=>{field.value=value?localInput(value):'';for(const c of chips.children)c.setAttribute('aria-pressed',String(c.textContent===label));}},label));
+   field.closest('label').after(chips);return d;});
 }
 function answer(id,decision){
  return openForm({title:decision==='honor'?'Honour this request':'Decline this request',submit:decision==='honor'?'Honour request':'Decline request',tool:T.respond,
@@ -274,7 +312,7 @@ function dialog(title,body,{confirm,danger=false,run}={}){
 // write; a control drawn from the view is refused as stale. After a write the whole view is read
 // again; a dialog closes as soon as its write commits (wait: false) while that read goes on behind it.
 const pendingWrites=new Map();
-async function write(name,args,{version,form=false,keepId=ui.selected?.id,wait=true}={}){
+async function write(name,args,{version,form=false,keepId=ui.selected?.id,wait=true,refresh=true}={}){
  if(writing)throw Error('Another change is still being saved.');
  if(!version||(loadingView&&!form))throw Object.assign(Error('stale'),{code:'stale_version'});
  const payload={...structuredClone(args),expected_version:structuredClone(version)},key=name+JSON.stringify(payload);
@@ -286,6 +324,8 @@ async function write(name,args,{version,form=false,keepId=ui.selected?.id,wait=t
  try{result=await ui.call(name,payload);pendingWrites.delete(key);}
  catch(e){app.setAttribute('aria-busy','false');throw e;}
  finally{writing=false;}
+ // A step of several writes (see chain) reads the view once, after the last one.
+ if(!refresh){app.setAttribute('aria-busy','false');return result;}
  const after=ui.refresh(keepId).then(()=>report(name,args,result));
  if(wait)await after;else after.catch(fail);
  return result;
@@ -311,16 +351,26 @@ function contributionLabel(id){
 }
 const albumTitle=id=>A.albums?.find(a=>a.id===id)?.title||A.details?.[id]?.title||'an album that was later deleted';
 
-function chooseAlbum(ids){
+// The album chooser: a filter box, "New album…", the three most recent albums, then all albums, each
+// with its cover. It sends the view's version as it was when the chooser opened.
+function chooseAlbum(ids,{after=null}={}){
  const version=seen,albums=A.albums.filter(a=>!a.deleted_at);
- const list=el('div',{class:'fs-choices'});
- const d=dialog('Add '+plural(ids.length,'item')+' to an album',[list]);
- for(const a of albums)list.append(el('button',{type:'button',class:'fs-choice',onclick:async()=>{
-  try{await write(T.edit,{id:a.id,add_ids:ids},{version});d.close();leavePicking();}
+ const filter=el('input',{type:'search',placeholder:'Search albums','aria-label':'Search albums'}),list=el('div',{class:'fs-choices'});
+ const d=dialog('Add '+plural(ids.length,'item')+' to an album',[filter,list]);
+ const choice=a=>el('button',{type:'button',class:'fs-choice',onclick:async()=>{
+  try{await write(T.edit,{id:a.id,add_ids:ids},{version});d.close();leavePicking();after?.();}
   catch(e){d.querySelector('.form-error').textContent=say(e);d.querySelector('.form-error').dataset.code=e.code||'request_failed';}
- }},el('strong',{},a.title),el('small',{},plural(a.item_count,'item')+' · '+(a.state==='shared'?'Shared':'Private'))));
- if(!albums.length)list.append(el('p',{class:'muted'},'No albums yet. Create one first.'));
+ }},cover(a,{small:true}),el('span',{class:'fs-choice-text'},el('strong',{},a.title),el('small',{},plural(a.item_count,'item')+' · '+(a.state==='shared'?'Shared':'Private'))));
+ const draw=()=>{
+  const q=filter.value.trim().toLowerCase(),shown=albums.filter(a=>!q||a.title.toLowerCase().includes(q));list.replaceChildren();
+  if(!q&&can(T.create))list.append(el('button',{type:'button',class:'fs-choice new',onclick:()=>{d.close();ui.action(T.create);}},el('span',{class:'fs-media none fs-plus','aria-hidden':'true'},'+'),el('span',{class:'fs-choice-text'},el('strong',{},'New album…'),el('small',{},'Create it, then add the items from its page'))));
+  if(!q&&shown.length>3){list.append(el('h3',{},'Recent'));for(const a of recentAlbums())list.append(choice(a));list.append(el('h3',{},'All albums'));}
+  for(const a of shown)list.append(choice(a));
+  if(!albums.length)list.append(el('p',{class:'muted'},'No albums yet. Create one first.'));
+ };
+ filter.addEventListener('input',draw);draw();
 }
+const recentAlbums=()=>A.albums.filter(a=>!a.deleted_at).slice().sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,3);
 function pickItems(album){
  const version=seen,inAlbum=new Set(A.details[album.id]?.entries.map(e=>e.id));
  const pool=ui.records.filter(r=>r.state==='active'&&!inAlbum.has(r.id));
@@ -335,119 +385,214 @@ function pickItems(album){
   .classList.add('wide');
 }
 
-// ---------- multi-select ----------
+// ---------- selection and bulk actions ----------
+// Ticking a tile's circle (or "Select") starts selecting; the header then reads "N selected" with the
+// actions for the view. Actions on several items call the App's tools: one call where the tool takes
+// several IDs, otherwise one call per item, each sending the version the page's previous call
+// returned, so a change made elsewhere in between is refused rather than overwritten.
 const bulkBar=el('div',{class:'fs-bulk'});
 function leavePicking(){picking=false;chosen.clear();ui.navigate(ui.section).catch(fail);}
+async function chain(steps,version,keepId){
+ let v=version,done=0;
+ try{for(const s of steps){const r=await write(s.name,s.args,{version:v,refresh:false});v=r.version;done++;}}
+ catch(e){if(done)e.say=say(e)+' '+done+' of '+steps.length+' changes were saved before that.';throw e;}
+ // The view is read again once, after the last step or the step that was refused.
+ finally{picking=false;chosen.clear();ui.refresh(keepId).catch(fail);}
+}
+const chunks=(ids,n=50)=>{const out=[];for(let k=0;k<ids.length;k+=n)out.push(ids.slice(k,k+n));return out;};
 function updateBulk(){
  bulkBar.replaceChildren();
- const ids=[...chosen],trash=ui.section==='trash',version=seen;
- if(!picking){bulkBar.append(button('Select',()=>{picking=true;chosen.clear();return ui.navigate(ui.section);}));return;}
- bulkBar.append(el('strong',{},ids.length+' selected'));
+ const ids=[...chosen],trash=ui.section==='trash',version=seen,items=ids.map(record).filter(Boolean);
+ if(!picking){bulkBar.append(button('Select',()=>{picking=true;chosen.clear();return ui.navigate(ui.section);},'quiet'));return;}
+ bulkBar.append(button('×',leavePicking,'quiet fs-close'),el('strong',{},ids.length+' selected'));
  if(trash){
-  if(can(T.restore))bulkBar.append(button('Restore',()=>ids.length&&write(T.restore,{ids},{version}).then(leavePicking)));
+  if(can(T.restore))bulkBar.append(button('Restore',()=>ids.length&&chain(chunks(ids).map(c=>({name:T.restore,args:{ids:c}})),version)));
   if(can(T.purge))bulkBar.append(button('Delete forever',()=>ids.length&&confirmPurge(ids),'danger'));
  }else{
   if(can(T.edit))bulkBar.append(button('Add to album',()=>ids.length&&chooseAlbum(ids)));
-  if(can(T.trash))bulkBar.append(button('Move to trash',()=>ids.length&&write(T.trash,{ids},{version}).then(leavePicking)));
+  if(can(T.update)){
+   const allFav=items.length&&items.every(i=>i.favorite),inArchive=ui.section==='archive';
+   bulkBar.append(button(allFav?'Unfavourite':'Favourite',()=>ids.length&&chain(items.filter(i=>i.favorite===allFav).map(i=>({name:T.update,args:{id:i.id,patch:{favorite:!allFav}}})),version)));
+   bulkBar.append(button(inArchive?'Unarchive':'Archive',()=>ids.length&&chain(items.filter(i=>i.archived===inArchive).map(i=>({name:T.update,args:{id:i.id,patch:{archived:!inArchive}}})),version)));
+  }
+  if(can(T.trash))bulkBar.append(button('Move to trash',()=>ids.length&&chain(chunks(ids).map(c=>({name:T.trash,args:{ids:c}})),version),'danger'));
  }
- bulkBar.append(button('Cancel',leavePicking,'quiet'));
 }
-const bulkWrites=()=>ui.section==='trash'?can(T.restore)||can(T.purge):can(T.edit)||can(T.trash);
-function confirmPurge(ids){
- const version=seen;
- dialog('Delete forever?',[el('p',{},plural(ids.length,'item')+' will be deleted for good and their space freed. This cannot be undone.')],
-  {confirm:'Delete forever',danger:true,run:async()=>{picking=false;chosen.clear();await write(T.purge,{ids,confirm:true},{version,wait:false});}});
+const bulkWrites=()=>ui.section==='trash'?can(T.restore)||can(T.purge):ui.section==='storage'||ui.section==='photos'||ui.section==='favorites'||ui.section==='archive'||ui.section.startsWith('album:')?can(T.edit)||can(T.trash)||can(T.update):false;
+function confirmPurge(ids,{all=false}={}){
+ const version=seen,bytes=ids.map(record).filter(Boolean).reduce((n,i)=>n+(i.backed_up?i.declared_bytes:0),0);
+ dialog(all?'Empty the trash?':'Delete forever?',[el('p',{},plural(ids.length,'item')+' will be deleted for good and their space freed ('+size(bytes)+'). This cannot be undone.')],
+  {confirm:all?'Empty trash':'Delete forever',danger:true,run:async()=>{
+   if(ids.length<=50){picking=false;chosen.clear();await write(T.purge,{ids,confirm:true},{version,wait:false});}
+   else await chain(chunks(ids).map(c=>({name:T.purge,args:{ids:c,confirm:true}})),version);
+  }});
+}
+
+// ---------- the grid ----------
+// Items grouped by the day they were taken (newest first), each day headed by its date and, muted,
+// its most common place. Tiles keep their aspect ratio in justified rows; a day with few items sits
+// beside the previous one. A slim rail on the right lists the months and jumps to them.
+function grid(items,{group='day',rail=false}={}){
+ const wrap=el('div',{class:'fs-days'+(group==='none'?' flat':'')}),months=[];
+ if(group==='none'){const g=el('div',{class:'fs-day-tiles'});for(const i of items)g.append(tile(i));wrap.append(el('section',{class:'fs-day wide'},g));return wrap;}
+ const keyOf=group==='trash'?i=>localDay(i.trashed_at):i=>localDay(i.taken_at);
+ const groups=[];for(const i of items){const k=keyOf(i);if(!groups.length||groups.at(-1).key!==k)groups.push({key:k,items:[]});groups.at(-1).items.push(i);}
+ for(const g of groups){
+  const first=g.items[0],at=group==='trash'?first.trashed_at:first.taken_at,width=g.items.reduce((n,i)=>n+aspect(i),0),place=group==='trash'?null:commonPlace(g.items);
+  const tiles=el('div',{class:'fs-day-tiles'});for(const i of g.items)tiles.append(tile(i));
+  const sec=el('section',{class:'fs-day','data-day':g.key},el('h3',{class:'fs-day-head'},el('span',{},(group==='trash'?'Moved to trash ':'')+(at?dayHead(at):'Date unknown')),place?el('small',{},place):null),tiles);
+  sec.style.setProperty('--w',String(width));sec.style.setProperty('--n',String(g.items.length));
+  const m=at?monthShort(at):'';if(m&&(!months.length||months.at(-1).label!==m)){months.push({label:m,section:sec});sec.dataset.month=m;}
+  wrap.append(sec);
+ }
+ if(!rail||months.length<2)return wrap;
+ const bar=el('nav',{class:'fs-rail','aria-label':'Jump to a month'});let year='';
+ for(const m of months){const [mon,y]=m.label.split(' ');bar.append(el('button',{type:'button',title:m.label,'aria-label':m.label,onclick:()=>m.section.scrollIntoView({behavior:'smooth',block:'start'})},y!==year?el('strong',{},y):null,el('span',{},mon)));year=y;}
+ return el('div',{class:'fs-grid-rail'},wrap,bar);
+}
+// The filters items.search accepts, chosen in the Filters panel (the caption text is the search box).
+let filters={};
+const filterNames=()=>{const out=[];const q=searchBox()?.value;if(q)out.push(['text','Caption contains “'+q+'”']);
+ if(filters.label_id)out.push(['label_id','Person: '+labelName(filters.label_id)]);if(filters.place)out.push(['place','Place: '+filters.place]);
+ if(filters.start||filters.end)out.push(['dates',(filters.start?'From '+day(filters.start+'T12:00:00Z'):'')+(filters.start&&filters.end?' ':'')+(filters.end?'to '+day(filters.end+'T12:00:00Z'):'')]);
+ if(filters.kind)out.push(['kind',filters.kind==='video'?'Videos':'Photos']);if(filters.favorite)out.push(['favorite','Favourites']);if(filters.archived)out.push(['archived','Archived']);
+ if(filters.album_id)out.push(['album_id','In “'+albumTitle(filters.album_id)+'”']);return out;};
+const searchBox=()=>document.querySelector('.toolbar input[type=search]');
+const searching=()=>filterNames().length>0;
+function clearFilter(key){if(key==='text'){searchBox().value='';}else if(key==='dates'){delete filters.start;delete filters.end;}else delete filters[key];return ui.refresh();}
+function chipRow(){
+ const row=el('div',{class:'fs-chips'});
+ for(const [k,label] of filterNames())row.append(el('span',{class:'fs-filter-chip'},label,el('button',{type:'button',class:'fs-x','aria-label':'Remove filter '+label,onclick:()=>clearFilter(k).catch(fail)},'×')));
+ row.append(button('Clear all',()=>{searchBox().value='';filters={};return ui.refresh();},'quiet'));
+ return row;
+}
+function filterPanel(){
+ const places=[...new Set(ui.records.map(placeOf).filter(Boolean))].sort();
+ const sel=(key,label,options,value)=>{const s=el('select',{'data-filter':key},el('option',{value:''},'Any'));for(const [v,t] of options)s.append(el('option',{value:v},t));s.value=value||'';return el('label',{class:'field'},el('span',{},label),s);};
+ const date=(key,label)=>{const i=el('input',{type:'date','data-filter':key});i.value=filters[key]||'';return el('label',{class:'field'},el('span',{},label),i);};
+ const check=(key,label)=>{const i=el('input',{type:'checkbox','data-filter':key});i.checked=!!filters[key];return el('label',{class:'fs-check-line'},i,el('span',{},label));};
+ const body=[sel('label_id','Person',(A.labels||[]).map(l=>[l.id,l.name]),filters.label_id),sel('place','Place',places.map(p=>[p,p]),filters.place),
+  el('div',{class:'fs-two'},date('start','From'),date('end','To')),sel('kind','Type',[['photo','Photos'],['video','Videos']],filters.kind),
+  sel('album_id','Album',A.albums.filter(a=>!a.deleted_at).map(a=>[a.id,a.title]),filters.album_id),check('favorite','Favourites only'),check('archived','Archived only'),
+  el('p',{class:'muted'},'The search box matches captions. Results show photos and videos from your library and the trash view.')];
+ const d=dialog('Search filters',body,{confirm:'Search',run:async()=>{
+  const next={};for(const n of d.querySelectorAll('[data-filter]')){const k=n.dataset.filter;if(n.type==='checkbox'){if(n.checked)next[k]=true;}else if(n.value)next[k]=n.value;}
+  if(next.start&&next.end&&next.start>next.end)throw Error('The start date is after the end date.');
+  filters=next;await ui.refresh();}});
+ d.querySelector('.form-actions').prepend(button('Clear',()=>{for(const n of d.querySelectorAll('[data-filter]'))n.type==='checkbox'?n.checked=false:n.value='';},'quiet'));
 }
 
 // ---------- list pane views ----------
-function grid(items,{group=true}={}){
- const wrap=el('div',{class:'fs-grid-wrap'});let current=null,g=null;
- for(const item of items){
-  const m=month(item.taken_at);
-  if(!g||(group&&m!==current)){current=m;if(group)wrap.append(el('h3',{class:'fs-month'},m));g=el('div',{class:'fs-grid'});wrap.append(g);}
-  g.append(tile(item));
- }
- return wrap;
-}
+const EMPTY={photos:['No photos yet','Photos you back up from your phone appear here.'],favorites:['No favourites','Favourite photos to find them here. They stay where they are in the library.'],
+ archive:['Nothing archived','Archive photos to hide them from Photos. They keep their place in albums, search and storage.'],trash:['Trash is empty','Photos and videos you move to the trash show up here.']};
 function libraryView(shown,ui){
- const head=el('div',{class:'fs-head'});
- const notes={photos:'Newest first. Stacks of edits, bursts and duplicates show their cover.',favorites:'Items you marked as favourites.',archive:'Archived items stay in albums and shares but leave the main view.',
-  trash:'Items here still count against your storage. Each is deleted for good '+(A.account?.trash_retention_days??30)+' days after it was moved here.',
-  storage:''};
- head.append(el('p',{class:'muted'},notes[ui.section]||''));
- if(bulkWrites()){updateBulk();head.append(bulkBar);}
+ const head=el('div',{class:'fs-head'}),trash=ui.section==='trash',query=searching()&&!trash;
+ if(trash){
+  head.append(el('p',{class:'fs-banner'},'Trashed items are deleted for good '+(A.account?.trash_retention_days??30)+' days after they were moved here. Until then they still count against your storage.'));
+  const all=ui.records.filter(r=>r.state==='trashed').map(r=>r.id),tools=el('div',{class:'fs-toolbar'});
+  if(all.length&&can(T.restore)){const version=seen;tools.append(button('Restore all',()=>chain(chunks(all).map(c=>({name:T.restore,args:{ids:c}})),version)));}
+  if(all.length&&can(T.purge))tools.append(button('Empty trash…',()=>confirmPurge(all,{all:true}),'danger'));
+  head.append(tools);
+ }else if(query)head.append(chipRow());
+ else head.append(el('p',{class:'muted'},{photos:'Newest first. Stacks of edits, bursts and duplicates show their cover.',favorites:'Items you marked as favourites.',archive:'Archived items stay in albums and shares but leave the main view.'}[ui.section]||''));
+ if(bulkWrites()&&shown.length){updateBulk();head.append(bulkBar);}
  const body=el('div',{});
- if(!shown.length)body.append(el('div',{class:'empty'},el('h3',{},ui.section==='trash'?'Trash is empty':'Nothing here'),el('p',{},'Items appear here as you use the library.')));
- else body.append(grid(shown));
+ if(!shown.length){
+  if(query){const q=searchBox()?.value;body.append(el('div',{class:'empty fs-empty-card'},el('div',{class:'fs-empty-art','aria-hidden':'true'},'⌕'),el('h3',{},q?'No photos match “'+q+'”':'No photos match these filters'),button('Clear search',()=>{searchBox().value='';filters={};return ui.refresh();})));}
+  else{const [t,p]=EMPTY[ui.section]||['Nothing here',''];body.append(el('div',{class:'empty fs-empty-card'},el('div',{class:'fs-empty-art','aria-hidden':'true'},{trash:'⌫',archive:'▤',favorites:'♥'}[ui.section]||'▦'),el('h3',{},t),el('p',{},p)));}
+ }else if(trash)body.append(grid(shown.slice().sort((a,b)=>Date.parse(b.trashed_at||0)-Date.parse(a.trashed_at||0)),{group:'trash'}));
+ else body.append(grid(shown,{group:query?'none':'day',rail:!query&&ui.section==='photos'}));
  return el('div',{class:'fs-pane'+(picking?' picking':'')},head,body);
 }
 function albumsView(){
+ const filterBy=sessionGet('fernshelf-album-filter')||'all',sortBy=sessionGet('fernshelf-album-sort')||'recent';
+ const chips=el('div',{class:'fs-seg',role:'group','aria-label':'Show albums'});
+ for(const [k,t] of [['all','All'],['shared','Shared'],['private','Private']])chips.append(el('button',{type:'button','aria-pressed':String(filterBy===k),onclick:()=>{sessionSet('fernshelf-album-filter',k);return ui.navigate('albums');}},t));
+ const sort=el('select',{'aria-label':'Sort albums'});for(const [k,t] of [['recent','Most recent'],['title','Title'],['created','Oldest first']])sort.append(el('option',{value:k},t));sort.value=sortBy;
+ sort.addEventListener('change',()=>{sessionSet('fernshelf-album-sort',sort.value);ui.navigate('albums').catch(fail);});
+ const tools=el('div',{class:'fs-head'},chips,el('span',{class:'fs-toolbar'},sort,can(T.create)?button('Create album',()=>ui.action(T.create),'primary'):null));
  const cards=el('div',{class:'fs-albums'});
- for(const a of A.albums.filter(a=>!a.deleted_at)){
+ let list=A.albums.filter(a=>!a.deleted_at&&(filterBy==='all'||(filterBy==='shared')===(a.state==='shared')));
+ list=list.slice().sort(sortBy==='title'?(a,b)=>a.title.localeCompare(b.title):sortBy==='created'?(a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at):(a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+ for(const a of list){
+  const range=el('small',{class:'fs-range'},'');
   cards.append(el('button',{type:'button',class:'fs-album-card','data-album-id':a.id,onclick:()=>openAlbum(a.id)},
-   cover(a),
-   el('strong',{},a.title),
-   el('small',{},plural(a.item_count,'item')+(a.contribution_count?' · '+a.contribution_count+' from members':'')),
-   el('span',{class:'fs-album-state'},a.state==='shared'?badge('Shared · '+a.members.joined+' joined'+(a.members.invited?', '+a.members.invited+' invited':''),'shared'):badge('Private'),a.active_links.length?badge('Link on','link'):null)));
+   cover(a,{range}),el('strong',{},a.title),range,
+   el('small',{},plural(a.item_count,'item')+(a.contribution_count?' · '+a.contribution_count+' from members':'')+' · '+(a.state==='shared'?'Shared':'Private')),
+   el('span',{class:'fs-album-state'},a.state==='shared'?badge(a.members.joined+' joined'+(a.members.invited?', '+a.members.invited+' invited':''),'shared'):null,a.active_links.length?badge('Link on','link'):null)));
  }
- if(!cards.children.length)cards.append(el('div',{class:'empty'},el('h3',{},'No albums yet'),el('p',{},'Create an album to collect photos and share them.')));
- return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},el('p',{class:'muted'},'Albums hold items from your library; sharing an album shows its items to its members and to anyone with an active link.')),cards);
+ if(!cards.children.length)cards.append(el('div',{class:'empty fs-empty-card'},el('h3',{},filterBy==='all'?'No albums yet':'No '+filterBy+' albums'),el('p',{},'Create an album to collect photos and share them.')));
+ return el('div',{class:'fs-pane'},tools,cards);
 }
-// An album card shows its first item that has an image; the album is read when the card scrolls
-// into view, so opening the Albums view costs no extra call up front. The chosen cover is kept only
-// until the view is read again.
+const sessionGet=k=>{try{return sessionStorage.getItem(k);}catch{return null;}};
+const sessionSet=(k,v)=>{try{sessionStorage.setItem(k,v);}catch{}};
+// An album's cover is its first item that has an image; the album is read when the cover scrolls into
+// view, so opening a view costs no extra call up front. What is read is kept only until the view is
+// read again. The same read gives the album's date range.
 const covers=new Map();
-function cover(a){
- const box=el('div',{class:'fs-media empty-album'},el('span',{class:'fs-glyph','aria-hidden':'true'},'▣'));
+const rangeText=(list)=>{const t=list.map(e=>Date.parse(e.taken_at)).filter(Number.isFinite);if(!t.length)return '';const lo=Math.min(...t),hi=Math.max(...t),a=new Date(lo).toISOString(),b=new Date(hi).toISOString();
+ return monthShort(a)===monthShort(b)?(day(a)===day(b)?day(a):fmt(a,{month:'short',day:'numeric'})+' – '+day(b)):monthShort(a)+' – '+monthShort(b);};
+function cover(a,{small=false,range=null}={}){
+ const box=el('div',{class:'fs-media none empty-album'+(small?' small':'')},el('span',{class:'fs-glyph','aria-hidden':'true'},'▣'));
  if(!a.item_count||!can(T.album))return box;
- const put=id=>{const r=id&&record(id);if(r&&box.isConnected)box.replaceWith(media(r));};
+ const put=c=>{if(range&&c)range.textContent=c.range;const r=c?.id&&record(c.id);if(r&&box.isConnected){const m=media(r);m.classList.add('empty-album');if(small)m.classList.add('small');box.replaceWith(m);}};
  if(covers.has(a.id)){requestAnimationFrame(()=>put(covers.get(a.id)));return box;}
  box.loadImage=()=>later(()=>look(T.album,{id:a.id}).then(r=>r.album)).then(d=>{
-  const first=d.entries.find(e=>e.mine&&record(e.id)?.has_file);covers.set(a.id,first?first.id:null);put(first?.id);
+  const first=d.entries.find(e=>e.mine&&record(e.id)?.has_file),c={id:first?first.id:null,range:rangeText(d.entries)};covers.set(a.id,c);put(c);
  }).catch(e=>{box.dataset.refused=e.code||'unavailable';box.title='Cover not available';});
  requestAnimationFrame(()=>{if(box.isConnected)observer.observe(box);});
  return box;
 }
-const openAlbum=id=>{picking=false;chosen.clear();return ui.navigate('album:'+id);};
+const openAlbum=id=>{picking=false;chosen.clear();closeViewer();return ui.navigate('album:'+id);};
 function memberRow(album,m){
  const active=['invited','joined'].includes(m.status);
- return el('li',{class:'fs-person'},el('span',{class:'avatar small','aria-hidden':'true'},(m.display_name||'?').split(' ').map(x=>x[0]).join('').slice(0,2)),
+ return el('li',{class:'fs-person'},el('span',{class:'avatar small','aria-hidden':'true'},initials(m.display_name)),
   el('div',{},el('strong',{},m.display_name||personName(m.person_id)),el('small',{},stateName(m.role)+' · '+stateName(m.status)+(m.status==='joined'?' '+day(m.joined_at):m.status==='invited'?' '+day(m.invited_at):m.ended_at?' '+day(m.ended_at):''))),
   active&&can(T.member)?el('span',{class:'fs-row-actions'},
-   button('Change role',()=>changeRole(album.id,m.person_id),'quiet'),
+   roleButton(album,m),
    button('Remove',()=>{const version=seen;dialog('Remove '+(m.display_name||m.person_id)+'?',[el('p',{},'They will stop seeing “'+album.title+'”. Anything they contributed leaves the album. Views and saves they already made stay recorded.')],
     {confirm:'Remove member',danger:true,run:()=>write(T.member,{id:album.id,person_id:m.person_id,remove:true},{version,wait:false})});},'quiet danger')):null);
 }
-function linkRow(l){
+// The member's role, shown on the row; choosing it opens the Change role form.
+function roleButton(album,m){const b=button(stateName(m.role)+' ▾',()=>changeRole(album.id,m.person_id),'quiet fs-role');b.setAttribute('aria-label','Change role ('+stateName(m.role)+')');b.title='Change role';return b;}
+function linkRow(l,{album=null}={}){
  return el('li',{class:'fs-person'},el('span',{class:'avatar small fs-link-icon','aria-hidden':'true'},'↗'),
-  el('div',{},el('strong',{},'Link · '+stateName(l.state)),el('small',{},'Created '+day(l.created_at)+(l.expires_at?' · expires '+when(l.expires_at):' · no expiry')+(l.revoked_at?' · revoked '+day(l.revoked_at):'')+' · '+plural(l.views.length,'view')+', '+plural(l.views.reduce((n,v)=>n+v.saved_item_ids.length,0),'save'))),
+  el('div',{},el('strong',{},(album?album.title+' · ':'')+'Link · '+stateName(l.state)),el('small',{},'Created '+day(l.created_at)+(l.expires_at?' · expires '+when(l.expires_at):' · no expiry')+(l.revoked_at?' · revoked '+day(l.revoked_at):'')+' · '+plural(l.views.length,'view')+', '+plural(l.views.reduce((n,v)=>n+v.saved_item_ids.length,0),'save'))),
   l.state==='active'&&can(T.revoke)?el('span',{class:'fs-row-actions'},button('Revoke',()=>{const version=seen;dialog('Revoke this link?',[el('p',{},'Nobody will be able to open the album with this link any more. Views and saves already recorded stay recorded.')],{confirm:'Revoke link',danger:true,run:()=>write(T.revoke,{id:l.id},{version,wait:false})});},'quiet danger')):null);
 }
 function albumView(id){
  const a=A.details[id];if(!a)return el('div',{class:'empty'},el('h3',{},'Album not found'));
  const summary=A.albums.find(x=>x.id===id);
  const tools=el('div',{class:'fs-toolbar'});
- if(can(T.edit))tools.append(button('Add items',()=>pickItems(a),'primary'),button('Rename',()=>renameAlbum(id)));
- if(can(T.invite))tools.append(button('Invite',()=>invite(id)));
+ if(can(T.edit))tools.append(button('Add items',()=>pickItems(a),'primary'));
  if(can(T.link))tools.append(button('Create link',()=>createLink(id)));
- if(can(T.remove))tools.append(button('Delete album',()=>deleteAlbum(a,summary),'danger quiet'));
+ const more=el('details',{class:'fs-more'},el('summary',{'aria-label':'More album actions',title:'More'},'⋮'),el('div',{class:'fs-menu'},
+  can(T.edit)?button('Rename',()=>{more.open=false;return renameAlbum(id);}):null,can(T.remove)?button('Delete album',()=>{more.open=false;deleteAlbum(a,summary);},'danger quiet'):null));
+ if(more.querySelector('.fs-menu').children.length)tools.append(more);
  const members=a.members.filter(m=>['invited','joined'].includes(m.status)),past=a.members.filter(m=>!['invited','joined'].includes(m.status));
+ const faces=el('div',{class:'fs-faces'},...members.map(m=>el('span',{class:'avatar small'+(m.status==='invited'?' invited':''),title:(m.display_name||'')+' · '+stateName(m.status)},initials(m.display_name))),
+  can(T.invite)?el('button',{type:'button',class:'avatar small fs-invite',title:'Invite someone','aria-label':'Invite someone',onclick:()=>invite(id).catch(fail)},'+'):null);
  const sharing=el('div',{class:'fs-sharing'},
   el('section',{},el('h3',{},'Members'),members.length?el('ul',{class:'fs-people'},members.map(m=>memberRow(a,m))):el('p',{class:'muted'},'Not shared with anyone.'),
+   can(T.invite)?button('Invite',()=>invite(id),'quiet'):null,
    past.length?el('details',{},el('summary',{},plural(past.length,'former member')),el('ul',{class:'fs-people'},past.map(m=>memberRow(a,m)))):null),
-  el('section',{},el('h3',{},'Links'),a.links.length?el('ul',{class:'fs-people'},a.links.map(linkRow)):el('p',{class:'muted'},'No links.')));
- const g=el('div',{class:'fs-grid'});
+  el('section',{},el('h3',{},'Links'),a.links.length?el('ul',{class:'fs-people'},a.links.map(l=>linkRow(l))):el('p',{class:'muted'},'No links.')));
+ const entries=[];
  for(const e of a.entries){
-  if(e.mine){g.append(record(e.id)?tile(record(e.id)):tile({...e,state:'active'},{known:false}));continue;}
+  if(e.mine){entries.push(record(e.id)?tile(record(e.id)):tile({...e,state:'active'},{known:false}));continue;}
   const c=a.contributions.find(x=>x.id===e.id)||e;
   const b=el('button',{type:'button',class:'fs-tile contribution','data-contribution-id':e.id,'aria-label':'From '+personName(c.person_id)+': '+(c.caption||'untitled'),title:'From '+personName(c.person_id),onclick:()=>contribution(a,c)},
    media({...c,has_file:false}),el('span',{class:'fs-marks'},badge('From '+personName(c.person_id).split(' ')[0],'member')));
-  g.append(b);
+  b.style.setProperty('--a',String(aspect(c)));entries.push(b);
  }
- const hidden=a.hidden_item_ids.length?el('p',{class:'muted'},plural(a.hidden_item_ids.length,'item')+' of this album '+(a.hidden_item_ids.length===1?'is':'are')+' in the trash and hidden until restored.'):null;
- return el('div',{class:'fs-pane'},el('div',{class:'fs-album-head'},
-   el('p',{class:'fs-album-meta','data-album-title':a.title},(a.state==='shared'?'Shared':'Private')+' · created '+day(a.created_at)),tools),
-  sharing,a.entries.length?g:el('div',{class:'empty'},el('h3',{},'This album is empty'),el('p',{},can(T.edit)?'Use “Add items” to fill it.':'')),hidden);
+ const g=el('div',{class:'fs-days flat'},el('section',{class:'fs-day wide'},el('div',{class:'fs-day-tiles'},...entries)));
+ const hidden=a.hidden_item_ids.length?el('p',{class:'muted fs-pad'},plural(a.hidden_item_ids.length,'item')+' of this album '+(a.hidden_item_ids.length===1?'is':'are')+' in the trash and hidden until restored.'):null;
+ const range=rangeText(a.entries);
+ const head=el('div',{class:'fs-album-head'},el('div',{},el('h2',{class:'fs-album-title'},a.title),
+   el('p',{class:'fs-album-meta','data-album-title':a.title},[range,plural(a.entries.length,'item'),(a.state==='shared'?'Shared':'Private')+' · created '+day(a.created_at)].filter(Boolean).join(' · ')),faces),tools);
+ if(bulkWrites()&&a.entries.length){updateBulk();head.append(bulkBar);}
+ const emptyCard=el('div',{class:'empty fs-empty-card'},el('div',{class:'fs-empty-art','aria-hidden':'true'},'+'),el('h3',{},'Add photos'),el('p',{},'This album is empty.'),can(T.edit)?button('Select photos',()=>pickItems(a),'primary'):null);
+ return el('div',{class:'fs-pane'+(picking?' picking':'')},head,sharing,a.entries.length?g:emptyCard,hidden);
 }
 function deleteAlbum(a,summary){
  const version=seen,exposed=a.members.some(m=>m.status==='joined')||a.links.some(l=>l.state==='active');
@@ -470,16 +615,27 @@ function contribution(a,c){
  else area.remove();
 }
 function sharingView(){
- const list=el('div',{class:'fs-cards'});
- for(const s of A.albums.filter(a=>!a.deleted_at)){
-  const a=A.details[s.id];if(!a)continue;
-  const members=a.members.filter(m=>['invited','joined'].includes(m.status)),links=a.links.filter(l=>l.state==='active');
-  if(!members.length&&!links.length)continue;
-  list.append(el('article',{class:'fs-card'},el('div',{class:'fs-card-head'},el('h3',{},a.title),button('Open album',()=>openAlbum(a.id),'quiet')),
-   el('ul',{class:'fs-people'},members.map(m=>memberRow(a,m)),links.map(linkRow))));
+ const tab=sessionGet('fernshelf-sharing-tab')||'people';
+ const tabs=el('div',{class:'fs-seg',role:'group','aria-label':'Sharing views'});
+ for(const [k,t] of [['people','Albums and members'],['links','Shared links']])tabs.append(el('button',{type:'button','aria-pressed':String(tab===k),onclick:()=>{sessionSet('fernshelf-sharing-tab',k);return ui.navigate('sharing');}},t));
+ const shared=A.albums.filter(s=>!s.deleted_at&&A.details[s.id]).map(s=>A.details[s.id]).filter(a=>a.members.some(m=>['invited','joined'].includes(m.status))||a.links.some(l=>l.state==='active'));
+ const intro=el('p',{class:'muted'},'Everyone who can see something of yours right now: joined members see an album, and anyone holding an active link sees it too. Invited people see nothing until they join.');
+ if(tab==='links'){
+  const all=A.albums.filter(s=>!s.deleted_at&&A.details[s.id]).flatMap(s=>A.details[s.id].links.map(l=>({l,a:A.details[s.id]}))).sort((x,y)=>Date.parse(y.l.created_at)-Date.parse(x.l.created_at));
+  const list=el('ul',{class:'fs-people fs-pad'},...all.map(({l,a})=>linkRow(l,{album:a})));
+  return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},tabs),all.length?list:el('div',{class:'empty fs-empty-card'},el('h3',{},'No shared links'),el('p',{},'Create a link from an album page.')));
  }
- if(!list.children.length)list.append(el('div',{class:'empty'},el('h3',{},'Nothing is shared'),el('p',{},'Invite people to an album or create a link to share it.')));
- return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},el('p',{class:'muted'},'Everyone who can see something of yours right now: joined members see an album, and anyone holding an active link sees it too. Invited people see nothing until they join.')),list);
+ const cards=el('div',{class:'fs-albums compact'});
+ for(const a of shared){const s=A.albums.find(x=>x.id===a.id);cards.append(el('button',{type:'button',class:'fs-album-card','data-shared-album':a.id,onclick:()=>openAlbum(a.id)},cover(s,{}),el('strong',{},a.title),
+  el('small',{},plural(a.members.filter(m=>m.status==='joined').length,'member')+(a.links.some(l=>l.state==='active')?' · link on':''))));}
+ const list=el('div',{class:'fs-cards'});
+ for(const a of shared){
+  const members=a.members.filter(m=>['invited','joined'].includes(m.status)),links=a.links.filter(l=>l.state==='active');
+  list.append(el('article',{class:'fs-card'},el('div',{class:'fs-card-head'},el('h3',{},a.title),button('Open album',()=>openAlbum(a.id),'quiet')),
+   el('ul',{class:'fs-people'},members.map(m=>memberRow(a,m)),links.map(l=>linkRow(l)))));
+ }
+ if(!shared.length)return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},tabs),el('div',{class:'empty fs-empty-card'},el('h3',{},'Nothing is shared'),el('p',{},'Invite people to an album or create a link to share it.')));
+ return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},tabs,intro),cards,el('h3',{class:'fs-month'},'Who sees what'),list);
 }
 function requestsView(){
  const order={pending:0,declined:1,honored:2,withdrawn:3};
@@ -511,8 +667,14 @@ function requestsView(){
 function storageView(){
  const s=A.storage;if(!s)return el('div',{class:'empty'},el('h3',{},'Storage is not available'));
  const bar=el('div',{class:'fs-meter',role:'meter','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(s.used_percent),'aria-label':'Storage used'},el('span',{class:'used'}),el('span',{class:'trash'}));
- bar.firstChild.style.width=Math.min(100,s.used_bytes/s.quota_bytes*100)+'%';bar.lastChild.style.width=Math.min(100,s.trash_bytes/s.quota_bytes*100)+'%';
+ bar.firstChild.style.width=Math.min(100,(s.used_bytes-s.trash_bytes)/s.quota_bytes*100)+'%';bar.lastChild.style.width=Math.min(100,s.trash_bytes/s.quota_bytes*100)+'%';
  const largest=s.largest_items.map(x=>record(x.id)).filter(Boolean),dups=s.duplicate_item_ids.map(record).filter(Boolean);
+ // Counts per area, from the items this view read (the library's active and trashed items).
+ const area=(label,list)=>{const ph=list.filter(i=>i.kind==='photo'),vd=list.filter(i=>i.kind==='video');
+  return el('tr',{},el('th',{scope:'row'},label),el('td',{},String(ph.length)),el('td',{},String(vd.length)),el('td',{},String(list.length)),el('td',{},size(list.reduce((n,i)=>n+(i.backed_up?i.declared_bytes:0),0))));};
+ const active=ui.records.filter(r=>r.state==='active');
+ const table=el('table',{class:'fs-usage'},el('thead',{},el('tr',{},el('th',{},'Area'),el('th',{},'Photos'),el('th',{},'Videos'),el('th',{},'Total'),el('th',{},'Size'))),
+  el('tbody',{},area('Photos view',active.filter(i=>!i.archived)),area('Favourites',active.filter(i=>i.favorite)),area('Archive',active.filter(i=>i.archived)),area('Trash',ui.records.filter(r=>r.state==='trashed'))));
  return el('div',{class:'fs-pane'+(picking?' picking':'')},
   el('article',{class:'fs-card storage'},el('div',{class:'fs-card-head'},el('h3',{},(A.account?.plan||'Storage')),el('strong',{},s.used_percent+'% used')),bar,
    el('p',{},size(s.used_bytes)+' of '+size(s.quota_bytes)+' used · '+size(s.free_bytes)+' free'),
@@ -523,9 +685,34 @@ function storageView(){
     ...Object.entries(s.by_kind).map(([k,v])=>el('div',{},el('small',{},{photo:'Photos',video:'Videos'}[k]||human(k)),el('strong',{},size(v)))),
     ...Object.entries(s.by_source).map(([k,v])=>el('div',{},el('small',{},SOURCES[k]?.[1]||human(k)),el('strong',{},size(v))))),
    el('p',{class:'muted'},'Only deleting items for good frees space. Moving them to the trash does not.')),
+  el('article',{class:'fs-card'},el('h3',{},'Items by area'),table,el('p',{class:'muted'},'Counts as shown in each view; stacks count once, by their cover.')),
   el('div',{class:'fs-head'},bulkWrites()?(updateBulk(),bulkBar):null),
-  el('h3',{class:'fs-month'},'Largest items'),largest.length?grid(largest,{group:false}):el('p',{class:'muted fs-pad'},'None.'),
-  el('h3',{class:'fs-month'},'Duplicate copies'),dups.length?grid(dups,{group:false}):el('p',{class:'muted fs-pad'},'No duplicates found.'));
+  el('h3',{class:'fs-month'},'Largest items'),largest.length?grid(largest,{group:'none'}):el('p',{class:'muted fs-pad'},'None.'),
+  el('h3',{class:'fs-month'},'Duplicate copies'),el('p',{class:'muted fs-pad'},'Open a copy to compare it with the others of its group.'),
+  dups.length?(()=>{const g=el('div',{class:'fs-days flat'}),t=el('div',{class:'fs-day-tiles'});for(const i of dups)t.append(tile(i,{open:compareCopies}));g.append(el('section',{class:'fs-day wide'},t));return g;})():el('p',{class:'muted fs-pad'},'No duplicates found.'));
+}
+// The copies of one duplicate group side by side, read when the comparison opens: the versions of its
+// stack, or the items with the same content (an exact copy has the same capture time and size, and
+// each candidate's content hash is read to confirm it). Its buttons send the oldest version among those
+// reads, so a change made elsewhere since any of them is refused.
+async function compareCopies(id){
+ const r=await look(T.get,{id}),item=r.item;let version=r.version,versions;
+ if(item.stack)versions=item.stack.versions;
+ else{
+  const like=ui.records.filter(x=>x.id!==id&&x.state==='active'&&x.kind===item.kind&&x.taken_at===item.taken_at&&x.declared_bytes===item.declared_bytes);
+  const reads=await Promise.all(like.map(x=>look(T.get,{id:x.id})));
+  for(const x of reads)if(newer(version,x.version))version=x.version;
+  versions=[item,...reads.map(x=>x.item).filter(x=>x.content_hash&&x.content_hash===item.content_hash)].map(x=>({...x,is_cover:false}));
+ }
+ const rowFor=v=>{const rec=record(v.id)||{id:v.id,state:v.state,kind:v.kind,width:v.width,height:v.height};
+  const tools=el('div',{class:'fs-toolbar'});
+  if(!v.is_cover&&v.state==='active'&&item.stack&&can(T.update))tools.append(button('Make cover',()=>write(T.update,{id:v.id,patch:{make_cover:true}},{version,wait:false}).then(()=>d.close()),'quiet'));
+  if(v.state==='active'&&can(T.trash))tools.append(button('Move to trash',()=>write(T.trash,{ids:[v.id]},{version,wait:false}).then(()=>d.close()),'quiet danger'));
+  return el('div',{class:'fs-compare-copy'},media(rec,{known:!!record(v.id)}),v.is_cover?badge('Cover','shared'):null,
+   row('Taken',seconds(v.taken_at)),row('Size',size(v.declared_bytes)),row('Pixels',v.width&&v.height?v.width+' × '+v.height:'—'),
+   v.source?row('Source',(SOURCES[v.source]?.[0]||human(v.source))+' · added '+day(v.added_at)):null,row('State',v.state==='active'?'In the library':stateName(v.state)),tools);};
+ const d=dialog('Compare copies',[el('p',{class:'muted'},(versions.length===1?'1 copy':versions.length+' copies')+' of '+(item.caption?'“'+item.caption+'”':'this photo')+'. '+(item.stack?'Keep one as the cover and move the others to the trash.':'They have the same content; move the copies you do not need to the trash.')),el('div',{class:'fs-compare'},...versions.map(rowFor))]);
+ d.classList.add('wide');
 }
 // Notices from the last 90 days (counted back from the newest) are listed; older ones, which go
 // back to when the account was opened, sit under one collapsed "Earlier" entry.
@@ -569,38 +756,53 @@ function peopleEditor(item){
  }
  return wrap;
 }
+// The info panel, in the reference products' order: actions, the caption, people, details (date and
+// time, the file line, the place), versions, the albums it appears in, who can see it, removal
+// requests and history. In the viewer this panel is the right-hand info column.
+const coords=p=>p&&typeof p==='object'&&p.lat!=null&&p.lon!=null?Math.abs(p.lat).toFixed(3)+'° '+(p.lat>=0?'N':'S')+', '+Math.abs(p.lon).toFixed(3)+'° '+(p.lon>=0?'E':'W'):null;
 function photoView(item){
- const active=item.state==='active',bar=el('div',{class:'fs-toolbar'}),version=seen;
+ const active=item.state==='active',bar=el('div',{class:'fs-toolbar fs-actions'}),version=seen;
  if(active&&can(T.update)){
   bar.append(button(item.favorite?'♥ Favourite':'♡ Favourite',()=>write(T.update,{id:item.id,patch:{favorite:!item.favorite}},{version,keepId:item.id}),item.favorite?'on':''));
   bar.append(button('Edit details',()=>editDetails(item.id)));
  }
  if(active&&can(T.edit))bar.append(button('Add to album',()=>chooseAlbum([item.id])));
- if(active&&can(T.update))bar.append(button(item.archived?'Unarchive':'Archive',()=>write(T.update,{id:item.id,patch:{archived:!item.archived}},{version,keepId:item.id})));
- if(active&&can(T.trash))bar.append(button('Move to trash',()=>write(T.trash,{ids:[item.id]},{version}),'danger quiet'));
+ if(active&&(can(T.update)||can(T.trash))){
+  const more=el('details',{class:'fs-more'},el('summary',{'aria-label':'More actions',title:'More'},'⋮'),el('div',{class:'fs-menu'},
+   can(T.update)?button(item.archived?'Unarchive':'Archive',()=>{more.open=false;return write(T.update,{id:item.id,patch:{archived:!item.archived}},{version,keepId:item.id});}):null,
+   can(T.trash)?button('Move to trash',()=>{more.open=false;return write(T.trash,{ids:[item.id]},{version});},'danger quiet'):null));
+  bar.append(more);
+ }
  if(item.state==='trashed'&&can(T.restore))bar.append(button('Restore',()=>write(T.restore,{ids:[item.id]},{version,keepId:item.id}),'primary'));
  if(item.state==='trashed'&&can(T.purge))bar.append(button('Delete forever',()=>confirmPurge([item.id]),'danger'));
- const art=el('article',{class:'fs-photo'},bar,media(item,{large:true}),
+ const dims=item.width&&item.height?item.width+' × '+item.height:null;
+ const fileText=f=>[f,item.kind==='video'?'Video':megapixels(item),dims,item.duration_ms?duration(item.duration_ms):null,size(item.declared_bytes)].filter(Boolean).join(' · ');
+ const fileLine=el('strong',{},fileText(images.get(item.id)?.filename));
+ const art=el('article',{class:'fs-photo'},bar,media(item,{large:true,onImage:img=>{fileLine.textContent=fileText(img.filename);}}),
   el('h2',{},item.caption||el('span',{class:'muted'},'No caption')),
   el('p',{class:'fs-when'},when(item.taken_at)+(placeOf(item)?' · '+placeOf(item):'')));
  if(item.state==='trashed')art.append(el('p',{class:'fs-warning'},'In the trash since '+when(item.trashed_at)+'. Deleted for good on '+when(item.purge_at)+'.'));
  art.append(el('section',{},el('h3',{},'People'),peopleEditor(item)));
- art.append(el('section',{},el('h3',{},'Details'),
-  row('Type',(item.kind==='video'?'Video':'Photo')+' · '+item.width+'×'+item.height+(item.duration_ms?' · '+Math.round(item.duration_ms/1000)+' s':'')),
-  row('Size',size(item.declared_bytes)),row('Source',(SOURCES[item.source]?.[0]||human(item.source))+(item.saved_from?' (from '+personName(item.saved_from.person_id)+')':'')),
-  row('Backup',item.backed_up?'Backed up':'Waiting to back up — not counted yet'),row('Added',when(item.added_at)),
-  row('Archived',item.archived?'Yes':'No')));
+ const where=coords(item.place);
+ art.append(el('section',{class:'fs-details'},el('h3',{},'Details'),
+  el('div',{class:'fs-detail-line'},el('span',{class:'fs-icon','aria-hidden':'true'},'◷'),el('div',{},el('strong',{},day(item.taken_at)),el('small',{},weekdayTime(item.taken_at)))),
+  el('div',{class:'fs-detail-line'},el('span',{class:'fs-icon','aria-hidden':'true'},item.kind==='video'?'▶':'◧'),el('div',{},fileLine,el('small',{},(SOURCES[item.source]?.[0]||human(item.source))+(item.saved_from?' (from '+personName(item.saved_from.person_id)+')':'')+' · '+(item.backed_up?'backed up':'waiting to back up — not counted yet')))),
+  placeOf(item)?el('div',{class:'fs-detail-line'},el('span',{class:'fs-icon','aria-hidden':'true'},'◎'),el('div',{},el('strong',{},placeOf(item)),where?el('small',{},where):null)):null,
+  row('Added',when(item.added_at)),row('Archived',item.archived?'Yes':'No')));
  if(item.stack){
   const list=el('ul',{class:'fs-versions'});
   // Versions are told apart by their number, exact capture time (bursts are a second apart) and size.
-  item.stack.versions.forEach((v,k)=>list.append(el('li',{class:v.id===item.id?'current':''},
+  item.stack.versions.forEach((v,k)=>{const rec=record(v.id)||{id:v.id,state:v.state,kind:v.kind,width:v.width,height:v.height,has_file:false};
+   list.append(el('li',{class:v.id===item.id?'current':''},el('span',{class:'fs-thumb'},media(rec,{known:!!record(v.id)})),
    el('span',{},'Version '+(k+1)+(v.id===item.id?' (this one)':'')+' · '+seconds(v.taken_at)+' · '+size(v.declared_bytes)+(v.state==='trashed'?' · in the trash':'')),v.is_cover?badge('Cover','shared'):null,
    !v.is_cover&&v.state==='active'&&can(T.update)?button('Make cover',()=>write(T.update,{id:v.id,patch:{make_cover:true}},{version,keepId:item.id}),'quiet'):null,
-   v.id!==item.id?button('Open',()=>{picked=v.id;return ui.select(v.id);},'quiet'):null)));
+   v.id!==item.id?button('Open',()=>{picked=v.id;return ui.select(v.id);},'quiet'):null));});
   art.append(el('section',{},el('h3',{},({edit:'Edited versions',burst:'Burst',duplicate:'Near-duplicates'}[item.stack.kind]||human(item.stack.kind))+' · '+plural(item.stack.versions.length,'version')),list));
  }
- const albums=el('ul',{class:'fs-list'});
- for(const a of item.albums)albums.append(el('li',{},el('button',{type:'button',class:'fs-link',onclick:()=>openAlbum(a.album_id).catch(fail)},a.title),' · '+(a.shared?'shared':'private')+(a.shows_item?'':' (hidden while in the trash)')));
+ const albums=el('ul',{class:'fs-appears'});
+ for(const a of item.albums){const s=A.albums.find(x=>x.id===a.album_id);
+  albums.append(el('li',{},el('button',{type:'button',class:'fs-link fs-album-row',onclick:()=>openAlbum(a.album_id).catch(fail)},s?cover(s,{small:true}):el('span',{class:'fs-media none empty-album small'}),
+   el('span',{},el('strong',{},a.title),el('small',{},(s?plural(s.item_count,'item')+' · ':'')+(a.shared?'Shared':'Private')+(a.shows_item?'':' · hidden while in the trash'))))));}
  const here=ui.section.startsWith('album:')?A.details[ui.section.slice(6)]:null;
  const inHere=here?.entries.filter(e=>e.mine).map(e=>e.id)||[];
  const tools=el('div',{class:'fs-toolbar'});
@@ -610,7 +812,7 @@ function photoView(item){
   if(i<inHere.length-1)tools.append(button('Move later',()=>write(T.edit,{id:here.id,order:[...inHere.slice(0,i),inHere[i+1],item.id]},{version,keepId:item.id}),'quiet'));
   tools.append(button('Remove from “'+here.title+'”',()=>write(T.edit,{id:here.id,remove_ids:[item.id]},{version}),'quiet danger'));
  }
- art.append(el('section',{},el('h3',{},'Albums'),item.albums.length?albums:el('p',{class:'muted'},'Not in any album.'),tools));
+ art.append(el('section',{},el('h3',{},'Appears in'),item.albums.length?albums:el('p',{class:'muted'},'Not in any album.'),tools));
  if(can(T.exposure)){
   const area=el('div',{class:'fs-exposure'},el('p',{class:'muted'},'Checking…'));
   art.append(el('section',{},el('h3',{},'Who can see this'),area));
@@ -621,7 +823,50 @@ function photoView(item){
   item.removal_history.map(h=>el('li',{},'Taken down for '+personName(h.person_id)+' on '+day(h.at))))));
  art.append(el('details',{class:'fs-history'},el('summary',{},'History · '+item.history.length+(item.history.length===1?' entry':' entries')),
   el('ul',{class:'fs-list'},[...item.history].reverse().map(h=>el('li',{},when(h.at)+' · '+historyLine(h))))));
+ viewerShow(item);
  return art;
+}
+
+// ---------- the viewer ----------
+// Clicking a tile opens the item full screen: the picture fitted to the window, previous and next
+// (buttons and arrow keys) through the order of the view it was opened from, Esc or ← to close, and
+// the info panel as a right-hand column that Info shows and hides (a full-screen sheet on a phone).
+// The info column is the page's one detail panel, moved into the viewer while it is open, so every
+// action in it is the same control with the same version handling as on the page.
+let viewer=null;
+function openViewer(id){
+ if(!viewer){
+  const stage=el('div',{class:'fs-stage'}),info=el('button',{type:'button',class:'fs-vbtn fs-info-toggle','aria-label':'Info',title:'Info','aria-pressed':'true',onclick:()=>{viewer.d.classList.toggle('no-info');info.setAttribute('aria-pressed',String(!viewer.d.classList.contains('no-info')));}},'i');
+  const prev=el('button',{type:'button',class:'fs-vbtn fs-prev','aria-label':'Previous',title:'Previous',onclick:()=>step(-1)},'‹'),next=el('button',{type:'button',class:'fs-vbtn fs-next','aria-label':'Next',title:'Next',onclick:()=>step(1)},'›');
+  const top=el('div',{class:'fs-vtop'},el('button',{type:'button',class:'fs-vbtn fs-back','aria-label':'Close',title:'Close (Esc)',onclick:()=>closeViewer()},'←'),el('span',{class:'fs-vtitle'}),info);
+  const d=el('dialog',{class:'fs-viewer','aria-label':'Photo viewer'},el('div',{class:'fs-vmain'},top,stage,prev,next));
+  if(narrow())d.classList.add('no-info');
+  d.addEventListener('cancel',e=>{e.preventDefault();closeViewer();});
+  d.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable]')||document.querySelector('dialog.fs-dialog[open]'))return;
+   if(e.key==='ArrowLeft'){e.preventDefault();step(-1);}else if(e.key==='ArrowRight'){e.preventDefault();step(1);}});
+  document.body.append(d);d.showModal();document.documentElement.classList.add('fs-locked');
+  const detail=document.querySelector('.detail'),home=detail.parentNode,after=detail.nextSibling;
+  d.append(detail);
+  viewer={d,stage,prev,next,title:top.querySelector('.fs-vtitle'),detail,home,after,id:null};
+ }
+ viewer.id=id;viewerStage(id);
+ return ui.select(id).catch(fail);
+}
+function step(by){if(!viewer)return;const k=viewer.order.indexOf(viewer.id),to=viewer.order[k+by];if(!to)return;picked=to;viewer.id=to;viewerStage(to);ui.select(to).catch(fail);}
+function viewerStage(id){
+ viewer.order=[...document.querySelectorAll('#records [data-record-id]')].map(b=>b.dataset.recordId);
+ const r=record(id)||(ui.selected?.id===id?ui.selected:{id,state:'active'});
+ viewer.stage.replaceChildren(media(r,{large:true,known:!!record(id)}));
+ viewer.title.textContent=r.caption||(r.taken_at?dayHead(r.taken_at):'');
+ const k=viewer.order.indexOf(id);viewer.prev.disabled=k<=0;viewer.next.disabled=k<0||k>=viewer.order.length-1;
+}
+// Called whenever the panel draws an item: in the viewer the stage follows it (after a write the
+// view is read again and the panel may move to another item).
+function viewerShow(item){if(viewer&&viewer.id!==item.id){viewer.id=item.id;viewerStage(item.id);}}
+function closeViewer(){
+ if(!viewer)return;const v=viewer;viewer=null;
+ v.home.insertBefore(v.detail,v.after&&v.after.parentNode===v.home?v.after:null);
+ v.d.close();v.d.remove();document.documentElement.classList.remove('fs-locked');
 }
 
 // ---------- reads per view ----------
@@ -664,7 +909,11 @@ function debounceSearch(){
  box.addEventListener('input',e=>{e.stopImmediatePropagation();clearTimeout(searchTimer);searchTimer=setTimeout(()=>ui.refresh().catch(fail),450);},true);
 }
 async function loadView(u){
- const text=document.querySelector('.toolbar input[type=search]')?.value||'',base={limit:PAGE,...(text?{text}:{})};
+ const text=document.querySelector('.toolbar input[type=search]')?.value||'';
+ // The filters of the Filters panel are the App's own items.search arguments; dates are local days.
+ const f={...(filters.label_id?{label_id:filters.label_id}:{}),...(filters.place?{place:filters.place}:{}),...(filters.start?{start:filters.start}:{}),...(filters.end?{end:filters.end}:{}),
+  ...(filters.kind?{kind:filters.kind}:{}),...(filters.favorite?{favorite:true}:{}),...(filters.archived?{archived:true}:{}),...(filters.album_id?{album_id:filters.album_id}:{})};
+ const base={limit:PAGE,...(text?{text}:{}),...f};
  const open=u.section.startsWith('album:')?u.section.slice(6):null;
  for(let attempt=1;;attempt++){
   const versions=[];
@@ -676,9 +925,9 @@ async function loadView(u){
   const [rows,trashed,account,albums,removals,openAlbum,storage,notifications]=await Promise.all([
    pages(base),pages({...base,state:'trashed'}),opt(T.account),opt(T.albums),opt(T.removals),
    open&&can(T.album)?r(T.album,{id:open}).catch(e=>(e.code==='not_found'?null:Promise.reject(e))):Promise.resolve(null),
-   opt(T.storage,{},u.section==='storage'),opt(T.notifications,{},u.section==='activity')]);
+   opt(T.storage,{}),opt(T.notifications,{},u.section==='activity')]);
   A={account:account?.account||null,labels:account?.labels||[],people:account?.people||[],albums:albums?.albums||[],removals:removals?.removals||[],
-   details:openAlbum?{[open]:openAlbum.album}:{},storage:u.section==='storage'?storage?.storage||null:undefined,notifications:u.section==='activity'?notifications?.notifications||[]:undefined};
+   details:openAlbum?{[open]:openAlbum.album}:{},storage:storage?.storage||null,notifications:u.section==='activity'?notifications?.notifications||[]:undefined};
   const puts=await Promise.all(missing(u.section).map(f=>f(r)));
   for(const put of puts)put();
   const consistent=versions.every(v=>same(v,versions[0]));
@@ -700,6 +949,49 @@ let opening=null;
 try{if(!sessionStorage.getItem('fernshelf-selected'))opening=true;}catch{}
 const opened=()=>{opening=null;delete config.sort;};
 
+// ---------- the page frame ----------
+// The shared Host draws the sidebar, the search box and a Refresh button. Fernshelf arranges them as
+// the reference products do: a wide search pill with a Filters button, Refresh as an icon, the
+// Activity bell and the account's initials at the top right; in the sidebar a "Library" label, the
+// three most recent albums under Albums and the storage meter at the bottom of every page; on a
+// phone one top bar with a menu button that opens the navigation as a drawer.
+let shellReady=false;
+function decorateShell(){
+ const bar=document.querySelector('.toolbar'),search=searchBox();
+ if(!shellReady&&bar&&search){
+  shellReady=true;
+  search.placeholder='Search your photos';
+  const refresh=[...bar.querySelectorAll('button')].find(b=>b.textContent==='Refresh');
+  if(refresh){refresh.textContent='↻';refresh.setAttribute('aria-label','Refresh');refresh.title='Refresh';refresh.classList.add('fs-icon-button');}
+  const pill=el('div',{class:'fs-search'},el('span',{class:'fs-search-icon','aria-hidden':'true'},'⌕'));
+  search.replaceWith(pill);pill.append(search,el('button',{type:'button',class:'fs-filter-button',title:'Search filters','aria-label':'Search filters',onclick:()=>filterPanel()},'⚲ Filters'));
+  const menu=el('button',{type:'button',class:'fs-icon-button fs-menu-button','aria-label':'Menu',title:'Menu',onclick:()=>document.body.classList.toggle('fs-drawer')},'☰');
+  const brand=el('span',{class:'fs-bar-brand','aria-hidden':'true'},'❦');
+  bar.prepend(menu,brand);
+  bar.append(el('button',{type:'button',class:'fs-icon-button fs-bell','aria-label':'Activity',title:'Activity',onclick:()=>{closeViewer();return ui.navigate('activity').catch(fail);}},'✉'),el('span',{class:'avatar small fs-me','aria-hidden':'true'}));
+  document.querySelector('.sidebar')?.addEventListener('click',e=>{if(e.target.closest('nav button'))document.body.classList.remove('fs-drawer');});
+  document.querySelector('.app-shell')?.append(el('div',{class:'fs-scrim',onclick:()=>document.body.classList.remove('fs-drawer')}));
+ }
+ const me=document.querySelector('.fs-me');if(me&&A.account){me.textContent=initials(A.account.display_name);me.title=A.account.display_name;}
+ const foot=document.querySelector('.sidebar-foot');if(!foot)return;
+ const s=A.storage;
+ if(!s){foot.replaceChildren(el('div',{class:'fs-storage-foot'},el('strong',{},A.account?.display_name||''),el('small',{},A.account?.plan||'')));return;}
+ const meter=el('span',{class:'fs-thin-meter','aria-hidden':'true'},el('span',{}));meter.firstChild.style.width=Math.min(100,s.used_bytes/s.quota_bytes*100)+'%';
+ foot.replaceChildren(el('button',{type:'button',class:'fs-storage-foot',title:'Open storage',onclick:()=>{closeViewer();return ui.navigate('storage').catch(fail);}},
+  el('strong',{},'Storage'),el('small',{},size(s.used_bytes)+' of '+size(s.quota_bytes)+' used'),meter));
+}
+function decorateNav(u){
+ const nav=document.querySelector('.sidebar nav');if(!nav)return;
+ const buttons=[...nav.querySelectorAll(':scope > button')],at=label=>buttons.find(b=>b.querySelector('span:nth-child(2)')?.textContent===label);
+ const fav=at('Favourites');if(fav)nav.insertBefore(el('p',{class:'fs-nav-label'},'Library'),fav);
+ const albums=at('Albums');
+ if(albums&&A.albums){
+  const open=u.section.startsWith('album:')?u.section.slice(6):null,box=el('div',{class:'fs-nav-albums'});
+  for(const a of recentAlbums())box.append(el('button',{type:'button',class:'fs-nav-album','data-nav-album':a.id,'aria-current':a.id===open?'page':false,title:a.title,onclick:()=>openAlbum(a.id).catch(fail)},cover(a,{small:true}),el('span',{},a.title)));
+  albums.after(box);
+ }
+}
+
 // ---------- App configuration for the shared mount ----------
 export const config={
  id:'fernshelf',title:'Fernshelf',description:'Your photo library: albums, sharing, removal requests, storage and trash.',
@@ -715,8 +1007,7 @@ export const config={
   loadingView=true;seen=null;queue.length=0;covers.clear();
   try{await loadView(u);}finally{loadingView=false;}
   if(opening===true){opening=u.records.find(r=>r.state==='active'&&!r.archived&&r.has_file)?.id||null;if(!opening)opened();}
-  const foot=document.querySelector('.sidebar-foot');
-  if(foot&&A.account)foot.replaceChildren(el('span',{class:'avatar small','aria-hidden':'true'},A.account.display_name.split(' ').map(x=>x[0]).join('').slice(0,2)),el('div',{},el('strong',{},A.account.display_name),el('small',{},A.account.plan)));
+  decorateShell();
   return A;
  },
  sections:u=>{
@@ -725,7 +1016,8 @@ export const config={
   const open=u.section.startsWith('album:')&&A.albums?.find(a=>a.id===u.section.slice(6)&&!a.deleted_at),openDetails=open&&A.details[open.id];
   const pendingCount=A.removals?.filter(r=>r.state==='pending').length||0;
   return [
-   {id:'photos',label:'Photos',symbol:'▦',filter:i=>i.state==='active'&&!i.archived},
+   // While searching with "Archived only", archived items are the results the Photos view shows.
+   {id:'photos',label:'Photos',symbol:'▦',filter:i=>i.state==='active'&&(!i.archived||(!!filters.archived&&searching()))},
    {id:'favorites',label:'Favourites',symbol:'♥',filter:i=>i.state==='active'&&i.favorite},
    {id:'albums',label:'Albums',symbol:'▣',filter:()=>false,count:false},
    ...(open?[{id:u.section,label:open.title,symbol:'↳',filter:i=>!!openDetails?.entries.some(e=>e.id===i.id)}]:[]),
@@ -745,6 +1037,7 @@ export const config={
    return el('div',{class:'empty'},el('p',{},'Loading…'));
   }
   document.body.dataset.view=['albums','sharing','requests','storage','activity'].includes(s)?'overview':'items';
+  decorateNav(u);document.body.classList.remove('fs-drawer');
   if(s==='albums')return albumsView();
   if(s.startsWith('album:'))return albumView(s.slice(6));
   if(s==='sharing')return sharingView();
@@ -764,56 +1057,126 @@ export const config={
 // App styles are added to the shared stylesheet through the CSS object model (no inline styles,
 // no extra file route), scoped to this App's body.
 const RULES=`
-body[data-app=fernshelf]{--accent:#2f7d6d;--soft:#e9f5f1}
-body[data-app=fernshelf] .sidebar{background:#f1f6f4}
-body[data-app=fernshelf] .workspace{grid-template-columns:minmax(0,1fr) 390px}
+body[data-app=fernshelf]{--accent:#2f6f8f;--soft:#e7f1f6;--row:160px}
+html.fs-locked,html.fs-locked body{overflow:hidden;height:100vh}
+html.fs-locked .app-shell{height:100vh;overflow:hidden}
+body[data-app=fernshelf] .sidebar{background:#fff;gap:18px}
+body[data-app=fernshelf] .sidebar nav{gap:2px}
+body[data-app=fernshelf] .sidebar nav button{border-radius:0 22px 22px 0;margin-left:-16px;padding-left:29px}
+body[data-app=fernshelf] .sidebar nav button[aria-current=page]{background:var(--soft)}
+body[data-app=fernshelf] .workspace{grid-template-columns:minmax(0,1fr) 380px}
 body[data-app=fernshelf] .detail-actions{display:none}
 body[data-app=fernshelf][data-view=overview] .collection-count{display:none}
 body[data-app=fernshelf] #records{padding-bottom:30px}
 body[data-app=fernshelf] [hidden]{display:none!important}
+body[data-app=fernshelf] .toolbar{gap:12px;height:72px}
+body[data-app=fernshelf] .toolbar button{margin-left:0}
+.fs-menu-button,.fs-bar-brand{display:none}
+.fs-search{flex:1;display:flex;align-items:center;gap:6px;max-width:760px;background:#eef1f5;border-radius:24px;padding:0 6px 0 16px}
+.fs-search input{flex:1;background:transparent!important;max-width:none!important;padding:12px 4px!important}
+.fs-search-icon{color:#5d6b7e;font-size:18px}
+.fs-filter-button{border:0!important;background:transparent;color:#3f4d60!important;font-size:12px;padding:8px 12px;border-radius:18px}
+.fs-filter-button:hover{background:#e1e6ed}
+.fs-icon-button{border:0;background:transparent;font-size:18px!important;width:40px;height:40px;border-radius:50%;padding:0;color:#3f4d60!important;margin-left:auto}
+.fs-icon-button:hover{background:#eef1f5}
+.fs-bell{margin-left:0;font-size:16px!important}
+.fs-me{width:36px;height:36px;font-size:13px;background:#f0b429;color:#fff;flex-shrink:0}
+.fs-nav-label{font-size:11px;color:#6b7788;margin:14px 0 4px 13px}
+.fs-nav-albums{display:flex;flex-direction:column;gap:1px;margin:0 0 4px}
+body[data-app=fernshelf] .sidebar nav .fs-nav-album{padding:5px 10px 5px 46px;font-size:12px;gap:8px}
+.fs-nav-album span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-media.small{position:relative!important;width:24px;height:24px;flex:0 0 24px;border-radius:4px;aspect-ratio:auto!important;margin:0!important}
+.fs-media.small .fs-glyph{font-size:11px}
+.fs-storage-foot{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:0;background:#f4f6f8;border-radius:12px;padding:12px 14px}
+.fs-storage-foot strong{font-size:12px}.fs-storage-foot small{font-size:11px;color:#5d6b7e}
+.fs-thin-meter{display:block;height:4px;border-radius:2px;background:#dfe4ea;overflow:hidden;margin-top:4px}
+.fs-thin-meter span{display:block;height:100%;background:var(--accent)}
+body[data-app=fernshelf] .sidebar-foot{border-top:0;padding:8px 0 0}
 .fs-pane{display:flex;flex-direction:column;gap:6px}
 .fs-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 22px 6px;flex-wrap:wrap}
 .fs-head>p{font-size:12px;max-width:640px}
+.fs-banner{font-size:13px!important;color:#6b7788;max-width:none!important;flex-basis:100%;padding:4px 0 2px}
 .fs-pad{padding:0 22px}
 .fs-bulk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .fs-bulk button,.fs-toolbar button{font-size:12px;padding:6px 11px}
-.fs-bulk strong{font-size:12px;margin-right:4px}
+.fs-bulk strong{font-size:13px;margin-right:4px}
+.picking .fs-bulk{background:var(--soft);border-radius:22px;padding:4px 10px;flex-basis:100%}
 button.quiet{border-color:transparent;background:transparent;color:#5d6b7e}
 button.danger{color:#b4473a}
 button.primary.danger{background:#b4473a;border-color:#b4473a;color:#fff}
 button.on{color:#c2416b;border-color:#f0c6d4;background:#fff5f8}
 .fs-month{font-size:13px;font-weight:650;padding:16px 22px 8px;color:#38475a}
-.fs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:4px;padding:0 22px}
-.fs-grid.small{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));padding:0;margin:10px 0}
-.fs-grid.compact{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));padding:0;max-height:52vh;overflow:auto;margin-top:10px}
-.fs-tile,body[data-app=fernshelf] .record.fs-tile{position:relative;display:block;width:100%;aspect-ratio:1/1;padding:0;border:0;border-radius:6px;overflow:hidden;background:#eef1f4}
-body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:0 0 0 3px var(--accent);background:#eef1f4}
-.fs-tile:hover .fs-media{filter:brightness(.94)}
-.fs-media{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;background:linear-gradient(135deg,hsl(var(--h) 38% 88%),hsl(calc(var(--h) + 40) 30% 80%));color:hsl(var(--h) 25% 40%)}
+.fs-grid-rail{display:grid;grid-template-columns:minmax(0,1fr) 44px}
+.fs-rail{position:sticky;top:8px;align-self:start;display:flex;flex-direction:column;gap:1px;max-height:calc(100vh - 20px);overflow:auto;padding:4px 0}
+.fs-rail button{border:0;background:transparent;padding:1px 2px;font-size:10px;color:#6b7788;display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.fs-rail button strong{font-size:11px;color:#2d3a4b;margin-top:6px}
+.fs-rail button:hover span{color:var(--accent)}
+.fs-days{display:flex;flex-wrap:wrap;gap:14px 8px;padding:0 22px;align-items:flex-start}
+.fs-day{flex:0 1 calc(var(--w) * var(--row) + 4px * var(--n));min-width:0;max-width:100%;display:flex;flex-direction:column;gap:6px}
+.fs-day.wide{flex-basis:100%}
+.fs-day-head{display:flex;flex-direction:column;font-size:13px;font-weight:600;color:#1f2b3a;min-height:34px;justify-content:flex-end;white-space:nowrap;overflow:hidden}
+.fs-day-head span{overflow:hidden;text-overflow:ellipsis}
+.fs-info-toggle{font:italic 700 18px Georgia,serif!important;border:2px solid #fff!important}
+.fs-day-head small{font-size:11px;font-weight:400;color:#6b7788;overflow:hidden;text-overflow:ellipsis}
+.fs-day-tiles{display:flex;flex-wrap:wrap;gap:4px}
+.fs-day-tiles::after{content:'';flex:9999 1 0}
+.fs-tile,body[data-app=fernshelf] .record.fs-tile{position:relative;display:block;flex:var(--a,1) 1 calc(var(--a,1) * var(--row));height:var(--row);max-width:100%;min-width:60px;padding:0;border:0;border-radius:0;overflow:hidden;background:#e9edf1}
+.fs-days.flat .fs-tile{max-width:calc(var(--a,1) * var(--row) * 1.6)}
+body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent)}
+.fs-tile:hover .fs-media img,.fs-tile:focus-visible .fs-media img{filter:brightness(.88)}
+.fs-tile:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.fs-media{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:6px;background:#e9edf1;color:#8a96a6}
+.fs-media.pending{background:#eef1f4}
 .fs-media img{width:100%;height:100%;object-fit:cover;display:block}
-.fs-media .fs-glyph{font-size:22px;opacity:.65}
-.fs-caption{position:absolute;left:6px;right:6px;top:6px;font-size:10px;line-height:1.3;color:hsl(var(--h) 25% 30%);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left}
+.fs-media.loaded{display:block}
+.fs-head select{width:auto;padding:6px 10px;font-size:12px}
+.fs-media .fs-glyph{font-size:18px;opacity:.7}
 .fs-media.large{position:relative;aspect-ratio:4/3;border-radius:10px;margin:14px 0 18px}
-.fs-media.large img{object-fit:contain;background:#1f2a33;image-rendering:auto}
+.fs-media.large img{object-fit:contain;background:#1b2229}
 .fs-media.large small{font-size:12px;color:inherit}
-.fs-media.empty-album{position:relative;aspect-ratio:4/3;background:#eef2f1;--h:160}
-.fs-marks{position:absolute;left:5px;bottom:5px;display:flex;gap:3px;flex-wrap:wrap;pointer-events:none}
+.fs-media.empty-album{position:relative;aspect-ratio:1/1;background:#eef1f4}
+.fs-marks{position:absolute;left:6px;bottom:5px;display:flex;gap:3px;align-items:center;pointer-events:none}
+.fs-heart{color:#fff;font-size:17px;text-shadow:0 1px 3px #0009;line-height:1}
+.fs-media.none ~ .fs-marks .fs-heart{color:#c2416b;text-shadow:none}
+.fs-corner{position:absolute;right:6px;top:5px;pointer-events:none}
 .fs-badge{display:inline-block;font-size:10px;line-height:1.4;padding:1px 6px;border-radius:9px;background:#ffffffd9;color:#38475a;font-weight:600}
-.fs-badge.fav{color:#c2416b}.fs-badge.shared{background:var(--soft);color:var(--accent)}.fs-badge.link{background:#fff4dc;color:#8a5b00}
+.fs-badge.stack,.fs-badge.video{background:#0000;color:#fff;text-shadow:0 1px 3px #000c;font-size:11px;padding:0}
+.fs-media.none ~ .fs-corner .fs-badge.stack,.fs-media.none ~ .fs-corner .fs-badge.video{color:#4a5668;text-shadow:none}
+.fs-badge.days{background:#1f2b3acc;color:#fff}.fs-badge.urgent{background:#b4473a;color:#fff}
+.fs-badge.shared{background:var(--soft);color:var(--accent)}.fs-badge.link{background:#fff4dc;color:#8a5b00}
 .fs-badge.member{background:#24323fcc;color:#fff}
 .fs-badge.pending{background:#fff1d6;color:#8a5b00}.fs-badge.honored{background:var(--soft);color:var(--accent)}.fs-badge.declined{background:#fbe9e7;color:#a2392d}.fs-badge.withdrawn{background:#eef0f3;color:#68758a}
-.fs-check{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;background:#00000033;color:transparent;font-size:12px;line-height:16px;text-align:center;display:none}
-.picking .fs-check,dialog .fs-check{display:block}
-.picking .fs-caption,dialog .fs-caption{right:30px}
-.fs-tile.chosen .fs-check{background:var(--accent);color:#fff}
-.fs-tile.chosen .fs-media{transform:scale(.9);border-radius:6px}
-.fs-albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:18px;padding:6px 22px 24px}
-.fs-album-card{display:flex;flex-direction:column;gap:4px;padding:0;border:0;background:transparent;text-align:left}
-.fs-album-card .fs-media{position:relative;aspect-ratio:4/3;border-radius:10px;margin-bottom:6px;overflow:hidden}
-.fs-album-card strong{font-size:14px}.fs-album-card small{font-size:12px}
+.fs-check{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#0003;color:transparent;font-size:12px;line-height:18px;text-align:center;opacity:0;box-shadow:0 0 3px #0006;cursor:pointer}
+.fs-tile:hover .fs-check,.fs-tile:focus-visible .fs-check,.fs-tile:focus-within .fs-check,.picking .fs-check,dialog .fs-check{opacity:1}
+.fs-tile.chosen .fs-check{background:var(--accent);color:#fff;opacity:1}
+.fs-tile.chosen .fs-media{transform:scale(.88);border-radius:6px}
+.fs-tile.contribution .fs-marks{left:6px;bottom:6px}
+.fs-grid.compact{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px;padding:0;max-height:52vh;overflow:auto;margin-top:10px}
+.fs-grid.compact .fs-tile{height:auto;aspect-ratio:1/1}
+.fs-grid.small{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0;--row:72px}
+.fs-albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px;padding:6px 22px 24px}
+.fs-albums.compact{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.fs-album-card{display:flex;flex-direction:column;gap:3px;padding:0;border:0;background:transparent;text-align:left}
+.fs-album-card .fs-media{position:relative;aspect-ratio:1/1;border-radius:12px;margin-bottom:6px;overflow:hidden}
+.fs-album-card strong{font-size:14px}.fs-album-card small{font-size:12px;color:#5d6b7e}
+.fs-range{color:#38475a!important}
 .fs-album-state{display:flex;gap:4px;flex-wrap:wrap}
+.fs-seg{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.fs-seg button{border:0;border-radius:0;padding:6px 14px;font-size:12px;background:#fff}
+.fs-seg button[aria-pressed=true]{background:var(--soft);color:var(--accent);font-weight:600}
 .fs-album-head{display:flex;justify-content:space-between;gap:14px;padding:4px 22px 10px;flex-wrap:wrap;align-items:flex-start}
-.fs-album-meta{font-size:12px;color:var(--muted);margin:6px 0 0}
+.fs-album-title{font-size:40px;font-weight:500;color:var(--accent);line-height:1.15;margin:4px 0 6px}
+.fs-album-meta{font-size:13px;color:#5d6b7e;margin:0 0 8px}
+.fs-faces{display:flex;gap:4px;align-items:center}
+.fs-faces .avatar.invited{opacity:.55}
+.fs-invite{border:1px dashed #9aa6b5;background:#fff;color:#4a5668;cursor:pointer}
+.fs-more{position:relative}
+.fs-more>summary{list-style:none;cursor:pointer;padding:5px 12px;border-radius:16px;font-size:16px;color:#3f4d60}
+.fs-more>summary::-webkit-details-marker{display:none}
+.fs-more>summary:hover{background:#eef1f5}
+.fs-menu{position:absolute;right:0;top:34px;z-index:5;display:flex;flex-direction:column;min-width:170px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 30px #0f233533;padding:6px}
+.fs-menu button{text-align:left;border:0;background:transparent}
+.fs-menu button:hover{background:#f2f5f8}
 .fs-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .fs-sharing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 22px 14px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fbfcfc}
 .fs-sharing h3,.fs-photo section>h3,.fs-dialog h3{font-size:12px;color:#5f6d80;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em}
@@ -821,6 +1184,7 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:0 0 0 3px
 .fs-person{display:flex;align-items:center;gap:10px;font-size:12px}
 .fs-person>div{min-width:0;flex:1}.fs-person small{font-size:11px}
 .fs-row-actions{display:flex;gap:2px}.fs-row-actions button{font-size:11px;padding:3px 7px}
+.fs-role{border:1px solid var(--line)!important;border-radius:14px}
 .fs-link-icon{background:#fff4dc;color:#8a5b00}
 .fs-cards{display:grid;gap:12px;padding:0 22px 24px}
 .fs-pane>.fs-card{margin:0 22px}
@@ -831,44 +1195,128 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:0 0 0 3px
 .fs-card.request.pending{border-color:#f0d9a8;box-shadow:0 2px 10px #c4912a14}
 .fs-card time{font-size:11px;color:var(--muted);white-space:nowrap}
 .fs-card p{font-size:13px}
-.fs-grid.small .fs-chip{grid-column:span 2}
+.fs-grid.small .fs-chip{flex-basis:100%}
 .fs-chip{display:inline-block;font-size:11px;background:#f1f3f6;border-radius:6px;padding:4px 8px}
+.fs-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fs-filter-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;background:var(--soft);color:var(--accent);border-radius:16px;padding:4px 6px 4px 12px}
 .fs-list{margin:4px 0;padding-left:18px;font-size:12px;display:grid;gap:3px}
 .fs-meter{display:flex;height:12px;border-radius:7px;background:#e8ecef;overflow:hidden;margin:6px 0}
 .fs-meter .used{background:var(--accent)}.fs-meter .trash{background:#e0a33b}
 .fs-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin:8px 0}
 .fs-stats div{background:#f7f9fa;border-radius:8px;padding:8px 10px}.fs-stats strong{font-size:13px}
-.fs-photo{padding:20px 24px 40px!important}
-.fs-photo h2{font-size:21px;margin-top:4px}
-.fs-photo section{margin-top:22px}
+.fs-usage{border-collapse:collapse;font-size:12px;width:100%;max-width:560px}
+.fs-usage th,.fs-usage td{text-align:right;padding:5px 10px;border-bottom:1px solid var(--line)}
+.fs-usage th:first-child{text-align:left}
+.fs-compare{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.fs-compare-copy{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.fs-compare-copy .fs-media{position:relative;aspect-ratio:4/3;border-radius:8px}
+.fs-photo{padding:18px 22px 40px!important}
+.fs-photo h2{font-size:19px;margin-top:4px}
+.fs-photo section{margin-top:20px}
+.fs-actions{gap:4px}
 .fs-when{color:#5d6b7e;font-size:13px;margin-top:4px}
+.fs-details .fs-detail-line{display:flex;gap:12px;align-items:flex-start;margin:8px 0;font-size:13px}
+.fs-detail-line>div{display:flex;flex-direction:column;min-width:0}
+.fs-detail-line strong{font-weight:500;overflow-wrap:anywhere}.fs-detail-line small{font-size:12px;color:#5d6b7e}
+.fs-icon{width:20px;text-align:center;color:#5d6b7e;font-size:15px}
 .fs-warning{margin-top:12px;padding:10px 12px;border-radius:8px;background:#fff6e5;color:#7a5200;font-size:12px}
 .fs-people-tags{align-items:center}
 .fs-people-tags .tag{font-size:12px;display:inline-flex;align-items:center;gap:4px}
 .fs-people-tags select{width:auto;padding:4px 8px;font-size:12px;border-radius:6px}
 .fs-x{border:0;background:transparent;padding:0 2px;color:inherit;font-size:13px;line-height:1}
 .fs-versions{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-size:12px}
-.fs-versions li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-radius:8px;background:#f7f9fa}
-.fs-versions li.current{background:var(--soft)}
-.fs-versions li span:first-child{flex:1}
+.fs-versions li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:8px;background:#f7f9fa}
+.fs-versions li.current{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}
+.fs-versions li span:nth-child(2){flex:1}
+.fs-thumb{position:relative;width:48px;height:48px;flex:0 0 48px;border-radius:6px;overflow:hidden}
 .fs-versions button{font-size:11px;padding:2px 7px}
 .fs-link{border:0;background:transparent;padding:0;color:var(--accent);font-weight:600}
+.fs-appears{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fs-album-row{display:flex;gap:10px;align-items:center;text-align:left;font-weight:400;color:inherit}
+.fs-album-row .fs-media.small{width:40px;height:40px;flex-basis:40px;border-radius:6px}
+.fs-album-row span{display:flex;flex-direction:column}.fs-album-row strong{font-size:13px;color:#1f2b3a}.fs-album-row small{font-size:11px;color:#5d6b7e}
 .fs-surface{display:flex;flex-direction:column;padding:8px 10px;border-radius:8px;background:#f7f9fa;margin:6px 0;font-size:12px}
 .fs-exposure p{font-size:13px;margin:4px 0}
 .fs-history summary{cursor:pointer;font-size:12px;color:#5f6d80;margin-top:22px}
 .fs-earlier summary{cursor:pointer;font-size:13px;font-weight:600;color:#38475a;padding:6px 0}
 .fs-cards.nested{padding:8px 0 0}
-.fs-choices{display:grid;gap:6px}
-.fs-choice{display:flex;justify-content:space-between;align-items:center;text-align:left}
-.fs-choice small{font-size:11px}
+.fs-choices{display:grid;gap:4px}
+.fs-choices h3{margin:10px 0 2px}
+.fs-choice{display:flex;gap:12px;align-items:center;text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:8px}
+.fs-choice:hover{background:#f2f5f8}
+.fs-choice .fs-media{position:relative;inset:auto;width:40px;height:40px;flex:0 0 40px;border-radius:6px;aspect-ratio:auto;margin:0}
+.fs-choice-text{display:flex;flex-direction:column}.fs-choice small{font-size:11px;color:#5d6b7e}
+.fs-plus{font-size:20px;color:var(--accent)!important}
 .fs-dialog.wide{max-width:820px}
 .fs-dialog-body{display:flex;flex-direction:column;gap:6px}
 .fs-dialog .fs-media.large{max-height:260px}
 .fs-check-line{display:flex;gap:8px;align-items:flex-start;font-size:13px}
 .fs-check-line input{width:auto;margin-top:3px}
+.fs-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fs-presets{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 6px}
+.fs-preset{font-size:12px;padding:3px 10px;border-radius:14px;border:1px solid var(--accent);color:var(--accent);background:#fff}
+.fs-preset[aria-pressed=true]{background:var(--soft)}
+.fs-empty-card{margin:20px auto;max-width:480px;background:#f7f8fa;border-radius:20px;padding:34px 24px!important;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.fs-empty-art{font-size:46px;color:#a3adb9;line-height:1}
+.fs-toasts{position:fixed;top:14px;right:14px;z-index:30;display:flex;flex-direction:column;gap:8px;max-width:360px}
+.fs-toast{display:flex;gap:10px;align-items:flex-start;background:#fff;border-left:4px solid #b4473a;border-radius:8px;box-shadow:0 8px 30px #0f233540;padding:10px 12px;font-size:13px}
+dialog.fs-viewer{max-width:none;max-height:none;width:100vw;height:100vh;margin:0;padding:0;border:0;border-radius:0;background:#000;display:flex;overflow:hidden}
+dialog.fs-viewer::backdrop{background:#000}
+.fs-vmain{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+.fs-stage{position:absolute;inset:56px 60px 16px}
+.fs-stage .fs-media.large{position:absolute;inset:0;aspect-ratio:auto;margin:0;border-radius:0;background:#000;color:#8a96a6}
+.fs-stage .fs-media.large img{background:#000}
+.fs-vtop{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:10px;padding:0 10px;color:#fff;z-index:2}
+.fs-vtitle{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
+.fs-vbtn{border:0;background:transparent;color:#fff;font-size:22px;width:42px;height:42px;border-radius:50%;padding:0;line-height:1}
+.fs-vbtn:hover{background:#ffffff22}
+.fs-vbtn:disabled{opacity:.25}
+.fs-back{border:2px solid #fff}
+.fs-prev,.fs-next{position:absolute;top:50%;transform:translateY(-50%);font-size:36px;z-index:2}
+.fs-prev{left:8px}.fs-next{right:8px}
+dialog.fs-viewer .detail{width:380px;flex:0 0 380px;background:#fff;overflow:auto;height:100vh}
+dialog.fs-viewer.no-info .detail{display:none}
+dialog.fs-viewer .fs-photo>.fs-media.large{display:none}
 @media(max-width:1150px){body[data-app=fernshelf] .workspace{grid-template-columns:minmax(0,1fr) 330px}.fs-sharing{grid-template-columns:1fr}}
-@media(max-width:900px){body[data-app=fernshelf] .workspace{grid-template-columns:minmax(0,1fr)}body[data-app=fernshelf] .detail{border-top:1px solid var(--line)}}
-@media(max-width:760px){body[data-app=fernshelf] .sidebar nav{flex-wrap:wrap;overflow:visible}body[data-app=fernshelf] #records{max-height:62vh}.fs-grid{grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:3px;padding:0 12px}.fs-head,.fs-album-head,.fs-cards,.fs-albums{padding-left:14px;padding-right:14px}.fs-sharing{margin:0 14px 12px}.fs-pane>.fs-card{margin:0 14px}.fs-albums{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fs-month{padding:12px 14px 6px}.fs-photo{padding:16px 16px 30px!important}}
+@media(max-width:900px){body[data-app=fernshelf] .workspace{grid-template-columns:minmax(0,1fr)}body[data-app=fernshelf] .workspace>.detail{display:none}}
+@media(max-width:760px){
+body[data-app=fernshelf]{--row:118px}
+body[data-app=fernshelf] .sidebar{position:fixed;left:0;top:0;bottom:0;width:270px;z-index:20;transform:translateX(-105%);transition:transform .18s;overflow:auto;padding:16px 14px;border-right:1px solid var(--line);box-shadow:0 0 40px #0003}
+body.fs-drawer[data-app=fernshelf] .sidebar{transform:none}
+body[data-app=fernshelf] .sidebar nav{flex-direction:column;overflow:visible}
+body[data-app=fernshelf] .sidebar nav button{white-space:normal;font-size:13px;padding:9px 13px;margin-left:0;border-radius:22px}
+body[data-app=fernshelf] .sidebar nav .fs-nav-album{padding:5px 10px 5px 30px}
+body[data-app=fernshelf] .sidebar>.actions{flex-direction:column}
+body[data-app=fernshelf] .sidebar-foot{display:flex}
+.fs-scrim{display:none}
+body.fs-drawer .fs-scrim{display:block;position:fixed;inset:0;background:#20314d55;z-index:19}
+body[data-app=fernshelf] .toolbar{height:58px;padding:8px 10px;gap:6px;position:sticky;top:0;background:#fff;z-index:10}
+.fs-menu-button,.fs-bar-brand{display:inline-grid;place-items:center}
+.fs-menu-button{margin-left:0}
+.fs-bar-brand{font-size:20px;color:var(--accent)}
+.fs-search{padding:0 4px 0 10px}
+.fs-search input{font-size:13px;padding:9px 2px!important;min-width:0}
+.fs-filter-button{padding:6px 8px;font-size:0!important}.fs-filter-button::before{content:'⚲';font-size:15px}
+.fs-icon-button[aria-label=Refresh]{display:none}
+.fs-me{width:32px;height:32px}
+body[data-app=fernshelf] #records{max-height:none;overflow:visible}
+body[data-app=fernshelf] .workspace>.detail{display:none}
+body[data-app=fernshelf] .collection{border-bottom:0}
+.fs-days{padding:0 4px;gap:10px 4px}.fs-day-tiles{gap:2px}
+.fs-grid-rail{grid-template-columns:minmax(0,1fr)}.fs-rail{display:none}
+.fs-head,.fs-album-head,.fs-cards,.fs-albums{padding-left:12px;padding-right:12px}
+.fs-sharing{margin:0 12px 12px}.fs-pane>.fs-card{margin:0 12px}
+.fs-albums{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fs-album-title{font-size:30px}
+.fs-month{padding:12px 12px 6px}
+.fs-photo{padding:16px 16px 30px!important}
+.fs-stage{inset:56px 0 10px}
+.fs-prev,.fs-next{font-size:30px}
+dialog.fs-viewer .detail{position:absolute;inset:0;width:auto;height:auto;z-index:3}
+dialog.fs-viewer:not(.no-info) .fs-vtop{z-index:4;background:#fff;color:#1f2b3a}
+dialog.fs-viewer:not(.no-info) .fs-vtop .fs-vbtn{color:#1f2b3a;border-color:#1f2b3a}
+dialog.fs-viewer:not(.no-info) .detail{top:56px}
+}
 `;
 function addStyles(){
  const sheet=[...document.styleSheets].find(s=>s.href&&new URL(s.href).pathname==='/shared/style.css');
