@@ -192,3 +192,30 @@ test('a pending return from a cancelled job prevents production on a replacement
   f.call('ticket.approve',{job_id:id,ticket_revision:1});
   rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
 });
+test('invoice uses completed production scope and settlement does not imply delivery',()=>{
+  const f=fixture(),id=repaired(f);
+  const o=f.call('invoice.get',{job_id:id}).obligations[0];
+  assert.equal(o.amount_cents,6500);assert.equal(o.status,'due');
+  rejectUnchanged(f,()=>f.event('charge.settle',{obligation_kind:'repair_invoice',amount_cents:1}),'version_conflict');
+  f.event('charge.settle',{obligation_kind:'repair_invoice'});
+  assert.equal(f.call('invoice.get',{job_id:id}).obligations[0].status,'settled');
+  assert.equal(f.data.items[0].custody,'workshop');
+  const settled=f.data;f.event('charge.settle',{obligation_kind:'repair_invoice'});assert.deepEqual(f.data,settled);
+});
+test('no bill is invented for quote acceptance or cancelled pre-start intake',()=>{
+  const f=fixture(),id=accepted(f);assert.deepEqual(f.call('invoice.get',{job_id:id}).obligations,[]);
+  f.call('ticket.cancel',{job_id:id,ticket_revision:1});intake(f);
+  rejectUnchanged(f,()=>f.event('charge.settle',{obligation_kind:'repair_invoice'}),'no_match');
+});
+test('settlements retain terminal job identity instead of selecting a new active job',()=>{
+  const f=fixture(),id=repaired(f);const d=f.data;d.jobs[0].status='closed';f.replace(d);
+  const next=intake(f);assert.notEqual(id,next);
+  rejectUnchanged(f,()=>f.event('charge.settle',{obligation_kind:'repair_invoice',job_id:next}),'version_conflict');
+  f.event('charge.settle',{obligation_kind:'repair_invoice'});
+  assert.equal(f.data.jobs[0].obligations[0].status,'settled');assert.equal(f.data.jobs[1].status,'intake');
+});
+test('settled plus unpaid obligations in the same episode are ambiguous, never double charged',()=>{
+  const f=fixture();repaired(f);f.event('charge.settle',{obligation_kind:'repair_invoice'});
+  const d=f.data,other=structuredClone(d.jobs[0]);other.id='another-job';other.obligations[0].id='another-invoice';other.obligations[0].status='due';other.obligations[0].settled_at=null;d.jobs.push(other);f.replace(d);
+  rejectUnchanged(f,()=>f.event('charge.settle',{obligation_kind:'repair_invoice'}),'ambiguous_match');
+});

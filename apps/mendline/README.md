@@ -26,6 +26,14 @@ parts or deliveries. Destination edits require the current booking revision and 
 at collection. An item with a pending return cannot start another production job.
 The minimal fixture starts with workshop custody; inbound transport is still pending.
 
+Production completion creates a USD invoice from the approved production scope.
+Charge settlement resolves the unique recorded invoice across all jobs in the
+item/episode, including closed jobs and already-settled invoices. An ambiguous
+selector rejects rather than charging a different job; amount/ID assertions must
+match. Settlements are idempotent at the obligation level and prove neither
+delivery nor material correctness. Pre-start cancellation incurs no repair charge
+in this slice; disclosed assessment/after-start fees and refunds remain pending.
+
 Implementation decisions addressing the November 30 review:
 
 - Intake accepts only items already in the seed. It creates jobs, not new item
@@ -46,6 +54,6 @@ adapter. Notifications are not yet implemented or published.
 
 Still required for full approved delivery: schemas/manifest/tool declarations and
 real MCP verification; after-start
-hold/fees; inbound custody and missing-material recovery, invoices,
+hold/fees; inbound custody and missing-material recovery,
 refunds and cases; host-published Mail and Notes/Calendar demonstrations; six GUI
 workflows; full synthetic dataset, original PNG assets, provenance and evidence.

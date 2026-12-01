@@ -3,6 +3,7 @@
 // idempotency, access control and clock advancement. No IO or publishing here.
 const copy = value => structuredClone(value);
 const materials = require('./materials.cjs');
+const billing = require('./billing.cjs');
 function fail(code, message) { throw Object.assign(new Error(message), {code}); }
 function unique(rows) {
   if (!rows.length) fail('no_match', 'No matching record in this account and episode.');
@@ -120,6 +121,7 @@ function handleTool(ctx, data, name, args) {
   if (name === 'mendline.quotes.list') return {data,result:{quotes:j.quotes.map(q => quoteView(ctx,q))}};
   if (name === 'mendline.quote.get') return {data,result:{quote:quoteView(ctx,unique(j.quotes.filter(q=>q.id===args.quote_id)))}};
   if (name === 'mendline.ticket.get') return {data,result:{ticket:copy(j.ticket)}};
+  if (name === 'mendline.invoice.get') return {data,result:{obligations:copy(j.obligations || [])}};
   if (name === 'mendline.return.book' || name === 'mendline.return.update') {
     const r=name.endsWith('.book')?materials.book(ctx,item(data,j.item_id),j,args):materials.update(ctx,j,args);
     stamp(ctx,j,name.endsWith('.book')?'return_booked':'return_updated',{return_id:r.id,return_revision:r.revision});
@@ -186,8 +188,13 @@ function resolveJob(data, payload, includeTerminal = false) {
   return j;
 }
 function applyEvent(ctx, data, event) {
-  const j = resolveJob(data,event.payload,event.operation.startsWith('carrier.'));
   const ec = {...ctx,virtual_now:event.at};
+  if(event.operation==='charge.settle'){
+    const {job,obligation,changed}=billing.settle(data,event);
+    if(changed)stamp(ec,job,'charge_settled',{obligation_id:obligation.id,amount_cents:obligation.amount_cents});
+    return data;
+  }
+  const j = resolveJob(data,event.payload,event.operation.startsWith('carrier.'));
   if (event.operation === 'carrier.collect' || event.operation === 'carrier.deliver') {
     if(materials.carrier(item(data,j.item_id),j,event))stamp(ec,j,event.operation,{return_id:j.returns[0].id});
   } else if (event.operation === 'assessment.issue' || event.operation === 'assessment.revise') {
@@ -207,6 +214,7 @@ function applyEvent(ctx, data, event) {
     if (j.production?.completed_at) return data;
     if (j.status !== 'in_production') fail('invalid_state','Production has not started.');
     materials.complete(item(data,j.item_id),j,event.at);
+    billing.issue(j,event.at);
     j.production.completed_at=event.at; j.status='complete'; stamp(ec,j,'production_completed');
   } else fail('invalid_event','Unsupported Mendline event.');
   return data;
