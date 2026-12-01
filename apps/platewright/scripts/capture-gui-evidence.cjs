@@ -5,11 +5,13 @@
 // repository root). Starts the shared Web Host on a fresh sandbox run of the reference household,
 // drives the real page with real clicks and typing, and after every write confirms the persisted
 // record and the App version through an independent Agent MCP connection to the same run; reloads
-// check persistence. Each frame is a viewport screenshot (1280 x 800, a few at 390 x 844) with the
-// action taken, the expected and the observed result written to sequences.json and sequences.md.
+// check persistence. Each frame is a full-page screenshot at 1280 px or 390 px wide (the viewport is
+// made as tall as the page, or as the open form, so fixed elements and the form's backdrop cover the
+// whole page), with the action taken, the expected and the observed result written to sequences.json
+// and sequences.md, and the commit of the App code the frames show.
 //   node scripts/capture-gui-evidence.cjs [--runtime DIR] [--output DIR] [--zopfli]
-// --output defaults to evidence/gui in this package. --zopfli recompresses the PNGs losslessly with
-// zopflipng when it is on PATH. Screenshots can differ in pixels between machines and runs (font
+// --output defaults to evidence/gui in this package. Frames are JPEG (quality 70); --zopfli
+// recompresses any PNG losslessly with zopflipng when it is on PATH. Screenshots can differ in pixels between machines and runs (font
 // rendering); the actions, checks, records and versions in sequences.json are the same on every run.
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {spawnSync} = require('node:child_process');
 const locate = require('./locate.cjs');
@@ -23,10 +25,18 @@ const out = locate.option('output') || path.join(locate.packageDir, 'evidence/gu
 const P = 'platewright.';
 const WAIT = {timeout: 20000};
 const DESKTOP = {width: 1280, height: 800}, PHONE = {width: 390, height: 844};
+// The last commit that changed what the page shows (controller, App code, fixtures, generators);
+// later commits that change only documents or evidence leave these frames true.
+const CODE_PATHS = ['gui', 'src', 'fixtures', 'plugin.cjs', 'service.cjs', 'tools.json', 'app.json', 'scripts/history.cjs', 'scripts/build-fixtures.cjs', 'scripts/fixture-data.cjs', 'web.registry.json'];
+function codeCommit() {
+  const r = spawnSync('git', ['log', '-1', '--format=%H', '--', ...CODE_PATHS], {cwd: locate.packageDir, encoding: 'utf8'});
+  const dirty = spawnSync('git', ['status', '--porcelain', '--', ...CODE_PATHS], {cwd: locate.packageDir, encoding: 'utf8'});
+  return r.status === 0 ? r.stdout.trim().slice(0, 12) + (dirty.stdout.trim() ? ' (with uncommitted changes)' : '') : 'unknown';
+}
 
 async function main() {
   fs.mkdirSync(out, {recursive: true});
-  for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  for (const f of fs.readdirSync(out)) if (/\.(png|jpg)$/.test(f)) fs.rmSync(path.join(out, f));
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'platewright-evidence-'));
   const sequences = [], errors = [];
   let seq = null, host, restricted, browser, mcp, infra;
@@ -42,7 +52,8 @@ async function main() {
     let page = await browser.newPage({viewport: DESKTOP});
     const watch = p => { p.on('pageerror', e => errors.push('pageerror: ' + e.message)); p.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); }); };
     watch(page);
-    const idle = (p = page) => p.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false' && !document.querySelector('#records .empty h3')?.textContent.startsWith('Loading'), null, WAIT);
+    const idle = (p = page) => p.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false' && !document.querySelector('#records .empty h3')?.textContent.startsWith('Loading') && !document.querySelector('.pw-panel[aria-busy="true"]'), null, WAIT);
+    const pickRecipe = async (form, query, id) => { await form.locator('input[aria-label="Find a recipe"]').first().fill(query); await form.locator(`[role=option][data-recipe-id="${id}"]`).first().click(); };
     const nav = async label => { await page.click(`nav button:has-text("${label}")`); await idle(); };
     const dialog = op => page.locator(`dialog[data-operation="${P + op}"]`);
     const submit = op => dialog(op).locator('button[type=submit]').click();
@@ -56,19 +67,18 @@ async function main() {
       const lines = (await p.locator('body').innerText()).split('\n').map(x => x.trim()).filter(Boolean);
       const bad = lines.filter(l => !allow.some(a => l.includes(a))).map(unreadable).filter(Boolean);
       if (bad.length) fail(`Frame ${name} shows unreadable text`, bad.slice(0, 5));
-      const file = `${seq.id}-${String(seq.frames.length + 1).padStart(2, '0')}-${name}.png`;
-      // A frame with an open form is cropped to the form (the page behind it is dimmed and blurred);
-      // the viewport is made tall enough for the whole form first, and restored afterwards.
+      const file = `${seq.id}-${String(seq.frames.length + 1).padStart(2, '0')}-${name}.jpg`;
+      // Full page: the viewport is made as tall as the page (and as the open form, if one is open), so
+      // the frame shows the whole page with the form over it; it is restored afterwards.
       const before = p.viewportSize();
-      const tall = await p.evaluate(() => { const d = document.querySelector('dialog[open]'); return d ? d.scrollHeight : 0; });
-      if (tall) { await p.setViewportSize({width: before.width, height: Math.min(2400, Math.max(before.height, tall + 240))}); await p.evaluate(() => { const d = document.querySelector('dialog[open]'); if (d) d.scrollTop = 0; }); await p.waitForTimeout(100); }
-      const form = tall ? await p.locator('dialog[open]').boundingBox().catch(() => null) : null;
-      const viewport = p.viewportSize();
-      const clip = form && {x: Math.max(0, Math.floor(form.x) - 8), y: Math.max(0, Math.floor(form.y) - 8)};
-      if (clip) Object.assign(clip, {width: Math.min(viewport.width - clip.x, Math.ceil(form.width) + 16), height: Math.min(viewport.height - clip.y, Math.ceil(form.height) + 16)});
-      await p.screenshot({path: path.join(out, file), fullPage: false, ...(clip ? {clip} : {})});
-      if (tall) await p.setViewportSize(before);
-      seq.frames.push({file, viewport: `${viewport.width}x${viewport.height}`, ...(clip ? {cropped_to: 'open form'} : {}), action, expected, observed});
+      const scrollY = await p.evaluate(() => window.scrollY);
+      const need = await p.evaluate(() => { const d = document.querySelector('dialog[open]'); return Math.max(document.documentElement.scrollHeight, d ? d.scrollHeight + 240 : 0); });
+      const height = Math.min(6000, Math.max(before.height, need));
+      if (height !== before.height) { await p.setViewportSize({width: before.width, height}); await p.evaluate(() => { const d = document.querySelector('dialog[open]'); if (d) d.scrollTop = 0; window.scrollTo(0, 0); }); await p.waitForTimeout(150); }
+      // JPEG at quality 70 keeps full-page frames small enough to commit; text stays legible.
+      await p.screenshot({path: path.join(out, file), fullPage: false, type: 'jpeg', quality: 70});
+      if (height !== before.height) { await p.setViewportSize(before); await p.evaluate(y => window.scrollTo(0, y), scrollY); }
+      seq.frames.push({file, viewport: `${before.width}x${before.height}`, captured: `${before.width}x${height}`, ...(height === 6000 ? {clipped_at: 6000} : {}), action, expected, observed});
     };
     const confirm = async (what, tool, args, pick) => {
       const r = await mcp.call(P + tool, args);
@@ -90,7 +100,11 @@ async function main() {
     // ---- W4 Weekly meal plan ------------------------------------------------------------------------
     begin('w4', 'Weekly meal plan: plan, change, invalid, stale, clear, cook', 'W4', 'tests/web-browser.cjs (W4 checks)');
     await frame('week', {action: 'Open the App: Meal plan, the week of 2–8 Nov 2026 (loaded time Sun 8 Nov, 08:00).',
-      expected: 'Seven days with each meal, who eats it and its state; earlier days read-only, today marked.', observed: await text('.pw-bar h3')});
+      expected: 'The week opens on today (Sunday): the earlier days fold into one line; each meal has its tile, meal-type chip, who eats it, servings and state. The right half shows This week: today\'s meals, what is coming up, the list to buy with its stale notice, what expires before use, what was cooked most.',
+      observed: (await text('.pw-past')) + ' / ' + (await text('.detail .pw-panel [data-panel=shopping]'))});
+    await page.click('.pw-past'); await idle();
+    await frame('week-earlier', {action: '“Show earlier days”.', expected: 'Monday to Saturday open above today, each meal cooked.', observed: `${await page.locator('.pw-day').count()} days shown`});
+    await page.click('.pw-past'); await idle();
     await page.click('button[aria-label="Next week"]'); await idle();
     await page.click('[data-slot-id="2026-11-14:dinner"]'); await idle();
     const sat = await text('.pw-slot-detail');
@@ -100,14 +114,17 @@ async function main() {
     await page.click('button[aria-label^="Plan a meal on Tuesday"]');
     const plan = dialog('plan.slot.set'); await plan.waitFor(WAIT);
     await plan.locator('select').nth(0).selectOption('breakfast');
-    await plan.locator('select[aria-label="Recipe"]').first().selectOption('rec-banana-pancakes');
+    await plan.locator('input[aria-label="Find a recipe"]').first().fill('pancakes');
+    await frame('plan-picker', {action: '“+ Plan a meal” on Tuesday 10 Nov; Meal: breakfast; type “pancakes” in the recipe picker.', expected: 'The picker lists the matching recipes with their tile, time and tags.', observed: `${await plan.locator('[role=option]').count()} matching recipe(s)`});
+    await plan.locator('[role=option][data-recipe-id="rec-banana-pancakes"]').click();
     await plan.locator('button:has-text("+ Add a guest")').click();
     await plan.locator('input[aria-label="Guest name"]').fill('Priya');
     await plan.locator('select[aria-label="Guest need"]').selectOption('allergy');
     await plan.locator('select[aria-label="Guest need"] + span select').selectOption('egg');
     await plan.locator('button:has-text("Add need")').click();
-    await frame('plan-form', {action: '“+ Plan a meal” on Tuesday 10 Nov; Meal: breakfast; Recipe: Banana pancakes; “+ Add a guest” Priya with an egg allergy.',
-      expected: 'A modal form with the dish, the members at the table and the guest with her need; nothing is written yet.', observed: 'Form filled, not sent'});
+    await page.waitForFunction(() => /Priya: Unsafe/.test(document.querySelector('dialog[open] .pw-chosen')?.textContent || ''), null, WAIT);
+    await frame('plan-form', {action: 'Choose Banana oat pancakes; “+ Add a guest” Priya with an egg allergy.',
+      expected: 'The chosen recipe as a card with its allergens and how it checks for the table (Priya unsafe); the members and the guest with her need; nothing is written yet.', observed: await text('dialog[open] .pw-chosen')});
     let v0 = await version();
     await submit('plan.slot.set'); await closed('plan.slot.set'); await idle();
     const breakfast = await confirm('Tuesday breakfast planned with the guest', 'plan.get', {start: '2026-11-10', end: '2026-11-10'},
@@ -121,7 +138,9 @@ async function main() {
     await page.click('[data-slot-id="2026-11-14:dinner"]'); await idle();
     await page.click('.pw-actions button:has-text("Change meal")');
     const change = dialog('plan.slot.set'); await change.waitFor(WAIT);
-    await change.locator('select[aria-label="Recipe"]').first().selectOption('rec-nut-free-green-curry');
+    await change.locator('.pw-chosen button:has-text("Change")').first().click();
+    await pickRecipe(change, 'nut-free', 'rec-nut-free-green-curry');
+    await page.waitForFunction(() => /Ines: Unsuitable/.test(document.querySelector('dialog[open] .pw-chosen')?.textContent || ''), null, WAIT);
     await frame('change-form', {action: 'After a reload, select Saturday 14 Nov dinner (Sweet potato green curry; guests Ines, vegetarian, and Maya, strict tree-nut allergy), “Change meal”, Recipe: Nut-free green curry.',
       expected: 'The form opens with the saved dish, the people at the table and each guest with her needs; the dish is switched to the variant.', observed: 'Dish switched in the form; guests and needs as saved'});
     await submit('plan.slot.set'); await closed('plan.slot.set'); await idle();
@@ -163,7 +182,7 @@ async function main() {
     await page.click('[data-slot-id="2026-11-10:breakfast"]'); await idle();
     await page.click('.pw-actions button:has-text("Clear")');
     await dialog('plan.slot.set').waitFor(WAIT);
-    await frame('clear-confirm', {action: 'Refresh, select the breakfast, “Clear”.', expected: 'A confirmation saying the meal stays in the history as cleared.', observed: 'Confirmation shown'});
+    await frame('clear-confirm', {action: 'Refresh, select the breakfast, “Clear”.', expected: 'A confirmation naming the meal and saying it stays in the history as cleared.', observed: await text('dialog[open] h2')});
     await submit('plan.slot.set'); await closed('plan.slot.set'); await idle();
     const cleared = await confirm('Tuesday breakfast cleared', 'plan.get', {start: '2026-11-10', end: '2026-11-10'},
       r => { const s = r.slots.find(x => x.id === '2026-11-10:breakfast'); return {id: s.id, state: s.state, history: s.history.map(h => h.action)}; });
@@ -188,19 +207,22 @@ async function main() {
     // ---- W1 Recipe box -----------------------------------------------------------------------------
     begin('w1', 'Recipe box: search, scale, create (invalid then valid), edit, archive and restore', 'W1', 'tests/web-browser.cjs (W1 checks)');
     await nav('Recipes');
+    await frame('box', {action: 'Recipes.', expected: 'The recipe box as cards with tiles, grouped by course with counts.', observed: (await page.locator('.pw-course summary').allTextContents()).join(', ')});
     await page.fill('.toolbar input[type=search]', 'green curry'); await idle();
+    await frame('search', {action: 'Search “green curry”.', expected: 'The matching recipes only.', observed: `${await page.locator('.pw-rcard').count()} cards`});
     await page.click('[data-record-id="rec-green-curry"]'); await idle();
-    await frame('search', {action: 'Recipes, search “green curry”, select Sweet potato green curry.', expected: 'The matching recipes; the recipe with its lines, method, nutrition, allergens and revisions.', observed: await text('.detail h2')});
-    await page.locator('.pw-inline input[aria-label="Servings"]').fill('6');
-    await page.click('.pw-inline button:has-text("Scale")');
+    await frame('recipe', {action: 'Open Sweet potato green curry.', expected: 'The recipe on the full width: tile, title, time and servings row, actions; ingredients beside the numbered steps; nutrition per serving; allergens; the check for the table; revisions.', observed: await text('.detail h2')});
+    await page.locator('.pw-stepper input[aria-label="Servings"]').fill('5');
+    await page.click('.pw-stepper button[aria-label="More servings"]');
     await page.waitForFunction(() => document.querySelector('.pw-recipe .pw-table')?.textContent.includes('1050 ml'), null, WAIT);
     await page.locator('.pw-recipe .pw-table').scrollIntoViewIfNeeded();
-    await frame('scale', {action: 'Servings 6, “Scale”.', expected: 'The lines for 6 servings with the conversions kept exact; coconut milk 1050 ml.', observed: '1050 ml shown'});
+    await frame('scale', {action: 'Servings 5, then “+”.', expected: 'The lines for 6 servings with the conversions kept exact; coconut milk 1050 ml.', observed: '1050 ml shown'});
     await page.click('.pw-recipe .pw-inline button:has-text("Check")');
     await page.waitForFunction(() => document.querySelector('.pw-recipe .pw-verdicts [data-verdict]'), null, WAIT);
     const verdicts = await text('.pw-recipe .pw-verdicts');
     await page.locator('.pw-recipe .pw-verdicts').scrollIntoViewIfNeeded();
     await frame('check', {action: '“Check” for the four members on the default day (today).', expected: 'A verdict per person naming the ingredient behind it (the W2 check).', observed: verdicts.slice(0, 160)});
+    await page.click('.pw-back');
     await page.click('.pw-bar button:has-text("New recipe")');
     const fresh = dialog('recipes.create'); await fresh.waitFor(WAIT);
     await fresh.locator('label.field:has-text("Title") input').fill('Weeknight omelette');
@@ -232,11 +254,10 @@ async function main() {
     await page.click('[data-record-id]'); await idle();
     await page.click('.pw-actions button:has-text("Archive")');
     await dialog('recipes.update').waitFor(WAIT);
-    await frame('archive-confirm', {action: 'Select the omelette, “Archive”.', expected: 'A confirmation: it stays readable and in past plans.', observed: 'Confirmation shown'});
+    await frame('archive-confirm', {action: 'Open the omelette, “Archive”.', expected: 'A confirmation naming the recipe: it stays readable and in past plans.', observed: await text('dialog[open] h2')});
     await submit('recipes.update'); await closed('recipes.update'); await idle();
     const archived = await confirm('Recipe archived', 'recipes.get', {id: omelette[0].id}, r => ({id: r.recipe.id, state: r.recipe.state, revision: r.recipe.revision}));
     if (archived.state !== 'archived') fail('archive', archived);
-    await page.click(`[data-record-id="${omelette[0].id}"]`).catch(() => {}); await idle();
     await frame('archived', {action: '“Archive recipe”.', expected: 'The recipe moves to Archived recipes, with a Restore action; no new revision.', observed: `MCP: ${archived.state}, revision ${archived.revision}`});
     await page.click('.pw-actions button:has-text("Restore")');
     await dialog('recipes.update').waitFor(WAIT);
@@ -252,8 +273,8 @@ async function main() {
     begin('w3', 'Substitutions: preview a swap per person, save a variant', 'W3', 'tests/web-browser.cjs (W3 checks)');
     await page.click('.pw-actions button:has-text("Swap ingredients")');
     const swap = dialog('recipes.variant.create'); await swap.waitFor(WAIT);
-    await frame('swap-form', {action: 'On the curry, “Swap ingredients”.', expected: 'One choice per line; rules that do not apply to this recipe are listed with their reason and cannot be chosen.', observed: 'Form open'});
-    await swap.locator('select[aria-label="Swap for Fish sauce"]').selectOption('rule-fish-sauce-tamari');
+    await frame('swap-form', {action: 'On the curry, “Swap ingredients”.', expected: 'Each ingredient line that has an applicable rule, with “keep” and each substitute as a choice and the rule\'s note under it.', observed: (await swap.locator('fieldset strong').allTextContents()).join(', ')});
+    await swap.locator('fieldset[aria-label="Swap for Fish sauce"] input[value="rule-fish-sauce-tamari"]').check();
     await swap.locator('button:has-text("Preview")').click();
     await page.waitForFunction(() => document.querySelector('dialog[data-operation="platewright.recipes.variant.create"] .pw-verdicts strong'), null, WAIT);
     const preview = (await swap.locator('.pw-verdicts').innerText()).replace(/\s+/g, ' ');
@@ -289,7 +310,7 @@ async function main() {
     await frame('saved', {action: 'Until 30 Nov, submit.', expected: 'The need is saved as scheduled from 20 Nov.', observed: `MCP: ${spicy[0].state}, ${spicy[0].effective_from} to ${spicy[0].expires_on}`});
     await page.locator(`[data-constraint-id="${spicy[0].id}"] button:has-text("End")`).click();
     await dialog('members.constraint.remove').waitFor(WAIT);
-    await frame('end-confirm', {action: '“End” on the new need.', expected: 'A confirmation: it stops applying from today and keeps its history.', observed: 'Confirmation shown'});
+    await frame('end-confirm', {action: '“End” on the new need.', expected: 'A confirmation naming the person and the need: it stops applying from today and keeps its history.', observed: await text('dialog[open] h2')});
     await submit('members.constraint.remove'); await closed('members.constraint.remove'); await idle();
     const ended = await confirm('Need ended', 'household.get', {id: 'person-evan'}, r => r.members[0].constraints.filter(c => c.id === spicy[0].id).map(c => ({id: c.id, state: c.state, history: c.history.map(h => h.action)}))[0]);
     if (ended.state !== 'ended') fail('end', ended);
@@ -299,13 +320,14 @@ async function main() {
     // ---- W5 Pantry and shopping list ---------------------------------------------------------------
     begin('w5', 'Shopping list and pantry: stale list, tick, exclude, add, remove, regenerate; stock update with a stale form', 'W5', 'tests/web-browser.cjs (W5 checks)');
     await nav('Shopping list');
-    await frame('stale-list', {action: 'Shopping list.', expected: 'The list for 9–15 Nov with a notice that the plan or pantry changed since it was made.', observed: await text('.pw-banner')});
+    await frame('stale-list', {action: 'Shopping list.', expected: 'The list for 9–15 Nov with a notice that the plan or pantry changed since it was made; still to buy grouped by aisle with counts, the dishes under each line, the basket folded, a field to add an item.', observed: (await text('#records .pw-banner')) + ' / ' + (await page.locator('.pw-aisle h4').allTextContents()).join(', ')});
     const lineId = await page.locator('.pw-row.needed').first().getAttribute('data-line-id');
     await page.locator(`.pw-row[data-line-id="${lineId}"] input[type=checkbox]`).click(); await idle();
+    await page.click('.pw-basket summary');
     await page.click(`.pw-row[data-line-id="${lineId}"]`); await idle();
     const ticked = await confirm('Line ticked', 'shopping.get', {}, r => { const l = r.list.lines.find(x => x.id === lineId); return {id: l.id, state: l.state}; });
     if (ticked.state !== 'ticked') fail('tick', ticked);
-    await frame('ticked', {action: 'Tick the first line’s checkbox and select it.', expected: 'The line moves to “In the basket”.', observed: `MCP: ${ticked.state}`});
+    await frame('ticked', {action: 'Tick the first line’s checkbox, open “In the basket” and select it.', expected: 'The line moves to “In the basket”.', observed: `MCP: ${ticked.state}`});
     const needLine = await page.locator('.pw-row.needed').nth(0).getAttribute('data-line-id');
     await page.click(`.pw-row[data-line-id="${needLine}"]`); await idle();
     await page.click('.pw-actions button:has-text("Not buying")');
@@ -316,9 +338,10 @@ async function main() {
     const excluded = await confirm('Line left off', 'shopping.get', {}, r => { const l = r.list.lines.find(x => x.id === needLine); return {id: l.id, state: l.state, reason: l.excluded_reason}; });
     if (excluded.state !== 'excluded') fail('exclude', excluded);
     await frame('excluded', {action: '“Leave it off”.', expected: 'The line reads Excluded with the reason; “Buy it after all” puts it back.', observed: `MCP: ${excluded.state} (“${excluded.reason}”)`});
-    await page.click('.pw-bar button:has-text("Add item")');
+    await page.fill('.pw-quickadd input', 'Paper napkins'); await page.click('.pw-quickadd button');
     const add = dialog('shopping.item.set'); await add.waitFor(WAIT);
-    await add.locator('input[placeholder^="e.g."]').fill('Paper napkins');
+    if (await add.locator('input[placeholder^="e.g."]').inputValue() !== 'Paper napkins') fail('quick add prefill');
+    await frame('add-form', {action: 'Type “Paper napkins” in the field at the top of the list, “Add…”.', expected: 'The add form opens with the text typed; quantity and unit to choose.', observed: 'Form prefilled'});
     await submit('shopping.item.set'); await closed('shopping.item.set'); await idle();
     const napkins = await confirm('Item added by hand', 'shopping.get', {}, r => r.list.lines.filter(x => x.text === 'Paper napkins').map(x => ({id: x.id, state: x.state, kind: x.kind})));
     if (napkins.length !== 1) fail('add', napkins);
@@ -326,14 +349,14 @@ async function main() {
     const shown = await text('.detail h2'), pressed = await page.getAttribute(`.pw-row[data-line-id="${napkins[0].id}"]`, 'aria-pressed');
     if (shown !== 'Paper napkins' || pressed !== 'true') fail('added item shown', [shown, pressed]);
     await page.locator('.detail h2').scrollIntoViewIfNeeded();
-    await frame('added', {action: '“Add item”: Paper napkins, 1 each, “Add”.', expected: 'The item added by hand is selected and shown in the detail, with Edit and Remove.',
+    await frame('added', {action: '“Add”: Paper napkins, 1 each.', expected: 'The item added by hand is selected and shown in the detail, with Edit and Remove.',
       observed: `Detail shows “${shown}”; MCP: ${napkins[0].kind} line, ${napkins[0].state}`});
     await page.click('.pw-actions button:has-text("Remove")');
     await dialog('shopping.item.remove').waitFor(WAIT);
     await submit('shopping.item.remove'); await closed('shopping.item.remove'); await idle();
     const gone = await confirm('Item removed', 'shopping.get', {}, r => r.list.lines.filter(x => x.text === 'Paper napkins').length);
     if (gone !== 0) fail('remove', gone);
-    await page.click('.pw-banner button:has-text("Update the list")');
+    await page.click('#records .pw-banner button:has-text("Update the list")');
     await dialog('shopping.generate').waitFor(WAIT);
     await frame('regenerate-confirm', {action: '“Remove” the napkins (confirmed), then “Update the list” in the notice.', expected: 'The napkins are gone; a confirmation to rebuild the list from the current plan and pantry.', observed: 'MCP: no napkins line; confirmation shown'});
     await submit('shopping.generate'); await closed('shopping.generate'); await idle();
@@ -341,6 +364,25 @@ async function main() {
     if (regen.stale !== false || !regen.excluded.includes(needLine)) fail('regenerate', regen);
     await frame('regenerated', {action: '“Update the list”.', expected: 'The notice is gone; ticks and the exclusion are kept on lines still needed.', observed: `MCP: stale ${regen.stale}, ${regen.lines} lines, exclusion kept`});
     await nav('Pantry');
+    await frame('pantry', {action: 'Pantry.', expected: 'Counts per freshness group above the list; rows past use-by and to use soon tinted; columns for quantity and use-by date; a “Used up” button on each row in stock.', observed: await text('.pw-summary')});
+    // "Used up" on a row: confirmation naming the item; a stale one writes nothing; a fresh one commits.
+    await page.locator('[data-item-id="ing-tofu-firm"] button:has-text("Used up")').click();
+    const used = dialog('pantry.set'); await used.waitFor(WAIT);
+    await frame('used-up-confirm', {action: '“Used up” on the Firm tofu row.', expected: 'A confirmation naming the item.', observed: await text('dialog[open] h2')});
+    const lime0 = await mcp.call(P + 'pantry.set', {id: 'ing-lime', quantity: 8, unit: 'each', expected_version: await version(), request_id: 'evidence-mcp-lime-row'});
+    seq.confirmations.push({what: 'Independent MCP write while the confirmation is open (pantry: 8 limes)', tool: P + 'pantry.set', record: {id: lime0.id, status: lime0.status}, app_version: lime0.version});
+    await submit('pantry.set');
+    const usedStale = await formError('pantry.set');
+    const tofu0 = (await mcp.call(P + 'pantry.list', {})).items.find(i => i.ingredient_id === 'ing-tofu-firm');
+    if (usedStale.code !== 'stale_version' || tofu0.state !== 'in_stock') fail('used up stale', usedStale);
+    await frame('used-up-stale', {action: 'Meanwhile another connection sets 8 limes; “Mark used up”.', expected: 'The confirmation says the record changed and writes nothing.', observed: `“${usedStale.message}”; MCP: tofu still ${tofu0.state}`});
+    await used.locator('button:has-text("Cancel")').click(); await closed('pantry.set');
+    await page.click('.toolbar button:has-text("Refresh")'); await idle();
+    await page.locator('[data-item-id="ing-tofu-firm"] button:has-text("Used up")').click(); await used.waitFor(WAIT);
+    await submit('pantry.set'); await closed('pantry.set'); await idle();
+    const tofu = await confirm('Firm tofu marked used up from its row', 'pantry.list', {include_out: true}, r => { const i = r.items.find(x => x.ingredient_id === 'ing-tofu-firm'); return {id: 'pantry:' + i.ingredient_id, state: i.state, quantity: i.quantity}; });
+    if (tofu.state !== 'out') fail('used up', tofu);
+    await frame('used-up', {action: 'Refresh, “Used up” on the row again, “Mark used up”.', expected: 'Firm tofu moves to Used up.', observed: `MCP: ${tofu.state}, quantity ${tofu.quantity}`});
     await page.click('[data-item-id="ing-egg"]'); await idle();
     await page.click('.pw-actions button:has-text("Update stock")');
     const set = dialog('pantry.set'); await set.waitFor(WAIT);
@@ -357,7 +399,7 @@ async function main() {
     await page.click('.toolbar button:has-text("Refresh")'); await idle();
     await page.click('[data-item-id="ing-lime"]'); await idle();
     const limeText = await text('[data-item-id="ing-lime"]');
-    if (!limeText.includes('9')) fail('refresh', limeText);
+    if ((await text('[data-item-id="ing-lime"] .q')) !== '9') fail('refresh', limeText);
     await frame('refreshed', {action: 'Cancel, “Refresh”, select Lime.', expected: 'The independent change is shown.', observed: limeText});
     await page.click('[data-item-id="ing-egg"]'); await idle();
     await page.click('.pw-actions button:has-text("Update stock")');
@@ -366,7 +408,7 @@ async function main() {
     await submit('pantry.set'); await closed('pantry.set'); await idle();
     const egg = await confirm('Stock saved', 'pantry.list', {}, r => { const i = r.items.find(x => x.ingredient_id === 'ing-egg'); return {id: 'pantry:' + i.ingredient_id, quantity: i.quantity, unit: i.unit, history_rows: i.history.length}; });
     if (egg.quantity !== 18) fail('stock', egg);
-    await reload('the 18 eggs', async () => { await nav('Pantry'); return (await text('[data-item-id="ing-egg"]')).includes('18'); });
+    await reload('the 18 eggs', async () => { await nav('Pantry'); return (await text('[data-item-id="ing-egg"] .q')) === '18'; });
     await page.click('[data-item-id="ing-egg"]'); await idle();
     await frame('stock-saved', {action: 'Eggs, “Update stock” again: 18, “Save”; reload.', expected: '18 eggs, with a new history row; still there after a reload.', observed: `MCP: ${egg.quantity} ${egg.unit}, ${egg.history_rows} history rows`});
 
@@ -380,22 +422,29 @@ async function main() {
     await nav('Activity');
     const activity = await text('#records');
     if (!activity.includes('Eli')) fail('activity', activity.slice(0, 200));
-    await frame('activity', {action: 'Infra applies a pantry.changed event by Eli; open Activity.', expected: 'Eli’s change is listed, in words, at the top.', observed: activity.slice(0, 120)});
+    await frame('activity', {action: 'Infra applies a pantry.changed event by Eli; open Activity.', expected: 'Eli’s change is listed, in words, at the top, with who made it and the kind of change.', observed: activity.slice(0, 120)});
+    await page.locator('select[aria-label="Who"]').selectOption('person-eli'); await idle();
+    await frame('activity-eli', {action: 'Who: Eli.', expected: 'Only Eli’s changes of the last 45 days.', observed: `${await page.locator('#records [data-notification-id]').count()} changes by Eli`});
+    await reload('Activity on its 45-day window', async () => (await text('#records .pw-bar h3')).includes('last 45 days') && !(await text('#records')).includes('2025'));
 
     // ---- Phone width ---------------------------------------------------------------------------------
     begin('phone', 'Phone width (390 px)', 'Layout', 'tests/web-browser.cjs (overflow checks)');
     await page.setViewportSize(PHONE);
-    for (const [label, name, what] of [['Meal plan', 'week', 'The week as a single column; navigation scrolls sideways.'], ['Shopping list', 'shopping', 'The list as a single column.']]) {
+    for (const [label, name, what] of [['Meal plan', 'week', 'Today on the first screen, the earlier days folded; navigation is a tab bar at the bottom.'], ['Shopping list', 'shopping', 'The list as a single column, grouped by aisle.']]) {
       await nav(label);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 0) fail('overflow ' + label, overflow);
       await frame(name, {action: label + ' at 390 x 844.', expected: what + ' No horizontal page scroll.', observed: `horizontal overflow ${overflow}px`});
     }
     await nav('Recipes');
+    await frame('recipes', {action: 'Recipes at 390 px.', expected: 'Two cards a row, grouped by course.', observed: `horizontal overflow ${await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)}px`});
     await page.click('[data-record-id="rec-green-curry"]'); await idle();
-    await page.locator('.detail h2').scrollIntoViewIfNeeded();
-    await frame('recipe', {action: 'Recipes, select the curry, at 390 px.', expected: 'The recipe detail below the list, readable without sideways scroll.', observed: `horizontal overflow ${await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)}px`});
+    await frame('recipe', {action: 'Open the curry at 390 px.', expected: 'The recipe as one column: tile, title, time and servings row, ingredients, then the numbered steps; no sideways scroll.', observed: `horizontal overflow ${await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)}px`});
     await nav('Pantry');
+    await frame('pantry', {action: 'Pantry at 390 px.', expected: 'Counts per group, tinted rows, a “Used up” button on each row in stock.', observed: await text('.pw-summary')});
+    await page.click('nav button.pw-more');
+    await frame('more', {action: '“More” in the tab bar.', expected: 'Household, Activity and Archived recipes open above the bar.', observed: (await page.locator('nav button.pw-extra').allTextContents()).join(', ')});
+    await page.click('nav button.pw-more');
     await page.click('[data-item-id="ing-egg"]'); await idle();
     await page.click('.pw-actions button:has-text("Update stock")');
     await dialog('pantry.set').waitFor(WAIT);
@@ -421,7 +470,7 @@ async function main() {
     await frame('no-controls', {action: 'Host started with --profile scenario; next week, Saturday dinner.', expected: 'The same reads, no “Plan a meal”, “Change meal” or other write control; a forged write is refused by the Host.', observed: `${controls} write controls; forged write HTTP ${status}`});
     // The only console error allowed is the browser's report of the refused forged request.
     if (errors.some(e => !/status of 403/.test(e)) || errors.length > 1) fail('JavaScript errors', errors);
-    return {schema: 'platewright.gui-evidence.v1', passed: true, app_version: require('../app.json').version, host: 'runtime/web/server.cjs', browser: 'Chromium ' + browser.version(),
+    return {schema: 'platewright.gui-evidence.v1', passed: true, app_version: require('../app.json').version, app_code_commit: codeCommit(), host: 'runtime/web/server.cjs', node: process.version, browser: 'Chromium ' + browser.version(),
       viewports: {desktop: `${DESKTOP.width}x${DESKTOP.height}`, phone: `${PHONE.width}x${PHONE.height}`}, run: 'evidence (sandbox) and evidence-restricted (scenario), fresh state from fixtures/reference.json',
       account: 'platewright-nora (person-nora, Nora Arden, synthetic)', sequences};
   } catch (e) {
@@ -434,11 +483,11 @@ async function main() {
 
 function markdown(r) {
   const L = ['# Platewright GUI workflow sequences', '',
-    `Captured by \`node scripts/capture-gui-evidence.cjs\` (${r.browser}, shared Web Host \`${r.host}\`, Platewright ${r.app_version}; viewports ${r.viewports.desktop} and ${r.viewports.phone}; run: ${r.run}; account ${r.account}). ` +
-    'Every frame is a viewport screenshot of the real page after the action, checked for record IDs, ISO dates, vocabulary keys and missing values before it was taken. “MCP” is an independent Agent connection to the same run. The index is [../README.md](../README.md).', ''];
+    `Captured by \`node scripts/capture-gui-evidence.cjs\` (${r.browser}, shared Web Host \`${r.host}\` on Node ${r.node}, Platewright ${r.app_version} at App code commit \`${r.app_code_commit}\`; viewports ${r.viewports.desktop} and ${r.viewports.phone}; run: ${r.run}; account ${r.account}). ` +
+    'Every frame is a full-page screenshot of the real page after the action (the viewport is made as tall as the page or the open form; the Frame column gives the viewport and the captured size), checked for record IDs, ISO dates, vocabulary keys and missing values before it was taken. “MCP” is an independent Agent connection to the same run. The index is [../README.md](../README.md).', ''];
   for (const s of r.sequences) {
     L.push(`## ${s.id}: ${s.title}`, '', `Workflow ${s.workflow}. Same steps asserted in ${s.browser_test}.`, '', '| # | Frame | Action | Expected | Observed |', '| --- | --- | --- | --- | --- |');
-    s.frames.forEach((f, i) => L.push(`| ${i + 1} | [${f.file}](${f.file}) (${f.viewport}) | ${f.action} | ${f.expected} | ${String(f.observed).replace(/\|/g, '/').replace(/\n/g, ' ')} |`));
+    s.frames.forEach((f, i) => L.push(`| ${i + 1} | [${f.file}](${f.file}) (viewport ${f.viewport}, captured ${f.captured}) | ${f.action} | ${f.expected} | ${String(f.observed).replace(/\|/g, '/').replace(/\n/g, ' ')} |`));
     if (s.confirmations.length) {
       L.push('', 'Persisted state and versions:', '');
       for (const c of s.confirmations) L.push(`- ${c.what}: \`${c.tool}\`${c.arguments ? ' `' + JSON.stringify(c.arguments) + '`' : ''} → \`${JSON.stringify(c.record)}\`${c.app_version ? ' at App version `' + JSON.stringify(c.app_version) + '`' : ''}`);
@@ -457,9 +506,9 @@ main().then(report => {
       else { fs.rmSync(tmp, {force: true}); console.error('zopflipng unavailable; PNGs left as captured'); break; }
     }
   }
-  const sizes = fs.readdirSync(out).filter(x => x.endsWith('.png')).map(f => fs.statSync(path.join(out, f)).size);
+  const sizes = fs.readdirSync(out).filter(x => /\.(png|jpg)$/.test(x)).map(f => fs.statSync(path.join(out, f)).size);
   fs.writeFileSync(path.join(out, 'sequences.json'), JSON.stringify(report, null, 2) + '\n');
   if (report.passed) fs.writeFileSync(path.join(out, 'sequences.md'), markdown(report));
-  process.stdout.write(JSON.stringify({passed: report.passed, error: report.error, frames: report.sequences.reduce((n, s) => n + s.frames.length, 0), png_bytes: sizes.reduce((a, b) => a + b, 0), largest_png: Math.max(0, ...sizes)}) + '\n');
+  process.stdout.write(JSON.stringify({passed: report.passed, error: report.error, frames: report.sequences.reduce((n, s) => n + s.frames.length, 0), image_bytes: sizes.reduce((a, b) => a + b, 0), largest_image: Math.max(0, ...sizes)}) + '\n');
   if (!report.passed) process.exitCode = 1;
 });

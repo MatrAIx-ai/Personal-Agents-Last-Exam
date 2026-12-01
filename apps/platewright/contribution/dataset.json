@@ -43,6 +43,27 @@
           "prng": "mulberry32"
         }
       }
+    },
+    {
+      "source_id": "recipe-pictures",
+      "kind": "synthetic",
+      "description": "The 60 recipe pictures of the web page (gui/pictures/<recipe-id>.jpg, embedded in gui/src/app.js by scripts/build-controller.cjs). They are page assets keyed by recipe ID, not records of this dataset: no tool returns them and no seed holds them, so expected_counts.assets stays 0. Synthetic images produced with image generation models from a prompt derived from each recipe's fields (its title and first five non-optional ingredients, template in parameters.prompt_template); no real photograph, no real person, no text or brand. Each image was checked by eye against its recipe (dish, main ingredients, no text, watermark, person or logo), then centre-cropped to a square, resized to 360 x 360 px and re-encoded as JPEG (18,893 to 21,938 bytes; 1,166,974 bytes together). Variants show their base recipe's picture.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "image_generation_model",
+        "tool": "image generation models: 7 pictures with the image tool of Google Antigravity, 53 with the built-in image generation of OpenAI Codex",
+        "tool_version": "as available on 2026-11-30",
+        "seed": null,
+        "parameters": {
+          "prompt_template": "An overhead food photograph of a home-cooked dish, \"{title}\", made with {the recipe's first five non-optional ingredients, lower case}; the dish fills most of the frame on a plain off-white ceramic plate or bowl suited to it, on a light oak table, soft natural window daylight from the left, shallow depth of field, realistic colours, nothing else on the table except at most a linen napkin. No text, letters or numbers, no watermark, no people, no hands, no logos, no brand packaging.",
+          "generated": "2026-11-30",
+          "images": 60,
+          "output": "square or 4:3 originals, centre-cropped and resized to 360 x 360 JPEG at authoring time"
+        }
+      }
     }
   ],
   "transformations": [
