@@ -10,8 +10,18 @@ const state = {csrf: '', tools: new Set(), view: sessionStorage.getItem('lb-view
 // Layout uses the Host's shared stylesheet; the few App-specific touches are set through the CSSOM (the Host's policy forbids inline style text).
 const css = (node, styles) => { Object.assign(node.style, styles); return node; };
 const money = cents => '$' + (cents / 100).toFixed(2);
-const when = iso => iso ? iso.replace('T', ' ').replace(/:\d\d([+-]\d\d:\d\d|Z)$/, ' (UTC$1)') : '—';
-const minutes = seconds => Math.round(seconds / 60) + ' min';
+// Every time is shown in the account's zone, the way a subscriber reads it; the stored value keeps its offset.
+const ZONE = 'America/New_York';
+const stamp = new Intl.DateTimeFormat('en-US', {timeZone: ZONE, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+const when = iso => iso ? stamp.format(new Date(iso)).replace(/\u202f/g, ' ') : '—';
+const minutes = seconds => Math.max(1, Math.round(seconds / 60)) + ' min';
+const clock = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+// "12:30" or "1:02:30" as typed by a person; anything else is refused in the form before a request is made.
+const seconds = text => { const m = /^(?:(\d+):)?(\d+):([0-5]\d)$/.exec(text.trim()); if (!m) throw Error('Write the position as minutes:seconds, for example 12:30.'); return Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]); };
+const words = code => code.replace(/_/g, ' ');
+const NOTICES = {'episode.released': 'New episode', 'title.leaving': 'Leaving soon', 'title.added': 'New title', 'payment.failed': 'Payment failed', 'payment.recovered': 'Payment received', 'device.new': 'New device', 'account.suspended': 'Account suspended', 'plan.changed': 'Plan changed'};
+const BLOCKERS = {account_inactive: 'the account is not active', pending_cancellation: 'a cancellation is pending', same_plan: 'this is the current plan'};
+const blocker = text => BLOCKERS[text] || text.replace(/^too_many_profiles: (\d+) profiles, (\d+) allowed$/, 'the account has $1 profiles and this plan allows $2');
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 const nav = el('nav', {'aria-label': 'Lanternbox navigation'}), title = el('h2', {class: 'section-title'}, '');
 const collection = el('section', {class: 'collection', 'aria-label': 'Records'}), detail = el('section', {class: 'detail', 'aria-label': 'Selected record'});
@@ -68,7 +78,7 @@ const yesNo = [['true', 'On'], ['false', 'Off']];
 const RATINGS = ['all', '7+', '13+', '16+', '18+'].map(r => [r, r]);
 const control = (label, node) => css(el('label', {class: 'field'}, el('span', {}, label), node), {margin: '6px 12px'});
 const progressText = (p, runtime) => !p ? 'not started' : p.completed ? 'watched' + (p.set_by === 'agent' ? ' (marked by hand)' : '') : p.position_seconds === 0 ? 'back at the start' + (p.set_by === 'agent' ? ' (set by hand)' : '')
-  : 'at ' + minutes(p.position_seconds) + ' of ' + minutes(runtime) + (p.set_by === 'agent' ? ' (set by hand)' : '');
+  : 'at ' + clock(p.position_seconds) + ' of ' + minutes(runtime) + (p.set_by === 'agent' ? ' (set by hand)' : '');
 
 // Buttons for one playable (a film or an episode) as one profile.
 function playableButtons(profile, playable, name, p) {
@@ -76,8 +86,8 @@ function playableButtons(profile, playable, name, p) {
   return buttons(
     !(p && p.completed) && act('Mark watched', 'progress.set', () => ({heading: 'Mark “' + name + '” as watched for ' + profile.name + '?', note: 'This is recorded as marked by hand; it adds no viewing to the history.', submit: 'Mark watched',
       build: () => ({name: 'progress.set', args: {...target, patch: {completed: true}}})})),
-    act('Set position', 'progress.set', () => ({heading: 'Position in “' + name + '” for ' + profile.name, fields: [{name: 'position', label: 'Position in seconds', type: 'number', value: p ? p.position_seconds : 0}],
-      build: v => ({name: 'progress.set', args: {...target, patch: {position_seconds: Number(v.position)}}})})),
+    act('Set position', 'progress.set', () => ({heading: 'Position in “' + name + '” for ' + profile.name, note: 'Minutes and seconds from the start.', fields: [{name: 'position', label: 'Position (minutes:seconds)', value: clock(p ? p.position_seconds : 0), placeholder: '12:30'}],
+      build: v => ({name: 'progress.set', args: {...target, patch: {position_seconds: seconds(v.position)}}})})),
     p && (p.completed || p.position_seconds > 0) && act('Back to start', 'progress.set', () => ({heading: 'Put “' + name + '” back to the start for ' + profile.name + '?', submit: 'Back to start',
       build: () => ({name: 'progress.set', args: {...target, patch: {position_seconds: 0}}})})));
 }
@@ -161,18 +171,18 @@ async function showAccount() {
     buttons(pending?.kind !== 'cancel' && act('Cancel plan', 'plan.cancel', () => ({heading: 'Cancel the plan?', note: 'The account stays active until ' + when(a.paid_through) + '.', submit: 'Cancel plan', build: () => ({name: 'plan.cancel', args: {}})})),
       pending && act('Undo pending change', 'plan.resume', () => ({heading: 'Undo the pending change?', submit: 'Undo', build: () => ({name: 'plan.resume', args: {}})})))),
     card(el('h3', {}, 'Plans'), plans.map(p => item({'data-plan-id': p.plan_id}, el('p', {}, p.name, p.current ? chip('current') : null), el('p', {class: 'muted'}, [money(p.price_cents) + ' a month', p.max_profiles + ' profiles', p.quality,
-      p.can_move_now ? (p.move === 'none' ? 'choosing it clears the pending change' : p.move + ' takes effect ' + when(p.takes_effect)) : 'not possible now: ' + p.blockers.join('; ')].join(' · ')),
+      p.can_move_now ? (p.move === 'none' ? 'choosing it clears the pending change' : p.move + ' takes effect ' + when(p.takes_effect)) : 'not possible now: ' + p.blockers.map(blocker).join('; ')].join(' · ')),
       buttons(!(p.current && !pending) && act(p.current ? 'Keep ' + p.name : 'Move to ' + p.name, 'plan.change', () => ({heading: 'Move to ' + p.name + '?', note: p.move === 'downgrade' ? 'A downgrade takes effect when the paid period ends.' : null, submit: 'Confirm',
         build: () => ({name: 'plan.change', args: {id: p.plan_id}})})))))),
-    card(el('h3', {}, 'Devices'), devices.map(d => item({'data-device-id': d.device_id}, el('p', {}, d.name, chip(d.status.replace('_', ' '))), el('p', {class: 'muted'}, d.kind + ' · last used ' + when(d.last_used_at)),
+    card(el('h3', {}, 'Devices'), devices.map(d => item({'data-device-id': d.device_id}, el('p', {}, d.name, chip(d.status.replace('_', ' '))), el('p', {class: 'muted'}, words(d.kind) + ' · last used ' + when(d.last_used_at)),
       buttons(d.status === 'signed_in' && act('Sign out', 'devices.sign_out', () => ({heading: 'Sign “' + d.name + '” out?', submit: 'Sign out', build: () => ({name: 'devices.sign_out', args: {id: d.device_id}})})))))),
-    card(el('h3', {}, 'Charges'), [...charges].reverse().slice(0, 12).map(c => el('p', {class: 'muted', 'data-charge-id': c.charge_id}, when(c.at) + ' · ' + money(c.amount_cents) + ' · ' + c.result + (c.reason ? ' (' + c.reason + ')' : '') + ' · ' + c.plan_id))));
+    card(el('h3', {}, 'Charges'), [...charges].reverse().slice(0, 12).map(c => el('p', {class: 'muted', 'data-charge-id': c.charge_id}, when(c.at) + ' · ' + money(c.amount_cents) + ' · ' + (c.result === 'paid' ? 'Paid' : 'Failed') + (c.reason ? ' (' + words(c.reason) + ')' : '') + ' · ' + (plans.find(p => p.plan_id === c.plan_id)?.name || c.plan_id) + ' plan'))));
 }
 
 async function showNotifications() {
   const {notifications} = await call('notifications.list', {limit: 100});
   collection.replaceChildren();
-  put(detail, notifications.length ? [...notifications].reverse().map(n => card(el('p', {'data-notification-id': n.notification_id}, n.text), el('p', {class: 'muted'}, n.kind + ' · ' + when(n.at)))) : el('p', {class: 'empty'}, 'No notifications.'));
+  put(detail, notifications.length ? [...notifications].reverse().map(n => card(el('p', {'data-notification-id': n.notification_id}, n.text), el('p', {class: 'muted'}, (NOTICES[n.kind] || words(n.kind)) + ' · ' + when(n.at)))) : el('p', {class: 'empty'}, 'No notifications.'));
 }
 
 async function refresh() {
@@ -190,7 +200,7 @@ async function refresh() {
     workspace.style.gridTemplateColumns = split ? '' : '1fr'; collection.hidden = !split;
     await ({browse: () => showBrowse(profiles), profiles: () => showProfiles(profiles), account: showAccount, notifications: showNotifications})[current[0]]();
     const a = state.account.account;
-    say('Account ' + a.account_id + ' · ' + a.plan_id + ' plan · ' + a.status.replace('_', ' ') + ' · App time ' + when(state.account.now));
+    say('Account ' + a.account_id + ' · ' + a.plan_id[0].toUpperCase() + a.plan_id.slice(1) + ' plan · ' + a.status.replace('_', ' ') + ' · App time ' + when(state.account.now) + ' (New York)');
   } catch (e) { say(e.message, true); }
 }
 document.title = 'Lanternbox · PALE'; document.body.dataset.app = APP;
