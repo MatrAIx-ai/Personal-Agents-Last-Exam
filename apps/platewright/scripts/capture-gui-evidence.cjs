@@ -27,7 +27,7 @@ const WAIT = {timeout: 20000};
 const DESKTOP = {width: 1280, height: 800}, PHONE = {width: 390, height: 844};
 // The last commit that changed what the page shows (controller, App code, fixtures, generators);
 // later commits that change only documents or evidence leave these frames true.
-const CODE_PATHS = ['gui', 'src', 'fixtures', 'plugin.cjs', 'service.cjs', 'tools.json', 'app.json', 'scripts/history.cjs', 'scripts/build-fixtures.cjs', 'scripts/fixture-data.cjs', 'web.registry.json'];
+const CODE_PATHS = ['gui/index.html', 'gui/src', 'gui/pictures', 'src', 'fixtures', 'plugin.cjs', 'service.cjs', 'tools.json', 'app.json', 'scripts/history.cjs', 'scripts/build-fixtures.cjs', 'scripts/fixture-data.cjs', 'web.registry.json'];
 function codeCommit() {
   const r = spawnSync('git', ['log', '-1', '--format=%H', '--', ...CODE_PATHS], {cwd: locate.packageDir, encoding: 'utf8'});
   const dirty = spawnSync('git', ['status', '--porcelain', '--', ...CODE_PATHS], {cwd: locate.packageDir, encoding: 'utf8'});
