@@ -11,11 +11,12 @@ From the repository root (public runtime 1.6.0 / Core API 1.2.0):
 ```sh
 node apps/mendline/examples/run.cjs
 node apps/mendline/tests/runtime-replay.cjs
+node apps/mendline/examples/mail-integration.cjs
 npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 39 business and seed-consistency tests. The common verifier passes 55 checks
+The standalone suite has 39 business and seed-consistency tests. The common verifier passes 56 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -63,6 +64,25 @@ the prior result and captures a new evidence baseline, so a stale delivery recor
 cannot settle a newly reported missing-part claim. Recovery transport and additional
 resolution/refund actions still need implementation.
 
+Mail integration uses the real Mail 1.3.0 package and public router. Committed job
+transitions retain notices in Mendline state. `mendline.outbound.list` is read-only;
+the trusted host builds the receiver-owned CloudEvents envelope, publishes, waits
+for a committed router receipt, then records it through Infra-only
+`notification.delivered`. No handler calls a router or writes another App's data.
+The host uses run + Core epoch + notice ID as the message ID, so reset cannot reuse
+a previous delivery identity. In standalone mode no publisher runs: notices remain
+pending. Publishing is synchronous in the integration example, not an autonomous
+delivery daemon or a crash-recoverable Core outbox.
+
+The demonstration explicitly binds a synthetic Mail account to Ruth, grants only
+that account, reads the resulting Mail record, retries before local acknowledgement,
+rejects an unbound recipient and conflicting receipt, and checks that resetting
+Mendline preserves received Mail. It uses the unmodified reference Mail package's
+`mail-maya` account ID as a synthetic fixture identifier. The full wire and receipt
+are recorded in `evidence/mendline/mail-integration.json` at the repository root.
+Missing-dependency and crash/unknown-acknowledgement recovery remain to be tested;
+Mail/Notes/Calendar production assembly and GUI evidence remain pending.
+
 Implementation decisions addressing the November 30 review:
 
 - Intake accepts only items already in the seed. It creates jobs, not new item
@@ -79,8 +99,9 @@ Implementation decisions addressing the November 30 review:
 The business module uses Core's working-copy transaction boundary. Core owns
 global expected-version checks and request/event-ID receipts; the Core replay and
 common verifier exercise those behaviors. There is no duplicate runtime or network
-adapter. Notifications are not yet implemented or published.
+adapter. Only the trusted host example publishes notices; Agent connections cannot
+record delivery or access the router.
 
 Still required for full approved delivery: after-start hold/fees, full inbound
-custody, refunds and missing-part recovery; host-published Mail and Notes/Calendar demonstrations; six GUI
+custody, refunds and missing-part recovery; broader Mail failure tests and Notes/Calendar demonstrations; six GUI
 workflows; full synthetic dataset, original PNG assets, provenance and evidence.

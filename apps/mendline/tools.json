@@ -1809,5 +1809,83 @@
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "mendline.outbound.list",
+    "description": "Read pending service notices; only the trusted host publishes to Mail and records delivery.",
+    "read_only": true,
+    "scope": "mendline.outbound.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "include_delivered": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "mendline"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "person_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "account_id",
+            "person_id"
+          ],
+          "additionalProperties": false
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/business.schema.json#/$defs/notice"
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "source",
+        "notices"
+      ],
+      "additionalProperties": false
+    }
   }
 ]

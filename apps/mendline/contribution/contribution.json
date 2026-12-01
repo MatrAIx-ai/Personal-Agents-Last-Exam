@@ -120,6 +120,11 @@
           "name": "mendline.case.close",
           "effect": "write",
           "caller": "agent"
+        },
+        {
+          "name": "mendline.outbound.list",
+          "effect": "read",
+          "caller": "agent"
         }
       ]
     },
@@ -226,6 +231,11 @@
         "type": "custody.receive",
         "schema_ref": "schemas/events.schema.json",
         "status": "implemented"
+      },
+      {
+        "type": "notification.delivered",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
       }
     ],
     "emits": [],
@@ -276,7 +286,16 @@
     "max_bundle_bytes": 1048576
   },
   "messaging": {
-    "publishes": [],
+    "publishes": [
+      {
+        "channel": "channel.email",
+        "schema_id": "urn:pale:email-message:2",
+        "schema_ref": "schemas/router-message.schema.json",
+        "status": "implemented",
+        "event_type": "org.pale.mail.notification.v1",
+        "payload_schema_id": "urn:pale:email-payload:1"
+      }
+    ],
     "receives": [],
     "envelope": "cloudevents/1.0"
   },

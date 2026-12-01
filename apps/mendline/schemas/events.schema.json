@@ -474,6 +474,57 @@
         "payload"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "notification.delivered"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "job_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "notice_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "message_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "receiver_event_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "job_id",
+            "notice_id",
+            "message_id",
+            "receiver_event_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
     }
   ]
 }

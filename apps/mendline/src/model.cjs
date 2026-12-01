@@ -27,6 +27,11 @@ function validateSeed(ctx,data){
   for(const j of data.jobs){
     const i=data.items.find(i=>i.id===j.item_id);if(!i||j.account_id!==data.account_id)fail('Job item/account mismatch.');
     unique(j.quotes,'quote');unique(j.returns||[],'return');unique(j.obligations||[],'obligation');unique(j.cases||[],'case');
+    unique(j.notifications||[],'notification');
+    for(const notice of j.notifications||[]){
+      if(notice.job_id!==j.id||!j.history.some(h=>h.revision===notice.job_revision&&h.action===notice.action&&h.at===notice.at))fail('Notice must identify an actual job transition.');
+      if(notice.delivery&&Date.parse(notice.delivery.at)<Date.parse(notice.at))fail('Notification delivery precedes creation.');
+    }
     for(const q of j.quotes){
       const spec=data.assessment_specs.find(s=>s.id===q.assessment_spec_id&&s.item_id===j.item_id&&s.service_episode===j.service_episode);
       if(!spec||q.expires_at!==spec.expires_at||q.generation>j.quote_generation||!spec.offers.some(o=>scopeMatches(q,o)&&same(q.dispositions,o.dispositions)))fail('Quote must retain its applicable supplier specification.');

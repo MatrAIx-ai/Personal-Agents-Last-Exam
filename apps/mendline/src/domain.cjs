@@ -24,6 +24,12 @@ function stamp(ctx, record, action, details = {}) {
   record.revision++;
   record.updated_at = ctx.virtual_now;
   record.history.push({at: ctx.virtual_now, action, revision: record.revision, ...copy(details)});
+  record.notifications ||= [];
+  record.notifications.push({id:`${record.id}-notice-${record.revision}`,job_id:record.id,
+    job_revision:record.revision,at:ctx.virtual_now,action,
+    title:`Mendline: ${action.replaceAll('_',' ')}`,
+    body:`Item ${record.item_id}; job ${record.id}; status ${record.status}; revision ${record.revision}. This notice reports a service update, not customer consent or proof of delivery.`,
+    delivery:null});
 }
 function nextId(rows, prefix) {
   let n = 1;
@@ -104,6 +110,7 @@ function issue(ctx, data, j, specId) {
   stamp(ctx, j, 'assessment_issued', {assessment_spec_id:spec.id, quote_generation:j.quote_generation});
 }
 function handleTool(ctx, data, name, args) {
+  if(name==='mendline.outbound.list')return {data,result:{source:{account_id:data.account_id,person_id:data.owner_person_id},notices:copy(data.jobs.flatMap(j=>j.notifications||[]).filter(n=>args.include_delivered||!n.delivery))}};
   if (name === 'mendline.item.list') return {data, result:{items:copy(data.items)}};
   if (name === 'mendline.item.get') return {data, result:{item:copy(item(data,args.item_id))}};
   if (name === 'mendline.intake.create') {
@@ -196,6 +203,12 @@ function resolveJob(data, payload, includeTerminal = false) {
 }
 function applyEvent(ctx, data, event) {
   const ec = {...ctx,virtual_now:event.at};
+  if(event.operation==='notification.delivered'){
+    const p=event.payload,j=job(data,p.job_id),n=unique((j.notifications||[]).filter(n=>n.id===p.notice_id));
+    if(n.delivery){if(n.delivery.message_id!==p.message_id||n.delivery.receiver_event_id!==p.receiver_event_id)fail('version_conflict','Receipt differs from recorded delivery.');return data;}
+    if(Date.parse(event.at)<Date.parse(n.at))fail('invalid_time','Delivery cannot precede notice.');
+    n.delivery={message_id:p.message_id,receiver_event_id:p.receiver_event_id,at:event.at};return data;
+  }
   if(event.operation==='custody.receive'){
     const i=item(data,event.payload.item_id);
     if(i.service_episode!==event.payload.service_episode)fail('no_match','Receipt belongs to a different episode.');
