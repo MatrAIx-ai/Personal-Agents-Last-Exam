@@ -82,3 +82,16 @@ PNG overflowed a 320-pixel viewport; the image now scales to its container.
 See `evidence/mendline/responsive-keyboard-verification.json` for the failure,
 fix, checked source hashes and actual browser results. This is desktop Chrome
 at narrow viewports, not physical mobile-device, touch or screen-reader testing.
+
+
+The desktop browser test now also accepts an after-start reassessment and
+completes the newly approved scope. A second browser tab retains the old draft
+approval button: using it after reassessment produces a stale-version alert
+without changing data. The fresh page has no approval control until the revised
+quote is accepted; accepting it alone still cannot start production. A new
+explicit approval binds ticket revision 3 rather than revision 1. Completion
+retains $10 of prior earned work plus the new $75 invoice and the original cuff.
+Set `PALE_MENDLINE_REASSESSMENT_SCREENSHOTS` to capture the five ordered stages.
+`evidence/mendline/reassessment-browser-verification.json` retains actual tickets,
+approvals, invoices, rejection and source/screenshot hashes. The expanded desktop
+suite has 22 named checks; earlier 21-check reports remain historical evidence.
