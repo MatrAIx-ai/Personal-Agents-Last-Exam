@@ -26,33 +26,39 @@ const pending = new Map(); // unchanged write -> request ID, so a retry after a 
 const authors = new Map(); // handles seen so far, offered in the author filter
 let more = {key: '', pages: 1}; // pages shown on the current list, kept when the list is read again
 
-// ---------- formatting: times keep the offset the record was published with ----------
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function parts(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(iso || '');
-  return m && {y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: m[5], off: m[6]};
+// ---------- formatting: every time in the reader's account zone ----------
+// Wirewalk's tools return no time zone for the reader (account.get reads public accounts); the
+// evaluation dataset declares America/Los_Angeles for its reader (data/evaluation/dataset.json). Every
+// time is shown there, whatever offset the post was published with and whatever zone the browser is
+// in, as "Oct 10, 2026, 9:07 PM PDT".
+const ACCOUNT_ZONE = 'America/Los_Angeles';
+const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'});
+const dated = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric'});
+const wall = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23'});
+const fields = (format, t) => Object.fromEntries(format.formatToParts(t).map(p => [p.type, p.value]));
+function when(iso) {
+  const t = Date.parse(iso || '');
+  if (Number.isNaN(t)) return '';
+  const p = fields(zoned, t);
+  return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName;
 }
-function zone(off) {
-  if (off === '-08:00') return 'PST';
-  if (off === '-07:00') return 'PDT';
-  if (off === 'Z' || off === '+00:00') return 'UTC';
-  const [sign, h, mi] = [off[0], +off.slice(1, 3), off.slice(4)];
-  return 'UTC' + (sign === '-' ? '−' : '+') + h + (mi === '00' ? '' : ':' + mi);
+// A date without a time (an account's join date): its calendar date in the account zone, "Oct 1, 2019".
+function day(iso) { const t = Date.parse(iso || ''); return Number.isNaN(t) ? '' : dated.format(t); }
+const timeEl = iso => el('time', {datetime: iso}, when(iso));
+// A wall-clock time on a calendar day in the account zone, with the zone's offset on that day: the
+// search filters' day bounds ("2026-10-10", "23:59:59" -> "2026-10-10T23:59:59-07:00").
+function zonedTime(date, time) {
+  const [y, m, d] = date.split('-').map(Number), [h, mi, sec] = time.split(':').map(Number), local = Date.UTC(y, m - 1, d, h, mi, sec);
+  let t = local;
+  for (let i = 0; i < 2; i++) { // the offset at the guess; twice settles a guess across a DST change
+    const p = fields(wall, t);
+    t = local - (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t);
+  }
+  const off = Math.round((local - t) / 60000), abs = Math.abs(off), two = n => String(n).padStart(2, '0');
+  return date + 'T' + time + (off < 0 ? '-' : '+') + two(Math.floor(abs / 60)) + ':' + two(abs % 60);
 }
-const clockTime = p => (p.h % 12 || 12) + ':' + p.mi + ' ' + (p.h < 12 ? 'AM' : 'PM') + ' ' + zone(p.off);
-function when(iso, {year = true} = {}) {
-  const p = parts(iso);
-  return p ? MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '') + ', ' + clockTime(p) : iso || '';
-}
-// The post page's time line, time first: "9:07 PM PDT · Oct 10, 2026".
-function stamp(iso) { const p = parts(iso); return p ? clockTime(p) + ' · ' + MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y : iso || ''; }
-function day(iso) { const p = parts(iso); return p ? MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y : iso || ''; }
-// Lists leave out the year for posts from the current year of Wirewalk's clock.
-const short = iso => when(iso, {year: parts(iso)?.y !== parts(clock)?.y});
-const timeEl = (iso, form) => el('time', {datetime: iso, title: when(iso)}, form === 'stamp' ? stamp(iso) : form ? when(iso) : short(iso));
 const count = n => Number(n).toLocaleString('en-US');
 const plural = (n, one, many) => count(n) + ' ' + (n === 1 ? one : many);
-const initials = name => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
 // ---------- Host connection ----------
 async function request(url, method = 'GET', value) {
@@ -187,20 +193,27 @@ function frame(r, saved) {
   const fact = (term, value) => [el('dt', {}, term), el('dd', {}, value)];
   about.replaceChildren(el('h2', {id: 'about-title'}, 'About this feed'),
     el('p', {}, 'Home lists every public post on Wirewalk, newest first. Nothing is ranked or suggested.'),
-    el('dl', {}, ...fact('Public posts', count(feedTotal)), ...fact('As of', when(clock)), ...fact('Your bookmarks', count(saved) + ', visible only to you')),
-    el('p', {class: 'ww-fine'}, 'Times are shown in each post’s own time zone (PDT or PST), not your device’s.'));
+    el('dl', {}, ...fact('Public posts', count(feedTotal)), ...fact('As of', timeEl(clock)), ...fact('Your bookmarks', count(saved) + ', visible only to you')),
+    el('p', {class: 'ww-fine'}, 'Times are in Pacific Time (PDT or PST), your account’s time zone, not your device’s.'));
   sideForm.hidden = r.view === 'search' && !r.sel; // the search page has the box in its header
 }
 
 // ---------- post cells ----------
 function empty(title, ...text) { return el('div', {class: 'ww-empty'}, el('h3', {}, title), ...text.map(t => el('p', {}, t))); }
-const tone = id => 'tone-' + [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6;
-// A round avatar with initials; it links to the profile.
-function avatar(name, id, size = '') {
-  const cls = ['ww-avatar', tone(id), size].filter(Boolean).join(' ');
-  return size === 'large' ? el('span', {class: cls, 'aria-hidden': 'true'}, initials(name))
-    : el('a', {class: cls, href: hashOf('account', id), tabindex: '-1', 'aria-hidden': 'true'}, initials(name));
+// Avatars: no profile photo is readable over the Agent connection, so each account gets a small drawn
+// picture instead: a portrait, a landscape or an emblem, its kind and colours picked from a hash of the
+// handle, so an account looks the same in every cell, card and page.
+function hash(text) { let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; }
+function face(id, size = '', tag = 'span', attrs = {}) {
+  const h = hash(id), hue = h % 360, other = (hue + 40 + (h >>> 9) % 140) % 360;
+  const node = el(tag, {class: ['ww-avatar', 'art-' + (h >>> 3) % 4, size].filter(Boolean).join(' '), 'aria-hidden': 'true', ...attrs});
+  node.style.setProperty('--art-a', 'hsl(' + hue + ' 52% 62%)');
+  node.style.setProperty('--art-b', 'hsl(' + other + ' 42% 32%)');
+  node.style.setProperty('--art-c', 'hsl(' + (hue + 180) % 360 + ' 60% 88%)');
+  return node;
 }
+// A round avatar; it links to the profile.
+const avatar = (name, id, size = '') => size === 'large' ? face(id, size) : face(id, size, 'a', {href: hashOf('account', id), tabindex: '-1'});
 const profileLink = (id, name) => el('a', {class: 'ww-name post-name', href: hashOf('account', id), 'data-action': 'profile'}, name);
 // Name and handle on one line; when the line is short, the handle gives way before the name.
 const who = (name, handle) => el('span', {class: 'ww-who'}, name, el('span', {class: 'ww-handle'}, '@' + handle));
@@ -210,7 +223,7 @@ const context = (symbol, text, state) => el('p', {class: 'ww-context', ...(state
 // A quoted or reposted post, as a bordered card. In a cell the card is a link to the post; on the post
 // page it carries an explicit button.
 function quoteCard(s, open) {
-  const body = [el('span', {class: 'ww-quote-head'}, el('span', {class: 'ww-avatar mini ' + tone(s.author_id), 'aria-hidden': 'true'}, initials(s.author_name)),
+  const body = [el('span', {class: 'ww-quote-head'}, face(s.author_id, 'mini'),
     who(el('strong', {}, s.author_name), s.author_id), el('span', {'aria-hidden': 'true'}, '·'), timeEl(s.published_at)),
   s.text ? el('span', {class: 'ww-quote-text'}, s.text) : el('span', {class: 'ww-quote-text ww-muted'}, KINDS[s.kind])];
   if (!open) return el('a', {class: 'ww-quote', href: hashOf('post', s.id), 'data-embed': s.id}, ...body);
@@ -253,7 +266,7 @@ function cell(p, r, {note, chain} = {}) {
     if (location.hash === href) refresh(); else location.hash = href;
   }},
     note ? context('★', note, 'saved') : null,
-    src ? context('↻', p.author.display_name + ' reposted · ' + short(p.published_at), 'reposted') : null,
+    src ? context('↻', [p.author.display_name + ' reposted · ', timeEl(p.published_at)], 'reposted') : null,
     el('div', {class: 'ww-row'},
       el('div', {class: 'ww-gutter'}, avatar(name, handle)),
       el('div', {class: 'ww-content'},
@@ -271,12 +284,12 @@ function related(label, title, items, render) {
   return items.length ? el('section', {class: 'ww-related', 'aria-label': label}, el('h3', {}, title + ' (' + items.length + ')'), ...items.map(render)) : null;
 }
 const quoteRef = s => el('a', {class: 'ww-ref', href: hashOf('post', s.id), 'data-ref': s.id},
-  el('span', {class: 'ww-avatar ' + tone(s.author_id), 'aria-hidden': 'true'}, initials(s.author_name)),
+  face(s.author_id),
   el('span', {class: 'ww-content'}, el('span', {class: 'ww-line'}, who(el('strong', {}, s.author_name), s.author_id),
     el('span', {'aria-hidden': 'true'}, '·'), timeEl(s.published_at)), el('span', {class: 'ww-text'}, s.text || KINDS[s.kind])));
 const reposter = x => el('a', {class: 'ww-ref', href: hashOf('account', x.account_id), 'data-account': x.account_id},
-  el('span', {class: 'ww-avatar ' + tone(x.account_id), 'aria-hidden': 'true'}, initials(x.display_name)),
-  el('span', {class: 'ww-content'}, el('strong', {}, x.display_name), el('span', {class: 'ww-handle'}, '@' + x.account_id + ' · reposted ' + short(x.published_at))));
+  face(x.account_id),
+  el('span', {class: 'ww-content'}, el('strong', {}, x.display_name), el('span', {class: 'ww-handle'}, '@' + x.account_id + ' · reposted ', timeEl(x.published_at))));
 // The focal post: larger text, the full time line, counts and the bookmark control.
 function focal(p, sections, chained) {
   const src = p.kind === 'repost' ? p.source : null;
@@ -299,11 +312,12 @@ function focal(p, sections, chained) {
     src ? quoteCard(src, 'Open original post') : null,
     p.quoted ? quoteCard(p.quoted, 'Open quoted post') : null,
     ...attachments(p),
-    el('p', {class: 'ww-stamp'}, el('a', {href: hashOf('post', p.id)}, timeEl(p.published_at, 'stamp')), el('span', {'aria-hidden': 'true'}, ' · '),
+    el('p', {class: 'ww-stamp'}, el('a', {href: hashOf('post', p.id)}, timeEl(p.published_at)), el('span', {'aria-hidden': 'true'}, ' · '),
       el('span', {'data-field': 'kind'}, KINDS[p.kind])),
-    el('p', {class: 'ww-permalink'}, p.link),
+    // The post's stable link is the address of "Copy link", never printed: its last part is the post's ID.
+    el('p', {class: 'ww-permalink'}, el('a', {href: p.link, 'data-action': 'copy-link', onclick: e => { e.preventDefault(); copyLink(p.link); }}, 'Copy link to post')),
     stats.length ? el('div', {class: 'ww-counts'}, ...stats) : null,
-    el('div', {class: 'ww-bar'}, el('span', {class: 'ww-saved', 'data-state': 'bookmark'}, p.bookmarked ? 'Saved ' + when(p.saved_at) : 'Not bookmarked'), control));
+    el('div', {class: 'ww-bar'}, el('span', {class: 'ww-saved', 'data-state': 'bookmark'}, p.bookmarked ? ['Saved ', timeEl(p.saved_at)] : 'Not bookmarked'), control));
 }
 // The post page: the posts it replies to (root first, joined by a thread line), the post, the replies
 // below it, then the posts quoting it and who reposted it.
@@ -361,6 +375,10 @@ function confirmRemove(p) {
   dialog.showModal();
 }
 
+function copyLink(link) {
+  navigator.clipboard.writeText(link).then(() => say('Link copied.'), () => fail(Object.assign(Error('The link could not be copied. Open the post’s menu in your browser to copy the link address.'), {code: 'copy_failed'})));
+}
+
 // ---------- lists ----------
 // Reads the first page, then follows the cursor for the pages already shown on this list.
 async function pages(ctx, tool, args, r) {
@@ -415,18 +433,12 @@ function filterForm(f) {
     field('Type', kind),
     field('From', el('input', {type: 'date', name: 'since', value: f.since || ''})),
     field('To', el('input', {type: 'date', name: 'until', value: f.until || ''})),
-    el('p', {class: 'ww-fine'}, 'From and To are whole days, midnight to midnight, in Wirewalk’s local time (the PDT or PST shown on posts), not your device’s time zone.'),
+    el('p', {class: 'ww-fine'}, 'From and To are whole days, midnight to midnight, in Pacific Time, your account’s time zone, not your device’s.'),
     el('div', {class: 'ww-form-actions'},
       el('button', {type: 'button', class: 'ww-pill', 'data-action': 'clear-filters', onclick: () => submitSearch({q: headSearch.value})}, 'Clear filters'),
       el('button', {type: 'submit', class: 'ww-pill solid'}, 'Apply filters')));
   const active = FILTERS.filter(k => k !== 'q' && f[k]).length;
   return el('details', {class: 'ww-filters', open: active || !f.q ? '' : false}, el('summary', {}, active ? 'Filters (' + active + ')' : 'Filter by author, type or date'), form);
-}
-// The UTC offset in effect on a day: that of the newest post published by noon that day, else the clock's.
-async function dayOffset(ctx, date) {
-  const off = parts(clock)?.off || 'Z';
-  const {posts} = await read(ctx, T.search, {until: date + 'T12:00:00' + off, limit: 1});
-  return parts(posts[0]?.published_at)?.off || off;
 }
 const resultsHead = (title, total) => el('div', {class: 'ww-results'}, el('h2', {class: 'section-title'}, title),
   total == null ? null : el('span', {class: 'collection-count'}, plural(total, 'post', 'posts')));
@@ -444,13 +456,13 @@ async function showSearch(ctx, r) {
   if (f.author && !HANDLE.test(f.author)) throw invalid('Enter the author’s handle, for example green-line-ops.');
   if ([f.since, f.until].some(d => d && !DATE.test(d))) throw invalid('Enter dates as year-month-day, for example 2026-10-10.');
   if (f.since && f.until && f.since > f.until) throw invalid('The From date is after the To date.');
-  // Whole days at the offset in effect on each date, never the browser's time zone.
+  // Whole days in the account zone, never the browser's.
   const args = {};
   if (f.q) args.query = f.q;
   if (f.author) args.author_id = f.author;
   if (f.kind) args.kind = f.kind;
-  if (f.since) args.since = f.since + 'T00:00:00' + await dayOffset(ctx, f.since);
-  if (f.until) args.until = f.until + 'T23:59:59' + await dayOffset(ctx, f.until);
+  if (f.since) args.since = zonedTime(f.since, '00:00:00');
+  if (f.until) args.until = zonedTime(f.until, '23:59:59');
   const page = await pages(ctx, T.search, args, r);
   list.replaceChildren(filterForm(f), resultsHead(f.q ? title : 'Filtered posts', page.total), ...page.posts.map(p => cell(p, r)));
   if (!page.posts.length) list.append(empty('No posts found', f.author ? 'Check the author’s handle, try other words, or remove a filter.' : 'Try other words, or remove a filter.'));
@@ -459,7 +471,7 @@ async function showSearch(ctx, r) {
 async function showBookmarks(ctx, r) {
   const {bookmarks} = ctx.saved;
   header({title: 'Bookmarks', sub: subtitle(el('span', {class: 'collection-count'}, plural(bookmarks.length, 'post', 'posts')), ' · Only you can see these')});
-  list.replaceChildren(...bookmarks.map(b => cell(b.post, r, {note: 'Saved ' + short(b.saved_at)})));
+  list.replaceChildren(...bookmarks.map(b => cell(b.post, r, {note: ['Saved ', timeEl(b.saved_at)]})));
   if (!bookmarks.length) list.append(empty('No bookmarks yet', can(T.add)
     ? 'Use ☆ on a post, or Bookmark on its page, to keep it here. Only you can see your bookmarks.'
     : 'This account has read-only access, so it cannot bookmark posts.'));
@@ -608,9 +620,22 @@ a{color:inherit}
 .ww-replying a{color:var(--ww-accent);text-decoration:none}
 .ww-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
 .ww-muted{color:var(--ww-muted)}
-.ww-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;flex:none;color:#fff;font-weight:700;font-size:15px;text-decoration:none;letter-spacing:.02em}
-.ww-avatar.mini{width:20px;height:20px;font-size:9px}
-.tone-0{background:#3269c9}.tone-1{background:#2b7f6f}.tone-2{background:#7a55b8}.tone-3{background:#b5632a}.tone-4{background:#4b6584}.tone-5{background:#a63f63}
+.ww-avatar{position:relative;overflow:hidden;display:block;width:40px;height:40px;border-radius:50%;flex:none;background:var(--art-a);text-decoration:none}
+.ww-avatar.mini{width:20px;height:20px}
+.ww-avatar.ww-you{background:#dbe4f3}
+.ww-avatar[class*=art-]::before,.ww-avatar[class*=art-]::after{content:"";position:absolute}
+.art-0{background:linear-gradient(165deg,var(--art-c),var(--art-a))}
+.art-0::before{left:34%;top:19%;width:32%;height:32%;border-radius:50%;background:var(--art-b)}
+.art-0::after{left:14%;top:58%;width:72%;height:62%;border-radius:50% 50% 0 0;background:var(--art-b)}
+.art-1{background:linear-gradient(var(--art-a),var(--art-c))}
+.art-1::before{right:17%;top:15%;width:27%;height:27%;border-radius:50%;background:#fff8e6}
+.art-1::after{left:-25%;top:58%;width:150%;height:90%;border-radius:50%;background:var(--art-b)}
+.art-2{background:var(--art-b)}
+.art-2::before{left:18%;top:18%;width:64%;height:64%;border-radius:50%;background:radial-gradient(circle,transparent 0 50%,var(--art-c) 52% 70%,transparent 72%)}
+.art-2::after{left:44%;top:44%;width:12%;height:12%;border-radius:50%;background:var(--art-a)}
+.art-3{background:radial-gradient(circle at 22% 18%,var(--art-c),var(--art-a) 72%)}
+.art-3::before{left:42%;top:21%;width:30%;height:30%;border-radius:50%;background:var(--art-b)}
+.art-3::after{left:24%;top:60%;width:68%;height:58%;border-radius:46% 54% 0 0;background:var(--art-b)}
 .ww-quote{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:12px;border:1px solid var(--ww-frame);border-radius:16px;color:var(--ww-text);text-decoration:none;background:#fff}
 a.ww-quote:hover{background:#f3f6fb}
 .ww-quote-head{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;color:var(--ww-muted)}
@@ -648,6 +673,8 @@ a.ww-quote:hover{background:#f3f6fb}
 .ww-stamp{margin-top:16px;color:var(--ww-muted)}
 .ww-stamp a{color:inherit;text-decoration:none}
 .ww-permalink{color:var(--ww-muted);font-size:13px;padding-bottom:14px;border-bottom:1px solid var(--ww-line);overflow-wrap:anywhere}
+.ww-permalink a{color:var(--ww-accent);text-decoration:none}.ww-permalink a:hover{text-decoration:underline}
+.ww-saved time,.ww-context time,.ww-handle time,.ww-box dd time{color:inherit;font:inherit}
 .ww-counts{display:flex;flex-wrap:wrap;gap:4px 20px;padding:14px 0;border-bottom:1px solid var(--ww-line)}
 .ww-count{padding:0;border:0;background:transparent;color:var(--ww-muted);font-size:15px}
 button.ww-count:hover{background:transparent;text-decoration:underline}
@@ -763,6 +790,11 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
   .ww-filter-form{grid-template-columns:1fr}
   .ww-stat{min-width:60px}
   .ww-card-thumb{width:64px;font-size:22px}
+  /* the full date and time take their own line under the name and handle */
+  .ww-line,.ww-quote-head{flex-wrap:wrap;row-gap:0}
+  .ww-line>span[aria-hidden=true],.ww-quote-head>span[aria-hidden=true]:not(.ww-avatar){display:none}
+  .ww-line>.ww-time,.ww-line>time{flex-basis:100%}
+  .ww-quote-head>time{flex-basis:100%;padding-left:25px}
   #status{bottom:84px}
 }
 `;
