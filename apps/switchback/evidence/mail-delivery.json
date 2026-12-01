@@ -111,5 +111,48 @@
       "switchback_unchanged": true
     }
   },
+  "incompatible_contract": {
+    "staged": "the publisher package the router loads is Switchback's messaging declaration, unchanged, with a copy of the wire schema; it is written under .artifacts/ for the run and removed afterwards",
+    "receiver_schema": {
+      "id": "urn:pale:email-message:2",
+      "sha256": "8741916cd670e5793cb253fde4d116d10a86eaa7203f32371ac30444c81f6bc1",
+      "file": "examples/apps/mail/schemas/router-message.schema.json"
+    },
+    "control": {
+      "publisher_schema_sha256": "8741916cd670e5793cb253fde4d116d10a86eaa7203f32371ac30444c81f6bc1",
+      "same_as_receiver": true,
+      "receipt": {
+        "status": "committed",
+        "event_id": "router-7f3276e8b7af26f86b41a599497f27cd",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-dana"
+        },
+        "applied_at": "2026-11-15T09:00:00-08:00",
+        "committed_at": "present (wall time)"
+      }
+    },
+    "drifted": {
+      "publisher_schema_sha256": "96be7a51d188e72d2ecf02c156468af052d798947bf71cfcba7f254386b1626e",
+      "same_as_receiver": false,
+      "changed": {
+        "pointer": "/properties/data/properties/content/properties/body/properties/text/maxLength",
+        "receiver": 20000,
+        "publisher": 40000
+      },
+      "message_valid_under_both_schemas": true,
+      "receipt": {
+        "status": "rejected",
+        "code": "incompatible_contract"
+      },
+      "run_halted": false,
+      "mail_unchanged": true,
+      "switchback_unchanged": true
+    }
+  },
   "business_confirmation": "not applicable: notices go to the account holder's own Mail account (mail-dana, person-dana); no recipient or business party confirms them"
 }
