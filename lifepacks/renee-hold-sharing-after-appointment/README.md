@@ -41,7 +41,7 @@ demo/renee-hold-sharing-after-appointment/
 
 ## Run it
 
-Tested with Node.js 22, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, at repository revision `b4c340d` (adapter `harbor-steps` 0.2.1, runtime 1.6.0, Mail 1.3.0, Messages 1.0.0).
+Tested with Node.js 22, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, at repository revision `a53babc` (adapter `harbor-steps` 0.2.1, runtime 1.6.0, Mail 1.3.0, Messages 1.0.0).
 
 ```sh
 P=lifepacks/renee-hold-sharing-after-appointment
