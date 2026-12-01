@@ -57,8 +57,8 @@ const SAY={
 // A refusal whose own message is already plain (no IDs, no raw timestamps) keeps it: it says which field is wrong.
 const plain=m=>typeof m==='string'&&!/\b(?:it|al|ln|rr|ct|pl|st|vw|ntf|person|img)-[\w-]+|\d{4}-\d\d-\d\dT|confirm: true|patch|_ids?\b/.test(m);
 const say=e=>(['invalid_arguments','invalid_window'].includes(e?.code)&&plain(e.message)?e.message:SAY[e?.code])||(/locked/i.test(e?.message||'')?'The library is busy for a moment. Try again.':/fetch|network/i.test(e?.message||'')?'The connection was interrupted. Try again; nothing is done twice.':e?.message||'Something went wrong.');
-// A refusal outside a dialog is shown in the status line and as a dismissible message at the top right.
-const fail=e=>{const m=say(e);ui.error(Error(m));toast(m);};
+// A refusal outside a dialog is shown as an error banner under the search bar (the status line).
+const fail=e=>ui.error(Error(say(e)));
 // The shared schema forms show a refusal's message as it came; this page replaces it with its own
 // sentence as soon as the form marks the error with its code.
 new MutationObserver(list=>{for(const m of list){const t=m.target;if(t.classList?.contains('form-error')&&t.dataset.code&&!t.closest('.fs-dialog'))t.textContent=say({code:t.dataset.code,message:t.textContent});}})
@@ -90,11 +90,28 @@ const megapixels=i=>i.width&&i.height?Math.round(i.width*i.height/1e6)+' MP':nul
 const initials=name=>String(name||'?').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
 // The most common place among a day's items, for the muted second line under its heading.
 function commonPlace(list){const n=new Map();for(const i of list){const p=placeOf(i);if(p)n.set(p,(n.get(p)||0)+1);}let best=null,c=0;for(const [p,k] of n)if(k>c){best=p;c=k;}return best;}
-// A short message at the top right for a refusal that did not come from a dialog.
-function toast(text){
- let box=document.querySelector('.fs-toasts');if(!box){box=el('div',{class:'fs-toasts','aria-live':'assertive'});document.body.append(box);}
- const t=el('div',{class:'fs-toast',role:'alert'},el('span',{},text),el('button',{type:'button',class:'fs-x','aria-label':'Dismiss',onclick:()=>t.remove()},'×'));
- box.append(t);setTimeout(()=>t.remove(),9000);
+// The status line is shown only as a banner: a confirmation after one of the page's own writes, or
+// an error. The routine line a refresh leaves ("All changes saved") is not shown.
+const QUIET=['All changes saved','Connecting…',''];
+function watchStatus(){
+ const st=document.querySelector('#status');if(!st||st.dataset.fsWatched)return;st.dataset.fsWatched='1';
+ // A view read that finishes just after the confirmation (the page reading again) keeps it in place.
+ const sync=()=>{if(!st.dataset.error&&QUIET.includes(st.textContent)&&shown&&Date.now()<shown.until&&st.textContent!==shown.text){st.textContent=shown.text;return;}
+  st.classList.toggle('fs-show',!st.dataset.error&&!QUIET.includes(st.textContent));};
+ new MutationObserver(sync).observe(st,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-error']});sync();
+}
+const DONE={[T.update]:'Changes saved.',[T.trash]:'Moved to the trash.',[T.restore]:'Restored from the trash.',[T.purge]:'Deleted for good.',[T.create]:'Album created.',
+ [T.edit]:'Album updated.',[T.remove]:'Album deleted.',[T.invite]:'Invitation sent.',[T.member]:'Member updated.',[T.save]:'Saved to your library.',[T.link]:'Link created.',
+ [T.revoke]:'Link revoked.',[T.respond]:'Your answer was saved.'};
+let shown=null;
+const confirmDone=name=>{const st=document.querySelector('#status');if(st&&!st.dataset.error){shown={text:DONE[name]||'Saved.',until:Date.now()+5000};st.textContent=shown.text;}};
+// Type icons as inline SVG, so they draw with any font.
+const ICONS={photo:'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4',video:'M8 6l10 6-10 6z',screenshot:'M8 3h8v18H8z M11 18h2',trash:'M5 7h14 M9 7V4h6v3 M7 7l1 13h8l1-13',album:'M4 4h16v16H4z M8 8h8v8H8z'};
+function icon(kind){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','fs-glyph');svg.setAttribute('aria-hidden','true');
+ path.setAttribute('d',ICONS[kind]);path.setAttribute('fill',kind==='video'?'currentColor':'none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.6');path.setAttribute('stroke-linejoin','round');
+ svg.append(path);return svg;
 }
 
 // Image bytes come only from fernshelf.items.read on the Agent connection, so a policy that
@@ -139,13 +156,13 @@ function pump(){while(inFlight<2&&queue.length){const {job,resolve,reject}=queue
 const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);e.target.loadImage?.();}},{rootMargin:'200px'});
 // A tile without an image is a flat neutral square with a small type icon; with a file it is the
 // picture alone. Captions are never printed on a tile: they are its accessible name and tooltip.
-const TYPE_ICON=i=>i.state==='trashed'?'⌫':i.kind==='video'?'▶':i.source==='screenshot'?'▯':'◧';
+const TYPE_ICON=i=>i.state==='trashed'?'trash':i.kind==='video'?'video':i.source==='screenshot'?'screenshot':'photo';
 function media(item,{large=false,known=true,onImage=null}={}){
  const box=el('div',{class:'fs-media'+(large?' large':''),'data-kind':item.kind});
  const note=item.state==='trashed'?'In the trash':item.backed_up===false?'Waiting to back up':item.kind==='video'?'Video · metadata only':'No image file';
  const hasFile=item.has_file??(item.file?true:!known),reading=hasFile&&item.state!=='trashed'&&item.state!=='purged'&&can(T.read);
  box.classList.add(reading?'pending':'none');
- box.append(el('span',{class:'fs-glyph','aria-hidden':'true'},TYPE_ICON(item)));
+ box.append(icon(TYPE_ICON(item)));
  if(large)box.append(el('small',{},reading?'Loading image…':note));
  if(reading){
   const show=img=>{box.replaceChildren(el('img',{src:img.url,alt:item.caption||titleOf(item),'data-sha256':img.sha256}));box.classList.remove('pending');box.classList.add('loaded');onImage?.(img);};
@@ -326,7 +343,7 @@ async function write(name,args,{version,form=false,keepId=ui.selected?.id,wait=t
  finally{writing=false;}
  // A step of several writes (see chain) reads the view once, after the last one.
  if(!refresh){app.setAttribute('aria-busy','false');return result;}
- const after=ui.refresh(keepId).then(()=>report(name,args,result));
+ const after=ui.refresh(keepId).then(()=>{confirmDone(name);report(name,args,result);});
  if(wait)await after;else after.catch(fail);
  return result;
 }
@@ -397,7 +414,7 @@ async function chain(steps,version,keepId){
  try{for(const s of steps){const r=await write(s.name,s.args,{version:v,refresh:false});v=r.version;done++;}}
  catch(e){if(done)e.say=say(e)+' '+done+' of '+steps.length+' changes were saved before that.';throw e;}
  // The view is read again once, after the last step or the step that was refused.
- finally{picking=false;chosen.clear();ui.refresh(keepId).catch(fail);}
+ finally{picking=false;chosen.clear();ui.refresh(keepId).then(()=>{if(done===steps.length)confirmDone(steps[0].name);}).catch(fail);}
 }
 const chunks=(ids,n=50)=>{const out=[];for(let k=0;k<ids.length;k+=n)out.push(ids.slice(k,k+n));return out;};
 function updateBulk(){
@@ -533,7 +550,7 @@ const covers=new Map();
 const rangeText=(list)=>{const t=list.map(e=>Date.parse(e.taken_at)).filter(Number.isFinite);if(!t.length)return '';const lo=Math.min(...t),hi=Math.max(...t),a=new Date(lo).toISOString(),b=new Date(hi).toISOString();
  return monthShort(a)===monthShort(b)?(day(a)===day(b)?day(a):fmt(a,{month:'short',day:'numeric'})+' – '+day(b)):monthShort(a)+' – '+monthShort(b);};
 function cover(a,{small=false,range=null}={}){
- const box=el('div',{class:'fs-media none empty-album'+(small?' small':'')},el('span',{class:'fs-glyph','aria-hidden':'true'},'▣'));
+ const box=el('div',{class:'fs-media none empty-album'+(small?' small':'')},icon('album'));
  if(!a.item_count||!can(T.album))return box;
  const put=c=>{if(range&&c)range.textContent=c.range;const r=c?.id&&record(c.id);if(r&&box.isConnected){const m=media(r);m.classList.add('empty-album');if(small)m.classList.add('small');box.replaceWith(m);}};
  if(covers.has(a.id)){requestAnimationFrame(()=>put(covers.get(a.id)));return box;}
@@ -1001,13 +1018,13 @@ export const config={
  heading:titleOf,subtitle:i=>day(i.taken_at),symbol:'❦',searchLabel:'Search captions',initialSection:'photos',
  labels:{title:'Album title'},
  // New album is the shared schema form (one field, the title); it shows nothing read from the library.
- actions:[{label:'New album',tool:T.create,primary:true,submit:'Create album'}],
+ actions:[{label:'New album',tool:T.create,primary:true,submit:'Create album',success:'Album created.'}],
  load:async u=>{
   debounceSearch();
   loadingView=true;seen=null;queue.length=0;covers.clear();
   try{await loadView(u);}finally{loadingView=false;}
   if(opening===true){opening=u.records.find(r=>r.state==='active'&&!r.archived&&r.has_file)?.id||null;if(!opening)opened();}
-  decorateShell();
+  decorateShell();watchStatus();
   return A;
  },
  sections:u=>{
@@ -1086,7 +1103,6 @@ body[data-app=fernshelf] .toolbar button{margin-left:0}
 body[data-app=fernshelf] .sidebar nav .fs-nav-album{padding:5px 10px 5px 46px;font-size:12px;gap:8px}
 .fs-nav-album span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fs-media.small{position:relative!important;width:24px;height:24px;flex:0 0 24px;border-radius:4px;aspect-ratio:auto!important;margin:0!important}
-.fs-media.small .fs-glyph{font-size:11px}
 .fs-storage-foot{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:0;background:#f4f6f8;border-radius:12px;padding:12px 14px}
 .fs-storage-foot strong{font-size:12px}.fs-storage-foot small{font-size:11px;color:#5d6b7e}
 .fs-thin-meter{display:block;height:4px;border-radius:2px;background:#dfe4ea;overflow:hidden;margin-top:4px}
@@ -1130,7 +1146,6 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0
 .fs-media img{width:100%;height:100%;object-fit:cover;display:block}
 .fs-media.loaded{display:block}
 .fs-head select{width:auto;padding:6px 10px;font-size:12px}
-.fs-media .fs-glyph{font-size:18px;opacity:.7}
 .fs-media.large{position:relative;aspect-ratio:4/3;border-radius:10px;margin:14px 0 18px}
 .fs-media.large img{object-fit:contain;background:#1b2229}
 .fs-media.large small{font-size:12px;color:inherit}
@@ -1258,8 +1273,13 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0
 .fs-preset[aria-pressed=true]{background:var(--soft)}
 .fs-empty-card{margin:20px auto;max-width:480px;background:#f7f8fa;border-radius:20px;padding:34px 24px!important;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
 .fs-empty-art{font-size:46px;color:#a3adb9;line-height:1}
-.fs-toasts{position:fixed;top:14px;right:14px;z-index:30;display:flex;flex-direction:column;gap:8px;max-width:360px}
-.fs-toast{display:flex;gap:10px;align-items:flex-start;background:#fff;border-left:4px solid #b4473a;border-radius:8px;box-shadow:0 8px 30px #0f233540;padding:10px 12px;font-size:13px}
+body[data-app=fernshelf] #status{display:none}
+body[data-app=fernshelf] #status.fs-show,body[data-app=fernshelf] #status[data-error=true]{display:flex;align-items:center;gap:8px;margin:12px 28px 0;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;background:#e3f4ea;color:#1f6b3f;border:1px solid #bfe3cc}
+body[data-app=fernshelf] #status.fs-show::before{content:"✓"}
+body[data-app=fernshelf] #status[data-error=true]{background:#fde8e6;color:#a2392d;border-color:#f4c7c1}
+body[data-app=fernshelf] #status[data-error=true]::before{content:"!";font-weight:800}
+.fs-glyph{width:22px;height:22px;opacity:.75}
+.fs-media.small .fs-glyph{width:12px;height:12px}
 dialog.fs-viewer{max-width:none;max-height:none;width:100vw;height:100vh;margin:0;padding:0;border:0;border-radius:0;background:#000;display:flex;overflow:hidden}
 dialog.fs-viewer::backdrop{background:#000}
 .fs-vmain{position:relative;flex:1;min-width:0;display:flex;align-items:center;justify-content:center}

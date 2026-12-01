@@ -99,6 +99,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     check('The page opens on the newest item with an image file and shows its image, the grid starting with the newest item',
       await page.locator('.detail').getAttribute('data-selected-id') === opensOn.id && await page.locator('#records .fs-tile').first().getAttribute('data-record-id') === photos[0].id,
       {opened: await page.locator('.detail').getAttribute('data-selected-id'), opensOn: opensOn.id, newest: photos[0].id});
+    check('No permanent status line: after loading, the status banner is hidden', !(await page.locator('#status').isVisible()));
     await shot('desktop-photos'); await readable(page, 'Photos');
 
     // Versions. The page reads its view as one batch at one version and never pairs those values
@@ -215,6 +216,8 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await detailButton('♡ Favourite').click();
     await until('favourite', async () => (await item('it-2611-0931')).favorite === true);
     check('Favourite: items.update favorite', true); await idle();
+    await page.locator('#status.fs-show', {hasText: 'Changes saved.'}).waitFor();
+    check('After a write the page shows a confirmation banner', await page.locator('#status').isVisible());
     await detailButton('Edit details').click();
     await shownFields('Edit details', ['patch.caption', 'patch.favorite', 'patch.archived', 'patch.taken_at']);
     await dialog.locator('[data-field="patch.caption"]').fill(HOSTILE); await submit(); await dialog.waitFor({state: 'hidden'});
@@ -258,7 +261,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     let free = await holdReads();
     assert.equal((await mcp.call('fernshelf.items.update', {id: order[3], patch: {caption: 'Changed while the viewer was open'}, expected_version: await version(), request_id: 'outside-viewer-1'})).status, 'committed');
     await detailButton(vItem.favorite ? '♥ Favourite' : '♡ Favourite').click();
-    await page.locator('.fs-toast', {hasText: 'Something changed in the library'}).first().waitFor();
+    await page.locator('#status[data-error=true]', {hasText: 'Something changed in the library'}).waitFor();
     check('Viewer: a button drawn before a change elsewhere is refused (stale_version) and nothing is written', (await item(order[2])).favorite === vItem.favorite);
     await free();
     await page.keyboard.press('Escape'); await viewerOpen(page).waitFor({state: 'detached'});
@@ -291,7 +294,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     free = await holdReads();
     assert.equal((await mcp.call('fernshelf.items.update', {id: rows[11].id, patch: {caption: 'Changed during a selection'}, expected_version: await version(), request_id: 'outside-bulk-1'})).status, 'committed');
     await page.locator('.fs-bulk').getByRole('button', {name: 'Favourite', exact: true}).click();
-    await page.locator('.fs-toast', {hasText: 'Something changed in the library'}).first().waitFor();
+    await page.locator('#status[data-error=true]', {hasText: 'Something changed in the library'}).waitFor();
     check('Bulk favourite drawn before a change elsewhere is refused and nothing is written', (await Promise.all(pair2.map(item))).every(i => !i.favorite));
     await free(); await idle();
 
@@ -329,7 +332,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     free = await holdReads();
     assert.equal((await mcp.call('fernshelf.items.update', {id: rows[12].id, patch: {caption: 'Changed during a comparison'}, expected_version: await version(), request_id: 'outside-compare-1'})).status, 'committed');
     await dialog.locator('.fs-compare-copy').first().getByRole('button', {name: 'Move to trash'}).click();
-    await page.locator('.fs-toast', {hasText: 'Something changed in the library'}).first().waitFor();
+    await page.locator('#status[data-error=true]', {hasText: 'Something changed in the library'}).waitFor();
     check('Compare copies drawn before a change elsewhere: Move to trash is refused and nothing is trashed', (await item(secondCopy)).state === 'active');
     await free(); await dialog.getByRole('button', {name: 'Close'}).click(); await dialog.waitFor({state: 'hidden'});
     await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();

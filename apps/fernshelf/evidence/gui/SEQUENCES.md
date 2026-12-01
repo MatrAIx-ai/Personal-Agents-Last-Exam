@@ -102,7 +102,7 @@ Reproducible: this file and `sequences.json` hold no wall-clock time, Node versi
 | 3 | [phone-03-viewer.jpg](phone-03-viewer.jpg) | outcome | Close the drawer and tap the photo null. | The full-screen viewer opens on the photo, with previous and next. | Viewer open: true. | not applicable (layout) | — | web-browser.cjs "390 px: tapping a photo opens the full-screen viewer" |
 | 4 | [phone-04-photo-info.jpg](phone-04-photo-info.jpg) | outcome | Tap Info. | The photo panel opens as a full-screen sheet. | Panel title visible: true. | not applicable (layout) | — | web-browser.cjs "390 px: Info opens the photo panel as a full-screen sheet" |
 | 5 | [phone-05-album.jpg](phone-05-album.jpg) | outcome | Open Albums, then Reunion 2026. | The album page fits the width. | No horizontal overflow: true. | not applicable (layout) | — | web-browser.cjs "390 px: album page has no horizontal page overflow" |
-| 6 | [phone-06-requests.jpg](phone-06-requests.jpg) | outcome | Open Requests. | Request cards with their answer buttons fit the width. | 0 request cards. | not applicable (layout) | — | web-browser.cjs "390 px: Requests has no horizontal page overflow" |
+| 6 | [phone-06-requests.jpg](phone-06-requests.jpg) | outcome | Open Requests. | Request cards with their answer buttons fit the width. | 9 request cards. | not applicable (layout) | — | web-browser.cjs "390 px: Requests has no horizontal page overflow" |
 
 ## Denied
 
