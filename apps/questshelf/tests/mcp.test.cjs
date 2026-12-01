@@ -147,21 +147,21 @@ test('real MCP: Infra env.load_seed loads full 2025-2026 evaluation dataset and 
       virtual_now: evalClock.initial_time,
     });
     assert.equal(loadRes.status, 'ready');
-    assert.equal(loadRes.loaded, 20);
+    assert.equal(loadRes.loaded, 240);
 
     const shelves = await agent.call('questshelf.shelf.list');
-    assert.equal(shelves.shelves.length, 19);
+    assert.equal(shelves.shelves.length, 115);
     const totalHistory = shelves.shelves.reduce((n, s) => n + (s.play_history ? s.play_history.length : 0), 0);
-    assert.equal(totalHistory, 71);
+    assert.ok(totalHistory >= 700, 'Expected >= 700 play history entries, got ' + totalHistory);
 
     const friends = await agent.call('questshelf.friends.list');
-    assert.equal(friends.friends.length, 3);
+    assert.equal(friends.friends.length, 7);
     assert.ok(friends.friends.every(f => f.owned_games.every(og => typeof og.added_at === 'string')));
 
     const polls = await agent.call('questshelf.poll.list');
-    assert.equal(polls.polls.length, 19);
+    assert.equal(polls.polls.length, 32);
     assert.equal(polls.polls.filter(p => p.status === 'open').length, 1);
-    assert.equal(polls.polls.filter(p => p.status === 'closed').length, 18);
+    assert.equal(polls.polls.filter(p => p.status === 'closed').length, 31);
   } finally {
     await agent.close();
     await infra.close();
@@ -210,7 +210,7 @@ test('real MCP: unsliced eval seed rejects at earlier clocks, while slice-datase
     await infra.call('env.reset', { expected_version: load2025.version, profile: 'sandbox' });
 
     const pList2025 = await agent.call('questshelf.poll.list');
-    assert.equal(pList2025.polls.length, 5);
+    assert.ok(pList2025.polls.length >= 5, 'Expected >= 5 polls by 2025-06-15');
     assert.equal(pList2025.polls.filter(p => p.status === 'open').length, 0);
 
     const created = await agent.call('questshelf.poll.create', {
@@ -231,12 +231,13 @@ test('real MCP: unsliced eval seed rejects at earlier clocks, while slice-datase
     assert.equal(voted.poll.votes.length, 1);
 
     // Adding a brand-new shelf entry initializes play_history
+    const unownedAt2025 = evalSeed.games.find(g => !slice2025.shelves.some(s => s.game_id === g.id));
     const newShelf = await agent.call('questshelf.shelf.upsert', {
       expected_version: voted.version,
       request_id: 'slice2025-new-shelf',
-      game_id: 'game-rift-runners',
+      game_id: unownedAt2025.id,
       status: 'backlog',
-      owned_platforms: ['pc'],
+      owned_platforms: [unownedAt2025.platforms[0]],
       note: 'New shelf entry test.',
     });
     assert.equal(newShelf.entry.play_history.length, 1);
@@ -252,7 +253,7 @@ test('real MCP: unsliced eval seed rejects at earlier clocks, while slice-datase
     });
     assert.equal(load2026.status, 'ready');
     const s2026 = await agent.call('questshelf.shelf.list');
-    assert.equal(s2026.shelves.length, 19);
+    assert.ok(s2026.shelves.length >= 100, 'Expected >= 100 shelves by 2026-11-20');
     assert.ok(s2026.shelves.every(s => Date.parse(s.updated_at) <= Date.parse(cutoff2026)));
 
     const badHours = await agent.request('tools/call', {

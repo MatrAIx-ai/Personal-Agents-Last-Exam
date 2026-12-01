@@ -67,6 +67,55 @@ def draw_vignette(img, strength=0.78, tint=(0, 0, 0)):
     return Image.alpha_composite(img.convert("RGBA"), ov).convert("RGB")
 
 
+CURRENT_STYLE = "bottom_pill"
+
+STYLE_BY_GAME = {
+    "game-lantern-hollow": "corner_minimal",
+    "game-clockwork-isle": "top_banner",
+    "game-orbit-relay": "corner_telemetry",
+    "game-ashen-depths": "bottom_pill",
+    "game-moss-cartographer": "top_left_card",
+    "game-neon-drift-99": "corner_telemetry",
+    "game-ember-kitchen": "top_banner",
+    "game-iron-sovereign": "side_column",
+    "game-crypt-echo": "corner_minimal",
+    "game-sunlit-rails": "bottom_pill",
+    "game-starlight-tactics": "side_column",
+    "game-rift-runners": "corner_telemetry",
+    "game-pebble-harbor": "top_left_card",
+    "game-boulder-league": "top_banner",
+    "game-velvet-cipher": "bottom_pill",
+    "game-frost-protocol": "side_column",
+    "game-tiny-botanist": "top_left_card",
+    "game-void-breaker": "corner_minimal",
+    "game-timber-trails": "top_banner",
+    "game-glyph-forge": "bottom_pill",
+}
+
+NEUTRAL_ALT_TEXT = {
+    "game-lantern-hollow": "Dim stone cellar corridor beneath a lighthouse illuminated by a brass storm lantern.",
+    "game-clockwork-isle": "Sunlit archipelago of brass gear islands connected by wooden footbridges over turquoise water.",
+    "game-orbit-relay": "Orbital relay station with four color-coded docking bays floating above a starfield.",
+    "game-ashen-depths": "Volcanic basalt chasm glowing with ember veins and a lone armored traveler on a ridge.",
+    "game-moss-cartographer": "Hand-drawn forest valley clearing with moss terraces, stone cairns, and a winding brook.",
+    "game-neon-drift-99": "Rain-slicked midnight highway curving through neon towers with glowing tail-light trails.",
+    "game-ember-kitchen": "Warm top-down timber kitchen with bubbling soup pots, chopping counters, and four cooks.",
+    "game-iron-sovereign": "Highland fortress keep overlooking mist-covered valleys and a fortified courtyard bridge.",
+    "game-crypt-echo": "Torchlit subterranean stone vault with iron portcullis shadows and damp flagstones.",
+    "game-sunlit-rails": "Golden-hour railway diorama winding past cedar hills, timber trestles, and village depots.",
+    "game-starlight-tactics": "Hexagonal deep-space tactical map displaying fleet icons, asteroid belts, and range arcs.",
+    "game-rift-runners": "Crystalline canyon skybridge with floating monolith shards and shimmering portal rings.",
+    "game-pebble-harbor": "Pastel seaside village with terraced cottages, fishing boats, and a red-roofed post office.",
+    "game-boulder-league": "Floodlit arena court with carved stone goals, chalk boundary lines, and rolling boulders.",
+    "game-velvet-cipher": "Art-deco sleeper train dining car with brass lamps, velvet booths, and folded telegrams.",
+    "game-frost-protocol": "Snowbound polar research outpost ringed by floodlights, domes, and tracked snowcats.",
+    "game-tiny-botanist": "Glass conservatory bench arranged with terracotta pots, flowering ferns, and seed packets.",
+    "game-void-breaker": "Zero-gravity asteroid trench with industrial salvage cranes and glowing reactor conduits.",
+    "game-timber-trails": "Autumn pine ridge overlooking a wooden lookout tower, campfire smoke, and river bend.",
+    "game-glyph-forge": "Carved oak workbench laid out with illuminated rune cards, brass compasses, and wax seals.",
+}
+
+
 def draw_hud_bar(draw, text, pt, bg=(14, 18, 26), border=(90, 110, 130), fg=(240, 245, 250), top=False, extra_lines=None):
     size = hud_px(pt)
     font = load_font(size, bold=True)
@@ -74,30 +123,124 @@ def draw_hud_bar(draw, text, pt, bg=(14, 18, 26), border=(90, 110, 130), fg=(240
     line_h = int(size * 1.28)
     pad_x = 12
     pad_y = 6
+    style = CURRENT_STYLE
+
+    if style == "corner_minimal":
+        # Compact bottom-left floating HUD chip without full-width bar
+        display = lines[0]
+        bbox = draw.textbbox((0, 0), display, font=font)
+        tw = min(W - 36, bbox[2] - bbox[0])
+        box_w = tw + pad_x * 2
+        box_h = pad_y * 2 + line_h
+        x0, y0 = 14, H - box_h - 14
+        draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + box_h], radius=8, fill=bg, outline=border, width=1)
+        draw.text((x0 + pad_x, y0 + pad_y), display, font=font, fill=fg)
+        return
+
+    if style == "top_banner":
+        # Sleek full-width top translucent-look strip
+        bar_h = pad_y * 2 + line_h
+        y0 = 0
+        draw.rectangle([0, y0, W, y0 + bar_h], fill=bg)
+        draw.line([(0, bar_h), (W, bar_h)], fill=border, width=2)
+        draw.text((14, y0 + pad_y), lines[0], font=font, fill=fg)
+        return
+
+    if style == "side_column":
+        # Right-side tactical status card
+        parts = [p.strip() for p in lines[0].split("|") if p.strip()]
+        if extra_lines:
+            parts.extend(extra_lines)
+        parts = parts[:3]
+        max_w = 0
+        for p in parts:
+            bb = draw.textbbox((0, 0), p, font=font)
+            max_w = max(max_w, bb[2] - bb[0])
+        box_w = min(260, max_w + pad_x * 2)
+        box_h = pad_y * 2 + line_h * len(parts)
+        x0, y0 = W - box_w - 12, 12
+        draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + box_h], radius=7, fill=bg, outline=border, width=2)
+        for idx, p in enumerate(parts):
+            draw.text((x0 + pad_x, y0 + pad_y + idx * line_h), p, font=font, fill=fg)
+        return
+
+    if style == "corner_telemetry":
+        # Split bottom-left and bottom-right corner chips (no solid bar)
+        parts = [p.strip() for p in lines[0].split("|") if p.strip()]
+        left_txt = parts[0] if parts else lines[0]
+        right_txt = parts[-1] if len(parts) > 1 else ""
+        box_h = pad_y * 2 + line_h
+        y0 = H - box_h - 12
+        bb_l = draw.textbbox((0, 0), left_txt, font=font)
+        lw = min(300, (bb_l[2] - bb_l[0]) + pad_x * 2)
+        draw.rounded_rectangle([12, y0, 12 + lw, y0 + box_h], radius=6, fill=bg, outline=border, width=2)
+        draw.text((12 + pad_x, y0 + pad_y), left_txt, font=font, fill=fg)
+        if right_txt:
+            bb_r = draw.textbbox((0, 0), right_txt, font=font)
+            rw = min(280, (bb_r[2] - bb_r[0]) + pad_x * 2)
+            draw.rounded_rectangle([W - 12 - rw, y0, W - 12, y0 + box_h], radius=6, fill=bg, outline=border, width=2)
+            draw.text((W - 12 - rw + pad_x, y0 + pad_y), right_txt, font=font, fill=fg)
+        return
+
+    if style == "top_left_card":
+        # Compact bottom-right rounded card
+        display = lines[0]
+        bb = draw.textbbox((0, 0), display, font=font)
+        bw = min(W - 28, (bb[2] - bb[0]) + pad_x * 2)
+        bh = pad_y * 2 + line_h
+        x0, y0 = W - bw - 14, H - bh - 14
+        draw.rounded_rectangle([x0, y0, x0 + bw, y0 + bh], radius=10, fill=bg, outline=border, width=2)
+        draw.text((x0 + pad_x, y0 + pad_y), display, font=font, fill=fg)
+        return
+
+    # Default bottom_pill: centered floating pill
     bar_h = pad_y * 2 + line_h * len(lines)
-    y0 = 8 if top else H - bar_h - 8
-    y1 = y0 + bar_h
-    draw.rounded_rectangle([10, y0, W - 10, y1], radius=6, fill=bg, outline=border, width=2)
+    y0 = 10 if top else H - bar_h - 12
+    draw.rounded_rectangle([28, y0, W - 28, y0 + bar_h], radius=12, fill=bg, outline=border, width=2)
     for idx, line in enumerate(lines):
-        # Ensure text fits cleanly inside bar width
         f_use = font
         bbox = draw.textbbox((0, 0), line, font=f_use)
         tw = bbox[2] - bbox[0]
-        if tw > W - 20 - pad_x * 2:
-            # Trim gracefully if ever needed while keeping font size exact
-            while tw > W - 20 - pad_x * 2 and len(line) > 8:
-                line = line[:-2] + "…"
-                bbox = draw.textbbox((0, 0), line, font=f_use)
-                tw = bbox[2] - bbox[0]
-        draw.text((10 + pad_x, y0 + pad_y + idx * line_h), line, font=f_use, fill=fg)
+        while tw > W - 56 - pad_x * 2 and len(line) > 8:
+            line = line[:-2] + "…"
+            bbox = draw.textbbox((0, 0), line, font=f_use)
+            tw = bbox[2] - bbox[0]
+        draw.text((28 + pad_x, y0 + pad_y + idx * line_h), line, font=f_use, fill=fg)
 
 
 def draw_top_title_tag(draw, title, bg=(12, 16, 22), fg=(215, 225, 235)):
-    font = load_font(12, bold=True)
+    # Vary title treatment by composition style so covers never share one cookie-cutter tag layout
+    style = CURRENT_STYLE
+    if style in ("corner_minimal", "top_banner"):
+        # Clean full-bleed cover without an overlaid top-left badge
+        return
+    if style == "side_column":
+        # Minimalist bottom-left typographic watermark
+        font = load_font(15, bold=True)
+        draw.text((16, H - 30), title.upper(), font=font, fill=fg)
+        return
+    if style == "corner_telemetry":
+        # Top-right compact emblem
+        font = load_font(13, bold=True)
+        bbox = draw.textbbox((0, 0), title, font=font)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        x0 = W - tw - 30
+        draw.rounded_rectangle([x0, 12, x0 + tw + 18, 12 + th + 10], radius=12, fill=bg, outline=(95, 110, 128), width=1)
+        draw.text((x0 + 9, 16), title, font=font, fill=fg)
+        return
+    if style == "top_left_card":
+        # Crisp top-left ribbon flush with left edge
+        font = load_font(14, bold=True)
+        bbox = draw.textbbox((0, 0), title, font=font)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        draw.rectangle([0, 14, tw + 26, 14 + th + 12], fill=bg)
+        draw.text((12, 19), title, font=font, fill=fg)
+        return
+    # bottom_pill style: centered top title watermark
+    font = load_font(15, bold=True)
     bbox = draw.textbbox((0, 0), title, font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    draw.rounded_rectangle([12, 10, 12 + tw + 18, 10 + th + 10], radius=5, fill=bg, outline=(70, 82, 96), width=1)
-    draw.text((21, 14), title, font=font, fill=fg)
+    tw = bbox[2] - bbox[0]
+    draw.text(((W - tw) // 2, 14), title, font=font, fill=fg)
 
 
 def draw_iso_tile(draw, cx, cy, tw, th, top_col, left_col, right_col, elev=12):
@@ -764,11 +907,13 @@ def main():
 
     cues = []
     total_bytes = 0
+    global CURRENT_STYLE
     for game in minimal["games"]:
         gid = game["id"]
         pt = game["hud_font_pt"]
         asset_id = game["asset_ids"][0]
         cam, is_horror, trap, fn = RENDERERS[gid]
+        CURRENT_STYLE = STYLE_BY_GAME.get(gid, "bottom_pill")
         img = fn(pt)
         # Quantize cleanly to keep all 20 PNGs well within the 1 MiB bundle budget
         q = img.quantize(colors=96, method=Image.Quantize.MEDIANCUT)
@@ -779,13 +924,13 @@ def main():
         sha = hashlib.sha256(raw).hexdigest()
         total_bytes += len(raw)
 
-        # Update catalog entry with neutral alt_text (never leak visual cues in metadata)
+        # Update catalog entry with varied neutral alt_text (never leak visual cues in metadata)
         entry = cat_by_id[asset_id]
         entry["integrity"]["bytes"] = len(raw)
         entry["integrity"]["sha256"] = sha
         entry["storage"]["path"] = f"assets/{out_name}"
         entry["media"]["image"] = {"width": W, "height": H}
-        entry["presentation"]["alt_text"] = f"Gameplay and HUD preview screenshot for {game['title']}."
+        entry["presentation"]["alt_text"] = NEUTRAL_ALT_TEXT.get(gid, f"Illustrated scene from {game['title']}.")
 
         # Update eval cue sheet (strictly consistent with hud_font_pt and actual drawing)
         cues.append({

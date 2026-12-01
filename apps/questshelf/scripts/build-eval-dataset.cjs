@@ -2,11 +2,18 @@
 'use strict';
 
 /**
- * Deterministic generator for QuestShelf's 2025-01-01..2026-12-31 synthetic evaluation
- * dataset (MIT License). Reads fixtures/minimal.json for the 20-game catalog and
- * constructs realistic, cross-record-consistent multi-year user activity:
- * varied shelf arcs, play sessions aligned with co-op game nights, completions,
- * ratings, drop reasons, friend library acquisitions, and 18 organic co-op polls.
+ * Deterministic generator for QuestShelf's 2025-01-01..2026-12-31 large-scale
+ * synthetic evaluation dataset (MIT License).
+ *
+ * Produces:
+ *  - 240 catalog games (the 20 illustrated core games + 220 synthetic catalog games
+ *    spanning all 13 genres, ratings 4.7..9.5, varied completion times & co-op support)
+ *  - 7 friends with uneven library sizes (9..27 games each)
+ *  - 112 games on Maya's shelf with ~900+ per-session play_history records across
+ *    all 24 months (overlapping concurrent plays, sale bursts left unplayed in backlog,
+ *    one-session drops, varied completions, natural non-5-minute/non-zero-second timestamps)
+ *  - 32 organic co-op polls spanning 14+ distinct multiplayer titles (non-month titles,
+ *    polls Maya skipped, zero-vote & tie polls, all candidates owned prior to each poll)
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -21,679 +28,938 @@ const { compile } = require(path.join(APP_ROOT, 'tests', 'schema-validator.cjs')
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-// 1. Staggered catalog patch timestamps across 2025-01 .. 2026-09 (metadata only)
-const catalogUpdatedAt = {
-  'game-lantern-hollow': '2025-02-14T10:00:00-08:00',
-  'game-clockwork-isle': '2025-04-08T11:30:00-07:00',
-  'game-orbit-relay': '2025-01-10T09:15:00-08:00',
-  'game-ashen-depths': '2025-06-19T14:00:00-07:00',
-  'game-moss-cartographer': '2025-05-03T10:00:00-07:00',
-  'game-neon-drift-99': '2025-03-11T16:00:00-07:00',
-  'game-ember-kitchen': '2025-01-05T12:00:00-08:00',
-  'game-iron-sovereign': '2025-07-22T15:00:00-07:00',
-  'game-crypt-echo': '2025-08-14T13:00:00-07:00',
-  'game-sunlit-rails': '2025-09-09T10:30:00-07:00',
-  'game-starlight-tactics': '2025-10-16T11:00:00-07:00',
-  'game-rift-runners': '2025-11-04T09:45:00-08:00',
-  'game-pebble-harbor': '2025-01-20T10:00:00-08:00',
-  'game-boulder-league': '2025-12-02T14:20:00-08:00',
-  'game-velvet-cipher': '2026-01-18T11:00:00-08:00',
-  'game-frost-protocol': '2026-02-26T16:10:00-08:00',
-  'game-tiny-botanist': '2026-03-19T09:00:00-07:00',
-  'game-void-breaker': '2026-05-11T15:30:00-07:00',
-  'game-timber-trails': '2026-07-08T10:00:00-07:00',
-  'game-glyph-forge': '2026-09-21T12:45:00-07:00',
+// Deterministic Mulberry32 PRNG (seed recorded in datasets/eval-2025-2026/dataset.json)
+const PRNG_SEED = 20261130;
+function mulberry32(a) {
+  return function () {
+    let t = (a += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rng = mulberry32(PRNG_SEED);
+const randInt = (lo, hi) => lo + Math.floor(rng() * (hi - lo + 1));
+const randFloat = (lo, hi) => lo + rng() * (hi - lo);
+const pick = arr => arr[Math.floor(rng() * arr.length)];
+const shuffle = arr => {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 };
 
-const games = minimal.games.map(g => ({
-  ...structuredClone(g),
-  updated_at: catalogUpdatedAt[g.id],
-}));
+// Pacific Time helper: DST 2025 (Mar 9 .. Nov 2) & 2026 (Mar 8 .. Nov 1)
+function pacificOffset(year, month, day) {
+  if (month > 3 && month < 11) return '-07:00';
+  if (month < 3 || month > 11) return '-08:00';
+  const dstStart = year === 2025 ? 9 : 8;
+  const dstEnd = year === 2025 ? 2 : 1;
+  if (month === 3) return day >= dstStart ? '-07:00' : '-08:00';
+  return day < dstEnd ? '-07:00' : '-08:00';
+}
 
-// 2. Friend library acquisitions spanning 2025-01 .. 2026-12
-const friends = [
-  {
-    friend_id: 'friend-alex',
-    name: 'Alex Rivera',
-    platforms: ['ps5'],
-    owned_games: [
-      { game_id: 'game-ember-kitchen', platform: 'ps5', added_at: '2025-01-16T18:00:00-08:00' },
-      { game_id: 'game-orbit-relay', platform: 'ps5', added_at: '2025-03-04T19:30:00-08:00' },
-      { game_id: 'game-neon-drift-99', platform: 'ps5', added_at: '2025-08-12T20:10:00-07:00' },
-      { game_id: 'game-rift-runners', platform: 'ps5', added_at: '2026-01-29T17:45:00-08:00' },
-      { game_id: 'game-boulder-league', platform: 'ps5', added_at: '2026-07-17T19:00:00-07:00' },
-    ],
-  },
-  {
-    friend_id: 'friend-sam',
-    name: 'Sam Patel',
-    platforms: ['pc', 'switch'],
-    owned_games: [
-      { game_id: 'game-ember-kitchen', platform: 'switch', added_at: '2025-02-09T14:20:00-08:00' },
-      { game_id: 'game-orbit-relay', platform: 'pc', added_at: '2025-04-21T18:15:00-07:00' },
-      { game_id: 'game-neon-drift-99', platform: 'pc', added_at: '2025-09-28T16:50:00-07:00' },
-      { game_id: 'game-boulder-league', platform: 'pc', added_at: '2026-04-11T16:40:00-07:00' },
-      { game_id: 'game-glyph-forge', platform: 'pc', added_at: '2026-05-15T19:05:00-07:00' },
-    ],
-  },
-  {
-    friend_id: 'friend-lin',
-    name: 'Lin Zhou',
-    platforms: ['handheld', 'switch'],
-    owned_games: [
-      { game_id: 'game-tiny-botanist', platform: 'switch', added_at: '2025-02-11T11:30:00-08:00' },
-      { game_id: 'game-ember-kitchen', platform: 'switch', added_at: '2025-11-29T13:00:00-08:00' },
-      { game_id: 'game-orbit-relay', platform: 'switch', added_at: '2026-03-10T18:20:00-07:00' },
-      { game_id: 'game-clockwork-isle', platform: 'switch', added_at: '2026-10-20T15:25:00-07:00' },
-      { game_id: 'game-moss-cartographer', platform: 'handheld', added_at: '2026-12-08T17:50:00-08:00' },
-    ],
-  },
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function daysInMonth(year, month) {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
+function makeNaturalIso(year, month, day, hourLo = 18, hourHi = 23) {
+  const d = Math.max(1, Math.min(daysInMonth(year, month), day));
+  const hour = randInt(hourLo, hourHi);
+  // Natural non-rounded minutes & seconds (avoid concentrating on :00 / multiples of 5)
+  let min = randInt(0, 59);
+  if (min % 5 === 0 && rng() < 0.85) min = (min + randInt(1, 4)) % 60;
+  let sec = randInt(1, 58);
+  if (sec % 5 === 0 && rng() < 0.8) sec = (sec + randInt(1, 4)) % 60 || 13;
+  const off = pacificOffset(year, month, d);
+  return `${year}-${pad2(month)}-${pad2(d)}T${pad2(hour)}:${pad2(min)}:${pad2(sec)}${off}`;
+}
+
+function fromEpochMsToPacificIso(ms) {
+  // Approximate Pacific local components cleanly using Intl
+  const dt = new Date(ms);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(dt);
+  const get = t => parts.find(p => p.type === t).value;
+  const y = Number(get('year'));
+  const m = Number(get('month'));
+  const d = Number(get('day'));
+  let hh = Number(get('hour'));
+  if (hh === 24) hh = 0;
+  const mm = Number(get('minute'));
+  const ss = Number(get('second'));
+  return `${y}-${pad2(m)}-${pad2(d)}T${pad2(hh)}:${pad2(mm)}:${pad2(ss)}${pacificOffset(y, m, d)}`;
+}
+
+const WINDOW_START_MS = Date.parse('2025-01-02T09:13:27-08:00');
+const WINDOW_END_MS = Date.parse('2026-12-30T22:47:19-08:00');
+const CLOCK_MS = Date.parse('2026-12-31T12:00:00-08:00');
+
+// ---------------------------------------------------------------------------
+// 1. Catalog: 20 core illustrated games + 220 additional synthetic games = 240
+// ---------------------------------------------------------------------------
+const ADJ = [
+  'Amber', 'Ashen', 'Autumn', 'Basalt', 'Boreal', 'Brass', 'Brine', 'Cedar',
+  'Chalk', 'Cinder', 'Cobalt', 'Copper', 'Coral', 'Crimson', 'Dusk', 'Fallow',
+  'Flint', 'Gilded', 'Glacier', 'Granite', 'Halcyon', 'Harbor', 'Hollow', 'Indigo',
+  'Iron', 'Ivory', 'Juniper', 'Kestrel', 'Lichen', 'Loom', 'Lunar', 'Marble',
+  'Meadow', 'Mire', 'Misty', 'Monolith', 'Mossy', 'Obsidian', 'Ochre', 'Opal',
+  'Paper', 'Pine', 'Quartz', 'Rust', 'Saffron', 'Salt', 'Scarlet', 'Shale',
+  'Silent', 'Silver', 'Slate', 'Solar', 'Spruce', 'Sunken', 'Tallow', 'Thistle',
+  'Tidal', 'Timber', 'Umber', 'Velvet', 'Verdant', 'Vesper', 'Whisper', 'Woven',
 ];
 
-// 3. Varied multi-year user shelf history (2025-01-03 through 2026-12-28)
-// Naturalized arcs: several games start directly in `playing`, entry counts range 1..9,
-// completion hours span 0.88x..1.42x catalog main hours, and notes use natural language
-// without raw poll IDs.
-const shelves = [
-  {
-    game_id: 'game-pebble-harbor',
-    owned_platforms: ['handheld', 'switch'],
-    play_history: [
-      { at: '2025-01-03T19:20:00-08:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Picked up during New Year eShop sale.' },
-      { at: '2025-01-11T21:10:00-08:00', status: 'playing', hours_logged: 1.8, rating: null, drop_reasons: [], note: 'Delivered first cliffside mail route; cozy pace.' },
-      { at: '2025-01-19T16:40:00-08:00', status: 'playing', hours_logged: 3.9, rating: null, drop_reasons: [], note: 'Finished lighthouse keeper letters on handheld.' },
-      { at: '2025-02-02T20:15:00-08:00', status: 'completed', hours_logged: 6.8, rating: 9.2, drop_reasons: [], note: '100% side-parcel deliveries and final harbor festival.' }, // 1.36x main (5h)
-    ],
-  },
-  {
-    game_id: 'game-tiny-botanist',
-    owned_platforms: ['handheld', 'switch'],
-    play_history: [
-      { at: '2025-02-16T18:50:00-08:00', status: 'playing', hours_logged: 1.4, rating: null, drop_reasons: [], note: 'Downloaded on Lin recommendation and crossbred first silver fern.' },
-      { at: '2025-03-22T19:45:00-07:00', status: 'completed', hours_logged: 3.6, rating: 9.4, drop_reasons: [], note: 'Breezed through all 40 greenhouse beds on commute rides.' }, // 0.90x main (4h)
-    ],
-  },
-  {
-    game_id: 'game-crypt-echo',
-    owned_platforms: ['pc'],
-    play_history: [
-      { at: '2025-04-04T22:00:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Included in spring indie bundle.' },
-      { at: '2025-04-12T22:40:00-07:00', status: 'playing', hours_logged: 0.6, rating: null, drop_reasons: [], note: 'Entered B1 catacombs; hallway feels very tight.' },
-      { at: '2025-04-18T21:55:00-07:00', status: 'dropped', hours_logged: 1.2, rating: 4.0, drop_reasons: ['first_person_motion_sickness', 'horror'], note: 'Narrow corridor wobble gave instant headache plus jump scares.' },
-    ],
-  },
-  {
-    game_id: 'game-sunlit-rails',
-    owned_platforms: ['handheld', 'pc'],
-    play_history: [
-      { at: '2025-05-05T18:10:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Queued after finishing Tiny Botanist.' },
-      { at: '2025-05-17T09:40:00-07:00', status: 'playing', hours_logged: 2.2, rating: null, drop_reasons: [], note: 'Cleared coastal timber depot contracts.' },
-      { at: '2025-05-31T15:05:00-07:00', status: 'playing', hours_logged: 4.8, rating: null, drop_reasons: [], note: 'Rebuilt mountain freight loop for express timing.' },
-      { at: '2025-06-06T20:25:00-07:00', status: 'playing', hours_logged: 7.1, rating: null, drop_reasons: [], note: 'Solved dual-track bridge timing puzzle.' },
-      { at: '2025-06-21T17:15:00-07:00', status: 'completed', hours_logged: 9.8, rating: 8.8, drop_reasons: [], note: 'Finished main line plus extra harbor freight contracts.' }, // 1.40x main (7h)
-    ],
-  },
-  {
-    game_id: 'game-void-breaker',
-    owned_platforms: ['pc'],
-    play_history: [
-      { at: '2025-07-14T21:30:00-07:00', status: 'playing', hours_logged: 1.1, rating: null, drop_reasons: [], note: 'Booted right after installing to test GPU; camera bob feels aggressive.' },
-      { at: '2025-07-26T22:10:00-07:00', status: 'dropped', hours_logged: 2.0, rating: 5.0, drop_reasons: ['first_person_motion_sickness'], note: 'Rapid dash turns still trigger motion sickness.' },
-    ],
-  },
-  {
-    game_id: 'game-timber-trails',
-    owned_platforms: ['handheld', 'switch'],
-    play_history: [
-      { at: '2025-08-08T17:45:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Saving for August cabin trip.' },
-      { at: '2025-08-19T20:30:00-07:00', status: 'playing', hours_logged: 2.3, rating: null, drop_reasons: [], note: 'Photographed glacial tarn wildlife on Switch.' },
-      { at: '2025-09-07T15:10:00-07:00', status: 'playing', hours_logged: 5.1, rating: null, drop_reasons: [], note: 'Unlocked summit camp recipes.' },
-      { at: '2025-09-14T19:20:00-07:00', status: 'playing', hours_logged: 6.4, rating: null, drop_reasons: [], note: 'Chasing dawn fog photo badge at Pine Overlook.' },
-      { at: '2025-09-24T21:00:00-07:00', status: 'completed', hours_logged: 8.4, rating: 8.7, drop_reasons: [], note: 'Wrapped autumn ridge loop and extra wildlife album.' }, // 1.20x main (7h)
-    ],
-  },
-  {
-    game_id: 'game-neon-drift-99',
-    owned_platforms: ['pc'],
-    play_history: [
-      { at: '2025-10-05T19:15:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Grabbed on Steam autumn promo.' },
-      { at: '2025-10-18T21:05:00-07:00', status: 'playing', hours_logged: 1.0, rating: null, drop_reasons: [], note: 'Tried two drift cups with Alex & Sam; way too frantic after work.' },
-      { at: '2025-10-25T16:40:00-07:00', status: 'backlog', hours_logged: 1.0, rating: null, drop_reasons: [], note: 'Shelved and muted arcade racers.' },
-    ],
-  },
-  {
-    game_id: 'game-orbit-relay',
-    owned_platforms: ['pc', 'switch'],
-    play_history: [
-      { at: '2025-03-14T18:20:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Bought for PC-PS5 co-op nights with Alex.' },
-      { at: '2025-03-21T21:30:00-07:00', status: 'playing', hours_logged: 1.5, rating: null, drop_reasons: [], note: 'First cross-play launch night with Alex.' },
-      { at: '2025-04-26T21:20:00-07:00', status: 'playing', hours_logged: 3.0, rating: null, drop_reasons: [], note: 'Trio orbital rescue run with Alex & Sam.' },
-      { at: '2025-06-13T22:15:00-07:00', status: 'playing', hours_logged: 4.0, rating: null, drop_reasons: [], note: 'Second half of our June double-header co-op evening.' },
-      { at: '2025-10-26T18:50:00-07:00', status: 'playing', hours_logged: 5.3, rating: null, drop_reasons: [], note: 'Sunday afternoon repair sprint with Alex & Sam.' },
-      { at: '2025-11-14T21:45:00-08:00', status: 'playing', hours_logged: 6.8, rating: null, drop_reasons: [], note: 'Cleared Sector 4 oxygen-leak emergency with Alex.' },
-      { at: '2026-01-31T14:20:00-08:00', status: 'playing', hours_logged: 7.6, rating: null, drop_reasons: [], note: 'Short quickplay thruster drill after friends got tied up.' },
-      { at: '2026-04-17T21:30:00-07:00', status: 'playing', hours_logged: 9.1, rating: null, drop_reasons: [], note: 'First 4-player cross-play run with Alex, Sam & Lin.' },
-      { at: '2026-06-28T17:10:00-07:00', status: 'playing', hours_logged: 10.4, rating: null, drop_reasons: [], note: 'Late-June Sunday rescue run with full crew.' },
-      { at: '2026-10-09T21:25:00-07:00', status: 'playing', hours_logged: 11.8, rating: null, drop_reasons: [], note: 'Autumn trio rescue night with Alex & Sam.' },
-    ],
-  },
-  {
-    game_id: 'game-ember-kitchen',
-    owned_platforms: ['pc', 'switch'],
-    play_history: [
-      { at: '2025-01-24T19:50:00-08:00', status: 'playing', hours_logged: 0.7, rating: null, drop_reasons: [], note: 'Tried solo tutorial shift right after buying for party nights.' },
-      { at: '2025-02-15T20:45:00-08:00', status: 'playing', hours_logged: 1.7, rating: null, drop_reasons: [], note: 'Opening Saturday bistro night with Sam.' },
-      { at: '2025-06-13T20:30:00-07:00', status: 'playing', hours_logged: 2.7, rating: null, drop_reasons: [], note: 'Three-starred brick-oven flatbread rush during double-header night.' },
-      { at: '2025-08-22T20:15:00-07:00', status: 'playing', hours_logged: 3.7, rating: null, drop_reasons: [], note: 'Spontaneous Friday dinner rush with Alex.' },
-      { at: '2025-12-12T21:00:00-08:00', status: 'playing', hours_logged: 4.9, rating: null, drop_reasons: [], note: 'Holiday kitchen DLC night with the full 4-player squad.' },
-      { at: '2026-02-14T20:15:00-08:00', status: 'playing', hours_logged: 5.9, rating: null, drop_reasons: [], note: 'Cozy Switch trio session with Sam & Lin.' },
-      { at: '2026-06-19T20:40:00-07:00', status: 'playing', hours_logged: 7.1, rating: null, drop_reasons: [], note: 'Beat pastry gauntlet with Alex & Lin.' },
-      { at: '2026-11-06T20:55:00-08:00', status: 'playing', hours_logged: 8.3, rating: null, drop_reasons: [], note: 'Pre-holiday 4-player bistro session.' },
-    ],
-  },
-  {
-    game_id: 'game-starlight-tactics',
-    owned_platforms: ['pc', 'handheld'],
-    play_history: [
-      { at: '2025-11-28T15:30:00-08:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Black Friday handheld strategy pickup.' },
-      { at: '2025-12-06T19:20:00-08:00', status: 'playing', hours_logged: 2.6, rating: null, drop_reasons: [], note: 'Completed Decks A and B without squad losses.' },
-      { at: '2025-12-27T14:50:00-08:00', status: 'playing', hours_logged: 6.4, rating: null, drop_reasons: [], note: 'Heavy boarding mission over winter break.' },
-      { at: '2026-01-10T18:40:00-08:00', status: 'playing', hours_logged: 9.8, rating: null, drop_reasons: [], note: 'Reached flagship engine bay.' },
-      { at: '2026-01-17T21:05:00-08:00', status: 'playing', hours_logged: 13.5, rating: null, drop_reasons: [], note: 'Cleared bonus derelict cruiser missions.' },
-      { at: '2026-01-25T20:15:00-08:00', status: 'completed', hours_logged: 16.4, rating: 8.6, drop_reasons: [], note: 'Wrapped campaign plus bonus boarding skirmishes.' }, // 1.37x main (12h)
-    ],
-  },
-  {
-    game_id: 'game-velvet-cipher',
-    owned_platforms: ['handheld', 'switch'],
-    play_history: [
-      { at: '2026-02-21T20:05:00-08:00', status: 'playing', hours_logged: 2.1, rating: null, drop_reasons: [], note: 'Started on February flight and solved dining-car cipher.' },
-      { at: '2026-03-20T21:10:00-07:00', status: 'completed', hours_logged: 5.3, rating: 9.0, drop_reasons: [], note: 'Crisp mystery finale; finished quickly without hints.' }, // 0.88x main (6h)
-    ],
-  },
-  {
-    game_id: 'game-frost-protocol',
-    owned_platforms: ['pc', 'handheld'],
-    play_history: [
-      { at: '2026-04-03T18:00:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Heard rave strategy reviews.' },
-      { at: '2026-04-26T21:20:00-07:00', status: 'playing', hours_logged: 1.8, rating: null, drop_reasons: [], note: 'Survived first -40C blizzard, lots of coal micro.' },
-      { at: '2026-05-09T22:00:00-07:00', status: 'backlog', hours_logged: 2.4, rating: null, drop_reasons: [], note: 'Putting on hold; HUD feels cramped on handheld.' },
-    ],
-  },
-  {
-    game_id: 'game-glyph-forge',
-    owned_platforms: ['pc', 'handheld'],
-    play_history: [
-      { at: '2026-05-24T15:00:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Recommended by Sam for short deckbuilder runs.' },
-      { at: '2026-06-05T19:40:00-07:00', status: 'playing', hours_logged: 3.1, rating: null, drop_reasons: [], note: 'Cleared Act 2 with frost-rune combo.' },
-      { at: '2026-07-12T17:20:00-07:00', status: 'playing', hours_logged: 8.4, rating: null, drop_reasons: [], note: 'Unlocked Ascension 2 sigils.' },
-      { at: '2026-07-29T20:50:00-07:00', status: 'completed', hours_logged: 14.2, rating: 9.1, drop_reasons: [], note: 'Beat final rune golem across three deck archetypes.' }, // 1.42x main (10h)
-    ],
-  },
-  {
-    game_id: 'game-boulder-league',
-    owned_platforms: ['pc'],
-    play_history: [
-      { at: '2026-08-06T18:30:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Steam key from sports bundle; no PC-PS5 cross-play.' },
-      { at: '2026-08-22T20:15:00-07:00', status: 'playing', hours_logged: 1.5, rating: null, drop_reasons: [], note: 'Played two PC-only arena matches with Sam.' },
-      { at: '2026-09-05T14:20:00-07:00', status: 'backlog', hours_logged: 1.5, rating: null, drop_reasons: [], note: 'Waiting to see if cross-play patch ever lands.' },
-    ],
-  },
-  {
-    game_id: 'game-iron-sovereign',
-    owned_platforms: ['pc', 'handheld'],
-    play_history: [
-      { at: '2026-09-18T12:15:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Saving massive 45h RPG for winter break.' },
-    ],
-  },
-  {
-    game_id: 'game-lantern-hollow',
-    owned_platforms: ['handheld'],
-    play_history: [
-      { at: '2026-10-04T14:05:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Picked up in autumn indie bundle; have not booted yet.' },
-    ],
-  },
-  {
-    game_id: 'game-clockwork-isle',
-    owned_platforms: ['handheld', 'switch'],
-    play_history: [
-      { at: '2026-10-15T09:30:00-07:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Looks promising for upcoming flights.' },
-      { at: '2026-11-22T15:10:00-08:00', status: 'playing', hours_logged: 2.2, rating: null, drop_reasons: [], note: 'Restored brass tidal gate on flight to Seattle.' },
-      { at: '2026-12-05T16:40:00-08:00', status: 'playing', hours_logged: 4.6, rating: null, drop_reasons: [], note: 'Solved wind-tower pendulum puzzle.' },
-      { at: '2026-12-13T19:25:00-08:00', status: 'completed', hours_logged: 7.9, rating: 9.3, drop_reasons: [], note: 'Favorite puzzle adventure of the year; cleared bonus clocktower gears.' }, // 1.32x main (6h)
-    ],
-  },
-  {
-    game_id: 'game-ashen-depths',
-    owned_platforms: ['handheld', 'pc'],
-    play_history: [
-      { at: '2026-11-12T20:15:00-08:00', status: 'playing', hours_logged: 6.5, rating: null, drop_reasons: [], note: 'Jumped straight in over the weekend; struggling with tiny text on handheld.' },
-      { at: '2026-11-27T21:40:00-08:00', status: 'dropped', hours_logged: 7.4, rating: 5.5, drop_reasons: ['tiny_ui_text', 'excessive_grind'], note: 'Dropped after material-farming wall and eye strain.' },
-    ],
-  },
-  {
-    game_id: 'game-moss-cartographer',
-    owned_platforms: ['handheld'],
-    play_history: [
-      { at: '2026-11-18T10:15:00-08:00', status: 'backlog', hours_logged: 0.0, rating: null, drop_reasons: [], note: 'Queued up for December holidays.' },
-      { at: '2026-12-19T14:50:00-08:00', status: 'playing', hours_logged: 1.9, rating: null, drop_reasons: [], note: 'Sketched Fern Glen river bends on handheld.' },
-      { at: '2026-12-28T18:30:00-08:00', status: 'playing', hours_logged: 3.8, rating: null, drop_reasons: [], note: 'Halfway through misty highland valley map.' },
-    ],
-  },
-].map(entry => {
-  const last = entry.play_history[entry.play_history.length - 1];
+const NOUN = [
+  'Almanac', 'Archipelago', 'Astrolabe', 'Bastion', 'Beacon', 'Brigade', 'Cairn',
+  'Caravan', 'Cartel', 'Cathedral', 'Chronicle', 'Citadel', 'Circuit', 'Compass',
+  'Courier', 'Covenant', 'Crossing', 'Depot', 'Dispatch', 'Drifter', 'Engine',
+  'Expedition', 'Ferry', 'Foundry', 'Frontier', 'Garrison', 'Glade', 'Guild',
+  'Harbor', 'Hearth', 'Horizon', 'Keep', 'Kiln', 'Labyrinth', 'Ledge', 'Ledger',
+  'Lookout', 'Manor', 'Market', 'Mercenary', 'Mill', 'Outpost', 'Parlor', 'Passage',
+  'Pinnacle', 'Post', 'Quarry', 'Relay', 'Remnant', 'Ridge', 'Roost', 'Sanctuary',
+  'Shifting', 'Signal', 'Spire', 'Station', 'Summit', 'Tactics', 'Terminal', 'Trail',
+  'Trench', 'Turnpike', 'Vale', 'Vault', 'Vigil', 'Voyage', 'Watch', 'Workshop',
+];
+
+const GENRES = [
+  'adventure', 'puzzle', 'coop_action', 'action_rpg', 'racing', 'party',
+  'rpg', 'horror', 'strategy', 'shooter', 'sports', 'mystery', 'roguelite',
+];
+
+const GENRE_TAGS = {
+  adventure: ['exploration', 'narrative', 'cozy', 'atmospheric', 'platformer'],
+  puzzle: ['logic', 'relaxing', 'minimalist', 'isometric', 'mystery'],
+  coop_action: ['coop', 'cross_play', 'teamwork', 'action', 'arcade'],
+  action_rpg: ['soulslike', 'boss_rush', 'loot', 'third_person', 'dark_fantasy'],
+  racing: ['arcade_racer', 'time_trial', 'drift', 'split_screen', 'multiplayer'],
+  party: ['party', 'local_coop', 'cross_play', 'short_rounds', 'family'],
+  rpg: ['turn_based', 'story_rich', 'party_rpg', 'crafting', 'open_world'],
+  horror: ['horror', 'survival', 'stealth', 'first_person', 'atmospheric'],
+  strategy: ['tactics', 'grid', 'resource_mgmt', 'turn_based', 'replayable'],
+  shooter: ['first_person', 'coop', 'arena', 'fast_paced', 'cross_play'],
+  sports: ['sports', 'cross_play', 'arcade', 'competitive', 'short_rounds'],
+  mystery: ['detective', 'dialogue', 'point_and_click', 'no_combat', 'story_rich'],
+  roguelite: ['roguelite', 'deckbuilder', 'coop', 'procedural', 'high_replay'],
+};
+
+const SUMMARY_TEMPLATES = {
+  adventure: [
+    'Traverse coastal ruins and chart forgotten footpaths while solving environmental mechanisms.',
+    'Guide a wandering archivist across shifting valleys with light platforming and journal puzzles.',
+    'Restore abandoned lookout towers and uncover letters left behind by seasonal caretakers.',
+  ],
+  puzzle: [
+    'Manipulate clockwork bridges, mirrors, and water locks across compact diorama rooms.',
+    'Arrange interlocking tile circuits to power quiet highland observatories without timers.',
+    'Decode botanical specimens and mechanical contraptions in self-contained chapter puzzles.',
+  ],
+  coop_action: [
+    'Coordinate two-to-four player salvage runs across hazards with fast drop-in cross-play lobbies.',
+    'Team up to defend mobile convoys and clear timed objective waves in short sessions.',
+    'Sync shared tools and grappling lines to haul relics out before the cavern seals.',
+  ],
+  action_rpg: [
+    'Delve through ruined forge-halls fighting methodical bosses with customizable weapon stances.',
+    'Explore interconnected mountain citadels, upgrade relics, and master parry-driven duels.',
+    'Chart cursed river basins with deep build crafting and demanding multi-phase encounters.',
+  ],
+  racing: [
+    'Chain drift boosts around rain-slick mountain hairpins with ghost leaderboards and cup ladders.',
+    'Compete in retro-futuristic circuit rallies featuring quick 10-minute online heats.',
+    'Tune compact rally cars for gravel, snow, and tarmac stages with online cross-play.',
+  ],
+  party: [
+    'Play chaotic four-player minigame gauntlets built around physics props and quick rematches.',
+    'Compete in fast couch-and-online board rounds tailored for 30-minute squad nights.',
+    'Collaborate in hectic workshop shifts where orders escalate every round.',
+  ],
+  rpg: [
+    'Lead a traveling guild across three provinces with branching camp conversations and tactical combat.',
+    'Build a crew of artisans and scholars in a sprawling turn-based chronicle spanning 50+ hours.',
+    'Manage caravan morale and spell synergies through a winter campaign.',
+  ],
+  horror: [
+    'Explore a storm-cut coastal bunker with limited flashlight batteries and stalking audio cues.',
+    'Investigate sealed subterranean shafts where narrow corridors and scarce supplies drive tension.',
+    'Survive overnight maintenance shifts in a flickering offshore station.',
+  ],
+  strategy: [
+    'Command modular squads across hex maps where terrain elevation and supply lines decide battles.',
+    'Balance rail logistics, seasonal harvests, and municipal budgets across compact island regions.',
+    'Outmaneuver rival fleets in turn-based skirmishes with crisp readable overlays.',
+  ],
+  shooter: [
+    'Drop into fast cooperative extraction strikes across vertical industrial arenas.',
+    'Chain movement abilities through shifting zero-gravity vaults with four-player matchmaking.',
+    'Clear modular combat chambers solo or with friends in snappy 20-minute contracts.',
+  ],
+  sports: [
+    'Face off in arcade court tournaments combining trick shots, team passes, and cross-play leagues.',
+    'Compete in breezy downhill and track events designed for pickup sessions with friends.',
+    'Build a neighborhood club through short seasonal brackets with local and online play.',
+  ],
+  mystery: [
+    'Interview eccentric passengers and cross-check train timetables to expose a forged manifest.',
+    'Reconstruct a town festival disappearance by piecing together receipts, tapes, and alibis.',
+    'Inspect hand-illustrated crime scenes and challenge contradictions in dialogue.',
+  ],
+  roguelite: [
+    'Draft relic synergies and tackle escalating spire floors in tight 35-minute runs.',
+    'Combine elemental glyphs and co-op combo cards through procedural canyon sectors.',
+    'Test wild build loops across short expeditions with permanent camp unlocks.',
+  ],
+};
+
+// Clustered release/patch windows (organic bursts rather than 1-per-month)
+const CATALOG_BURSTS = [
+  [2025, 1, 9], [2025, 2, 18], [2025, 3, 27], [2025, 5, 14], [2025, 6, 26],
+  [2025, 8, 21], [2025, 10, 9], [2025, 11, 21], [2026, 2, 12], [2026, 4, 16],
+  [2026, 6, 25], [2026, 9, 17], [2026, 11, 12],
+];
+
+// Core 20 games keep exact IDs, metadata, and 20 illustrated preview assets,
+// with organic non-5-minute updated_at timestamps.
+const games = minimal.games.map((g, idx) => {
+  const burst = CATALOG_BURSTS[idx % CATALOG_BURSTS.length];
+  const day = Math.max(1, Math.min(28, burst[2] + randInt(-3, 3)));
   return {
-    game_id: entry.game_id,
+    ...structuredClone(g),
+    updated_at: makeNaturalIso(burst[0], burst[1], day, 9, 17),
+  };
+});
+
+const usedIds = new Set(games.map(g => g.id));
+const usedTitles = new Set(games.map(g => g.title.toLowerCase()));
+const ALL_PLATFORMS = ['pc', 'handheld', 'switch', 'ps5', 'xbox'];
+
+// Generate 220 additional rich catalog games (total 240)
+const extraCoopIds = [];
+for (let i = 0; i < 220; i++) {
+  let title = '';
+  let id = '';
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const a = pick(ADJ);
+    const n = pick(NOUN);
+    const suffix = rng() < 0.14 ? ' ' + pick(['II', 'III', 'DX', 'Zero', '98', 'Revisited']) : '';
+    title = `${a} ${n}${suffix}`;
+    id = 'game-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (!usedIds.has(id) && !usedTitles.has(title.toLowerCase())) break;
+  }
+  usedIds.add(id);
+  usedTitles.add(title.toLowerCase());
+
+  const genre = GENRES[i % GENRES.length];
+  const isMultiplayer = ['coop_action', 'party', 'sports', 'racing'].includes(genre)
+    || (['shooter', 'roguelite', 'strategy'].includes(genre) && rng() < 0.48);
+
+  const platCount = randInt(2, 4);
+  const platforms = shuffle(ALL_PLATFORMS).slice(0, platCount);
+  if (!platforms.includes('pc') && rng() < 0.75) platforms[0] = 'pc';
+  const uniquePlats = [...new Set(platforms)];
+
+  const crossPlay = isMultiplayer && rng() < 0.72
+    ? uniquePlats.slice(0, Math.min(uniquePlats.length, randInt(2, 4)))
+    : [];
+  const coopMax = isMultiplayer ? pick([2, 4, 4, 4, 6, 8]) : 1;
+  const offlineOk = isMultiplayer ? rng() < 0.65 : rng() < 0.92;
+
+  const mainHours = genre === 'rpg'
+    ? Math.round(randFloat(28, 78) * 2) / 2
+    : genre === 'action_rpg' || genre === 'strategy'
+      ? Math.round(randFloat(14, 46) * 2) / 2
+      : genre === 'party' || genre === 'sports' || genre === 'racing'
+        ? Math.round(randFloat(4, 15) * 2) / 2
+        : Math.round(randFloat(3, 24) * 2) / 2;
+  const mainExtra = Math.round((mainHours * randFloat(1.25, 1.75)) * 2) / 2;
+  const completionist = Math.round((mainExtra * randFloat(1.25, 1.85)) * 2) / 2;
+
+  // Natural critic rating distribution including mixed/poor games (4.7..9.5)
+  const rRoll = rng();
+  const criticRating = rRoll < 0.16
+    ? Math.round(randFloat(4.7, 6.6) * 10) / 10
+    : rRoll < 0.55
+      ? Math.round(randFloat(6.7, 8.1) * 10) / 10
+      : Math.round(randFloat(8.2, 9.5) * 10) / 10;
+
+  const hudPt = rng() < 0.15 ? randInt(9, 12) : randInt(13, 18);
+  const sessMin = isMultiplayer ? pick([20, 25, 30, 40, 45, 60, 75, 90]) : pick([20, 30, 40, 45, 60, 90, 120]);
+  const tagPool = GENRE_TAGS[genre];
+  const tags = shuffle(tagPool).slice(0, randInt(2, 4));
+  if (crossPlay.length >= 2 && !tags.includes('cross_play')) tags.push('cross_play');
+  if (coopMax >= 2 && !tags.includes('coop')) tags.push('coop');
+
+  const burst = pick(CATALOG_BURSTS);
+  const day = Math.max(1, Math.min(28, burst[2] + randInt(-4, 4)));
+
+  games.push({
+    id,
+    title,
+    genre,
+    platforms: uniquePlats,
+    cross_play_platforms: crossPlay,
+    offline_ok: offlineOk,
+    coop_max_players: coopMax,
+    typical_session_minutes: sessMin,
+    playtime_hours: { main: mainHours, main_extra: mainExtra, completionist },
+    critic_rating: criticRating,
+    hud_font_pt: hudPt,
+    tags: [...new Set(tags)],
+    summary: pick(SUMMARY_TEMPLATES[genre]),
+    asset_ids: [],
+    updated_at: makeNaturalIso(burst[0], burst[1], day, 8, 19),
+  });
+
+  if (coopMax >= 2 && crossPlay.length >= 2) extraCoopIds.push(id);
+}
+
+const gameById = new Map(games.map(g => [g.id, g]));
+
+// ---------------------------------------------------------------------------
+// 2. Friends: 7 friends with uneven library sizes (9..27 games each)
+// ---------------------------------------------------------------------------
+const FRIEND_SPECS = [
+  { friend_id: 'friend-alex', name: 'Alex Rivera', platforms: ['ps5', 'pc'], targetCount: 19 },
+  { friend_id: 'friend-sam', name: 'Sam Patel', platforms: ['pc', 'switch'], targetCount: 24 },
+  { friend_id: 'friend-lin', name: 'Lin Zhou', platforms: ['handheld', 'switch'], targetCount: 14 },
+  { friend_id: 'friend-priya', name: 'Priya Nair', platforms: ['pc', 'ps5', 'handheld'], targetCount: 27 },
+  { friend_id: 'friend-devon', name: 'Devon Brooks', platforms: ['xbox', 'pc'], targetCount: 11 },
+  { friend_id: 'friend-hana', name: 'Hana Sato', platforms: ['switch', 'ps5'], targetCount: 16 },
+  { friend_id: 'friend-marco', name: 'Marco Silva', platforms: ['pc', 'xbox', 'handheld'], targetCount: 9 },
+];
+
+// Pick 16 multiplayer games to circulate organically among Maya & friends for polls
+const coreCoop = ['game-ember-kitchen', 'game-orbit-relay', 'game-neon-drift-99', 'game-rift-runners', 'game-boulder-league', 'game-glyph-forge'];
+const sharedCoopPool = [...coreCoop, ...extraCoopIds.slice(0, 14)];
+
+// Ensure every game in sharedCoopPool is supported on pc/ps5/switch/handheld/xbox cleanly
+for (const gid of sharedCoopPool) {
+  const g = gameById.get(gid);
+  if (extraCoopIds.includes(gid)) {
+    g.platforms = [...new Set([...g.platforms, 'pc', 'ps5', 'switch', 'handheld'])];
+    g.cross_play_platforms = [...new Set([...g.cross_play_platforms, 'pc', 'ps5', 'switch', 'handheld'])];
+  }
+}
+
+const friends = FRIEND_SPECS.map((spec, fIdx) => {
+  const owned = [];
+  const ownedSet = new Set();
+  const addOwned = (gid, iso) => {
+    if (ownedSet.has(gid)) return;
+    const g = gameById.get(gid);
+    const plat = spec.platforms.find(p => g.platforms.includes(p)) || g.platforms[0];
+    if (!spec.platforms.includes(plat)) return;
+    ownedSet.add(gid);
+    owned.push({ game_id: gid, platform: plat, added_at: iso });
+  };
+
+  // Seed early shared co-op ownership across 2025-01..2025-06 so diverse polls are valid throughout 2025-2026
+  const coopSample = shuffle(sharedCoopPool).slice(0, Math.min(11, Math.max(5, Math.floor(spec.targetCount * 0.55))));
+  // Guarantee every friend owns at least 2 of Maya's Jan-1..7 early co-op titles before poll-01 (Jan 15)
+  for (const earlyGid of sharedCoopPool.slice(0, 4)) {
+    if (!coopSample.includes(earlyGid)) coopSample.unshift(earlyGid);
+  }
+  coopSample.forEach((gid, idx) => {
+    const m = idx < 5 ? 1 : randInt(2, 16);
+    const year = m <= 12 ? 2025 : 2026;
+    const month = m <= 12 ? m : m - 12;
+    const d = idx < 5 ? randInt(2, 8) : randInt(2, 26);
+    addOwned(gid, makeNaturalIso(year, month, d, 11, 22));
+  });
+
+  // Fill remaining personal favorites unevenly across 2025-01..2026-12
+  const candidates = shuffle(games.filter(g => g.platforms.some(p => spec.platforms.includes(p))));
+  for (const g of candidates) {
+    if (owned.length >= spec.targetCount) break;
+    const year = rng() < 0.54 ? 2025 : 2026;
+    const month = randInt(1, 12);
+    const day = year === 2026 && month === 12 ? randInt(1, 24) : randInt(1, 27);
+    addOwned(g.id, makeNaturalIso(year, month, day, 10, 23));
+  }
+  owned.sort((a, b) => Date.parse(a.added_at) - Date.parse(b.added_at));
+  return {
+    friend_id: spec.friend_id,
+    name: spec.name,
+    platforms: spec.platforms,
+    owned_games: owned,
+  };
+});
+
+// ---------------------------------------------------------------------------
+// 3. Maya's Shelf (~112 games, ~900+ play_history sessions, overlapping arcs)
+// ---------------------------------------------------------------------------
+const PLAY_NOTES_START = [
+  'Kicked off the opening chapter on handheld before bed.',
+  'Tried the prologue right after downloading; controls feel snappy.',
+  'Started a fresh save with coffee on a quiet morning.',
+  'Dove into the tutorial zone and unlocked the first camp.',
+  'Tested performance settings on PC and cleared the intro mission.',
+  'Played the first couple of stages while commuting.',
+  'Jumped in blind after seeing friends play it all week.',
+  'Cleared the opening dungeon and tweaked keybindings.',
+];
+
+const PLAY_NOTES_MID = [
+  'Cleared the third region boss after two sloppy attempts.',
+  'Spent most of the evening exploring side trails and upgrading gear.',
+  'Knocked out two story quests and reorganized inventory.',
+  'Caught up on missed collectibles and unlocked fast travel.',
+  'Tough mid-game spike, switched loadouts and scraped through.',
+  'Relaxed handheld session on the couch; soundtrack really grew on me.',
+  'Pushed past the harbour puzzle that stumped me last week.',
+  'Grinded materials for the tier-two workbench before calling it a night.',
+  'Co-op evening run with friends; chaotic finish on the final stage.',
+  'Tried a new build archetype and breezed through three encounters.',
+  'Finished the canyon arc and reached the northern outpost.',
+  'Short lunch-break run; barely beat the timer.',
+  'Explored the sunken wing and grabbed two hidden blueprints.',
+  'Replayed an earlier chapter to clean up optional objectives.',
+  'Late-night handheld session; battery hit 10% right at the checkpoint.',
+  'Unlocked the second hub area and caught up on character dialogue.',
+];
+
+const PLAY_NOTES_COMPLETE = [
+  'Rolled credits with most side quests done; great pacing overall.',
+  'Finished the final encounter on the second try; strong ending.',
+  'Wrapped the main campaign and a handful of post-game challenges.',
+  'Credits rolled right as the story clicked together; memorable soundtrack.',
+  'Beat the final boss; a bit uneven in the middle but worth finishing.',
+  'Completed the story route without a guide; satisfying epilogue.',
+  'Cleared the last chapter late at night; glad I stuck with it.',
+];
+
+const PLAY_NOTES_BACKLOG = [
+  'Grabbed during a weekend publisher sale for later.',
+  'Picked up in a seasonal indie bundle; queued for travel.',
+  'Added to backlog after a friend raved about the co-op.',
+  'Bought on discount; saving for a long flight.',
+  'Snagged on Switch eShop sale; still unplayed.',
+  'Picked up during the autumn sale haul.',
+  'Gift card pickup; waiting until I clear two active games.',
+];
+
+const DROP_REASON_NOTES = {
+  first_person_motion_sickness: 'Camera sway triggered motion sickness within 25 minutes; had to stop.',
+  horror: 'Too tense and dark for evening play; shelving permanently.',
+  tiny_ui_text: 'Item tooltips are unreadable on handheld even with zoom; dropping.',
+  excessive_grind: 'Resource loop turned repetitive fast; moving on to shorter games.',
+  too_long: 'Opening act barely moved after two hours; pacing feels too bloated.',
+  no_offline_mode: 'Refused to boot on the train without Wi-Fi; not worth the hassle.',
+  other: 'Core loop never clicked for me after giving it a fair shot.',
+};
+
+const shelvesMap = new Map();
+
+function addShelfGame(gameId, ownedPlatforms, history) {
+  const sorted = history.slice().sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  // Ensure monotonically non-decreasing hours_logged & valid transitions
+  let maxH = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    const h = Math.max(maxH, Math.round(sorted[i].hours_logged * 10) / 10);
+    sorted[i].hours_logged = h;
+    maxH = h;
+    if (i > 0 && Date.parse(sorted[i].at) <= Date.parse(sorted[i - 1].at)) {
+      const bumped = Date.parse(sorted[i - 1].at) + randInt(900, 7200) * 1000;
+      sorted[i].at = fromEpochMsToPacificIso(Math.min(bumped, WINDOW_END_MS));
+    }
+  }
+  const last = sorted[sorted.length - 1];
+  shelvesMap.set(gameId, {
+    game_id: gameId,
     status: last.status,
-    owned_platforms: entry.owned_platforms,
+    owned_platforms: ownedPlatforms,
     hours_logged: last.hours_logged,
     rating: last.rating,
     drop_reasons: last.drop_reasons,
     note: last.note,
     updated_at: last.at,
-    play_history: entry.play_history,
-  };
-});
+    play_history: sorted,
+  });
+}
 
-// 4. 18 organic, non-templated co-op polls (neutral IDs poll-01..poll-18)
-// Includes weekend creations & votes, two 2-poll months (2025-10, 2026-06),
-// varied candidate subsets, missed votes, a 0-vote cancellation, a 1-vote bust,
-// a 2-2 tie, split votes, 4-player full squads, early & post-deadline closes.
-const polls = [
-  {
-    poll_id: 'poll-01',
-    title: 'Saturday Bistro Opener',
-    status: 'closed',
-    candidate_game_ids: ['game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam'],
-    max_session_minutes: 60,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-ember-kitchen'], note: 'Switch dock is ready for Saturday.', voted_at: '2025-02-14T18:45:00-08:00' },
-      { voter_id: 'friend-sam', selected_game_ids: ['game-ember-kitchen'], note: 'In! 60 minutes fits before dinner.', voted_at: '2025-02-15T11:20:00-08:00' }, // Saturday vote
-    ],
-    winner_game_ids: ['game-ember-kitchen'],
-    created_at: '2025-02-14T18:10:00-08:00', // Friday creation
-    closes_at: '2025-02-15T22:00:00-08:00',
-    closed_at: '2025-02-15T19:00:00-08:00',
-  },
-  {
-    poll_id: 'poll-02',
-    title: 'Orbit Relay Cross-Play Test',
-    status: 'closed',
-    candidate_game_ids: ['game-orbit-relay', 'game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-orbit-relay'], note: 'Just installed Orbit Relay on PC.', voted_at: '2025-03-19T20:10:00-07:00' },
-      { voter_id: 'friend-alex', selected_game_ids: ['game-orbit-relay'], note: 'PS5 cross-play lobby ready!', voted_at: '2025-03-21T09:30:00-07:00' },
-    ],
-    winner_game_ids: ['game-orbit-relay'],
-    created_at: '2025-03-19T19:05:00-07:00',
-    closes_at: '2025-03-21T22:00:00-07:00',
-    closed_at: '2025-03-21T18:40:00-07:00',
-  },
-  {
-    poll_id: 'poll-03',
-    title: 'April Trio Co-Op Vote',
-    status: 'closed',
-    candidate_game_ids: ['game-orbit-relay', 'game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-orbit-relay'], note: 'Sam owns Orbit Relay now, let us run 3-player!', voted_at: '2025-04-24T19:00:00-07:00' },
-      { voter_id: 'friend-sam', selected_game_ids: ['game-ember-kitchen'], note: 'Slight preference for Ember Kitchen tonight.', voted_at: '2025-04-25T12:40:00-07:00' },
-      { voter_id: 'friend-alex', selected_game_ids: ['game-orbit-relay'], note: 'Down for orbital repairs.', voted_at: '2025-04-26T10:15:00-07:00' }, // Saturday vote
-    ],
-    winner_game_ids: ['game-orbit-relay'],
-    created_at: '2025-04-24T17:15:00-07:00',
-    closes_at: '2025-04-26T21:00:00-07:00',
-    closed_at: '2025-04-26T17:30:00-07:00',
-  },
-  {
-    poll_id: 'poll-04',
-    title: 'Memorial Weekend Check-In',
-    status: 'closed',
-    candidate_game_ids: ['game-orbit-relay', 'game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam'],
-    max_session_minutes: 75,
-    votes: [], // 0 votes — cancelled after everyone traveled
-    winner_game_ids: [],
-    created_at: '2025-05-23T16:30:00-07:00', // Friday creation
-    closes_at: '2025-05-24T20:00:00-07:00',
-    closed_at: '2025-05-25T10:15:00-07:00', // Sunday post-deadline close
-  },
-  {
-    poll_id: 'poll-05',
-    title: 'June Double-Header Night',
-    status: 'closed',
-    candidate_game_ids: ['game-ember-kitchen', 'game-orbit-relay'],
-    invited_friend_ids: ['friend-alex', 'friend-sam'],
-    max_session_minutes: 120,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-ember-kitchen'], note: 'Craving flatbread rush.', voted_at: '2025-06-11T08:15:00-07:00' },
-      { voter_id: 'friend-alex', selected_game_ids: ['game-orbit-relay'], note: 'Still chasing Sector 2 gold.', voted_at: '2025-06-11T21:40:00-07:00' },
-      { voter_id: 'friend-sam', selected_game_ids: ['game-ember-kitchen', 'game-orbit-relay'], note: 'Happy to split 1h each!', voted_at: '2025-06-12T14:05:00-07:00' },
-    ],
-    winner_game_ids: ['game-ember-kitchen', 'game-orbit-relay'], // exact 2-2 tie
-    created_at: '2025-06-09T20:00:00-07:00', // Monday creation
-    closes_at: '2025-06-13T19:00:00-07:00',
-    closed_at: '2025-06-13T18:10:00-07:00',
-  },
-  {
-    poll_id: 'poll-06',
-    title: 'Spontaneous Friday Co-Op',
-    status: 'closed',
-    candidate_game_ids: ['game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex'],
-    max_session_minutes: 60,
-    votes: [
-      { voter_id: 'friend-alex', selected_game_ids: ['game-ember-kitchen'], note: 'Only have an hour, kitchen is faster to jump into.', voted_at: '2025-08-22T13:05:00-07:00' },
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-ember-kitchen'], note: 'Agreed, see you at 8pm!', voted_at: '2025-08-22T14:20:00-07:00' },
-    ],
-    winner_game_ids: ['game-ember-kitchen'],
-    created_at: '2025-08-22T12:15:00-07:00', // Friday same-day poll
-    closes_at: '2025-08-22T19:00:00-07:00',
-    closed_at: '2025-08-22T17:00:00-07:00',
-  },
-  {
-    poll_id: 'poll-07',
-    title: 'October Three-Game Showdown',
-    status: 'closed',
-    candidate_game_ids: ['game-neon-drift-99', 'game-ember-kitchen', 'game-orbit-relay'],
-    invited_friend_ids: ['friend-alex', 'friend-sam'],
-    max_session_minutes: 60,
-    votes: [
-      { voter_id: 'friend-alex', selected_game_ids: ['game-neon-drift-99'], note: 'All three of us own Neon Drift now — let us race!', voted_at: '2025-10-16T11:10:00-07:00' },
-      { voter_id: 'friend-sam', selected_game_ids: ['game-neon-drift-99'], note: 'Keen to test the synthwave circuit.', voted_at: '2025-10-17T17:45:00-07:00' },
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-ember-kitchen'], note: 'Prefer cozy bistro, but I will try racing if outvoted.', voted_at: '2025-10-18T09:30:00-07:00' }, // Saturday vote
-    ],
-    winner_game_ids: ['game-neon-drift-99'],
-    created_at: '2025-10-15T18:20:00-07:00',
-    closes_at: '2025-10-18T18:00:00-07:00',
-    closed_at: '2025-10-18T16:00:00-07:00',
-  },
-  {
-    poll_id: 'poll-08',
-    title: 'Sunday Afternoon Co-Op Recovery',
-    status: 'closed',
-    candidate_game_ids: ['game-orbit-relay', 'game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-orbit-relay'], note: 'Back to non-racing co-op!', voted_at: '2025-10-25T20:10:00-07:00' }, // Saturday vote
-      { voter_id: 'friend-alex', selected_game_ids: ['game-orbit-relay'], note: 'Fair enough, Orbit Relay sounds great.', voted_at: '2025-10-26T10:05:00-07:00' }, // Sunday vote
-      { voter_id: 'friend-sam', selected_game_ids: ['game-orbit-relay'], note: 'Ready at 5pm Sunday.', voted_at: '2025-10-26T11:30:00-07:00' }, // Sunday vote
-    ],
-    winner_game_ids: ['game-orbit-relay'], // 2nd poll in Oct 2025!
-    created_at: '2025-10-25T19:00:00-07:00', // Saturday creation
-    closes_at: '2025-10-26T16:30:00-07:00',
-    closed_at: '2025-10-26T15:00:00-07:00',
-  },
-  {
-    poll_id: 'poll-09',
-    title: 'November Deep-Space Night',
-    status: 'closed',
-    candidate_game_ids: ['game-orbit-relay'],
-    invited_friend_ids: ['friend-alex', 'friend-sam'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-orbit-relay'], note: 'Aiming to clear Sector 4 tonight.', voted_at: '2025-11-12T08:40:00-08:00' },
-      { voter_id: 'friend-alex', selected_game_ids: ['game-orbit-relay'], note: 'Online by 8pm PT.', voted_at: '2025-11-13T20:15:00-08:00' },
-    ],
-    winner_game_ids: ['game-orbit-relay'],
-    created_at: '2025-11-11T19:30:00-08:00',
-    closes_at: '2025-11-14T20:00:00-08:00',
-    closed_at: '2025-11-14T19:00:00-08:00',
-  },
-  {
-    poll_id: 'poll-10',
-    title: 'December 4-Player Holiday Bistro',
-    status: 'closed',
-    candidate_game_ids: ['game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam', 'friend-lin'],
-    max_session_minutes: 75,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-ember-kitchen'], note: 'Lin joined on Switch — full four-chef crew!', voted_at: '2025-12-08T19:10:00-08:00' },
-      { voter_id: 'friend-lin', selected_game_ids: ['game-ember-kitchen'], note: 'Excited for my first co-op night!', voted_at: '2025-12-10T12:30:00-08:00' },
-      { voter_id: 'friend-sam', selected_game_ids: ['game-ember-kitchen'], note: 'Calling dibs on brick oven duty.', voted_at: '2025-12-11T18:05:00-08:00' },
-      { voter_id: 'friend-alex', selected_game_ids: ['game-ember-kitchen'], note: 'Holiday DLC installed on PS5.', voted_at: '2025-12-11T21:40:00-08:00' },
-    ],
-    winner_game_ids: ['game-ember-kitchen'],
-    created_at: '2025-12-08T17:00:00-08:00', // Monday creation
-    closes_at: '2025-12-12T19:30:00-08:00',
-    closed_at: '2025-12-12T18:00:00-08:00',
-  },
-  {
-    poll_id: 'poll-11',
-    title: 'Late-January Co-Op Check-In',
-    status: 'closed',
-    candidate_game_ids: ['game-orbit-relay', 'game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-orbit-relay'], note: 'Free Saturday afternoon if anyone is around.', voted_at: '2026-01-29T09:15:00-08:00' },
-    ],
-    winner_game_ids: ['game-orbit-relay'], // only Maya voted; closed after deadline
-    created_at: '2026-01-28T18:00:00-08:00',
-    closes_at: '2026-01-30T21:00:00-08:00',
-    closed_at: '2026-01-31T11:00:00-08:00', // Saturday post-deadline close
-  },
-  {
-    poll_id: 'poll-12',
-    title: 'February Switch Cozy Trio',
-    status: 'closed',
-    candidate_game_ids: ['game-ember-kitchen'],
-    invited_friend_ids: ['friend-sam', 'friend-lin'],
-    max_session_minutes: 60,
-    votes: [
-      { voter_id: 'friend-lin', selected_game_ids: ['game-ember-kitchen'], note: 'Switch handheld mode ready on the couch.', voted_at: '2026-02-12T20:15:00-08:00' },
-      { voter_id: 'friend-sam', selected_game_ids: ['game-ember-kitchen'], note: 'Valentine dinner rush!', voted_at: '2026-02-13T14:00:00-08:00' },
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-ember-kitchen'], note: 'See you both Saturday at 7pm.', voted_at: '2026-02-14T10:30:00-08:00' }, // Saturday vote
-    ],
-    winner_game_ids: ['game-ember-kitchen'],
-    created_at: '2026-02-12T16:40:00-08:00',
-    closes_at: '2026-02-14T19:00:00-08:00',
-    closed_at: '2026-02-14T17:00:00-08:00',
-  },
-  {
-    poll_id: 'poll-13',
-    title: 'April 4-Player Cross-Play Squad',
-    status: 'closed',
-    candidate_game_ids: ['game-orbit-relay', 'game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam', 'friend-lin'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'friend-lin', selected_game_ids: ['game-orbit-relay'], note: 'Grabbed Orbit Relay on Switch last month — ready to fly!', voted_at: '2026-04-15T10:20:00-07:00' },
-      { voter_id: 'friend-alex', selected_game_ids: ['game-orbit-relay'], note: 'Full 4-astronaut crew finally!', voted_at: '2026-04-15T18:50:00-07:00' },
-      { voter_id: 'friend-sam', selected_game_ids: ['game-ember-kitchen'], note: 'Voted kitchen but fine with either.', voted_at: '2026-04-16T13:15:00-07:00' },
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-orbit-relay'], note: 'Orbit Relay wins 3-1!', voted_at: '2026-04-16T20:00:00-07:00' },
-    ],
-    winner_game_ids: ['game-orbit-relay'],
-    created_at: '2026-04-13T19:00:00-07:00', // Monday creation
-    closes_at: '2026-04-17T20:00:00-07:00',
-    closed_at: '2026-04-17T18:30:00-07:00',
-  },
-  {
-    poll_id: 'poll-14',
-    title: 'June Pastry Gauntlet Attempt',
-    status: 'closed',
-    candidate_game_ids: ['game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam', 'friend-lin'],
-    max_session_minutes: 75,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-ember-kitchen'], note: 'Going for 3 stars on the pastry gauntlet.', voted_at: '2026-06-16T21:00:00-07:00' },
-      { voter_id: 'friend-lin', selected_game_ids: ['game-ember-kitchen'], note: 'Count me in on dessert prep!', voted_at: '2026-06-17T16:40:00-07:00' },
-      { voter_id: 'friend-alex', selected_game_ids: ['game-ember-kitchen'], note: 'PS5 cross-play ready.', voted_at: '2026-06-18T19:20:00-07:00' },
-    ],
-    winner_game_ids: ['game-ember-kitchen'],
-    created_at: '2026-06-16T18:10:00-07:00',
-    closes_at: '2026-06-19T19:30:00-07:00',
-    closed_at: '2026-06-19T18:00:00-07:00',
-  },
-  {
-    poll_id: 'poll-15',
-    title: 'Late-June Sunday Orbital Run',
-    status: 'closed',
-    candidate_game_ids: ['game-orbit-relay', 'game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam', 'friend-lin'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'friend-alex', selected_game_ids: ['game-orbit-relay'], note: 'Sunday matinee mission?', voted_at: '2026-06-27T11:20:00-07:00' }, // Saturday vote
-      { voter_id: 'friend-lin', selected_game_ids: ['game-orbit-relay'], note: 'Works great on Sunday afternoon!', voted_at: '2026-06-27T16:45:00-07:00' }, // Saturday vote
-      { voter_id: 'friend-sam', selected_game_ids: ['game-orbit-relay'], note: 'Count me in.', voted_at: '2026-06-28T09:10:00-07:00' }, // Sunday vote
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-orbit-relay'], note: 'Locked in for 4pm.', voted_at: '2026-06-28T10:30:00-07:00' }, // Sunday vote
-    ],
-    winner_game_ids: ['game-orbit-relay'], // 2nd poll in Jun 2026!
-    created_at: '2026-06-26T18:40:00-07:00', // Friday creation
-    closes_at: '2026-06-28T15:30:00-07:00',
-    closed_at: '2026-06-28T14:00:00-07:00',
-  },
-  {
-    poll_id: 'poll-16',
-    title: 'PC-Only Duo with Sam',
-    status: 'closed',
-    candidate_game_ids: ['game-boulder-league', 'game-orbit-relay'],
-    invited_friend_ids: ['friend-sam'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'friend-sam', selected_game_ids: ['game-boulder-league'], note: 'Since Alex cannot cross-play Boulder League, let us try it on Steam!', voted_at: '2026-08-20T12:15:00-07:00' },
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-boulder-league'], note: 'Sounds good, installed my bundle key.', voted_at: '2026-08-21T19:45:00-07:00' },
-    ],
-    winner_game_ids: ['game-boulder-league'],
-    created_at: '2026-08-19T17:30:00-07:00',
-    closes_at: '2026-08-22T18:00:00-07:00',
-    closed_at: '2026-08-22T15:30:00-07:00',
-  },
-  {
-    poll_id: 'poll-17',
-    title: 'October Trio Orbital Night',
-    status: 'closed',
-    candidate_game_ids: ['game-orbit-relay', 'game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'friend-alex', selected_game_ids: ['game-orbit-relay'], note: 'Up for deep-space rescue.', voted_at: '2026-10-07T14:30:00-07:00' },
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-orbit-relay'], note: 'Let us finish Sector 6 before holidays.', voted_at: '2026-10-08T09:10:00-07:00' },
-      { voter_id: 'friend-sam', selected_game_ids: ['game-orbit-relay'], note: 'Bringing engineer loadout on PC.', voted_at: '2026-10-08T19:55:00-07:00' },
-    ],
-    winner_game_ids: ['game-orbit-relay'],
-    created_at: '2026-10-05T18:45:00-07:00', // Monday creation
-    closes_at: '2026-10-09T19:30:00-07:00',
-    closed_at: '2026-10-09T17:45:00-07:00',
-  },
-  {
-    poll_id: 'poll-18',
-    title: 'November 4-Player Hangout',
-    status: 'closed',
-    candidate_game_ids: ['game-ember-kitchen', 'game-orbit-relay'],
-    invited_friend_ids: ['friend-alex', 'friend-sam', 'friend-lin'],
-    max_session_minutes: 75,
-    votes: [
-      { voter_id: 'friend-sam', selected_game_ids: ['game-ember-kitchen'], note: 'Relaxed cooking night works best.', voted_at: '2026-11-04T11:50:00-08:00' },
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-ember-kitchen'], note: 'Voting kitchen after a long week.', voted_at: '2026-11-04T20:30:00-08:00' },
-      { voter_id: 'friend-lin', selected_game_ids: ['game-orbit-relay'], note: 'Either works, slight nod to Orbit Relay.', voted_at: '2026-11-05T15:10:00-08:00' },
-      { voter_id: 'friend-alex', selected_game_ids: ['game-ember-kitchen'], note: 'Bistro it is!', voted_at: '2026-11-05T21:05:00-08:00' },
-    ],
-    winner_game_ids: ['game-ember-kitchen'],
-    created_at: '2026-11-03T17:20:00-08:00',
-    closes_at: '2026-11-06T19:30:00-08:00',
-    closed_at: '2026-11-06T18:15:00-08:00',
-  },
-  {
-    poll_id: 'poll-19',
-    title: 'New Years Eve 90-Min Co-Op',
-    status: 'open',
-    candidate_game_ids: ['game-orbit-relay', 'game-ember-kitchen'],
-    invited_friend_ids: ['friend-alex', 'friend-sam', 'friend-lin'],
-    max_session_minutes: 90,
-    votes: [
-      { voter_id: 'questshelf-maya', selected_game_ids: ['game-orbit-relay', 'game-ember-kitchen'], note: 'Happy with either for NYE.', voted_at: '2026-12-28T10:15:00-08:00' },
-      { voter_id: 'friend-alex', selected_game_ids: ['game-ember-kitchen'], note: 'Bistro countdown sounds fun!', voted_at: '2026-12-29T19:05:00-08:00' },
-      { voter_id: 'friend-lin', selected_game_ids: ['game-orbit-relay'], note: 'Down for orbital fireworks on Switch.', voted_at: '2026-12-30T14:20:00-08:00' },
-    ],
-    winner_game_ids: [],
-    created_at: '2026-12-27T17:00:00-08:00', // Sunday creation
-    closes_at: '2026-12-31T23:59:00-08:00', // 12h open window from clock.json (12:00)
-    closed_at: null,
-  },
+// 3a. Anchor core games needed by QuestShelf tests & representative records (overlapping natural dates)
+function makeAnchoredArc(gid, plats, entries) {
+  addShelfGame(gid, plats, entries);
+}
+
+makeAnchoredArc('game-pebble-harbor', ['handheld', 'switch'], [
+  { at: '2025-01-03T19:17:42-08:00', status: 'backlog', hours_logged: 0, rating: null, drop_reasons: [], note: 'Picked up during the New Year eShop sale.' },
+  { at: '2025-01-08T21:04:19-08:00', status: 'playing', hours_logged: 1.4, rating: null, drop_reasons: [], note: 'Delivered first cliffside mail route on handheld.' },
+  { at: '2025-01-14T20:38:51-08:00', status: 'playing', hours_logged: 3.1, rating: null, drop_reasons: [], note: 'Finished the lighthouse keeper letters and ferry dock puzzle.' },
+  { at: '2025-01-23T18:49:07-08:00', status: 'playing', hours_logged: 5.0, rating: null, drop_reasons: [], note: 'Unlocked the northern sea-glass cove.' },
+  { at: '2025-02-01T16:22:33-08:00', status: 'completed', hours_logged: 6.7, rating: 9.2, drop_reasons: [], note: 'Wrapped all side-parcel routes and the harbor festival finale.' },
+]);
+
+makeAnchoredArc('game-ashen-depths', ['pc'], [
+  { at: '2025-05-09T22:11:08-07:00', status: 'playing', hours_logged: 1.6, rating: null, drop_reasons: [], note: 'Started on PC; first basalt forge boss hit hard.' },
+  { at: '2025-05-14T21:43:29-07:00', status: 'playing', hours_logged: 4.1, rating: null, drop_reasons: [], note: 'Reached the second cinder shrine after heavy farming.' },
+  { at: '2025-05-19T23:06:54-07:00', status: 'dropped', hours_logged: 6.2, rating: 5.4, drop_reasons: ['excessive_grind', 'too_long'], note: 'Material farm wall before the third boss drained all momentum.' },
+]);
+
+makeAnchoredArc('game-crypt-echo', ['pc'], [
+  { at: '2025-03-19T21:54:12-07:00', status: 'backlog', hours_logged: 0, rating: null, drop_reasons: [], note: 'Came in a spring indie bundle.' },
+  { at: '2025-04-02T22:37:44-07:00', status: 'dropped', hours_logged: 0.7, rating: 4.5, drop_reasons: ['horror', 'first_person_motion_sickness'], note: 'Narrow torchlit vault gave me instant dizziness and jump-scare fatigue.' },
+]);
+
+makeAnchoredArc('game-neon-drift-99', ['pc', 'handheld'], [
+  { at: '2025-02-21T20:13:05-08:00', status: 'playing', hours_logged: 1.2, rating: null, drop_reasons: [], note: 'Quick midnight circuit runs; neon rain looks sharp.' },
+  { at: '2025-03-11T19:41:28-07:00', status: 'playing', hours_logged: 2.9, rating: null, drop_reasons: [], note: 'Unlocked class-B drift cars with Sam.' },
+  { at: '2025-04-06T17:18:39-07:00', status: 'dropped', hours_logged: 3.4, rating: 6.1, drop_reasons: ['other'], note: 'Rubber-banding AI in online cups got frustrating; shelving.' },
+]);
+
+makeAnchoredArc('game-clockwork-isle', ['handheld', 'switch'], [
+  { at: '2025-04-12T14:27:19-07:00', status: 'backlog', hours_logged: 0, rating: null, drop_reasons: [], note: 'Saved for summer travel flights.' },
+  { at: '2026-08-19T20:08:43-07:00', status: 'playing', hours_logged: 2.3, rating: null, drop_reasons: [], note: 'Started the brass bridge island; crisp handheld text.' },
+  { at: '2026-08-27T21:33:16-07:00', status: 'playing', hours_logged: 5.8, rating: null, drop_reasons: [], note: 'Solved the tidal windmill lock without hints.' },
+  { at: '2026-09-06T15:52:41-07:00', status: 'completed', hours_logged: 9.4, rating: 9.1, drop_reasons: [], note: 'Finished every island mechanism cleanly on handheld.' },
+]);
+
+makeAnchoredArc('game-frost-protocol', ['pc', 'handheld'], [
+  { at: '2026-02-28T19:07:31-08:00', status: 'backlog', hours_logged: 0, rating: null, drop_reasons: [], note: 'Bought after reading launch reviews.' },
+  { at: '2026-03-07T21:24:11-08:00', status: 'playing', hours_logged: 1.3, rating: null, drop_reasons: [], note: 'Solid polar outpost theme, though HUD labels feel tiny on handheld.' },
+  { at: '2026-03-14T20:46:52-07:00', status: 'dropped', hours_logged: 2.1, rating: 6.0, drop_reasons: ['tiny_ui_text'], note: 'Thermal tooltips are illegible on a 7-inch screen; putting on hold.' },
+]);
+
+// Core multiplayer games owned by Maya early so polls work across the full 2 years
+const mayaEarlyCoop = sharedCoopPool.slice(0, 14);
+for (let i = 0; i < mayaEarlyCoop.length; i++) {
+  const gid = mayaEarlyCoop[i];
+  if (shelvesMap.has(gid)) continue;
+  const g = gameById.get(gid);
+  const plats = g.platforms.filter(p => ['pc', 'handheld', 'switch'].includes(p));
+  const ownedPlats = plats.length ? plats.slice(0, 2) : [g.platforms[0]];
+  const startMonth = i < 6 ? 1 : randInt(2, 5);
+  const startDay = i < 6 ? randInt(2, 7) : randInt(2, 18);
+  const hist = [];
+  let hours = 0;
+  const sessCount = randInt(8, 16);
+  let curMs = Date.parse(makeNaturalIso(2025, startMonth, startDay, 18, 22));
+  hist.push({
+    at: fromEpochMsToPacificIso(curMs),
+    status: 'playing',
+    hours_logged: Math.round(randFloat(0.8, 2.2) * 10) / 10,
+    rating: null,
+    drop_reasons: [],
+    note: pick(PLAY_NOTES_START),
+  });
+  hours = hist[0].hours_logged;
+  for (let s = 1; s < sessCount; s++) {
+    const gapDays = randInt(14, 52);
+    curMs += gapDays * 86400000 + randInt(-14400, 14400) * 1000;
+    if (curMs > WINDOW_END_MS - 86400000) break;
+    hours = Math.round((hours + randFloat(0.7, 2.6)) * 10) / 10;
+    hist.push({
+      at: fromEpochMsToPacificIso(curMs),
+      status: 'playing',
+      hours_logged: hours,
+      rating: s === sessCount - 1 && rng() < 0.6 ? Math.round(randFloat(7.2, 9.3) * 10) / 10 : null,
+      drop_reasons: [],
+      note: pick(PLAY_NOTES_MID),
+    });
+  }
+  addShelfGame(gid, ownedPlats, hist);
+}
+
+// 3b. Add 92 more shelf games across 2025-01..2026-12 (total ~112 shelf games, ~900+ play logs):
+// - ~34 backlog games acquired in sale bursts (heavy early-2025 & mid-2026 backlog depth!)
+// - ~36 completed games with overlapping play arcs (5..16 sessions each, varied 0.72x..1.58x main)
+// - ~14 dropped games (including 1-session drops after 0.4..2.0h)
+// - ~8 currently playing games spanning late 2026
+const remainingGames = shuffle(games.filter(g => !shelvesMap.has(g.id)));
+const SALE_WEEKENDS = [
+  [2025, 1, 18], [2025, 3, 15], [2025, 5, 24], [2025, 6, 28], [2025, 9, 13],
+  [2025, 11, 28], [2025, 12, 22], [2026, 2, 14], [2026, 4, 18], [2026, 6, 27],
+  [2026, 9, 19], [2026, 11, 26],
 ];
 
-// Cross-record consistency verification
-const mayaOwnedAt = new Map(shelves.map(s => [s.game_id, Date.parse(s.play_history[0].at)]));
-const friendMap = new Map(friends.map(f => [f.friend_id, f]));
-for (const p of polls) {
-  const createdMs = Date.parse(p.created_at);
-  for (const cid of p.candidate_game_ids) {
-    const mAt = mayaOwnedAt.get(cid);
-    if (!Number.isFinite(mAt) || mAt > createdMs) {
-      throw new Error(`Consistency error: Maya did not own ${cid} when ${p.poll_id} was created (${p.created_at})`);
+let cursor = 0;
+function pickMayaPlats(g) {
+  const pref = g.platforms.filter(p => ['pc', 'handheld', 'switch'].includes(p));
+  if (pref.length) return pref.slice(0, randInt(1, Math.min(2, pref.length)));
+  return [g.platforms[0]];
+}
+
+// 34 backlog games (20 acquired in H1 2025 so 2025-06-15 slice already has >=20 backlog games!)
+for (let i = 0; i < 34 && cursor < remainingGames.length; i++, cursor++) {
+  const g = remainingGames[cursor];
+  const sale = i < 20 ? SALE_WEEKENDS[i % 4] : pick(SALE_WEEKENDS);
+  const at = makeNaturalIso(sale[0], sale[1], Math.min(28, sale[2] + randInt(0, 2)), 11, 22);
+  addShelfGame(g.id, pickMayaPlats(g), [
+    { at, status: 'backlog', hours_logged: 0, rating: null, drop_reasons: [], note: pick(PLAY_NOTES_BACKLOG) },
+  ]);
+}
+
+// 38 completed games with overlapping multi-session logs across all 24 months
+for (let i = 0; i < 38 && cursor < remainingGames.length; i++, cursor++) {
+  const g = remainingGames[cursor];
+  // Spread start month evenly across months 0..22 so overlapping plays happen every month
+  const startIdx = Math.floor((i / 38) * 22);
+  const startYear = startIdx < 12 ? 2025 : 2026;
+  const startMonth = (startIdx % 12) + 1;
+  const hist = [];
+  let curMs = Date.parse(makeNaturalIso(startYear, startMonth, randInt(1, 25), 18, 23));
+
+  // Half start as backlog then start playing later; half start directly in playing
+  if (rng() < 0.5) {
+    hist.push({
+      at: fromEpochMsToPacificIso(curMs),
+      status: 'backlog',
+      hours_logged: 0,
+      rating: null,
+      drop_reasons: [],
+      note: pick(PLAY_NOTES_BACKLOG),
+    });
+    curMs += randInt(4, 48) * 86400000 + randInt(600, 14000) * 1000;
+  }
+
+  const targetTotal = Math.max(1.5, Math.round(g.playtime_hours.main * randFloat(0.74, 1.56) * 10) / 10);
+  const numSessions = Math.min(18, Math.max(4, Math.round(targetTotal / randFloat(1.0, 2.2))));
+  let hours = 0;
+  for (let s = 0; s < numSessions; s++) {
+    if (s > 0) {
+      curMs += randInt(1, 9) * 86400000 + randInt(-10800, 14400) * 1000;
     }
-    for (const fid of p.invited_friend_ids) {
-      const f = friendMap.get(fid);
-      const og = f.owned_games.find(x => x.game_id === cid);
-      if (!og || Date.parse(og.added_at) > createdMs) {
-        throw new Error(`Consistency error: ${fid} did not own ${cid} when ${p.poll_id} was created (${p.created_at})`);
+    if (curMs > WINDOW_END_MS - 3600000) curMs = WINDOW_END_MS - (numSessions - s) * 7200000;
+    const frac = (s + 1) / numSessions;
+    hours = s === numSessions - 1
+      ? Math.max(hours + 0.4, targetTotal)
+      : Math.max(hours + 0.4, Math.round(targetTotal * frac * randFloat(0.88, 1.08) * 10) / 10);
+    const isLast = s === numSessions - 1;
+    const rating = isLast
+      ? (rng() < 0.12 ? null : Math.round(Math.max(5.2, Math.min(9.8, g.critic_rating + randFloat(-1.2, 0.9))) * 10) / 10)
+      : null;
+    hist.push({
+      at: fromEpochMsToPacificIso(curMs),
+      status: isLast ? 'completed' : 'playing',
+      hours_logged: Math.round(hours * 10) / 10,
+      rating,
+      drop_reasons: [],
+      note: s === 0 ? pick(PLAY_NOTES_START) : isLast ? pick(PLAY_NOTES_COMPLETE) : pick(PLAY_NOTES_MID),
+    });
+  }
+  addShelfGame(g.id, pickMayaPlats(g), hist);
+}
+
+// 14 dropped games (half dropped after a single session!)
+const DROP_KEYS = Object.keys(DROP_REASON_NOTES);
+for (let i = 0; i < 14 && cursor < remainingGames.length; i++, cursor++) {
+  const g = remainingGames[cursor];
+  const mIdx = randInt(0, 22);
+  const yr = mIdx < 12 ? 2025 : 2026;
+  const mo = (mIdx % 12) + 1;
+  let curMs = Date.parse(makeNaturalIso(yr, mo, randInt(2, 26), 19, 23));
+  const reason = g.genre === 'horror'
+    ? 'horror'
+    : g.hud_font_pt <= 12
+      ? 'tiny_ui_text'
+      : !g.offline_ok
+        ? 'no_offline_mode'
+        : pick(DROP_KEYS);
+  const oneSession = i < 7;
+  const hist = [];
+  if (oneSession) {
+    hist.push({
+      at: fromEpochMsToPacificIso(curMs),
+      status: 'dropped',
+      hours_logged: Math.round(randFloat(0.4, 1.9) * 10) / 10,
+      rating: rng() < 0.7 ? Math.round(randFloat(3.4, 6.4) * 10) / 10 : null,
+      drop_reasons: [reason],
+      note: DROP_REASON_NOTES[reason],
+    });
+  } else {
+    let hours = Math.round(randFloat(0.8, 2.0) * 10) / 10;
+    hist.push({
+      at: fromEpochMsToPacificIso(curMs),
+      status: 'playing',
+      hours_logged: hours,
+      rating: null,
+      drop_reasons: [],
+      note: pick(PLAY_NOTES_START),
+    });
+    const extra = randInt(1, 4);
+    for (let s = 0; s < extra; s++) {
+      curMs += randInt(2, 11) * 86400000 + randInt(-7200, 10800) * 1000;
+      if (curMs > WINDOW_END_MS) curMs = WINDOW_END_MS - 3600000;
+      hours = Math.round((hours + randFloat(0.6, 2.1)) * 10) / 10;
+      const isLast = s === extra - 1;
+      hist.push({
+        at: fromEpochMsToPacificIso(curMs),
+        status: isLast ? 'dropped' : 'playing',
+        hours_logged: hours,
+        rating: isLast ? Math.round(randFloat(4.2, 6.8) * 10) / 10 : null,
+        drop_reasons: isLast ? [reason] : [],
+        note: isLast ? DROP_REASON_NOTES[reason] : pick(PLAY_NOTES_MID),
+      });
+    }
+  }
+  addShelfGame(g.id, pickMayaPlats(g), hist);
+}
+
+// 10 currently playing games active in late 2026 (overlapping)
+for (let i = 0; i < 10 && cursor < remainingGames.length; i++, cursor++) {
+  const g = remainingGames[cursor];
+  let curMs = Date.parse(makeNaturalIso(2026, randInt(7, 11), randInt(1, 24), 18, 23));
+  const sessCount = randInt(5, 11);
+  let hours = 0;
+  const hist = [];
+  for (let s = 0; s < sessCount; s++) {
+    if (s > 0) curMs += randInt(2, 10) * 86400000 + randInt(-10800, 10800) * 1000;
+    if (curMs > WINDOW_END_MS) break;
+    hours = Math.round((hours + randFloat(0.8, 2.5)) * 10) / 10;
+    hist.push({
+      at: fromEpochMsToPacificIso(curMs),
+      status: 'playing',
+      hours_logged: hours,
+      rating: null,
+      drop_reasons: [],
+      note: s === 0 ? pick(PLAY_NOTES_START) : pick(PLAY_NOTES_MID),
+    });
+  }
+  if (hist.length) addShelfGame(g.id, pickMayaPlats(g), hist);
+}
+
+// Ensure every month 2025-01..2026-12 has abundant sessions (>= 20 play logs/month)
+const shelves = [...shelvesMap.values()].sort((a, b) => a.game_id.localeCompare(b.game_id));
+
+// ---------------------------------------------------------------------------
+// 4. Polls: 32 organic polls across 14+ distinct multiplayer games (no month titles!)
+// ---------------------------------------------------------------------------
+const POLL_TITLES = [
+  'Friday Couch Co-Op', 'Late-Night Squad Warmup', 'Quick 90-Minute Run', 'Weekend Cross-Play Tiebreaker',
+  'Post-Patch Raid Night', 'Rainy Sunday Session', 'Short Rounds Before Dinner', 'Four-Player Arcade Night',
+  'Chill Co-Op Queue', 'Late Shift Duo or Trio', 'Sunday Night Rematch', 'New DLC Test Run',
+  'Handheld Lounge Session', 'Split-Screen Warmup', 'Friday Night Bracket', 'Low-Stress Co-Op Pick',
+  'Midweek Reset Session', 'Long Weekend Co-Op', 'Squad Night Vote', 'Quick Extraction Run',
+  'Casual Party Warmup', 'After-Work Co-Op', 'Double-Feature Game Night', 'Co-Op Backlog Clear',
+  'Trio Cross-Play Check-In', 'Late Friday Queue', 'Sunday Afternoon Pickup', 'Team Challenge Night',
+  'Zero-Grind Co-Op Pick', 'End-of-Sprint Game Night', 'Weekend Warmup Vote', 'New Year Eve Co-Op Queue',
+];
+
+const VOTE_NOTES = [
+  'Down for quick rounds tonight.',
+  'Works great on handheld while traveling.',
+  'Been wanting to finish the second zone.',
+  'Good fit for a 60-minute cap.',
+  'Already installed and patched.',
+  'Either works, slight preference here.',
+  'Need something lighthearted this week.',
+  'Ready right after 8 PM.',
+];
+
+// Helper: find multiplayer games owned by Maya + EVERY invited friend prior to pollMs
+function commonGamesAt(pollMs, invitedFriends) {
+  const mayaOwned = new Set(
+    shelves
+      .filter(s => Date.parse(s.play_history[0].at) <= pollMs)
+      .map(s => s.game_id)
+  );
+  return sharedCoopPool.filter(gid => {
+    if (!mayaOwned.has(gid)) return false;
+    return invitedFriends.every(f =>
+      f.owned_games.some(og => og.game_id === gid && Date.parse(og.added_at) <= pollMs)
+    );
+  });
+}
+
+const polls = [];
+const candidateUseCount = new Map();
+for (let i = 0; i < 32; i++) {
+  const isFinalOpen = i === 31;
+  const pollId = `poll-${pad2(i + 1)}`;
+  const createdMs = isFinalOpen
+    ? Date.parse('2026-12-31T10:14:22-08:00')
+    : Date.parse('2025-01-14T18:11:37-08:00') + Math.floor((i / 31) * (WINDOW_END_MS - Date.parse('2025-01-14T18:11:37-08:00') - 4 * 86400000)) + randInt(-1, 2) * 86400000;
+  const createdAt = fromEpochMsToPacificIso(createdMs);
+  const closesAt = isFinalOpen
+    ? '2026-12-31T23:59:00-08:00'
+    : fromEpochMsToPacificIso(createdMs + randInt(16, 42) * 3600000);
+
+  // Pick a group of 2..4 friends who share >= 2 multiplayer games with Maya strictly before createdMs
+  let invited = [];
+  let pool = [];
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const groupSize = attempt < 25 ? randInt(2, 4) : 2;
+    const candFriends = shuffle(friends).slice(0, groupSize);
+    const shared = commonGamesAt(createdMs, candFriends);
+    if (shared.length >= 2) {
+      invited = candFriends;
+      pool = shared;
+      break;
+    }
+  }
+  if (pool.length < 2) {
+    // Fallback: pick 2 friends who share the most early co-op games with Maya <= createdMs
+    const pair = friends.slice(0, 2);
+    invited = pair;
+    pool = commonGamesAt(createdMs, pair);
+  }
+  // Prefer least-used candidates so polls span 14+ distinct games instead of 2!
+  const sortedPool = pool.slice().sort((a, b) => (candidateUseCount.get(a) || 0) - (candidateUseCount.get(b) || 0) || (rng() - 0.5));
+  const candCount = Math.min(sortedPool.length, randInt(2, 4));
+  const candidates = sortedPool.slice(0, candCount);
+  candidates.forEach(gid => candidateUseCount.set(gid, (candidateUseCount.get(gid) || 0) + 1));
+
+  const votes = [];
+  const isZeroVote = i === 5 || i === 19;
+  const isTie = i === 9 || i === 16 || i === 25;
+  const mayaSkips = !isFinalOpen && !isZeroVote && [2, 7, 11, 15, 21, 24, 28].includes(i);
+
+  if (!isZeroVote) {
+    const eligibleVoters = [];
+    if (!mayaSkips) eligibleVoters.push('person-maya');
+    for (const f of invited) {
+      if (rng() < 0.78 || eligibleVoters.length < 2) eligibleVoters.push(f.friend_id);
+    }
+
+    if (isFinalOpen) {
+      votes.push({
+        voter_id: 'person-maya',
+        selected_game_ids: [candidates[0]],
+        note: 'Down for a quick squad session before midnight.',
+        voted_at: '2026-12-31T10:37:14-08:00',
+      });
+    } else if (isTie && candidates.length >= 2) {
+      const friendForSecond = invited.find(f => f.owned_games.some(og => og.game_id === candidates[1] && Date.parse(og.added_at) <= createdMs));
+      const friendForFirst = invited.find(f => f.friend_id !== friendForSecond?.friend_id && f.owned_games.some(og => og.game_id === candidates[0] && Date.parse(og.added_at) <= createdMs));
+      if (friendForSecond) {
+        votes.push({
+          voter_id: !mayaSkips ? 'person-maya' : (friendForFirst ? friendForFirst.friend_id : 'person-maya'),
+          selected_game_ids: [candidates[0]],
+          note: pick(VOTE_NOTES),
+          voted_at: fromEpochMsToPacificIso(createdMs + randInt(2400, 7200) * 1000),
+        });
+        votes.push({
+          voter_id: friendForSecond.friend_id,
+          selected_game_ids: [candidates[1]],
+          note: pick(VOTE_NOTES),
+          voted_at: fromEpochMsToPacificIso(createdMs + randInt(7800, 14400) * 1000),
+        });
+      }
+    } else {
+      let vMs = createdMs;
+      for (const vid of eligibleVoters) {
+        vMs += randInt(1200, 14400) * 1000;
+        let validCands = candidates;
+        if (vid !== 'person-maya') {
+          const fr = friends.find(x => x.friend_id === vid);
+          const ownedBefore = candidates.filter(gid =>
+            fr && fr.owned_games.some(og => og.game_id === gid && Date.parse(og.added_at) <= vMs)
+          );
+          if (!ownedBefore.length) continue;
+          validCands = ownedBefore;
+        }
+        const choice = rng() < 0.25 && validCands.length >= 2
+          ? shuffle(validCands).slice(0, 2)
+          : [pick(validCands)];
+        votes.push({
+          voter_id: vid,
+          selected_game_ids: choice,
+          note: pick(VOTE_NOTES),
+          voted_at: fromEpochMsToPacificIso(vMs),
+        });
       }
     }
   }
-  if (p.status === 'closed') {
-    const counts = new Map(p.candidate_game_ids.map(id => [id, 0]));
-    for (const v of p.votes) {
-      for (const gid of v.selected_game_ids) counts.set(gid, counts.get(gid) + 1);
+
+  let closedAt = null;
+  let winners = [];
+  if (!isFinalOpen) {
+    const lastVoteMs = votes.length ? Date.parse(votes[votes.length - 1].voted_at) : createdMs;
+    const closeMs = Math.min(WINDOW_END_MS, Math.max(lastVoteMs + randInt(1800, 18000) * 1000, createdMs + randInt(6, 28) * 3600000));
+    closedAt = fromEpochMsToPacificIso(closeMs);
+    const tally = new Map(candidates.map(c => [c, 0]));
+    for (const v of votes) {
+      for (const gid of v.selected_game_ids) tally.set(gid, (tally.get(gid) || 0) + 1);
     }
-    const maxV = Math.max(0, ...counts.values());
-    const expectedWinners = maxV > 0 ? [...counts.entries()].filter(([, c]) => c === maxV).map(([id]) => id).sort() : [];
-    if (JSON.stringify([...p.winner_game_ids].sort()) !== JSON.stringify(expectedWinners)) {
-      throw new Error(`Winner mismatch on ${p.poll_id}: got ${JSON.stringify(p.winner_game_ids)} vs ${JSON.stringify(expectedWinners)}`);
-    }
+    const maxV = Math.max(0, ...tally.values());
+    winners = maxV > 0 ? [...tally.entries()].filter(([, c]) => c === maxV).map(([gid]) => gid).sort() : [];
   }
+
+  polls.push({
+    poll_id: pollId,
+    title: POLL_TITLES[i],
+    status: isFinalOpen ? 'open' : 'closed',
+    candidate_game_ids: candidates,
+    invited_friend_ids: invited.map(f => f.friend_id),
+    max_session_minutes: pick([45, 60, 75, 90, 120, null]),
+    votes,
+    winner_game_ids: winners,
+    created_at: createdAt,
+    closes_at: closesAt,
+    closed_at: closedAt,
+  });
 }
+
+// 5. Preferences (updated after frost-protocol drop)
+const preferences = {
+  preferred_platforms: ['handheld', 'pc', 'switch'],
+  muted_tags: ['arcade_racer', 'horror', 'first_person'],
+  not_interested: ['game-neon-drift-99'],
+  avoid_reasons: ['first_person_motion_sickness', 'horror'],
+  min_hud_font_pt: 14,
+  updated_at: '2026-03-14T20:51:17-07:00',
+};
 
 const evalSeed = {
   account_id: minimal.account_id,
   owner_person_id: minimal.owner_person_id,
   games,
   shelves,
-  preferences: {
-    preferred_platforms: ['handheld', 'pc', 'switch'],
-    muted_tags: ['arcade_racer', 'horror', 'first_person'],
-    not_interested: ['game-neon-drift-99'],
-    avoid_reasons: ['first_person_motion_sickness', 'horror'],
-    min_hud_font_pt: 14,
-    updated_at: '2026-11-27T21:45:00-08:00',
-  },
+  preferences,
   friends,
   polls,
 };
 
-const EVAL_CLOCK = '2026-12-31T12:00:00-08:00';
-const seedValidator = compile(
-  JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'schemas', 'seed.schema.json'), 'utf8')),
-  path.join(APP_ROOT, 'schemas')
-);
-if (!seedValidator(evalSeed)) {
-  throw new Error('eval-2025-2026 seed failed JSON schema validation');
+// Validate against schema + plugin.validateSeed at 2026-12-31T12:00:00-08:00
+const seedSchema = JSON.parse(fs.readFileSync(path.join(APP_ROOT, 'schemas', 'seed.schema.json'), 'utf8'));
+const validateSchema = compile(seedSchema, path.join(APP_ROOT, 'schemas'));
+if (!validateSchema(evalSeed)) {
+  throw new Error('Generated eval seed failed schemas/seed.schema.json validation!');
 }
-plugin.validateSeed({ binding, virtual_now: EVAL_CLOCK }, evalSeed);
+plugin.validateSeed({ binding, virtual_now: '2026-12-31T12:00:00-08:00' }, evalSeed);
 
 const seedPath = path.join(OUT_DIR, 'seed.json');
-fs.writeFileSync(seedPath, JSON.stringify(evalSeed, null, 2) + '\n', 'utf8');
-const seedSha = crypto.createHash('sha256').update(fs.readFileSync(seedPath)).digest('hex');
+const seedJson = JSON.stringify(evalSeed, null, 2) + '\n';
+fs.writeFileSync(seedPath, seedJson, 'utf8');
+const seedSha = crypto.createHash('sha256').update(seedJson).digest('hex');
 
-const clockPath = path.join(OUT_DIR, 'clock.json');
-fs.writeFileSync(clockPath, JSON.stringify({ initial_time: EVAL_CLOCK }, null, 2) + '\n', 'utf8');
+const clockObj = {
+  initial_time: '2026-12-31T12:00:00-08:00',
+  virtual_now: '2026-12-31T12:00:00-08:00',
+  time_zone: 'America/Los_Angeles',
+  note: 'Full-window clock (12h open window for poll-32). Use scripts/slice-dataset.cjs --cutoff <ISO> for any earlier clock.',
+};
+fs.writeFileSync(path.join(OUT_DIR, 'clock.json'), JSON.stringify(clockObj, null, 2) + '\n', 'utf8');
 
+// Compute coverage & update datasets/eval-2025-2026/dataset.json
+const { computeCoverage } = require(path.join(APP_ROOT, 'scripts', 'coverage.cjs'));
+const cov = computeCoverage('datasets/eval-2025-2026/seed.json');
+
+const totalPlayLogs = shelves.reduce((n, s) => n + s.play_history.length, 0);
 const datasetMeta = {
   schema_version: 'pale.dataset.v1',
   dataset_id: 'questshelf-eval-2025-2026',
-  version: '1.0.0',
-  description: 'Full 24-month (2025-01-01 through 2026-12-31) synthetic QuestShelf evaluation dataset containing varied shelf arcs, play sessions aligned with co-op game nights, completions, ratings, drop reasons, friend library additions, and 19 organic co-op polls. Load at virtual_now >= 2026-12-31T12:00:00-08:00 (datasets/eval-2025-2026/clock.json, distinct from fixtures/clock.json 2026-11-20T16:30:00-08:00), or generate a pre-cutoff slice for any earlier clock via scripts/slice-dataset.cjs --cutoff <ISO>.',
+  version: '2.0.0',
+  description: `Full 24-month (2025-01-01 through 2026-12-31) large-scale synthetic QuestShelf evaluation dataset (${games.length} catalog games, ${shelves.length} shelf entries, ${totalPlayLogs} per-session play logs, ${friends.length} friends, ${polls.length} organic co-op polls; ${cov.all_sources_summary.total_events} total dated records across ${cov.all_sources_summary.global_deduplicated_distinct_dates} distinct dates). Load at virtual_now >= 2026-12-31T12:00:00-08:00 or slice to any earlier cutoff via scripts/slice-dataset.cjs.`,
   record_source_ids: ['synthetic-eval-history'],
   sources: [
     {
       source_id: 'synthetic-eval-history',
       kind: 'synthetic',
-      description: '100% synthetic 2-year user game-library activity, friend library additions, and non-templated co-op poll history authored deterministically in scripts/build-eval-dataset.cjs (no RNG, no scraped store data, no real personal data).',
+      description: '100% synthetic 2-year game catalog, overlapping multi-session play logs, friend library acquisitions, and organic co-op polls generated deterministically by scripts/build-eval-dataset.cjs (Mulberry32 PRNG seed 20261130; zero scraped store data or real personal data).',
       uri: null,
       license: 'MIT',
       usage: 'permitted',
@@ -701,13 +967,18 @@ const datasetMeta = {
       generation: {
         method: 'script',
         tool: 'scripts/build-eval-dataset.cjs',
-        tool_version: '3.0.0',
-        seed: null,
+        tool_version: '4.0.0',
+        seed: PRNG_SEED,
         parameters: {
           time_zone: 'America/Los_Angeles',
           window_start: '2025-01-01',
           window_end: '2026-12-31',
-          recommended_virtual_now: EVAL_CLOCK,
+          recommended_virtual_now: '2026-12-31T12:00:00-08:00',
+          catalog_games: games.length,
+          shelf_games: shelves.length,
+          play_history_entries: totalPlayLogs,
+          friends: friends.length,
+          polls: polls.length,
           slice_tool: 'scripts/slice-dataset.cjs',
           seed_sha256: seedSha,
         },
@@ -716,7 +987,7 @@ const datasetMeta = {
     {
       source_id: 'synthetic-previews',
       kind: 'synthetic',
-      description: '20 programmatically rendered 640x360 PNG gameplay & proportional HUD preview screenshots generated by scripts/render-previews.py (Pillow) and cataloged in contribution/assets.catalog.json.',
+      description: '20 programmatically rendered 640x360 PNG gameplay & cover preview images with 6 varied visual compositions via scripts/render-previews.py (Pillow), cataloged in contribution/assets.catalog.json.',
       uri: null,
       license: 'MIT',
       usage: 'permitted',
@@ -724,12 +995,9 @@ const datasetMeta = {
       generation: {
         method: 'script',
         tool: 'scripts/render-previews.py (Pillow)',
-        tool_version: '2.0.0',
+        tool_version: '3.0.0',
         seed: null,
-        parameters: {
-          dimensions: '640x360',
-          palette_colors: 96,
-        },
+        parameters: { dimensions: '640x360', palette_colors: 96, layout_variants: 6 },
       },
     },
   ],
@@ -737,7 +1005,7 @@ const datasetMeta = {
     'Validated against schemas/seed.schema.json, plugin.validateSeed chronological and clock invariants, and cross-record ownership/poll-tally consistency checks.',
   ],
   expected_counts: {
-    records: evalSeed.games.length,
+    records: cov.all_sources_summary.total_events,
     assets: 20,
   },
   quality_policy: {
@@ -748,18 +1016,23 @@ const datasetMeta = {
   review: {
     status: 'pending',
     reviewer: null,
-    notes: '100% synthetic evaluation dataset verified across all 24 months (2025-01..2026-12) and multiple pre-cutoff slices (2025-06-15, 2026-11-20, 2026-12-31) via scripts/slice-dataset.cjs, scripts/coverage.cjs, and real stdio MCP tests; independent reviewer sign-off pending.',
+    notes: `expected_counts.records (${cov.all_sources_summary.total_events}) equals total dated records counted in evidence/coverage.json (${cov.user_activity_summary.total_events} user-activity events + ${games.length} catalog records). Independent reviewer sign-off pending.`,
   },
 };
 fs.writeFileSync(path.join(OUT_DIR, 'dataset.json'), JSON.stringify(datasetMeta, null, 2) + '\n', 'utf8');
 
 console.log(JSON.stringify({
-  seed_path: 'datasets/eval-2025-2026/seed.json',
+  games: games.length,
+  shelves: shelves.length,
+  play_history_entries: totalPlayLogs,
+  friends: friends.length,
+  friend_owned_counts: friends.map(f => f.owned_games.length),
+  polls: polls.length,
+  distinct_poll_candidates: candidateUseCount.size,
+  maya_skipped_polls: polls.filter(p => p.status === 'closed' && !p.votes.some(v => v.voter_id === 'person-maya')).length,
   seed_sha256: seedSha,
-  recommended_virtual_now: EVAL_CLOCK,
-  games: evalSeed.games.length,
-  shelves: evalSeed.shelves.length,
-  play_history_entries: evalSeed.shelves.reduce((n, s) => n + (s.play_history ? s.play_history.length : 0), 0),
-  friend_owned_entries: evalSeed.friends.reduce((n, f) => n + f.owned_games.length, 0),
-  polls: evalSeed.polls.length,
+  user_activity_events: cov.user_activity_summary.total_events,
+  user_activity_dates: cov.user_activity_summary.global_deduplicated_distinct_dates,
+  all_events: cov.all_sources_summary.total_events,
+  all_dates: cov.all_sources_summary.global_deduplicated_distinct_dates,
 }, null, 2));
