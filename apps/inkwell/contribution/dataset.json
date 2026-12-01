@@ -1,0 +1,53 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "inkwell-minimal",
+  "version": "1.0.0",
+  "description": "One hand-written synthetic account for reproducible acceptance, not a benchmark task: 8 senders, 11 envelopes with 13 document versions (leases, a job offer, an NDA, school forms, loan forms, renters insurance, a roof repair), 5 standing permissions and the 12 notices from the six weeks before the fixture clock.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Every sender, person, address, document and number was written by hand for this package. Nothing was crawled or collected. The help pages listed under workflow_references were read for workflow shape only; no text, template, brand asset or data from them is reproduced.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "scripts/build-fixture.cjs replays scripts/fixture-source.cjs through the App's own handlers",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "workflow_references": [
+            "https://support.docusign.com/s/document-item?language=en_US&bundleId=oeq1643226594604&topicId=ztq1578456332318.html",
+            "https://help.dropbox.com/share/how-to-decline-a-signature-request",
+            "https://help.dropbox.com/share/signer-reassignment",
+            "https://helpx.adobe.com/sign/web/recipient-experiences/e-signing-page-options/delegate.html"
+          ],
+          "synthetic_identifiers": "Email addresses use .example domains. Routing-number-format values start with 99. Any SSN-format value comes from the never-issued block 987-65-4320 to 987-65-4329."
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Document versions are hashed with SHA-256 over canonical JSON (src/hashing.cjs).",
+    "Statuses, signatures, completion records and notices come from replaying the dated steps in scripts/fixture-source.cjs; notices older than six weeks before the fixture clock are left out of the notification list."
+  ],
+  "expected_counts": {
+    "records": 11,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "scripts/check-fixture.cjs checks counts, statuses, versions, hashes, deadlines and repeated document text. The author read all 11 envelopes (13 document versions), the 5 standing permissions and both versions of the example task's 2027 lease by hand for realism, amounts, dates and wording that hints at an answer, and found nothing to change (recorded 1 December 2026). A maintainer's read of realism and wording is still pending."
+  }
+}
