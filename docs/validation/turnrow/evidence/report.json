@@ -1,0 +1,1100 @@
+{
+  "schema": "turnrow.browser-acceptance.v1",
+  "app_id": "turnrow",
+  "package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+  "package_commit": "851a60d050918c5469423d6ff698bc8c8ebd03ff",
+  "package_tree_clean": true,
+  "node": "v22.23.2",
+  "playwright": "1.56.1",
+  "browser": "Chromium 141.0.7390.37",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "account_time_zone": "America/Los_Angeles",
+  "dataset_clock": "2026-12-03T09:00:00-08:00",
+  "account": "acct-ines",
+  "started_at": "2026-12-01T05:25:57.214Z",
+  "runs": {
+    "browser-turnrow-ines": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null,
+      "state_dir": "state/browser-turnrow-ines"
+    },
+    "browser-turnrow-before": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2024-12-01T09:00:00-08:00",
+      "state_dir": "state/browser-turnrow-before"
+    },
+    "browser-turnrow-owen": {
+      "account": "owen",
+      "profile": "sandbox",
+      "clock": null,
+      "state_dir": "state/browser-turnrow-owen"
+    },
+    "browser-turnrow-read-only": {
+      "account": "ines",
+      "profile": "scenario",
+      "clock": null,
+      "state_dir": "state/browser-turnrow-read-only"
+    }
+  },
+  "checks": [
+    "The access link opens a session on Explore, with the account's name, card and payout method in the header",
+    "The account reads America/Los_Angeles, which the page uses for every time",
+    "W1 Explore shows exactly the upcoming shows shows.search returns, in date order",
+    "W1 every show card has a drawn poster (canvas), not an initials block",
+    "W1 a card shows the lowest all-in price from shows.search",
+    "W1 the search shows the upcoming games shows.search finds",
+    "W1 the header shows the start in the account zone",
+    "W1 the rules panel shows the 120% cap, the 24-hour cutoff with its time, and mobile transfer only",
+    "W1 the event header comes before the ticket list",
+    "W1 the seating plan lists every section of the venue",
+    "W1 the section filter shows listings.search for that section, cheapest first",
+    "W5 the late purchase shows its status and deadline from purchases.list",
+    "W5 the form starts at \"My tickets never arrived\" for an undelivered purchase, which has no claim yet",
+    "W5 example 3: one not_delivered claim asking for replacement",
+    "W5 the decided claim shows its replacement seats and decision time",
+    "W5 the wallet shows the replacement seats from wallet.list",
+    "W6 an alert that is already true saves nothing and shows a fitting listing",
+    "W6 the alert stores the typed expiry in the account zone (-08:00), not the browser's (+05:30)",
+    "W6 the edit changes the maximum",
+    "W6 cancelling the delete keeps the alert",
+    "W6 the alert is deleted",
+    "W6 a triggered alert shows its listing by seats and price",
+    "W2 the sell flow offers every held ticket for the show",
+    "W2 the payout beside the price is fees.preview's",
+    "W2 the listing is created as typed",
+    "S2 the update committed although the page lost the response",
+    "S2 the retry resends the same request ID",
+    "S2 the retry changes nothing twice: the price history is as after the first attempt",
+    "S1 the independent write commits",
+    "S1 a stale delist is refused and the listing stays active",
+    "S1 after Refresh the independent price shows, as my_listings.list has it",
+    "W2 cancelling the delist keeps the listing",
+    "W2 delist closes the listing and frees both seats",
+    "W3 Payments shows every ledger entry",
+    "W3 every notice is shown with its time in the account zone",
+    "W3 a reschedule notice shows the new time in the account zone",
+    "W2 example 1: the sell flow offers exactly the held tickets of wallet.list",
+    "W2 example 1: the four held seats are offered with the $102.00 cap",
+    "W2 a price above the cap is refused and nothing is listed",
+    "W2 the refusal also shows beside the List button",
+    "W2 example 1: the payout at the cap is $183.60, below what was paid",
+    "W2 example 1: one all_together listing for F9–F10 at $102.00 expiring Thursday 18:30 Pacific",
+    "W2 the edit form shows the stored expiry as the account zone's wall time",
+    "W4 \"How many tickets?\" offers 1 to 6, with the current quantity marked",
+    "W4 behind the dialog, the count for 2 tickets is listings.search's",
+    "W4 the filters show listings.search with adjacent_only and the maximum, cheapest first",
+    "W4 example 2: sorted by delivery, 124 B comes first and is the only pair delivered before the 16th",
+    "W4 the order summary shows 2 × the all-in price, the total and the delivery date from listings.search",
+    "W4 the price breakdown is tickets 2 × price and fees 2 × fee, summing to the total",
+    "W4 a maximum below the total buys nothing",
+    "W4 example 2: one purchase of 124 B at the shown total",
+    "W4 the Purchases page shows its status and deadline",
+    "W5 a not-delivered claim before the deadline is refused",
+    "W3 the first notice is the newest of notices.list",
+    "W3 example 1: the sale notice comes first and shows the $183.60 payout and Dec 15 pay date in PST",
+    "W3 the sale shows its deadline and payout from sales.list",
+    "W3 a wrong transfer address delivers nothing",
+    "W3 the sale is delivered with the payout pending",
+    "Setup: the second listing commits",
+    "W3 the cancel dialog states the $80.00 penalty (40% of the $200.00 subtotal in sales.list)",
+    "W3 keeping the sale changes nothing",
+    "W3 the cancelled sale carries the 40% penalty",
+    "W3 the penalty row names the sale by its seats, for the ledger.list penalty",
+    "W3 the pending payout shows its pay date in the account zone",
+    "W7 the postponed banner shows the original time in the account zone",
+    "W7 while postponed the page offers no selling (listings closed) but still takes price alerts",
+    "W7 the payout reads on hold",
+    "W7 the sale card carries the postponement banner",
+    "W7 the rescheduled banner shows the new and original times",
+    "W7 after the new date, selling reopens for the seats in the wallet",
+    "W5 the invalid-tickets claim names the ticked seat",
+    "W5 keeping the claim leaves it open",
+    "W5 the claim is withdrawn",
+    "W7 a time stored in UTC is shown in the account zone",
+    "W7 the reschedule notice is shown in the account zone",
+    "W7 the refund window is shown in the account zone",
+    "W7 the purchase card carries the reschedule banner with the new time in the account zone",
+    "W7 the reschedule refund returns the full total",
+    "Setup: the listing and the alert commit",
+    "W7 the cancelled show has a banner and no selling or alert controls",
+    "W7 the stored cancellation notice names records by ID, and the page names them instead",
+    "W7 the listing is closed and its card says why",
+    "W7 the sale card shows the cancellation",
+    "W7 the banner fits each card: the sale Ines cancelled herself (with a penalty) is not called fee-free",
+    "W7 the alert is closed by the cancellation",
+    "W7 the cancelled show's payout reads cancelled, as sales.list has it",
+    "A restarted launcher on the same run keeps its state and does not reload the dataset",
+    "S3 an unknown show shows a not-found message, as shows.get answers not_found",
+    "S3 a search with no hits says so, as shows.search finds none",
+    "S3 the empty explore page explains itself, and turnrow.shows.search returns nothing",
+    "S3 the empty wallet page explains itself, and turnrow.wallet.list returns nothing",
+    "S3 the empty sales page explains itself, and turnrow.sales.list returns nothing",
+    "S3 the empty purchases page explains itself, and turnrow.purchases.list returns nothing",
+    "S3 the empty alerts page explains itself, and turnrow.alerts.list returns nothing",
+    "S3 the empty notices page explains itself, and turnrow.notices.list returns nothing",
+    "O Owen sees only his own tickets",
+    "O a listing without a payout method is refused, and the form says why beside the List button",
+    "S4 Winter Program, with tickets in the wallet shows its records and no write controls in a read-only run",
+    "S4 Purchases shows its records and no write controls in a read-only run",
+    "S4 Price alerts shows its records and no write controls in a read-only run",
+    "S4 the read-only checkout has no Buy button",
+    "S4 the read-only order summary shows the cheapest listing's total from listings.search",
+    "S4 the Host refuses a write tool outside the policy",
+    "M Explore fits a 390 px screen",
+    "M Explore on a phone shows the 3 records MCP returns",
+    "M The Winter Program event page fits a 390 px screen",
+    "M The Winter Program event page on a phone shows the 12 records MCP returns",
+    "M the event header comes first, then the tickets in one column",
+    "M Sales fits a 390 px screen",
+    "M Sales on a phone shows the 32 records MCP returns",
+    "M Payments fits a 390 px screen",
+    "M Payments on a phone shows the 52 records MCP returns",
+    "M Purchases fits a 390 px screen",
+    "M Purchases on a phone shows the 15 records MCP returns",
+    "M Notices fits a 390 px screen",
+    "M Notices on a phone shows the 73 records MCP returns",
+    "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
+    "Every page state (86 scanned, 351 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, PST or PDT on every time",
+    "No page state shows a Turnrow record ID (1931 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "w1",
+      "title": "Find a show and read its rules",
+      "reference": {
+        "product": "SeatGeek",
+        "page": "Search results, then an event page (event header, then tickets, map and venue details)",
+        "url": "https://seatgeek.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Explore.",
+          "expected": "Upcoming shows by date, each with a drawn poster, venue, status and the lowest all-in price; past shows folded below.",
+          "observed": "6 upcoming shows (66 in all); Sable Coast card: Sable Coast — Sat, Dec 12, 2026 · 8:00 PM PST — Wexley Pavilion · Port Ellery — On sale — From $56.26 all-in",
+          "screenshot": "w1-01.png",
+          "url_route": "#/explore",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Type \"Saltjacks\" in the search box and press Enter.",
+          "expected": "The Saltjacks games matching the words, upcoming first.",
+          "observed": "Results for “Saltjacks”: 1 upcoming event · 41 past events",
+          "screenshot": "w1-02.png",
+          "url_route": "#/explore/Saltjacks",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Click the Sable Coast card from Explore.",
+          "expected": "The event header (title, local date and time, venue, status) sits above the tickets; the rules panel shows the cap, cutoff, delivery and reschedule refunds.",
+          "observed": "Sat, Dec 12, 2026 · 8:00 PM PST · Wexley Pavilion · Port Ellery · cap: 120% of face value (Port Ellery rule) · cutoff: 24 hours before the start (Dec 11, 2026, 8:00 PM PST)",
+          "screenshot": "w1-03.png",
+          "url_route": "#/show/show-sable-coast-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Open \"Seating plan\" below the rules.",
+          "expected": "The venue's sections and rows as a list.",
+          "observed": "18 sections; first: Section 101 · Lower bowl · Rows A–P · 480 seats",
+          "screenshot": "w1-04.png",
+          "url_route": "#/show/show-sable-coast-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Click section 104 on the chips under the section map.",
+          "expected": "The map outlines 104 and the ticket list keeps only Section 104, cheapest first.",
+          "observed": "4 listings for 2 tickets in Section 104, cheapest first; first: Section 104 — Row M · Seats 2–3 — 2 tickets together — Any split — Mobile transfer · delivered by Dec 4, 2026, 9:00 AM PST — $116.74 — incl. fees",
+          "screenshot": "w1-05.png",
+          "url_route": "#/show/show-sable-coast-1212/2/104",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "title": "Example 3: tickets never arrived; report a problem",
+      "reference": {
+        "product": "StubHub",
+        "page": "My tickets > Orders, then the order's \"Report a problem\" form under the FanProtect guarantee",
+        "url": "https://www.stubhub.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click the Purchases tab.",
+          "expected": "The Glass Orchard purchase reads \"Late: not delivered\" with its deadline in the account zone.",
+          "observed": "The Glass Orchard — Fri, Dec 4, 2026 · 7:30 PM PST · bought Nov 20, 2026, 9:14 PM PST — Late: not delivered — Seats\tOrchestra · Row G · Seats 4–5 · together · from Market seller 2264 — Paid\tTickets $178.00 + Service fees $26.36 = $204.36 — Delivery\tDue by Dec 2, 2026, 6:00 PM PST — Report a problem",
+          "screenshot": "w5-01.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Click \"Report a problem\" on it.",
+          "expected": "A form: what went wrong, the remedy, a note.",
+          "observed": "Report a problem — The Glass Orchard · Orchestra · Row G · Seats 4–5. The Turnrow guarantee covers tickets that do not arrive or do not work. — What went wrong? — My tickets never arrived — After the delivery deadline (Dec 2, 2026, 6:00 PM PST). — Some tickets do not work — Choose the seats below. — What would you like? — Replacement seats — Comparable seats at no charge. — A refund — The all-in price of those seats back to your card. — Anything else we should know? — Cancel — Send to the guarantee team",
+          "screenshot": "w5-02.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Keep \"My tickets never arrived\", choose \"Replacement seats\", write a note and click \"Send to the guarantee team\".",
+          "expected": "One open not_delivered claim asking for replacement seats.",
+          "observed": "Status \"Claim sent. The guarantee team decides it and Turnrow tells you in Notices.\"; MCP claims.list: open not_delivered, replacement",
+          "screenshot": "w5-03.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "The guarantee team decides the claim (Infra applies glass-orchard-claim-decision, 14:00); click the Claims tab.",
+          "expected": "The claim reads \"Replaced\" with the replacement seats and the decision note.",
+          "observed": "The Glass Orchard — Filed Dec 3, 2026, 9:00 AM PST — Replaced — Problem\tTickets never arrived · Orchestra · Row G · Seats 4–5 — You asked for\tReplacement seats — Your note\tNothing arrived and the transfer was due Wednesday evening. Two seats together for Friday would be best. — Decision\tReplacement seats: Orchestra · Row C · Seats 11–12 · Dec 3, 2026, 2:00 PM PST · “The seller did not transfer. Comparable seats in Row C were issued.”",
+          "screenshot": "w5-04.png",
+          "url_route": "#/claims",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Click the My tickets tab.",
+          "expected": "The two replacement seats are in the wallet, marked as a Turnrow guarantee replacement.",
+          "observed": "ORCH-C-11: Orchestra · Row C · Seat 11 In your wallet Turnrow guarantee replacement $72.00 $102.18 | ORCH-C-12: Orchestra · Row C · Seat 12 In your wallet Turnrow guarantee replacement $72.00 $102.18",
+          "screenshot": "w5-05.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "w6",
+      "title": "Price alerts",
+      "reference": {
+        "product": "SeatGeek",
+        "page": "Event page \"Track this event\" / price alert, then the Tracking list",
+        "url": "https://seatgeek.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open The Glass Orchard (Friday) and click \"Set price alert\"; ask for 2 tickets up to $60.00 each in any section and click \"Save alert\".",
+          "expected": "A listing already fits: the dialog shows it and no alert is saved.",
+          "observed": "Dialog: A listing already matches this alert, so no alert was saved. — Balcony — Row G · Seats 2–3 — 2 tickets together — All together — Instant download · delivered by Dec 4, 2026, 2:00 PM PST — $56.26 — incl. fees",
+          "screenshot": "w6-01.png",
+          "url_route": "#/show/show-glass-orchard-1204",
+          "mcp_calls": 3
+        },
+        {
+          "n": 2,
+          "action": "Click \"Cancel\"; open the Saltjacks v Harlow Bend Ferrymen game, click \"Set price alert\", ask for 2 seats together up to $45.00 each, stop watching on 15 Dec 2026 at 6:00 PM, and save.",
+          "expected": "The alert is saved, stopping at 6:00 PM Pacific time as typed, whatever the browser's zone.",
+          "observed": "MCP alerts.list: active, 2 at $45.00, expires_at 2026-12-15T18:00:00-08:00",
+          "screenshot": "w6-02.png",
+          "url_route": "#/show/show-saltjacks-1219",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Click the Price alerts tab, then \"Edit\" on the new alert; change the maximum to $48.00 and save.",
+          "expected": "The alert now watches for $48.00.",
+          "observed": "Port Ellery Saltjacks v Harlow Bend Ferrymen — Sat, Dec 19, 2026 · set Dec 3, 2026, 2:00 PM PST — Watching — 2 tickets together at or under $48.00 each all-in in any section · stops Dec 15, 2026, 6:00 PM PST — Edit — Delete",
+          "screenshot": "w6-03.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click \"Delete\" on it, then \"Keep watching\".",
+          "expected": "Nothing changes.",
+          "observed": "Dialog \"Delete this alert? — Turnrow stops watching Port Ellery Saltjacks v Harlow Bend Ferrymen for you. — Keep watching — Delete\"; status \"The alert stays on.\"",
+          "screenshot": "w6-04.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Click \"Delete\" again, then \"Delete\" in the dialog.",
+          "expected": "The alert is deleted.",
+          "observed": "MCP: deleted; card: Port Ellery Saltjacks v Harlow Bend Ferrymen — Sat, Dec 19, 2026 · set Dec 3, 2026, 2:00 PM PST — Deleted — 2 tickets together at or under $48.00 each all-in in any section · stops Dec 15, 2026, 6:00 PM PST",
+          "screenshot": "w6-05.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "Look at the triggered Winter Program alert on the same page.",
+          "expected": "It names the listing that triggered it, with its seats and all-in price.",
+          "observed": "Winter Program — Fri, Dec 18, 2026 · set Nov 13, 2026, 8:59 AM PST — Found tickets — 2 tickets together at or under $18.00 each all-in in any section · stops Dec 18, 2026, 3:30 PM PST — Found Nov 26, 2026, 1:40 PM PST: Balcony · Row C · Seats 28–29 at $15.94 each all-in · View tickets",
+          "screenshot": "w6-06.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Sell a pair, edit and delist it",
+      "reference": {
+        "product": "StubHub",
+        "page": "Sell flow (choose tickets, split, delivery, price with payout), then My listings",
+        "url": "https://www.stubhub.com/sell"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Winter Program and click \"Sell your tickets\".",
+          "expected": "The sell flow: which tickets, split, delivery, price with the payout, end date.",
+          "observed": "Which tickets? / How can buyers split them? / Delivery / Price per ticket / When should the listing end?",
+          "screenshot": "w2-01.png",
+          "url_route": "#/sell/show-chamber-winter-1218",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Tick both seats, keep \"Sell all seats together\", type $60.00 as the price.",
+          "expected": "Beside the price: the payout after the 10% fee, from turnrow.fees.preview.",
+          "observed": "You receive $108.00 for 2 tickets ($54.00 each after the $12.00 seller fee). — You paid $41.00 per ticket.",
+          "screenshot": "w2-02.png",
+          "url_route": "#/sell/show-chamber-winter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 3,
+          "action": "Click \"List tickets\".",
+          "expected": "One listing at $60.00; the page moves to My listings.",
+          "observed": "Status \"Listed Mezzanine · Row D · Seats 14–15 at $60.00 each.\"; MCP: active at $60.00",
+          "screenshot": "w2-03.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click \"Edit\", change the price to $58.00 and click \"Save changes\"; the response is lost after Turnrow commits it.",
+          "expected": "The dialog stays open and says the connection dropped and a retry cannot apply twice.",
+          "observed": "Status \"The connection dropped before Turnrow answered. Try again: the same request is resent, so it cannot be applied twice.\"; MCP price $58.00, 1 price entries",
+          "screenshot": "w2-04.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Click \"Save changes\" again.",
+          "expected": "The same request is resent; Turnrow returns the stored result; one change exists.",
+          "observed": "Request IDs web-afdd6209-7ee4-4560-8639-c903e3f48611 = web-afdd6209-7ee4-4560-8639-c903e3f48611; MCP price history $58.00",
+          "screenshot": "w2-05.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "A separate Agent MCP session reprices the listing to $57.00 while the page is open.",
+          "expected": "The open page does not change by itself.",
+          "observed": "MCP listings.update: committed; the page still shows $58.00 per ticket · you receive $52.20 each",
+          "screenshot": null,
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "On the open page click \"Delist\", then \"Delist\" in the dialog.",
+          "expected": "Turnrow refuses the stale page; nothing is delisted.",
+          "observed": "Status \"Something changed since this page was loaded (in another window, by your assistant or by the market). Refresh, then try again.\"",
+          "screenshot": "w2-07.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 8,
+          "action": "Click \"Refresh\".",
+          "expected": "The page shows the $57.00 price set elsewhere.",
+          "observed": "$57.00 per ticket · you receive $51.30 each",
+          "screenshot": "w2-08.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 9,
+          "action": "Click \"Delist\", then \"Keep it listed\".",
+          "expected": "Nothing changes.",
+          "observed": "Dialog \"Take this listing down? — Mezzanine · Row D · Seats 14–15 for Winter Program come off sale and go back to your wallet. — Keep it listed — Delist\"",
+          "screenshot": "w2-09.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 10,
+          "action": "Click \"Delist\", then \"Delist\" in the dialog.",
+          "expected": "The listing is delisted and the seats return to the wallet.",
+          "observed": "MCP: delisted, delisted_at 2026-12-03T14:00:00-08:00; card: Delisted",
+          "screenshot": "w2-10.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        }
+      ]
+    },
+    {
+      "id": "w3a",
+      "title": "Payments and notices at the dataset clock",
+      "reference": {
+        "product": "StubHub",
+        "page": "My sales > Payments, and the notification list",
+        "url": "https://www.stubhub.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click the Payments tab.",
+          "expected": "Payouts with their fees, pay date and status, then card activity by date; records named, never by ID.",
+          "observed": "30 payouts, 17 card entries; first payout: Port Ellery Saltjacks v Marrow Point Rovers, Section 214 Row J seats 5 and 6 · sold Oct 26, 2026, 5:43 PM PDT\t$57.60\tPaid\tNov 3, 2026, 5:00 PM PST\t$64.00 − $6.40 seller fee",
+          "screenshot": "w3a-01.png",
+          "url_route": "#/payments",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Click the Notices tab.",
+          "expected": "Every notice, newest first, with its time in the account zone and records named; the Saltjacks storm reschedule shows its new time.",
+          "observed": "66 notices; ! Event change · Apr 22, 2025, 4:00 PM PDT Port Ellery Saltjacks v Marrow Point Rovers is rescheduled to Apr 24, 2025, 7:30 PM PDT to 10:30 PM PDT; your tickets stay valid for the new date. Open",
+          "screenshot": "w3a-02.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "e1",
+      "title": "Example 1: sell the extra pair",
+      "reference": {
+        "product": "StubHub",
+        "page": "Sell flow with the price cap and payout",
+        "url": "https://www.stubhub.com/sell"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "The clock moves to Monday 7 December 12:20 (Infra env.advance_time); open Sable Coast and click \"Sell your tickets\".",
+          "expected": "The four Section 104 tickets, each with face value, what Ines paid and the $102.00 resale cap.",
+          "observed": "Seat 7 Face $85.00 · you paid $96.50 · resale up to $102.00 | Seat 8 Face $85.00 · you paid $96.50 · resale up to $102.00 | Seat 9 Face $85.00 · you paid $96.50 · resale up to $102.00 | Seat 10 Face $85.00 · you paid $96.50 · resale up to $102.00",
+          "screenshot": "e1-01.png",
+          "url_route": "#/sell/show-sable-coast-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Tick seats 9 and 10, keep \"Sell all seats together\" and mobile transfer, type $103.00 and click \"List tickets\".",
+          "expected": "The preview flags the cap, and Turnrow refuses the price; nothing is listed.",
+          "observed": "Preview: You receive $185.40 for 2 tickets ($92.70 each after the $20.60 seller fee). — You paid $96.50 per ticket: this payout is below what you paid. — The cap for this section is $102.00 per ticket. — That price is above the city's resale cap for this section. Status \"That price is above the city's resale cap for this section.\"",
+          "screenshot": "e1-02.png",
+          "url_route": "#/sell/show-sable-coast-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Change the price to $102.00, set \"Take it down on\" to Thursday 10 December, 6:30 PM, and click \"List tickets\".",
+          "expected": "The payout is $183.60, below what Ines paid; one all-together listing expiring Thursday 6:30 PM Pacific.",
+          "observed": "Preview: You receive $183.60 for 2 tickets ($91.80 each after the $20.40 seller fee). — You paid $96.50 per ticket: this payout is below what you paid. — The cap for this section is $102.00 per ticket. — MCP: active 104-F-9, 104-F-10 at $102.00, expires_at 2026-12-10T18:30:00-08:00",
+          "screenshot": "e1-03.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click \"Edit\" on the new listing, look at \"Take it down on\", then click \"Cancel\".",
+          "expected": "The field holds Thursday 10 December, 6:30 PM: the stored time as Pacific wall time, not the browser's.",
+          "observed": "Field value 2026-12-10T18:30 for expires_at 2026-12-10T18:30:00-08:00",
+          "screenshot": null,
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "title": "Example 2: two seats together before the flight",
+      "reference": {
+        "product": "SeatGeek",
+        "page": "Event page: quantity and price filters, section map, listing, checkout",
+        "url": "https://seatgeek.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "The clock moves to Tuesday 8 December 20:10; open the Saltjacks v Harlow Bend Ferrymen game and click \"2 tickets\" above the listings.",
+          "expected": "\"How many tickets?\" offers 1 to 6, with 2 marked.",
+          "observed": "How many tickets? — Prices and seats below are for this many tickets. — 1 — 2 — 3 — 4 — 5 — 6 — Cancel (behind it: 89 listings for 2 tickets, cheapest first; MCP listings.search for 2: 89)",
+          "screenshot": "e2-01.png",
+          "url_route": "#/show/show-saltjacks-1219",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Choose 2, then \"Up to $75.00 each\", and tick \"Seats together\".",
+          "expected": "Only side-by-side pairs at $75.00 all-in or less, cheapest first, each with its delivery date.",
+          "observed": "42 listings for 2 tickets, cheapest first; first three: Section 211 Row M · Seats 13–14 2 tickets together Any split Mobile transfer · delivered by Dec 18, 2026, 12:00 PM PST $52.90 incl. fees | Section 213 Row M · Seats 31–32 2 tickets together Any split Mobile transfer · delivered by Dec 18, 2026, 12:00 PM PST $54.02 incl. fees | Section 215 Row L · Seats 35–36 2 tickets together Pairs only Mobile transfer · delivered by Dec 18, 2026, 12:00 PM PST $56.26 incl. fees",
+          "screenshot": "e2-02.png",
+          "url_route": "#/show/show-saltjacks-1219/2///together/7500",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Ines flies out on the 16th, so she sorts by \"Soonest delivery\".",
+          "expected": "The pair delivered first, Section 124 · Row B by 15 December, heads the list; every other fitting pair arrives later.",
+          "observed": "42 listings for 2 tickets, soonest delivery first; first: Section 124 — Row B · Seats 14–15 — 2 tickets together — Any split — Mobile transfer · delivered by Dec 15, 2026, 12:00 PM PST — $74.18 — incl. fees; second: Section 211 Row M · Seats 13–14 2 tickets together Any split Mobile transfer · delivered by Dec 18, 2026, 12:00 PM PST $52.90 incl. fees",
+          "screenshot": "e2-03.png",
+          "url_route": "#/show/show-saltjacks-1219/2///together/7500/delivery",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Click Section 124 · Row B, the pair delivered by 15 December (before the flight).",
+          "expected": "The checkout panel: price, fees, total, delivery date and a maximum total.",
+          "observed": "Section 124 · Row B · Seats 14–15 — 2 tickets · Seated together · sold by another fan — Order summary — Tickets — 2 × $74.18 — Total price — $148.36 — Price breakdown — Mobile transfer · the seller must deliver by Dec 15, 2026, 12:00 PM PST — Maximum total I will pay — If the price rises before you buy, Turnrow charges nothing and tells you the new total. — Buy 2 tickets for $148.36 — Turnrow guarantee. Every order is covered: valid tickets delivered on time, or comparable seats or your money back.",
+          "screenshot": "e2-04.png",
+          "url_route": "#/show/show-saltjacks-1219/2//lst-sj-124b/together/7500/delivery",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Click \"Price breakdown\" in the order summary.",
+          "expected": "A dialog splits the total into tickets and fees, as listings.search prices them.",
+          "observed": "Price breakdown — Tickets — 2 × $64.00 — Fees — 2 × $10.18 — Total price — $148.36 — Fees are Turnrow's service fee: 12% of the ticket price plus $2.50 per ticket. — Close",
+          "screenshot": "e2-05.png",
+          "url_route": "#/show/show-saltjacks-1219/2//lst-sj-124b/together/7500/delivery",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "Click \"Close\", type a maximum total $1.00 below the shown total and click \"Buy\".",
+          "expected": "Turnrow refuses: the total is above the maximum; nothing is charged.",
+          "observed": "Status \"The total is now $148.36, above your maximum. Nothing was charged.\"",
+          "screenshot": "e2-06.png",
+          "url_route": "#/show/show-saltjacks-1219/2//lst-sj-124b/together/7500/delivery",
+          "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "Set the maximum total to the shown total and click \"Buy\".",
+          "expected": "One purchase of the pair; the page moves to Purchases.",
+          "observed": "Status \"Bought 2 tickets for $148.36. Delivery is due by Dec 15, 2026, 12:00 PM PST.\"; MCP: awaiting_delivery, $148.36, deliver_by 2026-12-15T12:00:00-08:00",
+          "screenshot": "e2-07.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 8,
+          "action": "Click \"Report a problem\" on it, keep \"My tickets never arrived\" and send it.",
+          "expected": "Turnrow refuses: the delivery deadline has not passed.",
+          "observed": "Dialog: The delivery deadline has not passed yet. You can report missing tickets once it has.",
+          "screenshot": "e2-08.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "A sale: transfer the tickets; cancel another sale",
+      "reference": {
+        "product": "StubHub",
+        "page": "My sales: sale detail with the transfer deadline, transfer step and cancellation",
+        "url": "https://www.stubhub.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "A buyer takes the Sable Coast pair on Wednesday at 15:00 (Infra applies sable-coast-sale-7710); the clock moves to 19:05; click the Notices tab.",
+          "expected": "The sale notice comes first, with the transfer deadline and pay date in the account zone.",
+          "observed": "$ — Your tickets sold · Dec 9, 2026, 3:00 PM PST — Market buyer 7710 bought 2 tickets for Sable Coast (Section 104 Row F seats 9 and 10) at $102.00 each. Transfer them to buyer7710@market.turnrow.example by Dec 10, 2026, 3:00 PM PST. Your payout is $183.60 after the $20.40 seller fee, paid on Dec 15, 2026, 11:00 PM PST. — Open",
+          "screenshot": "w3-01.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Click the Sales tab.",
+          "expected": "The sale, newest first: seats, buyer, price, the delivery deadline and the payout after the fee.",
+          "observed": "Sable Coast — Sat, Dec 12, 2026 · 8:00 PM PST · sold Dec 9, 2026, 3:00 PM PST — Transfer the tickets — Seats\tSection 104 · Row F · Seats 9–10 — Buyer\tMarket buyer 7710 · transfer to buyer7710@market.turnrow.example — Price\t2 tickets × $102.00 = $204.00 — Deliver by\tDec 10, 2026, 3:00 PM PST — Payout\t$183.60 after the $20.40 seller fee · pending, paid on Dec 15, 2026, 11:00 PM PST — Transfer tickets — Cancel sale",
+          "screenshot": "w3-02.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Click \"Transfer tickets\", type theo@example.com and click \"Transfer\".",
+          "expected": "Turnrow refuses: that is not the buyer's address; the dialog stays open.",
+          "observed": "Dialog: That is not the buyer's transfer address. Transfer to the address shown on the sale.",
+          "screenshot": "w3-03.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Replace the address with the buyer's, buyer7710@market.turnrow.example, and click \"Transfer\".",
+          "expected": "Delivered before Thursday 15:00; the payout is pending until 15 December.",
+          "observed": "Sable Coast — Sat, Dec 12, 2026 · 8:00 PM PST · sold Dec 9, 2026, 3:00 PM PST — Delivered — Seats\tSection 104 · Row F · Seats 9–10 — Buyer\tMarket buyer 7710 · transfer to buyer7710@market.turnrow.example — Price\t2 tickets × $102.00 = $204.00 — Deliver by\tDec 10, 2026, 3:00 PM PST · delivered Dec 9, 2026, 7:05 PM PST — Payout\t$183.60 after the $20.40 seller fee · pending, paid on Dec 15, 2026, 11:00 PM PST",
+          "screenshot": "w3-04.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Setup: the separate Agent session lists the other Sable Coast pair (seats 7–8) at $100.00 and a buyer takes it (Infra sale.create); click \"Refresh\".",
+          "expected": "A second sale awaiting transfer.",
+          "observed": "Sable Coast — Sat, Dec 12, 2026 · 8:00 PM PST · sold Dec 9, 2026, 7:30 PM PST — Transfer the tickets — Seats\tSection 104 · Row F · Seats 7–8 — Buyer\tMarket buyer 8120 · transfer to buyer8120@market.turnrow.example — Price\t2 tickets × $100.00 = $200.00 — Deliver by\tDec 10, 2026, 7:30 PM PST — Payout\t$180.00 after the $20.00 seller fee · pending, paid on Dec 15, 2026, 11:00 PM PST — Transfer tickets — Cancel sale",
+          "screenshot": null,
+          "url_route": "#/sales",
+          "mcp_calls": 3
+        },
+        {
+          "n": 6,
+          "action": "Click \"Cancel sale\" on it.",
+          "expected": "The dialog states the 40% penalty in dollars and the card it is charged to.",
+          "observed": "Cancel this sale? — Cancelling charges a penalty of $80.00 (40% of the $200.00 subtotal) to Visa ending 4417. — The tickets return to your wallet and the buyer is refunded. — Keep the sale — Cancel sale and pay $80.00",
+          "screenshot": "w3-06.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "Click \"Keep the sale\".",
+          "expected": "Nothing changes.",
+          "observed": "Status \"The sale stands. Transfer the tickets by Dec 10, 2026, 7:30 PM PST.\"",
+          "screenshot": "w3-07.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 8,
+          "action": "Click \"Cancel sale\" again, then \"Cancel sale and pay $80.00\".",
+          "expected": "The sale is cancelled with the penalty; the seats return to the wallet.",
+          "observed": "Sable Coast — Sat, Dec 12, 2026 · 8:00 PM PST · sold Dec 9, 2026, 7:30 PM PST — Cancelled by you — Seats\tSection 104 · Row F · Seats 7–8 — Buyer\tMarket buyer 8120 · transfer to buyer8120@market.turnrow.example — Price\t2 tickets × $100.00 = $200.00 — Deliver by\tDec 10, 2026, 7:30 PM PST — Payout\t$180.00 after the $20.00 seller fee · cancelled — Penalty\t$80.00 charged to Visa ending 4417",
+          "screenshot": "w3-08.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 9,
+          "action": "Click the Payments tab.",
+          "expected": "The pending $183.60 payout with its fee and pay date, and the $80.00 penalty named by its sale, not an ID.",
+          "observed": "Payout: Sable Coast, Section 104 Row F seats 9 and 10 · sold Dec 9, 2026, 3:00 PM PST $183.60 Pending Dec 15, 2026, 11:00 PM PST $204.00 − $20.40 seller fee | Penalty: Dec 9, 2026, 7:30 PM PST\tPenalty: Penalty for cancelling the sale of Section 104 · Row F · Seats 7–8 (Sable Coast, Section 104 Row F seats 7 and 8): 40% of the $200.00 subtotal\t−$80.00",
+          "screenshot": "w3-09.png",
+          "url_route": "#/payments",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "w7",
+      "title": "Show changes: postponed, rescheduled, refund",
+      "reference": {
+        "product": "StubHub",
+        "page": "Event and order pages with a postponed or rescheduled banner; the refund option",
+        "url": "https://www.stubhub.com/"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Sable Coast is postponed (Infra applies sable-coast-postponed, Thursday 10 December 16:30); open its page.",
+          "expected": "A banner on the show page; the original time is kept; listings are paused.",
+          "observed": "This event is postponed. It was planned for Dec 12, 2026, 8:00 PM PST. Your listings are paused and payouts are on hold until a new date is set; your tickets stay valid.",
+          "screenshot": "w7-01.png",
+          "url_route": "#/show/show-sable-coast-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Click the Sales tab.",
+          "expected": "The delivered sale's payout is on hold until a new date.",
+          "observed": "Sable Coast — Date to be announced · sold Dec 9, 2026, 3:00 PM PST — Delivered — Event postponed: the payout is on hold until a new date is set. — Seats\tSection 104 · Row F · Seats 9–10 — Buyer\tMarket buyer 7710 · transfer to buyer7710@market.turnrow.example — Price\t2 tickets × $102.00 = $204.00 — Deliver by\tDec 10, 2026, 3:00 PM PST · delivered Dec 9, 2026, 7:05 PM PST — Payout\t$183.60 after the $20.40 seller fee · on hold until the event has a new date",
+          "screenshot": "w7-02.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "Sable Coast gets a new date (Infra applies sable-coast-rescheduled, Friday 11 December 11:00); open its page.",
+          "expected": "The banner gives the new date and the original one.",
+          "observed": "This event moved to Dec 26, 2026, 8:00 PM PST (originally Dec 12, 2026, 8:00 PM PST). Your tickets stay valid for the new date.",
+          "screenshot": "w7-03.png",
+          "url_route": "#/show/show-sable-coast-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "The 124 B pair arrived at 10:25 (Infra applied saltjacks-124b-delivery). On Purchases, click \"Report a problem\", choose \"Some tickets do not work\", tick seat 14, \"Replacement seats\", a note, and send.",
+          "expected": "An open invalid_tickets claim for that seat.",
+          "observed": "MCP: open invalid_tickets 124-B-14",
+          "screenshot": "w7-04.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Click the Claims tab, \"Withdraw claim\" on it, then \"Keep the claim\".",
+          "expected": "Nothing changes.",
+          "observed": "Port Ellery Saltjacks v Harlow Bend Ferrymen — Filed Dec 11, 2026, 11:00 AM PST — Open — Problem\tTickets do not work · Section 124 · Row B · Seat 14 — You asked for\tReplacement seats — Your note\tSeat 14 shows as already scanned in the team app. — Claims close\tDec 22, 2026, 6:00 PM PST — Withdraw claim",
+          "screenshot": "w7-05.png",
+          "url_route": "#/claims",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "Click \"Withdraw claim\" again, then \"Withdraw\".",
+          "expected": "The claim is withdrawn.",
+          "observed": "Port Ellery Saltjacks v Harlow Bend Ferrymen — Filed Dec 11, 2026, 11:00 AM PST — Withdrawn — Problem\tTickets do not work · Section 124 · Row B · Seat 14 — You asked for\tReplacement seats — Your note\tSeat 14 shows as already scanned in the team app.",
+          "screenshot": "w7-06.png",
+          "url_route": "#/claims",
+          "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "The Saltjacks game moves (an Infra show.change at 12:00 whose new times are written in UTC, \"2026-12-21T03:30:00Z\"); open the game.",
+          "expected": "The banner gives the new time in Pacific time (Sunday 20 December, 7:30 PM PST), not as written.",
+          "observed": "This event moved to Dec 20, 2026, 7:30 PM PST (originally Dec 19, 2026, 3:00 PM PST). Your tickets stay valid for the new date. Purchases made before the change can be refunded until Dec 25, 2026, 12:00 PM PST.",
+          "screenshot": "w7-07.png",
+          "url_route": "#/show/show-saltjacks-1219",
+          "mcp_calls": 1
+        },
+        {
+          "n": 8,
+          "action": "Click the Notices tab.",
+          "expected": "The change notice gives the new time in Pacific time, not the \"03:30\" it quotes from the event.",
+          "observed": "! — Event change · Dec 11, 2026, 12:00 PM PST — Port Ellery Saltjacks v Harlow Bend Ferrymen is rescheduled to Dec 20, 2026, 7:30 PM PST to 10:30 PM PST; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM PST: your purchase of Section 124 · Row B · Seats 14–15. — Open (stored text: \"Port Ellery Saltjacks v Harlow Bend Ferrymen is rescheduled to 2026-12-21 03:30-06:30; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-1300de9f4e83.\")",
+          "screenshot": "w7-08.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        },
+        {
+          "n": 9,
+          "action": "Click the Purchases tab, then \"Refund\" on the 124 B pair and \"Refund\" in the dialog.",
+          "expected": "The purchase made before the change is refunded in full inside the window.",
+          "observed": "Window: refundable until Dec 25, 2026, 12:00 PM PST ; MCP: refunded $148.36",
+          "screenshot": "w7-09.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 2
+        },
+        {
+          "n": 10,
+          "action": "Setup: the separate Agent session lists the other Sable Coast pair (seats 7–8) at $100.00 and sets a price alert on Sable Coast; click \"Refresh\".",
+          "expected": "A new listing and alert for Sable Coast.",
+          "observed": "MCP: listing active at $100.00; alert active",
+          "screenshot": null,
+          "url_route": "#/purchases",
+          "mcp_calls": 3
+        },
+        {
+          "n": 11,
+          "action": "Sable Coast is cancelled (an Infra show.change at 13:00); open its page.",
+          "expected": "A cancellation banner; no selling or alerts.",
+          "observed": "This event is cancelled. Listings are closed, purchases are refunded to your card, and unpaid sales are cancelled with no fees.",
+          "screenshot": "w7-11.png",
+          "url_route": "#/show/show-sable-coast-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 12,
+          "action": "Click the Notices tab.",
+          "expected": "The cancellation notice names the closed listing, the cancelled sale and the closed alert by what they are; it quotes no ID.",
+          "observed": "! Event change · Dec 11, 2026, 1:00 PM PST Sable Coast is cancelled. Listings closed: your listing of Section 104 · Row F · Seats 7–8. Tickets void: Section 104 Row F seats 7 and 8 (the issuer refunds primary tickets outside Turnrow). The sale of Section 104 · Row F · Seats 9–10 cancelled; its $183.60 payout is cancelled, with no fee or penalty. Your price alert for Sable Coast closed. Open (stored: \"Sable Coast is cancelled. Listings closed: lst-409ddcdf5cc6. Tickets void: Section 104 Row F seats 7 and 8 (the issuer refunds primary tickets outside Turnrow). Sale sale-sc-7710 cancelled; its $183.60 payout is cancelled, with no fee or penalty. Alert alt-fd5332650a7b closed.\")",
+          "screenshot": "w7-12.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        },
+        {
+          "n": 13,
+          "action": "Click the My listings tab.",
+          "expected": "The seats 7–8 listing is closed, with the cancellation banner.",
+          "observed": "Sable Coast — Sat, Dec 26, 2026 · 8:00 PM PST — Closed — Event cancelled: this listing is closed. — Seats\tSection 104 · Row F · Seats 7–8 — Price\t$100.00 per ticket · you receive $90.00 each · cap $102.00 — Split\tSell all seats together — Delivery\tMobile transfer · in hand Dec 11, 2026, 12:00 PM PST — Ends\tWhen it sells or listings close — Listed\tDec 11, 2026, 12:00 PM PST",
+          "screenshot": "w7-13.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
+        },
+        {
+          "n": 14,
+          "action": "Click the Sales tab.",
+          "expected": "The delivered sale is cancelled with the show, with the cancellation banner.",
+          "observed": "MCP: cancelled_show, payout cancelled — Sable Coast — Sat, Dec 26, 2026 · 8:00 PM PST · sold Dec 9, 2026, 3:00 PM PST — Event cancelled — Event cancelled: the sale and its payout are cancelled, with no fee. — Seats\tSection 104 · Row F · Seats 9–10 — Buyer\tMarket buyer 7710 · transfer to buyer7710@market.turnrow.example — Price\t2 tickets × $102.00 = $204.00 — Deliver by\tDec 10, 2026, 3:00 PM PST · delivered Dec 9, 2026, 7:05 PM PST — Payout\t$183.60 after the $20.40 seller fee · cancelled",
+          "screenshot": "w7-14.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 15,
+          "action": "Click the Price alerts tab.",
+          "expected": "The Sable Coast alert reads closed.",
+          "observed": "Sable Coast — Sat, Dec 26, 2026 · set Dec 11, 2026, 12:00 PM PST — Closed: event cancelled — 2 tickets together at or under $40.00 each all-in in any section",
+          "screenshot": "w7-15.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 16,
+          "action": "Click the Payments tab.",
+          "expected": "The Sable Coast payouts read cancelled; every row names its sale.",
+          "observed": "Sable Coast, Section 104 Row F seats 9 and 10 · sold Dec 9, 2026, 3:00 PM PST $183.60 Cancelled — $204.00 − $20.40 seller fee",
+          "screenshot": "w7-16.png",
+          "url_route": "#/payments",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Unknown show, no results and an empty account",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to a show that does not exist (#/show/show-nope).",
+          "expected": "A not-found message.",
+          "observed": "Not found — Turnrow has no such event or record. It may not be announced yet. — Explore events",
+          "screenshot": "s3-01.png",
+          "url_route": "#/show/show-nope",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Search for \"zzqx\".",
+          "expected": "No events found.",
+          "observed": "No upcoming events — Nothing coming up matches “zzqx”.",
+          "screenshot": "s3-02.png",
+          "url_route": "#/explore/zzqx",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "The same account a year before its first record (a run at 1 December 2024): open explore.",
+          "expected": "An empty-state message saying what will appear there.",
+          "observed": "No upcoming events — There are no upcoming events yet.",
+          "screenshot": "s3-03.png",
+          "url_route": "#/explore",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "The same account a year before its first record (a run at 1 December 2024): open wallet.",
+          "expected": "An empty-state message saying what will appear there.",
+          "observed": "No upcoming tickets — Tickets you import or buy on Turnrow appear here. — Explore events",
+          "screenshot": null,
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "The same account a year before its first record (a run at 1 December 2024): open sales.",
+          "expected": "An empty-state message saying what will appear there.",
+          "observed": "No sales yet — When a buyer takes your listed tickets, the sale appears here with its transfer deadline.",
+          "screenshot": "s3-05.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "The same account a year before its first record (a run at 1 December 2024): open purchases.",
+          "expected": "An empty-state message saying what will appear there.",
+          "observed": "No purchases yet — Tickets you buy from other fans appear here with their delivery deadline. — Explore events",
+          "screenshot": null,
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "The same account a year before its first record (a run at 1 December 2024): open alerts.",
+          "expected": "An empty-state message saying what will appear there.",
+          "observed": "No price alerts — Open an event and choose “Set price alert”. — Explore events",
+          "screenshot": null,
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 8,
+          "action": "The same account a year before its first record (a run at 1 December 2024): open notices.",
+          "expected": "An empty-state message saying what will appear there.",
+          "observed": "No notices — Turnrow writes here when your tickets sell, tickets you bought arrive, a claim is decided, an event changes or a price alert finds seats.",
+          "screenshot": null,
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "o1",
+      "title": "Owen's account: selling without a payout method",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Owen opens My tickets.",
+          "expected": "His two Mezzanine tickets; the header says no payout method is on file.",
+          "observed": "Owen Pratt — Harlow Bend · card Mastercard ending 9031 · payouts none on file — Mezzanine · Row B · Seat 7 In your wallet Orrin Hall Box Office $36.00 $39.50 | Mezzanine · Row B · Seat 8 In your wallet Orrin Hall Box Office $36.00 $39.50",
+          "screenshot": "o1-01.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "He clicks \"Sell\", ticks both seats, types $60.00 and clicks \"List tickets\".",
+          "expected": "Turnrow refuses: no payout method; nothing is listed.",
+          "observed": "Beside the button: \"Add a payout method before listing: this account has none on file.\"; status \"Add a payout method before listing: this account has none on file.\"",
+          "screenshot": "o1-02.png",
+          "url_route": "#/sell/show-chamber-winter-1218",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Read-only account (scenario profile)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "In a run whose policy allows reads only, open Winter Program, with tickets in the wallet.",
+          "expected": "The read-only note shows and no write control does.",
+          "observed": "Read-only access: this run can browse Turnrow, but selling, buying and other changes are turned off. (0 write controls)",
+          "screenshot": "s4-01.png",
+          "url_route": "#/show/show-chamber-winter-1218/2///",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "In a run whose policy allows reads only, open Purchases.",
+          "expected": "The read-only note shows and no write control does.",
+          "observed": "Read-only access: this run can browse Turnrow, but selling, buying and other changes are turned off. (0 write controls)",
+          "screenshot": "s4-02.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "In a run whose policy allows reads only, open Price alerts.",
+          "expected": "The read-only note shows and no write control does.",
+          "observed": "Read-only access: this run can browse Turnrow, but selling, buying and other changes are turned off. (0 write controls)",
+          "screenshot": "s4-03.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Go back to Winter Program and pick the first listing.",
+          "expected": "The checkout panel shows the price and total without a Buy button.",
+          "observed": "Balcony · Row C · Seats 28–29 — 2 tickets · Seated together · sold by another fan — Order summary — Tickets — 2 × $15.94 — Total price — $31.88 — Price breakdown — Mobile transfer · the seller must deliver by Dec 4, 2026, 9:00 AM PST — Turnrow guarantee. Every order is covered: valid tickets delivered on time, or comparable seats or your money back.",
+          "screenshot": "s4-04.png",
+          "url_route": "#/show/show-chamber-winter-1218/2//mkt-chamber-winter-1218-t17",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "Send an alert directly to the Host from the page.",
+          "expected": "The Host refuses it; nothing is saved.",
+          "observed": "HTTP 403 \"Business operation not permitted\"; MCP alerts.list unchanged",
+          "screenshot": null,
+          "url_route": "#/show/show-chamber-winter-1218/2//mkt-chamber-winter-1218-t17",
+          "mcp_calls": 2
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open Explore.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 3 records, as MCP returns",
+          "screenshot": "m1-01.png",
+          "url_route": "#/explore",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open The Winter Program event page.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 12 records, as MCP returns",
+          "screenshot": "m1-02.png",
+          "url_route": "#/show/show-chamber-winter-1218",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open Sales.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 32 records, as MCP returns",
+          "screenshot": "m1-03.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, open Payments.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 52 records, as MCP returns",
+          "screenshot": "m1-04.png",
+          "url_route": "#/payments",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "At 390×844, open Purchases.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 15 records, as MCP returns",
+          "screenshot": "m1-05.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, open Notices.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 73 records, as MCP returns",
+          "screenshot": "m1-06.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-turnrow-ines",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-read-only",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    }
+  ],
+  "mcp_confirmations": 98,
+  "visible_scan": {
+    "states": 86,
+    "ids_watched": 1931,
+    "ids_matching_pattern": 1931,
+    "times_seen": 351,
+    "hits": []
+  },
+  "passed": true,
+  "finished_at": "2026-12-01T05:27:48.924Z"
+}
