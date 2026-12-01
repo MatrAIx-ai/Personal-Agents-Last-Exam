@@ -21,6 +21,8 @@ its own Mail/Notes/Calendar history and exclude future events at session cutoff.
 The four persona documents provide distinct contextual tradeoffs and inventories.
 This release covers cancellations, declined quotes, completed repairs, replacements
 and resolved material claims, including after-start pauses with renewed approval.
+Each partition also retains 15 carrier and 15 direct-dropoff inbound receipts;
+these receipts are additional evidence, excluded from the 875-record count above.
 Unresolved/reopened histories, after-start scope changes and fees,
 media, and detailed dataset/source quality review remain outstanding. The smoke
 fixture is separate and is not used to claim historical coverage.

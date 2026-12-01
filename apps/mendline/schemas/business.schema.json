@@ -31,7 +31,8 @@
           "enum": [
             "household",
             "workshop",
-            "return_carrier"
+            "return_carrier",
+            "inbound_carrier"
           ]
         },
         "parts": {
@@ -148,6 +149,53 @@
         "received_at": {
           "type": "string",
           "format": "date-time"
+        },
+        "inbound_receipts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "service_episode": {
+                "type": "string",
+                "minLength": 1
+              },
+              "mode": {
+                "enum": [
+                  "carrier",
+                  "dropoff"
+                ]
+              },
+              "collected_at": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "received_at": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "service_episode",
+              "mode",
+              "collected_at",
+              "received_at"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [

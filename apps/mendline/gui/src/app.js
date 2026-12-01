@@ -28,6 +28,8 @@ function render(){
   if(!j){content.replaceChildren(el('article',{class:'people'},section('Textiles',...items.map(item=>el('div',{},el('h3',{},item.name),text(`Owner: ${item.owner_ref} · Location: ${human(item.custody)}`),...item.parts.map(p=>text(`${p.description} · ${p.origin} · ${human(p.state)}`))))),intake));return;}
   const active=!['cancelled','closed','complete','in_production','production_held'].includes(j.status);
   const inventory=section('1. Item and original parts',text(i.name),text(`Owner: ${i.owner_ref} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${p.description} · ${p.origin} · ${human(p.state)}`)));
+  const inbound=(i.inbound_receipts||[]).find(r=>r.service_episode===j.service_episode);
+  if(inbound)inventory.append(text(`Inbound handover: ${human(inbound.mode)} · Collected: ${inbound.collected_at||'Not applicable'} · Workshop received: ${inbound.received_at||'Awaiting receipt'}`));
   const brief=section('2. Repair request',text(j.brief));
   if(active)brief.append(form('Update your request',[input('Repair request','brief',j.brief)],'Update request',a=>write('intake.update',{job_id:j.id,...a})));
   const quotes=section('3. Quotes',text('Accepting a quote creates a draft work ticket. Production requires a separate approval.'));

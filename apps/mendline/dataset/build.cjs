@@ -39,6 +39,7 @@ function build(profile){
    {method:'replace-matched-fabric',part_action:'replace',part_ids:[part.id],costs:[{label:'New panel and labor',amount_cents:price-500}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return',...(i.owner_kind==='person'?['discard']:[])]}
   ]});
   const job=call('intake.create',{item_id:i.id,brief:`${i.name}: ${['stabilize a worn edge','repair a caught seam','assess recurrent wear','review a previous temporary mend','repair a frayed panel'][n%5]}. ${profile.context}`}).job;
+  if(n%2===0)event('custody.collect');
   event('custody.receive');event('assessment.issue',{assessment_spec_id:specId});
   let j=data.jobs.find(j=>j.id===job.id);
   if(n%8===0){call('ticket.cancel',{job_id:j.id});}

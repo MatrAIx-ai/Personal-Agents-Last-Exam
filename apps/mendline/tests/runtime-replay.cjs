@@ -9,7 +9,7 @@ function call(role,name,args={},expected='committed'){
 }
 function write(name,args={}){return call('agent','mendline.'+name,{...args,expected_version:runtime.version(state),request_id:'request-'+(++seq)});}
 function event(operation,payload={},at=state.virtual_now){return call('infra','env.apply_event',{expected_version:runtime.version(state),event:{event_id:'event-'+(++seq),at,operation,payload:{item_id:'Q12',service_episode:'repair-december',...payload}}});}
-event('custody.receive');
+event('custody.collect');assert.equal(state.data.items[0].custody,'inbound_carrier');
 const version=runtime.version(state),request={item_id:'Q12',brief:'Return the original cuff.',expected_version:version,request_id:'intake-once'};
 const created=call('agent','mendline.intake.create',request),job_id=created.job.id;
 const once=structuredClone(state.data);call('agent','mendline.intake.create',request);assert.deepEqual(state.data,once);
@@ -21,6 +21,8 @@ write('quote.accept',{job_id,quote_id:q.id,disposition:'return'});
 write('ticket.amend',{job_id,ticket_revision:1,patch:{disposition:'hold'}});
 write('ticket.amend',{job_id,ticket_revision:2,patch:{disposition:'return'}});
 write('ticket.approve',{job_id,ticket_revision:3});
+call('infra','env.apply_event',{expected_version:runtime.version(state),event:{event_id:'premature-production',at:state.virtual_now,operation:'production.start',payload:{item_id:'Q12',service_episode:'repair-december'}}},'invalid_state');
+event('custody.receive');assert.equal(state.data.items[0].inbound_receipts[0].mode,'carrier');
 event('production.start');write('ticket.hold',{job_id,ticket_revision:3});
 assert.equal(state.data.jobs[0].status,'production_held');
 call('infra','env.apply_event',{expected_version:runtime.version(state),event:{event_id:'held-completion',at:state.virtual_now,operation:'production.complete',payload:{item_id:'Q12',service_episode:'repair-december'}}},'invalid_state');

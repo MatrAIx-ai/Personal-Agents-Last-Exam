@@ -22,6 +22,7 @@ async function run(){
    assert.ok(closed.every(j=>j.history.some(h=>h.action==='job_closed')&&j.returns.length>0&&j.returns.every(r=>r.status==='delivered')&&(j.obligations||[]).every(o=>o.status==='settled')&&(j.cases||[]).every(c=>c.status==='closed')));
    assert.ok(jobs.jobs.every(j=>j.history.every(h=>h.action!=='seeded_archive')));
    assert.ok(items.items.every(i=>i.custody==='household'));
+   const inbound=items.items.flatMap(i=>i.inbound_receipts||[]);assert.equal(inbound.length,30);assert.equal(inbound.filter(r=>r.mode==='carrier').length,15);assert.ok(inbound.every(r=>r.received_at));
    const snap=await infra.call('env.snapshot');assert.deepEqual(snap.snapshot.data,seed);
    const reset=await infra.call('env.reset',{expected_version:snap.version});assert.equal(reset.status,'ready');assert.equal((await agent.call('mendline.jobs.list')).jobs.length,30);
    reports.push({profile:profile.id,items:items.items.length,jobs:jobs.jobs.length,months:months.size,cancelled,closed_by_business_operation:closed.length,loaded_record_count:imported.loaded,round_trip:true,reset_restores_loaded_history:true,old_notices_not_queued:true});

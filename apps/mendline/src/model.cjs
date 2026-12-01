@@ -10,6 +10,16 @@ function validateSeed(ctx,data){
   unique([...data.items,...data.jobs],'top-level object');
   for(const i of data.items){
     unique(i.parts,'part');
+    const receipts=i.inbound_receipts||[];
+    if(new Set(receipts.map(r=>r.service_episode)).size!==receipts.length)fail('Only one inbound handover per service episode.');
+    const inbound=receipts.find(r=>r.service_episode===i.service_episode);
+    if(i.custody==='inbound_carrier'&&(!inbound||inbound.mode!=='carrier'||!inbound.collected_at||inbound.received_at))fail('Inbound custody requires an unreceived carrier collection.');
+    for(const receipt of receipts){
+      if((receipt.mode==='carrier')!==Boolean(receipt.collected_at))fail('Inbound mode must match collection evidence.');
+      if(!receipt.received_at&&(receipt!==inbound||i.custody!=='inbound_carrier'))fail('Unreceived inbound collection must retain carrier custody.');
+      if(receipt.received_at&&receipt.collected_at&&Date.parse(receipt.received_at)<Date.parse(receipt.collected_at))fail('Workshop receipt must follow collection.');
+    }
+    if(inbound?.received_at&&i.received_at!==inbound.received_at)fail('Current workshop receipt must match inbound evidence.');
     if(data.jobs.filter(j=>j.item_id===i.id&&!['closed','cancelled'].includes(j.status)).length>1)fail('Only one nonterminal job per item.');
     for(const p of i.parts){
       if(p.origin==='replacement'&&(p.replaces_part_id===p.id||!i.parts.some(old=>old.id===p.replaces_part_id)))fail('Replacement must retain a distinct replaced material identity.');

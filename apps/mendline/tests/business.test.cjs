@@ -18,6 +18,30 @@ function intake(f){return f.call('intake.create',{item_id:'Q12',brief:'Keep the 
 function assessed(f){const id=intake(f);f.event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});return id;}
 function accepted(f){const id=assessed(f);const quote=f.call('quotes.list',{job_id:id}).quotes[0];f.call('quote.accept',{job_id:id,quote_id:quote.id,disposition:'return'});return id;}
 function rejectUnchanged(f,fn,code){const before=f.data;assert.throws(fn,{code});assert.deepEqual(f.data,before);}
+test('inbound carrier pickup preserves ownership and blocks production until workshop receipt',()=>{
+  const f=fixture(),d=f.data;d.items[0].custody='household';f.replace(d);
+  const id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});
+  f.event('custody.collect');const picked=f.data;assert.equal(picked.items[0].custody,'inbound_carrier');
+  assert.equal(picked.items[0].owner_ref,d.items[0].owner_ref);f.event('custody.collect');assert.deepEqual(f.data,picked);
+  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+  rejectUnchanged(f,()=>f.event('custody.receive',{},'2026-12-02T09:00:00-05:00'),'invalid_time');
+  f.event('custody.receive');const received=f.data;f.event('custody.receive');assert.deepEqual(f.data,received);
+  f.event('production.start');assert.equal(f.data.jobs[0].status,'in_production');
+});
+test('delayed inbound events cannot recollect a returned item or override an old episode',()=>{
+  const f=fixture(),d=f.data;d.items[0].custody='household';f.replace(d);f.event('custody.collect');f.event('custody.receive');
+  const id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
+  const returned=f.data;f.event('custody.collect');f.event('custody.receive');assert.deepEqual(f.data,returned);
+  const next=f.data;next.items[0].service_episode='next-episode';f.replace(next);
+  rejectUnchanged(f,()=>f.event('custody.collect'),'no_match');
+  f.event('custody.collect',{service_episode:'next-episode'});f.event('custody.receive',{service_episode:'next-episode'});
+  assert.equal(f.data.items[0].inbound_receipts.length,2);
+});
+test('direct dropoff cannot be rewritten as a carrier pickup',()=>{
+  const f=fixture(),d=f.data;d.items[0].custody='household';f.replace(d);f.event('custody.receive');
+  assert.equal(f.data.items[0].inbound_receipts[0].mode,'dropoff');
+  rejectUnchanged(f,()=>f.event('custody.collect'),'invalid_state');
+});
 test('Agent-created intake gets first quotes and separately approves exact ticket',()=>{
   const f=fixture(),id=accepted(f);
   rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');

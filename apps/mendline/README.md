@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 49 business and seed-consistency tests. The common verifier passes 59 checks
+The standalone suite has 54 business and seed-consistency tests. The common verifier passes 59 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -164,7 +164,13 @@ common verifier exercise those behaviors. There is no duplicate runtime or netwo
 adapter. Only the trusted host example publishes notices; Agent connections cannot
 record delivery or access the router.
 
-Still required for full approved delivery: after-start reassessment/partial-work accounting, full inbound
-custody and further reassessment/partial-work accounting; broader integration failure tests and production dependency assembly;
+Still required for full approved delivery: after-start reassessment/partial-work accounting, further reassessment/partial-work accounting; broader integration failure tests and production dependency assembly;
 complete GUI variants; remaining dataset lifecycle coverage, original PNG assets,
 provenance review and final evidence.
+
+Inbound handover supports carrier collection (`custody.collect`) followed by
+workshop receipt (`custody.receive`), or direct dropoff. Collection changes custody
+to `inbound_carrier` without changing ownership and cannot authorize production.
+Receipts are retained per seeded service episode, including after return delivery,
+so delayed duplicates cannot recollect the item. The GUI displays the two receipts
+separately. Historical partitions contain both handover modes.

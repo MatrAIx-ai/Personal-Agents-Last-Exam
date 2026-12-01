@@ -15,6 +15,8 @@ function completed(){
   event('carrier.collect');event('carrier.deliver');validateSeed(ctx,d);return d;
 }
 const corruptions={
+  'inbound carrier custody without pickup':d=>{d.items[0].custody='inbound_carrier';},
+  'duplicate inbound receipt for one episode':d=>{d.items[0].inbound_receipts.push(structuredClone(d.items[0].inbound_receipts[0]));},
   'quote price differs from supplier catalog':d=>{d.jobs[0].quotes[1].costs[0].amount_cents=1;},
   'ticket changes target after accepting quote':d=>{d.jobs[0].ticket.part_ids=['other-part'];},
   'production scope changes supplier method':d=>{d.jobs[0].production.scope.method='different-treatment';},

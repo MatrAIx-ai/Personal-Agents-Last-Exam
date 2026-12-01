@@ -23,7 +23,8 @@ async function run(){
     const current=await infra.call('env.snapshot');
     const concurrent=await host.client.call('mendline.intake.update',{job_id:current.snapshot.data.jobs[0].id,brief:'Concurrent update <img src=x onerror="window.injected=true">',expected_version:current.version,request_id:'concurrent-edit'});assert.equal(concurrent.status,'committed');
     await click('Update request');assert.equal((await state()).data.jobs[0].brief,'Concurrent update <img src=x onerror="window.injected=true">');await page.locator('#status[role=alert]').waitFor();
-    await event('custody.receive');await event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});await click('Refresh');
+    await event('custody.collect');await click('Refresh');assert.equal((await state()).data.items[0].custody,'inbound_carrier');assert.ok((await page.locator('.detail').innerText()).includes('Awaiting receipt'));
+    await event('custody.receive');await event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});await click('Refresh');assert.ok(!(await page.locator('.detail').innerText()).includes('Awaiting receipt'));
     await click('Accept replace matched fabric');assert.equal((await state()).data.jobs[0].ticket.status,'draft');
     await click('Approve this work ticket');assert.equal((await state()).data.jobs[0].status,'approved');
     await page.reload();await page.getByRole('button',{name:'Hold work',exact:true}).waitFor();
@@ -55,7 +56,7 @@ async function run(){
     await click('Accept replace matched fabric');await click('Approve this work ticket');await event('production.start');await click('Refresh');await click('Cancel started work');
     const cancelled=(await state()).data.jobs[0];assert.equal(cancelled.status,'cancelled');assert.equal(cancelled.obligations[0].amount_cents,1500);assert.equal(cancelled.production.completed_at,null);
     const screenshot=process.env.PALE_MENDLINE_SCREENSHOT;if(screenshot)await page.screenshot({path:screenshot,fullPage:true});
-    return {passed:true,browser:browser.version(),checks:['browser intake persists','concurrent MCP edit rejects stale browser overwrite','quote acceptance creates draft','approval and hold use exact revisions','after-start pause and resume persist','after-start cancellation shows and retains disclosed fee','refund authorization and settlement are distinct','pending refund blocks closure; settlement permits closure','reload retains state','untrusted request text does not execute','return booking and amendment persist','case close and reopen persist','reopened material claim gets a separate recovery receipt','no browser exceptions']};
+    return {passed:true,browser:browser.version(),checks:['browser intake persists','inbound pickup and workshop receipt remain distinct','concurrent MCP edit rejects stale browser overwrite','quote acceptance creates draft','approval and hold use exact revisions','after-start pause and resume persist','after-start cancellation shows and retains disclosed fee','refund authorization and settlement are distinct','pending refund blocks closure; settlement permits closure','reload retains state','untrusted request text does not execute','return booking and amendment persist','case close and reopen persist','reopened material claim gets a separate recovery receipt','no browser exceptions']};
   }finally{await infra?.close();await host?.close();await browser?.close();fs.rmSync(dir,{recursive:true,force:true});}
 }
 module.exports={run};if(require.main===module)run().then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1;});

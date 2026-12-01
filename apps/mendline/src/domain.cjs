@@ -6,6 +6,7 @@ const materials = require('./materials.cjs');
 const billing = require('./billing.cjs');
 const cases = require('./cases.cjs');
 const recovery = require('./recovery.cjs');
+const inbound = require('./inbound.cjs');
 function fail(code, message) { throw Object.assign(new Error(message), {code}); }
 function unique(rows) {
   if (!rows.length) fail('no_match', 'No matching record in this account and episode.');
@@ -255,12 +256,8 @@ function applyEvent(ctx, data, event) {
     if(Date.parse(event.at)<Date.parse(n.at))fail('invalid_time','Delivery cannot precede notice.');
     n.delivery={message_id:p.message_id,receiver_event_id:p.receiver_event_id,at:event.at};return data;
   }
-  if(event.operation==='custody.receive'){
-    const i=item(data,event.payload.item_id);
-    if(i.service_episode!==event.payload.service_episode)fail('no_match','Receipt belongs to a different episode.');
-    if(i.custody==='workshop')return data;
-    if(i.custody!=='household')fail('invalid_state','Inbound receipt cannot override an active return.');
-    i.custody='workshop';i.received_at=event.at;return data;
+  if(['custody.collect','custody.receive'].includes(event.operation)){
+    inbound.apply(item(data,event.payload.item_id),event);return data;
   }
   if(event.operation==='case.resolve'){
     const {job,c,changed}=cases.resolve(data,event);
