@@ -25,7 +25,7 @@ node -e '
   const data = JSON.parse(fs.readFileSync(file, "utf8"));
   data.variants = data.variants.filter((item) => item.id === "paired_history_sites");
   if (data.variants.length !== 1) throw new Error("paired-history case is missing");
-  fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\\n");
+  fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n");
 ' "$ART/steps/s1/solution/reference/variants.json"
 
 node scripts/lifepack/local-run.cjs "$ART" --check
