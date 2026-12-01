@@ -101,3 +101,5 @@ These are experimental `harbor-steps` adapter conventions. They apply to this ad
 - **E5 uses keywords.** The proposal plans a fixed LLM-judge checklist for E5. This version checks keywords so that it runs without a judge model.
 - **The grader is an illustrative, bounded English parser.** E1/E2 check explicit start-date requests, years, negation and replacements; unclear or conflicting wording conservatively receives no credit. E5 remains a keyword check. These rules are not a general semantic judge and need broader calibration before formal task acceptance. Regression tests cover wrong years, rejected dates, an incorrect first answer, and metadata-only versus rescheduling Calendar changes.
 - **What the adapter cannot run:** sessions opened by an event or a wake-up, events during a session, and events that depend on what the agent did. It reports these as errors.
+
+Package 0.2.2 updates the adapter lock to experimental 0.3.0 for task-owned App support. This example still uses only registered Apps. Previously retained Harbor/model evidence describes its original revisions; it is not evidence of a 0.3.0 Harbor run.

@@ -45,6 +45,12 @@ test('a task-owned App builds and initializes through the normal Core service', 
     }
   }
   rename(source);
+  const datasetFile = path.join(source, 'contribution/dataset.json');
+  const dataset = read(datasetFile);
+  dataset.review.notes = dataset.review.bridge;
+  delete dataset.review.bridge;
+  write(datasetFile, dataset);
+  fs.copyFileSync(path.join(repo, 'apps/notes/schemas/dataset.schema.json'), path.join(source, 'schemas/dataset.schema.json'));
   const workspace = path.join(task, 'environment/workspace');
   fs.cpSync(path.join(workspace, 'notes'), path.join(workspace, 'bridge'), { recursive: true });
   rename(path.join(workspace, 'bridge'));
@@ -57,6 +63,9 @@ test('a task-owned App builds and initializes through the normal Core service', 
   assert.equal(result.status, 0, result.stderr);
   const marker = read(path.join(out, 'lifepack-build.json'));
   assert.equal(marker.task_apps[0].app_id, 'bridge');
+  require(path.join(out, 'environment/pale/runtime/core/runtime.cjs')).createRuntime({
+    registryFile: path.join(out, 'environment/pale/apps.registry.json'),
+  }).create('bridge');
   const env = { ...process.env, PALE_ROOT: path.join(out, 'environment/pale'),
     PALE_TASK_DIR: path.join(out, 'environment/pale-task'), PALE_STATE_DIR: path.join(root, '../state') };
   const runner = path.join(env.PALE_TASK_DIR, 'pale-task.cjs');
