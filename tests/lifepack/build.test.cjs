@@ -26,6 +26,45 @@ function fixture(t) {
   fs.cpSync(packageDir, root, { recursive: true });
   return { root, task: path.join(root, 'tasks/offer-start-date'), out: path.join(root, '../built') };
 }
+
+function addTaskApp(root, task, { appId = 'task-notes', reuseExisting = false } = {}) {
+  const source = path.join(repo, 'apps/notes');
+  const packageDir = path.join(task, 'environment/task-apps', appId);
+  fs.cpSync(source, packageDir, { recursive: true });
+  const visit = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) visit(file);
+      else if (entry.isFile() && /\.(?:json|cjs|md|txt)$/.test(entry.name)) {
+        const content = fs.readFileSync(file, 'utf8');
+        fs.writeFileSync(file, content.replaceAll('notes', appId));
+      }
+    }
+  };
+  visit(packageDir);
+  const appManifest = read(path.join(packageDir, 'app.json'));
+  if (!reuseExisting) {
+    const workspace = path.join(task, 'environment/workspace', appId);
+    fs.mkdirSync(workspace, { recursive: true });
+    for (const [sourcePath, destination] of [
+      [appManifest.fixtures.seed, 'seed.json'],
+      [appManifest.fixtures.binding, 'binding.json'],
+      [appManifest.fixtures.policies, 'policies.json'],
+    ]) {
+      fs.copyFileSync(path.join(packageDir, sourcePath), path.join(workspace, destination));
+    }
+  }
+  const metaFile = path.join(task, 'environment/workspace/meta.json');
+  const meta = read(metaFile);
+  const app = reuseExisting ? meta.apps.find((item) => item.app_id === appId) : null;
+  const entry = app || { app_id: appId, version: appManifest.version, account_id: `${appId}-test`, dir: appId };
+  entry.package_dir = `task-apps/${appId}`;
+  if (!app) meta.apps.push(entry);
+  write(metaFile, meta);
+  refresh(root);
+  return { packageDir, appManifest };
+}
+
 function refresh(root) {
   const manifest = read(path.join(root, 'manifest.json'));
   manifest.files = packageHashes(root);
@@ -168,3 +207,65 @@ test('source lock rejects symlinks and placeholder revisions', (t) => {
   assert.throws(() => sourceHash(root, ['link']), /symlinks are not supported/);
   assert.throws(() => verifyDependencies(root, { dependencies: [{ id: 'lifepack-harbor-steps', revision: 'the commit' }] }), /exact source commit/);
 });
+
+test('task-scoped App packages are copied, registered and loaded by the standard Core registry', (t) => {
+  const { root, task, out } = fixture(t);
+  addTaskApp(root, task);
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const registryFile = path.join(out, 'environment/pale/apps.registry.json');
+  const registry = read(registryFile);
+  assert.ok(registry.apps.some((app) => app.app_id === 'task-notes'
+    && app.version === '1.0.0' && app.path === 'task-apps/task-notes'));
+  assert.ok(fs.existsSync(path.join(out, 'environment/pale/task-apps/task-notes/plugin.cjs')));
+  assert.equal(fs.existsSync(path.join(out, 'environment/task-apps')), false);
+  const privateSeed = read(path.join(out, 'environment/pale-task/private/seed/task-notes.json'));
+  assert.ok(privateSeed.data);
+  const loaded = require(path.join(repo, 'runtime/core/registry.cjs')).load(registryFile);
+  assert.ok(loaded.apps.has('task-notes'));
+  assert.ok(loaded.apps.has('notes'));
+  const marker = read(path.join(out, 'lifepack-build.json'));
+  assert.deepEqual(marker.task_apps, [{
+    app_id: 'task-notes', version: '1.0.0',
+    package_dir: 'task-apps/task-notes', registry_path: 'task-apps/task-notes',
+  }]);
+});
+
+test('task-scoped App packages cannot shadow registered Apps', (t) => {
+  const { root, task, out } = fixture(t);
+  addTaskApp(root, task, { appId: 'notes', reuseExisting: true });
+  const result = build(task, out);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /would shadow a registered App/);
+  assert.equal(fs.existsSync(out), false);
+});
+
+test('task-scoped App packages reject mismatched identity and package path traversal', (t) => {
+  {
+    const { root, task, out } = fixture(t);
+    const added = addTaskApp(root, task);
+    const manifestFile = path.join(added.packageDir, 'app.json');
+    const manifest = read(manifestFile);
+    manifest.app_id = 'not-task-notes';
+    write(manifestFile, manifest);
+    refresh(root);
+    const result = build(task, out);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /identity\/version must match/);
+    assert.equal(fs.existsSync(out), false);
+  }
+  {
+    const { root, task, out } = fixture(t);
+    addTaskApp(root, task);
+    const metaFile = path.join(task, 'environment/workspace/meta.json');
+    const meta = read(metaFile);
+    meta.apps.find((app) => app.app_id === 'task-notes').package_dir = '../outside';
+    write(metaFile, meta);
+    refresh(root);
+    const result = build(task, out);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /package_dir.*must be task-apps/);
+    assert.equal(fs.existsSync(out), false);
+  }
+});
+
