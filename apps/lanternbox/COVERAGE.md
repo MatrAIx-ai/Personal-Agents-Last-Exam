@@ -12,8 +12,8 @@ Written by `node scripts/coverage.cjs`; `node scripts/coverage.cjs --check` reco
 
 | File | SHA-256 |
 | --- | --- |
-| `fixtures/minimal.json` | `a1d706b753c29743e6207900cf97f81f051237b6fe4d2dd2f1065c95d1c0f507` |
-| `fixtures/schedules/late-2026.json` | `3644cd3203e1792b262851449ae49573323c29b0a7114302f5928addb949cd21` |
+| `fixtures/minimal.json` | `18b55b7baa8cccd2be0691cb5da9283dfd9c1a0556b2143e6b410a0c8df10e47` |
+| `fixtures/schedules/late-2026.json` | `7e43b20b5fd9776483566c0a54cb736ecdc006af373e80535d48e0d6f3c7cb22` |
 | `fixtures/clock.json` | `91175196e63e32a9fe2b1659daf1456822c237edd6c5358e2dba5eea8e20b963` |
 
 ## Record types
@@ -23,22 +23,22 @@ Written by `node scripts/coverage.cjs`; `node scripts/coverage.cjs --check` reco
 | `profiles` | `created_at` | 4 | 3 | 2025-01-02 to 2025-06-01 | 0 | 0 | none |
 | `titles` | `available_from` | 13 | 13 | 2025-01-14 to 2025-12-26 | 3 | 3 | 2026-11-27 to 2026-12-18 |
 | `episodes` | `released_at` | 89 | 84 | 2025-01-02 to 2026-11-13 | 7 | 6 | 2026-11-20 to 2026-12-25 |
-| `history` | `started_at` | 364 | 282 | 2025-01-11 to 2026-11-15 | 31 | 22 | 2026-11-19 to 2026-12-31 |
-| `progress` | `updated_at` | 298 | 246 | 2025-01-11 to 2026-11-16 | 29 | 20 | 2026-11-19 to 2026-12-31 |
-| `watchlist` | `added_at` | 22 | 22 | 2025-06-02 to 2026-02-17 | 0 | 0 | none |
+| `history` | `started_at` | 367 | 285 | 2025-01-11 to 2026-11-15 | 30 | 21 | 2026-11-19 to 2026-12-31 |
+| `progress` | `updated_at` | 301 | 243 | 2025-01-11 to 2026-11-16 | 27 | 19 | 2026-11-19 to 2026-12-31 |
+| `watchlist` | `added_at` | 22 | 22 | 2025-06-02 to 2026-09-16 | 0 | 0 | none |
 | `devices` | `first_seen_at` | 5 | 4 | 2025-01-02 to 2025-03-10 | 1 | 1 | 2026-12-25 to 2026-12-25 |
 | `charges` | `at` | 24 | 24 | 2025-01-03 to 2026-11-03 | 1 | 1 | 2026-12-03 to 2026-12-03 |
 | `notifications` | `at` | 17 | 11 | 2025-01-02 to 2026-11-13 | 6 | 5 | 2026-12-04 to 2026-12-25 |
-| `activity` | `at` | 427 | 317 | 2025-01-02 to 2026-11-16 | 39 | 26 | 2026-11-19 to 2026-12-31 |
+| `activity` | `at` | 430 | 319 | 2025-01-02 to 2026-11-16 | 38 | 25 | 2026-11-19 to 2026-12-31 |
 
-"After clock" has two parts. 112 records exist only once the 39 events of `fixtures/schedules/late-2026.json` (2026-11-19 to 2026-12-31) have been applied: they are in no seed, and a read at the clock returns none of them. 5 are catalog dates stored in the seed (2 films not yet available, 3 episodes not yet released): the App shows such a film as `upcoming` and such an episode as not released, and refuses to play or mark either, until the clock reaches the date. Neither part is history before the clock.
+"After clock" has two parts. 108 records exist only once the 38 events of `fixtures/schedules/late-2026.json` (2026-11-19 to 2026-12-31) have been applied: they are in no seed, and a read at the clock returns none of them. 5 are catalog dates stored in the seed (2 films not yet available, 3 episodes not yet released): the App shows such a film as `upcoming` and such an episode as not released, and refuses to play or mark either, until the clock reaches the date. Neither part is history before the clock.
 
 | Scope | Records | Distinct dates | Range |
 | --- | ---: | ---: | --- |
-| Seed, dated before the clock (history) | 1263 | 373 | 2025-01-02 to 2026-11-16 |
+| Seed, dated before the clock (history) | 1272 | 375 | 2025-01-02 to 2026-11-16 |
 | Seed, catalog dates after the clock | 5 | 3 | 2026-11-20 to 2026-12-11 |
-| Schedule (after the clock) | 112 | 26 | 2026-11-19 to 2026-12-31 |
-| All | 1380 | 400 | 2025-01-02 to 2026-12-31 |
+| Schedule (after the clock) | 108 | 25 | 2026-11-19 to 2026-12-31 |
+| All | 1385 | 401 | 2025-01-02 to 2026-12-31 |
 
 ## By month
 
@@ -48,27 +48,27 @@ Counts are seed records dated before the clock, except the last three columns. "
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2025-01 | 2 | 1 | 12 | 7 | 7 | 0 | 4 | 1 | 4 | 12 | 50 | 19 | 0 | 0 | 19 |
 | 2025-02 | 0 | 0 | 4 | 12 | 10 | 0 | 0 | 1 | 0 | 13 | 40 | 12 | 0 | 0 | 12 |
-| 2025-03 | 1 | 1 | 5 | 12 | 11 | 0 | 1 | 1 | 1 | 16 | 49 | 16 | 0 | 0 | 16 |
+| 2025-03 | 1 | 1 | 5 | 12 | 12 | 0 | 1 | 1 | 1 | 16 | 50 | 16 | 0 | 0 | 16 |
 | 2025-04 | 0 | 4 | 4 | 20 | 18 | 0 | 0 | 1 | 0 | 21 | 68 | 19 | 0 | 0 | 19 |
 | 2025-05 | 0 | 0 | 9 | 27 | 26 | 0 | 0 | 1 | 0 | 28 | 91 | 23 | 0 | 0 | 23 |
-| 2025-06 | 1 | 0 | 7 | 25 | 18 | 3 | 0 | 1 | 0 | 30 | 85 | 24 | 0 | 0 | 24 |
-| 2025-07 | 0 | 1 | 11 | 13 | 10 | 3 | 0 | 1 | 0 | 17 | 56 | 20 | 0 | 0 | 20 |
-| 2025-08 | 0 | 3 | 7 | 22 | 14 | 4 | 0 | 1 | 0 | 27 | 78 | 22 | 0 | 0 | 22 |
+| 2025-06 | 1 | 0 | 7 | 25 | 18 | 2 | 0 | 1 | 0 | 29 | 83 | 24 | 0 | 0 | 24 |
+| 2025-07 | 0 | 1 | 11 | 13 | 10 | 1 | 0 | 1 | 0 | 15 | 52 | 20 | 0 | 0 | 20 |
+| 2025-08 | 0 | 3 | 7 | 22 | 14 | 1 | 0 | 1 | 0 | 24 | 72 | 22 | 0 | 0 | 22 |
 | 2025-09 | 0 | 0 | 2 | 17 | 14 | 3 | 0 | 1 | 0 | 22 | 59 | 19 | 0 | 0 | 19 |
-| 2025-10 | 0 | 0 | 8 | 9 | 7 | 4 | 0 | 1 | 0 | 14 | 43 | 18 | 0 | 0 | 18 |
+| 2025-10 | 0 | 0 | 8 | 9 | 7 | 1 | 0 | 1 | 0 | 11 | 37 | 15 | 0 | 0 | 15 |
 | 2025-11 | 0 | 0 | 4 | 17 | 12 | 1 | 0 | 1 | 0 | 19 | 54 | 15 | 0 | 0 | 15 |
-| 2025-12 | 0 | 3 | 4 | 19 | 17 | 2 | 0 | 1 | 0 | 22 | 68 | 20 | 0 | 0 | 20 |
-| 2026-01 | 0 | 0 | 2 | 17 | 13 | 1 | 0 | 1 | 0 | 19 | 53 | 15 | 0 | 0 | 15 |
-| 2026-02 | 0 | 0 | 0 | 13 | 11 | 1 | 0 | 1 | 0 | 16 | 42 | 14 | 0 | 0 | 14 |
-| 2026-03 | 0 | 0 | 0 | 19 | 15 | 0 | 0 | 1 | 0 | 20 | 55 | 15 | 0 | 0 | 15 |
-| 2026-04 | 0 | 0 | 0 | 17 | 16 | 0 | 0 | 2 | 1 | 19 | 55 | 13 | 0 | 0 | 13 |
-| 2026-05 | 0 | 0 | 0 | 17 | 12 | 0 | 0 | 1 | 0 | 18 | 48 | 13 | 0 | 0 | 13 |
-| 2026-06 | 0 | 0 | 0 | 13 | 7 | 0 | 0 | 1 | 0 | 14 | 35 | 10 | 0 | 0 | 10 |
-| 2026-07 | 0 | 0 | 0 | 14 | 12 | 0 | 0 | 1 | 0 | 15 | 42 | 16 | 0 | 0 | 16 |
-| 2026-08 | 0 | 0 | 0 | 14 | 10 | 0 | 0 | 1 | 0 | 15 | 40 | 13 | 0 | 0 | 13 |
-| 2026-09 | 0 | 0 | 0 | 11 | 10 | 0 | 0 | 1 | 1 | 13 | 36 | 9 | 0 | 0 | 9 |
+| 2025-12 | 0 | 3 | 4 | 19 | 16 | 2 | 0 | 1 | 0 | 22 | 67 | 19 | 0 | 0 | 19 |
+| 2026-01 | 0 | 0 | 2 | 17 | 13 | 1 | 0 | 1 | 0 | 19 | 53 | 16 | 0 | 0 | 16 |
+| 2026-02 | 0 | 0 | 0 | 13 | 11 | 1 | 0 | 1 | 0 | 16 | 42 | 13 | 0 | 0 | 13 |
+| 2026-03 | 0 | 0 | 0 | 19 | 15 | 2 | 0 | 1 | 0 | 22 | 59 | 16 | 0 | 0 | 16 |
+| 2026-04 | 0 | 0 | 0 | 17 | 16 | 1 | 0 | 2 | 1 | 20 | 57 | 14 | 0 | 0 | 14 |
+| 2026-05 | 0 | 0 | 0 | 17 | 12 | 2 | 0 | 1 | 0 | 20 | 52 | 14 | 0 | 0 | 14 |
+| 2026-06 | 0 | 0 | 0 | 14 | 11 | 1 | 0 | 1 | 0 | 16 | 43 | 12 | 0 | 0 | 12 |
+| 2026-07 | 0 | 0 | 0 | 14 | 11 | 1 | 0 | 1 | 0 | 16 | 43 | 14 | 0 | 0 | 14 |
+| 2026-08 | 0 | 0 | 0 | 14 | 9 | 1 | 0 | 1 | 0 | 16 | 41 | 14 | 0 | 0 | 14 |
+| 2026-09 | 0 | 0 | 0 | 13 | 12 | 1 | 0 | 1 | 1 | 16 | 44 | 11 | 0 | 0 | 11 |
 | 2026-10 | 0 | 0 | 4 | 21 | 19 | 0 | 0 | 1 | 6 | 25 | 76 | 18 | 0 | 0 | 18 |
-| 2026-11 | 0 | 0 | 6 | 8 | 9 | 0 | 0 | 1 | 4 | 12 | 40 | 10 | 37 | 7 | 17 |
+| 2026-11 | 0 | 0 | 6 | 8 | 8 | 0 | 0 | 1 | 4 | 12 | 39 | 10 | 33 | 6 | 16 |
 | 2026-12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 80 | 20 | 20 |
 
 ## Gaps
@@ -79,15 +79,13 @@ Counts are seed records dated before the clock, except the last three columns. "
 - Months with no `episodes` record: 8 of 24.
 - Months with no `history` record: none.
 - Months with no `progress` record: none.
-- Months with no `watchlist` record: 15 of 24.
+- Months with no `watchlist` record: 8 of 24.
 - Months with no `devices` record: 21 of 24.
 - Months with no `charges` record: none.
 - Months with no `notifications` record: 17 of 24.
 - Months with no `activity` record: none.
-- Runs of 7 or more days with no record of any type (window edges included): 
-  - 10 days between 2026-06-17 and 2026-06-28
-  - 9 days between 2026-09-10 and 2026-09-20
-- Longest run: 10 days.
+- Runs of 7 or more days with no record of any type (window edges included): none.
+- Longest run: 0 days.
 
 The window opens on 2025-01-01 and the account opens on 2025-01-02. `profiles` and `devices` are few by nature (4 and 5), and there is one charge a month.
 
