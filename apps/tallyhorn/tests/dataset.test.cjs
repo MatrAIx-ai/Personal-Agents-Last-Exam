@@ -72,6 +72,11 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
     'dates': s => {s.fantasy.waiver_runs[0].run_at = s.fantasy.waiver_runs[0].run_at.replace('T03:00', 'T05:00');},
     'fixed times': s => {for (const u of s.injury_updates) u.at = u.at.slice(0, 11) + '12:00:00' + u.at.slice(19);},
     'names': s => {s.teams[3].name = s.teams[3].name.split(' ')[0] + ' Lakers';},
+    // Scores spread flat over 92 to 131, with no peak at the mean (games without live scores, so the finals stay valid).
+    'central tendency': s => {finals(s).filter(g => !g.updates.some(u => u.kind === 'score')).forEach((g, i) => {const f = g.updates.find(u => u.kind === 'final'); f.score = {home: 92 + (i * 7) % 40, away: 92 + (i * 13 + 5) % 40};
+      if (f.score.home === f.score.away) f.score.home++;});},
+    // Five finals notices about one game: five identical summaries.
+    'notice text': s => {const list = s.notices.filter(n => n.kind === 'game_final').slice(0, 5); list.forEach(n => {n.game_id = list[0].game_id; n.score = list[0].score;});},
     'batches': s => {s.injury_updates.slice(0, 30).forEach((u, i) => {u.at = '2025-02-10T' + String(10 + (i % 8)).padStart(2, '0') + ':' + String(i * 2).padStart(2, '0') + ':' + String(i).padStart(2, '0') + '-08:00';});},
   };
   assert.deepEqual(Object.keys(mutations).sort(), [...RULES].sort());
@@ -93,6 +98,34 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
     u.note = ['Sore left knee on a hard landing; trainers will look again.', 'Sore left knee while lifting; a call comes later.', 'Sore left knee in a pickup run; he hopes to play.'][i];
   });
   assert.ok(realism(opened, {clock: INES.clock}).some(p => p.rule === 'injury notes' && /the opening "sore left knee" starts \d+/.test(p.detail)));
+  // The notice rule also fires on a phrase of its own repeated across notices (the injury notes the notices show).
+  const noted = structuredClone(INES.seed);
+  for (const n of noted.notices.filter(x => x.kind === 'injury')) noted.injury_updates.find(u => u.injury_update_id === n.injury_update_id).note = 'Sore left knee in a scrimmage; trainers will decide.';
+  assert.ok(realism(noted, {clock: INES.clock}).some(p => p.rule === 'notice text' && /" is in \d+ notices/.test(p.detail)));
+  // The names rule fires on an invented stem in three venue names, on a cross-product of fantasy team names, and on two
+  // managers sharing a surname.
+  const stems = structuredClone(INES.seed);
+  stems.venues.slice(0, 3).forEach((v, i) => {v.name = ['Quarrowfield Arena', 'Quarrowdale Center', 'Quarrowmere Hall'][i];});
+  assert.ok(realism(stems, {clock: INES.clock}).some(p => p.rule === 'names' && /stem "quarr" starts words in 3 names/.test(p.detail)));
+  const grid = structuredClone(INES.seed);
+  grid.fantasy.teams.slice(2, 6).forEach((t, i) => {t.name = ['Velvet Hoopers', 'Velvet Bandits', 'Copper Hoopers', 'Copper Bandits'][i];});
+  grid.fantasy.teams[7].manager_name = grid.fantasy.teams[7].manager_name.split(' ')[0] + ' ' + grid.fantasy.teams[6].manager_name.split(' ').slice(1).join(' ');
+  const gridFired = realism(grid, {clock: INES.clock}).filter(p => p.rule === 'names').map(p => p.detail);
+  assert.ok(gridFired.some(d => /fantasy teams look like a word-list cross-product/.test(d)) && gridFired.some(d => /share a given name or surname/.test(d)), gridFired.join(' | '));
+  // The fixed-times rule fires on game starts at a constant delay at one venue, on waiver runs processed at a fixed
+  // offset, and on trade offers all made at noon; the tip-off rule fires on a game scheduled off the half hour.
+  const timed = structuredClone(INES.seed);
+  for (const g of timed.games.filter(x => x.scheduled.venue_id === 'v-herons')) {
+    const st = g.updates.find(u => u.kind === 'start'), at = (g.updates.filter(u => u.kind === 'schedule' && u.starts_at).at(-1) ?? g.scheduled).starts_at;
+    if (st) st.at = new Date(Date.parse(at) + 5 * 60000).toISOString();
+  }
+  for (const r of timed.fantasy.waiver_runs) r.processed_at = new Date(Date.parse(r.run_at) + 60000).toISOString();
+  for (const o of timed.fantasy.offers) o.created_at = o.created_at.slice(0, 11) + '12:00:00' + o.created_at.slice(19);
+  const timedFired = realism(timed, {clock: INES.clock}).filter(p => p.rule === 'fixed times').map(p => p.detail);
+  for (const pattern of [/game starts at v-herons/, /waiver runs are processed at fixed offsets/, /trade offers cluster/]) assert.ok(timedFired.some(d => pattern.test(d)), pattern + ': ' + timedFired.join(' | '));
+  const slot = structuredClone(INES.seed), later = slot.games.find(g => !g.updates.length);
+  later.scheduled.starts_at = later.scheduled.starts_at.slice(0, 14) + '15' + later.scheduled.starts_at.slice(16);
+  assert.ok(realism(slot, {clock: INES.clock}).some(p => p.rule === 'tip-off times' && /off the half hour/.test(p.detail)));
   // The note rule also fires on repetition: five notes with one wording, each clause then in five notes or more.
   const s = structuredClone(INES.seed);
   for (const u of s.injury_updates.filter(x => x.status === 'questionable').slice(0, 5)) u.note = 'Sore left knee in a scrimmage; he will try it in the pregame workout.';

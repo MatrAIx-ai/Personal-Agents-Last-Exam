@@ -382,7 +382,7 @@ function watchGame(v, gameId, regionId, held) {
 }
 
 // Case- and accent-insensitive word-start matching, as in the other PALE Apps.
-const fold = value => String(value).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fold = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const words = value => fold(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const matches = (query, fields) => {
   const terms = words(query || ''), haystack = words(fields.join(' '));

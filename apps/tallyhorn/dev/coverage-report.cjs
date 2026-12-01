@@ -8,7 +8,7 @@
 //   node dev/coverage-report.cjs --account noa     the same for Noa's account (data/evaluation/noa/seed.json)
 //   node dev/coverage-report.cjs --json            the same numbers as JSON
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const {noteStats, LIMITS} = require('../tests/realism.cjs');
+const {noteStats, LIMITS, measures} = require('../tests/realism.cjs');
 const {records} = require('../src/model.cjs');
 const pkg = path.resolve(__dirname, '..');
 const account = process.argv.includes('--account') ? process.argv[process.argv.indexOf('--account') + 1] : 'ines';
@@ -108,6 +108,22 @@ const given = new Map(), surname = new Map();
 for (const p of seed.players) {const [g, ...rest] = p.name.split(' '); given.set(g, (given.get(g) ?? 0) + 1); surname.set(rest.join(' '), (surname.get(rest.join(' ')) ?? 0) + 1);}
 const names = {players: seed.players.length, given_names: given.size, surnames: surname.size, most_used_given_name: Math.max(...given.values()), most_used_surname: Math.max(...surname.values()),
   first_alphabetical: seed.players.map(p => p.name).sort((a, b) => a.localeCompare(b)).slice(0, 12)};
+// Lesson-2 measures: central tendency, other names, notice text, and times per source.
+const lesson2 = measures(seed, {clock});
+{
+  const starts = new Map();
+  for (const g of seed.games) {
+    const st = g.updates.find(u => u.kind === 'start'), at = (g.updates.filter(u => u.kind === 'schedule' && u.starts_at).at(-1) ?? g.scheduled).starts_at;
+    if (st) (starts.get(g.scheduled.venue_id) || starts.set(g.scheduled.venue_id, []).get(g.scheduled.venue_id)).push([st.at, at]);
+  }
+  const perVenue = [...starts.values()].map(l => ({delays: new Set(l.map(([a, b]) => Math.floor((Date.parse(a) - Date.parse(b)) / 60000))).size, seconds: new Set(l.map(([a]) => a.slice(17, 19))).size}));
+  const slots = new Set(seed.games.map(g => ((g.updates.filter(u => u.kind === 'schedule' && u.starts_at).at(-1) ?? g.scheduled).starts_at).slice(14, 19)));
+  const offers = f?.offers ?? [], runs = f?.waiver_runs ?? [];
+  lesson2.times = {tip_off_slot_minutes: [...slots].sort(), venues: perVenue.length, fewest_start_delays_at_a_venue: Math.min(...perVenue.map(x => x.delays)),
+    fewest_start_seconds_at_a_venue: Math.min(...perVenue.map(x => x.seconds)), waiver_runs: runs.length,
+    waiver_processing_offsets_s: runs.map(r => (Date.parse(r.processed_at) - Date.parse(r.run_at)) / 1000),
+    trade_offers: offers.length, distinct_offer_times: new Set(offers.map(o => o.created_at.slice(11, 19))).size};
+}
 const kinds = {};
 for (const r of records(seed)) kinds[r.kind ?? r.type ?? 'record'] = (kinds[r.kind ?? r.type ?? 'record'] ?? 0) + 1;
 const report = {
@@ -132,7 +148,7 @@ const report = {
     home_win_share: +(played.filter(u => u.score.home > u.score.away).length / played.length).toFixed(3), overtime_share: +(played.filter(u => u.period > 4).length / played.length).toFixed(3),
     fg_pct: +(sum('fg_made') / sum('fg_attempted')).toFixed(3), three_pct: +(sum('three_made') / sum('three_attempted')).toFixed(3), ft_pct: +(sum('ft_made') / sum('ft_attempted')).toFixed(3),
     postponed_by_clock: seed.games.filter(g => g.updates.some(u => u.kind === 'postpone')).length},
-  busiest_days: busiest, names,
+  busiest_days: busiest, names, lesson2,
   injury_notes: {...notes, clause_share_limit: LIMITS.note_clause_share, jaccard_threshold: LIMITS.note_jaccard, pair_share_limit: LIMITS.note_pair_share},
   off_season: offSeason(),
   not_counted: ['league, seasons, regions, venues, teams, players, channels and services (catalog records without a date of their own)',
@@ -164,6 +180,14 @@ function markdown() {
     row(['Kind', 'Records', 'Busiest day', 'That day', 'Share', 'Explained by']), row(['---', '---:', '---', '---:', '---:', '---']),
     ...busiest.map(b => row([b.kind, b.records, b.busiest_day, b.on_that_day, (b.share * 100).toFixed(1) + '%', b.explained_by ?? ''])), '',
     '## Player names', '', `${names.players} players with ${names.given_names} given names and ${names.surnames} surnames; no given name is used by more than ${names.most_used_given_name} players and no surname by more than ${names.most_used_surname}. The first names in alphabetical order: ${names.first_alphabetical.join(', ')}.`, '',
+    '## Lesson-2 measures', '',
+    'Central tendency: share of values within one and within half a standard deviation of the mean (realism limits ' + LIMITS.within_sd * 100 + '% and ' + LIMITS.within_half_sd * 100
+      + '%; a flat spread gives about 58% and 29%, a normal one 68% and 38%). Player rows are each regular\'s values around his own mean.', '',
+    row(['Values', 'Count', 'Mean', 'Sd', 'Within one sd', 'Within half an sd']), row(['---', '---:', '---:', '---:', '---:', '---:']),
+    ...Object.entries(lesson2.central).map(([k, x]) => row([k.replace(/_/g, ' '), x.n, x.mean, x.sd, (x.within_sd * 100).toFixed(1) + '%', (x.within_half_sd * 100).toFixed(1) + '%'])), '',
+    `- Names: ${lesson2.names.names} team, venue, channel, service and fantasy team names; the most shared invented stem ("${lesson2.names.most_shared_stem?.stem}") starts words in ${lesson2.names.most_shared_stem?.names ?? 0} names (limit 2); cross-products ${Object.values(lesson2.names.cross_products).reduce((a, b) => a + b, 0)}; ${lesson2.names.managers} managers with ${lesson2.names.distinct_manager_given_names} given names and ${lesson2.names.distinct_manager_surnames} surnames.`,
+    `- Notices, as rendered: ${lesson2.notices.notices} notices, ${lesson2.notices.distinct_summaries} distinct summaries; the most repeated summary is in ${lesson2.notices.most_repeated_summary} and the most repeated phrase of its own in ${lesson2.notices.most_repeated_free_phrase} (limit ${lesson2.notices.limit}, that is 2% and at least 2). The template words are fixed product wording: counted with them, the most repeated phrase ("${lesson2.notices.phrase_with_template_words}") is in ${lesson2.notices.most_repeated_phrase_with_template_words} notices.`,
+    `- Times per source: tip-offs are scheduled at minutes ${lesson2.times.tip_off_slot_minutes.join(' and ')} past the hour (a league rule); at each of ${lesson2.times.venues} venues the actual starts come at ${lesson2.times.fewest_start_delays_at_a_venue} or more different delays and ${lesson2.times.fewest_start_seconds_at_a_venue} or more different seconds. Waiver runs are at 03:00 league time (a league rule) and are processed ${lesson2.times.waiver_processing_offsets_s.join(', ')} seconds later. ${lesson2.times.trade_offers} trade offers at ${lesson2.times.distinct_offer_times} different times of day.`, '',
     '## Record counts by kind', '', row(['Kind', 'Records']), row(['---', '---:']), ...Object.entries(rc).map(([k, v]) => row([k.replace(/_/g, ' '), v])), '',
     '## By source', '', row(['Source', 'Date field', 'Records', 'Distinct dates', 'Earliest', 'Latest', 'After the clock', 'From the fixture']),
     row(['---', '---', '---:', '---:', '---', '---', '---:', '---:']),

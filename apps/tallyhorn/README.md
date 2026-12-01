@@ -4,12 +4,12 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Tallyhorn is a f
 
 - **Proposal:** [Environment proposal #255](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255) (`proposals/environment/tallyhorn.md`), approved on 2026-11-30 together with the approval review on #255.
 - **Domains:** Media & entertainment, with Games & play.
-- **Interface:** Agent MCP and Infra MCP through the public runtime. The business web page comes in a later build.
+- **Interface:** Agent MCP and Infra MCP through the public runtime, and a business web page (`gui/`) on the public Web Host ([Web page](#web-page)).
 - **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0). No other Apps, packages, network access or credentials.
 
 ## Build status
 
-This is the third build. It delivers every workflow of the proposal and the evaluation dataset:
+This is the fourth build. It delivers every workflow of the proposal, the evaluation dataset and the business web page:
 
 - **All 32 Agent tools** (17 read, 15 write) and **all nine incoming events**, with no placeholders.
 - **W1 (league, schedule and live games), W2 (where to watch), W3 (account, spoiler mode, alerts and notices), W4 (fantasy roster, lineup and injuries) and W5 (waivers and trades).**
@@ -19,7 +19,7 @@ This is the third build. It delivers every workflow of the proposal and the eval
 - **The real-MCP walkthrough** of the three example requests in Ines's run and the second account's run (`npm run walkthrough`).
 - **The 2025–2026 evaluation dataset** (`data/evaluation/`) for both accounts, with its generator, slicer, consistency and realism checks, coverage report and real-MCP demo ([below](#evaluation-dataset-2025-01-01-to-2026-12-31)).
 
-The business web page comes in the next build.
+- **The business web page** (`gui/`) on the public Web Host, with its launcher (`examples/web.cjs`) and browser test (`tests/browser.cjs`) ([Web page](#web-page)).
 
 ## The approval review, point by point
 
@@ -30,7 +30,7 @@ The approval review on #255 (by the reviewer, 2026-11-30) answered the proposal'
 | Open question 1: injury notes and hidden games | Not filtered. Tallyhorn withholds only structured results (score, period, clock, winner, box score, records, averages, fantasy points). **For task authors: never write a game result into an injury note, a postponement or schedule reason, or a trade note.** `players.get` and injury notices show notes as written. |
 | Open question 2: a game postponed after its start time with no start event | It releases its players' locks: a lock comes from the week's games that are not postponed, and a player whose game started stays locked. Test: "T08-T09: a game postponed after its start time with no start event releases its players' locks". |
 | Open question 3: other managers' pending waiver claims | Invisible to the account. They enter only through the payload of `tallyhorn.fantasy.waivers.process`; the seed and `fantasy.claims.list` hold only the account's claims, and other managers' won claims are stored only as roster moves and the run's awards. Test: "T10 controls". |
-| Line 114: ESPN Fantasy help pages for the fantasy reference captures | Accepted by the review; the evidence index of the web page build will say which pages stand in and why. |
+| Line 114: ESPN Fantasy help pages for the fantasy reference captures | Accepted by the review. The reference captures are taken separately; the evidence index will say which pages stand in and why. |
 | Suggestion: history from 2025-01-01, tasks load history for their own dates | Done. `data/evaluation/` holds history from 2025-01-01 to the dataset clock and the schedule to 2027-04-11, and loads at any clock in its window. `dev/slice-dataset.cjs` cuts a smaller seed for a task's own dates with every reference intact; the tests and the demo load one from 2026-01-01 ([Slices](#a-smaller-seed-for-a-tasks-own-dates)). |
 | Suggestion: mark the data fully synthetic, with coverage by month | Done. Both evaluation `dataset.json` files, `contribution/dataset.json` and the coverage report say "fully synthetic", and `npm run dataset:coverage` reports coverage by month, with the thin off-season stated ([Coverage](#coverage)). |
 | Checked closely at acceptance (1): a hidden game never leaks its result in any read | Tests: "A hidden game never leaks its result: every read is identical for histories that differ only in its result or who played" and "A hidden game never leaks its result: standings, averages, fantasy points, matchup totals, notices, receipts and counts are identical across histories". |
@@ -359,6 +359,8 @@ The proposal's own examples of `tallyhorn.player.injury_update`, `tallyhorn.fant
   - weekly results decided for all eight teams at Monday 00:00.
 
   Every other kind stays at or under 3% of its records a day. The coverage report lists the busiest day of each kind.
+- **League rules for times.** Tip-offs are scheduled on the half hour, and waiver runs happen at 03:00 league time every Wednesday. These are league rules, so those times are fixed. The times at which things actually happen vary to the second: a game's start, a run's processing a few minutes after 03:00, an offer.
+- **Notices** are composed by the App from fixed product templates (for example "Final: … at …."). Only an injury note is free text inside a notice.
 - **2024–25 standings** count only that season's games inside the window (from 2025-01-01).
 
 ### A smaller seed for a task's own dates
@@ -397,7 +399,11 @@ The proposal's own examples of `tallyhorn.player.injury_update`, `tallyhorn.fant
   - dates that agree with their weekday (waiver runs, weekly results, finals' notices);
   - record times that vary in minute and second within each source (each team's injury updates, each manager's lineup saves);
   - varied names: no given name or surname used by more than two players, no run of one given name at the top of the alphabetical list, and no real team, league or player name;
-  - nothing arriving in batches, except the clusters the fantasy calendar explains.
+  - nothing arriving in batches, except the clusters the fantasy calendar explains;
+  - central tendency: team scores, margins, team rebounds and each regular's points, minutes and rebounds have at least 62% of values within one standard deviation and 30% within half of one;
+  - team, venue, channel, service and fantasy team names with no invented word stem in more than two names and no word-list cross-product, and managers with their own names;
+  - notices with no summary, and no phrase of their own, in more than 2% of notices;
+  - tip-offs on the league's half-hour slots, with actual starts, waiver processing and trade times varying within each source.
 - `tests/dataset.test.cjs` runs both on both seeds, and on a broken copy for each check and rule, each of which must fire.
 
 ### Coverage
@@ -423,6 +429,54 @@ The off-season months (May to September) hold only injury updates: 0 to 2 record
   - The demo checks each read tool's median over five calls against 500 ms and reports every call's time.
   - A slice makes every call cheaper.
 
+## Web page
+
+`gui/` is Tallyhorn's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows; the page holds no data of its own and never calls Infra. Start it with the evaluation dataset, from the repository root:
+
+```sh
+node apps/tallyhorn/examples/web.cjs                 # Ines Albarran's run (data/evaluation/)
+node apps/tallyhorn/examples/web.cjs --account noa   # Noa Petrakis's separate run (data/evaluation/noa/), no fantasy team
+```
+
+Options:
+- `--account ines|noa` (default `ines`);
+- `--run` (default `web-demo`);
+- `--state-dir` (default a new folder);
+- `--profile sandbox|scenario`: `scenario` allows the 17 reads only;
+- `--clock` (default the dataset clock, Monday 30 November 2026, 12:00 Pacific);
+- `--port` (default any free port).
+
+The dataset is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state. The script prints the access link.
+
+| Reference page | Tallyhorn page |
+| --- | --- |
+| ESPN's NBA scoreboard | Scores: a day's games in the account zone, each with its teams, score, period and clock or start time and status, channels and venue |
+| ESPN's NBA game page and box score | Game page: the score at the top, the box score below once final, and Where to watch beside it |
+| The NBA app's broadcaster listing, and League Pass's blackout guide | Where to watch: available channels with the services that carry them and whether the account holds one, blacked-out channels with the reason, a verdict line and a region picker |
+| ESPN's NBA standings and team schedule pages | Standings, team page (record, schedule, roster) and player page (season averages, game log, injury report) |
+| The ESPN app's favourite-team and alert settings; the NBA app's hide-scores setting | Settings (region, time zone, services, favourites, spoiler mode per team with its time), Alerts (Add, Edit, Delete) and Notices |
+| ESPN Fantasy's My Team page and available players | My Team (slots, then bench, with games, locks, Move, Drop and a week picker), Matchup, and Players (Add or Claim) |
+| ESPN Fantasy's waiver claims and trade screens, and NFL Fantasy's trade offer screen | Claims (rank order, Move up, Move down, Cancel) and Trades (Accept, Reject, Cancel offer, Propose) |
+
+The page follows these references' information and placement only, under Tallyhorn's own name, wordmark and colours. Team marks and player avatars are drawn on canvas. More detail is in `gui/README.md`.
+
+**Browser test.** `tests/browser.cjs` drives the page in Chromium with Playwright, with the browser in `Asia/Kolkata`, and writes `report.json` and a screenshot per step. It checks every step through a separate Agent MCP client; events and clock moves come from a separate Infra MCP client.
+
+It covers:
+- every workflow and the three example requests;
+- a stale page during a live game;
+- a lost response retried with the same request ID;
+- not-found links and an off-season day with no games;
+- Noa's run with no fantasy team;
+- a read-only run, where the Host refuses a direct write with 403;
+- a phone-size pass.
+
+Every page state is scanned for UTC or raw times and for Tallyhorn IDs. Run it from the repository root, where Playwright is installed:
+
+```sh
+node apps/tallyhorn/tests/browser.cjs --out <directory>
+```
+
 ## Tests
 
 - `tests/business.test.cjs`: acceptance rows T01–T13 with their controls, the reviewer's named checks and the fantasy workflows. This is the file the public verifier runs.
@@ -435,7 +489,7 @@ The off-season months (May to September) hold only injury updates: 0 to 2 record
   - slices from 2026-11-01 and 2026-01-01;
   - the example events and Bram's acceptance on the dataset.
 
-`npm test` runs all three. Helpers shared by the first two are in `tests/scenario.cjs`.
+`npm test` runs all three. Helpers shared by the first two are in `tests/scenario.cjs`. `tests/browser.cjs` is the web page's browser test ([Web page](#web-page)); it needs Playwright and is not part of `npm test`.
 
 ## Commands
 
@@ -451,6 +505,8 @@ npm run dataset:slice -- --from 2026-01-01 --out <directory>   # a smaller seed 
 npm run build:contracts       # regenerate tools.json, schemas, policies and the contribution declaration
 npm run build:fixtures        # regenerate the fixtures, events and task data
 npm run build:dataset         # regenerate data/evaluation/ (byte-identical on rerun; runs the checks first)
+npm run web                   # the business web page with the evaluation dataset (add -- --account noa for Noa's run)
+npm run test:browser          # the browser test (needs Playwright; see Web page)
 ```
 
 From the repository root:
@@ -463,7 +519,8 @@ npm run app:verify -- --app apps/tallyhorn
 
 - One invented league and one eight-team fantasy league. No other sports or leagues, play-by-play or live player stats before the final, betting, tickets, news, fantasy draft, keeper or dynasty leagues, playoffs, waiver budgets, counter-offers, trade review or veto, injured-reserve slots or daily lineups. Players do not change real teams mid-season.
 - No logos, photos, video or audio (`capabilities.resources: false`). Where to watch names channels and services and plays nothing. Tallyhorn sells nothing; a held service is only a record.
-- One Tallyhorn account per App instance. The second account is tested in a separate run.
+- One Tallyhorn account per App instance, on MCP and on the web page. The second account is tested in a separate run.
+- The web page draws team marks and player avatars on canvas and plays nothing; it has no sign-in, and the access link printed by the Host opens it.
 - Other managers' lineups and free-agent moves arrive only through the seed; in a run, other teams' rosters change only through waiver runs and trades with the account.
 - Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.
 - The evaluation dataset has no postseason and a thin off-season (only injury updates from May to September), and its injury reports are the proposal's "about 120" updates, far fewer than a real league's daily reports.

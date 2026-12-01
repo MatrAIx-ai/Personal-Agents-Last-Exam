@@ -19,12 +19,95 @@ const fourthThursday = year => {let d = year + '-11-01', n = 0; for (;; d = addD
 // home side wins 52% to 64%. A tip-off is between 18:00 and 21:00 local on weeknights and between 12:00 and 21:00 at
 // weekends and on Christmas; no single tip-off time holds more than 45% of games.
 const LIMITS = {score_mean: [105, 118], score_sd: [7, 14], home_wins: [0.52, 0.64], overtime: [0.03, 0.09], fg: [0.43, 0.50], three: [0.33, 0.39], ft: [0.72, 0.84],
-  rebounds: [40, 48], assists: [20, 30], weekday_tip: [18 * 60, 21 * 60], weekend_tip: [12 * 60, 21 * 60], tip_share: 0.45, note_clause_share: 0.02, batch_share: 0.03,
+  rebounds: [40, 48], assists: [20, 30], weekday_tip: [18 * 60, 21 * 60], weekend_tip: [12 * 60, 21 * 60], tip_share: 0.45, note_clause_share: 0.02, batch_share: 0.03, within_sd: 0.62, within_half_sd: 0.30,
   note_jaccard: 0.5, note_pair_share: 0.01, report_hours: [8, 21]};
 const RESULT_WORDS = /\b(won|win|wins|lost|loss|losses|beat|beats|defeated|victory|score|scored|points|final|overtime|blowout|\d{2,3}\s*-\s*\d{2,3})\b/i;
 const REAL_NAMES = /\b(NBA|WNBA|ESPN|Lakers|Celtics|Warriors|Knicks|Bulls|Heat|Spurs|Nets|Suns)\b/;
 // Real players' names are checked by hash (dev/dataset/util.cjs keeps no names in clear).
 const {REAL_PEOPLE_SHA256, personHash} = require('../dev/dataset/util.cjs');
+const plugin = require('../plugin.cjs');
+// Words that real venue, channel and service names share, which are not invented prefixes.
+const GENERIC_NAME_WORDS = new Set(['arena', 'center', 'fieldhouse', 'pavilion', 'hall', 'coliseum', 'sports', 'network', 'channel', 'live', 'plus', 'direct', 'cable', 'pass']);
+// The words of the App's own notice templates (src/notices.cjs) and its reason codes: fixed product wording.
+const TEMPLATE_WORDS = new Set(('has started close game alert score hidden by spoiler mode left in overtime the 4th final is active questionable doubtful out expected back '
+  + 'postponed moved from to broadcast feeds changed offered for and accepted rejected but trade failed your offer of waiver claim was won lost invalid cancelled at '
+  + 'player_taken roster_full drop_not_on_roster player_locked not_on_roster').split(' '));
+// Share of values within one and within half a standard deviation of their mean.
+function spread(values) {
+  const m = mean(values), s = sd(values);
+  return {n: values.length, mean: +m.toFixed(2), sd: +s.toFixed(2), within_sd: +share(values.filter(x => Math.abs(x - m) <= s).length, values.length).toFixed(3),
+    within_half_sd: +share(values.filter(x => Math.abs(x - m) <= s / 2).length, values.length).toFixed(3)};
+}
+// Each regular's values around his own mean, in his own standard deviations (players with 6 or more box-score lines).
+function perPlayer(lines, key) {
+  const by = new Map(), z = [];
+  for (const l of lines) (by.get(l.player_id) || by.set(l.player_id, []).get(l.player_id)).push(l[key]);
+  for (const list of by.values()) {
+    if (list.length < 6) continue;
+    const m = mean(list), s = sd(list);
+    if (s > 0) for (const x of list) z.push((x - m) / s);
+  }
+  return z;
+}
+// The measures of the central-tendency, name and notice rules, for the coverage report.
+function measures(seed, {clock}) {
+  const finals = seed.games.map(g => g.updates.find(u => u.kind === 'final')).filter(Boolean), boxed = finals.filter(u => u.box_score);
+  const lines = boxed.flatMap(u => [...u.box_score.home, ...u.box_score.away]);
+  const central = {team_scores: spread(finals.flatMap(u => [u.score.home, u.score.away])), margins: spread(finals.map(u => u.score.home - u.score.away)),
+    team_rebounds: spread(boxed.flatMap(u => ['home', 'away'].map(k => u.box_score[k].reduce((a, l) => a + l.rebounds, 0))))};
+  for (const key of ['points', 'minutes', 'rebounds', 'assists']) central['player_' + key] = spread(perPlayer(lines, key));
+  return {central, names: nameMeasures(seed), notices: noticeMeasures(seed, clock)};
+}
+function nameMeasures(seed) {
+  const cityWords = new Set(seed.teams.flatMap(t => t.name.toLowerCase().split(' ').slice(0, -1))), nicknames = new Set(seed.teams.map(t => t.name.toLowerCase().split(' ').at(-1).replace(/s$/, '')));
+  const groups = {teams: seed.teams.map(t => t.name), venues: seed.venues.map(v => v.name), channels: seed.channels.map(c => c.name), services: seed.services.map(c => c.name),
+    fantasy_teams: (seed.fantasy?.teams ?? []).map(t => t.name)};
+  const stems = new Map();
+  for (const name of Object.values(groups).flat()) {
+    for (const w of name.toLowerCase().split(/\s+/)) {
+      if (w.length < 5 || cityWords.has(w) || nicknames.has(w.replace(/s$/, '')) || GENERIC_NAME_WORDS.has(w)) continue;
+      stems.set(w.slice(0, 5), new Set([...(stems.get(w.slice(0, 5)) ?? []), name]));
+    }
+  }
+  // A cross-product: names whose first and last words both recur within the category.
+  const crossProducts = Object.fromEntries(Object.entries(groups).map(([k, list]) => {
+    const firsts = new Map(), lasts = new Map(), w = n => n.split(' ');
+    for (const n of list) {firsts.set(w(n)[0], (firsts.get(w(n)[0]) ?? 0) + 1); lasts.set(w(n).at(-1), (lasts.get(w(n).at(-1)) ?? 0) + 1);}
+    return [k, list.filter(n => w(n).length > 1 && firsts.get(w(n)[0]) > 1 && lasts.get(w(n).at(-1)) > 1).length];
+  }));
+  const managers = (seed.fantasy?.teams ?? []).map(t => t.manager_name);
+  const top = [...stems].map(([stem, set]) => ({stem, names: set.size})).sort((a, b) => b.names - a.names || (a.stem < b.stem ? -1 : 1));
+  return {names: Object.values(groups).flat().length, most_shared_stem: top[0] ?? null, stems_in_more_than_2: top.filter(x => x.names > 2), cross_products: crossProducts,
+    managers: managers.length, distinct_manager_given_names: new Set(managers.map(m => m.split(' ')[0])).size, distinct_manager_surnames: new Set(managers.map(m => m.split(' ').slice(1).join(' '))).size};
+}
+// Notices as the App renders them (every notice, hidden results shown): identical summaries, and phrases (word 5-grams)
+// that hold at least one word outside the App's template words, names and numbers.
+function noticeMeasures(seed, clock) {
+  if (!seed.notices.length) return {notices: 0, distinct_summaries: 0, most_repeated_summary: 0, most_repeated_free_phrase: 0, limit: 2};
+  const ctx = {app_id: 'tallyhorn', virtual_now: clock, binding: {people: [{person_id: seed.owner_person_id}], accounts: [{app_id: 'tallyhorn', account_id: seed.account_id,
+    owner_person_id: seed.owner_person_id}], objects: {}}};
+  let list;
+  try {list = plugin.handleTool(ctx, seed, 'tallyhorn.notices.list', {limit: 500, include_hidden: true}).result.notices;}
+  catch (error) {return {notices: seed.notices.length, error: error.message, distinct_summaries: 0, most_repeated_summary: 0, most_repeated_free_phrase: 0, limit: 2};}
+  const nameWords = new Set([...seed.teams.map(t => t.name), ...seed.players.map(p => p.name), ...seed.venues.map(v => v.name), ...(seed.fantasy?.teams ?? []).map(t => t.name)]
+    .flatMap(n => n.toLowerCase().split(/\s+/)));
+  const same = new Map(), phrases = new Map(), any = new Map();
+  for (const n of list) {
+    same.set(n.summary, (same.get(n.summary) ?? 0) + 1);
+    const words = n.summary.toLowerCase().replace(/[^a-z0-9_' -]+/g, ' ').split(/\s+/).filter(Boolean), grams = new Set();
+    const all = new Set();
+    for (let i = 0; i + 5 <= words.length; i++) all.add(words.slice(i, i + 5).join(' '));
+    for (const g of all) any.set(g, (any.get(g) ?? 0) + 1);
+    for (let i = 0; i + 5 <= words.length; i++) {
+      const g = words.slice(i, i + 5);
+      if (g.some(x => !TEMPLATE_WORDS.has(x) && !nameWords.has(x) && !/^[0-9-]+$/.test(x))) grams.add(g.join(' '));
+    }
+    for (const g of grams) phrases.set(g, (phrases.get(g) ?? 0) + 1);
+  }
+  const topPhrase = [...phrases].sort((a, b) => b[1] - a[1])[0];
+  return {notices: list.length, distinct_summaries: same.size, most_repeated_summary: Math.max(...same.values()), most_repeated_free_phrase: topPhrase ? topPhrase[1] : 0,
+    free_phrase: topPhrase ? topPhrase[0] : null, ...(() => {const t = [...any].sort((a, b) => b[1] - a[1])[0]; return {most_repeated_phrase_with_template_words: t ? t[1] : 0, phrase_with_template_words: t ? t[0] : null};})(), limit: Math.max(2, Math.floor(list.length * LIMITS.note_clause_share))};
+}
 
 function shingles(text) {
   const w = text.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean), out = new Set();
@@ -73,6 +156,8 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
     (byVenue.get(g.scheduled.venue_id) || byVenue.set(g.scheduled.venue_id, new Set()).get(g.scheduled.venue_id)).add(startsAt.slice(11, 16));
   }
   for (const [time, n] of tips) if (share(n, games.length) > LIMITS.tip_share) flag('tip-off times', n + ' of ' + games.length + ' games tip off at ' + time);
+  // The league schedules tip-offs on the half hour (a league rule); the actual starts vary (rule 10).
+  for (const {g, startsAt} of games) if (!/:(00|30):00/.test(startsAt.slice(13, 19))) flag('tip-off times', g.game_id + ' is scheduled off the half hour, at ' + startsAt.slice(11, 19));
   for (const [venue, set] of byVenue) if (set.size < 3) flag('tip-off times', venue + ' uses only ' + [...set].join(', '));
   // 2. The basketball calendar: no games on Thanksgiving, on Christmas Eve, in the All-Star break or in the off-season.
   for (const {g, startsAt} of games) {
@@ -209,7 +294,21 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
   const byKey = (label, list, key, at) => {const m = new Map(); for (const x of list) (m.get(key(x)) || m.set(key(x), []).get(key(x))).push(at(x)); for (const [k, l] of m) sources.push([label + ' of ' + k, l]);};
   byKey('injury updates', seed.injury_updates, u => players.get(u.player_id)?.team_id, u => u.at);
   if (f) byKey('lineup saves', f.lineup_saves, s => s.lineup_id.slice(3, -4), s => s.at);
-  sources.push(['seen marks', seed.seen.map(s => s.at)], ['claims', (f?.claims ?? []).map(x => x.created_at)]);
+  sources.push(['seen marks', seed.seen.map(s => s.at)], ['claims', (f?.claims ?? []).map(x => x.created_at)], ['trade offers', (f?.offers ?? []).map(x => x.created_at)],
+    ['trade decisions', (f?.offers ?? []).filter(x => x.decided_at).map(x => x.decided_at)]);
+  // Game starts, per venue: a few minutes after the scheduled tip-off, never by a constant delay.
+  const startsByVenue = new Map();
+  for (const {g, start, startsAt} of games) if (start) (startsByVenue.get(g.scheduled.venue_id) || startsByVenue.set(g.scheduled.venue_id, []).get(g.scheduled.venue_id)).push([start.at, startsAt]);
+  for (const [venue, list] of startsByVenue) {
+    if (list.length < 10) continue;
+    const delays = new Set(list.map(([a, b]) => Math.floor((ms(a) - ms(b)) / 60000))), seconds = new Set(list.map(([a]) => a.slice(17, 19)));
+    if (delays.size < 5 || seconds.size < Math.min(10, list.length / 2)) flag('fixed times', 'game starts at ' + venue + ' come at a few fixed delays or seconds');
+  }
+  // Waiver runs: the run is at 03:00 (a league rule); processing finishes a few minutes later, at varying seconds.
+  if (f && f.waiver_runs.length >= 3) {
+    const late = f.waiver_runs.map(r => (ms(r.processed_at) - ms(r.run_at)) / 1000);
+    if (late.some(x => x < 0 || x > 900) || new Set(late).size < f.waiver_runs.length / 2) flag('fixed times', 'waiver runs are processed at fixed offsets: ' + late.join(', ') + ' s');
+  }
   for (const [label, list] of sources) {
     if (list.length < 5) continue;
     if (new Set(list.map(x => x.slice(11, 16))).size < list.length / 2 || new Set(list.map(x => x.slice(17, 19))).size < Math.min(10, list.length / 2)) {
@@ -251,6 +350,28 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
       if (list.length > limit(f.lineup_saves.length) && !list.every(w => ['Saturday', 'Sunday', 'Monday'].includes(w))) flag('batches', list.length + ' lineup saves fall on ' + day + ', a ' + list[0]);
     }
   }
+  // 13. Scores and stats cluster around their means as real ones do. For team scores, game margins and team rebounds, and
+  // for each regular's points, minutes, rebounds and assists around his own mean, at least 62% of values lie within one standard
+  // deviation and at least 30% within half of one (a flat spread gives about 58% and 29%, a normal one 68% and 38%).
+  const m = measures(seed, {clock});
+  for (const [label, x] of Object.entries(m.central)) {
+    if (x.n >= 50 && (x.within_sd < LIMITS.within_sd || x.within_half_sd < LIMITS.within_half_sd)) {
+      flag('central tendency', label.replace(/_/g, ' ') + ': ' + (x.within_sd * 100).toFixed(1) + '% within one sd and ' + (x.within_half_sd * 100).toFixed(1) + '% within half of one');
+    }
+  }
+  // 14. Other names: no invented word stem starts words in more than two names (home cities, nicknames and generic words
+  // aside), no category of names is a word-list cross-product, and the eight managers have their own given names and
+  // surnames.
+  for (const x of m.names.stems_in_more_than_2) flag('names', 'the stem "' + x.stem + '" starts words in ' + x.names + ' names');
+  for (const [k, n] of Object.entries(m.names.cross_products)) if (n > 2) flag('names', n + ' ' + k.replace(/_/g, ' ') + ' look like a word-list cross-product');
+  if (m.names.distinct_manager_given_names < m.names.managers || m.names.distinct_manager_surnames < m.names.managers) flag('names', 'two managers share a given name or surname');
+  // 15. Notices: no summary and no phrase with words of its own (a word 5-gram holding something besides the App's template
+  // words, names and numbers) in more than 2% of notices (at least 2). The templates are fixed product wording.
+  if (m.notices.error) flag('notice text', 'the App cannot render the notices: ' + m.notices.error);
+  else if (m.notices.notices >= 25) {
+    if (m.notices.most_repeated_summary > m.notices.limit) flag('notice text', 'one summary is in ' + m.notices.most_repeated_summary + ' of ' + m.notices.notices + ' notices');
+    if (m.notices.most_repeated_free_phrase > m.notices.limit) flag('notice text', '"' + m.notices.free_phrase + '" is in ' + m.notices.most_repeated_free_phrase + ' notices');
+  }
   return problems;
 }
 function mode(list) {const c = new Map(); for (const x of list) c.set(x, (c.get(x) ?? 0) + 1); return [...c].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];}
@@ -273,5 +394,6 @@ function lockedAt(seed, playerId, week, t) {
   });
 }
 
-const RULES = ['tip-off times', 'calendar', 'scores', 'stat lines', 'minutes and roles', 'game timing', 'injury notes', 'manager habits', 'dates', 'fixed times', 'names', 'batches'];
-module.exports = {realism, RULES, LIMITS, noteStats};
+const RULES = ['tip-off times', 'calendar', 'scores', 'stat lines', 'minutes and roles', 'game timing', 'injury notes', 'manager habits', 'dates', 'fixed times', 'names', 'batches',
+  'central tendency', 'notice text'];
+module.exports = {realism, RULES, LIMITS, noteStats, measures};
