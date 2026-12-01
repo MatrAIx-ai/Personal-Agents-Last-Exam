@@ -1,8 +1,8 @@
 {
   "schema": "kinodex.browser-acceptance.v1",
   "app_id": "kinodex",
-  "package_sha256": "2c814040077e11dd385febaafbce2ff21c2ea092244f0b11359889c86d1a786f",
-  "package_commit": "d2ae0ac5d1ec0d4f93d984d7ab62a065526fa7c0",
+  "package_sha256": "91310fa2c4ba138d2067c449f5f002f04cddb01bb9f22b0bea9afec7b2dc78e1",
+  "package_commit": "7808750b179761f9173f5a9d3867ac73846182a3",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -23,42 +23,42 @@
     "dana": "kinodex-dana",
     "ines": "kinodex-ines"
   },
-  "started_at": "2026-11-30T08:04:27.008Z",
+  "started_at": "2026-12-01T04:58:52.147Z",
   "runs": {
     "browser-kinodex-a": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-DtVZJg"
+      "state_dir": "kinodex-web-a7yvIz"
     },
     "browser-kinodex-early": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2025-01-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-r8DZIp"
+      "state_dir": "kinodex-web-V1UfkE"
     },
     "browser-kinodex-read-only": {
       "account": "dana",
       "profile": "scenario",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-FPDDbT"
+      "state_dir": "kinodex-web-xvvGCQ"
     },
     "browser-kinodex-ines": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-jINzJY"
+      "state_dir": "kinodex-web-8SRF68"
     },
     "browser-kinodex-region": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-NhWxLV"
+      "state_dir": "kinodex-web-6ks71s"
     }
   },
   "checks": [
     "The access link opens a session on Titles, with Dana Marsh, her US region and her two services in the header",
-    "The run holds the evaluation dataset (22 alert rules, 250 diary entries), not the package fixture",
+    "The run holds the evaluation dataset (18 alert rules, 250 diary entries), not the package fixture",
     "W1 search shows the titles titles.search returns, in its order",
     "W1 the search box keeps the words, in dark text on its white field",
     "W1 the line under the name is year, US certification and runtime",
@@ -72,7 +72,7 @@
     "W1 the boundary for Mira is S1.E4, from the entries she was in",
     "W2 the Streaming column names the services that stream it in the US now",
     "W2 the rows are the US offers for_title returns, subscription before rental",
-    "W2 the subscription is marked as leaving Dec 5 at 11:59 PM PST, in the offer's own offset",
+    "W2 the subscription is marked as leaving Dec 5 at 11:59 PM PST, in Dana's time zone",
     "W2 the titles whose coverage on Dana's services ends within 7 days are Copper Sky and Quiet Harbour, in watchlist order",
     "W2 Fieldglass is not leaving: its Brightreel offer ends, but it stays on Northcast",
     "W3 the poster grid shows the watchlist in order",
@@ -92,6 +92,7 @@
     "W4 the Wrenfield rewatch carries the rewatch marker",
     "W4 the spoiler boundary moves to S1.E2 after logging",
     "W5 a future date is refused with invalid_date in plain words and nothing is logged",
+    "W5 the edit form opens on the entry with its stored values",
     "W5 the edit sends only the changed fields and stores them",
     "W5 the entry page keeps the spoiler review behind the gate",
     "W5 cancel keeps the entry",
@@ -140,9 +141,27 @@
     "W12 one alert notice for Copper Sky, shown first",
     "W12 the rule is triggered by the Northcast US subscription offer",
     "W12 the page shows the trigger and its offer",
-    "W12 the update stores the expiry",
+    "W12 the update stores the expiry at 23:59 Pacific time on that day",
     "W12 the rule is deleted",
     "W12 the new-season rule fires on the added season",
+    "T Notices: 44 times, each with PST or PDT",
+    "T Notices: no UTC or \"Z\" time",
+    "T Notices: no Kinodex ID in the text, fields, labels or tooltips",
+    "T Alerts: 33 times, each with PST or PDT",
+    "T Alerts: no UTC or \"Z\" time",
+    "T Alerts: no Kinodex ID in the text, fields, labels or tooltips",
+    "T Reviews: 200 times, each with PST or PDT",
+    "T Reviews: no UTC or \"Z\" time",
+    "T Reviews: no Kinodex ID in the text, fields, labels or tooltips",
+    "T Diary: 0 times, each with PST or PDT",
+    "T Diary: no UTC or \"Z\" time",
+    "T Diary: no Kinodex ID in the text, fields, labels or tooltips",
+    "T Corrections: 26 times, each with PST or PDT",
+    "T Corrections: no UTC or \"Z\" time",
+    "T Corrections: no Kinodex ID in the text, fields, labels or tooltips",
+    "T latest diary entry: 2 times, each with PST or PDT",
+    "T latest diary entry: no UTC or \"Z\" time",
+    "T latest diary entry: no Kinodex ID in the text, fields, labels or tooltips",
     "S1 the independent write commits",
     "S1 the stale save is refused and the watchlist is unchanged",
     "S1 after Refresh the save commits",
@@ -151,7 +170,7 @@
     "S2 the log committed although the page lost the response",
     "S2 the retry resends the same request ID",
     "S2 the retry does not log twice",
-    "S3 an unknown title shows Kinodex's not-found message",
+    "S3 an unknown title shows Kinodex's not-found message in words, without the ID",
     "S3 an unknown person shows a not-found message",
     "S3 a search with no hits says so",
     "S3 at an early clock Diary shows its empty state",
@@ -183,7 +202,7 @@
     "W13 only Fieldglass is leaving Ines's services",
     "W13 Ines's Salt Year entry is June 2025 with a whole-star rating",
     "W14 the account page shows the region and subscribed services",
-    "W14 the region change fires al-22 with the services.update cause and the page's request ID",
+    "W14 the region change fires al-18 with the services.update cause and the page's request ID",
     "W14 the change writes no notice and the page names the fired alert",
     "W14 the header now shows the UK",
     "M the Lantern Hill title page fits a 390 px screen",
@@ -192,7 +211,9 @@
     "M the Watchlist fits a 390 px screen",
     "M the Diary fits a 390 px screen",
     "M the Lists fits a 390 px screen",
-    "No unexpected console errors, CSP warnings or page errors"
+    "No unexpected console errors, CSP warnings or page errors",
+    "Across 105 pages: no Kinodex ID in visible text, fields, labels or tooltips",
+    "Across 105 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation"
   ],
   "sequences": [
     {
@@ -213,7 +234,7 @@
           "n": 1,
           "action": "Type \"Lantern\" in the search box and press Enter.",
           "expected": "Numbered results from titles.search; Lantern Hill with its year, certification and kind.",
-          "observed": "1 results for \"Lantern\": 1. Lantern Hill",
+          "observed": "2 results for \"Lantern\": 1. Lantern Fish; 2. Lantern Hill",
           "screenshot": "w1-01.png",
           "url_route": "#/titles/Lantern"
         },
@@ -221,7 +242,7 @@
           "n": 2,
           "action": "Click \"Lantern Hill\".",
           "expected": "The title page: name, then \"2025 · PG · 1h 44m\", genres, the synopsis and Director, Writer and Stars; where to watch beside it.",
-          "observed": "Meta \"2025 · PG · 1h 44m\"; genres Family, Drama; Director Irene Gilcott Writer Frank Vaywood Stars Desmond Renby Felix Yeonall Yara Kinwood ›",
+          "observed": "Meta \"2025 · PG · 1h 44m\"; genres Family, Drama; Director Talia Xu Writers Gregor Engel Eliza Vaughan Stars Eun-ji Blackwood Uche Darby Leonie Inoue ›",
           "screenshot": "w1-02.png",
           "url_route": "#/title/tt-lantern-hill"
         },
@@ -229,23 +250,23 @@
           "n": 3,
           "action": "Click \"All cast & crew\".",
           "expected": "Full credits grouped by role; the cast in billing order with their characters.",
-          "observed": "13 credits in director, writer, actor, composer, cinematographer; cast 9",
+          "observed": "14 credits in director, writer, actor, composer, cinematographer; cast 9",
           "screenshot": "w1-03.png",
           "url_route": "#/title/tt-lantern-hill/credits"
         },
         {
           "n": 4,
-          "action": "Click the first cast member, Desmond Renby.",
+          "action": "Click the first cast member, Eun-ji Blackwood.",
           "expected": "The person page: Known for, and a filmography from people.get.",
-          "observed": "Desmond Renby: 1 credits — 2025 Lantern Hill Zora Quilwick",
+          "observed": "Eun-ji Blackwood: 3 credits — 2025 Lantern Hill Ifeoma Laurent; 2019 The Long Way Down Theo Grant; 1990 Spitfire Sisters Prakash Park",
           "screenshot": "w1-04.png",
-          "url_route": "#/person/pp-0001"
+          "url_route": "#/person/pp-0019"
         },
         {
           "n": 5,
           "action": "Open Lantern Hill again and click \"PG\" in the line under the name.",
           "expected": "The parents guide, version 1: certifications by region, five categories with severities; violence and frightening scenes mild; no spoiler items.",
-          "observed": "PG — Certified PG in US — · UK PG — · CA PG; Version 1 (current) — First published · Sep 17, 2025, 8:00 AM UTC; violence, language, sexual_content, frightening, substances: mild, mild, none, mild, mild; Spoilers — This version has no spoiler items.",
+          "observed": "PG — Certified PG in US — · UK PG — · CA PG; Version 1 (current) — First published · Sep 17, 2025, 10:44 AM PDT; violence, language, sexual_content, frightening, substances: mild, mild, none, mild, mild; Spoilers — This version has no spoiler items.",
           "screenshot": "w1-05.png",
           "url_route": "#/title/tt-lantern-hill/guide"
         },
@@ -304,8 +325,13 @@
       "title": "Watchlist: put the two leaving titles first and save once",
       "reference": {
         "product": "Letterboxd",
-        "page": "Watchlist poster grid (no capture: a member's watchlist is personal; layout from the brief)",
-        "captures": [],
+        "page": "Watchlist: the count above the poster grid, filters and sort, actions and \"How to add\" at the side; IMDb's watchlist for the empty state",
+        "captures": [
+          "kx-letterboxd-watchlist.jpg",
+          "kx-letterboxd-watchlist-empty.jpg",
+          "kx-imdb-watchlist.jpg",
+          "kx-imdb-watchlist-empty.jpg"
+        ],
         "url": "https://letterboxd.com/"
       },
       "steps": [
@@ -313,7 +339,7 @@
           "n": 1,
           "action": "Click \"Watchlist\" in the header.",
           "expected": "A poster grid of 14 titles, titles only, in watchlist order; version 1.",
-          "observed": "You want to see 14 titles · version 1, updated Nov 15, 2026, 8:10 PM UTC Edit order; first posters The Sallowdale Signal, Fieldglass, Under Ulvergate Bridge, Return to Fallowgate, Copper Sky",
+          "observed": "YOU WANT TO SEE 14 TITLES; first posters Mr. Pemberton Regrets, Fieldglass, Undercroft, Sandcastle, Copper Sky",
           "screenshot": "w3-01.png",
           "url_route": "#/watchlist"
         },
@@ -321,7 +347,7 @@
           "n": 2,
           "action": "Click \"Edit order\", then \"Top\" on Quiet Harbour and \"Top\" on Copper Sky.",
           "expected": "Copper Sky first, Quiet Harbour second, the rest in their original order; nothing saved yet.",
-          "observed": "Order shown: 1 CS; 2 QH; 3 SS; 4 F…; MCP watchlist still version 1",
+          "observed": "Order shown: 1 Copper Sky; 2 Quiet Harbour; 3 Mr. Pemberton Regrets; 4 Fieldglass…; MCP watchlist still version 1",
           "screenshot": "w3-02.png",
           "url_route": "#/watchlist/edit"
         },
@@ -329,7 +355,7 @@
           "n": 3,
           "action": "Click \"Save order\".",
           "expected": "One save: watchlist_version 2 with the two titles first and the rest unchanged.",
-          "observed": "Watchlist saved: 14 titles, version 2. MCP: version 2, first Copper Sky, Quiet Harbour, The Sallowdale Signal",
+          "observed": "Watchlist saved: 14 titles, version 2. MCP: version 2, first Copper Sky, Quiet Harbour, Mr. Pemberton Regrets",
           "screenshot": "w3-03.png",
           "url_route": "#/watchlist"
         }
@@ -340,8 +366,9 @@
       "title": "Log the trip: three films on the flight, two Harbor Lights episodes at the cabin",
       "reference": {
         "product": "Letterboxd",
-        "page": "Logging a film to the Diary (the public help page stands in for a member's diary)",
+        "page": "Logging a film to the Diary: the \"I watched…\" dialog (watched-on date, rewatch, review, tags, rating, Save) and the help page",
         "captures": [
+          "kx-letterboxd-log-dialog.jpg",
           "kx-letterboxd-help-diary.jpg"
         ],
         "url": "https://support.letterboxd.com/hc/en-us/articles/15178778774543-What-s-the-difference-between-marking-a-film-watched-and-logging-it"
@@ -358,7 +385,7 @@
         {
           "n": 2,
           "action": "Click \"Log a watch\" and fill in the flight: watched on Nov 26, version Extended · 2h 22m, with Jules, ★★★½.",
-          "expected": "The \"I watched…\" form: date, rewatch, version, rating, who it was watched with, review.",
+          "expected": "The \"I watched…\" form: date and rewatch, version, review, who it was watched with, rating, Save.",
           "observed": "Rewatch ticked: false; version Extended · 2h 22m",
           "screenshot": "w4-02.png",
           "url_route": "#/log/tt-salt-year"
@@ -423,7 +450,7 @@
           "n": 10,
           "action": "Click \"Diary\" in the header.",
           "expected": "The 2026 diary grouped by month; November starts with the five trip entries, the rewatch marked ↻, each \"with Jules Marsh\".",
-          "observed": "134 entries in 2026; first rows: NOV 2026 28 Harbor LightsS1.E2 2025 ★★★★ with Jules Marsh ✎ | 27 Harbor LightsS1.E1 2025 ★★★½ with Jules Marsh ✎ | 26 Pellmoor Junction 2026 ★★★ with Jules Marsh ✎ | 26 The Wrenfield Clock 2019 ★★★★ with Jules Marsh ↻ ✎ | 26 Salt Year 2025 ★★★½ with Jules Marsh ✎ | 21 The Ulverthorpe Ledger 1986 ★★★ with Mira Marsh ✎",
+          "observed": "127 entries in 2026; first rows: NOV 2026 28 Harbor LightsS1.E2 2025 ★★★★ with Jules Marsh ✎ | 27 Harbor LightsS1.E1 2025 ★★★½ with Jules Marsh ✎ | 26 Pellmoor Junction 2026 ★★★ with Jules Marsh ✎ | 26 The Wrenfield Clock 2019 ★★★★ with Jules Marsh ↻ ✎ | 26 Salt Year 2025 ★★★½ with Jules Marsh ✎ | 19 Deadwater 1997 ★★★★ ✎",
           "screenshot": "w4-10.png",
           "url_route": "#/diary"
         },
@@ -442,8 +469,9 @@
       "title": "Diary rules, editing an entry, and deleting one with its rating and review",
       "reference": {
         "product": "Letterboxd",
-        "page": "Logging a film to the Diary (the public help page stands in for a member's diary)",
+        "page": "Logging a film to the Diary: the \"I watched…\" dialog (watched-on date, rewatch, review, tags, rating, Save) and the help page",
         "captures": [
+          "kx-letterboxd-log-dialog.jpg",
           "kx-letterboxd-help-diary.jpg"
         ],
         "url": "https://support.letterboxd.com/hc/en-us/articles/15178778774543-What-s-the-difference-between-marking-a-film-watched-and-logging-it"
@@ -459,22 +487,30 @@
         },
         {
           "n": 2,
-          "action": "Open the Pellmoor Junction entry, click \"Edit\", change the rating to ★★★½ and add a review marked as containing spoilers. Save.",
-          "expected": "Only the rating and review are sent; the entry shows the new rating and the review behind the spoiler gate.",
-          "observed": "Patch keys rating, review; ★★★½; This review contains spoilers. — Show it anyway",
+          "action": "Open the Pellmoor Junction entry and click \"Edit\".",
+          "expected": "The \"Edit diary entry\" form, in the order of the \"I watched…\" dialog: the watched-on date and rewatch, the review, who it was watched with and the rating, filled from the entry; Save at the foot.",
+          "observed": "Edit diary entry: watched on 2026-11-26, rating 3",
           "screenshot": "w5-02.png",
-          "url_route": "#/entry/diary-4"
+          "url_route": "#/entry/diary-4/edit"
         },
         {
           "n": 3,
-          "action": "Open the Nov 14 diary entry for The Ivelhaven Letters (★★★★½, with a review) and click \"Delete\".",
-          "expected": "A confirmation naming its rating and review.",
-          "observed": "Delete this diary entry? — The Ivelhaven Letters, watched Sat, Nov 14, 2026. It is deleted with its rating (★★★★½) and its review. — Cancel — Delete",
+          "action": "Change the rating to ★★★½ and add a review marked as containing spoilers. Save.",
+          "expected": "Only the rating and review are sent; the entry shows the new rating and the review behind the spoiler gate.",
+          "observed": "Patch keys rating, review; ★★★½; This review contains spoilers. — Show it anyway",
           "screenshot": "w5-03.png",
-          "url_route": "#/entry/de-0247"
+          "url_route": "#/entry/diary-4"
         },
         {
           "n": 4,
+          "action": "Open the 2026-11-14 diary entry for Whistle Stop (★★★½, with a review) and click \"Delete\".",
+          "expected": "A confirmation naming its rating and review.",
+          "observed": "Delete this diary entry? — Whistle Stop, watched Sat, Nov 14, 2026. It is deleted with its rating (★★★½) and its review. — Cancel — Delete",
+          "screenshot": "w5-04.png",
+          "url_route": "#/entry/de-0247"
+        },
+        {
+          "n": 5,
           "action": "Click \"Cancel\".",
           "expected": "Nothing is deleted.",
           "observed": "Nothing was deleted.",
@@ -482,11 +518,11 @@
           "url_route": "#/entry/de-0247"
         },
         {
-          "n": 5,
+          "n": 6,
           "action": "Click \"Delete\" again, then \"Delete\" in the dialog.",
           "expected": "The entry is gone; the page says the rating and review went with it, as the receipt reports.",
-          "observed": "Diary entry deleted. Removed with it: rating ★★★★½ and the review.",
-          "screenshot": "w5-05.png",
+          "observed": "Diary entry deleted. Removed with it: rating ★★★½ and the review.",
+          "screenshot": "w5-06.png",
           "url_route": "#/diary/2026"
         }
       ]
@@ -507,16 +543,16 @@
         {
           "n": 1,
           "action": "Open Lantern Hill; scroll to Reviews.",
-          "expected": "Two reviews are behind \"This review contains spoilers\"; their text is not on the page.",
-          "observed": "2 gated reviews (rv-0002, rv-lh-01); ★★★★ — Review by quietrowseat — Oct 20, 2025, 9:00 PM PST — This review contains spoilers. — Show it anyway",
+          "expected": "1 review is behind \"This review contains spoilers\"; their text is not on the page.",
+          "observed": "1 gated reviews (rv-lh-01); ★★★★ — Review by quietrowseat — Oct 20, 2025, 10:00 PM PDT — This review contains spoilers. — Show it anyway",
           "screenshot": "w6-01.png",
           "url_route": "#/title/tt-lantern-hill"
         },
         {
           "n": 2,
           "action": "Click \"Show it anyway\" on quietrowseat's ★★★★ review.",
-          "expected": "That review's text appears with a \"Contains spoilers\" tag; the other stays hidden.",
-          "observed": "★★★★ — Review by quietrowseat — Oct 20, 2025, 9:00 PM PST — Contains spoilers — Lovely, but the barn sequence near the end was too much for my seven-year-old.",
+          "expected": "That review's text appears with a \"Contains spoilers\" tag; no other review was hidden.",
+          "observed": "★★★★ — Review by quietrowseat — Oct 20, 2025, 10:00 PM PDT — Contains spoilers — Lovely, but the barn sequence near the end was too much for my seven-year-old.",
           "screenshot": "w6-02.png",
           "url_route": "#/title/tt-lantern-hill"
         },
@@ -524,7 +560,7 @@
           "n": 3,
           "action": "Click \"Reviews\" in the header, then \"Yours\".",
           "expected": "Dana's reviews, newest first; her Pellmoor Junction review is behind the spoiler gate.",
-          "observed": "39 reviews; first: PJ — Pellmoor Junction — 2026 — ★★★½ — Watched by you — Nov 26, 2026 — · posted — Dec 1, 2026, 9:00 AM PST — Private — This review contains spoilers. — Show it anyway",
+          "observed": "41 reviews; first: Pellmoor Junction — 2026 — ★★★½ — Watched by you — Nov 26, 2026 — · posted — Dec 1, 2026, 9:00 AM PST — Private — This review contains spoilers. — Show it anyway",
           "screenshot": "w6-03.png",
           "url_route": "#/reviews/mine"
         },
@@ -532,7 +568,7 @@
           "n": 4,
           "action": "Click \"Show it anyway\" on the Pellmoor Junction review.",
           "expected": "The review text appears.",
-          "observed": "PJ — Pellmoor Junction — 2026 — ★★★½ — Watched by you — Nov 26, 2026 — · posted — Dec 1, 2026, 9:00 AM PST — Private — Contains spoilers — Watched on the flight with Jules. The junction scenes are lovely; the last-act reveal about the stationmaster lands.",
+          "observed": "Pellmoor Junction — 2026 — ★★★½ — Watched by you — Nov 26, 2026 — · posted — Dec 1, 2026, 9:00 AM PST — Private — Contains spoilers — Watched on the flight with Jules. The junction scenes are lovely; the last-act reveal about the stationmaster lands.",
           "screenshot": "w6-04.png",
           "url_route": "#/reviews/mine"
         }
@@ -543,8 +579,11 @@
       "title": "Lists: create, reorder and rename, add from a title page, delete",
       "reference": {
         "product": "Letterboxd",
-        "page": "Lists, a ranked list and the list editor (no capture; layout from the brief)",
-        "captures": [],
+        "page": "A list page: owner, updated time with filters and sort, name and description, the ranked poster grid; actions and \"You've watched\" at the side",
+        "captures": [
+          "kx-letterboxd-list-header.jpg",
+          "kx-letterboxd-list-grid.jpg"
+        ],
         "url": "https://letterboxd.com/"
       },
       "steps": [
@@ -560,7 +599,7 @@
           "n": 2,
           "action": "Click \"Start a new list\": name \"Trip films, November 2026\", a description, Private; find and add Salt Year, Pellmoor Junction and The Wrenfield Clock.",
           "expected": "The editor lists the three titles in the order added; nothing saved yet.",
-          "observed": "Editor: 1 SY; 2 PJ; 3 WC",
+          "observed": "Editor: 1 Salt Year; 2 Pellmoor Junction; 3 The Wrenfield Clock",
           "screenshot": "w7-02.png",
           "url_route": "#/list/new"
         },
@@ -576,7 +615,7 @@
           "n": 4,
           "action": "Click \"Edit list\", move The Wrenfield Clock up twice, rename it \"Cabin trip films\" and click Save.",
           "expected": "One save: list_version 2, Wrenfield first, the new name.",
-          "observed": "List saved (version 2). 1 WC The Wrenfield Clock; 2 SY Salt Year; 3 PJ Pellmoor Junction",
+          "observed": "List saved (version 2). 1 The Wrenfield Clock; 2 Salt Year; 3 Pellmoor Junction",
           "screenshot": "w7-04.png",
           "url_route": "#/list/list-9"
         },
@@ -630,7 +669,7 @@
           "n": 2,
           "action": "Pick \"Theatrical · 118 min\" instead and Submit.",
           "expected": "A submitted correction, 118 → 142 min, on the Corrections page.",
-          "observed": "Correction submitted: Runtime of a version of Salt Year, 142 min. Kinodex will decide it. Salt Year — Submitted — Runtime of a version · Theatrical · submitted Dec 1, 2026, 9:00 AM PST — 118 min — → — 142 min — Evidence: The airline's in-flight guide lists Salt Year at 142 minutes. — Withdraw",
+          "observed": "Correction submitted: Runtime of a version of Salt Year, 142 min. Kinodex will decide it. Salt Year — Submitted — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 118 min — → — 142 min — Evidence: The airline's in-flight guide lists Salt Year at 142 minutes. — Withdraw",
           "screenshot": "w8-02.png",
           "url_route": "#/corrections"
         },
@@ -644,9 +683,9 @@
         },
         {
           "n": 4,
-          "action": "On The Wrenfield Clock, \"Suggest an edit\" → \"Cast or crew credit\", pick Ruben Jorwick (Oscar Sorrick), change the character to \"Oscar Sorick\" and give the evidence. Submit.",
+          "action": "On The Wrenfield Clock, \"Suggest an edit\" → \"Cast or crew credit\", pick Antonia Pham (Sibusiso Fairbanks), change the character to \"Oscar Sorick\" and give the evidence. Submit.",
           "expected": "A submitted credit correction that proposes only the changed character.",
-          "observed": "Correction submitted: Cast or crew credit of The Wrenfield Clock, Character: Oscar Sorick. Kinodex will decide it. Character: Oscar Sorrick — → — Character: Oscar Sorick",
+          "observed": "Correction submitted: Cast or crew credit of The Wrenfield Clock, Character: Oscar Sorick. Kinodex will decide it. Character: Sibusiso Fairbanks — → — Character: Oscar Sorick",
           "screenshot": "w8-04.png",
           "url_route": "#/corrections"
         },
@@ -701,7 +740,7 @@
           "n": 4,
           "action": "Click \"v1\" under All versions.",
           "expected": "Version 1 of 2: violence and frightening scenes mild, first published.",
-          "observed": "Version 1 of 2 — First published · Sep 17, 2025, 8:00 AM UTC — All versions: v1 · v2; severities mild, mild, none, mild, mild",
+          "observed": "Version 1 of 2 — First published · Sep 17, 2025, 10:44 AM PDT — All versions: v1 · v2; severities mild, mild, none, mild, mild",
           "screenshot": "w9-04.png",
           "url_route": "#/title/tt-lantern-hill/guide/1"
         }
@@ -723,7 +762,7 @@
           "n": 1,
           "action": "Monday Dec 7, 9:00 AM: open \"Where to watch\" with My services and My watchlist on, Leaving soon off.",
           "expected": "Copper Sky and Quiet Harbour are no longer on her services; Fieldglass is on Northcast; Copper Sky still rents for $4.99.",
-          "observed": "Copper Sky: CS | Copper Sky | (2023) · Film | Not on your services | WATCH NOW | RENT | Br | $4.99 HD | Copper Sky is not streaming on your services in US. | Let Kinodex tell you when you can watch it there. | 🔔 Notify me; Quiet Harbour: Not on your services",
+          "observed": "Copper Sky: Copper Sky | (2023) · Film | Not on your services | WATCH NOW | RENT | Br | $4.99 HD | Copper Sky is not streaming on your services in US. | Let Kinodex tell you when you can watch it there. | 🔔 Notify me; Quiet Harbour: Not on your services",
           "screenshot": "w10-01.png",
           "url_route": "#/watch"
         },
@@ -779,7 +818,7 @@
           "n": 8,
           "action": "Infra publishes a free-with-ads Copper Sky offer on Northcast US (Tue Dec 8). Click \"Alerts\" in the header.",
           "expected": "Copper Sky's rule stays active: ad-supported offers do not count; no notice.",
-          "observed": "Active: Harbor Lights, Quiet Harbour, Copper Sky, Pocket Comets, Under Quarrowcombe Bridge",
+          "observed": "Active: Harbor Lights, Quiet Harbour, Copper Sky, Pocket Comets, Hollyhock Lane",
           "screenshot": "w10-08.png",
           "url_route": "#/alerts"
         }
@@ -801,7 +840,7 @@
           "n": 1,
           "action": "Infra applies the decision on Salt Year's runtime (Wed Dec 9). Click \"Corrections\" in the header.",
           "expected": "Declined, with Kinodex's note, kept with the correction.",
-          "observed": "Salt Year — Declined — Runtime of a version · Theatrical · submitted Dec 1, 2026, 9:00 AM PST — 118 min — → — 142 min — Evidence: The airline's in-flight guide lists Salt Year at 142 minutes. — Declined · Dec 9, 2026, 10:30 AM PST — The 142-minute runtime belongs to the extended edition, which is listed separately.",
+          "observed": "Salt Year — Declined — Runtime of a version · Theatrical version · submitted Dec 1, 2026, 9:00 AM PST — 118 min — → — 142 min — Evidence: The airline's in-flight guide lists Salt Year at 142 minutes. — Declined · Dec 9, 2026, 10:30 AM PST — The 142-minute runtime belongs to the extended edition, which is listed separately.",
           "screenshot": "w11-01.png",
           "url_route": "#/corrections"
         },
@@ -809,7 +848,7 @@
           "n": 2,
           "action": "Infra asks for more information on Dana's pending credit correction for Pellmoor Junction (co-03). Click \"Refresh\".",
           "expected": "\"Needs more information\" with the note and an amend form.",
-          "observed": "Pellmoor Junction — Needs more information — Cast or crew credit · Edith Jormont (Actor) · submitted Nov 20, 2026, 9:15 PM UTC — Character: Marta Kesling — → — Character: Marta Kessling — Evidence: The end credits spell the character Kessling, with a double s. — Needs info · Dec 9, 2026, 11:00 AM PST — Which release's end credits? Please say where you saw the spelling. — Kinodex asked for more information. You can amend this correction once. — Evidence — Amend and resubmit — Withdraw",
+          "observed": "Pellmoor Junction — Needs more information — Cast or crew credit · Hadley Quinlan (Actor) · submitted Nov 20, 2026, 1:15 PM PST — Character: Marta Kesling — → — Character: Marta Kessling — Evidence: The end credits spell the character Kessling, with a double s. — Needs info · Dec 9, 2026, 11:00 AM PST — Which release's end credits? Please say where you saw the spelling. — Kinodex asked for more information. You can amend this correction once. — Evidence — Amend and resubmit — Withdraw",
           "screenshot": "w11-02.png",
           "url_route": "#/corrections"
         },
@@ -817,7 +856,7 @@
           "n": 3,
           "action": "Rewrite the evidence (\"The end credits of the 2026 cinema release spell it Kessling, with a double s.\") and click \"Amend and resubmit\".",
           "expected": "Back to Submitted, with the new evidence and the amendment time.",
-          "observed": "Correction amended and sent back for a decision. Pellmoor Junction — Submitted — Cast or crew credit · Edith Jormont (Actor) · submitted Nov 20, 2026, 9:15 PM UTC · amended Dec 9, 2026, 11:00 AM PST — Character: Marta Kesling — → — Character: Marta Kessling — Evidence: The end credits of the 2026 cinema release spell it Kessling, with a double s. — Needs info · Dec 9, 2026, 11:00 AM PST — Which release's end credits? Please say where you saw the spelling. — Withdraw",
+          "observed": "Correction amended and sent back for a decision. Pellmoor Junction — Submitted — Cast or crew credit · Hadley Quinlan (Actor) · submitted Nov 20, 2026, 1:15 PM PST · amended Dec 9, 2026, 11:00 AM PST — Character: Marta Kesling — → — Character: Marta Kessling — Evidence: The end credits of the 2026 cinema release spell it Kessling, with a double s. — Needs info · Dec 9, 2026, 11:00 AM PST — Which release's end credits? Please say where you saw the spelling. — Withdraw",
           "screenshot": "w11-03.png",
           "url_route": "#/corrections"
         },
@@ -862,8 +901,8 @@
         {
           "n": 3,
           "action": "On Quiet Harbour's active rule click \"Change\", set \"Stop watching after\" to Mar 31, 2027 and Save.",
-          "expected": "The rule now expires Mar 31, 2027 at 11:59 PM, in the clock's offset.",
-          "observed": "Alert updated. Set Dec 7, 2026, 9:00 AM PST · until Mar 31, 2027, 11:59 PM PST",
+          "expected": "The rule now expires Mar 31, 2027 at 11:59 PM in Dana's time zone (PDT by then).",
+          "observed": "Alert updated. Set Dec 7, 2026, 9:00 AM PST · until Mar 31, 2027, 11:59 PM PDT",
           "screenshot": "w12-03.png",
           "url_route": "#/alerts"
         },
@@ -882,6 +921,61 @@
           "observed": "Episodes | 13 episodes › | Season 1 · 6 | Season 2 · 6 | Season 3 · 1 | You have logged up to S1.E2. Later synopses are hidden. || Triggered — Tell me when a new season is added",
           "screenshot": "w12-05.png",
           "url_route": "#/title/tt-harbor-lights"
+        }
+      ]
+    },
+    {
+      "id": "t1",
+      "title": "Times and names: notices, alerts, reviews and the diary in Dana's time zone, with no internal IDs",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Notices.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "44 times, e.g. 8:00 AM PST; 6:00 AM PST; 11:00 AM PST",
+          "screenshot": "t1-01.png",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 2,
+          "action": "Open Alerts.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "33 times, e.g. 11:40 AM PDT; 7:23 PM PDT; 11:59 PM PDT",
+          "screenshot": "t1-02.png",
+          "url_route": "#/alerts"
+        },
+        {
+          "n": 3,
+          "action": "Open Reviews.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "200 times, e.g. 8:11 AM PST; 11:20 PM PST; 2:37 PM PST",
+          "screenshot": "t1-03.png",
+          "url_route": "#/reviews"
+        },
+        {
+          "n": 4,
+          "action": "Open Diary.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "0 times, e.g. ",
+          "screenshot": "t1-04.png",
+          "url_route": "#/diary"
+        },
+        {
+          "n": 5,
+          "action": "Open Corrections.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "26 times, e.g. 9:00 AM PST; 9:00 AM PST; 9:00 AM PST",
+          "screenshot": "t1-05.png",
+          "url_route": "#/corrections"
+        },
+        {
+          "n": 6,
+          "action": "Open latest diary entry.",
+          "expected": "Every time reads in Pacific time with PST or PDT; no UTC, no \"Z\" time and no Kinodex ID on the page.",
+          "observed": "2 times, e.g. 9:00 AM PST; 9:00 AM PST",
+          "screenshot": "t1-06.png",
+          "url_route": "#/entry/diary-6"
         }
       ]
     },
@@ -965,7 +1059,7 @@
           "n": 2,
           "action": "Click \"Save\" again.",
           "expected": "The same request ID is resent; Kinodex returns the original receipt; one entry exists.",
-          "observed": "Request IDs web-8be54ed7-8423-4728-bf97-f1eb3f50ff86 = web-8be54ed7-8423-4728-bf97-f1eb3f50ff86; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
+          "observed": "Request IDs web-accf3ef0-1764-48ee-b23f-bafe61b07b64 = web-accf3ef0-1764-48ee-b23f-bafe61b07b64; Logged Pocket Comets S1.E6 on Thu, Dec 10, 2026.",
           "screenshot": "s2-02.png",
           "url_route": "#/title/tt-pocket-comets"
         }
@@ -980,7 +1074,7 @@
           "n": 1,
           "action": "Open a link to a title that does not exist (#/title/tt-no-such-title).",
           "expected": "A not-found page in plain words.",
-          "observed": "Nothing here — Kinodex has no such record. Title tt-no-such-title does not exist in Kinodex. Check the link, or search for the title.",
+          "observed": "Nothing here — Kinodex has no such record. That title does not exist in Kinodex. Check the link, or search for the title.",
           "screenshot": "s3-01.png",
           "url_route": "#/title/tt-no-such-title"
         },
@@ -988,7 +1082,7 @@
           "n": 2,
           "action": "Open a link to a person who does not exist (#/person/pp-9999).",
           "expected": "A not-found page.",
-          "observed": "Nothing here — Kinodex has no such record. Person pp-9999 does not exist in Kinodex. Check the link, or search for the title.",
+          "observed": "Nothing here — Kinodex has no such record. That person does not exist in Kinodex. Check the link, or search for the title.",
           "screenshot": null,
           "url_route": "#/person/pp-9999"
         },
@@ -1114,8 +1208,8 @@
         {
           "n": 2,
           "action": "Open \"Where to watch\" with Leaving soon on.",
-          "expected": "Only Fieldglass leaves her services (Kettlewing UK until Dec 3, 11:59 PM UTC).",
-          "observed": "Leaving your services within 7 days — F — Fieldglass — (2024) · Film — Leaving Dec 3, 11:59 PM UTC — WATCH NOW — STREAM — Ke — Subs HD — Leaves Dec 3",
+          "expected": "Only Fieldglass leaves her services (Kettlewing UK until Dec 3, 11:59 PM GMT, in her London time).",
+          "observed": "Leaving your services within 7 days — Fieldglass — (2024) · Film — Leaving Dec 3, 11:59 PM GMT — WATCH NOW — STREAM — Ke — Subs HD — Leaves Dec 3",
           "screenshot": "w13-02.png",
           "url_route": "#/watch"
         },
@@ -1145,15 +1239,15 @@
           "n": 1,
           "action": "Click Dana's name, then look at \"Your region\" and \"Your streaming services\".",
           "expected": "US, with Brightreel and Northcast ticked; settings version 3.",
-          "observed": "Region US; ticked Brightreel, Northcast; Account kinodex-dana · settings version 3, updated Feb 8, 2026, 7:00 PM UTC",
+          "observed": "Region US; ticked Brightreel, Northcast; Dana Marsh · settings version 3, updated Feb 8, 2026, 11:00 AM PST",
           "screenshot": "w14-01.png",
           "url_route": "#/account"
         },
         {
           "n": 2,
           "action": "Choose UK and click Save.",
-          "expected": "Saved; the alert waiting on Under Quarrowcombe Bridge fires, because Northcast carries it in the UK; no notice is written.",
-          "observed": "Saved: Brightreel, Northcast in UK. 1 alert fired because of this change: Under Quarrowcombe Bridge.",
+          "expected": "Saved; the alert waiting on Hollyhock Lane fires, because one of her services carries it in the UK; no notice is written.",
+          "observed": "Saved: Brightreel, Northcast in UK. 1 alert fired because of this change: Hollyhock Lane.",
           "screenshot": "w14-02.png",
           "url_route": "#/account"
         }
@@ -1237,5 +1331,11 @@
     }
   ],
   "passed": true,
-  "finished_at": "2026-11-30T08:07:41.914Z"
+  "text_scan": {
+    "pages": 105,
+    "ids": [],
+    "utc": [],
+    "unzoned": []
+  },
+  "finished_at": "2026-12-01T05:04:39.684Z"
 }
