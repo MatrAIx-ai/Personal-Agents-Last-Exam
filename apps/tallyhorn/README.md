@@ -452,10 +452,10 @@ The dataset is loaded once, through Infra's `env.load_seed`, when the run is new
 
 | Reference page | Tallyhorn page |
 | --- | --- |
-| ESPN's NBA scoreboard | Scores: a day's games in the account zone, each with its teams, score, period and clock or start time and status, channels and venue |
+| ESPN's NBA scoreboard | Scores: a day's games in the account zone, each with its teams, score, period and clock or start time and status, channels and venue. A right rail shows the favourite teams (record, next game, whether the account's services can show it) and the three latest notices. Every page has a scores strip across the top with the current day's games and the day before's. |
 | ESPN's NBA game page and box score | Game page: the score at the top, the box score below once final, and Where to watch beside it |
 | The NBA app's broadcaster listing, and League Pass's blackout guide | Where to watch: available channels with the services that carry them and whether the account holds one, blacked-out channels with the reason, a verdict line and a region picker |
-| ESPN's NBA standings and team schedule pages | Standings, team page (record, schedule, roster) and player page (season averages, game log, injury report) |
+| ESPN's NBA standings and team schedule pages | Standings (with points per game for and against, their difference and the last ten, from the visible finals, and the same right rail), team page (record, a one-line-per-game schedule, roster) and player page (season averages, game log, injury report) |
 | The ESPN app's favourite-team and alert settings; the NBA app's hide-scores setting | Settings (region, time zone, services, favourites, spoiler mode per team with its time), Alerts (Add, Edit, Delete) and Notices |
 | ESPN Fantasy's My Team page and available players | My Team (slots, then bench, with games, locks, Move, Drop and a week picker), Matchup, and Players (Add or Claim) |
 | ESPN Fantasy's waiver claims and trade screens, and NFL Fantasy's trade offer screen | Claims (rank order, Move up, Move down, Cancel) and Trades (Accept, Reject, Cancel offer, Propose) |
@@ -466,6 +466,7 @@ The page follows these references' information and placement only, under Tallyho
 
 It covers:
 - every workflow and the three example requests;
+- the scores strip and the right rail, including a hidden game in the strip and the rail;
 - a stale page during a live game;
 - a lost response retried with the same request ID;
 - not-found links and an off-season day with no games;

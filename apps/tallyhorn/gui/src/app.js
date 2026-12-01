@@ -4,8 +4,9 @@
 // shared Web Host (runtime/web/server.cjs); nothing from the fixtures or the dataset is embedded here. The pages
 // follow the products a fan uses for each job: ESPN's scoreboard, game page, team schedule and standings, the NBA
 // app's broadcaster listing, and ESPN Fantasy's team, matchup, waiver and trade screens, under Tallyhorn's own name
-// and colours. Spoiler mode applies on every page, as it does to the Agent's reads: a hidden game's result shows only
-// after Show result, which marks the game seen.
+// and colours. As on ESPN, a scores strip runs across the top of every page, and the scoreboard and standings have a
+// right rail with the favourite teams and the latest notices. Spoiler mode applies on every page, as it does to the
+// Agent's reads: a hidden game's result shows only after Show result, which marks the game seen.
 import {el} from '/shared/client.js';
 
 const T = {
@@ -134,6 +135,26 @@ dialog{border:1px solid var(--th-line);border-radius:12px;max-width:440px;width:
 dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .crumbs{font-size:13px;margin-bottom:6px}
 .crumbs a{color:var(--th-brand)}
+.th-strip{display:flex;align-items:stretch;gap:4px;overflow-x:auto;background:#eef2f4;color:var(--th-ink);margin:-10px -16px 10px;padding:6px 12px;border-bottom:1px solid #c7d2d9;scrollbar-width:thin}
+.th-strip:empty{display:none}
+.th-strip .sday{flex:none;display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:var(--th-muted);white-space:nowrap}
+.th-strip .sgame{flex:none;display:flex;flex-direction:column;gap:2px;min-width:118px;padding:5px 9px;background:#fff;border:1px solid var(--th-line);border-radius:6px;color:var(--th-ink);text-decoration:none;font-size:12px}
+.th-strip .sgame:hover{border-color:var(--th-brand)}
+.th-strip .sstatus{font-size:11px;font-weight:700;color:var(--th-muted);white-space:nowrap}
+.th-strip .sline{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;white-space:nowrap}
+.th-strip .sline span{display:flex;align-items:center;gap:5px}
+.th-strip .sline.loser{color:var(--th-muted);font-weight:600}
+.th-strip .sline b{font-variant-numeric:tabular-nums}
+.th-strip .sall{flex:none;display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:700;color:var(--th-brand);white-space:nowrap}
+.with-rail{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+@media (max-width:980px){.with-rail{grid-template-columns:minmax(0,1fr)}}
+.rail{display:flex;flex-direction:column;gap:10px}
+.rail h3{margin:6px 0 0;font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--th-muted)}
+.rail-item{padding:10px 12px;display:flex;flex-direction:column;gap:5px;font-size:14px}
+.rail-item p{margin:0}
+.rail-watch{font-weight:700;color:var(--th-good)}
+.rail-watch[data-rail-watch=false]{color:var(--th-bad)}
+.sched td{white-space:nowrap}
 @media (max-width:620px){.th-account small{display:none}.page{padding:10px}.hide-sm{display:none}
 [data-lineup] table,[data-lineup] tbody,[data-lineup] td{display:block}[data-lineup] thead{display:none}
 [data-lineup] tr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 8px;padding:8px;border-bottom:1px solid var(--th-line)}
@@ -297,7 +318,9 @@ const who = el('div', {class: 'th-account'});
 const page = el('main', {class: 'page', id: 'page'});
 const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
-root.replaceChildren(el('header', {class: 'th-header'},
+// The scores strip across the top of every page, as on ESPN: the previous day's and the current day's games.
+const strip = el('nav', {class: 'th-strip', 'data-scores-strip': '', 'aria-label': 'Latest scores'});
+root.replaceChildren(el('header', {class: 'th-header'}, strip,
   el('div', {class: 'th-top'},
     link(['scores'], {class: 'th-brand', 'aria-label': 'Tallyhorn scores'}, el('span', {class: 'th-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Tallyhorn')),
     who, el('button', {type: 'button', class: 'th-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
@@ -401,28 +424,82 @@ function gameCard(g, rec) {
     el('div', {class: 'meta'}, gameStatus(g), el('span', {}, g.feeds.map(f => f.channel_name).join(' · '))),
     el('div', {class: 'meta'}, el('span', {}, g.venue.name), link(['game', g.game_id], {'data-action': 'open-game'}, g.status === 'final' || g.status === 'in_progress' ? 'Game page' : 'Preview')));
 }
+// The current day, read once per page: the day of a game in progress, otherwise of the next game, in the account zone.
+// The scoreboard and Where to watch open on it, and the scores strip shows it with the day before.
+let today = null;
+async function currentDay() {
+  const next = (await call(T.games, {status: ['in_progress'], limit: 1})).games[0] || (await call(T.games, {status: ['scheduled', 'rescheduled'], limit: 1})).games[0];
+  return next ? localDate(next.starts_at) : localDate(new Date().toISOString());
+}
+// One game in the scores strip. Spoiler mode applies as everywhere: a hidden game shows "Score hidden" and no score,
+// period, clock or winner, because the default games.list read withholds them.
+function stripGame(g) {
+  const shown = g.score && !g.result_withheld;
+  const line = side => el('span', {class: 'sline' + (shown && g.status === 'final' && g.winner_team_id !== g[side + '_team'].team_id ? ' loser' : '')},
+    el('span', {}, teamMark(g[side + '_team'].team_id, 16), g[side + '_team'].abbreviation), shown ? el('b', {}, String(g.score[side])) : null);
+  const state = g.result_withheld ? el('span', {class: 'hidden-score'}, 'Score hidden')
+    : g.status === 'final' ? (g.period > 4 ? 'Final/' + periodOf(g.period) : 'Final')
+    : g.status === 'in_progress' ? el('span', {class: 'lock'}, periodOf(g.period, g.clock))
+    : g.status === 'postponed' ? 'Postponed' : tipEl(g.starts_at);
+  return link(['game', g.game_id], {class: 'sgame', 'data-strip-game': g.away_team.name + ' at ' + g.home_team.name, 'data-status': g.status,
+    'data-strip-hidden': g.result_withheld ? 'true' : 'false'}, el('span', {class: 'sstatus'}, state), line('away'), line('home'));
+}
+function paintStrip(games) {
+  if (!games || !today) return;
+  const days = [addDays(today, -1), today].map(d => [d, games.filter(g => localDate(g.starts_at) === d)]).filter(([, list]) => list.length);
+  strip.replaceChildren(...(days.length ? days.flatMap(([d, list]) => [el('span', {class: 'sday', 'data-scores-day': d}, day(d, {year: false})), ...list.map(stripGame)])
+    : [el('span', {class: 'sday'}, 'No games on ' + day(today, {year: false}))]), link(['scores', today], {class: 'sall', 'data-action': 'full-scoreboard'}, 'Full scoreboard ›'));
+}
+// The right rail of the scoreboard and the standings: the account's favourite teams (current record, next game and
+// whether the account's services can show it) and its latest notices. Every value is a default read, so a hidden
+// game's result stays withheld here too. `rows` are the current season's standings when the page already has them.
+async function rail(rows) {
+  if (!rows) rows = (await call(T.league)).standings.teams;
+  const byTeam = new Map(rows.map(t => [t.team.team_id, t]));
+  const [teams, {notices}] = await Promise.all([
+    Promise.all(account.favorite_teams.map(async team => {
+      const g = (await call(T.games, {team_id: team.team_id, status: ['in_progress', 'scheduled', 'rescheduled'], limit: 1})).games[0];
+      const w = g ? (await call(T.watch, {game_id: g.game_id})).games[0] : null;
+      return {team, row: byTeam.get(team.team_id), g, w};
+    })),
+    call(T.notices, {limit: 3})]);
+  const teamCard = ({team, row, g, w}) => {
+    const home = g && g.home_team.team_id === team.team_id, opp = g && (home ? g.away_team : g.home_team);
+    const held = w ? w.available.filter(c => c.services.some(s => s.held)).map(c => c.channel_name) : [];
+    return el('article', {class: 'card rail-item', 'data-rail-team': team.name},
+      el('div', {class: 'row'}, teamMark(team.team_id, 32), el('div', {}, link(['club', team.team_id], {class: 'plink'}, team.name),
+        el('div', {class: 'muted', 'data-rail-record': ''}, row ? row.wins + '-' + row.losses + (row.streak ? ' · Streak ' + row.streak : '') : ''))),
+      row && row.hidden_games_left_out ? el('small', {class: 'hidden-score', 'data-rail-note': ''}, 'Record leaves out ' + plural(row.hidden_games_left_out, 'game') + ' you have not seen.') : null,
+      g ? el('p', {'data-rail-next': ''}, el('span', {class: 'muted'}, g.status === 'in_progress' ? 'Now: ' : 'Next: '), (home ? 'vs ' : '@ ') + opp.name + ' · ',
+        g.status === 'in_progress' ? (g.result_withheld ? el('span', {class: 'hidden-score'}, 'Score hidden') : el('span', {class: 'lock'}, periodOf(g.period, g.clock)))
+          : [day(localDate(g.starts_at), {year: false}) + ', ', tipEl(g.starts_at)]) : el('p', {class: 'muted'}, 'No game scheduled.'),
+      w ? el('p', {class: 'rail-watch', 'data-rail-watch': String(w.watchable_with_held_services)},
+        w.watchable_with_held_services ? 'Watch on ' + held.join(', ') : 'None of your services can show it.') : null,
+      g ? link(['game', g.game_id], {}, 'Game page and where to watch') : null);
+  };
+  return el('aside', {class: 'rail', 'data-rail': '', 'aria-label': 'Your teams and notices'},
+    el('h3', {}, 'Your teams'), ...(teams.length ? teams.map(teamCard) : [el('p', {class: 'muted'}, 'No favourite teams. ', link(['settings'], {}, 'Choose them in Settings.'))]),
+    el('h3', {}, 'Recent notices'), ...(notices.length ? notices.map(n => el('article', {class: 'card rail-item', 'data-rail-notice': n.kind},
+      el('div', {class: 'spread'}, el('strong', {}, KIND_LABEL[n.kind] || label(n.kind)), el('small', {class: 'muted'}, timeEl(n.created_at))),
+      el('p', {}, noticeText(n.summary)))) : [el('p', {class: 'muted'}, 'No notices yet.')]),
+    link(['notices'], {}, 'All notices ›'));
+}
 async function showScores(r) {
-  let date = r.args[0];
-  if (!ymd(date)) {
-    const live = await call(T.games, {status: ['in_progress'], limit: 1});
-    const next = live.games[0] || (await call(T.games, {status: ['scheduled', 'rescheduled'], limit: 1})).games[0];
-    date = next ? localDate(next.starts_at) : localDate(new Date().toISOString());
-  }
-  const [{games}, rec] = await Promise.all([call(T.games, {date, limit: 100}), records()]);
+  const date = ymd(r.args[0]) ? r.args[0] : today, leagueRead = call(T.league);
+  const [{games}, {standings}, side] = await Promise.all([call(T.games, {date, limit: 100}), leagueRead, leagueRead.then(x => rail(x.standings.teams))]);
+  const rec = new Map(standings.teams.map(t => [t.team.team_id, t.wins + '-' + t.losses]));
   const picker = el('input', {type: 'date', name: 'date', value: date, 'aria-label': 'Choose a date', onchange: e => { if (ymd(e.target.value)) location.hash = hashOf('scores', e.target.value); }});
-  paint(el('h2', {class: 'title'}, 'Scores'),
+  paint(el('div', {class: 'with-rail'}, el('div', {},
+    el('h2', {class: 'title'}, 'Scores'),
     el('div', {class: 'datebar'}, link(['scores', addDays(date, -1)], {class: 'btn', 'data-action': 'prev-day', 'aria-label': 'Previous day'}, '‹'),
       el('span', {class: 'day', 'data-day': date}, day(date)), link(['scores', addDays(date, 1)], {class: 'btn', 'data-action': 'next-day', 'aria-label': 'Next day'}, '›'), picker,
       el('span', {class: 'muted'}, 'Times in ' + account.time_zone.replace(/_/g, ' '))), dayStrip('scores', date),
-    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g, rec))) : empty('No games', 'The Corvane League has no games on ' + day(date) + '.'));
+    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g, rec))) : empty('No games', 'The Corvane League has no games on ' + day(date) + '.')), side));
 }
 
 // ---------- Where to watch for a date: the day's games by start time with their channels (ESPN's Where to Watch) ----------
 async function showWatch(r) {
-  const date = ymd(r.args[0]) ? r.args[0] : (await (async () => {
-    const next = (await call(T.games, {status: ['in_progress'], limit: 1})).games[0] || (await call(T.games, {status: ['scheduled', 'rescheduled'], limit: 1})).games[0];
-    return next ? localDate(next.starts_at) : localDate(new Date().toISOString());
-  })());
+  const date = ymd(r.args[0]) ? r.args[0] : today;
   const {games} = await call(T.games, {date, limit: 100});
   const options = await Promise.all(games.map(g => call(T.watch, {game_id: g.game_id}).then(x => x.games[0])));
   const row = (g, w) => el('article', {class: 'card pad', 'data-watch-game': g.away_team.name + ' at ' + g.home_team.name},
@@ -489,17 +566,40 @@ async function showGame(r) {
 }
 
 // ---------- Standings, team and player pages ----------
+// Points for and against, their difference and the last ten games, from the season's final games as the default read
+// gives them: a hidden game has no score there, so it is left out, as it is from the standings' records.
+function pointsTable(games) {
+  const by = new Map(), of = id => by.get(id) || by.set(id, {n: 0, pf: 0, pa: 0, results: []}).get(id);
+  for (const g of games) {
+    if (g.status !== 'final' || !g.score || g.result_withheld) continue;
+    for (const side of ['home', 'away']) {
+      const t = of(g[side + '_team'].team_id), other = side === 'home' ? 'away' : 'home';
+      t.n++; t.pf += g.score[side]; t.pa += g.score[other]; t.results.push(g.winner_team_id === g[side + '_team'].team_id ? 'W' : 'L');
+    }
+  }
+  return by;
+}
+const perGame = (sum, n) => (n ? (Math.round(sum / n * 10) / 10).toFixed(1) : '–');
+const signed = (a, b, n) => { if (!n) return '–'; const d = Math.round((a - b) / n * 10) / 10; return (d > 0 ? '+' : '') + d.toFixed(1); };
+const lastTen = t => { if (!t || !t.results.length) return '–'; const x = t.results.slice(-10); return x.filter(r => r === 'W').length + '-' + x.filter(r => r === 'L').length; };
 async function showStandings(r) {
   const {league, standings} = await call(T.league, r.args[0] ? {season_id: r.args[0]} : {});
+  const [{games}, side] = await Promise.all([call(T.games, {season_id: standings.season_id, status: ['final'], limit: 400}), rail(r.args[0] ? null : standings.teams)]);
+  const points = pointsTable(games);
   const left = standings.teams.reduce((n, t) => n + (t.hidden_games_left_out || 0), 0);
-  paint(el('h2', {class: 'title'}, league.name + ' standings'),
+  const cell = (col, text) => el('td', {class: 'num', 'data-col': col}, text);
+  paint(el('div', {class: 'with-rail'}, el('div', {},
+    el('h2', {class: 'title'}, league.name + ' standings'),
     el('div', {class: 'tabs'}, ...league.seasons.map(s => link(['standings', s.season_id], {'aria-current': s.season_id === standings.season_id ? 'page' : false}, s.name))),
     left ? el('p', {class: 'banner', 'data-spoiler-note': ''}, 'Records leave out games you have not seen (spoiler mode).') : null,
     el('div', {class: 'card scroll', 'data-standings': ''}, el('table', {},
-      el('thead', {}, el('tr', {}, ...['', 'Team', 'W', 'L', 'Pct', 'GB', 'Home', 'Away', 'Streak'].map((t, i) => el('th', {class: i > 1 ? 'num' : ''}, t)))),
-      el('tbody', {}, ...standings.teams.map(t => el('tr', {'data-team-row': t.team.name}, el('td', {}, String(t.rank)), el('td', {}, teamLine(t.team)),
-        el('td', {class: 'num'}, String(t.wins)), el('td', {class: 'num'}, String(t.losses)), el('td', {class: 'num'}, pct(t.win_pct)), el('td', {class: 'num'}, t.games_behind ? String(t.games_behind) : '–'),
-        el('td', {class: 'num'}, t.home_wins + '-' + t.home_losses), el('td', {class: 'num'}, t.away_wins + '-' + t.away_losses), el('td', {class: 'num'}, t.streak || '–')))))));
+      el('thead', {}, el('tr', {}, ...['', 'Team', 'W', 'L', 'Pct', 'GB', 'Home', 'Away', 'PPG', 'Opp PPG', 'Diff', 'Streak', 'L10'].map((t, i) => el('th', {class: i > 1 ? 'num' : ''}, t)))),
+      el('tbody', {}, ...standings.teams.map(t => { const p = points.get(t.team.team_id), n = p ? p.n : 0;
+        return el('tr', {'data-team-row': t.team.name}, el('td', {}, String(t.rank)), el('td', {}, teamLine(t.team)),
+          cell('w', String(t.wins)), cell('l', String(t.losses)), cell('pct', pct(t.win_pct)), cell('gb', t.games_behind ? String(t.games_behind) : '–'),
+          cell('home', t.home_wins + '-' + t.home_losses), cell('away', t.away_wins + '-' + t.away_losses),
+          cell('ppg', perGame(p ? p.pf : 0, n)), cell('opp', perGame(p ? p.pa : 0, n)), cell('diff', signed(p ? p.pf : 0, p ? p.pa : 0, n)),
+          cell('streak', t.streak || '–'), cell('l10', lastTen(p))); }))))), side));
 }
 function scheduleRow(g, teamId, running) {
   const home = g.home_team.team_id === teamId, opp = home ? g.away_team : g.home_team, shown = g.score && !g.result_withheld;
@@ -507,8 +607,12 @@ function scheduleRow(g, teamId, running) {
   return el('tr', {'data-schedule-game': '', 'data-status': g.status}, el('td', {}, day(localDate(g.starts_at), {year: false})),
     el('td', {}, el('span', {class: 'teamline'}, home ? 'vs' : '@', teamMark(opp.team_id, 20), link(['club', opp.team_id], {}, opp.name))),
     el('td', {}, res ? link(['game', g.game_id], {}, res) : g.result_withheld ? link(['game', g.game_id], {class: 'hidden-score', 'data-score-hidden': ''}, 'Score hidden') : g.status === 'postponed' ? statusBadge('postponed') : link(['game', g.game_id], {}, tipEl(g.starts_at))),
-    el('td', {class: 'num'}, running || ''), el('td', {class: 'hide-sm'}, g.feeds.map(f => f.channel_name).join(' · ')));
+    el('td', {class: 'num'}, running || ''), tvCell(g.feeds.map(f => f.channel_name)));
 }
+// The TV column on one line, as on ESPN's schedule: the first channel and "+N" for the others; all of them on hover
+// and on the game page's Where to watch.
+const tvCell = names => el('td', {class: 'hide-sm', 'data-tv': names.length, ...(names.length > 1 ? {title: names.join(' · ')} : {})},
+  names[0] || '', names.length > 1 ? el('span', {class: 'muted'}, ' +' + (names.length - 1)) : null);
 async function showClub(r) {
   const {team} = await call(T.team, {team_id: r.args[0]}), rec = team.record;
   const upcoming = team.schedule.filter(g => !['final'].includes(g.status)), played = team.schedule.filter(g => g.status === 'final');
@@ -523,7 +627,7 @@ async function showClub(r) {
       el('div', {class: 'muted'}, rec.wins + '-' + rec.losses + ' · ' + (rec.streak ? 'Streak ' + rec.streak + ' · ' : '') + team.venue.name + ', ' + team.venue.city + ' · ' + team.regional_channel.name),
       rec.hidden_games_left_out ? el('div', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Record leaves out ' + plural(rec.hidden_games_left_out, 'game') + ' you have not seen.') : null)),
     el('div', {class: 'cols'},
-      el('div', {}, el('h3', {}, 'Schedule'), el('div', {class: 'card scroll'}, el('table', {'data-team-schedule': ''},
+      el('div', {}, el('h3', {}, 'Schedule'), el('div', {class: 'card scroll'}, el('table', {'data-team-schedule': '', class: 'sched'},
         el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {}, 'Opponent'), el('th', {}, 'Result / Time'), el('th', {class: 'num'}, 'W-L'), el('th', {class: 'hide-sm'}, 'TV'))),
         el('tbody', {}, ...[...played.slice(-8), ...upcoming.slice(0, 10)].map(g => scheduleRow(g, team.team_id, running.get(g.game_id))))))),
       el('div', {}, el('h3', {}, 'Injuries'), el('div', {class: 'card pad', 'data-team-injuries': ''}, reports.length ? reports.map(p => el('div', {class: 'notice'},
@@ -830,13 +934,20 @@ async function refresh({keepStatus = false} = {}) {
     if (ZONE !== account.time_zone) { ZONE = account.time_zone; formats.clear(); }
     renderHeader(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'scores';
+    const current = await currentDay();
+    if (mine !== ticket) return;
+    today = current;
+    // The strip's games are read alongside the page; a strip that cannot be read keeps its last content.
+    const stripGames = call(T.games, {from_date: addDays(current, -1), to_date: current, limit: 60}).then(x => x.games, () => null);
     try { await (VIEWS[r.view] || showScores)(r); }
     catch (error) {
       if (error.code !== 'not_found') throw error;
       paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', 'Tallyhorn has no such game, team or player. Check the link, or start from Scores.')),
         el('p', {}, link(['scores'], {class: 'btn primary'}, 'Go to Scores')));
     }
+    const shown = await stripGames;
     if (mine !== ticket) return;
+    paintStrip(shown);
     if (!keepStatus) say('Up to date.');
     rendered();
   } catch (error) { if (mine === ticket) fail(error); }

@@ -153,6 +153,19 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
     const {lineup} = await h.read('tallyhorn.fantasy.lineup.get', args);
     return {slots: Object.fromEntries(lineup.slots.map(s => [s.slot, s.player?.name ?? null])), bench: lineup.bench.map(p => p.name)};
   };
+  // The standings' PPG, Opp PPG, Diff and L10 cells for each team, computed here from a games.list read of a season's
+  // finals: games without a score (hidden in the default read) are left out, as the standings' records leave them out.
+  function pointCells(games) {
+    const sums = new Map(), one = x => (Math.round(x * 10) / 10).toFixed(1);
+    for (const g of games) if (g.status === 'final' && g.score && !g.result_withheld) for (const [s, o] of [['home', 'away'], ['away', 'home']]) {
+      const id = g[s + '_team'].team_id, t = sums.get(id) || {n: 0, pf: 0, pa: 0, res: []};
+      t.n++; t.pf += g.score[s]; t.pa += g.score[o]; t.res.push(g.winner_team_id === id ? 'W' : 'L'); sums.set(id, t);
+    }
+    return new Map([...sums].map(([id, p]) => { const d = Math.round((p.pf - p.pa) / p.n * 10) / 10, last = p.res.slice(-10);
+      return [id, {n: p.n, ppg: one(p.pf / p.n), opp: one(p.pa / p.n), diff: (d > 0 ? '+' : '') + d.toFixed(1), l10: last.filter(x => x === 'W').length + '-' + last.filter(x => x === 'L').length}]; }));
+  }
+  const shownCells = page => page.locator('[data-team-row]').evaluateAll(xs => Object.fromEntries(xs.map(x => [x.getAttribute('data-team-row'),
+    Object.fromEntries([...x.querySelectorAll('[data-col]')].map(c => [c.dataset.col, c.textContent.trim()]))])));
   const shownAccount = async h => { const {account} = await h.read('tallyhorn.account.get'); return JSON.stringify({spoilers: account.spoilers, seen: account.seen_game_ids, region: account.region}); };
 
   try {
@@ -166,11 +179,26 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
 
     // W1. Scoreboard, game page with the box score, standings, team and player pages.
     sequence('w1', 'Scores, a game page with its box score, standings, a team and a player', REF.scoreboard);
-    await step(page, 'Open the access link.', 'Scores for Monday, Nov 30 (the day of the next games), each game with both teams, its start time in Pacific time, its channels and venue.', async () => {
+    await step(page, 'Open the access link.', 'Scores for Monday, Nov 30 (the day of the next games), each game with both teams, its start time in Pacific time, its channels and venue. '
+      + 'Across the top, the scores strip shows Sunday\'s finals and Monday\'s start times; on the right, the rail shows the Herons\' record, next game and where to watch, and the three latest notices.', async () => {
       const {games} = await a.read('tallyhorn.games.list', {date: '2026-11-30', limit: 100});
       check('W1 the scoreboard shows the day\'s games from games.list, with start times in PST', (await count(page, '[data-game]')) === games.length && games.length === 2
         && (await text(page, '[data-day]')) === 'Mon, Nov 30, 2026' && (await text(page, '[data-game] [data-tip]')) === '4:00 PM PST');
-      return (await count(page, '[data-game]')) + ' games; first: ' + await text(page, '[data-game]');
+      const {games: around} = await a.read('tallyhorn.games.list', {from_date: '2026-11-29', to_date: '2026-11-30', limit: 60});
+      const strip = await page.locator('[data-strip-game]').evaluateAll(xs => xs.map(x => ({name: x.dataset.stripGame, text: x.innerText.replace(/\s+/g, ' ')})));
+      check('W1 the scores strip shows Sunday\'s and Monday\'s games from games.list, finals with their scores and the others with their start times in PST', strip.length === around.length && around.length === 4
+        && around.every((g, i) => strip[i].name === g.away_team.name + ' at ' + g.home_team.name && strip[i].text.includes(g.away_team.abbreviation) && strip[i].text.includes(g.home_team.abbreviation)
+          && (g.status === 'final' ? strip[i].text.includes(String(g.score.away)) && strip[i].text.includes(String(g.score.home)) : /\d:\d\d (?:AM|PM) PST/.test(strip[i].text))));
+      const {standings} = await a.read('tallyhorn.league.get'), herons = standings.teams.find(t => t.team.team_id === 'tm-herons');
+      const next = (await a.read('tallyhorn.games.list', {team_id: 'tm-herons', status: ['in_progress', 'scheduled', 'rescheduled'], limit: 1})).games[0];
+      const watch = (await a.read('tallyhorn.watch.options', {game_id: next.game_id})).games[0], {notices} = await a.read('tallyhorn.notices.list', {limit: 3});
+      const card = page.locator('[data-rail-team="Port Alder Herons"]'), nextText = await card.locator('[data-rail-next]').innerText();
+      const opponent = next.home_team.team_id === 'tm-herons' ? next.away_team.name : next.home_team.name;
+      check('W1 the rail shows the Herons\' record, next game and whether Ines\'s services can show it, and the three latest notices, as the reads give them',
+        (await card.locator('[data-rail-record]').innerText()).startsWith(herons.wins + '-' + herons.losses) && nextText.includes(opponent) && nextText.includes('7:00 PM PST')
+        && (await card.locator('[data-rail-watch]').getAttribute('data-rail-watch')) === String(watch.watchable_with_held_services)
+        && JSON.stringify(await page.locator('[data-rail-notice]').evaluateAll(xs => xs.map(x => x.dataset.railNotice))) === JSON.stringify(notices.map(n => n.kind)));
+      return (await count(page, '[data-game]')) + ' games; first: ' + await text(page, '[data-game]') + ' | strip: ' + strip.map(s => s.text).join(' / ') + ' | rail: ' + await text(page, '[data-rail-team]');
     });
     await step(page, 'Click › for the next day.', 'Tuesday, Dec 1: Port Alder Herons at Calder Bay Lanterns at 7:00 PM PST on Bayline Sports and Alder Sports Network.', async () => {
       await click(page, '[data-action=next-day]');
@@ -186,20 +214,30 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       return 'Score ' + game.score.away + '–' + game.score.home + '; ' + (await count(page, '[data-box-score]')) + ' box scores';
     });
     sequence('w1b', 'Standings, a team page and a player page', REF.team);
-    await step(page, 'Open Standings.', 'The 2026-27 table in league.get order: rank, team, W, L, Pct, GB, home, away, streak.', async () => {
+    await step(page, 'Open Standings.', 'The 2026-27 table in league.get order: rank, team, W, L, Pct, GB, home, away, points per game for and against, their difference, streak and the last ten, '
+      + 'with the rail on the right.', async () => {
       await click(page, '.th-nav a:has-text("Standings")');
       const {standings} = await a.read('tallyhorn.league.get');
       const shown = await page.locator('[data-team-row]').evaluateAll(xs => xs.map(x => x.getAttribute('data-team-row')));
       check('W1 the standings rows follow league.get', JSON.stringify(shown) === JSON.stringify(standings.teams.map(t => t.team.name)));
-      return shown.slice(0, 3).join(', ') + ', …';
+      // Points and the last ten from the season's finals as the default read gives them (a hidden game has no score there).
+      const want = pointCells((await a.read('tallyhorn.games.list', {season_id: standings.season_id, status: ['final'], limit: 400})).games), cells = await shownCells(page);
+      check('W1 the standings add points per game for and against, their difference and the last ten, from the visible finals of games.list',
+        Object.keys(cells).length === standings.teams.length && standings.teams.every(t => { const c = cells[t.team.name], w = want.get(t.team.team_id);
+          return c.ppg === w.ppg && c.opp === w.opp && c.diff === w.diff && c.l10 === w.l10 && w.n === t.wins + t.losses; }) && (await count(page, '[data-rail] [data-rail-team]')) === 1);
+      return shown.slice(0, 3).join(', ') + ', …; first row: ' + await text(page, '[data-team-row]');
     });
-    await step(page, 'Click the Port Alder Herons.', 'The team page with its record, schedule (results and start times) and roster.', async () => {
+    await step(page, 'Click the Port Alder Herons.', 'The team page with its record, schedule (results and start times, each row on one line) and roster.', async () => {
       await click(page, '[data-team-row="Port Alder Herons"] a');
       const {team} = await a.read('tallyhorn.teams.get', {team_id: 'tm-herons'});
       check('W1 the team page shows teams.get\'s record, a schedule with the running record, and an injuries list', (await text(page, '[data-team-header]')).includes(team.record.wins + '-' + team.record.losses)
         && (await count(page, '[data-team-schedule] tbody tr')) > 0 && (await count(page, '[data-team-injuries]')) === 1
         && (await page.locator('[data-team-schedule] tbody tr[data-status=final] td.num').last().innerText()) === team.record.wins + '-' + team.record.losses);
-      return await text(page, '[data-team-header]');
+      const heights = await page.locator('[data-team-schedule] tbody tr').evaluateAll(xs => xs.map(x => x.getBoundingClientRect().height));
+      const tv = await page.locator('[data-team-schedule] td[data-tv]').evaluateAll(xs => xs.map(x => [Number(x.dataset.tv), x.innerText.trim()]));
+      check('W1 the schedule rows stay on one line at 1360 px, each TV list shortened to its first channel and +N', heights.length > 0 && Math.max(...heights) <= 40
+        && tv.every(([n, t]) => (n <= 1 ? !/\+\d+$/.test(t) : t.endsWith('+' + (n - 1)))) && tv.some(([n]) => n > 1));
+      return await text(page, '[data-team-header]') + ' | rows ' + Math.round(Math.min(...heights)) + '–' + Math.round(Math.max(...heights)) + ' px tall';
     });
     await step(page, 'Click Dario Venn in the roster.', 'His page with season averages, game log and injury report.', async () => {
       await click(page, 'a:has-text("Dario Venn")');
@@ -325,12 +363,15 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       return 'UTIL1: ' + mid.slots.UTIL1 + ' → Silas Renner';
     });
 
-    await step(page, 'Open Scores for Monday, Nov 30.', 'The live Sawbills game shows its score and period: 27–24, Q1 with 3:10 left, as games.get gives it.', async () => {
+    await step(page, 'Open Scores for Monday, Nov 30.', 'The live Sawbills game shows its score and period: 27–24, Q1 with 3:10 left, as games.get gives it, on its card and in the scores strip.', async () => {
       await go(page, '#/scores/2026-11-30');
       const {game} = await a.read('tallyhorn.games.get', {game_id: SAWBILLS_MONDAY}), card = page.locator('[data-game][data-status=in_progress]');
       const t = await card.innerText();
       check('W1 the live game shows its score, period and clock', game.status === 'in_progress' && t.includes(String(game.score.away)) && t.includes(String(game.score.home)) && t.includes('Q1 · 3:10 left'));
-      return t.replace(/\s+/g, ' ');
+      const live = await page.locator('[data-strip-game][data-status=in_progress]').evaluateAll(xs => xs.map(x => ({name: x.dataset.stripGame, text: x.innerText.replace(/\s+/g, ' ')})));
+      check('W1 the scores strip shows the live game with its score, period and clock', live.length === 1 && live[0].name === game.away_team.name + ' at ' + game.home_team.name
+        && live[0].text.includes('Q1 · 3:10 left') && live[0].text.includes(String(game.score.away)) && live[0].text.includes(String(game.score.home)));
+      return t.replace(/\s+/g, ' ') + ' | strip: ' + (live[0] ? live[0].text : 'none');
     });
 
     // W3 alerts, with S2 (a lost response) on the way.
@@ -424,12 +465,16 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
 
     // W3. Spoiler mode on every page.
     sequence('w3', 'Spoiler mode: Tuesday\'s Herons game stays hidden on every page until Show result', REF.settings);
-    await step(page, 'Open Scores for Tuesday, Dec 1.', 'The Herons–Lanterns card reads "Score hidden"; the other game\'s final score shows.', async () => {
+    await step(page, 'Open Scores for Tuesday, Dec 1.', 'The Herons–Lanterns card reads "Score hidden"; the other game\'s final score shows. In the scores strip the same game reads "Score hidden", with no score.', async () => {
       await go(page, '#/scores/2026-12-01');
       const hiddenCard = await text(page, '[data-game][data-hidden=true]');
       check('W3 the scoreboard hides the Herons game\'s result only', (await count(page, '[data-game][data-hidden=true]')) === 1 && (await count(page, '[data-game][data-hidden=true] .pts')) === 0 && !/\b(97|103)\b/.test(hiddenCard)
         && (await count(page, '[data-game][data-status=final][data-hidden=false] .pts')) >= 2);
-      return await text(page, '[data-game][data-hidden=true]');
+      const hiddenStrip = page.locator('[data-strip-game][data-strip-hidden=true]'), stripText = await hiddenStrip.first().innerText();
+      check('W3 the scores strip shows the hidden game as "Score hidden" with no score, while Tuesday\'s other final shows its score', (await hiddenStrip.count()) === 1
+        && (await hiddenStrip.getAttribute('data-strip-game')) === 'Port Alder Herons at Calder Bay Lanterns' && stripText.includes('Score hidden') && !/\d/.test(stripText)
+        && (await count(page, '[data-strip-game][data-status=final][data-strip-hidden=false] b')) >= 2);
+      return await text(page, '[data-game][data-hidden=true]') + ' | strip: ' + stripText.replace(/\s+/g, ' ');
     });
     await step(page, 'Open the hidden game.', 'Score hidden, with Show result; no box score.', async () => {
       await click(page, '[data-game][data-hidden=true] [data-action=open-game]');
@@ -437,9 +482,21 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
         && (await count(page, '[data-action=show-result]')) === 1);
       return await text(page, '[data-game-hero]');
     });
-    await step(page, 'Open Standings and Notices.', 'Records leave the game out; the final-score notice for it withholds the score.', async () => {
+    await step(page, 'Open Standings and Notices.', 'Records leave the game out; the final-score notice for it withholds the score, on the Notices page and in the rail.', async () => {
       await go(page, '#/standings');
       const banner = await count(page, '[data-spoiler-note]');
+      const season = (await a.read('tallyhorn.league.get')).standings.season_id, cells = await shownCells(page);
+      const [byDefault, withHidden] = [pointCells((await a.read('tallyhorn.games.list', {season_id: season, status: ['final'], limit: 400})).games),
+        pointCells((await a.read('tallyhorn.games.list', {season_id: season, status: ['final'], limit: 400, include_hidden: true})).games)];
+      const four = c => [c.ppg, c.opp, c.diff, c.l10].join(' ');
+      check('W3 the standings\' PPG, Opp PPG, Diff and L10 for the Herons and the Lanterns leave the hidden game out (they equal the default read and differ from include_hidden)',
+        [['Port Alder Herons', 'tm-herons'], ['Calder Bay Lanterns', 'tm-lanterns']].every(([name, id]) => four(cells[name]) === four(byDefault.get(id)) && four(cells[name]) !== four(withHidden.get(id))));
+      const [dh, hh] = [await a.read('tallyhorn.teams.get', {team_id: 'tm-herons'}), await a.read('tallyhorn.teams.get', {team_id: 'tm-herons', include_hidden: true})];
+      const {notices: latest} = await a.read('tallyhorn.notices.list', {limit: 3});
+      const railRecord = await page.locator('[data-rail-team="Port Alder Herons"] [data-rail-record]').innerText(), railNotices = await page.locator('[data-rail-notice]').allInnerTexts();
+      check('W3 the rail gives the Herons\' default record, says it leaves the game out, and its notices withhold the score', railRecord.startsWith(dh.team.record.wins + '-' + dh.team.record.losses)
+        && !railRecord.startsWith(hh.team.record.wins + '-' + hh.team.record.losses) && (await count(page, '[data-rail-note]')) === 1 && railNotices.length === latest.length
+        && latest.every((n, i) => !n.result_withheld || railNotices[i].includes('Score hidden')) && latest.some(n => n.result_withheld) && railNotices.every(t => !/\b(97|103)\b/.test(t)));
       await go(page, '#/notices');
       const hiddenNotice = page.locator('[data-notice][data-hidden=true]').first();
       check('W3 standings note the left-out game and the notice withholds the score', banner === 1 && (await hiddenNotice.innerText()).includes('Score hidden by spoiler mode') && !/\b(97|103)\b/.test(await hiddenNotice.innerText()));
@@ -619,6 +676,16 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
     const pageB = await open(b);
     await step(pageB, 'Open Noa\'s run.', 'Times in Lisbon time (WET); no fantasy sections in the header.', async () => {
       check('N the header has no fantasy sections and times read WET', (await count(pageB, '.th-nav a:has-text("My Team")')) === 0 && (await text(pageB, '[data-game] [data-tip]')).endsWith('WET'));
+      const nextB = (await b.read('tallyhorn.games.list', {status: ['in_progress'], limit: 1})).games[0] || (await b.read('tallyhorn.games.list', {status: ['scheduled', 'rescheduled'], limit: 1})).games[0];
+      const todayB = new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Lisbon'}).format(new Date(nextB.starts_at)), dayBefore = new Date(Date.parse(todayB + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+      const aroundB = (await b.read('tallyhorn.games.list', {from_date: dayBefore, to_date: todayB, limit: 60})).games;
+      const stripB = await pageB.locator('[data-strip-game]').evaluateAll(xs => xs.map(x => x.dataset.stripGame));
+      check('N the scores strip shows the current day and the day before in Lisbon time, with the games games.list gives for those days', aroundB.length > 0
+        && JSON.stringify(stripB) === JSON.stringify(aroundB.map(g => g.away_team.name + ' at ' + g.home_team.name))
+        && JSON.stringify(await pageB.locator('[data-scores-strip] [data-scores-day]').evaluateAll(xs => xs.map(x => x.dataset.scoresDay))) === JSON.stringify([dayBefore, todayB].filter(d => aroundB.some(g => new Intl.DateTimeFormat('en-CA', {timeZone: 'Europe/Lisbon'}).format(new Date(g.starts_at)) === d))));
+      const stripTimes = await pageB.locator('[data-scores-strip] time, [data-rail] time').allInnerTexts();
+      check('N the scores strip and the rail read in WET, and the rail follows the Lanterns', stripTimes.length > 0 && stripTimes.every(t => t.endsWith('WET') || t.endsWith('WEST'))
+        && (await count(pageB, '[data-rail-team="Calder Bay Lanterns"]')) === 1);
       return await text(pageB, '.th-account') + ' | ' + await text(pageB, '[data-game] [data-tip]');
     });
     await step(pageB, 'Open My Team by link.', 'An empty state: no fantasy team.', async () => {

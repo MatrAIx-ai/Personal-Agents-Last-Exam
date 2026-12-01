@@ -3,9 +3,17 @@
 `index.html` and `src/app.js` are Tallyhorn's business page for the public Web Host (`runtime/web/server.cjs`). The controller owns the views, action labels, forms and record presentation. It imports only `el` from the shared `runtime/web/client.js`.
 
 Each page follows the product a fan uses for that job, under Tallyhorn's own name, mark and colours:
+- **Scores strip:** across the top of every page, as on ESPN, the games of the current day and the day before. The current day is the day of a game in progress, otherwise of the next game. Each game shows both teams, then its score and Final, its period and clock, or its start time. Each links to its game page, and "Full scoreboard" opens Scores.
 - **Scores and the game page:** a day's games with each game's teams and then its score, period and clock, or its start time and status, and its channels. The game page has the score at the top and, once final, the box score below (ESPN's scoreboard and game page).
+- **Right rail:** on Scores and Standings, beside the main column, as on ESPN. It has two parts:
+  - **Your teams:** each favourite team's current record and streak, its next game, and whether the account's services can show that game;
+  - **Recent notices:** the account's three latest notices.
+- **Where to watch for a date:** the day's games by start time, each with its channels, the ones the account holds, any blackout, and whether its services can show it (ESPN's Where to Watch).
 - **Where to watch:** a panel on each game page with each available channel, the services that carry it and whether the account holds one, each blacked-out channel with its reason, and one line saying whether the account's services can show the game. A region picker answers for another region without changing the account (the NBA app's broadcaster listing and League Pass's blackout guide).
-- **Standings, team and player pages:** the standings table, a team's record, schedule and roster, and a player's season averages, game log and injury report (ESPN).
+- **Standings, team and player pages:** ESPN is the reference for all three.
+  - **Standings:** the table with W, L, Pct, GB, home and away, streak and the record over the last ten. It also has points per game for and against and their difference, computed from the season's final games as `tallyhorn.games.list` returns them.
+  - **Team page:** the record, the schedule and the roster. Each schedule row stays on one line, with the TV list shortened to its first channel and "+N".
+  - **Player page:** season averages, game log and injury report.
 - **Settings, Alerts and Notices:** region, time zone, held services, favourite teams, spoiler mode per team with the time it was turned on, score alert rules with Add, Edit and Delete, and the notices, newest first (the ESPN app's favourite-team and alert settings).
 - **Fantasy:**
   - My Team: the seven slots, then the bench, each player with this week's games and his lock time, Move, Drop, and a week picker;
@@ -17,7 +25,7 @@ Each page follows the product a fan uses for that job, under Tallyhorn's own nam
 
   These follow ESPN Fantasy's team, matchup, waiver and trade screens.
 
-**Spoiler mode.** The page reads with spoiler mode applied, as the Agent's reads do. A hidden game shows "Score hidden" on every page (scoreboard, game page, schedules, player game logs, notices), and records, averages and fantasy points leave it out and say so. Only Show result on the game page, which calls `tallyhorn.games.mark_seen`, reveals it.
+**Spoiler mode.** The page reads with spoiler mode applied, as the Agent's reads do. A hidden game shows "Score hidden" on every page: the scores strip, the scoreboard, the game page, schedules, player game logs and notices, including those in the rail. Records, averages, fantasy points and the standings' points columns leave it out and say so. Only Show result on the game page, which calls `tallyhorn.games.mark_seen`, reveals it.
 
 **Times and IDs.** Every time is shown in the account's IANA zone from `tallyhorn.account.get`, with the zone's abbreviation (PST or PDT for Ines, WET or WEST for Noa), never with a record's own offset, in UTC or in the browser's zone. No ID is shown: records are named, and people and players are chosen by name.
 
@@ -28,7 +36,7 @@ Each page follows the product a fan uses for that job, under Tallyhorn's own nam
 **Data.** Every record comes from Tallyhorn's Agent tools through the Host; the page never calls Infra and keeps no records between renders.
 
 **Routes.** Navigation uses hash routes, because the Host refuses query strings:
-- `#/scores/<date>`
+- `#/scores/<date>` and `#/watch/<date>`
 - `#/game/<game>/<region>`
 - `#/standings/<season>`
 - `#/club/<team>` and `#/player/<player>`
