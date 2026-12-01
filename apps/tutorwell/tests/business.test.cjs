@@ -5,6 +5,7 @@ require('./workflows.cjs');
 require('./events.cjs');
 require('./rules.cjs');
 require('./renderer.cjs');
+require('./gui.cjs');
 require('./seeds-validation.cjs');
 require('./fixtures.cjs');
 require('./scenarios.cjs');
