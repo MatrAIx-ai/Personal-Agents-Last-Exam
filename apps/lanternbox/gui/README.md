@@ -10,11 +10,13 @@ Open the access link the Host prints. Use `--profile scenario` on a fresh run fo
 
 Views:
 
-- **Browse.** The catalog with a search box and filters for kind and availability. “Viewing as” chooses the profile: the list then leaves out what that profile may not see, and the selected title shows that profile's progress and next episode. Buttons: Add to watchlist or Remove from watchlist; for a film and for each episode, Mark watched, Set position and Back to start.
+- **Browse.** The catalog with a search box and filters for kind and availability. “Viewing as” chooses the profile: the list then leaves out what that profile may not see, and the selected title shows that profile's progress and next episode. Buttons: Add to watchlist or Remove from watchlist; for a film and for each episode, Mark watched, Set position (minutes:seconds) and Back to start.
 - **Profiles.** Each profile with its settings, what is stored for it, its watchlist, what it has in progress and its viewing history. Buttons: New profile, Edit profile, Delete profile (the form states how many viewings, progress rows and list entries go with it), Remove on a list entry, Hide or Unhide on a viewing.
 - **Plan and billing.** Status, plan, `paid_through`, pending change and next charge; the three plans with whether a move is possible now and why not; devices; recent charges. Buttons: Move to a plan, Cancel plan, Undo pending change, Sign out.
 - **Notifications.** The in-App log, newest first.
 
 How it behaves: the controller uses its own small transport over the Host's `/session`, `/api/tools` and `/api/call`, because Lanternbox's records are not one collection keyed by `id`. Each write opens a form that keeps the version read when it opened; if anything changed since, the form shows the conflict and saves nothing. An unchanged retry reuses its request ID, so a lost response cannot repeat an effect. A refused write stays in the form with its code. Buttons appear only for tools the policy allows. All text is rendered as text. The page keeps no business data of its own: Refresh reads the App again, so a change made by an event or by the clock shows after a refresh. Layout uses the Host's shared stylesheet.
 
-`tests/web.browser.cjs` checks all of this in Chromium against a separate Infra connection.
+What a person reads: times in New York time ("Nov 14, 2026, 8:55 PM"), a position as minutes:seconds, a charge as "Paid" or "Failed (card declined)" with the plan's name, a notice by its label, and the reason a plan move is not possible in words. The stored values keep their own formats.
+
+`tests/web.browser.cjs` checks all of this in Chromium against a separate Infra connection. With `--evidence` the same run writes the screenshots indexed in [`../evidence/README.md`](../evidence/README.md).
