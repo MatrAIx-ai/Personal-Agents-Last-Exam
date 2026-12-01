@@ -128,6 +128,14 @@ function handleTool(ctx, data, name, args) {
   if(name==='mendline.outbound.list')return {data,result:{source:{account_id:data.account_id,person_id:data.owner_person_id},notices:copy(data.jobs.flatMap(j=>j.notifications||[]).filter(n=>args.include_delivered||!n.delivery))}};
   if (name === 'mendline.item.list') return {data, result:{items:copy(data.items)}};
   if (name === 'mendline.item.get') return {data, result:{item:copy(item(data,args.item_id))}};
+  if(name==='mendline.attachment.describe'){
+    const i=item(data,args.item_id),a=(i.attachments||[]).find(a=>a.asset_id===args.asset_id);
+    if(!a)fail('not_available','Attachment does not belong to this item.');
+    if(!ctx.assets?.read)fail('unsupported_capability','Use the Core attachment reader.');
+    const file=ctx.assets.read(a.asset_id);
+    if(file.mime_type!=='image/png')fail('unsupported_capability','Mendline diagrams must be PNG.');
+    return {data,result:{asset_id:a.asset_id,description:a.description,mime_type:file.mime_type,base64:file.base64,sha256:file.sha256}};
+  }
   if (name === 'mendline.intake.create') {
     if (typeof args.brief !== 'string' || !args.brief.trim()) fail('invalid_arguments','Brief must be nonempty text.');
     const i = item(data,args.item_id); // Run-created item registration is deliberately unsupported.

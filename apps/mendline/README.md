@@ -1,7 +1,7 @@
 # Mendline — implementation in progress
 
 This is a loadable, incremental implementation of the approved #274 design. It is
-**not the submitted environment v1**: full GUI/integration coverage and the dataset remain
+**not the submitted environment v1**: full GUI/integration coverage and dataset/provenance acceptance remain
 outstanding. The approved proposal remains unchanged.
 
 Run with Node 18+: `cd apps/mendline && npm test`.
@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 71 business and seed-consistency tests. The common verifier passes 59 checks
+The standalone suite has 71 business and seed-consistency tests. The common verifier passes 60 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -45,10 +45,11 @@ expiring after initial start does not undo the already contracted scope. Busines
 real Core and browser tests cover pause/resume and after-start cancellation.
 Cancellation stops the existing production record and retains a separate invoice
 for the fee disclosed by the accepted supplier quote (the smoke example is $15).
-No treatment or removal is fabricated by cancellation; completed-treatment progress
-is currently atomic at the completion event. A cancelled started job can return
-unrepaired and settle that fee, but cannot resume. Partial-work progress and revised
-scope after starting still remain outstanding.
+Cancellation does not fabricate or undo treatment. Any preparation or part work
+already performed retains its earned charges and material receipts. The item can
+return in its actual partially repaired state but cannot resume that cancelled
+cycle. After-start reassessment retires the old scope and requires fresh approval
+for a remaining-work quote.
 
 Supplier offers now declare a material action (`preserve` or `replace`) separately
 from their display method. Completion retains original identities, records their
@@ -59,8 +60,9 @@ carrier collection and actual delivery are separate states; retries do not dupli
 parts or deliveries. Destination edits require the current booking revision and stop
 at collection. An item with a pending return cannot start another production job.
 The minimal fixture starts at the household. `custody.receive` records workshop
-receipt for the seeded item/episode before production; intermediate inbound carrier
-stages remain pending. Existing business tests start after that receipt.
+receipt for the seeded item/episode before production, optionally following
+`custody.collect`. Both direct dropoff and carrier handover retain independent
+receipts. Most business tests start after receipt.
 
 Production completion creates a USD invoice from the approved production scope.
 Charge settlement resolves the unique recorded invoice across all jobs in the
@@ -69,7 +71,8 @@ selector rejects rather than charging a different job; amount/ID assertions must
 match. Settlements are idempotent at the obligation level and prove neither
 delivery nor material correctness. Pre-start cancellation incurs no repair charge
 in this slice; separate assessment fees remain pending. After-start
-cancellation charges only the accepted quote's disclosed cancellation fee.
+cancellation retains the accepted cancellation fee plus any actually earned
+preparation and per-part treatment charges disclosed by that scope.
 
 Refunds use task-seeded, item/episode-specific specifications. `refund.authorize`
 requires a settled repair invoice and creates a separately visible refund obligation;
@@ -165,7 +168,7 @@ adapter. Only the trusted host example publishes notices; Agent connections cann
 record delivery or access the router.
 
 Still required for full approved delivery: broader integration failure tests and production dependency assembly;
-complete GUI variants; remaining dataset lifecycle coverage, original PNG assets,
+complete GUI variants; remaining dataset acceptance,
 provenance review and final evidence.
 
 Inbound handover supports carrier collection (`custody.collect`) followed by
@@ -206,3 +209,16 @@ and invoices the whole current scope once. Removed originals and installed
 replacements retain separate identities through return/recovery. Treatment within
 one part is atomic; this is a per-part workflow, not a fractional labor estimator.
 Unallocated legacy offers support whole-scope completion but not staged treatment.
+
+Original PNG identity maps are exposed through `mendline.attachment.describe` and
+standard MCP resources. Both paths enforce Core parent-item read permissions;
+the GUI renders authorized bytes as local blobs with equivalent descriptions.
+The proposed `runtime/registrations/mendline.json` mapping needs Infra maintainer
+review. Four evaluation bundles contain 24 views each (96 total), plus two smoke
+views. Each bundle is under 1 MiB; exact bytes and generator version are recorded
+in `dataset/media-coverage.json`. These are schematic identity records, not
+photographs, current-condition evidence or a damage classifier. Reproduce with
+`node dataset/build.cjs` and `python3 dataset/build_media.py` from this App directory
+(Pillow version pinned in `dataset/requirements-media.txt`). Run
+`node apps/mendline/tests/media.cjs` from the repository root for byte/hash,
+cross-run denial, parent-permission and corrupt-bundle controls.

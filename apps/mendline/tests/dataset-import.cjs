@@ -11,10 +11,14 @@ async function run(){
    const infra=new Client('mendline','infra',run,dir,'dataset-import',{registry}),agent=new Client('mendline','agent',run,dir,'dataset-reader',{registry});clients.push(infra,agent);await infra.initialize();await agent.initialize();
    const folder=path.resolve(__dirname,'../dataset/partitions',profile.id),seed=JSON.parse(fs.readFileSync(path.join(folder,'seed.json'))),binding=JSON.parse(fs.readFileSync(path.join(folder,'binding.json')));
    const before=await infra.call('env.snapshot');
-   const imported=await infra.call('env.load_seed',{expected_version:before.version,request_id:'full-history',data:seed,binding,virtual_now:'2026-12-31T23:59:59-05:00'});
+   const bundle=JSON.parse(fs.readFileSync(path.join(folder,'bundle.json')));
+   const imported=await infra.call('env.load_seed',{expected_version:before.version,request_id:'full-history',data:seed,binding,bundle,virtual_now:'2026-12-31T23:59:59-05:00'});
    assert.equal(imported.status,'ready',JSON.stringify(imported));
    const jobs=await agent.call('mendline.jobs.list'),items=await agent.call('mendline.item.list');assert.equal(jobs.jobs.length,30);assert.equal(items.items.length,12);
    assert.deepEqual(jobs.jobs,seed.jobs);assert.deepEqual(items.items,seed.items);
+   assert.equal(bundle.catalog.assets.length,24);assert.ok(bundle.catalog.assets.reduce((s,a)=>s+a.integrity.bytes,0)<=1048576);
+   for(const i of items.items)for(const a of i.attachments){const r=await agent.call('mendline.attachment.describe',{item_id:i.id,asset_id:a.asset_id});assert.equal(r.status,'ok');assert.equal(r.base64,bundle.blobs[a.asset_id]);assert.equal(r.description,a.description);}
+   assert.equal((await agent.call('mendline.attachment.describe',{item_id:items.items[0].id,asset_id:items.items[1].attachments[0].asset_id})).status,'not_available');
    const months=new Set(jobs.jobs.map(j=>j.created_at.slice(0,7)));assert.equal(months.size,24);
    const notices=await agent.call('mendline.outbound.list');assert.equal(notices.notices.length,0);
    const cancelled=jobs.jobs.filter(j=>j.status==='cancelled').length;assert.equal(cancelled,9);

@@ -31,6 +31,9 @@ An installed browser may be selected with `PALE_BROWSER_EXECUTABLE`. Optional
 synthetic state and separate Infra inspection, exercises real browser controls,
 and confirms persisted results, reload, a concurrent MCP edit, and text-only input.
 
-This is an incremental UI, not full approved GUI acceptance. Attachment views,
-further reassessment/recovery failure cases, dependency GUI evidence, detailed keyboard and
+This is an incremental UI, not full approved GUI acceptance. Further reassessment/recovery failure cases, dependency GUI evidence, detailed keyboard and
 mobile checks, and all rejected/expired-action browser variants remain pending.
+
+Original-part map buttons use the authorized attachment read operation and local
+PNG blobs. Text descriptions accompany every view. No SVG, remote image URL or
+filesystem path is accepted from a caller.

@@ -36,7 +36,7 @@ from ordinary replaceable material. These are authored preferences, not demograp
 inferences, questionnaire answers or claims about real people.
 Each partition also retains 15 carrier and 15 direct-dropoff inbound receipts;
 these receipts are additional evidence, excluded from the 967-record count above.
-Media and detailed dataset/source quality review remain outstanding. The smoke
+Detailed dataset/source quality review remains outstanding. The smoke
 fixture is separate and is not used to claim historical coverage.
 
 Validate through actual public MCP with:
@@ -48,3 +48,13 @@ node apps/mendline/tests/dataset-import.cjs
 All text/records here are original synthetic MIT material. Public repair sources
 listed in the approved proposal inform workflow design only; none of these dates,
 prices, customer records or outcomes were scraped or observed at those businesses.
+
+`build_media.py` creates 24 original 720×440 PNG views per persona, plus two
+separate smoke views. Each item has a locator map and equivalent text-led parts
+view. No images are downloaded; all diagrams and descriptions are MIT. The
+static maps identify original parts only, never current custody or treatment.
+Run the history builder before the media builder when changing item inventory.
+Committed `bundle.json` files contain the catalog, provenance and exact bytes
+for `env.load_seed`; `media.json` keeps attachment references stable on history
+regeneration. `media-coverage.json` reports decoded file bytes per bundle.
+The 24-view and 1 MiB limits apply separately to each loaded partition.

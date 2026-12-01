@@ -115,4 +115,4 @@ function validateSeed(ctx,data){
     }
   }
 }
-module.exports={validateSeed,records:d=>[...d.items,...d.jobs],objects:d=>[...d.items,...d.jobs].map(r=>r.id),references:()=>[]};
+module.exports={validateSeed,records:d=>[...d.items,...d.jobs],objects:d=>[...d.items,...d.jobs].map(r=>r.id),references:()=>[],assetReferences:d=>d.items.flatMap(i=>(i.attachments||[]).map(a=>({asset_id:a.asset_id,object_id:i.id,object_type:'item'})))};

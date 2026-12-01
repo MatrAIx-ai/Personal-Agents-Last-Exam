@@ -2,6 +2,7 @@ import {el} from '/shared/client.js';
 const root=document.querySelector('#app');
 let csrf='',version,clock,items=[],jobs=[],selected=sessionStorage.getItem('mendline-job'),busy=false;
 const pending=new Map();
+let diagramUrls=[];
 const status=el('p',{id:'status',role:'status','aria-live':'polite'},'Connecting…');
 const navigation=el('div',{class:'records'}),content=el('section',{class:'detail'});
 const money=costs=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(costs.reduce((sum,c)=>sum+c.amount_cents,0)/100);
@@ -21,13 +22,25 @@ function options(label,name,choices,value){const select=el('select',{name,'aria-
 function form(title,fields,label,submit){const f=el('form',{},el('h3',{},title),el('div',{class:'fields'},fields),el('button',{type:'submit',class:'primary'},label));f.addEventListener('submit',e=>{e.preventDefault();action(()=>submit(Object.fromEntries(new FormData(f))));});return f;}
 function section(title,...children){return el('section',{class:'people'},el('h2',{},title),...children);}
 const text=s=>el('p',{},s);
+function diagrams(item){
+  const area=el('div',{});
+  for(const a of item.attachments||[])area.append(button(a.asset_id.endsWith('-locator')?'View original-part map':'View part descriptions',async()=>{
+    const r=await call('attachment.describe',{item_id:item.id,asset_id:a.asset_id});
+    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));
+    const url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));diagramUrls.push(url);
+    area.append(el('figure',{},el('img',{src:url,alt:r.description,width:'720',height:'440'}),el('figcaption',{},r.description)));
+  }));
+  return area;
+}
 function render(){
+  for(const url of diagramUrls)URL.revokeObjectURL(url);diagramUrls=[];
   navigation.replaceChildren(el('h2',{},'Your repairs'),...jobs.map(j=>button(`${items.find(i=>i.id===j.item_id)?.name||j.item_id} · ${human(j.status)}`,async()=>{selected=j.id;sessionStorage.setItem('mendline-job',selected);render();})));
   const intake=form('Start a repair',[options('Textile','item_id',items.map(i=>[i.id,i.name])),input('What would you like repaired?','brief')],'Create repair',async a=>{const r=await write('intake.create',a);selected=jobs.at(-1)?.id;sessionStorage.setItem('mendline-job',selected);render();});
   const j=jobs.find(j=>j.id===selected);const i=items.find(i=>i.id===j?.item_id);
   if(!j){content.replaceChildren(el('article',{class:'people'},section('Textiles',...items.map(item=>el('div',{},el('h3',{},item.name),text(`Owner: ${item.owner_ref} · Location: ${human(item.custody)}`),...item.parts.map(p=>text(`${p.description} · ${p.origin} · ${human(p.state)}`))))),intake));return;}
   const active=!['cancelled','closed','complete','in_production','production_held'].includes(j.status);
   const inventory=section('1. Item and original parts',text(i.name),text(`Owner: ${i.owner_ref} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${p.description} · ${p.origin} · ${human(p.state)}`)));
+  inventory.append(diagrams(i));
   const inbound=(i.inbound_receipts||[]).find(r=>r.service_episode===j.service_episode);
   if(inbound)inventory.append(text(`Inbound handover: ${human(inbound.mode)} · Collected: ${inbound.collected_at||'Not applicable'} · Workshop received: ${inbound.received_at||'Awaiting receipt'}`));
   const brief=section('2. Repair request',text(j.brief));
