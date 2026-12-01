@@ -5,6 +5,7 @@
 //   node apps/hopline/evidence/reference/capture.cjs
 // It writes evidence/reference/<id>.png and evidence/reference/manifest.json (URL, capture time, browser, viewport).
 // Only public pages are opened; no account is used and no personal data is entered.
+// R8b and R8c (MyCharlie signed in) are manual captures and are kept in manifest.json when this script reruns.
 const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '../../../..'), out = __dirname;
 const {chromium} = require(require.resolve('playwright', {paths: [root]}));
@@ -15,6 +16,10 @@ const scrollTo = text => async p => {
   const h = p.locator('h1, h2, h3, h4, strong, summary, button', {hasText: text}).first();
   await h.scrollIntoViewIfNeeded({timeout: 15000});
   await p.evaluate(y => window.scrollBy(0, y), -80);
+};
+// Expand accordion questions by their text.
+const expand = labels => async p => {
+  for (const text of labels) { await p.locator('button', {hasText: text}).first().click({timeout: 15000}); await p.waitForTimeout(400); }
 };
 // Pick a suggestion, then check that the planner resolved it to a place (its hidden latitude is set).
 const autocomplete = async (p, side, placeholder, text, option) => {
@@ -67,7 +72,15 @@ const PAGES = [
   {id: 'R9-subway-fares', url: 'https://www.mbta.com/fares/subway-fares', workflow: 'G4 monthly pass',
     state: 'Subway fares: single ride, transfers and the Monthly LinkPass.', fullPage: true},
   {id: 'R10-reduced-fares', url: 'https://www.mbta.com/fares/reduced', workflow: 'Reduced fare (card view)',
-    state: 'Reduced fare programs, including the disability (Transportation Access Pass) program.'}
+    state: 'Reduced fare programs, including the disability (Transportation Access Pass) program.'},
+  {id: 'R11-t-alerts-faq', url: 'https://www.mbta.com/about-t-alerts', workflow: 'G8 subscriptions',
+    state: 'T-Alerts FAQ, "How do I pause alerts?" expanded: click "Pause" on a subscription, and "Resume" to receive alerts again. The page opens one answer at a time.',
+    act: expand(['How do I pause alerts?']), scroll: scrollTo('How to manage your account')},
+  {id: 'R12-online-services', url: 'https://www.mbta.com/fares/charliecard-and-charlieticket-online-services', workflow: 'G3 add value / G5 lost card / G6 autoreload',
+    state: 'CharlieCard and CharlieTicket Online Services: MyCharlie manages cards, protects the balance and signs up for Auto-pay; "Protect your card balance" expanded (the page opens one answer at a time).',
+    act: expand(['Protect your card balance']), scroll: scrollTo('MyCharlie for CharlieCards'), fullPage: true},
+  {id: 'R13-mycharlie-2023-news', url: 'https://www.mbta.com/news/2023-11-07/mbta-launch-improved-web-interface-mycharlie-users', workflow: 'G3 add value / G4 pass',
+    state: 'MBTA news, posted November 7, 2023: the new MyCharlie registers cards, protects the balance against loss, theft or damage, requests replacement cards and signs up for Auto-pay; it no longer adds value to CharlieCards online.', fullPage: true}
 ];
 
 async function main() {
@@ -89,7 +102,9 @@ async function main() {
       await p.screenshot({path: path.join(out, file), fullPage: !!page.fullPage});
       const entry = {id: page.id, file, url: page.url, final_url: p.url(), title: await p.title(), workflow: page.workflow, state: page.state,
         captured_at: new Date().toISOString(), full_page: !!page.fullPage};
-      manifest.captures = manifest.captures.filter(x => x.id !== page.id).concat(entry).sort((a, b) => PAGES.findIndex(x => x.id === a.id) - PAGES.findIndex(x => x.id === b.id));
+      // Manual captures (not in PAGES, such as R8b and R8c) stay right after R8.
+      const order = id => { const i = PAGES.findIndex(x => x.id === id); return i >= 0 ? i : PAGES.findIndex(x => x.id === 'R8-mycharlie') + 0.5; };
+      manifest.captures = manifest.captures.filter(x => x.id !== page.id).concat(entry).sort((a, b) => order(a.id) - order(b.id) || a.id.localeCompare(b.id));
       console.log(entry.id, entry.final_url, entry.title);
       await p.context().close();
     }
