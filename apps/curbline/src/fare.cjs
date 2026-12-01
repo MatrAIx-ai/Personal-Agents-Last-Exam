@@ -3,7 +3,7 @@
 // re-deriving one at the same market revision only reproduces the price a new quote would give.
 const {fail, MIN, place: getPlace, flight: getFlight, flightLabel, plus} = require('./common.cjs');
 const {ms, parts, minutes: hhmmMinutes, instantOf, addDays} = require('./time.cjs');
-const {OPTIONS, OPTION_ORDER, FEES, POLICY, BANDS, FARE_VERSION} = require('./catalog.cjs');
+const {OPTIONS, OPTION_ORDER, POLICY, BANDS, rateCard} = require('./catalog.cjs');
 
 // The time band of an instant in a zone.
 function band(instant, zone) {
@@ -51,26 +51,27 @@ const fits = (option, request) => {
   return request.passengers <= o.seats && request.bags <= o.bags && (seats === 0 || o.child_seats);
 };
 
-function fareFor(data, r, option, pickupAt) {
-  const zone = r.pickup.time_zone, bandName = band(pickupAt, zone), o = OPTIONS[option];
+// `quotedAt` picks the rate card in force (default: the pickup time).
+function fareFor(data, r, option, pickupAt, quotedAt = pickupAt) {
+  const zone = r.pickup.time_zone, bandName = band(pickupAt, zone), card = rateCard(ms(quotedAt)), o = card.options[option];
   const km = r.travel.km, min = r.travel.minutes[bandName], m = market(data, r.pickup.zone_id);
   const base = o.base_cents, distance = Math.round(km * o.per_km_cents), time = min * o.per_min_cents;
   const subtotal = base + distance + time, scaled = Math.round(subtotal * m.multiplier);
-  const airport = r.pickup.kind === 'airport_terminal' || r.dropoff.kind === 'airport_terminal' ? FEES.airport_cents : 0;
-  return {fare_cents: scaled + FEES.booking_cents + airport, km, minutes: min, band: bandName, fare_version: FARE_VERSION,
+  const airport = r.pickup.kind === 'airport_terminal' || r.dropoff.kind === 'airport_terminal' ? card.airport_cents : 0;
+  return {fare_cents: scaled + card.booking_cents + airport, km, minutes: min, band: bandName, fare_version: card.fare_version,
     market_revision: m.revision,
     breakdown: {base_cents: base, distance_cents: distance, time_cents: time, multiplier: m.multiplier, surge_cents: scaled - subtotal,
-      booking_fee_cents: FEES.booking_cents, airport_fee_cents: airport}};
+      booking_fee_cents: card.booking_cents, airport_fee_cents: airport}};
 }
 
 const available = (data, r, option, pickupAt) => supply(data, r.pickup.zone_id, band(pickupAt, r.pickup.time_zone), option) > 0;
 
 // Up to two other fitting options at the requested time (cheapest first), then the requested option
 // at the first later band start within 24 hours where it is available.
-function alternatives(data, r, request) {
+function alternatives(data, r, request, now) {
   const out = [], pickupAt = ms(request.pickup_at);
   const others = OPTION_ORDER.filter(o => o !== request.option && fits(o, request) && available(data, r, o, pickupAt))
-    .map(o => ({option: o, pickup_at: pickupAt, fare_cents: fareFor(data, r, o, pickupAt).fare_cents}))
+    .map(o => ({option: o, pickup_at: pickupAt, fare_cents: fareFor(data, r, o, pickupAt, now).fare_cents}))
     .sort((a, b) => a.fare_cents - b.fare_cents).slice(0, 2);
   out.push(...others);
   if (fits(request.option, request)) {
@@ -78,7 +79,7 @@ function alternatives(data, r, request) {
     const starts = [0, 1].flatMap(d => BANDS.map(b => instantOf(addDays(date, d), b.start, zone)))
       .filter(t => t > pickupAt && t <= pickupAt + 24 * 60 * MIN).sort((a, b) => a - b);
     const later = starts.find(t => available(data, r, request.option, t));
-    if (later !== undefined) out.push({option: request.option, pickup_at: later, fare_cents: fareFor(data, r, request.option, later).fare_cents});
+    if (later !== undefined) out.push({option: request.option, pickup_at: later, fare_cents: fareFor(data, r, request.option, later, now).fare_cents});
   }
   return out;
 }
@@ -109,9 +110,9 @@ function price(ctx, data, request, {checkTime = true} = {}) {
   const r = route(data, request);
   if (checkTime) checkLead(ctx, request.pickup_at);
   const warnings = checkFlight(data, request.flight || null, r.pickup, request.pickup_at);
-  const fare = fareFor(data, r, request.option, ms(request.pickup_at));
+  const now = ms(ctx.virtual_now), fare = fareFor(data, r, request.option, ms(request.pickup_at), now);
   const ok = fits(request.option, request) && available(data, r, request.option, ms(request.pickup_at));
-  return {route: r, fare, available: ok, warnings, alternatives: ok ? [] : alternatives(data, r, request)};
+  return {route: r, fare, available: ok, warnings, alternatives: ok ? [] : alternatives(data, r, request, now)};
 }
 
 // ---- tokens ----

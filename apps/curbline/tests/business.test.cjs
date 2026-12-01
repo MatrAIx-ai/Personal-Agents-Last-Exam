@@ -571,6 +571,48 @@ test('dataset: the packs are declared as the delivered evaluation data, and the 
   run({check: true});
 });
 
+// The data-realism points of the 2026-11-30 implementation review, kept as regression checks.
+test('packs: history is produced by the App and avoids the generator patterns found in review', () => {
+  for (const name of ['household', 'care', 'school']) {
+    const seed = require(`../examples/packs/${name}/seed.json`), B = seed.bookings, done = B.filter(b => b.status === 'completed');
+    const hour = b => +b.created_at.slice(11, 13), gap = b => Date.parse(b.created_at) - Date.parse(b.fare.quoted_at);
+    assert.ok(new Set(B.map(b => b.fare.fare_cents)).size >= 8, name + ': fares vary');
+    assert.ok(B.filter(b => b.fare.market_revision > 0).length >= B.length * .9, name + ': zone prices have a history');
+    assert.ok(B.filter(b => b.fare.quoted_at < '2025-08').every(b => b.fare.fare_version === 'curbline-fares-2025-1'), name + ': early 2025 quotes use the 2025 card');
+    assert.equal(B.filter(b => hour(b) < 6).length, 0, name + ': no bookings made between midnight and 6 AM');
+    assert.ok(new Set(B.map(gap)).size > B.length / 3, name + ': quote-to-booking gaps vary');
+    const tips = seed.ledger.filter(e => e.kind === 'tip');
+    assert.ok(tips.some(t => t.amount_cents % 100) && tips.some(t => t.amount_cents % 100 === 0), name + ': percentage and whole-dollar tips');
+    assert.ok(new Set(tips.map(t => Date.parse(t.created_at) - Date.parse(B.find(b => b.booking_id === t.booking_id).completed_at))).size > tips.length / 2, name + ': tips paid at varied times');
+    assert.ok(done.filter(b => b.eta === b.arrived_at).length < done.length * .1, name + ': ETAs are estimates');
+    assert.ok(seed.notifications.length > 0 && seed.shares.length > 0 && seed.support_cases.length > 0, name + ': notifications, shares and cases in history');
+    assert.ok(B.every(b => b.overlaps_with.length === 0) && B.every(b => !b.history.some(h => h.action === 'overlap_flagged')), name + ': nobody is in two places at once');
+  }
+  const reasons = ['household', 'care', 'school'].flatMap(n => require(`../examples/packs/${n}/seed.json`).bookings.flatMap(b => b.history.filter(h => h.action === 'cancelled').map(h => h.details.reason)));
+  assert.ok(new Set(reasons).size >= 6, 'cancellation reasons fit the scenario');
+  const school = require('../examples/packs/school/seed.json').bookings.filter(b => b.pickup_place_id === 'pl-priya-home' && b.dropoff_place_id === 'pl-lakeview-elementary');
+  assert.deepEqual([...new Set(school.map(b => b.pickup_at.slice(11, 16)))].sort(), ['07:40', '07:45'], 'school runs at the bell time');
+});
+
+test('pack-at: a pack cut to an earlier clock loads at that clock and agrees with the full pack', () => {
+  const {packAt} = require('../scripts/packs.cjs');
+  for (const name of ['household', 'care', 'school']) {
+    const full = require(`../examples/packs/${name}/seed.json`);
+    for (const clock of ['2025-03-01T09:00:00-05:00', '2026-06-15T12:00:00-04:00']) {
+      const {data, binding} = packAt(name, clock), t = Date.parse(clock);
+      fixture({seed: data, binding, now: clock}); // seed schema and validateSeed at that clock
+      assert.ok(data.bookings.length > 0 && data.bookings.length < full.bookings.length, name + ' ' + clock);
+      for (const b of data.bookings) {
+        const later = full.bookings.find(x => x.booking_id === b.booking_id);
+        assert.equal(later.created_at, b.created_at, 'same booking ' + b.booking_id);
+        assert.ok(b.history.every(h => Date.parse(h.at) <= t));
+      }
+      assert.ok(full.bookings.filter(b => Date.parse(b.created_at) <= t).length === data.bookings.length, 'every booking made by then');
+      assert.ok(data.notifications.every(n => Date.parse(n.created_at) <= t && Date.parse(n.created_at) > t - 31 * 864e5));
+    }
+  }
+});
+
 for (const name of ['household', 'care', 'school']) {
   test(`pack ${name}: loads, replays every event, and reaches the expected statuses`, () => {
     const {f, script} = H.pack(name);

@@ -30,6 +30,31 @@ PALE_RUNTIME_ROOT=/path/to/runtime PALE_MAIL_ROOT=/path/to/mail npm run integrat
 
 `npm run integration` runs `tests/runtime.integration.cjs` and then `examples/mail-integration/run.cjs`. The first checks a repeated `request_id`, `stale_version` after an event, `env.advance_time` (a lapse is derived without any App code running), two byte-identical resets, and that every scenario pack loads with `env.load_seed` and reads back through `curbline.bookings.list`. The second runs three Mail instances (booker, rider and sharee) and checks the four delivery cases listed under [Mail delivery](#mail-delivery).
 
+## Business page (GUI)
+
+Curbline has a business web page on the shared Web Host (`runtime/web/server.cjs`), declared in `contribution/gui.json` (`pale.web` extension). The page is `gui/index.html` with one controller, `gui/src/app.js`. Its layout and flow follow scheduled-ride apps:
+
+- **Book:** where to and when, with recent places, the rider, passengers, bags and child seats, and an "arriving on a flight" option that moves the pickup with the flight.
+- **Choose a ride:** each vehicle class with seats, bags and the upfront price, the fare breakdown, and how long the price is held. Unavailable classes say why and offer the next available time.
+- **Confirm:** payment method, a note for the driver, and the cancellation, waiting and no-show rules.
+- **Trips:** Upcoming and Past tabs, grouped by month, with empty states.
+- **Trip detail:** status timeline, driver, car and plate, arrival estimate, flight status, the needs-attention prompt, and change, flight, share and cancel actions, each previewed before it is confirmed.
+- **Receipt:** ledger lines, tip, expense profile and memo, and help requests.
+- **Activity:** the notification records in plain words.
+
+```sh
+# From the repository root: open the printed link (household pack loaded at 2026-12-03 19:00)
+node apps/curbline/examples/web/start.cjs
+node apps/curbline/examples/web/start.cjs --pack care          # or school, or none (the minimal fixture)
+node apps/curbline/examples/web/start.cjs --pack household --clock 2026-06-15T12:00:00-04:00
+# or run the Host directly on the minimal fixture
+node runtime/web/server.cjs --app curbline --registry apps/curbline/web.registry.json
+```
+
+The page uses only the Agent connection the Host gives it: the 22 business tools, with the version last read on every write, and one request ID reused if an identical write is retried. The Host refuses management operations (`env.*`) and any other name. Values are shown as people read them (place names, `$41.40`, `Fri, Dec 4, 6:00 AM`, status words), and notification text is shown as plain text with booking references replaced by words. The Host's content policy allows no inline style, so the controller adds its stylesheet through a constructed `CSSStyleSheet`.
+
+`node apps/curbline/examples/web/capture.cjs` writes the GUI evidence in `evidence/gui/`, using the repository's pinned Playwright and Chromium. It walks every workflow at phone and desktop sizes in a real browser, checks each write against App state through a separate Infra connection, fails if a raw ID, cents value or ISO time appears on a page, and sends management requests straight to the backend to record that they are refused. See [`evidence/gui/README.md`](evidence/gui/README.md).
+
 ## Package boundary
 
 Business tests and the example run from this folder with only the package. MCP verification needs the pinned public runtime (runtime 1.6.0, Core API 1.2.0). The package carries a byte-identical copy of Mail's wire schema (`schemas/mail-router-message.schema.json`, copied from `examples/apps/mail/schemas/router-message.schema.json`; a test compares the bytes) for its `messaging.publishes` declaration. Mail 1.3.0 and Messaging are needed only for the integration example, where each person's Mail is a scenario recipient in the run assembly. Mail is not listed in `app.json` dependencies. No external service is used.
@@ -120,15 +145,35 @@ Each pack in `examples/packs/<name>/` has a `seed.json` and `binding.json` that 
 
 | Pack | Account | Contents |
 | :--- | :--- | :--- |
-| `household` | Maya Chen, with Jon Okafor | 112 past rides from January 2025 to November 2026 (weekday commutes, client airport trips on the work card, evenings out), one settled fare review, and two upcoming rides: Jon to BFA (dispatched by a rider selector) and Maya's pickup from NB442 (delayed, then landed late, so a wait fee applies) |
-| `care` | Lena Park, for her mother Ruth, sharing with Dan | 92 past rides from January 2025 (weekday `wheelchair_accessible` rehabilitation and clinic rides for Ruth, a few standard rides for Lena), and an upcoming discharge ride with an active `status` share to Dan |
-| `school` | Priya Nair, co-parent Omar | 88 past rides from January 2025 with two child seats: school runs on school days of the fictional Ashford calendar (none in the summer and winter breaks) and weekday swim lessons, and an upcoming school ride where the first driver cancels and a replacement is found |
+| `household` | Maya Chen, with Jon Okafor and her sister Ava | 80 past rides from January 2025: ten work trips from NGI on the work card (tracked return flights, some delayed so the pickup moved, expense memos added afterwards, some returns shared with Jon), three holidays with Jon, two visits from Ava (who has no Mail, so her pickup details stay `no_recipient_channel`), wet-weather and early or late commutes, Jon's late rides home, evenings out, a refunded fare review and a lost umbrella. Two upcoming rides: Jon to BFA (dispatched by a rider selector) and Maya's pickup from NB442 (delayed, then landed late, so a wait fee applies) |
+| `care` | Lena Park, for her mother Ruth, sharing with Dan | 84 past rides from January 2025, all `wheelchair_accessible` for Ruth except two of Lena's own: two physiotherapy programmes, retina injections every eight to ten weeks at Harborview Eye (some return pickups moved with `bookings.update`, some shared with Dan), cardiology check-ups, a monthly book club in 2026, Sunday lunches at Dan's, a refunded waiting fee and lost reading glasses. One upcoming discharge ride with an active `status` share to Dan |
+| `school` | Priya Nair, co-parent Omar | 80 past rides from January 2025 with two child seats: on every school day of the eight weeks when Omar travels, a 07:40 (07:45 from September 2025) run to Lakeview Elementary and a pickup home at 15:15/15:20, or 17:05 after Tuesday and Thursday club, all booked on the Sunday evening. Some afternoon rides are shared with Omar. There are sick-day cancellations, a Saturday swim lesson, a lost water bottle and a refunded fare review. Two upcoming rides on December 4; in the morning one the first driver cancels and a replacement is found |
 
 `fixtures/minimal.json` is Maya's small account (six past bookings, so the next booking is `bk-7`, as in the proposal's examples), with flights PA218 and NB442. It is the package's smoke fixture, declared in `contribution/dataset.json`, and is not part of the evaluation data.
 
 ## Data
 
-`scripts/generate-fixtures.cjs` writes every fixture and pack deterministically from a fixed seed; `npm run check` fails if a regenerated file differs. Metro Ashford is fictional: 8 zones, 39 places including 2 airports with 5 terminals and one hotel outside the service area, travel times for 8×8 zone pairs × 3 bands, supply by zone, band and option, and 25 drivers and vehicles with fictional plates. All people, drivers, places, flights and prices are synthetic.
+Metro Ashford is fictional (`scripts/world.cjs`): 8 zones, 39 places including 2 airports with 5 terminals and one hotel outside the service area, travel times for 8×8 zone pairs × 3 bands, supply by zone, band and option, and 25 drivers and vehicles with fictional plates. The care account adds three places of its own (Harborview Eye Associates, Midtown Heart & Vascular, Elm Park Senior Center). All people, drivers, places, flights and prices are synthetic. `npm run build` regenerates everything deterministically, and `npm run check` fails if a regenerated file differs.
+
+`scripts/generate-fixtures.cjs` writes `fixtures/minimal.json` directly.
+
+**The scenario packs are produced by running Curbline itself** (`scripts/packs.cjs`, version 2.0.0). Each pack is a seeded plan: the rides the account's people would book, when and how they booked them, and what then happened. The simulator replays the plan in time order through Curbline's own tools (`rides.quote`, `bookings.create`, `bookings.update`, `bookings.cancel`, `trips.tip`, `trips.set_expense`, `shares.create` and `shares.revoke`, `support.open`) and event handlers (dispatch, ETA updates, flight status, trip start and end, no-show, `market.updated`, `support.resolved`, `payment.refund_settled`), with the clock set to each step. Every booking, ledger entry, share, case, notification and history line is therefore what the App records, and fares are the App's own quotes at the time of booking. The plan follows these rules:
+
+- **When people book:** in the evening for the next morning, on the morning of a wet day, at lunch or after work for that evening, days ahead for flights, and on Sunday evening for a week of school or therapy rides. Nobody books between midnight and 6 AM. The quote-to-booking gap varies from about 20 seconds to 9 minutes. If prices change in between, the person re-quotes.
+- **Fares:** quotes use the rate card in force at the quote time (`curbline-fares-2025-1` from January 2025, `-2025-2` from August 2025, the current `-2026-1` from February 2026; see `RATE_CARDS` in `src/catalog.cjs`). One city-wide calendar of zone surges is applied as `market.updated` events: wet weekday rush hours, Riverside Arena nights, Sunday-evening airport rushes, Thanksgiving eve, July 4 and New Year's Eve. A booking made during a surge pays it, and every quote carries its zone's `market_revision`.
+- **Dispatch:** drivers are assigned 6 to 40 minutes ahead. ETAs are estimates and are sometimes updated. Most drivers arrive a few minutes early and some are late, and riders sometimes keep them waiting, which earns a wait fee. Trip times follow the time band, the weather and some noise. A small share of rides have a driver who cancels and is replaced, or a rider no-show.
+- **Flights:** return flights are tracked. A delay or early arrival of 12 minutes or more is announced before landing, so Curbline moves the pickup itself, and landing is recorded.
+- **Tips:** a preset percentage, whole dollars or a round-up of the total, paid at drop-off, later that day or the next morning.
+- **Notes and cancellations:** notes, cancellation reasons, passenger and bag counts fit each scenario. Cancellations are usually hours ahead, so free, and sometimes within the hour, so charged. The weekdays, school calendar, public holidays and city weather decide which rides happen, and nobody is in two places at once.
+- **Notifications:** each seed keeps the notification records of the last 30 days before its clock, with the Messaging outcome recorded a few seconds after each one. Older notifications are left out so that each seed stays under 300 KB. The App itself keeps every record it creates.
+
+**Packs at other clocks.** The packs load at 2026-12-03 19:00. For a task set earlier, cut a pack to its clock:
+
+```sh
+node scripts/pack-at.cjs household 2026-06-15T12:00:00-04:00 /tmp/household-june
+```
+
+This replays the same plan only up to that clock and writes `seed.json`, `binding.json` and `clock.json`, ready for `env.load_seed`. Rides booked for later are still upcoming, refunds not yet settled are `refund_pending`, and zone prices are those in force at that moment. A test cuts each pack at two clocks, loads it at that clock and checks that it agrees with the full pack.
 
 On every build the generator checks:
 
@@ -136,11 +181,11 @@ On every build the generator checks:
 - every fee matches the policy;
 - travel times are symmetric within ±10%;
 - every stored time carries the correct local date and offset, across midnight and both DST changes;
-- the fare band matches the pickup time;
+- the fare band matches the pickup time, unless a flight change moved the pickup (the booked fare stays);
 - no history is dated before 2025-01-01;
 - each account seed is under 300 KB of JSON.
 
-Pack seeds keep one record per line, close to compact JSON in size. Routes can be limited to weekdays or school days, so commutes, therapy and school runs do not fall on weekends.
+Pack seeds keep one record per line, close to compact JSON in size. The business tests also check the data-realism points from the 2026-11-30 review: fares vary, zone prices have a history, early 2025 quotes use the 2025 card, nobody books at night, the gaps and tip times vary, ETAs differ from arrivals, notifications, shares and cases appear, cancellation reasons vary, and school runs keep the bell time.
 
 `scripts/coverage.cjs` (`npm run coverage`) counts the records actually loaded. Each seed passes the seed schema and the App's `validateSeed` with its binding and `virtual_now`, and only `plugin.records` are counted. The date field is each record's represented date in `America/New_York` (`bookings.pickup_at`, `ledger.created_at`, `support_cases.created_at`, `shares.created_at`, `notifications.created_at`). The script writes `evidence/coverage.json` and `evidence/coverage.md` with file hashes, per-month records and distinct dates per source, the global deduplicated count, gaps and representative records. `npm run check` fails if the report is stale.
 
@@ -178,7 +223,7 @@ These are choices the proposal left open, or wording it changed in small ways:
 - **Flights:** a flight must be known to the run (seeded in `flights`); `flight.status_changed` for an unknown flight is rejected `invalid_event`. A diversion to another terminal of the same airport is treated as a same-airport change.
 - **Overlaps:** an overlap is the same rider with two active bookings whose ride windows (pickup to pickup plus ride minutes plus 15 minutes) intersect. The flag is recomputed after every write and event, and each new flag is kept in the booking history.
 - **Fares:** the market multiplier applies to base, distance and time; the booking fee and the airport fee are flat.
-- **History size:** the household pack has 112 past rides plus 2 upcoming (114, against "about 120" in the plan) to keep the seed under the 300 KB limit. The care and school packs grew to 92 and 88 past rides when their history was extended back to January 2025.
+- **History size:** each pack has 80 to 84 past rides (household 80, against "about 120" in the plan). Bookings now carry their full App history (ETA updates, tips, shares, expense memos, flight shifts), so this is what keeps each seed under the 300 KB limit. For the same reason, notifications older than 30 days before the clock are left out of the seeds.
 
 ## Not done in this version
 
@@ -191,5 +236,5 @@ These are choices the proposal left open, or wording it changed in small ways:
 
 - No vehicle simulation: drivers, trips, flights and prices change only through Infra events.
 - Excluded, as planned: on-demand rides, multi-stop routes, pooling, rentals, ratings, real payments or card networks, and surge realism beyond a zone multiplier.
-- One account per App instance; MCP only, no GUI.
+- One account per App instance. The business page shows the account's own bookings; it has no account switcher or sign-in, since the Host serves one local run.
 - Automatic invocation of the outbound adapter belongs to the planned runner; the example and tests invoke it explicitly.

@@ -15,6 +15,25 @@ const OPTION_ORDER = ['standard', 'comfort', 'xl', 'wheelchair_accessible'];
 
 const FEES = {booking_cents: 250, airport_cents: 500, cancellation_cents: 1000, no_show_cents: 1000, wait_per_min_cents: 50};
 
+// Dated rate cards. A quote uses the card in force at the quote time; the last card is the current one
+// (OPTIONS and FEES above). Policy fees (cancellation, no-show, wait) did not change between cards.
+const rates = (standard, comfort, xl) => ({standard, comfort, xl, wheelchair_accessible: standard});
+const RATE_CARDS = [
+  {fare_version: 'curbline-fares-2025-1', from: '2025-01-01T00:00:00-05:00', booking_cents: 200, airport_cents: 450,
+    options: rates({base_cents: 275, per_km_cents: 100, per_min_cents: 31}, {base_cents: 400, per_km_cents: 135, per_min_cents: 41},
+      {base_cents: 450, per_km_cents: 155, per_min_cents: 45})},
+  {fare_version: 'curbline-fares-2025-2', from: '2025-08-01T00:00:00-04:00', booking_cents: 225, airport_cents: 500,
+    options: rates({base_cents: 290, per_km_cents: 105, per_min_cents: 33}, {base_cents: 425, per_km_cents: 142, per_min_cents: 43},
+      {base_cents: 475, per_km_cents: 160, per_min_cents: 48})},
+  {fare_version: FARE_VERSION, from: '2026-02-01T00:00:00-05:00', booking_cents: FEES.booking_cents, airport_cents: FEES.airport_cents,
+    options: Object.fromEntries(Object.entries(OPTIONS).map(([k, o]) => [k, {base_cents: o.base_cents, per_km_cents: o.per_km_cents, per_min_cents: o.per_min_cents}]))}
+];
+const rateCard = instant => {
+  let card = RATE_CARDS[0];
+  for (const c of RATE_CARDS) if (instant >= Date.parse(c.from)) card = c;
+  return card;
+};
+
 // Policy times in minutes unless named otherwise.
 const POLICY = {
   quote_ttl_min: 10, change_token_ttl_min: 10,
@@ -65,5 +84,5 @@ const NOTIFICATION_STATUSES = ['pending_delivery', 'no_recipient_channel', 'deli
 
 const PLACE_KINDS = ['address', 'hotel', 'venue', 'airport_terminal'];
 
-module.exports = {CATALOG_VERSION, FARE_VERSION, OPTIONS, OPTION_ORDER, FEES, POLICY, BANDS, BAND_NAMES, ACTIVE, FINAL, STATUSES,
+module.exports = {CATALOG_VERSION, FARE_VERSION, RATE_CARDS, rateCard, OPTIONS, OPTION_ORDER, FEES, POLICY, BANDS, BAND_NAMES, ACTIVE, FINAL, STATUSES,
   ATTENTION_REASONS, FLIGHT_STATUSES, SUPPORT_REASONS, SHARE_SCOPES, PROFILES, NOTIFICATION_KINDS, NOTIFICATION_STATUSES, PLACE_KINDS};

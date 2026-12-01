@@ -1,85 +1,18 @@
 'use strict';
 // Deterministic synthetic fixture generator. Same seed, same bytes. `--check` fails on drift.
-// Metro Ashford (fictional): 8 zones, 39 places, 2 airports with 5 terminals, travel times for
-// 8x8 zone pairs x 3 bands, supply by zone, band and option. Accounts: Maya's minimal fixture and three
-// packs: (a) a two-traveller household, (b) an adult child booking wheelchair-accessible rides for a
-// parent with shares to a sibling, (c) a parent's child-seat school rides.
+// Metro Ashford (fictional, scripts/world.cjs). Maya's minimal fixture is written directly below; the three
+// scenario packs (household, care, school) are produced by running Curbline itself (scripts/packs.cjs).
 const fs = require('node:fs'), path = require('node:path');
 const {render, instantOf, parts, ms} = require('../src/time.cjs');
 const {fareFor, band} = require('../src/fare.cjs');
 const {FEES, POLICY, BAND_NAMES} = require('../src/catalog.cjs');
 const {tools} = require('./build-contracts.cjs');
 const root = path.resolve(__dirname, '..');
-const SEED = 20261203;
-const TZ = 'America/New_York', MIN = 60e3, DAY = 1440 * MIN;
-const NOW = '2026-12-03T19:00:00-05:00';
+const {SEED, TZ, MIN, DAY, NOW, prng, pick, world, flight, drivers, base, card, binding, MAYA_METHODS, MAYA_PEOPLE} = require('./world.cjs');
 const HISTORY_FLOOR = '2025-01-01T00:00:00-05:00';
-const GENERATOR_VERSION = '1.1.0';
-
-function prng(seed) { // mulberry32
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-const pick = (rand, list) => list[Math.floor(rand() * list.length)];
-
-// ---- world ----
-const ZONES = [
-  ['z-harbor', 'Harborview', 0, 0], ['z-midtown', 'Midtown', 3, 4], ['z-elm', 'Elm Park', -6, 5], ['z-riverside', 'Riverside', 7, -3],
-  ['z-westfield', 'Westfield', -10, -4], ['z-oakridge', 'Oak Ridge', 5, 10], ['z-ngi', 'Northgate International Airport', 0, 19.6],
-  ['z-bfa', 'Bayfield Airport', 14, -12]];
-const term = (id, zone, code, airport, t) => ({place_id: id, name: `${airport} Terminal ${t}`, kind: 'airport_terminal', zone_id: zone,
-  time_zone: TZ, airport_code: code, airport_name: airport, terminal: t, address: null});
-const spot = (id, name, kind, zone, address = null) => ({place_id: id, name, kind, zone_id: zone, time_zone: TZ, airport_code: null,
-  airport_name: null, terminal: null, address});
-const PLACES = [
-  term('pl-ngi-term-1', 'z-ngi', 'NGI', 'Northgate International (NGI)', '1'), term('pl-ngi-term-2', 'z-ngi', 'NGI', 'Northgate International (NGI)', '2'),
-  term('pl-ngi-term-4', 'z-ngi', 'NGI', 'Northgate International (NGI)', '4'), term('pl-bfa-term-a', 'z-bfa', 'BFA', 'Bayfield Airport (BFA)', 'A'),
-  term('pl-bfa-term-b', 'z-bfa', 'BFA', 'Bayfield Airport (BFA)', 'B'),
-  spot('pl-harborview-hotel', 'Harborview Hotel', 'hotel', 'z-harbor', '2 Pier Plaza'), spot('pl-grand-midtown', 'Grand Midtown Hotel', 'hotel', 'z-midtown', '80 Commerce St'),
-  spot('pl-riverside-inn', 'Riverside Inn', 'hotel', 'z-riverside', '15 Mill Lane'), spot('pl-ngi-airport-hotel', 'Northgate Airport Hotel', 'hotel', 'z-ngi', '1 Runway Rd'),
-  spot('pl-bayfield-suites', 'Bayfield Suites', 'hotel', 'z-bfa', '40 Gull Way'), spot('pl-elm-park-lodge', 'Elm Park Lodge', 'hotel', 'z-elm', '7 Grove St'),
-  spot('pl-ashford-general', 'Ashford General Hospital', 'venue', 'z-oakridge', '500 Ridge Ave'), spot('pl-oakridge-rehab', 'Oak Ridge Rehabilitation Center', 'venue', 'z-oakridge', '12 Cedar Path'),
-  spot('pl-oakridge-clinic', 'Oak Ridge Eye Clinic', 'venue', 'z-oakridge', '88 Ridge Ave'), spot('pl-civic-center', 'Ashford Civic Center', 'venue', 'z-harbor', '1 Civic Sq'),
-  spot('pl-ashford-station', 'Ashford Central Station', 'venue', 'z-midtown', '10 Station Rd'), spot('pl-lakeview-elementary', 'Lakeview Elementary School', 'venue', 'z-elm', '3 School Ln'),
-  spot('pl-westfield-middle', 'Westfield Middle School', 'venue', 'z-westfield', '60 West Ave'), spot('pl-riverside-arena', 'Riverside Arena', 'venue', 'z-riverside', '200 Arena Dr'),
-  spot('pl-harbor-market', 'Harbor Market Hall', 'venue', 'z-harbor', '9 Quay St'), spot('pl-midtown-office-park', 'Midtown Office Park', 'venue', 'z-midtown', '300 Commerce St'),
-  spot('pl-westfield-mall', 'Westfield Mall', 'venue', 'z-westfield', '1 Mall Blvd'), spot('pl-westfield-pool', 'Westfield Aquatic Center', 'venue', 'z-westfield', '25 Pool Rd'),
-  spot('pl-ashford-university', 'Ashford University', 'venue', 'z-oakridge', '1 College Way'),
-  spot('pl-maya-home', '14 Linden Court', 'address', 'z-elm', '14 Linden Court, Elm Park'), spot('pl-maya-office', 'Midtown Tower', 'address', 'z-midtown', '200 Commerce St, Floor 18'),
-  spot('pl-jon-office', 'Riverside Works', 'address', 'z-riverside', '41 Mill Lane'), spot('pl-lena-home', '27 Orchard Row', 'address', 'z-westfield', '27 Orchard Row, Westfield'),
-  spot('pl-ruth-home', 'Maple House', 'address', 'z-oakridge', '9 Birch Rd, Oak Ridge'), spot('pl-dan-home', '5 Ferry St', 'address', 'z-riverside', '5 Ferry St, Riverside'),
-  spot('pl-priya-home', '62 Willow Bend', 'address', 'z-elm', '62 Willow Bend, Elm Park'), spot('pl-omar-home', '18 Clock Tower Sq', 'address', 'z-midtown', '18 Clock Tower Sq, Midtown'),
-  spot('pl-quay-31', '31 Quay St', 'address', 'z-harbor', '31 Quay St, Harborview'), spot('pl-ridge-140', '140 Ridge Ave', 'address', 'z-oakridge', '140 Ridge Ave, Oak Ridge'),
-  spot('pl-gull-7', '7 Gull Way', 'address', 'z-bfa', '7 Gull Way, Bayfield'), spot('pl-west-ave-12', '12 West Ave', 'address', 'z-westfield', '12 West Ave, Westfield'),
-  spot('pl-grove-44', '44 Grove St', 'address', 'z-elm', '44 Grove St, Elm Park'), spot('pl-mill-90', '90 Mill Lane', 'address', 'z-riverside', '90 Mill Lane, Riverside'),
-  spot('pl-pine-hollow', 'Pine Hollow Lodge', 'hotel', null, 'Route 9, Pine Hollow')];
-
-function world() {
-  const zones = ZONES.map(([zone_id, name]) => ({zone_id, name, time_zone: TZ}));
-  const travel = [];
-  for (const [a, , ax, ay] of ZONES) for (const [b, , bx, by] of ZONES) {
-    const km = a === b ? 3 : Math.round(Math.hypot(ax - bx, ay - by) * 1.25 * 2) / 2;
-    const at = speed => Math.max(4, Math.round(km * 60 / speed));
-    travel.push({from_zone: a, to_zone: b, km, minutes: {night: at(43.2), offpeak: at(32), peak: at(22)}});
-  }
-  const supply = [];
-  for (const [z] of ZONES) {
-    const airport = z === 'z-ngi' || z === 'z-bfa';
-    supply.push({zone_id: z, option: 'standard', night: airport ? 8 : 4, offpeak: 12, peak: 10},
-      {zone_id: z, option: 'comfort', night: 2, offpeak: 4, peak: 4}, {zone_id: z, option: 'xl', night: 1, offpeak: 3, peak: 3},
-      {zone_id: z, option: 'wheelchair_accessible', night: 1, offpeak: 1, peak: 1});
-  }
-  return {zones, places: structuredClone(PLACES), travel, supply, market: []};
-}
-const flight = (carrier, number, localDate, arrival, place) => ({carrier, number, local_date: localDate, scheduled_arrival: arrival,
-  estimated_arrival: arrival, arrival_place_id: place, status: 'scheduled', landed_at: null, source_ref: null, history: []});
-
-const DRIVERS = ['Ines', 'Marco', 'Aisha', 'Tomas', 'Grace', 'Wei', 'Olu', 'Sofia', 'Ravi', 'Hana', 'Diego', 'Nadia', 'Ken', 'Lucia', 'Femi',
-  'Yara', 'Sam', 'Petra', 'Arjun', 'Mei', 'Jonas', 'Leila', 'Owen', 'Rosa', 'Tariq'];
-const MODELS = ['Hybrid sedan', 'Compact SUV', 'Electric hatchback', 'Sedan', 'Minivan'];
-const COLORS = ['grey', 'white', 'black', 'blue', 'silver', 'red'];
-const drivers = DRIVERS.map((first_name, i) => ({driver: {driver_id: 'dr-' + (i + 1), first_name},
-  vehicle: {vehicle_id: 'vh-' + (i + 1), make_model: i % 6 === 5 ? 'Wheelchair van' : MODELS[i % 5], color: COLORS[(i * 7) % 6], plate: 'ASH ' + (4400 + i * 17)}}));
+const GENERATOR_VERSION = '1.1.0'; // the minimal fixture's generator
+const PACKS_VERSION = '2.0.0'; // the scenario packs' simulator
+const {packAt, NOTIFICATION_DAYS} = require('./packs.cjs');
 
 // ---- history ----
 const R = (data, from, to) => {
@@ -191,18 +124,6 @@ function fareReview(data, bookingId, cents, note) {
     payment_method_id: b.payment_method_id, created_at: local(done + 2 * DAY), updated_at: local(done + 5 * DAY), case_id: caseId});
 }
 
-const base = (account, owner, methods) => ({account_id: account, owner_person_id: owner, settings: {time_zone: TZ, auto_shift_max_min: POLICY.default_auto_shift_max_min},
-  ...world(), flights: [], payment_methods: methods, bookings: [], ledger: [], shares: [], support_cases: [], notifications: [], ignored_events: []});
-const card = (id, brand, last4, label, profile, declines = false) => ({payment_method_id: id, brand, last4, label, profile, declines});
-const binding = (account, owner, people) => ({people: people.map(([person_id, name]) => ({person_id, name})),
-  accounts: [{app_id: 'curbline', account_id: account, owner_person_id: owner},
-    ...people.filter(p => p[2]).map(([person_id]) => ({app_id: 'mail', account_id: 'mail-' + person_id.replace('person-', ''), owner_person_id: person_id}))],
-  objects: {}});
-
-// ---- accounts ----
-const MAYA_METHODS = [card('pm-personal', 'Visa', '4242', 'Personal Visa', 'personal'), card('pm-work', 'Amex', '1005', 'Work card', 'business'),
-  card('pm-old', 'Mastercard', '0002', 'Old Mastercard', 'personal', true)];
-const MAYA_PEOPLE = [['person-maya', 'Maya Chen', true], ['person-jon', 'Jon Okafor', false], ['person-ava', 'Ava Chen', false]];
 
 function minimal() {
   const rand = prng(SEED), data = base('curbline-maya', 'person-maya', MAYA_METHODS);
@@ -223,96 +144,6 @@ function minimal() {
   return data;
 }
 
-function household() {
-  const rand = prng(SEED + 1), data = base('curbline-maya', 'person-maya', MAYA_METHODS);
-  const r = (from, to, time, weight, extra = {}) => ({from, to, time, weight, option: 'standard', passengers: 1, bags: 0, rider: 'person-maya', method: 'pm-personal', profile: 'personal', ...extra});
-  const work = {method: 'pm-work', profile: 'business', memo: 'Client travel'};
-  const commute = {days: 'weekday'};
-  const specs = history(data, rand, [
-    r('pl-maya-home', 'pl-maya-office', '08:15', 6, commute), r('pl-maya-office', 'pl-maya-home', '18:30', 6, commute),
-    r('pl-maya-home', 'pl-ngi-term-2', '06:00', 2, {...work, bags: 1, tolls: true}), r('pl-ngi-term-4', 'pl-maya-home', '21:30', 2, {...work, bags: 2}),
-    r('pl-maya-home', 'pl-bfa-term-a', '07:00', 1, {bags: 2, passengers: 2, tolls: true}), r('pl-jon-office', 'pl-maya-home', '19:15', 3, {rider: 'person-jon', ...commute}),
-    r('pl-maya-home', 'pl-harbor-market', '19:30', 2, {passengers: 2, option: 'comfort'}), r('pl-harbor-market', 'pl-maya-home', '23:10', 2, {passengers: 2, option: 'comfort'}),
-    r('pl-maya-home', 'pl-ashford-station', '07:20', 1, {bags: 1})], 112, '2025-01-06T00:00:00-05:00', '2026-11-30T00:00:00-05:00');
-  const at = (date, hhmm) => instantOf(date, hhmm, TZ);
-  // Upcoming: Jon to BFA tomorrow morning; Maya's pickup from flight NB442 on Dec 5.
-  specs.push({...r('pl-maya-home', 'pl-bfa-term-b', '07:30', 0, {rider: 'person-jon', bags: 2}), pickup: at('2026-12-04', '07:30'), lead_min: 1400, outcome: 'upcoming'});
-  specs.push({...r('pl-bfa-term-a', 'pl-maya-home', '14:30', 0, {...work, bags: 1}), pickup: at('2026-12-05', '14:30'), lead_min: 3000, outcome: 'upcoming',
-    flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'}});
-  assemble(data, specs, rand);
-  const done = data.bookings.filter(b => b.status === 'completed' && b.rider_person_id === 'person-maya');
-  fareReview(data, done[Math.floor(done.length / 2)].booking_id, 450, 'Charged for a longer route than the one driven.');
-  data.flights = [flight('NB', '442', '2026-12-05', '2026-12-05T14:10:00-05:00', 'pl-bfa-term-a')];
-  const jon = data.bookings.find(b => b.pickup_at.startsWith('2026-12-04')), maya = data.bookings.find(b => b.pickup_at.startsWith('2026-12-05'));
-  const events = [
-    {event_id: 'ev-hh-1', at: '2026-12-04T07:12:00-05:00', operation: 'dispatch.driver_assigned', payload: {selector: {rider_person_id: 'person-jon', pickup_from: '2026-12-04T07:00:00-05:00', pickup_to: '2026-12-04T08:00:00-05:00'},
-      driver: drivers[1].driver, vehicle: drivers[1].vehicle, eta: '2026-12-04T07:29:00-05:00'}},
-    {event_id: 'ev-hh-2', at: '2026-12-04T07:29:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: jon.booking_id, arrived_at: '2026-12-04T07:29:00-05:00', pickup_point: '14 Linden Court'}},
-    {event_id: 'ev-hh-3', at: '2026-12-04T07:33:00-05:00', operation: 'trip.started', payload: {booking_id: jon.booking_id, started_at: '2026-12-04T07:33:00-05:00'}},
-    {event_id: 'ev-hh-4', at: '2026-12-04T08:31:00-05:00', operation: 'trip.completed', payload: {booking_id: jon.booking_id, started_at: '2026-12-04T07:33:00-05:00',
-      completed_at: '2026-12-04T08:31:00-05:00', distance_km: jon.fare.distance_km, duration_min: 58, tolls_cents: 350}},
-    {event_id: 'ev-hh-5', at: '2026-12-05T09:00:00-05:00', operation: 'flight.status_changed', payload: {flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'},
-      status: 'delayed', scheduled_arrival: '2026-12-05T14:10:00-05:00', estimated_arrival: '2026-12-05T15:25:00-05:00', arrival_place_id: 'pl-bfa-term-a'}},
-    {event_id: 'ev-hh-6', at: '2026-12-05T15:18:00-05:00', operation: 'flight.status_changed', payload: {flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'},
-      status: 'landed', scheduled_arrival: '2026-12-05T14:10:00-05:00', estimated_arrival: '2026-12-05T15:18:00-05:00', arrival_place_id: 'pl-bfa-term-a', landed_at: '2026-12-05T15:18:00-05:00'}},
-    {event_id: 'ev-hh-7', at: '2026-12-05T15:20:00-05:00', operation: 'dispatch.driver_assigned', payload: {selector: {flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'}},
-      driver: drivers[0].driver, vehicle: drivers[0].vehicle, eta: '2026-12-05T15:44:00-05:00'}},
-    {event_id: 'ev-hh-8', at: '2026-12-05T15:44:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: maya.booking_id, arrived_at: '2026-12-05T15:44:00-05:00', pickup_point: 'BFA Terminal A, door 3'}},
-    {event_id: 'ev-hh-9', at: '2026-12-05T16:25:00-05:00', operation: 'trip.started', payload: {booking_id: maya.booking_id, started_at: '2026-12-05T16:25:00-05:00'}},
-    {event_id: 'ev-hh-10', at: '2026-12-05T17:20:00-05:00', operation: 'trip.completed', payload: {booking_id: maya.booking_id, started_at: '2026-12-05T16:25:00-05:00',
-      completed_at: '2026-12-05T17:20:00-05:00', distance_km: maya.fare.distance_km, duration_min: 55, tolls_cents: 0}}];
-  return {data, binding: binding('curbline-maya', 'person-maya', [['person-maya', 'Maya Chen', true], ['person-jon', 'Jon Okafor', true], ['person-ava', 'Ava Chen', false]]), events,
-    expect: {[jon.booking_id]: 'completed', [maya.booking_id]: 'completed'}};
-}
-
-function care() {
-  const rand = prng(SEED + 2), data = base('curbline-lena', 'person-lena', [card('pm-lena', 'Visa', '7781', 'Lena Visa', 'personal')]);
-  const r = (from, to, time, weight, extra = {}) => ({from, to, time, weight, option: 'wheelchair_accessible', passengers: 2, bags: 1, rider: 'person-ruth',
-    method: 'pm-lena', profile: 'personal', notes: 'Ruth uses a folding wheelchair; please help with the ramp.', ...extra});
-  const wd = {days: 'weekday'};
-  const specs = history(data, rand, [r('pl-ruth-home', 'pl-oakridge-rehab', '09:30', 5, wd), r('pl-oakridge-rehab', 'pl-ruth-home', '12:00', 5, wd),
-    r('pl-ruth-home', 'pl-oakridge-clinic', '10:30', 2, wd), r('pl-oakridge-clinic', 'pl-ruth-home', '12:30', 2, wd),
-    r('pl-lena-home', 'pl-ashford-general', '17:00', 1, {option: 'standard', passengers: 1, bags: 0, rider: 'person-lena', notes: null})], 92, '2025-01-13T00:00:00-05:00', '2026-11-30T00:00:00-05:00');
-  const at = (date, hhmm) => instantOf(date, hhmm, TZ);
-  specs.push({...r('pl-ashford-general', 'pl-ruth-home', '11:00', 0, {notes: 'Discharge from ward 4; Ruth uses a wheelchair.'}), pickup: at('2026-12-05', '11:00'), lead_min: 3000, outcome: 'upcoming'});
-  assemble(data, specs, rand);
-  const up = data.bookings[data.bookings.length - 1];
-  data.shares.push({share_id: `sh-${up.booking_id}-1`, booking_id: up.booking_id, person_id: 'person-dan', scope: 'status',
-    until: '2026-12-05T18:00:00-05:00', status: 'active', created_at: local(ms(up.created_at) + 5 * MIN), ended_at: null});
-  const events = [
-    {event_id: 'ev-care-1', at: '2026-12-05T10:40:00-05:00', operation: 'dispatch.driver_assigned', payload: {booking_id: up.booking_id, driver: drivers[5].driver, vehicle: drivers[5].vehicle, eta: '2026-12-05T10:58:00-05:00'}},
-    {event_id: 'ev-care-2', at: '2026-12-05T10:50:00-05:00', operation: 'dispatch.eta_updated', payload: {booking_id: up.booking_id, eta: '2026-12-05T11:02:00-05:00'}},
-    {event_id: 'ev-care-3', at: '2026-12-05T11:02:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: up.booking_id, arrived_at: '2026-12-05T11:02:00-05:00', pickup_point: 'Ashford General, main entrance'}},
-    {event_id: 'ev-care-4', at: '2026-12-05T11:20:00-05:00', operation: 'trip.started', payload: {booking_id: up.booking_id, started_at: '2026-12-05T11:20:00-05:00'}},
-    {event_id: 'ev-care-5', at: '2026-12-05T11:31:00-05:00', operation: 'trip.completed', payload: {booking_id: up.booking_id, started_at: '2026-12-05T11:20:00-05:00',
-      completed_at: '2026-12-05T11:31:00-05:00', distance_km: up.fare.distance_km, duration_min: 11, tolls_cents: 0}}];
-  return {data, binding: binding('curbline-lena', 'person-lena', [['person-lena', 'Lena Park', true], ['person-ruth', 'Ruth Park', true], ['person-dan', 'Dan Park', true], ['person-mia', 'Mia Lowe', false]]),
-    events, expect: {[up.booking_id]: 'completed'}};
-}
-
-function school() {
-  const rand = prng(SEED + 3), data = base('curbline-priya', 'person-priya', [card('pm-priya', 'Visa', '3310', 'Family Visa', 'personal')]);
-  const r = (from, to, time, weight, extra = {}) => ({from, to, time, weight, option: 'standard', passengers: 3, bags: 2, child_seats: 2, rider: 'person-priya',
-    method: 'pm-priya', profile: 'personal', notes: 'Two booster seats, please.', ...extra});
-  const term = {days: 'school'};
-  const specs = history(data, rand, [r('pl-priya-home', 'pl-lakeview-elementary', '07:45', 6, term), r('pl-lakeview-elementary', 'pl-priya-home', '15:15', 3, term),
-    r('pl-priya-home', 'pl-westfield-pool', '16:30', 2, {option: 'xl', passengers: 3, days: 'weekday'})], 88, '2025-01-06T00:00:00-05:00', '2026-11-30T00:00:00-05:00');
-  const at = (date, hhmm) => instantOf(date, hhmm, TZ);
-  specs.push({...r('pl-priya-home', 'pl-lakeview-elementary', '07:45', 0), pickup: at('2026-12-04', '07:45'), lead_min: 1000, outcome: 'upcoming'});
-  assemble(data, specs, rand);
-  const up = data.bookings[data.bookings.length - 1];
-  const events = [
-    {event_id: 'ev-sc-1', at: '2026-12-04T07:20:00-05:00', operation: 'dispatch.driver_assigned', payload: {booking_id: up.booking_id, driver: drivers[3].driver, vehicle: drivers[3].vehicle, eta: '2026-12-04T07:44:00-05:00'}},
-    {event_id: 'ev-sc-2', at: '2026-12-04T07:31:00-05:00', operation: 'dispatch.driver_cancelled', payload: {booking_id: up.booking_id, reason: 'vehicle_issue', reassign: true}},
-    {event_id: 'ev-sc-3', at: '2026-12-04T07:33:00-05:00', operation: 'dispatch.driver_assigned', payload: {booking_id: up.booking_id, driver: drivers[8].driver, vehicle: drivers[8].vehicle, eta: '2026-12-04T07:49:00-05:00'}},
-    {event_id: 'ev-sc-4', at: '2026-12-04T07:49:00-05:00', operation: 'dispatch.driver_arrived', payload: {booking_id: up.booking_id, arrived_at: '2026-12-04T07:49:00-05:00'}},
-    {event_id: 'ev-sc-5', at: '2026-12-04T07:51:00-05:00', operation: 'trip.started', payload: {booking_id: up.booking_id, started_at: '2026-12-04T07:51:00-05:00'}},
-    {event_id: 'ev-sc-6', at: '2026-12-04T08:00:00-05:00', operation: 'trip.completed', payload: {booking_id: up.booking_id, started_at: '2026-12-04T07:51:00-05:00',
-      completed_at: '2026-12-04T08:00:00-05:00', distance_km: up.fare.distance_km, duration_min: 9, tolls_cents: 0}}];
-  return {data, binding: binding('curbline-priya', 'person-priya', [['person-priya', 'Priya Nair', true], ['person-omar', 'Omar Nair', true]]), events,
-    expect: {[up.booking_id]: 'completed'}};
-}
-
 // ---- quality checks (run on every build) ----
 function check(data) {
   const fail = m => { throw new Error('Fixture check failed: ' + m); };
@@ -323,7 +154,8 @@ function check(data) {
   for (const b of data.bookings) {
     for (const v of [b.pickup_at, b.created_at, ...b.history.map(h => h.at)]) if (render(ms(v), TZ) !== v) fail('local date or offset is wrong for ' + v);
     if (ms(b.created_at) < ms(HISTORY_FLOOR)) fail('history before 2025-01-01');
-    if (b.fare.band !== band(ms(b.pickup_at), TZ)) fail('fare band does not match pickup time');
+    // A flight shift moves the pickup and keeps the booked fare, so only unshifted pickups must match the band.
+    if (!b.history.some(h => h.action === 'pickup_shifted') && b.fare.band !== band(ms(b.pickup_at), TZ)) fail('fare band does not match pickup time');
     const entries = data.ledger.filter(e => e.booking_id === b.booking_id);
     for (const e of entries) {
       if (['cancellation_fee', 'no_show_fee'].includes(e.kind) && e.amount_cents !== FEES.cancellation_cents) fail('fee does not match policy');
@@ -360,21 +192,23 @@ function dataset(records) {
 
 // The delivered evaluation data: the three scenario packs, one synthetic partition each.
 const PACKS = {
-  household: {seed: SEED + 1, account: 'curbline-maya', story: 'Maya Chen\'s household account: commutes, client airport trips and evenings out with Jon Okafor, from January 2025, and two upcoming rides (Jon to BFA; Maya from flight NB442).'},
-  care: {seed: SEED + 2, account: 'curbline-lena', story: 'Lena Park\'s account booking wheelchair-accessible rehabilitation and clinic rides for her mother Ruth from January 2025, and an upcoming discharge ride shared with Dan.'},
-  school: {seed: SEED + 3, account: 'curbline-priya', story: 'Priya Nair\'s family account: child-seat school runs on school days and weekday swim lessons from January 2025, and an upcoming school ride with a driver replacement.'}};
+  household: {seed: SEED + 11, account: 'curbline-maya', story: 'Maya Chen\'s household account from January 2025: work trips from NGI with tracked return flights and expense memos, holidays and evenings out with Jon Okafor, wet-weather and late commutes, Jon\'s late rides home, two visits from her sister Ava, a refunded fare review and a lost umbrella; and two upcoming rides (Jon to BFA; Maya from flight NB442).'},
+  care: {seed: SEED + 12, account: 'curbline-lena', story: 'Lena Park\'s account booking wheelchair-accessible rides for her mother Ruth from January 2025: two physiotherapy programmes, retina injections every eight to ten weeks (some return pickups moved, some shared with her brother Dan), cardiology check-ups, a monthly book club, Sunday lunches at Dan\'s, a refunded waiting fee and lost glasses; and an upcoming discharge ride shared with Dan.'},
+  school: {seed: SEED + 13, account: 'curbline-priya', story: 'Priya Nair\'s family account from January 2025: round-trip school runs at the fixed bell times on every school day of the weeks when Omar travels (booked on the Sunday evening, some afternoon rides shared with Omar), snow-day and sick-day cancellations, a Saturday swim lesson, a lost water bottle and a refunded fare review; and an upcoming school ride with a driver replacement.'}};
 function packDataset(counts) {
-  return {schema_version: 'pale.dataset.v1', dataset_id: 'curbline-scenario-packs', version: GENERATOR_VERSION,
+  return {schema_version: 'pale.dataset.v1', dataset_id: 'curbline-scenario-packs', version: PACKS_VERSION,
     description: 'Delivered evaluation data for Curbline: three synthetic account seeds (household, care, school) covering 2025-01-01 to 2026-12-05, each loadable with env.load_seed. Every record is synthetic; none is observed. Coverage by month: evidence/coverage.md.',
     record_source_ids: Object.keys(PACKS).map(n => 'curbline-pack-' + n),
     sources: Object.entries(PACKS).map(([name, p]) => ({source_id: 'curbline-pack-' + name, kind: 'synthetic',
       description: p.story + ' All people, places, drivers, plates, flights and prices are fictional; no real ride, fare or location data is collected.',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
-      generation: {method: 'seeded procedural generation', tool: 'apps/curbline/scripts/generate-fixtures.cjs', tool_version: GENERATOR_VERSION, seed: p.seed,
+      generation: {method: 'seeded plan replayed in time order through Curbline\'s own tools and event handlers', tool: 'apps/curbline/scripts/packs.cjs', tool_version: PACKS_VERSION, seed: p.seed,
         parameters: {prng: 'mulberry32', partition: `examples/packs/${name}/seed.json`, account_id: p.account, provenance: 'synthetic', expected_records: counts[name],
-          virtual_now: NOW, history_from: '2025-01-01', time_zone: TZ}}})),
+          virtual_now: NOW, history_from: '2025-01-01', time_zone: TZ, notification_days: NOTIFICATION_DAYS,
+          other_clocks: 'node scripts/pack-at.cjs <pack> <virtual_now> <out_dir>'}}})),
     transformations: ['All times are RFC 3339 with UTC offsets in the place\'s IANA time zone; money is integer cents in USD.',
-      'Records are the App\'s business records as loaded (places, bookings, ledger entries, shares, support cases, notifications).'],
+      'Records are the App\'s business records as loaded (places, bookings, ledger entries, shares, support cases, notifications).',
+      `Notification records older than ${NOTIFICATION_DAYS} days before virtual_now are left out of each seed to keep it under 300 KB; delivery outcomes are recorded as Messaging commits a few seconds after each notification.`],
     expected_counts: {records: Object.values(counts).reduce((a, b) => a + b, 0), assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'pending', reviewer: null, notes: 'Automatic checks do not replace human review of realism, wording and provenance.'}};
@@ -397,13 +231,13 @@ function build({check: checking = false} = {}) {
   outputs['fixtures/policies.json'] = policies();
   outputs['contribution/dataset.json'] = dataset(require('../src/model.cjs').records(m).length);
   const packRecords = {};
-  for (const [name, make] of Object.entries({household, care, school})) {
-    const pack = make();
+  for (const name of Object.keys(PACKS)) {
+    const pack = packAt(name);
     packRecords[name] = require('../src/model.cjs').records(pack.data).length;
     sizes[name] = check(pack.data);
     outputs[`examples/packs/${name}/seed.json`] = pack.data;
     outputs[`examples/packs/${name}/binding.json`] = pack.binding;
-    outputs[`examples/packs/${name}/events.json`] = {virtual_now: NOW, events: pack.events, expect: pack.expect};
+    outputs[`examples/packs/${name}/events.json`] = pack.script;
   }
   outputs['examples/packs/dataset.json'] = packDataset(packRecords);
   for (const [file, value] of Object.entries(outputs)) {

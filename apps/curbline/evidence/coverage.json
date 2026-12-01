@@ -1,5 +1,5 @@
 {
-  "scope": "Environment dataset coverage: the delivered evaluation data (examples/packs/dataset.json, curbline-scenario-packs 1.1.0)",
+  "scope": "Environment dataset coverage: the delivered evaluation data (examples/packs/dataset.json, curbline-scenario-packs 2.0.0)",
   "window": {
     "from": "2025-01-01",
     "to": "2026-12-31"
@@ -14,14 +14,14 @@
   },
   "excluded": {
     "places": "reference data for the Metro Ashford map, with no occurrence date",
-    "flights": "not business records in plugin.records; they hold the status of flights for upcoming pickups"
+    "flights": "not business records in plugin.records; they hold the status of tracked flights for past and upcoming pickups"
   },
   "invalid_or_missing_dates": "none (a record without a valid date fails the count)",
   "dataset": {
     "file": "examples/packs/dataset.json",
-    "sha256": "4cc1b008baba1f7cb25ae2a2628b940da15ef81e29218015dd828cd7c871ddc0",
-    "expected_records": 828,
-    "loaded_records": 828
+    "sha256": "01f1938f65cf81b32f983e373b777b29adee7ba41823f62e72d7dca0d47fb919",
+    "expected_records": 892,
+    "loaded_records": 892
   },
   "sources": [
     {
@@ -29,181 +29,183 @@
       "role": "evaluation",
       "provenance": "synthetic",
       "file": "examples/packs/household/seed.json",
-      "sha256": "793a70c8b7c5494a97f2896fb6c5c0c8ed6024f59ea6bb5e814669ea67cb7fd2",
-      "bytes": 290112,
+      "sha256": "2e7dc2b122fe39df886009d53b877022ee26a836e6d581e3a492db446eedd034",
+      "bytes": 276353,
       "account_id": "curbline-maya",
       "virtual_now": "2026-12-03T19:00:00-05:00",
-      "loaded_records": 324,
+      "loaded_records": 277,
       "excluded_places": 39,
-      "records": 285,
+      "records": 238,
       "out_of_window": 0,
-      "distinct_dates": 173,
-      "earliest": "2025-01-06",
+      "distinct_dates": 101,
+      "earliest": "2025-01-08",
       "latest": "2026-12-05",
       "scheduled_after_virtual_now": 2,
       "by_collection": {
-        "bookings": 114,
-        "ledger": 170,
-        "support_cases": 1
+        "bookings": 82,
+        "ledger": 132,
+        "support_cases": 2,
+        "shares": 5,
+        "notifications": 17
       },
       "empty_months": [],
       "longest_gap_days": {
-        "days": 18,
-        "from": "2025-02-19",
-        "to": "2025-03-10"
+        "days": 40,
+        "from": "2025-04-19",
+        "to": "2025-05-30"
       },
       "by_month": {
         "2025-01": {
-          "records": 23,
-          "dates": 12
+          "records": 10,
+          "dates": 3
         },
         "2025-02": {
-          "records": 16,
-          "dates": 9
+          "records": 14,
+          "dates": 6
         },
         "2025-03": {
           "records": 6,
-          "dates": 4
+          "dates": 3
         },
         "2025-04": {
-          "records": 13,
-          "dates": 8
-        },
-        "2025-05": {
           "records": 8,
           "dates": 5
         },
+        "2025-05": {
+          "records": 2,
+          "dates": 1
+        },
         "2025-06": {
+          "records": 18,
+          "dates": 7
+        },
+        "2025-07": {
+          "records": 8,
+          "dates": 4
+        },
+        "2025-08": {
+          "records": 14,
+          "dates": 2
+        },
+        "2025-09": {
           "records": 7,
           "dates": 5
         },
-        "2025-07": {
-          "records": 13,
-          "dates": 11
-        },
-        "2025-08": {
-          "records": 10,
-          "dates": 8
-        },
-        "2025-09": {
-          "records": 8,
-          "dates": 6
-        },
         "2025-10": {
-          "records": 12,
-          "dates": 7
+          "records": 18,
+          "dates": 8
         },
         "2025-11": {
-          "records": 14,
-          "dates": 11
-        },
-        "2025-12": {
-          "records": 8,
-          "dates": 4
-        },
-        "2026-01": {
-          "records": 14,
-          "dates": 7
-        },
-        "2026-02": {
-          "records": 11,
-          "dates": 4
-        },
-        "2026-03": {
-          "records": 9,
-          "dates": 6
-        },
-        "2026-04": {
-          "records": 13,
-          "dates": 7
-        },
-        "2026-05": {
           "records": 18,
-          "dates": 10
-        },
-        "2026-06": {
-          "records": 16,
-          "dates": 12
-        },
-        "2026-07": {
-          "records": 8,
-          "dates": 6
-        },
-        "2026-08": {
-          "records": 11,
-          "dates": 6
-        },
-        "2026-09": {
-          "records": 14,
           "dates": 8
         },
-        "2026-10": {
-          "records": 19,
-          "dates": 9
+        "2025-12": {
+          "records": 6,
+          "dates": 3
         },
-        "2026-11": {
+        "2026-01": {
+          "records": 11,
+          "dates": 5
+        },
+        "2026-02": {
+          "records": 5,
+          "dates": 1
+        },
+        "2026-03": {
+          "records": 16,
+          "dates": 8
+        },
+        "2026-04": {
+          "records": 7,
+          "dates": 4
+        },
+        "2026-05": {
+          "records": 5,
+          "dates": 3
+        },
+        "2026-06": {
+          "records": 3,
+          "dates": 2
+        },
+        "2026-07": {
+          "records": 7,
+          "dates": 2
+        },
+        "2026-08": {
+          "records": 7,
+          "dates": 5
+        },
+        "2026-09": {
           "records": 10,
           "dates": 5
         },
+        "2026-10": {
+          "records": 9,
+          "dates": 3
+        },
+        "2026-11": {
+          "records": 22,
+          "dates": 5
+        },
         "2026-12": {
-          "records": 4,
+          "records": 7,
           "dates": 3
         }
       },
       "samples": [
         {
           "booking_id": "bk-1",
-          "pickup_at": "2025-01-06T22:15:00-05:00",
-          "route": "Northgate International (NGI) Terminal 4 → 14 Linden Court",
-          "option": "standard",
-          "outcome": "completed airport",
-          "fare": "$41.40 (night: base $3.00, distance $21.45 for 19.5 km, time $9.45 for 27 min, booking fee $2.50, airport fee $5.00)",
-          "ledger": "hold/fare $41.40 captured"
-        },
-        {
-          "booking_id": "bk-3",
-          "pickup_at": "2025-01-16T08:00:00-05:00",
+          "pickup_at": "2025-01-08T08:15:00-05:00",
           "route": "14 Linden Court → Midtown Tower",
           "option": "standard",
-          "outcome": "completed",
-          "fare": "$29.00 (peak: base $3.00, distance $12.65 for 11.5 km, time $10.85 for 31 min, booking fee $2.50)",
-          "ledger": "hold/fare $29.00 captured"
-        },
-        {
-          "booking_id": "bk-5",
-          "pickup_at": "2025-01-23T19:30:00-05:00",
-          "route": "Riverside Works → 14 Linden Court",
-          "option": "standard",
           "outcome": "cancelled",
-          "fare": "$39.00 (offpeak: base $3.00, distance $20.90 for 19 km, time $12.60 for 36 min, booking fee $2.50)",
-          "ledger": "hold/fare $39.00 released"
+          "fare": "$38.98 (peak: base $2.75, distance $11.50 for 11.5 km, time $9.61 for 31 min, booking fee $2.00)",
+          "ledger": "hold/fare $38.98 released; charge/cancellation_fee $10.00 charged"
         },
         {
-          "booking_id": "bk-7",
-          "pickup_at": "2025-01-30T07:00:00-05:00",
-          "route": "14 Linden Court → Bayfield Airport (BFA) Terminal A",
-          "option": "standard",
-          "outcome": "cancelled airport",
-          "fare": "$78.30 (peak: base $3.00, distance $36.30 for 33 km, time $31.50 for 90 min, booking fee $2.50, airport fee $5.00)",
-          "ledger": "hold/fare $78.30 released; charge/cancellation_fee $10.00 charged"
-        },
-        {
-          "booking_id": "bk-9",
-          "pickup_at": "2025-01-30T18:15:00-05:00",
+          "booking_id": "bk-2",
+          "pickup_at": "2025-01-08T18:25:00-05:00",
           "route": "Midtown Tower → 14 Linden Court",
           "option": "standard",
+          "outcome": "completed",
+          "fare": "$25.86 (peak: base $2.75, distance $11.50 for 11.5 km, time $9.61 for 31 min, booking fee $2.00)",
+          "ledger": "hold/fare $25.86 captured; charge/tip $4.00 charged"
+        },
+        {
+          "booking_id": "bk-6",
+          "pickup_at": "2025-02-11T05:35:00-05:00",
+          "route": "14 Linden Court → Northgate International (NGI) Terminal 2",
+          "option": "standard",
+          "outcome": "completed airport",
+          "fare": "$37.12 (night: base $2.75, distance $19.50 for 19.5 km, time $8.37 for 27 min, booking fee $2.00, airport fee $4.50)",
+          "ledger": "hold/fare $37.12 captured; charge/toll $3.25 charged"
+        },
+        {
+          "booking_id": "bk-10",
+          "pickup_at": "2025-03-04T07:30:00-05:00",
+          "route": "14 Linden Court → Midtown Tower",
+          "option": "standard",
           "outcome": "completed, late start",
-          "fare": "$29.00 (peak: base $3.00, distance $12.65 for 11.5 km, time $10.85 for 31 min, booking fee $2.50)",
-          "ledger": "hold/fare $29.00 captured; charge/wait_fee $2.50 charged"
+          "fare": "$25.86 (peak: base $2.75, distance $11.50 for 11.5 km, time $9.61 for 31 min, booking fee $2.00)",
+          "ledger": "hold/fare $25.86 captured; charge/wait_fee $3.50 charged"
         },
         {
           "booking_id": "bk-12",
-          "pickup_at": "2025-02-14T06:45:00-05:00",
+          "pickup_at": "2025-04-08T05:45:00-04:00",
           "route": "14 Linden Court → Northgate International (NGI) Terminal 2",
           "option": "standard",
           "outcome": "completed, late start airport",
-          "fare": "$50.50 (peak: base $3.00, distance $21.45 for 19.5 km, time $18.55 for 53 min, booking fee $2.50, airport fee $5.00)",
-          "ledger": "hold/fare $50.50 captured; charge/wait_fee $3.50 charged; charge/toll $3.50 charged"
+          "fare": "$37.12 (night: base $2.75, distance $19.50 for 19.5 km, time $8.37 for 27 min, booking fee $2.00, airport fee $4.50)",
+          "ledger": "hold/fare $37.12 captured; charge/wait_fee $3.00 charged"
+        },
+        {
+          "booking_id": "bk-16",
+          "pickup_at": "2025-06-05T18:00:00-04:00",
+          "route": "Northgate International (NGI) Terminal 4 → 14 Linden Court",
+          "option": "standard",
+          "outcome": "cancelled airport",
+          "fare": "$45.18 (peak: base $2.75, distance $19.50 for 19.5 km, time $16.43 for 53 min, booking fee $2.00, airport fee $4.50)",
+          "ledger": "hold/fare $45.18 released"
         }
       ]
     },
@@ -212,163 +214,159 @@
       "role": "evaluation",
       "provenance": "synthetic",
       "file": "examples/packs/care/seed.json",
-      "sha256": "626e56f4b1048c16fd2fdc3063b62a9c3a159c5c7b4094ff955dfd6177905355",
-      "bytes": 243219,
+      "sha256": "2401a215309be00137ad72877aa1d96db642758c5f75c1074eb36c527b52ae58",
+      "bytes": 281903,
       "account_id": "curbline-lena",
       "virtual_now": "2026-12-03T19:00:00-05:00",
-      "loaded_records": 259,
-      "excluded_places": 39,
-      "records": 220,
+      "loaded_records": 311,
+      "excluded_places": 42,
+      "records": 269,
       "out_of_window": 0,
-      "distinct_dates": 148,
-      "earliest": "2025-01-22",
+      "distinct_dates": 95,
+      "earliest": "2025-01-12",
       "latest": "2026-12-05",
       "scheduled_after_virtual_now": 1,
       "by_collection": {
-        "bookings": 93,
-        "ledger": 126,
-        "shares": 1
+        "bookings": 85,
+        "ledger": 168,
+        "support_cases": 2,
+        "shares": 7,
+        "notifications": 7
       },
-      "empty_months": [],
+      "empty_months": [
+        "2025-07",
+        "2026-01"
+      ],
       "longest_gap_days": {
-        "days": 26,
-        "from": "2025-07-03",
-        "to": "2025-07-30"
+        "days": 46,
+        "from": "2025-04-09",
+        "to": "2025-05-26"
       },
       "by_month": {
         "2025-01": {
-          "records": 4,
-          "dates": 4
+          "records": 23,
+          "dates": 7
         },
         "2025-02": {
-          "records": 15,
+          "records": 22,
           "dates": 9
         },
         "2025-03": {
-          "records": 11,
-          "dates": 8
+          "records": 25,
+          "dates": 10
         },
         "2025-04": {
-          "records": 9,
-          "dates": 5
+          "records": 4,
+          "dates": 2
         },
         "2025-05": {
-          "records": 2,
+          "records": 6,
           "dates": 2
         },
         "2025-06": {
-          "records": 24,
-          "dates": 11
+          "records": 3,
+          "dates": 2
         },
         "2025-07": {
-          "records": 4,
-          "dates": 4
+          "records": 0,
+          "dates": 0
         },
         "2025-08": {
-          "records": 6,
-          "dates": 5
+          "records": 14,
+          "dates": 4
         },
         "2025-09": {
-          "records": 6,
-          "dates": 4
-        },
-        "2025-10": {
-          "records": 7,
-          "dates": 4
-        },
-        "2025-11": {
-          "records": 11,
-          "dates": 7
-        },
-        "2025-12": {
-          "records": 15,
-          "dates": 10
-        },
-        "2026-01": {
-          "records": 8,
+          "records": 29,
           "dates": 8
         },
+        "2025-10": {
+          "records": 27,
+          "dates": 12
+        },
+        "2025-11": {
+          "records": 6,
+          "dates": 2
+        },
+        "2025-12": {
+          "records": 14,
+          "dates": 5
+        },
+        "2026-01": {
+          "records": 0,
+          "dates": 0
+        },
         "2026-02": {
-          "records": 10,
-          "dates": 4
+          "records": 13,
+          "dates": 5
         },
         "2026-03": {
-          "records": 8,
-          "dates": 7
+          "records": 10,
+          "dates": 3
         },
         "2026-04": {
-          "records": 15,
-          "dates": 10
+          "records": 5,
+          "dates": 1
         },
         "2026-05": {
           "records": 6,
-          "dates": 4
+          "dates": 2
         },
         "2026-06": {
-          "records": 6,
-          "dates": 4
+          "records": 19,
+          "dates": 7
         },
         "2026-07": {
-          "records": 10,
-          "dates": 8
+          "records": 3,
+          "dates": 1
         },
         "2026-08": {
           "records": 10,
-          "dates": 9
+          "dates": 3
         },
         "2026-09": {
-          "records": 9,
-          "dates": 7
+          "records": 3,
+          "dates": 1
         },
         "2026-10": {
-          "records": 7,
-          "dates": 6
+          "records": 12,
+          "dates": 5
         },
         "2026-11": {
-          "records": 14,
-          "dates": 6
+          "records": 9,
+          "dates": 2
         },
         "2026-12": {
-          "records": 3,
+          "records": 6,
           "dates": 2
         }
       },
       "samples": [
         {
           "booking_id": "bk-1",
-          "pickup_at": "2025-01-23T11:45:00-05:00",
-          "route": "Oak Ridge Rehabilitation Center → Maple House",
+          "pickup_at": "2025-01-14T09:25:00-05:00",
+          "route": "Maple House → Oak Ridge Rehabilitation Center",
           "option": "wheelchair_accessible",
           "outcome": "completed",
-          "fare": "$10.90 (offpeak: base $3.00, distance $3.30 for 3 km, time $2.10 for 6 min, booking fee $2.50)",
-          "ledger": "hold/fare $10.90 captured"
+          "fare": "$10.23 (peak: base $2.75, distance $3.00 for 3 km, time $2.48 for 8 min, booking fee $2.00)",
+          "ledger": "hold/fare $10.23 captured; charge/tip $2.00 charged"
         },
         {
-          "booking_id": "bk-9",
-          "pickup_at": "2025-03-20T12:45:00-04:00",
-          "route": "Oak Ridge Rehabilitation Center → Maple House",
+          "booking_id": "bk-3",
+          "pickup_at": "2025-01-21T09:25:00-05:00",
+          "route": "Maple House → Oak Ridge Rehabilitation Center",
           "option": "wheelchair_accessible",
           "outcome": "completed, late start",
-          "fare": "$10.90 (offpeak: base $3.00, distance $3.30 for 3 km, time $2.10 for 6 min, booking fee $2.50)",
-          "ledger": "hold/fare $10.90 captured; charge/wait_fee $2.00 charged"
+          "fare": "$10.23 (peak: base $2.75, distance $3.00 for 3 km, time $2.48 for 8 min, booking fee $2.00)",
+          "ledger": "hold/fare $10.23 captured; charge/wait_fee $1.00 charged"
         },
         {
-          "booking_id": "bk-16",
-          "pickup_at": "2025-05-06T11:30:00-04:00",
-          "route": "Oak Ridge Rehabilitation Center → Maple House",
+          "booking_id": "bk-25",
+          "pickup_at": "2025-04-09T10:05:00-04:00",
+          "route": "Maple House → Midtown Heart & Vascular",
           "option": "wheelchair_accessible",
           "outcome": "cancelled",
-          "fare": "$10.90 (offpeak: base $3.00, distance $3.30 for 3 km, time $2.10 for 6 min, booking fee $2.50)",
-          "ledger": "hold/fare $10.90 released"
-        },
-        {
-          "booking_id": "bk-23",
-          "pickup_at": "2025-06-17T12:45:00-04:00",
-          "route": "Oak Ridge Rehabilitation Center → Maple House",
-          "option": "wheelchair_accessible",
-          "outcome": "rider_no_show",
-          "fare": "$10.90 (offpeak: base $3.00, distance $3.30 for 3 km, time $2.10 for 6 min, booking fee $2.50)",
-          "ledger": "hold/fare $10.90 released; charge/no_show_fee $10.00 charged; charge/wait_fee $5.00 charged"
+          "fare": "$17.40 (offpeak: base $2.75, distance $8.00 for 8 km, time $4.65 for 15 min, booking fee $2.00)",
+          "ledger": "hold/fare $17.40 released"
         }
       ]
     },
@@ -377,156 +375,171 @@
       "role": "evaluation",
       "provenance": "synthetic",
       "file": "examples/packs/school/seed.json",
-      "sha256": "042c000e08716e65bd3b912f438b02bb1ba5452e080bf7b9abe091fed3d2ea13",
-      "bytes": 231047,
+      "sha256": "53dc131198a583ccec0a975c0585e4fa588ce19116fe4b45c40da2b537d0e570",
+      "bytes": 275926,
       "account_id": "curbline-priya",
       "virtual_now": "2026-12-03T19:00:00-05:00",
-      "loaded_records": 245,
+      "loaded_records": 304,
       "excluded_places": 39,
-      "records": 206,
+      "records": 265,
       "out_of_window": 0,
-      "distinct_dates": 144,
-      "earliest": "2025-01-08",
+      "distinct_dates": 50,
+      "earliest": "2025-01-26",
       "latest": "2026-12-04",
-      "scheduled_after_virtual_now": 1,
+      "scheduled_after_virtual_now": 2,
       "by_collection": {
-        "bookings": 89,
-        "ledger": 117
+        "bookings": 82,
+        "ledger": 135,
+        "support_cases": 2,
+        "shares": 13,
+        "notifications": 33
       },
       "empty_months": [
-        "2026-06",
-        "2026-08"
+        "2025-02",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-12",
+        "2026-02",
+        "2026-04",
+        "2026-05",
+        "2026-07",
+        "2026-08",
+        "2026-09"
       ],
       "longest_gap_days": {
-        "days": 61,
-        "from": "2026-07-02",
-        "to": "2026-09-02"
+        "days": 204,
+        "from": "2025-03-14",
+        "to": "2025-10-05"
       },
       "by_month": {
         "2025-01": {
-          "records": 9,
-          "dates": 8
+          "records": 29,
+          "dates": 6
         },
         "2025-02": {
-          "records": 17,
-          "dates": 11
-        },
-        "2025-03": {
-          "records": 11,
-          "dates": 7
-        },
-        "2025-04": {
-          "records": 13,
-          "dates": 8
-        },
-        "2025-05": {
-          "records": 16,
-          "dates": 9
-        },
-        "2025-06": {
-          "records": 4,
-          "dates": 4
-        },
-        "2025-07": {
-          "records": 2,
-          "dates": 2
-        },
-        "2025-08": {
-          "records": 2,
-          "dates": 2
-        },
-        "2025-09": {
-          "records": 16,
-          "dates": 8
-        },
-        "2025-10": {
-          "records": 14,
-          "dates": 9
-        },
-        "2025-11": {
-          "records": 7,
-          "dates": 7
-        },
-        "2025-12": {
-          "records": 11,
-          "dates": 8
-        },
-        "2026-01": {
-          "records": 8,
-          "dates": 6
-        },
-        "2026-02": {
-          "records": 18,
-          "dates": 13
-        },
-        "2026-03": {
-          "records": 2,
-          "dates": 2
-        },
-        "2026-04": {
-          "records": 16,
-          "dates": 11
-        },
-        "2026-05": {
-          "records": 6,
-          "dates": 6
-        },
-        "2026-06": {
           "records": 0,
           "dates": 0
         },
+        "2025-03": {
+          "records": 28,
+          "dates": 6
+        },
+        "2025-04": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-05": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-06": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-07": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-08": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-09": {
+          "records": 0,
+          "dates": 0
+        },
+        "2025-10": {
+          "records": 31,
+          "dates": 6
+        },
+        "2025-11": {
+          "records": 28,
+          "dates": 6
+        },
+        "2025-12": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-01": {
+          "records": 27,
+          "dates": 6
+        },
+        "2026-02": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-03": {
+          "records": 29,
+          "dates": 6
+        },
+        "2026-04": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-05": {
+          "records": 0,
+          "dates": 0
+        },
+        "2026-06": {
+          "records": 6,
+          "dates": 2
+        },
         "2026-07": {
-          "records": 2,
-          "dates": 1
+          "records": 0,
+          "dates": 0
         },
         "2026-08": {
           "records": 0,
           "dates": 0
         },
         "2026-09": {
-          "records": 13,
-          "dates": 8
+          "records": 0,
+          "dates": 0
         },
         "2026-10": {
-          "records": 8,
+          "records": 29,
           "dates": 6
         },
         "2026-11": {
-          "records": 9,
-          "dates": 6
+          "records": 33,
+          "dates": 2
         },
         "2026-12": {
-          "records": 2,
-          "dates": 2
+          "records": 25,
+          "dates": 4
         }
       },
       "samples": [
         {
           "booking_id": "bk-1",
-          "pickup_at": "2025-01-09T08:00:00-05:00",
+          "pickup_at": "2025-01-27T07:40:00-05:00",
           "route": "62 Willow Bend → Lakeview Elementary School",
           "option": "standard",
           "outcome": "completed",
-          "fare": "$11.60 (peak: base $3.00, distance $3.30 for 3 km, time $2.80 for 8 min, booking fee $2.50)",
-          "ledger": "hold/fare $11.60 captured"
+          "fare": "$10.23 (peak: base $2.75, distance $3.00 for 3 km, time $2.48 for 8 min, booking fee $2.00)",
+          "ledger": "hold/fare $10.23 captured; charge/tip $1.53 charged"
         },
         {
-          "booking_id": "bk-5",
-          "pickup_at": "2025-02-07T14:45:00-05:00",
-          "route": "Lakeview Elementary School → 62 Willow Bend",
-          "option": "standard",
-          "outcome": "completed, late start",
-          "fare": "$10.90 (offpeak: base $3.00, distance $3.30 for 3 km, time $2.10 for 6 min, booking fee $2.50)",
-          "ledger": "hold/fare $10.90 captured; charge/wait_fee $4.00 charged"
-        },
-        {
-          "booking_id": "bk-20",
-          "pickup_at": "2025-04-16T15:30:00-04:00",
+          "booking_id": "bk-6",
+          "pickup_at": "2025-01-29T15:15:00-05:00",
           "route": "Lakeview Elementary School → 62 Willow Bend",
           "option": "standard",
           "outcome": "cancelled",
-          "fare": "$10.90 (offpeak: base $3.00, distance $3.30 for 3 km, time $2.10 for 6 min, booking fee $2.50)",
-          "ledger": "hold/fare $10.90 released"
+          "fare": "$9.61 (offpeak: base $2.75, distance $3.00 for 3 km, time $1.86 for 6 min, booking fee $2.00)",
+          "ledger": "hold/fare $9.61 released"
+        },
+        {
+          "booking_id": "bk-13",
+          "pickup_at": "2025-03-11T07:40:00-04:00",
+          "route": "62 Willow Bend → Lakeview Elementary School",
+          "option": "standard",
+          "outcome": "completed, late start",
+          "fare": "$10.23 (peak: base $2.75, distance $3.00 for 3 km, time $2.48 for 8 min, booking fee $2.00)",
+          "ledger": "hold/fare $10.23 captured; charge/wait_fee $0.50 charged"
         }
       ]
     },
@@ -684,120 +697,121 @@
     }
   ],
   "global": {
-    "records": 711,
+    "records": 772,
     "out_of_window": 0,
-    "distinct_dates": 366,
-    "earliest": "2025-01-06",
+    "distinct_dates": 214,
+    "earliest": "2025-01-08",
     "latest": "2026-12-05",
-    "scheduled_after_virtual_now": 4,
+    "scheduled_after_virtual_now": 5,
     "by_collection": {
-      "bookings": 296,
-      "ledger": 413,
-      "support_cases": 1,
-      "shares": 1
+      "bookings": 249,
+      "ledger": 435,
+      "support_cases": 6,
+      "shares": 25,
+      "notifications": 57
     },
     "empty_months": [],
     "longest_gap_days": {
-      "days": 9,
-      "from": "2025-05-06",
-      "to": "2025-05-16"
+      "days": 36,
+      "from": "2025-04-19",
+      "to": "2025-05-26"
     },
     "by_month": {
       "2025-01": {
-        "records": 36,
-        "dates": 15
-      },
-      "2025-02": {
-        "records": 48,
-        "dates": 21
-      },
-      "2025-03": {
-        "records": 28,
-        "dates": 16
-      },
-      "2025-04": {
-        "records": 35,
-        "dates": 17
-      },
-      "2025-05": {
-        "records": 26,
-        "dates": 14
-      },
-      "2025-06": {
-        "records": 35,
-        "dates": 14
-      },
-      "2025-07": {
-        "records": 19,
-        "dates": 16
-      },
-      "2025-08": {
-        "records": 18,
-        "dates": 12
-      },
-      "2025-09": {
-        "records": 30,
-        "dates": 15
-      },
-      "2025-10": {
-        "records": 33,
-        "dates": 16
-      },
-      "2025-11": {
-        "records": 32,
-        "dates": 18
-      },
-      "2025-12": {
-        "records": 34,
-        "dates": 18
-      },
-      "2026-01": {
-        "records": 30,
-        "dates": 16
-      },
-      "2026-02": {
-        "records": 39,
-        "dates": 16
-      },
-      "2026-03": {
-        "records": 19,
-        "dates": 14
-      },
-      "2026-04": {
-        "records": 44,
-        "dates": 21
-      },
-      "2026-05": {
-        "records": 30,
-        "dates": 15
-      },
-      "2026-06": {
-        "records": 22,
-        "dates": 15
-      },
-      "2026-07": {
-        "records": 20,
-        "dates": 14
-      },
-      "2026-08": {
-        "records": 21,
+        "records": 62,
         "dates": 13
       },
-      "2026-09": {
+      "2025-02": {
         "records": 36,
-        "dates": 17
+        "dates": 13
       },
-      "2026-10": {
-        "records": 34,
-        "dates": 16
+      "2025-03": {
+        "records": 59,
+        "dates": 15
       },
-      "2026-11": {
-        "records": 33,
+      "2025-04": {
+        "records": 12,
+        "dates": 7
+      },
+      "2025-05": {
+        "records": 8,
+        "dates": 3
+      },
+      "2025-06": {
+        "records": 21,
+        "dates": 9
+      },
+      "2025-07": {
+        "records": 8,
+        "dates": 4
+      },
+      "2025-08": {
+        "records": 28,
+        "dates": 6
+      },
+      "2025-09": {
+        "records": 36,
+        "dates": 12
+      },
+      "2025-10": {
+        "records": 76,
+        "dates": 18
+      },
+      "2025-11": {
+        "records": 52,
         "dates": 14
       },
-      "2026-12": {
-        "records": 9,
+      "2025-12": {
+        "records": 20,
+        "dates": 8
+      },
+      "2026-01": {
+        "records": 38,
+        "dates": 9
+      },
+      "2026-02": {
+        "records": 18,
+        "dates": 5
+      },
+      "2026-03": {
+        "records": 55,
+        "dates": 15
+      },
+      "2026-04": {
+        "records": 12,
+        "dates": 5
+      },
+      "2026-05": {
+        "records": 11,
+        "dates": 5
+      },
+      "2026-06": {
+        "records": 28,
+        "dates": 10
+      },
+      "2026-07": {
+        "records": 10,
         "dates": 3
+      },
+      "2026-08": {
+        "records": 17,
+        "dates": 8
+      },
+      "2026-09": {
+        "records": 13,
+        "dates": 6
+      },
+      "2026-10": {
+        "records": 50,
+        "dates": 12
+      },
+      "2026-11": {
+        "records": 64,
+        "dates": 9
+      },
+      "2026-12": {
+        "records": 38,
+        "dates": 5
       }
     }
   }
