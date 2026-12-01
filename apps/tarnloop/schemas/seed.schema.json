@@ -1,0 +1,1082 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:tarnloop:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "athlete_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "time_zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "default_visibility": {
+          "enum": [
+            "everyone",
+            "followers",
+            "only_me"
+          ]
+        },
+        "default_hide": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "route",
+              "start_time",
+              "heart_rate"
+            ]
+          },
+          "maxItems": 3
+        },
+        "follow_approval": {
+          "enum": [
+            "required",
+            "open"
+          ]
+        },
+        "hidden_zones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "zone_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "place_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "maxItems": 28,
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "zone_id",
+              "name",
+              "place_ids"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        }
+      },
+      "required": [
+        "athlete_id",
+        "time_zone",
+        "default_visibility",
+        "default_hide",
+        "follow_approval",
+        "hidden_zones"
+      ],
+      "additionalProperties": false
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "place_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "area": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "place_id",
+          "name",
+          "area"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "athletes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "athlete_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "clubs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "maxItems": 10
+          },
+          "person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "athlete_id",
+          "name",
+          "clubs",
+          "person_id"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "followers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "athlete_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "x_status": {
+            "enum": [
+              "pending",
+              "accepted",
+              "declined",
+              "withdrawn",
+              "removed",
+              "left"
+            ]
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "earlier": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "requested_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "ended_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "outcome": {
+                  "enum": [
+                    "declined",
+                    "withdrawn",
+                    "removed",
+                    "left"
+                  ]
+                }
+              },
+              "required": [
+                "requested_at",
+                "ended_at",
+                "outcome"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 50
+          }
+        },
+        "required": [
+          "athlete_id",
+          "x_status",
+          "requested_at",
+          "updated_at",
+          "earlier"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "activities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "activity_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "sport": {
+            "enum": [
+              "run",
+              "ride",
+              "swim",
+              "hike",
+              "strength"
+            ]
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "elapsed_s": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 172800
+          },
+          "moving_s": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 172800
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "elevation_gain_m": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avg_heart_rate": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 30,
+                "maximum": 240
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "start_place_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "end_place_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "route_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "private_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "visibility": {
+            "enum": [
+              "everyone",
+              "followers",
+              "only_me"
+            ]
+          },
+          "hide": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "route",
+                "start_time",
+                "heart_rate"
+              ]
+            },
+            "maxItems": 3
+          },
+          "source": {
+            "enum": [
+              "device",
+              "manual"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "activity_id",
+          "sport",
+          "started_at",
+          "elapsed_s",
+          "moving_s",
+          "distance_m",
+          "elevation_gain_m",
+          "avg_heart_rate",
+          "start_place_id",
+          "end_place_id",
+          "route_name",
+          "title",
+          "description",
+          "private_note",
+          "visibility",
+          "hide",
+          "source",
+          "created_at",
+          "updated_at",
+          "superseded_by",
+          "deleted_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "companions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "activity_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "athlete_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "x_status": {
+            "enum": [
+              "invited",
+              "accepted",
+              "declined",
+              "removed"
+            ]
+          },
+          "copy_held": {
+            "type": "boolean"
+          },
+          "invited_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "activity_id",
+          "athlete_id",
+          "x_status",
+          "copy_held",
+          "invited_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tag_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "athlete_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "their_activity": {
+            "type": "object",
+            "properties": {
+              "sport": {
+                "enum": [
+                  "run",
+                  "ride",
+                  "swim",
+                  "hike",
+                  "strength"
+                ]
+              },
+              "local_date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "start_place_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "sport",
+              "local_date",
+              "title",
+              "start_place_id"
+            ],
+            "additionalProperties": false
+          },
+          "x_status": {
+            "enum": [
+              "pending",
+              "accepted",
+              "declined",
+              "withdrawn"
+            ]
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "tag_id",
+          "athlete_id",
+          "their_activity",
+          "x_status",
+          "received_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "comments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "comment_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "activity_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "athlete_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "x_status": {
+            "enum": [
+              "posted",
+              "removed"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "comment_id",
+          "activity_id",
+          "athlete_id",
+          "text",
+          "x_status",
+          "created_at",
+          "removed_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "challenges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "sports": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "run",
+                "ride",
+                "swim",
+                "hike",
+                "strength"
+              ]
+            },
+            "maxItems": 5,
+            "minItems": 1
+          },
+          "metric": {
+            "enum": [
+              "distance_m",
+              "moving_s",
+              "elevation_gain_m",
+              "count"
+            ]
+          },
+          "goal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "has_leaderboard": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "name",
+          "sports",
+          "metric",
+          "goal",
+          "starts_at",
+          "ends_at",
+          "has_leaderboard",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "participations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "challenge_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "x_status": {
+            "enum": [
+              "joined",
+              "left"
+            ]
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "challenge_id",
+          "x_status",
+          "joined_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "notifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notification_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "activity.synced",
+              "activity.superseded",
+              "follower.requested",
+              "follower.joined",
+              "comment.received",
+              "tag.received",
+              "tag.answered",
+              "challenge.published"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "athlete_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "activity_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tag_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "challenge_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "notification_id",
+          "kind",
+          "at",
+          "athlete_id",
+          "activity_id",
+          "comment_id",
+          "tag_id",
+          "challenge_id",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "ignored_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "operation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "reason": {
+            "enum": [
+              "no_matching_activity",
+              "not_visible_to_commenter",
+              "no_open_invitation",
+              "no_matching_follower",
+              "already_following",
+              "no_matching_comment",
+              "no_matching_tag"
+            ]
+          }
+        },
+        "required": [
+          "event_id",
+          "at",
+          "operation",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "enum": [
+              "agent",
+              "event"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "object_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "replaced": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "view_before": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "view_after": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "widened": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "narrowed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "redirected_from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ignored_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_matching_activity",
+                  "not_visible_to_commenter",
+                  "no_open_invitation",
+                  "no_matching_follower",
+                  "already_following",
+                  "no_matching_comment",
+                  "no_matching_tag"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "at",
+          "actor",
+          "action",
+          "object_id",
+          "request_id",
+          "event_id",
+          "replaced",
+          "view_before",
+          "view_after",
+          "widened",
+          "narrowed",
+          "redirected_from",
+          "ignored_reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    },
+    "counters": {
+      "type": "object",
+      "properties": {
+        "activity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "comment": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "notification": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "activity",
+        "comment",
+        "notification"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "account_id",
+    "account",
+    "places",
+    "athletes",
+    "followers",
+    "activities",
+    "companions",
+    "tags",
+    "comments",
+    "challenges",
+    "participations",
+    "notifications",
+    "ignored_events",
+    "log",
+    "counters"
+  ],
+  "additionalProperties": false
+}
