@@ -58,7 +58,7 @@ After a deliberate source update, review the dependency changes, record their re
 | `context/permissions.yaml` | `system_instructions`, the text every session starts with. The `apps` list is checked against the workspace. |
 | `context/user/script.json` | Opening messages of later sessions and the reply rules. |
 | `context/user/persona.json` | The user's name, for the "… writes:" line. |
-| `environment/` | Copied, except `workspace/`. The `Dockerfile` must install Node.js and `sudo`, copy `pale/` and `pale-task/`, and run `install.sh`. |
+| `environment/` | Copied except `workspace/` and `task-apps/`. The `Dockerfile` must install Node.js and `sudo`, copy `pale/` and `pale-task/`, and run `install.sh`. Task App packages are relocated under `pale/task-apps/`. |
 | `environment/workspace/meta.json` | The list of Apps and the starting time. |
 | `environment/workspace/<app>/` | `seed.json`, `binding.json`, `policies.json`, and for file contents `catalog.json`, `dataset.json` and `assets/`. Packed into one `env.load_seed` payload per App. |
 | `environment/task-apps/<app-id>/` | Optional complete task-scoped App package. The adapter copies it into the runtime registry after checking its identity, version, synthetic-only capabilities and confined package paths. The standard Core loader then validates its tools, schemas, fixtures and dependencies. |

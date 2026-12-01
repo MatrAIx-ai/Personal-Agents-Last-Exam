@@ -154,6 +154,18 @@ function plan(task) {
   }
   need(!meta.runtime || !meta.runtime.registry || meta.runtime.registry === 'apps.registry.json',
     'environment/workspace/meta.json: the runtime registry must be apps.registry.json');
+  const baseRegistry = JSON.parse(fs.readFileSync(path.join(REPO, 'apps.registry.json'), 'utf8'));
+  const registeredApps = new Map((baseRegistry.apps || []).map((item) => [item.app_id, item]));
+  for (const app of meta.apps || []) {
+    if (app.package_dir) {
+      need(!registeredApps.has(app.app_id), `task App ${app.app_id} would shadow a registered App`);
+    } else {
+      const entry = registeredApps.get(app.app_id);
+      need(Boolean(entry), `App ${app.app_id} is not registered; use package_dir for a task-local App`);
+      if (entry) need(entry.version === app.version,
+        `App ${app.app_id} version ${app.version} does not match registry version ${entry.version}`);
+    }
+  }
   for (const entry of permissions.apps || []) {
     need(apps.includes(entry.app), `context/permissions.yaml: App "${entry.app}" is not in meta.json`);
     need(fs.existsSync(confined(task.dir, entry.policies || '')), `context/permissions.yaml: policies file not found for ${entry.app}`);

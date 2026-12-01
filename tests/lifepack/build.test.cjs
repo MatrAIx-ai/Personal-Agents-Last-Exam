@@ -269,3 +269,40 @@ test('task-scoped App packages reject mismatched identity and package path trave
   }
 });
 
+test('task-local App capabilities cannot enable real delivery', (t) => {
+  const { root, task, out } = fixture(t);
+  const added = addTaskApp(root, task);
+  const manifestFile = path.join(added.packageDir, 'app.json');
+  const manifest = read(manifestFile);
+  manifest.capabilities.real_delivery = true;
+  write(manifestFile, manifest);
+  refresh(root);
+  const result = build(task, out);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /synthetic-only, non-delivery capabilities/);
+  assert.equal(fs.existsSync(out), false);
+});
+
+test('built-in App versions must match the pinned registry before output is created', (t) => {
+  const { root, task, out } = fixture(t);
+  const metaFile = path.join(task, 'environment/workspace/meta.json');
+  const meta = read(metaFile);
+  meta.apps[0].version = '9.9.9';
+  write(metaFile, meta);
+  refresh(root);
+  const result = build(task, out);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /does not match registry version/);
+  assert.equal(fs.existsSync(out), false);
+});
+
+test('task-local App source bytes remain covered by the LifePack file manifest', (t) => {
+  const { root, task, out } = fixture(t);
+  const added = addTaskApp(root, task);
+  fs.appendFileSync(path.join(added.packageDir, 'plugin.cjs'), '\n// unmanifested mutation\n');
+  const result = build(task, out);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /manifest|hash/i);
+  assert.equal(fs.existsSync(out), false);
+});
+
