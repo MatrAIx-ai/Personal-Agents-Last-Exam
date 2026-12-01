@@ -83,7 +83,7 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 .bn-band{display:flex;flex-wrap:wrap;gap:4px 14px;background:#eef6f2;color:#24493d;border-radius:10px;padding:10px 12px;font-size:13px}.bn-band strong{font-weight:700}
 .bn-band.due{background:#e7effc;color:#24426f}
 .bn-total{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;font-size:15px;font-weight:700}
-.bn-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.bn-table th{font-size:11px;text-align:left;color:var(--muted);font-weight:600;background:#f6f7fa;padding:8px 10px}.bn-table td{padding:9px 10px;border-bottom:1px solid #f0f2f6}
+.bn-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.bn-table th,.bn-table td{overflow-wrap:normal;word-break:normal}.bn-table th{font-size:11px;text-align:left;color:var(--muted);font-weight:600;background:#f6f7fa;padding:8px 10px}.bn-table td{padding:9px 10px;border-bottom:1px solid #f0f2f6}
 .bn-actionbar{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 18px}.bn-actionbar button{font-weight:600;padding:10px 16px}
 .bn-cal{display:grid;gap:14px}.bn-month h4{font-size:13px;margin:0 0 6px}
 .bn-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
@@ -119,7 +119,8 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
  .bn-head h2.bn-kidname{display:none}
  .bn-item>.bn-badge{justify-self:start}.bn-page{padding:18px 16px 36px}.bn-head h2{font-size:21px}.bn-card{padding:14px}.bn-item{grid-template-columns:minmax(0,1fr)}.bn-item .bn-buttons{justify-content:flex-start}
  .bn-attention .bn-item{grid-template-columns:auto minmax(0,1fr)}.bn-attention .bn-item .bn-buttons{grid-column:1/-1}.bn-attention .bn-item .bn-buttons button{flex:1}
- .bn-item.lead{grid-template-columns:auto minmax(0,1fr)}.bn-item.lead .bn-buttons{grid-column:2/-1}
+ .bn-item.lead{grid-template-columns:auto minmax(0,1fr)}.bn-item.lead .bn-buttons,.bn-item.lead>.bn-badge{grid-column:2/-1}
+ .bn-table{font-size:12px}.bn-table th,.bn-table td{padding:7px 6px}
  .bn-today small{display:none}.bn-cell{min-height:40px;padding:3px 4px}.bn-nrow .bn-act{margin-left:0}
  .bn-actionbar button{flex:1 1 100%}
  .bn-item.bn-tx{grid-template-columns:minmax(0,1fr) auto}.bn-item.bn-tx .bn-buttons{flex-direction:column;align-items:flex-end;gap:2px}
@@ -249,7 +250,7 @@ const PLAIN={invalid_arguments:'Some details are not in the expected format. Che
  stale_version:'Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Close this and the page shows the latest details.',
  permission_denied:'This session can only view the account; nothing was sent.'};
 // App refusals already say what happened; a few get the next step a parent can take.
-const NEXT={restricted_person:' Nothing was saved. Please contact the school office about this person.',not_permitted:' Nothing was sent.',too_late:' Nothing was sent; please call the school office instead.'};
+const NEXT={conflict:' Nothing was sent.',restricted_person:' Nothing was saved. Please contact the school office about this person.',not_permitted:' Nothing was sent.',too_late:' Nothing was sent; please call the school office instead.'};
 // A refusal without a code comes from the page's own request: either no answer arrived (the request
 // may still have been applied, and an unchanged retry is applied only once) or the Host turned the
 // request down (for example an ended session), which a retry from this page will not fix.
@@ -259,8 +260,10 @@ const plainError=(code,text)=>PLAIN[code]||(NEXT[code]?text+NEXT[code]:null)||(c
 // The shared form clears the message text when it is sent again but keeps data-code, so an empty
 // message is left alone; each new message is rewritten once.
 new MutationObserver(()=>{for(const e of document.querySelectorAll('dialog .form-error[data-code]')){
- if(!e.textContent||e.textContent===e.dataset.shown)continue;const plain=plainError(e.dataset.code,e.textContent);
- if(plain){e.dataset.shown=plain;e.textContent=plain;}}})
+ if(!e.textContent||e.textContent===e.dataset.shown)continue;
+ // Times in the App's messages are 24-hour ("07:00"); the page shows them as a parent reads a clock.
+ const plain=(plainError(e.dataset.code,e.textContent)??e.textContent).replace(/\b([01][0-9]|2[0-3]):([0-5][0-9])\b/g,m=>clock(m));
+ if(plain!==e.textContent){e.dataset.shown=plain;e.textContent=plain;}}})
  .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-code']});
 // The status line shows a write's outcome or an error as a banner; the routine "saved" line after a
 // plain refresh is not shown.
@@ -479,7 +482,7 @@ function attentionItems(ui){
    button(r?'Review and sign':'Sign form',()=>go(ui,'forms',{form:f.id,intent:{view:'forms',kind:'answer',form:f.id,child:k.id}}),true)));
  a.kids.forEach((k,i)=>{const acct=a.lunch[i];if(!acct?.below_threshold)return;
   const need=acct.low_balance_threshold_cents-acct.balance_cents,pol=k.school_id===a.school.school.id?a.school.school.policy:null;
-  items.push(item('lunch','k-warn',first(k.display_name)+'’s lunch balance is '+money(acct.balance_cents),'Under your '+money(acct.low_balance_threshold_cents)+' alert · add at least '+money(Math.max(need,pol?.topup_min_cents||0))+(pol?' · top-ups '+money(pol.topup_min_cents)+'–'+money(pol.topup_max_cents):''),null,
+  items.push(item('lunch','k-warn',first(k.display_name)+'’s lunch balance is '+money(acct.balance_cents),'Under your '+money(acct.low_balance_threshold_cents)+' alert by '+money(need)+(pol?' · top-ups from '+money(pol.topup_min_cents)+' to '+money(pol.topup_max_cents):''),null,
    can(k,'can_pay')?button('Add money',()=>go(ui,'lunch',{child:k.id,intent:{view:'lunch',kind:'topup',child:k.id}}),true):button('Open lunch',()=>go(ui,'lunch',{child:k.id}))));});
  for(const r of a.attendance.filter(r=>r.explanation==='unexplained')){const k=a.kids.find(x=>x.id===r.child_id);
   items.push(item('alert','k-bad',kidName(a,r.child_id)+' marked '+ATT[r.status][0].toLowerCase()+' today','The school has no report from a guardian.',null,
@@ -629,7 +632,7 @@ function formView(ui){
  }));
  const fee=f.fee_cents>0?el('section',{class:'bn-card'},el('h3',{},'Payment'),el('div',{class:'bn-band due'},f.accepting_answers?'Please pay by '+when(f.due_at,{weekday:'long',month:'long'}):'Closed '+when(f.due_at,{weekday:'long',month:'long'})),
   el('table',{class:'bn-table'},el('thead',{},el('tr',{},el('th',{},'Item'),el('th',{},'Price'),el('th',{},'Child'),el('th',{},'Status'))),
-   el('tbody',{},rows.map(({k,r,state})=>el('tr',{},el('td',{},f.title+' fee'),el('td',{},money(f.fee_cents)),el('td',{},first(k.display_name)),el('td',{},r?.paid_cents&&state!=='withdrawn'?'Paid '+money(r.paid_cents):state==='withdrawn'&&r?.paid_cents?'Refunded':'Charged when signed')))))):null;
+   el('tbody',{},rows.map(({k,r,state})=>el('tr',{},el('td',{},f.title+' fee'),el('td',{},money(f.fee_cents)),el('td',{},first(k.display_name)),el('td',{},r?.paid_cents&&state!=='withdrawn'?'Paid '+money(r.paid_cents):state==='withdrawn'&&r?.payment_ids?.length?'Refunded':'Charged when signed')))))):null;
  return el('article',{class:'bn-page','data-form-id':f.id},el('header',{class:'bn-head'},el('div',{},el('span',{class:'kicker'},FORM_KIND[f.kind]+' · '+(a.kids.find(k=>k.school_id===f.school_id)?.school_name||'School')),el('h2',{},f.title),
    el('p',{},(f.accepting_answers?'Due '+when(f.due_at,{weekday:'short'}):'Closed '+when(f.due_at))+(f.event_date?' · event '+longDay(f.event_date):'')+' · version '+f.version)),el('span',{class:'bn-badge '+tag[1],'data-form-state':''},tag[0])),
   mineToDo.length?el('div',{class:'bn-actionbar'},mineToDo.map(x=>button(x.label,()=>answerSheet(ui,a,f,x.k,x.r),true))):null,

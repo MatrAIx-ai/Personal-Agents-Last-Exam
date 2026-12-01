@@ -99,6 +99,13 @@ async function run() {
     check('Hostile text is shown as text and never executed', (await p.textContent(row)).includes('<img src=x') && !(await p.$(row + ' img, ' + row + ' b')) && !(await p.evaluate(() => window.__bellnoteXss)));
     check('Success is announced in a visible banner', (await p.textContent('#status')) === 'Report sent to the school.' && await p.isVisible('#status'));
     check('The calendar marks the reported day ahead and the report says until when it can be cancelled', (await p.getAttribute('.bn-cell[data-date="2026-11-18"]', 'class')).includes('reported') && (await p.textContent(row)).includes('You can cancel until Wed 8:30 AM'));
+    await p.click('button:has-text("Report absence or late arrival")');
+    await p.selectOption('dialog[open] [data-field=start]', '2026-11-18');
+    await p.fill('dialog[open] [data-field=reason]', 'Again');
+    await submitDialog(p);
+    const overlapText = await errorOf(p);
+    check('An overlapping report is refused in parent wording: 12-hour time and nothing sent', overlapText.code === 'conflict' && /at 7:00 AM/.test(overlapText.text) && !/07:00/.test(overlapText.text) && /Nothing was sent\./.test(overlapText.text), overlapText);
+    await p.click('dialog[open] .form-actions button:not(.primary)'); await p.waitForTimeout(100);
     await p.click(row + ' button:has-text("Cancel report")');
     await submitDialog(p); await closed(p);
     check('W1 cancel through the confirmation commits; MCP reads cancelled', (await mcp.call('bellnote.absences.list', {id: report.id})).reports[0].state === 'cancelled');
