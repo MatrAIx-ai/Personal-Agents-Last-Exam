@@ -138,7 +138,7 @@ reopen and reload. A concurrent MCP edit causes the stale browser write to fail.
 incremental evidence; not every approved GUI variant has been tested yet.
 
 `dataset/` now contains four synthetic persona partitions, 48 items, 120 jobs and
-875 linked business records, with jobs in every month of 2025–2026. Actual counts,
+967 linked business records, with jobs in every month of 2025–2026. Actual counts,
 generation choices and remaining coverage gaps are documented there. Every partition
 passes real MCP seed loading, exact Agent readback and loaded-baseline reset; see
 `evidence/mendline/dataset-import.json`. Nested business records and top-level Core

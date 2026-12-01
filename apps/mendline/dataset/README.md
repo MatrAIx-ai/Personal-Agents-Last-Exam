@@ -6,10 +6,10 @@ and Lee (librarian). Ages, incomes, possessions and histories are entirely inven
 Demographics do not select treatments; explicit item/ownership context does.
 
 Each partition contains 12 items and 30 jobs spanning all 24 months from January
-2025 to December 2026. `coverage.json` reports actual counts. The 875 linked records
-count items, parts, jobs, quotes, tickets, production records, returns, obligations
-and cases once each; history entries, notifications and specifications are not
-inflated into this total. It is not a claim of 875 distinct days or task difficulty.
+2025 to December 2026. `coverage.json` reports actual counts. The 967 linked records
+count items, parts, jobs, quotes, tickets, current and retired production records,
+returns, obligations, cases and recovery deliveries once each. History entries,
+notifications and specifications are excluded. This does not measure task difficulty.
 
 The generator executes existing business handlers for intake, quote choices,
 approval, production, return, payment and case resolution. Completed histories
@@ -20,11 +20,23 @@ its own Mail/Notes/Calendar history and exclude future events at session cutoff.
 
 The four persona documents provide distinct contextual tradeoffs and inventories.
 This release covers cancellations, declined quotes, completed repairs, replacements
-and resolved material claims, including after-start pauses with renewed approval.
+and material claims, including after-start pauses with renewed approval.
+Each profile includes a two-part repair cancelled after one part was treated,
+a remaining-work reassessment with separately retained earned charges, a settled
+refund, a claim reopened after delivery and resolved by a second recovery, and
+one unresolved missing-original claim at the December cutoff. There are 20 closed
+jobs, nine cancelled jobs and one completed-but-not-closed job per partition.
+Recovery shipments occur on distinct days; earlier receipts do not resolve a
+later reopened claim. The open claim intentionally prevents full closure.
+
+`requests.json` supplies 48 item-specific requests; these are also included in
+each persona document. They distinguish rental custody from ownership, current
+fit from historical fit, workwear from leisure clothing, and sentimental originals
+from ordinary replaceable material. These are authored preferences, not demographic
+inferences, questionnaire answers or claims about real people.
 Each partition also retains 15 carrier and 15 direct-dropoff inbound receipts;
-these receipts are additional evidence, excluded from the 875-record count above.
-Unresolved/reopened histories, after-start scope changes and fees,
-media, and detailed dataset/source quality review remain outstanding. The smoke
+these receipts are additional evidence, excluded from the 967-record count above.
+Media and detailed dataset/source quality review remain outstanding. The smoke
 fixture is separate and is not used to claim historical coverage.
 
 Validate through actual public MCP with:

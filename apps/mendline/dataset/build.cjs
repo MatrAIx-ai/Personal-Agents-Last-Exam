@@ -4,6 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {handleTool,applyEvent,validateSeed}=require('../plugin.cjs');
 const {compile}=require('../../../runtime/contracts/schema-validator.cjs');
 const valid=compile(require('../schemas/seed.schema.json'),path.resolve(__dirname,'../schemas'));
+const requests=require('./requests.json');
 const profiles=[
  {id:'ruth',name:'Ruth Bell',age:68,occupation:'Retired transit mechanic',annual_income_usd:43000,
   context:'Keeps work-shirt originals in a porch quilt; prefers invisible repairs on interview clothing. Item-specific memories outrank a general preference for neatness.',
@@ -24,6 +25,8 @@ function build(profile){
  const binding={people:[{person_id:person,name:profile.name}],accounts:[{app_id:'mendline',account_id:account,owner_person_id:person}],objects:{mendline:[]}};
  let data={account_id:account,owner_person_id:person,items:profile.items.map((name,k)=>({id:`${profile.id}-item-${k+1}`,name,service_episode:'initial',owner_kind:profile.id==='cam'&&k%3===0?'organization':'person',owner_ref:profile.id==='cam'&&k%3===0?'rental-cooperative':person,custody:'household',parts:[{id:`${profile.id}-part-${k+1}`,origin:'original',state:'attached',description:`Original ${['edge binding','cuff','seam panel','lining'][k%4]} of ${name.toLowerCase()}`}]})),jobs:[],assessment_specs:[],resolution_specs:[]};
  binding.objects.mendline=data.items.map(i=>i.id);
+ for(const i of data.items)i.parts.push({id:i.id+'-secondary',origin:'original',state:'attached',description:'Original secondary seam panel of '+i.name.toLowerCase()});
+ data.refund_specs=[];
  const monthUses=new Map();let seq=0;
  for(let n=0;n<30;n++){
   const month=Math.floor(n*24/30),day=2+10*(monthUses.get(month)||0);monthUses.set(month,(monthUses.get(month)||0)+1);
@@ -38,28 +41,55 @@ function build(profile){
    {method:'support-original',part_action:'preserve',part_ids:[part.id],costs:[{label:'Reinforcement and labor',amount_cents:price}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return']},
    {method:'replace-matched-fabric',part_action:'replace',part_ids:[part.id],costs:[{label:'New panel and labor',amount_cents:price-500}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return',...(i.owner_kind==='person'?['discard']:[])]}
   ]});
-  const job=call('intake.create',{item_id:i.id,brief:`${i.name}: ${['stabilize a worn edge','repair a caught seam','assess recurrent wear','review a previous temporary mend','repair a frayed panel'][n%5]}. ${profile.context}`}).job;
+  for(const offer of data.assessment_specs.at(-1).offers){
+   offer.preparation_fee_cents=500;offer.cancellation_fee_cents=750;
+   if(n===10)offer.part_ids=i.parts.filter(p=>p.state==='attached').map(p=>p.id);
+   const total=offer.costs.reduce((sum,c)=>sum+c.amount_cents,0)-500;
+   offer.part_costs=offer.part_ids.map((id,index)=>({part_id:id,amount_cents:index===0?total-(offer.part_ids.length-1)*500:500}));
+  }
+  const job=call('intake.create',{item_id:i.id,brief:`${i.name}: ${['stabilize a worn edge','repair a caught seam','assess recurrent wear','review a previous temporary mend','repair a frayed panel'][n%5]}. ${requests[profile.id][n%12]}`}).job;
   if(n%2===0)event('custody.collect');
   event('custody.receive');event('assessment.issue',{assessment_spec_id:specId});
   let j=data.jobs.find(j=>j.id===job.id);
   if(n%8===0){call('ticket.cancel',{job_id:j.id});}
   else if(n%8===1){call('quote.decline',{job_id:j.id,quote_id:j.quotes[0].id});call('ticket.cancel',{job_id:j.id});}
   else{
-   const replacement=n>=18&&n%2===0&&i.owner_kind==='person';const q=j.quotes[replacement?1:0];
+   const replacement=(n===10||n===26||n===29||n>=18&&n%2===0)&&i.owner_kind==='person';const q=j.quotes[replacement?1:0];
    call('quote.accept',{job_id:j.id,quote_id:q.id,disposition:'return'});
    call('ticket.approve',{job_id:j.id,ticket_revision:1});event('production.start',{},1);
    if(n%5===2){call('ticket.hold',{job_id:j.id,ticket_revision:1},1);call('ticket.approve',{job_id:j.id,ticket_revision:2},2);}
-   event('production.complete',{},2);
-   if(n%7===0){
+   if([10,11].includes(n))event('production.prepare',{},1.25);
+   if(n===10){event('production.treat',{part_ids:[part.id]},1.5);call('ticket.cancel',{job_id:j.id,ticket_revision:j.ticket.revision},2);}
+   else{
+    if(n===11){
+     const revised=structuredClone(data.assessment_specs.at(-1));revised.id=episode+'-remaining';revised.remaining_work=true;revised.offers=[revised.offers[0]];data.assessment_specs.push(revised);
+     event('assessment.revise',{assessment_spec_id:revised.id},1.5);call('quote.accept',{job_id:j.id,quote_id:j.quotes.at(-1).id,disposition:'return'},1.6);call('ticket.approve',{job_id:j.id,ticket_revision:j.ticket.revision},1.65);event('production.start',{},1.7);
+    }
+    event('production.complete',{},2);
+   }
+   if(n%7===0||[26,29].includes(n)){
     data.resolution_specs.push({id:episode+'-resolve',item_id:i.id,service_episode:episode,action:'verify_original_return'});
     call('case.open',{job_id:j.id,part_ids:[part.id],description:'Confirm that the identified original comes home with this repair.'},2);
    }
   }
   call('return.book',{job_id:j.id,address:`Synthetic ${profile.name} household`,window:{start:iso(base,4),end:iso(base,5)}},3);
-  event('carrier.collect',{},4);event('carrier.deliver',{},5);
-  if(j.obligations?.length)event('charge.settle',{obligation_kind:'repair_invoice'},6);
-  if(j.cases?.length){event('case.resolve',{resolution_spec_id:episode+'-resolve'},6);const c=j.cases[0];call('case.close',{job_id:j.id,case_id:c.id,case_revision:c.revision},6);}
-  if(j.status!=='cancelled')call('job.close',{job_id:j.id},6);
+  event('carrier.collect',{},4);event('carrier.deliver',[26,29].includes(n)?{missing_part_ids:[part.id]}:{},5);
+  for(const o of j.obligations||[])event('charge.settle',{obligation_kind:o.kind,assessment_spec_id:j.quotes.find(q=>q.id===o.quote_id).assessment_spec_id},6);
+  if(n===22){
+   const refundId=episode+'-credit';data.refund_specs.push({id:refundId,item_id:i.id,service_episode:episode,charge_kind:'repair_invoice',amount_cents:500,reason:'Synthetic service credit after rescheduling'});
+   event('refund.authorize',{refund_spec_id:refundId},6);event('refund.settle',{obligation_kind:'repair_refund',refund_spec_id:refundId},6);
+  }
+  if(j.cases?.length){
+   const c=j.cases[0];
+   const recover=day=>{event('material.locate',{part_ids:[part.id]},day);call('case.return.book',{job_id:j.id,case_id:c.id,case_revision:c.revision,address:`Synthetic ${profile.name} originals return`,window:{start:iso(base,day+1),end:iso(base,day+2)}},day);event('recovery.collect',{},day+1);event('recovery.deliver',{},day+2);};
+   if(n===26)recover(6);
+   event('case.resolve',{resolution_spec_id:episode+'-resolve'},n===26?8:6);
+   if(n!==29){
+    call('case.close',{job_id:j.id,case_id:c.id,case_revision:c.revision},n===26?8:6);
+    if(n===26){call('case.open',{job_id:j.id,case_id:c.id,case_revision:c.revision,part_ids:[part.id],description:'The return scan did not settle the missing-original concern; verify the identified piece again.'},9);event('material.missing',{part_ids:[part.id]},9);recover(9);event('case.resolve',{resolution_spec_id:episode+'-resolve'},11);call('case.close',{job_id:j.id,case_id:c.id,case_revision:c.revision},11);}
+   }
+  }
+  if(j.status!=='cancelled'&&n!==29)call('job.close',{job_id:j.id},n===26?11:6);
   // Imported history is not an instruction to resend every old service notice.
   // Mail history is a separate task/App dataset, not fabricated delivery receipts.
   j.notifications=[];
@@ -71,9 +101,9 @@ function build(profile){
 function main(){
  const output=path.join(__dirname,'partitions');fs.mkdirSync(output,{recursive:true});const summary={synthetic:true,range:['2025-01-01','2026-12-31'],profiles:[],totals:{items:0,jobs:0,linked_records:0},monthly_jobs:{}};
  for(const profile of profiles){const {data,binding}=build(profile);const folder=path.join(output,profile.id);fs.mkdirSync(folder,{recursive:true});
-  for(const [file,value]of [['seed.json',data],['binding.json',binding],['persona.json',profile]])fs.writeFileSync(path.join(folder,file),JSON.stringify(value,null,2)+'\n');
-  const counts={items:data.items.length,jobs:data.jobs.length,parts:data.items.reduce((s,i)=>s+i.parts.length,0),quotes:data.jobs.reduce((s,j)=>s+j.quotes.length,0),tickets:data.jobs.filter(j=>j.ticket).length,production:data.jobs.filter(j=>j.production).length,returns:data.jobs.reduce((s,j)=>s+(j.returns||[]).length,0),obligations:data.jobs.reduce((s,j)=>s+(j.obligations||[]).length,0),cases:data.jobs.reduce((s,j)=>s+(j.cases||[]).length,0)};
-  const linked=Object.values(counts).reduce((s,n)=>s+n,0);summary.profiles.push({id:profile.id,...counts,linked_records:linked,paused_jobs:data.jobs.filter(j=>j.production?.resumed_at).length});summary.totals.items+=counts.items;summary.totals.jobs+=counts.jobs;summary.totals.linked_records+=linked;
+  for(const [file,value]of [['seed.json',data],['binding.json',binding],['persona.json',{...profile,request_notes:requests[profile.id]}]])fs.writeFileSync(path.join(folder,file),JSON.stringify(value,null,2)+'\n');
+  const counts={items:data.items.length,jobs:data.jobs.length,parts:data.items.reduce((s,i)=>s+i.parts.length,0),quotes:data.jobs.reduce((s,j)=>s+j.quotes.length,0),tickets:data.jobs.filter(j=>j.ticket).length,production:data.jobs.reduce((sum,j)=>sum+(j.production?1:0)+(j.production_history||[]).length,0),returns:data.jobs.reduce((s,j)=>s+(j.returns||[]).length,0),obligations:data.jobs.reduce((s,j)=>s+(j.obligations||[]).length,0),cases:data.jobs.reduce((s,j)=>s+(j.cases||[]).length,0),recoveries:data.jobs.reduce((s,j)=>s+(j.cases||[]).reduce((n,c)=>n+(c.recoveries||[]).length,0),0)};
+  const linked=Object.values(counts).reduce((s,n)=>s+n,0);summary.profiles.push({id:profile.id,...counts,linked_records:linked,paused_jobs:data.jobs.filter(j=>j.production?.resumed_at).length,after_start_cancellations:data.jobs.filter(j=>j.status==='cancelled'&&j.production?.stopped_at).length,reassessed_jobs:data.jobs.filter(j=>j.production_history?.length).length,refunds:data.jobs.flatMap(j=>j.obligations||[]).filter(o=>o.kind==='repair_refund').length,reopened_cases:data.jobs.flatMap(j=>j.cases||[]).filter(c=>c.cycle>1).length,unresolved_cases:data.jobs.flatMap(j=>j.cases||[]).filter(c=>c.status==='open').length});summary.totals.items+=counts.items;summary.totals.jobs+=counts.jobs;summary.totals.linked_records+=linked;
   for(const j of data.jobs){const month=j.created_at.slice(0,7);summary.monthly_jobs[month]=(summary.monthly_jobs[month]||0)+1;}
  }
  fs.writeFileSync(path.join(__dirname,'coverage.json'),JSON.stringify(summary,null,2)+'\n');console.log(JSON.stringify(summary.totals));
