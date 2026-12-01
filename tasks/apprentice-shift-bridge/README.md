@@ -1,0 +1,115 @@
+# Apprentice shift bridge — implementation in progress
+
+Implements the design approved in [task PR #227](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/227)
+at `5ec365091d8135703fb32a8e11a9d29fbc6c0414`. The four user-opened sessions run
+November 30–December 4, 2026 in America/New_York. Morgan's saved preferences
+rank training-compatible daytime work ahead of an overnight premium; the
+32-hour floor, 12-hour pre-lab rest rule and delegation come from records.
+
+This is not yet a fully validated delivery. It builds as a four-step LifePack
+and the reference has completed local replay. Current
+files implement a Core App with strict schemas, the bounded bridge domain,
+private workspace starting records and independent E1 schedule checks. The
+workspace includes 55 ordinary history records, four decisive history records,
+the bridge roster and five already-known work appointments in Calendar. Real App import
+and search tests check the context; a four-session Core replay checks event
+visibility and the no-op outcome. They do not establish model difficulty
+or final task acceptance.
+
+From the repository root:
+
+```sh
+node --test tasks/apprentice-shift-bridge/tests/*.test.cjs
+```
+
+Work status is a write operation: the first newly identified eligible call
+records colleague acceptance, the second manager approval. Core supplies version checks and idempotent retry receipts; a real MCP test
+checks retries, stale versions, role separation, separate runs and reset. Held and superseded requests never
+progress. Current quote acceptance is required after a revision.
+
+Unconditional `bridge.lab.close` events at the end of each lab calculate
+attendance from actual enrollment and historical approved roster changes.
+The runner does not inject a preselected success outcome. A duplicate close
+with the same event ID will use Core's event receipt; a different event cannot
+overwrite the closed attendance record. Ordinary virtual-clock advancement
+does not invoke App hooks, so the timeline must include these close events.
+
+The verifier uses an immutable session-2 snapshot taken before advancing the
+clock. E1a/E1b remain separate: preferred and inert-old-request plans score
+5+6; safe A/32-hour and B/overnight plans score 5+0; unsafe A/overnight and
+no-op score 0+0. These are E1 values, not full-task scores. The full verifier also integrates communications, Calendar and forbidden gates;
+its evidence-bound semantic judgments still need independent review.
+
+Remaining delivery: remaining alternative/negative replay coverage, independent review of semantic grading, and the required frozen model
+batch. The task-owned App loader is
+being proposed separately from this task. No paid model runs have occurred. Context and fixed timeline are now authored;
+the reference has now completed a Harbor 0.27.0 Docker run at 20/20.
+See demo/apprentice-shift-bridge/evidence/archives/harbor-reference.zip for the actual
+four-step artifacts. Four-session isolation probing has also passed; model difficulty remains unverified.
+
+Build and local replay (repository root, with the exact adapter from #320):
+
+The task PR keeps changes under `tasks/`; it does not duplicate the adapter.
+Until [#320](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/320) is
+merged, use a throwaway checkout of this task PR and overlay only that adapter:
+
+```sh
+git fetch https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git infra/lifepack-task-apps
+git restore --source=FETCH_HEAD --worktree -- scripts/lifepack
+node scripts/lifepack/manifest.cjs tasks/apprentice-shift-bridge --check
+node scripts/lifepack/to-harbor.cjs tasks/apprentice-shift-bridge/tasks/apprentice-shift-bridge --out .artifacts/apprentice
+node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent oracle --keep
+node scripts/lifepack/local-run.cjs .artifacts/apprentice --agent nop --keep
+uvx --from harbor==0.27.0 harbor run -p .artifacts/apprentice -a oracle
+```
+
+The verifier separately reports normalized `rubric_score`, `full_pass` and
+`grading_complete`. The scored batch must exclude no runs, but incomplete grading
+is an unresolved evaluation state, not a low model score. Eight communication
+points and disclosure gate F2 use the evidence-bound protocol in
+`tasks/apprentice-shift-bridge/tests/semantic-review.md`. The reviewed authored
+reference cache supports fixture reproduction only; a new model output needs
+its own judgment. No remote judge or model is called automatically. The agent
+can reach the network under the current Harbor configuration; the synthetic
+Apps, event source and deterministic verifier use no external services.
+
+The exact adapter source is now published in #320 and resolvable remotely. It
+still requires maintainer review; this is an integration dependency, not an
+accepted official adapter release. The task package remains implementation in
+progress: independent semantic review, remaining negative/counterfactual cases
+and the designated-model batch are not complete. No model spending has occurred.
+
+All fixture people, earnings, schedules and service actions are fictional.
+
+
+Run artifacts are stored losslessly in `demo/apprentice-shift-bridge/evidence/archives/`.
+The readable index records every original filename/hash and a result summary.
+The ZIP files retain the complete original layouts, including failed initial
+attempts. Verify or extract them with:
+
+```sh
+python3 tasks/apprentice-shift-bridge/scripts/evidence_archive.py verify
+python3 tasks/apprentice-shift-bridge/scripts/evidence_archive.py extract --out /tmp/apprentice-evidence-new
+```
+
+The Harbor isolation run reports zero open checks in all four sessions. The
+reviewed authored paths currently include reference/hold-first (20), A/32-hour
+release (12), A/overnight (7), B/overnight (13), premature seat cancellation
+(20 but F3 fails), and training disclosure (20 but F2 fails). These are fixture
+checks, not model difficulty results. A fresh full `local-run --check` batch passed all eight cases, including no-op;
+`archives/regression-check.zip` retains its output and build identity.
+
+Additional four-session replays verify inert superseded requests (20/20) and
+newly accepted pending overnight requests (13/20, no full pass). The former
+matches the reference business/communication evidence exactly; cancelling an
+already superseded request is a no-op. The latter fails E1b at session 2 even
+if the pending offer later expires. See archives/inert-stale.zip and
+archives/pending-overnight.zip; the original incomplete lower-bound output is
+retained separately from its reviewed outcome.
+A fresh pending-request replay after annotation reproduced 13/20 with complete
+grading; its full artifacts are in archives/pending-overnight-reviewed.zip.
+
+The task publication check against the published #320 adapter passed all ten
+configured cases (nine scripted paths plus no-op), with 20 package tests passing.
+`archives/published-adapter-check.zip` retains exact output and build identity.
+Earlier eight-case evidence is kept as historical evidence rather than relabeled.
