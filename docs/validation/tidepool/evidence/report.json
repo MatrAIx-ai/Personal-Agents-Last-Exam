@@ -1,8 +1,8 @@
 {
   "schema": "tidepool.browser-acceptance.v1",
   "app_id": "tidepool",
-  "package_sha256": "3a8d8c6be5161158cb9fd7d65fe34d096cc39ddcd1afa7a47797081c4c3a2b28",
-  "package_commit": "c45386156d693cc84f19907b098bbf746c6a1bbd",
+  "package_sha256": "daf1467c53abb3065ce0b607da0e6be951fe84fd90d4830ea57ab2cd34d123e9",
+  "package_commit": "f01de08e8fc29937308a62bb2a2a22be9ef9600d",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -25,71 +25,73 @@
     "noor": "tidepool-noor",
     "kai": "tidepool-kai"
   },
-  "started_at": "2026-11-30T07:45:47.012Z",
+  "started_at": "2026-12-01T05:11:33.823Z",
   "runs": {
     "browser-tidepool-commute": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-2vu2SC"
+      "state_dir": "tidepool-web-A2DiyT"
     },
     "browser-tidepool-roadtrip": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-Unvm0c"
+      "state_dir": "tidepool-web-1hB8uh"
     },
     "browser-tidepool-kai": {
       "account": "kai",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-SR3NYX"
+      "state_dir": "tidepool-web-Ew5QeY"
     },
     "browser-tidepool-sam": {
       "account": "sam",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-pbKjaO"
+      "state_dir": "tidepool-web-NrwxT5"
     },
     "browser-tidepool-flight": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-taiL4z"
+      "state_dir": "tidepool-web-dkuY9r"
     },
     "browser-tidepool-plan": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-XZQrDf"
+      "state_dir": "tidepool-web-KgJbYk"
     },
     "browser-tidepool-more": {
       "account": "priya",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-rwMmHM"
+      "state_dir": "tidepool-web-7gCk6u"
     },
     "browser-tidepool-early": {
       "account": "priya",
       "profile": "sandbox",
-      "clock": "2025-01-03T08:30:00-08:00",
-      "state_dir": "tidepool-web-nr3sPc"
+      "clock": "2025-01-03T08:15:00-08:00",
+      "state_dir": "tidepool-web-aLsFgc"
     },
     "browser-tidepool-read-only": {
       "account": "priya",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "tidepool-web-DJZJ8h",
+      "state_dir": "tidepool-web-TVtYEC",
       "policy": "the dataset's scenario policy: the 16 read tools"
     }
   },
   "checks": [
     "The access link opens a session on Home, signed in as the bound member",
+    "Covers on Home and Your Library are drawn art (25 canvases, at least 19 colours each), with no image files or SVG",
     "W4 Your Library shows Saved tracks, every visible playlist, the saved albums and the followed shows from the Agent reads",
     "The account menu lists the family's active members from family.get, Priya first as the signed-in member",
     "W4 the playlist table lists the tracks of playlists.get in order, each with who added it",
     "W4 the header names the owner, the collaborators and the track count",
-    "W4 date added is the record's own calendar date (Apr 4, 2026 Pacific) in an Asia/Kolkata browser",
+    "W4 date added is the family's calendar date (Apr 4, 2026 Pacific) in an Asia/Kolkata browser",
+    "The Podcasts view is a cover grid of the followed shows, in follows.list order",
     "W1 the songs shown equal catalog.search's tracks, in order",
     "W1 every explicit song, and only those, has the E badge",
     "W1 the album page lists the tracks catalog.get_item returns",
@@ -97,6 +99,7 @@
     "W1 queueing a removed episode is refused as unavailable and Up Next is unchanged",
     "W2 History leads with the two kitchen-speaker sessions history.list returns",
     "W2 the speaker hint is shown as unverified",
+    "A session recorded in UTC reads in the family's zone: 7:43 PM – 8:25 PM PST under Tuesday, Nov 24, 2026",
     "W2 Continue listening leads with Field Notes 112",
     "W2 the episode page shows the position progress.get returns (31:10)",
     "The episode header reads as on the episode-page reference: date, then title, then the show, then the time left",
@@ -140,6 +143,7 @@
     "W4 Remove takes the song out of the playlist",
     "W4 the owner's settings change is saved",
     "A deep link reloads to the same playlist page",
+    "W5 the invitation form offers people by name, never an ID: those invited before and former members, not active members",
     "W5 the invitation is open and counts toward the plan's limit",
     "W5 a second invitation is refused and nothing changes",
     "W5 the accepted invitation makes Ana an active member",
@@ -153,7 +157,7 @@
     "W4 a collaborator's reorder commits",
     "W4 a collaborator changing visibility is refused as forbidden",
     "W3 the phone's storage equals devices.list",
-    "Times keep each record's offset: the check-in in PDT, the due time in PST",
+    "Times read in the family's zone: the summer check-in in PDT, the due time in PST",
     "Example 3 Clean up finds the 15 played episodes of the unfollowed shows",
     "Example 3 the whole queue is downloading to the phone",
     "Example 3 the second album before any removal is refused as storage_full and not downloaded",
@@ -171,6 +175,7 @@
     "W5 Cancel keeps the member",
     "W5 both members are removed",
     "W5 the confirmation named the impact family.get showed beforehand",
+    "The plan page shows the three plan cards with Family as the current plan",
     "W5 the preview shows the quote's start and next bill",
     "W5 the downgrade is scheduled for period end at the quoted price",
     "W5 the scheduled downgrade is revoked",
@@ -184,7 +189,8 @@
     "W2 Mark as Played and Mark as Unplayed are recorded as set_by agent",
     "W3 a single download is removed",
     "W4 a song found under the table is added at the end",
-    "W3 ↑ moves an episode up one place",
+    "W3 Move up moves an episode up one place",
+    "W3 the drag handle reorders from the keyboard",
     "W3 the first two downloads committed before the response was lost",
     "W3 the retry resends the two writes already made with the same request IDs",
     "W3 the whole queue is downloaded once",
@@ -195,6 +201,7 @@
     "S4 upnext is empty and says so",
     "S4 downloads is empty and says so",
     "S4 history is empty and says so",
+    "S4 the Podcasts library is empty and says so",
     "S5 the read-only run exposes only the 16 read tools",
     "S5 no write controls are shown, and the view-only note is",
     "S5 the song menu offers only navigation",
@@ -210,7 +217,11 @@
     "M the family plan fits a 390 px screen",
     "M the plan preview fits a 390 px screen",
     "M the Your Library fits a 390 px screen",
-    "No step shows \"null\", \"undefined\" or \"NaN\"",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "The scans covered the Notifications and History pages",
     "No unexpected console errors, CSP warnings or page errors"
   ],
   "sequences": [
@@ -218,14 +229,16 @@
       "id": "w4-library",
       "title": "Your Library and a collaborative playlist",
       "reference": {
-        "product": "Spotify",
-        "page": "Your Library sidebar and a playlist page: header block (type, name, description, owner, song count and length) and the track table (#, title with the explicit badge and artist, album, date added, duration)",
+        "product": "Spotify and Pocket Casts",
+        "page": "Your Library sidebar and a playlist page: header block (type, name, description, owner, song count and length) and the track table (#, title with the explicit badge and artist, album, date added, duration); the podcasts library as a grid of the followed shows' covers",
         "captures": [
-          "tp-spotify-playlist.png"
+          "reference-w4-01.png",
+          "reference-w3-07.jpg"
         ],
         "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
         "urls": [
-          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+          "https://pocketcasts.com/podcasts"
         ]
       },
       "steps": [
@@ -244,6 +257,14 @@
           "observed": "Collaborative playlist \"Family car songs\": P — Priya — · — with Sam, Noor and Kai — · — 6 songs, 24 min 58 sec; first row added Apr 4, 2026",
           "screenshot": "w4-library-02.png",
           "url_route": "#/playlist/pl-family-car"
+        },
+        {
+          "n": 3,
+          "action": "Click Podcasts under Your Library, then open the full Podcasts view.",
+          "expected": "A grid of the followed shows' covers, as in the Pocket Casts library.",
+          "observed": "4 shows",
+          "screenshot": "w4-library-03.png",
+          "url_route": "#/library/podcasts"
         }
       ]
     },
@@ -251,13 +272,19 @@
       "id": "w1-catalog",
       "title": "Search the catalog, open an album; a removed episode cannot be queued",
       "reference": {
-        "product": "Spotify",
-        "page": "Search results and an album page laid out like the playlist page (no search capture; the album follows the playlist capture)",
+        "product": "Spotify and Pocket Casts",
+        "page": "Search: filter chips, a top result, then results grouped by type; Podcasts & Shows lists shows, then episodes. The album page is laid out like the playlist page",
         "captures": [
-          "tp-spotify-playlist.png"
+          "reference-w1-02.jpg",
+          "reference-w1-03.jpg",
+          "reference-w1-04.jpg",
+          "reference-w4-01.png"
         ],
-        "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        "url": "https://open.spotify.com/search/field%20recordings",
         "urls": [
+          "https://open.spotify.com/search/field%20recordings",
+          "https://open.spotify.com/search/field%20recordings/podcastAndEpisodes",
+          "https://pocketcasts.com/search?q=99%25%20Invisible",
           "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
         ]
       },
@@ -293,14 +320,16 @@
       "title": "Example 1: line up the train ride, then progress and the kitchen speaker",
       "reference": {
         "product": "Pocket Casts and Apple Podcasts",
-        "page": "Up Next (Play Next, Play Last, the queue) and the episode page (date, title, show, length)",
+        "page": "Up Next (\"N episodes · total time remaining · Clear all\" above rows with a menu, play and a drag handle), the followed show with its queued markers, and the episode page (date, title, show, length)",
         "captures": [
-          "tp-pocketcasts-help-upnext.png",
-          "tp-applepodcasts-episode.png"
+          "reference-w3-02.jpg",
+          "reference-w3-05.jpg",
+          "reference-w2-01.png"
         ],
-        "url": "https://support.pocketcasts.com/knowledge-base/up-next-continuous-playback/",
+        "url": "https://pocketcasts.com/podcast/99-invisible/(id)",
         "urls": [
-          "https://support.pocketcasts.com/knowledge-base/up-next-continuous-playback/",
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
           "https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929"
         ]
       },
@@ -317,7 +346,7 @@
           "n": 2,
           "action": "Click Home; \"Starlings over the pier\" (Field Notes 112) leads Continue listening. Click it.",
           "expected": "Its page shows 31:10 of 42:00 with 10:50 left, from Priya's own listening on her earbuds on Nov 22.",
-          "observed": "FN — NOV 7, 2026 · EPISODE 112 — Starlings over the pier — Field Notes › — 11m left — · — 42 min — · — 40.3 MB — In progress — 31:10 of 42:00 · 10:50 left — From your listening, Nov 22, 2026, 8:32 AM PST. — Resume from (min:sec) — Set position",
+          "observed": "NOV 7, 2026 · EPISODE 112 — Starlings over the pier — Field Notes › — 11m left — · — 42 min — · — 40.3 MB — In progress — 31:10 of 42:00 · 10:50 left — From your listening, Nov 22, 2026, 8:38 AM PST. — Resume from (min:sec) — Set position",
           "screenshot": "ex1-commute-02.png",
           "url_route": "#/episode/ep-fieldnotes-112"
         },
@@ -333,7 +362,7 @@
           "n": 4,
           "action": "Open \"Starlings over the pier\" again, click Play Next, then open Up Next.",
           "expected": "Up Next starts with 112 (10:50 left) and then 88 (52 min); the second is done after 1:02:50 at 1×, past the 40-minute ride.",
-          "observed": "7 episodes — 5 hr 27 min left at 1× speed — Updated Nov 24, 2026, 8:25 PM PST; 1 — Field Notes — Starlings over the pier — 10:50 left of 42 min — · done after 10:50 at 1× — ↓ — Download — Remove / 2 — Harbor Hours — The floating library — 52 min — · done after 1:02:50 at 1× — ↑ — ↓ — Download — Remove",
+          "observed": "7 episodes — · — 5 hr 27 min total time remaining at 1× — · — Clear all — ↓ Download all… — Updated Nov 24, 2026, 8:25 PM PST; Starlings over the pier — Field Notes — 10:50 left of 42 min — · done after 10:50 at 1× — Nov 7 — 10:50 left — ⋯ — ↓ — ≡ / The floating library — Harbor Hours — done after 1:02:50 at 1× — Nov 24 — 52 min — ⋯ — ↓ — ≡",
           "screenshot": "ex1-commute-04.png",
           "url_route": "#/upnext"
         },
@@ -349,7 +378,7 @@
           "n": 6,
           "action": "Infra moves the clock to 21:00; click Refresh.",
           "expected": "Both read \"Downloaded on Priya's phone\" before morning; the kitchen-speaker sessions left 113 and 114 played by those sessions, unchanged by the page.",
-          "observed": "10:50 left of 42 min — · done after 10:50 at 1× — ↓ Downloaded on Priya's phone / 52 min — · done after 1:02:50 at 1× — ↓ Downloaded on Priya's phone",
+          "observed": "10:50 left of 42 min — · done after 10:50 at 1× — ↓ Downloaded on Priya's phone / done after 1:02:50 at 1× — ↓ Downloaded on Priya's phone",
           "screenshot": "ex1-commute-06.png",
           "url_route": "#/upnext"
         },
@@ -384,14 +413,16 @@
       "title": "Show settings, follow and unfollow",
       "reference": {
         "product": "Apple Podcasts and Pocket Casts",
-        "page": "Show page: header, Latest episode and Follow, the episode list with date, explicit badge, title, summary and a length pill; the show's auto-download settings",
+        "page": "Show page: header, Latest episode and Follow, the episode list with date, queued marker, title, summary and length; the show's auto-download settings (help page, the source of the rule)",
         "captures": [
-          "tp-applepodcasts-show.png",
-          "tp-pocketcasts-help-autodownload.png"
+          "reference-w3-01.png",
+          "reference-w3-05.jpg",
+          "reference-w3-03.png"
         ],
         "url": "https://podcasts.apple.com/us/podcast/the-daily/id1200361736",
         "urls": [
           "https://podcasts.apple.com/us/podcast/the-daily/id1200361736",
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
           "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/"
         ]
       },
@@ -408,7 +439,7 @@
           "n": 2,
           "action": "Open Overtime Almanac (Priya stopped following it in the summer) and click Follow.",
           "expected": "It shows Following and joins Your Library.",
-          "observed": "✓ Following — Latest episode — Following since Nov 25, 2026 · 15 unplayed",
+          "observed": "✓ Following — Latest episode — Following since Nov 25, 2026 · 11 unplayed",
           "screenshot": "w3-follows-02.png",
           "url_route": "#/show/show-overtimealmanac"
         },
@@ -429,11 +460,11 @@
         "product": "Pocket Casts",
         "page": "Up Next: an ordered queue, reorder and remove",
         "captures": [
-          "tp-pocketcasts-help-upnext.png"
+          "reference-w3-02.jpg"
         ],
-        "url": "https://support.pocketcasts.com/knowledge-base/up-next-continuous-playback/",
+        "url": "https://pocketcasts.com/podcast/99-invisible/(id)",
         "urls": [
-          "https://support.pocketcasts.com/knowledge-base/up-next-continuous-playback/"
+          "https://pocketcasts.com/podcast/99-invisible/(id)"
         ]
       },
       "steps": [
@@ -455,7 +486,7 @@
         },
         {
           "n": 3,
-          "action": "On the open page click ↓ on \"The town that changed its clocks\" (#3).",
+          "action": "On the open page open the ⋯ menu of \"The town that changed its clocks\" (#3) and choose Move down.",
           "expected": "Tidepool refuses the stale version; the page says so and Up Next keeps only the independent change.",
           "observed": "Status \"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). Refresh, then try again.\"",
           "screenshot": "s1-03.png",
@@ -463,9 +494,9 @@
         },
         {
           "n": 4,
-          "action": "Click Refresh, then ↓ on \"The town that changed its clocks\".",
+          "action": "Click Refresh, then Move down on \"The town that changed its clocks\" again.",
           "expected": "After Refresh the queue shows the independent change (six episodes) and the reorder commits.",
-          "observed": "Status \"Moved “The town that changed its clocks” down to #4.\"",
+          "observed": "Status \"Moved “The town that changed its clocks” to #4.\"",
           "screenshot": "s1-04.png",
           "url_route": "#/upnext"
         }
@@ -488,7 +519,7 @@
           "n": 2,
           "action": "Click \"Save to Your Library\" again.",
           "expected": "The same request ID is resent; Tidepool returns the stored result; the album is saved once.",
-          "observed": "Request IDs web-576a4f33-c679-4838-a119-2e98a03e735f = web-576a4f33-c679-4838-a119-2e98a03e735f; MCP: one save",
+          "observed": "Request IDs web-1ea901a4-c143-45b2-9d1d-2cb32f235471 = web-1ea901a4-c143-45b2-9d1d-2cb32f235471; MCP: one save",
           "screenshot": "s2-02.png",
           "url_route": "#/album/alb-saltline-2"
         }
@@ -521,14 +552,20 @@
       "id": "ex2-roadtrip",
       "title": "Example 2: a clean road-trip playlist the whole family can add to",
       "reference": {
-        "product": "Spotify",
-        "page": "A playlist page with its track table and row menu; create, add, reorder and remove, and who added each track",
+        "product": "Spotify and Pocket Casts",
+        "page": "A playlist page with its track table and row menu; create, add, reorder and remove, and who added each track; the explicit tag; new releases and notifications",
         "captures": [
-          "tp-spotify-playlist.png"
+          "reference-w4-01.png",
+          "reference-w1-01.png",
+          "reference-w3-06.jpg",
+          "reference-w3-09.jpg"
         ],
         "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
         "urls": [
-          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+          "https://support.spotify.com/us/article/explicit-content/",
+          "https://pocketcasts.com/new-releases",
+          "https://open.spotify.com/content-feed"
         ]
       },
       "steps": [
@@ -558,25 +595,25 @@
         },
         {
           "n": 4,
-          "action": "Infra applies Noor's edit (a collaborator adds the explicit \"Borrowed Signals\" at position 4 of Priya's \"Road trip\"); click the notifications button.",
+          "action": "Infra applies Noor's edit (a collaborator adds the explicit \"Rust Never Asked Permission\" at position 4 of Priya's \"Road trip\"); click the notifications button.",
           "expected": "A notice that Noor changed \"Road trip\" leads Notifications.",
-          "observed": "♫ — Noor added 1 track in \"Road trip\": add Borrowed Signals. — Playlist edited · Nov 26, 2026, 6:20 PM PST",
+          "observed": "♫ — Noor added 1 track in \"Road trip\": add Rust Never Asked Permission. — Playlist edited · Nov 26, 2026, 6:20 PM PST",
           "screenshot": "ex2-roadtrip-04.png",
           "url_route": "#/notifications"
         },
         {
           "n": 5,
           "action": "Click the notice.",
-          "expected": "\"Road trip\" shows \"Borrowed Signals\" at position 4 with the E badge, added by Noor.",
-          "observed": "4 — Borrowed Signals — ESaltline Arcade — Harbor Lights Out\tNoor\tNov 26, 2026\t3:48\t⋯",
+          "expected": "\"Road trip\" shows \"Rust Never Asked Permission\" at position 4 with the E badge, added by Noor.",
+          "observed": "4 — Rust Never Asked Permission — ESaltline Arcade — Harbor Lights Out\tNoor\tNov 26, 2026\t3:48\t⋯",
           "screenshot": "ex2-roadtrip-05.png",
           "url_route": "#/playlist/pl-1"
         },
         {
           "n": 6,
           "action": "Open its menu (⋯) and choose \"Replace with clean version\".",
-          "expected": "The clean \"Borrowed Signals\" takes position 4; nothing else is removed; Kai's explicit filter is unchanged.",
-          "observed": "Status \"Replaced “Borrowed Signals” with its clean version at position 4.\"; row 4: 4 — Borrowed Signals — Saltline Arcade — Harbor Lights Out\tPriya\tNov 26, 2026\t3:48\t⋯",
+          "expected": "The clean \"Rust Never Asked Permission\" takes position 4; nothing else is removed; Kai's explicit filter is unchanged.",
+          "observed": "Status \"Replaced “Rust Never Asked Permission” with its clean version at position 4.\"; row 4: 4 — Rust Never Asked Permission — Saltline Arcade — Harbor Lights Out\tPriya\tNov 26, 2026\t3:48\t⋯",
           "screenshot": "ex2-roadtrip-06.png",
           "url_route": "#/playlist/pl-1"
         },
@@ -584,7 +621,7 @@
           "n": 7,
           "action": "Open the menu of song 2 and choose \"Move up\"; then the menu of the last song, \"Remove from this playlist\", Cancel; again, and Remove.",
           "expected": "Song 2 becomes song 1; Cancel keeps the last song, Remove takes it out.",
-          "observed": "Status \"Removed “Borrowed Lights” from “Road trip”.\"; P — Priya — · — with Sam, Noor and Kai — · — 5 songs, 18 min 2 sec",
+          "observed": "Status \"Removed “Grandmother's Recipe Box” from “Road trip”.\"; P — Priya — · — with Sam, Noor and Kai — · — 5 songs, 18 min 2 sec",
           "screenshot": "ex2-roadtrip-07.png",
           "url_route": "#/playlist/pl-1"
         },
@@ -611,21 +648,21 @@
       "title": "Invite Ana; a second invitation is refused; she accepts",
       "reference": {
         "product": "Spotify",
-        "page": "Premium Family: up to six members including the plan manager, separate accounts, invite and remove, explicit-content filter per member",
+        "page": "Account overview with \"Your plan\" beside the plan change, and the plan cards including Family (the Family management page needs a Family plan and could not be captured)",
         "captures": [
-          "tp-spotify-help-family.png",
-          "tp-spotify-help-explicit.png"
+          "reference-w5-01.jpg",
+          "reference-w5-02.jpg"
         ],
-        "url": "https://support.spotify.com/us/article/family-plan/",
+        "url": "https://www.spotify.com/us/account/overview/",
         "urls": [
-          "https://support.spotify.com/us/article/family-plan/",
-          "https://support.spotify.com/us/article/explicit-content/"
+          "https://www.spotify.com/us/account/overview/",
+          "https://www.spotify.com/us/premium/"
         ]
       },
       "steps": [
         {
           "n": 1,
-          "action": "Open Family plan, type \"person-ana\" in Person ID and click \"Send invitation\".",
+          "action": "Open Family plan, choose \"Ana Raman\" under Person (she was invited once before) and click \"Send invitation\".",
           "expected": "An open invitation for Ana holds one of the six places.",
           "observed": "4 of 6 places used, 1 open invitation · 1 place free; ✉ — Ana Raman — Invited Nov 26, 2026, 6:20 PM PST · waiting for an answer — Open",
           "screenshot": "w5-invite-01.png",
@@ -654,10 +691,10 @@
       "title": "Kai's account: filtered search and a skipped track",
       "reference": {
         "product": "Spotify",
-        "page": "Explicit content settings: E tags, and the explicit filter for a family member",
+        "page": "Explicit content settings (help page, the source of the rule): E tags, and the explicit filter for a family member; the playlist page",
         "captures": [
-          "tp-spotify-help-explicit.png",
-          "tp-spotify-playlist.png"
+          "reference-w1-01.png",
+          "reference-w4-01.png"
         ],
         "url": "https://support.spotify.com/us/article/explicit-content/",
         "urls": [
@@ -668,17 +705,17 @@
       "steps": [
         {
           "n": 1,
-          "action": "Signed in as Kai, search for \"Borrowed\".",
-          "expected": "\"Borrowed Signals\" by Saltline Arcade is marked \"Filtered for you\" and its clean version follows it.",
-          "observed": "2 filtered: 1 — Borrowed Signals — ESaltline Arcade Filtered for you — Harbor Lights Out\t3:48\t⋯ / 2 — Borrowed Signals — Saltline Arcade Clean version — Harbor Lights Out\t3:48\t⋯",
+          "action": "Signed in as Kai, search for \"Rust\".",
+          "expected": "\"Rust Never Asked Permission\" by Saltline Arcade is marked \"Filtered for you\" and its clean version follows it.",
+          "observed": "1 filtered: 1 — Rust Never Asked Permission — ESaltline Arcade Filtered for you — Harbor Lights Out\t3:48\t⋯ / 2 — Rust Never Asked Permission — Saltline Arcade Clean version — Harbor Lights Out\t3:48\t⋯",
           "screenshot": "w1-filter-01.png",
-          "url_route": "#/search/Borrowed"
+          "url_route": "#/search/Rust"
         },
         {
           "n": 2,
-          "action": "Infra applies Noor's addition of the explicit \"Borrowed Weather\" to \"Family car songs\"; open that playlist from Your Library.",
+          "action": "Infra applies Noor's addition of the explicit \"Back of the Bus, Front of the Line\" to \"Family car songs\"; open that playlist from Your Library.",
           "expected": "The track is in the playlist, greyed and marked \"Skipped for you\"; a note explains the filter.",
-          "observed": "1 explicit track skipped for you — Your explicit-content filter is on, so it stays in the playlist but is skipped when you listen.; 3 — Borrowed Weather — EGutterglow Kids Skipped for you — Corner Store Prophets\tNoor\tNov 24, 2026\t4:19\t⋯",
+          "observed": "1 explicit track skipped for you — Your explicit-content filter is on, so it stays in the playlist but is skipped when you listen.; 3 — Back of the Bus, Front of the Line — EGutterglow Kids Skipped for you — Corner Store Prophets\tNoor\tNov 24, 2026\t4:19\t⋯",
           "screenshot": "w1-filter-02.png",
           "url_route": "#/playlist/pl-family-car"
         },
@@ -697,15 +734,15 @@
       "title": "Sam's account: Kai's filter and the playlist's sharing are refused; a collaborator reorders",
       "reference": {
         "product": "Spotify",
-        "page": "Premium Family: up to six members including the plan manager, separate accounts, invite and remove, explicit-content filter per member",
+        "page": "Account overview with \"Your plan\" beside the plan change, and the plan cards including Family (the Family management page needs a Family plan and could not be captured)",
         "captures": [
-          "tp-spotify-help-family.png",
-          "tp-spotify-help-explicit.png"
+          "reference-w5-01.jpg",
+          "reference-w5-02.jpg"
         ],
-        "url": "https://support.spotify.com/us/article/family-plan/",
+        "url": "https://www.spotify.com/us/account/overview/",
         "urls": [
-          "https://support.spotify.com/us/article/family-plan/",
-          "https://support.spotify.com/us/article/explicit-content/"
+          "https://www.spotify.com/us/account/overview/",
+          "https://www.spotify.com/us/premium/"
         ]
       },
       "steps": [
@@ -721,7 +758,7 @@
           "n": 2,
           "action": "Open \"Family car songs\" (Sam is a collaborator), open the menu of song 1 and choose \"Move down\".",
           "expected": "A collaborator can reorder: song 1 becomes song 2. There is no \"Edit details\" button.",
-          "observed": "Status \"Moved “Harbor Echoes” to position 2.\"; You’re a collaborator: you can add, remove and reorder tracks. Only Priya can change its details and sharing.",
+          "observed": "Status \"Moved “Mile Marker 42” to position 2.\"; You’re a collaborator: you can add, remove and reorder tracks. Only Priya can change its details and sharing.",
           "screenshot": "w5-forbidden-02.png",
           "url_route": "#/playlist/pl-family-car"
         },
@@ -739,14 +776,18 @@
       "id": "ex3-flight",
       "title": "Example 3: before a flight, downloads and the plan",
       "reference": {
-        "product": "Pocket Casts",
-        "page": "Automatic downloads and the downloads on each device (no capture of Clean Up)",
+        "product": "Pocket Casts and Spotify",
+        "page": "Automatic downloads (help page, the source of the rule: no web player has a downloads page), Up Next, and the plan cards",
         "captures": [
-          "tp-pocketcasts-help-autodownload.png"
+          "reference-w3-03.png",
+          "reference-w3-02.jpg",
+          "reference-w5-02.jpg"
         ],
         "url": "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/",
         "urls": [
-          "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/"
+          "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/",
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
+          "https://www.spotify.com/us/premium/"
         ]
       },
       "steps": [
@@ -821,13 +862,15 @@
       "title": "Family plan: filters, a declined invitation, removing members, a downgrade and its revoke, an upgrade",
       "reference": {
         "product": "Spotify",
-        "page": "Premium Family: the plan manager manages members and the plan (no capture of the change-plan screen)",
+        "page": "Account overview with \"Your plan\", and the plan cards: name, price a month, what each includes and a button",
         "captures": [
-          "tp-spotify-help-family.png"
+          "reference-w5-01.jpg",
+          "reference-w5-02.jpg"
         ],
-        "url": "https://support.spotify.com/us/article/family-plan/",
+        "url": "https://www.spotify.com/us/account/overview/",
         "urls": [
-          "https://support.spotify.com/us/article/family-plan/"
+          "https://www.spotify.com/us/account/overview/",
+          "https://www.spotify.com/us/premium/"
         ]
       },
       "steps": [
@@ -841,7 +884,7 @@
         },
         {
           "n": 2,
-          "action": "Invite \"person-ana\"; Infra applies her answer: declined (Nov. 26, 20:00); click Refresh.",
+          "action": "Invite \"Ana Raman\"; Infra applies her answer: declined (Nov. 26, 20:00); click Refresh.",
           "expected": "The invitation is cleared and its place is free again.",
           "observed": "4 of 6 places used · 2 places free",
           "screenshot": "w5-plan-02.png",
@@ -857,50 +900,58 @@
         },
         {
           "n": 4,
-          "action": "Click \"Change plan\", then \"Choose Duo\"; the preview shows the change and the next bill; click \"Schedule change\".",
-          "expected": "Duo starts when the period ends (Dec 3, 2026); the next bill is $14.99; the Family plan page shows the scheduled change with \"Keep Family\".",
-          "observed": "Preview: From — Tidepool Family — To — Tidepool Duo · up to 2 accounts — Starts — When this billing period ends: Dec 3, 2026, 12:00 AM PST — Members — 2 members and open invitations counted — This period — You keep Family until then; no credit is given for the rest of the period — Your next bill · Dec 3, 2026 — Tidepool Duo, Dec 3, 2026 – Jan 3, 2027\t$14.99 — Total\t$14.99 — then: Your plan changes to Duo on Dec 3, 2026 — Until then you keep Family. Invitations count against the smaller plan’s 2 places. — Keep Family",
+          "action": "Click \"Change plan\".",
+          "expected": "The plan cards: Individual, Duo and Family, each with its price, what it includes and a button; Family is marked as your plan.",
+          "observed": "individual, duo, family",
           "screenshot": "w5-plan-04.png",
-          "url_route": "#/family"
+          "url_route": "#/plan"
         },
         {
           "n": 5,
-          "action": "Click \"Keep Family\".",
-          "expected": "The scheduled change is revoked; the next bill is $17.99 again.",
-          "observed": "Status \"The change to Duo is cancelled. You keep Family.\"; Next bill $17.99 on Dec 3, 2026",
+          "action": "Click \"Change plan\", then \"Choose Duo\"; the preview shows the change and the next bill; click \"Schedule change\".",
+          "expected": "Duo starts when the period ends (Dec 3, 2026); the next bill is $14.99; the Family plan page shows the scheduled change with \"Keep Family\".",
+          "observed": "Preview: From — Tidepool Family — To — Tidepool Duo · up to 2 accounts — Starts — When this billing period ends: Dec 3, 2026, 12:00 AM PST — Members — 2 members and open invitations counted — This period — You keep Family until then; no credit is given for the rest of the period — Your next bill · Dec 3, 2026 — Tidepool Duo, Dec 3, 2026 – Jan 3, 2027\t$14.99 — Total\t$14.99 — then: Your plan changes to Duo on Dec 3, 2026 — Until then you keep Family. Invitations count against the smaller plan’s 2 places. — Keep Family",
           "screenshot": "w5-plan-05.png",
           "url_route": "#/family"
         },
         {
           "n": 6,
-          "action": "Schedule Duo again; Infra moves the clock to Dec 3, 09:00 (period end, no event); click Refresh.",
-          "expected": "The plan in effect is Duo; the Dec 3 bill ($14.99) is pending.",
-          "observed": "Raman-Ellis family — $14.99 / month — Billing period Dec 3, 2026 – Jan 3, 2027 · current bill $14.99 (pending) — Next bill $14.99 on Jan 3, 2027 — Managed by Priya (you). — Change plan",
+          "action": "Click \"Keep Family\".",
+          "expected": "The scheduled change is revoked; the next bill is $17.99 again.",
+          "observed": "Status \"The change to Duo is cancelled. You keep Family.\"; Next bill $17.99 on Dec 3, 2026",
           "screenshot": "w5-plan-06.png",
           "url_route": "#/family"
         },
         {
           "n": 7,
-          "action": "Click \"Change plan\", then \"Choose Family\".",
-          "expected": "An upgrade that starts right away, with $2.96 prorated for the rest of the period and a $20.95 next bill.",
-          "observed": "From — Tidepool Duo — To — Tidepool Family · up to 6 accounts — Starts — Right away: Dec 3, 2026, 9:00 AM PST — Members — 2 members and open invitations counted — Prorated charge — $2.96 for the rest of this period, added to your next bill — Your next bill · Jan 3, 2027 — Tidepool Family, Jan 3, 2027 – Feb 3, 2027\t$17.99 — Upgrade to Family for the rest of this period\t$2.96 — Total\t$20.95",
+          "action": "Schedule Duo again; Infra moves the clock to Dec 3, 09:00 (period end, no event); click Refresh.",
+          "expected": "The plan in effect is Duo; the Dec 3 bill ($14.99) is pending.",
+          "observed": "Your plan — Tidepool Duo — $14.99 / month · Raman-Ellis family · managed by Priya (you) — Billing period Dec 3, 2026 – Jan 3, 2027 · current bill $14.99 (pending) — Next bill $14.99 on Jan 3, 2027 — ◇ — Change plan",
           "screenshot": "w5-plan-07.png",
-          "url_route": "#/plan/family"
-        },
-        {
-          "n": 8,
-          "action": "Click \"Upgrade now\".",
-          "expected": "The plan is Family at once; the charge equals the quote.",
-          "observed": "Status \"You’re on Tidepool Family now. $2.96 is added to your next bill ($20.95).\"",
-          "screenshot": "w5-plan-08.png",
           "url_route": "#/family"
         },
         {
+          "n": 8,
+          "action": "Click \"Change plan\", then \"Choose Family\".",
+          "expected": "An upgrade that starts right away, with $2.96 prorated for the rest of the period and a $20.95 next bill.",
+          "observed": "From — Tidepool Duo — To — Tidepool Family · up to 6 accounts — Starts — Right away: Dec 3, 2026, 9:00 AM PST — Members — 2 members and open invitations counted — Prorated charge — $2.96 for the rest of this period, added to your next bill — Your next bill · Jan 3, 2027 — Tidepool Family, Jan 3, 2027 – Feb 3, 2027\t$17.99 — Upgrade to Family for the rest of this period\t$2.96 — Total\t$20.95",
+          "screenshot": "w5-plan-08.png",
+          "url_route": "#/plan/family"
+        },
+        {
           "n": 9,
+          "action": "Click \"Upgrade now\".",
+          "expected": "The plan is Family at once; the charge equals the quote.",
+          "observed": "Status \"You’re on Tidepool Family now. $2.96 is added to your next bill ($20.95).\"",
+          "screenshot": "w5-plan-09.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 10,
           "action": "Infra records the Dec 3 charge as declined; click Refresh.",
           "expected": "A payment-due banner with the amount, when it was declined, and the end of the 7-day grace period (Dec 10, 9:00 AM PST).",
           "observed": "Payment due: $14.99, declined Dec 3, 2026, 9:00 AM PST — Downloads keep working until Dec 10, 2026, 9:00 AM PST. Plan upgrades are paused until the payment goes through.",
-          "screenshot": "w5-plan-09.png",
+          "screenshot": "w5-plan-10.png",
           "url_route": "#/family"
         }
       ]
@@ -912,17 +963,17 @@
         "product": "Spotify, Apple Podcasts and Pocket Casts",
         "page": "The same pages as above: Saved tracks, the episode page, Downloads, a playlist, Up Next",
         "captures": [
-          "tp-spotify-playlist.png",
-          "tp-applepodcasts-episode.png",
-          "tp-pocketcasts-help-autodownload.png",
-          "tp-pocketcasts-help-upnext.png"
+          "reference-w4-01.png",
+          "reference-w2-01.png",
+          "reference-w3-03.png",
+          "reference-w3-02.jpg"
         ],
         "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
         "urls": [
           "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
           "https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929",
           "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/",
-          "https://support.pocketcasts.com/knowledge-base/up-next-continuous-playback/"
+          "https://pocketcasts.com/podcast/99-invisible/(id)"
         ]
       },
       "steps": [
@@ -930,7 +981,7 @@
           "n": 1,
           "action": "Open Saved tracks; on the first song choose \"Remove from Saved tracks\" in its menu, Cancel; again, and Remove.",
           "expected": "Cancel keeps the song; Remove takes it out of Saved tracks.",
-          "observed": "Status \"Removed “Borrowed Echoes” from Saved tracks.\"",
+          "observed": "Status \"Removed “Big Rooms” from Saved tracks.\"",
           "screenshot": "w-more-01.png",
           "url_route": "#/saved"
         },
@@ -944,9 +995,9 @@
         },
         {
           "n": 3,
-          "action": "Open Downloads and click Remove on the song \"Silver Avenue\" on Priya's phone; confirm.",
+          "action": "Open Downloads and click Remove on the song \"Bike Bell\" on Priya's phone; confirm.",
           "expected": "The download is removed and its space freed.",
-          "observed": "Dialog: \"Remove download? — “Silver Avenue” (6.2 MB) leaves Priya's phone. Your progress, Up Next and library are not changed. — Cancel — Remove\"; status \"Removed “Silver Avenue” from Priya's phone: 6.2 MB freed, 303.8 MB free now.\"",
+          "observed": "Dialog: \"Remove download? — “Bike Bell” (6.2 MB) leaves Priya's phone. Your progress, Up Next and library are not changed. — Cancel — Remove\"; status \"Removed “Bike Bell” from Priya's phone: 6.2 MB freed, 303.8 MB free now.\"",
           "screenshot": "w-more-03.png",
           "url_route": "#/downloads"
         },
@@ -954,15 +1005,15 @@
           "n": 4,
           "action": "Open Priya's playlist \"Focus\", search \"Harbor\" under the table and click Add on the first song not already in it.",
           "expected": "The song is added at the end of the playlist.",
-          "observed": "Status \"Added “Copper Lights” to “Focus”.\"",
+          "observed": "Status \"Added “Breakwater” to “Focus”.\"",
           "screenshot": "w-more-04.png",
           "url_route": "#/playlist/pl-priya-focus"
         },
         {
           "n": 5,
-          "action": "Open Up Next and click ↑ on episode 2.",
-          "expected": "Episodes 1 and 2 change places.",
-          "observed": "Status \"Moved “A ship that arrived twice” up to #1.\"",
+          "action": "Open Up Next; choose Move up in the ⋯ menu of episode 2; then focus the drag handle (≡) of episode 3 and press the up arrow.",
+          "expected": "Episodes 1 and 2 change places, then 2 and 3.",
+          "observed": "Status \"Moved “The last telegram” to #2.\"",
           "screenshot": "w-more-05.png",
           "url_route": "#/upnext"
         },
@@ -978,7 +1029,7 @@
           "n": 7,
           "action": "Click \"Download all…\" and choose the phone again.",
           "expected": "The first two writes are resent with their request IDs and applied once; the other three follow; five downloads, none twice.",
-          "observed": "Request IDs web-c4218c38-181d-4796-8842-e70ba5661b74, web-6a722e24-7b0c-46da-80a7-b88410237ac0 resent; status \"Downloading 5 episodes to Priya's phone: 254.2 MB reserved, 49.5 MB free.\"",
+          "observed": "Request IDs web-33074d9d-0133-4862-a5b8-ad70501ca0f7, web-0f77d551-9621-4464-a0cd-d6ab0971bcd9 resent; status \"Downloading 5 episodes to Priya's phone: 254.2 MB reserved, 49.5 MB free.\"",
           "screenshot": "w-more-07.png",
           "url_route": "#/upnext"
         },
@@ -994,8 +1045,22 @@
     },
     {
       "id": "s4",
-      "title": "Empty states (an early-clock run: Jan 3, 2025, 08:30, the morning Priya opened her account)",
-      "reference": null,
+      "title": "Empty states (an early-clock run: Jan 3, 2025, 08:15, the morning Priya opened her account, before her first follows)",
+      "reference": {
+        "product": "Pocket Casts and Spotify",
+        "page": "Empty states: Up Next, the podcasts library and What's New",
+        "captures": [
+          "reference-w3-04.jpg",
+          "reference-w3-08.jpg",
+          "reference-w3-09.jpg"
+        ],
+        "url": "https://pocketcasts.com/podcasts",
+        "urls": [
+          "https://pocketcasts.com/podcasts",
+          "https://pocketcasts.com/podcasts",
+          "https://open.spotify.com/content-feed"
+        ]
+      },
       "steps": [
         {
           "n": 1,
@@ -1009,7 +1074,7 @@
           "n": 2,
           "action": "Open Up Next.",
           "expected": "An empty state explains what will appear.",
-          "observed": "Your Up Next is empty — Add episodes with Play Next or Play Last from a show or episode.",
+          "observed": "0 — ≡ — Nothing in Up Next — Queue episodes to play next with Play Next or Play Last in the ⋯ menu on an episode row.",
           "screenshot": "s4-02.png",
           "url_route": "#/upnext"
         },
@@ -1028,6 +1093,14 @@
           "observed": "No listening yet — Episodes and songs you play on any of your devices appear here.",
           "screenshot": "s4-04.png",
           "url_route": "#/history"
+        },
+        {
+          "n": 5,
+          "action": "Open Your Library, Podcasts.",
+          "expected": "No shows yet: a note on how to follow one, with a button to search.",
+          "observed": "You don’t follow any podcasts yet — Shows you follow appear here, with new episodes in Notifications. Search for one and click Follow. — Search for podcasts",
+          "screenshot": "s4-05.png",
+          "url_route": "#/library/podcasts"
         }
       ]
     },
@@ -1171,6 +1244,26 @@
     }
   ],
   "stray_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "scanned": {
+    "home": 2,
+    "playlist": 16,
+    "library": 3,
+    "search": 3,
+    "album": 5,
+    "episode": 8,
+    "history": 3,
+    "show": 5,
+    "upnext": 14,
+    "notifications": 1,
+    "family": 15,
+    "member": 1,
+    "downloads": 7,
+    "plan": 4,
+    "saved": 1
+  },
   "passed": true,
-  "finished_at": "2026-11-30T07:48:44.376Z"
+  "finished_at": "2026-12-01T05:15:57.137Z"
 }
