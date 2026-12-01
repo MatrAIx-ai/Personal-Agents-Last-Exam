@@ -526,16 +526,19 @@ Each page follows the YouTube page for the same job (the proposal's "Web page pl
   - the feed as a grid in feed order (up to 30 videos), each with drawn artwork, the duration, title, channel, content level, publication time and a reason line built from `reason` and `reason_detail`;
   - each video's ⋮ menu: Not interested and Don't recommend channel.
 - **Feedback (W4):** the recorded choices, with Delete behind a confirmation.
-- **Search (W1):** channels, then videos.
+- **Search (W1):**
+  - filter chips (All, Videos, Channels);
+  - matching channels;
+  - a row per video: artwork with the duration, title, content level and publication time, channel, a description snippet and the chapter strip ("6 chapters", then the chapter titles).
 - **Channel page (W1, W2):**
   - name, handle, topics and description;
   - Subscribe, or the notice-level bell menu and Unsubscribe;
   - the channel's videos, newest first, with duration, publication time and content level.
 - **Watch page (W1, W5, W7):**
-  - **Where YouTube has the player:** drawn artwork with the title, duration and content level; a premiere's start time, or "No longer available" for a deleted video.
-  - **Below it:** the channel and Save. Save opens a dialog listing the playlists with check boxes, plus "Create new playlist".
-  - **The description box:** publication time, duration, level, topics, the description and the chapters.
-  - **Beside it:** the transcript panel. Its search box returns the matching segments with their chapter.
+  - **Where YouTube has the player:** drawn artwork, with a control bar showing the chapter segments, "0:00 / duration", the current chapter and the content level. It also shows a premiere's start time, or "No longer available" for a deleted video.
+  - **Below it:** the title, then the channel row: the channel, Subscribe (or the notice-level menu and Unsubscribe) and Save. Save opens a dialog listing the playlists with check boxes, plus "Create new playlist".
+  - **The description box:** publication time, duration, level and topics as hashtags, then the description. Below that, the Chapters strip (a card per chapter with its start time and title, and View all) and "Show transcript".
+  - **Beside it:** "In this video", with Chapters and Transcript tabs. The Transcript tab has a search box, and its segments sit under chapter headings ("Chapter 4: Sharpening the scraper").
   - **Below:** the comments. There is Ines's comment box, top-level comments with their replies and Reply, and Delete on her own comments; the confirmation says how many replies go with it. There is no Edit.
 - **Subscriptions and Notifications (W2):**
   - each subscription with its date, a notice-level menu (All, Personalized, None) and Unsubscribe behind a confirmation;

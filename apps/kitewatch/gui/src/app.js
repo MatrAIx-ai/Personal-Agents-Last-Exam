@@ -119,20 +119,12 @@ const CSS2 = `
 .owner .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .desc{background:var(--kw-chip);border-radius:12px;padding:12px 14px;margin:12px 0}
 .desc p{margin:6px 0 0;white-space:pre-wrap}
-.chapters{display:flex;flex-direction:column;gap:2px;margin-top:10px}
-.chapters li{list-style:none;display:flex;gap:12px;padding:6px 8px;border-radius:8px;background:#fff}
-.chapters ol{margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-.chapters .at{font-variant-numeric:tabular-nums;color:var(--kw-brand);font-weight:600;min-width:48px}
 .side{display:flex;flex-direction:column;gap:16px;min-width:0}
 .transcript{background:#fff;border:1px solid var(--kw-line);border-radius:12px;max-height:540px;display:flex;flex-direction:column}
 .transcript header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--kw-line)}
-.transcript form{display:flex;gap:6px;padding:10px 14px}
-.transcript form input{flex:1;min-width:0;font:inherit;padding:6px 10px;border:1px solid #cfd5db;border-radius:16px}
 .segments{overflow:auto;padding:0 6px 10px}
 .seg{display:flex;gap:10px;padding:7px 8px;border-radius:8px}
 .seg:hover{background:var(--kw-chip)}
-.seg .at{font-variant-numeric:tabular-nums;color:var(--kw-soft);min-width:44px;font-size:12px;padding-top:2px}
-.seg .chap{display:block;font-size:11px;color:var(--kw-brand);font-weight:600}
 .comments{margin-top:22px}
 .comments h3{font-size:18px;margin-bottom:12px}
 .comment{display:flex;gap:12px;margin:14px 0}
@@ -160,7 +152,8 @@ const CSS2 = `
 .sub-row{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--kw-line);flex-wrap:wrap}
 .sub-row .name{flex:1;min-width:160px}
 .sub-row .name a{font-weight:600;text-decoration:none}
-.sub-row select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #cfd5db}
+.sub-row select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid #cfd5db;width:auto}
+.sub-row label{display:inline-flex;align-items:center;gap:6px}
 .notice{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--kw-line)}
 .notice p{margin:0}
 .notice .when{font-size:12px;color:var(--kw-soft)}
@@ -194,6 +187,62 @@ const CSS2 = `
 input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-color:var(--kw-brand)}
 .pl-card time{color:inherit}
 .desc .chip{background:#fff}
+.fchips{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.fchip{border:0;background:var(--kw-chip);border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;color:var(--kw-ink)}
+.fchip[aria-pressed=true]{background:var(--kw-ink);color:#fff}
+.srow{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;margin:0 0 18px}
+.srow .thumb{border-radius:12px}
+.srow h3{font-size:18px;font-weight:500;margin:0 0 4px}
+.srow h3 a{text-decoration:none}
+.srow p{margin:0}
+.srow .meta{font-size:12px;color:var(--kw-soft)}
+.srow .by{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12px;color:var(--kw-soft)}
+.srow .by canvas{width:24px;height:24px;border-radius:50%}
+.srow .by a{color:var(--kw-soft);text-decoration:none}
+.srow .snip{font-size:12px;color:var(--kw-soft);margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chapstrip{display:flex;align-items:center;gap:10px;background:var(--kw-chip);border-radius:8px;padding:6px 10px;font-size:12px;min-width:0}
+.chapstrip canvas{width:52px;height:29px;border-radius:4px;flex:none}
+.chapstrip strong{flex:none}
+.chapstrip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.player .ctrl{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 8px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.segbar{display:flex;gap:3px;height:4px;margin-bottom:8px}
+.segbar>i{display:block;height:100%;flex:1 1 0;background:rgba(255,255,255,.45);border-radius:1px}
+.ctrl-row{display:flex;align-items:center;gap:16px;font-size:14px}
+.ctrl-row .time{font-variant-numeric:tabular-nums}
+.curchap{border:0;background:none;color:#fff;font:inherit;cursor:pointer;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ctrl-row .lvl{margin-left:auto;flex:none;background:rgba(255,255,255,.2);border-radius:4px;padding:1px 6px;font-size:12px}
+.owner .subctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.subctl .chip,.sub .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px}
+.subctl .chip select,.sub .chip select{width:auto;padding:5px 8px}
+.desc .first{margin:0}
+.desc .tags{color:var(--kw-brand);font-weight:500}
+.dsec{margin-top:18px}
+.dsec h4{font-size:16px;margin:0 0 8px}
+.dsec-head{display:flex;justify-content:space-between;align-items:center}
+.btn.outline{color:var(--kw-brand);border-color:#b9d6d8;background:#fff}
+.chapters{display:flex;gap:6px;overflow-x:auto;margin:0;padding:0 0 6px;list-style:none}
+.chapters li{flex:none;width:150px;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:8px}
+.chapters li:first-child{background:rgba(0,0,0,.06)}
+.chapters canvas{width:138px;height:78px;border-radius:6px}
+.chapters .at{color:var(--kw-brand);font-size:12px;font-variant-numeric:tabular-nums}
+.chapters .t{font-size:13px;font-weight:500}
+.transcript header strong{font-size:18px}
+.tabs2{display:flex;gap:8px;padding:10px 14px 0}
+.tbody{display:flex;flex-direction:column;min-height:0}
+.tsearch{display:flex;gap:4px;align-items:center;padding:10px 14px 2px}
+.tsearch input{flex:1;min-width:0;font:inherit;padding:8px 14px;border:0;border-radius:18px;background:var(--kw-chip)}
+.icon{border:0;background:none;font:inherit;font-size:16px;cursor:pointer;padding:4px 7px;border-radius:50%;color:var(--kw-ink)}
+.icon:hover{background:var(--kw-chip)}
+.transcript .count{font-size:12px;margin:2px 16px 4px}
+.chead{font-size:16px;font-weight:700;margin:12px 8px 4px}
+.seg .at{flex:none;align-self:flex-start;background:var(--kw-chip);border-radius:4px;padding:1px 5px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--kw-ink)}
+.pchap{list-style:none;margin:0;padding:10px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.pchap li{display:flex;gap:10px;align-items:center;padding:4px;border-radius:8px}
+.pchap li:hover{background:var(--kw-chip)}
+.pchap canvas{width:100px;height:56px;border-radius:6px;flex:none}
+.pchap strong{display:block;font-size:14px;font-weight:500}
+.pill{display:inline-block;background:var(--kw-chip);border-radius:4px;padding:1px 6px;font-size:12px;margin-top:4px;color:var(--kw-brand)}
+.transcript .note{padding:12px 16px}
 .menu-wrap{position:relative}
 @media (max-width:900px){
   .watch,.with-side,.pl-head{grid-template-columns:minmax(0,1fr)}
@@ -211,6 +260,10 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
   #status{padding:4px 12px}
   .grid{grid-template-columns:minmax(0,1fr)}
   .row{grid-template-columns:120px minmax(0,1fr)}
+  .srow{grid-template-columns:minmax(0,1fr);gap:8px}
+  .chapters li{width:128px}
+  .chapters canvas{width:116px;height:65px}
+  .ctrl-row{gap:10px;font-size:13px}
   .row>.acts{grid-column:2}
   .pl-item{grid-template-columns:22px 110px minmax(0,1fr)}
   .pl-item .acts{grid-column:2/4}
@@ -222,6 +275,7 @@ const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS + CSS2);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 for (let i = 0; i <= 100; i += 5) sheet.insertRule('.bar>i[data-w="' + i + '"],.progress>i[data-w="' + i + '"]{width:' + i + '%}', sheet.cssRules.length);
+for (let i = 1; i <= 100; i++) sheet.insertRule('.segbar>i[data-g="' + i + '"]{flex-grow:' + i + '}', sheet.cssRules.length);
 
 // ---------- formatting: every time in the account's IANA zone, with its abbreviation ----------
 let ZONE = 'America/Los_Angeles', zoned, wall, dayFmt;
@@ -565,14 +619,32 @@ async function showFeedback() {
 async function showSearch(r) {
   const q = r.args[0] || '';
   searchBox.value = q;
-  const [{channels}, {videos, total}] = await Promise.all([call(T.channels, {query: q, limit: 6}), call(T.videos, {query: q, limit: 40})]);
+  const f = ui.searchFilter?.q === q ? ui.searchFilter.f : 'all';
+  const [ch, {videos, total}] = await Promise.all([call(T.channels, {query: q, limit: 6}), call(T.videos, {query: q, limit: 20})]);
+  // Each result's description snippet and chapter strip come from videos.get, as YouTube's result rows show them.
+  const full = await Promise.all(videos.map(v => call(T.video, {video_id: v.video_id}).then(x => x.video)));
+  const chip = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(f === key), 'data-filter': key,
+    onclick: () => { ui.searchFilter = {q, f: key}; refresh(); }}, text);
+  const showC = f !== 'videos' && ch.channels.length, showV = f !== 'channels';
   paint(el('h2', {class: 'title'}, 'Results for “' + q + '”'),
+    el('div', {class: 'fchips', role: 'group', 'aria-label': 'Show'}, chip('all', 'All'), chip('videos', 'Videos'), chip('channels', 'Channels')),
+    el('p', {class: 'muted'}, plural(total, 'video') + ' and ' + plural(ch.total, 'channel') + ' match.' + (showV && total > videos.length ? ' Showing the first ' + videos.length + ' videos.' : '')),
     el('div', {class: 'results'},
-      channels.length ? [el('h3', {class: 'group'}, 'Channels'), ...channels.map(c => el('div', {class: 'chan-row', 'data-channel': c.channel_id},
+      showC ? ch.channels.map(c => el('div', {class: 'chan-row', 'data-channel': c.channel_id},
         link(['channel', c.channel_id], {'aria-label': c.name, tabindex: '-1'}, avatar(c.channel_id, c.topics, true)),
-        el('div', {}, el('h3', {}, link(['channel', c.channel_id], {}, c.name)), el('p', {class: 'muted'}, c.handle + ' · ' + plural(c.video_count, 'video') + (c.subscribed ? ' · Subscribed' : '')))))] : null,
-      el('h3', {class: 'group'}, 'Videos' + (total > videos.length ? ' (first ' + videos.length + ' of ' + total + ')' : '')),
-      videos.length ? el('div', {class: 'list'}, ...videos.map(v => videoRow(v, [[levelText(v), ' · ', dur(v.duration_s), ' · ', ...published(v)]]))) : empty('No videos match', 'Try other words.')));
+        el('div', {}, el('h3', {}, link(['channel', c.channel_id], {}, c.name)), el('p', {class: 'muted'}, c.handle + ' · ' + plural(c.video_count, 'video') + (c.subscribed ? ' · Subscribed' : ''))))) : null,
+      showV ? (full.length ? full.map(searchRow) : [empty('No videos match', 'Try other words.')]) : null,
+      !showV && !showC ? empty('No channels match', 'Try other words, or show videos.') : null));
+}
+function searchRow(v) {
+  return el('article', {class: 'srow', 'data-video': v.video_id}, thumb(v),
+    el('div', {class: 'sinfo'},
+      el('h3', {}, link(['video', v.video_id], {}, v.title)),
+      el('p', {class: 'meta'}, levelText(v), ' · ', ...published(v)),
+      el('p', {class: 'by'}, link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, avatar(v.channel_id, v.topics)), link(['channel', v.channel_id], {}, v.channel_name)),
+      v.description ? el('p', {class: 'snip'}, v.description) : null,
+      v.chapters?.length ? el('div', {class: 'chapstrip', 'data-chapter-strip': String(v.chapters.length)}, art(v.video_id + '/chapters', v.topics, 104, 58),
+        el('strong', {}, plural(v.chapters.length, 'chapter')), el('span', {}, v.chapters.map(c => c.title).join(' | '))) : null));
 }
 
 // ---------- Channel page: name, handle and topics, Subscribe, then its videos newest first ----------
@@ -633,24 +705,39 @@ async function saveDialog(v) {
     box, el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', class: 'btn', 'data-action': 'dialog-cancel'}, 'Close'))));
   dialog.showModal();
 }
-function chapterList(chapters) {
-  return el('div', {class: 'chapters'}, el('strong', {}, 'Chapters'),
-    el('ol', {}, ...chapters.map(c => el('li', {}, el('span', {class: 'at'}, dur(c.start_s)), el('span', {}, c.title)))));
+// The Chapters strip of the expanded description: a card per chapter with its start time and title.
+function chapterList(v) {
+  return el('ol', {class: 'chapters', 'data-chapters': String(v.chapters.length)}, ...v.chapters.map((c, i) => el('li', {},
+    art(v.video_id + '/' + i, v.topics, 276, 156), el('span', {class: 'at'}, dur(c.start_s)), el('span', {class: 't'}, c.title))));
 }
+const openPanel = (v, tab) => { ui.panel = {video: v.video_id, tab}; refresh(); };
+// "In this video": Chapters and Transcript tabs beside the player; the transcript's segments sit under their chapter headings.
 async function transcriptPanel(v) {
-  if (v.transcript !== 'available') return el('section', {class: 'transcript', 'data-transcript': 'none'},
-    el('header', {}, el('strong', {}, 'Transcript')), el('p', {class: 'muted', 'data-no-transcript': ''}, v.status === 'upcoming' ? 'The transcript appears when the premiere starts.' : 'This video has no transcript.'));
+  const hasT = v.transcript === 'available', hasC = !!v.chapters?.length, upcoming = v.status === 'upcoming';
+  const tab = ui.panel?.video === v.video_id ? ui.panel.tab : hasT || !hasC ? 'transcript' : 'chapters';
+  const tabButton = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(tab === key), 'data-action': 'tab-' + key, onclick: () => openPanel(v, key)}, text);
+  const head = [el('header', {}, el('strong', {}, 'In this video')), el('div', {class: 'tabs2', role: 'group', 'aria-label': 'In this video'}, hasC ? tabButton('chapters', 'Chapters') : null, tabButton('transcript', 'Transcript'))];
+  const section = body => el('section', {class: 'transcript', 'data-transcript': hasT ? 'available' : 'none', 'data-tab': tab}, ...head, body);
+  if (tab === 'chapters') return section(el('ol', {class: 'pchap', 'data-panel-chapters': String(v.chapters.length)}, ...v.chapters.map((c, i) => el('li', {},
+    art(v.video_id + '/' + i, v.topics, 200, 112), el('div', {}, el('strong', {}, c.title), el('span', {class: 'pill'}, dur(c.start_s)))))));
+  if (!hasT) return section(el('p', {class: 'muted note', 'data-no-transcript': ''}, upcoming ? 'The transcript appears when the premiere starts.' : 'This video has no transcript.'));
   const q = ui.transcriptQuery?.video === v.video_id ? ui.transcriptQuery.q : '';
   const t = await call(T.transcript, q ? {video_id: v.video_id, query: q} : {video_id: v.video_id});
   const input = el('input', {type: 'search', name: 'transcript-query', placeholder: 'Search transcript', 'aria-label': 'Search transcript', value: q});
-  return el('section', {class: 'transcript', 'data-transcript': 'available'},
-    el('header', {}, el('strong', {}, 'Transcript'), el('small', {class: 'muted'}, q ? plural(t.segments.length, 'match', 'matches') + ' of ' + plural(t.segment_count, 'segment') : plural(t.segment_count, 'segment'))),
-    el('form', {onsubmit: e => { e.preventDefault(); ui.transcriptQuery = {video: v.video_id, q: input.value.trim()}; refresh(); }}, input,
-      el('button', {type: 'submit', class: 'btn', 'data-action': 'search-transcript'}, 'Find'),
-      q ? el('button', {type: 'button', class: 'btn', 'data-action': 'clear-transcript', onclick: () => { ui.transcriptQuery = null; refresh(); }}, 'Clear') : null),
-    el('div', {class: 'segments'}, ...(t.segments.length ? t.segments.map(s => el('div', {class: 'seg', 'data-segment': ''},
-      el('span', {class: 'at'}, dur(s.start_s)), el('span', {}, s.chapter ? el('span', {class: 'chap'}, s.chapter.title) : null, s.text)))
-      : [el('p', {class: 'muted', 'data-no-match': ''}, 'No part of the transcript matches “' + q + '”.')])));
+  const items = [];
+  let last;
+  for (const g of t.segments) {
+    const key = g.chapter ? g.chapter.start_s : null;
+    if (key !== last && g.chapter) items.push(el('h4', {class: 'chead'}, 'Chapter ' + (v.chapters.findIndex(c => c.start_s === g.chapter.start_s) + 1) + ': ' + g.chapter.title));
+    last = key;
+    items.push(el('div', {class: 'seg', 'data-segment': ''}, el('span', {class: 'at'}, dur(g.start_s)), el('span', {}, g.text)));
+  }
+  return section(el('div', {class: 'tbody'},
+    el('form', {class: 'tsearch', onsubmit: e => { e.preventDefault(); ui.transcriptQuery = {video: v.video_id, q: input.value.trim()}; refresh(); }}, input,
+      el('button', {type: 'submit', class: 'icon', 'data-action': 'search-transcript', 'aria-label': 'Find in the transcript'}, '⌕'),
+      q ? el('button', {type: 'button', class: 'icon', 'data-action': 'clear-transcript', 'aria-label': 'Clear the search', onclick: () => { ui.transcriptQuery = null; refresh(); }}, '✕') : null),
+    el('p', {class: 'muted count', 'data-count': ''}, q ? plural(t.segments.length, 'match', 'matches') + ' of ' + plural(t.segment_count, 'segment') : plural(t.segment_count, 'segment')),
+    el('div', {class: 'segments'}, ...(items.length ? items : [el('p', {class: 'muted', 'data-no-match': ''}, 'No part of the transcript matches “' + q + '”.')]))));
 }
 async function commentsSection(v) {
   const {comments, total} = await call(T.comments, {video_id: v.video_id, limit: 100});
@@ -689,26 +776,42 @@ async function commentsSection(v) {
     box, ...comments.map((c, i) => one(c, threads[i])),
     comments.length ? null : el('p', {class: 'muted', 'data-no-comments': ''}, 'No comments yet.'));
 }
+// The player area: artwork, then YouTube's control bar with the chapter segments, position and duration, and the current chapter.
+function playerBar(v) {
+  const ch = v.chapters?.length ? v.chapters : [{start_s: 0, title: ''}], d = Math.max(1, v.duration_s);
+  return el('div', {class: 'ctrl', 'data-player-bar': ''},
+    el('div', {class: 'segbar', 'aria-hidden': 'true'}, ...ch.map((c, i) => el('i', {'data-g': String(Math.min(100, Math.max(1, Math.round(((ch[i + 1]?.start_s ?? d) - c.start_s) / d * 100))))}))),
+    el('div', {class: 'ctrl-row'}, el('span', {class: 'play', 'aria-hidden': 'true'}, '▶'), el('span', {class: 'time'}, '0:00 / ' + dur(v.duration_s)),
+      v.chapters?.length ? el('button', {type: 'button', class: 'curchap', 'data-current-chapter': '', 'data-action': 'player-chapters', onclick: () => openPanel(v, 'chapters')}, v.chapters[0].title + ' ›') : null,
+      el('span', {class: 'lvl'}, levelText(v))));
+}
 async function showVideo(r) {
   const {video: v} = await call(T.video, {video_id: r.args[0]});
   const gone = v.unavailable === 'video_unavailable';
   const state = gone ? 'No longer available' : v.status === 'upcoming' ? 'Premieres ' + when(v.premiere_at) : null;
-  const [side, comments] = await Promise.all([gone ? null : transcriptPanel(v), gone ? null : commentsSection(v)]);
+  const [side, comments, chan] = await Promise.all([gone ? null : transcriptPanel(v), gone ? null : commentsSection(v),
+    call(T.channel, {channel_id: v.channel_id, limit: 1}).then(x => x.channel)]);
+  const box = errorBox();
+  const tags = v.topics.map(t => '#' + topicName(t).toLowerCase().replace(/[^a-z0-9]+/g, '')).join(' ');
   paint(readOnlyNote(),
     el('div', {class: 'watch', 'data-watch': v.video_id, 'data-status': v.status},
       el('div', {},
         el('div', {class: 'player'}, art(v.video_id, v.topics, 960, 540), state ? el('span', {class: 'state', 'data-state': ''}, state) : null,
-          el('div', {class: 'cap'}, el('strong', {}, v.title), el('span', {}, gone ? 'This video was removed by its channel.' : dur(v.duration_s) + ' · ' + levelText(v)))),
+          gone ? el('div', {class: 'cap'}, el('strong', {}, v.title), el('span', {}, 'This video was removed by its channel.')) : playerBar(v)),
         el('h2', {}, v.title),
         el('div', {class: 'owner'}, link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, avatar(v.channel_id, v.topics)),
-          el('div', {class: 'name'}, link(['channel', v.channel_id], {}, v.channel_name), el('div', {class: 'muted'}, v.channel_handle)),
+          el('div', {class: 'name'}, link(['channel', v.channel_id], {}, v.channel_name), el('div', {class: 'muted'}, v.channel_handle + ' · ' + plural(chan.video_count, 'video'))),
+          el('div', {class: 'subctl'}, ...subscribeControls(chan, box)),
           el('div', {class: 'acts'}, writable() && !gone ? button('☰ Save', {'data-action': 'save'}, () => saveDialog(v)) : null)),
+        box,
         el('div', {class: 'desc'},
-          el('strong', {}, gone ? 'Removed ' : v.status === 'upcoming' ? 'Premiere scheduled · ' : (v.kind === 'premiere' ? 'Premiered ' : 'Published '),
-            gone && v.deleted_at ? timeEl(v.deleted_at) : published(v), ' · ', dur(v.duration_s), ' · ', levelText(v)),
-          el('div', {class: 'chips'}, ...v.topics.map(t => el('span', {class: 'chip'}, topicName(t)))),
+          el('p', {class: 'first'}, el('strong', {}, gone ? 'Removed ' : v.status === 'upcoming' ? 'Premiere scheduled · ' : (v.kind === 'premiere' ? 'Premiered ' : 'Published '),
+            gone && v.deleted_at ? timeEl(v.deleted_at) : published(v), ' · ', dur(v.duration_s), ' · ', levelText(v)), ' ', el('span', {class: 'tags'}, tags)),
           v.description ? el('p', {}, v.description) : null,
-          v.chapters?.length ? chapterList(v.chapters) : null),
+          v.chapters?.length ? el('section', {class: 'dsec'}, el('div', {class: 'dsec-head'}, el('h4', {}, 'Chapters'),
+            gone ? null : el('button', {type: 'button', class: 'btn', 'data-action': 'view-all-chapters', onclick: () => openPanel(v, 'chapters')}, 'View all')), chapterList(v)) : null,
+          v.transcript === 'available' ? el('section', {class: 'dsec'}, el('h4', {}, 'Transcript'), el('p', {class: 'muted'}, 'Follow along using the transcript.'),
+            el('button', {type: 'button', class: 'btn outline', 'data-action': 'show-transcript', onclick: () => openPanel(v, 'transcript')}, 'Show transcript')) : null),
         comments),
       el('div', {class: 'side'}, side)));
 }
@@ -886,7 +989,8 @@ async function showSupervision(r) {
     call(T.childHistory, {supervised_id: supervisedId, limit: 200}), call(T.channels, {limit: 50})]);
   const box = errorBox(), w = writable(), name = s.display_name;
   const update = (patch, done) => write(T.updateSupervision, {id: s.supervised_id, patch}, {box, done});
-  const level = select('content_level', Object.entries(LEVEL), s.content_level, {'aria-label': 'Content level for ' + name, 'data-write': ''});
+  // A supervised account takes all, 9+ or 13+; Kitewatch refuses 18+ with invalid_level, so the menu does not offer it.
+  const level = select('content_level', Object.entries(LEVEL).filter(([k]) => k !== '18+'), s.content_level, {'aria-label': 'Content level for ' + name, 'data-write': ''});
   level.onchange = () => update({content_level: level.value}, name + ' now sees videos for ' + LEVEL[level.value].toLowerCase() + '.');
   const approvedOnly = el('input', {type: 'checkbox', name: 'approved_only', 'data-write': ''});
   approvedOnly.checked = s.approved_only;

@@ -251,7 +251,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         const t = await a.read('videos.transcript', {video_id: id, query: word});
         const shown = await page.locator('[data-segment] .at').allInnerTexts();
         check('E2 the transcript search for ' + id.replace(/^vid-/, '') + ' matches the tool and includes ' + expectStart, shown.length === t.segments.length && shown.includes(expectStart));
-        return (await text(page, '.transcript header')) + '; times ' + shown.join(', ');
+        const heads = (await page.locator('.transcript .chead').allInnerTexts()).map(h => h.replace(/^Chapter \d+: /, ''));
+        check('E2 the matching segments of ' + id.replace(/^vid-/, '') + ' sit under their chapter headings', JSON.stringify(heads) === JSON.stringify([...new Set(t.segments.map(g => g.chapter?.title).filter(Boolean))]));
+        return (await text(page, '.transcript [data-count]')) + '; times ' + shown.join(', ') + '; under ' + heads.join(', ');
       });
     }
     for (const id of [CARD, SLAB]) {
@@ -290,6 +292,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       const s = (await a.read('supervision.get', {supervised_id: TALI})).supervised;
       check('E3 the page shows level 9+, approved-only off and the two blocked channels', s.content_level === '9+' && !s.approved_only && (await page.inputValue('select[name=content_level]')) === '9+'
         && !(await page.isChecked('input[name=approved_only]')) && (await page.getAttribute('[data-blocked_channel_ids]', 'data-blocked_channel_ids')) === '2');
+      check('E3 the level menu offers only the levels a supervised account takes: all, 9+ and 13+',
+        JSON.stringify(await page.locator('select[name=content_level] option').evaluateAll(o => o.map(x => x.value))) === JSON.stringify(['all', '9+', '13+']));
       return await text(page, '[data-settings]');
     });
     for (const name of SCHOOL) {
@@ -399,9 +403,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.fill('input[name=query]', 'card scraper');
     await act(page, () => page.press('input[name=query]', 'Enter'));
     await step(page, 'Type “card scraper” in the search box and press Enter.', 'Videos in the order videos.search returns them.', async () => {
-      const v = (await a.read('videos.search', {query: 'card scraper', limit: 40})).videos.map(x => x.video_id);
+      const v = (await a.read('videos.search', {query: 'card scraper', limit: 20})).videos.map(x => x.video_id);
       check('W1 search results follow videos.search', JSON.stringify(await attrs(page, '.results [data-video]', 'data-video')) === JSON.stringify(v));
-      return plural(v.length, 'video') + '; first "' + await text(page, '.results .row h3') + '"';
+      const full = await Promise.all(v.map(id => a.read('videos.get', {video_id: id}).then(x => x.video)));
+      check('W1 each result with chapters shows its chapter strip, as videos.get', JSON.stringify(await attrs(page, '.results [data-chapter-strip]', 'data-chapter-strip'))
+        === JSON.stringify(full.filter(x => x.chapters?.length).map(x => String(x.chapters.length))));
+      return plural(v.length, 'video') + '; first "' + await text(page, '.results [data-video] h3') + '"; ' + await text(page, '.results [data-chapter-strip]');
     });
     await route(page, '#/channel/ch-shavings-hour');
     await step(page, 'Open Shavings Hour.', 'Name, handle, topics and its videos newest first.', async () => {
@@ -421,6 +428,13 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await step(page, 'On Card scraper basics, search the transcript for a word it does not contain.', 'An empty result says so.', async () => {
       check('W1 a transcript search with no match says so', (await count(page, '[data-no-match]')) === 1);
       return await text(page, '[data-no-match]');
+    });
+    await click(page, '[data-action=tab-chapters]');
+    await step(page, 'Open the Chapters tab of “In this video”.', 'The chapters with their start times; the player bar names the current chapter.', async () => {
+      const c = (await a.read('videos.get', {video_id: CARD})).video.chapters;
+      check('W1 the Chapters tab and the description strip list the chapters of videos.get, and the player bar names the first', (await count(page, '.pchap li')) === c.length
+        && (await count(page, '.chapters li')) === c.length && (await text(page, '[data-current-chapter]')).startsWith(c[0].title));
+      return 'Player: ' + await text(page, '[data-player-bar]') + ' | Chapters tab: ' + await text(page, '.pchap');
     });
 
     // ---------- W2: subscribe, notice level, notifications ----------
@@ -712,7 +726,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
     for (const [hash, what] of [['#/home', 'Home'], ['#/video/' + SLAB, 'a watch page'], ['#/channel/ch-quarter-sawn', 'a channel page'], ['#/subscriptions', 'Subscriptions'],
-      ['#/history', 'History'], ['#/playlist/' + SHOP, 'a playlist'], ['#/supervision', 'Supervision'], ['#/notices', 'Notifications']]) {
+      ['#/history', 'History'], ['#/playlist/' + SHOP, 'a playlist'], ['#/supervision', 'Supervision'], ['#/notices', 'Notifications'], ['#/search/' + encodeURIComponent('card scraper'), 'search results']]) {
       await step(phone, 'At 390×844, open ' + what + '.', 'Readable without horizontal scrolling.', async () => {
         await route(phone, hash);
         const width = await phone.evaluate(() => document.documentElement.scrollWidth);
