@@ -22,10 +22,10 @@ function repaymentEvent(data,event){
   rules.notice(data,{kind:'repayment_status',loan_id:loan.id,title:`Repayment status: ${p.status}`,body:p.reason,next_action:'Review the loan detail and compare plans if a lower eligible payment is needed.',at:event.at,key:event.event_id});rules.history(data,{at:event.at,action:'repayment_status_changed',loan_id:loan.id,servicer_id:loan.servicer_id,summary:`Repayment status moved to ${p.status}: ${p.reason}`,event_id:event.event_id,key:event.event_id});
 }
 function transferEvent(data,event){
-  const p=event.payload;if(p.from_servicer_id===p.to_servicer_id)c.fail('invalid_event','Transfer source and destination must differ.');c.find(data.servicers,p.from_servicer_id,'Source servicer');c.find(data.servicers,p.to_servicer_id,'Destination servicer');
+  const p=event.payload;if(p.from_servicer_id===p.to_servicer_id)c.fail('invalid_event','Transfer source and destination must differ.');const from=c.find(data.servicers,p.from_servicer_id,'Source servicer'),to=c.find(data.servicers,p.to_servicer_id,'Destination servicer');
   for(const id of p.loan_ids){const loan=c.find(data.loans,id,'Loan');if(loan.servicer_id!==p.from_servicer_id)c.fail('invalid_transition',`${id} is not assigned to the stated source servicer.`);}
-  for(const id of p.loan_ids){const loan=c.find(data.loans,id,'Loan');loan.servicer_id=p.to_servicer_id;loan.version++;loan.updated_at=event.at;rules.history(data,{at:event.at,action:'servicer_transfer_completed',loan_id:loan.id,servicer_id:p.to_servicer_id,summary:`Transferred from ${p.from_servicer_id} to ${p.to_servicer_id}: ${p.reason}`,event_id:event.event_id,key:event.event_id+':'+id});}
-  rules.notice(data,{kind:'servicer_transfer',loan_id:p.loan_ids[0],title:'Loan servicer transfer complete',body:`${p.loan_ids.length} loan(s) moved from ${p.from_servicer_id} to ${p.to_servicer_id}. ${p.reason}`,next_action:'Review the new servicer and upcoming payment date.',at:event.at,key:event.event_id});
+  for(const id of p.loan_ids){const loan=c.find(data.loans,id,'Loan');loan.servicer_id=p.to_servicer_id;loan.version++;loan.updated_at=event.at;rules.history(data,{at:event.at,action:'servicer_transfer_completed',loan_id:loan.id,servicer_id:p.to_servicer_id,summary:`Transferred from ${from.name} to ${to.name}: ${p.reason}`,event_id:event.event_id,key:event.event_id+':'+id});}
+  rules.notice(data,{kind:'servicer_transfer',loan_id:p.loan_ids[0],title:'Loan servicer transfer complete',body:`${p.loan_ids.length} loan(s) moved from ${from.name} to ${to.name}. ${p.reason}`,next_action:'Review the new servicer and upcoming payment date.',at:event.at,key:event.event_id});
 }
 function applyEvent(ctx,data,event){
   if(data.processed_event_ids.includes(event.event_id))return data;

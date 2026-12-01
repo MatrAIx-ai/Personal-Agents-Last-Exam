@@ -13,8 +13,9 @@ function normalizedInputs(data,args={}){
 function calculate(data,plan,inputs,at){
   const reasons=[];
   for(const loan of inputs.loans){
-    if(!plan.eligible_loan_types.includes(loan.loan_type))reasons.push(`${loan.id} has ineligible type ${loan.loan_type}.`);
-    if(plan.earliest_disbursement_on&&loan.disbursed_on<plan.earliest_disbursement_on)reasons.push(`${loan.id} was disbursed before ${plan.earliest_disbursement_on}.`);
+    const label=`Loan ending ${loan.masked_number.slice(-4)}`;
+    if(!plan.eligible_loan_types.includes(loan.loan_type))reasons.push(`${label} has an ineligible ${loan.loan_type.replaceAll('_',' ')} type.`);
+    if(plan.earliest_disbursement_on&&loan.disbursed_on<plan.earliest_disbursement_on)reasons.push(`${label} was disbursed before ${plan.earliest_disbursement_on}.`);
   }
   const debt=inputs.loans.reduce((sum,x)=>sum+x.principal_cents+x.accrued_interest_cents,0);
   if(!debt)reasons.push('The selected loans have no outstanding balance.');

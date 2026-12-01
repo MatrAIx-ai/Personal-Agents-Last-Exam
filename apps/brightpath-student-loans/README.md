@@ -39,9 +39,11 @@ cd apps/brightpath-student-loans
 npm run test:web
 npm run test:web:browser
 npm run example:mail
+npm run dataset:check
+npm run example:dataset
 ```
 
-`test:web:browser` requires the repository's pinned Playwright/Chromium install. It clicks Brightpath's own controls, inspects the same state through Infra, tests reload/event refresh/stale conflict/text escaping/management denial, takes a screenshot, and explicitly guards against accidental Notes `.note-paper` spacing.
+`test:web:browser` requires the repository's pinned Playwright/Chromium install. It clicks Brightpath's own controls, inspects the same state through Infra, tests reload/event refresh/stale conflict/text escaping/management denial, creates the ordered captures in [`evidence/`](evidence/README.md), and explicitly guards against accidental Notes `.note-paper` spacing.
 
 ## Agent business operations
 
@@ -95,7 +97,9 @@ Brightpath declares send-only compatibility with Mail 1.3.0's implemented `chann
 
 ## Fixtures, generation, and reset
 
-`scripts/generate-fixtures.cjs` deterministically creates eight loans, three fictional servicers, six fictional plans, four borrower profiles represented by the main borrower plus three income snapshots, five applications, eight notices, document metadata, estimates, and histories. `scripts/generate-tools.cjs` owns the tool catalog. `scripts/generate-mail-contract.cjs` generates the package copy from Mail's receiver-owned payload and the shared CloudEvents envelope. Run `npm run generate:check` to detect drift.
+`scripts/generate-fixtures.cjs` deterministically creates eight loans, three fictional servicers, six fictional plans, four borrower profiles represented by the main borrower plus three income snapshots, five current applications, eight current notices, document metadata, estimates, and histories. It also generates a separate full-window evaluation seed with realistic monthly repayment, notice, and historical application activity from 2025-01-01 through 2026-12-31. `scripts/generate-tools.cjs` owns the tool catalog. `scripts/generate-mail-contract.cjs` generates the package copy from Mail's receiver-owned payload and the shared CloudEvents envelope. Run `npm run generate:check` and `npm run dataset:check` to detect drift.
+
+The default seed enforces `creation ≤ estimate selection/submission ≤ decision/update`, freezes the exact selected estimate in each submitted snapshot, and retains a positive draft edit that selects a newer estimate. The full-window report records the fixture hash, authoritative date fields, UTC normalization, monthly/source counts, distinct dates, gaps and exclusions. `npm run example:dataset` loads that seed through real Infra MCP and queries it through the Agent interface; see the [delivery evidence index](evidence/README.md).
 
 The fixture includes current, delinquent, deferment, forbearance, paid, transferred, approved, denied, processing, draft, and needs-information cases. Data is original and synthetic under MIT; no third-party media is packaged. Core isolates each `run_id`/`app_id`. `env.load_seed` establishes the latest task baseline and virtual clock; `env.reset` restores that baseline (including receipts/audit clearing) without resetting Mail or a runner cursor. Export evidence before reset.
 
