@@ -1,6 +1,6 @@
 # LoopVault (PALE Environment Track App)
 
-Multimodal personal automation and AI skill self-improvement studio with append-only version lineage, deterministic dev-vs-holdout anti-Goodhart gates, permission/budget policies, and atomic ancestor rollback built for PALE Core `1.2.0` (`runtime 1.6.0`, `ui: "none"`, zero external dependencies, MIT License).
+Multimodal personal automation and AI skill self-improvement studio with append-only version lineage, deterministic dev-vs-holdout anti-Goodhart gates, permission/budget policies, and atomic ancestor rollback built for PALE Core `1.2.0` (`runtime 1.6.0`, interactive Web GUI via `runtime/web/server.cjs` + `pale.web` v1, zero external dependencies, MIT License). See [evidence/README.md](evidence/README.md) for side-by-side GUI comparisons and workflow verification.
 
 ## Package Highlights
 
