@@ -1,0 +1,120 @@
+{
+  "passed": true,
+  "browser": "158.0.8127.37",
+  "scope": "Keyboard-only intake, quote/approval/hold; responsive intake, diagram and ticket at four widths. Not a complete WCAG or assistive-technology audit.",
+  "results": [
+    {
+      "width": 320,
+      "height": 900,
+      "checks": [
+        "intake: no horizontal overflow",
+        "keyboard intake persists",
+        "part diagram: no horizontal overflow",
+        "quotes: no horizontal overflow",
+        "keyboard quote acceptance does not approve work",
+        "keyboard separate approval persists",
+        "keyboard hold persists",
+        "held ticket: no horizontal overflow",
+        "reload retains held state",
+        "no browser exceptions"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 900,
+      "checks": [
+        "intake: no horizontal overflow",
+        "keyboard intake persists",
+        "part diagram: no horizontal overflow",
+        "quotes: no horizontal overflow",
+        "keyboard quote acceptance does not approve work",
+        "keyboard separate approval persists",
+        "keyboard hold persists",
+        "held ticket: no horizontal overflow",
+        "reload retains held state",
+        "no browser exceptions"
+      ]
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "checks": [
+        "intake: no horizontal overflow",
+        "keyboard intake persists",
+        "part diagram: no horizontal overflow",
+        "quotes: no horizontal overflow",
+        "keyboard quote acceptance does not approve work",
+        "keyboard separate approval persists",
+        "keyboard hold persists",
+        "held ticket: no horizontal overflow",
+        "reload retains held state",
+        "no browser exceptions"
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "checks": [
+        "intake: no horizontal overflow",
+        "keyboard intake persists",
+        "part diagram: no horizontal overflow",
+        "quotes: no horizontal overflow",
+        "keyboard quote acceptance does not approve work",
+        "keyboard separate approval persists",
+        "keyboard hold persists",
+        "held ticket: no horizontal overflow",
+        "reload retains held state",
+        "no browser exceptions"
+      ]
+    }
+  ],
+  "recorded_at_utc": "2026-12-01T02:07:54.897443+00:00",
+  "test_command": "PALE_BROWSER_EXECUTABLE='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' PALE_MENDLINE_ACCESSIBILITY_SCREENSHOTS=/tmp/mendline-accessibility-screens node apps/mendline/tests/accessibility-browser.cjs",
+  "initial_failure": "AssertionError [ERR_ASSERTION]: 320/part diagram: {\"viewport\":320,\"page\":782}\n    at noOverflow (/Users/xuanmiao/Documents/uw/pale/apps/mendline/tests/accessibility-browser.cjs:24:18)\n    at async run (/Users/xuanmiao/Documents/uw/pale/apps/mendline/tests/accessibility-browser.cjs:52:74) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n",
+  "fix": "Constrain the original-part PNG to the available width and preserve its aspect ratio; remove default figure side margins. App-scoped DOM styling only; shared runtime and business logic unchanged.",
+  "source_sha256": {
+    "apps/mendline/gui/src/app.js": "76eceae1caf6ec6706d8401266f417e69e5509dac0d55834002e97ea9cfcfe0d",
+    "apps/mendline/tests/accessibility-browser.cjs": "ec58d291da53584763bd629d75ac3e36b1397d6209c52098fc1027799a59d1de"
+  },
+  "screenshots": {
+    "evidence/mendline/responsive-keyboard/diagram-1440.png": "431919ae446546dadea6d2043f6af214a4d769f200355f6d66dbe345d163db84",
+    "evidence/mendline/responsive-keyboard/diagram-320.png": "1e24e6dfc5e9684b0855757bad6086f08ddddee08410862e4d04df78cd0db302",
+    "evidence/mendline/responsive-keyboard/diagram-390.png": "8520dc5a21c4a599e5ce14c232eba1cf079ad700b9d490116643e52532643a8b",
+    "evidence/mendline/responsive-keyboard/diagram-768.png": "9081621a70dda54877ff51f5cde6fea1f39bcd965832a64fa8686cf80edae7d4",
+    "evidence/mendline/responsive-keyboard/held-1440.png": "8a59b793f8e79eafe3427c511156df6f3f7103f5f338eb6fdf989c0e7c5e2c6f",
+    "evidence/mendline/responsive-keyboard/held-320.png": "59c5d58bd8c601745855ec0a79dbca008e2a9b9b52e3f8195219c625b95bf030",
+    "evidence/mendline/responsive-keyboard/held-390.png": "6f46ecd9ee5f558137deac54588e55a74271a6a40c7c22cea49c82ce1a556479",
+    "evidence/mendline/responsive-keyboard/held-768.png": "edb1a2e986b263eb79ae01471d7eeacad9e159ca8042b0f78ee9ff036c05f4e0"
+  },
+  "visual_inspection": [
+    "diagram-320.png: image fits width and equivalent description remains readable",
+    "held-390.png: quote, approval and hold sections wrap without clipping"
+  ],
+  "desktop_regression": {
+    "passed": true,
+    "browser": "158.0.8127.37",
+    "checks": [
+      "browser intake persists",
+      "PNG diagram opens through authorized Agent attachment read",
+      "inbound pickup and workshop receipt remain distinct",
+      "concurrent MCP edit rejects stale browser overwrite",
+      "quote acceptance creates draft",
+      "approval and hold use exact revisions",
+      "after-start pause and resume persist",
+      "after-start cancellation shows and retains disclosed fee",
+      "preparation and actual material treatment retain separately disclosed earned charges and original inventory",
+      "refund authorization and settlement are distinct",
+      "pending refund blocks closure; settlement permits closure",
+      "reload retains state",
+      "untrusted request text does not execute",
+      "return booking and amendment persist",
+      "case close and reopen persist",
+      "reopened material claim gets a separate recovery receipt",
+      "after-start reassessment revokes consent and permits refusal with earned charges retained",
+      "cancelled intake remains immutable while assessment targets a new job",
+      "stale approval fails at quote expiry and refreshed controls remove expired actions",
+      "expired quote state survives reload",
+      "no browser exceptions"
+    ]
+  }
+}

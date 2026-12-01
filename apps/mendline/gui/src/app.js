@@ -28,7 +28,10 @@ function diagrams(item){
     const r=await call('attachment.describe',{item_id:item.id,asset_id:a.asset_id});
     const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));
     const url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));diagramUrls.push(url);
-    area.append(el('figure',{},el('img',{src:url,alt:r.description,width:'720',height:'440'}),el('figcaption',{},r.description)));
+    const picture=el('img',{src:url,alt:r.description,width:'720',height:'440'});
+    picture.style.maxWidth='100%';picture.style.height='auto';
+    const figure=el('figure',{},picture,el('figcaption',{},r.description));
+    figure.style.margin='16px 0';area.append(figure);
   }));
   return area;
 }

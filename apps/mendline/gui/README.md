@@ -31,8 +31,9 @@ An installed browser may be selected with `PALE_BROWSER_EXECUTABLE`. Optional
 synthetic state and separate Infra inspection, exercises real browser controls,
 and confirms persisted results, reload, a concurrent MCP edit, and text-only input.
 
-This is an incremental UI, not full approved GUI acceptance. Further reassessment/recovery failure cases, dependency GUI evidence, detailed keyboard and
-mobile checks, and all rejected/expired-action browser variants remain pending.
+This is an incremental UI, not full approved GUI acceptance. Further
+reassessment/recovery failure cases, broader assistive-technology review and
+remaining rejected-action browser variants remain pending.
 
 Original-part map buttons use the authorized attachment read operation and local
 PNG blobs. Text descriptions accompany every view. No SVG, remote image URL or
@@ -64,3 +65,20 @@ See `evidence/mendline/gui-mail-verification.json` and `gui-mail/` screenshots.
 No browser receives router/Infra credentials and no automatic background daemon
 is implied. The literal fixture account ID remains mail-maya, bound explicitly to
 Ruth with her synthetic address before either GUI opens.
+
+
+Responsive and keyboard verification:
+
+```sh
+node apps/mendline/tests/accessibility-browser.cjs
+```
+
+This uses Tab, Enter and keyboard text entry for intake, quote acceptance,
+separate work approval and hold at widths 320, 390, 768 and 1440. It checks
+visible focus, original-part image proportions, horizontal overflow, persisted
+business state and reload. Optional `PALE_MENDLINE_ACCESSIBILITY_SCREENSHOTS`
+saves ordered diagram/held-ticket views at each width. The original fixed-width
+PNG overflowed a 320-pixel viewport; the image now scales to its container.
+See `evidence/mendline/responsive-keyboard-verification.json` for the failure,
+fix, checked source hashes and actual browser results. This is desktop Chrome
+at narrow viewports, not physical mobile-device, touch or screen-reader testing.
