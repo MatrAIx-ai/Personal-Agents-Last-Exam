@@ -26,9 +26,13 @@ const pkg = path.resolve(__dirname, '..');
 const dir = path.join(pkg, 'data/evaluation');
 const read = file => fs.readFileSync(path.join(dir, file), 'utf8');
 const EARLY = '2025-03-15T12:00:00-07:00', END = '2026-12-31T23:59:00-08:00';
+const pacificMonth = iso => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit'}).format(Date.parse(iso));
+const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 
 async function main() {
   const seedText = read('seed.json'), seed = JSON.parse(seedText);
+  // The series the dataset continues with a season added in November 2026.
+  const november = seed.titles.find(t => t.seasons.some(x => pacificMonth(x.added_at) === '2026-11'));
   const binding = JSON.parse(read('binding.json')), policies = JSON.parse(read('policies.json')), dataset = JSON.parse(read('dataset.json'));
   const clock = JSON.parse(read('clock.json')).initial_time;
   const prepared = prepare(pkg);
@@ -77,11 +81,11 @@ async function main() {
         const r = await agent.call('kinodex.diary.list', {from: year + '-01-01', to: year + '-12-31', limit: 3});
         byYear[year] = {total: r.total, latest: r.entries.map(e => ({entry_id: e.entry_id, title: e.title_name, watched_on: e.watched_on, rating: e.rating}))};
       }
-      const sallowstead = (await agent.call('kinodex.titles.get', {title_id: 'tt-sallowstead-general'})).title;
+      const continuing = (await agent.call('kinodex.titles.get', {title_id: november.title_id})).title;
       const count = (list, key) => list.reduce((acc, x) => ({...acc, [x[key]]: (acc[x[key]] || 0) + 1}), {});
       stages.push({label, clock: at, diary_entries: diary.total, diary_by_year: byYear, public_reviews_visible: shown(seed.public_reviews, 'posted_at').length,
         notices: notices.length, alerts_by_status: count(alerts, 'status'), corrections_by_status: count(corrections, 'status'),
-        sallowstead_general_seasons: sallowstead.seasons.map(s => s.season_number),
+        [slug(november.name) + '_seasons']: continuing.seasons.map(s => s.season_number),
         latest_public_review: reviews[0] ? {review_id: reviews[0].review_id, title: reviews[0].title_name, posted_at: reviews[0].posted_at, rating: reviews[0].rating, text: reviews[0].text_withheld ? null : reviews[0].text} : null,
         latest_notice: notices[0] ? {notice_id: notices[0].notice_id, at: notices[0].at, text: notices[0].text} : null});
     }
@@ -104,30 +108,31 @@ async function main() {
 
     // A write or event at an earlier clock that replaces later history reports it (README, clock cutoff): two of
     // the #226 review's cases, through Core with the write-enabled task policy.
-    // al-13 (Sallowmere arriving on Brightreel on Oct. 6) exists from its creation; the early write runs a day later.
-    const al13 = seed.alerts.find(a => a.alert_id === 'al-13'), hoursAfter = (iso, h) => new Date(Date.parse(iso) + h * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    // The rule that fired when a title arrived on Dana's services in October 2026 exists from its creation; the early
+    // write runs a day later.
+    const al13 = seed.alerts.find(a => a.kind === 'available_on_my_services' && a.trigger && pacificMonth(a.trigger.at) === '2026-10'), hoursAfter = (iso, h) => new Date(Date.parse(iso) + h * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
     const AT = hoursAfter(al13.created_at, 24), EVENT_AT = hoursAfter(al13.created_at, 40), writes = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/task-data/policies.json'), 'utf8'));
     const version = async () => (await infra.call('env.snapshot')).version;
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), seeded = (list, key, id) => seed[list].find(x => x[key] === id);
     await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-early-write', data: seed, binding, policies: writes, bundle, virtual_now: AT});
-    const args = {id: 'al-13', expected_version: await version(), request_id: 'early-delete-al-13'};
+    const args = {id: al13.alert_id, expected_version: await version(), request_id: 'early-delete-' + al13.alert_id};
     const deleted = await agent.call('kinodex.alerts.delete', args);
-    ok('At ' + AT + ', after al-13 was created and before it fired, alerts.delete al-13 commits and its receipt counts the later trigger and notice it replaced',
+    ok('At ' + AT + ', after ' + al13.alert_id + ' was created and before it fired, alerts.delete ' + al13.alert_id + ' commits and its receipt counts the later trigger and notice it replaced',
       deleted.status === 'committed' && same(deleted.later_history_removed, {alerts: 1, notices: 1}));
     const row = (await infra.call('env.snapshot')).snapshot.data.activity.at(-1);
-    ok('Its activity row in env.snapshot holds al-13 (triggered on Oct. 6) and nt-21 exactly as the seed stored them', row.request_id === args.request_id
-      && same(row.later_history_removed, {alerts: [seeded('alerts', 'alert_id', 'al-13')], notices: [seeded('notices', 'notice_id', 'nt-21')]}));
+    ok('Its activity row in env.snapshot holds ' + al13.alert_id + ' (triggered ' + al13.trigger.at + ') and ' + al13.trigger.notice_id + ' exactly as the seed stored them', row.request_id === args.request_id
+      && same(row.later_history_removed, {alerts: [al13], notices: [seeded('notices', 'notice_id', al13.trigger.notice_id)]}));
     const again = await agent.call('kinodex.alerts.delete', args);
     ok('An identical retry returns the stored receipt, marked duplicate, with the same counts', again.duplicate === true && same(again.later_history_removed, deleted.later_history_removed));
     await infra.call('env.load_seed', {expected_version: await version(), request_id: 'load-early-event', data: seed, binding, policies: writes, bundle, virtual_now: AT});
-    const event = {event_id: 'sallowmere-brightreel-early', at: EVENT_AT, operation: 'offer.publish', payload: {offer_id: 'of-early-sallowmere',
-      title_id: 'tt-sallowmere', edition_id: null, service_id: 'brightreel', region: 'US', type: 'subscription', price: null, currency: null, quality: 'HD',
+    const event = {event_id: 'october-arrival-early', at: EVENT_AT, operation: 'offer.publish', payload: {offer_id: 'of-early-october-arrival',
+      title_id: al13.title_id, edition_id: null, service_id: al13.trigger.offer.service_id, region: 'US', type: 'subscription', price: null, currency: null, quality: 'HD',
       available_from: EVENT_AT, available_until: null}};
     const applied = await infra.call('env.apply_event', {expected_version: await version(), event});
     const eventRow = (await infra.call('env.snapshot')).snapshot.data.activity.at(-1);
-    ok('An offer.publish at ' + EVENT_AT + ' that fires al-13 early commits, and its activity row holds the Oct. 6 trigger and nt-21 as stored',
+    ok('An offer.publish at ' + EVENT_AT + ' that fires ' + al13.alert_id + ' early commits, and its activity row holds the October trigger and ' + al13.trigger.notice_id + ' as stored',
       applied.status === 'committed' && eventRow.event_id === event.event_id
-      && same(eventRow.later_history_removed, {alerts: [seeded('alerts', 'alert_id', 'al-13')], notices: [seeded('notices', 'notice_id', 'nt-21')]}));
+      && same(eventRow.later_history_removed, {alerts: [al13], notices: [seeded('notices', 'notice_id', al13.trigger.notice_id)]}));
     stages.push({label: 'Early write and event', clock: AT, write: {request_id: args.request_id, later_history_removed: deleted.later_history_removed},
       event: {event_id: event.event_id, later_history_removed: Object.fromEntries(Object.entries(eventRow.later_history_removed).map(([k, v]) => [k, v.map(x => x[{alerts: 'alert_id', corrections: 'correction_id', notices: 'notice_id', diary: 'entry_id'}[k]])]))}});
 

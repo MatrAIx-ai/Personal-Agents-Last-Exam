@@ -36,16 +36,20 @@ const REF = {
     captures: ['kx-imdb-parentsguide.jpg', 'kx-justwatch-title.png'], url: IMDB + 'parentalguide/'},
   watch: {product: 'JustWatch', page: 'Title page offers by type (All, Subscription, Free, Rent, Buy) with a "Leaving" strip; search results with Stream, Rent and Buy tiles',
     captures: ['kx-justwatch-title.png', 'kx-justwatch-search.png', 'kx-imdb-credits.jpg'], url: JW + 'movie/the-shawshank-redemption'},
-  watchlist: {product: 'Letterboxd', page: 'Watchlist poster grid (no capture: a member\'s watchlist is personal; layout from the brief)', captures: [], url: 'https://letterboxd.com/'},
-  diary: {product: 'Letterboxd', page: 'Logging a film to the Diary (the public help page stands in for a member\'s diary)', captures: ['kx-letterboxd-help-diary.jpg'],
+  watchlist: {product: 'Letterboxd', page: 'Watchlist: the count above the poster grid, filters and sort, actions and "How to add" at the side; IMDb\'s watchlist for the empty state',
+    captures: ['kx-letterboxd-watchlist.jpg', 'kx-letterboxd-watchlist-empty.jpg', 'kx-imdb-watchlist.jpg', 'kx-imdb-watchlist-empty.jpg'], url: 'https://letterboxd.com/'},
+  diary: {product: 'Letterboxd', page: 'Logging a film to the Diary: the "I watched…" dialog (watched-on date, rewatch, review, tags, rating, Save) and the help page',
+    captures: ['kx-letterboxd-log-dialog.jpg', 'kx-letterboxd-help-diary.jpg'],
     url: 'https://support.letterboxd.com/hc/en-us/articles/15178778774543-What-s-the-difference-between-marking-a-film-watched-and-logging-it'},
   reviews: {product: 'Letterboxd', page: 'Reviews: stars, "Watched by" or "Rewatched by" with the date; the film page\'s ratings histogram',
     captures: ['kx-letterboxd-reviews.jpg', 'kx-letterboxd-film.jpg'], url: LBX + 'reviews/by/activity/'},
-  lists: {product: 'Letterboxd', page: 'Lists, a ranked list and the list editor (no capture; layout from the brief)', captures: [], url: 'https://letterboxd.com/'},
+  lists: {product: 'Letterboxd', page: 'A list page: owner, updated time with filters and sort, name and description, the ranked poster grid; actions and "You\'ve watched" at the side',
+    captures: ['kx-letterboxd-list-header.jpg', 'kx-letterboxd-list-grid.jpg'], url: 'https://letterboxd.com/'},
   alerts: {product: 'JustWatch', page: 'Search result that does not stream: "Let us notify you when you can watch it" and Notify me', captures: ['kx-justwatch-search.png'], url: JW + 'search?q=shawshank'},
   corrections: {product: 'IMDb', page: '"Contribute to this page": Suggest an edit or add missing content, Edit page', captures: ['kx-imdb-contribute.jpg'], url: IMDB},
   services: {product: 'IMDb', page: '"Set your preferred services" under Streaming (JustWatch\'s settings page was not captured)', captures: ['kx-imdb-credits.jpg'], url: IMDB}
 };
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
 
 (async () => {
@@ -64,14 +68,35 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
+  // Every page a step leaves on screen is read for Kinodex IDs, UTC or "Z" times and times without the account's
+  // zone abbreviation: visible text, form values, placeholders, labels and tooltips (re-review of 2026-11-30).
+  // Seeded IDs (tt-mudlark, pp-0042, person-dana, gi-…, of-00001, co-03) and IDs the App mints (diary-3, list-2,
+  // alert-5, corr-4, notice-7). Prefixes that also start English words (co-star, de-aged) need a digit.
+  const ID_PATTERN = /\b(?:tt|pp|person|ed|ep|gi|ls|cr|nt|rv)-[a-z0-9][a-z0-9-]*\b|\b(?:co|de|al|of|diary|list|alert|corr|notice)-\d[a-z0-9-]*\b|\bkinodex-[a-z]+\b/g;
+  const ZONES = {'America/Los_Angeles': /^(PST|PDT)$/, 'Europe/London': /^(GMT|BST)$/};
+  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: []};
+  async function readable(page) {
+    return page.evaluate(() => document.body.innerText + '\n' + [...document.querySelectorAll('input,textarea,select,[placeholder],[title],[aria-label]')].map(x => [
+      ['checkbox', 'radio', 'hidden'].includes(x.type) || x.tagName === 'SELECT' ? '' : x.value, x.placeholder, x.getAttribute('title'), x.getAttribute('aria-label'),
+      x.tagName === 'SELECT' ? [...x.options].map(o => o.text).join(' | ') : ''].filter(Boolean).join(' ')).join('\n'));
+  }
+  async function scan(page, where) {
+    const body = await readable(page), zone = page.zone || 'America/Los_Angeles';
+    report.text_scan.pages++;
+    for (const m of body.match(ID_PATTERN) || []) report.text_scan.ids.push(where + ': ' + m);
+    for (const m of body.match(/\bUTC\b|\d{2}:\d{2}(?::\d{2})?Z\b/g) || []) report.text_scan.utc.push(where + ': ' + m);
+    for (const m of body.matchAll(/\b\d{1,2}:\d{2} (?:AM|PM)(?: ([A-Z]{2,4}[+-]?\d*))?/g)) if (!ZONES[zone].test(m[1] || '')) report.text_scan.unzoned.push(where + ': ' + m[0]);
+  }
   async function step(page, action, expected, observe, {shot = true, full = false} = {}) {
     const observed = await observe();
+    await scan(page, seq.id + ' step ' + (seq.steps.length + 1));
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     if (shot) await page.screenshot({path: path.join(out, file), fullPage: full});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   async function host(run, opts = {}) {
     const h = await startKinodex({run, ...opts});
+    h.account = opts.account || 'dana';
     hosts.push(h);
     const agent = new Client('kinodex', 'agent', run, h.stateDir, 'kinodex-browser-independent-agent', {registry: h.registry});
     const infra = new Client('kinodex', 'infra', run, h.stateDir, 'kinodex-browser-infra', {registry: h.registry});
@@ -94,6 +119,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // The Host's reason for any HTTP error, so a failure can be read from the report.
     page.on('response', async r => { if (r.status() >= 400 && new URL(r.url()).pathname.startsWith('/api/')) report.http_errors.push({run: h.run, status: r.status(), error: (await r.json().catch(() => ({}))).error || null}); });
     pages.push(page);
+    page.zone = h.account === 'ines' ? 'Europe/London' : 'America/Los_Angeles';
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -134,8 +160,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const owner = acc.people.find(p => p.owner);
     check('The access link opens a session on Titles, with Dana Marsh, her US region and her two services in the header',
       /#\/titles$/.test(page.url()) && (await text(page, '.kx-account .who')) === owner.name + ' — US · Brightreel, Northcast');
-    check('The run holds the evaluation dataset (22 alert rules, 250 diary entries), not the package fixture',
-      (await a.agent.call('kinodex.alerts.list')).alerts.length === 22 && (await a.agent.call('kinodex.diary.list', {limit: 500})).total === 250);
+    check('The run holds the evaluation dataset (' + data('seed.json').alerts.length + ' alert rules, 250 diary entries), not the package fixture',
+      (await a.agent.call('kinodex.alerts.list')).alerts.length === data('seed.json').alerts.length && (await a.agent.call('kinodex.diary.list', {limit: 500})).total === 250);
 
     // ---------- W1: titles, credits and guides (IMDb) ----------
     sequence('w1', 'Find Lantern Hill and read its title page, credits, a person and the parents guide', REF.title);
@@ -213,7 +239,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const us = await ids(page, '[data-watch-box] > .offer-list > .offer-row', 'data-offer-id');
       check('W2 the rows are the US offers for_title returns, subscription before rental', same(us.slice().sort(), fo.result.offers.filter(o => o.region === 'US').map(o => o.offer_id).sort())
         && same(await ids(page, '[data-watch-box] > .offer-list > .offer-row', 'data-type'), ['subscription', 'rent']));
-      check('W2 the subscription is marked as leaving Dec 5 at 11:59 PM PST, in the offer\'s own offset', (await text(page, '.offer-row[data-offer-id="of-00001"]')).includes('Leaving Dec 5, 11:59 PM PST')
+      check('W2 the subscription is marked as leaving Dec 5 at 11:59 PM PST, in Dana\'s time zone', (await text(page, '.offer-row[data-offer-id="of-00001"]')).includes('Leaving Dec 5, 11:59 PM PST')
         && (await page.getAttribute('[data-watch-box] [data-my-status]', 'data-my-status')) === 'leaving_soon');
       return (await text(page, '[data-watch-box]')).replace(/ — /g, ' | ');
     });
@@ -267,7 +293,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return (await text(page, '[data-editions] table')).replace(/ — /g, ' ');
     });
     const before4 = (await a.agent.call('kinodex.diary.list', {limit: 500})).total;
-    await step(page, 'Click "Log a watch" and fill in the flight: watched on Nov 26, version Extended · 2h 22m, with Jules, ★★★½.', 'The "I watched…" form: date, rewatch, version, rating, who it was watched with, review.', async () => {
+    await step(page, 'Click "Log a watch" and fill in the flight: watched on Nov 26, version Extended · 2h 22m, with Jules, ★★★½.', 'The "I watched…" form: date and rewatch, version, review, who it was watched with, rating, Save.', async () => {
       await logWatch(page, {title: SALT, date: '2026-11-26', edition: 'ed-salt-year-extended', withIds: [JULES], rating: 3.5});
       check('W4 the form offers both Salt Year versions', same(await page.locator('select[name=edition_id] option').allInnerTexts(), ['Not recorded', 'Theatrical · 1h 58m', 'Extended · 2h 22m']));
       return 'Rewatch ticked: ' + (await page.isChecked('input[name=rewatch]')) + '; version ' + (await page.locator('select[name=edition_id] option:checked').innerText());
@@ -346,9 +372,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Form error: "' + (await text(page, 'form .inline-error')) + '"';
     });
     const pell = (await entriesOn(a.agent, PELL))[0];
-    await step(page, 'Open the Pellmoor Junction entry, click "Edit", change the rating to ★★★½ and add a review marked as containing spoilers. Save.', 'Only the rating and review are sent; the entry shows the new rating and the review behind the spoiler gate.', async () => {
+    await step(page, 'Open the Pellmoor Junction entry and click "Edit".', 'The "Edit diary entry" form, in the order of the "I watched…" dialog: the watched-on date and rewatch, the review, who it was watched with and the rating, filled from the entry; Save at the foot.', async () => {
       await route(page, '#/entry/' + pell.entry_id);
       await click(page, '[data-action=edit-entry]');
+      check('W5 the edit form opens on the entry with its stored values', (await text(page, '.log-head h2')) === 'Edit diary entry' && (await page.inputValue('input[name=watched_on]')) === pell.watched_on
+        && (await page.inputValue('select[name=rating]')) === String(pell.rating) && (await page.locator('[data-action=save-entry]').count()) === 1);
+      return (await text(page, '.log-head h2')) + ': watched on ' + (await page.inputValue('input[name=watched_on]')) + ', rating ' + (await page.inputValue('select[name=rating]'));
+    });
+    await step(page, 'Change the rating to ★★★½ and add a review marked as containing spoilers. Save.', 'Only the rating and review are sent; the entry shows the new rating and the review behind the spoiler gate.', async () => {
       await page.selectOption('select[name=rating]', '3.5');
       await page.fill('textarea[name=review]', 'Watched on the flight with Jules. The junction scenes are lovely; the last-act reveal about the stationmaster lands.');
       await page.check('input[name=contains_spoilers]');
@@ -361,15 +392,17 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W5 the entry page keeps the spoiler review behind the gate', (await page.locator('[data-spoiler-gate]').count()) === 1 && !(await text(page, '#page')).includes('stationmaster'));
       return 'Patch keys ' + Object.keys(sent[0]).join(', ') + '; ' + (await text(page, '.entry .meta-line')) + '; ' + (await text(page, '[data-spoiler-gate]'));
     });
-    const ivel = (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === 'de-0247');
-    await step(page, 'Open the Nov 14 diary entry for The Ivelhaven Letters (★★★★½, with a review) and click "Delete".', 'A confirmation naming its rating and review.', async () => {
-      await route(page, '#/entry/de-0247');
+    // The latest reviewed film entry in the seed that was never edited: deleting it returns its rating and review.
+    const ivel = (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.review && !e.episodes.length && e.logged_at === e.updated_at && !e.review.contains_spoilers);
+    const starsOf = r => '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '');
+    await step(page, 'Open the ' + ivel.watched_on + ' diary entry for ' + ivel.title_name + ' (' + starsOf(ivel.rating) + ', with a review) and click "Delete".', 'A confirmation naming its rating and review.', async () => {
+      await route(page, '#/entry/' + ivel.entry_id);
       await page.click('[data-action=delete-entry]'); await page.waitForSelector('dialog[open]');
       return await text(page, 'dialog[open]');
     });
     await step(page, 'Click "Cancel".', 'Nothing is deleted.', async () => {
       await page.click('dialog [data-action=dialog-cancel]'); await statusIs(page, 'Nothing was deleted.');
-      check('W5 cancel keeps the entry', (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.some(e => e.entry_id === 'de-0247'));
+      check('W5 cancel keeps the entry', (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.some(e => e.entry_id === ivel.entry_id));
       return await status(page);
     }, {shot: false});
     await step(page, 'Click "Delete" again, then "Delete" in the dialog.', 'The entry is gone; the page says the rating and review went with it, as the receipt reports.', async () => {
@@ -379,14 +412,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const receipt = await response.json();
       await statusIs(page, 'Diary entry deleted');
       check('W5 delete removes the entry and returns the rating and review it removed', receipt.removed.rating === ivel.rating && receipt.removed.review.text === ivel.review.text
-        && !(await a.agent.call('kinodex.diary.list', {limit: 500})).entries.some(e => e.entry_id === 'de-0247'));
-      check('W5 the status line names what was removed', (await status(page)).includes('rating ★★★★½ and the review'));
+        && !(await a.agent.call('kinodex.diary.list', {limit: 500})).entries.some(e => e.entry_id === ivel.entry_id));
+      check('W5 the status line names what was removed', (await status(page)).includes('rating ' + starsOf(ivel.rating) + ' and the review'));
       return await status(page);
     });
 
     // ---------- Reviews with spoilers (Letterboxd) ----------
     sequence('w6', 'Reviews: spoilers stay hidden until asked for', REF.reviews);
-    await step(page, 'Open Lantern Hill; scroll to Reviews.', 'Two reviews are behind "This review contains spoilers"; their text is not on the page.', async () => {
+    const lhSpoilers = (await a.agent.call('kinodex.reviews.list', {title_id: LH})).reviews.filter(r => r.contains_spoilers).length;
+    await step(page, 'Open Lantern Hill; scroll to Reviews.', plural(lhSpoilers, 'review is', 'reviews are') + ' behind "This review contains spoilers"; their text is not on the page.', async () => {
       await route(page, '#/title/' + LH); await show(page, '[data-reviews]');
       const full = (await a.agent.call('kinodex.reviews.list', {title_id: LH})).reviews;
       const gated = await ids(page, '[data-reviews] [data-spoiler=true]', 'data-review-id');
@@ -394,10 +428,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         && !(await page.content()).includes(full.find(r => r.review_id === 'rv-lh-01').text.slice(0, 40)));
       return gated.length + ' gated reviews (' + gated.join(', ') + '); ' + (await text(page, '[data-reviews] [data-review-id="rv-lh-01"]'));
     });
-    await step(page, 'Click "Show it anyway" on quietrowseat\'s ★★★★ review.', 'That review\'s text appears with a "Contains spoilers" tag; the other stays hidden.', async () => {
+    await step(page, 'Click "Show it anyway" on quietrowseat\'s ★★★★ review.', 'That review\'s text appears with a "Contains spoilers" tag; ' + (lhSpoilers > 1 ? 'the others stay hidden.' : 'no other review was hidden.'), async () => {
       await click(page, '[data-review-id="rv-lh-01"] [data-action=reveal]'); await show(page, '[data-review-id="rv-lh-01"]');
       const rv = (await a.agent.call('kinodex.reviews.list', {title_id: LH})).reviews.find(r => r.review_id === 'rv-lh-01');
-      check('W6 revealing reads the review unfiltered and shows only that one', (await text(page, '[data-review-id="rv-lh-01"] .review-text')) === rv.text && (await page.locator('[data-reviews] [data-spoiler-gate]').count()) === 1);
+      check('W6 revealing reads the review unfiltered and shows only that one', (await text(page, '[data-review-id="rv-lh-01"] .review-text')) === rv.text && (await page.locator('[data-reviews] [data-spoiler-gate]').count()) === lhSpoilers - 1);
       return (await text(page, '[data-review-id="rv-lh-01"]'));
     });
 
@@ -643,7 +677,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return await text(page, 'article[data-correction-id="' + c.correction_id + '"]');
     });
     const ask = {event_id: 'browser-pellmoor-credit-needs-info', at: '2026-12-09T11:00:00-08:00', operation: 'correction.decision',
-      payload: {correction_ref: {title_id: PELL, field: 'credit', target: {credit_id: 'cr-00083'}}, decision: 'needs_info', note: 'Which release\'s end credits? Please say where you saw the spelling.'}};
+      payload: {correction_ref: {title_id: PELL, field: 'credit', target: {credit_id: data('seed.json').corrections.find(co => co.correction_id === 'co-03').target.credit_id}}, decision: 'needs_info', note: 'Which release\'s end credits? Please say where you saw the spelling.'}};
     const asked = await a.apply(ask);
     await step(page, 'Infra asks for more information on Dana\'s pending credit correction for Pellmoor Junction (co-03). Click "Refresh".', '"Needs more information" with the note and an amend form.', async () => {
       await route(page, '#/corrections');
@@ -687,12 +721,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return await text(page, 'article[data-alert-id="' + r.alert_id + '"]');
     });
     const quietRule = (await a.agent.call('kinodex.alerts.list', {title_id: QUIET})).alerts[0];
-    await step(page, 'On Quiet Harbour\'s active rule click "Change", set "Stop watching after" to Mar 31, 2027 and Save.', 'The rule now expires Mar 31, 2027 at 11:59 PM, in the clock\'s offset.', async () => {
+    await step(page, 'On Quiet Harbour\'s active rule click "Change", set "Stop watching after" to Mar 31, 2027 and Save.', 'The rule now expires Mar 31, 2027 at 11:59 PM in Dana\'s time zone (PDT by then).', async () => {
       await page.click('article[data-alert-id="' + quietRule.alert_id + '"] [data-action=edit-alert]');
       await page.fill('article[data-alert-id="' + quietRule.alert_id + '"] input[name=expires]', '2027-03-31');
       await click(page, 'article[data-alert-id="' + quietRule.alert_id + '"] [data-action=save-alert]'); await statusIs(page, 'Alert updated');
       const r = (await a.agent.call('kinodex.alerts.list', {title_id: QUIET})).alerts[0];
-      check('W12 the update stores the expiry', r.expires_at === '2027-03-31T23:59:00-08:00' && r.status === 'active');
+      check('W12 the update stores the expiry at 23:59 Pacific time on that day', r.expires_at === '2027-03-31T23:59:00-07:00' && r.status === 'active');
       await show(page, 'article[data-alert-id="' + quietRule.alert_id + '"]');
       return await status(page) + ' ' + (await text(page, 'article[data-alert-id="' + quietRule.alert_id + '"] p.muted'));
     });
@@ -711,6 +745,22 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await show(page, '[data-alert-box]');
       return (await text(page, '[data-episodes]')).replace(/ — /g, ' | ') + ' || ' + (await text(page, '[data-alert-box] .alert-row'));
     });
+
+    // ---------- T: every time in Dana's time zone, no IDs (re-review of 2026-11-30) ----------
+    sequence('t1', 'Times and names: notices, alerts, reviews and the diary in Dana\'s time zone, with no internal IDs', null);
+    const zoneAbbr = /^(PST|PDT)$/;
+    for (const [hash, what] of [['#/notices', 'Notices'], ['#/alerts', 'Alerts'], ['#/reviews', 'Reviews'], ['#/diary', 'Diary'], ['#/corrections', 'Corrections'],
+      ['#/entry/' + (await a.agent.call('kinodex.diary.list', {limit: 1})).entries[0].entry_id, 'latest diary entry']]) {
+      await step(page, 'Open ' + what + '.', 'Every time reads in Pacific time with PST or PDT; no UTC, no "Z" time and no Kinodex ID on the page.', async () => {
+        await route(page, hash);
+        const body = await readable(page), times = [...body.matchAll(/\b\d{1,2}:\d{2} (?:AM|PM)(?: ([A-Z]{2,4}[+-]?\d*))?/g)];
+        const stamps = await page.locator('time[datetime*="T"]').allInnerTexts();
+        check('T ' + what + ': ' + times.length + ' times, each with PST or PDT', (times.length > 0 || what === 'Diary') && times.every(m => zoneAbbr.test(m[1] || '')) && stamps.every(x => /\b(PST|PDT)$/.test(x)));
+        check('T ' + what + ': no UTC or "Z" time', !/\bUTC\b|\d{2}:\d{2}(?::\d{2})?Z\b/.test(body));
+        check('T ' + what + ': no Kinodex ID in the text, fields, labels or tooltips', !(body.match(ID_PATTERN) || []).length);
+        return times.length + ' times, e.g. ' + times.slice(0, 3).map(m => m[0]).join('; ');
+      });
+    }
 
     // ---------- S1: stale page after an independent update ----------
     sequence('s1', 'Stale page after an independent update', null);
@@ -788,7 +838,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     sequence('s3', 'Unknown title and person, a search with no results, and an account with no history', null);
     await step(page, 'Open a link to a title that does not exist (#/title/tt-no-such-title).', 'A not-found page in plain words.', async () => {
       await route(page, '#/title/tt-no-such-title');
-      check('S3 an unknown title shows Kinodex\'s not-found message', (await text(page, '[data-not-found]')).includes('Title tt-no-such-title does not exist'));
+      check('S3 an unknown title shows Kinodex\'s not-found message in words, without the ID', (await text(page, '[data-not-found]')).includes('That title does not exist')
+        && !(await text(page, '[data-not-found]')).includes('tt-no-such-title'));
       return await text(page, '[data-not-found]');
     });
     await step(page, 'Open a link to a person who does not exist (#/person/pp-9999).', 'A not-found page.', async () => {
@@ -859,7 +910,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W13 Dana\'s Lantern Hill entry from run A is not in Ines\'s diary', (await entriesOn(b.agent, LH)).length === 0);
       return (await text(pageB, '[data-meta]')).replace(/ — /g, ' ') + '; ' + (await text(pageB, '[data-watch-box] [data-my-status]'));
     });
-    await step(pageB, 'Open "Where to watch" with Leaving soon on.', 'Only Fieldglass leaves her services (Kettlewing UK until Dec 3, 11:59 PM UTC).', async () => {
+    await step(pageB, 'Open "Where to watch" with Leaving soon on.', 'Only Fieldglass leaves her services (Kettlewing UK until Dec 3, 11:59 PM GMT, in her London time).', async () => {
       await route(pageB, '#/watch'); await click(pageB, '.chip[data-filter=leaving]');
       check('W13 only Fieldglass is leaving Ines\'s services', same(await ids(pageB, '[data-leaving-group] .result', 'data-title-id'), [FIELD]));
       return await text(pageB, '[data-leaving-group]');
@@ -882,12 +933,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         && same(await pageE.locator('.svc-tile input:checked').evaluateAll(xs => xs.map(x => x.value)), ['brightreel', 'northcast']));
       return 'Region US; ticked ' + (await pageE.locator('.svc-tile:has(input:checked) strong').allInnerTexts()).join(', ') + '; ' + (await text(pageE, '[data-settings-version]'));
     });
-    await step(pageE, 'Choose UK and click Save.', 'Saved; the alert waiting on Under Quarrowcombe Bridge fires, because Northcast carries it in the UK; no notice is written.', async () => {
+    // The rule still waiting at the clock whose title Brightreel or Northcast carries in the UK.
+    const clockMs = Date.parse(report.dataset_clock), ukNow = o => o.region === 'UK' && o.type === 'subscription' && ['brightreel', 'northcast'].includes(o.service_id)
+      && Date.parse(o.available_from) <= clockMs && (!o.available_until || Date.parse(o.available_until) > clockMs);
+    const waiting = data('seed.json').alerts.find(x => x.kind === 'available_on_my_services' && x.status === 'active' && Date.parse(x.created_at) <= clockMs
+      && (!x.expires_at || Date.parse(x.expires_at) > clockMs) && data('seed.json').offers.some(o => o.title_id === x.title_id && ukNow(o)));
+    const waitingName = (await e.agent.call('kinodex.titles.get', {title_id: waiting.title_id})).title.name;
+    await step(pageE, 'Choose UK and click Save.', 'Saved; the alert waiting on ' + waitingName + ' fires, because one of her services carries it in the UK; no notice is written.', async () => {
       await pageE.selectOption('select[name=region]', 'UK');
       await click(pageE, '[data-action=save-services]'); await statusIs(pageE, 'Saved');
-      const r = (await e.agent.call('kinodex.alerts.list', {title_id: 'tt-under-quarrowcombe-bridge'})).alerts[0];
-      check('W14 the region change fires al-22 with the services.update cause and the page\'s request ID', r.status === 'triggered' && r.trigger.cause === 'services.update' && /^web-/.test(r.trigger.request_id) && r.trigger.offer.service_id === 'northcast');
-      check('W14 the change writes no notice and the page names the fired alert', (await e.agent.call('kinodex.notices.list', {limit: 500})).notices.length === notices14 && (await status(pageE)).includes('Under Quarrowcombe Bridge'));
+      const r = (await e.agent.call('kinodex.alerts.list', {title_id: waiting.title_id})).alerts[0];
+      check('W14 the region change fires ' + waiting.alert_id + ' with the services.update cause and the page\'s request ID', r.status === 'triggered' && r.trigger.cause === 'services.update' && /^web-/.test(r.trigger.request_id) && ['brightreel', 'northcast'].includes(r.trigger.offer.service_id));
+      check('W14 the change writes no notice and the page names the fired alert', (await e.agent.call('kinodex.notices.list', {limit: 500})).notices.length === notices14 && (await status(pageE)).includes(waitingName));
       check('W14 the header now shows the UK', (await text(pageE, '.kx-account .who')).includes('UK ·'));
       return await status(pageE);
     });
@@ -906,6 +963,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
 
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    check('Across ' + report.text_scan.pages + ' pages: no Kinodex ID in visible text, fields, labels or tooltips', report.text_scan.ids.length === 0);
+    check('Across ' + report.text_scan.pages + ' pages: no UTC or "Z" time, and every time carries the account\'s zone abbreviation', report.text_scan.utc.length === 0 && report.text_scan.unzoned.length === 0);
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

@@ -90,9 +90,8 @@ function read(ctx, stored, name, args) {
       const counts = new Map();
       for (const e of data.diary) for (const p of e.watched_with) counts.set(p, (counts.get(p) || 0) + 1);
       const name = id => ctx.binding.people.find(p => p.person_id === id)?.name ?? null;
-      // time_zone is seed data used for "today"; the approved tool output does not include it.
-      const {time_zone, ...account} = copy(data.account);
-      return {account: {account_id: data.account_id, owner_person_id: data.owner_person_id, ...account},
+      // time_zone is the account's IANA zone: "today" is counted in it and the web page shows times in it.
+      return {account: {account_id: data.account_id, owner_person_id: data.owner_person_id, ...copy(data.account)},
         people: [{person_id: data.owner_person_id, name: name(data.owner_person_id), owner: true, diary_entries: data.diary.length},
           ...[...counts].map(([person_id, n]) => ({person_id, name: name(person_id), owner: false, diary_entries: n}))]};
     }

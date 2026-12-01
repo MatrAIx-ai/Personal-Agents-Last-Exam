@@ -73,6 +73,25 @@ function noticeText(idx, alert, offer, season) {
   if (alert.kind === 'available_on_my_services') return t + ' is now included with your ' + service + ' subscription in the ' + offer.region + '.';
   return t + ' can now be ' + (offer.type === 'rent' ? 'rented' : 'bought') + ' for ' + money(offer) + ' on ' + service + ' (below your ' + money({...offer, price: alert.threshold}) + ' alert).';
 }
+// A correction decision notice names what was corrected in words, never by its ID: the edition, the region, the
+// person and role credited, or the parental guide item as it read when the correction was sent.
+const FIELD_LABEL = {runtime: 'runtime', release_date: 'release date', certification: 'certification', credit: 'credit', guide_item: 'parental guide'};
+function targetText(idx, co) {
+  const t = co.target;
+  if (co.field === 'runtime') return (idx.editions.get(t.edition_id)?.edition.label || 'Main') + ' version';
+  if (co.field === 'credit') {
+    const cr = idx.credits.get(t.credit_id), person = cr && idx.people.get(cr.person_id);
+    return person ? person.name + (cr.character ? ' as ' + cr.character : ', ' + cr.role) : 'a credit';
+  }
+  if (co.field === 'guide_item') return co.current_value && co.current_value.text ? '“' + co.current_value.text.replace(/\.$/, '') + '”' : 'a guide item';
+  return t.region;
+}
+function decisionText(idx, co, note, guideVersion) {
+  const what = {approved: 'was approved', declined: 'was declined', needs_info: 'needs more information'}[co.status];
+  const text = 'Your ' + FIELD_LABEL[co.field] + ' correction for ' + idx.titles.get(co.title_id).name + ' (' + targetText(idx, co) + ') ' + what + (note ? ': ' + note : '.')
+    + (guideVersion ? ' The parental guide is now at version ' + guideVersion + '.' : '');
+  return text.length > 500 ? text.slice(0, 497) + '...' : text;
+}
 // ---- Records with a seeded future -----------------------------------------------------------
 // A write or event on a rule, correction or diary entry whose stored history continues after the clock
 // replaces that later history: the stored record takes its state as of the clock (catalog.alertAsOf,
@@ -214,5 +233,5 @@ function applyCorrection(ctx, data, idx, co) {
   return next.version;
 }
 
-module.exports = {nextSeq, newId, record, accountRecords, reportLater, notice, DIARY_EDITABLE, adopt, dropLater, matchOffer, matchSeason, evaluate, noticeText, checkThreshold, checkAlreadyTrue,
+module.exports = {nextSeq, newId, record, accountRecords, reportLater, notice, DIARY_EDITABLE, adopt, dropLater, matchOffer, matchSeason, evaluate, noticeText, decisionText, checkThreshold, checkAlreadyTrue,
   TARGET_KEY, sameTarget, isOpen, currentValue, checkProposed, sameValue, applyCorrection};

@@ -260,13 +260,14 @@ test('T06 "today" is the date of the clock instant in the account time zone, how
   assert.equal(dana.call('kinodex.diary.log', {title_id: 'tt-salt-year', watched_on: '2026-12-01'}).entry.watched_on, '2026-12-01');
   const ines = fixture({seed: inesSeed, binding: inesBinding, virtual_now: '2026-12-02T03:00:00Z'});
   assert.equal(ines.call('kinodex.diary.log', {title_id: 'tt-salt-year', watched_on: '2026-12-02'}).entry.watched_on, '2026-12-02');
-  assert.ok(!('time_zone' in dana.call('kinodex.account.get').account), 'The approved account.get output is unchanged');
+  // account.get returns the account's zone (an additive output field, added for the web page after the re-review of 2026-11-30).
+  assert.deepEqual([dana.call('kinodex.account.get').account.time_zone, ines.call('kinodex.account.get').account.time_zone], ['America/Los_Angeles', 'Europe/London']);
   assert.throws(() => plugin.validateSeed(dana.ctx, {...dana.data, account: {...dana.data.account, time_zone: 'Mars/Olympus'}}), /IANA time zone/);
 });
 
 test('T07 editing and deleting diary entries; deleting returns the removed rating and review', () => {
   const f = fixture();
-  const reviewed = seed.diary.find(e => e.review && e.episode_ids.length === 0);
+  const reviewed = seed.diary.find(e => e.review && e.episode_ids.length === 0 && e.rating !== 2.5);
   const up = f.call('kinodex.diary.update', {id: reviewed.entry_id, patch: {rating: 2.5}});
   assert.deepEqual(up.changed_fields, ['rating']); assert.equal(up.entry.rating, 2.5);
   unchanged(f, () => f.call('kinodex.diary.update', {id: reviewed.entry_id, patch: {rating: 2.5}}), code('no_change'));
@@ -403,7 +404,7 @@ test('T10 Salt Year runtime: 142 for the theatrical edition is accepted, for the
   assert.equal(decided.status, 'declined');
   assert.deepEqual(decided.decisions, [{decision: 'declined', note: decision.payload.note, decided_at: decision.at, event_id: decision.event_id}]);
   assert.equal(f.call('kinodex.titles.get', {title_id: 'tt-salt-year'}).title.editions[0].runtime_minutes, 118);
-  assert.match(f.call('kinodex.notices.list', {kind: 'correction_decided'}).notices[0].text, /runtime correction for Salt Year \(ed-salt-year-theatrical\) was declined/);
+  assert.match(f.call('kinodex.notices.list', {kind: 'correction_decided'}).notices[0].text, /runtime correction for Salt Year \(Theatrical version\) was declined/);
   unchanged(f, () => f.call('kinodex.corrections.withdraw', {id: co.correction_id}), code('already_decided'));
   // The correction is closed, so a new one for the same target can be submitted.
   assert.equal(submit('ed-salt-year-theatrical', 120).correction.status, 'submitted');
@@ -503,8 +504,8 @@ test('T13 writes and events on history dated after the clock fail with clear App
   unchanged(early, () => early.call('kinodex.diary.update', {id: last.entry_id, patch: {rating: 3}}), code('not_found'));
   // A guide correction decided before the title's current guide version was published: the event's
   // consistency check uses every stored version, so the later seeded version makes it invalid_event.
-  const g = seed.guides.find(x => x.versions.length > 1 && x.versions.at(-1).published_at.startsWith('2026-09'));
-  const item = Object.values(g.versions.at(-1).categories).flatMap(x => x.items).find(i => !i.spoiler);
+  const g = seed.guides.find(x => x.versions.length > 1 && x.versions.at(-1).published_at.startsWith('2026-09') && Date.parse(x.versions.at(-1).published_at) > Date.parse('2026-09-02T00:00:00Z'));
+  const item = Object.values(g.versions.at(-2).categories).flatMap(x => x.items).find(i => !i.spoiler);
   const f = fixture({virtual_now: '2026-09-01T00:00:00Z'});
   f.call('kinodex.corrections.submit', {title_id: g.title_id, field: 'guide_item', target: {item_id: item.item_id}, proposed_value: {spoiler: true}, evidence: 'It gives away the ending.'});
   unchanged(f, () => f.event({event_id: 'early-approval', at: '2026-09-02T00:00:00Z', operation: 'correction.decision',
@@ -616,7 +617,7 @@ test('Cutoff: a new rule or correction replaces a seeded one on the same key tha
   const f = fixture({virtual_now: PDT('2026-10-01', '12:00')});
   const rule = f.call('kinodex.alerts.create', {kind: 'price_below', title_id: 'tt-marrow-bay', offer_type: 'rent', threshold: 2.5});
   assert.deepEqual(f.data.alerts.filter(a => a.title_id === 'tt-marrow-bay').map(a => a.alert_id), [rule.id]);
-  const co = f.call('kinodex.corrections.submit', {title_id: 'tt-pellmoor-junction', field: 'credit', target: {credit_id: 'cr-00083'},
+  const co = f.call('kinodex.corrections.submit', {title_id: 'tt-pellmoor-junction', field: 'credit', target: {credit_id: seed.corrections.find(co => co.correction_id === 'co-03').target.credit_id},
     proposed_value: {character: 'Marta Kessling'}, evidence: 'The end credits spell it with a double s.'});
   assert.deepEqual(f.data.corrections.filter(x => x.title_id === 'tt-pellmoor-junction').map(x => x.correction_id), [co.id]);
   f.advance(clock);
@@ -856,23 +857,26 @@ function early(at, change) {
   return {lost: ids(lost), receipt, after};
 }
 
-// al-13 (Sallowmere arriving on Brightreel on Oct. 6, 2026) exists from its creation; its early cases run a day later.
-const al13 = require('../data/evaluation/seed.json').alerts.find(a => a.alert_id === 'al-13');
+// The rule that fired when a title arrived on one of Dana's services in October 2026 exists from its creation; its
+// early cases run a day later.
+const pacificMonth = iso => new Intl.DateTimeFormat('en-CA', {timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit'}).format(Date.parse(iso));
+const PELLMOOR_CREDIT = seed.corrections.find(co => co.correction_id === 'co-03').target.credit_id;
+const al13 = require('../data/evaluation/seed.json').alerts.find(a => a.kind === 'available_on_my_services' && a.trigger && pacificMonth(a.trigger.at) === '2026-10');
 const hoursAfter = (iso, h) => new Date(Date.parse(iso) + h * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const AL13_AT = hoursAfter(al13.created_at, 24), AL13_EVENT = hoursAfter(al13.created_at, 40);
 
 test('writes at an earlier clock report the later alerts, corrections and notices they replace (review repros 1-4)', () => {
-  assert.deepEqual([al13.title_id, al13.trigger.at, al13.trigger.notice_id], ['tt-sallowmere', '2026-10-06T08:00:00Z', 'nt-21']);
+  assert.ok(al13 && al13.trigger.operation === 'offer.publish' && require('../data/evaluation/seed.json').notices.some(n => n.notice_id === al13.trigger.notice_id));
   // 1. A new price rule drops the seeded rule on the same title and kind, created later (Nov. 2).
   assert.deepEqual(early('2026-06-01T12:00:00-07:00', f => f.call('kinodex.alerts.create',
     {kind: 'price_below', title_id: 'tt-marrow-bay', offer_type: 'rent', threshold: 2.5})).lost, {alerts: ['al-04']});
   // 2. A new correction drops the later seeded one on the same title, field and target: the plan's pending co-03.
   assert.deepEqual(early('2026-06-01T12:00:00-07:00', f => f.call('kinodex.corrections.submit', {title_id: 'tt-pellmoor-junction', field: 'credit',
-    target: {credit_id: 'cr-00083'}, proposed_value: {character: 'Marta Kessling'}, evidence: 'The end credits spell it Kessling.'})).lost, {corrections: ['co-03']});
-  // 3. Deleting al-13 before its Oct. 6 trigger replaces the stored triggered rule and drops its notice.
-  const deleted = early(AL13_AT, f => f.call('kinodex.alerts.delete', {id: 'al-13'}));
-  assert.deepEqual(deleted.lost, {alerts: ['al-13'], notices: ['nt-21']});
-  assert.equal(deleted.after.activity.at(-1).later_history_removed.alerts[0].trigger.offer.offer_id, 'of-01148');
+    target: {credit_id: PELLMOOR_CREDIT}, proposed_value: {character: 'Marta Kessling'}, evidence: 'The end credits spell it Kessling.'})).lost, {corrections: ['co-03']});
+  // 3. Deleting the October rule before its trigger replaces the stored triggered rule and drops its notice.
+  const deleted = early(AL13_AT, f => f.call('kinodex.alerts.delete', {id: al13.alert_id}));
+  assert.deepEqual(deleted.lost, {alerts: [al13.alert_id], notices: [al13.trigger.notice_id]});
+  assert.equal(deleted.after.activity.at(-1).later_history_removed.alerts[0].trigger.offer.offer_id, al13.trigger.offer.offer_id);
   // 4. Withdrawing co-02 before its July 8 decision replaces the declined correction and drops notice nt-03.
   assert.deepEqual(early('2026-07-01T12:00:00-07:00', f => f.call('kinodex.corrections.withdraw', {id: 'co-02'})).lost,
     {corrections: ['co-02'], notices: ['nt-03']});
@@ -882,14 +886,14 @@ test('writes at an earlier clock report the later alerts, corrections and notice
 });
 
 test('an event at an earlier clock that fires a rule early records the later trigger and notice it replaces (review repro 5)', () => {
-  const event = {event_id: 'sallowmere-brightreel-early', at: AL13_EVENT, operation: 'offer.publish', payload: {offer_id: 'of-early-sallowmere',
-    title_id: 'tt-sallowmere', edition_id: null, service_id: 'brightreel', region: 'US', type: 'subscription', price: null, currency: null, quality: 'HD',
+  const event = {event_id: 'october-arrival-early', at: AL13_EVENT, operation: 'offer.publish', payload: {offer_id: 'of-early-october-arrival',
+    title_id: al13.title_id, edition_id: null, service_id: al13.trigger.offer.service_id, region: 'US', type: 'subscription', price: null, currency: null, quality: 'HD',
     available_from: AL13_EVENT, available_until: null}};
   const {lost, after} = early(AL13_AT, f => {f.event(event); return null;});
-  assert.deepEqual(lost, {alerts: ['al-13'], notices: ['nt-21']});
-  const row = after.activity.at(-1), al13 = after.alerts.find(a => a.alert_id === 'al-13');
-  assert.deepEqual([row.event_id, al13.trigger.event_id, row.effects.notice_ids.length], ['sallowmere-brightreel-early', 'sallowmere-brightreel-early', 1]);
-  assert.equal(row.later_history_removed.alerts[0].trigger.at, '2026-10-06T08:00:00Z');
+  assert.deepEqual(lost, {alerts: [al13.alert_id], notices: [al13.trigger.notice_id]});
+  const row = after.activity.at(-1), fired = after.alerts.find(a => a.alert_id === al13.alert_id);
+  assert.deepEqual([row.event_id, fired.trigger.event_id, row.effects.notice_ids.length], ['october-arrival-early', 'october-arrival-early', 1]);
+  assert.equal(row.later_history_removed.alerts[0].trigger.at, al13.trigger.at);
 });
 
 test('a title exists from its first listing; the watchlist and lists leave out unlisted titles and keep them when saved', () => {
@@ -902,10 +906,11 @@ test('a title exists from its first listing; the watchlist and lists leave out u
   const upcoming = f.call('kinodex.titles.search', {year_from: 2026, limit: 50}).titles.map(t => t.title_id);
   assert.deepEqual(upcoming.filter(id => !listedBy(id, at)), []);
   assert.ok(!upcoming.includes('tt-pellmoor-junction'));
-  // The watchlist is current state (not rewound) but leaves out its two titles listed later in 2025.
+  // The watchlist is current state (not rewound) but leaves out Harbor Lights, listed later in 2025.
   const watch = f.call('kinodex.watchlist.get').items.map(i => i.title_id);
   assert.deepEqual(watch, s.watchlist.title_ids.filter(id => listedBy(id, at)));
-  assert.ok(!watch.includes('tt-harbor-lights') && !watch.includes('tt-sallowridge-nights'));
+  assert.deepEqual(s.watchlist.title_ids.filter(id => !listedBy(id, at)), ['tt-harbor-lights']);
+  assert.ok(!watch.includes('tt-harbor-lights'));
   // Saving the watchlist keeps the unlisted titles after the Agent's order, so they are not dropped.
   f.call('kinodex.watchlist.save', {title_ids: [...watch].reverse(), expected_watchlist_version: s.watchlist.version});
   assert.deepEqual(f.data.watchlist.title_ids, [...[...watch].reverse(), ...s.watchlist.title_ids.filter(id => !listedBy(id, at))]);

@@ -2496,7 +2496,7 @@
   },
   {
     "name": "kinodex.account.get",
-    "description": "Read the account: region, subscribed services, settings_version (the App's own account-settings version, distinct from the Core expected_version), and the people who appear in its diary's watched_with with their entry counts.",
+    "description": "Read the account: region, IANA time_zone (the zone in which \"today\" is counted and times are shown to the person), subscribed services, settings_version (the App's own account-settings version, distinct from the Core expected_version), and the people who appear in its diary's watched_with with their entry counts.",
     "read_only": true,
     "scope": "kinodex.account.get",
     "resource_target": "current account",
@@ -2553,6 +2553,11 @@
                 "CA"
               ]
             },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
             "service_ids": {
               "type": "array",
               "items": {
@@ -2575,6 +2580,7 @@
             "account_id",
             "owner_person_id",
             "region",
+            "time_zone",
             "service_ids",
             "settings_version",
             "updated_at"

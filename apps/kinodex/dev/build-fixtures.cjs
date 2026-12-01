@@ -1,8 +1,8 @@
 'use strict';
 // Maintainer script (not run by tests or the verifier). Builds the public catalog, Dana's account
 // (fixtures/minimal.json), Ines's account (examples/task-data/seed.json), the approved example events,
-// bindings, policies and dataset counts from one authored source plus a seeded generator, so the
-// output is byte-for-byte reproducible. Usage, from the package directory: node dev/build-fixtures.cjs
+// bindings, policies and dataset counts from the hand-written data in dev/authored-*.cjs plus a seeded
+// generator, so the output is byte-for-byte reproducible. Usage, from the package directory: node dev/build-fixtures.cjs
 const fs = require('node:fs'), path = require('node:path');
 const out = path.resolve(__dirname, '..');
 const tools = require('../tools.json');
@@ -49,6 +49,9 @@ function wall(zone, date, minutes, seconds = 0) {
 const localDate = (zone, iso) => new Intl.DateTimeFormat('en-CA', {timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit'}).format(Date.parse(iso));
 // Morning before work, a lunch break, or an evening.
 const slot = () => {const r = T(); return r < 0.35 ? tInt(430, 580) : r < 0.6 ? tInt(720, 825) : tInt(1080, 1360);};
+const LA = 'America/Los_Angeles', ZONE_OF = {US: LA, UK: 'Europe/London', CA: 'America/Toronto'};
+// Pacific office hours, with minutes and seconds: when Kinodex lists a title, adds a season or publishes a guide update.
+const office = date => wall(LA, date, int(8 * 60 + 40, 17 * 60 + 50), int(0, 59));
 
 // ---- Services -----------------------------------------------------------------------------
 const services = [
@@ -67,35 +70,17 @@ const CERTS = {
 const LEVEL = {G: 0, U: 0, 'TV-Y7': 0, 'TV-G': 0, PG: 1, 'TV-PG': 1, 'PG-13': 2, '12A': 2, '12': 2, '14A': 2, 'TV-14': 2, R: 3, '15': 3, '18A': 3, 'TV-MA': 3, '18': 3};
 const certFor = (kind, region, level) => CERTS[kind][region].find(c => LEVEL[c] === level) || CERTS[kind][region][Math.min(level, CERTS[kind][region].length - 1)];
 
-// ---- Word lists for generated, invented names and short original text ----------------------
-const PLACE_A = ['Brask', 'Corv', 'Dravel', 'Esk', 'Fallow', 'Grist', 'Hethel', 'Ivel', 'Juniver', 'Kestle', 'Lorrow', 'Mallin', 'Nether', 'Ostle',
-  'Quarrow', 'Rusk', 'Sallow', 'Tarrin', 'Ulver', 'Vesp', 'Wendle', 'Yarrow', 'Zenn', 'Abber'];
-const PLACE_B = ['brook', 'mere', 'holt', 'wick', 'ford', 'stead', 'moor', 'gate', 'ridge', 'haven', 'dale', 'thorpe', 'combe', 'fold', 'wyn'];
-const FILM_PATTERNS = ['The {P} Letters', '{P} Crossing', 'Night at {P}', 'The Last Ferry to {P}', '{P} Summer', 'Return to {P}', 'The {P} Accord',
-  'A Winter in {P}', 'The {P} Signal', 'Under {P} Bridge', 'The Orchards of {P}', '{P} Station', 'The {P} Inheritance', 'Lights over {P}',
-  'The {P} Choir', 'Far from {P}', 'The Bells of {P}', '{P} Road', 'The {P} Ledger', 'Saints of {P}'];
-const SERIES_PATTERNS = ['{P}', '{P} General', 'Station {P}', '{P} Nights', 'The {P} Circuit', '{P} Academy', 'Inspector {P}', 'Little {P}'];
-const FIRST = ['Ada', 'Bastian', 'Celia', 'Desmond', 'Elsa', 'Felix', 'Greta', 'Hugo', 'Ilse', 'Jonah', 'Katya', 'Leon', 'Marta', 'Nico', 'Opal',
-  'Pavel', 'Rosa', 'Silas', 'Tilde', 'Ugo', 'Vera', 'Walter', 'Yara', 'Zeno', 'Agnes', 'Bruno', 'Clara', 'Dmitri', 'Edith', 'Frank', 'Gemma',
-  'Hector', 'Irene', 'Joel', 'Lena', 'Milo', 'Nadia', 'Oscar', 'Petra', 'Ruben', 'Sofia', 'Theo', 'Una', 'Viktor', 'Wanda', 'Xavier', 'Yusuf',
-  'Zora', 'Amos', 'Beatrix', 'Casper', 'Delia', 'Emil', 'Flora', 'Gideon', 'Hazel', 'Isak', 'June', 'Kofi', 'Lior'];
-const SUR_A = ['Ar', 'Bel', 'Cor', 'Dal', 'Ev', 'Far', 'Gil', 'Har', 'Ing', 'Jor', 'Kin', 'Lyn', 'Mor', 'Nev', 'Os', 'Pry', 'Quil', 'Ren', 'Sor',
-  'Tre', 'Ul', 'Vay', 'Wex', 'Yeo'];
-const SUR_B = ['ley', 'mont', 'wick', 'ston', 'ridge', 'worth', 'by', 'cott', 'dell', 'field', 'hurst', 'lowe', 'more', 'nall', 'rick', 'sey', 'ton', 'wood'];
+// ---- Authored catalog data and short original text ------------------------------------------
+// The 151 films and 22 series that the proposal does not name, people's names, episode names and review
+// authors are written by hand in dev/authored-films.cjs, dev/authored-series.cjs and dev/authored-text.cjs.
+const FILMS = require('./authored-films.cjs'), SERIES = require('./authored-series.cjs'), TEXT = require('./authored-text.cjs');
 const GENRES = ['Drama', 'Comedy', 'Thriller', 'Mystery', 'Romance', 'Family', 'Adventure', 'Science fiction', 'Documentary', 'Animation', 'Crime', 'Western'];
-const WHO = ['a retired ferry pilot', 'a young surveyor', 'two estranged brothers', 'a night-shift nurse', 'a stubborn orchard keeper', 'a choir teacher',
-  'a lighthouse mechanic', 'a former chess champion', 'a radio host', 'three schoolfriends', 'a widowed baker', 'a junior detective', 'a travelling projectionist',
-  'a mapmaker', 'a reluctant mayor', 'a tugboat crew'];
-const GOAL = ['tries to save the town cinema', 'searches for a missing letter', 'reopens a flooded mine', 'plans one last river race', 'restores a broken clock tower',
-  'hides a runaway horse', 'competes in a regional bake-off', 'uncovers a decades-old land swindle', 'drives an old bus across the border', 'organises a winter fair',
-  'looks after a neighbour\'s farm', 'tracks a stolen painting'];
-const SNAG = ['A storm closes the only road.', 'An old rival arrives with a better offer.', 'The deadline is the end of the month.', 'Nobody in town agrees on what happened.',
-  'The money runs out halfway.', 'A secret from the past keeps surfacing.', 'The ice is thinner than anyone thought.', 'Every clue points to a friend.'];
+// The fixture's episode synopses are smoke text; dev/build-dataset.cjs writes one per episode. The last episode
+// of each season carries one of these finale markers so that the rewrite can end the season.
 const EP_ACTION = ['A visitor brings news that changes the plan.', 'An argument at the harbour turns into a wager.', 'A night search ends at the old quarry.',
   'Two friends fall out over a borrowed car.', 'The festival committee faces a vote.', 'A letter arrives twenty years late.', 'A storm traps everyone in the hall.',
   'An inspection threatens to close the station.', 'A rival team arrives early.', 'Someone has been reading the logbook.'];
-const EP_SPOILER = ['The season ends with a death in the family.', 'The culprit is revealed to be the station chief.', 'A main character leaves town for good.',
-  'The finale reveals who started the fire.'];
+const EP_SPOILER = Object.keys(TEXT.FINALES);
 const GUIDE_TEXT = {
   violence: {mild: ['Brief scuffles with no injuries shown.', 'A shove and a fall played for laughs.'], moderate: ['Fistfights leave characters bruised and bleeding.', 'A shooting happens off screen; the aftermath is shown.'],
     severe: ['A prolonged and bloody fight.', 'Graphic injuries are shown in close-up.']},
@@ -111,10 +96,10 @@ const SUMMARY = {
   frightening: {none: 'Nothing frightening.', mild: 'A few tense moments.', moderate: 'Sustained peril.', severe: 'Intense and disturbing scenes.'},
   substances: {none: 'No drinking or drug use.', mild: 'Some social drinking.', moderate: 'Drunkenness and references to drugs.', severe: 'Drug use is shown.'},
 };
-const SPOILER_ITEMS = {violence: 'A main character is killed near the end.', frightening: 'The final scene reveals the ghost was the narrator.',
-  language: 'The last line of the film is an angry outburst at the villain.', substances: 'The hero turns out to have been poisoned.', sexual_content: 'The ending shows the couple together after all.'};
-const HANDLES = ['reelwren', 'nightowlfilms', 'quietrowseat', 'saltwatercritic', 'tallgrassviewer', 'balconyfront', 'popcornledger', 'thirdactdan', 'lanternreader',
-  'harbourreels', 'midweekmatinee', 'filmfolder', 'castlistcass', 'lowlightlou', 'creditsroll', 'secondreel', 'orchardcinema', 'matineemargo', 'framebyfrank', 'tidaltv'];
+// A title's own ending becomes a spoiler item in its parental guide when it is a death or something frightening.
+const spoilerCategory = text => (/\b(dies|die|killed|murder|shot|drown|death|crash|poison|buried)/.test(text) ? 'violence' : /\b(ghost|haunt|body|bodies)\b/.test(text) ? 'frightening' : null);
+const HANDLES = TEXT.AUTHORS.map(([handle]) => handle);
+// Fixture review texts are smoke text; dev/build-dataset.cjs writes one per review in the evaluation dataset.
 const REVIEW_TEXT = ['Gentle and well acted, though the middle drags.', 'Beautifully shot; the score does a lot of work.', 'I wanted to like it more than I did.',
   'Funny, warm and a little too long.', 'A slow start that pays off.', 'The cast is great but the script is thin.', 'Perfect for a rainy afternoon.',
   'Tense from the first scene to the last.', 'Some lovely moments, some clumsy ones.', 'Not for everyone, but it stayed with me.'];
@@ -190,89 +175,91 @@ const COMET_EPISODES = [
 ];
 
 // ---- Generate the catalog -----------------------------------------------------------------
-const titles = [], usedNames = new Set(NAMED.map(t => t.name));
-const places = shuffle(PLACE_A.flatMap(a => PLACE_B.map(b => a + b)));
-let placeAt = 0;
-function newName(patterns) {
-  for (;;) {const name = pick(patterns).replace('{P}', places[placeAt++ % places.length]); if (!usedNames.has(name)) {usedNames.add(name); return name;}}
+const titles = [], facts = new Map();
+const releaseDate = year => year + '-' + pad(int(1, year === 2026 ? 9 : 12), 2) + '-' + pad(int(1, 28), 2);
+function addTitle(kind, name, year, genres, usCert, level, runtime, f, synopsis) {
+  if (genres.some(x => !GENRES.includes(x))) throw Error('Unknown genre for ' + name);
+  const date = releaseDate(year), id = 'tt-' + slug(name);
+  const t = {title_id: id, kind, name, year, genres, synopsis,
+    editions: [{edition_id: 'ed-' + slug(name) + (kind === 'film' ? '-theatrical' : '-series'), label: kind === 'film' ? 'Theatrical' : 'Series', runtime_minutes: runtime}],
+    releases: [], seasons: []};
+  for (const region of ['US', 'UK', 'CA']) {
+    t.releases.push({region, date: region === 'UK' ? day(date, int(0, 21)) : date, certification: region === 'US' && usCert ? usCert : certFor(kind, region, level)});
+  }
+  t.level = level; titles.push(t); facts.set(id, f);
 }
-const genFilms = 151, genSeries = 22;
-for (let i = 0; i < genFilms + genSeries; i++) {
-  const kind = i < genFilms ? 'film' : 'series';
-  const name = newName(kind === 'film' ? FILM_PATTERNS : SERIES_PATTERNS);
-  const year = kind === 'film' ? int(1978, 2026) : int(2012, 2026);
-  const date = year + '-' + pad(int(1, year === 2026 ? 9 : 12), 2) + '-' + pad(int(1, 28), 2);
-  const genres = shuffle(GENRES).slice(0, int(1, 3));
-  const level = genres.includes('Family') || genres.includes('Animation') ? int(0, 1) : int(1, 3);
-  const id = 'tt-' + slug(name);
-  const runtime = kind === 'film' ? int(82, 158) : int(22, 58);
-  const editions = [{edition_id: 'ed-' + slug(name) + (kind === 'film' ? '-theatrical' : '-series'), label: kind === 'film' ? 'Theatrical' : 'Series', runtime_minutes: runtime}];
-  const t = {title_id: id, kind, name, year, genres,
-    synopsis: 'In ' + places[(placeAt + 7) % places.length] + ', ' + pick(WHO) + ' ' + pick(GOAL) + '. ' + pick(SNAG),
-    editions, releases: [], seasons: []};
-  for (const region of ['US', 'UK', 'CA']) t.releases.push({region, date: region === 'UK' ? day(date, int(0, 21)) : date, certification: certFor(kind, region, level)});
-  t.level = level; titles.push(t);
+for (const [name, year, genres, level, runtime, lead, second, place, subject, synopsis, spoiler] of FILMS) {
+  addTitle('film', name, year, genres.split('/'), null, level, runtime, {lead, second, place, subject, spoiler}, synopsis);
 }
-// 39 generated films get a second edition; with Salt Year that makes 40 titles with two editions.
+for (const [name, year, genres, cert, runtime, lead, second, place, subject, kind, seasons, schedule, synopsis, spoiler, role, later] of SERIES) {
+  addTitle('series', name, year, genres.split('/'), cert, LEVEL[cert], runtime, {lead, second, place, subject, spoiler, kind, seasons, schedule, role, later: later || []}, synopsis);
+}
+// 39 films get a second edition; with Salt Year that makes 40 titles with two editions. Restorations are of older films.
 const SECOND = [['Extended', 18, 34], ['Director\'s cut', 6, 22], ['Restored', 0, 3]];
-for (const t of titles.filter(t => t.kind === 'film').slice(0, 39)) {
-  const [label, lo, hi] = pick(SECOND), base = t.editions[0];
+for (const t of shuffle(titles.filter(t => t.kind === 'film' && !t.genres.includes('Documentary') && !t.genres.includes('Animation'))).slice(0, 39)) {
+  const [label, lo, hi] = pick(t.year < 2000 ? SECOND : SECOND.slice(0, 2)), base = t.editions[0];
   t.editions.push({edition_id: base.edition_id.replace('-theatrical', '-' + slug(label)), label, runtime_minutes: base.runtime_minutes + int(lo, hi)});
 }
 const allTitles = [...NAMED.map(t => ({...t, level: LEVEL[t.releases[0].certification]})), ...titles];
 const byId = new Map(allTitles.map(t => [t.title_id, t]));
 const films = titles.filter(t => t.kind === 'film'), series = titles.filter(t => t.kind === 'series');
 
-// Episodes: the two named series, then 22 generated series with about 280 episodes.
+// Episodes: the two named series, then the 22 authored series, season by season. A season is added to Kinodex a few
+// days before its first episode; a weekly series airs one episode a week, a streaming series drops a season at once.
 const episodes = [];
 const addEpisode = (t, s, n, name, synopsis, air_date, runtime) =>
   episodes.push({episode_id: 'ep-' + t.title_id.slice(3) + '-s' + s + 'e' + n, title_id: t.title_id, season_number: s, number: n, name, synopsis, air_date, runtime_minutes: runtime});
 for (const [s, n, name, syn, date] of HARBOR_EPISODES) addEpisode(named['tt-harbor-lights'], s, n, name, syn, date, 52);
 for (const [s, n, name, syn, date] of COMET_EPISODES) addEpisode(named['tt-pocket-comets'], s, n, name, syn, date, 22);
-// One draw per episode whatever the list length, so a longer list changes only the names.
-const EP_NAMES = ['Arrivals', 'The Vote', 'Crosswind', 'Open House', 'Night Shift', 'Thaw', 'Inventory', 'The Long Table', 'Fault Lines', 'Homecoming',
-  'Dead Reckoning', 'The Audit', 'Lanterns', 'Second Chances', 'Close Call', 'Headwind', 'Slipway', 'The Ferryman', 'Salt and Iron', 'Gull Rock',
-  'The Market Cross', 'Kettle Lane', 'Brass Bands', 'The Lock Keeper', 'Silt', 'A Wet Tuesday', 'The Tithe Barn', 'Shore Leave', 'Coal Dust', 'The Weir',
-  'Mooring Fees', 'Bank Holiday', 'The Spare Room', 'Ploughing Match', 'Old Bridge', 'The Night Bus', 'Feast Day', 'Last Ferry', 'Marsh Fire', 'The Lodger',
-  'Rough Crossing', 'Sea Fret', 'The Long Drop', 'Quarry Road', 'Frost Fair', 'The Bypass', 'Bell Ringers', 'Low Cloud', 'Smoke Signals', 'The Allotment',
-  'Pilot Light', 'Tied Cottage', 'The Regatta', 'Wrong Turn', 'Market Day', 'Floodplain', 'The Late Train', 'Copper Wire', 'Mill Race', 'The Jumble Sale',
-  'Off Season', 'Dark Water', 'Hayfield', 'The Inquest', 'Running Repairs', 'Hard Shoulder', 'Pier Lights', 'Cold Snap', 'The Recount', 'Tin Roof',
-  'Spring Clean', 'The Ferry Strike', 'Gorse', 'Undercurrent', 'Village Green', 'The Second Post', 'Night Fishing', 'Hedge Laying', 'The Clearing',
-  'Breakdown', 'Harvest Supper', 'Toll Road', 'The Wake', 'Snow Day', 'Ebb', 'Rear View', 'Eel Season', 'The Sandbar', 'Polling Day', 'Sea Wall'];
-let episodeBudget = 280;
-series.forEach((t, i) => {
-  const remaining = series.length - i, seasons = Math.max(1, Math.min(3, Math.round(episodeBudget / remaining / 6)));
-  const start = t.releases[0].date;
-  for (let s = 1; s <= seasons; s++) {
-    const count = Math.max(4, Math.min(8, Math.round(episodeBudget / remaining / seasons)));
-    const seasonStart = s === 1 ? start : day(start, 365 * (s - 1));
-    if (seasonStart > '2026-10-31') break;
-    t.seasons.push({season_number: s, name: 'Season ' + s, added_at: Z(day(seasonStart, -5))});
+const episodeNames = shuffle(TEXT.EPISODE_NAMES);
+let nameAt = 0;
+for (const t of series) {
+  const f = facts.get(t.title_id), fixed = ['kids', 'docuseries', 'history'].includes(f.kind);
+  let start = t.releases[0].date;
+  f.seasons.forEach((count, i) => {
+    const s = i + 1;
+    if (s > 1) start = f.later[i - 1] || day(start, int(330, 560));
+    if (start > '2026-10-31') throw Error('Season ' + s + ' of ' + t.name + ' would start after October 2026');
+    t.seasons.push({season_number: s, name: 'Season ' + s, added_at: office(day(start, -int(3, 9)))});
     for (let n = 1; n <= count; n++) {
-      const air = day(seasonStart, 7 * (n - 1));
-      const spoiler = n === count;
-      addEpisode(t, s, n, pick(EP_NAMES), (spoiler ? pick(EP_SPOILER) : pick(EP_ACTION)), air, t.editions[0].runtime_minutes);
-      episodeBudget--;
+      const air = f.schedule === 'drop' ? start : day(start, 7 * (n - 1));
+      addEpisode(t, s, n, episodeNames[nameAt++], n === count ? pick(EP_SPOILER) : pick(EP_ACTION), air, t.editions[0].runtime_minutes + (fixed ? 0 : int(-3, 3)));
     }
-  }
-});
-
-// People and credits: about 900 invented people and 2,500 credits.
-const people = [], usedPeople = new Set();
-while (people.length < 900) {
-  const name = pick(FIRST) + ' ' + pick(SUR_A) + pick(SUR_B);
-  if (usedPeople.has(name)) continue;
-  usedPeople.add(name); people.push({person_id: 'pp-' + pad(people.length + 1, 4), name});
+  });
 }
+
+// People and credits: 900 invented people and about 2,500 credits. The people a documentary follows appear as
+// themselves; everyone else's character name is drawn from the same name lists.
+const HONORIFIC = /^(Dr\.|Mr\.|Mrs\.|DI|DS|Sgt\.|Detective|Inspector|Captain|Commander|Coxswain|Sheriff|Marshal|Judge|Reverend|Father|Sister|Lady|Professor|Coach|Ranger|Agent|Skipper|Officer)\s+/;
+const people = [], usedPeople = new Set(), subjects = new Map();
+for (const t of titles.filter(x => x.genres.includes('Documentary'))) {
+  for (const who of [facts.get(t.title_id).lead, facts.get(t.title_id).second]) {
+    const name = who.replace(HONORIFIC, '');
+    if (usedPeople.has(name)) throw Error('Documentary subject listed twice: ' + name);
+    usedPeople.add(name); people.push({person_id: null, name}); subjects.set(t.title_id, [...(subjects.get(t.title_id) || []), people.at(-1)]);
+  }
+}
+while (people.length < 900) {
+  const name = pick(TEXT.FIRST) + ' ' + pick(TEXT.SURNAMES);
+  if (usedPeople.has(name)) continue;
+  usedPeople.add(name); people.push({person_id: null, name});
+}
+people.forEach((p, i) => {p.person_id = 'pp-' + pad(i + 1, 4);});
+const cast = people.filter(p => ![...subjects.values()].flat().includes(p));
 const credits = [];
 let personCursor = 0;
-const nextPerson = () => people[(personCursor++ < people.length ? personCursor - 1 : int(0, people.length - 1))].person_id;
-const character = () => pick(FIRST) + ' ' + pick(SUR_A) + pick(SUR_B);
+const nextPerson = () => (personCursor < cast.length ? cast[personCursor++] : cast[int(0, cast.length - 1)]).person_id;
+const character = () => pick(TEXT.FIRST) + ' ' + pick(TEXT.SURNAMES);
 for (const t of allTitles) {
+  const f = facts.get(t.title_id), doc = t.genres.includes('Documentary');
   const crew = [['director', 1], ['writer', int(1, 2)], ['composer', 1], ['cinematographer', t.kind === 'film' ? 1 : 0], ['editor', chance(0.5) ? 1 : 0], ['producer', chance(0.4) ? 1 : 0]];
   let billing = 1;
-  const cast = int(7, 9);
-  for (let i = 0; i < cast; i++) credits.push({title_id: t.title_id, person_id: nextPerson(), role: 'actor', character: character(), billing_order: billing++});
+  const castSize = int(7, 9);
+  for (let i = 0; i < castSize; i++) {
+    const own = doc && i < 2 ? subjects.get(t.title_id)[i] : null;
+    const role = doc ? 'Self' : f && i === 0 ? f.lead : f && i === 1 ? f.second : character();
+    credits.push({title_id: t.title_id, person_id: own ? own.person_id : nextPerson(), role: 'actor', character: role, billing_order: billing++});
+  }
   for (const [role, n] of crew) for (let i = 0; i < n; i++) credits.push({title_id: t.title_id, person_id: nextPerson(), role, character: null, billing_order: billing++});
 }
 credits.forEach((c, i) => {c.credit_id = 'cr-' + pad(i + 1, 5);});
@@ -281,16 +268,18 @@ const creditRows = credits.map(c => ({credit_id: c.credit_id, title_id: c.title_
 const pellmoorLead = creditRows.find(c => c.title_id === 'tt-pellmoor-junction' && c.role === 'actor' && c.billing_order === 2);
 pellmoorLead.character = 'Marta Kesling';
 
-// Parental guides: every title has version 1; about 60 titles carry a later version from 2026.
+// Parental guides: every title has version 1, published when Kinodex lists the title (30 days before the US
+// release for the named titles, three to six weeks for the rest) in Pacific office hours; about 60 titles carry a
+// later version from 2026.
 const emptyCategory = c => ({severity: 'none', summary: SUMMARY[c].none, items: []});
 function guideV1(t) {
-  const categories = {};
+  const categories = {}, spoiler = facts.get(t.title_id)?.spoiler, spoilerIn = spoiler && spoilerCategory(spoiler);
   let n = 0;
   for (const c of ['violence', 'language', 'sexual_content', 'frightening', 'substances']) {
     const sev = t.level === 0 ? (chance(0.5) ? 'none' : 'mild') : pick(['none', 'mild', 'mild', 'moderate', t.level >= 3 ? 'severe' : 'moderate'].slice(0, 2 + t.level));
     if (sev === 'none') {categories[c] = emptyCategory(c); continue;}
     const items = [{item_id: 'gi-' + t.title_id.slice(3) + '-' + (++n), text: pick(GUIDE_TEXT[c][sev]), spoiler: false}];
-    if (chance(0.18)) items.push({item_id: 'gi-' + t.title_id.slice(3) + '-' + (++n), text: SPOILER_ITEMS[c], spoiler: true});
+    if (c === spoilerIn && chance(0.6)) items.push({item_id: 'gi-' + t.title_id.slice(3) + '-' + (++n), text: spoiler.charAt(0).toUpperCase() + spoiler.slice(1) + '.', spoiler: true});
     categories[c] = {severity: sev, summary: SUMMARY[c][sev], items};
   }
   return categories;
@@ -312,7 +301,7 @@ const harborV1 = {
   substances: {severity: 'mild', summary: 'Some social drinking.', items: []},
 };
 for (const t of allTitles) {
-  const published = Z(day(t.releases[0].date, -30));
+  const published = office(day(t.releases[0].date, named[t.title_id] ? -30 : -int(20, 45)));
   const categories = t.title_id === 'tt-lantern-hill' ? lanternV1 : t.title_id === 'tt-harbor-lights' ? harborV1 : guideV1(t);
   guides.push({title_id: t.title_id, versions: [{version: 1, reason: 'seed', published_at: published, categories}]});
 }
@@ -339,7 +328,7 @@ function bump(categories, titleId) {
 
 // ---- Watchlists, households and diary pools ------------------------------------------------
 const stableFilms = films.filter(t => t.releases[0].date < '2024-06-01');
-const danaWatch = shuffle(stableFilms).slice(0, 8), danaSeries = series.slice(0, 2);
+const danaWatch = shuffle(stableFilms).slice(0, 8), danaSeries = series.filter(t => facts.get(t.title_id).role === 'watchlist');
 // Dana's 14-title watchlist: three leaving titles among eleven that are not leaving this week.
 const g = [...danaWatch, ...danaSeries];
 const danaWatchlist = [g[0].title_id, 'tt-fieldglass', g[1].title_id, g[2].title_id, 'tt-copper-sky', g[3].title_id, 'tt-harbor-lights', g[4].title_id,
@@ -348,10 +337,10 @@ const inesExtra = shuffle(stableFilms.filter(t => !danaWatch.includes(t))).slice
 const inesWatchlist = [inesExtra[0].title_id, 'tt-copper-sky', inesExtra[1].title_id, 'tt-fieldglass', 'tt-quiet-harbour', 'tt-harbor-lights',
   inesExtra[2].title_id, inesExtra[3].title_id, g[0].title_id, inesExtra[4].title_id];
 // About 60 later guide versions, all dated in 2026; one is the watchlist title behind Dana's guide notice.
-const watchGuideTitle = g[0].title_id;
-addGuideVersion(watchGuideTitle, Z('2026-09-12', '17:00'), 'published_update', bump);
+const watchGuideTitle = g[0].title_id, watchGuideAt = office('2026-09-12');
+addGuideVersion(watchGuideTitle, watchGuideAt, 'published_update', bump);
 for (const t of shuffle(titles.filter(t => t.title_id !== watchGuideTitle)).slice(0, 59)) {
-  addGuideVersion(t.title_id, Z('2026-' + pad(int(1, 11), 2) + '-' + pad(int(1, 28), 2), '16:00'), chance(0.35) ? 'correction_approved' : 'published_update', bump);
+  addGuideVersion(t.title_id, office('2026-' + pad(int(1, 11), 2) + '-' + pad(int(1, 28), 2)), chance(0.35) ? 'correction_approved' : 'published_update', bump);
 }
 
 // ---- Offers -------------------------------------------------------------------------------
@@ -403,54 +392,83 @@ offer('tt-harbor-lights', 'northcast', 'CA', 'subscription', null, PDT('2025-09-
 offer('tt-pocket-comets', 'northcast', 'US', 'subscription', null, PT('2026-02-06'));
 offer('tt-pocket-comets', 'northcast', 'UK', 'subscription', null, PT('2026-02-13'));
 offer('tt-pocket-comets', 'openfern', 'US', 'free_with_ads', null, PDT('2026-06-01'), null, 'SD');
-// The seeded triggered alert for Dana fired on this offer's arrival in April 2026.
+// The seeded triggered alert for Dana fired when Kinodex's catalog feed delivered this offer, on the morning it started.
 const alertedTitle = g[10] || stableFilms.find(t => !danaWatch.includes(t) && !inesExtra.includes(t));
-offer(alertedTitle.title_id, 'northcast', 'US', 'subscription', null, Z('2026-04-14', '15:00'));
+const alertedAt = wall(LA, '2026-04-14', 6 * 60 + 42, 17);
+offer(alertedTitle.title_id, 'northcast', 'US', 'subscription', null, wall(LA, '2026-04-14', 0));
 
-// Generated offers never start or end between 2026-11-15 and 2026-12-31, so only the named
-// titles change availability during the December scenario.
+// Generated offers never start or end between 2026-11-15 and 2026-12-31, so only the named titles change
+// availability during the December scenario. A change goes live at local midnight on most services, a minute
+// after it on some, or when a store's overnight feed runs; a window usually closes at 23:59 local.
 const SUB = {US: ['brightreel', 'northcast', 'plumvale'], UK: ['brightreel', 'northcast', 'kettlewing'], CA: ['brightreel', 'northcast', 'plumvale', 'kettlewing']};
 const RENT = {US: ['tinlark', 'brightreel'], UK: ['tinlark', 'brightreel', 'kettlewing'], CA: ['tinlark', 'brightreel', 'kettlewing']};
-const early = () => Z('2026-' + pad(int(1, 10), 2) + '-' + pad(int(1, 28), 2));
-const late = () => Z('2027-' + pad(int(1, 9), 2) + '-' + pad(int(1, 28), 2));
-const price = (lo, hi, region) => Math.round((lo + R() * (hi - lo)) * (region === 'CA' ? 1.25 : 1)) - 0.01;
+const opens = (region, date) => {const r = R(); return wall(ZONE_OF[region], date, r < 0.36 ? 0 : r < 0.46 ? 1 : r < 0.86 ? int(4 * 60, 7 * 60 + 59) : int(8 * 60, 10 * 60 + 30));};
+const closes = (region, date) => {const r = R(); return r < 0.5 ? wall(ZONE_OF[region], day(date, -1), 23 * 60 + 59) : r < 0.75 ? wall(ZONE_OF[region], date, 0) : wall(ZONE_OF[region], date, int(3 * 60, 6 * 60 + 59));};
+const someDay = (lo, hi) => day(lo, int(0, (Date.parse(hi) - Date.parse(lo)) / 864e5));
+const early = region => closes(region, someDay('2026-01-05', '2026-10-31'));
+const late = region => opens(region, someDay('2027-01-04', '2027-09-30'));
+// Prices: each store has its own price points. Rentals cost more in a title's first months; a few stores price
+// in whole units; an SD rental is a little cheaper than HD; a 4K purchase costs more.
+const PRICES = {
+  rent: {brightreel: {US: [[5.99, 6.99], [4.99], [3.99, 2.99]], UK: [[4.99, 5.99], [3.99], [2.99, 3.49]], CA: [[6.99, 7.99], [5.99], [4.99, 3.99]]},
+    tinlark: {US: [[5.49, 6], [4.49, 5], [3.49, 3, 4]], UK: [[4.49, 5.49], [3.49, 4], [2.49, 3]], CA: [[6.49, 7], [5.49], [3.99, 4.49]]},
+    kettlewing: {UK: [[5, 6], [4], [3]], CA: [[6, 7], [5], [4]]}},
+  buy: {brightreel: {US: [[19.99, 24.99], [14.99, 12.99], [9.99, 7.99]], UK: [[13.99, 15.99], [9.99, 11.99], [6.99, 7.99]], CA: [[24.99], [17.99, 19.99], [12.99, 9.99]]},
+    tinlark: {US: [[19.49, 22], [14.49, 15], [9.49, 10, 8]], UK: [[13.49, 14], [9.49, 10], [6.49, 7]], CA: [[23.49], [17.49, 18], [11.49, 12]]}},
+};
+const age = (t, start) => {const days = (Date.parse(start) - Date.parse(t.releases[0].date + 'T00:00:00Z')) / 864e5; return days < 120 ? 0 : days < 730 ? 1 : 2;};
+const priceOf = (type, store, region, t, start) => pick(PRICES[type][store][region][age(t, start)]);
+function rentals(t, store, region, start, until) {
+  const hd = priceOf('rent', store, region, t, start);
+  offer(t.title_id, store, region, 'rent', hd, start, until);
+  if (store !== 'kettlewing' && chance(0.3)) offer(t.title_id, store, region, 'rent', Math.round((hd - 1) * 100) / 100, start, until, 'SD');
+}
 for (const t of [...titles].filter(t => t !== alertedTitle)) {
   const releasedBy2026 = t.releases[0].date < '2026-01-01';
   for (const region of ['US', 'UK', 'CA']) {
     const regional = region === 'US' || chance(0.88);
     if (!regional) continue;
-    const drawn = releasedBy2026 ? Z('2025-' + pad(int(1, 12), 2) + '-' + pad(int(1, 28), 2)) : Z(day(t.releases[0].date, 30));
-    const released = Z(t.releases.find(r => r.region === region).date);
-    const from = drawn < released ? released : drawn; // no offer before the regional release
+    const released = t.releases.find(r => r.region === region).date;
+    const drawn = releasedBy2026 ? someDay('2025-01-06', '2025-12-20') : day(released, int(28, 75));
+    let from = opens(region, drawn < released ? released : drawn);
+    if (Date.parse(from) < Date.parse(released + 'T00:00:00Z')) from = opens(region, day(released, 1)); // no offer before the regional release, in UTC either
     // A subscription window: ended earlier in 2026, current, or upcoming in 2027.
     const shape = pick(['ended-then-current', 'current', 'current', 'ended', 'upcoming', 'none']);
     const svc = pick(SUB[region]);
     if (shape === 'ended-then-current' || shape === 'ended') {
-      const end = early(), ended = from < end; // skip a window that would close before the title was released
+      const end = early(region), ended = from < end; // skip a window that would close before the title was released
       if (ended) offer(t.title_id, svc, region, 'subscription', null, from, end);
       if (shape === 'ended-then-current') {
-        const next = pick(SUB[region].filter(s => s !== svc)), until = chance(0.3) ? late() : null;
+        const next = pick(SUB[region].filter(s => s !== svc)), until = chance(0.3) ? late(region) : null;
         offer(t.title_id, next, region, 'subscription', null, ended ? end : from, until);
       }
-    } else if (shape === 'current') offer(t.title_id, svc, region, 'subscription', null, from, chance(0.25) ? late() : null);
-    else if (shape === 'upcoming') offer(t.title_id, svc, region, 'subscription', null, late(), null);
-    // Rentals and purchases, sometimes with a price change during 2026.
+    } else if (shape === 'current') offer(t.title_id, svc, region, 'subscription', null, from, chance(0.25) ? late(region) : null);
+    else if (shape === 'upcoming') offer(t.title_id, svc, region, 'subscription', null, late(region), null);
+    // Rentals and purchases. An older title's store listing in this catalog starts on its own day in 2026 (the
+    // evaluation dataset adds the earlier windows); some rentals get cheaper during 2026.
     if (chance(0.8)) {
-      const store = pick(RENT[region]), start = from < '2026-01-01' ? Z('2026-01-02') : from;
+      const store = pick(RENT[region]), start = Date.parse(from) < Date.parse('2026-01-01T00:00:00Z') ? opens(region, someDay('2026-01-05', '2026-10-30')) : from;
       if (chance(0.25)) {
-        const change = early(), before = price(4, 6, region), after = price(2, 4, region);
-        if (start < change) {offer(t.title_id, store, region, 'rent', before, start, change); offer(t.title_id, store, region, 'rent', after, change);}
-        else offer(t.title_id, store, region, 'rent', after, start);
+        const change = early(region);
+        if (start < change) {
+          const before = priceOf('rent', store, region, t, start), after = pick(PRICES.rent[store][region].at(-1).filter(p => p < before));
+          if (after) {offer(t.title_id, store, region, 'rent', before, start, change); offer(t.title_id, store, region, 'rent', after, change);}
+          else rentals(t, store, region, start, null);
+        } else rentals(t, store, region, start, null);
+      } else rentals(t, store, region, start, null);
+      if (store !== 'kettlewing' && chance(0.7)) {
+        const k = chance(0.3), price = priceOf('buy', store, region, t, start);
+        offer(t.title_id, store, region, 'buy', k ? Math.round((price + 5) * 100) / 100 : price, start, null, k ? '4K' : 'HD');
       }
-      else offer(t.title_id, store, region, 'rent', price(3, 6, region), start);
-      if (store !== 'kettlewing' && chance(0.7)) offer(t.title_id, store, region, 'buy', price(10, 20, region), start, null, chance(0.3) ? '4K' : 'HD');
     }
     if (region !== 'CA' && chance(0.12)) offer(t.title_id, region === 'US' && chance(0.5) ? 'northcast' : 'openfern', region, 'free_with_ads', null, from, null, 'SD');
   }
 }
 offers.forEach((o, i) => {o.offer_id = 'of-' + pad(i + 1, 5);});
 for (const o of offers) {
-  if (o.available_until !== null && o.available_until < o.available_from) throw Error('bad window ' + o.offer_id);
+  if (o.available_until !== null && Date.parse(o.available_until) <= Date.parse(o.available_from)) throw Error('bad window ' + o.offer_id);
+  const frozen = at => at && at.slice(0, 10) >= '2026-11-14' && at.slice(0, 10) <= '2026-12-31';
+  if (!NAMED.some(t => t.title_id === o.title_id) && (frozen(o.available_from) || frozen(o.available_until))) throw Error('Generated offer changes in the December scenario: ' + o.offer_id);
 }
 
 // ---- Public reviews -------------------------------------------------------------------------
@@ -460,13 +478,23 @@ function postedAt(date, releaseDay) {
   const r = T(), minutes = releaseDay ? tInt(1230, 1430) : r < 0.5 ? tInt(1170, 1439) : r < 0.65 ? tInt(0, 105) : r < 0.82 ? tInt(420, 630) : tInt(690, 1050);
   return wall('America/Los_Angeles', date, minutes, tInt(0, 59));
 }
+// Each title has its own standing: reviewers' ratings scatter around it, and most titles sit between three and four stars.
+const normal = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());
+const halfStar = x => Math.min(5, Math.max(0.5, Math.round(x * 2) / 2));
+const standing = new Map(allTitles.map(t => [t.title_id, Math.min(4.6, Math.max(1.7, 3.45 + 0.55 * normal()))]));
+// A few reviewers write far more than others.
+const authorBag = HANDLES.flatMap((h, i) => Array(i % 5 === 0 ? 3 : i % 3 === 0 ? 2 : 1).fill(h));
 const publicReviews = [];
 for (const t of allTitles) {
   if (t.title_id === 'tt-pellmoor-junction' || chance(0.3)) continue;
+  const by = new Set();
   for (let i = 0, n = int(1, 2); i < n; i++) {
     const spoiler = chance(0.12), released = t.releases[0].date;
     const posted = released > '2026-06-01' ? day(released, int(5, 60)) : day('2025-01-01', int(0, 650));
-    publicReviews.push({review_id: 'rv-' + pad(publicReviews.length + 1, 4), title_id: t.title_id, author: pick(HANDLES), rating: int(2, 10) / 2,
+    let author = pick(authorBag);
+    while (by.has(author)) author = pick(authorBag);
+    by.add(author);
+    publicReviews.push({review_id: 'rv-' + pad(publicReviews.length + 1, 4), title_id: t.title_id, author, rating: halfStar(standing.get(t.title_id) + 0.45 * normal()),
       text: spoiler ? pick(SPOILER_REVIEW) : pick(REVIEW_TEXT), contains_spoilers: spoiler, posted_at: postedAt(posted < released ? released : posted, posted <= released)});
   }
 }
@@ -474,37 +502,70 @@ publicReviews.push({review_id: 'rv-lh-01', title_id: 'tt-lantern-hill', author: 
   text: 'Lovely, but the barn sequence near the end was too much for my seven-year-old.', contains_spoilers: true, posted_at: PT('2025-10-20', '21:00')});
 
 // ---- Diaries ------------------------------------------------------------------------------
-const epOf = t => episodes.filter(e => e.title_id === t);
+// A diary is a few series watched in sittings (two to four episodes on a weekend day, one or two on a weeknight,
+// every few days, until a season is done or the show is dropped) and films on other days. Viewing leans towards
+// Friday to Sunday. Films are seen once, apart from about one entry in eight, which rewatches a film seen earlier.
 function ratingsBag(counts) {return shuffle(Object.entries(counts).flatMap(([r, n]) => Array(n).fill(Number(r))));}
-function diary(owner, entries, bag, people, poolFilms, poolSeries, start, end, size, rng) {
-  const out = entries.slice();
+const epOf = t => episodes.filter(e => e.title_id === t).sort((a, b) => a.season_number - b.season_number || a.number - b.number);
+const weekdayOf = d => new Date(d + 'T12:00:00Z').getUTCDay();
+const DAY_WEIGHT = [1.5, 0.85, 0.8, 0.9, 0.95, 1.3, 1.75]; // Sunday to Saturday
+function pickDays(start, end, n, taken) {
   const days = [];
-  for (let d = start; d <= end; d = day(d, 1)) days.push(d);
-  const pickDays = shuffle(days).slice(0, size - out.length).sort();
-  const seriesProgress = new Map();
-  for (const watched_on of pickDays) {
-    const useSeries = chance(0.22);
-    let title_id, episode_ids = [];
-    if (useSeries) {
-      const candidates = poolSeries.filter(t => epOf(t.title_id).some(e => e.air_date <= watched_on));
-      if (!candidates.length) continue;
-      const t = pick(candidates), eps = epOf(t.title_id).filter(e => e.air_date <= watched_on), at = seriesProgress.get(t.title_id) || 0;
-      if (at >= eps.length) continue;
-      seriesProgress.set(t.title_id, at + 1); title_id = t.title_id; episode_ids = [eps[at].episode_id];
-    } else {
-      const candidates = poolFilms.filter(t => t.releases.every(r => r.date <= watched_on));
-      title_id = pick(candidates).title_id;
+  for (let d = start; d <= end; d = day(d, 1)) if (!taken.has(d)) days.push([d, Math.pow(R(), 1 / DAY_WEIGHT[weekdayOf(d)])]);
+  return days.sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]).sort();
+}
+function watchSeries(t, from, until, target) {
+  const eps = epOf(t.title_id), sittings = [];
+  let d = from, i = 0;
+  while (i < Math.min(target, eps.length) && d <= until) {
+    const want = [0, 5, 6].includes(weekdayOf(d)) ? int(2, 4) : int(1, 2), sitting = [];
+    while (sitting.length < want && i < Math.min(target, eps.length)) {
+      const ep = eps[i], added = localDate(LA, t.seasons.find(s => s.season_number === ep.season_number).added_at);
+      if (ep.air_date >= d || added >= d) break;
+      sitting.push(ep); i++;
     }
-    const t = byId.get(title_id), family = t.genres.includes('Family') || t.genres.includes('Animation');
-    const watched_with = rng(family);
-    out.push({title_id, episode_ids, edition_id: null, watched_on, rewatch: false, watched_with, rating: null, review: null});
+    if (sitting.length) {sittings.push({watched_on: d, episodes: sitting}); d = day(d, int(1, 6));}
+    else d = day([eps[i].air_date, localDate(LA, t.seasons.find(s => s.season_number === eps[i].season_number).added_at), d].sort().at(-1), 1);
   }
-  out.sort((a, b) => a.watched_on.localeCompare(b.watched_on));
-  const seen = new Set();
+  return sittings;
+}
+function diary(owner, fixed, bag, poolFilms, poolSeries, start, end, size, company, plan, canWatch = () => true) {
+  const out = fixed.slice(), taken = new Set(out.map(e => e.watched_on));
+  // Series: some finished (every episode of the first season, or of every season for a short series), some dropped.
+  let budget = plan.episodes;
+  for (const t of shuffle(poolSeries)) {
+    if (budget <= 0) break;
+    const eps = epOf(t.title_id), dropped = chance(plan.drop), first = eps.filter(e => e.season_number === 1).length;
+    const target = Math.min(budget, dropped ? int(2, 4) : eps.length <= 16 ? eps.length : first);
+    const from = [someDay(start, day(end, -60)), day(eps[0].air_date, 1)].sort().at(-1);
+    const sittings = watchSeries(t, from, end, target).filter(s => !taken.has(s.watched_on) && canWatch(t, s.watched_on));
+    if (!sittings.length) continue;
+    for (const s of sittings) {
+      taken.add(s.watched_on);
+      const watched_with = company(t);
+      s.episodes.forEach((ep, k) => out.push({title_id: t.title_id, episode_ids: [ep.episode_id], edition_id: null, watched_on: s.watched_on, rewatch: false, watched_with,
+        rating: null, review: null, sitting: s, position: k}));
+      budget -= s.episodes.length;
+    }
+  }
+  // Films on the remaining days, without repeats except the planned rewatches.
+  // The rewatch days are drawn up front across the whole period (after the first few weeks), so rewatches spread out.
+  const filmDays = pickDays(start, end, size - out.length, taken), seen = [], skip = Math.min(15, filmDays.length);
+  const rewatchAt = new Set(shuffle(filmDays.slice(skip).map((d, i) => i + skip)).slice(0, Math.round(size * plan.rewatch)));
+  filmDays.forEach((watched_on, i) => {
+    const fresh = poolFilms.filter(t => !seen.includes(t) && t.releases.every(r => r.date <= watched_on) && canWatch(t, watched_on));
+    const again = seen.filter(t => canWatch(t, watched_on) && !out.some(e => e.title_id === t.title_id && Date.parse(e.watched_on) > Date.parse(day(watched_on, -120))));
+    const rewatch = again.length > 0 && (rewatchAt.has(i) || !fresh.length);
+    const t = rewatch ? pick(again) : pick(fresh);
+    if (!rewatch) seen.push(t);
+    out.push({title_id: t.title_id, episode_ids: [], edition_id: null, watched_on, rewatch: false, watched_with: company(t), rating: null, review: null});
+  });
+  out.sort((a, b) => a.watched_on.localeCompare(b.watched_on) || (a.position || 0) - (b.position || 0));
+  const seenKeys = new Set();
   for (const e of out) {
     const key = e.title_id + '|' + e.episode_ids.join(',');
-    if (e.rewatch === false && seen.has(key)) e.rewatch = true;
-    seen.add(key);
+    if (e.rewatch === false && seenKeys.has(key)) e.rewatch = true;
+    seenKeys.add(key);
   }
   let r = 0;
   out.forEach((e, i) => {
@@ -515,7 +576,8 @@ function diary(owner, entries, bag, people, poolFilms, poolSeries, start, end, s
       e.review = {text: spoiler ? pick(SPOILER_REVIEW) : pick(REVIEW_TEXT), contains_spoilers: spoiler, visibility: pick(['private', 'friends', 'public'])};
     }
   });
-  for (const e of out) {e.logged_at = loggedAt(e, owner); e.updated_at = e.logged_at;}
+  for (const e of out) if (!e.sitting) {e.logged_at = loggedAt(e, owner); e.updated_at = e.logged_at;}
+  for (const s of new Set(out.filter(e => e.sitting).map(e => e.sitting))) logSitting(out.filter(e => e.sitting === s), owner);
   return out.map(e => ({entry_id: e.entry_id, title_id: e.title_id, episode_ids: e.episode_ids, edition_id: e.edition_id, watched_on: e.watched_on,
     rewatch: e.rewatch, watched_with: e.watched_with, rating: e.rating, review: e.review, logged_at: e.logged_at, updated_at: e.updated_at}));
 }
@@ -536,6 +598,17 @@ function loggedAt(e, owner) {
   const right = wall(zone, e.watched_on, end + tInt(3, 50), tInt(0, 59)), r = T();
   const later = r < 0.5 ? right : wall(zone, day(e.watched_on, r < 0.78 ? 1 : r < 0.95 ? tInt(2, 6) : tInt(7, 20)), slot(), tInt(0, 59));
   return Date.parse(later) <= Date.parse(CLOCK) ? later : right;
+}
+// A sitting of several episodes: each is logged as it ends, or all of them together, a minute or two apart, the next day.
+function logSitting(entries, owner) {
+  const zone = ZONE[owner], d = entries[0].watched_on, child = entries[0].watched_with.includes('person-mira');
+  let at = [0, 5, 6].includes(weekdayOf(d)) && T() < 0.45 ? tInt(780, 960) : child ? tInt(1020, 1110) : tInt(1140, 1260), next = slot();
+  const later = T() < 0.35;
+  for (const e of entries) {
+    at += runtimeOf(e) + tInt(1, 9); next += tInt(1, 3);
+    const now = wall(zone, d, at, tInt(0, 59)), logged = later ? wall(zone, day(d, 1), next, tInt(0, 59)) : now;
+    e.logged_at = Date.parse(logged) <= Date.parse(CLOCK) ? logged : now; e.updated_at = e.logged_at;
+  }
 }
 // A rewatch is rated close to the first viewing. When the two ratings differ by a star or more, the rewatch
 // swaps ratings with an entry for a title seen once whose rating is half a star from the first viewing's, so
@@ -586,15 +659,22 @@ const danaFixed = [
 const danaBag = ratingsBag({1.5: 5, 2: 12, 2.5: 24, 3: 54, 3.5: 64, 4: 63, 4.5: 22});
 const avoid = new Set([...NAMED.map(t => t.title_id), ...danaWatchlist]);
 const danaFilms = films.filter(t => !avoid.has(t.title_id)), danaSeriesPool = series.filter(t => !avoid.has(t.title_id));
-const danaDiary = diary('person-dana', danaFixed, danaBag, null, danaFilms, danaSeriesPool, '2025-01-03', '2026-11-22', 250,
-  family => family ? (chance(0.7) ? ['person-jules', 'person-mira'] : ['person-mira']) : (chance(0.45) ? ['person-jules'] : []));
+const forFamily = t => t.genres.includes('Family') || t.genres.includes('Animation');
+// From November 2026 Dana only watches what her services, a rental or a purchase offer her in the US that day (the
+// evaluation dataset adds earlier windows for the rest, all closed by Nov. 10).
+const usOpen = (t, d) => offers.some(o => o.title_id === t.title_id && o.region === 'US' && (o.type !== 'subscription' || ['brightreel', 'northcast'].includes(o.service_id))
+  && localDate(LA, o.available_from) <= d && (!o.available_until || localDate(LA, o.available_until) > d));
+const danaDiary = diary('person-dana', danaFixed, danaBag, danaFilms, danaSeriesPool, '2025-01-03', '2026-11-22', 250,
+  t => (forFamily(t) ? (chance(0.7) ? ['person-jules', 'person-mira'] : ['person-mira']) : (chance(0.45) ? ['person-jules'] : [])), {episodes: 80, drop: 0.3, rewatch: 0.12},
+  (t, d) => d < '2026-11-01' || usOpen(t, d));
 steadyRewatches(danaDiary, new Set(danaFixed.map(e => e.title_id)));
 editSome(danaDiary, 'person-dana', 12, 0.5, 4.5);
 // Ines: 60 entries in whole stars, including 5s, mean about 3.8. She saw Salt Year's theatrical edition in 2025.
 const inesFixed = [{title_id: 'tt-salt-year', episode_ids: [], edition_id: 'ed-salt-year-theatrical', watched_on: '2025-06-21', rewatch: false, watched_with: ['person-tomas'], rating: 4, review: null}];
 const inesBag = ratingsBag({1: 1, 2: 3, 3: 16, 4: 25, 5: 14});
 const inesFilms = films.filter(t => !avoid.has(t.title_id) && !inesWatchlist.includes(t.title_id));
-const inesDiary = diary('person-ines', inesFixed, inesBag, null, inesFilms, danaSeriesPool, '2025-02-01', '2026-11-20', 60, () => (chance(0.4) ? ['person-tomas'] : []));
+const inesDiary = diary('person-ines', inesFixed, inesBag, inesFilms, danaSeriesPool, '2025-02-01', '2026-11-20', 60, () => (chance(0.4) ? ['person-tomas'] : []),
+  {episodes: 12, drop: 0.3, rewatch: 0.1});
 steadyRewatches(inesDiary, new Set(inesFixed.map(e => e.title_id)));
 editSome(inesDiary, 'person-ines', 3, 1, 5);
 
@@ -621,21 +701,24 @@ usRelease.date = day(oldReleaseDate, -7); // Dana's approved correction moved th
 for (const r of releaseTitle.releases) if (r.date < usRelease.date) r.date = usRelease.date;
 const ukCert = certTitle.releases.find(r => r.region === 'UK');
 ukCert.certification = '15';
+// Event-written records carry the time Kinodex processed the event: an offer feed in the early morning, decisions
+// and guide updates in Pacific office hours.
+const co01At = wall(LA, '2026-03-20', 10 * 60 + 23, 41), co02At = wall(LA, '2026-07-08', 9 * 60 + 7, 12);
 const notices = [
-  {notice_id: 'nt-01', at: Z('2026-04-14', '15:00'), kind: 'alert_triggered', title_id: alertedTitle.title_id, alert_id: 'al-01', correction_id: null, guide_version: null,
+  {notice_id: 'nt-01', at: alertedAt, kind: 'alert_triggered', title_id: alertedTitle.title_id, alert_id: 'al-01', correction_id: null, guide_version: null,
     event_id: 'offer-' + alertedTitle.title_id.slice(3) + '-northcast-us', text: alertedTitle.name + ' is now included with your Northcast subscription in the US.'},
-  {notice_id: 'nt-02', at: Z('2026-03-20', '17:00'), kind: 'correction_decided', title_id: releaseTitle.title_id, alert_id: null, correction_id: 'co-01', guide_version: null,
+  {notice_id: 'nt-02', at: co01At, kind: 'correction_decided', title_id: releaseTitle.title_id, alert_id: null, correction_id: 'co-01', guide_version: null,
     event_id: 'co-01-decision', text: 'Your release date correction for ' + releaseTitle.name + ' (US) was approved.'},
-  {notice_id: 'nt-03', at: Z('2026-07-08', '16:00'), kind: 'correction_decided', title_id: certTitle.title_id, alert_id: null, correction_id: 'co-02', guide_version: null,
+  {notice_id: 'nt-03', at: co02At, kind: 'correction_decided', title_id: certTitle.title_id, alert_id: null, correction_id: 'co-02', guide_version: null,
     event_id: 'co-02-decision', text: 'Your certification correction for ' + certTitle.name + ' (UK) was declined: The 15 certificate is the one issued for the cinema release.'},
-  {notice_id: 'nt-04', at: Z('2026-09-12', '17:00'), kind: 'guide_updated', title_id: watchGuideTitle, alert_id: null, correction_id: null, guide_version: 2,
+  {notice_id: 'nt-04', at: watchGuideAt, kind: 'guide_updated', title_id: watchGuideTitle, alert_id: null, correction_id: null, guide_version: 2,
     event_id: 'guide-' + watchGuideTitle.slice(3) + '-v2', text: 'The parental guide for ' + byId.get(watchGuideTitle).name + ' was updated to version 2.'},
 ];
-notices.sort((a, b) => a.at.localeCompare(b.at));
+notices.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 const alertFields = (o) => ({offer_type: null, threshold: null, expires_at: null, known_seasons: [], trigger: null, ...o});
 const danaAlerts = [
-  alertFields({alert_id: 'al-01', kind: 'available_on_my_services', title_id: alertedTitle.title_id, status: 'triggered', created_at: Z('2026-02-10', '20:00'), updated_at: Z('2026-04-14', '15:00'),
-    trigger: {at: Z('2026-04-14', '15:00'), cause: 'event', event_id: 'offer-' + alertedTitle.title_id.slice(3) + '-northcast-us', operation: 'offer.publish', request_id: null,
+  alertFields({alert_id: 'al-01', kind: 'available_on_my_services', title_id: alertedTitle.title_id, status: 'triggered', created_at: Z('2026-02-10', '20:00'), updated_at: alertedAt,
+    trigger: {at: alertedAt, cause: 'event', event_id: 'offer-' + alertedTitle.title_id.slice(3) + '-northcast-us', operation: 'offer.publish', request_id: null,
       offer: snap(alerted), season_number: null, notice_id: 'nt-01'}}),
   alertFields({alert_id: 'al-02', kind: 'available_on_my_services', title_id: danaWatchlist[2], status: 'active', expires_at: PDT('2026-06-30', '23:59'),
     created_at: Z('2026-03-03', '19:00'), updated_at: Z('2026-03-03', '19:00')}),
@@ -648,11 +731,11 @@ const danaAlerts = [
 const correctionFields = o => ({amended_at: null, withdrawn_at: null, decisions: [], ...o});
 const danaCorrections = [
   correctionFields({correction_id: 'co-01', title_id: releaseTitle.title_id, field: 'release_date', target: {region: 'US'}, proposed_value: usRelease.date, current_value: oldReleaseDate,
-    evidence: 'The distributor\'s press kit and the premiere listing both give the earlier Friday.', status: 'approved', submitted_at: Z('2026-03-11', '20:00'), updated_at: Z('2026-03-20', '17:00'),
-    decisions: [{decision: 'approved', note: 'Confirmed against the distributor listing.', decided_at: Z('2026-03-20', '17:00'), event_id: 'co-01-decision'}]}),
+    evidence: 'The distributor\'s press kit and the premiere listing both give the earlier Friday.', status: 'approved', submitted_at: Z('2026-03-11', '20:00'), updated_at: co01At,
+    decisions: [{decision: 'approved', note: 'Confirmed against the distributor listing.', decided_at: co01At, event_id: 'co-01-decision'}]}),
   correctionFields({correction_id: 'co-02', title_id: certTitle.title_id, field: 'certification', target: {region: 'UK'}, proposed_value: '12', current_value: '15',
-    evidence: 'The home release box I own says 12.', status: 'declined', submitted_at: Z('2026-06-29', '20:00'), updated_at: Z('2026-07-08', '16:00'),
-    decisions: [{decision: 'declined', note: 'The 15 certificate is the one issued for the cinema release.', decided_at: Z('2026-07-08', '16:00'), event_id: 'co-02-decision'}]}),
+    evidence: 'The home release box I own says 12.', status: 'declined', submitted_at: Z('2026-06-29', '20:00'), updated_at: co02At,
+    decisions: [{decision: 'declined', note: 'The 15 certificate is the one issued for the cinema release.', decided_at: co02At, event_id: 'co-02-decision'}]}),
   correctionFields({correction_id: 'co-03', title_id: 'tt-pellmoor-junction', field: 'credit', target: {credit_id: pellmoorLead.credit_id}, proposed_value: {character: 'Marta Kessling'},
     current_value: {role: 'actor', character: 'Marta Kesling', billing_order: 2}, evidence: 'The end credits spell the character Kessling, with a double s.',
     status: 'submitted', submitted_at: Z('2026-11-20', '21:15'), updated_at: Z('2026-11-20', '21:15')}),
@@ -732,7 +815,7 @@ const dataset = id => ({
     description: 'Original fictional text authored for this package by @byshail. All titles, people, services, prices, reviews and guide text are invented; no external film, TV, streaming or review data were collected, translated or adapted.',
     uri: null, license: 'MIT', usage: 'permitted', collection: null,
     generation: {method: 'scripted', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: GENERATOR_SEED, parameters: {}}}],
-  transformations: ['Bulk catalog records are expanded from hand-written word lists by the deterministic script dev/build-fixtures.cjs; the named proposal titles, offers, guides and account histories are written by hand in the same script. Both account seeds share one catalog.'],
+  transformations: ['Every title, synopsis, genre set, certification level, lead character, episode name and person name is written by hand in dev/authored-films.cjs, dev/authored-series.cjs and dev/authored-text.cjs; the deterministic script dev/build-fixtures.cjs assigns release dates, editions, credits, guides, offers, public review ratings and the account histories from them with a fixed seed. The named proposal titles, offers, guides and account records are written by hand in the same script. Both account seeds share one catalog.'],
   expected_counts: {records: titleRows.length, assets: 0},
   quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
   review: {status: 'pending', reviewer: null, notes: 'Automated checks do not replace human review of realism, variation, name collisions and reuse permissions.'},

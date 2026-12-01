@@ -133,19 +133,15 @@ function correctionDecision(ctx, data, event) {
   return {object_id: co.correction_id, title_id: co.title_id, replaced: before, correction: co, guideVersion};
 }
 
-const FIELD_LABEL = {runtime: 'runtime', release_date: 'release date', certification: 'certification', credit: 'credit', guide_item: 'parental guide'};
 function applyEvent(ctx, data, event) {
   const handler = {'offer.publish': offerPublish, 'offer.end': offerEnd, 'title.update': titleUpdate, 'correction.decision': correctionDecision}[event.operation];
   if (!handler) fail('invalid_event', 'Unsupported operation.');
   const before = r.accountRecords(data), seq = r.nextSeq(data), done = handler(ctx, data, event), idx = c.index(data);
   let effects = {alert_ids: [], notice_ids: []};
   if (event.operation === 'correction.decision') {
-    const co = done.correction, target = Object.values(co.target)[0], t = idx.titles.get(co.title_id).name;
-    const what = {approved: 'was approved', declined: 'was declined', needs_info: 'needs more information'}[co.status];
-    const text = 'Your ' + FIELD_LABEL[co.field] + ' correction for ' + t + ' (' + target + ') ' + what + (event.payload.note ? ': ' + event.payload.note : '.')
-      + (done.guideVersion ? ' The parental guide is now at version ' + done.guideVersion + '.' : '');
+    const co = done.correction;
     effects.notice_ids.push(r.notice(ctx, data, seq, {kind: 'correction_decided', title_id: co.title_id, correction_id: co.correction_id,
-      guide_version: done.guideVersion, event_id: event.event_id, text: text.length > 500 ? text.slice(0, 497) + '...' : text}));
+      guide_version: done.guideVersion, event_id: event.event_id, text: r.decisionText(idx, co, event.payload.note, done.guideVersion)}));
   }
   // A new guide version for a watchlist title gets its own notice, whether published or from an approved correction.
   if (done.guideVersion && idx.watch.has(done.title_id)) {

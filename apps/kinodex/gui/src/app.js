@@ -122,14 +122,13 @@ dialog{border:0;border-radius:16px;padding:24px 26px;max-width:560px;width:calc(
 dialog::backdrop{background:#1b1e2c8c}
 dialog h2{font-size:24px;margin-bottom:12px}
 dialog .close-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;padding:0;font-size:20px;line-height:1}
-.poster{position:relative;display:flex;align-items:flex-end;justify-content:flex-start;aspect-ratio:2/3;border-radius:6px;overflow:hidden;color:#fff;font-weight:800;letter-spacing:-.02em;box-shadow:inset 0 0 0 1px #0000001a;flex-shrink:0}
-.poster span{position:relative;z-index:1;padding:8%;font-size:26px;line-height:1;text-shadow:0 1px 2px #0005}
-.poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff1f,#0000 40%,#00000038)}
-.poster.xs{width:34px;border-radius:4px}.poster.xs span{font-size:11px}
-.poster.sm{width:56px}.poster.sm span{font-size:15px}
-.poster.md{width:110px}.poster.md span{font-size:24px}
-.poster.lg{width:190px}.poster.lg span{font-size:40px}
-.pc0{background:#3d4f8c}.pc1{background:#7a3b52}.pc2{background:#2f6b5f}.pc3{background:#8a5a1e}.pc4{background:#4f3a7a}.pc5{background:#285f86}.pc6{background:#6b6b2a}.pc7{background:#83402f}
+.poster{position:relative;display:block;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:#20222e;box-shadow:0 1px 3px #0003,inset 0 0 0 1px #0000001a;flex-shrink:0}
+.poster canvas{display:block;width:100%;height:100%}
+.poster::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff14,#0000 35%,#0000 70%,#0000002e);pointer-events:none}
+.poster.xs{width:34px;border-radius:4px}
+.poster.sm{width:56px}
+.poster.md{width:110px}
+.poster.lg{width:190px}
 .stars{color:var(--star);letter-spacing:1px;font-size:15px;white-space:nowrap}
 .stars.none{color:#a5a8b5;letter-spacing:0}
 .svc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#fff;font-weight:800;font-size:12px;flex-shrink:0}
@@ -251,7 +250,6 @@ const CSS2 = `
 .poster-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 16px}
 .poster-grid a{display:flex;flex-direction:column;gap:7px;text-decoration:none;color:var(--ink)}
 .poster-grid .poster{width:100%}
-.poster-grid .poster span{font-size:30px}
 .poster-grid small{font-size:13px;font-weight:600;color:var(--ink);line-height:1.3}
 .reorder{list-style:none;margin:0;padding:0}
 .reorder li{display:grid;grid-template-columns:30px 34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
@@ -329,7 +327,6 @@ const CSS2 = `
 .form-actions{justify-content:flex-start}
 p[data-current]{margin:2px 0 12px}
 .ranked.section{margin-top:22px}
-.stack .poster:not(:first-child) span{visibility:hidden}
 dialog .form-actions{justify-content:flex-end}
 a:has(> .poster){text-decoration:none}
 .entry h2 a{color:var(--ink);text-decoration:none}
@@ -339,7 +336,7 @@ form .sec-head{margin-top:22px}
 .hero{grid-template-columns:120px minmax(0,1fr)}
 .hero-side{max-width:none}
 .hero-side>*{flex:1 1 200px}
-.hero .poster.lg{width:120px}.hero .poster.lg span{font-size:28px}
+.hero .poster.lg{width:120px}
 .hero-side{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}
 .hero-side .btn,.hero-side button{width:auto}
 .cols{grid-template-columns:minmax(0,1fr)}
@@ -355,7 +352,6 @@ form .sec-head{margin-top:22px}
 .result>a,.result .poster.md{width:60px}
 .sec-head small{display:block;font-weight:400}
 .sec-head:has(small){flex-wrap:wrap}
-.result .poster.md span{font-size:15px}
 .wtile{width:66px}
 .sevbar{min-width:120px}
 .kx-top{flex-wrap:wrap;gap:8px 10px;padding:8px 14px}
@@ -364,10 +360,9 @@ form .sec-head{margin-top:22px}
 .page{padding:12px 14px 48px}
 .title-xl{font-size:30px}
 .hero{grid-template-columns:84px minmax(0,1fr);gap:14px}
-.hero .poster.lg{width:84px}.hero .poster.lg span{font-size:20px}
+.hero .poster.lg{width:84px}
 .credit-block>div{grid-template-columns:70px minmax(0,1fr)}
 .poster-grid,.ranked{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
-.poster-grid .poster span{font-size:20px}
 .diary thead{display:none}
 .diary,.diary tbody{display:block}
 .diary tr{display:grid;grid-template-columns:48px 36px minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
@@ -391,32 +386,117 @@ form .sec-head{margin-top:22px}
 }
 `;
 const sheet = new CSSStyleSheet();
-sheet.replaceSync(CSS + CSS2);
+// Watchlist, list pages and the log form follow Letterboxd's placement (captures kx-letterboxd-watchlist.jpg,
+// kx-letterboxd-list-header.jpg, kx-letterboxd-list-grid.jpg and kx-letterboxd-log-dialog.jpg): the count above the
+// grid, a filter and sort bar, actions and help in a side column, and the "I watched…" field order.
+const CSS3 = `
+.lb-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:36px;align-items:start;margin-top:8px}
+.lb-head{margin:0;padding-bottom:7px;border-bottom:1px solid #cfd1dc;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#454a5c;gap:8px}
+.lb-head .muted{letter-spacing:0;text-transform:none;font-weight:400}
+.lb-bar{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 14px;padding:6px 0;border-bottom:1px solid #cfd1dc;margin-bottom:16px;font-size:12px}
+.lb-bar label{display:flex;align-items:center;gap:6px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:600}
+.lb-bar select{width:auto;padding:3px 24px 3px 8px;font-size:12px;border-radius:6px;text-transform:none;letter-spacing:0}
+.lb-bar .lb-updated{margin-right:auto;text-transform:none;letter-spacing:0}
+.empty-box{padding:52px 20px;text-align:center;color:var(--muted);border:1px solid #cfd1dc;border-radius:6px;background:#fff}
+.lb-side{display:flex;flex-direction:column;gap:20px}
+.side-actions{display:flex;flex-direction:column;border-radius:8px;overflow:hidden;background:var(--indigo-soft);border:1px solid #d6d4f2}
+.side-actions>*{display:block;text-align:center;padding:10px 12px;border:0;border-top:1px solid #d6d4f2;border-radius:0;background:transparent;color:var(--indigo-dark);font-weight:500;text-decoration:none}
+.side-actions>*:first-child{border-top:0}
+.side-actions>*:hover{background:#dedcf5}
+.side-actions .danger{color:var(--red)}
+.side-head{margin:0;padding-bottom:6px;border-bottom:1px solid #cfd1dc;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#454a5c}
+.lb-side p{margin:0;font-size:13.5px;line-height:1.55}
+.side-stat{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid #cfd1dc;border-radius:8px;background:#fff;font-size:13px}
+.side-stat strong{font-size:28px;font-weight:300;color:var(--ink)}
+.lb-search{display:flex;gap:6px}.lb-search input{flex:1}
+.lb-owner{font-size:13px;color:var(--muted);margin-bottom:6px}
+.ranked.lb{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.ranked.lb li{align-items:center;text-align:center}
+.ranked.lb .rank{order:2;color:var(--ink);font-weight:600}
+.ranked.lb a{order:1;width:100%}
+.log-dialog{max-width:860px;margin:8px auto 0;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 8px 28px #1b1e2c26;border:1px solid var(--line)}
+.log-head{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--indigo-dark);color:#fff}
+.log-head h2{margin:0;font-size:18px;font-weight:700}
+.log-close{color:#fff;text-decoration:none;font-size:24px;line-height:1}
+.log-body{display:grid;grid-template-columns:150px minmax(0,1fr);gap:28px;padding:24px 28px}
+.log-body .poster{width:150px}
+.log-main{display:flex;flex-direction:column;gap:14px}
+.log-main h3{margin:0;font-size:24px;font-weight:750}
+.log-main h3 small{display:inline;margin-left:4px;font-size:18px;font-weight:400}
+.log-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 28px}
+.log-row .field{min-width:180px}
+.log-main textarea{min-height:120px}
+.log-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:12px 20px;background:var(--page);border-top:1px solid var(--line)}
+.log-foot .inline-error{margin-right:auto;flex:1}
+.log-foot>a,.log-foot>button{flex-shrink:0;white-space:nowrap}
+@media (max-width:760px){
+.lb-layout{grid-template-columns:minmax(0,1fr);gap:20px}
+.lb-bar{justify-content:flex-start}
+.log-body{grid-template-columns:minmax(0,1fr);padding:16px}
+.log-body .poster{width:90px}
+.log-foot{flex-wrap:wrap}
+.log-foot .inline-error{flex-basis:100%}
+}
+`;
+sheet.replaceSync(CSS + CSS2 + CSS3);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 for (let i = 0; i <= 10; i++) sheet.insertRule('.hbars i[data-h="' + i + '"]{height:' + Math.max(4, i * 10) + '%}', sheet.cssRules.length);
 
-// ---------- formatting: times keep the offset the record was written with; dates stay calendar dates ----------
+// ---------- formatting: every time in the account's time zone; dates stay calendar dates ----------
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-function parts(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(iso || '');
-  return m && {y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: m[5], off: m[6], date: m[1] + '-' + m[2] + '-' + m[3]};
+// The account's IANA time zone (kinodex.account.get), e.g. America/Los_Angeles. Every instant is shown in it, with
+// its abbreviation, whatever the browser's time zone and whatever offset the record was written with. A Kinodex that
+// does not report the zone gets the earlier behaviour: each record in the offset it was written with.
+let zone = null;
+const ownOffset = off => (off === '-08:00' ? 'PST' : off === '-07:00' ? 'PDT' : off === 'Z' || off === '+00:00' ? 'UTC'
+  : 'UTC' + (off[0] === '-' ? '−' : '+') + (+off.slice(1, 3)) + (off.slice(4) === '00' ? '' : ':' + off.slice(4)));
+const zoneFormats = new Map();
+function zoneFormat(name, locale) {
+  const key = name + '|' + locale;
+  if (!zoneFormats.has(key)) zoneFormats.set(key, new Intl.DateTimeFormat(locale, {timeZone: name, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', second: '2-digit', timeZoneName: 'short'}));
+  return zoneFormats.get(key);
 }
-function zone(off) {
-  if (off === '-08:00') return 'PST';
-  if (off === '-07:00') return 'PDT';
-  if (off === 'Z' || off === '+00:00') return 'UTC';
-  return 'UTC' + (off[0] === '-' ? '−' : '+') + (+off.slice(1, 3)) + (off.slice(4) === '00' ? '' : ':' + off.slice(4));
+// The instant's wall time in the account's zone. The abbreviation is the zone's own (PST, PDT, GMT, BST, EST);
+// en-GB names British Summer Time where en-US would write GMT+1.
+function parts(iso) {
+  const ms = Date.parse(iso || '');
+  if (!/T\d{2}:\d{2}/.test(iso || '') || Number.isNaN(ms)) return null;
+  if (!zone) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(iso);
+    return m && {y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: m[5], abbr: ownOffset(m[6]), date: m[1] + '-' + m[2] + '-' + m[3]};
+  }
+  const read = locale => Object.fromEntries(zoneFormat(zone, locale).formatToParts(ms).map(x => [x.type, x.value]));
+  let p = read('en-US');
+  if (/^GMT[+-]/.test(p.timeZoneName)) { const gb = read('en-GB'); if (!/^GMT[+-]|^UTC/.test(gb.timeZoneName)) p.timeZoneName = gb.timeZoneName; }
+  const pad2 = n => String(n).padStart(2, '0');
+  return {y: +p.year, mo: +p.month, d: +p.day, h: +p.hour % 24, mi: pad2(+p.minute), abbr: p.timeZoneName, date: p.year + '-' + pad2(p.month) + '-' + pad2(p.day)};
 }
 const clock = (h, mi) => (h % 12 || 12) + ':' + mi + ' ' + (h < 12 ? 'AM' : 'PM');
-// "Dec 5, 2026, 11:59 PM PST": the record's own wall time and offset, whatever the browser's time zone.
+// "Oct 6, 2026, 1:00 AM PDT": the account's wall time and zone abbreviation.
 function when(iso, {year = true, date = true} = {}) {
   const p = parts(iso);
   if (!p) return iso || '';
-  return (date ? MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '') + ', ' : '') + clock(p.h, p.mi) + ' ' + zone(p.off);
+  return (date ? MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '') + ', ' : '') + clock(p.h, p.mi) + ' ' + p.abbr;
 }
-const timeEl = (iso, opts) => el('time', {datetime: iso, title: iso}, when(iso, opts));
+const timeEl = (iso, opts) => el('time', {datetime: iso, title: when(iso)}, when(iso, opts));
+// The calendar date of an instant in the account's zone ("today" for the run's clock).
+const localDate = iso => parts(iso)?.date || '';
+// A wall time on a calendar date in the account's zone, as an instant with that moment's offset (an alert's end
+// is 23:59 on the chosen day where the person lives). Without a zone, the offset of the run's clock (asOf).
+function zoned(date, hm, asOf) {
+  if (!zone) return date + 'T' + hm + ':00' + ((/(Z|[+-]\d{2}:\d{2})$/.exec(asOf || '') || [])[1] || 'Z');
+  const [y, mo, d] = date.split('-').map(Number), [h, mi] = hm.split(':').map(Number), wall = Date.UTC(y, mo - 1, d, h, mi);
+  let ms = wall;
+  for (let i = 0; i < 3; i++) {
+    const p = Object.fromEntries(zoneFormat(zone, 'en-US').formatToParts(ms).map(x => [x.type, x.value]));
+    ms = wall - (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute) - ms);
+  }
+  const off = Math.round((wall - ms) / 60000), sign = off < 0 ? '-' : '+', abs = Math.abs(off);
+  return date + 'T' + hm + ':00' + sign + String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
+}
 // Calendar dates (watched_on, air and release dates) are labels, not instants: the weekday comes from UTC arithmetic.
 const ymd = d => /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
 const weekday = d => { const m = ymd(d); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay() : 0; };
@@ -426,17 +506,148 @@ function day(d, {dow = true, year = true} = {}) {
   return (dow ? DOW[weekday(d)] + ', ' : '') + MONTHS[+m[2] - 1] + ' ' + (+m[3]) + (year ? ', ' + m[1] : '');
 }
 const dateEl = (d, opts) => el('time', {datetime: d}, day(d, opts));
-// The offset of the run's clock as Kinodex reports it (as_of), used to date an alert's expiry.
-const offsetOf = iso => parts(iso)?.off || 'Z';
 const runtime = min => min == null ? '' : (min >= 60 ? Math.floor(min / 60) + 'h' + (min % 60 ? ' ' + (min % 60) + 'm' : '') : min + 'm');
 const money = (price, currency) => price == null ? '' : ({USD: '$', GBP: '£', CAD: 'CA$'}[currency] ?? (currency + ' ')) + Number(price).toFixed(2);
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
 const initials = name => String(name || '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-const posterLetters = name => initials(String(name || '').replace(/^(the|a|an)\s+/i, ''));
 const hashOf8 = (id, n) => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % n;
-// Posters are CSS blocks with the title's initials; Kinodex ships no images.
-const poster = (t, size = 'sm') => el('span', {class: 'poster ' + size + ' pc' + hashOf8(t.title_id, 8), 'aria-hidden': 'true'}, el('span', {}, posterLetters(t.name || t.title_name)));
+// Kinodex's own IDs never reach the page's text: a message that names a record by ID names it in words instead.
+const ID_WORDS = {tt: 'title', ed: 'edition', ep: 'episode', pp: 'person', cr: 'credit', gi: 'guide item', of: 'offer', al: 'alert', co: 'correction', nt: 'notice',
+  de: 'diary entry', rv: 'review', ls: 'list', person: 'person', diary: 'diary entry', list: 'list', alert: 'alert', corr: 'correction', notice: 'notice'};
+// Seeded IDs and the ones Kinodex mints for new records; prefixes that also start English words need a digit.
+const ID_SHAPE = '(?:(?:tt|pp|person|ed|ep|gi|ls|cr|nt|rv)-[a-z0-9][a-z0-9-]*|(?:co|de|al|of|diary|list|alert|corr|notice)-\\d[a-z0-9-]*)';
+const ID_IN_TEXT = new RegExp('\\b(tt|pp|person|ed|ep|gi|ls|cr|nt|rv|co|de|al|of|diary|list|alert|corr|notice)-(?:(?<=\\b(?:tt|pp|person|ed|ep|gi|ls|cr|nt|rv)-)[a-z0-9]|\\d)[a-z0-9-]*\\b', 'g');
+const scrub = text => String(text || '')
+  .replace(new RegExp('\\b(Title|Edition|Episode|Person|Credit|Guide item|Item|Offer|Alert|Rule|Correction|Notice|Diary entry|Entry|Review|List)\\s+(?:ID\\s+)?' + ID_SHAPE + '\\b', 'g'), (m, w) => 'That ' + w.toLowerCase())
+  .replace(new RegExp('\\s*\\(' + ID_SHAPE + '\\)', 'g'), '')
+  .replace(ID_IN_TEXT, (m, k) => 'the ' + ID_WORDS[k]);
+
+// ---------- posters: drawn on a canvas, the same for a title on every page ----------
+// Kinodex ships no images. Each title gets a poster painted from its ID and name: a palette and a motif chosen by
+// the title's words (snow, sea, night, fire, fields, the road) or its ID, layered gradients and shapes, film grain,
+// the title in a system font and a smudge of billing lines, as a one-sheet would have.
+const PALETTES = [['#0b1d33', '#1d4e6e', '#f2b35b', '#fdf2df'], ['#2a0f1c', '#7c1f3c', '#f06b4f', '#ffe9d6'], ['#0f2a24', '#2e6b57', '#d9c36a', '#f4f1dc'],
+  ['#1b1336', '#4b2c83', '#e86fb1', '#f7e6ff'], ['#2b1c0e', '#8a4b19', '#f3c26b', '#fff3da'], ['#101418', '#39434d', '#e0533c', '#f2f2ee'],
+  ['#08263a', '#0f7c8c', '#f7e27a', '#eafcff'], ['#3a1010', '#b0362a', '#f8d36a', '#fff1d8'], ['#14201a', '#55734a', '#e8a85c', '#f5f0e2'],
+  ['#1a1a2e', '#3f3d7a', '#7fd1c7', '#eef7ff'], ['#2f1f12', '#b06a2c', '#5fb0c9', '#fff6e8'], ['#18121f', '#5b2d4f', '#f2a65a', '#fbe9e7']];
+// A motif from the title's words (matched at the start of a word), each with its own palettes.
+const MOTIF_WORDS = [['snow', /\b(snow|ice|winter|frost|polar|arctic|overwinter)/i, [0, 9, 6]], ['sea', /\b(sea|harbou?r|tide|water|fish|swim|shoal|trawler|pearl|spindrift|ferry|wave|lido|marsh|flood|lake|bay|island|creek|mayday|salt)/i, [6, 0, 10]],
+  ['night', /\b(night|moon|star|comet|lodestar|elevation|generation|parallax|mayfly|dark|hush|neon)/i, [3, 9, 11]], ['fire', /\b(fire|tinder|heat|ash|cinder|burn|ember)/i, [7, 1, 5]],
+  ['fields', /\b(farm|field|garden|orchard|fallow|wild|bramble|plum|allotment|meadow|grist|thistle|hollyhock|marigold|chalk|prairie|kingfisher)/i, [8, 2, 4]],
+  ['road', /\b(road|lane|bus|train|haul|halfway|shoulder|junction|station|tamworth|moving|way)/i, [5, 4, 1]]];
+const MOTIFS = ['sun', 'hills', 'rings', 'figure', 'window', 'stripes', 'arch', 'mountains'];
+function seeded(id) {
+  let h = 2166136261 >>> 0;
+  for (const c of String(id)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+}
+function paintPoster(canvas, t) {
+  const g = canvas.getContext('2d');
+  if (!g) return;
+  const W = canvas.width, H = canvas.height, r = seeded(t.title_id), name = t.name || t.title_name || '', u = W / 100;
+  const hit = MOTIF_WORDS.find(([, re]) => re.test(name));
+  const [ink, deep, accent, paper] = PALETTES[hit ? hit[2][hashOf8(t.title_id, 3)] : hashOf8(t.title_id, PALETTES.length)];
+  const motif = hit ? hit[0] : MOTIFS[Math.floor(r() * MOTIFS.length)];
+  // Sky: a vertical gradient with a soft glow.
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, ink); sky.addColorStop(0.55 + r() * 0.2, deep); sky.addColorStop(1, ink);
+  g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const gx = W * (0.2 + r() * 0.6), gy = H * (0.25 + r() * 0.3), glow = g.createRadialGradient(gx, gy, 0, gx, gy, W * 0.9);
+  glow.addColorStop(0, accent + '66'); glow.addColorStop(1, accent + '00');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  const horizon = H * (0.55 + r() * 0.15);
+  g.save();
+  if (motif === 'sun' || motif === 'fire') {
+    g.fillStyle = accent; g.beginPath(); g.arc(gx, horizon - W * 0.05, W * (0.18 + r() * 0.12), 0, Math.PI * 2); g.fill();
+    g.fillStyle = ink + 'cc'; for (let i = 0; i < 5; i++) g.fillRect(0, horizon - W * 0.02 + i * u * 2.6, W, u * (0.8 + i * 0.25));
+    if (motif === 'fire') for (let i = 0; i < 9; i++) { g.fillStyle = (i % 2 ? accent : paper) + '99'; const x = r() * W; g.beginPath(); g.moveTo(x - u * 6, H); g.quadraticCurveTo(x, horizon - r() * H * 0.25, x + u * 6, H); g.fill(); }
+  } else if (motif === 'night' || motif === 'snow') {
+    for (let i = 0; i < 70; i++) { g.fillStyle = paper + (motif === 'snow' ? 'cc' : '99'); g.beginPath(); g.arc(r() * W, r() * (motif === 'snow' ? H : horizon), u * (0.25 + r() * (motif === 'snow' ? 0.9 : 0.4)), 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = motif === 'snow' ? paper + 'ee' : accent; g.beginPath(); g.arc(gx, gy, W * 0.12, 0, Math.PI * 2); g.fill();
+    if (motif === 'night') { g.fillStyle = deep; g.beginPath(); g.arc(gx + W * 0.05, gy - W * 0.03, W * 0.11, 0, Math.PI * 2); g.fill(); }
+  } else if (motif === 'rings') {
+    g.strokeStyle = accent; for (let i = 0; i < 6; i++) { g.lineWidth = u * (0.6 + r() * 1.6); g.globalAlpha = 0.25 + r() * 0.6; g.beginPath(); g.arc(gx, gy, W * (0.08 + i * 0.07), 0, Math.PI * 2); g.stroke(); }
+    g.globalAlpha = 1;
+  } else if (motif === 'stripes') {
+    g.translate(W / 2, H / 2); g.rotate(-0.35 - r() * 0.4); g.translate(-W, -H);
+    for (let i = 0; i < 14; i++) { g.fillStyle = (i % 3 === 0 ? accent : i % 3 === 1 ? paper : deep) + (i % 2 ? '55' : 'aa'); g.fillRect(0, i * H * 0.16, W * 2, H * 0.06 + r() * H * 0.05); }
+  } else if (motif === 'window') {
+    g.fillStyle = paper + '22'; g.fillRect(W * 0.18, H * 0.16, W * 0.64, H * 0.5);
+    g.fillStyle = accent + 'dd'; g.fillRect(W * 0.24, H * 0.22, W * 0.52, H * 0.38);
+    g.fillStyle = ink; g.fillRect(W * 0.495, H * 0.22, u * 1.2, H * 0.38); g.fillRect(W * 0.24, H * 0.405, W * 0.52, u * 1.2);
+  } else if (motif === 'arch') {
+    g.fillStyle = accent + 'cc'; g.beginPath(); g.moveTo(W * 0.22, horizon); g.lineTo(W * 0.22, H * 0.32); g.arc(W / 2, H * 0.32, W * 0.28, Math.PI, 0); g.lineTo(W * 0.78, horizon); g.fill();
+    g.fillStyle = paper + '33'; g.fillRect(0, horizon, W, H - horizon);
+  }
+  // Ground: hills, mountains, waves, furrows or a road, by motif.
+  if (motif === 'sea') {
+    for (let k = 0; k < 6; k++) {
+      g.fillStyle = (k % 2 ? deep : accent) + (k < 3 ? '88' : 'cc'); g.beginPath(); const y = horizon + k * H * 0.055; g.moveTo(0, H);
+      for (let x = 0; x <= W; x += u * 4) g.lineTo(x, y + Math.sin(x / (u * 9) + k * 1.7 + r()) * u * 2.2);
+      g.lineTo(W, H); g.fill();
+    }
+    // A boat on the water or a lighthouse on the point.
+    g.fillStyle = ink;
+    if (r() < 0.5) { const bx = W * (0.25 + r() * 0.5), by = horizon + H * 0.02; g.beginPath(); g.moveTo(bx - u * 9, by); g.lineTo(bx + u * 9, by); g.lineTo(bx + u * 6, by + u * 3.5); g.lineTo(bx - u * 6, by + u * 3.5); g.fill();
+      g.fillRect(bx - u * 0.4, by - u * 13, u * 0.8, u * 13); g.beginPath(); g.moveTo(bx + u * 0.6, by - u * 12); g.lineTo(bx + u * 7, by - u * 1.5); g.lineTo(bx + u * 0.6, by - u * 1.5); g.fill(); }
+    else { const lx = W * (r() < 0.5 ? 0.18 : 0.8); g.beginPath(); g.moveTo(lx - u * 3, horizon + u * 2); g.lineTo(lx - u * 1.8, horizon - u * 22); g.lineTo(lx + u * 1.8, horizon - u * 22); g.lineTo(lx + u * 3, horizon + u * 2); g.fill();
+      g.fillStyle = accent; g.fillRect(lx - u * 1.6, horizon - u * 25, u * 3.2, u * 3); g.fillStyle = accent + '33'; g.beginPath(); g.moveTo(lx, horizon - u * 23.5); g.lineTo(lx + W, horizon - u * 33); g.lineTo(lx + W, horizon - u * 14); g.fill(); }
+  } else if (motif === 'road') {
+    g.fillStyle = ink; g.fillRect(0, horizon, W, H - horizon);
+    g.fillStyle = deep; g.beginPath(); g.moveTo(W * 0.46, horizon); g.lineTo(W * 0.54, horizon); g.lineTo(W * 0.95, H); g.lineTo(W * 0.05, H); g.fill();
+    g.fillStyle = accent; for (let i = 0; i < 6; i++) { const t0 = i / 6, t1 = t0 + 0.07, y0 = horizon + (H - horizon) * t0 * t0, y1 = horizon + (H - horizon) * t1 * t1; g.fillRect(W / 2 - u * (0.3 + t0 * 2), y0, u * (0.6 + t0 * 4), y1 - y0); }
+  } else if (motif === 'fields') {
+    if (r() < 0.5) { g.fillStyle = accent; g.beginPath(); g.arc(gx, horizon - W * 0.12, W * 0.1, 0, Math.PI * 2); g.fill(); }
+    for (let k = 0; k < 7; k++) { g.fillStyle = (k % 2 ? accent : deep) + 'bb'; const y = horizon + k * (H - horizon) / 7; g.beginPath(); g.moveTo(0, y + u * 4); g.quadraticCurveTo(W / 2, y - u * (4 + r() * 6), W, y + u * 3); g.lineTo(W, H); g.lineTo(0, H); g.fill(); }
+    // A row of trees on the rise.
+    g.fillStyle = ink; for (let i = 0, n = 1 + Math.floor(r() * 4), x0 = W * (0.1 + r() * 0.5); i < n; i++) { const tx = x0 + i * u * 9, ts = u * (4 + r() * 4); g.fillRect(tx - u * 0.5, horizon - ts * 0.4, u, ts); g.beginPath(); g.arc(tx, horizon - ts * 0.9, ts * 0.7, 0, Math.PI * 2); g.fill(); }
+  } else if (motif === 'mountains' || motif === 'snow' || motif === 'hills' || motif === 'night') {
+    for (let k = 0; k < 3; k++) {
+      g.fillStyle = k === 2 ? ink : (k ? deep : accent + '55'); g.beginPath(); g.moveTo(0, H); let x = 0, y = horizon - H * (0.12 - k * 0.04);
+      g.lineTo(0, y);
+      while (x < W) { x += W * (0.12 + r() * 0.18); y = horizon - H * (motif === 'hills' ? 0.04 + r() * 0.06 : 0.02 + r() * 0.22) + k * H * 0.06; motif === 'hills' ? g.quadraticCurveTo(x - W * 0.08, y - H * 0.06, x, y) : g.lineTo(x, y); }
+      g.lineTo(W, H); g.fill();
+      if (motif === 'snow' && k === 0) { g.fillStyle = paper + '55'; g.fillRect(0, horizon + H * 0.02, W, H); }
+    }
+  }
+  g.restore();
+  if (motif === 'figure' || r() < 0.35) {
+    // A lone figure on the skyline.
+    const fx = W * (0.3 + r() * 0.4), fy = horizon + u * 2, s = u * (motif === 'figure' ? 7 : 4);
+    g.fillStyle = ink; g.beginPath(); g.arc(fx, fy - s * 2.35, s * 0.42, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.moveTo(fx - s * 0.55, fy); g.lineTo(fx - s * 0.42, fy - s * 1.9); g.quadraticCurveTo(fx, fy - s * 2.1, fx + s * 0.42, fy - s * 1.9); g.lineTo(fx + s * 0.55, fy); g.fill();
+  }
+  // Film grain and a vignette.
+  for (let i = 0; i < W * H / 60; i++) { g.fillStyle = r() < 0.5 ? '#ffffff0d' : '#0000000f'; g.fillRect(r() * W, r() * H, u * 0.5, u * 0.5); }
+  const vig = g.createRadialGradient(W / 2, H / 2, W * 0.35, W / 2, H / 2, H * 0.75);
+  vig.addColorStop(0, '#00000000'); vig.addColorStop(1, '#0000008c'); g.fillStyle = vig; g.fillRect(0, 0, W, H);
+  // The title: wrapped to fit, at the top or bottom, in capitals or as written.
+  const top = r() < 0.45, caps = r() < 0.6, text = caps ? name.toUpperCase() : name, words = text.split(/\s+/);
+  let size = W * (text.length > 22 ? 0.11 : text.length > 12 ? 0.135 : 0.17), lines;
+  for (;;) {
+    g.font = (caps ? '800 ' : '700 ') + size + 'px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+    if ('letterSpacing' in g) g.letterSpacing = caps ? (size * 0.04) + 'px' : '0px';
+    lines = [];
+    for (const w of words) { const line = lines.length ? lines[lines.length - 1] + ' ' + w : w; if (lines.length && g.measureText(line).width <= W * 0.84) lines[lines.length - 1] = line; else lines.push(w); }
+    if ((lines.length <= 4 && lines.every(l => g.measureText(l).width <= W * 0.86)) || size < W * 0.06) break;
+    size *= 0.9;
+  }
+  const lh = size * 1.05, block = lines.length * lh, y0 = top ? H * 0.08 + size : H * 0.86 - block + size * 0.9;
+  g.textAlign = 'center'; g.fillStyle = paper; g.shadowColor = '#000000aa'; g.shadowBlur = u * 1.5;
+  lines.forEach((l, i) => g.fillText(l, W / 2, y0 + i * lh));
+  g.shadowBlur = 0;
+  // Billing block: faint lines of credits at the foot.
+  g.fillStyle = paper + '55';
+  for (let i = 0; i < 3; i++) { const lw = W * (0.5 + r() * 0.3); g.fillRect((W - lw) / 2, H * 0.92 + i * u * 1.6, lw, u * 0.55); }
+}
+// Canvas sizes per poster size, at twice the displayed width for sharp edges.
+const POSTER_PX = {xs: [68, 102], sm: [112, 168], md: [220, 330], lg: [380, 570]};
+const poster = (t, size = 'sm') => {
+  const [w, h] = POSTER_PX[size] || POSTER_PX.md, canvas = el('canvas', {width: w, height: h});
+  paintPoster(canvas, {title_id: t.title_id, name: t.name || t.title_name});
+  return el('span', {class: 'poster ' + size, 'aria-hidden': 'true', 'data-poster': t.title_id}, canvas);
+};
 const svcTile = id => el('span', {class: 'svc sv' + hashOf8(id, 6), 'aria-hidden': 'true'}, (serviceName(id).replace(/\s.*/, '').slice(0, 2)));
 const starText = r => r == null ? '' : '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '');
 const stars = r => r == null ? el('span', {class: 'stars none'}, 'No rating') : el('span', {class: 'stars', 'aria-label': r + ' stars', 'data-rating': String(r)}, starText(r));
@@ -544,8 +755,8 @@ function renderHeader(r) {
 
 function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
 function fail(error, box) {
-  status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
-  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = error.detail || ''; }
+  status.textContent = scrub(error.message); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
+  if (box) { box.textContent = scrub(error.message); box.dataset.code = error.code || 'error'; box.title = scrub(error.detail); }
 }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
@@ -644,7 +855,7 @@ function offerBadge(o, asOf) {
   if (o.availability === 'ended') return el('small', {}, 'Ended ' + when(o.available_until, {year: false}));
   if (!o.available_until) return null;
   if (o.availability === 'leaving_soon') return el('small', {class: 'leaving', 'data-leaving': o.available_until}, leavingText(o, asOf));
-  return el('small', {}, 'Until ' + day(o.available_until.slice(0, 10), {dow: false}));
+  return el('small', {}, 'Until ' + day(localDate(o.available_until), {dow: false}));
 }
 // One offer as a JustWatch row: the service, quality and runtime, the offer type and price, and a strip above an
 // offer that is leaving.
@@ -666,8 +877,8 @@ function offerTile(o) {
   return el('div', {class: 'wtile', 'data-offer-id': o.offer_id, 'data-service': o.service_id, 'data-type': o.type, 'data-mine': String(!!o.on_my_services),
     title: (o.service_name || serviceName(o.service_id)) + (o.on_my_services ? ' (your service)' : '')},
   svcTile(o.service_id), el('small', {}, el('b', {}, price), ' ', o.quality),
-  o.availability === 'leaving_soon' ? el('small', {class: 'leaving', 'data-leaving': o.available_until}, 'Leaves ' + day(o.available_until.slice(0, 10), {dow: false, year: false}))
-    : o.availability === 'upcoming' ? el('small', {class: 'leaving'}, 'From ' + day(o.available_from.slice(0, 10), {dow: false, year: false})) : null);
+  o.availability === 'leaving_soon' ? el('small', {class: 'leaving', 'data-leaving': o.available_until}, 'Leaves ' + day(localDate(o.available_until), {dow: false, year: false}))
+    : o.availability === 'upcoming' ? el('small', {class: 'leaving'}, 'From ' + day(localDate(o.available_from), {dow: false, year: false})) : null);
 }
 // The title-level answer comes from my_subscriptions (continuous coverage on the person's own subscriptions), never
 // from one offer's end: a Brightreel offer ending does not make a title leave while Northcast still carries it.
@@ -920,7 +1131,7 @@ function alertForm(t, fo) {
     e.preventDefault();
     const args = {kind: kind.value, title_id: t.title_id};
     if (kind.value === 'price_below') { args.offer_type = offerType.value; args.threshold = Number(threshold.value); }
-    if (expires.value) args.expires_at = expires.value + 'T23:59:00' + offsetOf(fo.as_of);
+    if (expires.value) args.expires_at = zoned(expires.value, '23:59', fo.as_of);
     write(T.createAlert, args, {box, done: r => 'Alert set: ' + alertText(r.alert) + '.'});
   }},
   el('h4', {}, 'Set an alert'), field('Tell me', kind), priceFields,
@@ -1201,18 +1412,52 @@ async function showWatch(r) {
 }
 
 // ---------- Watchlist: a poster grid, and an ordered editor saved once ----------
+// A filter and sort bar over a grid: the choices are page state, not records; changing one re-reads the page.
+function filterBar(state, controls, extra) {
+  return el('div', {class: 'lb-bar', 'aria-label': 'Filter and sort'}, extra || null, ...controls.map(([name, text, options]) => {
+    const s = select(name, options, state[name] || '');
+    s.addEventListener('change', () => { state[name] = s.value; refresh({keepStatus: true}); });
+    return el('label', {}, text, s);
+  }));
+}
+const decadeOf = x => Math.floor(x.year / 10) * 10;
+const decadeOptions = items => [['', 'Any'], ...[...new Set(items.map(decadeOf))].sort((a, b) => b - a).map(d => [String(d), d + 's'])];
+function arrange(items, f, status) {
+  const shown = items.filter(x => (!f.kind || x.kind === f.kind) && (!f.decade || decadeOf(x) === Number(f.decade))
+    && (!f.service || (f.service === 'mine' ? ['available', 'leaving_soon'].includes(status.get(x.title_id)) : status.get(x.title_id) === f.service)));
+  if (f.sort === 'name') return [...shown].sort((a, b) => a.name.localeCompare(b.name));
+  if (f.sort === 'year') return [...shown].sort((a, b) => b.year - a.year || a.position - b.position);
+  return shown;
+}
+// ---------- Watchlist: the count, filters and sort above a poster grid; actions and help at the side (Letterboxd) ----------
 async function showWatchlist(r) {
   if (r.args[0] === 'edit') return showWatchlistEdit();
   ui.order = null;
-  const wl = await call(T.watchlist);
-  paint(el('h2', {class: 'title-l'}, 'Watchlist'),
-    el('p', {class: 'meta-line'}, el('span', {'data-count': wl.items.length}, 'You want to see ' + plural(wl.items.length, 'title')), el('span', {class: 'dot'}, '·'),
-      el('span', {class: 'muted', 'data-watchlist-version': wl.watchlist_version}, 'version ' + wl.watchlist_version + ', updated ' + when(wl.updated_at)),
-      can(T.saveWatchlist) && wl.items.length ? link(['watchlist', 'edit'], {class: 'btn', 'data-action': 'edit-order'}, 'Edit order') : null),
-    readOnlyNote(),
-    wl.items.length ? el('ul', {class: 'poster-grid section', 'data-watchlist': ''}, ...wl.items.map(x => el('li', {'data-title-id': x.title_id},
-      link(['title', x.title_id], {}, poster(x, 'md'), el('small', {}, x.name)))))
-      : empty('Your watchlist is empty', 'Add films and series from their title pages.'));
+  const wl = await call(T.watchlist), f = ui.watchlistView || (ui.watchlistView = {});
+  const on = wl.items.length ? (await call(T.offers, {title_ids: wl.items.map(x => x.title_id), on_my_services: true})).results : [];
+  const status = new Map(on.map(x => [x.title_id, x.my_subscriptions?.status]));
+  const shown = arrange(wl.items, f, status);
+  const words = el('input', {type: 'search', name: 'add_title', placeholder: 'Search title…', 'aria-label': 'Search for a title to add'});
+  paint(el('h2', {class: 'title-l'}, 'Watchlist'), readOnlyNote(),
+    el('div', {class: 'lb-layout'},
+      el('div', {},
+        el('p', {class: 'meta-line lb-head'}, el('span', {'data-count': wl.items.length}, 'You want to see ' + plural(wl.items.length, 'title'))),
+        filterBar(f, [['kind', 'Type', [['', 'Any'], ['film', 'Films'], ['series', 'Series']]], ['decade', 'Decade', decadeOptions(wl.items)],
+          ['service', 'Service', [['', 'Any'], ['mine', 'On my services'], ['leaving_soon', 'Leaving soon'], ['upcoming', 'Coming soon']]],
+          ['sort', 'Sort by', [['', 'Your order'], ['name', 'Title'], ['year', 'Release year']]]]),
+        !wl.items.length ? el('div', {class: 'empty-box', 'data-empty': ''}, 'No titles yet')
+          : shown.length ? el('ul', {class: 'poster-grid', 'data-watchlist': ''}, ...shown.map(x => el('li', {'data-title-id': x.title_id},
+            link(['title', x.title_id], {}, poster(x, 'md'), el('small', {}, x.name)))))
+          : el('div', {class: 'empty-box', 'data-empty': ''}, 'No titles match these filters'),
+        el('p', {class: 'muted section', 'data-watchlist-version': wl.watchlist_version}, 'Watchlist version ' + wl.watchlist_version + ', updated ' + when(wl.updated_at) + '.')),
+      el('aside', {class: 'lb-side', 'aria-label': 'Watchlist actions'},
+        el('div', {class: 'side-actions'},
+          can(T.saveWatchlist) && wl.items.length ? link(['watchlist', 'edit'], {'data-action': 'edit-order'}, 'Edit order') : null,
+          link(['watch'], {}, wl.items.length ? 'Where to watch them' : 'Where to watch')),
+        el('h4', {class: 'side-head'}, 'How to add'),
+        el('p', {class: 'muted'}, 'Add titles you want to see with “+ Add to watchlist” on a title page. They stay in your own order: Edit order moves them, and Where to watch shows which ones your services carry and which are leaving.'),
+        el('h4', {class: 'side-head'}, 'Add a title'),
+        el('form', {class: 'lb-search', onsubmit: e => { e.preventDefault(); if (words.value.trim()) navigate(['titles', words.value.trim()]); }}, words))));
 }
 async function showWatchlistEdit() {
   if (!can(T.saveWatchlist)) return readOnlyPage('Edit watchlist order', ['watchlist']);
@@ -1350,24 +1595,25 @@ async function showLogForm({titleId, episodeId, entryId}) {
       write(T.updateEntry, {id: entry.entry_id, patch}, {box, then: () => navigate(['entry', entry.entry_id]), done: 'Diary entry saved.'});
     }
   };
+  // Letterboxd's "I watched…" dialog, as a page: watched-on date and rewatch, then the review, then who it was
+  // watched with (where Letterboxd has tags), the rating, and Save. Kinodex keeps no tags or likes.
+  const back = entry ? ['entry', entry.entry_id] : ['title', id];
   paint(crumbs(entry ? {text: 'Diary', path: ['diary', entry.watched_on.slice(0, 4)]} : {text: t.name, path: ['title', id]}, {text: entry ? 'Edit entry' : 'Log a watch'}),
-    el('div', {class: 'entry'}, poster(t, 'lg'),
-      el('form', {class: 'card pad', 'aria-label': entry ? 'Edit diary entry' : 'Log a watch', 'data-log-form': id, onsubmit: submit},
-        el('small', {class: 'muted'}, entry ? 'Edit diary entry' : 'I watched…'),
-        el('h2', {class: 'title-l'}, t.name, ' ', el('small', {class: 'muted'}, yearOf(t))),
-        before.length ? el('p', {class: 'muted', 'data-logged-before': before.length}, 'You logged it before: ' + before.slice(0, 3).map(x => day(x.watched_on, {dow: false}) + (x.episodes.length ? ' (' + x.episodes.map(epCode).join(', ') + ')' : '')).join('; ') + (before.length > 3 ? '…' : '') + '.') : null,
-        el('div', {class: 'form section'},
-          field('Watched on', date),
-          el('div', {class: 'field'}, el('span', {}, 'Rewatch'), el('label', {class: 'check'}, rewatch, 'I have watched this before')),
-          edition ? field('Version', edition) : null,
-          field('Rating', rating),
-          withBoxes.length ? el('div', {class: 'field full'}, el('span', {}, 'Watched with'), el('div', {class: 'check-row'}, ...withBoxes.map((b, i) => el('label', {class: 'check'}, b, people.filter(p => !p.owner)[i].name)))) : null,
+    el('form', {class: 'log-dialog', 'aria-label': entry ? 'Edit diary entry' : 'Log a watch', 'data-log-form': id, onsubmit: submit},
+      el('div', {class: 'log-head'}, el('h2', {}, entry ? 'Edit diary entry' : 'I watched…'), link(back, {class: 'log-close', 'aria-label': 'Close without saving'}, '×')),
+      el('div', {class: 'log-body'}, poster(t, 'lg'),
+        el('div', {class: 'log-main'},
+          el('h3', {}, t.name, ' ', el('small', {class: 'muted'}, yearOf(t))),
+          before.length ? el('p', {class: 'muted', 'data-logged-before': before.length}, 'You logged it before: ' + before.slice(0, 3).map(x => day(x.watched_on, {dow: false}) + (x.episodes.length ? ' (' + x.episodes.map(epCode).join(', ') + ')' : '')).join('; ') + (before.length > 3 ? '…' : '') + '.') : null,
+          el('div', {class: 'log-row'}, field('Watched on', date), el('label', {class: 'check'}, rewatch, 'I’ve watched this before'), edition ? field('Version', edition) : null),
           epBoxes.length ? el('div', {class: 'field full', 'data-episode-pick': ''}, el('span', {}, 'Episodes'), el('div', {class: 'check-row'}, ...epBoxes)) : null,
           field('Review', text, {class: 'field full'}),
-          el('label', {class: 'check'}, spoilers, 'Contains spoilers'),
-          field('Who can see the review', visibility)),
-        el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': entry ? 'save-entry' : 'save-log'}, 'Save'),
-          link(entry ? ['entry', entry.entry_id] : ['title', id], {class: 'btn'}, 'Cancel')), box)));
+          el('div', {class: 'log-row'}, el('label', {class: 'check'}, spoilers, 'Contains spoilers'), field('Who can see the review', visibility)),
+          el('div', {class: 'log-row'},
+            withBoxes.length ? el('div', {class: 'field'}, el('span', {}, 'Watched with'), el('div', {class: 'check-row'}, ...withBoxes.map((b, i) => el('label', {class: 'check'}, b, people.filter(p => !p.owner)[i].name)))) : null,
+            field('Rating', rating)))),
+      el('div', {class: 'log-foot'}, box, link(back, {class: 'btn'}, 'Cancel'),
+        el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': entry ? 'save-entry' : 'save-log'}, 'Save'))));
 }
 
 // ---------- Reviews ----------
@@ -1397,20 +1643,36 @@ async function showLists() {
 async function showList(r) {
   const [id, mode] = r.args;
   if (id === 'new' || mode === 'edit') return showListEdit(id);
-  const {list: l} = await call(T.list, {list_id: id});
+  const [{list: l}, {entries}] = await Promise.all([call(T.list, {list_id: id}), call(T.diary, {limit: 500})]);
+  const f = ui.listView || (ui.listView = {}), seen = new Set(entries.map(e => e.title_id)), watched = l.items.filter(x => seen.has(x.title_id)).length;
+  const shown = arrange(l.items, f, new Map());
   const del = async () => {
     if (!(await confirmDialog({title: 'Delete “' + l.name + '”?', text: 'The list and its order are deleted. The titles stay in Kinodex and on your watchlist and diary.', ok: 'Delete list'}))) return say('Nothing was deleted.');
     write(T.deleteList, {id}, {then: () => navigate(['lists']), done: 'List “' + l.name + '” deleted.'});
   };
+  // Letterboxd's list page: owner, then updated time with filters and sort, the name and description, a ranked grid;
+  // actions and what the person has watched of it at the side.
+  const VISIBILITY = {private: 'Only you can see this list.', friends: 'Your friends can see this list.', public: 'Anyone can see this list.'};
   paint(crumbs({text: 'Lists', path: ['lists']}, {text: l.name}),
-    el('h2', {class: 'title-l'}, l.name),
-    el('p', {class: 'meta-line'}, el('span', {}, 'A list by ' + (people.find(p => p.owner)?.name || 'you')), el('span', {class: 'dot'}, '·'), badge(label(l.visibility)), el('span', {class: 'dot'}, '·'),
-      el('span', {class: 'muted', 'data-list-version': l.list_version}, 'version ' + l.list_version + ', updated ' + when(l.updated_at))),
-    l.description ? el('p', {class: 'prose'}, l.description) : null,
-    el('div', {class: 'form-actions'}, can(T.saveList) ? link(['list', id, 'edit'], {class: 'btn', 'data-action': 'edit-list'}, 'Edit list') : null,
-      can(T.deleteList) ? button('Delete list', {class: 'btn danger', 'data-action': 'delete-list'}, del) : null),
-    l.items.length ? el('ol', {class: 'ranked section', 'data-list-items': ''}, ...l.items.map(x => el('li', {'data-title-id': x.title_id}, el('span', {class: 'rank'}, x.position),
-      link(['title', x.title_id], {}, poster(x, 'md'), el('small', {}, x.name))))) : empty('This list is empty', 'Edit the list to add titles.'));
+    el('div', {class: 'lb-layout'},
+      el('div', {},
+        el('p', {class: 'meta-line lb-owner'}, el('span', {}, 'List by ', el('strong', {}, people.find(p => p.owner)?.name || 'you')), el('span', {class: 'dot'}, '·'), badge(label(l.visibility))),
+        filterBar(f, [['kind', 'Type', [['', 'Any'], ['film', 'Films'], ['series', 'Series']]], ['decade', 'Decade', decadeOptions(l.items)],
+          ['sort', 'Sort by', [['', 'List order'], ['name', 'Title'], ['year', 'Release year']]]],
+          el('small', {class: 'muted lb-updated', 'data-list-version': l.list_version}, 'Updated ' + when(l.updated_at) + ' · version ' + l.list_version)),
+        el('h2', {class: 'title-l'}, l.name),
+        l.description ? el('p', {class: 'prose'}, l.description) : null,
+        !l.items.length ? empty('This list is empty', 'Edit the list to add titles.')
+          : shown.length ? el('ol', {class: 'ranked lb section', 'data-list-items': ''}, ...shown.map(x => el('li', {'data-title-id': x.title_id}, el('span', {class: 'rank'}, x.position),
+            link(['title', x.title_id], {'aria-label': x.name}, poster(x, 'md'), el('small', {}, x.name)))))
+          : el('div', {class: 'empty-box section', 'data-empty': ''}, 'No titles match these filters')),
+      el('aside', {class: 'lb-side', 'aria-label': 'List actions'},
+        can(T.saveList) || can(T.deleteList) ? el('div', {class: 'side-actions'},
+          can(T.saveList) ? link(['list', id, 'edit'], {'data-action': 'edit-list'}, 'Edit list') : null,
+          can(T.deleteList) ? button('Delete list', {class: 'danger', 'data-action': 'delete-list'}, del) : null) : null,
+        el('div', {class: 'side-stat', 'data-list-watched': watched}, el('span', {}, 'You’ve watched', el('br'), watched + ' of ' + l.items.length),
+          el('strong', {}, (l.items.length ? Math.round(watched / l.items.length * 100) : 0) + '%')),
+        el('h4', {class: 'side-head'}, 'Who can see it'), el('p', {class: 'muted'}, VISIBILITY[l.visibility] || label(l.visibility)))));
 }
 async function showListEdit(id) {
   const isNew = id === 'new';
@@ -1473,13 +1735,13 @@ async function showAlerts() {
     let edit = null;
     if (a.status === 'active' && can(T.updateAlert)) {
       const th = a.kind === 'price_below' ? el('input', {name: 'threshold', type: 'number', step: '0.01', min: 0, value: a.threshold}) : null;
-      const ex = el('input', {name: 'expires', type: 'date', value: a.expires_at ? a.expires_at.slice(0, 10) : ''});
+      const ex = el('input', {name: 'expires', type: 'date', value: a.expires_at ? localDate(a.expires_at) : ''});
       edit = el('details', {class: 'amend'}, el('summary', {'data-action': 'edit-alert'}, 'Change'),
         el('form', {class: 'form', onsubmit: e => {
           e.preventDefault();
           const patch = {};
           if (th && Number(th.value) !== a.threshold) patch.threshold = Number(th.value);
-          if (ex.value !== (a.expires_at || '').slice(0, 10)) patch.expires_at = ex.value ? ex.value + 'T23:59:00' + offsetOf(as_of) : null;
+          if (ex.value !== localDate(a.expires_at)) patch.expires_at = ex.value ? zoned(ex.value, '23:59', as_of) : null;
           if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; return; }
           write(T.updateAlert, {id: a.alert_id, patch}, {box, done: 'Alert updated.'});
         }}, th ? field('Below', th) : null, field('Stop watching after', ex),
@@ -1520,9 +1782,9 @@ async function showCorrections() {
   })));
   const target = c => {
     const x = titles.get(c.title_id);
-    if (c.field === 'runtime') return x?.title.editions.find(e => e.edition_id === c.target.edition_id)?.label || c.target.edition_id;
-    if (c.field === 'credit') { const cr = x?.credits.find(k => k.credit_id === c.target.credit_id); return cr ? cr.person_name + ' (' + label(cr.role) + ')' : c.target.credit_id; }
-    if (c.field === 'guide_item') return c.current_value?.text ? '“' + c.current_value.text + '”' : c.target.item_id;
+    if (c.field === 'runtime') return (x?.title.editions.find(e => e.edition_id === c.target.edition_id)?.label || 'Main') + ' version';
+    if (c.field === 'credit') { const cr = x?.credits.find(k => k.credit_id === c.target.credit_id); return cr ? cr.person_name + ' (' + label(cr.role) + ')' : 'a credit'; }
+    if (c.field === 'guide_item') return c.current_value?.text ? '“' + c.current_value.text + '”' : 'a guide item';
     return c.target.region;
   };
   const card = c => {
@@ -1598,7 +1860,7 @@ async function showAccount() {
       done: res => 'Saved: ' + res.service_ids.map(serviceName).join(', ') + ' in ' + (patch.region || account.region) + '.' + (fired.length ? ' ' + plural(fired.length, 'alert') + ' fired because of this change: ' + fired.join(', ') + '.' : '')});
   };
   paint(el('h2', {class: 'title-l'}, 'Account'),
-    el('p', {class: 'muted', 'data-settings-version': account.settings_version}, 'Account ' + account.account_id + ' · settings version ' + account.settings_version + ', updated ' + when(account.updated_at)),
+    el('p', {class: 'muted', 'data-settings-version': account.settings_version}, (people.find(p => p.owner)?.name || 'Your account') + ' · settings version ' + account.settings_version + ', updated ' + when(account.updated_at)),
     readOnlyNote(),
     el('form', {class: 'section', 'data-services-form': '', onsubmit: save},
       head('Your region'), el('div', {class: 'form'}, field('Where you watch', region)),
@@ -1628,7 +1890,7 @@ async function refresh({keepStatus = false} = {}) {
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     const [acc, svc] = await Promise.all([call(T.account), call(T.services)]);
     if (mine !== ticket) return;
-    account = acc.account; people = acc.people; pageVersion = acc.version; services = svc.services;
+    account = acc.account; people = acc.people; pageVersion = acc.version; services = svc.services; zone = acc.account.time_zone || null;
     renderHeader(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'titles';
     if (r.view !== 'titles') searchBox.value = '';
@@ -1636,7 +1898,7 @@ async function refresh({keepStatus = false} = {}) {
     catch (error) {
       if (error.code !== 'not_found') throw error;
       if (mine !== ticket) return;
-      paint(el('h2', {class: 'title-l'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', error.message + (error.detail ? ' ' + error.detail : '') + ' Check the link, or search for the title.')),
+      paint(el('h2', {class: 'title-l'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', scrub(error.message + (error.detail ? ' ' + error.detail : '')) + ' Check the link, or search for the title.')),
         el('p', {class: 'section'}, link(['titles'], {class: 'btn primary'}, 'Browse titles')));
     }
     if (mine !== ticket) return;

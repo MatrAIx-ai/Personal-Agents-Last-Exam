@@ -213,8 +213,8 @@ const tools = [
     'List the streaming, rental and free services Kinodex tracks, with their regions and offer types and whether the account subscribes to each. Kinodex only records subscriptions; it does not sell or start anything.',
     true, {}, {services: arr(obj({service_id: SID, name: text(80), regions: arr(REGION, 3), offer_types: arr(OFFER_TYPE, 4), subscribed: BOOL}), 20)}),
   tool('kinodex.account.get',
-    'Read the account: region, subscribed services, settings_version (the App\'s own account-settings version, distinct from the Core expected_version), and the people who appear in its diary\'s watched_with with their entry counts.',
-    true, {}, {account: obj({account_id: SID, owner_person_id: SID, region: REGION, service_ids: arr(SID, 6), settings_version: INT(1), updated_at: TIME}),
+    'Read the account: region, IANA time_zone (the zone in which "today" is counted and times are shown to the person), subscribed services, settings_version (the App\'s own account-settings version, distinct from the Core expected_version), and the people who appear in its diary\'s watched_with with their entry counts.',
+    true, {}, {account: obj({account_id: SID, owner_person_id: SID, region: REGION, time_zone: text(60), service_ids: arr(SID, 6), settings_version: INT(1), updated_at: TIME}),
       people: arr(obj({person_id: SID, name: nullable(text(200)), owner: BOOL, diary_entries: INT(0)}), 50)}),
   // W3 watchlist, diary, ratings and lists
   tool('kinodex.watchlist.get',
