@@ -20,7 +20,7 @@ The workflows follow the shape of these public help pages. Tarnloop reuses no te
 | Adding a friend to an activity | https://support.strava.com/en-us/articles/15401797-how-do-i-invite-a-friend-to-my-activity | Inviting someone to an activity, who then has it on their own profile | Activity, "Companions"; People, "Tags" |
 | Challenge progress and leaderboard | https://support.strava.com/en-us/articles/15401916-strava-challenges | What counts toward a challenge and its leaderboard, and the upload deadline after it ends | Challenges |
 
-**Reference captures.** A capture of each page above, with its URL and capture date, belongs in `reference/` as `visibility.png`, `map-visibility.png`, `follower-approval.png`, `invite-friend.png` and `challenges.png`. Those pages are help articles: they show settings screens for the first three flows and describe the last two mostly in text, so for "Companions" and "Challenges" the comparison is with the described behaviour and no screen is invented.
+**Reference captures.** This commit links the reference pages and does not include image captures of them: they are third-party pages, and the links above let a reviewer open each one beside the matching Tarnloop screenshot. If captures are wanted in the repository, they go in `reference/` as `visibility.png`, `map-visibility.png`, `follower-approval.png`, `invite-friend.png` and `challenges.png`, each with its URL and capture date. Those pages are help articles: they show settings screens for the first three flows and describe the last two mostly in text, so for "Companions" and "Challenges" the comparison is with the described behaviour and no screen is invented.
 
 What is the same and what differs:
 
