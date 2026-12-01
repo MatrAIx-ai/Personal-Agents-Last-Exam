@@ -42,6 +42,13 @@ async function closed(p) { await p.waitForSelector('dialog[open]', {state: 'deta
 async function errorOf(p) { await p.waitForFunction(() => document.querySelector('dialog[open] .form-error')?.textContent, null, {timeout: 20000}); return p.$eval('dialog[open] .form-error', e => ({code: e.dataset.code, text: e.textContent})); }
 const shot = (p, name) => p.screenshot({path: path.join(out, name + '.png'), fullPage: true});
 const noOverflow = p => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+const navCount = (p, id) => p.$eval('nav button[data-section=' + id + '] small', e => e.textContent).catch(() => '');
+// At phone width Lunch, Notifications and Account sit under the bottom bar's More.
+async function phoneSection(p, label) {
+  if (['Lunch', 'Notifications', 'Account'].includes(label)) { await p.click('nav button.bn-more-tab'); await p.click('dialog[open] button[data-more]:has-text("' + label + '")'); }
+  else await p.click('nav button:has-text("' + label + '")');
+  await p.waitForTimeout(50); await settled(p);
+}
 
 async function run() {
   fs.mkdirSync(out, {recursive: true});
@@ -54,10 +61,32 @@ async function run() {
     const p = await page(browser, h, 1280);
     check('Host serves the App-owned page and Home lists three children', (await p.$$('.bn-kid')).length === 3);
     check('Home shows what needs attention (changed form, unanswered form, low balance)', (await p.$$('.bn-attention .bn-item')).length === 3);
+    check('The sidebar foot names the signed-in guardian, not a placeholder', (await p.textContent('.sidebar-foot')).includes('Maya Chen') && !(await p.textContent('body')).includes('Personal workspace') && !(await p.textContent('body')).includes('Local preview'));
+    check('No status line is shown before any write', !(await p.isVisible('#status')));
+    check('Navigation badges: 2 forms to answer, notifications of the week, low lunch balance', (await navCount(p, 'forms')) === '2' && Number(await navCount(p, 'notices')) > 0 && (await navCount(p, 'lunch')) === 'Low');
+    const attention = await p.$$eval('.bn-attention .bn-item button.primary', b => b.map(x => x.textContent));
+    check('Each item that needs attention has a specific primary action and forms carry a due chip', JSON.stringify(attention) === JSON.stringify(['Review and sign', 'Sign form', 'Add money']) && (await p.$$('.bn-attention .bn-due')).length === 2, attention);
+    check('Home puts what needs attention before the children', await p.evaluate(() => document.querySelector('.bn-attention').compareDocumentPosition(document.querySelector('.bn-kid')) & Node.DOCUMENT_POSITION_FOLLOWING));
+    // Home -> Add money opens the Lunch sheet for Ines directly; a change made elsewhere makes it stale.
+    await p.click('.bn-attention .bn-item button:has-text("Add money")');
+    await p.waitForSelector('dialog[open][data-operation="bellnote.lunch.topup"]', {timeout: 20000});
+    check('Home "Add money" opens the Add money sheet for Ines with her balance and alert', (await p.textContent('dialog[open] .bn-band')).includes('Ines Okafor') && (await p.textContent('dialog[open] .bn-band')).includes('$3.10') && (await p.getAttribute('[data-balance]', 'data-balance')) === '310');
+    await p.fill('dialog[open] [data-money-for=amount_cents]', '20');
+    check('The pay button names the amount and a total line shows it', (await p.textContent('dialog[open] .form-actions button.primary')) === 'Pay $20.00' && (await p.textContent('dialog[open] .bn-total')).includes('$20.00'));
+    let hv = (await mcp.call('bellnote.preferences.get')).version;
+    check('Independent MCP write while the Home-opened sheet is open', (await mcp.call('bellnote.preferences.update', {email_notices: false, expected_version: hv, request_id: 'mcp-pref-home-sheet'})).status === 'committed');
+    await submitDialog(p);
+    const homeStale = await errorOf(p);
+    check('The Home-opened top-up is refused as stale in parent wording and charges nothing', homeStale.code === 'stale_version' && /Nothing was sent/.test(homeStale.text) && (await mcp.call('bellnote.lunch.account_get', {id: 'lunch-ines'})).account.balance_cents === 310, homeStale);
+    await p.click('dialog[open] .form-actions button:not(.primary)'); await settled(p);
+    await section(p, 'Home');
     await shot(p, 'desktop-home');
 
     // W1: report an absence with a hostile reason, then cancel it.
     await section(p, 'Attendance');
+    await p.click('button.bn-row[data-child-id=child-theo]'); await settled(p);
+    check('Attendance shows a month calendar marking only exceptions, with a legend and counts, not a card per day', !(await p.$('.bn-day.marked')) && (await p.getAttribute('.bn-cell[data-date="2026-11-12"]', 'class')).includes('late') &&
+      (await p.getAttribute('.bn-cell[data-date="2026-11-13"]', 'class')).trim() === 'bn-cell' && (await p.getAttribute('.bn-cell[data-date="2026-11-26"]', 'class')).includes('off') && (await p.$$('.bn-legend span')).length === 6 && (await p.textContent('.bn-summary')).includes('not fully present'));
     await p.click('button:has-text("Report absence or late arrival")');
     await p.selectOption('dialog[open] [data-field=start]', '2026-11-18');
     await p.fill('dialog[open] [data-field=reason]', HOSTILE);
@@ -68,17 +97,26 @@ async function run() {
     check('W1 browser report commits; MCP reads it with the exact reason', report && report.reason === HOSTILE, reports);
     const row = 'div[data-report-id="' + report.id + '"]';
     check('Hostile text is shown as text and never executed', (await p.textContent(row)).includes('<img src=x') && !(await p.$(row + ' img, ' + row + ' b')) && !(await p.evaluate(() => window.__bellnoteXss)));
-    check('Success is announced in the status line', (await p.textContent('#status')) === 'Report sent to the school.');
+    check('Success is announced in a visible banner', (await p.textContent('#status')) === 'Report sent to the school.' && await p.isVisible('#status'));
+    check('The calendar marks the reported day ahead and the report says until when it can be cancelled', (await p.getAttribute('.bn-cell[data-date="2026-11-18"]', 'class')).includes('reported') && (await p.textContent(row)).includes('You can cancel until Wed 8:30 AM'));
     await p.click(row + ' button:has-text("Cancel report")');
     await submitDialog(p); await closed(p);
     check('W1 cancel through the confirmation commits; MCP reads cancelled', (await mcp.call('bellnote.absences.list', {id: report.id})).reports[0].state === 'cancelled');
+    check('The cancellation is confirmed in the banner', /Report cancelled/.test(await p.textContent('#status')));
     check('A fully cancelled report still names its day', (await p.textContent(row + ' strong')).includes('Wed, Nov 18'));
     await shot(p, 'desktop-attendance');
 
     // W2: sign the changed form again; withdraw another answer.
     await section(p, 'Forms');
     check('Forms opens on the first form to do', (await p.getAttribute('article[data-form-id]', 'data-form-id')) === 'form-aquarium');
-    await p.click('button:has-text("Review and sign again")');
+    check('The form says "Review needed" at the top, shows the fee as an item / price table and puts the sign action under the title', (await p.textContent('[data-form-state]')) === 'Review needed' &&
+      (await p.textContent('.bn-table')).includes('Grade 3 aquarium trip fee') && (await p.textContent('.bn-actionbar')).includes('Review and sign again'));
+    check('The forms list says who still has to answer', (await p.textContent('button[data-form-id=form-winter-concert]')).includes('Ines · needs your signature'));
+    // Sign the changed form from Home: the action opens the answer sheet directly.
+    await section(p, 'Home');
+    await p.click('.bn-attention .bn-item button:has-text("Review and sign")');
+    await p.waitForSelector('dialog[open][data-operation="bellnote.forms.respond"]', {timeout: 20000});
+    check('Home "Review and sign" opens the answer sheet of that form', (await p.getAttribute('article[data-form-id]', 'data-form-id')) === 'form-aquarium');
     check('Answer sheet prefills the earlier answers', (await p.inputValue('dialog[open] [data-question=q-emergency]')) === '555-0100');
     await p.selectOption('dialog[open] [data-question=q-lunch]', 'bring_own');
     await submitDialog(p); await closed(p);
@@ -89,12 +127,16 @@ async function run() {
     await submitDialog(p); await closed(p);
     const wc = (await mcp.call('bellnote.forms.get', {id: 'form-winter-concert'})).form.responses.find(r => r.child_id === 'child-theo');
     check('W2 browser withdrawal commits; MCP reads withdrawn and the fee refunded', wc.state === 'withdrawn' && (await mcp.call('bellnote.payments.list', {child_id: 'child-theo'})).payments.find(x => x.object_id === wc.id).status === 'refunded');
+    check('The withdrawal is confirmed in the banner and the row offers signing again', /fee is refunded/.test(await p.textContent('#status')) && (await p.textContent('div.bn-item[data-child-id=child-theo]')).includes('Sign for Theo'));
     await p.click('button[data-form-id=form-k-band]'); await settled(p);
-    check('Signing is not offered where the right belongs to another guardian', !(await p.$('.detail button:has-text("Answer")')) && (await p.textContent('div.bn-item[data-child-id=child-nico]')).includes('Signing for Nico is with Sam Reyes'));
+    check('Signing is not offered where the right belongs to another guardian; a panel says who signs', !(await p.$('.detail button:has-text("Sign for")')) && (await p.textContent('div.bn-item[data-child-id=child-nico] .bn-panel')).includes('Signing for Nico is with Sam Reyes') && (await p.textContent('[data-form-state]')) === 'View only');
     await shot(p, 'desktop-forms');
 
     // W3: add a pickup person, change and cancel a way home.
-    await section(p, 'Pickup & dismissal');
+    await section(p, 'Pickup');
+    check('Pickup lists guardians first, folds removed and declined people, and gives restrictions their own card', (await p.$$eval('h3:has-text("Who may collect") + .bn-items > .bn-item strong', s => s.map(x => x.textContent))).join('|') === 'Maya Chen (you)|Dana Okafor|Rosa Delgado' &&
+      (await p.textContent('details[data-group=earlier-people] summary')) === 'Earlier and declined (3)' && (await p.textContent('div[data-restriction-id]')).includes('Not allowed to collect') && (await p.$$('.bn-card')).length >= 3);
+    check('Way home shows today, tomorrow and changed days; the rest are folded', (await p.$$('.bn-card > .bn-items > div[data-date]')).length === 5 && (await p.textContent('details[data-group=all-days] summary')).startsWith('Show 6 more days'));
     await p.click('button:has-text("Add pickup person")');
     check('The add-person form asks for name, relationship and phone only (no school ID field)', !(await p.$('dialog[open] [data-field=person_id]')) &&
       (await p.$$eval('dialog[open] label.field > span', s => s.map(x => x.textContent))).join('|') === 'Full name *|Relationship to the child *|Phone number *');
@@ -112,7 +154,27 @@ async function run() {
     await submitDialog(p); await closed(p);
     const june = (await mcp.call('bellnote.pickup.get', {id: 'child-theo'})).pickup_people.find(x => x.display_name === 'June Park');
     check('W3 browser add commits; MCP reads the person waiting for review', june?.status === 'pending_review');
-    check('The new person appears in the list as waiting for the office', (await p.textContent('div[data-person-id="' + june.id + '"]')).includes('Waiting for the office'));
+    check('The new person appears in the list as waiting for the office, and the banner says it went to the office', (await p.textContent('div[data-person-id="' + june.id + '"]')).includes('Waiting for the office') && /sent to the school office/.test(await p.textContent('#status')));
+    // "Change a day's way home": the day is chosen in the form; a change made elsewhere makes it stale.
+    await p.click('button:has-text("Change a day’s way home")');
+    const days19 = await p.$$eval('dialog[open] [data-field=date] option', o => o.map(x => x.value));
+    check('"Change a day" offers the coming days with their cut-offs', days19.includes('2026-11-19') && days19.includes('2026-11-17'), days19);
+    await p.selectOption('dialog[open] [data-field=date]', '2026-11-19');
+    await p.selectOption('dialog[open] [data-field=mode]', 'walker');
+    hv = (await mcp.call('bellnote.preferences.get')).version;
+    await mcp.call('bellnote.preferences.update', {email_notices: true, expected_version: hv, request_id: 'mcp-pref-change-day'});
+    await submitDialog(p);
+    const dayStale = await errorOf(p);
+    check('"Change a day" is refused as stale after a change elsewhere, and nothing is changed', dayStale.code === 'stale_version' && (await mcp.call('bellnote.pickup.get', {id: 'child-theo'})).days.find(d => d.date === '2026-11-19').plan.source === 'default', dayStale);
+    await p.click('dialog[open] .form-actions button:not(.primary)'); await settled(p);
+    await p.click('button:has-text("Change a day’s way home")');
+    await p.selectOption('dialog[open] [data-field=date]', '2026-11-19');
+    await p.selectOption('dialog[open] [data-field=mode]', 'walker');
+    await submitDialog(p); await closed(p);
+    check('"Change a day" commits after the page re-read the account; MCP reads Thursday as walking', (await mcp.call('bellnote.pickup.get', {id: 'child-theo'})).days.find(d => d.date === '2026-11-19').plan.mode === 'walker' && (await p.textContent('div[data-date="2026-11-19"]')).includes('Walks home'));
+    await p.click('div[data-date="2026-11-19"] button:has-text("Cancel change")');
+    await submitDialog(p); await closed(p);
+    check('Cancelling that change commits', (await mcp.call('bellnote.pickup.get', {id: 'child-theo'})).days.find(d => d.date === '2026-11-19').plan.source === 'default');
     await p.click('div[data-date="2026-11-18"] button:has-text("Change")');
     await p.selectOption('dialog[open] [data-field=mode]', 'pickup');
     await p.selectOption('dialog[open] [data-field=person_id]', 'person-rosa');
@@ -126,7 +188,7 @@ async function run() {
     plan = (await mcp.call('bellnote.pickup.get', {id: 'child-theo'})).days.find(d => d.date === '2026-11-18').plan;
     check('W3 browser cancel commits; MCP plan is the default again', plan.source === 'default');
     await p.click('button.bn-row[data-child-id=child-nico]'); await settled(p);
-    check('Non-custodial child: no pickup list and no controls', (await p.textContent('.detail')).includes('shared only with custodial guardians') && !(await p.$('.detail button:has-text("Add pickup person")')));
+    check('Non-custodial child: no pickup list and no controls, an info panel says why', (await p.textContent('.detail .bn-panel')).includes('shared only with custodial guardians') && !(await p.$('.detail button:has-text("Add pickup person")')));
     await p.click('button.bn-row[data-child-id=child-theo]'); await settled(p);
     await shot(p, 'desktop-pickup');
 
@@ -195,6 +257,7 @@ async function run() {
     check('Retry of the unchanged form reuses its request ID and commits once', sentIds.length === 2 && sentIds[0] === sentIds[1] && ines.account.balance_cents === 2310 &&
       ines.transactions.filter(x => x.kind === 'topup' && x.request_id === sentIds[0]).length === 1, {sentIds, balance: ines.account.balance_cents});
     check('The page shows the new balance', (await p.getAttribute('[data-balance]', 'data-balance')) === '2310');
+    check('Purchases are grouped by day with the running balance', (await p.$$('.bn-run')).length > 0 && (await p.textContent('div[data-transaction-id] .bn-run')).startsWith('Balance $23.10'));
     await p.click('button:has-text("Alerts and limits")');
     await p.fill('dialog[open] [data-money-for=low_balance_threshold_cents]', '8.00');
     await p.fill('dialog[open] [data-money-for=daily_limit_cents]', '');
@@ -222,25 +285,26 @@ async function run() {
 
     // Account: preferences through the shared form.
     await section(p, 'Account');
-    await p.click('.collection button:has-text("Edit")');
+    await p.click('.detail button:has-text("Edit")');
     await p.selectOption('dialog[open] [data-field=email_notices]', 'false');
     await p.selectOption('dialog[open] [data-field=default_payment_method_id]', 'pm-0002');
     await submitDialog(p); await closed(p);
     const prefs = (await mcp.call('bellnote.preferences.get')).preferences;
     check('Preferences commit; MCP reads them', prefs.email_notices === false && prefs.default_payment_method_id === 'pm-0002');
+    check('Account states rights as sentences, never as tokens, and totals the payments', (await p.textContent('div.bn-item[data-child-id=child-nico]')).includes('Forms for Nico are signed by Sam Reyes') && !/\bcustodial\b|can_sign|can_pay/.test(await p.textContent('.detail')) && (await p.textContent('.detail')).includes('Refunded'));
     await shot(p, 'desktop-account');
     // Another Agent connection changes a preference; moving between views shows it, and an unchanged save keeps it.
     let pv = (await mcp.call('bellnote.preferences.get')).version;
     check('Another client turns email copies on', (await mcp.call('bellnote.preferences.update', {email_notices: true, expected_version: pv, request_id: 'mcp-pref-other-1'})).status === 'committed');
     await section(p, 'Home'); await section(p, 'Account');
-    check('After moving between views the Account view shows the other client\'s change', (await p.textContent('.collection')).includes('Email copies on'));
-    await p.click('.collection button:has-text("Edit")');
+    check('After moving between views the Account view shows the other client\'s change', (await p.textContent('.detail')).includes('Email copies on'));
+    await p.click('.detail button:has-text("Edit")');
     check('The preferences form is prefilled with the current value', (await p.inputValue('dialog[open] [data-field=email_notices]')) === 'true');
     await submitDialog(p); await closed(p);
     let after = (await mcp.call('bellnote.preferences.get')).preferences;
     check('Saving the unchanged form keeps the other client\'s change', after.email_notices === true && after.default_payment_method_id === 'pm-0002', after);
     // A change made while the form is open: the save is refused as stale and nothing is overwritten.
-    await p.click('.collection button:has-text("Edit")');
+    await p.click('.detail button:has-text("Edit")');
     pv = (await mcp.call('bellnote.preferences.get')).version;
     check('Another client turns email copies off while the form is open', (await mcp.call('bellnote.preferences.update', {email_notices: false, expected_version: pv, request_id: 'mcp-pref-other-2'})).status === 'committed');
     await p.selectOption('dialog[open] [data-field=default_payment_method_id]', 'pm-0001');
@@ -250,10 +314,19 @@ async function run() {
     check('The stale preferences form shows the conflict and the other client\'s change stays', prefConflict.code === 'stale_version' && after.email_notices === false && after.default_payment_method_id === 'pm-0002', {prefConflict, after});
     await p.click('dialog[open] .form-actions button:not(.primary)');
     await section(p, 'Home'); await section(p, 'Account');
-    check('Moving between views then shows email copies off', (await p.textContent('.collection')).includes('Email copies off'));
+    check('Moving between views then shows email copies off', (await p.textContent('.detail')).includes('Email copies off'));
     await section(p, 'Notifications');
     await p.click('button.bn-row[data-notice-id]'); await settled(p);
-    check('Notifications list and reader render', (await p.$$('button.bn-row[data-notice-id]')).length > 5 && Boolean(await p.$('article[data-notice-id]')));
+    check('Notifications list and reader render, grouped by day with kind icons and at most 20 rows first', (await p.$$('button.bn-row[data-notice-id]')).length === 20 && Boolean(await p.$('article[data-notice-id]')) && (await p.$$('.bn-ngroup')).length > 3 && Boolean(await p.$('button:has-text("Show earlier")')) && Boolean(await p.$('button.bn-row .bn-ic')));
+    await p.click('.bn-chips button:has-text("Lunch")'); await settled(p);
+    check('The Lunch chip keeps only lunch notifications', (await p.$$eval('button.bn-row[data-notice-id] small.src', s => s.every(x => /^Lunch/.test(x.textContent)))) && (await p.$$('button.bn-row[data-notice-id]')).length > 0);
+    await p.click('.bn-nrow button.bn-act:has-text("Add money")');
+    await p.waitForSelector('dialog[open][data-operation="bellnote.lunch.topup"]', {timeout: 20000});
+    check('A notification row action "Add money" opens the Add money sheet in Lunch', (await p.textContent('dialog[open] .bn-band')).includes('Okafor'));
+    await p.click('dialog[open] .form-actions button:not(.primary)');
+    await section(p, 'Notifications');
+    await p.click('.bn-chips button:has-text("All")'); await settled(p);
+    await p.click('button.bn-row[data-notice-id]'); await settled(p);
     await shot(p, 'desktop-notifications');
 
     // Direct management requests from the page's own session are refused.
@@ -287,11 +360,22 @@ async function run() {
 
     // Phone width: every view, no horizontal page scroll.
     const phone = await page(browser, h, 390);
+    const tabs = await phone.$$eval('nav button', b => b.filter(x => x.offsetParent && getComputedStyle(x).display !== 'none').map(x => x.textContent.replace(/[0-9]+$|Low$/, '').trim()));
+    check('390px: a bottom tab bar with Home, Attendance, Forms, Pickup and More', JSON.stringify(tabs) === JSON.stringify(['Home', 'Attendance', 'Forms', 'Pickup', 'More']) &&
+      await phone.$eval('nav', n => getComputedStyle(n).position === 'fixed' && n.getBoundingClientRect().bottom === window.innerHeight), tabs);
     for (const [label, name] of [['Home', 'home'], ['Attendance', 'attendance'], ['Forms', 'forms'], ['Pickup', 'pickup'], ['Lunch', 'lunch'], ['Notifications', 'notifications'], ['Account', 'account']]) {
-      await section(phone, label);
+      await phoneSection(phone, label);
       check('390px ' + name + ' has no horizontal overflow', await noOverflow(phone));
+      if (['attendance', 'pickup', 'lunch'].includes(name)) {
+        const fold = await phone.evaluate(() => ({list: getComputedStyle(document.querySelector('.collection')).display, pick: getComputedStyle(document.querySelector('.bn-kidpick')).display,
+          action: document.querySelector('.bn-head .bn-buttons button.primary')?.getBoundingClientRect().bottom, bar: document.querySelector('nav').getBoundingClientRect().top}));
+        check('390px ' + name + ': one-line child selector instead of the child list, primary action on the first screen', fold.list === 'none' && fold.pick === 'block' && fold.action > 0 && fold.action < fold.bar, fold);
+      }
       await shot(phone, 'phone-' + name);
     }
+    await phoneSection(phone, 'Attendance');
+    await phone.selectOption('select[data-kid-select]', 'child-ines'); await settled(phone);
+    check('390px: the child selector switches the child in place', (await phone.textContent('.bn-head p')).includes('Grade 1'));
     await phone.context().close();
 
     // Restricted profile on a fresh run: read views only.
@@ -299,7 +383,7 @@ async function run() {
     try {
       const rp = await page(browser, r, 1280);
       check('Restricted profile says the session is view only', (await rp.textContent('.bn-today')).includes('View only'));
-      for (const label of ['Attendance', 'Forms', 'Pickup & dismissal', 'Lunch', 'Account']) await section(rp, label);
+      for (const label of ['Attendance', 'Forms', 'Pickup', 'Lunch', 'Account']) await section(rp, label);
       await section(rp, 'Lunch');
       check('Restricted profile renders no write controls', !(await rp.$('button:has-text("Add money")')) && !(await rp.$('button:has-text("Alerts and limits")')));
       await section(rp, 'Attendance');
