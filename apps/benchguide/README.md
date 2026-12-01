@@ -1,6 +1,6 @@
 # BenchGuide (PALE Environment Track App)
 
-Multimodal lab-testing publication, constraint-aware weighted product recommender, and revision-tracking buying guide built for PALE Core `1.2.0` (`runtime 1.6.0`, `ui: "none"`, zero external dependencies, MIT License).
+Multimodal lab-testing publication, constraint-aware weighted product recommender, and revision-tracking buying guide built for PALE Core `1.2.0` (`runtime 1.6.0`, interactive Web GUI via `runtime/web/server.cjs` + `pale.web` v1, zero external dependencies, MIT License). See [evidence/README.md](evidence/README.md) for side-by-side GUI comparisons and workflow verification.
 
 ## Package Highlights
 
@@ -51,5 +51,5 @@ node apps/benchguide/service.cjs --role agent --run demo
 ## Scope & Limitations
 
 - Synthetic lab-testing publication only; no checkout, live e-commerce prices, crowd reviews, or external network access.
-- `ui: "none"` in v1; standalone on Core `runtime 1.6.0` (optional Mail export deferred post-v1).
+- Interactive Web GUI (`gui/index.html`, `gui/src/app.js`, `contribution/gui.json`) mounted on PALE's public Business Web Host (`runtime/web/server.cjs`); standalone on Core `runtime 1.6.0` (optional Mail export deferred post-v1). See [evidence/README.md](evidence/README.md).
 - Local asset bundle budget: at most 64 assets / 1 MiB decoded bytes.
