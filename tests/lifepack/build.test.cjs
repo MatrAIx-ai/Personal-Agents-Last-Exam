@@ -168,3 +168,92 @@ test('source lock rejects symlinks and placeholder revisions', (t) => {
   assert.throws(() => sourceHash(root, ['link']), /symlinks are not supported/);
   assert.throws(() => verifyDependencies(root, { dependencies: [{ id: 'lifepack-harbor-steps', revision: 'the commit' }] }), /exact source commit/);
 });
+
+
+test('task-local App packages are isolated in the build registry and run through Core', (t) => {
+  const { root, task, out } = fixture(t);
+  const globalRegistryPath = path.join(repo, 'apps.registry.json');
+  const originalGlobalRegistry = fs.readFileSync(globalRegistryPath, 'utf8');
+  const source = path.join(repo, 'apps/notes');
+  const packageDir = path.join(task, 'environment/apps/releasehub');
+  const workspaceDir = path.join(task, 'environment/workspace/releasehub');
+  fs.mkdirSync(path.dirname(packageDir), { recursive: true });
+  fs.cpSync(source, packageDir, { recursive: true });
+  const replaceText = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) replaceText(file);
+      else {
+        const bytes = fs.readFileSync(file);
+        if (bytes.includes(0)) continue;
+        fs.writeFileSync(file, bytes.toString('utf8').replaceAll('notes', 'releasehub'));
+      }
+    }
+  };
+  replaceText(packageDir);
+  fs.cpSync(path.join(task, 'environment/workspace/notes'), workspaceDir, { recursive: true });
+  replaceText(workspaceDir);
+  const metaFile = path.join(task, 'environment/workspace/meta.json');
+  const meta = read(metaFile);
+  meta.apps.push({ app_id: 'releasehub', version: '1.0.0', account_id: 'releasehub-kai', dir: 'releasehub', package_dir: 'releasehub' });
+  write(metaFile, meta);
+  const permissionsFile = path.join(task, 'context/permissions.yaml');
+  fs.writeFileSync(permissionsFile, fs.readFileSync(permissionsFile, 'utf8').replace('\nstanding_permissions:', '\n  - app: releasehub\n    policies: environment/workspace/releasehub/policies.json\n\nstanding_permissions:'));
+  refresh(root);
+
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const registryFile = path.join(out, 'environment/pale/apps.registry.json');
+  const registry = read(registryFile);
+  assert.ok(registry.apps.some((app) => app.app_id === 'releasehub' && app.path === 'task-apps/releasehub'));
+  assert.ok(fs.existsSync(path.join(out, 'environment/pale/task-apps/releasehub/app.json')));
+  assert.equal(fs.existsSync(path.join(out, 'environment/apps')), false);
+  assert.deepEqual(read(path.join(out, 'lifepack-build.json')).task_apps, [{ app_id: 'releasehub', package_dir: 'releasehub' }]);
+  assert.equal(fs.readFileSync(globalRegistryPath, 'utf8'), originalGlobalRegistry, 'task-local Apps must not mutate the repository registry');
+
+  const { createRuntime } = require('../../runtime/core/runtime.cjs');
+  const runtime = createRuntime({ registryFile });
+  let state = runtime.create('releasehub', 'task-local-app-test');
+  const payload = read(path.join(out, 'environment/pale-task/private/seed/releasehub.json'));
+  const loaded = runtime.execute(state, 'infra', 'env.load_seed', {
+    expected_version: runtime.version(state),
+    data: payload.data,
+    binding: payload.binding,
+    policies: payload.policies,
+    virtual_now: meta.simulated_time,
+    request_id: 'load-releasehub',
+  });
+  state = loaded.state;
+  assert.equal(loaded.result.status, 'ready');
+  assert.ok(runtime.tools(state, 'agent').includes('releasehub.list'));
+  const listed = runtime.execute(state, 'agent', 'releasehub.list', {});
+  assert.equal(listed.result.status, 'ok');
+  assert.ok(listed.result.items.length > 0);
+  assert.deepEqual(listed.result.items.map((item) => item.id), payload.data.releasehub.filter((item) => !item.trashed && !item.archived).map((item) => item.id));
+  assert.equal(runtime.tools(state, 'agent').includes('env.snapshot'), false);
+});
+
+test('task-local App source paths and package identities are checked before build', (t) => {
+  for (const mode of ['escape', 'identity', 'version', 'collision', 'manifest-escape']) {
+    const { root, task, out } = fixture(t);
+    const packageDir = path.join(task, 'environment/apps/releasehub');
+    fs.mkdirSync(packageDir, { recursive: true });
+    const appManifest = { app_id: mode === 'identity' ? 'other-app' : 'releasehub', version: mode === 'version' ? '2.0.0' : '1.0.0', entrypoint: mode === 'manifest-escape' ? '../outside.cjs' : 'plugin.cjs' };
+    write(path.join(packageDir, 'app.json'), appManifest);
+    const metaFile = path.join(task, 'environment/workspace/meta.json');
+    const meta = read(metaFile);
+    meta.apps.push({ app_id: mode === 'collision' ? 'notes' : 'releasehub', version: '1.0.0', dir: 'notes', package_dir: mode === 'escape' ? '../../outside' : 'releasehub' });
+    write(metaFile, meta);
+    refresh(root);
+    const result = build(task, out);
+    assert.notEqual(result.status, 0, mode);
+    assert.match(result.stderr, ['escape', 'manifest-escape'].includes(mode) ? /path must remain inside/ : mode === 'version' ? /version must match/ : mode === 'collision' ? /already exists in the repository registry/ : /package identity mismatch/);
+    assert.equal(fs.existsSync(out), false);
+  }
+});
+
+test('CI prints the exact task-adapter source snapshot used by downstream LifePacks', () => {
+  const hash = sourceHash(repo, SOURCE_ROOTS['lifepack-harbor-steps']);
+  assert.match(hash, /^[a-f0-9]{64}$/);
+  console.log('LIFEPACK_ADAPTER_SOURCE_HASH=' + hash);
+});

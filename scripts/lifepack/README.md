@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`lifepacks/offer-start-date`](../../lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.3.0.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`lifepacks/offer-start-date`](../../lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -40,6 +40,21 @@ node scripts/lifepack/manifest.cjs <package> [--check]
 
 `local-run.cjs` follows Harbor's order (image build step, then for each step: copy `workdir/`, run `setup.sh`, run the agent, take the snapshot, run the verifier) with plain processes under one account. It checks the task files. It is not evidence of a Harbor run and it has no isolation.
 
+
+### Task-local Apps
+
+Use a task-local App only when the repository registry does not contain the synthetic service the approved task needs. Put a complete, reviewable App package at `environment/apps/<app-id>/` and add an entry such as:
+
+```json
+{ "app_id": "releasehub", "version": "1.0.0", "account_id": "releasehub-imani", "dir": "releasehub", "package_dir": "releasehub" }
+```
+
+Here `dir` names the task's seed/binding/policies folder under `environment/workspace/`; `package_dir` names the App source folder under `environment/apps/`. The App's `app.json` must declare the same `app_id` and a pinned semantic version. The package must include the normal App manifest, tools, schemas, fixtures, entrypoint, service, README, LICENSE, dataset and contribution record. Its source files are covered by the LifePack package manifest hashes.
+
+The adapter copies the reviewed source to `environment/pale/task-apps/<app-id>/` (inside the installed image, this directory is root-owned, readable by the PALE service account but not the evaluated agent) and appends one entry to the build product's private `apps.registry.json`. It does not modify or publish to the repository registry. Duplicate IDs, missing files, invalid package paths and package-hash mismatches fail the build. Symlinks and ignored build directories are rejected by the package integrity check.
+
+**Trust boundary:** a registered App entrypoint is executable code running as the PALE service account, not an untrusted plugin sandbox. A task-local App must therefore be treated as reviewed task code: keep it deterministic and offline, document its state transitions, expose only the required MCP tools, and review every file before running it. Do not use this feature to load third-party or user-supplied executable packages.
+
 ## Reproducible inputs
 
 Before writing or replacing an output directory, the builder checks the package's complete file index and the content snapshots of the adapter, Core and Apps. Each dependency records an exact source commit and a SHA-256 snapshot covering the actual copied inputs. A different checkout is allowed only when those bytes and executable bits still match. A mismatch stops the build; `--force` does not bypass verification.
@@ -58,7 +73,8 @@ After a deliberate source update, review the dependency changes, record their re
 | `context/permissions.yaml` | `system_instructions`, the text every session starts with. The `apps` list is checked against the workspace. |
 | `context/user/script.json` | Opening messages of later sessions and the reply rules. |
 | `context/user/persona.json` | The user's name, for the "… writes:" line. |
-| `environment/` | Copied, except `workspace/`. The `Dockerfile` must install Node.js and `sudo`, copy `pale/` and `pale-task/`, and run `install.sh`. |
+| `environment/` | Copied, except `workspace/` and task-local App source packages under `apps/`. The `Dockerfile` must install Node.js and `sudo`, copy `pale/` and `pale-task/`, and run `install.sh`. |
+| `environment/apps/<app-id>/` | Optional complete task-local App packages. Listed by `package_dir` in `meta.json`; copied into the build's private `pale/task-apps/` directory and added only to that build's `apps.registry.json`. |
 | `environment/workspace/meta.json` | The list of Apps and the starting time. |
 | `environment/workspace/<app>/` | `seed.json`, `binding.json`, `policies.json`, and for file contents `catalog.json`, `dataset.json` and `assets/`. Packed into one `env.load_seed` payload per App. |
 | `solution/` | Copied into every step. `solve.sh` is called with the session ID. |

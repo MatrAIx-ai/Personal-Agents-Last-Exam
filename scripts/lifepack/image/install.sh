@@ -27,6 +27,11 @@ chown -R root:root /opt/pale "$TASK_DIR"
 chmod -R u=rwX,go=rX /opt/pale "$TASK_DIR"
 chown -R root:pale "$TASK_DIR/private"
 chmod -R u=rwX,g=rX,o= "$TASK_DIR/private"
+# Local App implementations are trusted task code, but not agent-readable task data.
+if [ -d /opt/pale/task-apps ]; then
+  chown -R root:pale /opt/pale/task-apps
+  chmod -R u=rwX,g=rX,o= /opt/pale/task-apps
+fi
 chmod 755 "$TASK_DIR/door"
 
 install -d -o root -g root -m 755 /var/pale
