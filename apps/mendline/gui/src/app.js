@@ -33,7 +33,7 @@ function render(){
   const quotes=section('3. Quotes',text('Accepting a quote creates a draft work ticket. Production requires a separate approval.'));
   for(const q of j.quotes){
     const valid=q.generation===j.quote_generation&&!q.declined&&Date.parse(q.expires_at)>Date.parse(clock);
-    const card=el('section',{},el('h3',{},human(q.method)+' · '+money(q.costs)),text(`Parts: ${q.part_ids.join(', ')} · Material action: ${human(q.part_action)}`),text(`Completion: ${q.completion_window.start}–${q.completion_window.end}`),text(`Expires ${q.expires_at}${valid?'':' · Unavailable'}`));
+    const card=el('section',{},el('h3',{},human(q.method)+' · '+money(q.costs)),text(`Parts: ${q.part_ids.join(', ')} · Material action: ${human(q.part_action)}`),text(`Cancellation after work starts: ${money([{amount_cents:q.cancellation_fee_cents||0}])}`),text(`Completion: ${q.completion_window.start}–${q.completion_window.end}`),text(`Expires ${q.expires_at}${valid?'':' · Unavailable'}`));
     if(active&&valid)card.append(form('Original-material instructions',[options('Removed originals','disposition',q.dispositions.map(d=>[d,human(d)]),'return')],'Accept '+human(q.method),a=>write('quote.accept',{job_id:j.id,quote_id:q.id,...a})),button('Decline '+human(q.method),()=>write('quote.decline',{job_id:j.id,quote_id:q.id})));
     quotes.append(card);
   }
@@ -48,6 +48,7 @@ function render(){
   if(active)ticket.append(button('Cancel before work starts',()=>write('ticket.cancel',{job_id:j.id,...(j.ticket?{ticket_revision:j.ticket.revision}:{})})));
   if(j.status==='in_production')ticket.append(button('Pause work in progress',()=>write('ticket.hold',{job_id:j.id,ticket_revision:j.ticket.revision})));
   if(j.status==='production_held')ticket.append(text('Work is paused. Resuming keeps the original scope and materials unchanged.'),button('Resume approved work',()=>write('ticket.approve',{job_id:j.id,ticket_revision:j.ticket.revision})));
+  if(['in_production','production_held'].includes(j.status))ticket.append(text(`Cancelling now retains the disclosed ${money([{amount_cents:j.production.scope.cancellation_fee_cents||0}])} fee.`),button('Cancel started work',()=>write('ticket.cancel',{job_id:j.id,ticket_revision:j.ticket.revision})));
   const returns=section('5. Custody and return',text('A booking is a plan. Collection and household receipt are separate service events.'));
   const booking=(j.returns||[])[0];
   const returnForm=(existing)=>form(existing?'Change return booking':'Arrange return',[

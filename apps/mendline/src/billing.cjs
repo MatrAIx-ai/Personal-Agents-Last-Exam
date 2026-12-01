@@ -21,13 +21,22 @@ function resolve(data,p){
   if(p.obligation_id!==undefined&&p.obligation_id!==result.obligation.id)fail('version_conflict','Obligation assertion differs.');
   return result;
 }
+function cancellation(job,at){
+  const p=job.production,amount=p.scope.cancellation_fee_cents||0;
+  if(!Number.isSafeInteger(amount)||amount<0)fail('invalid_state','Cancellation fee must be disclosed integer cents.');
+  job.obligations ||= [];
+  if(job.obligations.some(o=>o.kind==='cancellation_fee'))fail('invalid_state','Cancellation fee already recorded.');
+  job.obligations.push({id:`${job.id}-cancellation-fee`,kind:'cancellation_fee',currency:'USD',amount_cents:amount,
+    lines:[{label:'Disclosed after-start cancellation fee',amount_cents:amount}],quote_id:p.quote_id,ticket_revision:p.ticket_revision,
+    created_at:at,status:'due',settled_at:null});
+}
 function settle(data,event){
   const resolved=resolve(data,event.payload),o=resolved.obligation;
-  if(o.kind!=='repair_invoice')fail('invalid_state','Charge settlement requires an invoice.');
+  if(!['repair_invoice','cancellation_fee'].includes(o.kind))fail('invalid_state','Charge settlement requires an invoice.');
   if(event.payload.amount_cents!==undefined&&event.payload.amount_cents!==o.amount_cents)fail('version_conflict','Amount assertion differs from the recorded invoice.');
   if(o.status==='settled')return {...resolved,changed:false};
   if(o.status!=='due'||Date.parse(event.at)<Date.parse(o.created_at))fail('invalid_state','Invoice cannot be settled at this time.');
   o.status='settled';o.settled_at=event.at;
   return {...resolved,changed:true};
 }
-module.exports={issue,resolve,settle};
+module.exports={issue,resolve,settle,cancellation};

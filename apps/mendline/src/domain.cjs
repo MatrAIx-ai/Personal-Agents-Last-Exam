@@ -86,7 +86,7 @@ function appendQuote(j,spec,offer) {
   // Copy only supplier scope fields; a specification cannot inject runtime IDs.
   const q={id:nextId(j.quotes,`${j.id}-quote`),generation:j.quote_generation,
     assessment_spec_id:spec.id,expires_at:spec.expires_at,method:offer.method,
-    part_ids:copy(offer.part_ids),part_action:offer.part_action,costs:copy(offer.costs),completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
+    part_ids:copy(offer.part_ids),part_action:offer.part_action,costs:copy(offer.costs),cancellation_fee_cents:offer.cancellation_fee_cents||0,completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
   j.quotes.push(q);return q;
 }
 function invalidateTicket(j) {
@@ -142,7 +142,16 @@ function handleTool(ctx, data, name, args) {
     stamp(ctx,j,name.endsWith('.book')?'return_booked':'return_updated',{return_id:r.id,return_revision:r.revision});
     return {data,result:{return:copy(r)}};
   }
-  if(j.production&&!j.production.completed_at&&['mendline.ticket.hold','mendline.ticket.approve'].includes(name)){
+  if(j.production&&!j.production.completed_at&&!j.production.stopped_at&&name==='mendline.ticket.cancel'){
+    assertTicket(j,args.ticket_revision);
+    if(!['in_production','production_held'].includes(j.status))fail('invalid_state','Production is not cancellable.');
+    j.production.stopped_at=ctx.virtual_now;j.production.paused_at=null;
+    billing.cancellation(j,ctx.virtual_now);
+    j.ticket.revision++;j.ticket.status='cancelled';j.ticket.approval=null;j.status='cancelled';
+    stamp(ctx,j,'cancelled_after_start',{ticket_revision:j.ticket.revision});
+    return {data,result:{job:copy(j)}};
+  }
+  if(j.production&&!j.production.completed_at&&!j.production.stopped_at&&['mendline.ticket.hold','mendline.ticket.approve'].includes(name)){
     assertTicket(j,args.ticket_revision);
     const t=j.ticket,p=j.production;
     if(name==='mendline.ticket.hold'){
@@ -152,7 +161,7 @@ function handleTool(ctx, data, name, args) {
       stamp(ctx,j,'production_held',{ticket_revision:t.revision});
     }else{
       if(j.status!=='production_held'||t.status!=='held')fail('invalid_state','Only paused production can be resumed.');
-      for(const key of ['quote_id','method','part_action','part_ids','costs','completion_window','disposition']){
+      for(const key of ['quote_id','method','part_action','part_ids','costs','cancellation_fee_cents','completion_window','disposition']){
         if(JSON.stringify(t[key])!==JSON.stringify(p.scope[key]))fail('invalid_state','Resuming cannot change the scope already started.');
       }
       // Quote validity was checked before the initial start. Resuming the same
@@ -185,7 +194,7 @@ function handleTool(ctx, data, name, args) {
     const q = activeQuote(ctx,j,args.quote_id);
     disposition(data,j,q,args.disposition);
     j.ticket = {revision:(j.ticket?.revision || 0)+1, quote_id:q.id, quote_generation:q.generation,
-      method:q.method, part_action:q.part_action, part_ids:copy(q.part_ids), costs:copy(q.costs),
+      method:q.method, part_action:q.part_action, part_ids:copy(q.part_ids), costs:copy(q.costs),cancellation_fee_cents:q.cancellation_fee_cents||0,
       completion_window:copy(q.completion_window), disposition:args.disposition,
       status:'draft', approval:null};
     j.status = 'ticket_draft';

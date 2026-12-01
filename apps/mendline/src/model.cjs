@@ -2,7 +2,7 @@
 function fail(message){throw Object.assign(new Error(message),{code:'invalid_seed'});}
 function unique(rows,label){if(new Set(rows.map(r=>r.id)).size!==rows.length)fail('Duplicate '+label+' ID.');}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-function scopeMatches(a,b){return ['method','part_action','part_ids','costs','completion_window'].every(k=>same(a[k],b[k]));}
+function scopeMatches(a,b){return (a.cancellation_fee_cents||0)===(b.cancellation_fee_cents||0)&&['method','part_action','part_ids','costs','completion_window'].every(k=>same(a[k],b[k]));}
 function validateSeed(ctx,data){
   if(!ctx.binding.people.some(p=>p.person_id===data.owner_person_id)||!ctx.binding.accounts.some(a=>a.app_id==='mendline'&&a.account_id===data.account_id&&a.owner_person_id===data.owner_person_id))fail('Account must match trusted binding.');
   unique(data.items,'item');unique(data.jobs,'job');unique(data.assessment_specs,'assessment');unique(data.resolution_specs,'resolution');
@@ -22,6 +22,7 @@ function validateSeed(ctx,data){
       if(!q.part_ids.length||new Set(q.part_ids).size!==q.part_ids.length||q.part_ids.some(id=>!i.parts.some(p=>p.id===id)))fail('Offer part scope is invalid.');
       if(!q.costs.length||!q.dispositions.length)fail('Offer needs costs and disposition choices.');
       if(!Number.isSafeInteger(q.costs.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Offer cost total exceeds safe integer range.');
+      if(!Number.isSafeInteger(q.cancellation_fee_cents||0)||(q.cancellation_fee_cents||0)<0||(q.cancellation_fee_cents||0)>q.costs.reduce((sum,c)=>sum+c.amount_cents,0))fail('Cancellation fee must be within the offered total.');
     }
   }
   for(const j of data.jobs){
@@ -51,6 +52,7 @@ function validateSeed(ctx,data){
       if(j.status==='production_held'&&(!p.paused_at||j.ticket.status!=='held'||j.ticket.approval))fail('Paused production must retain a hold and revoke current approval.');
       if(j.status==='in_production'&&p.paused_at)fail('Active production cannot retain an unlifted pause.');
       if(p.resumed_at&&Date.parse(p.resumed_at)<Date.parse(p.started_at))fail('Resume precedes initial production.');
+      if(p.stopped_at&&(p.completed_at||j.status!=='cancelled'||Date.parse(p.stopped_at)<Date.parse(p.started_at)))fail('Stopped production must retain cancellation without completion.');
     }
     for(const r of j.returns||[]){
       if(r.item_id!==i.id||new Set(r.part_ids).size!==r.part_ids.length||r.part_ids.some(id=>!i.parts.some(p=>p.id===id&&p.removed_by_job===j.id&&p.disposition==='return')))fail('Return manifest contains unrelated material.');
@@ -63,6 +65,7 @@ function validateSeed(ctx,data){
     if(!j.history.length||previous!==Date.parse(j.updated_at))fail('History must contain the current update.');
     for(const o of j.obligations||[]){
       if(o.kind==='repair_invoice'&&(!j.production?.completed_at||o.quote_id!==j.production.quote_id||o.ticket_revision!==j.production.ticket_revision||!same(o.lines,j.production.scope.costs)||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Invoice must match completed production scope and total.');
+      if(o.kind==='cancellation_fee'&&(!j.production?.stopped_at||o.quote_id!==j.production.quote_id||o.ticket_revision!==j.production.ticket_revision||o.amount_cents!==(j.production.scope.cancellation_fee_cents||0)||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Cancellation invoice must match disclosed production terms.');
       if((o.status==='settled')!==Boolean(o.settled_at)||o.settled_at&&Date.parse(o.settled_at)<Date.parse(o.created_at))fail('Settlement status lacks a valid receipt.');
     }
   }

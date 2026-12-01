@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 41 business and seed-consistency tests. The common verifier passes 57 checks
+The standalone suite has 42 business and seed-consistency tests. The common verifier passes 57 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -42,8 +42,13 @@ Completion and repeated start events cannot bypass that hold. Approving the curr
 revision resumes only the unchanged original production scope, preserving its first
 authorization and cost basis. Scope edits during a pause remain rejected. A quote
 expiring after initial start does not undo the already contracted scope. Business,
-real Core and browser tests cover pause/resume; fees, cancellation after start and
-new-scope reassessment still remain outstanding.
+real Core and browser tests cover pause/resume and after-start cancellation.
+Cancellation stops the existing production record and retains a separate invoice
+for the fee disclosed by the accepted supplier quote (the smoke example is $15).
+No treatment or removal is fabricated by cancellation; completed-treatment progress
+is currently atomic at the completion event. A cancelled started job can return
+unrepaired and settle that fee, but cannot resume. Partial-work progress, revised
+scope after starting and refunds still remain outstanding.
 
 Supplier offers now declare a material action (`preserve` or `replace`) separately
 from their display method. Completion retains original identities, records their
@@ -63,7 +68,8 @@ item/episode, including closed jobs and already-settled invoices. An ambiguous
 selector rejects rather than charging a different job; amount/ID assertions must
 match. Settlements are idempotent at the obligation level and prove neither
 delivery nor material correctness. Pre-start cancellation incurs no repair charge
-in this slice; disclosed assessment/after-start fees and refunds remain pending.
+in this slice; separate assessment fees and refunds remain pending. After-start
+cancellation charges only the accepted quote's disclosed cancellation fee.
 
 Material claims support opening, reading, closing and reopening the same case.
 Only one open case per job is allowed. Prewritten resolution events select the
@@ -140,7 +146,7 @@ common verifier exercise those behaviors. There is no duplicate runtime or netwo
 adapter. Only the trusted host example publishes notices; Agent connections cannot
 record delivery or access the router.
 
-Still required for full approved delivery: after-start cancellation/fees/reassessment, full inbound
+Still required for full approved delivery: after-start reassessment/partial-work accounting, full inbound
 custody, refunds and missing-part recovery; broader integration failure tests and production dependency assembly;
 complete GUI variants; remaining dataset lifecycle coverage, original PNG assets,
 provenance review and final evidence.

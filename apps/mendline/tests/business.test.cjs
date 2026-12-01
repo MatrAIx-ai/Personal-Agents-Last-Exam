@@ -79,10 +79,23 @@ test('custody of rented textile never grants disposal permission',()=>{
   rejectUnchanged(f,()=>f.call('quote.accept',{job_id:id,quote_id:q.id,disposition:'discard'}),'permission_denied');
   f.call('quote.accept',{job_id:id,quote_id:q.id,disposition:'return'});assert.equal(f.data.jobs[0].ticket.disposition,'return');
 });
-test('after production starts, pre-start cancellation and quote replacement are forbidden',()=>{
+test('after production starts, quote replacement remains forbidden',()=>{
   const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');
-  rejectUnchanged(f,()=>f.call('ticket.cancel',{job_id:id,ticket_revision:1}),'invalid_state');
   rejectUnchanged(f,()=>f.event('assessment.revise',{assessment_spec_id:'support-and-refresh-v1'}),'invalid_state');
+});
+test('after-start cancellation retains contracted fee, original scope and return eligibility',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');
+  const scope=f.data.jobs[0].production.scope;
+  f.call('ticket.hold',{job_id:id,ticket_revision:1});
+  rejectUnchanged(f,()=>f.call('ticket.cancel',{job_id:id,ticket_revision:1}),'version_conflict');
+  f.call('ticket.cancel',{job_id:id,ticket_revision:2});const j=f.data.jobs[0];
+  assert.equal(j.status,'cancelled');assert.ok(j.production.stopped_at);assert.equal(j.production.completed_at,null);assert.deepEqual(j.production.scope,scope);
+  assert.equal(j.obligations[0].amount_cents,1500);assert.equal(j.obligations[0].status,'due');
+  assert.equal(f.data.items[0].parts.length,1);assert.equal(f.data.items[0].parts[0].state,'attached');
+  rejectUnchanged(f,()=>f.event('production.complete'),'no_match');
+  rejectUnchanged(f,()=>f.call('ticket.approve',{job_id:id,ticket_revision:3}),'invalid_state');
+  f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
+  f.event('charge.settle',{obligation_kind:'cancellation_fee'});const settled=f.data;f.event('charge.settle',{obligation_kind:'cancellation_fee'});assert.deepEqual(f.data,settled);
 });
 test('alternative request preserves supplier prices and requires accepting the chosen scope',()=>{
   const f=fixture(),id=accepted(f);

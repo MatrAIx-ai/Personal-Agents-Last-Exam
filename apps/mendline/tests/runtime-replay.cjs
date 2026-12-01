@@ -42,4 +42,10 @@ call('infra','env.advance_time',{expected_version:runtime.version(state),request
 assert.deepEqual(state.data,before);
 const expired=call('agent','mendline.quotes.list',{job_id:fresh},'ok').quotes[0];assert.equal(expired.expired,true);
 call('agent','mendline.quote.accept',{job_id:fresh,quote_id:expired.id,disposition:'return',expected_version:runtime.version(state),request_id:'expired'},'invalid_state');
-console.log('PASS: real Core lifecycle, strict schemas, request idempotency, stale writes, material/case/payment replay, reset and clock-derived expiry.');
+call('infra','env.reset',{expected_version:runtime.version(state)},'ready');event('custody.receive');
+const cancelled=write('intake.create',{item_id:'Q12',brief:'Cancellation cost check'}).job.id;
+event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});
+const offer=call('agent','mendline.quotes.list',{job_id:cancelled},'ok').quotes[0];assert.equal(offer.cancellation_fee_cents,1500);
+write('quote.accept',{job_id:cancelled,quote_id:offer.id,disposition:'return'});write('ticket.approve',{job_id:cancelled,ticket_revision:1});event('production.start');write('ticket.cancel',{job_id:cancelled,ticket_revision:1});
+event('charge.settle',{obligation_kind:'cancellation_fee'});assert.equal(state.data.jobs[0].obligations[0].amount_cents,1500);runtime.normalize(structuredClone(state));
+console.log('PASS: real Core lifecycle, strict schemas, request idempotency, stale writes, material/case/payment replay, reset, expiry and disclosed after-start cancellation fee.');

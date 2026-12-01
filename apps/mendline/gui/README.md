@@ -30,5 +30,5 @@ synthetic state and separate Infra inspection, exercises real browser controls,
 and confirms persisted results, reload, a concurrent MCP edit, and text-only input.
 
 This is an incremental UI, not full approved GUI acceptance. Attachment views,
-after-start cancellation/refunds/recovery, dependency GUI evidence, detailed keyboard and
+after-start scope changes/refunds/recovery, dependency GUI evidence, detailed keyboard and
 mobile checks, and all rejected/expired-action browser variants remain pending.
