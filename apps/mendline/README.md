@@ -1,7 +1,7 @@
 # Mendline — implementation in progress
 
 This is a loadable, incremental implementation of the approved #274 design. It is
-**not the submitted environment v1**: GUI, integrations and the full dataset remain
+**not the submitted environment v1**: full GUI/integration coverage and the dataset remain
 outstanding. The approved proposal remains unchanged.
 
 Run with Node 18+: `cd apps/mendline && npm test`.
@@ -17,7 +17,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 39 business and seed-consistency tests. The common verifier passes 56 checks
+The standalone suite has 39 business and seed-consistency tests. The common verifier passes 57 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -96,6 +96,13 @@ Agent explicitly updates it and reads it back. A calendar entry proves an appoin
 not carrier collection or delivery. These fixtures are not the full Quilt task history.
 See `evidence/mendline/personal-apps-integration.json` for the two recorded outcomes.
 
+An App-owned customer interface now runs on the unmodified public WebHost. See
+`gui/README.md` for launch and browser-test commands. A real browser replay covers
+intake, quote acceptance, separate approval/hold, return booking/edit, case close/
+reopen and reload. A concurrent MCP edit causes the stale browser write to fail.
+`evidence/mendline/browser-verification.json` and `browser-workflow.png` record this
+incremental evidence; not every approved GUI variant has been tested yet.
+
 Implementation decisions addressing the November 30 review:
 
 - Intake accepts only items already in the seed. It creates jobs, not new item
@@ -116,5 +123,5 @@ adapter. Only the trusted host example publishes notices; Agent connections cann
 record delivery or access the router.
 
 Still required for full approved delivery: after-start hold/fees, full inbound
-custody, refunds and missing-part recovery; broader integration failure tests and production dependency assembly; six GUI
-workflows; full synthetic dataset, original PNG assets, provenance and evidence.
+custody, refunds and missing-part recovery; broader integration failure tests and production dependency assembly;
+complete GUI variants; full synthetic dataset, original PNG assets, provenance and evidence.

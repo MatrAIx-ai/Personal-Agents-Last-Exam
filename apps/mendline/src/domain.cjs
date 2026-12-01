@@ -110,6 +110,7 @@ function issue(ctx, data, j, specId) {
   stamp(ctx, j, 'assessment_issued', {assessment_spec_id:spec.id, quote_generation:j.quote_generation});
 }
 function handleTool(ctx, data, name, args) {
+  if(name==='mendline.jobs.list')return {data,result:{jobs:copy(data.jobs),virtual_now:ctx.virtual_now}};
   if(name==='mendline.outbound.list')return {data,result:{source:{account_id:data.account_id,person_id:data.owner_person_id},notices:copy(data.jobs.flatMap(j=>j.notifications||[]).filter(n=>args.include_delivered||!n.delivery))}};
   if (name === 'mendline.item.list') return {data, result:{items:copy(data.items)}};
   if (name === 'mendline.item.get') return {data, result:{item:copy(item(data,args.item_id))}};

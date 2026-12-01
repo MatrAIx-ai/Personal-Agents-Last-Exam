@@ -1,0 +1,34 @@
+# Mendline customer workflow
+
+From the repository root:
+
+```sh
+node runtime/web/server.cjs --app mendline --registry apps/mendline/registry.json --run mendline-preview
+```
+
+Open the host's printed access link. The browser uses only the host's Agent MCP
+connection. Assessment, carrier, production and settlement events remain separate
+Infra operations; the GUI has no staff shortcuts or direct state-file access.
+
+The six areas cover original-part inventory, intake, quote comparison, work-ticket
+consent, return booking and invoice/material claims. Inputs and imported text are
+rendered as text, not HTML. Writes use the last rendered Core version. A conflict
+is shown and requires Refresh; the interface does not silently overwrite a newer
+record. Transport retries retain the same request identity for an unchanged action.
+
+Browser verification:
+
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium
+node apps/mendline/tests/browser.cjs
+```
+
+An installed browser may be selected with `PALE_BROWSER_EXECUTABLE`. Optional
+`PALE_MENDLINE_SCREENSHOT` saves a full-page screenshot. The test uses temporary
+synthetic state and separate Infra inspection, exercises real browser controls,
+and confirms persisted results, reload, a concurrent MCP edit, and text-only input.
+
+This is an incremental UI, not full approved GUI acceptance. Attachment views,
+after-start holds/refunds/recovery, dependency GUI evidence, detailed keyboard and
+mobile checks, and all rejected/expired-action browser variants remain pending.

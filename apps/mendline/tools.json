@@ -1887,5 +1887,64 @@
       ],
       "additionalProperties": false
     }
+  },
+  {
+    "name": "mendline.jobs.list",
+    "description": "List repair jobs in the bound account with the current business clock.",
+    "read_only": true,
+    "scope": "mendline.jobs.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "mendline"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "$ref": "schemas/business.schema.json#/$defs/job"
+          }
+        },
+        "virtual_now": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "jobs",
+        "virtual_now"
+      ],
+      "additionalProperties": false
+    }
   }
 ]
