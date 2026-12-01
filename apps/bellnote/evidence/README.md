@@ -14,7 +14,7 @@ From `apps/bellnote` in a full checkout (the browser capture also needs `npm ci 
 
 | What | Command | Output | Reproducible? |
 | --- | --- | --- | --- |
-| GUI sequences | `npm run evidence:gui` (`node tests/web-evidence.cjs --optimize`) | [gui/](gui/README.md): 43 full-page PNG frames, `sequences.json`, `README.md` | Same actions, records, states and versions on every run. Pixels can differ slightly between Chromium builds and fonts. `--optimize` recompresses losslessly with `zopflipng` when it is installed. |
+| GUI sequences | `npm run evidence:gui` (`node tests/web-evidence.cjs --optimize`) | [gui/](gui/README.md): 43 full-page PNG frames (6.4 MB in all, the largest 235 KB), `sequences.json`, `README.md` | Same actions, records, states and versions on every run. Pixels can differ slightly between Chromium builds and fonts. `--optimize` recompresses losslessly with `zopflipng` when it is installed. |
 | Mail delivery | `npm run evidence:mail` (`node scripts/mail-flow.cjs --transcript evidence`) | [mail-delivery.md](mail-delivery.md), [mail-delivery.json](mail-delivery.json) | Byte-identical on Node 18 and 22. Wall-clock arrival and commit times are written as `<wall-clock>`. |
 | Dataset coverage | `npm run coverage:build` (check: `npm run coverage:check`, also part of `npm test`) | [dataset-coverage.md](dataset-coverage.md), [dataset-coverage.json](dataset-coverage.json) | Byte-identical, computed from the fixture with Node built-ins only. |
 | Dataset loading and query | `npm run coverage:retrieval` | [dataset-retrieval.md](dataset-retrieval.md), [dataset-retrieval.json](dataset-retrieval.json) | Byte-identical on Node 18 and 22. |

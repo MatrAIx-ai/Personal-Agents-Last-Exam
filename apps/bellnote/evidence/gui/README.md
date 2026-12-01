@@ -4,7 +4,7 @@ Captured by `node tests/web-evidence.cjs --optimize` (`npm run evidence:gui`) on
 
 Each write is confirmed by a separate Agent MCP client on the same run ("MCP" column: tool, record, state, Core version `{epoch, revision}`), and each workflow's outcome is checked again after a page reload. "Browser test" names the check in `tests/web-browser.cjs` that covers the same path. Frames are numbered in the order they were taken.
 
-Delivered App commit: `ef8e54beb2a6586cd6889abec233d14683eb59c0` (the checkout the frames were captured from; the App files digest above identifies the page, controller, tools, fixture and `src/`).
+Delivered App commit: `a61c38958bf3542df96cd2c68defd36201cdaece` (the checkout the frames were captured from; the App files digest above identifies the page, controller, tools, fixture and `src/`).
 
 | Frame | Workflow / step | Action | Expected | Observed | MCP confirmation | Reload | Browser test |
 | --- | --- | --- | --- | --- | --- | --- | --- |
