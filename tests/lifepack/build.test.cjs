@@ -306,3 +306,14 @@ test('task-local App source bytes remain covered by the LifePack file manifest',
   assert.equal(fs.existsSync(out), false);
 });
 
+test('task-local App copies exclude ignored development directories', (t) => {
+  const { root, task, out } = fixture(t);
+  const added = addTaskApp(root, task);
+  const ignored = path.join(added.packageDir, 'node_modules', 'unused-package');
+  fs.mkdirSync(ignored, { recursive: true });
+  fs.writeFileSync(path.join(ignored, 'index.cjs'), 'module.exports = {};\n');
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(fs.existsSync(path.join(out, 'environment/pale/task-apps/task-notes/node_modules')), false);
+});
+

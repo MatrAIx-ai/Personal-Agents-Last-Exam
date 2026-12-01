@@ -284,7 +284,7 @@ function build(task, sessions, opts, integrity) {
         throw new Error(`task App ${app.app_id} package identity/version changed after planning`);
       }
       const relative = `task-apps/${app.app_id}`;
-      copyDir(source, path.join(out, 'environment/pale', relative));
+      copyDir(source, path.join(out, 'environment/pale', relative), junk);
       const entry = { app_id: app.app_id, version: app.version, path: relative };
       registry.apps.push(entry);
       registered.set(app.app_id, entry);
