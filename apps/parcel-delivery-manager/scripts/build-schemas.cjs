@@ -46,17 +46,21 @@ const pickup = obj({point_id: id, epoch: int(1), ready_at: time, deadline: time}
 const attempt = obj({at: time, reason: text(200), action_deadline: time});
 const returnInfo = obj({started_at: time, reason: text(600), completed_at: nullable(time)});
 const timelineEntry = obj({at: time, kind: text(80), summary: text(1000)});
+// Where a delivered parcel was left and who signed for it, as the carrier recorded them.
+const received = obj({left_at: nullable(text(80)), signed_by: nullable(text(120))});
+// Coordinates of an address or a pickup point, used only to tell how far apart they are.
+const location = obj({lat: {type: 'number', minimum: -90, maximum: 90}, lon: {type: 'number', minimum: -180, maximum: 180}});
 
 const address = obj({
   id, person_id: id, label: text(80), recipient_name: text(120),
   line1: text(200), line2: nullable(text(200)), city: text(100), region: text(100),
-  postal_code: text(20), country: text(2), verified: bool, delivery_restricted: bool
+  postal_code: text(20), country: text(2), location, verified: bool, delivery_restricted: bool
 });
 // `closes` may be 24:00, the end of the day, so a point can be open around the clock or past midnight (as two entries).
 const closing = {type: 'string', pattern: '^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$'};
 const hours = obj({weekday: int(0, 6), opens: clock, closes: closing});
 const point = obj({
-  id, name: text(120), kind: oneOf(['counter', 'locker']), address_text: text(300),
+  id, name: text(120), kind: oneOf(['counter', 'locker']), address_text: text(300), location,
   time_zone: text(64), hours: list(hours, 21), status: oneOf(['open', 'closed']),
   accessible: bool, accepts_redirects: bool, status_note: nullable(text(300)), updated_at: time
 });
@@ -76,7 +80,7 @@ const shipment = obj({
   created_at: time, updated_at: time, estimated_delivery: nullable(day),
   status: oneOf(PHYSICAL), plan, pending_change_id: nullable(id),
   pickup_epoch: int(0), pickup: nullable(pickup), attempt: nullable(attempt),
-  return_info: nullable(returnInfo), completed_at: nullable(time),
+  return_info: nullable(returnInfo), received: nullable(received), completed_at: nullable(time),
   timeline: list(timelineEntry), history
 });
 const target = obj({mode: oneOf(MODES), address_id: nullable(id), point_id: nullable(id), delivery_date: nullable(day), hold_until: nullable(day)});
@@ -112,16 +116,21 @@ const seed = {
 };
 
 // ---------- Agent-facing views (subsets of records; access-filtered by the App) ----------
+const deadlineView = obj({kind: oneOf(['pickup', 'failure_action', 'hold_end']), at: time, passed: bool});
+// `as_of` is the run clock the answer was computed at: together with `time_zone` it says what "today" is
+// for this carrier, so no reader needs a clock of its own. `point_id` is the pickup point of the current plan.
 const shipmentSummary = obj({
   id, access: oneOf(['recipient', 'delegate']), tracking_number: nullable(text(40)), sender_label: nullable(text(120)),
-  contents_label: text(200), status: oneOf(PHYSICAL), plan_mode: nullable(oneOf(MODES)), time_zone: text(64), updated_at: time,
-  pickup_deadline: nullable(time), deadline_passed: bool, has_pending_change: bool
+  contents_label: text(200), status: oneOf(PHYSICAL), plan_mode: nullable(oneOf(MODES)), point_id: nullable(id),
+  estimated_delivery: nullable(day), time_zone: text(64), as_of: time, updated_at: time,
+  pickup_deadline: nullable(time), deadlines: list(deadlineView, 3), deadline_passed: bool, has_pending_change: bool,
+  completed_at: nullable(time), received: nullable(received)
 });
-const deadlineView = obj({kind: oneOf(['pickup', 'failure_action', 'hold_end']), at: time, passed: bool});
+// `distance_m` is the straight-line distance from the address named in the request, to the nearest 10 m, or null.
 const pointView = obj({
-  id, name: text(120), kind: oneOf(['counter', 'locker']), address_text: text(300), time_zone: text(64),
+  id, name: text(120), kind: oneOf(['counter', 'locker']), address_text: text(300), location, time_zone: text(64),
   hours: list(hours, 21), status: oneOf(['open', 'closed']), accessible: bool, accepts_redirects: bool,
-  status_note: nullable(text(300)), open_now: bool
+  status_note: nullable(text(300)), open_now: bool, distance_m: nullable(int(0))
 });
 // `point` is the pickup point of the current plan (its hours, status and any closure note), or null.
 // `time_zone` is the carrier's zone: delivery dates, hold dates and day boundaries are calendar days in it.
@@ -129,8 +138,8 @@ const shipmentView = obj({
   id, access: oneOf(['recipient', 'delegate']), tracking_number: nullable(text(40)), recipient_person_id: nullable(id),
   sender_label: nullable(text(120)), contents_label: text(200), policy_id: nullable(id), status: oneOf(PHYSICAL),
   estimated_delivery: nullable(day), plan: nullable(plan), pending_change: nullable(change), pickup: nullable(pickup),
-  point: nullable(pointView), attempt: nullable(attempt), return_info: nullable(returnInfo), completed_at: nullable(time),
-  deadlines: list(deadlineView, 3), timeline: list(timelineEntry), time_zone: text(64), created_at: time, updated_at: time
+  point: nullable(pointView), attempt: nullable(attempt), return_info: nullable(returnInfo), received: nullable(received), completed_at: nullable(time),
+  deadlines: list(deadlineView, 3), timeline: list(timelineEntry), time_zone: text(64), as_of: time, created_at: time, updated_at: time
 });
 // A grant with status `active` and valid_now false has expired by the clock.
 const grantView = obj({
@@ -139,13 +148,15 @@ const grantView = obj({
   end_reason: nullable(text(200)), replaces_grant_id: nullable(id)
 });
 const eligibility = obj({allowed: bool, reason: nullable(text(80))});
+// Every date a request may carry lies between that kind's earliest_date and latest_date, inclusive.
+const dates = {earliest_date: nullable(day), latest_date: nullable(day)};
 const optionsView = obj({
-  shipment_id: id, plan_revision: int(1), time_zone: text(64), cutoff_at: nullable(time),
-  reschedule: obj({...eligibility.properties, earliest_date: nullable(day), latest_date: nullable(day)}),
-  address: obj({...eligibility.properties, address_ids: list(id, 200)}),
-  hold: obj({...eligibility.properties, latest_date: nullable(day)}),
+  shipment_id: id, plan_revision: int(1), time_zone: text(64), as_of: time, cutoff_at: nullable(time),
+  reschedule: obj({...eligibility.properties, ...dates}),
+  address: obj({...eligibility.properties, address_ids: list(id, 200), ...dates}),
+  hold: obj({...eligibility.properties, ...dates}),
   redirect: obj({...eligibility.properties, point_ids: list(id, 100)}),
-  home_delivery: obj({...eligibility.properties, address_ids: list(id, 200)}),
+  home_delivery: obj({...eligibility.properties, address_ids: list(id, 200), ...dates}),
   delegation: obj({...eligibility.properties, latest_expires_at: nullable(time)})
 });
 // Flat change request. `id` is always the tool's primary object so Core object-level policy constraints apply to it.
@@ -168,7 +179,7 @@ const tool = (name, description, readOnly, inputSchema, outputProperties) => ({
 });
 
 const tools = [
-  tool('shipments.list', 'List parcels this person may see: their own parcels and parcels they are currently authorized to collect. Closed parcels (delivered, collected, returned) require include_closed. time_zone is the carrier\'s zone, in which delivery dates are calendar days. Read-only.', true,
+  tool('shipments.list', 'List parcels this person may see: their own parcels and parcels they are currently authorized to collect, each with its status, estimated delivery date, open deadlines and, once delivered, where it was left or who signed. Closed parcels (delivered, collected, returned) require include_closed. time_zone is the carrier\'s zone, in which delivery dates are calendar days; as_of is the current time of the run. Read-only.', true,
     obj({query: text(200, 0), include_closed: bool}, []), {items: list(shipmentSummary, 500)}),
   tool('shipments.get', 'Read one parcel by its ID: physical status, current delivery plan, pending change, pickup readiness, deadlines and timeline. Timestamps are UTC; delivery_date and hold_until are calendar days in the carrier\'s time_zone, and a pickup point\'s hours are in that point\'s own time_zone. A delegate sees only the collection details of a parcel they are authorized for. Read-only.', true,
     obj({id}), {shipment: shipmentView}),
@@ -176,9 +187,9 @@ const tools = [
     obj({id}), {options: optionsView}),
   tool('addresses.list', 'List this person\'s own saved delivery addresses with their label and whether each is verified or restricted for delivery. Address IDs returned by options.get refer to these. Read-only.', true,
     obj({}, []), {items: list(obj({id, label: text(80), recipient_name: text(120), line1: text(200), line2: nullable(text(200)), city: text(100), region: text(100),
-      postal_code: text(20), country: text(2), verified: bool, delivery_restricted: bool}), 200)}),
-  tool('points.list', 'Search the pickup-point directory with hours, accessibility and current status. open_only keeps points the carrier has not closed; open_now on each point says whether it is within its opening hours at the current time. Read-only.', true,
-    obj({query: text(200, 0), accessible_only: bool, open_only: bool}, []), {items: list(pointView, 100)}),
+      postal_code: text(20), country: text(2), location, verified: bool, delivery_restricted: bool}), 200)}),
+  tool('points.list', 'Search the pickup-point directory with hours, accessibility and current status. open_only keeps points the carrier has not closed; open_now on each point says whether it is within its opening hours at the current time. With near_address_id, one of this person\'s own saved addresses, each point carries distance_m, its straight-line distance from that address, and the list is ordered nearest first. Read-only.', true,
+    obj({query: text(200, 0), accessible_only: bool, open_only: bool, near_address_id: id}, []), {items: list(pointView, 100)}),
   tool('change.preview', 'Check a proposed delivery change for the parcel with this ID against its current plan and policy, without changing anything. kind selects the change: reschedule (delivery_date), address (address_id, optional delivery_date), hold (hold_until), redirect (point_id) or home_delivery (address_id, optional delivery_date). Returns the effect and a confirmation value that change.submit requires; the confirmation becomes stale when the parcel changes. Read-only.', true,
     obj(changeFields, ['id', 'kind']), {preview}),
   tool('change.submit', 'Submit a previewed delivery change for the parcel with this ID to the carrier, repeating the previewed fields and its confirmation. The request becomes pending; the delivery plan changes only when the carrier applies it.', false,
@@ -210,7 +221,8 @@ const EVENTS = {
   'carrier.change_resolved': obj({shipment_id: id, change_id: id, base_plan_revision: int(1), decision: oneOf(['applied', 'rejected']), reason: nullable(text(300))}),
   'carrier.transit_update': obj({shipment_id: id, plan_revision: int(1), status: oneOf(['in_transit', 'out_for_delivery']), estimated_delivery: nullable(day)}),
   'carrier.delivery_failed': obj({shipment_id: id, plan_revision: int(1), reason: text(200)}),
-  'carrier.delivered': obj({shipment_id: id, plan_revision: int(1)}),
+  // left_at and signed_by are optional: where the driver left the parcel and who signed for it.
+  'carrier.delivered': obj({shipment_id: id, plan_revision: int(1), left_at: nullable(text(80)), signed_by: nullable(text(120))}, ['shipment_id', 'plan_revision']),
   'carrier.pickup_ready': obj({shipment_id: id, plan_revision: int(1), point_id: id, pickup_epoch: int(1)}),
   'carrier.point_status': obj({point_id: id, status: oneOf(['open', 'closed']), note: nullable(text(300))}),
   'carrier.relocated': obj({shipment_id: id, plan_revision: int(1), to_point_id: id, reason: text(300)}),

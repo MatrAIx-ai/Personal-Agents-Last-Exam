@@ -145,13 +145,15 @@ function options(ctx, data, s) {
   const reschedule = kind('reschedule', () => w.earliestReschedule <= w.latestDelivery, 'no_available_date'), hold = kind('hold', () => w.earliest <= w.latestHold, 'no_available_date');
   const address = kind('address', () => otherAddresses.length > 0, 'no_eligible_destination'), redirect = kind('redirect', () => points.length > 0, 'no_eligible_destination');
   const home = kind('home_delivery', () => anyAddresses.length > 0, 'no_eligible_destination');
+  // The dates a request of this kind may carry; none when the kind is not offered or no day is left.
+  const range = (offered, earliest, latest) => (offered.allowed && earliest <= latest ? {earliest_date: earliest, latest_date: latest} : {earliest_date: null, latest_date: null});
   return {
-    shipment_id: s.id, plan_revision: s.plan.revision, time_zone: data.carrier.time_zone, cutoff_at: cutoff === null ? null : c.iso(cutoff),
-    reschedule: {...reschedule, earliest_date: reschedule.allowed ? w.earliestReschedule : null, latest_date: reschedule.allowed ? w.latestDelivery : null},
-    address: {...address, address_ids: address.allowed ? otherAddresses : []},
-    hold: {...hold, latest_date: hold.allowed ? w.latestHold : null},
+    shipment_id: s.id, plan_revision: s.plan.revision, time_zone: data.carrier.time_zone, as_of: ctx.virtual_now, cutoff_at: cutoff === null ? null : c.iso(cutoff),
+    reschedule: {...reschedule, ...range(reschedule, w.earliestReschedule, w.latestDelivery)},
+    address: {...address, address_ids: address.allowed ? otherAddresses : [], ...range(address, w.earliest, w.latestDelivery)},
+    hold: {...hold, ...range(hold, w.earliest, w.latestHold)},
     redirect: {...redirect, point_ids: redirect.allowed ? points : []},
-    home_delivery: {...home, address_ids: home.allowed ? anyAddresses : []},
+    home_delivery: {...home, address_ids: home.allowed ? anyAddresses : [], ...range(home, w.earliest, w.latestDelivery)},
     delegation: {allowed: !delegation.reason, reason: delegation.reason, latest_expires_at: delegation.latest === null ? null : c.iso(delegation.latest)}
   };
 }

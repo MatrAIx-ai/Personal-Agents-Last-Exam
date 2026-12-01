@@ -35,11 +35,15 @@ const READS = {
   'addresses.list'(ctx, data) {
     return {items: data.addresses.filter(a => a.person_id === data.owner_person_id).map(({person_id, ...address}) => copy(address))};
   },
+  // Distances are measured only from one of the acting person's own addresses, nearest first.
   'points.list'(ctx, data, args) {
     const query = (args.query || '').toLocaleLowerCase();
-    const items = data.pickup_points.map(p => v.pointView(ctx, p))
+    const from = 'near_address_id' in args ? data.addresses.find(a => a.id === args.near_address_id && a.person_id === data.owner_person_id) : null;
+    if (from === undefined) fail('not_found', 'Address does not exist in this account.');
+    const items = data.pickup_points.map(p => v.pointView(ctx, p, from))
       .filter(p => (!args.accessible_only || p.accessible) && (!args.open_only || p.status === 'open'))
       .filter(p => !query || [p.id, p.name, p.address_text, p.kind].join(' ').toLocaleLowerCase().includes(query));
+    if (from) items.sort((a, b) => a.distance_m - b.distance_m || a.id.localeCompare(b.id));
     return {items};
   },
   'changes.list'(ctx, data, args) {

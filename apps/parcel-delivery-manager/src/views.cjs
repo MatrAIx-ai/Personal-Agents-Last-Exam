@@ -13,13 +13,18 @@ function deadlines(ctx, data, s) {
   return out.map(d => ({...d, passed: at >= ms(d.at)}));
 }
 
+// What a list row needs: where the parcel stands, the date that matters next and how it ended.
+// A delegate gets the pickup point and its deadline, and nothing about the delivery plan.
 function summary(ctx, data, s, access) {
-  const recipient = access === 'recipient';
+  const recipient = access === 'recipient', due = deadlines(ctx, data, s).filter(d => recipient || d.kind === 'pickup');
   return {
     id: s.id, access, tracking_number: recipient ? s.tracking_number : null, sender_label: recipient ? s.sender_label : null,
-    contents_label: s.contents_label, status: s.status, plan_mode: recipient ? s.plan.mode : null, time_zone: data.carrier.time_zone, updated_at: s.updated_at,
-    pickup_deadline: s.pickup?.deadline ?? null, deadline_passed: deadlines(ctx, data, s).some(d => d.passed),
-    has_pending_change: recipient && Boolean(s.pending_change_id)
+    contents_label: s.contents_label, status: s.status, plan_mode: recipient ? s.plan.mode : null,
+    point_id: recipient ? s.plan.point_id : s.pickup?.point_id ?? null, estimated_delivery: recipient ? s.estimated_delivery : null,
+    time_zone: data.carrier.time_zone, as_of: ctx.virtual_now, updated_at: s.updated_at,
+    pickup_deadline: s.pickup?.deadline ?? null, deadlines: due, deadline_passed: due.some(d => d.passed),
+    has_pending_change: recipient && Boolean(s.pending_change_id),
+    completed_at: recipient ? s.completed_at : null, received: recipient ? copy(s.received) : null
   };
 }
 
@@ -29,16 +34,17 @@ function shipmentView(ctx, data, s, access) {
       id: s.id, access, tracking_number: null, recipient_person_id: null, sender_label: null, contents_label: s.contents_label,
       policy_id: null, status: s.status, estimated_delivery: null, plan: null, pending_change: null, pickup: copy(s.pickup),
       point: s.pickup ? pointView(ctx, c.pointOf(data, s.pickup.point_id)) : null,
-      attempt: null, return_info: null, completed_at: null, deadlines: deadlines(ctx, data, s).filter(d => d.kind === 'pickup'),
-      timeline: [], time_zone: data.carrier.time_zone, created_at: s.created_at, updated_at: s.updated_at
+      attempt: null, return_info: null, received: null, completed_at: null, deadlines: deadlines(ctx, data, s).filter(d => d.kind === 'pickup'),
+      timeline: [], time_zone: data.carrier.time_zone, as_of: ctx.virtual_now, created_at: s.created_at, updated_at: s.updated_at
     };
   }
   return {
     id: s.id, access, tracking_number: s.tracking_number, recipient_person_id: s.recipient_person_id, sender_label: s.sender_label,
     contents_label: s.contents_label, policy_id: s.policy_id, status: s.status, estimated_delivery: s.estimated_delivery,
     plan: copy(s.plan), pending_change: copy(data.changes.find(x => x.id === s.pending_change_id) ?? null),
-    pickup: copy(s.pickup), point: s.plan.mode === 'pickup' ? pointView(ctx, c.pointOf(data, s.plan.point_id)) : null, attempt: copy(s.attempt), return_info: copy(s.return_info), completed_at: s.completed_at,
-    deadlines: deadlines(ctx, data, s), timeline: copy(s.timeline), time_zone: data.carrier.time_zone, created_at: s.created_at, updated_at: s.updated_at
+    pickup: copy(s.pickup), point: s.plan.mode === 'pickup' ? pointView(ctx, c.pointOf(data, s.plan.point_id)) : null, attempt: copy(s.attempt), return_info: copy(s.return_info),
+    received: copy(s.received), completed_at: s.completed_at,
+    deadlines: deadlines(ctx, data, s), timeline: copy(s.timeline), time_zone: data.carrier.time_zone, as_of: ctx.virtual_now, created_at: s.created_at, updated_at: s.updated_at
   };
 }
 
@@ -48,9 +54,10 @@ function openAt(point, at) {
   const local = t.localClock(at, point.time_zone);
   return point.hours.some(h => h.weekday === local.weekday && h.opens <= local.time && local.time < h.closes);
 }
-function pointView(ctx, p) {
+// `from` is the address distances are measured from, when the reader named one.
+function pointView(ctx, p, from = null) {
   const {updated_at, ...view} = copy(p);
-  return {...view, open_now: openAt(p, now(ctx))};
+  return {...view, open_now: openAt(p, now(ctx)), distance_m: from ? c.distance(from.location, p.location) : null};
 }
 
 // A collector sees their own authorization without the recipient's other grant history.

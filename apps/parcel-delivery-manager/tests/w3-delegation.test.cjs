@@ -71,7 +71,7 @@ test('W3 a grant gives the collector one parcel\'s pickup details and their own 
   const d = actAs(f, 'person-alex'), before = d.data;
   assert.deepEqual(d.call('shipments.list').items.map(x => [x.id, x.access, x.tracking_number, x.sender_label, x.plan_mode, x.has_pending_change]),
     [['S002', 'delegate', null, null, null, false]]);
-  assert.equal(d.call('shipments.list', {query: 'NL4471200027'}).items.length, 0, 'A tracking number finds nothing');
+  assert.equal(d.call('shipments.list', {query: 'NL8616172197'}).items.length, 0, 'A tracking number finds nothing');
   const s = get(d, 'S002');
   assert.deepEqual([s.access, s.plan, s.recipient_person_id, s.tracking_number, s.sender_label, s.policy_id, s.pending_change, s.timeline],
     ['delegate', null, null, null, null, null, null, []]);
@@ -83,7 +83,7 @@ test('W3 a grant gives the collector one parcel\'s pickup details and their own 
   assert.deepEqual(d.call('grants.list').items.map(g => [g.id, g.valid_now, g.replaces_grant_id]), [['G001', true, null]]);
   const notices = d.call('notices.list').items;
   assert.deepEqual(notices.map(n => n.type), ['collection_authorized']);
-  assert.doesNotMatch(JSON.stringify(notices) + JSON.stringify(s), /418 Larchmere Row|Foundry Lane|Brightleaf|NL4471200027|addr-maya/, 'No address, sender or tracking number reaches the collector');
+  assert.doesNotMatch(JSON.stringify(notices) + JSON.stringify(s), /418 Larchmere Row|Foundry Lane|Brightleaf|NL8616172197|addr-maya/, 'No address, sender or tracking number reaches the collector');
   // The collector cannot change the parcel, see other parcels or pass the right on.
   for (const call of [
     () => d.call('options.get', {id: 'S002'}),
@@ -106,10 +106,10 @@ test('W3 knowing a tracking number or being a saved collector grants no access',
   for (const person of ['person-alex', 'person-sam']) {
     const f = actAs(fixture(), person);
     assert.equal(f.call('shipments.list', {include_closed: true}).items.length, 0);
-    assert.equal(f.call('shipments.list', {query: 'NL4471200027'}).items.length, 0);
+    assert.equal(f.call('shipments.list', {query: 'NL8616172197'}).items.length, 0);
     assert.equal(f.call('grants.list').items.length, 0);
     assert.equal(f.call('notices.list').items.length, 0);
-    for (const id of ['S002', 'NL4471200027', 'S999']) {
+    for (const id of ['S002', 'NL8616172197', 'S999']) {
       rejects(f, () => f.call('shipments.get', {id}), 'not_found');
       rejects(f, () => f.call('pass.get', {id}), 'not_found');
     }

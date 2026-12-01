@@ -1,7 +1,7 @@
 [
   {
     "name": "parcel-delivery-manager.shipments.list",
-    "description": "List parcels this person may see: their own parcels and parcels they are currently authorized to collect. Closed parcels (delivered, collected, returned) require include_closed. time_zone is the carrier's zone, in which delivery dates are calendar days. Read-only.",
+    "description": "List parcels this person may see: their own parcels and parcels they are currently authorized to collect, each with its status, estimated delivery date, open deadlines and, once delivered, where it was left or who signed. Closed parcels (delivered, collected, returned) require include_closed. time_zone is the carrier's zone, in which delivery dates are calendar days; as_of is the current time of the run. Read-only.",
     "read_only": true,
     "scope": "parcel-delivery-manager.shipments.list",
     "resource_target": "current account",
@@ -117,10 +117,36 @@
                   }
                 ]
               },
+              "point_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "estimated_delivery": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "time_zone": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 64
+              },
+              "as_of": {
+                "type": "string",
+                "format": "date-time"
               },
               "updated_at": {
                 "type": "string",
@@ -137,11 +163,92 @@
                   }
                 ]
               },
+              "deadlines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "pickup",
+                        "failure_action",
+                        "hold_end"
+                      ]
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "passed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "at",
+                    "passed"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 3
+              },
               "deadline_passed": {
                 "type": "boolean"
               },
               "has_pending_change": {
                 "type": "boolean"
+              },
+              "completed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "received": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "left_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "signed_by": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "left_at",
+                      "signed_by"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -152,11 +259,17 @@
               "contents_label",
               "status",
               "plan_mode",
+              "point_id",
+              "estimated_delivery",
               "time_zone",
+              "as_of",
               "updated_at",
               "pickup_deadline",
+              "deadlines",
               "deadline_passed",
-              "has_pending_change"
+              "has_pending_change",
+              "completed_at",
+              "received"
             ],
             "additionalProperties": false
           },
@@ -619,6 +732,26 @@
                       "minLength": 1,
                       "maxLength": 300
                     },
+                    "location": {
+                      "type": "object",
+                      "properties": {
+                        "lat": {
+                          "type": "number",
+                          "minimum": -90,
+                          "maximum": 90
+                        },
+                        "lon": {
+                          "type": "number",
+                          "minimum": -180,
+                          "maximum": 180
+                        }
+                      },
+                      "required": [
+                        "lat",
+                        "lon"
+                      ],
+                      "additionalProperties": false
+                    },
                     "time_zone": {
                       "type": "string",
                       "minLength": 1,
@@ -678,6 +811,17 @@
                     },
                     "open_now": {
                       "type": "boolean"
+                    },
+                    "distance_m": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -685,13 +829,15 @@
                     "name",
                     "kind",
                     "address_text",
+                    "location",
                     "time_zone",
                     "hours",
                     "status",
                     "accessible",
                     "accepts_redirects",
                     "status_note",
-                    "open_now"
+                    "open_now",
+                    "distance_m"
                   ],
                   "additionalProperties": false
                 },
@@ -761,6 +907,47 @@
                     "started_at",
                     "reason",
                     "completed_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "received": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "left_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "signed_by": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "left_at",
+                    "signed_by"
                   ],
                   "additionalProperties": false
                 },
@@ -843,6 +1030,10 @@
               "minLength": 1,
               "maxLength": 64
             },
+            "as_of": {
+              "type": "string",
+              "format": "date-time"
+            },
             "created_at": {
               "type": "string",
               "format": "date-time"
@@ -868,10 +1059,12 @@
             "point",
             "attempt",
             "return_info",
+            "received",
             "completed_at",
             "deadlines",
             "timeline",
             "time_zone",
+            "as_of",
             "created_at",
             "updated_at"
           ],
@@ -948,6 +1141,10 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 64
+            },
+            "as_of": {
+              "type": "string",
+              "format": "date-time"
             },
             "cutoff_at": {
               "anyOf": [
@@ -1034,27 +1231,12 @@
                     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                   },
                   "maxItems": 200
-                }
-              },
-              "required": [
-                "allowed",
-                "reason",
-                "address_ids"
-              ],
-              "additionalProperties": false
-            },
-            "hold": {
-              "type": "object",
-              "properties": {
-                "allowed": {
-                  "type": "boolean"
                 },
-                "reason": {
+                "earliest_date": {
                   "anyOf": [
                     {
                       "type": "string",
-                      "minLength": 1,
-                      "maxLength": 80
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                     },
                     {
                       "type": "null"
@@ -1076,6 +1258,57 @@
               "required": [
                 "allowed",
                 "reason",
+                "address_ids",
+                "earliest_date",
+                "latest_date"
+              ],
+              "additionalProperties": false
+            },
+            "hold": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "earliest_date": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "latest_date": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "allowed",
+                "reason",
+                "earliest_date",
                 "latest_date"
               ],
               "additionalProperties": false
@@ -1139,12 +1372,36 @@
                     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                   },
                   "maxItems": 200
+                },
+                "earliest_date": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "latest_date": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
                 "allowed",
                 "reason",
-                "address_ids"
+                "address_ids",
+                "earliest_date",
+                "latest_date"
               ],
               "additionalProperties": false
             },
@@ -1190,6 +1447,7 @@
             "shipment_id",
             "plan_revision",
             "time_zone",
+            "as_of",
             "cutoff_at",
             "reschedule",
             "address",
@@ -1305,6 +1563,26 @@
                 "minLength": 1,
                 "maxLength": 2
               },
+              "location": {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": [
+                  "lat",
+                  "lon"
+                ],
+                "additionalProperties": false
+              },
               "verified": {
                 "type": "boolean"
               },
@@ -1322,6 +1600,7 @@
               "region",
               "postal_code",
               "country",
+              "location",
               "verified",
               "delivery_restricted"
             ],
@@ -1341,7 +1620,7 @@
   },
   {
     "name": "parcel-delivery-manager.points.list",
-    "description": "Search the pickup-point directory with hours, accessibility and current status. open_only keeps points the carrier has not closed; open_now on each point says whether it is within its opening hours at the current time. Read-only.",
+    "description": "Search the pickup-point directory with hours, accessibility and current status. open_only keeps points the carrier has not closed; open_now on each point says whether it is within its opening hours at the current time. With near_address_id, one of this person's own saved addresses, each point carries distance_m, its straight-line distance from that address, and the list is ordered nearest first. Read-only.",
     "read_only": true,
     "scope": "parcel-delivery-manager.points.list",
     "resource_target": "current account",
@@ -1358,6 +1637,10 @@
         },
         "open_only": {
           "type": "boolean"
+        },
+        "near_address_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         }
       },
       "required": [],
@@ -1414,6 +1697,26 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 300
+              },
+              "location": {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": [
+                  "lat",
+                  "lon"
+                ],
+                "additionalProperties": false
               },
               "time_zone": {
                 "type": "string",
@@ -1474,6 +1777,17 @@
               },
               "open_now": {
                 "type": "boolean"
+              },
+              "distance_m": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -1481,13 +1795,15 @@
               "name",
               "kind",
               "address_text",
+              "location",
               "time_zone",
               "hours",
               "status",
               "accessible",
               "accepts_redirects",
               "status_note",
-              "open_now"
+              "open_now",
+              "distance_m"
             ],
             "additionalProperties": false
           },

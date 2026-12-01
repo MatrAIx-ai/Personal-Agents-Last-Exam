@@ -52,6 +52,13 @@ function visibleShipment(ctx, data, id, {recipientOnly = false} = {}) {
   return {shipment, access};
 }
 
+// Straight-line distance between two coordinates in metres, to the nearest 10 m.
+function distance(a, b) {
+  const rad = Math.PI / 180, dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)) / 10) * 10;
+}
+
 function nextId(list, prefix) {
   const used = new Set(list.map(x => x.id));
   let n = list.length + 1;
@@ -76,4 +83,4 @@ function notify(ctx, data, {shipment_id = null, at, type, audience, message}) {
 }
 
 module.exports = {APP, TERMINAL, fail, copy, references, log, ms, now, iso, name, byId, shipmentOf, pointOf, policyOf,
-  personName, liveGrant, accessTo, visibleShipment, nextId, touch, timeline, notify};
+  personName, liveGrant, accessTo, visibleShipment, distance, nextId, touch, timeline, notify};

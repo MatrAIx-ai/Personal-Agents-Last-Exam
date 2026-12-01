@@ -130,8 +130,11 @@ const HANDLERS = {
     closePending(data, s, at, 'delivered', 'The parcel was delivered before the carrier decided this request.');
     s.status = 'delivered';
     s.completed_at = at;
-    c.timeline(s, at, 'delivered', 'Delivered to ' + c.byId(data.addresses, s.plan.address_id, 'Address').label + '.');
-    toRecipient(ctx, data, s, at, 'delivered', label(s) + ' was delivered.');
+    // Where it was left and who signed, as far as the carrier says.
+    s.received = {left_at: p.left_at ?? null, signed_by: p.signed_by ?? null};
+    const how = (s.received.left_at ? ' Left at: ' + s.received.left_at + '.' : '') + (s.received.signed_by ? ' Signed for by ' + s.received.signed_by + '.' : '');
+    c.timeline(s, at, 'delivered', 'Delivered to ' + c.byId(data.addresses, s.plan.address_id, 'Address').label + '.' + how);
+    toRecipient(ctx, data, s, at, 'delivered', label(s) + ' was delivered.' + how);
   },
 
   // Arrival at the planned point starts the next pickup epoch and its deadline exactly once.

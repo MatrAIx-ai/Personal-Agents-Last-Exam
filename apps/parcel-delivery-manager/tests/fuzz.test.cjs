@@ -110,7 +110,7 @@ function world(seedId, rng) {
       const home = data.addresses.find(a => a.person_id === recipient && a.verified && !a.delivery_restricted), delivery = day(now + rng.int(2, 5) * 24 * HOUR);
       data.shipments.push({id, tracking_number: 'NLFUZZ' + id, recipient_person_id: recipient, sender_label: 'Fuzz Sender', contents_label: 'Fuzz parcel ' + id, policy_id: rng.pick(data.policies).id,
         created_at: at, updated_at: at, estimated_delivery: delivery, status: 'in_transit', plan: {revision: 1, mode: 'home', address_id: home.id, point_id: null, delivery_date: delivery, hold_until: null},
-        pending_change_id: null, pickup_epoch: 0, pickup: null, attempt: null, return_info: null, completed_at: null,
+        pending_change_id: null, pickup_epoch: 0, pickup: null, attempt: null, return_info: null, received: null, completed_at: null,
         timeline: [{at, kind: 'label_created', summary: 'Shipping label created by the sender.'}], history: [{at, action: 'created'}]});
       log.push('ship ' + id + ' for ' + recipient);
     },

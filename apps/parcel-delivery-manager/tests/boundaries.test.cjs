@@ -15,7 +15,9 @@ const hold = f => decide(f, '2026-03-02T16:00:00Z', 'S001', submit(f, 'S001', {k
 
 test('date windows include their first and last day and nothing outside', () => {
   const f = fixture(), o = options(f, 'S001');
-  assert.deepEqual([o.reschedule.earliest_date, o.reschedule.latest_date, o.hold.latest_date], ['2026-03-05', '2026-03-09', '2026-03-09']);
+  assert.deepEqual([o.reschedule.earliest_date, o.reschedule.latest_date, o.hold.earliest_date, o.hold.latest_date], ['2026-03-05', '2026-03-09', '2026-03-03', '2026-03-09']);
+  // An address change may name a day too: from tomorrow to the same last day as a date change.
+  assert.deepEqual([o.address.earliest_date, o.address.latest_date, o.as_of], ['2026-03-03', '2026-03-09', '2026-03-02T14:00:00Z']);
   const date = day => reason(f, 'S001', {kind: 'reschedule', delivery_date: day});
   assert.deepEqual([date('2026-03-05'), date('2026-03-09'), date('2026-03-10'), date('2026-03-04')], [null, null, 'date_out_of_range', 'no_change']);
   const until = day => reason(f, 'S001', {kind: 'hold', hold_until: day});
@@ -23,7 +25,13 @@ test('date windows include their first and last day and nothing outside', () => 
   // A one-day window is still a window.
   const tight = fixture({seed: variant(d => { Object.assign(d.policies.find(p => p.id === 'pol-standard'), {max_reschedule_days: 1, max_hold_days: 1}); })});
   const t = options(tight, 'S001');
-  assert.deepEqual([t.reschedule, t.hold], [{allowed: true, reason: null, earliest_date: '2026-03-05', latest_date: '2026-03-05'}, {allowed: true, reason: null, latest_date: '2026-03-03'}]);
+  assert.deepEqual([t.reschedule, t.hold], [{allowed: true, reason: null, earliest_date: '2026-03-05', latest_date: '2026-03-05'}, {allowed: true, reason: null, earliest_date: '2026-03-03', latest_date: '2026-03-03'}]);
+  // With no day left, a change that needs a date is not offered and one that can go without names none.
+  const none = fixture({seed: variant(d => {
+    Object.assign(d.policies.find(p => p.id === 'pol-standard'), {max_reschedule_days: 0});
+    const s = d.shipments.find(x => x.id === 'S001'); s.plan.delivery_date = null; s.estimated_delivery = null;
+  })}), n = options(none, 'S001');
+  assert.deepEqual([n.reschedule.allowed, n.address], [false, {allowed: true, reason: null, address_ids: ['addr-maya-work'], earliest_date: null, latest_date: null}]);
 });
 
 test('bringing a parcel home: who may, to which addresses and on which dates', () => {
@@ -31,7 +39,7 @@ test('bringing a parcel home: who may, to which addresses and on which dates', (
   const signature = fixture();
   assert.equal(options(signature, 'S003').hold.reason, 'not_permitted', 'This profile allows redirects but not holds');
   decide(signature, '2026-03-02T15:00:00Z', 'S003', submit(signature, 'S003', {kind: 'redirect', point_id: 'P03'}), 1);
-  assert.deepEqual(options(signature, 'S003').home_delivery, {allowed: true, reason: null, address_ids: ['addr-maya-home', 'addr-maya-work']});
+  assert.deepEqual(options(signature, 'S003').home_delivery, {allowed: true, reason: null, address_ids: ['addr-maya-home', 'addr-maya-work'], earliest_date: '2026-03-03', latest_date: '2026-03-05'});
   // From a hold it ends the hold, so the hold permission governs it, and the held address is still a choice.
   const noRedirect = fixture({seed: variant(d => { d.policies.find(p => p.id === 'pol-standard').allow_pickup_redirect = false; })});
   hold(noRedirect);
@@ -42,7 +50,7 @@ test('bringing a parcel home: who may, to which addresses and on which dates', (
   assert.deepEqual([home('2026-03-03'), home('2026-03-07'), home('2026-03-08'), home('2026-03-02')], [null, null, 'date_out_of_range', 'date_out_of_range']);
   // With nowhere eligible to deliver, it is not offered.
   const nowhere = fixture({seed: variant(d => { for (const a of d.addresses) if (a.person_id === 'person-maya') a.delivery_restricted = true; })});
-  assert.deepEqual(options(nowhere, 'S002').home_delivery, {allowed: false, reason: 'no_eligible_destination', address_ids: []});
+  assert.deepEqual(options(nowhere, 'S002').home_delivery, {allowed: false, reason: 'no_eligible_destination', address_ids: [], earliest_date: null, latest_date: null});
 });
 
 test('a hold has ended at its first instant, not after it', () => {
@@ -161,7 +169,7 @@ test('a collector sees the pickup deadline and never the recipient\'s pending re
 test('parcel and pickup-point searches match what they should', () => {
   const f = fixture();
   const found = query => f.call('shipments.list', {query}).items.map(s => s.id).sort();
-  assert.deepEqual([found('NL4471200019'), found('brightleaf'), found('GLASSES'), found('at_pickup'), found('S003'), found('nothing-like-this')],
+  assert.deepEqual([found('NL5728083762'), found('brightleaf'), found('GLASSES'), found('at_pickup'), found('S003'), found('nothing-like-this')],
     [['S001'], ['S002'], ['S003'], ['S002'], ['S003'], []]);
   assert.deepEqual(found(''), ['S001', 'S002', 'S003']);
   f.event(ev('point_status', '2026-03-02T15:00:00Z', {point_id: 'P03', status: 'closed', note: null}));

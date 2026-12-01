@@ -228,7 +228,7 @@ const T = name => APP + '.' + name;
     const debug = fs.existsSync(debugFile) ? fs.readFileSync(debugFile, 'utf8') : '';
     check('Host diagnostics record this App\'s steps for committed operations and events', ['change_submitted', 'grant_created', 'grant_revoked', 'event_prepared', 'notice']
       .every(step => debug.includes('"' + APP + '.' + step + '"')));
-    check('Diagnostics hold no pass code, address, name, tracking number or parcel description', !['K7QM-4R2X', alexCode, 'Larchmere', 'Maya Chen', 'Alex Rivera', 'NL4471200019', 'Wool blanket']
+    check('Diagnostics hold no pass code, address, name, tracking number or parcel description', !['K7QM-4R2X', alexCode, 'Larchmere', 'Maya Chen', 'Alex Rivera', 'NL5728083762', 'Wool blanket']
       .some(secret => debug.includes(secret)));
 
     // ---- Task policy can limit a write to one parcel through the standard `id` constraint ----
@@ -260,6 +260,35 @@ const T = name => APP + '.' + name;
     const atDeadline = await apply(take('2026-03-05T16:00:00Z')); // Thursday 11:00 local: the point is open, only the deadline blocks it
     check('Collection exactly at the deadline fails', atDeadline.status === 'invalid_event' && /deadline/.test(atDeadline.message) && (await readyParcel()).status === 'at_pickup');
     check('Collection one second before the deadline succeeds', (await apply(take('2026-03-05T15:59:59Z'))).status === 'committed' && (await readyParcel()).status === 'collected');
+
+    // ---- What a tracking page reads: the run clock, the next date, distances and the delivery receipt ----
+    const trackInfra = await open('infra', 'tracking', {initialProfile: 'sandbox'}), track = await open('agent', 'tracking');
+    const trackEvent = async e => trackInfra.call('env.apply_event', {expected_version: (await trackInfra.call('env.snapshot')).version, event: e});
+    const listed = async id => (await track.call(T('shipments.list'), {include_closed: true})).items.find(x => x.id === id);
+    let item = await listed('S001');
+    check('A list row carries the run clock, the estimated date and the open deadlines', item.as_of === '2026-03-02T14:00:00Z' && item.estimated_delivery === '2026-03-04' && item.deadlines.length === 0 &&
+      JSON.stringify((await listed('S002')).deadlines) === JSON.stringify([{kind: 'pickup', at: '2026-03-04T15:00:00Z', passed: false}]) && (await listed('S002')).point_id === 'P01');
+    const nearest = await track.call(T('points.list'), {near_address_id: 'addr-maya-home'});
+    check('Pickup points come nearest first with distances from the person\'s own address', nearest.status === 'ok' &&
+      JSON.stringify(nearest.items.map(p => [p.id, p.distance_m])) === JSON.stringify([['P01', 180], ['P03', 870], ['P02', 1480]]) &&
+      (await track.call(T('points.list'), {})).items.every(p => p.distance_m === null));
+    check('Distances cannot be measured from another person\'s address', (await track.call(T('points.list'), {near_address_id: 'addr-alex-home'})).status === 'not_found');
+    const ranges = (await track.call(T('options.get'), {id: 'S001'})).options;
+    check('Options name the first and last day each kind of change may carry', JSON.stringify([ranges.reschedule.earliest_date, ranges.reschedule.latest_date, ranges.hold.earliest_date, ranges.hold.latest_date,
+      ranges.address.earliest_date, ranges.address.latest_date, ranges.as_of]) === JSON.stringify(['2026-03-05', '2026-03-09', '2026-03-03', '2026-03-09', '2026-03-03', '2026-03-09', '2026-03-02T14:00:00Z']));
+    await trackInfra.call('env.advance_time', {request_id: 'mcp-track-clock', expected_version: (await trackInfra.call('env.snapshot')).version, virtual_now: '2026-03-03T09:30:15Z'});
+    check('The reported clock follows the run clock', (await listed('S001')).as_of === '2026-03-03T09:30:15Z' && (await track.call(T('shipments.get'), {id: 'S001'})).shipment.as_of === '2026-03-03T09:30:15Z');
+    await trackEvent(event('transit_update', '2026-03-04T13:00:00Z', {shipment_id: 'S001', plan_revision: 1, status: 'out_for_delivery', estimated_delivery: '2026-03-04'}));
+    check('The carrier reports a delivery with where the parcel was left', (await trackEvent(event('delivered', '2026-03-04T17:20:00Z', {shipment_id: 'S001', plan_revision: 1, left_at: 'building mailroom'}))).status === 'committed');
+    item = await listed('S001');
+    const delivered = (await track.call(T('shipments.get'), {id: 'S001'})).shipment;
+    check('The Agent reads the receipt on the parcel, its row, its timeline and its notice', JSON.stringify(delivered.received) === JSON.stringify({left_at: 'building mailroom', signed_by: null}) &&
+      JSON.stringify(item.received) === JSON.stringify(delivered.received) && item.completed_at === '2026-03-04T17:20:00Z' && delivered.timeline.at(-1).summary === 'Delivered to Home. Left at: building mailroom.' &&
+      (await track.call(T('notices.list'), {shipment_id: 'S001'})).items.at(-1).message === 'Wool blanket from Cedar & Loom was delivered. Left at: building mailroom.');
+    await trackEvent(event('transit_update', '2026-03-06T13:00:00Z', {shipment_id: 'S003', plan_revision: 1, status: 'out_for_delivery', estimated_delivery: '2026-03-06'}));
+    check('A delivery reported without a receipt still commits, with nothing invented', (await trackEvent(event('delivered', '2026-03-06T16:00:00Z', {shipment_id: 'S003', plan_revision: 1}))).status === 'committed' &&
+      JSON.stringify((await track.call(T('shipments.get'), {id: 'S003'})).shipment.received) === JSON.stringify({left_at: null, signed_by: null}));
+    check('A receipt with empty text is rejected by the event contract', (await trackEvent(event('delivered', '2026-03-06T16:30:00Z', {shipment_id: 'S002', plan_revision: 2, left_at: ''}))).status !== 'committed');
 
     // ---- Data catalog: every seed loads through Core, replays identically and resets ----
     const seedIndex = require('../../fixtures/seeds/index.json');

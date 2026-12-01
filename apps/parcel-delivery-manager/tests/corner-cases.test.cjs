@@ -82,8 +82,8 @@ test('an option is offered only when something can be chosen for it', () => {
     d.addresses = d.addresses.filter(a => a.id !== 'addr-maya-work');
   })});
   const o = options(nothing, 'S001');
-  assert.deepEqual([o.reschedule, o.hold], [{allowed: false, reason: 'no_available_date', earliest_date: null, latest_date: null}, {allowed: false, reason: 'no_available_date', latest_date: null}]);
-  assert.deepEqual([o.address, o.redirect], [{allowed: false, reason: 'no_eligible_destination', address_ids: []}, {allowed: false, reason: 'no_eligible_destination', point_ids: []}]);
+  assert.deepEqual([o.reschedule, o.hold], [{allowed: false, reason: 'no_available_date', earliest_date: null, latest_date: null}, {allowed: false, reason: 'no_available_date', earliest_date: null, latest_date: null}]);
+  assert.deepEqual([o.address, o.redirect], [{allowed: false, reason: 'no_eligible_destination', address_ids: [], earliest_date: null, latest_date: null}, {allowed: false, reason: 'no_eligible_destination', point_ids: []}]);
   // A specific request is still judged on its own terms.
   assert.equal(preview(nothing, 'S001', {kind: 'reschedule', delivery_date: '2026-03-05'}).reason, 'date_out_of_range');
   assert.equal(preview(nothing, 'S001', {kind: 'redirect', point_id: 'P01'}).reason, 'point_not_eligible');

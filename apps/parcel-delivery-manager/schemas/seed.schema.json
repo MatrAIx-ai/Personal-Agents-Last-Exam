@@ -97,6 +97,26 @@
             "minLength": 1,
             "maxLength": 2
           },
+          "location": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lon": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ],
+            "additionalProperties": false
+          },
           "verified": {
             "type": "boolean"
           },
@@ -115,6 +135,7 @@
           "region",
           "postal_code",
           "country",
+          "location",
           "verified",
           "delivery_restricted"
         ],
@@ -146,6 +167,26 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 300
+          },
+          "location": {
+            "type": "object",
+            "properties": {
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lon": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "lat",
+              "lon"
+            ],
+            "additionalProperties": false
           },
           "time_zone": {
             "type": "string",
@@ -214,6 +255,7 @@
           "name",
           "kind",
           "address_text",
+          "location",
           "time_zone",
           "hours",
           "status",
@@ -596,6 +638,47 @@
               }
             ]
           },
+          "received": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "left_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "signed_by": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "left_at",
+                  "signed_by"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "completed_at": {
             "anyOf": [
               {
@@ -677,6 +760,7 @@
           "pickup",
           "attempt",
           "return_info",
+          "received",
           "completed_at",
           "timeline",
           "history"

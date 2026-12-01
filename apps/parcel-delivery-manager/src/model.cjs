@@ -82,6 +82,7 @@ function validateSeed(ctx, data) {
     if (['returning', 'returned'].includes(s.status) !== Boolean(s.return_info)) fail('invalid_seed', label + ' return details must match its status.');
     if (s.return_info && (s.status === 'returned') !== Boolean(s.return_info.completed_at)) fail('invalid_seed', label + ' return completion must match its status.');
     if (['delivered', 'collected', 'returned'].includes(s.status) !== Boolean(s.completed_at)) fail('invalid_seed', label + ' completion time must match a terminal status.');
+    if ((s.status === 'delivered') !== Boolean(s.received)) fail('invalid_seed', label + ' delivery receipt must match a delivered status.');
     const pending = data.changes.filter(c => c.shipment_id === s.id && c.status === 'pending');
     if (pending.length > 1) fail('invalid_seed', label + ' has more than one pending change.');
     if ((pending[0]?.id ?? null) !== s.pending_change_id) fail('invalid_seed', label + ' pending change reference is inconsistent.');
