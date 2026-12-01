@@ -13,6 +13,8 @@ node apps/mendline/examples/run.cjs
 node apps/mendline/tests/runtime-replay.cjs
 node apps/mendline/examples/mail-integration.cjs
 node apps/mendline/examples/personal-apps-integration.cjs
+node apps/mendline/dataset/build.cjs
+node apps/mendline/tests/dataset-import.cjs
 npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
@@ -103,6 +105,14 @@ reopen and reload. A concurrent MCP edit causes the stale browser write to fail.
 `evidence/mendline/browser-verification.json` and `browser-workflow.png` record this
 incremental evidence; not every approved GUI variant has been tested yet.
 
+`dataset/` now contains four synthetic persona partitions, 48 items, 120 jobs and
+875 linked business records, with jobs in every month of 2025–2026. Actual counts,
+generation choices and remaining coverage gaps are documented there. Every partition
+passes real MCP seed loading, exact Agent readback and loaded-baseline reset; see
+`evidence/mendline/dataset-import.json`. Nested business records and top-level Core
+records are reported separately. This is service history, not a completed LifePack
+or evidence of a model's ability to infer personal preferences.
+
 Implementation decisions addressing the November 30 review:
 
 - Intake accepts only items already in the seed. It creates jobs, not new item
@@ -124,4 +134,5 @@ record delivery or access the router.
 
 Still required for full approved delivery: after-start hold/fees, full inbound
 custody, refunds and missing-part recovery; broader integration failure tests and production dependency assembly;
-complete GUI variants; full synthetic dataset, original PNG assets, provenance and evidence.
+complete GUI variants; remaining dataset lifecycle coverage, original PNG assets,
+provenance review and final evidence.

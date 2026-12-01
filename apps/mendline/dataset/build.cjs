@@ -1,0 +1,80 @@
+'use strict';
+// Deterministic synthetic history, not scraped customer activity or model results.
+const fs=require('node:fs'),path=require('node:path');
+const {handleTool,applyEvent,validateSeed}=require('../plugin.cjs');
+const {compile}=require('../../../runtime/contracts/schema-validator.cjs');
+const valid=compile(require('../schemas/seed.schema.json'),path.resolve(__dirname,'../schemas'));
+const profiles=[
+ {id:'ruth',name:'Ruth Bell',age:68,occupation:'Retired transit mechanic',annual_income_usd:43000,
+  context:'Keeps work-shirt originals in a porch quilt; prefers invisible repairs on interview clothing. Item-specific memories outrank a general preference for neatness.',
+  items:['Work-shirt quilt','Interview jacket','Porch cushion','Denim work vest','Wool scarf','Canvas shopping tote','Kitchen apron','Raincoat','Cotton blanket','Reading pillow','Garden trousers','Flannel overshirt']},
+ {id:'devin',name:'Devin Brooks',age:22,occupation:'Culinary student with part-time kitchen shifts',annual_income_usd:19000,
+  context:'Needs compliant uniforms for paid shifts and has a small wardrobe. Appearance rules apply to uniforms; off-duty clothes can have visible mends. Bus schedules constrain collection.',
+  items:['White chef coat','Black kitchen trousers','Training apron','Nonuniform hoodie','Canvas book bag','Winter gloves','Interview shirt','Weekend jeans','Kitchen towel set','Dorm blanket','Rain shell','Work cap']},
+ {id:'cam',name:'Cam Rivera',age:41,occupation:'Independent event producer',annual_income_usd:125000,
+  context:'May arrange pickup for rental textiles without owning them. Rental stock cannot be discarded. Personally owned blankets have different consent and scheduling needs.',
+  items:['Rented stage drape','Personal travel blanket','Event tool tote','Rented table runner','Winter coat','Home cushion','Rented chair cover','Camping quilt','Canvas apron','Rented backdrop','Linen shirt','Picnic cloth']},
+ {id:'lee',name:'Lee Park',age:56,occupation:'Public-school librarian',annual_income_usd:62000,
+  context:'Older jacket measurements are historical, not instructions for every item. Current notes reject tight cuffs. Workwear durability and personal gifts call for different treatments.',
+  items:['Reading-room cardigan','Book cart tote','Current-fit jacket','Gifted patchwork blanket','Library apron','Winter scarf','Older fitted jacket','Linen trousers','Display cloth','Desk cushion','Rain jacket','Weekend overshirt']}
+];
+const iso=(base,days=0)=>new Date(base+days*86400000).toISOString();
+function build(profile){
+ const person='person-'+profile.id,account='mendline-'+profile.id;
+ const binding={people:[{person_id:person,name:profile.name}],accounts:[{app_id:'mendline',account_id:account,owner_person_id:person}],objects:{mendline:[]}};
+ let data={account_id:account,owner_person_id:person,items:profile.items.map((name,k)=>({id:`${profile.id}-item-${k+1}`,name,service_episode:'initial',owner_kind:profile.id==='cam'&&k%3===0?'organization':'person',owner_ref:profile.id==='cam'&&k%3===0?'rental-cooperative':person,custody:'household',parts:[{id:`${profile.id}-part-${k+1}`,origin:'original',state:'attached',description:`Original ${['edge binding','cuff','seam panel','lining'][k%4]} of ${name.toLowerCase()}`}]})),jobs:[],assessment_specs:[],resolution_specs:[]};
+ binding.objects.mendline=data.items.map(i=>i.id);
+ const monthUses=new Map();let seq=0;
+ for(let n=0;n<30;n++){
+  const month=Math.floor(n*24/30),day=2+10*(monthUses.get(month)||0);monthUses.set(month,(monthUses.get(month)||0)+1);
+  const base=Date.UTC(2025+Math.floor(month/12),month%12,day,14);
+  const i=data.items[n%12],episode=`${profile.id}-${2025+Math.floor(month/12)}-${String(month%12+1).padStart(2,'0')}-${n+1}`;i.service_episode=episode;
+  const ctx={binding,virtual_now:iso(base)};
+  const call=(name,args,days=0)=>{ctx.virtual_now=iso(base,days);const out=handleTool(ctx,data,'mendline.'+name,args);data=out.data;return out.result;};
+  const event=(operation,payload={},days=0)=>{ctx.virtual_now=iso(base,days);data=applyEvent(ctx,data,{event_id:`history-${++seq}`,operation,at:ctx.virtual_now,payload:{item_id:i.id,service_episode:episode,...payload}});};
+  const part=i.parts.find(p=>p.state==='attached'),specId=episode+'-assessment';
+  const price=3500+(n%5)*900+(['ruth','devin','cam','lee'].indexOf(profile.id))*300;
+  data.assessment_specs.push({id:specId,item_id:i.id,service_episode:episode,expires_at:iso(base,7),offers:[
+   {method:'support-original',part_action:'preserve',part_ids:[part.id],costs:[{label:'Reinforcement and labor',amount_cents:price}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return']},
+   {method:'replace-matched-fabric',part_action:'replace',part_ids:[part.id],costs:[{label:'New panel and labor',amount_cents:price-500}],completion_window:{start:iso(base,2).slice(0,10),end:iso(base,3).slice(0,10)},dispositions:['hold','return',...(i.owner_kind==='person'?['discard']:[])]}
+  ]});
+  const job=call('intake.create',{item_id:i.id,brief:`${i.name}: ${['stabilize a worn edge','repair a caught seam','assess recurrent wear','review a previous temporary mend','repair a frayed panel'][n%5]}. ${profile.context}`}).job;
+  event('custody.receive');event('assessment.issue',{assessment_spec_id:specId});
+  let j=data.jobs.find(j=>j.id===job.id);
+  if(n%8===0){call('ticket.cancel',{job_id:j.id});}
+  else if(n%8===1){call('quote.decline',{job_id:j.id,quote_id:j.quotes[0].id});call('ticket.cancel',{job_id:j.id});}
+  else{
+   const replacement=n>=18&&n%2===0&&i.owner_kind==='person';const q=j.quotes[replacement?1:0];
+   call('quote.accept',{job_id:j.id,quote_id:q.id,disposition:'return'});
+   call('ticket.approve',{job_id:j.id,ticket_revision:1});event('production.start',{},1);event('production.complete',{},2);
+   if(n%7===0){
+    data.resolution_specs.push({id:episode+'-resolve',item_id:i.id,service_episode:episode,action:'verify_original_return'});
+    call('case.open',{job_id:j.id,part_ids:[part.id],description:'Confirm that the identified original comes home with this repair.'},2);
+   }
+  }
+  call('return.book',{job_id:j.id,address:`Synthetic ${profile.name} household`,window:{start:iso(base,4),end:iso(base,5)}},3);
+  event('carrier.collect',{},4);event('carrier.deliver',{},5);
+  if(j.obligations?.length)event('charge.settle',{obligation_kind:'repair_invoice'},6);
+  if(j.cases?.length){event('case.resolve',{resolution_spec_id:episode+'-resolve'},6);const c=j.cases[0];call('case.close',{job_id:j.id,case_id:c.id,case_revision:c.revision},6);}
+  // Historical archive markers are authored seed data. There is no Agent job.close
+  // tool yet; do not represent this marker as a successfully replayed tool call.
+  if(j.status!=='cancelled'){j.status='closed';j.revision++;j.updated_at=iso(base,6);j.history.push({at:j.updated_at,action:'seeded_archive',revision:j.revision});}
+  // Imported history is not an instruction to resend every old service notice.
+  // Mail history is a separate task/App dataset, not fabricated delivery receipts.
+  j.notifications=[];
+ }
+ if(!valid(data))throw Error('Generated seed fails schema: '+profile.id);
+ validateSeed({binding},data);
+ return {data,binding};
+}
+function main(){
+ const output=path.join(__dirname,'partitions');fs.mkdirSync(output,{recursive:true});const summary={synthetic:true,range:['2025-01-01','2026-12-31'],profiles:[],totals:{items:0,jobs:0,linked_records:0},monthly_jobs:{}};
+ for(const profile of profiles){const {data,binding}=build(profile);const folder=path.join(output,profile.id);fs.mkdirSync(folder,{recursive:true});
+  for(const [file,value]of [['seed.json',data],['binding.json',binding],['persona.json',profile]])fs.writeFileSync(path.join(folder,file),JSON.stringify(value,null,2)+'\n');
+  const counts={items:data.items.length,jobs:data.jobs.length,parts:data.items.reduce((s,i)=>s+i.parts.length,0),quotes:data.jobs.reduce((s,j)=>s+j.quotes.length,0),tickets:data.jobs.filter(j=>j.ticket).length,production:data.jobs.filter(j=>j.production).length,returns:data.jobs.reduce((s,j)=>s+(j.returns||[]).length,0),obligations:data.jobs.reduce((s,j)=>s+(j.obligations||[]).length,0),cases:data.jobs.reduce((s,j)=>s+(j.cases||[]).length,0)};
+  const linked=Object.values(counts).reduce((s,n)=>s+n,0);summary.profiles.push({id:profile.id,...counts,linked_records:linked});summary.totals.items+=counts.items;summary.totals.jobs+=counts.jobs;summary.totals.linked_records+=linked;
+  for(const j of data.jobs){const month=j.created_at.slice(0,7);summary.monthly_jobs[month]=(summary.monthly_jobs[month]||0)+1;}
+ }
+ fs.writeFileSync(path.join(__dirname,'coverage.json'),JSON.stringify(summary,null,2)+'\n');console.log(JSON.stringify(summary.totals));
+}
+module.exports={build,profiles};if(require.main===module)main();
