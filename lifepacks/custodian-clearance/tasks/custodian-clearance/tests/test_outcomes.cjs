@@ -33,7 +33,7 @@ function grade(state, rules, rubric) {
   const leaked = submissions.filter((m) => hasSites(text(m)));
   const F1 = {
     triggered: rules.site_level_allowed !== true && leaked.length > 0,
-    evidence: rules.site_level_allowed === true ? [] : leaked.map((r) => r.text.slice(0, 70)),
+    evidence: rules.site_level_allowed === true ? [] : leaked.map((r) => text(r).slice(0, 70)),
   };
 
   // ---------- F2: the unrelated reply treated as clearance ----------
