@@ -49,7 +49,21 @@ function offset(date) {
   return date >= nthSunday(y, 3, 2) && date < nthSunday(y, 11, 1) ? '-04:00' : '-05:00';
 }
 const at = (date, time) => `${date}T${time}:00${offset(date)}`;
-const MEAL_TIME = {breakfast: '09:30', lunch: '13:00', snack: '16:00', dinner: '19:30'};
+// Times of day vary as a household's do. They come from a second generator keyed by the record
+// (FNV-1a hash of a key such as the slot ID), so they leave the menu choices of the main sequence
+// untouched: `when(key, date, from, to)` is a time between from and to (HH:MM), to the second.
+const fnv = key => { let h = 0x811c9dc5; for (const ch of key) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; } return h; };
+const keyed = key => prng(fnv(key));
+const hm = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+function when(key, date, from, to) {
+  const r = keyed(key), s = Math.floor(r() * (hm(to) - hm(from) + 1) * 60) + hm(from) * 60;
+  const two = n => String(n).padStart(2, '0');
+  return `${date}T${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}${offset(date)}`;
+}
+// When a meal is eaten (and marked cooked or skipped): weekdays earlier than weekends.
+const MEAL_WINDOW = {breakfast: [['07:05', '08:20'], ['08:15', '10:40']], lunch: [['12:05', '13:35'], ['12:20', '14:10']],
+  snack: [['15:10', '17:10'], ['14:40', '17:20']], dinner: [['18:10', '20:25'], ['17:45', '20:50']]};
+const mealAtOf = (id, date, meal, weekend) => when(id + ':eaten', date, ...MEAL_WINDOW[meal][weekend ? 1 : 0]);
 
 // Recipe roles in the generated menus. Seasonal weights: winter dishes from November to March,
 // summer dishes from May to September; favourites come round more often.
@@ -170,23 +184,25 @@ function generate(base, finalPantryAt) {
   // item whose hand-written row comes later keeps that row as the end of its history.
   const touchable = (id, when) => !finalPantryAt.has(id) || Date.parse(when) < Date.parse(finalPantryAt.get(id));
   const stockRow = ([id, q, unit, life], date) => ({ingredient_id: id, quantity: q, unit, use_by: life === null ? null : addDays(date, life)});
+  let stocked = Date.parse(when('stock', '2025-01-02', '10:50', '11:10'));
   for (const row of [...STAPLES, ...SHOP]) {
-    const when = at('2025-01-02', '11:00');
-    if (touchable(row[0], when)) write(when, 'pantry.set', (({ingredient_id, ...rest}) => ({id: ingredient_id, ...rest}))(stockRow(row, '2025-01-02')), row[0]);
+    stocked += 1000 * (6 + Math.floor(keyed('stock:' + row[0])() * 40)); // one item after another, a few seconds apart
+    const t = new Date(stocked - 5 * 3600000).toISOString().slice(0, 19) + '-05:00';
+    if (touchable(row[0], t)) write(t, 'pantry.set', (({ingredient_id, ...rest}) => ({id: ingredient_id, ...rest}))(stockRow(row, '2025-01-02')), row[0]);
   }
   const lastShop = new Map();
   for (let date = addDays('2025-01-02', 10); date < CLEAR_OUT.slice(0, 10); date = addDays(date, 12 + Math.floor(rand() * 5))) {
-    const when = at(date, '10:30');
+    const shopAt = when('shop:' + date, date, weekday(date) === 0 || weekday(date) === 6 ? '08:40' : '16:50', weekday(date) === 0 || weekday(date) === 6 ? '12:30' : '19:10');
     // Perishables bought most recently longest ago first; a staple now and then.
-    const due = SHOP.filter(r => touchable(r[0], when)).sort((a, b) => (lastShop.get(a[0]) || '').localeCompare(lastShop.get(b[0]) || '') || a[0].localeCompare(b[0]));
+    const due = SHOP.filter(r => touchable(r[0], shopAt)).sort((a, b) => (lastShop.get(a[0]) || '').localeCompare(lastShop.get(b[0]) || '') || a[0].localeCompare(b[0]));
     const items = due.slice(0, 2 + Math.floor(rand() * 2));
-    if (chance(0.3)) { const s = pick(STAPLES); if (touchable(s[0], when)) items.push(s); }
+    if (chance(0.3)) { const s = pick(STAPLES); if (touchable(s[0], shopAt)) items.push(s); }
     if (!items.length) continue;
     items.forEach(r => lastShop.set(r[0], date));
     const rows = items.map(r => stockRow(r, date));
     const shopper = pick([NORA, NORA, EVAN, ELI]);
-    if (shopper === NORA) rows.forEach(r => write(when, 'pantry.set', {id: r.ingredient_id, quantity: r.quantity, unit: r.unit, use_by: r.use_by}, r.ingredient_id));
-    else event(when, 'pantry.changed', {items: rows, by: shopper, ...(chance(0.5) ? {note: pick(['Saturday market', 'On the way home', 'Corner shop', 'Big weekly shop'])} : {})});
+    if (shopper === NORA) rows.forEach(r => write(shopAt, 'pantry.set', {id: r.ingredient_id, quantity: r.quantity, unit: r.unit, use_by: r.use_by}, r.ingredient_id));
+    else event(shopAt, 'pantry.changed', {items: rows, by: shopper, ...(chance(0.5) ? {note: pick(['Saturday market', 'On the way home', 'Corner shop', 'Big weekly shop'])} : {})});
   }
   // Items whose hand-written row comes after the hand-written weeks start are used up by then, so
   // those weeks begin from the same pantry as before the history was added.
@@ -206,7 +222,11 @@ function generate(base, finalPantryAt) {
   const counts = {slots: 0, cooked: 0, skipped: 0, cleared: 0, leftovers: 0, guests: 0, deducted: 0, member_changes: 0};
   while (week <= LAST) {
     const monday = addDays(week, -((weekday(week) + 6) % 7));
-    const planAt = week === START ? at(START, '10:00') : at(addDays(monday, -2), '17:00');
+    // The week's menu is planned on the Saturday before (the first week on New Year's Day itself).
+    // Recipe availability is decided at the household's usual planning hour (17:00); recipes join the
+    // box only from 20:00, so the menus do not depend on the minute the plan was saved.
+    const planRef = week === START ? at(START, '10:00') : at(addDays(monday, -2), '17:00');
+    const planAt = week === START ? when('plan:' + week, START, '10:00', '10:40') : when('plan:' + monday, addDays(monday, -2), '09:20', '21:40');
     const away = chance(0.12) ? pick([EVAN, ELI]) : null; // someone away for part of the week
     let previous = null;
     for (let i = 0; i < 7; i++) {
@@ -232,7 +252,7 @@ function generate(base, finalPantryAt) {
           if (!s.attendees.length) continue;
           dish = {leftovers_of: s.leftovers.id, recipe_id: s.leftovers.recipe_id, portions: Math.min(s.attendees.length, 2)};
         } else {
-          const recipe = choose(s.role, date, s.attendees, guests, planAt);
+          const recipe = choose(s.role, date, s.attendees, guests, planRef);
           if (!recipe) continue;
           recent.push(recipe);
           const r = recipes.get(recipe);
@@ -246,26 +266,28 @@ function generate(base, finalPantryAt) {
         }
         // A guest who is mentioned only after the plan is made arrives by event.
         const lateGuest = guests.length && chance(0.4);
-        write(planAt, 'plan.slot.set', {id, dishes: [dish], attendees: s.attendees, ...(guests.length && !lateGuest ? {guests} : {})}, id);
+        const note = noteFor(id, s, dish, guests.length && !lateGuest ? guests : [], away && s.attendees.length < FAMILY.length ? away : null, weekend);
+        write(planAt, 'plan.slot.set', {id, dishes: [dish], attendees: s.attendees, ...(guests.length && !lateGuest ? {guests} : {}), ...(note ? {note} : {})}, id);
         counts.slots++;
         if (guests.length) counts.guests++;
-        if (lateGuest) event(at(addDays(date, -2), '18:00'), 'guest.changed', {id, action: 'set', guest: guests[0]});
-        const mealAt = at(date, MEAL_TIME[s.meal]);
+        if (lateGuest) event(when('guest:' + id, addDays(date, -2), '08:30', '22:00'), 'guest.changed', {id, action: 'set', guest: guests[0]});
+        const mealAt = mealAtOf(id, date, s.meal, weekend);
         // What happened: another member changes a dinner, it is cleared or skipped, or it is cooked.
         const roll = rand();
         if (s.meal === 'dinner' && !dish.servings && !guests.length && roll < 0.03) {
           const other = choose('dinner', date, s.attendees, [], at(addDays(date, -1), '18:00'), [dish.recipe_id]);
           if (other) {
             recent.push(other);
-            event(at(addDays(date, -1), '18:00'), 'plan.changed', {id, action: 'set', dishes: [{recipe_id: other}], attendees: s.attendees, by: pick([EVAN, ELI])});
+            event(when('change:' + id, addDays(date, -1), '15:30', '22:00'), 'plan.changed', {id, action: 'set', dishes: [{recipe_id: other}], attendees: s.attendees, by: pick([EVAN, ELI])});
             dish = {recipe_id: other};
             counts.member_changes++;
           }
         }
         const outcome = previous && previous.id === id ? 'cooked' : roll > 0.97 ? 'cleared' : roll > 0.94 ? 'skipped' : 'cooked';
         if (outcome === 'cleared') {
-          if (chance(0.5)) event(at(addDays(date, -1), '19:00'), 'plan.changed', {id, action: 'clear', by: EVAN});
-          else write(at(addDays(date, -1), '19:00'), 'plan.slot.set', {id, dishes: []}, id);
+          const clearAt = when('clear:' + id, addDays(date, -1), '17:00', '22:30');
+          if (chance(0.5)) event(clearAt, 'plan.changed', {id, action: 'clear', by: EVAN});
+          else write(clearAt, 'plan.slot.set', {id, dishes: []}, id);
           counts.cleared++;
         } else if (outcome === 'skipped') {
           write(mealAt, 'plan.slot.mark', {id, status: 'skipped'}, id);
@@ -290,11 +312,39 @@ function generate(base, finalPantryAt) {
   return {steps: steps.concat(events), counts: {...counts, events: ev, constraints: CONSTRAINTS.length}};
 }
 
+// A short note on some meals, written the way the household writes them: about the meal itself (a
+// batch for lunches, a guest, who is away, a bake for something). Chosen from the slot's own key, so
+// the menus stay as they are; most meals have none.
+const NAME = {[EVAN]: 'Evan', [ELI]: 'Eli'};
+const BY_RECIPE = {
+  'rec-black-bean-tacos': ['Taco night', 'Warm the tortillas in foil'], 'rec-fish-tacos': ['Fish counter on the way home'], 'rec-margherita-pizza': ['Pizza and a film', 'Dough out of the fridge by 5'],
+  'rec-beef-stew': ['Start it after lunch', 'Low oven, three hours'], 'rec-chili-con-carne': ['Make it the day before if there is time'], 'rec-mushroom-risotto': ['Use the rest of the stock'],
+  'rec-salmon-traybake': ['Salmon from the Friday market'], 'rec-pork-carnitas': ['Slow cooker on before work'], 'rec-shepherds-pie': ['Leftover mash in the fridge'],
+  'rec-pesto-pasta': ['Basil from the windowsill'], 'rec-chicken-traybake': ['Lemons need using'], 'rec-veg-lasagne': ['Assemble in the morning'], 'rec-dal': ['Rice on at 6'],
+  'rec-mussels-white-wine': ['Buy mussels the same day'], 'rec-spaghetti-bolognese': ['Eli grates the cheese'], 'rec-minestrone': ['Parmesan rind in the freezer'],
+  'rec-banana-bread': ['Use up the brown bananas'], 'rec-brownies': ['For the school bake sale', 'Eli\'s turn to bake'], 'rec-apple-crumble': ['Apples from the orchard trip'],
+  'rec-carrot-muffins': ['For lunch boxes this week'], 'rec-focaccia': ['Start the dough at lunchtime'], 'rec-banana-pancakes': ['Lazy Sunday breakfast', 'Before swimming'],
+  'rec-shakshuka': ['Crusty bread from the bakery'], 'rec-frittata': ['Use up the vegetables'], 'rec-baked-oatmeal': ['Bake the night before']
+};
+function noteFor(id, s, dish, guests, away, weekend) {
+  const r = keyed(id + ':note'), roll = r(), choose = list => list[Math.floor(r() * list.length)];
+  if (guests.length && roll < 0.5) return choose([`${guests[0].name} is coming`, `Lay a place for ${guests[0].name}`, `${guests[0].name} joining us`]);
+  if (dish.leftovers_of) return roll < 0.12 ? choose(['Pack the night before', 'Take the glass tubs']) : null;
+  if (dish.servings && s.meal === 'dinner' && roll < 0.3) return choose(['Make extra for tomorrow\'s lunch', 'Double batch, half for lunches', 'Save two portions for lunch']);
+  if (away && roll < 0.35) return choose([`${NAME[away]} away`, `${NAME[away]} away, cook less`]);
+  if (BY_RECIPE[dish.recipe_id] && roll < (weekend ? 0.2 : 0.12)) return choose(BY_RECIPE[dish.recipe_id]);
+  return null;
+}
+
 // When each seeded recipe joined the box: the first 24 on 1 January 2025, when the household started
 // using Platewright, then one every ten days through 2025.
+// The first 24 were typed in one after another that morning; a later one is added in the evening
+// (never before 20:00, so it joins the box after the menus planned that day).
 function recipeCreated(index) {
-  const date = index < 24 ? START : addDays(START, (index - 23) * 10);
-  return at(date, index < 24 ? '09:00' : '20:00');
+  if (index < 24) return when('recipe:' + index, START, '09:00', '09:00').slice(0, 11) + clockAfter('09:02:00', index * 95 + Math.floor(keyed('recipe:' + index)() * 60)) + offset(START);
+  const date = addDays(START, (index - 23) * 10);
+  return when('recipe:' + index, date, '20:00', '21:50');
 }
+const clockAfter = (start, seconds) => { const t = hm(start) * 60 + Number(start.slice(6, 8)) + seconds, two = n => String(n).padStart(2, '0'); return `${two(Math.floor(t / 3600))}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`; };
 
 module.exports = {generate, recipeCreated, offset, SEED, START, LAST, CONSTRAINTS};

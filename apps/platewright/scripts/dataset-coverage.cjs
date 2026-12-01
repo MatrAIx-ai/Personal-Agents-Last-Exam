@@ -13,6 +13,7 @@ const plugin = require('../plugin.cjs');
 const {localDate} = require('../src/common.cjs');
 const History = require('./history.cjs');
 const {PANTRY, WEEKS_START} = require('./build-fixtures.cjs');
+const Patterns = require('./pattern-audit.cjs');
 
 const root = path.resolve(__dirname, '..');
 const WINDOW = {start: '2025-01-01', end: '2026-12-31'};
@@ -109,6 +110,21 @@ function compute() {
     {records: 'substitution_rules', count: data.substitution_rules.length, reason: 'reference table; no occurrence date'},
     {records: 'members', count: data.members.length, reason: 'people of the household; their constraints are counted by their history rows'}
   ];
+  // Date fields that are not occurrence dates (a need's start and end, a use-by date, until when
+  // leftovers keep, when a list line is first needed): reported apart, never counted as history.
+  const other = [];
+  const addOther = (field, date) => { if (date) other.push({field, date}); };
+  for (const m of data.members) for (const c of m.constraints) { addOther('constraint effective_from', c.effective_from); addOther('constraint expires_on', c.expires_on); }
+  for (const p of data.pantry) { addOther('pantry use_by (current)', p.use_by); for (const h of p.history) addOther('pantry use_by (history rows)', h.use_by); }
+  for (const s of data.plan) for (const l of s.leftovers || []) addOther('leftovers usable_until', l.usable_until);
+  if (data.shopping) { addOther('shopping list start/end', data.shopping.start); addOther('shopping list start/end', data.shopping.end); for (const l of data.shopping.lines) addOther('shopping line first_needed', l.first_needed); }
+  const otherFields = [...new Set(other.map(o => o.field))].map(field => {
+    const ds = distinct(other.filter(o => o.field === field)), inW = ds.filter(d => d >= WINDOW.start && d <= WINDOW.end);
+    return {field, values: other.filter(o => o.field === field).length, distinct_dates: ds.length, in_window: inW.length, after_loaded_date: ds.filter(d => d > today && d <= WINDOW.end).length,
+      in_2026_12: ds.filter(d => d.startsWith('2026-12')), after_window: ds.filter(d => d > WINDOW.end).length};
+  });
+  const anyField = [...new Set([...rows.filter(inWindow).map(r => r.date), ...other.map(o => o.date).filter(d => d >= WINDOW.start && d <= WINDOW.end)])].sort();
+  const patterns = Patterns.audit(data);
   const fixtureFiles = fs.readdirSync(path.join(root, 'fixtures')).sort();
   const lastHistory = globalDates.at(-1);
   const futureDates = distinct(future);
@@ -137,6 +153,23 @@ function compute() {
       ]
     },
     sources, monthly, undated,
+    other_date_fields: {fields: otherFields,
+      distinct_dates_any_date_field_in_window: anyField.length, months_with_any_date: [...new Set(anyField.map(d => d.slice(0, 7)))].length,
+      note: 'Counting every date field, history, scheduled meals and these fields together, gives the larger count; only history counts as coverage.'},
+    generated_regularities: {
+      audit: 'node scripts/pattern-audit.cjs (npm run patterns); the generated period is held to its limits by npm test',
+      measured: {generated: {timestamps: patterns.generated.timestamps, zero_seconds_share: patterns.generated.zero_seconds_share, on_five_minutes_share: patterns.generated.on_five_minutes_share,
+        meals_with_note: patterns.generated.notes.with_note, meals: patterns.generated.notes.slots, distinct_notes: patterns.generated.notes.distinct,
+        cooked_rows: patterns.generated.families['slot.cooked'].rows, cooked_distinct_times: patterns.generated.families['slot.cooked'].distinct_times},
+        hand_written: {timestamps: patterns.hand_written.timestamps, zero_seconds_share: patterns.hand_written.zero_seconds_share, on_five_minutes_share: patterns.hand_written.on_five_minutes_share}},
+      remaining: [
+        'Weekly menus are planned on the Saturday before each week (the time of day varies); packed weekday lunches are always the previous dinner\'s batch, for Nora and Evan.',
+        'From 11 January 2025 a recipe joins the box every ten days, in the evening; the first 24 were entered one after another on 1 January 2025.',
+        'Shops come every 12 to 16 days; quantities are pack sizes (a dozen eggs, 400 g of tofu).',
+        'Guests at generated meals come from a pool of five, and meal notes from 32 short notes tied to the dish, a guest, a batch or who is away; most meals (about seven in eight) have none.',
+        'Every generated meal passes the check for everyone at the table, so no generated meal carries a flag; flags are in the hand-written weeks.',
+        'The hand-written weeks from 12 October 2026 keep times on the minute (menus planned at 17:00 on Saturdays, meals marked at 09:30, 13:00, 16:00 or 20:30, the list made at 18:00).'
+      ]},
     excluded: excluded.length ? per(excluded, r => r.family) : {},
     gaps: {
       after_loaded_time: `History ends on ${lastHistory} (the loaded time is ${clock}). ${futureDates.length ? `Scheduled meals are dated ${futureDates[0]} to ${futureDates.at(-1)} (${future.length} plan slots); they are planned, not history.` : ''} No record of any kind is dated ${nextDay(futureDates.at(-1) || lastHistory)} to ${WINDOW.end}.`,
@@ -162,9 +195,22 @@ function markdown(r) {
   L.push('## Gaps', '');
   L.push(`- ${r.gaps.after_loaded_time}`);
   L.push(`- Months with no record at all: ${r.gaps.empty_months.join(', ') || 'none'}.`);
+  const dec = r.other_date_fields.fields.filter(f => f.field !== 'pantry use_by (history rows)' && f.in_2026_12.length).map(f => `${f.in_2026_12.length} ${f.field.replace(' (current)', '')} date${f.in_2026_12.length === 1 ? '' : 's'} (${f.in_2026_12.join(', ')})`);
+  L.push(`- December 2026 has no history and no scheduled meal. The only dates in it are ${dec.join(' and ') || 'none'}: dates a record names, not things that happened (see "Other date fields" below). The loaded time is ${r.loaded_time}, so the gap is structural: the household's record stops where its clock stands.`);
   L.push(`- Months with only scheduled records: ${r.gaps.months_with_only_scheduled_records.join(', ') || 'none'}.`);
   L.push(`- Partial month: ${r.gaps.partial_months.join(', ') || 'none'} (history up to the loaded date; the rest of the month holds scheduled meals or nothing).`);
   L.push(`- The fixture describes the household up to its loaded time and the meals planned for the following week. Nothing after the loaded time is presented as history, and no activity is invented for the rest of November and December 2026: that part of the window is a gap. A Task that needs it adds records through its own events or seed.`, '');
+  L.push('### Other date fields (not occurrence dates)', '');
+  L.push('These fields name a date without recording that something happened on it. They are not counted as history; they explain the dates after the loaded time. ' +
+    `Counting every date field together with history and scheduled meals gives ${r.other_date_fields.distinct_dates_any_date_field_in_window} distinct dates in the window over ${r.other_date_fields.months_with_any_date} months; only the ${r.totals.global_distinct_history_dates} history dates count as coverage.`, '');
+  L.push('| Field | Values | Distinct dates | In the window | After the loaded date (in the window) | Dates in December 2026 | After 2026 |', '| --- | ---: | ---: | ---: | ---: | --- | ---: |');
+  for (const f of r.other_date_fields.fields) L.push(`| ${f.field} | ${n(f.values)} | ${f.distinct_dates} | ${f.in_window} | ${f.after_loaded_date} | ${f.in_2026_12.join(', ') || 'none'} | ${f.after_window} |`);
+  L.push('');
+  L.push('## Generated regularities', '');
+  const g = r.generated_regularities.measured;
+  L.push(`Measured by \`${r.generated_regularities.audit.split(' (')[0]}\`: in the generated period ${n(g.generated.timestamps)} timestamps, ${g.generated.zero_seconds_share} of them with zero seconds and ${g.generated.on_five_minutes_share} on a five-minute mark; ${n(g.generated.cooked_rows)} meals marked cooked at ${n(g.generated.cooked_distinct_times)} different times of day; ${g.generated.meals_with_note} of ${g.generated.meals} meals with a note (${g.generated.distinct_notes} different notes). In the hand-written weeks ${g.hand_written.timestamps} timestamps, ${g.hand_written.zero_seconds_share} with zero seconds. What remains regular by construction:`, '');
+  for (const x of r.generated_regularities.remaining) L.push('- ' + x);
+  L.push('');
   L.push('## Sources (record families)', '');
   L.push('| Family | Records | Authoritative date | Dated rows | History rows | Scheduled rows | Distinct dates | Earliest | Latest | Provenance (history rows) | Read through |');
   L.push('| --- | ---: | --- | ---: | ---: | ---: | ---: | --- | --- | --- | --- |');

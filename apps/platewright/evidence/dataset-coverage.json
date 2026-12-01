@@ -32,12 +32,12 @@
       "sha256": "ec7e1bb7491d3ec2b6b7da132b7e0f7a2849214bf098aebd4ce6d6440420228d"
     },
     "fixtures/reference.json": {
-      "bytes": 1018433,
-      "sha256": "5e6241c7e6870d52c5db048f4eea01ba1d93740474c567b819256593a06914d3"
+      "bytes": 1020613,
+      "sha256": "455fa4a3252a5af54bc7041a29bc4ac51e6b4a1655a6183d76ab49bf9d463cbc"
     },
     "scripts/history.cjs": {
-      "bytes": 21005,
-      "sha256": "715b0b80195d58e608f726ee1c15c4840fc2bf04724ff34eb1579fe3b97a7aad"
+      "bytes": 26379,
+      "sha256": "5cf2dfe4dfcdd9f90910da3e100703e6b7ddc04199b47330a01ceb12a66815f9"
     },
     "scripts/build-fixtures.cjs": {
       "bytes": 36191,
@@ -1288,6 +1288,104 @@
       "reason": "people of the household; their constraints are counted by their history rows"
     }
   ],
+  "other_date_fields": {
+    "fields": [
+      {
+        "field": "constraint effective_from",
+        "values": 23,
+        "distinct_dates": 20,
+        "in_window": 20,
+        "after_loaded_date": 3,
+        "in_2026_12": [],
+        "after_window": 0
+      },
+      {
+        "field": "constraint expires_on",
+        "values": 7,
+        "distinct_dates": 7,
+        "in_window": 7,
+        "after_loaded_date": 1,
+        "in_2026_12": [
+          "2026-12-31"
+        ],
+        "after_window": 0
+      },
+      {
+        "field": "pantry use_by (current)",
+        "values": 28,
+        "distinct_dates": 23,
+        "in_window": 13,
+        "after_loaded_date": 11,
+        "in_2026_12": [
+          "2026-12-15",
+          "2026-12-20"
+        ],
+        "after_window": 10
+      },
+      {
+        "field": "pantry use_by (history rows)",
+        "values": 219,
+        "distinct_dates": 145,
+        "in_window": 130,
+        "after_loaded_date": 13,
+        "in_2026_12": [
+          "2026-12-02",
+          "2026-12-15",
+          "2026-12-20"
+        ],
+        "after_window": 15
+      },
+      {
+        "field": "shopping list start/end",
+        "values": 2,
+        "distinct_dates": 2,
+        "in_window": 2,
+        "after_loaded_date": 2,
+        "in_2026_12": [],
+        "after_window": 0
+      },
+      {
+        "field": "shopping line first_needed",
+        "values": 34,
+        "distinct_dates": 7,
+        "in_window": 7,
+        "after_loaded_date": 7,
+        "in_2026_12": [],
+        "after_window": 0
+      }
+    ],
+    "distinct_dates_any_date_field_in_window": 657,
+    "months_with_any_date": 24,
+    "note": "Counting every date field, history, scheduled meals and these fields together, gives the larger count; only history counts as coverage."
+  },
+  "generated_regularities": {
+    "audit": "node scripts/pattern-audit.cjs (npm run patterns); the generated period is held to its limits by npm test",
+    "measured": {
+      "generated": {
+        "timestamps": 1229,
+        "zero_seconds_share": 0.054,
+        "on_five_minutes_share": 0.231,
+        "meals_with_note": 97,
+        "meals": 809,
+        "distinct_notes": 32,
+        "cooked_rows": 775,
+        "cooked_distinct_times": 313
+      },
+      "hand_written": {
+        "timestamps": 238,
+        "zero_seconds_share": 1,
+        "on_five_minutes_share": 0.987
+      }
+    },
+    "remaining": [
+      "Weekly menus are planned on the Saturday before each week (the time of day varies); packed weekday lunches are always the previous dinner's batch, for Nora and Evan.",
+      "From 11 January 2025 a recipe joins the box every ten days, in the evening; the first 24 were entered one after another on 1 January 2025.",
+      "Shops come every 12 to 16 days; quantities are pack sizes (a dozen eggs, 400 g of tofu).",
+      "Guests at generated meals come from a pool of five, and meal notes from 32 short notes tied to the dish, a guest, a batch or who is away; most meals (about seven in eight) have none.",
+      "Every generated meal passes the check for everyone at the table, so no generated meal carries a flag; flags are in the hand-written weeks.",
+      "The hand-written weeks from 12 October 2026 keep times on the minute (menus planned at 17:00 on Saturdays, meals marked at 09:30, 13:00, 16:00 or 20:30, the list made at 18:00)."
+    ]
+  },
   "excluded": {},
   "gaps": {
     "after_loaded_time": "History ends on 2026-11-07 (the loaded time is 2026-11-08T08:00:00-05:00). Scheduled meals are dated 2026-11-08 to 2026-11-15 (14 plan slots); they are planned, not history. No record of any kind is dated 2026-11-16 to 2026-12-31.",

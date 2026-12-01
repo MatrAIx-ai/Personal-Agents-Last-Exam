@@ -27,7 +27,7 @@
     {
       "source_id": "generated-history",
       "kind": "synthetic",
-      "description": "The household's history from 2025-01-01 to 2026-10-11 (weekly menus, cooking, leftovers, guests, other members' plan changes, five earlier constraints, pantry stocking, shops and cooking deductions, and the notifications and activity rows of those events), generated deterministically over the authored recipes and profiles and replayed through the App's own hooks. Every dish passes the App's suitability check for everyone at the table on its date.",
+      "description": "The household's history from 2025-01-01 to 2026-10-11 (weekly menus, cooking, leftovers, guests, other members' plan changes, five earlier constraints, pantry stocking, shops and cooking deductions, and the notifications and activity rows of those events), generated deterministically over the authored recipes and profiles and replayed through the App's own hooks. Every dish passes the App's suitability check for everyone at the table on its date. Times of day vary by record (meals are marked within a window around each mealtime, earlier on weekdays; shops, plan changes and guests at their own times, to the second), drawn from a second generator keyed by the record so the menus do not depend on them; about one meal in eight carries a short note tied to its dish, a guest, a batch for lunches or who is away.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -50,7 +50,8 @@
     "The plan history, the variants, the pantry rows, the shopping list and the events (60 generated, 14 hand-written) were produced by replaying them through the App's own hooks at authoring time; rows the account wrote then are marked seed.",
     "Generated notifications take the ID series ntf-h0001 onward so the hand-written ones keep ntf-0001 to ntf-0014; activity rows are numbered in time order.",
     "Of the 809 generated meals (before 12 October 2026), the 768 that were cooked or skipped exactly as planned do not keep the account's planning row: the row that records how the meal ended carries the same dishes, people and guests, so only the time of planning (the Saturday before its week) is not kept. The 41 meals that were cleared, changed by another member or joined by a guest keep their planning row, so their history shows what was planned before. Meals in the hand-written weeks keep every row.",
-    "fixtures/reference.json and fixtures/minimal.json are written one record per line."
+    "fixtures/reference.json and fixtures/minimal.json are written one record per line.",
+    "Generated regularities, measured by scripts/pattern-audit.cjs and held to its limits by npm test (generated period: 5.4% of timestamps with zero seconds, 775 cooked meals at 313 different times of day, 97 of 809 meals with a note). Regular by construction and kept: menus planned on the Saturday before each week; packed weekday lunches from the previous dinner's batch for Nora and Evan; a recipe joining the box every ten days through 2025; shops every 12 to 16 days in pack sizes; guests from a pool of five and notes from 32 short notes; no flag on any generated meal (each passes the check); the hand-written weeks from 12 October 2026 keep times on the minute."
   ],
   "expected_counts": {
     "records": 1361,

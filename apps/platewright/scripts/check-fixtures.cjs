@@ -20,8 +20,8 @@ const FLOOR = '2025-01-01';
 // Size budget: all files in fixtures/ together on disk, and each seed as the compact JSON that Infra
 // sends in one env.load_seed request (Core validates the whole seed on every call, so its size is its
 // speed). The budget sits just above the current size: the plan asked for under 1 MB, and the
-// two-year history with complete meal histories needs slightly more (VALIDATION.md, deviations).
-const MAX_TOTAL_FILE_BYTES = 1075000, MAX_COMPACT_BYTES = 1015000;
+// two-year history with complete meal histories and its meal notes needs slightly more (VALIDATION.md, deviations).
+const MAX_TOTAL_FILE_BYTES = 1080000, MAX_COMPACT_BYTES = 1020000;
 const read = f => JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'));
 
 // Ingredients counted without a weight per piece: their lines are not convertible to grams on purpose.

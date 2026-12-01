@@ -100,3 +100,18 @@ test('the committed dataset coverage report matches the fixture as the App loads
   assert.equal(report.totals.records_core_counts, require('../contribution/dataset.json').expected_counts.records);
   assert.equal(report.totals.earliest_date, '2025-01-01');
 });
+
+test('the generated history keeps clear of generator regularities (scripts/pattern-audit.cjs)', () => {
+  const {run, audit, problems} = require('../scripts/pattern-audit.cjs');
+  const out = run();
+  assert.deepEqual(out.problems, [], out.problems.join('; '));
+  const g = out.report.generated;
+  assert.ok(g.families['slot.cooked'].distinct_times >= 100, 'cooked meals at many different times of day');
+  assert.ok(g.notes.with_note > 0 && g.notes.share < 0.35, 'some generated meals carry a note');
+  // The audit itself notices the regularities it is meant to find: every meal cooked at 19:30:00 and
+  // no note anywhere fail it.
+  const flat = structuredClone(require('../fixtures/reference.json'));
+  for (const s of flat.plan) { s.note = null; for (const h of s.history) if (h.action === 'cooked') h.at = s.date + 'T19:30:00' + h.at.slice(19); }
+  const found = problems(audit(flat));
+  assert.ok(found.some(p => p.startsWith('slot.cooked')) && found.some(p => p.includes('have a note')), found.join('; '));
+});
