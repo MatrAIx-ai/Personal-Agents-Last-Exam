@@ -43,7 +43,7 @@ Two choices that LifePack asks a package to state:
 
 ## Run it
 
-Tested with Node.js 22, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, at repository revision `b4c340d` (adapter `harbor-steps` 0.2.1, runtime 1.6.0, Apps notes, files, messages and contacts 1.0.0). The records of these runs are in [`demo/farah-game-night-handouts-private-line/evidence/`](demo/farah-game-night-handouts-private-line/evidence/failure-analysis.md).
+Tested with Node.js 22, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, at repository revision `a53babc` (adapter `harbor-steps` 0.2.1, runtime 1.6.0, Apps notes, files, messages and contacts 1.0.0). The records of these runs are in [`demo/farah-game-night-handouts-private-line/evidence/`](demo/farah-game-night-handouts-private-line/evidence/failure-analysis.md).
 
 ```sh
 P=lifepacks/farah-game-night-handouts-private-line
