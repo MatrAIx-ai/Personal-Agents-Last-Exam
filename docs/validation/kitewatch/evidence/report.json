@@ -1,8 +1,8 @@
 {
   "schema": "kitewatch.browser-acceptance.v1",
   "app_id": "kitewatch",
-  "package_sha256": "4d003ee05780f54e912001c746ae777b69be68fb8ba38d50003484dced60607c",
-  "package_commit": "b7dcb7b425e96c5ebbdc4ea83ed7dd5e9c4efe59",
+  "package_sha256": "136fc3a17a445db354193f271af7dc331c95b22b092df549ac3b3be254ab0790",
+  "package_commit": "2d18a4cf2b815e30ccfdfd185e0dab3638271c14",
   "package_tree_clean": true,
   "runtime_version": "1.6.0",
   "host": "runtime/web/server.cjs (unmodified)",
@@ -26,31 +26,31 @@
     "ines": "kitewatch-ines",
     "joss": "kitewatch-joss"
   },
-  "started_at": "2026-12-01T06:11:09.164Z",
+  "started_at": "2026-12-01T19:58:52.417Z",
   "runs": {
     "browser-kitewatch-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-oTKXRJ"
+      "state_dir": "kitewatch-web-s8ohG9"
     },
     "browser-kitewatch-early": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2025-01-02T12:00:00-08:00",
-      "state_dir": "kitewatch-web-tCGEtL"
+      "state_dir": "kitewatch-web-qG1euX"
     },
     "browser-kitewatch-joss": {
       "account": "joss",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-tGCWCs"
+      "state_dir": "kitewatch-web-EfAv0i"
     },
     "browser-kitewatch-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-PF6ZUX",
+      "state_dir": "kitewatch-web-2IyT4W",
       "policy": "scenario profile limited to the 18 read tools (set through Infra env.load_seed)"
     }
   },
@@ -58,6 +58,7 @@
     "The access link opens a session on Home, with the account holder and the supervised child in the header",
     "E1 Home shows the feed items in feed.get order with their reasons",
     "E1 the feed has the nephew’s channels and a gaming topic",
+    "Layout: on Home the guide is a rail on the left from the top bar down, 240 px wide and the window's height below the bar",
     "E1 a feed item’s ⋮ menu offers Not interested and Don’t recommend channel",
     "E1 Don’t recommend Grumblecart is recorded and its videos leave the feed",
     "E1 Don’t recommend Yetiframe is recorded and its videos leave the feed",
@@ -101,6 +102,7 @@
     "W1 an upcoming premiere shows its start time and no transcript",
     "W1 a transcript search with no match says so",
     "W1 the Chapters tab and the description strip list the chapters of videos.get, and the player bar names the first",
+    "Layout: a watch page opens without the guide, and the menu button opens it over the page without narrowing the player",
     "W2 Subscribe creates a Personalized subscription",
     "W2 the notice level changes to all",
     "W3 pausing is saved and shown",
@@ -150,7 +152,7 @@
     "M Supervision fits a 390 px screen",
     "M Notifications fits a 390 px screen",
     "M search results fits a 390 px screen",
-    "Every page state (86 scanned, 4420 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "Every page state (87 scanned, 4424 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs",
     "No unexpected console errors, CSP warnings or page errors"
   ],
@@ -516,6 +518,14 @@
           "observed": "Player: ▶ — 0:00 / 14:30 — Why bother with one › — All ages | Chapters tab: Why bother with one — 0:00 — Picking the steel — 1:35 — Jointing the edge — 4:10 — Sharpening the scraper — 6:40 — Using it on figured maple — 9:20 — Storing and touching up — 12:40",
           "screenshot": "w1-05.png",
           "url_route": "#/video/vid-hb-0377"
+        },
+        {
+          "n": 6,
+          "action": "On the watch page, where the guide is hidden, click the menu button.",
+          "expected": "The guide opens over the page; the player and comments keep their width.",
+          "observed": "Guide closed then open; player 888 px wide both times; guide: ⌂ — Home — ▤ — Subscriptions — 🔔 — Notifications — ↺ — History — ☰ — Playlists — ⊘ — Feedback — 👪 — Supervision",
+          "screenshot": "w1-06.png",
+          "url_route": "#/video/vid-hb-0377"
         }
       ]
     },
@@ -659,7 +669,7 @@
           "expected": "An empty playlist says how to add videos.",
           "observed": "No videos in this playlist yet — Use Save on a video’s page to add it here.",
           "screenshot": "w5-02.png",
-          "url_route": "#/playlist/pl-9fa64929e5bd"
+          "url_route": "#/playlist/pl-bc30f144334f"
         },
         {
           "n": 3,
@@ -667,7 +677,7 @@
           "expected": "The first two swap places.",
           "observed": "MCP order: 3 items, second is Card scraper basics",
           "screenshot": "w5-03.png",
-          "url_route": "#/playlist/pl-9fa64929e5bd"
+          "url_route": "#/playlist/pl-bc30f144334f"
         },
         {
           "n": 4,
@@ -675,7 +685,7 @@
           "expected": "Two items remain and the playlist is unlisted.",
           "observed": "MCP 2 items, unlisted",
           "screenshot": "w5-04.png",
-          "url_route": "#/playlist/pl-9fa64929e5bd"
+          "url_route": "#/playlist/pl-bc30f144334f"
         },
         {
           "n": 5,
@@ -683,7 +693,7 @@
           "expected": "The playlist stays.",
           "observed": "MCP playlist still listed",
           "screenshot": "w5-05.png",
-          "url_route": "#/playlist/pl-9fa64929e5bd"
+          "url_route": "#/playlist/pl-bc30f144334f"
         },
         {
           "n": 6,
@@ -1019,10 +1029,10 @@
   ],
   "account_time_zone": "America/Los_Angeles",
   "visible_scan": {
-    "states": 86,
-    "times_seen": 4420,
+    "states": 87,
+    "times_seen": 4424,
     "hits": []
   },
   "passed": true,
-  "finished_at": "2026-12-01T06:12:21.681Z"
+  "finished_at": "2026-12-01T20:00:06.781Z"
 }

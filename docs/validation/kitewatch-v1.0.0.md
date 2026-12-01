@@ -4,13 +4,14 @@ Owner: @byshail. App `kitewatch` 1.0.0 under `apps/kitewatch/`; public runtime 1
 
 - **Plan:** it implements the plan in [PR #253](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253), `proposals/environment/kitewatch.md` at `b8f19fd73c0534c78ee67029bb9d7d674706db8e`.
 - **Approval:** the assigned reviewer, Chenngzz, approved that plan for implementation on 2026-11-30 (`/approve-plan b8f19fd` at 21:27:34Z), with an approval review posted at 21:27:20Z that answers the proposal's three open questions and makes suggestions ([below](#approval-review-r1r9)). The proposal file is unchanged since that commit (blob `6bb78503c5087e04293dca3cd661903c55106176`).
-- **Commits:** the package is at commit `b7dcb7b`. It was built in four commits:
+- **Commits:** the package is at commit `2d18a4c`. It was built in five commits:
   - `2838545`: package, frozen contracts and all seven workflows;
   - `7ecacab`: 2025-2026 evaluation dataset;
   - `cd8b7da`: business web page for the public Web Host;
-  - `b7dcb7b`: lay out search and the watch page like the YouTube captures.
+  - `b7dcb7b`: lay out search and the watch page like the YouTube captures;
+  - `2d18a4c`: full-height guide rail, hidden on watch pages.
 
-  This report is added in the next commit, which changes only `docs/validation/`. This is the first submission.
+  The first submission was pushed at `e254587` (package `b7dcb7b`, hash `4d003ee05780…`). This revision adds one package commit, `2d18a4c`, the [layout update](#layout-update-2026-12-01), and regenerates this report and its evidence for it in the next commit, which changes only `docs/validation/`.
 
 This document records implementation evidence; it claims no acceptance.
 
@@ -28,12 +29,13 @@ Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node 22.23.2 and
 | CI job, reproduced | `kitewatch: PASS`, on both | `node runtime/ci/verify-submissions.cjs . <out> 7a05aa9…`, the command of the `public-runtime` job with the PR's base; it selected `kitewatch` only (`full: false`) |
 | Real-MCP walkthrough | 117 checks passed, 139 calls traced, on both ([node22](kitewatch/mcp-walkthrough.node22.json), [node18](kitewatch/mcp-walkthrough.node18.json)) | The three example requests over MCP from the smoke fixture, the example events, and T16's Core contracts: the Agent denied all seven Infra operations, replays, `idempotency_conflict`, `stale_version`, each event's rejections leaving data, version and clock unchanged, one activity row per committed write or event, policy constraints and reset. Joss's account runs in its own run. The last two checks are the clock rule over MCP ([below](#state-and-time)). Every call is joined to run, account, connection and request or event ID |
 | Evaluation dataset over real MCP | 72 checks passed, on both ([node22](kitewatch/dataset-demo.node22.json), [node18](kitewatch/dataset-demo.node18.json)) | `examples/dataset-demo.cjs` loads each seed in one `env.load_seed` request, Ines's of 563,468 bytes and Joss's of 458,932, under the 2,097,152-byte MCP line limit (`runtime/core/mcp.cjs` line 90). It queries Ines's seed early in 2025, at the dataset clock and at the end of 2026, Joss's at three clocks including his 18-month cutoff (R4), and a seed sliced from 2026-01-01 (R5, 401,518 bytes). Its last stage is the clock rule over MCP on the dataset |
-| Web page in a browser | 98 checks over 86 steps in 18 sequences, on both ([evidence index](kitewatch/evidence/README.md), [report](kitewatch/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141.0.7390.37 (Playwright 1.56.1), with the browser in a non-Pacific zone. It covers W1–W7 with examples 1–3, the example events, Joss's separate run, a stale page, a lost response, not-found and empty states, a read-only policy and a phone-size pass. A separate Agent MCP client on the same run confirms every step; events go through a separate Infra MCP client. Every page state (86, with 4,420 times) is scanned for UTC times and Kitewatch IDs, with no hits |
+| Web page in a browser | 100 checks over 87 steps in 18 sequences, on both ([evidence index](kitewatch/evidence/README.md), [report](kitewatch/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141.0.7390.37 (Playwright 1.56.1), with the browser in a non-Pacific zone. It covers W1–W7 with examples 1–3, the example events, Joss's separate run, a stale page, a lost response, not-found and empty states, a read-only policy and a phone-size pass. A separate Agent MCP client on the same run confirms every step; events go through a separate Infra MCP client. Every page state (87, with 4,424 times) is scanned for UTC times and Kitewatch IDs, with no hits |
 | Dataset coverage | Ines: 538 distinct dates in 24 of 24 months ([coverage.json](kitewatch/coverage.json)); Joss: 509 in 24 of 24 ([coverage-joss.json](kitewatch/coverage-joss.json)) | `dev/coverage-report.cjs --json` over each delivered seed; details below |
 | Repository suite | 22/22 stages passed, on both ([node22](kitewatch/reference-suite.node22.json), [node18](kitewatch/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present |
 | Independent base validator | Passed, 52 checks ([report](kitewatch/base-runtime.json)) | An unmodified export of `main` at `7a05aa958c824143ab9eee1aa21c2dfacd8be31a`, the PR's base, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`; it selected `kitewatch` only |
-| Local merge with current `main` | Passed, on Node 22 | `main` at `b4c340d` merged locally into `b7dcb7b`. Results: business tests 53/53, the walkthrough's 117 checks, the dataset demo's 72 checks, and the public verifier's 52 checks with the same package hash. The CI job command, which checks every App on the merge (`full: true`), passed all 8. The repository suite passed 22/22 |
-| Package identity | `4d003ee05780f54e912001c746ae777b69be68fb8ba38d50003484dced60607c` | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report; git tree `b63dc73f4ba956bd62a98037008b1214a688d362` |
+| Local merge with current `main` | Passed, on Node 22 | `main` at `a53babc` merged locally into `2d18a4c`. Results: business tests 53/53, the walkthrough's 117 checks, the dataset demo's 72 checks, and the public verifier's 52 checks with the same package hash. The CI job command, which checks every App on the merge (`full: true`), passed all 9. The repository suite passed 22/22, and the browser test 100 checks over 87 steps. That `main` changes `runtime/web/server.cjs`: it allows query parameters on App documents and adds optional `web` fields (`root`, `public`, `spa`, `style`, `icon`). Kitewatch declares none of them and runs unchanged on it |
+| Layout comparison | 0.77 over 5 of 5 pairs, pass (previous package: 0.69) ([layout README](kitewatch/evidence/layout/README.md), [report](kitewatch/evidence/layout/report/index.html)) | The `gui-layout-compare` skill measured the search and watch-page states of the GUI evidence on live, signed-out YouTube and on Kitewatch at 1360×900, and scored their structure from 0 to 1 against a pass mark of 0.50. The five help-article pairs are N/A ([below](#layout-update-2026-12-01)) |
+| Package identity | `136fc3a17a445db354193f271af7dc331c95b22b092df549ac3b3be254ab0790` | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report; git tree `6f87f8c83710acf009108e18f24be82f2aafb0b0` |
 | Human review | Pending | Realism of the channels, videos, transcripts, comments and viewing, including the generated dataset; that channels, people and names are fictional |
 
 ## Reproduce
@@ -181,7 +183,8 @@ The approved proposal's "Web page plan" asks for each core workflow on a page la
   - Home as a grid with each video's ⋮ menu (Not interested, Don't recommend channel) and a reason line;
   - search results with filter chips, a snippet and the chapter strip;
   - the watch page: drawn artwork with a player bar naming the current chapter, the title, the channel row with Subscribe and Save, the description with the Chapters strip, "In this video" with Chapters and Transcript tabs (segments under chapter headings), and the comments;
-  - Subscriptions with each channel's notice level, Notifications, History by day with Pause, auto-delete and Delete a range, Playlists with Watch Later first and the Save dialog, and Supervision for Tali.
+  - Subscriptions with each channel's notice level, Notifications, History by day with Pause, auto-delete and Delete a range, Playlists with Watch Later first and the Save dialog, and Supervision for Tali;
+  - the guide (Home, Subscriptions, Notifications, History, Playlists, Feedback, Supervision) as a full-height rail on the left; watch pages hide it, as YouTube's do, and a ☰ button opens it over the page.
 
   Thumbnails and channel pictures are drawn on `<canvas>`; no image is fetched. Every time is shown in the account's IANA zone with its abbreviation, and no Kitewatch ID appears on the page.
 - **Writes.** Each write sends the version read for the page and a request ID. A change made elsewhere is reported, not overwritten; a retry after a lost response resends the same request and is applied once. Destructive actions ask to confirm, with Cancel. Kitewatch's refusals are shown in plain words. Under a read-only policy the write controls are hidden and the Host refuses write tools.
@@ -189,10 +192,43 @@ The approved proposal's "Web page plan" asks for each core workflow on a page la
 - **Evidence.** [`kitewatch/evidence/README.md`](kitewatch/evidence/README.md) follows `docs/submission-evidence.md` §1:
   - the implementation identifiers and an evidence index;
   - an ordered sequence of action, expected and observed result for each step, with a screenshot;
-  - the reference screenshots, each beside the matching Kitewatch screens, with where each came from.
+  - the reference screenshots, each beside the matching Kitewatch screens, with where each came from;
+  - a measured layout comparison of the search and watch-page pairs, in [`kitewatch/evidence/layout/`](kitewatch/evidence/layout/README.md).
 
   All references were taken by the contributor on 2026-12-01 on the contributor's computer. The search page was captured in the contributor's own Chrome, signed in, through Claude in Chrome. The watch page, its "In this video" panel, its Chapters strip and the Help pages came from a headless, signed-out Chromium 141 through Playwright on the same computer, so that nothing was added to the contributor's YouTube history. Third-party video thumbnails other than the watched video's own frame were blurred after capture: the second search result and every related-video thumbnail, following the approval review's suggestion for third-party thumbnails and channel names (D6.3). The watched video's own frame shows hands only. Channel names and avatars, commenter names and comment text are blurred. The signed-in History, Subscriptions, Home feed, Watch Later and supervision screens show the contributor's own viewing and were not captured; the public YouTube Help page for each stands in, as the proposal allows "for the reviewer to accept".
-- **Outcomes by layer.** GUI: 98 browser checks, on both Node versions. MCP: the verifier's 52 checks, the walkthrough's 117 and the dataset demo's 72. Business: 53 tests.
+- **Outcomes by layer.** GUI: 100 browser checks, on both Node versions. MCP: the verifier's 52 checks, the walkthrough's 117 and the dataset demo's 72. Business: 53 tests. Layout: 0.77 over 5 pairs.
+
+## Layout update (2026-12-01)
+
+Before review, Kitewatch's page was measured with the `pale-env:gui-layout-compare` skill, newly on `main`. The skill compares the structure a browser lays out on the original pages and on the App's pages, and scores each pair from 0 to 1.
+- **Pairs:** the five states of the GUI evidence whose references are real YouTube pages: search results, the watch page, its "In this video" transcript panel, its Chapters strip and its comments.
+- **What the first measurement showed:**
+  - **Search:** Kitewatch's guide stopped below a status line, so the tool read it as a second column rather than as YouTube's 240 px side rail.
+  - **Watch pages:** Kitewatch kept the guide on watch pages, where YouTube collapses it, so its player and comment column were narrower.
+
+**What changed, in `2d18a4c`:**
+- **The guide:** a 240 px full-height sticky rail on the left, starting right under the top bar. The status line moved into the main column.
+- **Watch pages:** they hide the guide, so the player and the comments take the width. A ☰ button in the top bar opens it over the page, and navigating closes it again.
+- **Phone:** the guide stays a row under the search box on list pages and is hidden on watch pages.
+- **Browser test:** it opens the guide with ☰ before following a guide link from a watch page. It gained two checks (the rail on Home; the hidden guide on a watch page, which ☰ opens without narrowing the player) and one step (w1-06).
+- **Unchanged:** no tool, schema, rule, event or data changed. `gui/src/app.js`, `tests/browser.cjs` and the README are the only files changed.
+
+**Scores**, from the published capture: both packages against the same YouTube capture, taken at 2026-12-01T20:10:54Z. Full rows are in [`layout-compare.txt`](kitewatch/evidence/layout/layout-compare.txt) and [`layout-compare-before.txt`](kitewatch/evidence/layout/layout-compare-before.txt).
+
+| Pair | Before (`b7dcb7b`) | After (`2d18a4c`) |
+| --- | ---: | ---: |
+| search | 0.49 | **0.66** |
+| watch | 0.72 | **0.79** |
+| transcript | 0.75 | **0.79** |
+| chapters | 0.76 | **0.80** |
+| comments | 0.74 | **0.79** |
+| **average** | **0.69** | **0.77** |
+
+- **Variation between captures:** a first capture of the same live pages, an hour earlier, gave 0.65 before and 0.72 after. YouTube's pages vary between loads: its comments and result thumbnails load lazily. In every capture the change raised every pair. The [layout README](kitewatch/evidence/layout/README.md) gives both sets.
+- **What still differs:** YouTube's largest grid is its related-videos column, and on search its Shorts shelf. Kitewatch has neither, by design: no tool returns related videos, and Shorts are out of scope.
+- **N/A:** the five help-article pairs (W2–W6). Each stands in for a signed-in page, and the skill does not count a help article as the page of a step.
+- **Blurring:** the published YouTube pictures are blurred like the references, after the facts are taken. Blurred: third-party thumbnails; channel names, avatars and handles; the related videos' column, titles included; the description's links and its music credit; and comment authors and text.
+- **Location:** the layout files are in `kitewatch/evidence/layout/` rather than in `apps/kitewatch/evidence/layout/`, as the skill suggests, so that the package hash this report certifies stays the package's own.
 
 ## Plan and implementation
 
@@ -215,7 +251,7 @@ Where the implementation adds to the plan's wording:
 
 ## Package boundary
 
-The package imports only Node built-ins and its own files. `service.cjs` is the provided launcher; nothing under `src/` loads the runtime. The optional diagnostics hook (`src/diagnostics.cjs`) passes counts to Infra's log and cannot change business results or throw. `tests/schema-validator.cjs` is a byte-identical copy of the public `runtime/contracts/schema-validator.cjs`. The walkthrough, the dataset demo, the web launcher (`examples/web.cjs`) and the browser test (`tests/browser.cjs`) find the runtime in the checkout, or through `PALE_RUNTIME_ROOT`. Only `apps/kitewatch/` and this report are added; no registry or runtime file is changed. The package is 2,257,792 bytes of tracked files, mostly the two evaluation seeds. The web page runs on the unmodified public Web Host (`runtime/web/server.cjs`); `tests/browser.cjs` is the only file that needs Playwright, the repository's pinned browser-test dependency.
+The package imports only Node built-ins and its own files. `service.cjs` is the provided launcher; nothing under `src/` loads the runtime. The optional diagnostics hook (`src/diagnostics.cjs`) passes counts to Infra's log and cannot change business results or throw. `tests/schema-validator.cjs` is a byte-identical copy of the public `runtime/contracts/schema-validator.cjs`. The walkthrough, the dataset demo, the web launcher (`examples/web.cjs`) and the browser test (`tests/browser.cjs`) find the runtime in the checkout, or through `PALE_RUNTIME_ROOT`. Only `apps/kitewatch/` and this report are added; no registry or runtime file is changed. The package is 2,261,727 bytes of tracked files, mostly the two evaluation seeds. The web page runs on the unmodified public Web Host (`runtime/web/server.cjs`); `tests/browser.cjs` is the only file that needs Playwright, the repository's pinned browser-test dependency.
 
 ## Data and licence
 
@@ -230,6 +266,7 @@ In `kitewatch/reference-suite.node*.json`, report paths inside stage commands we
 - No agent trials or model runs.
 - No video files, audio, thumbnails or playback (`capabilities.resources: false`).
 - The web page is local and single-account (the loopback Host binds one run); there is no reviewer console.
+- The layout comparison is a structure measurement of five page states against live YouTube pages, not acceptance.
 - No production deployment.
 - Remaining:
   - independent maintainer reproduction and acceptance;
