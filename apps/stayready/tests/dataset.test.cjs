@@ -1,51 +1,34 @@
 'use strict';
-const test=require('node:test');
-const assert=require('node:assert/strict');
-const fs=require('node:fs');
-const path=require('node:path');
-const crypto=require('node:crypto');
-const {scenario}=require('../scripts/generate-dataset.cjs');
-const root=path.resolve(__dirname,'../datasets');
-const manifest=require('../datasets/manifest.json');
-const read=file=>JSON.parse(fs.readFileSync(file));
-const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
-const patterns=['arrival-mismatch','route-unavailable','breakfast-partial','guest-replaced'];
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const plugin=require('../plugin.cjs');
+const {buildScenario,itineraries}=require('../scripts/generate-dataset.cjs');
+const {assertScenarioGoals}=require('./dataset-assertions.cjs');
+const root=path.resolve(__dirname,'../datasets'),manifest=require('../datasets/manifest.json'),profiles=require('../datasets/authored/profiles.json');
+const read=file=>JSON.parse(fs.readFileSync(file)),sha=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 
-test('every delivered evaluation seed reproduces through public plugin operations and fixed business events',()=>{
-  for(const entry of manifest.scenarios) {
-    const year=Number(entry.scenario_id.slice(0,4)),month=Number(entry.scenario_id.slice(5,7));
-    const generated=scenario(year,month,patterns.indexOf(entry.pattern));
-    const bytes=fs.readFileSync(path.join(root,entry.file));
-    assert.equal(hash(bytes),entry.sha256);
-    assert.deepEqual(generated.data,JSON.parse(bytes),entry.scenario_id);
-    assert.equal(generated.virtualNow,entry.initial_time);
-    assert(generated.data.requests.every(r=>r.replies[0].outcome==='acknowledged'));
-    assert(generated.data.requests.every(r=>Date.parse(r.submitted_at)<Date.parse(entry.initial_time)));
-    assert(generated.data.history.every(h=>Date.parse(h.at)<Date.parse(entry.initial_time)));
-  }
+test('all 96 authored stays reproduce through public plugin calls with their own trusted identities',()=>{
+ for(const entry of manifest.scenarios){
+  const trip=itineraries.find(t=>t.id===entry.scenario_id),generated=buildScenario(trip),bytes=fs.readFileSync(path.join(root,entry.file));
+  assert.equal(sha(bytes),entry.sha256);assert.deepEqual(generated.data,JSON.parse(bytes));assert.deepEqual(generated.binding,read(path.join(root,entry.binding_file)));assert.deepEqual(generated.future_events,read(path.join(root,entry.future_events_file)));
+  assert.equal(generated.initial_time,entry.initial_time);assert(generated.data.history.every(h=>Date.parse(h.at)<Date.parse(entry.initial_time)));
+  assert(generated.future_events.every(e=>Date.parse(e.at)>Date.parse(entry.initial_time)));
+  assertScenarioGoals(entry,generated.data,trip,profiles.households[trip.household]);
+ }
 });
-
-test('all four business situations survive varying person assignments, times and causal histories',()=>{
-  for(const entry of manifest.scenarios) {
-    const data=read(path.join(root,entry.file)),need=data.needs.find(n=>n.id===entry.focus_need_id),promise=data.commitments.find(c=>c.need_id===need.id);
-    assert(promise&&promise.request_id,'The representative promise must derive from an actual historical request.');
-    const request=data.requests.find(r=>r.id===promise.request_id);
-    assert.equal(request.status,'confirmed');assert.deepEqual(request.final_reply.terms,promise.terms);
-    if(entry.pattern==='arrival-mismatch')assert(Date.parse(need.conditions.arrival_at)>Date.parse(promise.terms.arrival_window.end));
-    if(entry.pattern==='route-unavailable')assert(promise.unavailability.some(n=>Date.parse(n.effective_at)<=Date.parse(entry.initial_time)));
-    if(entry.pattern==='breakfast-partial'){assert.equal(need.conditions.morning_dates.length,2);assert.equal(promise.terms.morning_dates.length,1);}
-    if(entry.pattern==='guest-replaced'){assert(!data.stay.guest_person_ids.includes(need.person_ids[0]));assert.equal(promise.status,'active');}
-  }
+test('per-seed identity binding cannot be replaced by a different household binding',()=>{
+ const a=manifest.scenarios[0],b=manifest.scenarios.find(e=>e.household!==a.household),data=read(path.join(root,a.file)),wrong=read(path.join(root,b.binding_file)),before=structuredClone(data);
+ assert.throws(()=>plugin.validateSeed({binding:wrong},data),{code:'invalid_seed'});assert.deepEqual(data,before);
 });
-
-test('dataset contract declares the full library while runtime counts still describe its loaded baseline',()=>{
-  const contribution=require('../contribution/dataset.json'),full=require('../datasets/declaration.json');
-  const source=contribution.sources.find(s=>s.source_id==='authored-scenario-library');
-  assert.equal(contribution.expected_counts.records,20);
-  assert.equal(source.uri,'../datasets/declaration.json');
-  assert.equal(source.generation.parameters.manifest,'../datasets/manifest.json');
-  assert.equal(full.dataset_id,manifest.dataset_id);
-  assert.equal(full.expected_counts.records,manifest.expected_counts.records);
-  assert.equal(full.sources[0].kind,'synthetic');assert.equal(full.sources[0].uri,'manifest.json');
-  assert.equal(manifest.timezone,'Europe/London');
+test('empty reserved need slots imply no functional requirement or source authority',()=>{
+ let emptyAccess=0,emptyMeal=0;
+ for(const entry of manifest.scenarios){const data=read(path.join(root,entry.file));for(const n of data.needs)if(n.conditions===null){assert.deepEqual(n.source_ids,[]);assert.deepEqual(n.source_versions,[]);if(n.service==='step_free_access')emptyAccess++;if(n.service==='breakfast')emptyMeal++;}}
+ assert(emptyAccess>0&&emptyMeal>0);
+});
+test('full delivered declaration, immutable catalog inputs and descriptive frequency reports agree',()=>{
+ const base=require('../contribution/dataset.json'),full=require('../datasets/declaration.json'),diversity=require('../datasets/diversity.json'),coverage=require('../datasets/coverage.json');
+ const source=base.sources.find(s=>s.source_id==='authored-itinerary-library');assert.equal(base.expected_counts.records,20);assert.equal(source.uri,'../datasets/declaration.json');assert.equal(source.generation.parameters.manifest,'../datasets/manifest.json');assert.equal(full.expected_counts.records,manifest.expected_counts.records);assert.equal(coverage.total_records,full.expected_counts.records);
+ assert.equal(coverage.timezone,'Europe/London');assert.equal(diversity.item1_identities.properties.distinct_values,Object.keys(profiles.properties).length);
+ for(const input of manifest.generation.inputs)assert.equal(sha(fs.readFileSync(path.join(__dirname,'..',input.file))),input.sha256,input.file);
+ const used=new Set(manifest.scenarios.flatMap(e=>Object.values(e.reply_templates)));assert.equal(diversity.item5_reply_text.used_template_ids.distinct_values,used.size);
+ assert(diversity.item6_timing.reply_calendar_relationships.overnight>0);assert(diversity.item6_timing.reply_calendar_relationships.spans_weekend>0);
 });

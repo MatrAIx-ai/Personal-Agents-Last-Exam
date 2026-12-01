@@ -1,85 +1,104 @@
 # Delivered dataset coverage
 
-The delivered evaluation library contains **96 independent, loadable synthetic scenarios**, four in each month from January 2025 through December 2026. Each run retains the approved boundary: one fictional property, one fixed two-night reservation and exactly two current guests, selected from a pool of three synthetic people. The same hotel and owner recur because those are deliberate scope constraints; service history, companion assignments, dates, lead times and times of day vary.
+The delivered evaluation library contains **96 independent, loadable synthetic scenarios** across January 2025 through December 2026. Each run retains one fictional property, one fixed two-night reservation and exactly two current guests, with one additional known person available for companion replacement. Across independent runs, **8 properties, 13 stable household/account profiles and 39 stable people** provide different service settings and travel purposes. This does not introduce multi-property operations: every loaded world still contains one property and stay. The same household can recur, but loading a scenario does not import its other stays.
 
-The contribution declares both datasets explicitly. [contribution/dataset.json](../contribution/dataset.json) retains `expected_counts.records: 20` for the small runtime baseline, as required by the public bundle validator. Its `authored-scenario-library` source links the separate, schema-valid [full evaluation declaration](../datasets/declaration.json), which declares **3,264 synthetic records** and references [manifest.json](../datasets/manifest.json). The manifest indexes the actual 96 seed files, their hashes, counts, account binding and initial virtual times. The small baseline does not stand in for the delivered library.
+[contribution/dataset.json](../contribution/dataset.json) declares the runtime baseline and delivered evaluation library together. Its `expected_counts.records: 20` describes the small baseline required by the public bundle validator. The `authored-itinerary-library` source links the separate, schema-valid [full evaluation declaration](../datasets/declaration.json), which declares **1,984 synthetic records**. [manifest.json](../datasets/manifest.json) indexes all 96 seed files, individual trusted bindings, initial virtual times, future-event files, counts and hashes. The baseline does not stand in for the evaluation library.
 
-## Variation and prior history
+## Authored situations and causal variation
 
-This is a library of independent hotel-service situations, not a claim of continuous two-year activity by one traveler or an empirical booking distribution. Sampling is intentionally four scenarios per month. Within that sampling:
+Three versioned inputs expose the generation choices: [profiles.json](../datasets/authored/profiles.json) contains fictional property and person-specific service facts; [itineraries.json](../datasets/authored/itineraries.json) contains the 96 dated travel situations and complete explicit timelines; [reply-templates.json](../datasets/authored/reply-templates.json) contains service/outcome-specific hotel wording. Dates, participants, source observations, requests, departmental receipts and decisions are authored entries. The generator does not use random jitter, index-based modulo cycles or an evenly rotated factorial grid.
 
-- Check-in dates occupy **19 different days of the month**. Each of the four patterns changes its day of month across the period; none is permanently assigned the 2nd, 10th or 18th.
-- Check-in and checkout times each have **10 distinct UTC serializations**, with local check-in hours from 14:00 to 17:30 and checkout hours from 09:00 to 12:30. UTC offsets vary correctly with the property's `Europe/London` zone.
-- Source observations have **195 distinct UTC times of day**. Request submissions have **78 distinct rounded lead-hour values**, from **44 to 269 hours before check-in**. Observation, submission, acknowledgment and response times are separate dated events, not a single repeated timestamp.
-- `person-2` and `person-3` each appear as the current companion in **48 scenarios**. Replacement cases rotate both directions; partial breakfast and unavailable-route cases also vary their target traveler. Six service-level meal requests rotate across people.
-- Every seed contains **2–4 actual request histories**: 32 seeds have two requests, 32 have three, and 32 have four. All **288 requests** received an acknowledgment. Final states comprise **192 confirmed**, **32 declined**, **32 needs clarification** and **32 withdrawn** requests, with **960 operation/event history records**.
+The library gives greater weight to ordinary single-service arrangements than complicated repairs. Work visits, family events and leisure plans motivate the trips. Kitchen schedules, unattended reception, changed transport, route notices and companion substitutions explain decisions and timing. These are author choices, not estimated population probabilities. Monthly counts range from two to six. Workflow check-in dates overlap instead of occupying fixed day-of-month bands.
 
-The generator builds those histories by executing `request.preview`, `request.submit`, `request.withdraw`, `need.save` and `people.replace`, plus the public plugin's hotel-reply/source-update/unavailability event handler. It does not append invented final responses or bypass business validation. Each confirmed service has a commitment linked to its actual request, final terms and confirmation time. Acknowledgment alone never creates a promise. The generation tests reproduce all 96 exported seeds through those calls and compare the full business state.
+[diversity.json](../datasets/diversity.json) reports actual frequency tables for all eight data-review concerns, including repeated values. It is a descriptive audit, not a realism score or a generator target:
 
-Sources are visible before their corresponding request; replies follow submission; provider decisions and history records precede the scenario's `initial_time`. A clarification remains unresolved until a later authorized event. Former-companion promises survive a replacement. Future service dates describe obligations, not completed stays or historical observations. No Task answer labels are inserted into the loaded business records.
+Its `item4_sources_and_needs.active_needs_per_seed` field counts all non-null slots, including retained earlier-guest needs; it does not filter to the current guest list.
 
-| Pattern | Initial business situation and retained causal evidence |
+| Field | Actual loaded distribution |
 | --- | --- |
-| `arrival-mismatch` | A confirmed arrival request is followed by a changed arrival source and explicit need update. The existing entrance window remains earlier than the new arrival, including after-midnight cases. |
-| `route-unavailable` | A traveler-specific access request was acknowledged and confirmed. A later notice makes that exact named route unavailable; the notice does not rewrite the original promise. |
-| `breakfast-partial` | Two mornings were requested and acknowledged, but the hotel confirmed only one of them. Both the requested dates and narrower confirmed terms remain visible. |
-| `guest-replaced` | The previous companion's breakfast was requested, acknowledged and confirmed before a same-headcount substitution. The former service stays active until explicit hotel-confirmed cancellation. |
+| Requests per seed | 63 seeds have one; 24 have two; 7 have three; 2 have five. |
+| Request state | 123 confirmed, 6 declined, 5 needing clarification, 6 submitted without a final decision, 2 withdrawn. Confirmed cancellation requests are included in the confirmed count. |
+| First requested service | Breakfast in 57 seeds, late arrival in 26, step-free access in 13. |
+| Sources per seed | 23 seeds have one; 60 have two; 13 have three. |
+| Non-null need slots, including earlier guests | 6 seeds have none; 63 have one; 22 have two; 3 have three; 2 have four. |
+| Access slots | 15 contain an active functional need; 273 are unused. |
+| Reply wording | 104 authored templates are available; **50 template IDs are actually used**, producing 199 populated messages. Date/name substitutions do not count as new authored templates. |
+| Local times of day | 157 distinct source-observation times and 122 distinct request times, without a fixed source/request offset. |
+| Reply timing | Of 199 replies, 180 cross a local midnight after submission, 61 arrive at least 48 hours later, and 75 submission-to-reply intervals span a weekend. These counts overlap. |
+| Session clock to arrival | 91 distinct gaps; the exact frequency table is retained. |
 
-The additional histories represent provider refusal, unanswered clarification and withdrawal. They are service attempts with observable consequences, not duplicate log records inserted solely to increase date counts.
+Seven need slots remain reserved in every world: one shared arrival slot and an access/breakfast pair for each known person. **A reserved slot is not an asserted need.** Unused slots have `conditions: null` and no linked sources. Sources and populated needs exist only where the itinerary calls for them. Earlier guests' populated slots can remain after replacement; they do not become the current companion's preferences. Meals belong to individual people, including replacement companions; some preferences can naturally be shared. Source text exposes service facts while private contextual notes remain hidden from Agent inspection. Property-specific entrance names, arrival methods, room types, booking references and actual room cancellation terms provide read-only context.
 
-## Synthetic provenance
+The 22 workflow variants include straightforward confirmations and unresolved attempts, plus these causal chains:
 
-All **3,264** App records are authored synthetic data, including future-dated prospective scenarios. Real guest records and mixed guest records are both **zero**. The review explicitly accepts synthetic data for this fictional environment; **no real-data anchor is claimed or required**. Public product references in [reference/sources.json](reference/sources.json) serve only as GUI/workflow comparisons and are excluded from guest-data and date totals.
+| Situation | Retained business evidence |
+| --- | --- |
+| Arrival changed after confirmation | The original request and entrance window remain linked. A source update and need edit expose the changed arrival. Successful change supersedes the old promise; an unrepaired case retains the mismatch. |
+| Route becomes unavailable | A person-specific confirmed route is followed by a notice naming that route. Original terms and later unavailability remain distinct. |
+| Breakfast partially confirmed | Two mornings were requested. Hotel text names the confirmed and uncovered dates with a kitchen/roster/closure reason; narrower terms match the text. |
+| Companion replaced | The old service remains attributable to the old person. Repairs cancel it before arranging the new companion's own meal. Unrepaired cases retain the old active service. |
+| Meal changed or service cancelled | A later request refers to the predecessor commitment. Confirmed change/cancellation updates its status; refusal leaves the old promise active even when the local need was cleared. |
+| Withdrawal or unanswered request | Withdrawal creates no promise. An acknowledgment or clarification alone never creates a confirmed service. |
 
-The manifest records the generator version and hash, the original baseline hash, and all generation dependencies: trusted binding, plugin entry point, business modules, tool schemas and the four business schemas. A change to any hashed input requires intentional regeneration. Record identity across independent runs is `(scenario_id, record_type, id)`; ordinary App IDs are intentionally reused across isolated seeds. The checker rejects duplicate identities, altered bytes and inconsistent declared counts. Human review of realism remains a separate acceptance step.
+The generator executes public plugin `request.preview`, `request.submit`, `request.withdraw`, `need.save` and `people.replace`, plus source-update, hotel-reply and service-unavailability events. It does not insert invented final responses directly into state. Hotel payloads use static business selectors and authored submission/confirmation windows, not runtime request IDs substituted by a driver. Tests replay all 96 scenarios through these interfaces and compare the complete exported business state.
+
+Sources are available before actions use them. Replies follow their submissions; loaded decisions and operations precede each scenario's `initial_time`. Events are drained chronologically around intervening actions. One authored hotel reply occurs after its initial clock: it is exported separately under `future-events/` and excluded from loaded history and date counts. Future service dates describe obligations, not completed stays. No Task answer labels are inserted into loaded business records.
+
+## Synthetic provenance and limits
+
+All **1,984** App records are authored synthetic data, including prospective scenarios. Real and mixed guest records are both **zero**; no real-data anchor is claimed. Product references in [reference/sources.json](reference/sources.json) are workflow comparisons and excluded from guest-data/date totals. Fictional profiles do not depict actual guest or hotel records.
+
+Each seed has its own trusted account/owner binding. A household's person IDs retain the same identities across appearances; the checker rejects identity conflicts. Ordinary local business IDs can recur in isolated runs, whose full record identity is `(scenario_id, record_type, id)`. This differs from assigning different people to the same persistent account. Bindings and authored catalogs are support files, not extra loaded App records.
+
+The manifest records generator version/hash, baseline hash, authored inputs, plugin entry point, business modules, tool schemas and business schemas. Any changed hashed dependency requires intentional regeneration. Seed, binding and future-event bytes are checked individually. Human assessment of realism remains necessary: this small authored UK hotel-service library is neither a sampled booking corpus nor continuous two-year personal history. Repeated properties, profiles and workflows remain visible in the frequency report. Only the approved three services are covered.
 
 ## Counts and date semantics
 
-[coverage.json](../datasets/coverage.json) is calculated from the actual delivered JSON using **Europe/London** as the IANA counting zone. Stored timestamps remain UTC; timestamps are converted to the property zone before taking a calendar date. Date-only breakfast values are dates in that zone.
+[coverage.json](../datasets/coverage.json) is computed from delivered JSON using **Europe/London**. Stored timestamps remain UTC; the checker converts them to the property zone before taking calendar dates. Breakfast date-only values already represent dates in that zone.
 
-The global union is **383 represented dates**, from **2025-01-01 through 2026-12-31**, inclusive. **167 dates** contain source observations, submissions, replies, confirmations or recorded events; **286 dates** describe stay/service timing. These sets overlap on **70 dates**, so they must not be added. This is Environment coverage, not a claim of 383 days of pre-session personal history.
+The global union is **524 represented dates**, spanning **2025-01-01 through 2026-12-31**, inclusive. **392 dates** contain observations, requests, replies, confirmations or recorded events; **254 dates** describe stay/service timing. These sets overlap on **122 dates**, so they must not be added. This is Environment coverage, not 524 days of pre-session personal history.
 
 | Record source | Records | Authoritative dates counted |
 | --- | ---: | --- |
-| `stayready.property` | 96 | None. Static metadata and route definitions are excluded from activity dates. |
+| `stayready.property` | 96 | None; static metadata is excluded from activity dates. |
 | `stayready.stay` | 96 | `check_in`, `check_out`, as represented service dates. |
-| `stayready.person` | 288 | None. Identities are excluded from dated activity. |
-| `stayready.source` | 672 | `observed_at`, as occurrence/receipt dates. Embedded arrival facts are not additional observations. |
-| `stayready.need` | 672 | `conditions.arrival_at`, access `window.start/end`, and breakfast `morning_dates`, as service dates. |
-| `stayready.request` | 288 | `submitted_at` and every reply's `at`, as occurrence dates. |
-| `stayready.commitment` | 192 | `confirmed_at` and notice `recorded_at`, as occurrences; actual terms and notice `effective_at`, as service dates. |
-| `stayready.history` | 960 | `at`, as operation/event occurrence dates. Shared event dates are deduplicated globally. |
+| `stayready.person` | 288 | None; static identities are excluded from dated activity. |
+| `stayready.source` | 182 | `observed_at`, as occurrence/receipt dates. Embedded arrival facts are not additional observations. |
+| `stayready.need` | 672 | Active conditions' arrival time, access window and breakfast dates, as service dates. Null slots contribute no date. |
+| `stayready.request` | 142 | `submitted_at` and each reply's `at`, as occurrence dates. Nested replies are not counted again as top-level records. |
+| `stayready.commitment` | 117 | `confirmed_at` and notice `recorded_at`, as occurrences; terms and notice `effective_at`, as service dates. |
+| `stayready.history` | 391 | `at`, as operation/event occurrence dates. Shared dates are deduplicated globally. |
 
-The **384 static property/person records** remain in the record count but contribute no date. Generation dates, file modification times, provenance-version strings, the scenario clock and reference-page collection dates are excluded. The checker also validates every request/reply-to-history link, per-seed chronology, schema/business invariants and hash. It reports **zero invalid dates**, **zero out-of-window dates** and **347 calendar dates without represented records**; the full gap list is included.
+The **932 undated records** comprise 384 static property/person records and 548 unused need slots. They remain in the record total but contribute no date. Generation/file modification dates, provenance strings, scenario clocks and reference collection dates are excluded. The checker reports **zero invalid dates**, **zero out-of-window dates** and **206 calendar dates without represented records**; the full gap list is retained.
 
 | Month | Scenarios | Synthetic records | Occurrence dates | Service dates | Global dates in month |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 4 | 132 | 4 | 12 | 15 |
-| 2025-02 | 4 | 136 | 6 | 11 | 14 |
-| 2025-03 | 4 | 140 | 11 | 12 | 16 |
-| 2025-04 | 4 | 132 | 8 | 12 | 17 |
-| 2025-05 | 4 | 136 | 5 | 12 | 15 |
-| 2025-06 | 4 | 140 | 5 | 12 | 16 |
-| 2025-07 | 4 | 132 | 9 | 12 | 19 |
-| 2025-08 | 4 | 136 | 9 | 12 | 16 |
-| 2025-09 | 4 | 140 | 8 | 12 | 17 |
-| 2025-10 | 4 | 132 | 5 | 12 | 15 |
-| 2025-11 | 4 | 136 | 9 | 12 | 20 |
-| 2025-12 | 4 | 140 | 8 | 12 | 18 |
-| 2026-01 | 4 | 132 | 7 | 12 | 16 |
-| 2026-02 | 4 | 136 | 7 | 11 | 15 |
-| 2026-03 | 4 | 140 | 11 | 12 | 17 |
-| 2026-04 | 4 | 132 | 7 | 12 | 16 |
-| 2026-05 | 4 | 136 | 8 | 12 | 18 |
-| 2026-06 | 4 | 140 | 5 | 12 | 16 |
-| 2026-07 | 4 | 132 | 4 | 12 | 15 |
-| 2026-08 | 4 | 136 | 7 | 12 | 13 |
-| 2026-09 | 4 | 140 | 9 | 12 | 15 |
-| 2026-10 | 4 | 132 | 4 | 12 | 13 |
-| 2026-11 | 4 | 136 | 6 | 12 | 16 |
-| 2026-12 | 4 | 140 | 5 | 12 | 15 |
+| 2025-01 | 3 | 58 | 13 | 7 | 20 |
+| 2025-02 | 2 | 39 | 10 | 6 | 15 |
+| 2025-03 | 5 | 101 | 19 | 13 | 25 |
+| 2025-04 | 3 | 68 | 19 | 9 | 21 |
+| 2025-05 | 4 | 76 | 13 | 10 | 18 |
+| 2025-06 | 6 | 128 | 24 | 16 | 28 |
+| 2025-07 | 6 | 118 | 22 | 15 | 26 |
+| 2025-08 | 5 | 103 | 14 | 14 | 24 |
+| 2025-09 | 4 | 76 | 17 | 10 | 21 |
+| 2025-10 | 4 | 86 | 16 | 10 | 24 |
+| 2025-11 | 3 | 77 | 17 | 9 | 21 |
+| 2025-12 | 4 | 86 | 15 | 10 | 23 |
+| 2026-01 | 2 | 36 | 13 | 5 | 16 |
+| 2026-02 | 3 | 58 | 13 | 9 | 18 |
+| 2026-03 | 4 | 84 | 14 | 10 | 22 |
+| 2026-04 | 5 | 103 | 19 | 14 | 25 |
+| 2026-05 | 5 | 102 | 23 | 12 | 25 |
+| 2026-06 | 5 | 107 | 20 | 15 | 24 |
+| 2026-07 | 4 | 76 | 13 | 10 | 19 |
+| 2026-08 | 3 | 64 | 16 | 8 | 19 |
+| 2026-09 | 5 | 115 | 21 | 13 | 28 |
+| 2026-10 | 4 | 80 | 13 | 9 | 20 |
+| 2026-11 | 3 | 66 | 13 | 10 | 21 |
+| 2026-12 | 4 | 77 | 15 | 10 | 21 |
 
-Monthly record counts are grouped by the scenario's check-in month. Date distribution is grouped by each record's actual represented local date, so a request lead time can contribute an occurrence in the previous month. Every month has substantive scenarios and 13–20 represented dates. Real/mixed guest-record counts remain zero in every month. Tasks must select relevant scenarios and enforce their own first-session cutoff; the full library is not automatically personal history for any one Task.
+Monthly record counts are grouped by check-in month. Date distributions use actual local record dates, so advance requests can contribute occurrences in an earlier month. All 24 months contain scenarios and 15–28 represented dates. Tasks select relevant worlds and enforce their own first-session cutoff; the full library is not automatically personal history.
 
 ## Reproduce and query
 
@@ -93,10 +112,10 @@ node --test apps/stayready/tests/dataset.test.cjs
 STAYREADY_REPORT_DIR=.artifacts/stayready-dataset node apps/stayready/tests/dataset-mcp.cjs
 ```
 
-The first two commands intentionally regenerate data and its coverage after an authored change. Normal checking verifies the existing report instead of silently replacing it. The dedicated tests reproduce every seed through plugin operations, check all four business patterns and verify contribution → full declaration → manifest links and counts.
+The first two commands intentionally regenerate data and reports after an authored change. Normal checking verifies existing reports without replacing them. Dedicated tests reconstruct every seed, reject a mismatched household binding without mutation, check unused slots and semantic outcomes, and verify declaration/catalog/hash links.
 
-The MCP driver uses the real public `prepare`/`Client` runtime (`PALE_RUNTIME_ROOT` can select an external pinned runtime). Infra calls `env.load_seed` for **every one of the 96 seeds**, with the trusted binding and manifest time; a separate Agent process calls `stayready.inspect`. The driver checks complete request/reply and history equality against each seed, request-to-confirmed-promise links, account/owner, terms, pattern-specific results, hidden private background and absence of read-side mutation. This proves loading and retrieval of the counted histories through the actual public interface.
+The MCP driver uses real public runtime `prepare`/`Client` interfaces (`PALE_RUNTIME_ROOT` can select an external pinned runtime). Infra calls `env.load_seed` for every seed with its individual trusted binding and manifest time; a separate Agent process calls `stayready.inspect`. It verifies full request/reply and history equality, account/owner, commitments, workflow-specific outcomes, hidden private background and absence of read-side mutation. Semantic assertions are shared with reconstruction tests, including exact partial dates, superseded promises and correct companion meals.
 
-Each report row retains seed/binding hashes, initial clock, actual load result/version, request correlation ID, retrieved request/reply summaries and history/state hashes. Full seed bodies remain available at their recorded paths and hashes. `STAYREADY_REPORT_DIR` controls the destination; the default is `apps/stayready/.artifacts/dataset`. The final checked evidence index links the submission run.
+Each report row retains seed/binding hashes, initial clock, load result/version, correlation ID, retrieved request/reply summaries and history/state hashes. Complete seed bodies remain at their recorded paths and hashes. `STAYREADY_REPORT_DIR` controls the destination; the default is `apps/stayready/.artifacts/dataset`. The final checked evidence index links the submission run.
 
-**Revision validation:** dedicated dataset tests **3/3 passed** and real Infra/Agent MCP loading/retrieval **96/96 passed** on Node v22.23.5 with public runtime 1.6.0. The loaded history totals are **288 requests** and **960 history records**. Both coverage boundaries were retrieved; private source background was absent and inspection did not alter persisted state. Final package hashes are recorded with the submission evidence after the remaining package edits are frozen.
+**Revision validation:** dedicated dataset tests **4/4 passed**, and real Infra/Agent MCP loading and retrieval **96/96 passed** on Node v22.23.5 with public runtime 1.6.0. All **142 requests and 391 history records** were loaded and retrieved. Both coverage boundaries were reached; private source background was absent and inspection did not change persisted state. Final package hashes are recorded with submission evidence after the package is frozen.

@@ -21,6 +21,7 @@ function option(name) {
 }
 const output = option('--output') || fs.mkdtempSync(path.join(os.tmpdir(), 'stayready-evidence-'));
 const baseRuntime = option('--base-runtime');
+const baseCheckout = baseRuntime && path.dirname(baseRuntime);
 const node18 = option('--node18');
 const node22 = process.execPath;
 const runtime = path.resolve(process.env.PALE_RUNTIME_ROOT || path.join(checkout, 'runtime'));
@@ -36,7 +37,7 @@ const digest = inputDigest(app, files);
 const json = (file, value) => fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
 const read = file => JSON.parse(fs.readFileSync(file));
 function normalize(text) {
-  return text.replaceAll(isolated, '$ISOLATED').replaceAll(output, '$OUTPUT').replaceAll(checkout, '$CHECKOUT');
+  return text.replaceAll(isolated, '$ISOLATED').replaceAll(output, '$OUTPUT').replaceAll(baseCheckout, '$BASE').replaceAll(checkout, '$CHECKOUT');
 }
 function run(name, executable, argv, env = {}, cwd = isolated) {
   const start = Date.now();
@@ -80,6 +81,16 @@ try {
   // is a separate regression check, not part of package isolation certification.
   run('platform', node22, [path.join(runtime, 'tests/run.cjs')], { PALE_REPORT_DIR: path.join(output, 'platform') }, checkout);
   run('upstream-mail-reset', node22, [path.join(runtime, 'tests/mail-source-reset.cjs')], {}, checkout);
+  // LifePack locks the whole apps tree, including retained reports. First check
+  // the independently pinned upstream example. After retaining this output and
+  // committing the App, refresh that example's App dependency lock and run its
+  // candidate checks separately; writing them into this App would move the lock.
+  run('upstream-lifepack-base-manifest', node22, ['scripts/lifepack/manifest.cjs', 'lifepacks/offer-start-date', '--check'], {}, baseCheckout);
+  const lifeTests = fs.readdirSync(path.join(baseCheckout, 'tests/lifepack')).filter(name => name.endsWith('.test.cjs')).sort().map(name => 'tests/lifepack/' + name);
+  for (const [label, node] of [['18', node18], ['22', node22]]) run('upstream-lifepack-base-node' + label, node, ['--test', ...lifeTests], {}, baseCheckout);
+  const lifeBuild = path.join(isolated, 'lifepack-build');
+  run('upstream-lifepack-base-build', node22, ['scripts/lifepack/to-harbor.cjs', 'lifepacks/offer-start-date/tasks/offer-start-date', '--out', lifeBuild], {}, baseCheckout);
+  run('upstream-lifepack-base-local', node22, ['scripts/lifepack/local-run.cjs', lifeBuild, '--check'], {}, baseCheckout);
   assert.deepEqual(inventory(app, true), files, 'Source changed during validation');
   assert.equal(digestTree(isolatedApp), digest, 'Isolated tests mutated the package');
   for (const name of ['mcp-trace.json', 'base/mcp-trace.json', 'dependency-trace.json', ...[1, 2, 3, 4, 5, 6].map(n => 'fixture-f' + n + '.json')]) {

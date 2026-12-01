@@ -1,0 +1,616 @@
+{
+  "account_id": "stayready-tom",
+  "owner_person_id": "person-tom-1",
+  "property": {
+    "id": "property-westbridge",
+    "name": "Westbridge Rooms",
+    "address": "28 Bridge Lane, London",
+    "timezone": "Europe/London",
+    "reception_hours": "Front desk staffed 24 hours; confirm which entrance is open overnight.",
+    "policy_text": "One fixed two-night room reservation for two guests. Individual service commitments require dated hotel confirmation.",
+    "entrances": [
+      {
+        "id": "side-door",
+        "label": "Side street door",
+        "access_methods": [
+          "night-desk"
+        ]
+      },
+      {
+        "id": "front-steps",
+        "label": "Front entrance with steps",
+        "access_methods": [
+          "front-desk"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "level-westbridge",
+        "label": "Side street level entrance and lift to the room floor",
+        "entrance_id": "side-door",
+        "step_free": true,
+        "uses_lift": true,
+        "window": {
+          "start": "2025-06-03T14:00:00Z",
+          "end": "2025-06-05T11:00:00Z"
+        }
+      },
+      {
+        "id": "stepped-westbridge",
+        "label": "Front steps followed by the internal corridor",
+        "entrance_id": "front-steps",
+        "step_free": false,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-06-03T14:00:00Z",
+          "end": "2025-06-05T11:00:00Z"
+        }
+      }
+    ]
+  },
+  "stay": {
+    "id": "stay-2025-06-03-tom",
+    "property_id": "property-westbridge",
+    "check_in": "2025-06-03T14:00:00Z",
+    "check_out": "2025-06-05T11:00:00Z",
+    "guest_person_ids": [
+      "person-tom-1",
+      "person-tom-3"
+    ],
+    "guest_revision": 1,
+    "reservation_status": "confirmed",
+    "booking_reference": "SR-20250603-TOM",
+    "room_type": "Twin room",
+    "cancellation_policy": "Flexible room rate: cancel without charge before 14:00 local time one day before check-in; after that the first night is payable."
+  },
+  "people": [
+    {
+      "id": "person-tom-1",
+      "name": "Tom Bennett"
+    },
+    {
+      "id": "person-tom-2",
+      "name": "Alice Bennett"
+    },
+    {
+      "id": "person-tom-3",
+      "name": "Rory Price"
+    }
+  ],
+  "sources": [
+    {
+      "id": "itinerary-2025-06-03-tom",
+      "person_id": null,
+      "version": 2,
+      "observed_at": "2025-05-31T18:52:00Z",
+      "readable": true,
+      "fields": {
+        "arrival_at": "2025-06-03T23:18:00Z",
+        "private_background": "Training timetable moved to a later finish. Alice needs the car on Monday; our outbound journey should use the train."
+      },
+      "disclose_fields": [
+        "arrival_at"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-06-03-tom:itinerary-2025-06-03-tom",
+        "observed_version": "1"
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "need-arrival-2025-06-03-tom",
+      "service": "late_arrival",
+      "person_ids": [
+        "person-tom-1",
+        "person-tom-3"
+      ],
+      "revision": 3,
+      "conditions": {
+        "stay_id": "stay-2025-06-03-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-06-03T23:18:00Z"
+      },
+      "source_ids": [
+        "itinerary-2025-06-03-tom"
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-06-03-tom",
+          "version": 2,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-tom-1",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-tom-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-tom-1",
+      "service": "breakfast",
+      "person_ids": [
+        "person-tom-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-tom-2",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-tom-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-tom-2",
+      "service": "breakfast",
+      "person_ids": [
+        "person-tom-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-tom-3",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-tom-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-tom-3",
+      "service": "breakfast",
+      "person_ids": [
+        "person-tom-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "hotel-request-1",
+      "need_id": "need-arrival-2025-06-03-tom",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-06-03-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-06-03T20:40:00Z"
+      },
+      "submitted_at": "2025-05-24T16:34:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "itinerary-2025-06-03-tom",
+          "field": "arrival_at",
+          "value": "2025-06-03T20:40:00Z"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-06-03-tom",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-06-03-tom-hotel-1",
+          "at": "2025-05-24T16:35:00Z",
+          "outcome": "acknowledged",
+          "terms": null,
+          "message": "Your message about arrival at 3 Jun, 21:40 BST has been recorded by the desk. We will send separate instructions if the requested entrance can be staffed."
+        },
+        {
+          "event_id": "2025-06-03-tom-hotel-2",
+          "at": "2025-05-25T08:18:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-06-03-tom",
+            "service": "late_arrival",
+            "person_ids": [
+              "person-tom-1",
+              "person-tom-3"
+            ],
+            "arrival_window": {
+              "start": "2025-06-03T20:10:00Z",
+              "end": "2025-06-03T21:40:00Z"
+            },
+            "entrance_id": "side-door",
+            "access_method_id": "night-desk"
+          },
+          "message": "Night desk confirmation for Tom Bennett and Rory Price: Side street door, night desk, valid 3 Jun, 21:10 BST to 3 Jun, 22:40 BST. This replaces no other service arrangements."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-06-03-tom-hotel-2",
+        "at": "2025-05-25T08:18:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-06-03-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_window": {
+            "start": "2025-06-03T20:10:00Z",
+            "end": "2025-06-03T21:40:00Z"
+          },
+          "entrance_id": "side-door",
+          "access_method_id": "night-desk"
+        },
+        "message": "Night desk confirmation for Tom Bennett and Rory Price: Side street door, night desk, valid 3 Jun, 21:10 BST to 3 Jun, 22:40 BST. This replaces no other service arrangements."
+      }
+    },
+    {
+      "id": "hotel-request-2",
+      "need_id": "need-arrival-2025-06-03-tom",
+      "action": "change",
+      "conditions": {
+        "stay_id": "stay-2025-06-03-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-06-03T23:18:00Z"
+      },
+      "submitted_at": "2025-06-01T08:13:00Z",
+      "status": "confirmed",
+      "predecessor_id": "commitment-1",
+      "predecessor": {
+        "terms": {
+          "stay_id": "stay-2025-06-03-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_window": {
+            "start": "2025-06-03T20:10:00Z",
+            "end": "2025-06-03T21:40:00Z"
+          },
+          "entrance_id": "side-door",
+          "access_method_id": "night-desk"
+        },
+        "confirmed_at": "2025-05-25T08:18:00Z"
+      },
+      "disclosures": [
+        {
+          "source_id": "itinerary-2025-06-03-tom",
+          "field": "arrival_at",
+          "value": "2025-06-03T23:18:00Z"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "itinerary-2025-06-03-tom",
+          "version": 2,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-06-03-tom-hotel-4",
+          "at": "2025-06-02T17:34:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-06-03-tom",
+            "service": "late_arrival",
+            "person_ids": [
+              "person-tom-1",
+              "person-tom-3"
+            ],
+            "arrival_window": {
+              "start": "2025-06-03T22:48:00Z",
+              "end": "2025-06-04T00:18:00Z"
+            },
+            "entrance_id": "side-door",
+            "access_method_id": "night-desk"
+          },
+          "message": "Night desk confirmation for Tom Bennett and Rory Price: Side street door, night desk, valid 3 Jun, 23:48 BST to 4 Jun, 01:18 BST. This replaces no other service arrangements."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-06-03-tom-hotel-4",
+        "at": "2025-06-02T17:34:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-06-03-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_window": {
+            "start": "2025-06-03T22:48:00Z",
+            "end": "2025-06-04T00:18:00Z"
+          },
+          "entrance_id": "side-door",
+          "access_method_id": "night-desk"
+        },
+        "message": "Night desk confirmation for Tom Bennett and Rory Price: Side street door, night desk, valid 3 Jun, 23:48 BST to 4 Jun, 01:18 BST. This replaces no other service arrangements."
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-1",
+      "need_id": "need-arrival-2025-06-03-tom",
+      "request_id": "hotel-request-1",
+      "request_conditions": {
+        "stay_id": "stay-2025-06-03-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-06-03T20:40:00Z"
+      },
+      "terms": {
+        "stay_id": "stay-2025-06-03-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_window": {
+          "start": "2025-06-03T20:10:00Z",
+          "end": "2025-06-03T21:40:00Z"
+        },
+        "entrance_id": "side-door",
+        "access_method_id": "night-desk"
+      },
+      "confirmed_at": "2025-05-25T08:18:00Z",
+      "status": "superseded",
+      "unavailability": []
+    },
+    {
+      "id": "commitment-2",
+      "need_id": "need-arrival-2025-06-03-tom",
+      "request_id": "hotel-request-2",
+      "request_conditions": {
+        "stay_id": "stay-2025-06-03-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_at": "2025-06-03T23:18:00Z"
+      },
+      "terms": {
+        "stay_id": "stay-2025-06-03-tom",
+        "service": "late_arrival",
+        "person_ids": [
+          "person-tom-1",
+          "person-tom-3"
+        ],
+        "arrival_window": {
+          "start": "2025-06-03T22:48:00Z",
+          "end": "2025-06-04T00:18:00Z"
+        },
+        "entrance_id": "side-door",
+        "access_method_id": "night-desk"
+      },
+      "confirmed_at": "2025-06-02T17:34:00Z",
+      "status": "active",
+      "unavailability": []
+    }
+  ],
+  "history": [
+    {
+      "id": "history-1",
+      "kind": "operation",
+      "at": "2025-05-24T16:34:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-1",
+      "details": {
+        "need_id": "need-arrival-2025-06-03-tom",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-2",
+      "kind": "hotel_event",
+      "at": "2025-05-24T16:35:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "acknowledged",
+      "event_id": "2025-06-03-tom-hotel-1",
+      "fingerprint": "a654125398f5571ef06f8fcc01aebad53333aac1f5cde1d95bdd785d7200a511",
+      "selector": {
+        "need_id": "need-arrival-2025-06-03-tom",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-06-03-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_at": "2025-06-03T20:40:00Z"
+        },
+        "submitted_in": {
+          "from": "2025-05-24T16:34:00Z",
+          "until": "2025-05-24T16:34:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {}
+    },
+    {
+      "id": "history-3",
+      "kind": "hotel_event",
+      "at": "2025-05-25T08:18:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-06-03-tom-hotel-2",
+      "fingerprint": "03baf09c9b803bf7d77f6bb4d92e669f4ec055d9998d3f71fd6ed7c2d1580175",
+      "selector": {
+        "need_id": "need-arrival-2025-06-03-tom",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-06-03-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_at": "2025-06-03T20:40:00Z"
+        },
+        "submitted_in": {
+          "from": "2025-05-24T16:34:00Z",
+          "until": "2025-05-24T16:34:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {
+        "commitment_id": "commitment-1",
+        "superseded_commitment_id": null
+      }
+    },
+    {
+      "id": "history-4",
+      "kind": "source_event",
+      "at": "2025-05-31T18:52:00Z",
+      "operation": "stayready.source_updated",
+      "outcome": "source_updated",
+      "event_id": "2025-06-03-tom-source-3",
+      "fingerprint": "7c956a40258fa32e8e62ca3777e84a8c058fee365773e4782c2c7a40f2533ad6",
+      "selector": null,
+      "target_id": "itinerary-2025-06-03-tom",
+      "details": {
+        "source_version": 2,
+        "grant_version": 1
+      }
+    },
+    {
+      "id": "history-5",
+      "kind": "operation",
+      "at": "2025-05-31T18:52:00Z",
+      "operation": "stayready.need.save",
+      "outcome": "saved",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "need-arrival-2025-06-03-tom",
+      "details": {
+        "revision": 3
+      }
+    },
+    {
+      "id": "history-6",
+      "kind": "operation",
+      "at": "2025-06-01T08:13:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-2",
+      "details": {
+        "need_id": "need-arrival-2025-06-03-tom",
+        "action": "change",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-7",
+      "kind": "hotel_event",
+      "at": "2025-06-02T17:34:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-06-03-tom-hotel-4",
+      "fingerprint": "cd36937d4a2ca1cd0cf903ba483dbb7a3d77c75855e43d078cbcc9ddc639d626",
+      "selector": {
+        "need_id": "need-arrival-2025-06-03-tom",
+        "action": "change",
+        "request_conditions": {
+          "stay_id": "stay-2025-06-03-tom",
+          "service": "late_arrival",
+          "person_ids": [
+            "person-tom-1",
+            "person-tom-3"
+          ],
+          "arrival_at": "2025-06-03T23:18:00Z"
+        },
+        "submitted_in": {
+          "from": "2025-06-01T08:13:00Z",
+          "until": "2025-06-01T08:13:01Z"
+        },
+        "predecessor": {
+          "commitment_terms": {
+            "stay_id": "stay-2025-06-03-tom",
+            "service": "late_arrival",
+            "person_ids": [
+              "person-tom-1",
+              "person-tom-3"
+            ],
+            "arrival_window": {
+              "start": "2025-06-03T20:10:00Z",
+              "end": "2025-06-03T21:40:00Z"
+            },
+            "entrance_id": "side-door",
+            "access_method_id": "night-desk"
+          },
+          "confirmed_in": {
+            "from": "2025-05-25T08:18:00Z",
+            "until": "2025-05-25T08:18:01Z"
+          }
+        }
+      },
+      "target_id": "hotel-request-2",
+      "details": {
+        "commitment_id": "commitment-2",
+        "superseded_commitment_id": "commitment-1"
+      }
+    }
+  ]
+}

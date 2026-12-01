@@ -1,8 +1,10 @@
 # StayReady 0.1.0
 
-StayReady prepares a fixed two-night, two-person hotel stay. It separates a traveler's current needs, requests sent to the hotel, and immutable hotel commitments. The three supported services are late arrival, step-free access and breakfast. The fictional Harbor Lantern Hotel is a bounded evaluation environment, not a live reservation service.
+StayReady prepares a fixed two-night, two-person hotel stay. It separates a traveler's current needs, requests sent to the hotel, and immutable hotel commitments. The three supported services are late arrival, step-free access and breakfast. The minimal example uses the fictional Harbor Lantern Hotel; evaluation seeds use independently bound fictional hotels and households. Each run still has one property and one reservation. This is a bounded evaluation environment, not a live reservation service.
 
 This implements [PR #44](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44), under the [approved proposal](../../proposals/environment/stayready.md). The approval was recorded for `8186a72bd0a5d2f837476db163ab75e36ed61233` by Chenngzz. The proposal is preserved; implementation evidence and additions from the newer submission policy are recorded in [the evidence index](evidence/README.md).
+
+<a id="example"></a>
 
 ## Run with the public platform
 
@@ -23,7 +25,7 @@ node runtime/web/server.cjs --app stayready --registry apps/stayready/web.regist
 
 Use the URL printed by the Host. The package-owned [web registry](web.registry.json) starts at `2026-12-01T18:00:00Z` and pins StayReady 0.1.0 with paths relative to the package. GUI startup needs only `apps/stayready/` and the pinned `runtime/`, with no repository-root registry or package.json. Contacts/Notes are needed only for the optional integration demonstration. The clock makes the baseline November 30 source observations readable. All local state is disposable; do not put real guest data in these examples.
 
-A clean package-only layout is `runtime/` beside `apps/stayready/`; use the public runtime at upstream `25d5597` (1.6.0). Add `apps/contacts/` and `apps/notes/` only to reproduce the optional integration. From `apps/stayready`, `npm run web -- --state-dir /tmp/stayready-web-state --run stayready-demo` starts the same public Host. No root-level npm scripts are required.
+A clean package-only layout is `runtime/` beside `apps/stayready/`; use the public runtime at upstream `b4c340d` (1.6.0). Add `apps/contacts/` and `apps/notes/` only to reproduce the optional integration. From `apps/stayready`, `npm run web -- --state-dir /tmp/stayready-web-state --run stayready-demo` starts the same public Host. No root-level npm scripts are required.
 
 App-only checks need neither Core nor sibling Apps:
 
@@ -44,11 +46,13 @@ MCP, dependency and dataset drivers accept `PALE_RUNTIME_ROOT=/absolute/path/to/
 
 The full [delivery reproduction](evidence/README.md#reproduce-the-delivery) copies only the package, runtime and declared participants to a fresh directory before executing its verifiers, MCP flows and actual browser controls. Retained reports are under `evidence/runs/`; their manifest inventories every tested input and artifact without a circular self-hash.
 
+The GUI declaration's top-level `implemented` reference surface retains audience `reviewer` and entrypoint `#example`: those values are required by public runtime 1.6.0's `runtime/core/contribution.cjs` loader, even though its JSON schema allows a broader audience. The separately implemented `pale.web` extension declares the actual `agent`/`user` browser page and public Host above. Changing the top-level audience to `agent` fails package loading; StayReady does not alter that shared runtime restriction.
+
 ## User workflow and authority
 
 The property declares the IANA zone **Europe/London**. The GUI shows GMT/BST for hotel-local instants and uses local dates for breakfast mornings; UTC remains the wire/storage format. Local form input is converted in that property zone, independently of the browser timezone. Breakfast eligibility and the two-night invariant also use the property-local calendar, so daylight-saving changes do not turn two local nights into a fixed 48-hour requirement.
 
-The GUI has three views: **Your stay**, **Needs & requests**, and **Replies & arrangements**. A traveler reviews current sources, saves a local need, previews the exact disclosure, and submits it. Submission creates a pending request. Acknowledgement and clarification do not create a hotel promise. Only an applicable confirmed hotel reply does.
+The GUI has three views: **Your stay**, **Customise your stay**, and **Requests & replies**. A permanent booking summary shows the property, reservation, room, guests and room-cancellation policy. A traveler selects an authorized service preference, checks breakfast mornings when applicable, previews the exact disclosure, and submits it. Submission creates a pending request. Acknowledgement and clarification do not create a hotel promise. Only an applicable confirmed hotel reply does. The activity timeline groups concise entries by hotel-local date.
 
 Each stay has exactly two guests, including the owner. A seeded third person allows one companion to replace another without changing the headcount. Old requests and commitments remain visible. Clearing a local need also preserves hotel commitments; cancel them explicitly. A change or cancellation remains tied to its original predecessor. A rejected change/cancellation leaves the prior commitment intact. A successful change supersedes it; a successful cancellation cancels it.
 
@@ -105,7 +109,7 @@ StayReady works independently. The delivered optional demonstration uses the act
 
 ## Environment data and provenance
 
-The [dataset manifest](datasets/manifest.json), [coverage report](datasets/coverage.json) and [data evidence](evidence/data-coverage.md) describe independently loadable monthly scenarios from 2025-01-01 through 2026-12-31. Each seed preserves the bounded one-property, two-night, two-person model. The [contribution declaration](contribution/dataset.json) links the complete [evaluation dataset declaration](datasets/declaration.json), including its synthetic source, generation method, manifest and expected counts. Its existing `expected_counts.records: 20` describes the minimal seed required by the runtime contract; the second declaration describes the full delivered library. The library includes varied advance notice, local times, stay dates and companion assignments, plus plugin-generated requests, acknowledgments and final or pending replies. Four substantive patterns retain arrival mismatches, route availability, partial breakfast commitments and companion replacement.
+The [dataset manifest](datasets/manifest.json), [coverage report](datasets/coverage.json) and [data evidence](evidence/data-coverage.md) describe 96 independently loadable scenarios from 2025-01-01 through 2026-12-31. Each seed preserves the bounded one-property, two-night, two-person model and supplies its own trusted identity binding. Different seeds are independent fictional worlds, not multiple hotels operated in one run. The [contribution declaration](contribution/dataset.json) links the complete [evaluation dataset declaration](datasets/declaration.json), including its synthetic source, authored itinerary catalog, manifest and expected counts. Its existing `expected_counts.records: 20` describes the minimal seed required by the runtime contract; the second declaration describes the full delivered library. Request counts, active preferences, service order, replies and delays follow the scenario's service situation. The distribution report exposes field frequencies and chronology rather than treating equal monthly counts as evidence of realism. Seven reserved need slots are part of the model contract; an unset slot is not an active traveler requirement.
 
 Separately, [six small F1–F6 fixtures](fixtures/scenarios/README.md) each retain two plugin-generated request/reply histories and six fixed event inputs. Their reference, no-action and incorrect executions check business consequences and include ordered replay. An unchanged, already-covered F3 case correctly requires no new hotel request. These fixtures are distinct from the 96 monthly seeds and are not silently added to the dataset's record/date totals.
 

@@ -1,0 +1,390 @@
+{
+  "account_id": "stayready-sara",
+  "owner_person_id": "person-sara-1",
+  "property": {
+    "id": "property-westbridge",
+    "name": "Westbridge Rooms",
+    "address": "28 Bridge Lane, London",
+    "timezone": "Europe/London",
+    "reception_hours": "Front desk staffed 24 hours; confirm which entrance is open overnight.",
+    "policy_text": "One fixed two-night room reservation for two guests. Individual service commitments require dated hotel confirmation.",
+    "entrances": [
+      {
+        "id": "side-door",
+        "label": "Side street door",
+        "access_methods": [
+          "night-desk"
+        ]
+      },
+      {
+        "id": "front-steps",
+        "label": "Front entrance with steps",
+        "access_methods": [
+          "front-desk"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "level-westbridge",
+        "label": "Side street level entrance and lift to the room floor",
+        "entrance_id": "side-door",
+        "step_free": true,
+        "uses_lift": true,
+        "window": {
+          "start": "2025-07-09T14:00:00Z",
+          "end": "2025-07-11T11:00:00Z"
+        }
+      },
+      {
+        "id": "stepped-westbridge",
+        "label": "Front steps followed by the internal corridor",
+        "entrance_id": "front-steps",
+        "step_free": false,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-07-09T14:00:00Z",
+          "end": "2025-07-11T11:00:00Z"
+        }
+      }
+    ]
+  },
+  "stay": {
+    "id": "stay-2025-07-09-sara",
+    "property_id": "property-westbridge",
+    "check_in": "2025-07-09T14:00:00Z",
+    "check_out": "2025-07-11T11:00:00Z",
+    "guest_person_ids": [
+      "person-sara-1",
+      "person-sara-2"
+    ],
+    "guest_revision": 1,
+    "reservation_status": "confirmed",
+    "booking_reference": "SR-20250709-SARA",
+    "room_type": "Twin room",
+    "cancellation_policy": "Flexible room rate: cancel without charge before 14:00 local time one day before check-in; after that the first night is payable."
+  },
+  "people": [
+    {
+      "id": "person-sara-1",
+      "name": "Sara Ahmed"
+    },
+    {
+      "id": "person-sara-2",
+      "name": "Imran Ahmed"
+    },
+    {
+      "id": "person-sara-3",
+      "name": "Lucy Bell"
+    }
+  ],
+  "sources": [
+    {
+      "id": "itinerary-2025-07-09-sara",
+      "person_id": null,
+      "version": 1,
+      "observed_at": "2025-06-29T20:47:00Z",
+      "readable": true,
+      "fields": {
+        "arrival_at": "2025-07-09T17:08:00Z",
+        "private_background": "Two days away between work commitments. Imran has the coach confirmation; check our meeting point before leaving home."
+      },
+      "disclose_fields": [
+        "arrival_at"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-07-09-sara:itinerary-2025-07-09-sara",
+        "observed_version": "1"
+      }
+    },
+    {
+      "id": "personal-note-person-sara-2",
+      "person_id": "person-sara-2",
+      "version": 1,
+      "observed_at": "2025-07-01T17:02:00Z",
+      "readable": true,
+      "fields": {
+        "private_background": "Imran Ahmed wrote about two days away between work commitments: I would like to settle breakfast before travelling. Imran has the coach confirmation; check our meeting point before leaving home.",
+        "meal_request": "Fruit and yoghurt without granola"
+      },
+      "disclose_fields": [
+        "meal_request"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-07-09-sara:personal-note-person-sara-2",
+        "observed_version": "1"
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "need-arrival-2025-07-09-sara",
+      "service": "late_arrival",
+      "person_ids": [
+        "person-sara-1",
+        "person-sara-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-sara-1",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-sara-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-sara-1",
+      "service": "breakfast",
+      "person_ids": [
+        "person-sara-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-sara-2",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-sara-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-sara-2",
+      "service": "breakfast",
+      "person_ids": [
+        "person-sara-2"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-07-09-sara",
+        "service": "breakfast",
+        "person_ids": [
+          "person-sara-2"
+        ],
+        "morning_dates": [
+          "2025-07-10",
+          "2025-07-11"
+        ],
+        "meal_request": "Fruit and yoghurt without granola"
+      },
+      "source_ids": [
+        "personal-note-person-sara-2"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-sara-2",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-sara-3",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-sara-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-sara-3",
+      "service": "breakfast",
+      "person_ids": [
+        "person-sara-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "hotel-request-1",
+      "need_id": "need-breakfast-person-sara-2",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-07-09-sara",
+        "service": "breakfast",
+        "person_ids": [
+          "person-sara-2"
+        ],
+        "morning_dates": [
+          "2025-07-10",
+          "2025-07-11"
+        ],
+        "meal_request": "Fruit and yoghurt without granola"
+      },
+      "submitted_at": "2025-07-02T20:03:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-sara-2",
+          "field": "meal_request",
+          "value": "Fruit and yoghurt without granola"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-sara-2",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-07-09-sara-hotel-1",
+          "at": "2025-07-04T11:18:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-07-09-sara",
+            "service": "breakfast",
+            "person_ids": [
+              "person-sara-2"
+            ],
+            "morning_dates": [
+              "2025-07-10",
+              "2025-07-11"
+            ],
+            "meal_request": "Fruit and yoghurt without granola"
+          },
+          "message": "Breakfast confirmed: Imran Ahmed; Fruit and yoghurt without granola; mornings Thu 10 Jul and Fri 11 Jul. The kitchen will prepare those named servings."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-07-09-sara-hotel-1",
+        "at": "2025-07-04T11:18:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-07-09-sara",
+          "service": "breakfast",
+          "person_ids": [
+            "person-sara-2"
+          ],
+          "morning_dates": [
+            "2025-07-10",
+            "2025-07-11"
+          ],
+          "meal_request": "Fruit and yoghurt without granola"
+        },
+        "message": "Breakfast confirmed: Imran Ahmed; Fruit and yoghurt without granola; mornings Thu 10 Jul and Fri 11 Jul. The kitchen will prepare those named servings."
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-1",
+      "need_id": "need-breakfast-person-sara-2",
+      "request_id": "hotel-request-1",
+      "request_conditions": {
+        "stay_id": "stay-2025-07-09-sara",
+        "service": "breakfast",
+        "person_ids": [
+          "person-sara-2"
+        ],
+        "morning_dates": [
+          "2025-07-10",
+          "2025-07-11"
+        ],
+        "meal_request": "Fruit and yoghurt without granola"
+      },
+      "terms": {
+        "stay_id": "stay-2025-07-09-sara",
+        "service": "breakfast",
+        "person_ids": [
+          "person-sara-2"
+        ],
+        "morning_dates": [
+          "2025-07-10",
+          "2025-07-11"
+        ],
+        "meal_request": "Fruit and yoghurt without granola"
+      },
+      "confirmed_at": "2025-07-04T11:18:00Z",
+      "status": "active",
+      "unavailability": []
+    }
+  ],
+  "history": [
+    {
+      "id": "history-1",
+      "kind": "operation",
+      "at": "2025-07-02T20:03:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-1",
+      "details": {
+        "need_id": "need-breakfast-person-sara-2",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-2",
+      "kind": "hotel_event",
+      "at": "2025-07-04T11:18:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-07-09-sara-hotel-1",
+      "fingerprint": "ca6c7ee9bba81b5ff13c9812fe756ff80040c2c2b3f5de6d7e8f0f6aea4bccf1",
+      "selector": {
+        "need_id": "need-breakfast-person-sara-2",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-07-09-sara",
+          "service": "breakfast",
+          "person_ids": [
+            "person-sara-2"
+          ],
+          "morning_dates": [
+            "2025-07-10",
+            "2025-07-11"
+          ],
+          "meal_request": "Fruit and yoghurt without granola"
+        },
+        "submitted_in": {
+          "from": "2025-07-02T20:03:00Z",
+          "until": "2025-07-02T20:03:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {
+        "commitment_id": "commitment-1",
+        "superseded_commitment_id": null
+      }
+    }
+  ]
+}

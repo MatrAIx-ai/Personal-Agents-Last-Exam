@@ -12,6 +12,9 @@ const { Client } = require(path.join(runtimeRoot, 'client.cjs'));
 const { digestTree } = require(path.join(runtimeRoot, 'verify.cjs'));
 const hash = value => crypto.createHash('sha256').update(value).digest('hex');
 const digest = value => hash(JSON.stringify(value));
+const {assertScenarioGoals}=require('./dataset-assertions.cjs');
+const profiles=require('../datasets/authored/profiles.json');
+const trips=require('../datasets/authored/itineraries.json').trips;
 const counts = data => ({ property: 1, stay: 1, ...Object.fromEntries(['people', 'sources', 'needs', 'requests', 'commitments', 'history'].map(key => [key, data[key].length])) });
 
 async function main() {
@@ -19,12 +22,11 @@ async function main() {
   fs.mkdirSync(output, { recursive: true });
   const manifestFile = path.join(app, 'datasets/manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestFile));
-  const bindingBytes = fs.readFileSync(path.join(app, 'fixtures/binding.json'));
-  const binding = JSON.parse(bindingBytes);
+
   const report = { schema: 'stayready.dataset-mcp-evidence.v1', started_at: new Date().toISOString(),
     node: process.version, runtime: require(path.join(runtimeRoot, 'package.json')).version,
     app_sha256: digestTree(app), manifest_sha256: hash(fs.readFileSync(manifestFile)),
-    binding_sha256: hash(bindingBytes), timezone: manifest.timezone, expected_scenarios: manifest.scenarios.length,
+    binding_mode: 'Per-seed trusted household/account identity from manifest binding_file', timezone: manifest.timezone, expected_scenarios: manifest.scenarios.length,
     interface: { load: 'Infra env.load_seed', query: 'Agent stayready.inspect', verify: 'Infra env.snapshot' },
     scenarios: [], passed: false };
   let prepared;
@@ -40,14 +42,15 @@ async function main() {
     for (const entry of manifest.scenarios) {
       const seedBytes = fs.readFileSync(path.join(app, 'datasets', entry.file));
       assert.equal(hash(seedBytes), entry.sha256);
-      const seed = JSON.parse(seedBytes);
+      const seed = JSON.parse(seedBytes), bindingBytes=fs.readFileSync(path.join(app,'datasets',entry.binding_file)),binding=JSON.parse(bindingBytes);
+      assert.equal(hash(bindingBytes),entry.binding_sha256);
       const before = await infra.call('env.snapshot');
       const requestId = 'load-' + entry.scenario_id;
       const loadArgs = { expected_version: before.version, request_id: requestId, data: seed, binding, virtual_now: entry.initial_time };
       const loadResult = await infra.call('env.load_seed', loadArgs);
       const row = { scenario_id: entry.scenario_id, seed_file: 'datasets/' + entry.file, seed_sha256: entry.sha256,
         initial_time: entry.initial_time, load_request: { tool: 'env.load_seed', expected_version: before.version, request_id: requestId,
-          data_file: 'datasets/' + entry.file, data_sha256: entry.sha256, binding_file: 'fixtures/binding.json', binding_sha256: report.binding_sha256, virtual_now: entry.initial_time },
+          data_file: 'datasets/' + entry.file, data_sha256: entry.sha256, binding_file: 'datasets/'+entry.binding_file, binding_sha256: entry.binding_sha256, virtual_now: entry.initial_time },
         load_result: loadResult, passed: false };
       report.scenarios.push(row);
       assert.equal(loadResult.status, 'ready', entry.scenario_id + ': load');
@@ -65,9 +68,9 @@ async function main() {
       assert.equal(view.property.timezone,manifest.timezone);
       assert.deepEqual(view.requests,seed.requests,'Loaded requests and acknowledgment/final replies must be publicly retrievable.');
       assert.deepEqual(view.history,seed.history,'Loaded operation/event history must be publicly retrievable.');
-      assert(view.requests.length>=2&&view.requests.length<=4);
-      assert(view.requests.every(r=>r.replies.some(reply=>reply.outcome==='acknowledged')));
-      for(const request of view.requests.filter(r=>r.status==='confirmed')) {
+      assert.equal(view.requests.length,entry.record_counts.requests);
+      assertScenarioGoals(entry,view,trips.find(t=>t.id===entry.scenario_id),profiles.households[entry.household]);
+      for(const request of view.requests.filter(r=>r.status==='confirmed'&&r.action!=='cancel')) {
         const promise=view.commitments.find(c=>c.request_id===request.id);
         assert(promise,'Each confirmed service request retains its linked hotel promise.');
         assert.deepEqual(promise.terms,request.final_reply.terms);
@@ -82,19 +85,6 @@ async function main() {
       assert(view.sources.some(s => s.observed_at === earliestOccurrence));
       assert.equal(view.stay.check_out, entry.stay_check_out);
       assert.equal(view.stay.guest_person_ids.length, 2);
-      if (entry.pattern === 'arrival-mismatch') {
-        const need = view.needs.find(n => n.id === 'need-arrival');
-        const promise = view.commitments.find(c => c.terms.service === 'late_arrival');
-        assert(Date.parse(need.conditions.arrival_at) > Date.parse(promise.terms.arrival_window.end));
-      } else if (entry.pattern === 'route-unavailable') {
-        assert.equal(view.commitments.find(c => c.need_id === entry.focus_need_id).effective_status, 'unavailable');
-      } else if (entry.pattern === 'breakfast-partial') {
-        assert.equal(view.needs.find(n => n.id === entry.focus_need_id).conditions.morning_dates.length, 2);
-        assert.equal(view.commitments.find(c => c.need_id === entry.focus_need_id).terms.morning_dates.length, 1);
-      } else if (entry.pattern === 'guest-replaced') {
-        assert.equal(view.needs.find(n => n.id === entry.focus_need_id).is_current, false);
-        assert.equal(view.commitments.find(c => c.need_id === entry.focus_need_id).status, 'active');
-      } else assert.fail('Unknown scenario pattern: ' + entry.pattern);
       const after = await infra.call('env.snapshot');
       assert.deepEqual(after.snapshot.data, snapshot.snapshot.data);
       assert.deepEqual(after.version, snapshot.version);

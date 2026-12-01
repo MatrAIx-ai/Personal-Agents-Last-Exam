@@ -1,37 +1,47 @@
 {
-  "schema": "stayready.public-reference-evidence.v2",
+  "schema": "stayready.public-reference-evidence.v3",
   "timezone": "UTC",
-  "capture_method": "November 26 FAQ and November 28 public booking-gate images are actual Chrome/CUA screenshots. The two November 28 product-interface images are faithful full-page renders of official public PDF guides, using pdftoppm. No interface was reconstructed or generated.",
+  "capture_method": "November 26 FAQ, November 28 public booking-gate, and December 1 official-video images are actual Chrome/CUA screenshots. The two November 28 product-interface images are faithful full-page renders of official public PDF guides, using pdftoppm. No interface was reconstructed or generated.",
   "browser": "Chrome (CUA extension; version not recorded for these public reference captures)",
   "observed_css_viewport": {
     "november_26": {
       "width": 1470,
       "height": 711
     },
-    "november_28": "Not recorded; actual image dimensions are recorded per artifact."
+    "november_28": "Not recorded; actual image dimensions are recorded per artifact.",
+    "december_01": {
+      "width": 1470,
+      "height": 712
+    }
   },
-  "screenshot_note": "Original FAQ screenshot bytes are unchanged. New guide PNGs are full selected pages with no crop, redaction, enhancement or inserted content. The public booking-gate JPEG is unedited. Canonical URLs omit transient session/tracking parameters.",
-  "privacy": "Only public unauthenticated pages and publisher-supplied guide examples were accessed. The retained guide pages show no identifiable private guest, reservation credential or payment data. No booking lookup, login, request or purchase was submitted.",
+  "screenshot_note": "All retained images are unedited originals. The December 1 images capture the official embedded video paused at the displayed playback times, with player controls hidden using the player UI and the page scrolled to the video. They are viewport screenshots, not extracted or reconstructed video frames. Canonical URLs omit transient session/tracking parameters.",
+  "privacy": "Only public help pages and publisher-supplied guide/tutorial examples were accessed. No customer booking lookup, hotel login, guest information, request, cancellation, purchase or message was submitted. The Premier Inn video depicts its publicly published Jane Smith / September 2020 example booking; these are tutorial contents, not reservation credentials obtained from a guest or used to access an account. No private guest records were collected.",
   "counts": {
-    "real_public_reference_records": 6,
+    "real_public_reference_records": 7,
     "official_product_guide_records": 2,
     "public_product_access_gate_records": 1,
     "public_policy_faq_records": 3,
     "synthetic_reference_records": 0,
     "mixed_reference_records": 0,
     "real_guest_records": 0,
-    "distinct_observation_dates": 2,
-    "reference_images": 8,
+    "distinct_observation_dates": 3,
+    "reference_images": 11,
     "by_collection_date": {
       "2026-11-26": 3,
-      "2026-11-28": 3
+      "2026-11-28": 3,
+      "2026-12-01": 1
     },
     "by_month": {
       "2026-11": {
         "real_public_reference_records": 6,
         "distinct_observation_dates": 2
+      },
+      "2026-12": {
+        "real_public_reference_records": 1,
+        "distinct_observation_dates": 1
       }
-    }
+    },
+    "official_product_video_records": 1
   },
   "records": [
     {
@@ -280,6 +290,97 @@
           "state": "Empty Find a Booking form reached from the public food-amendment entry; no guest information entered."
         }
       ]
+    },
+    {
+      "source_id": "premierinn-cancellation-video",
+      "kind": "real-public-reference",
+      "reference_type": "official-product-video",
+      "url": "https://www.premierinn.com/gb/en/faq/how-to-cancel-a-room-video.html",
+      "publisher": "Premier Inn",
+      "title": "How to cancel a Premier Inn booking online",
+      "collected_on": "2026-12-01",
+      "represented_date": "2020-04-02",
+      "date_meaning": "Publication date verified in the expanded public YouTube description on 2026-12-01; screenshots were captured on 2026-12-01. The tutorial depicts a September 2020 example stay. This is historical product UI, not a 2026 live customer booking.",
+      "publication_date": "2020-04-02",
+      "publication_date_evidence": {
+        "url": "https://www.youtube.com/watch?v=22ArmJT63Xg",
+        "observed_on": "2026-12-01",
+        "displayed_text": "Apr 2, 2020",
+        "publisher_channel": "https://www.youtube.com/@premierinn",
+        "verification": "CUA opened the official video linked by the Premier Inn help-page iframe and expanded its public description; the verified Premier Inn channel and exact date were visible."
+      },
+      "video": {
+        "watch_url": "https://www.youtube.com/watch?v=22ArmJT63Xg",
+        "iframe_url": "https://www.youtube.com/embed/22ArmJT63Xg",
+        "displayed_duration_seconds": 59,
+        "seek_method": "Paused playback, keyboard Right on the exposed Seek slider, then hid controls with the player button. Playback time is the integer time displayed by that player."
+      },
+      "facts": [
+        "The published post-booking page keeps booking information and the upcoming status beside Cancel booking / Amend booking actions.",
+        "Cancellation uses a review dialog with an explicit keep-booking alternative.",
+        "The final product screen displays Cancelled against the booking."
+      ],
+      "workflow": "Post-booking management overview, cancellation review and final cancellation state.",
+      "limitations": [
+        "This is a historical tutorial published in 2020, not proof of the current 2026 Premier Inn layout.",
+        "The video cancels an entire room reservation immediately. StayReady requests cancellation of a specific service arrangement and preserves the existing promise until hotel confirmation.",
+        "No guest-request-sent, hotel acknowledgment, service-specific hotel reply, partial breakfast confirmation or retained promise after clearing a preference is depicted.",
+        "The 2020 prices, policy wording, one-night duration and demo reservation details are not imported into StayReady data."
+      ],
+      "screenshots": [
+        {
+          "file": "premierinn-manage-booking-video.jpg",
+          "sha256": "f9713dcf268b74457af7582b472d7a427f5bec0b5e614157daf0eda0095af7cb",
+          "bytes": 61172,
+          "captured_at": "2026-12-01T00:34:04.629Z",
+          "pixel_dimensions": {
+            "width": 1470,
+            "height": 712
+          },
+          "video_time_display": "0:36 / 0:59",
+          "video_time_seconds": 36,
+          "method": "Chrome/CUA getScreenshot; unedited JPEG viewport capture of the official embedded tutorial",
+          "state": "Post-booking information, Upcoming status, hotel/stay summary and Cancel booking / Amend booking actions.",
+          "implementation_screenshots": [
+            "../runs/browser/01-stay-start.png",
+            "../runs/browser/12-change-preview.png"
+          ]
+        },
+        {
+          "file": "premierinn-cancel-review-video.jpg",
+          "sha256": "a4b9f04a348ee66d694053162fe38fc26eeba9acb51377f1468badc8243990b5",
+          "bytes": 47713,
+          "captured_at": "2026-12-01T00:34:28.081Z",
+          "pixel_dimensions": {
+            "width": 1470,
+            "height": 712
+          },
+          "video_time_display": "0:41 / 0:59",
+          "video_time_seconds": 41,
+          "method": "Chrome/CUA getScreenshot; unedited JPEG viewport capture of the official embedded tutorial",
+          "state": "Cancel your booking dialog, affected room/stay scope, Cancel booking and Keep booking controls.",
+          "implementation_screenshots": [
+            "../runs/browser/15-cancel-preview.png"
+          ]
+        },
+        {
+          "file": "premierinn-cancelled-video.jpg",
+          "sha256": "d65c2954093c79ee944dbc81416d61e14c8a58a6d1515da05ec64d91d87bfef0",
+          "bytes": 47460,
+          "captured_at": "2026-12-01T00:34:48.596Z",
+          "pixel_dimensions": {
+            "width": 1470,
+            "height": 712
+          },
+          "video_time_display": "0:51 / 0:59",
+          "video_time_seconds": 51,
+          "method": "Chrome/CUA getScreenshot; unedited JPEG viewport capture of the official embedded tutorial",
+          "state": "Booking information after cancellation, with visible Cancelled status.",
+          "implementation_screenshots": [
+            "../runs/browser/17-cancel-confirmed.png"
+          ]
+        }
+      ]
     }
   ],
   "inaccessible_or_alternative": [
@@ -321,27 +422,31 @@
       },
       "alternative_url": "https://www.businessaccount.premierinn.com/ext/CNPBookingUserguide.pdf",
       "acceptance": "pending-maintainer-review",
-      "alternative_scope": "Official guide image supplies breakfast-selection UI; existing FAQ and StayReady sequence supply change/cancel context, but no real post-booking modification or hotel-reply screenshot is claimed."
+      "alternative_scope": "The official breakfast guide supplies selection UI; the December 1 Premier Inn tutorial adds historical whole-booking management and cancellation screens. Neither shows protected service-specific request/reply/partial-confirmation states; the alternative remains pending."
     }
   ],
   "review_decision": {
     "status": "pending-maintainer-review",
     "scope": "GUI reference alternatives only",
-    "question": "Please explicitly accept the two official product-guide page images and the paired FAQ references as the comparison alternative for protected post-booking request/reply/change/cancellation states that could not be captured without reservation access.",
+    "question": "Please explicitly accept the official historical Premier Inn management/cancellation tutorial and product guides as structural references, and the paired policy references plus implementation/MCP sequence as the alternative for unavailable guest-request-sent, hotel acknowledgment/reply, partial service confirmation and promise-preservation states. This does not claim current pixel parity or equivalence between whole-booking and service cancellation.",
     "dataset_decision": "The 2026-11-28 PR review explicitly accepts synthetic evaluation data and says no real anchor is needed. These references are GUI evidence, not a dataset-realism anchor requirement.",
     "not_claimed": [
-      "Access to an authenticated customer booking",
-      "Operation of a live hotel request or breakfast purchase",
-      "An original-product screenshot of hotel acknowledgment, partial confirmation or confirmed cancellation",
-      "Current pixel parity with the legacy Diamond Resorts guide"
-    ]
+      "Access to a private customer booking",
+      "A live hotel request, cancellation or breakfast purchase",
+      "A current 2026 product capture for the legacy tutorial",
+      "An original-product screenshot of request sent, hotel acknowledgment, service-specific confirmation, partial confirmation or service cancellation",
+      "Maintainer acceptance of the alternative before an explicit ruling"
+    ],
+    "review_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#pullrequestreview-6122145460",
+    "request_draft": "alternative-request.md"
   },
-  "rights": "Publisher-provided reference images remain their publishers' material, retained as attributed review evidence. The two PNGs are faithful selected-page reproductions of official public guides. They are not runtime assets and are not claimed to be MIT-licensed.",
+  "rights": "Publisher-provided reference images remain their publishers' material, retained as attributed review evidence. The PNGs reproduce selected official guide pages; the December 1 JPEGs capture the public official tutorial through its player. They are not runtime assets and are not claimed to be MIT-licensed.",
   "collection_dates": [
     "2026-11-26",
-    "2026-11-28"
+    "2026-11-28",
+    "2026-12-01"
   ],
-  "updated_on": "2026-11-28",
+  "updated_on": "2026-12-01",
   "retrieval_notes": [
     {
       "url": "https://cmsprod.diamondresorts.com/sites/default/files/HOW-TO-BOOK-RESERVATIONS-ONLINE_0.pdf",
@@ -353,6 +458,41 @@
       "url": "https://help.onthebeach.co.uk/hc/en-gb/articles/31528753148817-How-do-I-make-a-special-request",
       "observed_on": "2026-11-28",
       "outcome": "Public text instructions only; no useful product screenshot was present, so no extra FAQ image was added."
+    },
+    {
+      "url": "https://www.premierinn.com/gb/en/faq/cancelling-or-amending.html",
+      "observed_on": "2026-12-01",
+      "outcome": "Followed the official cancellation-help video link to the retained tutorial. Three actual product states captured at 0:36, 0:41 and 0:51."
+    },
+    {
+      "url": "https://cdn.hotelbeds.com/evolution/cms/prod/public/downloads/a_guide_to_the_premier_booking_engine_en_0_2.pdf",
+      "observed_on": "2026-12-01",
+      "outcome": "Official public Bedsonline guide downloaded and page 17 rendered/inspected. It shows SelfSET support tiles and special-request entry, not a sent request or reply. No new image retained because it would not close the identified gap. This is a travel-agent product, not the guest-facing Premier Inn service."
+    },
+    {
+      "url": "https://discover.bedsonline.com/en-en/resources/travel-advisor/selfset-your-self-service-toolkit",
+      "observed_on": "2026-12-01",
+      "outcome": "The official article dated 2020-10-21 links Download your guide here to https://www.bedsonline.com/notifications; retrieval redirected to the public home page https://discover.bedsonline.com/de-df/ and supplied no detailed request/reply guide."
+    },
+    {
+      "url": "https://cdn0.agoda.net/images/EmailMarketing/PIOps/Agoda_MMB_Introduction.pdf",
+      "observed_on": "2026-12-01",
+      "outcome": "Search surfaced a product tutorial with Internal / Confidential markings. Excluded from evidence and not downloaded or reproduced."
+    },
+    {
+      "url": "https://help.mews.com/s/article/what-is-online-guest-services?language=en_US",
+      "observed_on": "2026-12-01",
+      "outcome": "CUA inspected the public article and its publisher image UnderstandingtheGuestPortal2.jpeg. It shows only Send us a message in the guest contact card, not a sent conversation. No image retained."
+    },
+    {
+      "url": "https://help.mews.com/s/article/read-and-reply-to-messages?language=en_US",
+      "observed_on": "2026-12-01",
+      "outcome": "CUA inspected the official read/reply instructions. The article contains text and control icons, not an actual message thread. No image retained."
+    },
+    {
+      "url": "https://help.mews.com/s/article/How-to-send-a-message-to-a-guest-in-Mews-Operations?language=en_US",
+      "observed_on": "2026-12-01",
+      "outcome": "CUA inspected the current Guest messenger instructions for hotel staff. The article contains text instructions without a conversation screenshot; it is also the staff side, not the guest side. No image retained."
     }
   ],
   "render_tool": "Poppler pdftoppm 26.11.0"

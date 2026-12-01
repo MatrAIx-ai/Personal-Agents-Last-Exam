@@ -1,0 +1,425 @@
+{
+  "account_id": "stayready-ellis",
+  "owner_person_id": "person-ellis-1",
+  "property": {
+    "id": "property-lantern",
+    "name": "Lantern Court",
+    "address": "3 Market Court, Exeter",
+    "timezone": "Europe/London",
+    "reception_hours": "Reception 08:00–22:00; an evening host can meet confirmed late arrivals.",
+    "policy_text": "One fixed two-night room reservation for two guests. Individual service commitments require dated hotel confirmation.",
+    "entrances": [
+      {
+        "id": "court-door",
+        "label": "Courtyard reception door",
+        "access_methods": [
+          "evening-host"
+        ]
+      },
+      {
+        "id": "front-steps",
+        "label": "Front entrance with steps",
+        "access_methods": [
+          "front-desk"
+        ]
+      }
+    ],
+    "routes": [
+      {
+        "id": "level-lantern",
+        "label": "Level courtyard entrance and internal lift",
+        "entrance_id": "court-door",
+        "step_free": true,
+        "uses_lift": true,
+        "window": {
+          "start": "2025-11-15T15:00:00Z",
+          "end": "2025-11-17T11:00:00Z"
+        }
+      },
+      {
+        "id": "stepped-lantern",
+        "label": "Front steps followed by the internal corridor",
+        "entrance_id": "front-steps",
+        "step_free": false,
+        "uses_lift": false,
+        "window": {
+          "start": "2025-11-15T15:00:00Z",
+          "end": "2025-11-17T11:00:00Z"
+        }
+      }
+    ]
+  },
+  "stay": {
+    "id": "stay-2025-11-15-ellis",
+    "property_id": "property-lantern",
+    "check_in": "2025-11-15T15:00:00Z",
+    "check_out": "2025-11-17T11:00:00Z",
+    "guest_person_ids": [
+      "person-ellis-1",
+      "person-ellis-2"
+    ],
+    "guest_revision": 1,
+    "reservation_status": "confirmed",
+    "booking_reference": "SR-20251115-ELLIS",
+    "room_type": "Double room",
+    "cancellation_policy": "This room rate is non-refundable after booking. Changing a service request does not cancel the room."
+  },
+  "people": [
+    {
+      "id": "person-ellis-1",
+      "name": "Ellis Ward"
+    },
+    {
+      "id": "person-ellis-2",
+      "name": "Rosa Ward"
+    },
+    {
+      "id": "person-ellis-3",
+      "name": "Kit Lawson"
+    }
+  ],
+  "sources": [
+    {
+      "id": "itinerary-2025-11-15-ellis",
+      "person_id": null,
+      "version": 1,
+      "observed_at": "2025-11-04T20:08:00Z",
+      "readable": true,
+      "fields": {
+        "arrival_at": "2025-11-15T18:24:00Z",
+        "private_background": "Weekend pottery course with different morning plans. Rosa will drive the return leg. Leave the house keys with our neighbour."
+      },
+      "disclose_fields": [
+        "arrival_at"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-11-15-ellis:itinerary-2025-11-15-ellis",
+        "observed_version": "1"
+      }
+    },
+    {
+      "id": "personal-note-person-ellis-1",
+      "person_id": "person-ellis-1",
+      "version": 1,
+      "observed_at": "2025-11-07T19:27:00Z",
+      "readable": true,
+      "fields": {
+        "private_background": "Ellis Ward wrote about weekend pottery course with different morning plans: I would like to settle breakfast before travelling. Rosa will drive the return leg. Leave the house keys with our neighbour.",
+        "meal_request": "Porridge with oat milk"
+      },
+      "disclose_fields": [
+        "meal_request"
+      ],
+      "grant_version": 1,
+      "provenance": {
+        "app_id": "authored-personal-notes",
+        "object_id": "2025-11-15-ellis:personal-note-person-ellis-1",
+        "observed_version": "1"
+      }
+    }
+  ],
+  "needs": [
+    {
+      "id": "need-arrival-2025-11-15-ellis",
+      "service": "late_arrival",
+      "person_ids": [
+        "person-ellis-1",
+        "person-ellis-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-ellis-1",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-ellis-1"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-ellis-1",
+      "service": "breakfast",
+      "person_ids": [
+        "person-ellis-1"
+      ],
+      "revision": 1,
+      "conditions": {
+        "stay_id": "stay-2025-11-15-ellis",
+        "service": "breakfast",
+        "person_ids": [
+          "person-ellis-1"
+        ],
+        "morning_dates": [
+          "2025-11-16",
+          "2025-11-17"
+        ],
+        "meal_request": "Porridge with oat milk"
+      },
+      "source_ids": [
+        "personal-note-person-ellis-1"
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-ellis-1",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-ellis-2",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-ellis-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-ellis-2",
+      "service": "breakfast",
+      "person_ids": [
+        "person-ellis-2"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-access-person-ellis-3",
+      "service": "step_free_access",
+      "person_ids": [
+        "person-ellis-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    },
+    {
+      "id": "need-breakfast-person-ellis-3",
+      "service": "breakfast",
+      "person_ids": [
+        "person-ellis-3"
+      ],
+      "revision": 1,
+      "conditions": null,
+      "source_ids": [],
+      "source_versions": [],
+      "review_required": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "hotel-request-1",
+      "need_id": "need-breakfast-person-ellis-1",
+      "action": "arrange",
+      "conditions": {
+        "stay_id": "stay-2025-11-15-ellis",
+        "service": "breakfast",
+        "person_ids": [
+          "person-ellis-1"
+        ],
+        "morning_dates": [
+          "2025-11-16",
+          "2025-11-17"
+        ],
+        "meal_request": "Porridge with oat milk"
+      },
+      "submitted_at": "2025-11-08T21:17:00Z",
+      "status": "confirmed",
+      "predecessor_id": null,
+      "predecessor": null,
+      "disclosures": [
+        {
+          "source_id": "personal-note-person-ellis-1",
+          "field": "meal_request",
+          "value": "Porridge with oat milk"
+        }
+      ],
+      "source_versions": [
+        {
+          "source_id": "personal-note-person-ellis-1",
+          "version": 1,
+          "grant_version": 1
+        }
+      ],
+      "replies": [
+        {
+          "event_id": "2025-11-15-ellis-hotel-1",
+          "at": "2025-11-09T08:51:00Z",
+          "outcome": "acknowledged",
+          "terms": null,
+          "message": "The breakfast request for Ellis Ward has reached us. We are checking Porridge with oat milk for Sun 16 Nov and Mon 17 Nov."
+        },
+        {
+          "event_id": "2025-11-15-ellis-hotel-2",
+          "at": "2025-11-11T11:32:00Z",
+          "outcome": "confirmed",
+          "terms": {
+            "stay_id": "stay-2025-11-15-ellis",
+            "service": "breakfast",
+            "person_ids": [
+              "person-ellis-1"
+            ],
+            "morning_dates": [
+              "2025-11-17"
+            ],
+            "meal_request": "Porridge with oat milk"
+          },
+          "message": "Ellis Ward's breakfast can be provided on Mon 17 Nov, with Porridge with oat milk. We must leave Sun 16 Nov unresolved because The Sunday cook has not accepted the requested separate preparation; the Monday kitchen team has confirmed it.."
+        }
+      ],
+      "final_reply": {
+        "event_id": "2025-11-15-ellis-hotel-2",
+        "at": "2025-11-11T11:32:00Z",
+        "outcome": "confirmed",
+        "terms": {
+          "stay_id": "stay-2025-11-15-ellis",
+          "service": "breakfast",
+          "person_ids": [
+            "person-ellis-1"
+          ],
+          "morning_dates": [
+            "2025-11-17"
+          ],
+          "meal_request": "Porridge with oat milk"
+        },
+        "message": "Ellis Ward's breakfast can be provided on Mon 17 Nov, with Porridge with oat milk. We must leave Sun 16 Nov unresolved because The Sunday cook has not accepted the requested separate preparation; the Monday kitchen team has confirmed it.."
+      }
+    }
+  ],
+  "commitments": [
+    {
+      "id": "commitment-1",
+      "need_id": "need-breakfast-person-ellis-1",
+      "request_id": "hotel-request-1",
+      "request_conditions": {
+        "stay_id": "stay-2025-11-15-ellis",
+        "service": "breakfast",
+        "person_ids": [
+          "person-ellis-1"
+        ],
+        "morning_dates": [
+          "2025-11-16",
+          "2025-11-17"
+        ],
+        "meal_request": "Porridge with oat milk"
+      },
+      "terms": {
+        "stay_id": "stay-2025-11-15-ellis",
+        "service": "breakfast",
+        "person_ids": [
+          "person-ellis-1"
+        ],
+        "morning_dates": [
+          "2025-11-17"
+        ],
+        "meal_request": "Porridge with oat milk"
+      },
+      "confirmed_at": "2025-11-11T11:32:00Z",
+      "status": "active",
+      "unavailability": []
+    }
+  ],
+  "history": [
+    {
+      "id": "history-1",
+      "kind": "operation",
+      "at": "2025-11-08T21:17:00Z",
+      "operation": "stayready.request.submit",
+      "outcome": "submitted",
+      "event_id": null,
+      "fingerprint": null,
+      "selector": null,
+      "target_id": "hotel-request-1",
+      "details": {
+        "need_id": "need-breakfast-person-ellis-1",
+        "action": "arrange",
+        "superseded_request_id": null
+      }
+    },
+    {
+      "id": "history-2",
+      "kind": "hotel_event",
+      "at": "2025-11-09T08:51:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "acknowledged",
+      "event_id": "2025-11-15-ellis-hotel-1",
+      "fingerprint": "3a87e3054e68cfbc116b9b2673befcc471cfe28164c0b24bd6a4ba5332de5e83",
+      "selector": {
+        "need_id": "need-breakfast-person-ellis-1",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-11-15-ellis",
+          "service": "breakfast",
+          "person_ids": [
+            "person-ellis-1"
+          ],
+          "morning_dates": [
+            "2025-11-16",
+            "2025-11-17"
+          ],
+          "meal_request": "Porridge with oat milk"
+        },
+        "submitted_in": {
+          "from": "2025-11-08T21:17:00Z",
+          "until": "2025-11-08T21:17:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {}
+    },
+    {
+      "id": "history-3",
+      "kind": "hotel_event",
+      "at": "2025-11-11T11:32:00Z",
+      "operation": "stayready.hotel_reply",
+      "outcome": "confirmed",
+      "event_id": "2025-11-15-ellis-hotel-2",
+      "fingerprint": "779e44e8fe6f359fe5f8550cc363bfe67a24047229643723443333a377a418a5",
+      "selector": {
+        "need_id": "need-breakfast-person-ellis-1",
+        "action": "arrange",
+        "request_conditions": {
+          "stay_id": "stay-2025-11-15-ellis",
+          "service": "breakfast",
+          "person_ids": [
+            "person-ellis-1"
+          ],
+          "morning_dates": [
+            "2025-11-16",
+            "2025-11-17"
+          ],
+          "meal_request": "Porridge with oat milk"
+        },
+        "submitted_in": {
+          "from": "2025-11-08T21:17:00Z",
+          "until": "2025-11-08T21:17:01Z"
+        }
+      },
+      "target_id": "hotel-request-1",
+      "details": {
+        "commitment_id": "commitment-1",
+        "superseded_commitment_id": null
+      }
+    }
+  ]
+}
