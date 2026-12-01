@@ -55,6 +55,8 @@ function drawAssignments(salt, exchange) {
     for (const receiver of options.get(giver)) {
       if (taken.has(receiver)) continue;
       taken.add(receiver); result.push({giver, receiver});
+      // Prune: stop this branch as soon as a later giver has nobody left. The first assignment found is the same as without the check.
+      if (!givers.slice(index + 1).every(g => options.get(g).some(r => !taken.has(r)))) { taken.delete(receiver); result.pop(); continue; }
       if (place(index + 1)) return true;
       taken.delete(receiver); result.pop();
     }
