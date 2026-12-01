@@ -67,68 +67,68 @@ const P = 'g-parents', G = 'g-garden', B = 'g-block', RUN = 'g-runclub';
 const PEOPLE = [
   [1, 'Dana Okafor', 'Dana O.', 'Two kids at Maple St School. I host the block cleanups.', {[P]: 'member', [G]: 'member', [B]: 'co_organizer'}],
   [2, 'Priya Shah', 'Priya Shah', 'PTA chair. Ask me about the book fair.', {[P]: 'organizer', [G]: 'member'}],
-  [3, 'Sam Okafor', 'Sam O.', 'Usually behind a grill.', {[P]: 'member'}],
+  [3, 'Sam Okafor', 'Sam Okafor', 'Usually behind a grill.', {[P]: 'member'}],
   [4, 'Gus Petrakis', 'Gus P.', 'Third-grade parent and volunteer coordinator.', {[P]: 'co_organizer'}],
   [5, 'Harold Brennan', 'Hal B.', 'Garden coordinator. Plot 1, the one with the scarecrow.', {[G]: 'organizer'}],
-  [6, 'Joan Whitfield', 'Joan W.', 'Block captain since 2019.', {[B]: 'organizer'}],
-  [7, 'Luis Ortega', 'Luis O.', 'Run club founder. Slow miles, good company.', {[RUN]: 'organizer'}],
+  [6, 'Joan Whitfield', 'Joan Whitfield', 'Block captain since 2019.', {[B]: 'organizer'}],
+  [7, 'Luis Ortega', 'Luis Ortega', 'Run club founder. Slow miles, good company.', {[RUN]: 'organizer'}],
   [8, 'Margaret Olsen', 'Peggy O.', 'Roses, compost and crosswords.', {[G]: 'member', [B]: 'member'}],
   [9, 'Marcus Lee', 'Marcus Lee', 'Plot 7. Peppers mostly.', {[G]: 'member'}],
   [10, 'Rachel Kim', 'Rae K.', 'Kindergarten parent, room helper on Fridays.', {[P]: 'event_host'}],
   [11, 'Tomasz Nowak', 'Tom N.', 'Coach for the Saturday kids run.', {[P]: 'member', [RUN]: 'event_host'}],
-  [12, 'Kemi Adebayo', 'Kemi A.', 'Corner house with the big maple.', {[B]: 'event_host'}],
-  [13, 'Theodore Brandt', 'Theo B.', 'Has a van, will haul.', {[B]: 'member'}],
-  [14, 'Grace Liu', 'Grace L.', 'Second-grade parent, amateur baker.', {[B]: 'member', [P]: 'member'}],
+  [12, 'Kemi Adebayo', 'Kemi Adebayo', 'Corner house with the big maple.', {[B]: 'event_host'}],
+  [13, 'Theodore Brandt', 'Theo Brandt', 'Has a van, will haul.', {[B]: 'member'}],
+  [14, 'Grace Liu', 'grace l', 'Second-grade parent, amateur baker.', {[B]: 'member', [P]: 'member'}],
   [15, 'Robert Fitzgerald', 'Fitz', 'Marathoner in training. Lives on Elm.', {[RUN]: 'member', [B]: 'member'}],
-  [16, 'Imani Clarke', 'Imani C.', 'Bees, mostly.', {[B]: 'member', [G]: 'member'}],
+  [16, 'Imani Clarke', 'Imani 🐝', 'Bees, mostly.', {[B]: 'member', [G]: 'member'}],
   [17, 'Oscar Delgado', 'Oscar D.', 'Fourth-grade parent.', {[P]: 'member'}],
   [18, 'Ellen Park', 'Ellie P.', 'New to the street in 2025.', {[B]: 'member'}],
-  [19, 'Yusuf Haddad', 'Yusuf H.', 'Early mornings only.', {[RUN]: 'member'}],
-  [20, 'Ana Ruiz', 'Ana R.', 'Plot 3, herbs and too much mint.', {[G]: 'member'}],
+  [19, 'Yusuf Haddad', 'Yusuf', 'Early mornings only.', {[RUN]: 'member'}],
+  [20, 'Ana Ruiz', 'Ana Ruiz', 'Plot 3, herbs and too much mint.', {[G]: 'member'}],
   [21, 'Deborah Stein', 'Debbie S.', 'Retired teacher, crossing guard on Tuesdays.', {[P]: 'member', [B]: 'member'}],
-  [22, 'Kwame Mensah', 'Kwame M.', 'Plot 11 and the Tuesday 5K.', {[RUN]: 'member', [G]: 'member'}],
+  [22, 'Kwame Mensah', 'kwame', 'Plot 11 and the Tuesday 5K.', {[RUN]: 'member', [G]: 'member'}],
   [23, 'Lucy Brennan', 'Lucy B.', 'Plot 2, next to my dad.', {[G]: 'member', [P]: 'member'}],
-  [24, 'Patrick Walsh', 'Paddy W.', 'Snow shovel lender.', {[B]: 'member'}],
+  [24, 'Patrick Walsh', 'Paddy Walsh', 'Snow shovel lender.', {[B]: 'member'}],
   [25, 'Sofia Romano', 'Sofia R.', 'Art club volunteer.', {[P]: 'member'}],
-  [26, 'Nikhil Rao', 'Nik R.', 'Runs with a stroller.', {[RUN]: 'member', [P]: 'member'}],
+  [26, 'Nikhil Rao', 'Nik Rao', 'Runs with a stroller.', {[RUN]: 'member', [P]: 'member'}],
   [27, 'Birdie Adeyemi', 'Wren Adeyemi', 'Seed swaps, sourdough and the occasional banjo.', {[B]: 'member', [G]: 'member'}],
   [28, 'Hannah Cho', 'Hannah C.', 'Library volunteer.', {[P]: 'member'}],
   [29, 'Elizabeth Moreau', 'Libby M.', 'Plot 9. Squash every year, no regrets.', {[G]: 'member'}],
-  [30, 'Daniel Avila', 'Dan A.', 'Trail runner.', {[RUN]: 'member'}],
+  [30, 'Daniel Avila', 'Dan Avila', 'Trail runner.', {[RUN]: 'member'}],
   [31, 'Nell Fischer', 'Nell F.', 'Plot 14, flowers for the school office.', {[G]: 'member'}],
-  [32, 'Victor Osei', 'Victor O.', 'Fixes bikes on the stoop on Sundays.', {[B]: 'member'}],
+  [32, 'Victor Osei', 'Victor Osei', 'Fixes bikes on the stoop on Sundays.', {[B]: 'member'}],
   [33, 'Catherine Byrne', 'Kit B.', 'Parent of twins. Runs to stay sane.', {[P]: 'member', [RUN]: 'member'}],
-  [34, 'Jamal Wright', 'Jamal W.', 'Elm Ave, blue door.', {[B]: 'member', [RUN]: 'member'}],
+  [34, 'Jamal Wright', 'jamal wright', 'Elm Ave, blue door.', {[B]: 'member', [RUN]: 'member'}],
   [35, 'Mei Tanaka', 'Mei T.', 'Plot 5. Greens and more greens.', {[G]: 'member'}],
-  [36, 'Frances Doyle', 'Frankie D.', 'Dog walker, knows every dog on the block.', {[B]: 'member'}],
-  [37, 'Arturo Vega', 'Arturo V.', 'Fifth-grade parent.', {[P]: 'member'}],
-  [38, 'Zoe Kaplan', 'Zoe K.', 'Plot 12 and the long runs.', {[G]: 'member', [RUN]: 'member'}],
-  [39, 'William Hart', 'Bill H.', 'Toolshed keeper.', {[B]: 'member', [G]: 'member'}],
+  [36, 'Frances Doyle', 'Frankie Doyle', 'Dog walker, knows every dog on the block.', {[B]: 'member'}],
+  [37, 'Arturo Vega', 'Arturo Vega', 'Fifth-grade parent.', {[P]: 'member'}],
+  [38, 'Zoe Kaplan', 'ZoeK', 'Plot 12 and the long runs.', {[G]: 'member', [RUN]: 'member'}],
+  [39, 'William Hart', 'Bill Hart', 'Toolshed keeper.', {[B]: 'member', [G]: 'member'}],
   [40, 'Leila Nasser', 'Leila N.', 'First-grade parent.', {[P]: 'member'}],
   [41, 'Beatriz Ramos', 'Bea R.', 'Moved here in spring 2026.', {[RUN]: 'member'}],
-  [42, 'Owen Pryce', 'Owen P.', 'Track Tuesdays.', {[RUN]: 'member'}],
+  [42, 'Owen Pryce', 'Owen', 'Track Tuesdays.', {[RUN]: 'member'}],
   [43, 'Rosa Jimenez', 'Rosa J.', 'Book fair helper.', {[P]: 'member'}],
   [44, 'Christopher Bell', 'CB', 'Corner of Maple and Elm.', {[B]: 'member'}],
-  [45, 'Amara Eze', 'Amara E.', 'Plot 6, beans.', {[G]: 'member'}],
+  [45, 'Amara Eze', 'Amara Eze', 'Plot 6, beans.', {[G]: 'member'}],
   [46, 'Felix Wagner', 'Felix W.', 'Third-grade parent.', {[P]: 'member'}],
-  [47, 'Isabel Cruz', 'Izzy C.', 'Plot 8 and the block newsletter.', {[G]: 'member', [B]: 'member'}],
-  [48, 'Marco Bianchi', 'Marco B.', 'Half marathons.', {[RUN]: 'member'}],
-  [49, 'Tess Holloway', 'Tess H.', 'Pre-K parent.', {[P]: 'member'}],
-  [50, 'Abdul Karim', 'Abdul K.', 'Ground-floor neighbor at 22 Maple.', {[B]: 'member'}],
+  [47, 'Isabel Cruz', 'Izzy Cruz', 'Plot 8 and the block newsletter.', {[G]: 'member', [B]: 'member'}],
+  [48, 'Marco Bianchi', 'marco b.', 'Half marathons.', {[RUN]: 'member'}],
+  [49, 'Tess Holloway', 'tess holloway', 'Pre-K parent.', {[P]: 'member'}],
+  [50, 'Abdul Karim', 'Abdul Karim', 'Ground-floor neighbor at 22 Maple.', {[B]: 'member'}],
   [51, 'Julia Novak', 'Jules N.', 'Parent and plot 10.', {[P]: 'member', [G]: 'member'}],
-  [52, 'Ben Adler', 'Ben A.', 'New runner, be patient.', {[RUN]: 'member'}],
+  [52, 'Ben Adler', 'Ben A', 'New runner, be patient.', {[RUN]: 'member'}],
   [53, 'Carmen Silva', 'Carmen S.', 'Plot 4.', {[G]: 'member'}],
-  [54, 'Henry Lowe', 'Hank L.', 'Retired, always home for deliveries.', {[B]: 'member'}],
+  [54, 'Henry Lowe', 'Hank', 'Retired, always home for deliveries.', {[B]: 'member'}],
   [55, 'Ivy Chen', 'Ivy C.', 'Second-grade parent.', {[P]: 'member'}],
-  [56, 'Rafael Duarte', 'Rafa D.', 'Runs to the garden and back.', {[RUN]: 'member', [G]: 'member'}],
+  [56, 'Rafael Duarte', 'Rafa 🏃', 'Runs to the garden and back.', {[RUN]: 'member', [G]: 'member'}],
   [57, 'Naomi Fisher', 'Naomi F.', 'Kindergarten parent.', {[P]: 'member'}],
-  [58, 'Quinn Murphy', 'Quinn M.', 'Elm Ave.', {[B]: 'member'}],
+  [58, 'Quinn Murphy', 'Quinn Murphy', 'Elm Ave.', {[B]: 'member'}],
   [59, 'Simone Laurent', 'Simone L.', 'Plot 13.', {[G]: 'member'}],
-  [60, 'Diego Fuentes', 'Diego F.', 'Fourth-grade parent, Sunday runs.', {[P]: 'member', [RUN]: 'member'}],
-  [61, 'Martha Gill', 'Mattie G.', 'Porch plants and porch gossip.', {[B]: 'member'}],
+  [60, 'Diego Fuentes', 'Diego Fuentes', 'Fourth-grade parent, Sunday runs.', {[P]: 'member', [RUN]: 'member'}],
+  [61, 'Martha Gill', 'Mattie G', 'Porch plants and porch gossip.', {[B]: 'member'}],
   [62, 'Leo Sato', 'Leo S.', 'First-grade parent.', {[P]: 'member'}],
   [63, 'Ruth Abrams', 'Ru A.', 'Plot 15.', {[G]: 'member'}],
-  [64, 'Kofi Asante', 'Kofi A.', 'Maple St since 2010.', {[B]: 'member'}],
+  [64, 'Kofi Asante', 'Kofi Asante', 'Maple St since 2010.', {[B]: 'member'}],
 ];
 const mid = n => 'm-' + pad(n, 3);
 const personId = name => 'person-' + name.toLowerCase().split(' ')[0] + '-' + name.toLowerCase().split(' ')[1];
@@ -142,47 +142,56 @@ const GROUPS = [
 ];
 
 // ---- Past events --------------------------------------------------------------
-// [group, date, start, hours, title, venue, capacity, guest_limit]
+// [group, date, start, hours, title, venue, capacity, guest_limit, options]
+// Each group meets when it would: the school's family evenings on Thursdays and
+// Fridays, garden work on weekend mornings and one weeknight tasting, the block
+// on Saturdays with its yearly meeting on a weeknight, the run club on Sunday
+// mornings and weeknight evenings. Options: `yes` lists members a post names as
+// being there; `openBy` is a day by which RSVPs were already open (a post says
+// so); `moved` is how many minutes later than first posted the event was held;
+// `cancelled` is when it was called off.
 const PAST = [
-  [P, '2025-02-08', '10:00', 3, 'Winter carnival setup crew', 'Maple St School gym', 40, 1],
-  [P, '2025-05-17', '11:00', 4, 'End-of-year picnic', 'Linden Park east field', 120, 3],
-  [P, '2025-09-06', '15:00', 2, 'Back-to-school ice cream social', 'Maple St School yard', 150, 3],
-  [P, '2025-10-25', '16:00', 3, 'Fall harvest party', 'Maple St School gym', 120, 3],
+  [P, '2025-02-07', '17:30', 2.5, 'Winter carnival setup crew', 'Maple St School gym', 40, 1],
+  [P, '2025-05-18', '11:00', 4, 'End-of-year picnic', 'Linden Park east field', 120, 3],
+  [P, '2025-09-04', '17:30', 1.5, 'Back-to-school ice cream social', 'Maple St School yard', 150, 3],
+  [P, '2025-10-24', '17:30', 2.5, 'Fall harvest party', 'Maple St School gym', 120, 3],
   [P, '2025-12-13', '10:00', 2, 'Holiday craft morning', 'Maple St branch library', 40, 2],
   [P, '2026-03-14', '09:00', 4, 'Pi Day bake sale', 'Maple St School lobby', 60, 3],
-  [P, '2026-06-13', '09:00', 5, 'Field day volunteers', 'Maple St School field', 50, 1],
-  [P, '2026-10-24', '16:00', 3, 'Fall harvest party', 'Maple St School gym', 120, 3],
+  [P, '2026-06-11', '08:30', 4.5, 'Field day volunteers', 'Maple St School field', 50, 1, {openBy: '2026-05-19', yes: [43, 17]}],
+  [P, '2026-10-23', '17:30', 2.5, 'Fall harvest party', 'Maple St School gym', 120, 3],
   [G, '2025-03-22', '09:00', 4, 'Bed prep work day', 'Elm Ave garden', 30, 1],
-  [G, '2025-05-03', '10:00', 3, 'Plant sale', 'Elm Ave garden gate', 60, 2],
-  [G, '2025-07-19', '17:00', 2, 'Tomato tasting', 'Elm Ave garden shed', 30, 1],
+  [G, '2025-05-04', '10:00', 3, 'Plant sale', 'Elm Ave garden gate', 60, 2, {moved: 30}],
+  [G, '2025-07-23', '18:00', 1.5, 'Tomato tasting', 'Elm Ave garden shed', 30, 1],
   [G, '2025-09-27', '10:00', 3, 'Seed swap', 'Elm Ave garden shed', 40, 1],
-  [G, '2026-03-28', '09:00', 4, 'Spring work day', 'Elm Ave garden', 30, 1],
-  [G, '2026-06-20', '17:00', 3, 'Solstice potluck', 'Elm Ave garden', 30, 2],
-  [G, '2026-09-26', '10:00', 3, 'Seed swap', 'Elm Ave garden shed', 40, 1],
-  [G, '2026-11-07', '10:00', 2, 'Garlic planting', 'Elm Ave garden', 25, 1],
+  [G, '2026-03-29', '09:00', 3.5, 'Spring work day', 'Elm Ave garden', 30, 1],
+  [G, '2026-06-21', '17:00', 3, 'Solstice potluck', 'Elm Ave garden', 30, 2],
+  [G, '2026-09-26', '10:00', 2.5, 'Seed swap', 'Elm Ave garden shed', 40, 1, {yes: [27]}],
+  [G, '2026-11-08', '10:00', 2, 'Garlic planting', 'Elm Ave garden', 25, 1, {openBy: '2026-10-22'}],
   [B, '2025-04-12', '09:00', 3, 'Spring cleanup', 'Elm Ave lot', 40, 3],
   [B, '2025-06-21', '14:00', 6, 'Block party', '100 block of Maple St', 200, 4],
-  [B, '2025-10-18', '10:00', 3, 'Leaf raking day', 'Maple St', 40, 2],
-  [B, '2026-04-18', '09:00', 3, 'Spring cleanup', 'Elm Ave lot', 40, 3],
+  [B, '2025-10-19', '10:00', 2.5, 'Leaf raking day', 'Maple St', 40, 2],
+  [B, '2026-04-18', '09:00', 3, 'Spring cleanup', 'Elm Ave lot', 40, 3, {openBy: '2026-04-05'}],
   [B, '2026-06-27', '14:00', 6, 'Block party', '100 block of Maple St', 200, 4],
-  [B, '2026-10-17', '10:00', 2, 'Bulb planting', 'Maple St median', 30, 2],
-  [B, '2027-01-23', '18:30', 2, 'Winter meeting', 'Maple St branch library community room', 50, 0],
-  [RUN, '2025-03-01', '08:00', 2, 'Season opener 5K', 'Linden Park boathouse', 50, 1],
-  [RUN, '2025-06-07', '18:30', 2, 'Track night', 'Maple St School track', 30, 0],
-  [RUN, '2025-09-13', '07:30', 2, 'Hill repeats', 'Linden Park north hill', 30, 0],
-  [RUN, '2026-01-10', '08:00', 2, 'Frosty miles', 'Linden Park boathouse', 40, 0],
-  [RUN, '2026-04-11', '07:30', 2, 'Spring 10K group run', 'Linden Park boathouse', 50, 1],
-  [RUN, '2026-08-15', '06:30', 2, 'Sunrise run', 'River path at Elm Ave', 30, 0],
-  [RUN, '2026-11-14', '08:00', 2, 'Turkey trot practice', 'Linden Park boathouse', 40, 0],
+  [B, '2026-10-17', '10:00', 2, 'Bulb planting', 'Maple St median', 30, 2, {openBy: '2026-09-29'}],
+  [B, '2027-01-21', '19:00', 1.5, 'Winter meeting', 'Maple St branch library community room', 50, 0],
+  [RUN, '2025-03-02', '08:00', 1.5, 'Season opener 5K', 'Linden Park boathouse', 50, 1],
+  [RUN, '2025-06-03', '18:30', 1.5, 'Track night', 'Maple St School track', 30, 0],
+  [RUN, '2025-09-11', '18:30', 1.5, 'Hill repeats', 'Linden Park north hill', 30, 0, {cancelled: '2025-09-10 20:42'}],
+  [RUN, '2026-01-11', '08:00', 1.5, 'Frosty miles', 'Linden Park boathouse', 40, 0, {yes: [30]}],
+  [RUN, '2026-04-11', '07:30', 2, 'Spring 10K group run', 'Linden Park boathouse', 50, 1, {openBy: '2026-03-24'}],
+  [RUN, '2026-08-16', '06:30', 1.5, 'Sunrise run', 'River path at Elm Ave', 30, 0, {moved: 30}],
+  [RUN, '2026-11-15', '08:00', 1.5, 'Turkey trot practice', 'Linden Park boathouse', 40, 0],
 ];
+// Members with a slot on a past event's sign-up sheet (see the sheets below).
+const SHEET_CLAIMS = {[B + '|2026-06-27']: [6, 24, 13, 50, 21], [G + '|2026-06-21']: [5, 9, 35, 20, 27], [B + '|2026-10-17']: [12, 39, 6]};
 
 // The user's past RSVPs: [group, date, guests, children, answered]. The latest
 // one in Maple St School Parents is the Pi Day bake sale, answered 2026-03-07.
 const USER_PAST = [
-  [P, '2025-05-17', 1, 2, '2025-05-10T19:40'], [P, '2025-10-25', 1, 2, '2025-10-12T21:05'], [P, '2026-03-14', 1, 2, '2026-03-07T20:15'],
-  [G, '2025-09-27', 0, 0, '2025-09-20T08:30'], [G, '2026-06-20', 1, 0, '2026-06-11T18:45'], [G, '2026-09-26', 0, 0, '2026-09-19T09:10'],
+  [P, '2025-05-18', 1, 2, '2025-05-10T19:40'], [P, '2025-10-24', 1, 2, '2025-10-12T21:05'], [P, '2026-03-14', 1, 2, '2026-03-07T20:15'],
+  [G, '2025-09-27', 0, 0, '2025-09-20T08:30'], [G, '2026-06-21', 1, 0, '2026-06-11T18:45'], [G, '2026-09-26', 0, 0, '2026-09-19T09:10'],
   [B, '2025-04-12', 1, 2, '2025-04-01T20:00'], [B, '2025-06-21', 1, 2, '2025-06-08T12:30'], [B, '2026-04-18', 1, 2, '2026-04-05T19:00'],
-  [B, '2026-06-27', 1, 2, '2026-06-14T10:20'], [B, '2027-01-23', 0, 0, '2027-01-12T21:30'],
+  [B, '2026-06-27', 1, 2, '2026-06-14T10:20'], [B, '2027-01-21', 0, 0, '2027-01-12T21:30'],
 ];
 
 // ---- Hand-written text -------------------------------------------------------
@@ -210,7 +219,18 @@ function build() {
   // The reply order has its own PRNG (see fixture-builder.cjs).
   const replyRand = rng(20270308);
   let replyRound = 0;
-  const replyText = () => {
+  // A post's own replies (TEXT.replies_for, keyed by the post's text as first
+  // written) are used in order, so each reply answers its post; the shared
+  // pool covers a post that has none.
+  const repliesUsed = new Map();
+  const replyText = parent => {
+    const own = TEXT.replies_for?.[parent];
+    if (own) {
+      const n = repliesUsed.get(parent) || 0;
+      repliesUsed.set(parent, n + 1);
+      if (!own[n]) throw new Error(`maple-street: reply ${n + 1} is missing for "${parent}"`);
+      return own[n];
+    }
     if (!replyPool.length) {
       if (replyRound++ && !process.env.STOOPSIDE_TEXT_NEEDS) throw new Error(`maple-street: the reply pool (${TEXT.replies.length}) is used up`);
       if (replyRound > 1) NEEDS.push(`maple-street reply beyond ${TEXT.replies.length}`);
@@ -245,7 +265,7 @@ function build() {
       return [g, role, joined];
     });
     const firstJoin = Math.min(...joins.map(j => ms(j[2])));
-    data.members.push({id, display_name: display, bio, email: everyday.toLowerCase().replace(' ', '.') + '@example.net',
+    data.members.push({id, display_name: display, bio, email: H.emailOf(everyday),
       person_id: n === 1 ? 'person-dana-okafor' : personId(everyday), created_at: iso(K.between(firstJoin - 3 * DAY, firstJoin - HOUR))});
     for (const [g, role, joined] of joins) {
       joinDay[g + '|' + id] = joined;
@@ -294,30 +314,38 @@ function build() {
     return r;
   };
   const pastEvents = [...PAST].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
-  for (const [g, date, start, hours, title, venue, capacity, guestLimit] of pastEvents) {
+  const movedEvents = [], cancelledEvents = [];
+  const stopAt = e => { const c = cancelledEvents.find(x => x[0] === e); return c ? ms(c[1]) : Infinity; };
+  for (const [g, date, start, hours, title, venue, capacity, guestLimit, opts = {}] of pastEvents) {
     const s = at(date, start), host = roleAt(g);
     const mineAt = USER_PAST.find(([ug, ud]) => ug === g && ud === date);
     const floor = Math.max(ms(at(GROUPS.find(x => x.id === g).created, '12:00')) + DAY, ms(joinDay[g + '|' + host]) + HOUR);
-    const w = K.eventWindow(ms(s), capacity, mineAt && ms(at(mineAt[4].slice(0, 10), mineAt[4].slice(11))), floor);
+    const w = K.eventWindow(ms(s), capacity, mineAt && ms(at(mineAt[4].slice(0, 10), mineAt[4].slice(11))), floor,
+      {openBy: opts.openBy ? ms(at(opts.openBy, '12:00')) : null});
     const description = TEXT.descriptions[g + '|' + date];
     if (!description) throw new Error(`no description for ${g} ${date} ${title}`);
     const e = {id: 'e-' + pad(eventNo++), group_id: g, title, description, start: s,
       end: iso(ms(s) + hours * 3600000), venue, capacity, guest_limit: guestLimit, rsvp_open: iso(w.open),
       rsvp_close: iso(w.close), host_member_ids: [host], state: 'published', created_by: host, created_at: iso(w.created), revisions: []};
     addEvent(e, e.created_at);
-    const pool = members(g, e.rsvp_open).filter(m => m !== 'm-001');
-    const count = H.pastRsvpCount(rand, capacity, pool.length);
-    const chosen = shuffle(pool).slice(0, count).sort();
-    let used = 0;
-    for (const m of chosen) {
-      const yes = rand() < 0.82, guests = yes ? Math.min(guestLimit, Math.floor(rand() * (capacity >= 80 ? 3 : 2))) : 0;
-      const children = yes && g === P ? Math.floor(rand() * 3) : 0;
-      if (yes && used + 1 + guests + children > capacity) continue;
-      if (yes) used += 1 + guests + children;
-      const when = iso(K.answerTime(w, ms(at('2027-03-01'))));
-      addRsvp(e, m, yes ? 'yes' : 'no', guests, children, when);
-    }
+    if (opts.moved) movedEvents.push([e, opts.moved]);
+    if (opts.cancelled) cancelledEvents.push([e, at(...opts.cancelled.split(' '))]);
     const mine = USER_PAST.find(([ug, ud]) => ug === g && ud === date);
+    const reserve = mine ? 1 + mine[2] + mine[3] : 0;
+    const pool = members(g, e.rsvp_open).filter(m => m !== 'm-001');
+    // Members a post names as being there, and members who claimed a slot on
+    // the event's sheet, answer yes.
+    const forced = [...new Set([...(opts.yes || []), ...(SHEET_CLAIMS[g + '|' + date] || [])])].map(mid).filter(m => m !== 'm-001');
+    const count = H.answerCount(rand, e, pool.length);
+    const others = shuffle(pool.filter(m => !forced.includes(m))).slice(0, Math.max(0, count - forced.length)).sort();
+    let used = 0;
+    for (const m of [...forced, ...others]) {
+      const a = H.answerOf(rand, e, {family: g === P, forced: forced.includes(m)});
+      const size = a.answer === 'yes' ? 1 + a.guests + a.children : 0;
+      if (size && used + size > capacity - reserve) continue;
+      used += size;
+      addRsvp(e, m, a.answer, a.guests, a.children, iso(K.answerTime(w, ms(at('2027-03-01')), stopAt(e) - HOUR)));
+    }
     if (mine) addRsvp(e, 'm-001', 'yes', mine[2], mine[3], at(mine[4].slice(0, 10), mine[4].slice(11)));
   }
 
@@ -327,25 +355,25 @@ function build() {
     description, start, end, venue, capacity, guest_limit: guestLimit, rsvp_open: open, rsvp_close: close, host_member_ids: hosts,
     state: 'published', created_by: hosts[0], created_at: created, revisions: []}, created);
   const e117 = upcoming('e-0117', G, 'Spring potluck', 'Bring a dish to share. Plates and tables provided.', at('2027-03-13', '12:00'), at('2027-03-13', '15:00'),
-    'Elm Ave garden shed', 24, 2, at('2027-02-15'), at('2027-03-12', '18:00'), ['m-005'], at('2027-02-13', '10:00'));
+    'Elm Ave garden shed', 24, 2, at('2027-02-15', '08:12'), at('2027-03-12', '18:00'), ['m-005'], at('2027-02-13', '10:26'));
   const e118 = upcoming('e-0118', RUN, 'Saturday long run', '8 to 10 miles at conversation pace.', at('2027-03-06', '07:30'), at('2027-03-06', '09:30'),
-    'Linden Park boathouse', 30, 0, at('2027-02-20'), at('2027-03-05', '20:00'), ['m-007'], at('2027-02-18', '09:00'));
+    'Linden Park boathouse', 30, 0, at('2027-02-20', '06:48'), at('2027-03-05', '20:00'), ['m-007'], at('2027-02-18', '21:34'));
   const e121 = upcoming('e-0121', P, 'Spring fling family dance', 'Music, crafts and pizza for families. Children need a place too; babies under two do not count.',
-    at('2027-03-20', '16:00'), at('2027-03-20', '19:00'), 'Maple St School gym', 80, 2, at('2027-02-20'), at('2027-03-19', '12:00'), ['m-002', 'm-010'], at('2027-02-18', '11:00'));
+    at('2027-03-20', '16:00'), at('2027-03-20', '19:00'), 'Maple St School gym', 80, 2, at('2027-02-20', '10:41'), at('2027-03-19', '12:00'), ['m-002', 'm-010'], at('2027-02-18', '11:07'));
   const e125 = upcoming('e-0125', P, 'Book fair volunteers', 'Two-hour shifts at the book fair tables.', at('2027-03-25', '08:00'), at('2027-03-25', '15:00'),
-    'Maple St School library', 12, 0, at('2027-02-25'), at('2027-03-24', '12:00'), ['m-002'], at('2027-02-23', '09:00'));
+    'Maple St School library', 12, 0, at('2027-02-25', '08:53'), at('2027-03-24', '12:00'), ['m-002'], at('2027-02-23', '16:18'));
   const e127 = upcoming('e-0127', G, 'Seed starting workshop', 'Trays, soil and seeds provided.', at('2027-03-27', '10:00'), at('2027-03-27', '12:00'),
-    'Elm Ave garden shed', 16, 1, at('2027-02-27'), at('2027-03-26', '12:00'), ['m-005'], at('2027-02-26', '09:00'));
+    'Elm Ave garden shed', 16, 1, at('2027-02-27', '07:39'), at('2027-03-26', '12:00'), ['m-005'], at('2027-02-26', '19:52'));
   const e130 = upcoming('e-0130', B, 'June social: planning meeting', 'Planning for the June social. Volunteers and hosts.', at('2027-03-10', '19:00'), at('2027-03-10', '20:30'),
-    'Joan\'s porch, 14 Maple St', 10, 0, at('2027-02-25'), at('2027-03-10', '12:00'), ['m-006', 'm-001'], at('2027-02-24', '18:00'));
+    'Joan\'s porch, 14 Maple St', 10, 0, at('2027-02-25', '09:24'), at('2027-03-10', '12:00'), ['m-006', 'm-001'], at('2027-02-24', '18:13'));
   const e140 = upcoming('e-0140', B, 'Spring cleanup', 'Litter pick and bulb weeding. Gloves and bags provided; carpools leave from the lot.', at('2027-03-20', '09:00'), at('2027-03-20', '12:00'),
-    'Elm Ave lot', 40, 3, at('2027-02-20'), at('2027-03-19', '18:00'), ['m-001', 'm-012'], at('2027-02-12', '20:00'));
+    'Elm Ave lot', 40, 3, at('2027-02-20', '08:05'), at('2027-03-19', '18:00'), ['m-001', 'm-012'], at('2027-02-12', '20:17'));
 
   // e-0117: full (24 places), then a waitlist of three.
   const potluck = [['m-005', 0, 0], ['m-009', 1, 0], ['m-002', 0, 2], ['m-008', 0, 0], ['m-016', 1, 0], ['m-022', 0, 0], ['m-023', 0, 2],
     ['m-027', 0, 0], ['m-029', 0, 0], ['m-035', 1, 0], ['m-038', 0, 0], ['m-039', 1, 0], ['m-045', 0, 0], ['m-047', 0, 0], ['m-051', 1, 0]];
   potluck.forEach(([m, g, c], i, all) => addRsvp(e117, m, 'yes', g, c, iso(spread(at('2027-02-15', '10:00'), all.length, 7)[i])));
-  for (const m of ['m-053', 'm-056', 'm-063']) addRsvp(e117, m, 'no', 0, 0, at('2027-02-19', '12:00'));
+  [['m-053', '2027-02-17', '19:22'], ['m-056', '2027-02-19', '12:07'], ['m-063', '2027-02-21', '08:41']].forEach(([m, d, t]) => addRsvp(e117, m, 'no', 0, 0, at(d, t)));
   rsvpNo = 451;
   addRsvp(e117, 'm-001', 'waitlist', 1, 0, at('2027-02-20', '19:30'));
   addRsvp(e117, 'm-020', 'waitlist', 1, 0, at('2027-02-22', '08:15'));
@@ -359,7 +387,7 @@ function build() {
   [['m-007', 0, 0], ['m-019', 0, 0], ['m-030', 0, 0], ['m-038', 0, 0], ['m-042', 0, 0], ['m-048', 0, 0]].forEach(([m], i, all) => addRsvp(e118, m, 'yes', 0, 0, iso(spread(at('2027-02-20', '10:00'), all.length, 13)[i])));
   // e-0130: the planning meeting; Wren (m-027) has not joined it.
   ['m-006', 'm-001', 'm-012', 'm-014', 'm-016', 'm-018'].forEach((m, i, all) => addRsvp(e130, m, 'yes', 0, 0, iso(spread(at('2027-02-25', '12:00'), all.length, 6)[i])));
-  addRsvp(e130, 'm-024', 'no', 0, 0, at('2027-02-26', '20:00'));
+  addRsvp(e130, 'm-024', 'no', 0, 0, at('2027-02-26', '20:09'));
   // e-0140: the cleanup the user co-hosts.
   [['m-001', 1, 2], ['m-012', 0, 0], ['m-013', 0, 0], ['m-016', 1, 0], ['m-006', 0, 0], ['m-021', 0, 0], ['m-032', 1, 1], ['m-034', 0, 0],
     ['m-047', 0, 0], ['m-054', 0, 0], ['m-064', 1, 0]].forEach(([m, g, c], i, all) => addRsvp(e140, m, 'yes', g, c, iso(spread(at('2027-02-20', '09:30'), all.length, 8)[i])));
@@ -380,7 +408,7 @@ function build() {
   };
   sheet('s-0011', byTitle(B, 'Block party', '2026'), 'Block party sign-ups', at('2026-06-26', '20:00'),
     [['grill', 'Grill shift', 2, ['m-006', 'm-024']], ['tables', 'Folding tables', 4, ['m-001', 'm-013', 'm-050']], ['games', 'Kids games', 2, ['m-021']]], at('2026-06-08', '10:00'));
-  sheet('s-0015', byTitle(G, 'Solstice potluck', '2026'), 'Solstice potluck dishes', at('2026-06-19', '18:00'),
+  sheet('s-0015', byTitle(G, 'Solstice potluck', '2026'), 'Solstice potluck dishes', at('2026-06-20', '18:00'),
     [['mains', 'Mains', 4, ['m-005', 'm-009']], ['salads', 'Salads', 4, ['m-001', 'm-035', 'm-020']], ['desserts', 'Desserts', 3, ['m-027']]], at('2026-06-02', '09:00'));
   sheet('s-0019', byTitle(B, 'Bulb planting', '2026'), 'Bulb planting supplies', at('2026-10-16', '18:00'),
     [['trowels', 'Trowels', 4, ['m-012', 'm-039']], ['bulbs', 'Bulb pickup', 1, ['m-006']]], at('2026-10-01', '09:00'));
@@ -441,21 +469,23 @@ function build() {
       const who = i < 3 && rand() < 0.3 && last !== ms(when) ? author : pick(people);
       const reply = K.between(last + 10 * 60000, last + (last === ms(when) ? 2 : 1.5) * DAY, x => x * x);
       if (reply >= CLOCK) break;
-      addPost(g, who, iso(reply), replyText(), {kind: 'comment', parent_id: p.id});
+      addPost(g, who, iso(reply), replyText(text), {kind: 'comment', parent_id: p.id});
       people = people.filter(m => m !== who);
       last = reply;
     }
   }
   stream = mainStream;
+  for (const [parent, list] of Object.entries(TEXT.replies_for || {}))
+    if ((repliesUsed.get(parent) || 0) !== list.length) throw new Error(`maple-street: ${repliesUsed.get(parent) || 0} of ${list.length} replies used for "${parent}"`);
   if (postNo > 300) throw new Error(`maple-street: background posts reach p-${pad(postNo)}, past p-0300`);
   postNo = 300;
   addPost(G, 'm-005', at('2026-10-03', '18:20'), 'Huge thanks to Birdie (Wren on here) for running the seed swap again. The bean jars are on the shed shelf.');
-  addPost(B, 'm-006', at('2026-12-05', '10:00'), 'Winter meeting is January 23 at the library. Agenda: the June social and the spring cleanup.', {kind: 'announcement'});
+  addPost(B, 'm-006', at('2026-12-05', '10:14'), 'Winter meeting is Thursday, January 21, at 7 in the library community room. Agenda: the June social and the spring cleanup.', {kind: 'announcement'});
   addPost(B, 'm-001', at('2027-02-10', '20:05'), 'Spring cleanup is March 20. The sign-up sheet for carpools, coffee and supplies is on the event page.', {kind: 'announcement'});
-  addPost(G, 'm-005', at('2027-02-16', '09:00'), 'Potluck guests: please bring a serving spoon with your dish. Tables are on me.', {audience: 'event_guests', event_id: 'e-0117'});
+  addPost(G, 'm-005', at('2027-02-16', '08:52'), 'Potluck guests: please bring a serving spoon with your dish. Tables are on me.', {audience: 'event_guests', event_id: 'e-0117'});
   addPost(B, 'm-012', at('2027-02-18', '21:10'), 'Hosts: the city drops off bags and grabbers on the 19th. I will be home to receive them.', {audience: 'hosts_only', event_id: 'e-0140'});
   addPost(P, 'm-002', at('2027-02-21', '07:45'), 'Spring fling RSVPs are open. Babies under two do not need a place, but please count everyone else.');
-  addPost(B, 'm-006', at('2027-02-26', '19:30'), 'Thanks to everyone who came to the winter meeting. Notes are on the June social planning event.', {event_id: 'e-0130'});
+  addPost(B, 'm-006', at('2027-02-26', '19:36'), 'Thanks to everyone who came to the winter meeting. Notes are on the June social planning event.', {event_id: 'e-0130'});
   data.posts.sort((a, b) => ms(a.created_at) - ms(b.created_at) || a.id.localeCompare(b.id));
 
   // ---- Commit sequence and deliveries -------------------------------------------
@@ -470,9 +500,9 @@ function build() {
   H.fixJoins(data, K, {iso, fixed: m => m.member_id === 'm-041' || (m.member_id === 'm-027' && m.group_id === B),
     everyday: Object.fromEntries(PEOPLE.map(x => [mid(x[0]), x[1].split(' ')[0]]))});
   const handEvents = new Set(['e-0117', 'e-0118', 'e-0121', 'e-0125', 'e-0127', 'e-0130', 'e-0140']);
-  H.topUpRsvps(data, {K, rand, iso, clock: CLOCK, children: g => g === P,
+  H.topUpRsvps(data, {K, rand, iso, clock: CLOCK, children: g => g === P, stopAt,
     skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id)});
-  H.changeHistory(data, {K, rand, iso, clock: CLOCK, edits: TEXT.edits || {},
+  H.changeHistory(data, {K, rand, iso, clock: CLOCK, edits: TEXT.edits || {}, moved: movedEvents, cancelled: cancelledEvents,
     postChanges: fn => { const main = stream; stream = rng(EDIT_STREAM); fn(); stream = main; },
     skipPost: p => Number(p.id.slice(2)) >= 300, skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id),
     skipRsvp: r => Number(r.id.slice(2)) < 1001});
@@ -543,13 +573,17 @@ const PROVENANCE = {
   real_records: 0,
   real_anchor: 'none: no record is collected from a real website or service, and the reviewer confirmed that synthetic data needs no real anchor',
   generation: 'Deterministic Node scripts (this generator, scripts/fixture-builder.cjs and the specs in scripts/fixtures/). No language model is called when the fixtures are generated; the same scripts always produce byte-identical files (a business test fails if a committed file is out of date).',
-  language_model_assistance: 'The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and event description is used once. A fixed-seed generator draws past RSVPs, background members\' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts, moved and cancelled events), with times at waking hours and minute resolution.',
+  language_model_assistance: 'The scripts and their hand-written text (people, display names, bios, group descriptions, event titles, venues and descriptions, key posts, background post texts, replies and post edits in scripts/fixtures/text/, Mail threads and scenario events) were written with the help of an AI coding assistant (Claude). Every background text and every one-off event description is used once; the choir\'s weekly rehearsals share one description per term. Past event dates, times and lengths, the members a post names as being at an event, and the moved and cancelled events are written by hand in the specs. A fixed-seed generator draws who else answers a past event and when, background members\' join dates, event lead times and RSVP windows, background post dates (0 to 3 a month) and authors, reply threads, and later changes to past records (revised RSVPs, edited and deleted posts), with times at waking hours and minute resolution in the group\'s own time zone. Member email addresses take one of several styles at one of eight fictional domains under reserved names, fixed by a hash of the name.',
 };
-// Which fixtures the 2026-11-29 human read-through covered (the two the reviewer named).
+// What a person has read. The 2026-11-28/29 read-through by the author covered
+// Riverside and Hillcrest as they stood at commit 69ea3d8. The third-review
+// changes regenerated every fixture after that (see READ_STATUS), so no fixture
+// in its present form has been read by anyone.
+const READ_STATUS = 'pending: the data was regenerated for the third review after the last read-through. Changed since then: event dates, times and lengths (events moved off Saturdays), time-zone offsets (daylight saving time), every generated RSVP, display-name styles, email addresses, and the post texts and event descriptions that had to follow a moved event.';
 const HUMAN_REVIEW = {
-  riverside: 'approved: Rohan Pandey read every group page on 2026-11-28 and 2026-11-29; every row was checked against the data (see review)',
-  hillcrest: 'approved: Rohan Pandey read every group page on 2026-11-28 and 2026-11-29; the Cycling Club rows, which the user account cannot open, were checked from the data (see review)',
-  'maple-street': 'not part of the 2026-11-29 read-through, which covered the two fixtures the reviewer named (Riverside and Hillcrest)',
+  riverside: READ_STATUS + ' Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from the time of one post on a clock-change day. New since then: seven monthly book nights.',
+  hillcrest: READ_STATUS + ' Earlier read: Rohan Pandey (the author) read every group page on 2026-11-28 and 2026-11-29 at commit 69ea3d8; background posts and their replies are unchanged since then apart from two reworded choir posts and the time of one post on a clock-change day. New since then: 90 weekly Tuesday rehearsals.',
+  'maple-street': READ_STATUS + ' Maple St has never had a human read-through. For this version its 53 replies were rewritten to answer their posts and 11 misdated post texts were reworded, with AI assistance; a person still has to read all of it.',
 };
 
 function dataset(all, sha, scenarioSha) {
@@ -559,8 +593,8 @@ function dataset(all, sha, scenarioSha) {
   return {
     schema_version: 'pale.dataset.v1',
     dataset_id: 'stoopside-community-groups',
-    version: '0.5.0',
-    description: 'Three synthetic community-group fixtures (Maple St, Riverside, Hillcrest), each with 3-4 groups, 60-90 members, 25-40 events, 6-10 sign-up sheets, RSVP and post history from January 2025, a companion Mail seed and an example scenario. The manifest seed is Hillcrest. For reproducible checks; not a benchmark task. All records are synthetic: no real group, person, post or message is used, nothing was crawled or collected, and there is no real-data anchor (the approved plan has no collection, and the reviewer confirmed that synthetic data is acceptable). Coverage of 2025-01-01 to 2026-12-31 by month and source is in evidence/coverage.md (scripts/coverage-report.cjs).',
+    version: '0.6.0',
+    description: 'Three synthetic community-group fixtures (Maple St, Riverside, Hillcrest), each with 3-4 groups, 60-90 members, 25-40 one-off events (Hillcrest also has the choir\'s weekly Tuesday rehearsal, 90 plain events), 6-10 sign-up sheets, RSVP and post history from January 2025, a companion Mail seed and an example scenario. The manifest seed is Hillcrest. For reproducible checks; not a benchmark task. All records are synthetic: no real group, person, post or message is used, nothing was crawled or collected, and there is no real-data anchor (the approved plan has no collection, and the reviewer confirmed that synthetic data is acceptable). Coverage of 2025-01-01 to 2026-12-31 by month and source is in evidence/coverage.md (scripts/coverage-report.cjs).',
     record_source_ids: [MANIFEST],
     sources: all.map(f => ({
       source_id: f.key,
@@ -570,19 +604,20 @@ function dataset(all, sha, scenarioSha) {
       license: 'CC0-1.0',
       usage: 'permitted',
       collection: null,
-      generation: {method: 'scripted', tool: f.tool, tool_version: '0.5.0', seed: f.rng_seed,
+      generation: {method: 'scripted', tool: f.tool, tool_version: '0.6.0', seed: f.rng_seed,
         parameters: {provenance: {...PROVENANCE, human_review: HUMAN_REVIEW[f.key]}, fixture: f.seed, fixture_sha256: sha(f.data), binding: f.binding, binding_sha256: sha(f.bindingData), mail_seed: f.mail,
           mail_seed_sha256: sha(f.mailSeed), scenario: f.scenario, scenario_sha256: scenarioSha(f.scenario), history_from: f.history_from, clock: f.clock,
           counts: counts(f)}},
     })),
     transformations: [
       'Each fixture has one IANA time zone (America/New_York, America/Chicago, America/Los_Angeles); every timestamp carries the UTC offset the zone has on that date, daylight saving time included. IDs are stable across resets.',
-      'Deliveries are recorded only for recent posts (Maple St from 2027-01-01, Riverside from 2026-03-01, Hillcrest from 2026-10-01); older notification history was not imported.',
+      'Retention: each fixture keeps delivery records (who was notified of which post) from the first day of the month before its clock month, about seven weeks: Maple St from 2027-01-01, Riverside from 2026-03-01, Hillcrest from 2026-10-01. Older delivery records are not in the seed; posts, RSVPs, memberships and their revisions are kept for the whole history. The companion Mail seed is the user\'s mailbox as it stands at the clock: recent weeks in full and a few older threads that were kept.',
+      'A weekly series is written as plain events, one per week, each with its own RSVPs (the approved plan has no recurrence feature). Riverside\'s book circle meets monthly.',
       'The manifest seed is fixtures/hillcrest.json (clock 2026-11-18 09:00 PST, the shared registry time); Maple St and Riverside load with env.load_seed, their own binding and their own clock (see README). scripts/generate-fixture.cjs --cutoff builds any fixture as a coherent prefix at an earlier clock.',
     ],
     expected_counts: {records: all.find(f => f.key === MANIFEST).data.events.length, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
-    review: {status: 'approved', reviewer: 'Rohan Pandey (@Rohan-Pandey1729)', notes: 'Approved by Rohan Pandey on 2026-11-29 after the human read-through of Riverside and Hillcrest, the two fixtures the reviewer named. He read every group\'s pages on 2026-11-28 and 2026-11-29. Every member, event, RSVP, post and sheet row was also checked against the data, including Hillcrest Cycling Club, whose events and posts the user account cannot open on the pages (its join request is pending), so those rows were reviewed from the data only. The fixes are text and spec only: replies matched to their posts, time-sensitive posts reworded to fit their dates, and four sign-up claims moved to members who said yes. No date, RSVP or membership moved. Children counted on Hillcrest library volunteer-shift RSVPs were kept as they are. Maple St was not part of this read. The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and still in progress. Automated checks (scripts/check-fixtures.cjs) do not replace the read.'},
+    review: {status: 'pending', reviewer: null, notes: 'Pending. The data was regenerated for the third review (events moved off Saturdays, weekly rehearsals and monthly book nights added, daylight saving time, varied display names and email domains, new RSVP timing and attendance), so the earlier approval no longer describes these files. What was read before: Rohan Pandey, the author, read every group page of Riverside and Hillcrest on 2026-11-28 and 2026-11-29 at commit 69ea3d8 and approved that version; Maple St was not read. What awaits a read now: all three fixtures as regenerated, and all of Maple St for the first time, by someone other than the author. The fixture text was drafted with AI assistance (see each source\'s generation.parameters.provenance). The clean-checkout reproduction by a second person (check (h)) is separate and not done. Automated checks (scripts/check-fixtures.cjs, the realism tests, scripts/text-audit.cjs) do not replace the read.'},
   };
 }
 

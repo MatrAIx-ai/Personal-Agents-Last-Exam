@@ -242,7 +242,8 @@ test('the committed coverage report (evidence/coverage.json and .md) matches a f
 // ---- Realistic history (docs/submission-evidence.md section 3) ------------------
 // The generated layer must not read as templated: people act at waking hours
 // with minute resolution, events are posted at varied lead times, and no post
-// text or event description repeats.
+// text or event description repeats (a weekly series, the same title twelve
+// times or more in a group, shares one description per term).
 for (const fx of FIXTURES) {
   test(`realistic history: ${fx.key} times, lead times and texts are not templated`, () => {
     const d = fx.data, hour = s => Number(s.slice(11, 13)), share = (xs, p) => xs.filter(p).length / xs.length;
@@ -252,11 +253,64 @@ for (const fx of FIXTURES) {
     }
     const leads = new Set(d.events.map(e => Math.round((Date.parse(e.start) - Date.parse(e.created_at)) / 864e5)));
     assert.ok(leads.size >= 12, `${fx.key}: only ${leads.size} distinct event lead times`);
-    assert.equal(new Set(d.events.map(e => e.description)).size, d.events.length, `${fx.key}: repeated event description`);
+    const titles = {};
+    for (const e of d.events) titles[e.group_id + e.title] = (titles[e.group_id + e.title] || 0) + 1;
+    const single = d.events.filter(e => titles[e.group_id + e.title] < 12), weekly = d.events.filter(e => titles[e.group_id + e.title] >= 12);
+    assert.equal(new Set(single.map(e => e.description)).size, single.length, `${fx.key}: repeated event description`);
+    if (weekly.length) assert.ok(new Set(weekly.map(e => e.description)).size >= 5, `${fx.key}: the weekly series has one description for every term`);
     assert.equal(new Set(d.posts.map(p => p.text)).size, d.posts.length, `${fx.key}: repeated post text`);
     assert.ok(!d.events.some(e => /All members welcome\.$/.test(e.description)), `${fx.key}: templated description`);
   });
 }
+
+// ---- Patterns a reader takes for generator output (third review, data patterns 1 to 6) ----
+// Measured by scripts/realism-report.cjs on the committed files.
+for (const r of require('../scripts/realism-report.cjs').all()) {
+  test(`realism: ${r.fixture} event days, time zones, emails, names, RSVP timing and fill`, () => {
+    const d = FIXTURES.find(f => f.key === r.fixture).data;
+    // 1. Events are spread over the week and vary in length (a weekly series is counted apart).
+    assert.ok(r.events.saturday_share <= 0.55, `${r.fixture}: ${r.events.saturday_share} of events on Saturday`);
+    assert.ok(Object.keys(r.events.weekdays).length >= 6, `${r.fixture}: events on only ${Object.keys(r.events.weekdays).length} weekdays`);
+    assert.ok(r.events.two_hour_share <= 0.4, `${r.fixture}: ${r.events.two_hour_share} of events last two hours`);
+    assert.ok(Object.keys(r.events.durations_hours).length >= 7, `${r.fixture}: too few event lengths`);
+    // 2. Every timestamp carries its zone's offset on that date, and summer ones exist.
+    assert.equal(r.offsets.wrong_offset, 0, `${r.fixture}: ${r.offsets.examples.join(', ')}`);
+    assert.ok(r.offsets.in_daylight_time > 500);
+    assert.ok(d.groups.every(g => /^America\//.test(g.time_zone)));
+    // 3. Member emails use several fictional domains and several local-part styles.
+    assert.ok(r.emails.domains >= 6 && r.emails.top_domain_share <= 0.4, `${r.fixture}: ${r.emails.domains} domains, largest share ${r.emails.top_domain_share}`);
+    assert.ok(new Set(d.members.map(m => m.email.split('@')[0].replace(/[a-z]+/g, 'a').replace(/\d+/g, '0'))).size >= 5, `${r.fixture}: one email style`);
+    // 4. Display names are written in several styles.
+    const n = r.display_names, members = r.emails.members;
+    assert.ok((n.first_initial || 0) / members <= 0.65, `${r.fixture}: ${n.first_initial} of ${members} names are "First L."`);
+    assert.ok((n.full || 0) >= 15 && (n.lowercase || 0) >= 3 && (n.single || 0) >= 3 && (n.emoji || 0) >= 1, `${r.fixture}: ${JSON.stringify(n)}`);
+    // 5. No seam between hand-written and generated events, and answers come in all through the RSVP window.
+    assert.ok(r.on_the_hour.rsvp_open_count / d.events.length <= 0.1, `${r.fixture}: ${r.on_the_hour.rsvp_open} RSVP openings on the hour`);
+    // The hand-written upcoming events used to open at exactly 09:00, the generated ones at any minute.
+    const upcoming = d.events.filter(e => Date.parse(e.start) > Date.parse(r.clock));
+    assert.ok(!upcoming.some(e => e.rsvp_open.slice(14, 19) === '00:00'), `${r.fixture}: an upcoming event opens RSVPs on the hour`);
+    assert.equal(r.rsvp_window_deciles.empty, 0, `${r.fixture}: ${JSON.stringify(r.rsvp_window_deciles.counts)}`);
+    assert.ok(r.rsvp_window_deciles.first_decile_share <= 0.22, `${r.fixture}: ${r.rsvp_window_deciles.first_decile_share} of answers in the first tenth`);
+    // 6. Fill varies, no one value repeats, and a big upcoming event is not empty.
+    assert.ok(r.fill.most_common_count <= 4, `${r.fixture}: fill ${r.fill.most_common}`);
+    assert.ok(r.fill.median >= 0.2 && r.fill.median <= 0.6, `${r.fixture}: median fill ${r.fill.median}`);
+    for (const e of r.fill.large_events.filter(x => x.upcoming)) assert.ok(e.fill >= 0.3, `${r.fixture}: ${e.title} is at ${e.fill}`);
+  });
+}
+
+test('realism: the choir rehearses on Tuesdays and the book circle meets monthly', () => {
+  const zone = fx => fx.data.groups[0].time_zone, weekday = (fx, e) => require('../scripts/realism-report.cjs').parts(Date.parse(e.start), zone(fx)).weekday;
+  const hillcrest = FIXTURES.find(f => f.key === 'hillcrest'), riverside = FIXTURES.find(f => f.key === 'riverside');
+  const rehearsals = hillcrest.data.events.filter(e => e.title === 'Tuesday rehearsal');
+  assert.ok(rehearsals.length >= 80 && rehearsals.every(e => weekday(hillcrest, e) === 'Tue' && e.group_id === 'g-choir'));
+  assert.equal(rehearsals.filter(e => e.state === 'cancelled').length, 1);   // the week the hall was booked for a wedding
+  const nights = riverside.data.events.filter(e => e.group_id === 'g-bookcircle');
+  const months = new Set(nights.map(e => e.start.slice(0, 7)));
+  for (let t = Date.UTC(2025, 1, 1); t <= Date.UTC(2026, 5, 1); t = Date.UTC(new Date(t).getUTCFullYear(), new Date(t).getUTCMonth() + 1, 1)) {
+    assert.ok(months.has(new Date(t).toISOString().slice(0, 7)), 'no book night in ' + new Date(t).toISOString().slice(0, 7));
+  }
+  assert.ok(nights.every(e => weekday(riverside, e) === 'Thu'));
+});
 
 // ---- History that changes, posted at a varied cadence (follow-up review item 5) ----------
 

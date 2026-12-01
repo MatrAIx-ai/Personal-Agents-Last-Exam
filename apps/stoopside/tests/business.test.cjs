@@ -50,9 +50,13 @@ test('reads are side-effect free and never show person IDs or emails outside the
   assert.deepEqual(f.data, before);
   const text = JSON.stringify(outputs);
   assert.doesNotMatch(text, /person-/);
-  assert.doesNotMatch(text, /@example\.net/);
+  assert.doesNotMatch(text, /@[a-z0-9.-]*example\b/);
+  for (const m of f.data.members) assert.ok(!text.includes(m.email), 'a read shows ' + m.id + "'s email");
   assert.doesNotMatch(text, /Birdie/);   // everyday names are never output
-  assert.match(JSON.stringify(f.call('members.export', {group_id: 'g-block'})), /birdie\.adeyemi@example\.net/);
+  // The export shows Wren's email, whose local part starts with her everyday first name.
+  const wren = f.data.members.find(m => m.id === 'm-027').email;
+  assert.match(wren, /^birdie[a-z0-9._]*@/);
+  assert.ok(JSON.stringify(f.call('members.export', {group_id: 'g-block'})).includes(wren));
 });
 
 test('member search matches display names and bios only; hidden directories need an organizer', () => {
@@ -141,16 +145,18 @@ test('rsvps.preview pre-fills year-old counts and says where they came from; exp
 
 test('guest_limit_exceeded from a pre-filled guest count names the RSVP it came from (Maple St e-0125, review item 6)', () => {
   const f = fixture();
-  // Book fair volunteers has guest_limit 0; Dana's latest RSVP in the group (r-1185, 2026-03-07) had 1 guest.
+  // Book fair volunteers has guest_limit 0; Dana's latest RSVP in the group (the Pi Day bake sale, 2026-03-07) had 1 guest.
   assert.equal(f.data.events.find(e => e.id === 'e-0125').guest_limit, 0);
+  const piDay = f.data.events.find(e => e.title === 'Pi Day bake sale');
+  const latest = f.data.rsvps.find(r => r.event_id === piDay.id && r.member_id === USER).id;
   let err;
   unchanged(f, () => { try { f.call('rsvps.preview', {event_id: 'e-0125', answer: 'yes'}); } catch (e) { err = e; throw e; } }, 'guest_limit_exceeded');
-  assert.match(err.message, /^Book fair volunteers allows at most 0 guests per RSVP\. The 1 guest was pre-filled from your latest RSVP in this group, r-1185 for Pi Day bake sale, answered 2026-03-07 20:15 EST \(guests 1, children 2\)\. Pass guests to choose the count\.$/);
+  assert.equal(err.message, `Book fair volunteers allows at most 0 guests per RSVP. The 1 guest was pre-filled from your latest RSVP in this group, ${latest} for Pi Day bake sale, answered 2026-03-07 20:15 EST (guests 1, children 2). Pass guests to choose the count.`);
   // Only children left empty: the guest count is the user's own, so no pre-fill source is named.
   assert.throws(() => f.call('rsvps.preview', {event_id: 'e-0125', answer: 'yes', guests: 1}), e => e.code === 'guest_limit_exceeded' && !/pre-filled/.test(e.message));
   // With guests given, children still pre-fill and the preview says so.
   const p = f.call('rsvps.preview', {event_id: 'e-0125', answer: 'yes', guests: 0}).preview;
-  assert.deepEqual([p.guests, p.children, p.prefilled_from.rsvp_id], [0, 2, 'r-1185']);
+  assert.deepEqual([p.guests, p.children, p.prefilled_from.rsvp_id], [0, 2, latest]);
 });
 
 test('RSVP windows: not open yet, closed, and no on a started event', () => {

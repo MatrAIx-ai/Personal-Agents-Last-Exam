@@ -28,7 +28,6 @@ const DAY = 86400000, HOUR = 3600000;
 const pad = (n, w = 4) => String(n).padStart(w, '0');
 const ms = s => Date.parse(s);
 const ascii = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
-const emailOf = everyday => ascii(everyday).toLowerCase().replace(/[^a-z ]/g, '').trim().split(/\s+/).join('.') + '@example.net';
 const personOf = everyday => 'person-' + ascii(everyday).toLowerCase().replace(/[^a-z ]/g, '').trim().split(/\s+/).join('-');
 const mid = n => 'm-' + pad(n, 3);
 
@@ -67,21 +66,27 @@ function timeKit(rand, zone) {
   // RSVP (userAt) must fall inside the window.
   // `floor` is the earliest instant the event can be posted: after the group
   // exists and its host has joined.
-  const eventWindow = (start, capacity, userAt, floor = -Infinity) => {
-    const lead = (capacity >= 80 ? int(24, 55) : int(7, 30)) * DAY;
+  // `series` (a weekly rehearsal) is posted about a week ahead; `openBy` is a
+  // day by which the event must already be open, because a post says so.
+  const eventWindow = (start, capacity, userAt, floor = -Infinity, {series = false, openBy = null} = {}) => {
+    const lead = (series ? int(5, 9) : capacity >= 80 ? int(24, 55) : int(7, 30)) * DAY;
     let open = awakeOn(start - lead);
+    if (openBy && open > openBy - 2 * HOUR) open = between(openBy - int(3, 8) * DAY, openBy - 2 * HOUR);
     if (open < floor + HOUR) open = between(floor + HOUR, Math.max(floor + 2 * HOUR, Math.min(start - 3 * DAY, floor + 4 * DAY)));
     if (userAt && open >= userAt - HOUR) open = between(Math.max(floor + HOUR, userAt - int(3, 9) * DAY), userAt - HOUR);
     let created = rand() < 0.55 ? open - int(0, 40) * 60000 : awakeOn(open - int(1, 4) * DAY);
     if (created < floor) created = between(floor, open);
-    const close = start - [2, 3, 6, 12, 24, 24, 24, 48][Math.floor(rand() * 8)] * HOUR;
+    const close = start - (series ? [2, 3, 3, 6] : [2, 3, 6, 12, 24, 24, 24, 48])[Math.floor(rand() * (series ? 4 : 8))] * HOUR;
     return {created, open, close};
   };
-  // Most answers come in the first days after RSVPs open; a second, smaller
-  // wave comes in the last days before they close.
-  const answerTime = (w, clock) => {
-    const hi = Math.min(w.close, clock);
-    return rand() < 0.7 ? between(w.open, hi, x => 0.45 * x * x) : between(w.open, hi, x => 0.6 + 0.4 * x);
+  // When an answer comes in: a first wave in the days after RSVPs open, a
+  // steady trickle through the middle, and a last wave before they close.
+  // `stop` ends the window early (a cancelled event).
+  const answerTime = (w, clock, stop = Infinity) => {
+    const hi = Math.min(w.close, clock, stop), p = rand();
+    return p < 0.4 ? between(w.open, hi, x => 0.55 * Math.pow(x, 1.7))
+      : p < 0.68 ? between(w.open, hi, x => 0.08 + 0.84 * x)
+        : between(w.open, hi, x => 1 - 0.4 * Math.pow(x, 1.4));
   };
   return {minuteOfDay, midnight, localNoon, awakeOn, between, int, eventWindow, answerTime};
 }
@@ -147,7 +152,7 @@ function build(spec) {
   for (const [n, everyday, display, bio, groups, opts = {}] of spec.people) {
     const id = mid(n);
     const first = Math.min(...Object.keys(groups).map(groupCreated));
-    data.members.push({id, display_name: display, bio, email: emailOf(everyday), person_id: personOf(everyday), created_at: iso(K.between(first - 3 * DAY, first - 2 * HOUR))});
+    data.members.push({id, display_name: display, bio, email: H.emailOf(everyday), person_id: personOf(everyday), created_at: iso(K.between(first - 3 * DAY, first - 2 * HOUR))});
     for (const [g, role] of Object.entries(groups)) {
       let joined;
       if (opts.joined?.[g]) joined = at(...opts.joined[g].split(' '));
@@ -211,27 +216,52 @@ function build(spec) {
     fact(when, seq => r.revisions.push({seq, at: when, answer, guests, children, reason: 'rsvp'}));
     return r;
   };
-  const past = [...spec.past].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
+  // A weekly series (spec.series) is written out as plain events, one a week:
+  // the proposal has no recurrence feature, so each is its own event with its
+  // own RSVPs, posted about a week ahead. `skip` lists the weeks it did not
+  // meet, `venues` a different room for a date, `cancelled` a week called off.
+  const seriesEvents = [];
+  for (const sr of spec.series || []) {
+    for (let day = ms(sr.from + 'T12:00:00Z'); day <= ms(sr.to + 'T12:00:00Z'); day += 7 * DAY) {
+      const date = new Date(day).toISOString().slice(0, 10);
+      if ((sr.skip || []).includes(date) || ms(at(date, sr.start)) >= clock) continue;
+      const text = [...sr.descriptions].reverse().find(([from]) => from <= date);
+      seriesEvents.push([sr.g, date, sr.start, sr.hours, sr.title, sr.venues?.[date] || sr.venue, sr.capacity, sr.guest_limit,
+        {series: true, description: text[1], ...(sr.cancelled?.[date] ? {cancelled: sr.cancelled[date]} : {})}]);
+    }
+  }
+  const isSeries = new Set(), movedEvents = [], cancelledEvents = [];
+  const stopAt = e => { const c = cancelledEvents.find(x => x[0] === e); return c ? ms(c[1]) : Infinity; };
+  // Members who claimed a slot on a past event's sheet came to it, so they answer yes.
+  const claimers = (g, date, title) => (spec.sheets || []).filter(([, ref]) => Array.isArray(ref) && ref[0] === g && ref[1] === title && date.startsWith(ref[2]))
+    .flatMap(sheet => sheet[4].flatMap(slot => slot[3]));
+  const past = [...spec.past, ...seriesEvents].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
   for (const [g, date, start, hours, title, venue, capacity, guestLimit, opts = {}] of past) {
     const s = at(date, start), host = opts.host ? mid(opts.host) : organizer(g);
     const mine = (spec.userPast || []).find(([ug, ud]) => ug === g && ud === date);
     const floor = Math.max(groupCreated(g) + DAY, ms(joinedAt[g + '|' + host]) + HOUR);
-    const w = K.eventWindow(ms(s), capacity, mine && ms(at(...mine[4].split(' '))), floor);
+    const w = K.eventWindow(ms(s), capacity, mine && ms(at(...mine[4].split(' '))), floor,
+      {series: Boolean(opts.series), openBy: opts.openBy ? ms(at(opts.openBy, '12:00')) : null});
     const e = addEvent({id: 'e-' + pad(eventNo++), group_id: g, title, description: opts.description || description(g, date, title), start: s,
       end: iso(ms(s) + hours * HOUR), venue, capacity, guest_limit: guestLimit, rsvp_open: iso(w.open),
       rsvp_close: iso(w.close), host_member_ids: [host], state: 'published', created_by: host, created_at: iso(w.created), revisions: []});
+    if (opts.series) isSeries.add(e.id);
+    if (opts.moved) movedEvents.push([e, opts.moved]);
+    if (opts.cancelled) cancelledEvents.push([e, at(...opts.cancelled.split(' '))]);
     const reserve = mine ? 1 + mine[2] + mine[3] : 0;
     const pool = members(g, e.rsvp_open).filter(m => m !== 'm-001');
-    const count = H.pastRsvpCount(rand, capacity, pool.length);
+    const forced = [...new Set([...(opts.yes || []), ...claimers(g, date, title)])].map(mid).filter(m => m !== 'm-001');
+    const count = H.answerCount(rand, e, pool.length, Boolean(opts.series));
+    const others = shuffle(pool.filter(m => !forced.includes(m))).slice(0, Math.max(0, count - forced.length)).sort();
     let used = 0;
-    for (const m of shuffle(pool).slice(0, count).sort()) {
-      const yes = rand() < 0.8, guests = yes ? Math.min(guestLimit, Math.floor(rand() * (capacity >= 80 ? 3 : 2))) : 0;
-      const children = yes && spec.childGroups.includes(g) ? Math.floor(rand() * 3) : 0;
-      if (yes && used + 1 + guests + children > capacity - reserve) continue;
-      const when = iso(K.answerTime(w, clock));
+    for (const m of [...forced, ...others]) {
+      const a = H.answerOf(rand, e, {family: spec.childGroups.includes(g), series: Boolean(opts.series), forced: forced.includes(m)});
+      const size = a.answer === 'yes' ? 1 + a.guests + a.children : 0;
+      if (size && used + size > capacity - reserve) continue;
+      const when = iso(K.answerTime(w, clock, stopAt(e) - HOUR));
       if (ended[g + '|' + m] <= ms(when)) continue;   // left the group before answering
-      if (yes) used += 1 + guests + children;
-      addRsvp(e, m, yes ? 'yes' : 'no', guests, children, when);
+      used += size;
+      addRsvp(e, m, a.answer, a.guests, a.children, when);
     }
     if (mine) {
       if (used + 1 + mine[2] + mine[3] > capacity) throw new Error(`${spec.key}: user RSVP does not fit ${e.id}`);
@@ -251,6 +281,15 @@ function build(spec) {
     const times = u.rsvps.map(() => K.between(lo - 1, hi)).sort((a, b) => a - b);
     u.rsvps.forEach(([n, answer, guests, children, when], i) =>
       addRsvp(e, mid(n), answer, guests, children, when || iso(times[i])));
+  }
+  // More answers to an upcoming event (`later`), numbered after all the
+  // others so the hand-written RSVP numbers above stay put. They come in
+  // between the first answers and the clock.
+  for (const u of spec.upcoming) {
+    if (!u.later) continue;
+    const e = data.events.find(x => x.id === u.id), lo = ms(u.open) + 6 * HOUR;
+    const times = u.later.map(() => K.between(lo, clock - HOUR)).sort((a, b) => a - b);
+    u.later.forEach(([n, answer, guests, children], i) => addRsvp(e, mid(n), answer, guests, children, iso(times[i])));
   }
 
   // ---- Sign-up sheets and swaps -------------------------------------------------
@@ -362,9 +401,9 @@ function build(spec) {
   const handEvents = new Set(spec.upcoming.map(u => u.id));
   const fixedJoin = m => Boolean(spec.people.find(x => mid(x[0]) === m.member_id)?.[5]?.joined?.[m.group_id]);
   H.fixJoins(data, K, {iso, fixed: fixedJoin, everyday: Object.fromEntries(spec.people.map(x => [mid(x[0]), x[1].split(' ')[0]]))});
-  H.topUpRsvps(data, {K, rand, iso, clock, children: g => spec.childGroups.includes(g),
+  H.topUpRsvps(data, {K, rand, iso, clock, children: g => spec.childGroups.includes(g), series: e => isSeries.has(e.id), stopAt,
     skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id)});
-  H.changeHistory(data, {K, rand, iso, clock, edits: spec.edits || {},
+  H.changeHistory(data, {K, rand, iso, clock, edits: spec.edits || {}, moved: movedEvents, cancelled: cancelledEvents,
     postChanges: fn => { const main = stream; stream = rng(spec.editStream); fn(); stream = main; },
     skipPost: p => Number(p.id.slice(2)) >= spec.firstPostNo, skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id),
     skipRsvp: r => Number(r.id.slice(2)) < 1001});
@@ -428,4 +467,4 @@ function mailSeed(spec, data) {
   return {account_id: spec.mail.account_id, owner_person_id: data.owner_person_id, address: user.email, messages};
 }
 
-module.exports = {build, mailSeed, rng, timeKit, monthText, emailOf, personOf, mid, pad, NEEDS, shuffleWith};
+module.exports = {build, mailSeed, rng, timeKit, monthText, personOf, mid, pad, NEEDS, shuffleWith};

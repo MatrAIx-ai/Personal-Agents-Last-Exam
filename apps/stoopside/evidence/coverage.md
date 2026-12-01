@@ -16,10 +16,10 @@ Maple St is the full-window source: its history runs from January 2025 to its cl
 
 | Source | Kind | Clock | Dated records | History in window | Distinct dates | Earliest | Latest | Distinct dates in own time zone | Empty months |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | ---: | :--- |
-| maple-street | synthetic | 2027-03-01T09:00:00-05:00 | 1376 | 822 | 433 | 2025-01-04 | 2026-12-21 | 433 (`America/New_York`) | none |
-| riverside | synthetic | 2026-04-20T09:00:00-05:00 | 1067 | 1060 | 300 | 2025-01-05 | 2026-04-19 | 300 (`America/Chicago`) | 2026-05, 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11, 2026-12 |
-| hillcrest | synthetic | 2026-11-18T09:00:00-08:00 | 1094 | 1086 | 393 | 2025-01-06 | 2026-11-17 | 394 (`America/Los_Angeles`) | 2026-12 |
-| **global (deduplicated)** | synthetic | | | | **623** | 2025-01-04 | 2026-12-21 | | none |
+| maple-street | synthetic | 2027-03-01T09:00:00-05:00 | 1330 | 780 | 429 | 2025-01-04 | 2026-12-31 | 429 (`America/New_York`) | none |
+| riverside | synthetic | 2026-04-20T09:00:00-05:00 | 1114 | 1107 | 334 | 2025-01-05 | 2026-04-19 | 333 (`America/Chicago`) | 2026-05, 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11, 2026-12 |
+| hillcrest | synthetic | 2026-11-18T09:00:00-08:00 | 2335 | 2327 | 606 | 2025-01-06 | 2026-11-17 | 607 (`America/Los_Angeles`) | 2026-12 |
+| **global (deduplicated)** | synthetic | | | | **692** | 2025-01-04 | 2026-12-31 | | none |
 
 ## Distinct history dates by month
 
@@ -27,30 +27,30 @@ Scheduled event starts after a fixture's clock are shown in brackets and are not
 
 | Month | maple-street | riverside | hillcrest | global |
 | :--- | ---: | ---: | ---: | ---: |
-| 2025-01 | 9 | 22 | 18 | 25 |
-| 2025-02 | 24 | 20 | 17 | 28 |
-| 2025-03 | 24 | 14 | 17 | 30 |
-| 2025-04 | 26 | 21 | 20 | 30 |
-| 2025-05 | 25 | 19 | 22 | 27 |
-| 2025-06 | 9 | 14 | 19 | 25 |
-| 2025-07 | 16 | 11 | 20 | 27 |
-| 2025-08 | 21 | 19 | 12 | 28 |
-| 2025-09 | 28 | 21 | 14 | 30 |
-| 2025-10 | 15 | 17 | 18 | 27 |
-| 2025-11 | 17 | 21 | 20 | 28 |
-| 2025-12 | 21 | 20 | 14 | 29 |
-| 2026-01 | 13 | 20 | 14 | 29 |
-| 2026-02 | 10 | 23 | 18 | 28 |
-| 2026-03 | 22 | 21 | 17 | 29 |
-| 2026-04 | 18 | 17 [3] | 21 | 28 |
-| 2026-05 | 16 | 0 [3] | 10 | 25 |
-| 2026-06 | 22 | 0 [1] | 21 | 28 |
-| 2026-07 | 13 | 0 | 10 | 18 |
-| 2026-08 | 14 | 0 | 15 | 22 |
-| 2026-09 | 22 | 0 | 19 | 27 |
-| 2026-10 | 22 | 0 | 20 | 26 |
-| 2026-11 | 16 | 0 | 17 [3] | 19 |
-| 2026-12 | 10 | 0 | 0 [5] | 10 |
+| 2025-01 | 9 | 22 | 22 | 25 |
+| 2025-02 | 25 | 20 | 21 | 27 |
+| 2025-03 | 25 | 12 | 27 | 31 |
+| 2025-04 | 23 | 22 | 21 | 29 |
+| 2025-05 | 23 | 19 | 26 | 31 |
+| 2025-06 | 12 | 16 | 27 | 30 |
+| 2025-07 | 19 | 15 | 28 | 31 |
+| 2025-08 | 17 | 23 | 27 | 31 |
+| 2025-09 | 25 | 26 | 27 | 30 |
+| 2025-10 | 14 | 18 | 28 | 31 |
+| 2025-11 | 18 | 25 | 28 | 30 |
+| 2025-12 | 17 | 26 | 17 | 30 |
+| 2026-01 | 13 | 26 | 30 | 31 |
+| 2026-02 | 8 | 24 | 27 | 28 |
+| 2026-03 | 21 | 23 | 29 | 31 |
+| 2026-04 | 16 | 17 [3] | 30 | 30 |
+| 2026-05 | 20 | 0 [3] | 25 | 28 |
+| 2026-06 | 23 | 0 [1] | 30 | 30 |
+| 2026-07 | 11 | 0 | 29 | 29 |
+| 2026-08 | 16 | 0 | 30 | 31 |
+| 2026-09 | 18 | 0 | 29 | 30 |
+| 2026-10 | 24 | 0 | 31 | 31 |
+| 2026-11 | 14 | 0 | 17 [3] | 19 |
+| 2026-12 | 18 | 0 | 0 [5] | 18 |
 
 ## Gaps and reasons
 
@@ -99,9 +99,9 @@ Scheduled event starts after a fixture's clock are shown in brackets and are not
 
 | Source | Seed | Binding | Mail seed | Scenario |
 | :--- | :--- | :--- | :--- | :--- |
-| maple-street | `fixtures/minimal.json` `47359520d8cd` | `fixtures/binding.json` `d142277ba906` | `fixtures/mail/maple-street.json` `ef2a8a6a797a` | `examples/scenarios/maple-street.json` `ffc81826d2e8` |
-| riverside | `fixtures/riverside.json` `edfd9929bc60` | `fixtures/riverside.binding.json` `f1c499e31450` | `fixtures/mail/riverside.json` `c1c0efea8f80` | `examples/scenarios/riverside.json` `3980624f0989` |
-| hillcrest | `fixtures/hillcrest.json` `d06f74a3d413` | `fixtures/hillcrest.binding.json` `f9a2acc7e4e5` | `fixtures/mail/hillcrest.json` `c966d367838b` | `examples/scenarios/hillcrest.json` `a148a87f2b92` |
+| maple-street | `fixtures/minimal.json` `66045cdae610` | `fixtures/binding.json` `d142277ba906` | `fixtures/mail/maple-street.json` `d813604c5ffa` | `examples/scenarios/maple-street.json` `ffc81826d2e8` |
+| riverside | `fixtures/riverside.json` `050bd5a88978` | `fixtures/riverside.binding.json` `f1c499e31450` | `fixtures/mail/riverside.json` `b017546ff3d8` | `examples/scenarios/riverside.json` `3980624f0989` |
+| hillcrest | `fixtures/hillcrest.json` `23820a07370b` | `fixtures/hillcrest.binding.json` `f9a2acc7e4e5` | `fixtures/mail/hillcrest.json` `e20510470e34` | `examples/scenarios/hillcrest.json` `a148a87f2b92` |
 
 Full SHA-256 values are in `coverage.json` and `contribution/dataset.json`.
 

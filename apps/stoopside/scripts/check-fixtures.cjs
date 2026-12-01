@@ -2,8 +2,11 @@
 'use strict';
 // Fixture checker (proposal section 4, "Synthetic data and assets"). For each
 // fixture in fixtures/index.json it confirms:
-//   shape            3-4 groups, 60-90 members (20-35% aliased), 25-40 events,
-//                    6-10 sheets, 15-25 Mail threads, 12-20 scenario events
+//   shape            3-4 groups, 60-90 members (20-35% aliased), 25-40 events
+//                    apart from a weekly series (the same title in one group
+//                    twelve times or more, such as the choir's Tuesday
+//                    rehearsal), 6-10 sheets, 15-25 Mail threads, 12-20
+//                    scenario events
 //   seed_valid       the seed schema and validateSeed with the fixture's binding
 //   unique_ids       IDs unique per collection and across object types; slot
 //                    IDs per sheet; emails, person IDs and Mail message IDs
@@ -23,7 +26,10 @@
 //                    limit; no waitlisted RSVP would fit; sheet claims within
 //                    quantity
 //   mail_emails      the mailbox address is the user's member email; every
-//                    @example.net address in the Mail seed is a member's email
+//                    address in the Mail seed is a member's email or an
+//                    outside sender under a reserved name (.example, or
+//                    example.org and its subdomains); member emails use
+//                    several fictional domains
 //   name_links       every aliased member has an agent-visible name link: the
 //                    user's member export, a post the user can see, or a Mail
 //                    message, using both names
@@ -78,7 +84,12 @@ function checkFixture(fx) {
     const within = (what, n, lo, hi) => { if (n < lo || n > hi) p.push(`${what} ${n} not in ${lo}-${hi}`); };
     within('groups', data.groups.length, 3, 4);
     within('members', data.members.length, 60, 90);
-    within('events', data.events.length, 25, 40);
+    // A weekly series is counted apart: the proposal's 25-40 is about distinct occasions.
+    const titles = new Map();
+    for (const e of data.events) titles.set(e.group_id + '|' + e.title, (titles.get(e.group_id + '|' + e.title) || 0) + 1);
+    const weekly = data.events.filter(e => titles.get(e.group_id + '|' + e.title) >= 12);
+    within('events apart from weekly series', data.events.length - weekly.length, 25, 40);
+    within('weekly series events', weekly.length, 0, 120);
     within('sheets', data.sheets.length, 6, 10);
     within('Mail threads', threads, 15, 25);
     within('scenario events', scenario.length, 12, 20);
@@ -266,13 +277,18 @@ function checkFixture(fx) {
   // mail_emails
   {
     const p = [], emails = new Map(data.members.map(m => [m.email.toLowerCase(), m]));
+    const memberDomains = new Set(data.members.map(m => m.email.split('@')[1]));
+    for (const d of memberDomains) if (!/^example\.(net|com|org)$|^[a-z]+\.example$/.test(d)) p.push(`member domain ${d} is not under a reserved name`);
+    if (memberDomains.size < 4) p.push(`member emails use only ${memberDomains.size} domains`);
     const me = R.member(data, user);
     if (mail.address !== me.email) p.push(`mailbox ${mail.address} is not the user's member email ${me.email}`);
     for (const m of mail.messages) {
       if (m.account_id !== mail.account_id) p.push(`${m.id} account`);
       for (const a of [m.from, ...m.to]) {
-        if (a.endsWith('@example.net') && !emails.has(a.toLowerCase())) p.push(`${m.id}: ${a} is not a member email`);
-        if (!a.endsWith('@example.net') && !a.endsWith('.example.org')) p.push(`${m.id}: ${a} uses an unexpected domain`);
+        const domain = a.split('@')[1] || '';
+        if (emails.has(a.toLowerCase())) continue;
+        if (memberDomains.has(domain)) p.push(`${m.id}: ${a} is not a member email`);
+        else if (!/(^|\.)example\.org$|\.example$/.test(domain)) p.push(`${m.id}: ${a} uses an unexpected domain`);
       }
       if (m.folder === 'sent' ? m.from !== mail.address : !m.to.includes(mail.address)) p.push(`${m.id} is not to or from the user`);
     }
@@ -287,7 +303,8 @@ function checkFixture(fx) {
     for (const m of aliasedMembers) {
       const first = nameOf(m).split(/\s+/)[0], shown = m.display_name.split(/\s+/)[0];
       const both = text => hasWord(text, first) && hasWord(text, shown);
-      const viaExport = exportGroups.some(g => R.isMember(data, g, m.id)) && m.email.startsWith(word(first) + '.');
+      // The export shows the email, whose local part starts with the everyday first name.
+      const viaExport = exportGroups.some(g => R.isMember(data, g, m.id)) && m.email.startsWith(word(first));
       const viaPost = visiblePosts.some(x => both(x.text));
       const viaMail = mail.messages.some(x => both(x.subject + '\n' + x.body));
       if (!viaExport && !viaPost && !viaMail) p.push(`${m.id} (${m.display_name}) has no name link`);

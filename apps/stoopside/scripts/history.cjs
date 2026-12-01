@@ -4,11 +4,18 @@
 //   postSchedule   how many background posts a group gets in a month (0 to 3)
 //                  and on which days, over the whole month
 //   replyCount     how many replies a post gets (most none, some threads of 2-3)
-//   pastRsvpCount  how many members answer a past event, scaled to its size
+//   answerPlan     who answers a past event and with how many guests and
+//                  children, by the kind of event (a big family event draws
+//                  most of the group and whole households, a weekly rehearsal
+//                  a handful of regulars)
+//   emailOf        a member's email address: one of several local-part styles
+//                  at one of several fictional domains, fixed by a hash of the
+//                  name (no random draw)
 //   fixJoins       moves a join earlier when a hand-written row shows the member
 //                  acting in the group before the generated join date
 //   changeHistory  later revisions on past records: changed RSVPs, edited and
-//                  deleted posts, moved and cancelled events
+//                  deleted posts, and the moved and cancelled events the specs
+//                  name
 // Every row these helpers add gets a placeholder commit sequence; the
 // generators renumber all rows in time order afterwards.
 const DAY = 86400000, HOUR = 3600000, MINUTE = 60000;
@@ -41,11 +48,48 @@ function postSchedule({K, rand, month, busy = false}) {
 // Replies to one post: about a third get any, a few get a short thread.
 const replyCount = rand => weighted(rand, [0.66, 0.2, 0.09, 0.05]);
 
-// Members who answer a past event: scaled to its capacity and the pool, at
-// least four when the pool allows.
-function pastRsvpCount(rand, capacity, poolSize) {
-  const places = capacity * (0.3 + 0.55 * rand());
-  return Math.min(poolSize, Math.max(4, Math.round(places / 1.6)));
+// How many members answer a past event. It depends on what the event is:
+//   series   a weekly rehearsal: about half of the group answers, more or less
+//   big      (100 places or more) most of the group answers
+//   others   a share of the group, limited by the size of the room
+function answerCount(rand, e, poolSize, series = false) {
+  if (series) return Math.min(poolSize, Math.max(Math.min(3, poolSize), Math.round(poolSize * (0.4 + 0.5 * rand()))));
+  const share = e.capacity >= 100 ? 0.62 + 0.36 * rand() : e.capacity > 40 ? 0.45 + 0.5 * rand() : 0.3 + 0.65 * rand();
+  const room = e.capacity >= 100 ? poolSize : Math.min(poolSize, e.capacity > 40 ? e.capacity / 1.8 : e.capacity * 0.95);
+  return Math.min(poolSize, Math.max(Math.min(4, poolSize), Math.round(room * share)));
+}
+
+// One member's answer to a past event: yes or no, with guests and children.
+// Households come to big events (more guests, and children at family events);
+// volunteer shifts and members-only events bring nobody.
+function answerOf(rand, e, {family = false, series = false, forced = false} = {}) {
+  const yes = forced || rand() < (series ? 0.86 : e.capacity >= 100 ? 0.88 : 0.8);
+  if (!yes) return {answer: 'no', guests: 0, children: 0};
+  const big = e.capacity >= 100, shift = e.guest_limit === 0;
+  const guests = shift ? 0 : Math.min(e.guest_limit, weighted(rand, big ? [0.1, 0.28, 0.3, 0.2, 0.12] : e.capacity > 40 ? [0.35, 0.38, 0.27] : [0.55, 0.32, 0.13]));
+  const children = !shift && (family || e.capacity >= 120) ? weighted(rand, big ? [0.35, 0.3, 0.27, 0.08] : [0.45, 0.3, 0.25]) : 0;
+  return {answer: 'yes', guests, children};
+}
+
+// A member's email address. The local part is one of several styles and the
+// domain one of several fictional ones (all under reserved names, RFC 2606),
+// both fixed by a hash of the everyday name, so nothing is drawn from the
+// random stream. `plain` keeps first.last, for members whose address is how the
+// user links a display name to an everyday name.
+const DOMAINS = ['example.net', 'fernmail.example', 'postbox.example', 'example.com', 'quillmail.example', 'hillnet.example', 'brightbox.example', 'example.org'];
+const DOMAIN_WEIGHTS = [0.26, 0.18, 0.14, 0.12, 0.1, 0.08, 0.07, 0.05];
+function hash(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0) / 4294967296;
+}
+function emailOf(everyday, {plain = false} = {}) {
+  const words = everyday.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]/g, '').trim().split(/\s+/);
+  const first = words[0], last = words.at(-1);
+  const style = plain ? 0 : weighted(() => hash('style|' + everyday), [0.44, 0.16, 0.1, 0.12, 0.1, 0.08]);
+  const digits = String(1 + Math.floor(hash('digits|' + everyday) * 98)).padStart(2, '0');
+  const local = [words.join('.'), first + last, first + '_' + last, first + '.' + last + digits, first + last[0] + digits, first + '.' + last[0]][style];
+  return local + '@' + DOMAINS[weighted(() => hash('domain|' + everyday), DOMAIN_WEIGHTS)];
 }
 
 // Last membership state of a member in a group at instant t ('member', 'left',
@@ -75,7 +119,8 @@ function fixJoins(data, K, {iso, fixed = () => false, everyday = {}}) {
   for (const s of data.sheets) for (const v of s.revisions) note(ev.get(s.event_id).group_id, v.member_id, v.at);
   for (const p of data.posts) note(p.group_id, p.author_member_id, p.created_at);
   const word = n => new RegExp('(^|[^A-Za-z])' + n + '([^A-Za-z]|$)');
-  const names = data.members.map(m => [m.id, [...new Set([everyday[m.id], m.display_name.split(' ')[0]].filter(n => n && /^[A-Z][a-z]{2,}$/.test(n)))].map(word)]);
+  const cap = n => n && n[0].toUpperCase() + n.slice(1);
+  const names = data.members.map(m => [m.id, [...new Set([everyday[m.id], cap(m.display_name.split(' ')[0])].filter(n => n && /^[A-Z][a-z]{2,}$/.test(n)))].map(word)]);
   const mentioned = new Set();
   for (const p of data.posts) for (const [id, res] of names) {
     if (id === p.author_member_id || !res.some(re => re.test(p.text))) continue;
@@ -114,7 +159,7 @@ function fixJoins(data, K, {iso, fixed = () => false, everyday = {}}) {
 // More answers for past events that drew few: members who joined while RSVPs
 // were open answer too, until the event reaches its size-scaled share or the
 // group runs out of members. New RSVPs are numbered after the last one.
-function topUpRsvps(data, {K, rand, iso, clock, children = () => false, skipEvent = () => false}) {
+function topUpRsvps(data, {K, rand, iso, clock, children = () => false, skipEvent = () => false, series = () => false, stopAt = () => Infinity}) {
   const user = data.user_member_id;
   let next = Math.max(...data.rsvps.map(r => Number(r.id.slice(2)))) + 1, added = 0;
   const places = r => 1 + r.guests + r.children;
@@ -124,18 +169,18 @@ function topUpRsvps(data, {K, rand, iso, clock, children = () => false, skipEven
     const answered = new Set(data.rsvps.filter(r => r.event_id === e.id).map(r => r.member_id));
     const pool = data.memberships.filter(m => m.group_id === e.group_id && m.member_id !== user && !answered.has(m.member_id) && m.state !== 'pending'
       && ms(m.created_at) < close - 12 * HOUR && stateAt(m, close) === 'member').sort((a, b) => a.member_id.localeCompare(b.member_id));
-    const target = pastRsvpCount(rand, e.capacity, answered.size + pool.length);
+    const target = answerCount(rand, e, answered.size + pool.length, series(e));
     let taken = data.rsvps.filter(r => r.event_id === e.id && r.answer === 'yes').reduce((a, r) => a + places(r), 0);
     for (const m of pool) {
       if (answered.size >= target) break;
       if (rand() < (e.capacity >= 80 ? 0.1 : 0.35)) continue;
       const lo = Math.max(open, ms(m.created_at) + HOUR);
-      const yes = rand() < 0.8, guests = yes ? Math.min(e.guest_limit, Math.floor(rand() * (e.capacity >= 80 ? 3 : 2))) : 0;
-      // Families bring children to the big outdoor events of any group.
-      const kids = yes && (children(e.group_id) || e.capacity >= 120) ? Math.floor(rand() * 3) : 0;
+      const {answer, guests, children: kids} = answerOf(rand, e, {family: children(e.group_id), series: series(e)});
+      const yes = answer === 'yes';
       if (yes && taken + 1 + guests + kids > e.capacity) continue;
-      const at = iso(K.between(lo, close, x => 0.45 * x * x + 0.55 * x));
-      const answer = yes ? 'yes' : 'no';
+      const hi = Math.min(close, stopAt(e) - HOUR);
+      if (!(hi - lo > 2 * HOUR)) continue;
+      const at = iso(K.between(lo, hi, x => 0.3 * x * x + 0.7 * x));
       data.rsvps.push({id: 'r-' + String(next++).padStart(4, '0'), event_id: e.id, member_id: m.member_id, answer, guests, children: kids,
         created_at: at, updated_at: at, waitlisted_at: null, offer_expires_at: null, reconfirm_by: null,
         revisions: [{seq: nextSeq(), at, answer, guests, children: kids, reason: 'rsvp'}]});
@@ -153,7 +198,7 @@ function topUpRsvps(data, {K, rand, iso, clock, children = () => false, skipEven
 // `postChanges` runs the post edits and deletions; the generators pass one that
 // switches to the posts' own random stream, so those never depend on RSVPs.
 function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => false, skipEvent = () => false, skipRsvp = () => false,
-  moves = 2, cancels = 1, postChanges = fn => fn()}) {
+  moved = [], cancelled = [], postChanges = fn => fn()}) {
   const user = data.user_member_id, out = {rsvps: 0, edited: 0, deleted: 0, moved: [], cancelled: []};
   const ev = new Map(data.events.map(e => [e.id, e]));
   const places = r => 1 + r.guests + r.children;
@@ -164,7 +209,8 @@ function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => 
   for (const r of data.rsvps) {
     const e = ev.get(r.event_id);
     if (r.member_id === user || skipRsvp(r) || !past.includes(e) || r.revisions.length !== 1 || rand() >= 0.13) continue;
-    const lo = ms(r.created_at) + 2 * HOUR, hi = Math.min(ms(e.rsvp_close), clock) - HOUR;
+    const stop = cancelled.find(c => c[0] === e);
+    const lo = ms(r.created_at) + 2 * HOUR, hi = Math.min(ms(e.rsvp_close), clock, stop ? ms(stop[1]) : Infinity) - HOUR;
     if (!(hi - lo > 6 * HOUR)) continue;
     let next;
     if (r.answer === 'yes') next = rand() < 0.5 ? {answer: 'no', guests: 0, children: 0}
@@ -202,32 +248,23 @@ function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => 
   }
   });
 
-  // Moved events: a past event's start and end shift by half an hour or an
-  // hour a few days ahead, with the guests told.
-  const candidates = past.filter(e => e.revisions.length === 1 && e.state === 'published');
-  const chosen = [];
-  for (let i = 0; i < moves && candidates.length; i++) chosen.push(candidates.splice(Math.floor(rand() * candidates.length), 1)[0]);
-  for (const e of chosen) {
-    const shift = [30, -30, 60, 30][Math.floor(rand() * 4)] * MINUTE;
+  // Moved events: the specs name them (`moved`: [event, minutes]). The event
+  // was first posted `minutes` away from the time it was held at, and the host
+  // changed it a few days ahead, with the guests told.
+  for (const [e, minutes] of moved) {
+    const shift = minutes * MINUTE;
     const lo = ms(e.created_at) + DAY, hi = Math.min(ms(e.start) - DAY, ms(e.rsvp_close) - HOUR);
-    if (!(hi > lo)) continue;
+    if (!(hi > lo)) throw new Error(`${e.id} has no room for its change of time`);
     const at = iso(K.between(lo, hi));
-    const shiftIso = t => iso(ms(t) + shift);
-    const fields = {start: shiftIso(e.start), end: shiftIso(e.end)}, previous = {start: e.start, end: e.end};
-    if (!(ms(e.rsvp_close) <= ms(fields.end))) continue;
-    Object.assign(e, fields);
+    const fields = {start: e.start, end: e.end}, previous = {start: iso(ms(e.start) - shift), end: iso(ms(e.end) - shift)};
     e.revisions.push({seq: nextSeq(), at, action: 'edited', state: 'published', fields, notify: 'guests', actor: e.created_by, previous});
     out.moved.push(e.id);
   }
-  // Cancelled events: a small past event called off after its last answer.
-  const small = candidates.filter(e => e.capacity <= 40 && !data.sheets.some(s => s.event_id === e.id)
-    && !data.rsvps.some(r => r.event_id === e.id && r.member_id === user) && !data.posts.some(p => p.event_id === e.id));
-  for (let i = 0; i < cancels && small.length; i++) {
-    const e = small.splice(Math.floor(rand() * small.length), 1)[0];
+  // Cancelled events: the specs name them (`cancelled`: [event, instant]).
+  // Answers stop at the cancellation (see answer generation).
+  for (const [e, at] of cancelled) {
     const last = Math.max(ms(e.created_at), ...data.rsvps.filter(r => r.event_id === e.id).flatMap(r => r.revisions.map(v => ms(v.at))));
-    const hi = Math.min(ms(e.start) - 2 * HOUR, ms(e.rsvp_close));
-    if (!(hi - last > 3 * HOUR)) { i--; continue; }
-    const at = iso(K.between(last + HOUR, hi));
+    if (!(ms(at) > last && ms(at) < ms(e.start))) throw new Error(`${e.id} cannot be cancelled at ${at}: its last answer is ${iso(last)}`);
     e.state = 'cancelled';
     e.revisions.push({seq: nextSeq(), at, action: 'cancelled', state: 'cancelled', fields: {}, notify: 'guests', actor: e.created_by, previous: {}});
     out.cancelled.push(e.id);
@@ -235,4 +272,4 @@ function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => 
   return out;
 }
 
-module.exports = {postSchedule, replyCount, pastRsvpCount, fixJoins, topUpRsvps, changeHistory, stateAt, weighted, DAY, HOUR, MINUTE};
+module.exports = {postSchedule, replyCount, answerCount, answerOf, emailOf, DOMAINS, fixJoins, topUpRsvps, changeHistory, stateAt, weighted, DAY, HOUR, MINUTE};
