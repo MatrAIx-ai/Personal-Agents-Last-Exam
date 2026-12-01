@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-01T05:48:53Z",
+ "recorded_at": "2026-12-01T20:16:45Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -35,10 +35,15 @@
   "reference_captures": "W1 captured; W4 and W5 use the reviewed help-page alternative; W2 uses ESPN Where to Watch, a substitute not yet reviewed; W3 has no capture; captures are desktop only at 1360x759"
  },
  "public_runtime_base_commit": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
- "app_package_commit": "f186e0c97f45fa6633b0d0be03c4269c8bafa2aa",
- "app_package_sha256": "fa650c3ecae664065a827c86b3dfc448a26d092dd87d8425a4af11d3fb0729c8",
- "app_package_git_tree": "68a7b658ecf5d62ea7a39a7062c210e26c34ce1f",
- "app_package_bytes": 5045570,
+ "previous_submission": {
+  "head": "b72549271c804cf79bd253ffe8e32e4e464e8bf0",
+  "app_package_commit": "f186e0c97f45fa6633b0d0be03c4269c8bafa2aa",
+  "app_package_sha256": "fa650c3ecae664065a827c86b3dfc448a26d092dd87d8425a4af11d3fb0729c8"
+ },
+ "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
+ "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe",
+ "app_package_git_tree": "f6d43c3bc4b07f17400bffe608dac8fa709dbc7e",
+ "app_package_bytes": 5067468,
  "package_hash_agrees_in": [
   "public-runtime.node22.json",
   "public-runtime.node18.json",
@@ -63,7 +68,7 @@
    "page": "gui/index.html",
    "controller": "gui/src/app.js",
    "declaration": "contribution/gui.json",
-   "host": "runtime/web/server.cjs (public, unchanged)",
+   "host": "runtime/web/server.cjs of the base 7a05aa9 (unchanged up to upstream/main b4c340d; a53babc changes it, see checks.merge_test)",
    "tools": "Agent tools only, filtered by the run policy"
   }
  },
@@ -129,26 +134,26 @@
     "checks": 92,
     "passed": true,
     "load_request_bytes": 1207841,
-    "agent_call_median_ms": 170.9,
-    "agent_call_max_ms": 1971.5,
-    "calls_over_500_ms": 3,
+    "agent_call_median_ms": 154.9,
+    "agent_call_max_ms": 1218.6,
+    "calls_over_500_ms": 1,
     "load_average": [
-     8.54,
-     7.8,
-     9.54
+     10.67,
+     10.33,
+     9.41
     ]
    },
    "node18": {
     "checks": 92,
     "passed": true,
     "load_request_bytes": 1207841,
-    "agent_call_median_ms": 179.3,
-    "agent_call_max_ms": 747.5,
-    "calls_over_500_ms": 1,
+    "agent_call_median_ms": 168.8,
+    "agent_call_max_ms": 1483.8,
+    "calls_over_500_ms": 2,
     "load_average": [
-     8.36,
-     7.86,
-     9.31
+     12.17,
+     10.96,
+     9.76
     ]
    }
   },
@@ -170,13 +175,13 @@
   },
   "browser_acceptance": {
    "node22": {
-    "checks": 74,
+    "checks": 84,
     "steps": 66,
     "sequences": 17,
     "passed": true
    },
    "node18": {
-    "checks": 74,
+    "checks": 84,
     "steps": 66,
     "sequences": 17,
     "passed": true,
@@ -184,9 +189,79 @@
    }
   },
   "merge_test": {
-   "target": "upstream/main b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+   "target": "upstream/main a53babc328865678d04ca6d971ae7e4e0a3273ca",
+   "merged": "merged without conflicts: merged 14cbb78 parents 343d097 a53babc",
    "node": "v22.23.2",
-   "result": "merged without conflicts; business 46/46, walkthrough 85 checks, dataset demo 92 checks, verifier 51 checks and the repository suite 22/22 stages passed; verify-submissions printed \"tallyhorn: PASS\" against base 7a05aa958c824143ab9eee1aa21c2dfacd8be31a and against b4c340d; package hash unchanged"
+   "web_host_changed": "runtime/web/server.cjs differs from the base 7a05aa9 by 40 insertions(+), 1 deletion(-)",
+   "business": "# tests 46 # pass 46 # fail 0",
+   "walkthrough": {
+    "checks": 85,
+    "passed": true
+   },
+   "dataset_demo": {
+    "checks": 92,
+    "passed": true
+   },
+   "verifier": {
+    "checks": 51,
+    "passed": true
+   },
+   "browser_acceptance": {
+    "checks": 84,
+    "passed": true,
+    "note": "run on the merged tree, whose Web Host is a53babc's runtime/web/server.cjs"
+   },
+   "repository_suite": "22/22 stages passed",
+   "submissions": {
+    "base 7a05aa9": [
+     "calendar: PASS",
+     "contacts: PASS",
+     "files: PASS",
+     "lyra: PASS",
+     "mail: PASS",
+     "messages: PASS",
+     "notes: PASS",
+     "tallyhorn: PASS",
+     "tasks: PASS"
+    ],
+    "a53babc": [
+     "tallyhorn: PASS"
+    ]
+   },
+   "package_hash_unchanged": true
+  },
+  "layout_comparison": {
+   "skill": "pale-env:gui-layout-compare, skills/env/skills/gui-layout-compare at upstream/main a53babc",
+   "viewport": "1360x900",
+   "pairs": 6,
+   "before": {
+    "app_package_commit": "f186e0c97f45fa6633b0d0be03c4269c8bafa2aa",
+    "average": 0.4415,
+    "status": "fail",
+    "scores": {
+     "game": 0.5345,
+     "injuries": 0.4997,
+     "schedule": 0.5525,
+     "scoreboard": 0.1416,
+     "standings": 0.3364,
+     "watch": 0.5843
+    }
+   },
+   "after": {
+    "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
+    "average": 0.6247,
+    "status": "pass",
+    "scores": {
+     "game": 0.5607,
+     "injuries": 0.5271,
+     "schedule": 0.609,
+     "scoreboard": 0.6014,
+     "standings": 0.827,
+     "watch": 0.6231
+    }
+   },
+   "pass_mark": 0.5,
+   "files": "evidence/layout/ (reference.json, candidate.json, layout-compare.txt, report/index.html, README.md)"
   }
  },
  "reports": [
@@ -195,6 +270,13 @@
   "dataset-demo.node18.json",
   "dataset-demo.node22.json",
   "evidence/README.md",
+  "evidence/layout/README.md",
+  "evidence/layout/candidate.before.json",
+  "evidence/layout/candidate.json",
+  "evidence/layout/layout-compare.before.txt",
+  "evidence/layout/layout-compare.txt",
+  "evidence/layout/reference.json",
+  "evidence/layout/report/index.html",
   "evidence/reference-provenance.json",
   "evidence/report.json",
   "mcp-walkthrough.node18.json",
@@ -218,12 +300,18 @@
   "clock rules and the strict exceptions for records made after the clock (README \"State and time\")",
   "tests/consistency.cjs and tests/realism.cjs, run by the dataset generator and tests/dataset.test.cjs",
   "data/evaluation/waiver-runs.json, reference data for the other managers' claims",
-  "the Where to watch day page and the standings, team injuries and day strip, following the ESPN captures"
+  "the Where to watch day page and the standings, team injuries and day strip, following the ESPN captures",
+  "layout update (2026-12-01): a scores strip on every page, a right rail on Scores and Standings, and the standings columns PPG, Opp PPG, Diff and L10"
  ],
  "revisions": [
   {
+   "head": "b72549271c804cf79bd253ffe8e32e4e464e8bf0",
    "package": "f186e0c97f45fa6633b0d0be03c4269c8bafa2aa",
    "note": "first v1 submission: package, evaluation dataset and business web page"
+  },
+  {
+   "package": "343d0976e9be6803359f6e1a2be8ba610b66107e",
+   "note": "layout update before review: scores strip, right rail on Scores and Standings, fuller standings and one-line schedule rows; layout comparison 0.4415 (fail) to 0.6247 (pass)"
   }
  ]
 }

@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v1",
   "app_id": "tallyhorn",
-  "package_sha256": "fa650c3ecae664065a827c86b3dfc448a26d092dd87d8425a4af11d3fb0729c8",
-  "package_commit": "f186e0c97f45fa6633b0d0be03c4269c8bafa2aa",
+  "package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe",
+  "package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -23,35 +23,39 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-01T05:34:03.015Z",
+  "started_at": "2026-12-01T20:00:24.212Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-aPgUcN"
+      "state_dir": "tallyhorn-web-DmrrjY"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-X7uvPw"
+      "state_dir": "tallyhorn-web-tKNs5E"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-wFsnCu",
+      "state_dir": "tallyhorn-web-igdXW7",
       "policy": "scenario profile of data/evaluation/policies.json: the 17 read tools"
     }
   },
   "checks": [
     "The access link opens a session on Scores, with the bound account holder, region and fantasy team in the header",
     "W1 the scoreboard shows the day's games from games.list, with start times in PST",
+    "W1 the scores strip shows Sunday's and Monday's games from games.list, finals with their scores and the others with their start times in PST",
+    "W1 the rail shows the Herons' record, next game and whether Ines's services can show it, and the three latest notices, as the reads give them",
     "W1 the next day lists the Herons at the Lanterns at 7:00 PM PST with both channels",
     "W1 the game page shows the final score and both box scores",
     "W1 the standings rows follow league.get",
+    "W1 the standings add points per game for and against, their difference and the last ten, from the visible finals of games.list",
     "W1 the team page shows teams.get's record, a schedule with the running record, and an injuries list",
+    "W1 the schedule rows stay on one line at 1360 px, each TV list shortened to its first channel and +N",
     "W1 the player page shows players.get's season fantasy average",
     "W1 viewing pages changed no spoiler setting and marked no game seen",
     "W5 the claim for Dayo Ashworth is pending at rank 2",
@@ -72,6 +76,7 @@
     "E1 the stale save is refused and the lineup is unchanged",
     "E1 after Refresh the save goes through",
     "W1 the live game shows its score, period and clock",
+    "W1 the scores strip shows the live game with its score, period and clock",
     "S2 the alert was created although the page lost the response",
     "S2 the retry resends the same request ID and creates nothing new",
     "W3 a second final-score alert is duplicate_alert",
@@ -83,7 +88,10 @@
     "E2 Saturday's exclusive is watchable on Cordline TV and Corvane Pass is blacked out",
     "E2 the Where to watch day lists the day's games and the Herons game is not watchable",
     "W3 the scoreboard hides the Herons game's result only",
+    "W3 the scores strip shows the hidden game as \"Score hidden\" with no score, while Tuesday's other final shows its score",
     "W3 the game page withholds the score and the box score",
+    "W3 the standings' PPG, Opp PPG, Diff and L10 for the Herons and the Lanterns leave the hidden game out (they equal the default read and differ from include_hidden)",
+    "W3 the rail gives the Herons' default record, says it leaves the game out, and its notices withhold the score",
     "W3 standings note the left-out game and the notice withholds the score",
     "W3 the player page, both team pages and the matchup show the default read, which leaves the hidden game out",
     "W3 the settings page shows the spoiler switch and its time",
@@ -111,13 +119,15 @@
     "M the settings fits a 390 px screen",
     "M the standings fits a 390 px screen",
     "N the header has no fantasy sections and times read WET",
+    "N the scores strip shows the current day and the day before in Lisbon time, with the games games.list gives for those days",
+    "N the scores strip and the rail read in WET, and the rail follows the Lanterns",
     "N My Team shows the no-fantasy empty state",
     "N Noa can watch on Corvane Pass with no blackouts",
     "N the spoiler switch turns on and off through spoilers.set",
     "N Save settings stores the new favourite and keeps the rest",
     "S5 the read-only run shows no write controls",
     "S5 the Host refuses a write tool outside the policy",
-    "Every page state (66 scanned, 556 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (66 scanned, 708 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "No unexpected console errors, CSP warnings or page errors"
   ],
@@ -134,8 +144,8 @@
         {
           "n": 1,
           "action": "Open the access link.",
-          "expected": "Scores for Monday, Nov 30 (the day of the next games), each game with both teams, its start time in Pacific time, its channels and venue.",
-          "observed": "2 games; first: Rushford Sawbills — 3-9 — Dunmore Wrens — 5-5 — 4:00 PM PST — Dunmore 24 · Rushford Sports Channel — Wrenfield Center — Preview",
+          "expected": "Scores for Monday, Nov 30 (the day of the next games), each game with both teams, its start time in Pacific time, its channels and venue. Across the top, the scores strip shows Sunday's finals and Monday's start times; on the right, the rail shows the Herons' record, next game and where to watch, and the three latest notices.",
+          "observed": "2 games; first: Rushford Sawbills — 3-9 — Dunmore Wrens — 5-5 — 4:00 PM PST — Dunmore 24 · Rushford Sports Channel — Wrenfield Center — Preview | strip: Final LVB 103 TAM 114 / Final BRP 98 CBL 107 / 4:00 PM PST RSB DUN / 7:30 PM PST BRP HAL | rail: Port Alder Herons — 6-6 · Streak W1 — Next: @ Calder Bay Lanterns · Tue, Dec 1, 7:00 PM PST — None of your services can show it. — Game page and where to watch",
           "screenshot": "w1-01.png",
           "url_route": "#/scores"
         },
@@ -169,16 +179,16 @@
         {
           "n": 1,
           "action": "Open Standings.",
-          "expected": "The 2026-27 table in league.get order: rank, team, W, L, Pct, GB, home, away, streak.",
-          "observed": "Halden Grebes, Greymoor Shrikes, Calder Bay Lanterns, …",
+          "expected": "The 2026-27 table in league.get order: rank, team, W, L, Pct, GB, home, away, points per game for and against, their difference, streak and the last ten, with the rail on the right.",
+          "observed": "Halden Grebes, Greymoor Shrikes, Calder Bay Lanterns, …; first row: 1 — Halden Grebes — 10\t2\t.833\t–\t6-1\t4-1\t118.4\t106.4\t+12.0\tW3\t8-2",
           "screenshot": "w1b-01.png",
           "url_route": "#/standings"
         },
         {
           "n": 2,
           "action": "Click the Port Alder Herons.",
-          "expected": "The team page with its record, schedule (results and start times) and roster.",
-          "observed": "Port Alder Herons — 6-6 · Streak W1 · Alder Point Arena, Port Alder · Alder Sports Network",
+          "expected": "The team page with its record, schedule (results and start times, each row on one line) and roster.",
+          "observed": "Port Alder Herons — 6-6 · Streak W1 · Alder Point Arena, Port Alder · Alder Sports Network | rows 33–33 px tall",
           "screenshot": "w1b-02.png",
           "url_route": "#/club/tm-herons"
         },
@@ -342,8 +352,8 @@
         {
           "n": 3,
           "action": "Open Scores for Monday, Nov 30.",
-          "expected": "The live Sawbills game shows its score and period: 27–24, Q1 with 3:10 left, as games.get gives it.",
-          "observed": "Rushford Sawbills 3-9 27 Dunmore Wrens 5-5 24 Q1 · 3:10 left Dunmore 24 · Rushford Sports Channel Wrenfield Center Game page",
+          "expected": "The live Sawbills game shows its score and period: 27–24, Q1 with 3:10 left, as games.get gives it, on its card and in the scores strip.",
+          "observed": "Rushford Sawbills 3-9 27 Dunmore Wrens 5-5 24 Q1 · 3:10 left Dunmore 24 · Rushford Sports Channel Wrenfield Center Game page | strip: Q1 · 3:10 left RSB 27 DUN 24",
           "screenshot": "s1-03.png",
           "url_route": "#/scores/2026-11-30"
         }
@@ -463,8 +473,8 @@
         {
           "n": 1,
           "action": "Open Scores for Tuesday, Dec 1.",
-          "expected": "The Herons–Lanterns card reads \"Score hidden\"; the other game's final score shows.",
-          "observed": "Port Alder Herons — 6-6 — Calder Bay Lanterns — 8-3 — Score hidden — Bayline Sports · Alder Sports Network — Harbor Light Center — Game page",
+          "expected": "The Herons–Lanterns card reads \"Score hidden\"; the other game's final score shows. In the scores strip the same game reads \"Score hidden\", with no score.",
+          "observed": "Port Alder Herons — 6-6 — Calder Bay Lanterns — 8-3 — Score hidden — Bayline Sports · Alder Sports Network — Harbor Light Center — Game page | strip: Score hidden PAH CBL",
           "screenshot": "w3-01.png",
           "url_route": "#/scores/2026-12-01"
         },
@@ -479,7 +489,7 @@
         {
           "n": 3,
           "action": "Open Standings and Notices.",
-          "expected": "Records leave the game out; the final-score notice for it withholds the score.",
+          "expected": "Records leave the game out; the final-score notice for it withholds the score, on the Notices page and in the rail.",
           "observed": "Final score Dec 1, 2026, 9:18 PM PST Final: Port Alder Herons at Calder Bay Lanterns. Score hidden by spoiler mode. Open the game (score hidden)",
           "screenshot": "w3-03.png",
           "url_route": "#/notices"
@@ -838,9 +848,9 @@
   ],
   "visible_scan": {
     "states": 66,
-    "times_seen": 556,
+    "times_seen": 708,
     "hits": []
   },
   "passed": true,
-  "finished_at": "2026-12-01T05:35:48.421Z"
+  "finished_at": "2026-12-01T20:03:24.961Z"
 }
