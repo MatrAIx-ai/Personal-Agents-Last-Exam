@@ -80,6 +80,10 @@ async function main() {
       await panel.locator('[data-panel=today] .pw-prow-mini').count() === 3 && (await panel.locator('[data-panel=shopping] .pw-big').innerText()) === String(needed0) &&
       (await panel.locator('[data-panel=shopping]').innerText()).includes('changed since') &&
       shop0.expiring_before_use.every(o => panelText.includes(o.name)) && await panel.locator('[data-panel=cooked] .pw-prow-mini').count() > 0, panelText.slice(0, 400));
+    // The sidebar foot names the account holder and the household; no permanent status line is shown.
+    const foot = (await page.locator('.sidebar-foot').innerText()).replace(/\s+/g, ' ').trim();
+    const statusShown = await shown(page.locator('#status'));
+    check('The sidebar names the account holder and the household, and no status line shows while nothing was written', foot.includes('Nora') && foot.includes('Arden-Okafor household') && !foot.includes('Local preview') && !statusShown, [foot, statusShown]);
     await readable('Meal plan with This week');
     await shot('01-week-1280');
 
@@ -150,6 +154,7 @@ async function main() {
     check('The chosen recipe\'s card shows how it checks for the table, the guest included', (await plan.locator('.pw-chosen').first().innerText()).includes(HOSTILE + ': Unsafe'));
     await submit(P + 'plan.slot.set'); await closed(P + 'plan.slot.set'); await idle();
     let slot = (await mcp.call(P + 'plan.get', {start: '2026-11-10', end: '2026-11-10'})).slots.find(s => s.id === '2026-11-10:breakfast');
+    check('After a write the status shows as a banner saying it was saved', await shown(page.locator('#status')) && (await page.textContent('#status')).startsWith('Saved'), await page.textContent('#status'));
     check('Planning a meal in the page commits the slot (MCP read)', slot && slot.state === 'planned' && slot.dishes.length === 1 && slot.dishes[0].kind === 'recipe' && slot.dishes[0].recipe_id === 'rec-banana-pancakes' && slot.dishes[0].leftovers_of === undefined && slot.guests[0].name === HOSTILE, slot);
     check('Hostile text is shown as text, never as markup', await page.locator('.pw-slot-detail').innerText().then(t => t.includes(HOSTILE)) && await page.locator('#app img').evaluateAll(imgs => imgs.every(i => i.src.startsWith('blob:'))) && !(await page.evaluate(() => window.__pwned)));
     await shot('03-planned-with-guest-1280');

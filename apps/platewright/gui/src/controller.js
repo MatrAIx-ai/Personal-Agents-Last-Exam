@@ -95,6 +95,9 @@ body[data-pw-view=week] .collection-count,body[data-pw-view=shopping] .collectio
 .pw-verdicts{display:grid;gap:6px;margin:10px 0}
 .pw-verdicts div{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
 body[data-app=platewright] .detail-actions{display:none}
+body[data-app=platewright] #status{display:none}
+body[data-app=platewright] #status.pw-show,body[data-app=platewright] #status[data-error=true]{display:block;height:auto;min-height:0;margin:12px 28px 0;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;background:#e6f4ec;color:#215c3f;border:1px solid #c7e4d3}
+body[data-app=platewright] #status[data-error=true]{background:#fdecec;color:#a52a2a;border-color:#f3c9c9}
 .pw-thumb{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:10px;width:44px;height:44px;background:var(--t1)}
 .pw-thumb::before{content:"";position:absolute;width:74%;height:74%;border-radius:50%;background:radial-gradient(circle,#fffffff2 0 52%,#ffffff8c 53% 64%,#ffffff40 65% 100%)}
 .pw-thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffff26,#0000 45%,#00000014)}
@@ -141,6 +144,7 @@ body[data-pw-recipe=open] .collection{display:none}
 .pw-rhead{display:flex;gap:24px;align-items:flex-start;margin-bottom:8px}
 .pw-rhead .grow{flex:1;min-width:0}
 .pw-rhead h2{margin:0 0 8px}
+.pw-slot-detail .pw-rhead{flex-direction:column;gap:14px}.pw-slot-detail .pw-thumb.hero{width:100%;max-width:520px;height:190px}
 .pw-facts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .pw-facts span{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:12px;color:#596579}
 .pw-facts strong{display:block;font-size:15px;color:#253144}
@@ -245,7 +249,24 @@ const has=name=>!!UI&&UI.has(name);
 const enumOf=(tool,...path)=>{let s=schemas.get(tool);for(const k of path)s=s&&(k==='[]'?s.items:(s.properties||{})[k]);return s?.enum||s?.items?.enum||[];};
 // Member names cannot change through any tool or event, so they are kept from the last household read.
 const memberNames=new Map();
-const learnMembers=members=>{for(const m of members||[])memberNames.set(m.person_id,m.display_name);};
+const learnMembers=members=>{for(const m of members||[]){memberNames.set(m.person_id,m.display_name);if(m.account_holder)holderName=m.display_name;}};
+// The household's name cannot change through any tool either; it is kept from the last full household read.
+let holderName=null,householdName=null;
+const learnHousehold=h=>{if(h?.household?.name)householdName=h.household.name;learnMembers(h?.members);};
+// The sidebar foot names the account holder and the household, in place of the shared placeholder.
+function frameFoot(){
+ const foot=document.querySelector('.sidebar-foot');if(!foot||!holderName)return;
+ foot.replaceChildren(avatar(holderName),el('div',{},el('strong',{},holderName),el('small',{},householdName||'Household')));watchStatus();
+}
+// The status line is shown only as a banner after a write or for an error; the routine lines the shared
+// client writes after every read ("All changes saved", "Connecting…") are not shown.
+const QUIET=['All changes saved','Connecting…',''];
+function watchStatus(){
+ const s=document.querySelector('#status');if(!s||s.dataset.pwWatched)return;s.dataset.pwWatched='1';
+ const sync=()=>s.classList.toggle('pw-show',!s.dataset.error&&!QUIET.includes(s.textContent));
+ new MutationObserver(sync).observe(s,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-error']});sync();
+}
+const announce=text=>{const s=document.getElementById('status');if(s){delete s.dataset.error;s.textContent=text;}};
 const memberName=id=>memberNames.get(id)||'A household member';
 const button=(label,onclick,extra={})=>el('button',{type:'button',onclick:e=>{e.stopPropagation();Promise.resolve(onclick(e)).catch(err=>UI.error(err));},...extra},label);
 const rerender=()=>UI.navigate(UI.section);
@@ -261,8 +282,9 @@ function checks(options,chosen){const box=el('div',{class:'pw-checks'});for(cons
 // blob:. Each becomes a blob: URL the first time it is shown and is released when the page goes away.
 const PICTURES={},PICTURE_ALIASES={}; // filled in by scripts/build-controller.cjs
 const pictureUrls=new Map();
-function pictureUrl(id){
- const key=PICTURES[id]?id:PICTURE_ALIASES[id];if(!key)return null;
+// A variant shows its base recipe's picture when the record names its base (base).
+function pictureUrl(id,base){
+ const key=PICTURES[id]?id:PICTURE_ALIASES[id]||(PICTURES[base]?base:null);if(!key)return null;
  if(!pictureUrls.has(key)){const raw=atob(PICTURES[key]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);pictureUrls.set(key,URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})));}
  return pictureUrls.get(key);
 }
@@ -271,7 +293,7 @@ addEventListener('pagehide',()=>{for(const u of pictureUrls.values())URL.revokeO
 // colour chosen from the recipe ID and the recipe's initials. Built from classes only (no data in CSS).
 const hashOf=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.codePointAt(0))>>>0;return h;};
 const initials=title=>String(title||'?').replace(/\(.*?\)/g,'').split(/[\s-]+/).filter(w=>/^[\p{L}\p{N}]/u.test(w)&&!/^(and|with|of|the|a|in|on|for)$/i.test(w)).slice(0,2).map(w=>[...w][0].toUpperCase()).join('');
-const thumb=(id,title,size='')=>{const url=pictureUrl(id);
+const thumb=(id,title,size='',base)=>{const url=pictureUrl(id,base);
  return url?el('span',{class:'pw-thumb photo'+(size?' '+size:''),'aria-hidden':'true'},el('img',{src:url,alt:'',decoding:'async'})):
   el('span',{class:'pw-thumb pw-t'+(hashOf(id)%8)+(size?' '+size:''),'aria-hidden':'true'},el('span',{},initials(title)));};
 const mealChip=meal=>el('span',{class:'pw-meal '+meal},cap(meal));
@@ -386,7 +408,7 @@ function formDialog({title,tool,fields=[],build,submitLabel,note,after,danger}){
  form.addEventListener('submit',async event=>{
   event.preventDefault();error.textContent='';delete error.dataset.code;submit.disabled=true;
   try{const args=await build();const problem=schemaProblem(schemas.get(tool),args);if(problem)throw Object.assign(Error(problem),{code:'form_check'});
-   const result=await UI.perform(tool,args);d.close();await after?.(result);}
+   const result=await UI.perform(tool,args);d.close();announce('Saved: '+(submitLabel||title).replace(/\?$/,'')+'.');await after?.(result);}
   catch(e){error.textContent=e.message;error.dataset.code=e.code||'request_failed';}
   finally{submit.disabled=false;}
  });
@@ -545,9 +567,9 @@ function recipePicker(recipes,initial,context){
  const meta=r=>[r.total_minutes?r.total_minutes+' min':null,'serves '+r.servings,...r.tags.slice(0,2)].filter(Boolean).join(' · ');
  const hits=()=>{const q=input.value.trim().toLowerCase();return recipes.filter(r=>!q||r.title.toLowerCase().includes(q)||r.tags.some(t=>t.toLowerCase().includes(q)));};
  const drawOptions=()=>{const h=hits();options.replaceChildren(...h.slice(0,40).map(r=>el('button',{type:'button',role:'option','data-recipe-id':r.id,'aria-selected':String(r.id===chosen),onclick:()=>choose(r.id)},
-  thumb(r.id,r.title,'s'),el('span',{},r.title,el('small',{},meta(r))))),...(h.length?[]:[el('p',{class:'muted'},'No recipe matches.')]));};
+  thumb(r.id,r.title,'s',r.variant_of),el('span',{},r.title,el('small',{},meta(r))))),...(h.length?[]:[el('p',{class:'muted'},'No recipe matches.')]));};
  const drawCard=()=>{const r=byId.get(chosen);card.hidden=!r;if(!r){card.replaceChildren();return;}
-  card.replaceChildren(thumb(r.id,r.title),el('div',{class:'grow'},el('strong',{},r.title),el('small',{},meta(r)),el('small',{},r.contains.length?'Contains '+r.contains.map(words).join(', '):'None of the nine allergens'),flags),
+  card.replaceChildren(thumb(r.id,r.title,'',r.variant_of),el('div',{class:'grow'},el('strong',{},r.title),el('small',{},meta(r)),el('small',{},r.contains.length?'Contains '+r.contains.map(words).join(', '):'None of the nine allergens'),flags),
    button('Change',()=>{options.hidden=false;drawOptions();input.focus();}));};
  async function check(){
   if(!chosen||!has(TOOLS.check)){flags.replaceChildren();return;}
@@ -659,7 +681,7 @@ function recipeList(shown,ui){
  // Cards with the recipe's tile, grouped by course with counts; a card opens the recipe on its own page.
  const card=r=>el('button',{type:'button',class:'pw-rcard','data-record-id':r.id,'aria-pressed':String(ui.selected?.id===r.id&&recipeOpen),
    onclick:()=>{savedScroll=window.scrollY;recipeOpen=true;ui.select(r.id).then(()=>{document.body.dataset.pwRecipe='open';window.scrollTo(0,0);}).catch(ui.error);}},
-  thumb(r.id,r.title,'card'),el('span',{class:'body'},el('strong',{},r.title),
+  thumb(r.id,r.title,'card',r.variant_of),el('span',{class:'body'},el('strong',{},r.title),
    el('small',{},[r.total_minutes?r.total_minutes+' min':null,'serves '+r.servings,r.variant_of?'variant':null].filter(Boolean).join(' · ')),
    r.contains.length?el('small',{},'Contains '+r.contains.map(words).join(', ')):el('small',{},'None of the nine allergens')));
  const byCourse=new Map(COURSE_ORDER.map(c=>[c,[]]));for(const r of shown)byCourse.get(courseOf(r)).push(r);
@@ -713,7 +735,7 @@ function recipeView(r,ui){
    el('small',{},[...v.findings.map(f=>findingText(f,lineNamer(r))),...(v.unchecked.length?['limit cannot be checked: nutrition unknown']:[])].join('; ')))));};
  const back=button('‹ '+(r.state==='archived'?'Archived recipes':'All recipes'),()=>{recipeOpen=false;document.body.dataset.pwRecipe='closed';for(const b of document.querySelectorAll('.pw-rcard'))b.setAttribute('aria-pressed','false');window.scrollTo(0,savedScroll);},{class:'pw-back'});
  const facts=[r.total_minutes!=null?['Total',r.total_minutes+' min']:null,r.active_minutes!=null?['Active',r.active_minutes+' min']:null,['Serves',String(r.servings)],['Method',r.method_tags.map(words).join(', ')]].filter(Boolean);
- art.append(...[back,el('div',{class:'pw-rhead'},thumb(r.id,r.title,'hero'),el('div',{class:'grow'},
+ art.append(...[back,el('div',{class:'pw-rhead'},thumb(r.id,r.title,'hero',r.variant?.base_recipe_id),el('div',{class:'grow'},
    el('span',{class:'kicker'},courseOf(r)+' · '+(r.variant?'Variant · ':'')+(r.state==='archived'?'Archived · ':'')+'Revision '+r.revision),el('h2',{},r.title),
    el('div',{class:'tags'},r.tags.map(tag)),el('div',{class:'pw-facts'},facts.map(([k,v])=>el('span',{},el('strong',{},v),k))),actions)),
   el('div',{class:'pw-rcols'},
@@ -1044,10 +1066,10 @@ const config={
    learnTitles(ui.records);
    aux.household=await read(TOOLS.household,{});aux.today=aux.household?.today||lastToday;
   }else{
-   const needMembers=!memberNames.size&&view!=='household'&&has(TOOLS.household);
+   const needMembers=(!memberNames.size||!householdName)&&has(TOOLS.household);
    const [extra,household]=await Promise.all([view==='shopping'?read(TOOLS.shopping,{}):null,needMembers?read(TOOLS.household,{}):null,
     view==='household'?ensureIngredientNames(ui.records.map(m=>m.constraints)):null]);
-   if(household)learnMembers(household.members);
+   if(household)learnHousehold(household);
    aux.today=household?.today||lastToday;
    if(view==='shopping'){
     aux.household={members:ui.records};aux.shopping=extra;
@@ -1065,7 +1087,7 @@ const config={
     aux.notifications={notifications:since?ui.records.filter(x=>x.at.slice(0,10)>=since):ui.records};
    }
   }
-  if(aux.household?.members)learnMembers(aux.household.members);
+  if(aux.household?.household)learnHousehold(aux.household);else if(aux.household?.members)learnMembers(aux.household.members);
   if(aux.today)lastToday=aux.today;
   loadedFor=ui.section;
   return aux;
@@ -1087,7 +1109,7 @@ const config={
  renderList:(shown,ui)=>{
   document.body.dataset.pwView=ui.section;
   if(!['recipes','archived'].includes(ui.section))delete document.body.dataset.pwRecipe;
-  phoneNav(ui);
+  phoneNav(ui);frameFoot();
   if(!ready(ui))return el('div',{class:'empty'},el('h3',{},'Loading…'));
   if(wantRecipe&&group(ui.section)==='recipes'){const id=wantRecipe;wantRecipe=null;setTimeout(()=>ui.select(id).then(()=>{document.body.dataset.pwRecipe='open';window.scrollTo(0,0);}).catch(ui.error),0);}
   return ({week:weekView,shopping:shoppingView,pantry:pantryView,household:householdView,activity:activityView}[ui.section]||recipeList)(shown,ui);
