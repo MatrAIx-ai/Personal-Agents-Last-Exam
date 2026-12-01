@@ -27,7 +27,7 @@ const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
 const { resolveTaskApps } = require('./task-apps.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.3.0', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.3.1', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and

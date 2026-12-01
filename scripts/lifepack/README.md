@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.3.0.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`lifepacks/offer-start-date`](../../lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.3.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`lifepacks/offer-start-date`](../../lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -185,6 +185,22 @@ One run, step by step:
 2. The agent works through its MCP connections. Each one is a `pale-mcp` process that runs as `pale`.
 3. Harbor's collect step runs `pale-task.cjs snapshot /var/pale/collect/state.json` as root. The folder is closed to the agent.
 4. Harbor starts the verifier's own container from the same image, places the snapshot at the same path and `tests/` at `/tests`, and runs `tests/test.sh`. The verifier scores the snapshot and writes `reward.json`, `outcome.json` and `state.json`. It does not touch the Apps.
+
+### Session checkpoints
+
+The management snapshot includes `checkpoints`, keyed by session ID. Each value
+is a flat snapshot of that session's Apps and conversation. The first collection
+freezes it in the private state directory; later collections cannot replace it.
+If no collection happened, opening the next session captures the preceding
+session before delivering new events or advancing clocks. Thus final verifiers
+can grade earlier deadlines without inferring them from the final state.
+Existing top-level snapshot fields still describe the current capture.
+
+The agent door has no checkpoint-management command. Checkpoints inherit the
+private state directory's access boundary. They do not introduce a global App
+write lock: as with ordinary collection, the runner must finish agent work
+before collecting. Reset a whole rollout with a fresh container; resetting one
+App is not a rollback of session history.
 
 ### Conversation consistency
 

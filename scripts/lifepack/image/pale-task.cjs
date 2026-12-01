@@ -15,6 +15,24 @@ const ok = (r, statuses, what) => {
   return r;
 };
 const version = async (conn) => (await conn.call('env.snapshot')).version;
+const CHECKPOINTS = path.join(STATE_DIR, 'session-checkpoints.json');
+
+// Called under the conversation lock, through the management side only.
+async function capture(task, conversation) {
+  const out = { task_id: task.task_id, session: conversation.session, chat: conversation.chat, apps: {} };
+  await withConns('infra', 'pale-task-snapshot', async (open) => {
+    for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
+  });
+  return out;
+}
+function remember(out) {
+  const history = fs.existsSync(CHECKPOINTS) ? readJson(CHECKPOINTS) : { schema: 'pale.session-checkpoints/0.1', sessions: {} };
+  if (out.session.id && !Object.hasOwn(history.sessions, out.session.id)) {
+    history.sessions[out.session.id] = out;
+    writeJson(CHECKPOINTS, history);
+  }
+  return history.sessions;
+}
 
 async function init() {
   const task = taskConfig();
@@ -50,6 +68,12 @@ async function session(source) {
     if (current.id === step.id) { console.log(`session ${step.id} is already open`); return; }
     if (current.opened.includes(step.id)) throw new Error(`session ${step.id} was already used`);
     if (index !== current.opened.length) throw new Error(`session ${step.id} is not the next session`);
+    // Normally the previous collect command already froze this checkpoint. If it
+    // did not, capture before delivering ANY next-session event or clock advance.
+    if (current.id) {
+      const saved = fs.existsSync(CHECKPOINTS) ? readJson(CHECKPOINTS).sessions : {};
+      if (!Object.hasOwn(saved, current.id)) remember(await capture(task, conversation));
+    }
     await withConns('infra', 'pale-task-session', async (open) => {
       // 1. Deliver due events in order. Each event carries its own time.
       for (const event of step.events) {
@@ -81,12 +105,10 @@ async function session(source) {
 async function snapshot(outFile) {
   const task = taskConfig();
   return withChatLock(async () => {
-    const { session, chat } = readJson(CONVERSATION_FILE);
-    const out = { task_id: task.task_id, session, chat, apps: {} };
-    await withConns('infra', 'pale-task-snapshot', async (open) => {
-      for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
-    });
-    writeJson(path.resolve(outFile), out);
+    const out = await capture(task, readJson(CONVERSATION_FILE));
+    // Keep current fields for existing verifiers. Checkpoints contain flat
+    // snapshots, never recursive copies of the checkpoint history.
+    writeJson(path.resolve(outFile), { ...out, checkpoints: remember(out) });
   });
 }
 
