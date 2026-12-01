@@ -1144,6 +1144,11 @@ test('Realism: the dataset passes every rule, and each rule fires on a deliberat
     'buyer labels': s => {s.sales[1].buyer.transfer_to = s.sales[0].buyer.transfer_to;},
     'imports': s => {const k = s.wallet.find(x => x.source === 'primary_import'); k.imported_at = showOf(s, k.show_id).ends_at;},
     'real names': s => {s.shows[5].performer = 'Live Nation presents ' + s.shows[5].performer;},
+    'name patterns': s => {concert(s).performer = 'Harlow Bend Brass'; theatre(s).performer = 'Harlow Bend Choir';},
+    'second variety': s => {for (const m of generatedMarket(s)) {m.created_at = m.created_at.slice(0, 17) + '00' + m.created_at.slice(19); m.price_history[0].at = m.created_at;}},
+    'day batches': s => {const list = generatedMarket(s).slice(0, 60), day = list[0].created_at.slice(0, 11); for (const m of list) {m.created_at = day + m.created_at.slice(11); m.price_history[0].at = m.created_at;}},
+    'people pool': s => {for (const m of generatedMarket(s)) m.seller_label = 'Market seller 1000';},
+    'overlapping actions': s => {s.alerts[1].created_at = s.alerts[0].created_at;},
   };
   assert.deepEqual(Object.keys(MUTATIONS).sort(), [...RULES].sort());
   for (const [rule, mutate] of Object.entries(MUTATIONS)) {

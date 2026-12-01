@@ -57,11 +57,11 @@ const shows = [
     venue_id: 'venue-brannock-field', announced_at: T('2026-11-02', '09:00'), starts_at: T('2026-12-19', '15:00'), ends_at: T('2026-12-19', '18:00'),
     face_values: [...face(['110', '112', '118', '121', '124', '130'], 5500), ...face(['214'], 4200)],
     rules: {price_cap_ratio: 1.2, listing_cutoff_hours: 6, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 14}, changes: []},
-  {show_id: 'show-glass-orchard-1204', title: 'The Glass Orchard', kind: 'theatre', performer: 'Harlow Bend Repertory Company', venue_id: 'venue-orrin-hall',
+  {show_id: 'show-glass-orchard-1204', title: 'The Glass Orchard', kind: 'theatre', performer: 'Thornquist Players', venue_id: 'venue-orrin-hall',
     announced_at: T('2026-11-03', '11:00'), starts_at: T('2026-12-04', '19:30'), ends_at: T('2026-12-04', '22:00'),
     face_values: [...face(['ORCH'], 7200), ...face(['MEZZ'], 5800), ...face(['BALC'], 4000)],
     rules: {price_cap_ratio: null, listing_cutoff_hours: 2, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}, changes: []},
-  {show_id: 'show-chamber-winter-1218', title: 'Winter Program', kind: 'concert', performer: 'Harlow Bend Chamber Players', venue_id: 'venue-orrin-hall',
+  {show_id: 'show-chamber-winter-1218', title: 'Winter Program', kind: 'concert', performer: 'Velling Consort', venue_id: 'venue-orrin-hall',
     announced_at: T('2026-11-05', '12:00'), starts_at: T('2026-12-18', '19:30'), ends_at: T('2026-12-18', '21:30'),
     face_values: [...face(['ORCH'], 4800), ...face(['MEZZ'], 3600), ...face(['BALC'], 2400)],
     rules: {price_cap_ratio: null, listing_cutoff_hours: 4, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7}, changes: []},
@@ -75,7 +75,7 @@ const ticket = (ticket_id, show_id, seat_id, issuer_label, face_value_cents, pai
 const inesWallet = [
   ...[7, 8, 9, 10].map(n => ticket('tk-sc-104-f-' + n, 'show-sable-coast-1212', '104-F-' + n, 'Wexley Pavilion Box Office', 8500, 9650, false,
     T('2026-11-06', '19:42'))),
-  ...[5, 6].map(n => ticket('tk-sj-214-j-' + n, 'show-saltjacks-1219', '214-J-' + n, 'Saltjacks Season Office', 4200, 3600, true, T('2026-11-02', '09:35'))),
+  ...[5, 6].map(n => ticket('tk-sj-214-j-' + n, 'show-saltjacks-1219', '214-J-' + n, 'Saltjacks Ticket Services', 4200, 3600, true, T('2026-11-02', '09:35'))),
 ];
 
 // ---- Other fans' market listings ----

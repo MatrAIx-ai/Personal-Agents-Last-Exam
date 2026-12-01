@@ -5,7 +5,7 @@
 // hot one. Some listings are taken down before the cutoff. Seats never repeat within a show, and seats the account
 // holds or that the examples use are reserved.
 const P = require('../../src/pricing.cjs');
-const {wall, at, ms, addDays, dateOf, hhmm, weekday} = require('./util.cjs');
+const {wall, at, ms, addDays, dateOf, hhmm, weekday, withSeconds} = require('./util.cjs');
 
 const HOUR = 3600000, DAY = 24 * HOUR;
 // Listings per show: a sample of what the market held for past shows; the full market for the shows still ahead at the
@@ -18,7 +18,7 @@ const pastCount = (g, s) => s.kind === 'sports' ? g.int(9, 12) : s.venue_id === 
 function sellerTime(g, date) {
   const hour = g.weighted([[6, 0.4], [7, 1], [8, 1.4], [9, 1.5], [10, 1.5], [11, 1.6], [12, 2.2], [13, 1.8], [14, 1.4], [15, 1.4], [16, 1.6], [17, 2],
     [18, 2.6], [19, 3.2], [20, 3.4], [21, 3.2], [22, 2.4], [23, 1.4]]);
-  return wall(date, hhmm(hour, g.int(0, 59)));
+  return withSeconds(wall(date, hhmm(hour, g.int(0, 59))));
 }
 const roundPrice = (g, cents) => g.chance(0.82) ? Math.round(cents / 100) * 100 : Math.round(cents / 50) * 50;
 
@@ -49,11 +49,12 @@ function sectionWeights(show) {
 }
 
 function generateMarket(g, catalog, reserved) {
-  const {venues, shows, finalTimes} = catalog, out = [], used = new Map();
+  const {venues, shows, finalTimes} = catalog, out = [], used = new Map(), onSales = new Map();
   for (const {record: s, demand} of shows) {
     const venue = venues.find(v => v.venue_id === s.venue_id), times = finalTimes(s), seats = new Set(reserved.get(s.show_id) ?? []);
     used.set(s.show_id, seats);
     const start = ms(times.starts_at), cutoff = start - s.rules.listing_cutoff_hours * HOUR, onSale = ms(s.announced_at) + g.int(1, 5) * DAY;
+    onSales.set(s.show_id, onSale);
     // A cancelled performance stops taking listings when it is cancelled.
     const last = times.cancelled ? Math.min(cutoff, ms(times.cancelled_at)) - HOUR : cutoff - HOUR;
     const n = UPCOMING[s.show_id] ?? pastCount(g, s), key = s.show_id.replace(/^show-/, '');
@@ -103,7 +104,35 @@ function generateMarket(g, catalog, reserved) {
         in_hand_at: inHand, created_at: created, created_event_id: null, price_history: history, removed_at: removed, removed_event_id: null});
     }
   }
+  spread(out, onSales);
   return {listings: out, used};
+}
+
+// Nothing arrives in batches: no local day holds more than 2.5% of the generated listings. The excess of a crowded day
+// (the last days before the late-announced December playoff game, when most holders list) moves to the nearest earlier
+// day with room, at the same seller time, never before the show's on-sale date; a listing's later edits stay where they
+// were. Listings are taken in ID order. This draws nothing from the generator, so every other value is unchanged.
+const PLAYOFF_RELEASE = '2026-12-18T12:00:00-08:00';
+function spread(out, onSales) {
+  const cap = Math.floor(out.length * 0.025), count = new Map();
+  for (const m of out) count.set(dateOf(m.created_at), (count.get(dateOf(m.created_at)) ?? 0) + 1);
+  for (const day of [...count.keys()].sort()) {
+    let excess = count.get(day) - cap;
+    for (const m of out.filter(x => dateOf(x.created_at) === day).sort((a, b) => a.listing_id.localeCompare(b.listing_id))) {
+      if (excess <= 0) break;
+      for (let back = 1; back <= 21; back++) {
+        const date = addDays(day, -back), moved = wall(date, m.created_at.slice(11, 16)).slice(0, 17) + m.created_at.slice(17, 19) + wall(date, m.created_at.slice(11, 16)).slice(19);
+        if (ms(moved) < onSales.get(m.show_id)) break;
+        if ((count.get(date) ?? 0) >= cap) continue;
+        const old = m.created_at;
+        m.created_at = moved; m.price_history[0].at = moved;
+        // Playoff tickets reach phones the day before the game.
+        if (m.in_hand_at === old) m.in_hand_at = m.show_id === 'show-saltjacks-1219' && ms(moved) < ms(PLAYOFF_RELEASE) ? PLAYOFF_RELEASE : moved;
+        count.set(day, count.get(day) - 1); count.set(date, (count.get(date) ?? 0) + 1); excess--;
+        break;
+      }
+    }
+  }
 }
 
 module.exports = {generateMarket, sellerTime, seatsFor, sectionWeights, roundPrice, UPCOMING, weekday, addDays};

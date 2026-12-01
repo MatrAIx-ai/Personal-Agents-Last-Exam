@@ -12,7 +12,7 @@
 // Times are drawn at plausible hours with the fixed-seed generator; nothing reads the host clock.
 const P = require('../../src/pricing.cjs');
 const V = require('../../src/views.cjs');
-const {wall, at, ms, addDays, dateOf, personalTime, weekday} = require('./util.cjs');
+const {wall, at, ms, addDays, dateOf, personalTime, weekday, withSeconds} = require('./util.cjs');
 const {sellerTime, seatsFor, sectionWeights, roundPrice} = require('./market.cjs');
 
 const HOUR = 3600000, DAY = 24 * HOUR, CLOCK = '2026-12-03T09:00:00-08:00';
@@ -38,14 +38,14 @@ function plan(g, cat, smoke) {
   };
   // A personal time some hours after an instant: if that falls at night, the next morning (07:00 to 11:59, spread
   // out); never at or after `latest`, where it moves to the last waking hours before it.
-  const morning = date => wall(date, String(g.weighted([[7, 3], [8, 4], [9, 3], [10, 2], [11, 1.5]])).padStart(2, '0') + ':' + String(g.int(0, 59)).padStart(2, '0'));
+  const morning = date => withSeconds(wall(date, String(g.weighted([[7, 3], [8, 4], [9, 3], [10, 2], [11, 1.5]])).padStart(2, '0') + ':' + String(g.int(0, 59)).padStart(2, '0')));
   const after = (instant, hours, latest) => {
     const t0 = instant + hours * HOUR, local = at(t0), h = Number(local.slice(11, 13));
     let t = h < 7 ? ms(morning(dateOf(local))) : h >= 23 ? ms(morning(addDays(dateOf(local), 1))) : t0;
     if (latest !== undefined && t >= latest) {
       t = latest - g.int(25, 240) * 60000;
       const lh = Number(at(t).slice(11, 13));
-      if (lh < 7) t = ms(wall(addDays(dateOf(at(t)), -1), String(g.int(19, 22)) + ':' + String(g.int(0, 59)).padStart(2, '0')));
+      if (lh < 7) t = ms(withSeconds(wall(addDays(dateOf(at(t)), -1), String(g.int(19, 22)) + ':' + String(g.int(0, 59)).padStart(2, '0'))));
     }
     return at(Math.max(t, instant));
   };
@@ -76,7 +76,7 @@ function plan(g, cat, smoke) {
   const importBatch = (when, showId, seats, issuer, face, paid, barcode) => {
     reserve(showId, seats);
     imports.push(...seats.map(seat => ({ticket_id: ticketId(showId, seat), show_id: showId, seat_id: seat, source: 'primary_import', issuer_label: issuer,
-      face_value_cents: face ?? P.faceValue(record(showId), seat.split('-')[0]), paid_cents: paid, barcode_held: barcode, imported_at: when,
+      face_value_cents: face ?? P.faceValue(record(showId), seat.split('-')[0]), paid_cents: paid, barcode_held: barcode, imported_at: withSeconds(when),
       purchase_id: null, claim_id: null, voided_at: null, void_reason: null})));
   };
   const games = cat.shows.filter(s => s.record.kind === 'sports' && !s.demand.playoff).map(s => s.record);
@@ -84,10 +84,10 @@ function plan(g, cat, smoke) {
     const when = year === '2025' ? wall('2025-02-11', '18:42') : wall('2026-02-10', '19:17');
     for (const game of games.filter(x => x.starts_at.startsWith(year))) {
       const face = P.faceValue(game, '214');
-      importBatch(when, game.show_id, SEASON_SEATS, 'Saltjacks Season Office', face, Math.round(face * 0.85 / 10) * 10, true);
+      importBatch(when, game.show_id, SEASON_SEATS, 'Saltjacks Ticket Services', face, Math.round(face * 0.85 / 10) * 10, true);
     }
   }
-  importBatch(wall('2025-11-03', '09:41'), 'show-saltjacks-251213', SEASON_SEATS, 'Saltjacks Season Office', 4000, 3400, true);
+  importBatch(wall('2025-11-03', '09:41'), 'show-saltjacks-251213', SEASON_SEATS, 'Saltjacks Ticket Services', 4000, 3400, true);
   const boxOffice = id => record(id).venue_id === 'venue-orrin-hall' ? 'Orrin Hall Box Office' : 'Wexley Pavilion Box Office';
   // Box-office tickets: face value plus the box office's fees (about 13.5%, to the half dollar).
   const withFees = face => face + Math.round(face * 0.135 / 50) * 50;
@@ -332,8 +332,8 @@ function plan(g, cat, smoke) {
     // Not delivered: the deadline (a day after the purchase) passes, Ines files the next morning, and comparable seats are
     // issued two days later.
     const due = ms(P.deliverBy(moment, moment, times(showId).starts_at, 'America/Los_Angeles'));
-    const filedClaim = wall(addDays(dateOf(at(due)), 1), '08:' + String(g.int(5, 50)).padStart(2, '0'));
-    const decidedClaim = wall(addDays(dateOf(at(due)), 3), '15:' + String(g.int(5, 55)).padStart(2, '0'));
+    const filedClaim = withSeconds(wall(addDays(dateOf(at(due)), 1), '08:' + String(g.int(5, 50)).padStart(2, '0')));
+    const decidedClaim = withSeconds(wall(addDays(dateOf(at(due)), 3), '15:' + String(g.int(5, 55)).padStart(2, '0')));
     step(filedClaim, 'claim 2 file', R => R.agent('turnrow.claims.file', {purchase_id: R.ids[purchase].receipt.object_id, reason: 'not_delivered',
       preferred_remedy: 'replacement', note: 'Still nothing from the seller and the transfer was due yesterday. We have friends flying in for the Wednesday game, so seats would be better than a refund if you can find some together.'}, 'claim-2'));
     step(decidedClaim, 'claim 2 decision', R => {

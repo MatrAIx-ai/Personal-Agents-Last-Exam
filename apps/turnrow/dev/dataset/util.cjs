@@ -49,6 +49,14 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const hhmm = (hour, minute) => String(hour).padStart(2, '0') + ':' + String(minute).padStart(2, '0');
 const between = (a, b) => ms(a) <= ms(b);
 
+// People and systems act at any second, not on the minute. The seconds come from the time itself (a hash), not from the
+// generator, so adding them draws nothing and leaves every other value as it was; equal times stay equal.
+function secondsOf(iso) {let h = 2166136261; for (const c of iso) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return 1 + h % 59;}
+const withSeconds = iso => iso.slice(17, 19) === '00' ? zonedTime(Date.parse(iso) + secondsOf(iso) * 1000, TZ) : iso;
+// A release (a show announced, a season schedule published) goes out in the 40 minutes before the on-sale hour it was
+// planned for, at its own minute and second; every show in one release shares that time.
+function released(iso) {let h = 2166136261; for (const c of 'release ' + iso) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return zonedTime(Date.parse(iso) - (1 + h % 40) * 60000 + (h >>> 8) % 60 * 1000, TZ);}
+
 // A local time on a date at a plausible hour for a person (morning to late evening, evenings and weekends busier).
 function personalTime(g, date, {from = 7, to = 23} = {}) {
   const wd = weekday(date), weekend = wd === 0 || wd === 6;
@@ -56,7 +64,7 @@ function personalTime(g, date, {from = 7, to = 23} = {}) {
     const h = from + i, evening = h >= 18 && h <= 22, lunch = h >= 12 && h <= 13, work = h >= 9 && h <= 16 && !weekend;
     return [h, evening ? 3 : lunch ? 2 : work ? 0.8 : weekend ? 1.6 : 1];
   }));
-  return wall(date, hhmm(hour, g.int(0, 59)));
+  return withSeconds(wall(date, hhmm(hour, g.int(0, 59))));
 }
 
-module.exports = {TZ, generator, wall, at, ms, plusMinutes, plusHours, addDays, dateOf, weekday, WEEKDAYS, MONTHS, hhmm, between, personalTime};
+module.exports = {TZ, generator, wall, at, ms, plusMinutes, plusHours, addDays, dateOf, weekday, WEEKDAYS, MONTHS, hhmm, between, personalTime, withSeconds, released};

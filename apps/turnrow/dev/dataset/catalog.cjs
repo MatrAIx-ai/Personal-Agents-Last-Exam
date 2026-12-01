@@ -3,7 +3,7 @@
 // December 2026 (Saltjacks home games by season, concert tours at Wexley Pavilion, theatre runs and chamber concerts at
 // Orrin Hall). Every name is invented. The shows of the smoke fixtures keep their IDs, times and rules here, with face
 // values for every section of the full venue.
-const {wall, addDays} = require('./util.cjs');
+const {wall, addDays, released} = require('./util.cjs');
 const LA = 'America/Los_Angeles';
 
 // ---- Venues: one row range per section row; consecutive seat numbers are side by side ----
@@ -53,7 +53,7 @@ const orrinFaces = (orch, mezz, balc) => [...each(['ORCH'], orch), ...each(['MEZ
 // ---- Shows ----
 const PORT_ELLERY = {price_cap_ratio: 1.2};
 const show = (show_id, title, kind, performer, venue_id, announced_at, starts_at, ends_at, face_values, rules, demand) =>
-  ({record: {show_id, title, kind, performer, venue_id, announced_at, starts_at, ends_at, face_values, rules, changes: []}, demand});
+  ({record: {show_id, title, kind, performer, venue_id, announced_at: released(announced_at), starts_at, ends_at, face_values, rules, changes: []}, demand});
 
 // Saltjacks home games: a March to November regular season (Saturday afternoons in spring and autumn, Saturday evenings
 // in summer, a Sunday matinee and a few Wednesday nights), the schedule released in mid-January, and a December playoff
@@ -119,17 +119,17 @@ shows.push(
 const harlowBend = cutoff => ({price_cap_ratio: null, listing_cutoff_hours: cutoff, delivery_methods: ['mobile_transfer', 'instant'], reschedule_refund_days: 7});
 const play = (id, title, date, time, durationMin, announced, faces, demand, cutoff = 2) => {
   const [h, m] = time.split(':').map(Number), end = h * 60 + m + durationMin;
-  return show(id, title, 'theatre', 'Harlow Bend Repertory Company', 'venue-orrin-hall', announced, wall(date, time),
+  return show(id, title, 'theatre', 'Thornquist Players', 'venue-orrin-hall', announced, wall(date, time),
     wall(date, String(Math.floor(end / 60)).padStart(2, '0') + ':' + String(end % 60).padStart(2, '0')), faces, harlowBend(cutoff),
     {level: demand});
 };
-const chamber = (id, title, date, announced, faces, demand) => show(id, title, 'concert', 'Harlow Bend Chamber Players', 'venue-orrin-hall', announced,
+const chamber = (id, title, date, announced, faces, demand) => show(id, title, 'concert', 'Velling Consort', 'venue-orrin-hall', announced,
   wall(date, '19:30'), wall(date, '21:30'), faces, harlowBend(4), {level: demand});
 const REP_2025 = wall('2025-01-06', '11:00'), REP_2026 = wall('2025-12-08', '11:00'), REP_AUTUMN_2026 = wall('2026-06-10', '11:00');
 shows.push(
   play('show-brine-bellwether-250411', 'Brine and Bellwether', '2025-04-11', '19:30', 145, REP_2025, orrinFaces(6400, 5200, 3600), 1.1),
   play('show-brine-bellwether-250412', 'Brine and Bellwether', '2025-04-12', '19:30', 145, REP_2025, orrinFaces(6400, 5200, 3600), 1.15),
-  chamber('show-chamber-spring-250515', 'Spring Program', '2025-05-15', wall('2025-02-20', '12:00'), orrinFaces(4600, 3400, 2200), 0.8),
+  chamber('show-chamber-spring-250515', 'Meltwater Serenades', '2025-05-15', wall('2025-02-20', '12:00'), orrinFaces(4600, 3400, 2200), 0.8),
   play('show-orrery-room-251003', 'The Orrery Room', '2025-10-03', '19:30', 140, wall('2025-06-02', '11:00'), orrinFaces(6800, 5400, 3800), 1.2),
   play('show-orrery-room-251004', 'The Orrery Room', '2025-10-04', '19:30', 140, wall('2025-06-02', '11:00'), orrinFaces(6800, 5400, 3800), 1.25),
   play('show-winters-ledger-251219', 'A Winter\'s Ledger', '2025-12-19', '19:00', 130, wall('2025-08-25', '11:00'), orrinFaces(7000, 5600, 3900), 1.3),
@@ -137,7 +137,7 @@ shows.push(
   play('show-paper-ferns-260320', 'Paper Ferns', '2026-03-20', '19:30', 135, REP_2026, orrinFaces(6600, 5300, 3700), 1.0),
   // Cancelled the day before (show changes below).
   play('show-paper-ferns-260321', 'Paper Ferns', '2026-03-21', '19:30', 135, REP_2026, orrinFaces(6600, 5300, 3700), 1.05),
-  chamber('show-chamber-spring-260514', 'Spring Program', '2026-05-14', wall('2026-02-19', '12:00'), orrinFaces(4600, 3400, 2200), 0.8),
+  chamber('show-chamber-spring-260514', 'Lilac Hour', '2026-05-14', wall('2026-02-19', '12:00'), orrinFaces(4600, 3400, 2200), 0.8),
   // The smoke fixtures' play (example 3), and its second night.
   {record: {...play('show-glass-orchard-1204', 'The Glass Orchard', '2026-12-04', '19:30', 150, REP_AUTUMN_2026, orrinFaces(7200, 5800, 4000), 1.35).record}, demand: {level: 1.35}},
   play('show-glass-orchard-261205', 'The Glass Orchard', '2026-12-05', '19:30', 150, REP_AUTUMN_2026, orrinFaces(7200, 5800, 4000), 1.3),
