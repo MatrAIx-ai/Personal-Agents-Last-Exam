@@ -34,17 +34,17 @@ async function main() {
 
     // A plan is a read and changes nothing.
     s = await snap();
-    const plan = await agent.call('hopline.trips.plan', {from: 'pl-elm-3rd', to: 'pl-harbor-sq', depart_at: '2026-12-07T07:35:00-05:00', step_free: true});
+    const plan = await agent.call('hopline.trips.plan', {from: 'pl-elm-3rd', to: 'pl-harbor-sq', depart_at: '2026-11-16T07:35:00-05:00', step_free: true});
     assert.equal(plan.status, 'ok');
     assert.equal(JSON.stringify((await snap()).version), JSON.stringify(s.version));
 
     // env.advance_time runs no App code; a notice held by quiet hours then reads as pending.
-    await infra.call('env.apply_event', {expected_version: s.version, event: {...require('../examples/scenario.json'), event_id: 'ev-el12-0550', at: '2026-12-07T05:50:00-05:00',
-      payload: {...require('../examples/scenario.json').payload, since: '2026-12-07T05:50:00-05:00'}}});
+    await infra.call('env.apply_event', {expected_version: s.version, event: {...require('../examples/scenario.json'), event_id: 'ev-el12-0550', at: '2026-11-16T05:50:00-05:00',
+      payload: {...require('../examples/scenario.json').payload, since: '2026-11-16T05:50:00-05:00'}}});
     assert.equal((await agent.call('hopline.notifications.list', {status: 'held_quiet_hours'})).notifications.length, 1);
     s = await snap();
     const dataBefore = JSON.stringify(s.snapshot.data);
-    const adv = await infra.call('env.advance_time', {expected_version: s.version, request_id: 'to-0631', virtual_now: '2026-12-07T06:31:00-05:00'});
+    const adv = await infra.call('env.advance_time', {expected_version: s.version, request_id: 'to-0631', virtual_now: '2026-11-16T06:31:00-05:00'});
     assert.equal(adv.status, 'committed');
     assert.equal(JSON.stringify((await snap()).snapshot.data), dataBefore, 'clock advance does not change business data');
     assert.equal((await agent.call('hopline.notifications.list', {status: 'pending_delivery'})).notifications[0].notification_id, 'n-sub3-fac-el12-1-dana');
@@ -52,8 +52,8 @@ async function main() {
 
     // A version read before an event is stale after it.
     const before = (await snap()).version;
-    await infra.call('env.apply_event', {expected_version: before, event: {event_id: 'ev-trip', at: '2026-12-07T06:45:00-05:00', operation: 'service.trip_updated',
-      payload: {trip_id: 'trip:blue:nb:2026-12-07:0752', delay_min: 9}}});
+    await infra.call('env.apply_event', {expected_version: before, event: {event_id: 'ev-trip', at: '2026-11-16T06:45:00-05:00', operation: 'service.trip_updated',
+      payload: {trip_id: 'trip:blue:nb:2026-11-16:0752', delay_min: 9}}});
     const stale = await agent.call('hopline.saved.add', {kind: 'place', label: 'Library', place_ref: 'pl-library', request_id: 'save-1', expected_version: before});
     assert.equal(stale.status, 'stale_version');
     report.stale_version_after_event = stale.status;

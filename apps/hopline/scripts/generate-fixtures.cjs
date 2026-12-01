@@ -9,8 +9,9 @@ const {instantOf, addDays, render} = require('../src/time.cjs');
 const root = path.resolve(__dirname, '..');
 const SEED = 20261207;
 // Declared as tool_version in contribution/dataset.json and examples/packs/dataset.json (checked by coverage.cjs).
-// 1.0.0: the first fixture; 1.1.0: rider history from January 2025.
-const VERSION = '1.1.0';
+// 1.0.0: the first fixture; 1.1.0: rider history from January 2025; 1.2.0: the smoke fixture moves to Mon Nov 16, 2026
+// (packs unchanged).
+const VERSION = '1.2.0';
 
 function prng(seed) { // mulberry32
   let a = seed >>> 0;
@@ -59,7 +60,9 @@ const RIDES = {
 };
 const ride = (s, at, cardId, key) => s.tap(at, cardId, ...RIDES[key]);
 
-// Minimal fixture: Dana before the core examples (Mon Dec 7, 2026, 05:30 EST).
+// Minimal fixture: Dana before the core examples (Mon Nov 16, 2026, 05:30 EST). The clock stays at or before
+// the shared registry's initial time (apps.registry.json, 2026-11-18T09:00:00-08:00), so Core accepts this seed
+// when Hopline is composed with the standard Apps.
 function minimal() {
   const bind = binding('person-dana', 'Dana Brooks', 'hopline-dana', ['st-central', 'fac-el12', 'pl-elm-3rd', 'pl-harbor-sq']);
   const data = account({account_id: 'hopline-dana', person: 'person-dana', name: 'Dana Brooks',
@@ -79,30 +82,30 @@ function minimal() {
   commuteHistory(s, dana, 'cd-dana', {from: '2026-03-03', to: '2026-05-31', days: [3], outbound: '07:40', back: '17:20', skip: 0.25});
   // Dana manages her father's card from June 2026.
   s.data.cards.push(card('cd-lee', 'Lee Brooks', "Dad's card (Lee)", '2026-06-01T09:00:00-04:00'));
-  commuteHistory(s, dana, 'cd-dana', {from: '2026-06-01', to: '2026-11-20', days: [3], outbound: '07:40', back: '17:20', skip: 0.25});
-  s.tool('2026-11-21T10:00:00-05:00', 'hopline.cards.set_autoreload', {card_id: 'cd-dana', rule: null});
-  s.tool('2026-11-23T08:00:00-05:00', 'hopline.cards.add_value', {card_id: 'cd-lee', amount_cents: 1060, payment_method_id: 'pm-visa'});
-  s.settleAll('2026-11-23T12:00:00-05:00', 'cd-lee');
-  for (const at of ['2026-11-24T09:05:00-05:00', '2026-11-24T15:20:00-05:00', '2026-11-26T10:10:00-05:00', '2026-11-26T16:40:00-05:00']) ride(s, at, 'cd-lee', 'blue-harbor');
-  s.tool('2026-11-29T19:00:00-05:00', 'hopline.cards.add_value', {card_id: 'cd-dana', amount_cents: 2500, payment_method_id: 'pm-debit'});
-  s.settleAll('2026-11-30T06:00:00-05:00', 'cd-dana');
-  for (const d of ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04']) {
+  commuteHistory(s, dana, 'cd-dana', {from: '2026-06-01', to: '2026-10-30', days: [3], outbound: '07:40', back: '17:20', skip: 0.25});
+  s.tool('2026-10-31T10:00:00-04:00', 'hopline.cards.set_autoreload', {card_id: 'cd-dana', rule: null});
+  s.tool('2026-11-02T08:00:00-05:00', 'hopline.cards.add_value', {card_id: 'cd-lee', amount_cents: 1060, payment_method_id: 'pm-visa'});
+  s.settleAll('2026-11-02T12:00:00-05:00', 'cd-lee');
+  for (const at of ['2026-11-03T09:05:00-05:00', '2026-11-03T15:20:00-05:00', '2026-11-05T10:10:00-05:00', '2026-11-05T16:40:00-05:00']) ride(s, at, 'cd-lee', 'blue-harbor');
+  s.tool('2026-11-08T19:00:00-05:00', 'hopline.cards.add_value', {card_id: 'cd-dana', amount_cents: 2500, payment_method_id: 'pm-debit'});
+  s.settleAll('2026-11-09T06:00:00-05:00', 'cd-dana');
+  for (const d of ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13']) {
     ride(s, local(d, '07:40'), 'cd-dana', 'bus12-elm'); ride(s, local(d, '07:58'), 'cd-dana', 'blue-central');
     ride(s, local(d, '17:20'), 'cd-dana', 'blue-harbor'); ride(s, local(d, '17:38'), 'cd-dana', 'bus12-central');
   }
   const add = (at, a) => s.tool(at, 'hopline.saved.add', a).saved_id;
-  const home = add('2026-12-05T10:00:00-05:00', {kind: 'place', label: 'Home', place_ref: 'pl-elm-3rd'});
-  const work = add('2026-12-05T10:01:00-05:00', {kind: 'place', label: 'Harbor Square', place_ref: 'pl-harbor-sq'});
-  const clinic = add('2026-12-05T10:02:00-05:00', {kind: 'place', label: 'Clinic', place_ref: 'pl-westgate-clinic'});
-  const commute = add('2026-12-05T10:03:00-05:00', {kind: 'commute', label: 'Work commute', from_saved_id: home, to_saved_id: work, days: [1, 2, 3, 4, 5],
+  const home = add('2026-11-14T10:00:00-05:00', {kind: 'place', label: 'Home', place_ref: 'pl-elm-3rd'});
+  const work = add('2026-11-14T10:01:00-05:00', {kind: 'place', label: 'Harbor Square', place_ref: 'pl-harbor-sq'});
+  const clinic = add('2026-11-14T10:02:00-05:00', {kind: 'place', label: 'Clinic', place_ref: 'pl-westgate-clinic'});
+  const commute = add('2026-11-14T10:03:00-05:00', {kind: 'commute', label: 'Work commute', from_saved_id: home, to_saved_id: work, days: [1, 2, 3, 4, 5],
     window: {start: '07:20', end: '08:00'}, step_free: true});
-  const visit = add('2026-12-05T10:04:00-05:00', {kind: 'commute', label: 'Clinic visits', from_saved_id: home, to_saved_id: clinic, days: [4], window: {start: '13:00', end: '14:30'}, step_free: true});
+  const visit = add('2026-11-14T10:04:00-05:00', {kind: 'commute', label: 'Clinic visits', from_saved_id: home, to_saved_id: clinic, days: [4], window: {start: '13:00', end: '14:30'}, step_free: true});
   const sub = (at, a) => s.tool(at, 'hopline.subscriptions.create', a);
-  sub('2026-12-05T10:10:00-05:00', {target: {kind: 'route', id: 'rt-40'}, delay_threshold_min: 10, delivery: 'in_app'});
-  sub('2026-12-05T10:11:00-05:00', {target: {kind: 'card', id: 'cd-lee'}, low_balance_cents: 500, delivery: 'mail', quiet_hours: {start: '22:00', end: '06:30'}});
-  sub('2026-12-05T10:12:00-05:00', {target: {kind: 'commute', id: commute}, delay_threshold_min: 10, delivery: 'mail', quiet_hours: {start: '22:00', end: '06:30'}, urgent_override: true});
-  sub('2026-12-05T10:13:00-05:00', {target: {kind: 'commute', id: visit}, delivery: 'in_app'});
-  return {seed: s.data, binding: bind, clock: {initial_time: '2026-12-07T05:30:00-05:00'}};
+  sub('2026-11-14T10:10:00-05:00', {target: {kind: 'route', id: 'rt-40'}, delay_threshold_min: 10, delivery: 'in_app'});
+  sub('2026-11-14T10:11:00-05:00', {target: {kind: 'card', id: 'cd-lee'}, low_balance_cents: 500, delivery: 'mail', quiet_hours: {start: '22:00', end: '06:30'}});
+  sub('2026-11-14T10:12:00-05:00', {target: {kind: 'commute', id: commute}, delay_threshold_min: 10, delivery: 'mail', quiet_hours: {start: '22:00', end: '06:30'}, urgent_override: true});
+  sub('2026-11-14T10:13:00-05:00', {target: {kind: 'commute', id: visit}, delivery: 'in_app'});
+  return {seed: s.data, binding: bind, clock: {initial_time: '2026-11-16T05:30:00-05:00'}};
 }
 
 // Weekday commuting from start to end: outbound and return taps on chosen days, loads by autoreload.

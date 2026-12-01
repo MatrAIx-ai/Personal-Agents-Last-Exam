@@ -6,10 +6,10 @@ const {fixture} = require('../tests/harness.cjs');
 
 const f = fixture();
 f.event(require('./scenario.json'));
-f.advance('2026-12-07T07:30:00-05:00');
-const plan = f.call('hopline.trips.plan', {from: 'pl-elm-3rd', to: 'pl-harbor-sq', depart_at: '2026-12-07T07:35:00-05:00', step_free: true, card_id: 'cd-dana'});
+f.advance('2026-11-16T07:30:00-05:00');
+const plan = f.call('hopline.trips.plan', {from: 'pl-elm-3rd', to: 'pl-harbor-sq', depart_at: '2026-11-16T07:35:00-05:00', step_free: true, card_id: 'cd-dana'});
 const n = f.call('hopline.notifications.list').notifications[0];
-assert.equal(plan.itineraries[0].arrive, '2026-12-07T08:21:00-05:00');
+assert.equal(plan.itineraries[0].arrive, '2026-11-16T08:21:00-05:00');
 assert.equal(n.notification_id, 'n-sub3-fac-el12-1-dana');
 console.log(JSON.stringify({
   app: 'hopline',

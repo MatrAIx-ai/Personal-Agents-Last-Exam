@@ -70,7 +70,7 @@ The page has seven sections:
 
 Record actions open forms built from the live tool schemas with the record's IDs filled in. They plan a trip, show departures, subscribe, add value, buy or cancel a pass, set autoreload, apply for a reduced fare, report a card lost and show history. Pause, resume, delete and mark-as-read run in one click. Global actions plan a trip, list departures, save a place or commute, and create a subscription. Read results, such as a plan or departures, show in the detail pane.
 
-All data comes from the Agent MCP tools through the Host, and times are shown in the network's time zone. `npm run gui` (`tests/gui.browser.cjs`, which needs Playwright at the repository root) drives the page in Chromium. It checks every effect in MCP state, including an outage applied through Infra and then seen after Refresh, and writes screenshots to `.artifacts/web/`.
+All data comes from the Agent MCP tools through the Host, and times are shown in the network's time zone. `npm run gui` (`tests/gui.browser.cjs`, which needs Playwright at the repository root) drives the page in Chromium. It checks every effect in MCP state, including an outage applied through Infra and then seen after Refresh, and writes screenshots to `.artifacts/web/`. `npm run gui:evidence` runs the same checks and writes the ordered review sequence to `evidence/gui/`. [`evidence/README.md`](evidence/README.md) pairs each step with the MBTA reference page it follows and indexes the delivery evidence.
 
 ## Package boundary
 
@@ -93,7 +93,7 @@ The fixture metro Ashford is in `America/New_York`. It has:
 trip:<route short name>:<direction nb|sb>:<service date YYYY-MM-DD>:<HHMM leaving the pattern's first stop>
 ```
 
-For example, `trip:blue:nb:2026-12-07:0752` leaves Central at 07:52, and `trip:40:nb:2026-12-07:0741` leaves Elm & 3rd at 07:41. Bus 40 also runs a weekday-peak short turn from Market & 5th (`:26` and `:56`), so `trip:40:nb:2026-12-07:0756` starts at Market & 5th. `hopline.routes.get` returns the rule and every pattern's offsets and frequencies.
+For example, `trip:blue:nb:2026-11-16:0752` leaves Central at 07:52, and `trip:40:nb:2026-11-16:0741` leaves Elm & 3rd at 07:41. Bus 40 also runs a weekday-peak short turn from Market & 5th (`:26` and `:56`), so `trip:40:nb:2026-11-16:0756` starts at Market & 5th. `hopline.routes.get` returns the rule and every pattern's offsets and frequencies.
 
 ## Workflows
 
@@ -251,7 +251,7 @@ Each pack in `examples/packs/<name>/` has a `seed.json`, `binding.json` and `clo
 
 **Delivered evaluation data:** the three packs, declared in `examples/packs/dataset.json` (`hopline-scenario-packs`, 1,578 loaded records). `contribution/dataset.json` declares the smoke fixture. The coverage report [`evidence/coverage.md`](evidence/coverage.md) (`npm run coverage`, `scripts/coverage.cjs`) counts the packs' dated rider records in `America/New_York` over 2025-01-01 to 2026-12-31, by month and by pack, with file hashes, date fields, gaps and sample records. Every record is synthetic.
 
-`scripts/generate-fixtures.cjs` writes every fixture and pack deterministically from a fixed seed; `npm run check` fails if a regenerated file differs. Rider history (taps, loads, settlements, saved items and subscriptions) is produced by running Hopline's own handlers in time order. Every seeded charge and balance is therefore one the App computes, and balances reconcile with the ledger. History starts in January 2025, about two years before the core examples, and the task timeline starts in 2026. Each seed stays under 400 KB. Dana's card has full fares until her reduced fare is approved in March 2026, and Lee's card joins the account in June 2026. The network, schedules, fares, riders and cards are synthetic. GTFS and GTFS Realtime are format references only (`contribution/dataset.json`).
+`scripts/generate-fixtures.cjs` writes every fixture and pack deterministically from a fixed seed; `npm run check` fails if a regenerated file differs. Rider history (taps, loads, settlements, saved items and subscriptions) is produced by running Hopline's own handlers in time order. Every seeded charge and balance is therefore one the App computes, and balances reconcile with the ledger. History starts in January 2025, about two years before the core examples, and the task timeline starts in 2026. The smoke fixture's clock is Mon Nov 16, 2026, 05:30 EST, the morning of the core examples, at or before the shared registry time (`apps.registry.json`, 2026-11-18T09:00:00-08:00). Core validates every App's fixture at that time, so Hopline loads beside the standard Apps; a business test checks it. Each pack carries its own `clock.json` for `env.load_seed`. Each seed stays under 400 KB. Dana's card has full fares until her reduced fare is approved in March 2026, and Lee's card joins the account in June 2026. The network, schedules, fares, riders and cards are synthetic. GTFS and GTFS Realtime are format references only (`contribution/dataset.json`).
 
 ## Implementation notes
 
@@ -267,6 +267,7 @@ The three items from the plan review:
 - `blockers`: an itinerary of the search ignoring disruptions is skipped only when a returned one has the same edges. Before, a walking-only network missed a closed lift whenever a detour was chosen.
 - A walking-only network (no routes) returns `no_route` rather than `outside_service_hours`.
 - The planner keeps non-dominated labels (see Planning), so a route that fits `max_walk_m` is no longer missed.
+- The smoke fixture and the core examples moved from Mon Dec 7 to Mon Nov 16, 2026 (three weeks earlier, same weekdays), so the fixture is valid at the shared registry time. Trip IDs in the examples change date accordingly; the packs are unchanged.
 - Input schemas for the web page's forms: a subscription's `window` and `quiet_hours`, a commute's `window` and `set_autoreload`'s `rule` have no required inner fields. The handlers check that a given one is complete (`invalid_window`, `invalid_amount`), and `set_autoreload` without a `rule` turns autoreload off.
 
 Other details the approved plan left open:

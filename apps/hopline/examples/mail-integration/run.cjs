@@ -104,14 +104,14 @@ async function main() {
     report.case2_duplicate = {duplicate: again.duplicate, inbox_unchanged: true};
     // Case 4: late taps take Lee's card below zero, then one is declined at 00:20 (beyond the transfer window); the notice is held until
     // 06:30 and published once after env.advance_time.
-    await w.apply({event_id: 'ev-tap-lee-1', at: '2026-12-07T22:15:00-05:00', operation: 'fare.tap_recorded',
+    await w.apply({event_id: 'ev-tap-lee-1', at: '2026-11-16T22:15:00-05:00', operation: 'fare.tap_recorded',
       payload: {tap_id: 'tp-lee-first', card_id: 'cd-lee', stop_id: 'st-harbor-sq', route_id: 'rt-blue', mode: 'rail'}});
-    await w.apply({event_id: 'ev-tap-lee-2', at: '2026-12-08T00:20:00-05:00', operation: 'fare.tap_recorded',
+    await w.apply({event_id: 'ev-tap-lee-2', at: '2026-11-17T00:20:00-05:00', operation: 'fare.tap_recorded',
       payload: {tap_id: 'tp-lee-late', card_id: 'cd-lee', stop_id: 'st-mill', route_id: 'rt-blue', mode: 'rail'}});
     assert.equal((await publisher.deliver({infra: w.hopline, router: w.router})).length, 0);
     const held = (await w.notifications()).find(x => x.source.id === 'tp-lee-late');
-    assert.deepEqual([held.status, held.release_at], ['held_quiet_hours', '2026-12-08T06:30:00-05:00']);
-    await w.advance('2026-12-08T06:30:00-05:00');                        // env.advance_time: no App code runs
+    assert.deepEqual([held.status, held.release_at], ['held_quiet_hours', '2026-11-17T06:30:00-05:00']);
+    await w.advance('2026-11-17T06:30:00-05:00');                        // env.advance_time: no App code runs
     const released = await publisher.deliver({infra: w.hopline, router: w.router});
     assert.equal(released.length, 1);
     assert.equal(released[0].notification_id, held.notification_id);

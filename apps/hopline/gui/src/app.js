@@ -59,6 +59,58 @@ const SECTIONS = {
     items: ui => [...ui.aux.notifications].reverse().map(n => row(ui, 'notification', n.notification_id, n.title, `${label(n.status)} · ${time(n.created_at)}${n.acknowledged_at ? ' · read' : ''}`))}
 };
 
+// ---- Trip plans as itinerary cards ----
+// The shared shell prints every read result as generic fields under the action's name. For a plan, the controller
+// keeps the result (`sectionAfter` receives it before the shell appends its output) and then shows the itineraries
+// as cards above that output, folding the generic fields into "Full response" so nothing is hidden from view.
+let lastPlan = null; // {ui, args, result} of the plan just submitted, until its output is decorated
+const clock = t => new Intl.DateTimeFormat('en-US', {hour: 'numeric', minute: '2-digit', timeZone: zone}).format(new Date(t));
+const style = (node, rules) => { for (const [k, v] of Object.entries(rules)) node.style.setProperty(k, v); return node; };
+const facilityCode = (ui, id) => ui.aux.stations.flatMap(s => s.facilities).find(f => f.facility_id === id)?.code || id;
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+function legLine(ui, l) {
+  if (l.kind === 'walk') {
+    const via = l.pathways.filter(p => p.facility_id).map(p => `${label(p.mode)} ${facilityCode(ui, p.facility_id)}`);
+    return el('li', {}, el('strong', {}, l.length_m ? `Walk ${l.length_m} m` : 'Walk'), ` · ${l.from === l.to ? l.from : l.from + ' → ' + l.to} · ${l.minutes} min`,
+      via.length ? ` · via ${via.join(', ')}` : '', l.step_free ? '' : ' · not step-free');
+  }
+  return el('li', {}, el('strong', {}, l.route), ` · ${l.from} ${clock(l.departure)} → ${l.to} ${clock(l.arrival)}`,
+    l.delay_min ? ` · ${l.delay_min} min late` : '', l.moved_stop ? ' · boards at a moved stop' : '', style(el('small', {class: 'muted'}, l.trip_id), {display: 'block'}));
+}
+const blockerText = (ui, b) => b.kind === 'facility'
+  ? `${b.code} at ${stopName(ui, b.stop_id)} is out of service` + (b.reason === 'estimate_passed'
+    ? `; its estimate (${time(b.expected_return)}) has passed with no restoration` : b.expected_return ? `, expected back ${time(b.expected_return)} (estimate)` : '')
+  : b.kind === 'trip' ? `${b.trip_id || b.id} ${b.reason === 'cancelled' ? 'is cancelled' : 'skips ' + stopName(ui, b.stop_id)}`
+  : `${stopName(ui, b.stop_id)} is closed`;
+function itinerary(ui, it, i) {
+  const rides = it.legs.filter(l => l.kind === 'ride'), bases = [...new Set(it.fare.rides.map(r => r.basis))].filter(b => b !== 'fare');
+  return style(el('section', {class: 'itinerary', 'data-itinerary': i, 'aria-label': `Itinerary ${i + 1}`},
+    style(el('div', {}, el('strong', {}, `${clock(it.depart)}–${clock(it.arrive)}`), el('strong', {}, `${it.duration_min} min`)),
+      {display: 'flex', 'justify-content': 'space-between', 'font-size': '15px'}),
+    el('div', {class: 'tags'}, ...rides.map(l => tag(l.route)), rides.length ? null : tag('Walk only'), tag(it.step_free ? '♿ Step-free' : 'Not step-free'),
+      tag(plural(it.transfers, 'transfer')), tag(`Walk ${it.walk_m} m`), tag(`${money(it.fare.total_cents)}${bases.length ? ' · ' + bases.map(label).join(', ') : ''}`)),
+    it.uses_estimates.length ? el('p', {class: 'muted'}, `Relies on an estimated return: ${it.uses_estimates.map(e => `${e.code}, expected back ${time(e.expected_return)}`).join('; ')}`) : null,
+    style(el('ol', {}, ...it.legs.map(l => legLine(ui, l))), {margin: '10px 0 0', 'padding-left': '20px', 'line-height': '1.7', 'font-size': '12px'})),
+  {border: '1px solid var(--line)', 'border-radius': '10px', padding: '14px 16px', margin: '12px 0'});
+}
+function planView({ui, args, result: r}) {
+  const its = r.itineraries || [], when = args.arrive_by ? 'Arrive by ' + time(args.arrive_by) : 'Leaving ' + time(args.depart_at || r.as_of);
+  return el('div', {class: 'plan-view'},
+    el('p', {class: 'kicker'}, `${its.length} ${its.length === 1 ? 'itinerary' : 'itineraries'} · as of ${time(r.as_of)}`),
+    el('h3', {}, `Trips from ${stopName(ui, r.from)} to ${stopName(ui, r.to)}`),
+    el('p', {class: 'muted'}, [when, args.step_free ? 'step-free only' : null].filter(Boolean).join(' · ')),
+    ...its.map((it, i) => itinerary(ui, it, i)),
+    r.blockers.length ? el('section', {class: 'plan-blockers'}, el('h3', {}, 'Avoided because of'), style(el('ul', {}, ...r.blockers.map(b => el('li', {}, blockerText(ui, b)))),
+      {margin: '8px 0 0', 'padding-left': '20px', 'line-height': '1.7', 'font-size': '12px'})) : null);
+}
+new MutationObserver(() => {
+  const out = lastPlan && document.querySelector('.query-result:not([data-decorated])');
+  if (!out) return;
+  const plan = lastPlan; lastPlan = null; out.dataset.decorated = 'plan';
+  const raw = el('details', {}, style(el('summary', {}, 'Full response'), {cursor: 'pointer', 'font-size': '12px', color: 'var(--muted)', margin: '14px 0 6px'}), ...[...out.children].slice(1));
+  out.append(planView(plan), raw);
+}).observe(document.body, {childList: true, subtree: true});
+
 function detail(ui) {
   const a = ui.aux, find = (list, key) => (list || []).find(x => x[key] === chosen?.id);
   if (!chosen) return overview(ui);
@@ -191,6 +243,8 @@ mount({
     return el('div', {}, ...(items.length ? items : [el('div', {class: 'empty'}, el('h3', {}, 'Nothing here yet'), el('p', {}, 'Records appear when the account has them.'))]));
   },
   emptyView: ui => (ui.aux.cards ? detail(ui) : el('div', {class: 'empty'}, el('h3', {}, 'Loading'))),
+  // Keep a plan's result for the itinerary cards (see "Trip plans as itinerary cards"); never changes the section.
+  sectionAfter: (tool, args, result, item, ui) => { lastPlan = tool === 'hopline.trips.plan' ? {ui, args, result} : null; return null; },
   labels: {depart_at: 'Leave at', arrive_by: 'Arrive by', step_free: 'Step-free only', max_walk_m: 'Max walking (m)', max_transfers: 'Max transfers', amount_cents: 'Amount (cents)',
     payment_method_id: 'Payment method', start_month: 'Start month (YYYY-MM)', place_ref: 'Place or stop ID', card_id: 'Card'},
   actions: [
