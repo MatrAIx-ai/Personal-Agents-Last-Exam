@@ -568,7 +568,7 @@ How the page behaves:
   - destructive actions confirm, with Cancel;
   - every Kitewatch error code is shown in plain words.
 - **Read-only runs:** a run whose policy allows reads only hides every write control and shows a short note.
-- **Layout:** the page fits a 390-pixel phone screen without horizontal scrolling.
+- **Layout:** as on YouTube, the guide (Home, Subscriptions, Notifications, History, Playlists, Feedback and Supervision) is a full-height rail on the left under the top bar. Watch pages hide it, so the player and the comments take the width, and the ☰ button opens it over the page. The page fits a 390-pixel phone screen without horizontal scrolling.
 
 `tests/browser.cjs` checks this in Chromium. It covers W1–W7 and the three example requests, the example events applied through Infra, a stale page, a lost response, not-found links, empty states, a read-only run, Joss's run and a phone pass. Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times and Kitewatch IDs:
 

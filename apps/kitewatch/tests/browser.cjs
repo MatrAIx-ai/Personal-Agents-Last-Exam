@@ -140,7 +140,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
   const refused = async (page, code) => { await page.waitForSelector('#status[data-code="' + code + '"]'); await settled(page); };
   async function route(page, hash) { await act(page, () => page.evaluate(h => { if (location.hash === h) document.querySelector('[data-action=refresh]').click(); else location.hash = h; }, hash)); }
   const click = (page, selector) => act(page, () => page.click(selector));
-  const nav = (page, name) => click(page, '.kw-nav a:has-text("' + name + '")');
+  // A guide link, opening the guide first with the menu button when the page hides it (watch pages do).
+  const nav = async (page, name) => {
+    const target = '.kw-nav a:has-text("' + name + '")';
+    if (!(await page.locator(target).isVisible())) await page.click('[data-action=guide]');
+    await click(page, target);
+  };
   const confirm = page => act(page, () => page.click('dialog [data-action=dialog-ok]'));
   const cancel = async page => { await page.click('dialog [data-action=dialog-cancel]'); await page.waitForFunction(() => !document.querySelector('dialog').open); };
   const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
@@ -171,6 +176,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('E1 Home shows the feed items in feed.get order with their reasons', JSON.stringify(shown) === JSON.stringify(feed.map(i => i.video.video_id)) && JSON.stringify(kinds) === JSON.stringify(feed.map(i => i.reason)));
       check('E1 the feed has the nephew’s channels and a gaming topic', ['Grumblecart', 'Yetiframe'].every(c => feed.some(i => i.reason === 'watched_channel' && i.reason_detail.channel_name === c))
         && feed.some(i => i.reason === 'new_from_subscription' && i.reason_detail.channel_name === 'Wobblejaw Pranks') && feed.some(i => i.reason === 'shared_topic' && i.reason_detail.topic === 'gaming'));
+      const rail = await page.evaluate(() => { const n = document.querySelector('.kw-nav').getBoundingClientRect(), h = document.querySelector('.kw-top').getBoundingClientRect();
+        return {left: n.left, top: Math.round(n.top - h.bottom), width: n.width, height: n.height, window: innerHeight}; });
+      check('Layout: on Home the guide is a rail on the left from the top bar down, 240 px wide and the window\'s height below the bar',
+        rail.left === 0 && Math.abs(rail.top) <= 1 && rail.width === 240 && rail.height >= rail.window - 60);
       return plural(feed.length, 'item') + '; first reason "' + await text(page, '[data-feed] [data-reason]') + '"';
     });
     const grumble = (await a.read('feed.get', {limit: 30})).items.find(i => i.video.channel_name === 'Grumblecart');
@@ -435,6 +444,17 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('W1 the Chapters tab and the description strip list the chapters of videos.get, and the player bar names the first', (await count(page, '.pchap li')) === c.length
         && (await count(page, '.chapters li')) === c.length && (await text(page, '[data-current-chapter]')).startsWith(c[0].title));
       return 'Player: ' + await text(page, '[data-player-bar]') + ' | Chapters tab: ' + await text(page, '.pchap');
+    });
+    await step(page, 'On the watch page, where the guide is hidden, click the menu button.', 'The guide opens over the page; the player and comments keep their width.', async () => {
+      const before = await page.evaluate(() => ({guide: document.querySelector('#app').dataset.guide, shown: !!document.querySelector('.kw-nav').offsetParent,
+        player: Math.round(document.querySelector('.player').getBoundingClientRect().width)}));
+      await page.click('[data-action=guide]');
+      await page.locator('.kw-nav a[data-nav=home]').waitFor();
+      const after = await page.evaluate(() => ({guide: document.querySelector('#app').dataset.guide, expanded: document.querySelector('[data-action=guide]').getAttribute('aria-expanded'),
+        player: Math.round(document.querySelector('.player').getBoundingClientRect().width)}));
+      check('Layout: a watch page opens without the guide, and the menu button opens it over the page without narrowing the player',
+        before.guide === 'closed' && !before.shown && after.guide === 'open' && after.expanded === 'true' && after.player === before.player);
+      return 'Guide ' + before.guide + ' then ' + after.guide + '; player ' + before.player + ' px wide both times; guide: ' + await text(page, '.kw-nav');
     });
 
     // ---------- W2: subscribe, notice level, notifications ----------

@@ -47,8 +47,15 @@ a{color:inherit}
 .kw-account{display:flex;align-items:center;gap:8px;flex:none;text-align:right}
 .kw-account small{display:block;color:var(--kw-soft)}
 .kw-refresh{border:1px solid var(--kw-line);background:#fff;border-radius:18px;padding:6px 12px;cursor:pointer;font:inherit;flex:none}
-.kw-body{display:grid;grid-template-columns:220px minmax(0,1fr)}
-.kw-nav{position:sticky;top:57px;align-self:start;display:flex;flex-direction:column;gap:2px;padding:12px 10px;height:calc(100vh - 57px);box-sizing:border-box;border-right:1px solid var(--kw-line);background:#fff}
+.kw-menu{flex:none;width:40px;height:40px;margin-right:-8px;border:0;border-radius:50%;background:none;font-size:20px;line-height:1;cursor:pointer;color:var(--kw-ink)}
+.kw-menu:hover{background:var(--kw-chip)}
+/* The guide: a full-height rail under the top bar, as on YouTube; on watch pages it is hidden and the menu button opens it over the page. */
+.kw-body{display:grid;grid-template-columns:240px minmax(0,1fr)}
+.kw-col{min-width:0}
+.kw-nav{position:sticky;top:55px;align-self:start;display:flex;flex-direction:column;gap:2px;padding:12px 10px;height:calc(100vh - 55px);box-sizing:border-box;border-right:1px solid var(--kw-line);background:#fff;overflow-y:auto}
+#app[data-guide=closed] .kw-body,#app[data-view=video] .kw-body{grid-template-columns:minmax(0,1fr)}
+#app[data-guide=closed] .kw-nav{display:none}
+#app[data-view=video][data-guide=open] .kw-nav{position:fixed;left:0;top:55px;width:240px;z-index:6;box-shadow:4px 0 24px rgba(0,0,0,.18)}
 .kw-nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:10px;text-decoration:none;color:var(--kw-ink)}
 .kw-nav a[aria-current=page]{background:var(--kw-chip);font-weight:600}
 .kw-nav a:hover{background:var(--kw-chip)}
@@ -254,6 +261,7 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
   .kw-account .who{display:none}
   .kw-body{grid-template-columns:minmax(0,1fr)}
   .kw-nav{position:static;flex-direction:row;height:auto;overflow-x:auto;border-right:0;border-bottom:1px solid var(--kw-line);padding:6px 8px;gap:4px}
+  #app[data-view=video][data-guide=open] .kw-nav{position:static;width:auto;height:auto;box-shadow:none}
   .kw-nav a{flex:none;padding:6px 10px;white-space:nowrap}
   .kw-nav hr{display:none}
   .kw-main{padding:12px 12px 40px}
@@ -436,7 +444,7 @@ function route() {
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
-window.addEventListener('hashchange', () => { scrollNext = true; refresh(); });
+window.addEventListener('hashchange', () => { scrollNext = true; guideDefault = true; refresh(); });
 function link(path, attrs, ...children) {
   const href = hashOf(...path);
   return el('a', {href, ...attrs, onclick: e => {
@@ -451,21 +459,30 @@ async function navigate(path) {
   await refresh({keepStatus: true});
 }
 
-// ---------- layout: top bar (wordmark, search, account, Refresh), the guide on the left, status, then the page ----------
+// ---------- layout: top bar (menu, wordmark, search, account, Refresh), the guide on the left, then status and the page ----------
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search', 'aria-label': 'Search videos and channels'});
 const searchForm = el('form', {class: 'kw-search', role: 'search', onsubmit: e => { e.preventDefault(); if (searchBox.value.trim()) location.hash = hashOf('search', searchBox.value.trim()); }},
   searchBox, el('button', {type: 'submit', 'aria-label': 'Search'}, '⌕'));
 const who = el('div', {class: 'kw-account'});
-const nav = el('nav', {class: 'kw-nav', 'aria-label': 'Kitewatch'});
+const nav = el('nav', {class: 'kw-nav', id: 'guide', 'aria-label': 'Kitewatch'});
 const page = el('main', {class: 'kw-main', id: 'page'});
+// The menu button shows or hides the guide. Watch pages open without it, as YouTube's do; navigating closes it again there.
+const guideButton = el('button', {type: 'button', class: 'kw-menu', 'aria-label': 'Guide', 'aria-controls': 'guide', 'aria-expanded': 'true', 'data-action': 'guide',
+  onclick: () => setGuide(root.dataset.guide !== 'open', root.dataset.view, true)}, '☰');
+let guideDefault = true;
+function setGuide(open, view, chosen = false) {
+  root.dataset.guide = open ? 'open' : 'closed';
+  guideButton.setAttribute('aria-expanded', String(open));
+  if (chosen && view !== 'video') ui.railHidden = !open;
+}
 const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(
-  el('header', {class: 'kw-top'},
+  el('header', {class: 'kw-top'}, guideButton,
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
     searchForm, who, el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
-  status, el('div', {class: 'kw-body'}, nav, page), dialog);
+  el('div', {class: 'kw-body'}, nav, el('div', {class: 'kw-col'}, status, page)), dialog);
 const SECTION_OF = {channel: 'subscriptions', video: 'home', search: 'home', playlist: 'playlists'};
 function renderHeader(r) {
   const current = SECTION_OF[r.view] || r.view;
@@ -1082,6 +1099,7 @@ async function refresh({keepStatus = false} = {}) {
     if (r.view !== lastView) { ui.transcriptQuery = r.view === 'video' ? ui.transcriptQuery : null; ui.replyTo = null; if (r.view !== 'history') ui.range = null; lastView = r.view; }
     renderHeader(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'home';
+    if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden, r.view); }
     if (r.view !== 'search') searchBox.value = '';
     try { await (VIEWS[r.view] || showHome)(r); }
     catch (error) {
