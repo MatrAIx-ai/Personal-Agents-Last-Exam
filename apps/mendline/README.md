@@ -239,3 +239,10 @@ private content, provider imagery or customer profile was collected. Provider
 prices and policies do not establish Mendline prices or consent semantics.
 The contrast between sentimental repair, continued use and non-sentimental reuse
 motivates item-specific preference evidence; it is not model-difficulty evidence.
+
+The desktop browser now hides approval for an expired draft/held quote and asks
+for a new workshop quote. The server still rejects stale rendered actions. A
+21-check replay verifies expiry at the exact boundary, reload, and cancelled-job
+retention when a new intake receives assessment; see
+`evidence/mendline/browser-expiry-verification.json`. This does not establish
+mobile/keyboard coverage or full v1 acceptance.

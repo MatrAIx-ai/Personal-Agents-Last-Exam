@@ -37,3 +37,10 @@ mobile checks, and all rejected/expired-action browser variants remain pending.
 Original-part map buttons use the authorized attachment read operation and local
 PNG blobs. Text descriptions accompany every view. No SVG, remote image URL or
 filesystem path is accepted from a caller.
+
+The expanded desktop replay also cancels a pre-start repair, creates a new job for
+the same item, and checks that assessment targets the new job while the cancelled
+record is unchanged. It advances the clock exactly to quote expiry: an old page
+cannot approve, refreshed quote/approval actions are unavailable, an explanation
+is shown, and reload retains that state. See
+`evidence/mendline/browser-expiry-verification.json` for the 21-check run.

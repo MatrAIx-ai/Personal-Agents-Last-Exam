@@ -59,7 +59,11 @@ function render(){
   const ticket=section('4. Work authorization');
   if(j.ticket){const t=j.ticket;ticket.append(text(`${human(t.method)} · ${money(t.costs)} · ${human(t.status)}`),text(`Parts: ${t.part_ids.join(', ')} · Removed originals: ${human(t.disposition)}`),text(`Ticket revision ${t.revision}. Approval applies only to this exact scope.`));
     if(active){
-      if(['draft','held'].includes(t.status))ticket.append(button('Approve this work ticket',()=>write('ticket.approve',{job_id:j.id,ticket_revision:t.revision})));
+      if(['draft','held'].includes(t.status)){
+        const quoted=j.quotes.find(q=>q.id===t.quote_id);
+        if(quoted&&Date.parse(quoted.expires_at)<=Date.parse(clock))ticket.append(text('This quote has expired. Ask the workshop for a new quote before approving work.'));
+        else ticket.append(button('Approve this work ticket',()=>write('ticket.approve',{job_id:j.id,ticket_revision:t.revision})));
+      }
       if(['draft','held','approved'].includes(t.status)){const q=j.quotes.find(q=>q.id===t.quote_id);ticket.append(form('Change original-material instructions',[options('Disposition','disposition',q.dispositions.map(d=>[d,human(d)]),t.disposition)],'Amend ticket',a=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:a})),button('Hold work',()=>write('ticket.hold',{job_id:j.id,ticket_revision:t.revision})));}
     }
   }else ticket.append(text('No accepted quote yet.'));
