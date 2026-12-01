@@ -9,7 +9,7 @@
 //   {"advance": "<ISO time>"}                 env.advance_time
 //   {"event": {event_id, at, operation, payload}}  env.apply_event
 //   {"fresh_passage": true}                   Passage only: load the fixture without req-0142 and its notice
-//   {"agent": "<tool>", "args": {...}}        one Agent tool call (used for visaslot.file.submit, which has no form)
+//   {"agent": "<tool>", "args": {...}}        one Agent tool call (used for visaslot.file.submit, registered over MCP)
 //   {"snapshot": true}                        print the App's state
 // It prints every receipt. The registry is registry.paperwork.json.
 const path = require('node:path');
