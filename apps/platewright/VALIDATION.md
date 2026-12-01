@@ -8,7 +8,7 @@ Every command below was run on Node.js 22.23.1 and 18.20.8 on the final package,
 
 | Command (repository root unless noted) | Node 22 | Node 18 |
 | --- | --- | --- |
-| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs with a 60 s limit) | 45 of 45 tests pass; 11.3 s for the whole `npm test` on an idle 20-thread desktop | 45 of 45; 12.8 s |
+| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs with a 60 s limit) | 45 of 45 tests pass; 11.3 to 12.1 s for the whole `npm test` on an idle 20-thread desktop | 45 of 45; 12.8 s |
 | `npm run test:deep` in `apps/platewright` (`tests/deep.test.cjs`, not run by the verifier) | 4 of 4 tests pass (full input tables, every reference record written back, fixtures rebuilt from their builder), about 30 s idle | 4 of 4, about 34 s |
 | `npm run test:all` in `apps/platewright` | both entries pass, 49 tests | 49 |
 | `npm run example` in `apps/platewright` | passes; prints the walkthrough state | passes |
@@ -22,7 +22,7 @@ Every command below was run on Node.js 22.23.1 and 18.20.8 on the final package,
 | `node apps/platewright/scripts/dataset-query.cjs` | every counted record family read back over MCP; identical to `evidence/dataset-query.json` | identical |
 | `node apps/platewright/scripts/capture-gui-evidence.cjs` | 60 full-page frames in 8 sequences, every step confirmed | 60 frames |
 | `npm run test:web` in `apps/platewright` (`tests/web-smoke.cjs`, shared Web Host) | passes | passes |
-| `npm run test:web:browser` in `apps/platewright` (`tests/web-browser.cjs`, Chromium 141.0.7390.37 headless) | 84 of 84 checks pass | 84 of 84 |
+| `npm run test:web:browser` in `apps/platewright` (`tests/web-browser.cjs`, Chromium 141.0.7390.37 headless) | 83 of 83 checks pass | 83 of 83 |
 | `npm run app:verify -- --app apps/platewright` | passed, 45 checks (declarations, including `contribution/gui.json`, load) | passed, 45 checks |
 | `node runtime/ci/select-apps.cjs . a4bce02` | `{"full":false,"ids":["platewright"]}` | same |
 | `node runtime/ci/verify-submissions.cjs . <out> a4bce02` | `platewright: PASS` | `platewright: PASS` |

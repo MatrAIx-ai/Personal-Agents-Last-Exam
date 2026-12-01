@@ -38,7 +38,7 @@ Verdicts: passed / not run / N/A (with reason) / gap. GUI, MCP and business-test
 node apps/platewright/scripts/capture-gui-evidence.cjs --zopfli
 ```
 
-It starts the Host on a fresh run, clicks and types through the page in Chromium, confirms each write with an independent Agent MCP connection to the same run, reloads, applies one Infra event, checks every frame's visible text for record IDs, ISO dates, vocabulary keys and missing values before taking it, and fails on any JavaScript error. Each step also exists as an assertion in `tests/web-browser.cjs` (84 checks). Reproducible: the actions, records, versions and observed texts in `sequences.json` and `sequences.md` (apart from the Node version named in the header). Not reproducible byte for byte: the JPEGs (font rendering and anti-aliasing differ between machines and Chromium builds).
+It starts the Host on a fresh run, clicks and types through the page in Chromium, confirms each write with an independent Agent MCP connection to the same run, reloads, applies one Infra event, checks every frame's visible text for record IDs, ISO dates, vocabulary keys and missing values before taking it, and fails on any JavaScript error. Each step also exists as an assertion in `tests/web-browser.cjs` (83 checks). Reproducible: the actions, records, versions and observed texts in `sequences.json` and `sequences.md` (apart from the Node version named in the header). Not reproducible byte for byte: the JPEGs (font rendering and anti-aliasing differ between machines and Chromium builds).
 
 ## Reference-product comparison
 
