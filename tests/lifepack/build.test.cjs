@@ -168,3 +168,49 @@ test('source lock rejects symlinks and placeholder revisions', (t) => {
   assert.throws(() => sourceHash(root, ['link']), /symlinks are not supported/);
   assert.throws(() => verifyDependencies(root, { dependencies: [{ id: 'lifepack-harbor-steps', revision: 'the commit' }] }), /exact source commit/);
 });
+
+test('an event can bring the contents of a file it adds', (t) => {
+  const { root, task, out } = fixture(t);
+  const at = '2026-11-18T11:00:00-08:00';
+  const record = { id: 'file-event-memo', account_id: 'files-kai', created_at: at, updated_at: at, history: [{ at, action: 'uploaded' }],
+    name: 'Notice memo.txt', parent_id: 'folder-hr', kind: 'file', trashed: false, versions: [{ number: 1, asset_id: 'event-memo', at, source: 'Shared by HR' }] };
+  fs.writeFileSync(path.join(task, 'context/events/memo.json'), JSON.stringify({ event_id: 'evt-memo', at, operation: 'files.upsert', payload: record }, null, 2));
+  fs.mkdirSync(path.join(task, 'context/events/memo'), { recursive: true });
+  fs.writeFileSync(path.join(task, 'context/events/memo/event-memo.txt'), 'Notice may be given in writing to People Team.\n');
+  const counts = read(path.join(task, 'environment/workspace/files/dataset.json')).expected_counts;
+  write(path.join(task, 'context/events/memo.assets.json'), { schema: 'pale.event-assets/0.1', expected_counts: { records: counts.records + 1, assets: counts.assets + 1 },
+    assets: [{ asset_id: 'event-memo', object_id: 'file-event-memo', object_type: 'file', mime_type: 'text/plain', file: 'events/memo/event-memo.txt' }] });
+  const timeline = path.join(task, 'context/timeline.yaml');
+  fs.writeFileSync(timeline, fs.readFileSync(timeline, 'utf8').replace('    payload: events/elena-2026-11-18.json\n',
+    `    payload: events/elena-2026-11-18.json\n  - id: memo\n    at: ${at}\n    app: files\n    payload: events/memo.json\n    assets: events/memo.assets.json\n`));
+  refresh(root);
+
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const step = read(path.join(out, 'steps/s2/workdir/.pale-step.json'));
+  const memo = step.events.find((e) => e.id === 'memo');
+  assert.equal(memo.assets.items[0].asset_id, 'event-memo');
+  assert.equal(Buffer.from(memo.assets.items[0].base64, 'base64').toString('utf8'), 'Notice may be given in writing to People Team.\n');
+  assert.equal(read(path.join(out, 'steps/s1/workdir/.pale-step.json')).events.length, 0);
+
+  // The session opens with the event applied, and the App holds the file and its contents.
+  const run = spawnSync(process.execPath, [path.join(repo, 'scripts/lifepack/local-run.cjs'), out, '--agent', 'nop', '--keep'], { encoding: 'utf8' });
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  const kept = run.stdout.match(/^kept: (.+)$/m)[1];
+  t.after(() => fs.rmSync(kept, { recursive: true, force: true }));
+  const files = read(path.join(kept, 'collect/state.json')).apps.files;
+  assert.ok(files.data.files.some((f) => f.id === 'file-event-memo'));
+  assert.ok(files.resources.bundle.catalog.assets.some((a) => a.asset_id === 'event-memo'));
+});
+
+test('a malformed event assets file fails explicitly', (t) => {
+  const { root, task, out } = fixture(t);
+  write(path.join(task, 'context/events/bad.assets.json'), { schema: 'pale.event-assets/0.1', assets: [] });
+  const timeline = path.join(task, 'context/timeline.yaml');
+  fs.writeFileSync(timeline, fs.readFileSync(timeline, 'utf8').replace('    payload: events/elena-2026-11-18.json\n', '    payload: events/elena-2026-11-18.json\n    assets: events/bad.assets.json\n'));
+  refresh(root);
+  const result = build(task, out);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /expected_counts/);
+  assert.match(result.stderr, /lists no assets/);
+});
