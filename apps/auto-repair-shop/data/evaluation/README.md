@@ -70,11 +70,22 @@ node dev/generate-evaluation.cjs --as-of 2026-06-30T18:00:00-04:00 --account ars
 
 The result is the same replay stopped at that time: exactly the records dated up to it, with the IDs they have in the full file, the orders that were in flight as they then stood, and the drop-off calendar of the following four weeks. Load it with `virtual_now` set to the same time. `examples/evaluation-history.cjs` loads one such cut on the public runtime, and `tests/suite-evaluation.cjs` checks three cut-off dates for each account.
 
+## Entry times: moments with something to act on
+
+One customer has a vehicle in the shop on a few dozen days in two years: counted at noon on each of the 730 days, 30 for `ars-amara`, 26 for `ars-marisol` and 9 for `ars-henrik`. Most cut-off times therefore find an account with its history and nothing open, and a Task then brings its own events (an arrival, an estimate). For a Task that wants to start with something already waiting, `index.json` lists ten entry times under `entry_times`, each with the account, the time, what waits in one sentence, and what the account holds at that time: the repair orders not yet released with their line states and what is owed, booked appointments, and the counts of past orders, notices and receipts.
+
+```sh
+node dev/generate-evaluation.cjs --as-of 2025-05-19T12:25:00-04:00 --account ars-marisol --out <file>
+```
+
+gives `ars-marisol` in the middle of a collision repair: the first estimate authorized and in work, a supplement of two lines found with the bumper off, and its coverage pending. The table of all ten is in [coverage.md](coverage.md), "When an account has something to act on". What each holds is computed from the replay, not written by hand, and `tests/suite-evaluation.cjs` checks it.
+
 ## How it was made
 
 `dev/generate-evaluation.cjs` writes every file from `dev/evaluation-history.cjs`; `--check` fails if a file differs from what it writes. There is no random input.
 
-- Hand-authored: the three customers, their vehicles, and for each visit what was wrong, which catalog items or what body work the shop quoted, what a payer answered, what the customer decided and when each step happened. Visits fall on every weekday the shop takes vehicles in.
+- Hand-authored: the three customers, their vehicles, and for each visit what was wrong, which catalog items or what body work the shop quoted, what a payer answered, what the customer decided and when each step happened. Visits fall on every weekday the shop takes vehicles in; a vehicle on an appointment comes at its drop-off time and one without comes at any time of day.
+- Recorded to the second: a step is authored to the minute, and the replay records it up to about five minutes later, to the second, keeping the order of the steps (`dev/replay.cjs`, `natural`; the offset is fixed by the step's own content, so there is still no random input). Times a person sets (a drop-off time, an expiry, a promised or pickup time) stay round. The six events of repair order `ro-2041` keep the round instants of the approved proposal's examples.
 - Priced, not written: a line names a catalog item, or hours of body labor, or a reference price. `dev/prices.cjs` prices it from the shop's list in force on the day the estimate is issued. The four lists of the window differ by the change of the two published indexes in [anchor/](anchor/README.md), so the same oil service costs $60.80 in January 2025 and $66.00 in December 2026. An amount that follows from others is computed when the history is replayed: an insurer paying a line in full or all but the deductible, a payer remitting what it still owes, a refund of the customer's credit.
 - The drop-off calendar (`dev/replay.cjs`): each kind of work has its own times of day and places. The places other customers hold are fixed by each slot's own ID, how many days ahead a place is taken included, so a slot fills as its day comes closer and there is no cycle over the calendar. A visit in the history books a time that was still free on the day it was booked.
 - Produced by the App: every repair order, estimate, coverage record, invoice, ledger entry, notice and receipt. A history is replayed in time order: the customer's actions are tool calls and everything else (an arrival, an estimate, a payer's answer, work, a remittance, a release) is an Infra event, validated after every step. No such record is written by hand, so each file is a state the App itself reaches, with the receipts and notices it would have issued.
@@ -89,6 +100,8 @@ The generator refuses a history in which the shop acts outside its business hour
 - Records the App numbers itself (appointments, coverage records, ledger entries, notices, receipts) are numbered per account, so `rcp-00005` exists in each file and means a different receipt in each. An account never sees another account's records.
 
 ## Limits
+
+- The history is denser in special cases than three ordinary customers would be, on purpose: it is evaluation data and each rule of the App should occur in it. Of the 42 repair orders, 28 have no payer, warranty request, supplement, storage, restocking fee or other collector; the report counts the rest under "What the visits contain".
 
 - This is a corpus to select from, not one customer's pre-session history. A Task picks an account and a cut-off, and counts the dates of what it selects. Records dated after a Task's first session are not history for that Task; they can be staged as events or left out.
 - One shop sees one customer a few times a year. The report lists the stretches of two weeks and more in which none of the three accounts has a record; no visit was added to close one.

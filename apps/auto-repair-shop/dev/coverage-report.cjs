@@ -69,11 +69,48 @@ function report() {
   const scheduledDates = new Set();
   // Counted for the section on variation: when repair orders were opened, what lines cost, and the calendar ahead.
   const openedOn = Object.fromEntries(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].map(d => [d, 0])), amounts = [], ahead = new Map();
+  // What the visits contain, and on how many days of the window an account has a vehicle in the shop.
+  const contents = {repair_orders: 0, with_a_third_party_payer: 0, with_a_shop_warranty_request: 0, with_a_declined_line: 0, with_a_supplement: 0, with_storage_charged: 0,
+    with_a_restocking_fee: 0, collected_by_another_person: 0, diagnosis_visits: 0, with_none_of_these: 0,
+    appointments: {booked_in_all: 0, kept: 0, moved: 0, cancelled: 0, missed: 0}, repair_orders_that_arrived_on_an_appointment: 0};
+  const inShop = {}, openedAt = {};
   for (const entry of index.files) {
     const text = fs.readFileSync(path.join(DIR, entry.file), 'utf8'), data = JSON.parse(text);
     const count = plugin.records(data).length;
     records += count;
-    for (const order of data.orders) openedOn[time.local(order.opened_at, zone).weekday]++;
+    for (const order of data.orders) {
+      const at = time.local(order.opened_at, zone), hour = at.time.slice(0, 2) + ':00';
+      openedOn[at.weekday]++;
+      openedAt[hour] = (openedAt[hour] || 0) + 1;
+    }
+    for (const o of data.orders) {
+      const estimates = data.estimates.filter(e => e.order_id === o.id), coverage = data.coverage.filter(c => c.order_id === o.id);
+      const marks = {
+        with_a_third_party_payer: coverage.some(c => c.payer.kind !== 'shop_warranty'), with_a_shop_warranty_request: coverage.some(c => c.payer.kind === 'shop_warranty'),
+        with_a_supplement: estimates.some(e => e.kind !== 'initial'), with_storage_charged: data.ledger_entries.some(e => e.order_id === o.id && e.kind === 'storage'),
+        with_a_restocking_fee: o.fees.length > 0, collected_by_another_person: Boolean(o.released_to) && o.released_to !== 'account_holder'};
+      contents.repair_orders++;
+      for (const [key, yes] of Object.entries(marks)) if (yes) contents[key]++;
+      if (!Object.values(marks).some(Boolean)) contents.with_none_of_these++;
+      if (estimates.some(e => e.lines.some(l => l.state === 'declined'))) contents.with_a_declined_line++;
+      if ((data.service_types.find(s => s.id === o.service_type_id) || {}).diagnostic) contents.diagnosis_visits++;
+      if (o.appointment_id) contents.repair_orders_that_arrived_on_an_appointment++;
+    }
+    for (const a of data.appointments) {
+      contents.appointments.booked_in_all++;
+      if (a.status === 'checked_in') contents.appointments.kept++;
+      if (a.status === 'cancelled') contents.appointments.cancelled++;
+      if (a.status === 'no_show') contents.appointments.missed++;
+      if (a.history.length) contents.appointments.moved++;
+    }
+    // Days of the window on which, at noon at the shop, a repair order of this account is not yet released.
+    let days = 0, open = 0;
+    for (let day = from; day <= to; day = time.addDays(day, 1)) {
+      days++;
+      const noon = Date.parse(day + 'T17:00:00Z');
+      if (data.orders.some(o => Date.parse(o.opened_at) <= noon && (!o.released_at || Date.parse(o.released_at) > noon))) open++;
+    }
+    inShop[entry.account_id] = {days_with_a_vehicle_in_the_shop: open, days_in_window: days};
     for (const estimate of data.estimates) for (const line of estimate.lines) amounts.push(line.amount_cents);
     for (const slot of data.slots) if (Date.parse(slot.start) > Date.parse(index.taken_at)) ahead.set(slot.id, slot);
     files.push({file: 'data/evaluation/' + entry.file, account_id: entry.account_id, sha256: sha256(text), records: count});
@@ -125,8 +162,12 @@ function report() {
   const repeated = [...tally(amounts).entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
   const calendar = [...ahead.values()].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   const categories = [...new Set(calendar.map(s => s.category))].sort();
+  // Recorded instants: how many fall on a whole minute and on a five-minute mark.
+  const seconds = counted.filter(f => f.timestamp.slice(17, 19) === '00').length, fiveMinute = counted.filter(f => Number(f.timestamp.slice(14, 16)) % 5 === 0).length;
   const variation = {
+    recorded_instants: {counted: counted.length, on_a_whole_minute: seconds, on_a_five_minute_mark: fiveMinute},
     repair_orders_opened_by_weekday: openedOn,
+    repair_orders_opened_by_hour: Object.fromEntries(Object.entries(openedAt).sort()),
     line_amounts: {lines: amounts.length, distinct_amounts: repeated.length, whole_dollars: amounts.filter(a => a % 100 === 0).length,
       multiples_of_five_dollars: amounts.filter(a => a % 500 === 0).length, most_repeated: repeated.slice(0, 5).map(([amount_cents, lines]) => ({amount_cents, lines}))},
     calendar_ahead: {slots: calendar.length, days: new Set(calendar.map(s => time.localDate(s.start, zone))).size,
@@ -164,7 +205,7 @@ function report() {
       scheduled_values_not_counted: scheduled, scheduled_distinct_dates: scheduledDates.size
     },
     by_account: group('account'), by_source: group('source'), by_actor: group('actor'), by_field: group('field'),
-    by_month: months, by_weekday: weekdays, gaps_of_14_days_or_more: gaps, variation, price_anchor, unreadable, dates, facts
+    by_month: months, by_weekday: weekdays, gaps_of_14_days_or_more: gaps, variation, contents, in_the_shop: inShop, entry_times: index.entry_times, price_anchor, unreadable, dates, facts
   };
 }
 
@@ -239,6 +280,11 @@ function markdown(r) {
       ['reference', '', r.price_anchor.reference.month, r.price_anchor.reference.service_index.toFixed(3), r.price_anchor.reference.parts_index.toFixed(3), usd(r.price_anchor.reference.labor_rate_cents)]]), '',
     '## Variation', '',
     'Counts a reader would make to see whether the records look generated.', '',
+    '- Recorded times: of ' + r.variation.recorded_instants.counted + ' dated facts, ' + r.variation.recorded_instants.on_a_whole_minute + ' fall on a whole minute and ' + r.variation.recorded_instants.on_a_five_minute_mark
+      + ' on a five-minute mark; chance alone gives about one in sixty and one in five. A history is authored to the minute; each step is then recorded up to about five minutes later, to the second (`dev/replay.cjs`, `natural`). '
+      + 'The six events of repair order `ro-2041` keep the round instants of the approved proposal\'s examples. Times that are set by people (a drop-off time, an expiry, a promised or pickup time) are round on purpose.',
+    '- Repair orders opened, by hour of the day at the shop: ' + Object.entries(r.variation.repair_orders_opened_by_hour).map(([h, n]) => h + ' ' + n).join(', ')
+      + '. A vehicle on an appointment comes at its drop-off time, most often the first of the day; one that comes without an appointment comes at any time.',
     '- Repair orders opened, by weekday: ' + Object.entries(r.variation.repair_orders_opened_by_weekday).map(([d, n]) => d + ' ' + n).join(', ') + '. The shop takes vehicles in from Monday to Friday.',
     '- Estimate lines: ' + r.variation.line_amounts.lines + ', with ' + r.variation.line_amounts.distinct_amounts + ' distinct amounts; ' + r.variation.line_amounts.whole_dollars + ' are whole dollars and '
       + r.variation.line_amounts.multiples_of_five_dollars + ' are multiples of five dollars. The amounts that repeat most are catalog items quoted more than once from the same list: '
@@ -249,6 +295,26 @@ function markdown(r) {
     ...table(['Category', 'Slots', 'Times of day', 'Slots by places', 'Slots by free places', 'Free places of the first twelve slots'], [':---', '---:', ':---', ':---', ':---', ':---'],
       Object.entries(r.variation.calendar_ahead.by_category).map(([category, c]) => [category, c.slots, c.times_of_day.join(', '),
         Object.entries(c.places).map(([k, n]) => n + ' with ' + k).join(', '), Object.entries(c.free_places).map(([k, n]) => n + ' with ' + k).join(', '), c.first_twelve_free.join(' ')])), '',
+    '## What the visits contain', '',
+    'The history is denser in special cases than three ordinary customers would be, on purpose: it is evaluation data, and each rule of the App should occur in it. Counted from the files:', '',
+    ...table(['Of ' + r.contents.repair_orders + ' repair orders', ''], [':---', '---:'], [
+      ['with an insurer or a service contract paying part', r.contents.with_a_third_party_payer], ['with a request under the shop\'s repair warranty', r.contents.with_a_shop_warranty_request],
+      ['with a supplement found during the repair', r.contents.with_a_supplement], ['with storage charged', r.contents.with_storage_charged], ['with a restocking fee', r.contents.with_a_restocking_fee],
+      ['collected by another person than the account holder', r.contents.collected_by_another_person], ['with none of the above', r.contents.with_none_of_these],
+      ['diagnosis visits (they carry the diagnostic fee)', r.contents.diagnosis_visits], ['with at least one line the customer declined', r.contents.with_a_declined_line],
+      ['that arrived on a booked appointment', r.contents.repair_orders_that_arrived_on_an_appointment]]), '',
+    'Appointments: ' + r.contents.appointments.booked_in_all + ' booked in all, ' + r.contents.appointments.kept + ' kept, ' + r.contents.appointments.moved + ' moved to another time, '
+      + r.contents.appointments.cancelled + ' cancelled, ' + r.contents.appointments.missed + ' missed; one is booked for after the window.', '',
+    '## When an account has something to act on', '',
+    'A customer has a vehicle in the shop on few days. Counted at noon on each of the ' + Object.values(r.in_the_shop)[0].days_in_window + ' days of the window, a repair order that is not yet released exists on '
+      + Object.entries(r.in_the_shop).map(([id, v]) => v.days_with_a_vehicle_in_the_shop + ' days for `' + id + '`').join(', ') + '. Most cut-off times therefore find an account with its history and nothing open; '
+      + 'a Task then brings its own events (an arrival, an estimate). The times below are moments at which something already waits for the customer. Each is the account as it stood then, '
+      + 'made with `node dev/generate-evaluation.cjs --as-of <time> --account <account>`; what it holds is computed from that replay and checked by `tests/suite-evaluation.cjs`.', '',
+    ...table(['Account', 'As of', 'What waits', 'Repair orders not released', 'Booked appointment'], [':---', ':---', ':---', ':---', ':---'], r.entry_times.map(e => ['`' + e.account_id + '`', '`' + e.at + '`', e.about,
+      e.repair_orders.map(o => '`' + o.id + '` ' + o.state + ': ' + Object.entries(o.lines).filter(([, n]) => n).map(([s, n]) => n + ' ' + s.replace('_', ' ')).join(', ')
+        + (o.coverage_pending ? '; ' + o.coverage_pending + ' payer answers pending' : '') + (o.state === 'open' ? '' : '; customer owes ' + usd(o.customer_due_cents))
+        + (o.payer_outstanding_cents ? '; a payer still owes ' + usd(o.payer_outstanding_cents) : '') + (o.storage_accrued_cents ? '; storage accrued ' + usd(o.storage_accrued_cents) : '')).join('<br>') || 'none',
+      e.booked_appointments.map(a => 'for `' + a.slot_start + '`').join('<br>') || (e.missed_appointments ? 'none; one was missed' : 'none')])), '',
     '## Files', '',
     ...table(['File', 'Account', 'Records', 'SHA-256'], [':---', ':---', '---:', ':---'], r.files.map(f => ['`' + f.file + '`', '`' + f.account_id + '`', f.records, '`' + f.sha256 + '`'])), '',
     '## Representative records', '',

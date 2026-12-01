@@ -27,6 +27,7 @@ const T = name => APP + '.' + name;
 const B = 'body[data-app=' + APP + ']';
 const STYLE = `
 ${B}{--accent:#1f5a96;--soft:#eef4fb;--good:#1d7a4d;--bad:#a23a2f;--hold:#8a6410;background:#f4f6f9}
+${B} .tag,${B} .kicker,${B} .record-subtitle,${B} small,${B} .field small,${B} .form-error{font-size:12px}
 ${B} .app-shell{display:block;min-height:100vh}
 ${B} .app-main{background:transparent}
 ${B} .sidebar{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:14px 28px;padding:22px max(24px,calc((100vw - 980px)/2 + 24px)) 0;background:#fff;border-right:0;border-bottom:1px solid var(--line)}
@@ -36,8 +37,8 @@ ${B} .brand h1{font-size:24px}
 ${B} .shop-lines{font-size:12px;color:var(--muted);margin-top:3px}
 ${B} .sidebar-foot{display:block;margin:0 0 0 auto;padding:0;border:0;text-align:right}
 ${B} .sidebar-foot strong{font-size:13px;display:block}
-${B} .sidebar-foot small{font-size:11px;display:block}
-${B} .sidebar-foot button{margin-top:6px;padding:3px 9px;font-size:11px;color:var(--muted)}
+${B} .sidebar-foot small{font-size:12px;display:block}
+${B} .sidebar-foot button{margin-top:6px;padding:3px 9px;font-size:12px;color:var(--muted)}
 ${B} .sidebar nav{flex-direction:row;flex-basis:100%;gap:2px;order:3}
 ${B} .sidebar nav button{border-radius:8px 8px 0 0;padding:11px 18px;border-bottom:3px solid transparent;font-size:13px}
 ${B} .sidebar nav button[aria-current=page]{background:transparent;border-bottom-color:var(--accent)}
@@ -47,9 +48,10 @@ ${B} .workspace{display:block;min-height:0;max-width:980px;margin:0 auto;padding
 ${B} .collection,${B} .detail{border:0;background:transparent}
 ${B} #records{display:flex;flex-wrap:wrap;gap:10px;max-height:none;overflow:visible}
 ${B} #records .kicker{flex-basis:100%;margin:0}
-${B} .record{flex:1 1 230px;border:1px solid var(--line);border-radius:10px;padding:12px 15px;background:#fff}
+${B} .record{flex:1 1 230px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px 15px;background:#fff}
 ${B} .record[aria-pressed=true]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-${B} .record .state{display:block;font-size:11px;margin-top:6px;color:var(--accent);font-weight:600}
+${B} .record .state{display:block;font-size:12px;margin-top:6px;color:var(--accent);font-weight:600}
+${B} .record .due{display:block;font-size:12px;margin-top:2px;color:#48556a}
 ${B} .detail article{padding:0;max-width:none;margin:22px 0 0}
 ${B} .detail article>h2{font-size:22px}
 ${B} .lead{margin-top:6px;font-size:14px;color:#48556a;max-width:760px}
@@ -65,10 +67,24 @@ ${B} .panel.bad{border-color:#f0cdc6;background:#fff5f3}
 ${B} .panel.bad>strong{color:var(--bad)}
 ${B} .panel.hold{border-color:#ecdcae;background:#fffaf0}
 ${B} .due{display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap}
-${B} .due small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+${B} .due small{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 ${B} .due .amount{font-size:28px;font-weight:700;letter-spacing:-.02em}
 ${B} .due p{flex-basis:100%;margin:0;font-size:13px;color:#48556a}
 ${B} .due button{padding:11px 22px}
+${B} .now{margin-top:16px;padding:18px 22px;border:1px solid var(--line);border-radius:12px;background:#fff}
+${B} .now-head{display:flex;gap:24px;align-items:flex-start;justify-content:space-between}
+${B} .now-what{min-width:0}
+${B} .now-what>strong{display:block;font-size:20px;letter-spacing:-.01em}
+${B} .now-what>p{margin-top:4px;font-size:14px;color:#48556a}
+${B} .now-when{flex:0 0 auto;text-align:right}
+${B} .now-when>span{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#7a8596}
+${B} .now-when>strong{display:block;margin-top:2px;font-size:20px;letter-spacing:-.01em}
+${B} .now-when.none>strong{font-size:14px;font-weight:500;color:#7a8596}
+${B} .now .actions{margin-top:12px}
+${B} .stages{display:flex;list-style:none;margin:16px 0 0;padding:0;gap:6px}
+${B} .stages li{flex:1 1 0;min-width:0;padding-top:9px;border-top:4px solid #dfe5ee;font-size:12px;color:#7a8596}
+${B} .stages li[data-stage=done]{border-top-color:var(--accent);color:#253144}
+${B} .stages li[data-stage=current]{border-top-color:var(--hold);color:#253144;font-weight:650}
 ${B} .doc{margin-top:16px;padding:30px 34px 34px;border:1px solid var(--line);border-radius:12px;background:#fff}
 ${B} .doc-head{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 ${B} .doc-head h3{font-size:18px}
@@ -76,7 +92,7 @@ ${B} .doc-head p{font-size:12px;color:#48556a}
 ${B} .doc-title{text-align:right}
 ${B} .doc-title strong{display:block;font-size:22px;letter-spacing:.06em;color:var(--accent)}
 ${B} .parties{display:grid;grid-template-columns:1fr 1fr;gap:16px 32px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-size:12px}
-${B} .parties h4,${B} .doc h4{margin:0 0 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+${B} .parties h4,${B} .doc h4{margin:0 0 4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 ${B} .parties p{color:#253144}
 ${B} .tags{margin:16px 0 0}
 ${B} .tag.good{background:#e6f4ec;color:var(--good)}
@@ -88,8 +104,8 @@ ${B} .revision>p{margin-top:4px;font-size:12px;color:#48556a}
 ${B} .rows{margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 ${B} .row{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px 104px;gap:0 14px;padding:11px 16px;border-top:1px solid #f1f3f7;font-size:13px;align-items:start}
 ${B} .row:first-child{border-top:0}
-${B} .row.head{background:#f3f6fa;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#5d6a7e;font-weight:650}
-${B} .row.group{background:#fafbfd;font-size:11px;font-weight:650;color:#48556a;grid-template-columns:1fr}
+${B} .row.head{background:#f3f6fa;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5d6a7e;font-weight:650}
+${B} .row.group{background:#fafbfd;font-size:12px;font-weight:650;color:#48556a;grid-template-columns:1fr}
 ${B} .row .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 ${B} .row .price{font-weight:600}
 ${B} .row .what>strong{display:block;font-weight:600}
@@ -106,7 +122,7 @@ ${B} .totals>div>span:last-child{font-variant-numeric:tabular-nums;white-space:n
 ${B} .totals .sum{font-weight:650;border-top:1px solid #cfd6e1}
 ${B} .totals .grand{font-weight:700;font-size:15px;border-bottom:0;border-top:2px solid #253144}
 ${B} .totals .sub{color:#5d6a7e;font-size:12px}
-${B} .doc .note{margin-top:22px;font-size:11px;color:#5d6a7e}
+${B} .doc .note{margin-top:22px;font-size:12px;color:#5d6a7e}
 ${B} .history{margin-top:10px;font-size:12px}
 ${B} .history>div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;padding:8px 0;border-top:1px solid #f1f3f7}
 ${B} .history time{color:var(--muted)}
@@ -125,9 +141,9 @@ ${B} .choices.days{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 ${B} .choices.times{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 ${B} .choice{text-align:left;padding:10px 12px;border-radius:10px}
 ${B} .choice>strong{display:block;font-size:13px}
-${B} .choice>span{display:block;font-size:11px;color:#5d6a7e;margin-top:2px}
+${B} .choice>span{display:block;font-size:12px;color:#5d6a7e;margin-top:2px}
 ${B} .choice[aria-pressed=true]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-${B} .week{margin:10px 0 4px;font-size:11px;color:var(--muted)}
+${B} .week{margin:10px 0 4px;font-size:12px;color:var(--muted)}
 ${B} .field input,${B} .field select,${B} .field textarea{border:1px solid #cfd6e1;border-radius:8px;padding:9px 11px;background:#fff;width:100%;box-sizing:border-box}
 ${B} .field textarea{min-height:76px}
 ${B} .radio{display:flex;gap:8px;flex-wrap:wrap}
@@ -162,6 +178,11 @@ ${B} .totals{width:100%}
 ${B} .history>div,${B} .history.money>div,${B} .facts>div{grid-template-columns:1fr;gap:2px}
 ${B} .history .num{text-align:left}
 ${B} .due button{flex:1 1 100%}
+${B} .stages{flex-wrap:wrap}
+${B} .stages li{flex:1 1 30%}
+${B} .now-head{flex-direction:column;gap:12px}
+${B} .now-when{text-align:left}
+${B} .now-what>strong,${B} .now-when>strong{font-size:18px}
 ${B} .card{padding:16px}
 ${B} .choices{grid-template-columns:1fr}
 ${B} .choices.days{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -339,6 +360,11 @@ function vehicleState(ui, vehicle) {
   if (ui.section === 'ledger') return orders.length ? orders.map(o => o.customer_due_cents ? 'You owe ' + money(o.customer_due_cents) : 'Nothing to pay now').join(' · ') : 'No invoice';
   return orders.length ? orders.map(o => o.status_reasons.map(r => REASONS[r] || capital(words(r))).join(', ') || ORDER_STATE[o.state]).join(' · ') : 'Not in the shop';
 }
+// The time that matters for a vehicle in the shop: since when it is ready, or the time the shop has promised.
+function vehicleTime(ui, vehicle) {
+  if (ui.section === 'appointments') return null;
+  return ordersFor(ui, vehicle).map(o => o.state === 'ready' ? 'Ready since ' + when(o.ready_at) : o.promise_time ? 'Promised for ' + when(o.promise_time) : null).filter(Boolean).join(' · ') || null;
+}
 function renderList(shown, ui) {
   const fragment = document.createDocumentFragment();
   fragment.append(el('span', {class: 'kicker'}, 'Your vehicles'));
@@ -346,7 +372,7 @@ function renderList(shown, ui) {
     fragment.append(ui.record(vehicle,
       el('span', {class: 'record-title'}, vehicleName(vehicle)),
       el('span', {class: 'record-subtitle'}, vehicle.color + ' · plate ' + vehicle.plate + ' · ' + vehicle.mileage.toLocaleString('en-US') + ' miles'),
-      el('span', {class: 'state'}, vehicleState(ui, vehicle))));
+      el('span', {class: 'state'}, vehicleState(ui, vehicle)), vehicleTime(ui, vehicle) ? el('span', {class: 'due'}, vehicleTime(ui, vehicle)) : null));
   }
   if (!shown.length) fragment.append(el('div', {class: 'empty'}, el('h3', {}, 'No vehicle on file'), el('p', {}, 'Ask the shop to add your vehicle to this account.')));
   return fragment;
@@ -442,6 +468,42 @@ function estimateBox(ui, vehicle, order, estimate, lines) {
     estimate.note ? el('p', {}, 'From the shop: ' + estimate.note) : null,
     el('div', {class: 'rows', role: 'table', 'aria-label': title}, ...rows));
 }
+// Where a repair stands, as a customer follows it: the one thing that matters now, the time the
+// shop has promised (or since when the car is ready), and six stages.
+const STAGES = ['Checked in', 'Estimate', 'Your answer', 'Repair', 'Ready for pickup', 'Collected'];
+function standing(ui, order, estimates, live, m) {
+  const count = state => live.filter(l => l.state === state).length, waiting = count('pending'), held = count('held');
+  const working = count('authorized') + count('in_progress');
+  let current, title, text, action = null;
+  if (order.state === 'ready') {
+    current = 4;
+    title = 'Ready for pickup';
+    text = m.customer_due_cents ? 'You owe ' + money(m.customer_due_cents) + '. The vehicle is released once it is paid.' : 'Nothing is owed. The vehicle can be collected.';
+    action = 'Invoice & payment';
+  } else if (!estimates.length) {
+    current = 1;
+    title = 'Waiting for the shop\u2019s estimate';
+    text = 'Your vehicle is checked in. Nothing is charged and no work starts before you have seen and answered the estimate.';
+  } else if (waiting || held) {
+    current = 2;
+    title = waiting ? plural(waiting, 'line') + (waiting === 1 ? ' waits' : ' wait') + ' for your answer' : plural(held, 'line') + (held === 1 ? ' is' : ' are') + ' on hold';
+    const asked = estimates.filter(e => !e.superseded && e.respond_by).map(e => e.respond_by).sort()[0];
+    text = (asked ? 'The shop asks for your answer by ' + when(asked) + '. ' : '') + (working ? 'The lines you have authorized go ahead meanwhile.' : 'No work starts on a line until you authorize it.');
+  } else {
+    current = 3;
+    title = working ? (count('in_progress') ? 'Repair in progress' : 'Authorized, waiting for the shop to start') : count('completed') ? 'Work completed' : 'Nothing is authorized';
+    text = working || count('completed') ? 'Every line has your answer. The shop tells you here when the vehicle is ready.' : 'Every line is declined. The shop will close the visit and invoice what is due.';
+  }
+  const go = action && el('button', {type: 'button', class: 'primary', 'data-go': 'ledger'}, 'Go to ' + action);
+  if (go) go.addEventListener('click', () => ui.navigate('ledger').catch(ui.error));
+  const key = order.state === 'ready' ? ['Ready since', when(order.ready_at)] : ['Promised for', order.promise_time ? when(order.promise_time) : 'No time promised yet'];
+  return el('div', {class: 'now', 'data-now': String(current)},
+    el('div', {class: 'now-head'},
+      el('div', {class: 'now-what'}, el('strong', {}, title), el('p', {}, text), go ? el('div', {class: 'actions'}, go) : null),
+      el('div', {class: 'now-when' + (order.state !== 'ready' && !order.promise_time ? ' none' : ''), 'data-key': key[0]}, el('span', {}, key[0]), el('strong', {}, key[1]))),
+    el('ol', {class: 'stages', 'aria-label': 'Where the repair stands'}, ...STAGES.map((label, i) =>
+      el('li', {'data-stage': i < current ? 'done' : i === current ? 'current' : 'todo', 'aria-current': i === current ? 'step' : false}, label))));
+}
 function orderDetail(ui, vehicle, result) {
   const {order, estimates, lines, fees, money: m, timeline} = result, live = lines.filter(l => !l.replaced);
   const customer = account(ui).customer, shop = account(ui).shop, waiting = live.filter(l => l.state === 'pending').length;
@@ -453,6 +515,7 @@ function orderDetail(ui, vehicle, result) {
         : waiting ? 'Please review the estimate below and authorize, hold or decline each line. No work starts on a line until you authorize it.'
           : 'Every line has your answer. You can change an answer until the shop starts the work on that line.')));
   out.push(flashPanel());
+  out.push(standing(ui, order, estimates, live, m));
   const doc = el('div', {class: 'doc', 'data-order': order.id, 'data-state': order.state},
     ...documentHead(ui, vehicle, estimates.length ? 'ESTIMATE' : 'REPAIR ORDER', orderNumber(order.id), 'Opened ' + dayOf(order.opened_at)),
     tags(chip(ORDER_STATE[order.state], order.state === 'ready' ? 'good' : ''), ...order.status_reasons.map(r => chip(REASONS[r] || capital(words(r)), r === 'payment_due' ? 'bad' : r === 'awaiting_authorization' ? 'hold' : '')),
@@ -460,8 +523,6 @@ function orderDetail(ui, vehicle, result) {
     el('div', {class: 'facts'},
       fact('Arrived', moment(order.opened_at), ' with ' + order.mileage.toLocaleString('en-US') + ' miles on the odometer'),
       fact('Your concerns', order.concerns || 'None recorded'),
-      fact('Promised for', order.promise_time ? moment(order.promise_time) : 'No promised time yet'),
-      order.ready_at ? fact('Ready since', moment(order.ready_at)) : null,
       fact('Pickup', pickupWords(ui, order.pickup)),
       order.released_at ? fact('Collected', moment(order.released_at), ' by ' + personName(ui, order.released_to)) : null));
   for (const estimate of estimates) doc.append(estimateBox(ui, vehicle, order, estimate, lines));

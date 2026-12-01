@@ -196,6 +196,9 @@ test('Evaluation history: the records do not show how they were generated', () =
   assert.deepEqual([opened.SAT, opened.SUN], [0, 0]);
   assert.ok(Math.min(...days) >= 6 && Math.max(...days) <= 2 * Math.min(...days), JSON.stringify(opened));
   assert.equal(days.reduce((a, b) => a + b), seeds.reduce((n, s) => n + s.data.orders.length, 0));
+  // Vehicles come in through the day: in at least six different hours, and more than a quarter of them outside the two commonest.
+  const hours = Object.values(v.repair_orders_opened_by_hour).sort((a, b) => b - a), orders = hours.reduce((a, b) => a + b);
+  assert.ok(hours.length >= 6 && (hours[0] + hours[1]) * 4 < orders * 3, JSON.stringify(v.repair_orders_opened_by_hour));
   // Amounts are prices, not round numbers.
   assert.ok(v.line_amounts.whole_dollars * 5 < v.line_amounts.lines, v.line_amounts.whole_dollars + ' whole-dollar amounts of ' + v.line_amounts.lines);
   assert.ok(v.line_amounts.distinct_amounts * 3 > v.line_amounts.lines * 2);
@@ -212,6 +215,14 @@ test('Evaluation history: the records do not show how they were generated', () =
       assert.ok(new Set(free).size >= 3, category + ' has full, part-filled and empty slots');
     }
   }
+  // Recorded instants are not on a grid: about one in sixty falls on a whole minute and one in five on a five-minute mark.
+  const instants = v.recorded_instants;
+  assert.ok(instants.on_a_whole_minute * 20 < instants.counted, instants.on_a_whole_minute + ' of ' + instants.counted + ' on a whole minute');
+  assert.ok(instants.on_a_five_minute_mark * 3 < instants.counted, instants.on_a_five_minute_mark + ' of ' + instants.counted + ' on a five-minute mark');
+  // No concern, payer reason or shop note is used more than three times.
+  const said = new Map();
+  for (const {data} of seeds) for (const text of [...data.orders.map(o => o.concerns), ...data.coverage.map(c => c.reason), ...data.estimates.map(e => e.note)].filter(Boolean)) said.set(text, (said.get(text) || 0) + 1);
+  assert.deepEqual([...said.entries()].filter(([, n]) => n > 3), []);
   // No sentence the App stored shows a record ID, a stored instant or raw cents. A claim or contract number and the last four digits of a card are the customer's own.
   let sentences = 0;
   for (const data of [read('fixtures/minimal.json'), ...seeds.map(s => s.data)]) {
@@ -226,4 +237,34 @@ test('Evaluation history: the records do not show how they were generated', () =
     }
   }
   assert.ok(sentences > 400);
+});
+
+// ---- times at which an account has something to act on ----------------------------------------------
+test('Evaluation history: each entry time gives the account as it stood then, with what the list says waits there', () => {
+  const entries = index.entry_times;
+  assert.deepEqual(entries.map(e => [e.account_id, e.at, e.about]), history.ENTRY_TIMES.map(e => [e.account_id, e.at, e.about]));
+  assert.ok(entries.length >= 8 && new Set(entries.map(e => e.account_id)).size === seeds.length, 'every account has entry times');
+  for (const entry of entries) {
+    const cut = generator.seedAsOf(entry.account_id, entry.at), f = fixture({data: cut, now: entry.at, binding});
+    assert.equal(rec.aheadOfClock(cut, entry.at), null, entry.at + ': nothing dated after it');
+    assert.deepEqual(generator.holds(entry), entry, entry.at + ': the index states what the replay holds');
+    // The same, read through the Agent tools.
+    const account = f.call('account.get');
+    assert.deepEqual(account.open_orders.filter(o => o.state !== 'released').map(o => [o.id, o.state, o.customer_due_cents]), entry.repair_orders.map(o => [o.id, o.state, o.customer_due_cents]));
+    assert.deepEqual(account.appointments.filter(a => a.status === 'booked').map(a => a.slot_start), entry.booked_appointments.map(a => a.slot_start));
+    // Something waits: a line to answer, a ready vehicle, a booked or a missed appointment.
+    const waits = entry.repair_orders.some(o => o.lines.pending || o.lines.held || o.lines.authorized || o.state === 'ready') || entry.booked_appointments.length > 0 || entry.missed_appointments > 0;
+    assert.ok(waits, entry.at + ' ' + entry.account_id);
+  }
+  const at = when => entries.find(e => e.at.startsWith(when));
+  // A few of them, by what makes them useful.
+  assert.deepEqual([at('2025-05-14').repair_orders[0].lines.pending, at('2025-05-14').repair_orders[0].coverage_pending], [4, 4], 'an estimate with every payer answer pending');
+  assert.deepEqual([at('2025-12-05').repair_orders[0].state, at('2025-12-05').repair_orders[0].customer_due_cents > 0, at('2025-12-05').repair_orders[0].pickup_arranged], ['ready', true, false]);
+  assert.deepEqual([at('2026-09-03').repair_orders[0].customer_due_cents, at('2026-09-03').repair_orders[0].payer_outstanding_cents > 0], [50000, true], 'the deductible is owed and the insurer has not paid');
+  assert.deepEqual([at('2026-09-10').repair_orders, at('2026-09-10').booked_appointments, at('2026-09-10').missed_appointments], [[], [], 1]);
+  // The packaged seed is one of them.
+  assert.deepEqual(generator.seedAsOf('ars-amara', at('2026-03-02').at), read('fixtures/minimal.json'));
+  // The report counts how rarely an account has a vehicle in the shop, from the files.
+  const shop = coverage.report().in_the_shop;
+  assert.ok(Object.values(shop).every(v => v.days_in_window === 730 && v.days_with_a_vehicle_in_the_shop > 0 && v.days_with_a_vehicle_in_the_shop < 60));
 });

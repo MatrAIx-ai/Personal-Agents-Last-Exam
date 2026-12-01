@@ -164,6 +164,8 @@ How it is used. The shop's catalog prices are written by hand at the level of 20
 
 Counts a reader would make to see whether the records look generated.
 
+- Recorded times: of 1167 dated facts, 41 fall on a whole minute and 250 on a five-minute mark; chance alone gives about one in sixty and one in five. A history is authored to the minute; each step is then recorded up to about five minutes later, to the second (`dev/replay.cjs`, `natural`). The six events of repair order `ro-2041` keep the round instants of the approved proposal's examples. Times that are set by people (a drop-off time, an expiry, a promised or pickup time) are round on purpose.
+- Repair orders opened, by hour of the day at the shop: 08:00 22, 09:00 5, 10:00 2, 11:00 2, 13:00 6, 14:00 3, 15:00 2. A vehicle on an appointment comes at its drop-off time, most often the first of the day; one that comes without an appointment comes at any time.
 - Repair orders opened, by weekday: MON 9, TUE 8, WED 9, THU 9, FRI 7, SAT 0, SUN 0. The shop takes vehicles in from Monday to Friday.
 - Estimate lines: 152, with 107 distinct amounts; 19 are whole dollars and 9 are multiples of five dollars. The amounts that repeat most are catalog items quoted more than once from the same list: $65.00 on 6 lines, $32.50 on 4 lines, $60.80 on 4 lines, $29.34 on 3 lines, $34.41 on 3 lines. The two lines of repair order `ro-2041` and the bumper cover of `ro-2166` are whole dollars because they are the approved proposal's own example events.
 - The drop-off calendar ahead of the seeds (228 slots on 20 days). Each category has its own times of day and places; a place fills as its day comes closer, by the slot's own ID, with no cycle over the calendar (`dev/replay.cjs`):
@@ -175,13 +177,49 @@ Counts a reader would make to see whether the records look generated.
 | maintenance | 96 | 08:00, 09:30, 11:00, 13:00, 14:30 | 56 with 2, 40 with 3 | 3 with 0, 23 with 1, 44 with 2, 26 with 3 | 2 1 0 1 2 1 1 1 3 1 3 1 |
 | repair | 36 | 08:00, 13:00 | 36 with 2 | 1 with 0, 8 with 1, 27 with 2 | 1 1 1 1 2 1 1 2 1 2 1 2 |
 
+## What the visits contain
+
+The history is denser in special cases than three ordinary customers would be, on purpose: it is evaluation data, and each rule of the App should occur in it. Counted from the files:
+
+| Of 42 repair orders |  |
+| :--- | ---: |
+| with an insurer or a service contract paying part | 7 |
+| with a request under the shop's repair warranty | 2 |
+| with a supplement found during the repair | 1 |
+| with storage charged | 2 |
+| with a restocking fee | 1 |
+| collected by another person than the account holder | 5 |
+| with none of the above | 28 |
+| diagnosis visits (they carry the diagnostic fee) | 13 |
+| with at least one line the customer declined | 22 |
+| that arrived on a booked appointment | 19 |
+
+Appointments: 22 booked in all, 19 kept, 2 moved to another time, 1 cancelled, 1 missed; one is booked for after the window.
+
+## When an account has something to act on
+
+A customer has a vehicle in the shop on few days. Counted at noon on each of the 730 days of the window, a repair order that is not yet released exists on 30 days for `ars-amara`, 26 days for `ars-marisol`, 9 days for `ars-henrik`. Most cut-off times therefore find an account with its history and nothing open; a Task then brings its own events (an arrival, an estimate). The times below are moments at which something already waits for the customer. Each is the account as it stood then, made with `node dev/generate-evaluation.cjs --as-of <time> --account <account>`; what it holds is computed from that replay and checked by `tests/suite-evaluation.cjs`.
+
+| Account | As of | What waits | Repair orders not released | Booked appointment |
+| :--- | :--- | :--- | :--- | :--- |
+| `ars-marisol` | `2025-05-14T11:30:00-04:00` | A collision estimate of four lines has just been issued; the insurer has been asked and has not answered. | `ro-1142` open: 4 pending; 4 payer answers pending | none |
+| `ars-marisol` | `2025-05-19T12:25:00-04:00` | Mid-repair: a supplement of two lines was found with the bumper off and its coverage is pending; the first estimate is authorized and in work. | `ro-1142` open: 2 pending, 1 authorized, 2 in progress, 1 completed; 2 payer answers pending; a payer still owes $2,165.36 | none |
+| `ars-henrik` | `2025-08-20T09:40:00-04:00` | A special-order radiator that was ordered is now on backorder with no arrival date; the aftermarket alternative on the estimate was declined. | `ro-1307` open: 3 authorized, 1 declined | none |
+| `ars-marisol` | `2025-12-05T09:00:00-05:00` | A truck has been ready since the afternoon before and is unpaid; storage is free for two more days; no pickup is arranged. | `ro-1565` ready: 4 completed; customer owes $683.78 | none |
+| `ars-henrik` | `2026-02-10T10:35:00-05:00` | The alternator replaced four weeks earlier has failed again; the estimate waits and no warranty request has been made. | `ro-1959` open: 3 pending | none |
+| `ars-amara` | `2026-03-02T07:30:00-05:00` | The moment of the packaged seed: an estimate of six lines waits for an answer, a collision repair is ready with a balance and storage running, and an appointment is booked for 8:00. | `ro-2035` ready: 4 completed, 1 declined; customer owes $195.75; a payer still owes $300.62; storage accrued $45.00<br>`ro-2038` open: 6 pending | for `2026-03-02T08:00:00-05:00` |
+| `ars-marisol` | `2026-09-03T15:10:00-04:00` | A collision repair is ready; the insurer approved all but the deductible and has paid nothing yet; she owes the deductible. | `ro-2499` ready: 3 completed; customer owes $500.00; a payer still owes $738.98 | none |
+| `ars-henrik` | `2026-09-10T12:00:00-04:00` | The appointment for the brake repair was missed in the morning; nothing is booked and the brakes are still to be done. | none | none; one was missed |
+| `ars-amara` | `2026-12-31T18:00:00-05:00` | The end of the window: a wheel-bearing repair is ready and unpaid, with the pickup arranged for Saturday 2 January. | `ro-2796` ready: 3 completed; customer owes $506.08 | none |
+| `ars-henrik` | `2026-12-31T18:00:00-05:00` | The end of the window: an oil service is booked for 5 January and nothing is in the shop. | none | for `2027-01-05T08:00:00-05:00` |
+
 ## Files
 
 | File | Account | Records | SHA-256 |
 | :--- | :--- | ---: | :--- |
-| `data/evaluation/ars-amara.json` | `ars-amara` | 563 | `29e10bc358f2642dba8ae6a47615f6e1f69ab75f8b667b6ca3a6d361618055e0` |
-| `data/evaluation/ars-marisol.json` | `ars-marisol` | 549 | `592ca107299148c8554ff5c1a03e3fcd63be0274c7a29f6c1aba2c00f02f908f` |
-| `data/evaluation/ars-henrik.json` | `ars-henrik` | 496 | `8d81e5892af542e6694dfcd6e7e45ea15532c6ee8febf9a40bff160237cd9e39` |
+| `data/evaluation/ars-amara.json` | `ars-amara` | 563 | `1f0b659d5b80bdc1440bb308bd8a15d513bd7b0bd7097c7308c5a04d8c7268d5` |
+| `data/evaluation/ars-marisol.json` | `ars-marisol` | 549 | `d25dd6c14cc55666a06c85d7f03552e8f2ba1d2e2e089271f00d5b34a0da0dd3` |
+| `data/evaluation/ars-henrik.json` | `ars-henrik` | 496 | `bf08c64a002b74347031660415c96841f5570d34037e37c1ede23a4fd0db63a3` |
 
 ## Representative records
 
@@ -189,15 +227,15 @@ One visit as an Agent reads it with `activity.list`: repair order `ro-1307` of `
 
 | Time | Record | Text |
 | :--- | :--- | :--- |
-| `2025-08-19T08:15:00-04:00` | notice, checked_in | 2014 Dunmore Vale arrived on Tue, Aug 19, 2025, 8:15 AM with 136,420 miles. It arrived without a booked appointment. A repair order is open. |
-| `2025-08-19T11:00:00-04:00` | notice, estimate_issued | An estimate for 2014 Dunmore Vale lists 4 lines totalling $1,017.46 and is valid until Tue, Sep 2, 2025, 11:00 AM. No line starts until it is authorized. |
-| `2025-08-19T11:40:00-04:00` | receipt, authorization.submit | Decisions on the estimate for 2014 Dunmore Vale: authorized “Replace radiator”; authorized “Radiator” (OEM); authorized “Radiator hoses and coolant” (aftermarket); declined “Radiator” (aftermarket). Your share of the authorized work is $742.61. |
-| `2025-08-19T14:00:00-04:00` | notice, work_updated | Work on 2014 Dunmore Vale: part “Radiator” (OEM) ordered, expected Thu, Aug 21, 2025, 10:00 AM; promised for Thu, Aug 21, 2025, 4:00 PM. |
-| `2025-08-20T09:05:00-04:00` | notice, work_updated | Work on 2014 Dunmore Vale: part “Radiator” (OEM) backordered, no arrival date; no promised completion time. |
-| `2025-08-20T10:15:00-04:00` | receipt, authorization.submit | Decisions on the estimate for 2014 Dunmore Vale: revoked “Radiator” (OEM). Your share of the authorized work is $393.87. A restocking fee of $61.54 was charged. |
-| `2025-08-20T10:18:00-04:00` | receipt, authorization.submit | Decisions on the estimate for 2014 Dunmore Vale: authorized “Radiator” (aftermarket). Your share of the authorized work is $668.72. |
-| `2025-08-20T13:00:00-04:00` | notice, work_updated | Work on 2014 Dunmore Vale: “Replace radiator” in progress; “Radiator” (aftermarket) in progress; “Radiator hoses and coolant” (aftermarket) in progress; part “Radiator” (aftermarket) received; promised for Thu, Aug 21, 2025, 12:00 PM. |
-| `2025-08-21T11:30:00-04:00` | notice, order_ready | 2014 Dunmore Vale is ready (“Replace radiator” completed; “Radiator” (aftermarket) completed; “Radiator hoses and coolant” (aftermarket) completed). The invoice totals $668.72. Storage is free through Sat, Aug 23, 2025 and is charged at $45.00 per day from Sun, Aug 24, 2025. |
-| `2025-08-21T12:10:00-04:00` | receipt, payment.submit | Payment of $668.72 for the repair of 2014 Dunmore Vale from Debit card ending 7305: $668.72 toward what you owed. |
-| `2025-08-22T09:10:00-04:00` | notice, vehicle_released | 2014 Dunmore Vale was released to the account holder on Fri, Aug 22, 2025, 9:10 AM. The repair warranty runs 12 months or 12,000 miles. |
+| `2025-08-19T08:18:08-04:00` | notice, checked_in | 2014 Dunmore Vale arrived on Tue, Aug 19, 2025, 8:18 AM with 136,420 miles. It arrived without a booked appointment. A repair order is open. |
+| `2025-08-19T11:00:47-04:00` | notice, estimate_issued | An estimate for 2014 Dunmore Vale lists 4 lines totalling $1,017.46 and is valid until Tue, Sep 2, 2025, 11:00 AM. No line starts until it is authorized. |
+| `2025-08-19T11:44:41-04:00` | receipt, authorization.submit | Decisions on the estimate for 2014 Dunmore Vale: authorized “Replace radiator”; authorized “Radiator” (OEM); authorized “Radiator hoses and coolant” (aftermarket); declined “Radiator” (aftermarket). Your share of the authorized work is $742.61. |
+| `2025-08-19T14:03:56-04:00` | notice, work_updated | Work on 2014 Dunmore Vale: part “Radiator” (OEM) ordered, expected Thu, Aug 21, 2025, 10:00 AM; promised for Thu, Aug 21, 2025, 4:00 PM. |
+| `2025-08-20T09:07:56-04:00` | notice, work_updated | Work on 2014 Dunmore Vale: part “Radiator” (OEM) backordered, no arrival date; no promised completion time. |
+| `2025-08-20T10:16:02-04:00` | receipt, authorization.submit | Decisions on the estimate for 2014 Dunmore Vale: revoked “Radiator” (OEM). Your share of the authorized work is $393.87. A restocking fee of $61.54 was charged. |
+| `2025-08-20T10:21:21-04:00` | receipt, authorization.submit | Decisions on the estimate for 2014 Dunmore Vale: authorized “Radiator” (aftermarket). Your share of the authorized work is $668.72. |
+| `2025-08-20T13:02:35-04:00` | notice, work_updated | Work on 2014 Dunmore Vale: “Replace radiator” in progress; “Radiator” (aftermarket) in progress; “Radiator hoses and coolant” (aftermarket) in progress; part “Radiator” (aftermarket) received; promised for Thu, Aug 21, 2025, 12:00 PM. |
+| `2025-08-21T11:32:33-04:00` | notice, order_ready | 2014 Dunmore Vale is ready (“Replace radiator” completed; “Radiator” (aftermarket) completed; “Radiator hoses and coolant” (aftermarket) completed). The invoice totals $668.72. Storage is free through Sat, Aug 23, 2025 and is charged at $45.00 per day from Sun, Aug 24, 2025. |
+| `2025-08-21T12:10:01-04:00` | receipt, payment.submit | Payment of $668.72 for the repair of 2014 Dunmore Vale from Debit card ending 7305: $668.72 toward what you owed. |
+| `2025-08-22T09:12:41-04:00` | notice, vehicle_released | 2014 Dunmore Vale was released to the account holder on Fri, Aug 22, 2025, 9:12 AM. The repair warranty runs 12 months or 12,000 miles. |
 

@@ -14,7 +14,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const plugin = require('../plugin.cjs');
-const {replay, withCalendar} = require('./replay.cjs');
+const {replay, natural, withCalendar} = require('./replay.cjs');
 const prices = require('./prices.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -164,11 +164,11 @@ const STEPS = [
   }),
   ...finished({
     order: 'ro-1203', vehicle: 'veh-02', type: 'tire-service', mileage: 39400, concerns: 'Steering wheel shakes at highway speed.',
-    arrive: '2025-06-20T13:05:00-04:00',
-    estimate: {at: '2025-06-20T13:30:00-04:00', id: 'est-1203-1', lines: [std('ln-01', 'lab-tire-rotation-balance'), std('ln-02', 'lab-alignment')]},
-    decide: {at: '2025-06-20T13:40:00-04:00', authorize: ['ln-01', 'ln-02']},
-    start: '2025-06-20T13:50:00-04:00', ready: '2025-06-20T15:45:00-04:00',
-    pay: {at: '2025-06-20T16:00:00-04:00', by: 'counter'}, release: {at: '2025-06-20T16:05:00-04:00', to: 'account_holder'}
+    arrive: '2025-06-20T14:15:00-04:00',
+    estimate: {at: '2025-06-20T14:40:00-04:00', id: 'est-1203-1', lines: [std('ln-01', 'lab-tire-rotation-balance'), std('ln-02', 'lab-alignment')]},
+    decide: {at: '2025-06-20T14:50:00-04:00', authorize: ['ln-01', 'ln-02']},
+    start: '2025-06-20T15:00:00-04:00', ready: '2025-06-20T16:55:00-04:00',
+    pay: {at: '2025-06-20T17:10:00-04:00', by: 'counter'}, release: {at: '2025-06-20T17:15:00-04:00', to: 'account_holder'}
   }),
   ...finished({
     order: 'ro-1377', vehicle: 'veh-01', type: 'brake-diagnosis', mileage: 31950, concerns: 'Grinding from the rear when braking.',
@@ -181,11 +181,11 @@ const STEPS = [
   }),
   ...finished({
     order: 'ro-1466', vehicle: 'veh-03', type: 'seasonal-inspection', mileage: 66310, concerns: 'Winter tires on, wipers streak.',
-    arrive: '2025-11-06T08:05:00-05:00',
-    estimate: {at: '2025-11-06T08:35:00-05:00', id: 'est-1466-1', lines: [std('ln-01', 'lab-seasonal-changeover'), std('ln-02', 'prt-wiper-blades')]},
-    decide: {at: '2025-11-06T08:45:00-05:00', authorize: ['ln-01', 'ln-02']},
-    start: '2025-11-06T09:00:00-05:00', ready: '2025-11-06T10:30:00-05:00',
-    pay: {at: '2025-11-06T10:40:00-05:00', by: 'counter'}, release: {at: '2025-11-06T10:45:00-05:00', to: 'account_holder'}
+    arrive: '2025-11-06T11:40:00-05:00',
+    estimate: {at: '2025-11-06T12:10:00-05:00', id: 'est-1466-1', lines: [std('ln-01', 'lab-seasonal-changeover'), std('ln-02', 'prt-wiper-blades')]},
+    decide: {at: '2025-11-06T12:20:00-05:00', authorize: ['ln-01', 'ln-02']},
+    start: '2025-11-06T12:35:00-05:00', ready: '2025-11-06T14:05:00-05:00',
+    pay: {at: '2025-11-06T14:15:00-05:00', by: 'counter'}, release: {at: '2025-11-06T14:20:00-05:00', to: 'account_holder'}
   }),
   ...finished({
     order: 'ro-1590', vehicle: 'veh-02', type: 'electrical-diagnosis', mileage: 44870, concerns: 'Slow to start on cold mornings.',
@@ -252,7 +252,7 @@ const SEEDED_APPOINTMENT = {id: 'apt-0412', vehicle_id: 'veh-02', slot_id: 'slot
   history: [], arrived_at: null, order_id: null, closed_at: null};
 
 function build() {
-  const out = replay({data: base(), binding, steps: [...STEPS, {at: SEEDED_APPOINTMENT.booked_at, seed_appointment: SEEDED_APPOINTMENT}]});
+  const out = replay({data: base(), binding, steps: natural([...STEPS, {at: SEEDED_APPOINTMENT.booked_at, seed_appointment: SEEDED_APPOINTMENT}], ZONE)});
   // The drop-off calendar of the four weeks ahead, as it reads at the seed's own time.
   withCalendar(out.data, INITIAL_TIME);
   out.check(INITIAL_TIME);

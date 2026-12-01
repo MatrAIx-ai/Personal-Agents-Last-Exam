@@ -24,8 +24,9 @@ const path = require('node:path');
 const plugin = require('../plugin.cjs');
 const rec = require('../src/records.cjs');
 const time = require('../src/time.cjs');
-const {replay, withCalendar} = require('./replay.cjs');
+const {replay, natural, withCalendar} = require('./replay.cjs');
 const prices = require('./prices.cjs');
+const money = require('../src/money.cjs');
 const history = require('./evaluation-history.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -61,7 +62,7 @@ function plausible(account, steps) {
 }
 // Repair orders are numbered by the shop in the order vehicles arrive, across all its customers.
 function numbering() {
-  const arrivals = history.ACCOUNTS.flatMap(a => a.steps().filter(s => s.event === 'visit.resolve' && s.payload.outcome === 'checked_in')
+  const arrivals = history.ACCOUNTS.flatMap(a => natural(a.steps(), history.ZONE).filter(s => s.event === 'visit.resolve' && s.payload.outcome === 'checked_in')
     .map(s => ({at: s.at, order: s.payload.order_id, account: a.account_id}))).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   for (let i = 1; i < arrivals.length; i++) {
     if (Number(arrivals[i].order.slice(3)) <= Number(arrivals[i - 1].order.slice(3))) {
@@ -75,13 +76,33 @@ function numbering() {
 function seedAsOf(accountId, at = history.CUT) {
   const account = accountOf(accountId);
   if (!Number.isFinite(Date.parse(at)) || Date.parse(at) > Date.parse(history.CUT)) throw Error('The history ends at ' + history.CUT + '; a seed can be taken at that time or earlier.');
-  const out = replay({data: account.data(), binding: history.BINDING, steps: account.steps(), until: at});
+  const out = replay({data: account.data(), binding: history.BINDING, steps: natural(account.steps(), history.ZONE), until: at});
   withCalendar(out.data, at);
   // The price list in force at that time, with its catalog.
   Object.assign(out.data, prices.listRecords(time.localDate(at, rec.zone(out.data))));
   out.check(at);
   if (rec.aheadOfClock(out.data, at) !== null) throw Error(accountId + ' holds a record dated after ' + at);
   return out.data;
+}
+
+// What an account holds at an entry time: the repair orders that are not released, and the booked appointments.
+function holds(entry) {
+  const data = seedAsOf(entry.account_id, entry.at);
+  return {
+    ...entry,
+    repair_orders: data.orders.filter(o => o.state !== 'released').map(o => {
+      const lines = rec.liveLines(data, o.id).map(x => x.line), totals = money.summary(data, o, entry.at).totals;
+      const count = state => lines.filter(l => l.state === state).length;
+      return {id: o.id, vehicle_id: o.vehicle_id, state: o.state, estimates: rec.estimatesOf(data, o.id).length,
+        lines: {pending: count('pending'), held: count('held'), authorized: count('authorized'), in_progress: count('in_progress'), completed: count('completed'), declined: count('declined')},
+        coverage_pending: data.coverage.filter(c => c.order_id === o.id && c.state === 'pending').length,
+        customer_due_cents: totals.customer_due_cents, payer_outstanding_cents: totals.payer_outstanding_cents, storage_accrued_cents: totals.storage_accrued_cents,
+        pickup_arranged: o.pickup !== null};
+    }),
+    booked_appointments: data.appointments.filter(a => a.status === 'booked').map(a => ({id: a.id, vehicle_id: a.vehicle_id, slot_start: rec.byId(data.slots, a.slot_id).start})),
+    missed_appointments: data.appointments.filter(a => a.status === 'no_show').length,
+    records: plugin.records(data).length
+  };
 }
 
 function describe(account, data, text) {
@@ -105,7 +126,7 @@ function outputs() {
   numbering();
   const files = [], entries = [];
   for (const account of history.ACCOUNTS) {
-    plausible(account, account.steps());
+    plausible(account, natural(account.steps(), history.ZONE));
     const data = seedAsOf(account.account_id), text = json(data);
     files.push({file: DIR + '/' + account.file, text});
     entries.push(describe(account, data, text));
@@ -121,6 +142,7 @@ function outputs() {
       series: anchor.source.series.map(s => ({id: s.id, title: s.title, file: DIR + '/anchor/' + s.file, sha256: s.sha256, retrieved_at: s.retrieved_at})),
       price_lists: anchor.lists},
     files: entries,
+    entry_times: history.ENTRY_TIMES.map(holds),
     totals: {files: entries.length, records: entries.reduce((n, e) => n + e.records, 0), repair_orders: entries.reduce((n, e) => n + e.repair_orders.total, 0),
       vehicles: entries.reduce((n, e) => n + e.vehicles.length, 0)}
   };
@@ -167,7 +189,7 @@ const drift = () => outputs().filter(o => {
   return !fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== o.text;
 }).map(o => o.file);
 
-module.exports = {VERSION, DIR, seedAsOf, outputs, drift, numbering};
+module.exports = {VERSION, DIR, seedAsOf, holds, outputs, drift, numbering};
 
 if (require.main === module) {
   const arg = name => { const i = process.argv.indexOf(name); return i === -1 ? null : process.argv[i + 1]; };

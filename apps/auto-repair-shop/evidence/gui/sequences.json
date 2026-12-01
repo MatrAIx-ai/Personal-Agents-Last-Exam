@@ -1,5 +1,5 @@
 {
-  "schema": "auto-repair-shop.browser-sequences.v2",
+  "schema": "auto-repair-shop.browser-sequences.v3",
   "app": {
     "id": "auto-repair-shop",
     "version": "1.0.0",
@@ -7,6 +7,10 @@
     "core_api": "1.2.0"
   },
   "page_errors": 0,
+  "made_from": {
+    "gui/src/app.js": "668c1e7bff09fab87ca1b5ce951fcf36dde82bf37e7658f96cb50da47d02c887",
+    "fixtures/minimal.json": "5debb8f9b342440407bbb552e95d52862a1e5a9e62d189fb7f654fc426d5113c"
+  },
   "sequences": [
     {
       "id": "decide",
@@ -23,10 +27,11 @@
           "frame": "decide-01",
           "file": "decide-01.png",
           "action": "Open the access link the Host printed. The page opens on Estimate & repair with the vehicle that is waiting for an answer, the 2021 Corvan Lumen.",
-          "expected": "The page names the shop, its address and the customer. It shows the estimate of the repair order as a document: shop, customer and vehicle, then each line with its part grade and its price in a Parts or Labor column, subtotals and what the customer pays. Every line waits for an answer and offers Authorize, Hold and Decline. The two brake-pad parts say that only one of them can be authorized.",
+          "expected": "The page names the shop, its address and the customer. On top it says where the repair stands, in six stages, with what waits for the customer and by when. Below it shows the estimate of the repair order as a document: shop, customer and vehicle, then each line with its part grade and its price in a Parts or Labor column, subtotals and what the customer pays. Every line waits for an answer and offers Authorize, Hold and Decline. The two brake-pad parts say that only one of them can be authorized.",
           "page": [
             "Larkfield Auto & Collision 418 Quarry Road, Alder Falls, New York · (845) 555-0142",
             "Customer: Amara Bello",
+            "Stage \"Your answer\": 6 lines wait for your answer. The shop asks for your answer by Tue, Mar 3, 2026, 12:00 PM. No work starts on a line until you authorize it.",
             "ESTIMATE RO #2038 Opened Fri, Feb 27, 2026",
             "Estimate · $1,165.28: Waiting for your answer · $1,165.28",
             "Six lines, each with Authorize, Hold, Decline",
@@ -133,10 +138,10 @@
           "frame": "decide-07",
           "file": "decide-07.png",
           "action": "Through the Infra connection, apply a work.update event at 2026-03-02T09:15:00-05:00: the shop starts the two authorized front-brake lines and promises the car for the next afternoon. On the page, click \"Check for updates\".",
-          "expected": "The page shows what the shop did: the two lines are in progress and offer no answer any more, the promised time is shown as the shop's wall clock, and the history has the shop's notice.",
+          "expected": "The page shows what the shop did: the two lines are in progress and offer no answer any more, the promised time stands at the top beside what still waits for the customer, as the shop's wall clock, and the history has the shop's notice.",
           "page": [
             "The two front-brake lines: In progress, no buttons",
-            "Promised for Tue, Mar 3, 2026, 4:00 PM",
+            "At the top: 1 line waits for your answer. Promised for Tue, Mar 3, 2026, 4:00 PM",
             "History, last entry: Work on 2021 Corvan Lumen: “Replace front brake pads and rotors” in progress; “Front brake pad set and rotors” (aftermarket) in progress; promised for Tue, Mar 3, 2026, 4:00 PM."
           ],
           "mcp": [
@@ -407,7 +412,26 @@
         {
           "frame": "ledger-01",
           "file": "ledger-01.png",
-          "action": "Open the access link, click \"Invoice & payment\", then the 2017 Mistral Tarn.",
+          "action": "Open the access link and click the 2017 Mistral Tarn, whose repair is finished.",
+          "expected": "At the top the page says the vehicle is ready for pickup, since when, what the customer owes and that the vehicle is released once it is paid, with one button that leads to the invoice. The six stages show Ready for pickup as the current one. The finished lines offer no answer any more.",
+          "page": [
+            "Stage \"Ready for pickup\": You owe $195.75. The vehicle is released once it is paid.",
+            "Ready since Fri, Feb 27, 2026, 4:40 PM",
+            "Button: Go to Invoice & payment",
+            "Tags: Ready for pickup, Payment due",
+            "No line offers an answer"
+          ],
+          "mcp": [
+            "Infra snapshot: the packaged seed",
+            "Agent order.get ro-2035: state ready, ready_at 2026-02-27T16:40:57-05:00, customer due $195.75"
+          ],
+          "version": "epoch 1, revision 0",
+          "clock": "2026-03-02T07:30:00-05:00"
+        },
+        {
+          "frame": "ledger-02",
+          "file": "ledger-02.png",
+          "action": "Click \"Go to Invoice & payment\".",
           "expected": "The amount due stands at the top with the one thing to do about it. Below is the invoice as a document: the shop, the customer and vehicle, each charged line in a Parts or Labor column with what was covered, subtotals and the total, then what the insurer pays and has paid, what the customer pays and has paid, and the amount due. Storage and the payment history are stated in dollars and as the shop's wall clock.",
           "page": [
             "Amount due $195.75 with Make a payment",
@@ -424,8 +448,8 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "ledger-02",
-          "file": "ledger-02.png",
+          "frame": "ledger-03",
+          "file": "ledger-03.png",
           "action": "Click \"Make a payment\". The sheet proposes the amount due and says what paying it does. Click \"The whole balance: $496.37\".",
           "expected": "Before anything is paid, the page asks the App what the amount would do and says it in sentences: how much pays what the customer owes, how much would be paid ahead for the insurer and what happens to that, the storage that goes on the invoice with the payment, and what is owed afterwards. Nothing is stored by the review.",
           "page": [
@@ -443,8 +467,8 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "ledger-03",
-          "file": "ledger-03.png",
+          "frame": "ledger-04",
+          "file": "ledger-04.png",
           "action": "Replace the amount with 600.00 and click \"Review payment\".",
           "expected": "The App would refuse this amount; the page shows the App's reason and the Pay button cannot be clicked. Nothing is stored.",
           "page": [
@@ -459,8 +483,8 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "ledger-04",
-          "file": "ledger-04.png",
+          "frame": "ledger-05",
+          "file": "ledger-05.png",
           "action": "Click \"What you owe now: $195.75\", choose \"Checking account ending 0931\" and click \"Pay $195.75\". The browser is made to lose the App's answer on its way back.",
           "expected": "The payment reached the App and is stored, but the page got no answer. It does not claim either outcome: it says it cannot tell, and offers to send the same payment once more.",
           "page": [
@@ -474,8 +498,8 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "ledger-05",
-          "file": "ledger-05.png",
+          "frame": "ledger-06",
+          "file": "ledger-06.png",
           "action": "Without changing anything, click \"Pay $195.75\" again.",
           "expected": "The App answers the repeated request with its first result. The page shows the payment as received, once: the amount due is $0.00, the storage day is on the invoice, and the payment history has one payment from the page, not two.",
           "page": [
@@ -491,8 +515,8 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "ledger-06",
-          "file": "ledger-06.png",
+          "frame": "ledger-07",
+          "file": "ledger-07.png",
           "action": "Click \"Arrange pickup\". Choose Sun, Mar 8, then 10:00 AM, then Tunde Bello, and click \"Save pickup\".",
           "expected": "The shop is closed on Sundays. The App refuses the pickup and the page shows the App's reason: the time as the shop reads it, and the shop's hours that day. Nothing is stored.",
           "page": [
@@ -506,8 +530,8 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "ledger-07",
-          "file": "ledger-07.png",
+          "frame": "ledger-08",
+          "file": "ledger-08.png",
           "action": "Click \"Arrange pickup\" again and choose Tue, Mar 3, 10:00 AM and Tunde Bello.",
           "expected": "The sheet offers the days, the times of day at the shop and the people on file as buttons, with the shop's hours beside the times. The choices are marked; nothing is stored until the sheet is sent.",
           "page": [
@@ -522,8 +546,8 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "ledger-08",
-          "file": "ledger-08.png",
+          "frame": "ledger-09",
+          "file": "ledger-09.png",
           "action": "Click \"Save pickup\".",
           "expected": "The pickup is stored with the time at the shop, whatever time zone the browser is in, and the person who collects the car, named as the customer knows him.",
           "page": [
@@ -538,8 +562,8 @@
           "clock": "2026-03-02T07:30:00-05:00"
         },
         {
-          "frame": "ledger-09",
-          "file": "ledger-09.png",
+          "frame": "ledger-10",
+          "file": "ledger-10.png",
           "action": "Through the Infra connection, apply vehicle.release at 2026-03-02T16:10:00-05:00 naming the customer's brother, another authorized person; then the same event naming Tunde Bello, whom the pickup names. On the page, click \"Check for updates\".",
           "expected": "The release to the person the pickup does not name is rejected and stores nothing; the release to the person it names commits. The page shows who collected the car and when. The pickup time is not compared with the release: the car was collected the day before the arranged time, and both are shown. The insurer's unpaid part does not hold the car.",
           "page": [
@@ -556,8 +580,8 @@
           "clock": "2026-03-02T16:10:00-05:00"
         },
         {
-          "frame": "ledger-10",
-          "file": "ledger-10.png",
+          "frame": "ledger-11",
+          "file": "ledger-11.png",
           "action": "Through the Infra connection, apply two payer events: the insurer pays the $300.62 it still owed, and an hour later lowers what it approves for the door by $500.00. On the page, click \"Check for updates\".",
           "expected": "The customer's share rises by the $500.00 and all of it is due: what the insurer paid beyond its approval is the insurer's money and pays nothing of the customer's. The page says so, shows the overpayment on the insurer's line, and offers the payment.",
           "page": [
@@ -574,8 +598,8 @@
           "clock": "2026-03-05T11:00:00-05:00"
         },
         {
-          "frame": "ledger-11",
-          "file": "ledger-11.png",
+          "frame": "ledger-12",
+          "file": "ledger-12.png",
           "action": "Start a run with the read-only profile (\"scenario\") and open it. Visit the three views. From inside the page, send a payment and five management operations directly.",
           "expected": "Everything can be read. No button that changes anything is offered: no answer on an estimate line, no booking, change or cancellation, no payment and no pickup. A write and every management operation sent directly are refused by the Host.",
           "page": [
@@ -697,6 +721,11 @@
       "390 by 844"
     ],
     "timezone": "Asia/Shanghai",
-    "node": "v22.23.5"
+    "node": "v22.23.5",
+    "host_files": {
+      "runtime/web/client.js": "fc106faf8c472089c59d0fb78d5aa8732c845390ac8bc3c9bed8649662c6e000",
+      "runtime/web/style.css": "a847c1de5005e9748fde51d4ea5498eea47fd40e75015bed8ca478aba2679f02",
+      "runtime/web/server.cjs": "cf8f3b0469509aaf23591437b7c9e320813556ad22527f54f160964354e60572"
+    }
   }
 }

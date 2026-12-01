@@ -122,6 +122,31 @@ function withCalendar(data, at) {
   return data;
 }
 
+// ---- the time a step is recorded at ---------------------------------------------------
+// A history is authored to the minute, mostly on round minutes: "the car arrived at 08:10". What a shop's
+// system, a payer's system or a customer's phone records is not on a grid. natural() gives every step the
+// instant it is recorded at: its authored minute plus up to about five minutes, to the second, fixed by the
+// step's own content. Steps keep their order. A step marked `exact` keeps its instant (the proposal's own
+// example events). Times a step only mentions (a slot, an expiry, a promised or pickup time) are not touched:
+// those are set by people and are round.
+function natural(steps, zone) {
+  const ordered = steps.map((step, index) => ({step, index})).sort((a, b) => Date.parse(a.step.at) - Date.parse(b.step.at) || a.index - b.index);
+  let last = -Infinity;
+  const out = [];
+  for (const {step} of ordered) {
+    const authored = Date.parse(step.at), key = JSON.stringify(step);
+    let at = authored;
+    if (!step.exact) {
+      at = authored + Math.floor(unit(key) * 290) * 1000;
+      if (at <= last) at = last + (20 + Math.floor(unit(key + '+') * 70)) * 1000;
+    } else if (at <= last) throw Error('The step at ' + step.at + ' keeps its exact time and the step before it now ends after it; move the earlier step.');
+    last = at;
+    const {exact: _, ...rest} = step;
+    out.push({...rest, at: time.format(at, zone)});
+  }
+  return out;
+}
+
 // ---- replay ---------------------------------------------------------------------
 // Step kinds:
 //   {at, event, payload}                      an Infra event
@@ -136,7 +161,7 @@ function withCalendar(data, at) {
 // amount), {as: line ID} (another line's amount) or {less: cents} (the line's amount less a deductible); a payer
 // payment of 'outstanding' (what that payer still owes) or {approved_on: [line IDs]} (what it approved on those
 // lines); and a customer refund of 'credit'.
-// Steps run in time order; steps at the same instant keep their list order.
+// Steps run in time order; steps at the same instant keep their list order. Pass them through natural() first.
 // `until` stops the replay: steps dated after it are not applied.
 function replay({data, binding, steps, until = null}) {
   let number = 0;
@@ -195,7 +220,7 @@ function replay({data, binding, steps, until = null}) {
         const slot = ensureSlot(a.slot_id.slice(5, 9) + '-' + a.slot_id.slice(9, 11) + '-' + a.slot_id.slice(11, 13),
           a.slot_id.slice(14, 16) + ':' + a.slot_id.slice(16, 18), category, a.booked_at);
         if (slot.id !== a.slot_id) throw Error('Slot ' + a.slot_id + ' is not a slot of the calendar.');
-        data.appointments.push({...a, seq: data.counters.next_seq++});
+        data.appointments.push({...a, booked_at: step.at, seq: data.counters.next_seq++});
       } else if (step.event) event(step.at, step.event, step.payload);
       else if (step.call) call(step.at, step.call, step.args);
       else if (step.book) {
@@ -222,4 +247,4 @@ function replay({data, binding, steps, until = null}) {
   return {data, applied, total: ordered.length, check};
 }
 
-module.exports = {APP, replay, wall, weekday, dayOfWeek, dropOffDay, planOf, takenAt, slotRecord, firstOpenDay, calendar, withCalendar, seedValid, eventValid, SLOT_PLAN, SLOT_CATEGORIES, CLOSED};
+module.exports = {APP, replay, natural, wall, weekday, dayOfWeek, dropOffDay, planOf, takenAt, slotRecord, firstOpenDay, calendar, withCalendar, seedValid, eventValid, SLOT_PLAN, SLOT_CATEGORIES, CLOSED};

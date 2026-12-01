@@ -131,7 +131,12 @@ test('Seed: records dated after the clock load and read; writes and events wait 
   assert.equal(preview(f, 'est-2038-1', {'ln-01': 'authorize'}).refusal.code, 'invalid_state');
   assert.equal(f.call('payment.preview', {id: 'ro-2035', amount_cents: 100}).refusal.code, 'invalid_state');
   rejectedEvent(f, event('early', '2026-02-21T09:00:00-05:00', 'visit.resolve', {vehicle_id: 'veh-02', outcome: 'checked_in', order_id: 'ro-2041', mileage: 48000}), /earlier time/);
-  f.advance('2026-02-27T16:40:00-05:00');   // the instant of the latest record
+  const latest = '2026-02-27T16:40:57-05:00';   // the instant of the latest record: the work report that made ro-2035 ready
+  assert.equal(f.data.orders.find(o => o.id === 'ro-2035').ready_at, latest);
+  refused(f, () => decide(f, 'est-2038-1', {'ln-01': 'authorize'}), 'invalid_state');
+  f.advance('2026-02-27T16:40:56-05:00');
+  refused(f, () => decide(f, 'est-2038-1', {'ln-01': 'authorize'}), 'invalid_state', /later than the current time/);
+  f.advance(latest);
   decide(f, 'est-2038-1', {'ln-01': 'authorize'});
 });
 

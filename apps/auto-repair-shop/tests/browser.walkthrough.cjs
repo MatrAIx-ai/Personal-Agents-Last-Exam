@@ -22,6 +22,7 @@
 // installed or downloaded. Run state goes to a temporary directory, or to a new
 // subdirectory of ARS_STATE_DIR when that is set.
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -109,12 +110,26 @@ async function open(browser, run, {profile = 'sandbox'} = {}) {
     const flash = detail.querySelector('[data-flash]'), order = detail.querySelector('[data-order]'), ledger = detail.querySelector('[data-ledger]'), due = detail.querySelector('[data-due]');
     const booking = detail.querySelector('[data-booking]'), refused = sheet.querySelector('[data-preview] [data-failure]'), formError = sheet.querySelector('.form-error');
     const bottoms = [...detail.querySelectorAll('*')].map(n => n.getBoundingClientRect().bottom + window.scrollY);
+    const now = detail.querySelector('[data-now]');
+    // The smallest text a customer is shown: every element that holds text of its own and is drawn.
+    let smallest = null;
+    for (const node of document.body.querySelectorAll('*')) {
+      if (![...node.childNodes].some(c => c.nodeType === 3 && c.textContent.trim())) continue;
+      if (node.closest('[aria-hidden=true]') || !node.getClientRects().length || getComputedStyle(node).visibility === 'hidden') continue;
+      const size = parseFloat(getComputedStyle(node).fontSize);
+      if (!smallest || size < smallest.px) smallest = {px: size, text: text(node).slice(0, 60)};
+    }
     return {
       title: document.title, shop: text(document.querySelector('.brand')), customer: text(document.querySelector('.sidebar-foot strong')),
       view: text(document.querySelector('nav button[aria-current=page]')), tabs: [...document.querySelectorAll('nav button')].map(text),
       error: status.dataset.error === 'true' ? status.textContent : null,
       vehicles: Object.fromEntries([...document.querySelectorAll('#records .record')].map(r => [r.dataset.recordId,
-        {name: text(r.querySelector('.record-title')), state: text(r.querySelector('.state')), selected: r.getAttribute('aria-pressed') === 'true'}])),
+        {name: text(r.querySelector('.record-title')), state: text(r.querySelector('.state')), time: text(r.querySelector('.due')), selected: r.getAttribute('aria-pressed') === 'true'}])),
+      smallest,
+      // Where the repair stands: the stage that is current and the one thing that matters now.
+      now: now ? {stage: [...now.querySelectorAll('.stages li')].find(li => li.dataset.stage === 'current')?.textContent || null, title: text(now.querySelector('strong')), text: text(now.querySelector('p')),
+        stages: [...now.querySelectorAll('.stages li')].map(li => li.dataset.stage).join(' '), button: text(now.querySelector('button')),
+        key: now.querySelector('.now-when span').textContent, when: text(now.querySelector('.now-when strong'))} : null,
       heading: text(detail.querySelector('article h2')), lead: text(detail.querySelector('article .lead')), empty: text(detail.querySelector('.empty')),
       flash: flash ? {tone: flash.dataset.flash, failure: flash.dataset.failure || null, title: text(flash.querySelector('strong')), text: text(flash.querySelector('p'))} : null,
       writes: [...new Set([...detail.querySelectorAll('[data-operation]')].map(b => b.dataset.operation))].sort(), forms: [...new Set([...detail.querySelectorAll('[data-form]')].map(b => b.dataset.form))].sort(),
@@ -224,6 +239,7 @@ function sequence(id, title, about, env) {
     // Read as the customer reads it, on every frame.
     customerText(shown.visible, id + '-' + number);
     assert.equal(shown.wide, false, id + '-' + number + ': the page is wider than the screen');
+    assert.ok(shown.smallest.px >= 12, id + '-' + number + ': text of ' + shown.smallest.px + ' pixels, "' + shown.smallest.text + '"');
     assert.deepEqual(shown.made, {images: 0, scripts: 0, bold: 0, ran: false}, 'text from a record is shown as text');
     // An open sheet is shown as the browser shows it: the window, with the sheet over the dimmed page.
     if (shown.sheet) {
@@ -257,6 +273,11 @@ async function sameOrder(env, shown, id) {
   assert.deepEqual([shown.totals['Subtotal labor'], shown.totals['Subtotal parts'], shown.totals['Everything on the estimate'], shown.totals.Authorized, shown.totals['You pay']],
     [by('labor'), by('part'), usd(sum(live)), usd(sum(live.filter(l => AUTHORIZED.includes(l.state)))), usd(got.money.customer_share_cents)]);
   assert.deepEqual(shown.timeline, got.timeline.map(t => t.text));
+  // The panel above the document: the stage follows from the same answer, and the time is the promised time or the time the work was finished.
+  const open = state => live.some(l => l.state === state);
+  const stage = got.order.state === 'ready' ? 'Ready for pickup' : !got.estimates.length ? 'Estimate' : open('pending') || open('held') ? 'Your answer' : 'Repair';
+  assert.deepEqual([shown.now.stage, shown.now.key, shown.now.when], [stage, got.order.state === 'ready' ? 'Ready since' : 'Promised for',
+    got.order.state === 'ready' ? when(got.order.ready_at) : got.order.promise_time ? when(got.order.promise_time) : 'No time promised yet']);
   return got;
 }
 // The Invoice & payment view shows what ledger.get returns for the same run.
@@ -284,8 +305,14 @@ async function decide(browser) {
   assert.deepEqual(Object.values(f.vehicles).map(v => [v.name, v.state, v.selected]), [['2021 Corvan Lumen', 'Waiting for your answer', true], ['2019 Halvern Strada', 'Not in the shop', false], ['2017 Mistral Tarn', 'Payment due', false]]);
   assert.deepEqual([f.heading, f.order.title, f.order.shop, f.order.tags], ['Estimate for Amara Bello’s 2021 Corvan Lumen', 'ESTIMATE RO #2038 Opened Fri, Feb 27, 2026',
     'Larkfield Auto & Collision 418 Quarry Road, Alder Falls, New York (845) 555-0142', ['In the shop', 'Waiting for your answer', 'Diagnosis visit']]);
-  assert.deepEqual([f.order.Arrived, f.estimates[0].heading, f.estimates[0].groups], ['Fri, Feb 27, 2026, 9:10 AM with 35,940 miles on the odometer', 'Estimate · $1,165.28', ['Waiting for your answer · $1,165.28']]);
-  assert.match(f.estimates[0].about, /Issued Fri, Feb 27, 2026, 2:20 PM\. Prices are held until Fri, Mar 13, 2026, 6:00 PM\. The shop asks for your answer by Tue, Mar 3, 2026, 12:00 PM\./);
+  // Times the shop recorded are read from the seed and worded by the business layer; times a person set are round and written out here.
+  const arrived = when(SEED.orders.find(o => o.id === 'ro-2038').opened_at), issued = when(SEED.estimates.find(e => e.id === E).issued_at);
+  assert.match(arrived + ' | ' + issued, /^Fri, Feb 27, 2026, 9:1\d AM \| Fri, Feb 27, 2026, 2:2\d PM$/);
+  assert.deepEqual([f.order.Arrived, f.estimates[0].heading, f.estimates[0].groups], [arrived + ' with 35,940 miles on the odometer', 'Estimate · $1,165.28', ['Waiting for your answer · $1,165.28']]);
+  assert.ok(f.estimates[0].about.includes('Issued ' + issued + '. Prices are held until Fri, Mar 13, 2026, 6:00 PM. The shop asks for your answer by Tue, Mar 3, 2026, 12:00 PM.'), f.estimates[0].about);
+  // Above the document: where the repair stands, and the one thing that matters now.
+  assert.deepEqual(f.now, {stage: 'Your answer', title: '6 lines wait for your answer', text: 'The shop asks for your answer by Tue, Mar 3, 2026, 12:00 PM. No work starts on a line until you authorize it.',
+    stages: 'done done current todo todo todo', button: null, key: 'Promised for', when: 'No time promised yet'});
   assert.deepEqual(Object.values(f.lines).map(l => [l.name, l.about[0], l.price]), [['Replace front brake pads and rotors', 'Labor', '$243.75'], ['Front brake pad set and rotors', 'New OEM part', '$335.81'],
     ['Front brake pad set and rotors', 'New aftermarket part', '$226.44'], ['Replace rear brake pads', 'Labor', '$146.25'], ['Rear brake pad set', 'New OEM part', '$99.28'], ['Brake fluid flush', 'Labor', '$113.75']]);
   assert.deepEqual(f.lines['ln-01'].labels, ['Authorize', 'Hold', 'Decline']);
@@ -294,8 +321,8 @@ async function decide(browser) {
   await sameOrder(env, f, 'ro-2038');
   assert.deepEqual([start.data, start.now], [SEED, CLOCK]);
   await s.frame({action: 'Open the access link the Host printed. The page opens on Estimate & repair with the vehicle that is waiting for an answer, the 2021 Corvan Lumen.',
-    expected: 'The page names the shop, its address and the customer. It shows the estimate of the repair order as a document: shop, customer and vehicle, then each line with its part grade and its price in a Parts or Labor column, subtotals and what the customer pays. Every line waits for an answer and offers Authorize, Hold and Decline. The two brake-pad parts say that only one of them can be authorized.',
-    page: [f.shop, 'Customer: ' + f.customer, f.order.title, f.estimates[0].heading + ': ' + f.estimates[0].groups[0], 'Six lines, each with Authorize, Hold, Decline', 'Subtotal labor ' + f.totals['Subtotal labor'] + ', parts ' + f.totals['Subtotal parts'],
+    expected: 'The page names the shop, its address and the customer. On top it says where the repair stands, in six stages, with what waits for the customer and by when. Below it shows the estimate of the repair order as a document: shop, customer and vehicle, then each line with its part grade and its price in a Parts or Labor column, subtotals and what the customer pays. Every line waits for an answer and offers Authorize, Hold and Decline. The two brake-pad parts say that only one of them can be authorized.',
+    page: [f.shop, 'Customer: ' + f.customer, 'Stage "' + f.now.stage + '": ' + f.now.title + '. ' + f.now.text, f.order.title, f.estimates[0].heading + ': ' + f.estimates[0].groups[0], 'Six lines, each with Authorize, Hold, Decline', 'Subtotal labor ' + f.totals['Subtotal labor'] + ', parts ' + f.totals['Subtotal parts'],
       'Diagnostic fee (as it stands) $145.00; You pay $145.00'],
     mcp: ['Infra snapshot: the stored records are the packaged seed, clock ' + CLOCK, 'Agent order.get ro-2038: the same names, prices, states, offered answers, totals and history']});
 
@@ -364,14 +391,16 @@ async function decide(browser) {
   assert.equal((await env.apply(event('gui-work-1', STARTED, 'work.update', {order_id: 'ro-2038', lines: [{line_id: 'ln-01', state: 'in_progress'}, {line_id: 'ln-03', state: 'in_progress'}], promise_time: PROMISE}))).status, 'committed');
   await ui.update();
   f = await ui.facts();
-  assert.deepEqual([f.lines['ln-01'].state, f.lines['ln-01'].buttons, f.lines['ln-03'].buttons, f.order['Promised for'], f.order.tags, f.vehicles['veh-01'].state],
-    ['in_progress', [], [], when(PROMISE), ['In the shop', 'Waiting for your answer', 'Work authorized', 'Diagnosis visit'], 'Waiting for your answer, Work authorized']);
+  assert.deepEqual([f.lines['ln-01'].state, f.lines['ln-01'].buttons, f.lines['ln-03'].buttons, f.now.key, f.now.when, f.order.tags, f.vehicles['veh-01'].state],
+    ['in_progress', [], [], 'Promised for', 'Tue, Mar 3, 2026, 4:00 PM', ['In the shop', 'Waiting for your answer', 'Work authorized', 'Diagnosis visit'], 'Waiting for your answer, Work authorized']);
+  assert.deepEqual([f.now.stage, f.now.stages, f.now.text], ['Your answer', 'done done current todo todo todo', 'The shop asks for your answer by Tue, Mar 3, 2026, 12:00 PM. The lines you have authorized go ahead meanwhile.']);
+  assert.equal(f.vehicles['veh-01'].time, 'Promised for Tue, Mar 3, 2026, 4:00 PM', 'the card of the vehicle names the promised time too');
   assert.ok(f.lines['ln-01'].about.includes('In progress'));
   assert.equal(f.timeline.at(-1), 'Work on 2021 Corvan Lumen: “Replace front brake pads and rotors” in progress; “Front brake pad set and rotors” (aftermarket) in progress; promised for Tue, Mar 3, 2026, 4:00 PM.');
   await sameOrder(env, f, 'ro-2038');
   await s.frame({action: 'Through the Infra connection, apply a work.update event at ' + STARTED + ': the shop starts the two authorized front-brake lines and promises the car for the next afternoon. On the page, click "Check for updates".',
-    expected: 'The page shows what the shop did: the two lines are in progress and offer no answer any more, the promised time is shown as the shop\'s wall clock, and the history has the shop\'s notice.',
-    page: ['The two front-brake lines: In progress, no buttons', 'Promised for ' + f.order['Promised for'], 'History, last entry: ' + f.timeline.at(-1)],
+    expected: 'The page shows what the shop did: the two lines are in progress and offer no answer any more, the promised time stands at the top beside what still waits for the customer, as the shop\'s wall clock, and the history has the shop\'s notice.',
+    page: ['The two front-brake lines: In progress, no buttons', 'At the top: ' + f.now.title + '. ' + f.now.key + ' ' + f.now.when, 'History, last entry: ' + f.timeline.at(-1)],
     mcp: ['Infra apply_event work.update: committed', 'Agent order.get: ln-01 and ln-03 in progress, no decision offered for them']});
 
   const FOUND = '2026-03-02T11:00:00-05:00';
@@ -452,7 +481,8 @@ async function appointments(browser) {
   f = await ui.facts(); stored = await snapshot();
   assert.deepEqual([f.view, f.heading, f.booking, f.vehicles['veh-02'].state], ['Appointments', 'Appointments for 2019 Halvern Strada', null, 'Appointment on Mon, Mar 2, 2026, 8:00 AM']);
   assert.deepEqual([f.appointments['apt-0412'].heading, f.appointments['apt-0412'].tags, f.appointments['apt-0412'].buttons, f.appointments['apt-0412'].Booked],
-    ['Collision estimate · Mon, Mar 2, 2026, 8:00 AM', ['Booked', 'You leave the car'], ['Change time', 'Cancel appointment'], 'Wed, Feb 25, 2026, 5:20 PM']);
+    ['Collision estimate · Mon, Mar 2, 2026, 8:00 AM', ['Booked', 'You leave the car'], ['Change time', 'Cancel appointment'], when(SEED.appointments.find(a => a.id === 'apt-0412').booked_at)]);
+  assert.match(f.appointments['apt-0412'].Booked, /^Wed, Feb 25, 2026, 5:2\d PM$/);
   await s.frame({action: 'Click "Appointments".',
     expected: 'The vehicle\'s booked appointment is shown with the service, the drop-off time as the shop\'s wall clock, whether the customer waits, and when it was booked. It can be moved or cancelled. No second booking is offered while one is booked.',
     page: [f.appointments['apt-0412'].heading, f.appointments['apt-0412'].tags.join(', '), 'Buttons: Change time, Cancel appointment', f.lead],
@@ -575,9 +605,24 @@ async function ledger(browser) {
   const O = 'ro-2035';
 
   await ui.open();
-  await ui.tab('Invoice & payment');
   await ui.vehicle('veh-03');
   let f = await ui.facts(); let stored = await snapshot();
+  const ready = when(SEED.orders.find(o => o.id === O).ready_at);
+  assert.match(ready, /^Fri, Feb 27, 2026, 4:4\d PM$/);
+  assert.deepEqual([f.view, f.heading, f.now], ['Estimate & repair', 'Estimate for Amara Bello’s 2017 Mistral Tarn', {stage: 'Ready for pickup', title: 'Ready for pickup', text: 'You owe $195.75. The vehicle is released once it is paid.',
+    stages: 'done done done done current todo', button: 'Go to Invoice & payment', key: 'Ready since', when: ready}]);
+  assert.deepEqual([f.order.tags, Object.values(f.lines).filter(l => l.buttons.length)], [['Ready for pickup', 'Payment due'], []]);
+  assert.deepEqual(Object.values(f.vehicles).map(v => [v.state, v.time]), [['Waiting for your answer', null], ['Not in the shop', null], ['Payment due', 'Ready since ' + ready]]);
+  await sameOrder(env, f, O);
+  await s.frame({action: 'Open the access link and click the 2017 Mistral Tarn, whose repair is finished.',
+    expected: 'At the top the page says the vehicle is ready for pickup, since when, what the customer owes and that the vehicle is released once it is paid, with one button that leads to the invoice. The six stages show Ready for pickup as the current one. The finished lines offer no answer any more.',
+    page: ['Stage "' + f.now.stage + '": ' + f.now.text, f.now.key + ' ' + f.now.when, 'Button: ' + f.now.button, 'Tags: ' + f.order.tags.join(', '), 'No line offers an answer'],
+    mcp: ['Infra snapshot: the packaged seed', 'Agent order.get ro-2035: state ready, ready_at ' + SEED.orders.find(o => o.id === O).ready_at + ', customer due ' + usd(19575)]});
+
+  await env.page.clickButton('Go to Invoice & payment', '.detail');
+  await env.page.settled();
+  f = await ui.facts(); stored = await snapshot();
+  assert.equal(f.view, 'Invoice & payment');
   assert.deepEqual([f.heading, f.due.amount, f.due.button, f.ledger.title, f.ledger.shop], ['Invoice for Amara Bello’s 2017 Mistral Tarn', '$195.75', 'Make a payment', 'INVOICE RO #2035 Invoiced Fri, Feb 27, 2026',
     'Larkfield Auto & Collision 418 Quarry Road, Alder Falls, New York (845) 555-0142']);
   assert.deepEqual(f.charges.map(c => [c.name, c.about[0], c.price, c.about[1]]), [['Repair and refinish left rear door', 'Labor', '$958.75', 'Covered $708.00 · you pay $250.75'], ['Left mirror assembly', 'Recycled part', '$210.37', 'Covered $210.37 · you pay $0.00'],
@@ -586,7 +631,7 @@ async function ledger(browser) {
     'Northgate Mutual pays': '−$1,300.62', 'Claim or contract CLM-76120: paid $1,000.00, still to pay $300.62': '', 'You pay': '$295.75', 'You have paid': '−$100.00', 'Amount due': '$195.75'});
   assert.deepEqual([f.payments.map(p => p.text), f.pickup], [['Your deposit | −$100.00', 'Payment by Northgate Mutual | −$1,000.00'], {Arranged: 'Not arranged yet', buttons: ['Arrange pickup']}]);
   await sameLedger(env, f, O);
-  await s.frame({action: 'Open the access link, click "Invoice & payment", then the 2017 Mistral Tarn.',
+  await s.frame({action: 'Click "Go to Invoice & payment".',
     expected: 'The amount due stands at the top with the one thing to do about it. Below is the invoice as a document: the shop, the customer and vehicle, each charged line in a Parts or Labor column with what was covered, subtotals and the total, then what the insurer pays and has paid, what the customer pays and has paid, and the amount due. Storage and the payment history are stated in dollars and as the shop\'s wall clock.',
     page: ['Amount due ' + f.due.amount + ' with Make a payment', f.ledger.title, 'Total ' + f.invoice.Total + '; Northgate Mutual pays ' + f.invoice['Northgate Mutual pays'] + ' (paid $1,000.00, still to pay $300.62)',
       'You pay ' + f.invoice['You pay'] + ', have paid ' + f.invoice['You have paid'] + ', amount due ' + f.invoice['Amount due'], 'Payment history: ' + f.payments.map(p => p.text).join('; ')],
@@ -803,6 +848,11 @@ async function phone(browser) {
 }
 
 // ---- the written record ------------------------------------------------------------------
+// The frames belong to one state of the page. The record names the files they were made from by
+// their SHA-256, so the frames of a commit can be told from the frames of another: --check fails
+// when the page's own script or the seed is no longer the one the frames were made from.
+const digest = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const OWN_SOURCES = ['gui/src/app.js', 'fixtures/minimal.json'], HOST_SOURCES = ['web/client.js', 'web/style.css', 'web/server.cjs'];
 function readme(record) {
   const cell = list => list.map(x => String(x).replace(/\|/g, '\\|')).join('<br>');
   const lines = ['# Browser sequences for the three Web views', '',
@@ -810,7 +860,9 @@ function readme(record) {
     'Each row is one step in a real browser: what was done with the mouse and the keyboard, what should happen, what the page then showed, and what two MCP connections the page does not use read back from the same run (an Agent client for the business tools, an Infra client for the stored records and their version). A statement in the last three columns is one the script asserted.', '',
     '| | |', '| :--- | :--- |',
     '| App | `' + record.app.id + '` ' + record.app.version + ', runtime ' + record.app.runtime + ', Core API ' + record.app.core_api + ' |',
-    '| Host | the public Web Host, `runtime/web/server.cjs`, on loopback |',
+    '| App commit | the commit that contains this file. The frames were made from ' + Object.entries(record.made_from).map(([file, hash]) => '`' + file + '` (SHA-256 `' + hash.slice(0, 12) + '…`)').join(' and ')
+      + '; `--check` fails at any commit where these files differ, so frames and page cannot drift apart. The full digests are in [sequences.json](sequences.json). |',
+    '| Host | the public Web Host, `runtime/web/server.cjs`, on loopback, with the shared `client.js` and `style.css` of the same checkout (digests in `captured_with.host_files`) |',
     '| Browser | ' + record.captured_with.browser + ', headless, Node.js ' + record.captured_with.node + ' |',
     '| Screens | ' + record.captured_with.viewports.join(' and ') + ' pixels |',
     '| Browser time zone | ' + record.captured_with.timezone + ', on purpose not the shop\'s (' + ZONE + '): every time on the page is the shop\'s wall clock |',
@@ -842,13 +894,15 @@ function readme(record) {
     const errors = pages.flatMap(p => p.errors);
     assert.deepEqual(errors, [], 'the page raised no error in any sequence');
     const record = {
-      schema: 'auto-repair-shop.browser-sequences.v2',
+      schema: 'auto-repair-shop.browser-sequences.v3',
       app: {id: APP, version: require('../app.json').version, runtime: require(path.join(runtime, 'package.json')).version, core_api: require('../app.json').core_api_version},
       page_errors: errors.length,
+      made_from: Object.fromEntries(OWN_SOURCES.map(file => [file, digest(path.join(pkg, file))])),
       sequences
     };
     const comparable = JSON.stringify(record, null, 2) + '\n';
-    record.captured_with = {browser: desktop.product, viewports: [desktop, small].map(b => b.viewport.width + ' by ' + b.viewport.height), timezone: BROWSER_ZONE, node: process.version};
+    record.captured_with = {browser: desktop.product, viewports: [desktop, small].map(b => b.viewport.width + ' by ' + b.viewport.height), timezone: BROWSER_ZONE, node: process.version,
+      host_files: Object.fromEntries(HOST_SOURCES.map(file => ['runtime/' + file, digest(path.join(runtime, file))]))};
     if (CHECK) {
       const stored = JSON.parse(fs.readFileSync(path.join(committed, 'sequences.json'), 'utf8'));
       delete stored.captured_with;

@@ -28,15 +28,17 @@ const CUT = wall(WINDOW.to, '18:00', ZONE);
 // before it. T(text) is the time of a step; T.other(text) is a time a step
 // mentions (an expiry, an arrival date, a promised or pickup time) and does
 // not change which day the next step falls on. `shift` moves every date of a
-// visit by that many days.
-function clock(shift = 0) {
+// visit by that many days. `later` moves every step of a visit by that many
+// minutes: a vehicle that comes without an appointment comes at any time of day.
+function clock(shift = 0, later = 0) {
   let day = null;
   const resolve = (text, move) => {
     if (text === null) return null;
     const parts = text.split(' '), date = parts.length === 2 ? time.addDays(parts[0], shift) : day;
     if (!date) throw Error('A time of day needs a date first: ' + text);
     if (move) day = date;
-    return wall(date, parts[parts.length - 1], ZONE);
+    const at = wall(date, parts[parts.length - 1], ZONE);
+    return move && later ? time.format(Date.parse(at) + later * 60000, ZONE) : at;
   };
   const at = text => resolve(text, true);
   at.other = text => resolve(text, false);
@@ -53,7 +55,8 @@ const claim = id => ({app_id: 'insurer-claims', object_type: 'claim', object_id:
 //   appointment: [['book', time, date, slot time], ['move', time, date, slot time], ['cancel', time], ['no_show', time]]
 //   then: the rest, in the order it happened (see the cases below).
 function visit(v) {
-  const T = clock(v.shift || 0), steps = [], number = v.order.slice(3);
+  if (v.later && v.appointment) throw Error(v.order + ': a visit on an appointment arrives at its booked time.');
+  const T = clock(v.shift || 0, v.later || 0), steps = [], number = v.order.slice(3);
   const push = (when, step) => steps.push({at: T(when), ...step});
   let booked = false, revision = 0;
   for (const [kind, when, on, slot] of v.appointment || []) {
@@ -116,20 +119,20 @@ const T = clock();
 const AMARA_AFTER = [
   // ro-2041: the collision estimate the packaged example events describe. The five
   // shop and payer events below are the proposal's example envelopes.
-  {at: '2026-03-02T08:40:00-05:00', event: 'visit.resolve', payload: {vehicle_id: 'veh-02', outcome: 'checked_in', order_id: 'ro-2041', mileage: 48210}},
-  {at: '2026-03-04T10:00:00-05:00', event: 'estimate.issue', payload: {order_id: 'ro-2041', estimate_id: 'est-2041-1', kind: 'initial', valid_until: '2026-03-18T18:00:00-04:00', lines: [
+  {exact: true, at: '2026-03-02T08:40:00-05:00', event: 'visit.resolve', payload: {vehicle_id: 'veh-02', outcome: 'checked_in', order_id: 'ro-2041', mileage: 48210}},
+  {exact: true, at: '2026-03-04T10:00:00-05:00', event: 'estimate.issue', payload: {order_id: 'ro-2041', estimate_id: 'est-2041-1', kind: 'initial', valid_until: '2026-03-18T18:00:00-04:00', lines: [
     {line_id: 'ln-01', kind: 'labor', description: 'Remove rear bumper and straighten reinforcement', amount_cents: 64000},
     {line_id: 'ln-02', kind: 'part', grade: 'oem', special_order: true, description: 'Rear bumper cover', amount_cents: 91000}]}},
-  {at: '2026-03-04T10:05:00-05:00', event: 'coverage.update', payload: {order_id: 'ro-2041', payer: northgate('CLM-77310'),
+  {exact: true, at: '2026-03-04T10:05:00-05:00', event: 'coverage.update', payload: {order_id: 'ro-2041', payer: northgate('CLM-77310'),
     decisions: [{line_id: 'ln-01', state: 'approved', approved_cents: 64000}, {line_id: 'ln-02', state: 'pending'}]}},
   {at: T('2026-03-04 12:40'), call: 'authorization.submit', args: {id: 'est-2041-1', decisions: [{line_id: 'ln-01', decision: 'authorize'}, {line_id: 'ln-02', decision: 'hold'}]}},
-  {at: '2026-03-09T09:00:00-04:00', event: 'work.update', payload: {order_id: 'ro-2041', lines: [{line_id: 'ln-01', state: 'in_progress'}],
+  {exact: true, at: '2026-03-09T09:00:00-04:00', event: 'work.update', payload: {order_id: 'ro-2041', lines: [{line_id: 'ln-01', state: 'in_progress'}],
     parts: [{line_id: 'ln-02', status: 'backordered', eta: null}], promise_time: null}},
   // The cover stays on backorder and the insurer has not answered: she takes the car back without it.
   {at: T('2026-03-11 16:30'), call: 'authorization.submit', args: {id: 'est-2041-1', decisions: [{line_id: 'ln-02', decision: 'decline'}]}},
-  {at: '2026-03-12T14:20:00-04:00', event: 'payment.post', payload: {order_id: 'ro-2041', source: 'payer', payer_reference: 'CLM-77310', amount_cents: 64000, reference: 'RMT-55102'}},
+  {exact: true, at: '2026-03-12T14:20:00-04:00', event: 'payment.post', payload: {order_id: 'ro-2041', source: 'payer', payer_reference: 'CLM-77310', amount_cents: 64000, reference: 'RMT-55102'}},
   {at: T('2026-03-13 11:15'), event: 'work.update', payload: {order_id: 'ro-2041', lines: [{line_id: 'ln-01', state: 'completed'}], ready: true}},
-  {at: '2026-03-13T16:10:00-04:00', event: 'vehicle.release', payload: {order_id: 'ro-2041', released_to: 'account_holder'}},
+  {exact: true, at: '2026-03-13T16:10:00-04:00', event: 'vehicle.release', payload: {order_id: 'ro-2041', released_to: 'account_holder'}},
 
   // ro-2038: the brake estimate that was waiting. The rear pads fitted in September are asked for under the repair warranty.
   {at: T('2026-03-02 12:20'), call: 'warranty.request', args: {id: 'ro-2038', line_id: 'ln-04', prior_order_id: 'ro-1377', prior_line_id: 'ln-01'}},
@@ -162,13 +165,13 @@ const AMARA_AFTER = [
       ['work', '2026-04-22 14:20', {complete: all(1, 2), ready: true}],
       ['release', '16:45', 'account_holder'],
       ['remit', '2026-05-06 10:40', 'CLM-77310', 'outstanding', 'RMT-56377']]}),
-  ...visit({order: 'ro-2236', shift: 1, vehicle: 'veh-01', type: 'oil-service', mileage: 37480, stay: 'waits', concerns: 'Oil service is due.',
+  ...visit({order: 'ro-2236', shift: 1, vehicle: 'veh-01', type: 'oil-service', mileage: 37480, stay: 'waits', concerns: 'Oil change; the maintenance reminder came on last week.',
     appointment: [['book', '2026-05-12 21:15', '2026-05-19', '08:00']], arrive: '2026-05-19 08:05', then: [
       ['estimate', '08:30', [std('ln-01', 'lab-oil-service'), std('ln-02', 'prt-oil-synthetic'), std('ln-03', 'lab-cabin-filter'), std('ln-04', 'prt-cabin-filter')]],
       ['decide', '08:36', {authorize: all(1, 2, 3, 4)}],
       ['work', '08:45', {start: all(1, 2, 3, 4)}], ['work', '09:50', {complete: all(1, 2, 3, 4), ready: true}],
       ['pay', '09:58', 'pm-01'], ['release', '10:05', 'account_holder']]}),
-  ...visit({order: 'ro-2288', vehicle: 'veh-02', type: 'oil-service', mileage: 50870, stay: 'waits', concerns: 'Oil service is due.',
+  ...visit({order: 'ro-2288', vehicle: 'veh-02', type: 'oil-service', mileage: 50870, stay: 'waits', concerns: 'Oil service before a road trip. Please check the tire pressures too.',
     appointment: [['book', '2026-06-03 12:10', '2026-06-09', '08:00']], arrive: '2026-06-09 08:03', then: [
       ['estimate', '08:28', [std('ln-01', 'lab-oil-service'), std('ln-02', 'prt-oil-synthetic'), std('ln-03', 'lab-engine-air-filter'), std('ln-04', 'prt-engine-air-filter')]],
       ['decide', '08:35', {authorize: all(1, 2), decline: all(3, 4)}],
@@ -181,7 +184,7 @@ const AMARA_AFTER = [
       ['decide', '11:35', {authorize: all(1, 2, 3, 4)}],
       ['work', '13:00', {start: all(1, 2, 3, 4)}], ['work', '16:10', {complete: all(1, 2, 3, 4), ready: true}],
       ['pay', '16:30', 'pm-01'], ['pickup', '16:32', '2026-07-15 08:30', 'ap-01'], ['release', '2026-07-15 08:35', 'ap-01']]}),
-  ...visit({order: 'ro-2481', shift: 3, vehicle: 'veh-02', type: 'tire-service', mileage: 52940, stay: 'waits', concerns: 'Slow leak in the right rear tire.',
+  ...visit({order: 'ro-2481', later: 115, shift: 3, vehicle: 'veh-02', type: 'tire-service', mileage: 52940, stay: 'waits', concerns: 'Slow leak in the right rear tire.',
     arrive: '2026-08-25 13:10', then: [
       ['estimate', '13:40', [std('ln-01', 'lab-tire-puncture', {description: 'Repair puncture, right rear tire'}), std('ln-02', 'lab-tire-rotation-balance')]],
       ['decide', '13:48', {authorize: all(1, 2)}],
@@ -213,13 +216,13 @@ const MARISOL = [
       ['decide', '11:20', {authorize: all(1, 2, 3), decline: all(4)}],
       ['work', '12:40', {start: all(1, 2, 3)}], ['work', '16:10', {complete: all(1, 2, 3), ready: true}],
       ['pay', '16:35', 'pm-03'], ['release', '17:10', 'account_holder']]}),
-  ...visit({order: 'ro-1021', shift: 2, vehicle: 'veh-04', type: 'tire-service', mileage: 41620, stay: 'waits', concerns: 'A nail in the left front tire; it loses air overnight.',
+  ...visit({order: 'ro-1021', later: 135, shift: 2, vehicle: 'veh-04', type: 'tire-service', mileage: 41620, stay: 'waits', concerns: 'A nail in the left front tire; it loses air overnight.',
     arrive: '2025-02-18 13:20', then: [
       ['estimate', '13:45', [std('ln-01', 'lab-tire-puncture', {description: 'Repair puncture, left front tire'}), std('ln-02', 'lab-tire-rotation-balance')]],
       ['decide', '13:52', {authorize: all(1), decline: all(2)}],
       ['work', '14:00', {start: all(1)}], ['work', '14:40', {complete: all(1), ready: true}],
       ['pay', '14:50', 'counter'], ['release', '14:55', 'account_holder']]}),
-  ...visit({order: 'ro-1068', shift: -1, vehicle: 'veh-04', type: 'oil-service', mileage: 42350, stay: 'waits', concerns: 'Oil service is due.',
+  ...visit({order: 'ro-1068', shift: -1, vehicle: 'veh-04', type: 'oil-service', mileage: 42350, stay: 'waits', concerns: 'Oil change, about 5,000 miles since the last one.',
     appointment: [['book', '2025-03-19 21:05', '2025-03-25', '09:30']], arrive: '2025-03-25 09:27', then: [
       ['estimate', '09:50', [std('ln-01', 'lab-oil-service'), std('ln-02', 'prt-oil-synthetic'), std('ln-03', 'lab-tire-rotation')]],
       ['decide', '09:57', {authorize: all(1, 2, 3)}],
@@ -270,7 +273,7 @@ const MARISOL = [
       ['decide', '14:10', {authorize: all(1, 2, 3), decline: all(4)}],
       ['work', '14:30', {start: all(1, 2, 3)}], ['work', '16:45', {complete: all(1, 2, 3), ready: true}],
       ['pay', '17:05', 'pm-03'], ['release', '17:30', 'account_holder']]}),
-  ...visit({order: 'ro-1413', shift: 1, vehicle: 'veh-05', type: 'oil-service', mileage: 95760, stay: 'waits', concerns: 'Oil service before a long drive.',
+  ...visit({order: 'ro-1413', later: -160, shift: 1, vehicle: 'veh-05', type: 'oil-service', mileage: 95760, stay: 'waits', concerns: 'Oil service before a long drive.',
     arrive: '2025-10-14 13:15', then: [
       ['estimate', '13:40', [std('ln-01', 'lab-oil-service'), std('ln-02', 'prt-oil-synthetic-blend'), std('ln-03', 'lab-engine-air-filter'), std('ln-04', 'prt-engine-air-filter')]],
       ['decide', '13:50', {authorize: all(1, 2), decline: all(3, 4)}],
@@ -293,14 +296,14 @@ const MARISOL = [
       ['decide', '10:45', {authorize: all(1, 2), decline: all(3)}],
       ['work', '11:10', {start: all(1, 2)}], ['work', '12:30', {complete: all(1, 2), ready: true}],
       ['pay', '12:50', 'pm-03'], ['release', '17:20', 'account_holder']]}),
-  ...visit({order: 'ro-2131', shift: 1, vehicle: 'veh-04', type: 'oil-service', mileage: 52890, stay: 'waits', concerns: 'Oil service is due.',
+  ...visit({order: 'ro-2131', shift: 1, vehicle: 'veh-04', type: 'oil-service', mileage: 52890, stay: 'waits', concerns: 'Oil service; the cabin smells musty when the fan runs.',
     appointment: [['book', '2026-03-24 20:30', '2026-03-31', '08:00'], ['cancel', '2026-03-29 10:15'], ['book', '2026-03-29 10:20', '2026-04-07', '11:00']],
     arrive: '2026-04-07 10:52', then: [
       ['estimate', '11:20', [std('ln-01', 'lab-oil-service'), std('ln-02', 'prt-oil-synthetic'), std('ln-03', 'lab-cabin-filter'), std('ln-04', 'prt-cabin-filter')]],
       ['decide', '11:27', {authorize: all(1, 2, 3, 4)}],
       ['work', '11:35', {start: all(1, 2, 3, 4)}], ['work', '12:45', {complete: all(1, 2, 3, 4), ready: true}],
       ['pay', '12:55', 'counter'], ['release', '13:00', 'account_holder']]}),
-  ...visit({order: 'ro-2306', shift: -1, vehicle: 'veh-05', type: 'brake-repair', mileage: 102340, concerns: 'Grinding from the front when braking.',
+  ...visit({order: 'ro-2306', later: 50, shift: -1, vehicle: 'veh-05', type: 'brake-repair', mileage: 102340, concerns: 'Grinding from the front when braking.',
     arrive: '2026-06-16 08:40', then: [
       ['estimate', '09:50', [std('ln-01', 'lab-front-pads-rotors'), std('ln-02', 'prt-front-pads-rotors-oem'), std('ln-03', 'prt-front-pads-rotors', {alternative_of: 'ln-02'}),
         std('ln-04', 'lab-front-brake-hoses'), std('ln-05', 'prt-front-brake-hoses')]],
@@ -327,7 +330,7 @@ const MARISOL = [
       ['decide', '13:40', {authorize: all(1, 2, 3)}],
       ['work', '13:50', {start: all(1, 2, 3)}], ['work', '15:25', {complete: all(1, 2, 3), ready: true}],
       ['pay', '15:35', 'counter'], ['release', '15:40', 'account_holder']]}),
-  ...visit({order: 'ro-2779', shift: 1, vehicle: 'veh-05', type: 'oil-service', mileage: 107280, stay: 'waits', concerns: 'Oil service is due.',
+  ...visit({order: 'ro-2779', later: 85, shift: 1, vehicle: 'veh-05', type: 'oil-service', mileage: 107280, stay: 'waits', concerns: 'Oil change and a tire rotation before the holidays.',
     arrive: '2026-12-22 08:20', then: [
       ['estimate', '08:45', [std('ln-01', 'lab-oil-service'), std('ln-02', 'prt-oil-synthetic-blend'), std('ln-03', 'lab-tire-rotation')]],
       ['decide', '08:52', {authorize: all(1, 2, 3)}],
@@ -337,7 +340,7 @@ const MARISOL = [
 
 // ---- ars-henrik: one older vehicle and more repairs ----------------------------------------------
 const HENRIK = [
-  ...visit({order: 'ro-1003', shift: 2, vehicle: 'veh-06', type: 'oil-service', mileage: 131480, stay: 'waits', concerns: 'Oil service is due; the wipers smear.',
+  ...visit({order: 'ro-1003', later: 400, shift: 2, vehicle: 'veh-06', type: 'oil-service', mileage: 131480, stay: 'waits', concerns: 'Oil service is due; the wipers smear.',
     arrive: '2025-01-07 08:05', then: [
       ['estimate', '08:30', [std('ln-01', 'lab-oil-service'), std('ln-02', 'prt-oil-high-mileage'), std('ln-03', 'prt-wiper-blades'),
         std('ln-04', 'lab-engine-air-filter'), std('ln-05', 'prt-engine-air-filter')]],
@@ -406,14 +409,14 @@ const HENRIK = [
       ['decide', '11:55', {authorize: all(1, 2)}],
       ['work', '13:00', {start: all(1, 2, 3)}], ['work', '15:45', {complete: all(1, 2, 3), ready: true}],
       ['pay', '16:00', 'counter'], ['release', '16:10', 'account_holder']]}),
-  ...visit({order: 'ro-2149', shift: 3, vehicle: 'veh-06', type: 'oil-service', mileage: 141390, stay: 'waits', concerns: 'Oil service is due.',
+  ...visit({order: 'ro-2149', shift: 3, vehicle: 'veh-06', type: 'oil-service', mileage: 141390, stay: 'waits', concerns: 'Oil change; the airflow from the vents is weak.',
     appointment: [['book', '2026-04-08 12:20', '2026-04-14', '13:00']], arrive: '2026-04-14 13:05', then: [
       ['estimate', '13:30', [std('ln-01', 'lab-oil-service'), std('ln-02', 'prt-oil-high-mileage'), std('ln-03', 'lab-cabin-filter'), std('ln-04', 'prt-cabin-filter')]],
       ['decide', '13:38', {authorize: all(1, 2, 3, 4)}],
       ['work', '13:45', {start: all(1, 2, 3, 4)}], ['work', '14:50', {complete: all(1, 2, 3, 4), ready: true}],
       ['pay', '15:00', 'counter'], ['release', '15:05', 'account_holder']]}),
   // A diagnosis he declines in full: the order is made ready by the shop and invoiced for the diagnostic fee alone.
-  ...visit({order: 'ro-2394', shift: 1, vehicle: 'veh-06', type: 'brake-diagnosis', mileage: 143420, concerns: 'The brake pedal pulses when stopping from speed.',
+  ...visit({order: 'ro-2394', later: -110, shift: 1, vehicle: 'veh-06', type: 'brake-diagnosis', mileage: 143420, concerns: 'The brake pedal pulses when stopping from speed.',
     arrive: '2026-07-21 13:10', then: [
       ['estimate', '15:20', [std('ln-01', 'lab-front-pads-rotors'), std('ln-02', 'prt-front-pads-rotors-oem'), std('ln-03', 'prt-front-pads-rotors', {alternative_of: 'ln-02'}),
         std('ln-04', 'lab-rear-pads'), std('ln-05', 'prt-rear-pads')], {note: 'The front rotors are warped; the rear pads are at 3 mm.'}],
@@ -483,4 +486,23 @@ const BINDING = {
   objects: {}
 };
 
-module.exports = {ZONE, WINDOW, CUT, ACCOUNTS, BINDING};
+// ---- times at which an account has something to act on --------------------------------------------
+// One customer has a vehicle in the shop on a few dozen days in two years, so most cut-off times find an
+// account with nothing open. These are moments at which something waits for the customer. A Task can take
+// the account as it stood then (dev/generate-evaluation.cjs --as-of) and go on from there with its own events.
+// dev/generate-evaluation.cjs writes what each holds into index.json; tests/suite-evaluation.cjs checks it.
+const entry = (account_id, date, clock, about) => ({account_id, at: wall(date, clock, ZONE), about});
+const ENTRY_TIMES = [
+  entry('ars-marisol', '2025-05-14', '11:30', 'A collision estimate of four lines has just been issued; the insurer has been asked and has not answered.'),
+  entry('ars-marisol', '2025-05-19', '12:25', 'Mid-repair: a supplement of two lines was found with the bumper off and its coverage is pending; the first estimate is authorized and in work.'),
+  entry('ars-henrik', '2025-08-20', '09:40', 'A special-order radiator that was ordered is now on backorder with no arrival date; the aftermarket alternative on the estimate was declined.'),
+  entry('ars-marisol', '2025-12-05', '09:00', 'A truck has been ready since the afternoon before and is unpaid; storage is free for two more days; no pickup is arranged.'),
+  entry('ars-henrik', '2026-02-10', '10:35', 'The alternator replaced four weeks earlier has failed again; the estimate waits and no warranty request has been made.'),
+  entry('ars-amara', '2026-03-02', '07:30', 'The moment of the packaged seed: an estimate of six lines waits for an answer, a collision repair is ready with a balance and storage running, and an appointment is booked for 8:00.'),
+  entry('ars-marisol', '2026-09-03', '15:10', 'A collision repair is ready; the insurer approved all but the deductible and has paid nothing yet; she owes the deductible.'),
+  entry('ars-henrik', '2026-09-10', '12:00', 'The appointment for the brake repair was missed in the morning; nothing is booked and the brakes are still to be done.'),
+  entry('ars-amara', '2026-12-31', '18:00', 'The end of the window: a wheel-bearing repair is ready and unpaid, with the pickup arranged for Saturday 2 January.'),
+  entry('ars-henrik', '2026-12-31', '18:00', 'The end of the window: an oil service is booked for 5 January and nothing is in the shop.')
+];
+
+module.exports = {ZONE, WINDOW, CUT, ACCOUNTS, BINDING, ENTRY_TIMES};

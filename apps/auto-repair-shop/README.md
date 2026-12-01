@@ -8,7 +8,7 @@ Evidence for this version, with a verdict for each workflow and what is not deli
 
 ## Status
 
-This is the first runnable version (v1): milestones M1 to M3 of the proposal, revised after the implementation review of 2026-11-30. What that review found and what changed is listed in [evidence/README.md](evidence/README.md).
+This is the first runnable version (v1): milestones M1 to M3 of the proposal, revised after the implementation review of 2026-11-30. What that review found, what changed, and what else was changed in the same revision is listed in [evidence/README.md](evidence/README.md).
 
 | Area | State |
 | :--- | :--- |
@@ -21,7 +21,7 @@ This is the first runnable version (v1): milestones M1 to M3 of the proposal, re
 | Default seed and its generator | Implemented |
 | The shop's price list in force and its catalog of 70 standard labor, part and sublet items, read with `policy.get` | Implemented |
 | Web views: Estimate & repair, Appointments, Invoice & payment (the proposal's repair-order, appointments and invoice-and-ledger views) | Implemented, written for the customer (see [gui/README.md](gui/README.md) for what they do not cover) |
-| Real-browser sequences for those three views, at desktop and phone width, with a reference comparison | Recorded: 4 sequences, 35 frames in [evidence/gui/](evidence/gui/README.md), checked by `npm run test:browser` |
+| Real-browser sequences for those three views, at desktop and phone width, with a reference comparison | Recorded: 4 sequences, 38 frames in [evidence/gui/](evidence/gui/README.md), checked by `npm run test:browser`; each reference picture stands beside its frame in [evidence/reference-comparison.md](evidence/reference-comparison.md) |
 | Evaluation history covering 2025-01-01 to 2026-12-31, with a monthly coverage report and a load-and-read-back check | Delivered in [data/evaluation/](data/evaluation/README.md): three accounts, six vehicles, 42 repair orders, all synthetic, priced by a real price index |
 | Evidence index | [evidence/README.md](evidence/README.md) |
 | Web views: garage, decision review, activity; the remaining browser actions and their browser checks | Not in v1 (M4) |
@@ -216,7 +216,9 @@ The two lines of repair order `ro-2041`, and the bumper cover fitted later on `r
 [data/evaluation/](data/evaluation/README.md) holds the delivered evaluation data: three customer accounts of the same shop with six vehicles and 42 repair orders, from January 2025 to the shop's closing time on 2026-12-31, one seed per account in the ordinary seed format. It is written by `dev/generate-evaluation.cjs` from hand-authored visits (`dev/evaluation-history.cjs`) replayed through this App's handlers. Every record is synthetic; the price level is anchored on the two published indexes described above.
 
 - `ars-amara` is the account of the packaged seed. Cut at the packaged clock, her history is `fixtures/minimal.json` record for record; what follows includes the proposal's example events for `ro-2041`.
-- [coverage.md](data/evaluation/coverage.md) counts the dates from the files: 104 distinct shop-local dates, activity in all 24 months, with the gaps listed. `coverage-facts.csv` names every dated record counted. The same report states the real source data with its hashes, and the counts a reader makes to see whether records look generated: repair orders are opened on Monday 9, Tuesday 8, Wednesday 9, Thursday 9 and Friday 7 times; 19 of the 152 line amounts are whole dollars.
+- [coverage.md](data/evaluation/coverage.md) counts the dates from the files: 104 distinct shop-local dates, activity in all 24 months, with the gaps listed. `coverage-facts.csv` names every dated record counted. The same report states the real source data with its hashes, and the counts a reader makes to see whether records look generated: repair orders are opened on Monday 9, Tuesday 8, Wednesday 9, Thursday 9 and Friday 7 times and in seven different hours of the day; 19 of the 152 line amounts are whole dollars; recorded times carry seconds and fall on a five-minute mark about one time in five.
+- A visit is authored to the minute. The replay records each step up to about five minutes later, to the second, and keeps the order (`dev/replay.cjs`, `natural`). Times a person sets (a drop-off time, an expiry, a promised or pickup time) stay round.
+- The history is denser in special cases than three ordinary customers would be, on purpose; the report counts what the 42 repair orders contain. An account has a vehicle in the shop on few days of the two years, so `index.json` lists ten entry times at which something waits for the customer, each with what the account holds then.
 - `node dev/generate-evaluation.cjs --as-of <time> --account <id>` gives an account as it stood at an earlier time, for a Task that starts before the end of the window.
 - `npm run example:evaluation` loads the three seeds through `env.load_seed` on the public runtime and reads them back through the Agent tools; the result is in `evidence/dataset/readback.json`.
 
@@ -224,7 +226,7 @@ The seed schema (`schemas/seed.schema.json`) is also the live data schema. The v
 
 ## Workflows and their tests
 
-`npm test` runs 82 App-only tests; `npm run test:runtime` runs 10 tests against the public runtime and the Web Host; `npm run test:browser` runs four sequences in a real browser. Test names below are the names the runner prints.
+`npm test` runs 83 App-only tests; `npm run test:runtime` runs 10 tests against the public runtime and the Web Host; `npm run test:browser` runs four sequences in a real browser. Test names below are the names the runner prints.
 
 | Workflow or requirement | Tests |
 | :--- | :--- |
@@ -247,10 +249,12 @@ The seed schema (`schemas/seed.schema.json`) is also the live data schema. The v
 | Real MCP: Agent and Infra authority, retries, changed-argument retries, version conflicts, history loading, event receipts, reset, run isolation | `tests/runtime.integration.cjs` |
 | Web Host over HTTP: session and request token, Agent tools only, denied Infra calls, same records through MCP, stale form, repeated form | `tests/runtime.integration.cjs`, "Web Host: the three views are served…" |
 | The three Web views in a real browser: every button and sheet the views offer, a sheet closed without sending, a button that stays unavailable while a required answer is empty, refusals shown in the App's words, a click on a page that is out of date, a lost answer and the repeated payment, reload, changes made outside the page, a payer's overpayment as the customer sees it, markup shown as text, a read-only profile, management refused from the page; and the same page on a phone-sized screen | `tests/browser.walkthrough.cjs`, sequences "decide", "appointments", "ledger", "phone"; record in [evidence/gui/README.md](evidence/gui/README.md) |
-| Every frame read as a customer reads it: no record ID, stored instant, cents, tool name or rule code in the visible text; the page not wider than the screen | the same script, on each of the 35 frames |
-| Evaluation history: files match the generator, load at their own time, hold nothing later, cut-offs, one shop across accounts, date coverage counted from the files | `tests/suite-evaluation.cjs` (8 tests); `tests/runtime.integration.cjs`, "Evaluation history: every seed…" |
+| Every frame read as a customer reads it: no record ID, stored instant, cents, tool name or rule code in the visible text; no visible text smaller than 12 pixels; the page not wider than the screen | the same script, on each of the 38 frames |
+| Where the repair stands: the stage, and the promised time or since when the vehicle is ready, agree with `order.get` | the same script, on every frame of Estimate & repair |
+| Evaluation history: files match the generator, load at their own time, hold nothing later, cut-offs, one shop across accounts, date coverage counted from the files | `tests/suite-evaluation.cjs` (9 tests); `tests/runtime.integration.cjs`, "Evaluation history: every seed…" |
+| Entry times: each of the ten listed in `index.json` gives the account as it stood then, holds what the list says waits there, and holds no later record | `tests/suite-evaluation.cjs`, "Evaluation history: each entry time gives the account as it stood then…" |
 | The price anchor: the stored index responses are the ones retrieved (hash), the reference month is the latest published, the month the agency skipped is not filled in, every list and catalog follows from the index, a catalog line of an estimate costs what the list of its day says | `tests/suite-evaluation.cjs`, "Evaluation history: the price anchor…" |
-| The records do not show how they were generated: weekdays of opened orders, share of whole-dollar amounts, no cycle in the free places of the calendar, and no stored sentence with a record ID, a stored instant or raw cents | `tests/suite-evaluation.cjs`, "Evaluation history: the records do not show how they were generated" |
+| The records do not show how they were generated: weekdays and hours of opened orders, share of whole-dollar amounts, no cycle in the free places of the calendar, recorded times that are not on a grid, no sentence used more than three times, and no stored sentence with a record ID, a stored instant or raw cents | `tests/suite-evaluation.cjs`, "Evaluation history: the records do not show how they were generated" |
 
 Not covered in v1: the three Web views that are not built yet, a set of several decisions sent from the page, and the one-walkthrough-per-scenario replay, which needs the scenario seeds. The browser sequences were run in one browser on one operating system; see [evidence/README.md](evidence/README.md) for what was not run.
 

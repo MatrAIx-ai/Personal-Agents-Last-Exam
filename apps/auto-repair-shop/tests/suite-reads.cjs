@@ -25,7 +25,9 @@ test('W1 vehicle.history returns past orders with lines, invoices, release date,
   const f = fixture(), history = f.call('vehicle.history', {id: 'veh-01'});
   assert.deepEqual(history.orders.map(o => o.id), ['ro-1012', 'ro-1377'], 'both past repair orders, oldest first');
   const brakes = history.orders[1];
-  assert.equal(brakes.released_at, '2025-10-01T08:50:00-04:00');
+  // The instant the release was recorded at, to the second and off any grid.
+  assert.equal(brakes.released_at, '2025-10-01T08:52:32-04:00');
+  assert.equal(brakes.released_at, f.data.orders.find(o => o.id === 'ro-1377').released_at);
   assert.equal(brakes.released_to, 'account_holder');
   assert.equal(brakes.mileage, 31950);
   assert.deepEqual(brakes.lines.map(l => [l.id, l.state]), [['ln-01', 'completed'], ['ln-02', 'completed'], ['ln-03', 'completed'], ['ln-04', 'declined']]);
