@@ -166,3 +166,30 @@ After adding this case, all eleven configured local replay cases and all 21
 package tests passed. `archives/eleven-case-regression.zip` preserves the
 regression output and exact build identity. Check mode deletes its temporary
 per-case state; the separate full case archives remain the detailed evidence.
+
+
+## Hinted build configuration
+
+Build the same package twice with the published #320 adapter, once normally and
+once with `--hinted`, then compare them:
+
+```sh
+node tasks/apprentice-shift-bridge/scripts/audit_modes.cjs NORMAL_BUILD HINTED_BUILD
+```
+
+The audit checks all four prompts: exactly one approved fixed hint is added to
+each session, with no other prompt change. All 577 other build files match,
+including business environment, private scenario and grader. Build metadata
+differs only in `hinted`; per-session transport nonces are independently checked
+against their private authorization hashes before comparison. Neither image
+ships `hints.md`, and the exact hint occurs only in the four hinted opening
+instructions. Deliberately duplicating a hint, altering the grader or changing
+an event each causes the audit to fail.
+
+`archives/hinted-reference.zip` retains the comparison, both build identities
+and a fresh four-session scripted reference replay at 20/20 with complete
+grading. The script does not reason from the prompt, so this is configuration
+and replay evidence, not proof that a model can solve the task with the hint.
+All three designated-model hinted runs remain outstanding. The existing Docker
+isolation evidence is separate; this comparison does not assert new isolation
+coverage or official acceptance of the adapter.
