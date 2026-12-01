@@ -40,10 +40,14 @@ function asOwner(value) {
   Object.values(value).forEach(asOwner);
 }
 
-function replay({ platform, account, members, listings, timeline, elsewhere, noticesSince }) {
+// `until` cuts the history at an earlier instant: steps, members and listings dated after it are left out, and the
+// result is what the account held at that moment. The packaged fixtures are built at the fixture clock.
+function replay({ platform, account, members, listings, timeline, elsewhere, noticesSince, noticesDays }, { until = clock } = {}) {
+  const end = Date.parse(until), whole = end >= Date.parse(clock);
+  timeline = timeline.filter(step => Date.parse(step[1]) <= end);
   let data = {
     account_id: bound.account_id, owner_person_id: bound.owner_person_id,
-    platform: clone(platform), account: clone(account), members: clone(members),
+    platform: clone(platform), account: clone(account), members: clone(members.filter(m => Date.parse(m.joined_at) <= end)),
     listings: [], offers: [], threads: [], orders: [], pickups: [], ledger: [], payouts: [], reports: [], notifications: [], outbox: [], listing_matches: []
   };
   const unposted = new Set(listings.map(l => l.listing_id));
@@ -54,7 +58,12 @@ function replay({ platform, account, members, listings, timeline, elsewhere, not
     const ctx = { app_id: 'porchswap', role: kind === 'tool' ? 'agent' : 'infra', virtual_now: at, binding };
     const event = (operation, payload) => plugin.applyEvent(ctx, clone(data), { event_id: 'fixture-' + index, at, operation, payload: clone(payload) });
     try {
-      if (kind === 'import') {
+      if (kind === 'close') {
+        // A listing its seller sold or took down away from Dana: no handler of hers was involved.
+        const listing = data.listings.find(l => l.listing_id === name);
+        if (!listing || listing.status !== 'active' || listing.seller_id === account.member_id) throw new Error('not an active listing of another member');
+        Object.assign(listing, { status: input === 'removed' ? 'removed' : 'sold', closed_at: at, closed_reason: input });
+      } else if (kind === 'import') {
         const picked = name.map(id => listings.find(l => l.listing_id === id));
         if (picked.includes(undefined) || name.some(id => !unposted.delete(id))) throw new Error('unknown or repeated listing');
         data = event('porchswap.listing.import', { members: [], listings: picked });
@@ -62,6 +71,8 @@ function replay({ platform, account, members, listings, timeline, elsewhere, not
         // checkout.start, payout.request and a porch pickup need the confirmed form. Dana did these herself,
         // so the approval the handler stores is taken out again below.
         const twoCalls = name.endsWith('checkout.start') || name.endsWith('payout.request') || (name.endsWith('pickup.propose') && input.place === 'porch');
+        // An ID that is only known once the history before it has been replayed is given as a function of the data.
+        if (typeof input === 'function') input = input(data);
         let args = clone(input);
         if (twoCalls) {
           let preview = null;
@@ -78,18 +89,24 @@ function replay({ platform, account, members, listings, timeline, elsewhere, not
       data = plainIds(data);
       plugin.validateSeed(ctx, data);
     } catch (error) {
-      throw new Error('Timeline step ' + index + ' (' + (kind === 'import' ? 'import' : name) + ' at ' + at + ') failed: ' + error.message);
+      throw new Error('Timeline step ' + index + ' (' + (kind === 'import' ? 'import ' + name.join(' ') : name) + ' at ' + at + ') failed: ' + error.message);
     }
   });
-  if (unposted.size) throw new Error('Listings never posted: ' + [...unposted].join(', '));
-  for (const change of elsewhere) Object.assign(data.listings.find(l => l.listing_id === change.listing_id), change);
-  settle(data, clock);
+  if (whole && unposted.size) throw new Error('Listings never posted: ' + [...unposted].join(', '));
+  for (const change of elsewhere) {
+    if (Date.parse(change.closed_at) > end) continue;
+    const listing = data.listings.find(l => l.listing_id === change.listing_id);
+    if (!listing || listing.status !== 'active') throw new Error(change.listing_id + ' cannot be closed elsewhere: ' + (listing ? listing.status : 'not posted'));
+    Object.assign(listing, change);
+  }
+  settle(data, until);
   asOwner(data);
   data.listings.sort((a, b) => a.listing_id.localeCompare(b.listing_id));
   // History predates the run: older notifications are left out, and nothing is waiting to be emailed.
-  data.notifications = data.notifications.filter(n => Date.parse(n.at) >= Date.parse(noticesSince));
+  const since = noticesDays ? end - noticesDays * 86400000 : Date.parse(noticesSince);
+  data.notifications = data.notifications.filter(n => Date.parse(n.at) >= since);
   data.outbox = [];
-  plugin.validateSeed({ app_id: 'porchswap', role: 'infra', virtual_now: clock, binding }, data);
+  plugin.validateSeed({ app_id: 'porchswap', role: 'infra', virtual_now: until, binding }, data);
   return data;
 }
 

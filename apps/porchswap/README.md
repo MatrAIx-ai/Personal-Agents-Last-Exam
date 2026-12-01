@@ -11,7 +11,9 @@ Node.js 18 or newer. No package install, account or remote service. From the rep
 ```sh
 node --test apps/porchswap/tests/business.test.cjs     # App-only business tests
 node apps/porchswap/examples/run.cjs                   # walkthrough on fresh fixture data
-node apps/porchswap/scripts/check-fixture.cjs          # counts, dates and identifiers of the fixture
+node apps/porchswap/scripts/check-fixture.cjs          # counts, dates and identifiers of the small fixture
+npm --prefix apps/porchswap run test:history           # the 2025-2026 history: replay, monthly cuts, repeated text
+node apps/porchswap/scripts/coverage.cjs --check       # the coverage report matches the history
 npm --prefix apps/porchswap run test:mcp               # real MCP: Core, Messaging, Mail
 npm --prefix apps/porchswap run test:web               # the pages on the real Web Host, no browser
 node runtime/cli.cjs verify --app apps/porchswap --output .artifacts/porchswap.json
@@ -152,13 +154,15 @@ One listing is one item, so while it is held nobody else can take it.
 
 ## State, time and history
 
-`fixtures/minimal.json` is the packaged history: Dana Okafor's account in the invented town of Harbor Ridge, with 40 listings in 13 categories (4 event tickets, 6 Dana's own), 15 other members (2 unrated), 12 offers, 10 threads with 60 messages, 5 past orders with their ledger rows, 2 payouts and 4 meetup spots. Dana joined on 9 January 2026 and nothing of hers is dated before 1 January 2026; other members joined between January 2025 and November 2026. `node scripts/check-fixture.cjs --coverage` lists the dated records by source and by month; the months with none are in [`contribution/evidence.md`](contribution/evidence.md) under "Data coverage". `fixtures/clock.json` sets the package clock to `2026-11-18T09:00:00-08:00`, the same instant as the repository registry. `fixtures/policies.json` gives `scenario` (the 11 reads) and `sandbox` (all 25 tools). On that morning Dana has $360.00 available, three offers waiting (two on her listings, one counter on tickets she wants), a draft bike listing at $450 and a draft that cannot be published yet.
+`fixtures/minimal.json` is the packaged history: Dana Okafor's account in the invented town of Harbor Ridge, with 40 listings in 13 categories (4 event tickets, 6 Dana's own), 15 other members (2 unrated), 12 offers, 10 threads with 60 messages, 5 past orders with their ledger rows, 2 payouts and 4 meetup spots. Dana joined on 9 January 2026 and nothing of hers is dated before 1 January 2026; other members joined between January 2025 and November 2026. It is the small fixture: the one `app.json` names, the tests run on and the example starts from. The delivered history for the 2025 to 2026 window is `fixtures/history.json`, described below. `fixtures/clock.json` sets the package clock to `2026-11-18T09:00:00-08:00`, the same instant as the repository registry. `fixtures/policies.json` gives `scenario` (the 11 reads) and `sandbox` (all 25 tools). On that morning Dana has $360.00 available, three offers waiting (two on her listings, one counter on tickets she wants), a draft bike listing at $450 and a draft that cannot be published yet.
+
+**The history, 2025 to 2026.** `fixtures/history.json` is the same account from the day Dana joins, 4 January 2025, to the same clock: 142 listings (19 hers), 25 other members, 37 offers, 44 threads with 223 messages, 32 orders, 29 pickups, 76 ledger rows and 12 payouts, with a balance of $375.50. Its last ten months are the small fixture's own story, replayed step for step, so both files agree on what is open on the morning of the clock; what comes before is two years of an ordinary account: a few sales and purchases a month, a no-show, an order the seller cancels, an offer that lapses unpaid, a buyer who wants to pay by check and is reported and blocked, and the other members' listings that came and went around her. Listing and member IDs are the same in both files; offers, orders, pickups, messages, threads, ledger rows and payouts are numbered in the order they happen in each file, so those numbers differ. It is loaded like any history: `env.load_seed` with the file as `data` and a `virtual_now` at or after the clock. A Task whose first session is earlier takes the history as it stood then, `node scripts/build-history.cjs --as-of 2026-03-01T09:00:00-08:00 > seed.json`: steps, members and listings dated later are left out and the result is valid at that instant (members' ratings and sale counts are the ones at the clock in every cut). Where its 740 dated records fall, by source and by month, and what is only scheduled after the clock, is in [`evidence/coverage/report.md`](evidence/coverage/report.md); `node scripts/coverage.cjs --query` loads it into a real Core and reads it back.
 
 A task loads its own account, history, policy and clock with `env.load_seed`, with whatever dates it needs. `validateSeed` rejects duplicate IDs, references to unknown listings, members, offers, orders, pickups or meetup spots, a member's listing without `owner_pickup_code`, two open offers, orders or pickups on one listing and member, statuses whose fields do not fit, a ledger that does not reconcile, an `approval` that is missing on a purchase, payout or porch pickup made by the Agent or present on any other record, and any record dated after the clock (load history with a `virtual_now` at or after its last record; due times may lie ahead). Reconciling means: every order has exactly one `hold` row at `paid_at`; a completed order also has one `release` with the 10% fee, a cancelled or expired one a `refund`; every payout has its `payout` row; no row is left over; and the running balance is never negative.
 
 A history may hold things that are already due at its clock, such as a held order past its `handoff_by`: reads show the result and the next write records it. `validateSeed` also checks the state that results from applying them, so a history that loads cannot make a later write fail. The Mail sender never sends an `outbox` entry that came with the loaded history, so a history normally carries an empty `outbox`. `listing_matches` is normally empty in a seed too.
 
-The fixture is built by `scripts/build-fixture.cjs`, which replays the dated steps in `scripts/fixture-source.cjs` through the same tool and event handlers a run uses.
+Both fixtures are built by replaying dated steps through the same tool and event handlers a run uses: `scripts/build-fixture.cjs` replays `scripts/fixture-source.cjs` into `fixtures/minimal.json`, and `scripts/build-history.cjs` replays `scripts/history-source.cjs`, which takes the small fixture's steps as its last part, into `fixtures/history.json`. Every member, listing, message, price and time is written out by hand in those two source files.
 
 Evidence for an evaluator is in `env.snapshot`: every message with `by` (`agent` for what the Agent sent), every offer, order, pickup, payout and listing history row with who acted, the `approval` on each purchase, payout and porch pickup the Agent made, the full ledger, `account.blocked` (each block, with `unblocked_at` once it was lifted), `reports`, pickup codes, login codes with their values, `listing_matches` and the email `outbox`. Statuses there are as stored; `scripts/settle-snapshot.cjs` applies what has fallen due. `env.reset` restores this App's loaded history and clock only.
 
@@ -199,7 +203,9 @@ The message uses Mail's `channel.email` contract (`urn:pale:email-message:2`, pa
 node runtime/web/server.cjs --app porchswap --registry apps/porchswap/web.registry.json --run porchswap-web --profile sandbox
 ```
 
-Open the access link it prints. `web.registry.json` lists this package alone, so nothing under `runtime/` and no shared registry is changed. `tests/web.test.cjs` checks the pages on the real Host without a browser; `tests/web.browser.cjs` drives a real Chromium through every page and compares each step with Porchswap's state read through Infra.
+Open the access link it prints. `web.registry.json` lists this package alone, so nothing under `runtime/` and no shared registry is changed. `tests/web.test.cjs` checks the pages on the real Host without a browser; `tests/web.browser.cjs` drives a real Chromium through every page and compares each step with Porchswap's state read through Infra. With `--evidence apps/porchswap/evidence/gui` it also writes the ordered frames of each workflow; they are in [`evidence/`](evidence/README.md), beside the pages of the product Porchswap's workflows follow.
+
+`app.json` describes the interface as the account holder's web pages and the reviewer renderer, and `contribution/gui.json` names the surface `porchswap-web`. The top-level `audience` there stays `["reviewer"]` because the runtime accepts only that value for a package's GUI declaration (`runtime/core/contribution.cjs`); the `pale.web` extension gives the pages' real audience, the account holder and an Agent acting for them.
 
 ## Scope and remaining work
 
@@ -213,7 +219,8 @@ Limits that follow from members being scripted:
 Remaining:
 
 - Porchswap is not listed in the repository's `apps.registry.json`. The integration tests start it from an exact copy of the package and the Web Host from the package's own `web.registry.json`; adding it to the shared registry is left to the maintainers.
-- The packaged history is the one the plan describes, from January to 18 November 2026. The window set after the plan was approved, 2025-01-01 to 2026-12-31, is not filled: 2025 holds only the days other members joined, and March, June and December 2026 have no record. A task loads the history it needs with `env.load_seed`.
+- The window set after the plan was approved, 2025-01-01 to 2026-12-31, is filled by `fixtures/history.json` up to the fixture clock, 18 November 2026. Nothing is dated after the clock: December 2026 holds only times the data already schedules (offer expiries, ticket events) and what a Task adds with its own events or seed.
+- The reference products' screens behind an account are pictured from what their publishers show in public, App Store preview images and their own videos, beside OfferUp's signed-out web pages. For six of them (the seller's side of an offer, the inbox list, an order after payment, the payout form, the notification list, report and block) there is no public picture; `evidence/README.md` gives the reason and the alternative for each.
 - The sender has no durable outbox or crash recovery, like the reference runtime. Its cursor is held by the Infra caller.
 - A delivery lost before or after Mail commits is reproduced with real processes (Mail's process killed; the router paused until the sender times out). `concurrent_dispatch` is not reproduced: it needs a second dispatch holding the run's router lock, one router serialises its own calls, and a router that died cannot be restarted on the same run.
 - The browser run is not part of CI: the shared browser job covers the seven reference Apps. It is reproduced with `node apps/porchswap/tests/web.browser.cjs`.
@@ -221,6 +228,7 @@ Remaining:
 Where the implementation is more specific than the proposal text, or differs from it:
 
 - The package has web pages (`gui/`, `contribution/gui.json`), which the proposal left out of scope. They add no tool, event or state.
+- The package has a second fixture, `fixtures/history.json`: the account's history from January 2025, added for the 2025 to 2026 window that was set after the plan was approved. The fixture the proposal describes, 40 listings from 2026, is `fixtures/minimal.json` and is still the package seed. The history adds no tool, event or rule.
 - `checkout.start`, `payout.request` and a porch `pickup.propose` take a first call that previews and a second with the preview's code as `confirm` and with `approval`, as the design review suggested. The proposal describes each as one call. The 25 tools are unchanged; these three have three more optional arguments, and two more refusal codes, `confirm_required` and `preview_changed`.
 - An accepted offer the buyer did not pay ends as `lapsed`, a seventh offer status. The proposal calls this "lapses" and lists six. An accepted, unpaid offer ends as `declined` when the seller sells or removes the listing first.
 - Checkout waits while an offer between the two is pending from either side. The proposal says this of the buyer's own offer.
@@ -257,15 +265,19 @@ src/views.cjs                 what the Agent reads
 src/model.cjs                 validateSeed: record consistency and ledger reconciliation
 src/publisher.cjs             the Mail sender Infra runs
 schemas/                      seed and events (generated), and the provided shared contracts
-fixtures/                     minimal.json (generated), binding, policies, clock
+fixtures/                     minimal.json and history.json (both generated), binding, policies, clock
 scripts/build-contracts.cjs   tools.json and the seed and event schemas
-scripts/fixture-source.cjs    the hand-written history; build-fixture.cjs replays it
-scripts/check-fixture.cjs     counts, dates and identifiers
+scripts/fixture-source.cjs    the small fixture's hand-written steps; build-fixture.cjs replays them
+scripts/history-source.cjs    the 2025-2026 history's hand-written steps; build-history.cjs replays them (--as-of for an earlier instant)
+scripts/check-fixture.cjs     the small fixture's counts, dates and identifiers
+scripts/coverage.cjs          the history by source and month (--build, --check); --query loads and reads it on a real Core
 scripts/settle-snapshot.cjs   for evaluators: a snapshot with everything due applied
 examples/                     run.cjs, scenario.json, events/, mail-publisher.json
 tests/business.test.cjs       App-only tests; mcp.test.cjs runs on the real Core, Messaging and Mail
-tests/web.test.cjs            the pages on the real Web Host; web.browser.cjs drives a real browser
+tests/history.test.cjs        the history: replay, monthly cuts, offsets, repeated text and intervals, coverage
+tests/web.test.cjs            the pages on the real Web Host; web.browser.cjs drives a real browser (web.frames.cjs names its evidence frames)
 gui/                          index.html, src/app.js (the pages), src/view.js (reviewer renderer), README.md
 web.registry.json             this package alone, for the Web Host
 contribution/                 contribution.json, dataset.json, assets.catalog.json, gui.json, evidence.md
+evidence/                     README.md (the index), gui/ (frames and sequences), reference/ (the originals: web pages, store images, video stills), coverage/ (report and load run), tools/
 ```

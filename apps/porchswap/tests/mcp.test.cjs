@@ -283,7 +283,7 @@ test('Time: after env.advance_time, reads show offers lapsed, orders refunded an
     assert.equal((await agent.call('porchswap.listing.get', { listing_id: 'lst-0111' })).listing.status, 'active');
     // Omar's pending $15 offer ran out 48 hours after he made it.
     const expired = (await agent.call('porchswap.offer.list', { listing_id: 'lst-0140' })).offers[0];
-    assert.deepEqual([expired.offer_id, expired.status, expired.closed_at], ['off-0106', 'expired', '2026-11-19T21:40:00-08:00']);
+    assert.deepEqual([expired.offer_id, expired.status, expired.closed_at], ['off-0106', 'expired', '2026-11-19T21:40:03-08:00']);
     assert.equal((await agent.call('porchswap.offer.list', { status: 'pending' })).offers.length, 0);
 
     // Reads and env.advance_time wrote nothing: only the clock differs from before.
@@ -295,7 +295,7 @@ test('Time: after env.advance_time, reads show offers lapsed, orders refunded an
     assert.equal((await write(agent, infra, 'thread.send', { listing_id: 'lst-0139', member_id: 'mem-lena', text: 'Still interested?' })).status, 'committed');
     const recorded = (await snapshot(infra)).snapshot.data;
     assert.deepEqual([recorded.offers.find(o => o.offer_id === 'off-0105').status, recorded.orders.find(o => o.order_id === 'ord-r0001').status, recorded.payouts.slice(-1)[0].status], ['lapsed', 'expired', 'paid']);
-    assert.deepEqual([recorded.offers.find(o => o.offer_id === 'off-0106').status, recorded.offers.find(o => o.offer_id === 'off-0106').closed_at], ['expired', '2026-11-19T21:40:00-08:00']);
+    assert.deepEqual([recorded.offers.find(o => o.offer_id === 'off-0106').status, recorded.offers.find(o => o.offer_id === 'off-0106').closed_at], ['expired', '2026-11-19T21:40:03-08:00']);
     assert.deepEqual(recorded.ledger.slice(-1).map(r => [r.type, r.at]), [['refund', '2026-11-25T09:00:00-08:00']]);
     // A late handoff on the expired order is refused.
     assert.equal((await apply(infra, { event_id: 'ev-late', at: '2026-11-26T10:00:00-08:00', operation: 'porchswap.member.handoff', payload: { listing_id: 'lst-0111', member_id: 'mem-priya', code: '4821' } })).status, 'invalid_event');

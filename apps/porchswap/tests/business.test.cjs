@@ -947,7 +947,7 @@ test('W7: profiles, policy, notices, reports and login codes without their value
   const out = call(f, 'account.get');
   assert.deepEqual([out.now, out.account.member_id, out.account.address.street, out.account.card.label, out.account.bank.label], [f.now, 'mem-dana', '418 Alder Street', 'Visa ending 4417', 'Harbor Ridge Community Bank ending 2291']);
   assert.deepEqual([out.platform.spots.length, out.platform.policy.length, out.platform.notices.map(n => n.notice_id), out.platform.rules.seller_fee_percent, out.platform.rules.categories.length], [4, 7, ['ntc-0006', 'ntc-0007'], 10, 13]);
-  assert.deepEqual(out.account.login_codes, [{ code_id: 'code-0004', purpose: 'new_device', delivery: 'email', issued_at: '2026-10-03T07:58:00-07:00' }]);
+  assert.deepEqual(out.account.login_codes, [{ code_id: 'code-0004', purpose: 'new_device', delivery: 'email', issued_at: '2026-10-03T07:58:06-07:00' }]);
   // An unrated member has rating null; person_id is in the snapshot only.
   const omar = call(f, 'member.get', { member_id: 'mem-omar' }).member;
   assert.deepEqual([omar.rating, omar.ratings_count, omar.active_listings, omar.blocked], [null, 0, 1, false]);

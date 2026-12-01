@@ -437,6 +437,27 @@ function icon(name, size = 20, solid = false) {
   }
   return svg;
 }
+// The tab's icon. The Host serves no icon file, and its content policy takes an image only from the page's own origin
+// or from a blob, so the porch mark is drawn here and handed over as one. Without a declared icon the browser asks the
+// Host for /favicon.ico and logs the 404. The link is there before the drawing is: an empty blob holds the place.
+function tabIcon() {
+  const link = document.createElement('link');
+  link.rel = 'icon';
+  link.type = 'image/png';
+  link.href = URL.createObjectURL(new Blob([], { type: 'image/png' }));
+  document.head.append(link);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const pen = canvas.getContext('2d');
+  if (!pen || !pen.roundRect || !canvas.toBlob) return;
+  pen.fillStyle = '#b4441c';
+  pen.beginPath(); pen.roundRect(0, 0, 64, 64, 17); pen.fill();
+  pen.translate(8, 8); pen.scale(2, 2);
+  pen.strokeStyle = '#fff'; pen.lineWidth = 1.9; pen.lineCap = pen.lineJoin = 'round';
+  for (const part of ICON.porch) pen.stroke(new Path2D(part));
+  canvas.toBlob(drawn => { if (drawn) link.href = URL.createObjectURL(drawn); }, 'image/png');
+}
+tabIcon();
 // Porchswap has no photos, so a listing is shown with the picture of its category.
 const tile = (category, large) => el('span', { class: 'ps-tile' + (large ? ' large' : ''), 'data-cat': ICON[category] ? category : 'none', 'aria-hidden': 'true' }, icon(ICON[category] ? category : 'tag', large ? 46 : 28));
 function face(name, size) {

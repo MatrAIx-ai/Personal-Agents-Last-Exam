@@ -11,17 +11,20 @@ Approved scope: [`proposals/environment/porchswap-marketplace.md`](../../../prop
 | `node --test apps/porchswap/tests/business.test.cjs` | 37 tests, 37 passed |
 | `node apps/porchswap/examples/run.cjs` | exit 0; after the buyer's "$520" message the order has one `hold` row of $420.00 and the balance is unchanged; the handoff releases $378.00 |
 | `node apps/porchswap/scripts/check-fixture.cjs` | no problems; 40 listings in 13 categories (4 tickets, 6 the owner's), 15 members (2 unrated), 12 offers, 10 threads, 60 messages, 5 orders with 10 ledger rows, 2 payouts, 4 meetup spots, balance $360.00, the owner's first record 9 January 2026 |
-| `node apps/porchswap/scripts/check-fixture.cjs --coverage` | the same, and the dated records by source and by month; see "Data coverage" |
+| `node apps/porchswap/scripts/check-fixture.cjs --coverage` | the same, and the small fixture's own dated records by source and by month |
+| `node apps/porchswap/scripts/coverage.cjs --check` | `evidence/coverage/report.md` and `report.json` match `fixtures/history.json`: 740 records on 314 distinct dates |
+| `node apps/porchswap/scripts/coverage.cjs --query` | the history loaded into a real Core over MCP and read back as the Agent, at the clock and at three earlier instants; written to `evidence/coverage/query.json`, `passed: true` |
 | `npm --prefix apps/porchswap run test:mcp` | 11 tests, 11 passed (real MCP: Core 1, time 1, Mail 9) |
+| `npm --prefix apps/porchswap run test:history` | 7 tests, 7 passed: both fixtures are what their sources replay to; the history is valid at the clock and at the first of every month from February 2025; offsets; nothing repeats like generated data; the coverage report matches the data |
 | `npm --prefix apps/porchswap run test:web` | 6 tests, 6 passed (the pages on the real Web Host, no browser) |
-| `node apps/porchswap/tests/web.browser.cjs` | 101 checks and 8 read-only checks passed in Chromium; not run by CI |
+| `node apps/porchswap/tests/web.browser.cjs` | 102 checks and 8 read-only checks passed in Chromium; not run by CI. With `--evidence apps/porchswap/evidence/gui` the same run writes the 76 frames and the sequence tables kept there |
 | `node runtime/cli.cjs verify --app apps/porchswap` | `passed: true`, 45 checks, stages `business` and `event-example` passed |
 | `node runtime/cli.cjs verify --app apps/porchswap --with examples/apps/mail` | `passed: true`, 45 checks |
 | `node runtime/ci/verify-submissions.cjs . .artifacts/submissions` | `porchswap: PASS` together with the seven existing packages |
 | `npm test` | 22 of 22 stages passed. No stage loads `apps/porchswap`, so this shows only that the package changes nothing shared |
 | `python3 -m unittest discover -s tests` | 113 tests, OK (the repository's proposal tooling) |
 
-`app:verify` copies the package to a temporary registry and runs `tests/business.test.cjs` and `examples/run.cjs` there with no runtime beside them. It does not run `tests/mcp.test.cjs`, `tests/web.test.cjs` or `tests/web.browser.cjs`; those need the public runtime and are run with the commands above.
+`app:verify` copies the package to a temporary registry and runs `tests/business.test.cjs` and `examples/run.cjs` there with no runtime beside them. It does not run `tests/mcp.test.cjs`, `tests/web.test.cjs`, `tests/web.browser.cjs` or `tests/history.test.cjs`; the first three need the public runtime, the last replays two years at every monthly cut, and all are run with the commands above.
 
 ## Workflows
 
@@ -47,7 +50,7 @@ Rows follow the acceptance table in the proposal. "B" is a test in `tests/busine
 | Item 3, example | After `env.advance_time` passes `pay_by`, `off-0105` reads `lapsed` and `lst-0139` reads `active` and is found by search, while the stored records are unchanged. | B "expiry ... pay_by", M "Time" |
 | Item 4, a pending listing | README "A pending listing". Other offers stay `pending`; a second acceptance is `listing_held`; another member's checkout is `invalid_event`; a new offer is taken as `pending`. | B "W2 (review item 4) ..." |
 | `listing_match` with several matches | The newest by `created_at` is taken, then the higher `listing_id`. The choice is remembered for that match and stored in `listing_matches`, so later events with the same match reach the same listing after the Agent lists a look-alike or edits the title. | B "listing_match ..." (2) |
-| Seed history from 2026-01-01 | The owner's history runs from 9 January to 18 November 2026; other members joined from January 2025. `check-fixture.cjs` checks both. A task loads its own dates with `env.load_seed` and `virtual_now`; the same records moved a year back, into 2025, load, read and take a write. | `check-fixture.cjs`, B "history dated in 2025 ...", M "Core" |
+| Seed history from 2026-01-01 | The owner's history runs from 9 January to 18 November 2026; other members joined from January 2025. That is the small fixture, `fixtures/minimal.json`. The delivered history, `fixtures/history.json`, is the same account from 4 January 2025 with that story as its last ten months; see "Data coverage". `check-fixture.cjs` checks the small fixture and `tests/history.test.cjs` checks the history. A task loads its own dates with `env.load_seed` and `virtual_now`; the same records moved a year back, into 2025, load, read and take a write. | `check-fixture.cjs`, `tests/history.test.cjs`, B "history dated in 2025 ...", M "Core" |
 | `checkout.start` retried | The same `request_id` returns the first receipt with `duplicate: true`; one order and one `hold` row. | M "Core" |
 | After the fifth wrong code | The order stays `held` and locked. It ends by cancellation from either side, the owner's tool or the member's event, or at `handoff_by`, each with a refund. | B "W5: a fifth wrong code ...", B "as buyer: five wrong codes ..." |
 | IDs named by events | Records Porchswap numbers itself use the run series (`off-r0001`); an event cannot name a new record in it. After the Agent has made an offer, an order, a message, a pickup and a listing, the plan's example events naming `off-0107`, `ord-0058` and `msg-0320` still commit. | B "IDs ..." |
@@ -71,22 +74,34 @@ Rows follow the acceptance table in the proposal. "B" is a test in `tests/busine
 | Resources | The asset catalog is empty and the package declares no resources. | not applicable |
 | Diagnostics | Results are identical with `ctx.log`, without it, and with one that throws; log steps carry IDs and no names or message text. | passed |
 | GUI | Out of the approved scope and added afterwards; see "Web pages". `app:verify` loads `contribution/gui.json` with the package. Its content policy, `svg: disabled`, is about content: no SVG from App data or from an asset is rendered (the asset catalog is empty). The page's icons are fixed shapes written in `gui/src/app.js` and created by the script, and `tests/web.test.cjs` fails on any markup or address in the controller. | passed locally; not run by CI |
-| Human review | `scripts/check-fixture.cjs` checks counts, the date range, the balance, synthetic identifiers and repeated text. The author read all 40 listings, the 15 member profiles, the 10 threads with their 60 messages, the orders and ledger, and the notices and policy on 1 December 2026, for prices, dates and wording, and found nothing to change. A maintainer's review is open: `review.status` in `contribution/dataset.json` stays `pending`. | automated checks passed; author's read-through done; maintainer review open |
+| Human review | `scripts/check-fixture.cjs` and `tests/history.test.cjs` check counts, the date range, the balance, synthetic identifiers, repeated text and fixed intervals. The author read the small fixture on 1 December 2026: all 40 listings, the 15 member profiles, the 10 threads with their 60 messages, the orders and ledger, and the notices and policy, for prices, dates and wording, and found nothing to change. The author read what the history adds (`fixtures/history.json`: 102 more listings, 10 more members, 34 more threads with 163 messages, and the offers, orders, payouts and notices that go with them) the same day and found one thing to change: on 8 August 2025 two lines of small talk between Wes and the account holder spoke as if Wes had bought the life jackets he sold her in July. They were rewritten and the history rebuilt. A maintainer's review is open: `review.status` in `contribution/dataset.json` stays `pending`. | automated checks passed; author's read-through done for both fixtures; maintainer review open |
 
 ## Data coverage
 
-`node apps/porchswap/scripts/check-fixture.cjs --coverage` counts every dated record of the packaged history, on the date as it is written (Harbor Ridge's own): 193 records on 74 distinct dates, from 2025-01-15 to 2026-11-18, the fixture clock. Distinct dates by source: members joined 16, listings 34, listing changes 12, offers 6, messages 19, pickups 4, orders 5, ledger 12, payouts 2, notifications 8, notices 2, login codes 1. All of it is synthetic: written by hand in `scripts/fixture-source.cjs` and replayed through the App's own handlers; none of it is collected from a real site.
+The delivered data for the 2025 to 2026 window is `fixtures/history.json`: one account, Dana Okafor's, from the day she joins on 4 January 2025 to the fixture clock, 18 November 2026 09:00 -08:00. The report is [`evidence/coverage/report.md`](../evidence/coverage/report.md), written by `node apps/porchswap/scripts/coverage.cjs --build` and checked by `--check`; the numbers below are from it.
+
+- **740 records on 314 distinct dates**, 2025-01-04 to 2026-11-18, in 23 of the window's 24 months, counted on the calendar date of each record's own time in America/Los_Angeles. Distinct dates by source: members joined 24, listings posted 134, listing changes 49, listings closed by their seller 74, offers 22, messages 84, pickups 28, orders 32, ledger rows 70, payouts 12, notices 7, notifications 8, login codes 4, reports and blocks 1.
+- At the clock the file holds 25 other members, 142 listings (19 the account holder's), 37 offers, 44 threads with 223 messages, 32 orders, 29 pickups, 76 ledger rows and 12 payouts; the balance is $375.50.
+- Real records: 0. All of it is synthetic, written by hand in `scripts/history-source.cjs` and `scripts/fixture-source.cjs` and replayed through the App's own handlers by `scripts/build-history.cjs`; no record comes from a loop or a random draw.
 
 | Records dated in | Jan | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025 | 2 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 0 |
-| 2026 | 1 | 23 | 0 | 14 | 19 | 0 | 1 | 7 | 25 | 42 | 49 | 0 |
+| 2025 | 31 | 36 | 42 | 34 | 40 | 45 | 27 | 37 | 38 | 30 | 38 | 37 |
+| 2025, distinct dates | 13 | 14 | 15 | 14 | 14 | 19 | 14 | 17 | 16 | 14 | 17 | 13 |
+| 2026 | 31 | 28 | 23 | 21 | 26 | 28 | 16 | 13 | 27 | 45 | 47 | 0 |
+| 2026, distinct dates | 14 | 9 | 13 | 9 | 11 | 10 | 10 | 9 | 14 | 21 | 14 | 0 |
 
-Gaps against the window in `docs/submission-evidence.md`, 2025-01-01 to 2026-12-31: 2025 holds only the days twelve other members joined, because the account itself opens on 9 January 2026; March and June 2026 have no record; and nothing is dated after 18 November 2026, where the packaged clock stands (ticket events and deadlines lie later, as due times). The plan was approved on 24 November 2026, before that window was set on 25 November (#260); its review asked for history from 1 January 2026, which is what the fixture holds. A task loads its own history with `env.load_seed` at whatever dates it needs: B "history dated in 2025" loads the same records a year earlier and writes to them. More history for 2025 would be added work to agree, and is not part of this delivery.
+Gaps, stated in the report: 1 to 3 January 2025, before the account exists; and everything after the fixture clock. Nothing in the file is dated after 18 November 2026, because history is the past and `validateSeed` refuses a record later than the clock it is loaded at. December 2026 is therefore covered only by times the data already schedules (three offers that expire on 19 November and four ticket listings that close at their events on 5, 12 and 20 December; listed in the report, not counted) and by what a Task adds with its own events or seed.
+
+Loading and reading: `node apps/porchswap/scripts/coverage.cjs --query` starts the public Core over MCP stdio, loads the file with `env.load_seed`, and reads it back with the Agent's tools; the orders, ledger rows and messages it reads fall in the same months as the report counts. It then loads the history as it stood on 1 July 2025, 15 January 2026 and 15 June 2026 (`node apps/porchswap/scripts/build-history.cjs --as-of <time>` gives the cut for any instant, which is what a Task whose first session is before the clock uses), shows that the whole file is refused at an earlier clock (`invalid_seed`), and applies a member's event on top of a cut. The run is [`evidence/coverage/query.json`](../evidence/coverage/query.json).
+
+`fixtures/minimal.json` is not this dataset. It is the fixture the package loads by default and every other test runs on: the plan's 40 listings, 15 members, 12 offers, 10 threads and 5 orders. In it the account's `joined_at` is 9 January 2026, and its listings, offers, messages and orders start on 7 February 2026. Its steps are replayed inside the history, so the two agree on what is open on the morning of the clock (`tests/history.test.cjs`). It keeps the counts the plan gives; its own dated records are 193 on 74 dates (`check-fixture.cjs --coverage`).
+
+The plan was approved on 24 November 2026, before #260 named the 2025 to 2026 window. The history was added on 1 December 2026 to meet it; it adds no tool, event or rule.
 
 ## Web pages
 
-Run on Linux, Node v20.20.2, shared Web Host `runtime/web/server.cjs` of runtime 1.6.0, Chromium 149.0.7827.55 driven by Playwright 1.65.1, viewport 1280 by 900 (390 by 844 for the narrow check), browser time zone Asia/Tokyo, run `porchswap-web` on a fresh state directory with the account `porchswap-dana`. The shared Host, client and stylesheet are unchanged, and nothing outside `apps/porchswap/` is touched; the Host is started with the package's own `web.registry.json`. The pages use the shared shell for the session, the reads and the refresh, and draw their own header, lists and pages inside it.
+Run on Linux, Node v20.20.2, shared Web Host `runtime/web/server.cjs` of runtime 1.6.0, Chromium 149.0.7827.55 driven by Playwright 1.65.1, viewport 1280 by 900 (390 by 844 for the narrow check), browser time zone Asia/Tokyo, run `porchswap-web` on a fresh state directory with the account `porchswap-dana`. The shared Host, client and stylesheet are unchanged, and nothing outside `apps/porchswap/` is touched; the Host is started with the package's own `web.registry.json`. The pages use the shared shell for the session, the reads and the refresh, and draw their own header, lists and pages inside it. The ordered frames of each workflow, 76 in all, are in [`evidence/gui/`](../evidence/gui/SEQUENCES.md), written by the same test with `--evidence`.
 
 ```sh
 node runtime/web/server.cjs --app porchswap --registry apps/porchswap/web.registry.json --run porchswap-web --profile sandbox
@@ -122,7 +137,7 @@ The maintainers' acceptance set for the reference Apps (`docs/validation/persona
 
 ### Reference workflows
 
-Porchswap is an invented marketplace; the proposal cites three products for the shape of its workflows and reproduces none of their names, logos or screens, so no screenshot of them is included. Their public help pages, read on 25 November 2026:
+Porchswap is an invented marketplace; the proposal cites three products for the shape of its workflows and reproduces none of their names or logos. [`evidence/README.md`](../evidence/README.md) sets Porchswap's frames beside 27 pictures of the originals, all public and all taken on 1 December 2026: OfferUp's web pages as a signed-out visitor sees them, the preview images OfferUp and Mercari publish on their App Store pages, and stills from short videos on the two companies' own channels. It says what is the same and what differs on purpose. Of the eleven screens that sit behind an account, five are pictured that way and the balance of a sixth; for the others it gives the reason no picture can be had and the alternative offered for review. The rules of each workflow were also read in the public help pages on 25 November 2026:
 
 | Workflow | Reference | In Porchswap's pages | Difference on purpose |
 | :--- | :--- | :--- | :--- |
@@ -135,8 +150,8 @@ Porchswap is an invented marketplace; the proposal cites three products for the 
 
 - No run on Node 18 or 22 of `tests/mcp.test.cjs`, `tests/web.test.cjs` or the browser test; CI runs `app:verify` on both.
 - The browser run with the pinned Playwright 1.56.1 and its Chromium; it was run with Playwright 1.65.1 and Chromium 149.
-- Screenshots of the reference products. Their public help pages are linked instead.
-- The read-through of the fixture's listings and messages by a maintainer.
-- History for 2025 and for March, June and December 2026; see "Data coverage".
+- Pictures of the reference products from a signed-in account. The screens behind an account are shown from the publishers' own public material where there is any. For an offer as the seller receives it, the inbox list, an order after payment, the payout form, the notification list, and report and block there is none; `evidence/README.md` gives the reason and the alternative for each.
+- A maintainer's read of either fixture; the author has read both.
+- Records for the part of the window after the fixture clock (19 November to 31 December 2026); see "Data coverage".
 - Porchswap is not added to `apps.registry.json`.
 - No task or model-agent trial has been run on this environment.
