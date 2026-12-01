@@ -33,9 +33,10 @@ It also includes:
 - all five incoming events, with notices, the activity log and every clock-derived state;
 - acceptance tests T01–T16 with their controls, and clock-rule tests for every write and event;
 - the smoke fixtures behind the three example requests, and the second account as task data for a separate run;
-- a real-MCP walkthrough of the example requests (`examples/mcp-walkthrough.cjs`).
+- a real-MCP walkthrough of the example requests (`examples/mcp-walkthrough.cjs`);
+- the 2025–2026 [evaluation dataset](#evaluation-dataset) for both accounts, with its consistency and realism tests, coverage report, dataset demo and a way to slice it for a task's own dates.
 
-The 2025–2026 evaluation dataset and the web page come in the next builds.
+The web page comes in the next build.
 
 ## Decisions from the approval review
 
@@ -47,8 +48,8 @@ The approval review on #253 answered the proposal's three open questions and mad
 | R2 | Is a child's attempt to open a restricted video a stored row or a refused event? | **A stored `blocked` record** with its reason, readable by the parent through `kitewatch.supervision.history`. No notice is written. | This build (W6) |
 | R3 | The `personalized` threshold | **A fixed constant: 2 visible records within 30 days**, counted back from the event's `at`. Records the account deleted and records hidden by auto-delete at `at` are excluded (see [Notice rule](#notice-rule)). | This build (W2) |
 | R4 | Seed validation against the auto-delete cutoff | **Rows already past the cutoff load and are hidden on read**, by `ctx.virtual_now`; they are not rejected. This follows the approval review's suggestion over the wording of the proposal's line 48, which lists them among the rejected rows. The cutoff moves with the clock, and Core re-runs seed validation after every write and event, so a rejection would also make later writes fail. | This build |
-| R5 | Let a task load history for its own dates | A smaller seed for a task's own dates. | Dataset build |
-| R6 | Mark the data fully synthetic, with coverage by month | The smoke fixtures are declared synthetic in `contribution/dataset.json`. The evaluation dataset and its coverage report will say the same, by month. | This build; dataset build |
+| R5 | Let a task load history for its own dates | **`dev/slice-seed.cjs --from <date>`** writes a smaller, valid seed with only the history from that date onward and every reference intact (see [Evaluation dataset](#evaluation-dataset)). | This build |
+| R6 | Mark the data fully synthetic, with coverage by month | **Fully synthetic** in `data/evaluation/dataset.json` (and `joss/dataset.json`) and in the coverage report, which counts records by source and by month. `contribution/dataset.json` stays the smoke fixtures' declaration (also marked fully synthetic), because Core checks its record count against `fixtures/minimal.json`. | This build |
 | R7 | (Agent report D2.2) Which rows do the feed, the `personalized` rule, auto-delete and history deletion act on? | **Only the owner's rows.** A supervised account's rows are kept apart and read with `kitewatch.supervision.history`. | This build |
 | R8 | (Agent report D5.1) Examples for `video.update` and `video.delete`; notices for videos that appear by time | Both examples are [below](#incoming-events). A video dated after the clock appears when the clock reaches it, with **no notice**: a notice is written only by `video.publish`, and time passing writes nothing. This is intended. | This build |
 | R9 | State the final recommendation and notification rules in the README | [Notice rule](#notice-rule) and [Feed rule](#feed-rule) below. | This build |
@@ -364,7 +365,7 @@ It does not reject rows already past the auto-delete cutoff (R4).
 
 ## Fixtures
 
-The smoke fixtures are hand-written literals in `dev/build-fixtures.cjs`, which writes the files below. All people, channels, videos, transcripts and comments are invented. The run clock is Wednesday, November 25, 2026, 09:00 Pacific (`fixtures/clock.json`), so "last weekend" is 21–22 November and "yesterday" is 24 November.
+The smoke fixtures are hand-written literals in `dev/build-fixtures.cjs`, which writes the files below. All people, channels, videos, transcripts and comments are invented. The literals are written to the minute. The builder then adds 1 to 59 seconds to every record time, and moves each upload 1 to 40 minutes earlier than written, so no kind of record sits on whole minutes or on the hour. Premiere start times, settings times, the clock and the example events keep their exact minute. The run clock is Wednesday, November 25, 2026, 09:00 Pacific (`fixtures/clock.json`), so "last weekend" is 21–22 November and "yesterday" is 24 November.
 
 - **The account.** `fixtures/binding.json` binds Ines Calder's account (`kitewatch-ines`). Her daughter Tali Calder is a person in the binding with the supervised account `sup-tali`. History is not paused, and the auto-delete period is 36 months.
 - **Example 1, the nephew.** The weekend holds 17 rows:
@@ -387,6 +388,114 @@ The smoke fixtures are hand-written literals in `dev/build-fixtures.cjs`, which 
 - **The premiere example.** Ines has three visible Hollow Bench Workshop rows in the 30 days before `examples/scenario.json` (1, 8 and 22 November), and her subscription is `personalized`. The fixture does not contain `vid-hb-0412`.
 - **The second account, in a separate run.** `examples/task-data/` holds Joss Amari's own account (`kitewatch-joss`): binding, seed and policies. The account has the same channels and videos as Ines's and no supervised account. History has been paused since 1 October 2026, the auto-delete period is 18 months, and the rows run from June 2025 to September 2026. Its policies allow every tool in both profiles.
 
+## Evaluation dataset
+
+`data/evaluation/` holds the evaluation dataset for 2025-01-01 through 2026-12-31 (America/Los_Angeles). It has one seed per account, each with its binding, policies, clock and `dataset.json`:
+
+- **`seed.json`** is Ines Calder's account, with Tali's supervised account.
+- **`joss/seed.json`** is Joss Amari's account, for a separate run.
+
+The dataset clock is `2026-11-24T19:00:00-08:00`, the proposal's "24 November 2026 at 19:00 Pacific". Personal records end at that clock. Videos published after it stay in the catalog and appear as the run clock reaches them.
+
+`dev/build-dataset.cjs` writes the dataset in two parts:
+
+- **Written by hand, one entry per video,** in `dev/dataset/videos/`: every generated video's title, description, chapter titles, transcript lines and comments. No title, description or comment comes from a template or a word list. The commenters are the 45 people in `dev/dataset/people.cjs`, each with a voice of their own.
+- **Fixed-seed generators** place the entries in time and produce the viewing:
+  - each channel's upload habit: usual weekday and hour, minutes and seconds that vary, some uploads late, early or skipped;
+  - the viewers' daily habits;
+  - the timing of comments and replies.
+
+The builder is deterministic, and a rebuild on Node 18 or 22 gives the same bytes. Before writing anything, the builder runs the seed schema, seed validation, `tests/consistency.cjs`, `tests/realism.cjs` and the example-request check.
+
+**What it holds**, from `node dev/coverage-report.cjs`; the proposal's figures are from line 89:
+
+| Item | Delivered | Proposal |
+| --- | ---: | --- |
+| Channels | 40 (9 first topics) | 40 across 9 topics |
+| Videos through 2026-12-31 | 591 (36 after the dataset clock) | about 700 (see below) |
+| Videos with chapters | 285 | about 450 (see below) |
+| Videos with transcripts | 70 (5 hand-written in the fixture) | 70 |
+| Transcript text | 33112 bytes | about 350 KB (see below) |
+| Ines's history rows | 479 | about 1,600 (see below) |
+| Subscriptions | 19 (3 all, 7 personalized, 9 none) | 19 across the three levels |
+| Notices | 85 (11 comment_reply) | about 80 |
+| Feedback rows | 6 | 6 |
+| Watch Later items / named playlists | 23 / 5 | 23 / 5 |
+| Ines's comments / replies to them | 14 / 11 | 14 with 11 replies |
+| Tali's rows / blocked | 226 / 12 (from 2026-03-01) | about 260 from 2026-03-01, 12 blocked |
+| Joss's history rows | 232 (earliest 2025-06-01, latest 2026-09-30) | about 400 from 2025-06-01 to 2026-09-30 |
+| Seed size | 531525 bytes (Ines), 421574 bytes (Joss) | one `env.load_seed` under the 2 MiB line limit |
+
+- **Coverage.** Every month of the window has records:
+  - **Ines:** 542 distinct dates;
+  - **Joss:** 485 distinct dates;
+  - **Longest stretch without a record:** 7 days (2025-01-01 to 2025-01-07).
+- **Provenance: fully synthetic** (R6). The fixture's records are copied verbatim, and everything else is generated. No real platform, channel, video, caption, comment or viewing data was collected or adapted.
+  - **Ines:** 183 records copied from the fixture and 1474 built by the dataset builder (video text written by hand per entry; times and activity generated).
+  - **Joss:** 98 copied and 929 built the same way.
+- **Planned against delivered: the catalog.** The plan has about 700 videos; this build has 591. Every generated video is written individually (516 entries), so no title or description follows a template; the authored-text rules in `tests/realism.cjs` check this. The catalog is sized to what could be written that way. For the same reason, 285 videos have chapters against about 450.
+- **Planned against delivered: Ines's history.** The plan's two figures conflict. Her generated viewing covers 25 channels, which hold 399 videos published by the dataset clock, and never includes gaming, pranks, clips or slime channels. About 1,600 rows over 399 videos would be 4.0 openings of each.
+  - **What this build does instead:** she opens 267 of those 399 videos (67%), because not every upload or multi-part build interests her. Of the 132 she has not opened, 9 are on a channel she asked not to be recommended. The builds she does take up she finishes.
+  - **How the generator views:**
+    - a part-watched video is sometimes resumed;
+    - a finished video is reopened now and then, usually a how-to video to check a step;
+    - a session ends when nothing new appeals.
+  - **The views:**
+    - 127 videos opened once;
+    - 108 twice;
+    - 34 three times;
+    - 0 four times.
+  - **The rows:**
+    - 269 first views;
+    - 99 resumes;
+    - 77 returns to a finished video, 69 of them to how-to videos.
+  - **Total:** 479 rows, fixture rows included.
+- **The example requests still hold on the dataset.** At the fixture clock, the example-1 feed, the example-2 Watch Later and transcripts, Tali's 24 November and the premiere's three Hollow Bench rows are as described above; `consistency.examples()` checks them. The generator keeps them true with these rules:
+  - Ines never watches games or pranks.
+  - Nothing is generated on 21–22 November 2026, or on any day that holds the fixture's own rows.
+  - There are no Hollow Bench rows in the 30 days before the premiere example.
+  - The videos saved this week, and *Burnishing a card scraper*, stay unwatched.
+  - Ines has no comment on *Card scraper basics*.
+- **Notices** follow the [notice rule](#notice-rule) at each publication up to the dataset clock, over fixture and generated videos alike. `comment_reply` notices follow each reply to Ines's comments. `tests/consistency.cjs` re-implements the rule independently and checks the exact set. A video dated after the clock gets no notice (R8).
+- **Transcripts.** Captions exist only while someone speaks.
+  - **Generated transcripts:** each of the 65 generated ones explains three facts from a hand-written fact sheet for its question or subject. Around them are five lines of the presenter's own, written for that video.
+  - **Rate and coverage:** speech runs at 141–161 words a minute over the captioned seconds, which cover 28% of each video on average; the rest is demonstration.
+  - **Planned against delivered:** this gives 33112 bytes of text, against the proposal's estimate of about 350 KB. That estimate assumed speech from start to finish in longer videos. Here the transcript videos are short explainers, and no sentence appears in two transcripts (the 2% limit with 70 transcripts). Padding them was ruled out.
+  - **The fixture's five hand-written transcripts** are condensed and left out of the rate rule.
+- **Realism.** `tests/realism.cjs` checks the dataset record by record, and the business tests show that each of its rules fires on a deliberately bad copy:
+  - no fixed clock times or constant delays, and no constant gaps between back-to-back viewings;
+  - system times that vary: per channel, no minute of the day for more than a fifth of the uploads, few on :00 seconds, and some uploads late, early or skipped; for every kind of record, no more than 10% on :00 seconds or 5% on the hour;
+  - nothing in batches: no more than about 3% of a kind's records on one day (at least 2);
+  - authored text:
+    - no title opening, ending, first-and-last-word frame or word 3-gram shared by more than 2 titles, and no run of one first word on the first alphabetical page;
+    - no description opening, sentence or content 3-gram shared by more than 2 descriptions;
+    - no word or five-letter prefix shared by more than 2 names;
+    - no chapter title or transcript sentence in more than 2% of videos;
+  - at least one commenter per four comments, and no viewer with more than 5% of them;
+  - rewatching:
+    - fewer videos opened twice than once, and three times than twice;
+    - none opened more than four times, and no more than 70% of a channel's videos opened at all;
+    - sittings before a video is finished add up to no more than its length;
+  - viewing at plausible hours, with more on days off, spread over the day, and one video at a time on a device and for the owner across devices;
+  - descriptions whose season, holiday and premiere wording agrees with their dates;
+  - believable channel cadences;
+  - no sentence in more than 2% of descriptions, and none repeated across comments;
+  - commenters with their own voices;
+  - comments between 6:30 am and 11:30 pm, and playlist saves, subscriptions and feedback outside the viewing rule's 1–6 am;
+  - the owner commenting after watching, and never watching what their own feedback turned away;
+  - a child's viewing that fits school days and what the settings allowed at the time;
+  - no real brands;
+  - series parts in order.
+
+  Word 5-gram near-duplicates are reported, not enforced.
+- **Rows past the auto-delete cutoff** load and stay hidden (R4). At 2026-12-31 20:00, Joss's 18-month cutoff is `2025-06-30T20:00:00-07:00`, and his June 2025 rows are hidden but still stored. `examples/dataset-demo.cjs` shows this over MCP.
+- **A smaller seed for a task's own dates** (R5): `node dev/slice-seed.cjs --from 2026-01-01 [--account joss] --out seed.json`.
+  - **What it keeps:** the account's current state (settings, devices, subscriptions, feedback, playlists, supervised settings), the history, notices and comment threads from that date, and the videos those records name or that were published from that date.
+  - **Loading:** the result loads with the same binding and policies. Give the bundle the record count the script prints.
+  - **Caveat:** personalized notices in the first 30 days after the date were decided with rows the slice leaves out.
+- **For task authors.** A full-dataset load at an earlier clock shows only what existed then. Agent writes that meet a later record replace it, as described in [State and time](#state-and-time). Settings are the dataset clock's values (not rewound). A task that needs a different history should supply its own seed or a slice.
+- **The smoke declaration.** `contribution/dataset.json` (also fully synthetic) still describes `fixtures/minimal.json`, which is the package's default seed and the one Core checks the declaration against. Each evaluation seed has its own `dataset.json`.
+
 ## Commands
 
 From this directory:
@@ -395,8 +504,12 @@ From this directory:
 npm test                          # business tests (App-only harness that mirrors Core)
 npm run example                   # apply examples/scenario.json and print the result
 npm run walkthrough               # the example requests and Core contracts over real MCP; prints a JSON evidence report
+npm run dataset:demo              # load the evaluation dataset over MCP and query it at three clocks; prints a JSON report
+npm run dataset:coverage          # coverage report for Ines's account (add -- --account joss, or -- --json)
 node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
 node dev/build-fixtures.cjs       # regenerate the smoke fixtures, task data, scenario and example events
+node dev/build-dataset.cjs        # regenerate data/evaluation/ (run after build-fixtures)
+node dev/slice-seed.cjs --from 2026-01-01 --out seed.json   # a smaller seed for a task's own dates
 ```
 
 From the checkout root:

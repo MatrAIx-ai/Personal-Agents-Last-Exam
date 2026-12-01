@@ -155,7 +155,10 @@ test('Clock cut: records dated after the clock do not exist yet for any tool', (
   // A seeded row still in progress at the clock shows only the seconds watched by then.
   const evening = fixture({virtual_now: '2026-11-22T19:50:00-08:00'});
   const dovetails = evening.call('kitewatch.history.list', {video_id: 'vid-hb-0362'}).rows[0];
-  assert.deepEqual([dovetails.watched_s, dovetails.progress], [600, 0.29]);
+  const seeded = minimal.history.find(r => r.row_id === dovetails.row_id), length = minimal.videos.find(v => v.video_id === 'vid-hb-0362').duration_s;
+  const byThen = Math.floor((Date.parse('2026-11-22T19:50:00-08:00') - Date.parse(seeded.watched_at)) / 1000);
+  assert.ok(byThen < seeded.watched_s);
+  assert.deepEqual([dovetails.watched_s, dovetails.progress], [byThen, Math.round(byThen / length * 100) / 100]);
   // A pause that starts after the clock is not in effect yet.
   const later = fixture({seed: seedWith(s => Object.assign(s.account, {history_paused: true, paused_since: '2026-11-28T10:00:00-08:00'}))});
   const account = later.call('kitewatch.account.get').account;
@@ -1007,4 +1010,199 @@ test('Clock rule: each event gives the same results and reads whether or not a l
   twinSteps(seedWith(s => Object.assign(s.account, {history_paused: true, paused_since: '2026-11-28T10:00:00-08:00'})), CLOCK,
     [['event', watch('ines-view', '2026-11-25T21:00:00-08:00', {viewer_person_id: 'person-ines', video_id: 'vid-hb-0377', device_id: TV,
       started_at: '2026-11-25T20:30:00-08:00', watched_s: 870})]], false);
+});
+
+// ---- The evaluation dataset (data/evaluation/) ----
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+const {consistency, examples: exampleChecks} = require('./consistency.cjs');
+const {realism, textStats, RULES} = require('./realism.cjs');
+const {slice} = require('../dev/slice-seed.cjs');
+const EVAL = path.resolve(__dirname, '../data/evaluation');
+const evalFiles = dir => Object.fromEntries(['seed', 'binding', 'policies', 'clock', 'dataset'].map(f => [f, JSON.parse(fs.readFileSync(path.join(EVAL, dir, f + '.json'), 'utf8'))]));
+const DATASET = {ines: evalFiles(''), joss: evalFiles('joss')};
+const WINDOW_2526 = ['2025-01-01', '2026-12-31'];
+// The App's handlers called directly on a dataset (no per-call re-validation, which the harness would repeat).
+function direct(seed, binding, now) {
+  let data = structuredClone(seed), revision = 0, request = 0;
+  const ctx = (virtual_now, role = 'agent') => ({app_id: 'kitewatch', role, virtual_now, binding});
+  return {
+    get data() {return data;}, get now() {return now;},
+    read: (name, args = {}) => plugin.handleTool(ctx(now), data, name, args).result,
+    write(name, args) {const out = plugin.handleTool(ctx(now), data, name, {expected_version: {epoch: 1, revision}, request_id: 'direct-' + (++request), ...args}); data = out.data; revision++; return out.result;},
+    event(e) {data = plugin.applyEvent(ctx(e.at, 'infra'), data, structuredClone(e)); now = e.at; revision++;},
+  };
+}
+
+test('Dataset: counts, checksums, size and fully synthetic provenance for both accounts', () => {
+  for (const [dir, f] of [['', DATASET.ines], ['joss', DATASET.joss]]) {
+    const text = fs.readFileSync(path.join(EVAL, dir, 'seed.json'), 'utf8'), out = f.dataset.sources.find(s => s.source_id === 'generated').generation.parameters;
+    assert.ok(seedValid(f.seed), dir + ' seed schema');
+    assert.equal(f.dataset.expected_counts.records, plugin.records(f.seed).length);
+    assert.deepEqual(out.outputs['seed.json'], {bytes: Buffer.byteLength(text), sha256: crypto.createHash('sha256').update(text).digest('hex')});
+    assert.ok(f.dataset.sources.every(s => s.kind === 'synthetic') && out.provenance === 'fully synthetic' && /Fully synthetic/.test(f.dataset.description));
+    assert.deepEqual([out.window, out.clock, f.clock.initial_time], [WINDOW_2526, '2026-11-24T19:00:00-08:00', '2026-11-24T19:00:00-08:00']);
+    assert.ok(Buffer.byteLength(JSON.stringify(f.seed)) < 2 * 1024 * 1024, 'one env.load_seed fits the 2 MiB MCP line limit');
+    plugin.validateSeed({app_id: 'kitewatch', binding: f.binding}, f.seed);
+  }
+  // The smoke declaration stays on the fixture: Core checks contribution/dataset.json against fixtures/minimal.json.
+  assert.equal(require('../contribution/dataset.json').expected_counts.records, plugin.records(minimal).length);
+});
+
+test('Dataset: consistency for both accounts (references, the W2 notice rule, the clock, the window, the fixtures verbatim, transcripts)', () => {
+  assert.deepEqual(consistency(DATASET.ines.seed, {clock: DATASET.ines.clock.initial_time, window: WINDOW_2526, fixture: minimal}), []);
+  assert.deepEqual(consistency(DATASET.joss.seed, {clock: DATASET.joss.clock.initial_time, window: WINDOW_2526, fixture: jossSeed}), []);
+});
+
+test('Dataset: the example requests hold on the dataset at the fixture clock (feed, Watch Later, Tali, premiere)', () => {
+  assert.deepEqual(exampleChecks(DATASET.ines.seed, DATASET.ines.binding), []);
+});
+
+test('Dataset: every example event applies at the dataset clock, in time order', () => {
+  const d = direct(DATASET.ines.seed, DATASET.ines.binding, DATASET.ines.clock.initial_time);
+  for (const e of examples) {
+    if (e.operation === 'comment.reply') {d.now; d.write('kitewatch.comments.post', {video_id: 'vid-hb-0377', text: QUESTION});}
+    d.event(e);
+  }
+  plugin.validateSeed({app_id: 'kitewatch', binding: DATASET.ines.binding}, d.data);
+  assert.deepEqual(d.data.activity.map(r => r.action), ['video.delete', 'video.update', 'watch.record', 'kitewatch.comments.post', 'comment.reply', 'video.publish']);
+  assert.equal(d.data.activity.find(r => r.action === 'watch.record').outcome, 'watched', 'Before the setup, the clips channel is allowed');
+});
+
+test('Dataset: Joss\'s rows past his 18-month auto-delete cutoff load and stay hidden at the end of 2026 (R4)', () => {
+  const f = DATASET.joss, late = direct(f.seed, f.binding, '2026-12-31T20:00:00-08:00');
+  const cutoff = late.read('kitewatch.account.get').account.auto_delete_cutoff;
+  assert.equal(cutoff, '2025-06-30T20:00:00-07:00');
+  const hidden = f.seed.history.filter(r => Date.parse(r.watched_at) < Date.parse(cutoff)).length;
+  assert.ok(hidden > 0);
+  assert.equal(late.read('kitewatch.history.list', {limit: 1}).total, f.seed.history.length - hidden);
+  assert.equal(direct(f.seed, f.binding, f.clock.initial_time).read('kitewatch.history.list', {limit: 1}).total, f.seed.history.length);
+});
+
+test('Dataset: a seed sliced from 2026-01-01 is valid, keeps references intact and holds no history before the date (R5)', () => {
+  for (const [f, label] of [[DATASET.ines, 'ines'], [DATASET.joss, 'joss']]) {
+    const s = slice(f.seed, '2026-01-01');
+    assert.ok(seedValid(s), label);
+    plugin.validateSeed({app_id: 'kitewatch', binding: f.binding}, s);
+    const start = Date.parse('2026-01-01T00:00:00-08:00');
+    assert.ok([...s.history, ...s.supervised.flatMap(x => x.rows)].every(r => Date.parse(r.watched_at) >= start) && s.notices.every(n => Date.parse(n.created_at) >= start));
+    assert.ok(plugin.records(s).length < plugin.records(f.seed).length && JSON.stringify(s).length < JSON.stringify(f.seed).length);
+    assert.deepEqual([s.subscriptions, s.playlists, s.feedback, s.account], [f.seed.subscriptions, f.seed.playlists, f.seed.feedback, f.seed.account], 'current state carried in');
+  }
+});
+
+test('Dataset: at early clocks no list shows a record or time after the clock', () => {
+  const f = DATASET.ines;
+  for (const clock of ['2025-03-15T12:00:00-07:00', '2026-06-01T12:00:00-07:00', f.clock.initial_time]) {
+    const d = direct(f.seed, f.binding, clock), out = [];
+    for (const [name, args] of [['kitewatch.history.list', {limit: 500}], ['kitewatch.notices.list', {limit: 200}], ['kitewatch.subscriptions.list', {}],
+      ['kitewatch.videos.search', {limit: 100}], ['kitewatch.feed.get', {}], ['kitewatch.feedback.list', {}], ['kitewatch.playlists.list', {}], ['kitewatch.comments.list', {limit: 200}],
+      ['kitewatch.supervision.history', {supervised_id: 'sup-tali', limit: 500}], ['kitewatch.supervision.get', {supervised_id: 'sup-tali'}]]) out.push(d.read(name, args));
+    for (const p of f.seed.playlists) {try {out.push(d.read('kitewatch.playlists.get', {playlist_id: p.playlist_id}));} catch (e) {assert.equal(e.code, 'not_found');}}
+    assert.deepEqual(laterTimes(out, clock), [], clock);
+  }
+});
+
+test('Dataset: realism for both accounts and the fixtures, and each rule fires on a deliberately bad copy', t => {
+  assert.deepEqual(realism(DATASET.ines.seed, {fixture: minimal}), []);
+  assert.deepEqual(realism(DATASET.joss.seed, {fixture: jossSeed}), []);
+  assert.deepEqual(realism(minimal, {fixture: minimal, sample: true}), [], 'The smoke fixture, a sample of each channel (cadence is checked on the dataset)');
+  const st = textStats(DATASET.ines.seed);
+  t.diagnostic(`most repeated description sentences (limit ${st.descriptions.limit} of ${st.descriptions.texts}): ` + st.descriptions.top.slice(0, 4).map(x => `${x.n} "${x.sentence}"`).join('; '));
+  t.diagnostic(`word 5-gram near-duplicates at Jaccard ${st.near_duplicates.jaccard}: descriptions ${st.near_duplicates.descriptions.close}/${st.near_duplicates.descriptions.pairs}, `
+    + `comments ${st.near_duplicates.comments.close}/${st.near_duplicates.comments.pairs}, transcripts ${st.near_duplicates.transcripts.close}/${st.near_duplicates.transcripts.pairs}`);
+  const fxRows = new Set(minimal.history.map(r => r.row_id)), fxComments = new Set(minimal.comments.map(c => c.comment_id));
+  const genRows = s => s.history.filter(r => !fxRows.has(r.row_id));
+  const offDay = iso => [0, 6].includes(new Date(Date.parse(iso.slice(0, 10) + 'T12:00:00Z')).getUTCDay());
+  const onTime = (iso, hhmmss) => iso.slice(0, 11) + hhmmss + iso.slice(19);
+  const MUTATIONS = {
+    'title patterns': s => {['Quarrow', 'Yarrow', 'Kestle', 'Ivelmoor', 'Sallowmere', 'Juniver'].forEach((place, i) => {s.videos[i].title = 'Lights over ' + place;});},
+    'name patterns': s => {s.comments.filter(c => !c.author_is_creator && !c.author_person_id).slice(0, 3).forEach((c, i) => {c.author_name = 'Amos ' + ['Quilnall', 'Yeonall', 'Gilridge'][i];});},
+    'description patterns': s => {s.videos.slice(0, 5).forEach(v => {v.description = 'This episode: ' + v.title + '. Recorded with a guest.';});},
+    'commenters': s => {for (const c of s.comments.filter(x => !x.author_is_creator && !x.author_person_id)) c.author_name = 'Nadia Ferreira';},
+    'upload times': s => {for (const v of s.videos.filter(x => x.channel_id === 'ch-quarter-sawn')) {v.published_at = onTime(v.published_at, '10:00:00'); if (v.premiere_at) v.premiere_at = onTime(v.premiere_at, '10:00:00');}},
+    'system times': s => {for (const n of s.notices) n.created_at = n.created_at.slice(0, 14) + '00:00' + n.created_at.slice(19);},
+    'batches': s => {s.comments.filter(c => !fxComments.has(c.comment_id) && !c.parent_id).slice(0, 30).forEach((c, i) => {c.posted_at = '2026-05-02T20:' + String(10 + i) + ':41-07:00';});},
+    'fixed clock time': s => {for (const r of genRows(s)) r.watched_at = r.watched_at.slice(0, 11) + '20:00:00' + r.watched_at.slice(19);},
+    'constant delay': s => {const by = new Map(s.comments.map(c => [c.comment_id, c])); for (const c of s.comments) if (c.parent_id && !fxComments.has(c.comment_id)) c.posted_at = new Date(Date.parse(by.get(c.parent_id).posted_at) + 3600000).toISOString();},
+    'viewing hours': s => {genRows(s).forEach((r, i) => {if (i % 20 === 0) r.watched_at = r.watched_at.slice(0, 11) + '03:12:09' + r.watched_at.slice(19);});},
+    'weekend skew': s => {const drop = new Set(genRows(s).filter((r, i) => offDay(r.watched_at) && i % 3).map(r => r.row_id)); s.history = s.history.filter(r => !drop.has(r.row_id));},
+    'viewing spread': s => {for (const r of genRows(s)) r.watched_at = r.watched_at.slice(0, 11) + '20' + r.watched_at.slice(13);},
+    'overlapping viewing': s => {const r = genRows(s)[100]; s.history.push({...r, row_id: 'row-overlap', watched_at: new Date(Date.parse(r.watched_at) + 60000).toISOString()});},
+    'date words': s => {const v = s.videos.find(x => x.published_at.slice(5, 7) === '06'); v.description += ' Just in time for holiday gifts.';},
+    'channel cadence': s => {const v = s.videos.find(x => x.channel_id === 'ch-spoon-bench'); s.videos.push({...v, video_id: 'vid-spb-9999', title: v.title + ' (again)',
+      published_at: new Date(Date.parse(v.published_at) + 2 * 3600000).toISOString()});},
+    'repeated sentences': s => {s.comments.slice(0, 20).forEach(c => {c.text += ' Great tips here.';});},
+    'comment voices': s => {s.comments.filter(c => !c.author_is_creator).forEach((c, i) => {c.text = 'Helpful video number ' + i + ' for me';});},
+    'waking hours': s => {const c = s.comments.find(x => !fxComments.has(x.comment_id)); c.posted_at = c.posted_at.slice(0, 11) + '03:30:00' + c.posted_at.slice(19);},
+    'acts after viewing': s => {const f = s.feedback.find(x => x.kind === 'dont_recommend_channel' && x.feedback_id !== 'fb-ines-0001'), v = s.videos.find(x => x.channel_id === f.channel_id);
+      s.history.push({row_id: 'row-after-feedback', video_id: v.video_id, device_id: 'dev-ines-laptop', watched_at: '2026-11-20T20:11:31-08:00', watched_s: 60});},
+    'rewatching': s => {
+      const r = genRows(s).find(x => x.watched_s >= 0.9 * s.videos.find(v => v.video_id === x.video_id).duration_s);
+      for (let i = 1; i <= 5; i++) s.history.push({...r, row_id: r.row_id + '-again-' + i, watched_at: new Date(Date.parse(r.watched_at) + i * 9 * 86400000).toISOString()});
+    },
+    'constant gaps': s => {
+      const byDevice = new Map();
+      for (const r of genRows(s)) {if (!byDevice.has(r.device_id)) byDevice.set(r.device_id, []); byDevice.get(r.device_id).push(r);}
+      for (const list of byDevice.values()) {
+        list.sort((a, b) => Date.parse(a.watched_at) - Date.parse(b.watched_at));
+        for (let i = 1; i < list.length; i++) {
+          const end = Date.parse(list[i - 1].watched_at) + list[i - 1].watched_s * 1000, gap = Date.parse(list[i].watched_at) - end;
+          if (gap >= 0 && gap < 600000) list[i].watched_at = new Date(end + 30000).toISOString();
+        }
+      }
+    },
+    'child viewing': s => {const r = s.supervised[0].rows.find(x => x.row_id.startsWith('row-tali-1') && x.outcome === 'watched'); r.watched_at = '2026-05-13T10:05:41-07:00';},
+    'real names': s => {s.videos[300].title += ' in Minecraft';},
+    'series order': s => {s.videos.push({...s.videos.find(v => v.channel_id === 'ch-quarter-sawn'), video_id: 'vid-qsq-9999', title: 'Workbench build, part 2'});},
+  };
+  assert.deepEqual(Object.keys(MUTATIONS).sort(), [...RULES].sort(), 'one mutation per rule');
+  for (const [rule, mutate] of Object.entries(MUTATIONS)) {
+    const bad = structuredClone(DATASET.ines.seed);
+    mutate(bad);
+    const fired = realism(bad, {fixture: minimal}).map(p => p.rule);
+    assert.ok(fired.includes(rule), `${rule} should fire on its bad copy; fired: ${[...new Set(fired)].join(', ') || 'nothing'}`);
+  }
+  // Repeated sentences also cover transcripts (2%, any length) and chapter labels; overlap also covers one person on two
+  // devices; rewatching also caps the share of a channel's videos the owner has opened.
+  const fired = (mutate, rule, text) => {const bad = structuredClone(DATASET.ines.seed); mutate(bad); return realism(bad, {fixture: minimal}).some(p => p.rule === rule && p.detail.includes(text));};
+  assert.ok(fired(s => {const [a, b] = s.videos.filter(v => v.transcript && !minimal.videos.some(f => f.video_id === v.video_id)); b.transcript[0].text += ' ' + a.transcript[0].text;}, 'repeated sentences', 'transcripts'));
+  assert.ok(fired(s => {s.videos.filter(v => v.chapters.length).slice(0, 20).forEach(v => {v.chapters[0].title = 'Intro';});}, 'repeated sentences', 'chapter label'));
+  // The names an external check found in use stay retired.
+  assert.ok(fired(s => {s.channels.find(c => c.channel_id === 'ch-orbit-kettle').name = 'Orbit Kettle';}, 'real names', 'Orbit Kettle'));
+  assert.ok(fired(s => {['Anvil', 'Apron', 'Arbor', 'Auger', 'Awl', 'Axle'].forEach((w, i) => {s.videos[i].title = 'A ' + w + ' story';});}, 'title patterns', 'one first word'));
+  assert.ok(fired(s => {const r = genRows(s)[150]; s.history.push({...r, row_id: 'row-two-devices', device_id: r.device_id === 'dev-ines-phone' ? 'dev-ines-laptop' : 'dev-ines-phone',
+    watched_at: new Date(Date.parse(r.watched_at) + 30000).toISOString(), watched_s: 60});}, 'overlapping viewing', 'two devices'));
+  assert.ok(fired(s => {
+    const seen = new Set(s.history.map(r => r.video_id)), channels = new Set(genRows(s).map(r => s.videos.find(v => v.video_id === r.video_id).channel_id));
+    s.videos.filter(v => channels.has(v.channel_id) && !seen.has(v.video_id) && Date.parse(v.premiere_at ?? v.published_at) < Date.parse('2026-10-01T00:00:00-07:00'))
+      .forEach((v, i) => s.history.push({row_id: 'row-all-' + i, video_id: v.video_id, device_id: 'dev-ines-laptop', watched_at: '2026-10-15T20:00:00-07:00', watched_s: 10}));
+  }, 'rewatching', 'has opened'));
+  // Waking hours also covers playlist saves, subscriptions and feedback: a save at 03:30.
+  const lateSave = structuredClone(DATASET.ines.seed), item = lateSave.playlists.find(p => p.playlist_id === 'pl-ines-joinery').items[0];
+  item.added_at = item.added_at.slice(0, 11) + '03:30:00' + item.added_at.slice(19);
+  assert.ok(realism(lateSave, {fixture: minimal}).some(p => p.rule === 'waking hours' && p.detail.startsWith('pl-ines-joinery')), 'a playlist save at 03:30');
+});
+
+test('Dataset: the coverage report reads the delivered seed, matches its checksum and covers every month', () => {
+  const {spawnSync} = require('node:child_process');
+  for (const account of ['ines', 'joss']) {
+    const out = spawnSync(process.execPath, [path.resolve(__dirname, '../dev/coverage-report.cjs'), '--json', '--account', account], {encoding: 'utf8'});
+    assert.equal(out.status, 0, out.stderr);
+    const report = JSON.parse(out.stdout);
+    assert.ok(report.seed.matches_dataset_json, account);
+    assert.deepEqual([report.provenance.fully_synthetic, report.provenance.real, report.totals.months_with_records, report.totals.excluded], [true, 0, 24, 0]);
+  }
+});
+
+test('Dataset: consistency catches a missing notice, a notice the W2 rule does not allow and a row after the dataset clock', () => {
+  const f = DATASET.ines, check = s => consistency(s, {clock: f.clock.initial_time, window: WINDOW_2526, fixture: minimal});
+  const missing = structuredClone(f.seed), n = missing.notices.findIndex(x => x.kind === 'new_video' && !minimal.notices.some(m => m.notice_id === x.notice_id));
+  const dropped = missing.notices.splice(n, 1)[0];
+  assert.ok(check(missing).some(p => p.includes('missing new_video notice for ' + dropped.video_id)));
+  const extra = structuredClone(f.seed), v = extra.videos.find(x => x.channel_id === 'ch-tool-drawer' && Date.parse(x.published_at) < Date.parse(f.clock.initial_time) && x.video_id.includes('-7'));
+  extra.notices.push({notice_id: 'ntc-bad', kind: 'new_video', created_at: v.published_at, channel_id: v.channel_id, video_id: v.video_id, comment_id: null, event_id: null, text: 'x'});
+  assert.ok(check(extra).some(p => p.includes('does not follow the W2 rule')));
+  const late = structuredClone(f.seed);
+  late.history.push({...late.history.at(-1), row_id: 'row-late', watched_at: '2026-11-24T21:00:00-08:00'});
+  assert.ok(check(late).some(p => p.includes('after the dataset clock')));
 });

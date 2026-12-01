@@ -120,11 +120,11 @@ const videos = [
   video('vid-hb-0316', 'ch-hollow-bench', 'Building a saw till from pine offcuts', '2025-06-06 18:00', '28:12', 'all', 'Six saws, one wall, scrap pine.'),
   video('vid-hb-0320', 'ch-hollow-bench', 'Cutting a mortise by hand', '2025-07-25 18:00', '24:30', 'all', 'Chopping a through mortise with a single chisel.'),
   video('vid-hb-0324', 'ch-hollow-bench', 'Marking gauges: three kinds compared', '2025-09-12 18:00', '17:30', 'all', 'Pin, wheel and panel gauges side by side.'),
-  video('vid-hb-0333', 'ch-hollow-bench', 'A sawbench for a small shop', '2026-01-23 18:00', '31:44', 'all', 'Knee height, splayed legs and no metal fasteners.'),
+  video('vid-hb-0333', 'ch-hollow-bench', 'Sawbench for a small shop', '2026-01-23 18:00', '31:44', 'all', 'Knee height, splayed legs and no metal fasteners.'),
   video('vid-hb-0341', 'ch-hollow-bench', 'Fettling a secondhand smoothing plane', '2026-04-17 18:00', '26:02', 'all', 'Flattening the sole and bedding the frog.',
     {chapters: [['0:00', 'What I bought'], ['5:20', 'Flattening the sole'], ['15:45', 'The frog'], ['21:00', 'First shavings']]}),
   video('vid-hb-0349', 'ch-hollow-bench', 'Sharpening a chisel on diamond plates', '2026-07-10 18:00', '19:48', 'all', 'Coarse to extra-fine, then a leather strop.'),
-  video('vid-hb-0355', 'ch-hollow-bench', 'A bench hook in an afternoon', '2026-10-02 18:00', '14:20', 'all', 'The first project for any hand-tool shop.'),
+  video('vid-hb-0355', 'ch-hollow-bench', 'Bench hook in an afternoon', '2026-10-02 18:00', '14:20', 'all', 'The first project for any hand-tool shop.'),
   video('vid-hb-0362', 'ch-hollow-bench', 'Hand-cut half-blind dovetails', '2026-10-16 18:00', '34:10', 'all', 'Tails first, transferring, and paring to the line.',
     {chapters: [['0:00', 'Layout'], ['7:15', 'Sawing the tails'], ['16:40', 'Transferring'], ['22:30', 'Chopping the sockets'], ['30:05', 'Fitting']]}),
   video('vid-hb-0368', 'ch-hollow-bench', 'Truing a pair of winding sticks', '2026-10-30 18:00', '12:55', 'all', 'Two straight sticks you can trust.'),
@@ -135,8 +135,8 @@ const videos = [
   video('vid-sh-0181', 'ch-shavings-hour', 'Shaker side table, part 2', '2025-02-22 08:00', '44:05', 'all', 'Mortise and tenon joinery, drawer and top.'),
   video('vid-sh-0186', 'ch-shavings-hour', 'Windsor stool seat carving', '2025-05-17 08:00', '36:15', 'all', 'Adze, travisher and a lot of elbow grease.'),
   video('vid-sh-0193', 'ch-shavings-hour', 'Steam-bending chair spindles', '2025-08-16 08:00', '38:30', 'all', 'A homemade steam box and white oak spindles.'),
-  video('vid-sh-0198', 'ch-shavings-hour', 'A wall cabinet with a frame-and-panel door', '2025-11-15 08:00', '47:40', 'all', 'Raised panels without a router table.'),
-  video('vid-sh-0204', 'ch-shavings-hour', 'A hall bench in white oak', '2026-03-07 08:00', '52:10', 'all', 'Through tenons, wedges and a woven seat.'),
+  video('vid-sh-0198', 'ch-shavings-hour', 'Wall cabinet with a frame-and-panel door', '2025-11-15 08:00', '47:40', 'all', 'Raised panels without a router table.'),
+  video('vid-sh-0204', 'ch-shavings-hour', 'Hall bench in white oak', '2026-03-07 08:00', '52:10', 'all', 'Through tenons, wedges and a woven seat.'),
   video('vid-sh-0211', 'ch-shavings-hour', 'Resawing on a small bandsaw', '2026-10-24 08:00', '24:45', 'all', 'Getting book-matched panels out of a 14-inch saw.'),
   video('vid-sh-0214', 'ch-shavings-hour', 'Choosing a finish for a kitchen table', '2026-11-07 08:00', '21:30', 'all', 'Oil, wiping varnish and hardwax oil after a year of use.'),
   video('vid-sh-0216', 'ch-shavings-hour', 'Drawbore pegs for a trestle table', '2026-11-14 08:00', '27:50', 'all', 'Offsetting the holes and riving the pegs.'),
@@ -184,9 +184,9 @@ const videos = [
   video('vid-sc-0141', 'ch-starcrumb', 'Where does thunder come from?', '2026-11-06 09:00', '8:05', 'all', 'Lightning heats the air faster than you can blink.'),
   video('vid-sc-0142', 'ch-starcrumb', 'Can fish feel cold?', '2026-11-13 09:00', '7:40', 'all', 'What happens under a frozen pond.'),
   video('vid-sc-0144', 'ch-starcrumb', 'Why do leaves change color?', '2026-11-20 09:00', '8:55', 'all', 'The colors were there all summer.'),
-  video('vid-starclips-0081', 'ch-starclips', 'Volcano facts in four minutes', '2026-09-20 10:00', '4:10', 'all', 'Clips from Starcrumb Science.'),
-  video('vid-starclips-0086', 'ch-starclips', 'Best of Starcrumb: weather', '2026-11-09 10:00', '6:10', 'all', 'Clips from Starcrumb Science.'),
-  video('vid-starclips-0088', 'ch-starclips', 'Thunder and lightning, the short version', '2026-11-15 10:00', '4:30', 'all', 'Clips from Starcrumb Science.'),
+  video('vid-starclips-0081', 'ch-starclips', 'Volcano facts in four minutes', '2026-09-20 10:00', '4:10', 'all', 'The best volcano moments from two Starcrumb Science episodes.'),
+  video('vid-starclips-0086', 'ch-starclips', 'Best of Starcrumb: weather', '2026-11-09 10:00', '6:10', 'all', 'Rain, wind and clouds, cut from four longer videos.'),
+  video('vid-starclips-0088', 'ch-starclips', 'Thunder and lightning, the short version', '2026-11-15 10:00', '4:30', 'all', 'The thunder episode, trimmed for a busy morning.'),
   video('vid-fw-0205', 'ch-fizzwick', 'Baking soda rockets', '2026-02-27 14:00', '11:10', 'all', 'Film canisters, safety glasses and the backyard.'),
   video('vid-fw-0210', 'ch-fizzwick', 'Make a cloud in a bottle', '2026-10-09 14:00', '9:30', 'all', 'A bike pump and a little rubbing alcohol.'),
   video('vid-mw-0052', 'ch-mapleward', 'The bridge that fell twice', '2026-08-14 12:00', '24:10', '13+', 'Engineering, pride and a river that would not cooperate.'),
@@ -288,8 +288,8 @@ const notices = [
   notice('ntc-ines-sh-0181', 'new_video', '2025-02-22 08:00', 'vid-sh-0181', 'Shavings Hour uploaded: Shaker side table, part 2'),
   notice('ntc-ines-sh-0186', 'new_video', '2025-05-17 08:00', 'vid-sh-0186', 'Shavings Hour uploaded: Windsor stool seat carving'),
   notice('ntc-ines-sh-0193', 'new_video', '2025-08-16 08:00', 'vid-sh-0193', 'Shavings Hour uploaded: Steam-bending chair spindles'),
-  notice('ntc-ines-sh-0198', 'new_video', '2025-11-15 08:00', 'vid-sh-0198', 'Shavings Hour uploaded: A wall cabinet with a frame-and-panel door'),
-  notice('ntc-ines-sh-0204', 'new_video', '2026-03-07 08:00', 'vid-sh-0204', 'Shavings Hour uploaded: A hall bench in white oak'),
+  notice('ntc-ines-sh-0198', 'new_video', '2025-11-15 08:00', 'vid-sh-0198', 'Shavings Hour uploaded: Wall cabinet with a frame-and-panel door'),
+  notice('ntc-ines-sh-0204', 'new_video', '2026-03-07 08:00', 'vid-sh-0204', 'Shavings Hour uploaded: Hall bench in white oak'),
   notice('ntc-ines-sh-0211', 'new_video', '2026-10-24 08:00', 'vid-sh-0211', 'Shavings Hour uploaded: Resawing on a small bandsaw'),
   notice('ntc-ines-sh-0214', 'new_video', '2026-11-07 08:00', 'vid-sh-0214', 'Shavings Hour uploaded: Choosing a finish for a kitchen table'),
   notice('ntc-ines-hb-0371', 'new_video', '2026-11-13 18:00', 'vid-hb-0371', 'Hollow Bench Workshop uploaded: Burnishing a card scraper'),
@@ -321,7 +321,7 @@ const playlists = [
     ['vid-mm-0043', '2025-07-19 16:12'], ['vid-hb-0320', '2025-08-09 21:30'], ['vid-sh-0193', '2025-09-06 11:03'], ['vid-hb-0324', '2025-10-05 20:47'],
     ['vid-sh-0198', '2025-11-29 09:18'], ['vid-mm-0046', '2025-12-13 17:26'], ['vid-hb-0333', '2026-02-08 10:55'], ['vid-td-0084', '2026-02-22 22:09'],
     ['vid-sh-0204', '2026-03-28 08:34'], ['vid-td-0077', '2026-04-18 13:16'], ['vid-td-0079', '2026-06-14 20:41'], ['vid-hb-0371', '2026-11-17 21:08'],
-    ['vid-hb-0377', '2026-11-23 07:52'], ['vid-sh-0219', '2026-11-24 12:31'], ['vid-td-0093', '2026-11-24 21:46']]),
+    ['vid-hb-0377', '2026-11-23 07:52'], ['vid-sh-0219', '2026-11-24 12:31'], ['vid-td-0093', '2026-11-24 18:12']]),
   playlist('pl-ines-shop-techniques', null, 'Shop techniques', 'Techniques worth rewatching before the next project.', 'private', '2026-04-18 13:19', [
     ['vid-hb-0305', '2026-04-18 13:20'], ['vid-hb-0341', '2026-04-26 09:12'], ['vid-mm-0051', '2026-06-02 20:44'], ['vid-hb-0349', '2026-07-12 08:05'],
     ['vid-mm-0055', '2026-09-27 19:31'], ['vid-sh-0211', '2026-10-25 10:48'], ['vid-td-0090', '2026-11-01 16:02']]),
@@ -355,6 +355,60 @@ const tali = {
     childRow('row-tali-0315', 'vid-yf-0449', '2026-11-24 16:32'),
   ],
 };
+
+// ---- Recorded times ----
+// The literals above are written to the minute. Real records carry seconds and uploads are rarely on the hour, so every
+// record time gets 1 to 59 seconds from a hash of its record, and each upload comes out 1 to 40 minutes before the time
+// written (its notices, dated at publication, move with it). Premiere start times, settings times (pauses, blocks), the clock and the example
+// events keep their exact minute. Rows on one device keep their order and never overlap; replies stay after their
+// comments.
+const hash = (...parts) => require('node:crypto').createHash('sha256').update(parts.join('/')).digest().readUInt32BE(0);
+const later = (iso, seconds) => zonedTime(Date.parse(iso) + seconds * 1000, ZONE);
+const seconds = (...key) => 1 + hash(...key) % 59;
+const released = new Map();
+for (const v of videos) {
+  const before = v.published_at;
+  v.published_at = v.premiere_at ? later(v.published_at, seconds(v.video_id)) : later(v.published_at, -60 * (1 + hash(v.video_id, 'early') % 40) + seconds(v.video_id));
+  if (v.deleted_at) v.deleted_at = later(v.deleted_at, seconds(v.video_id, 'deleted'));
+  released.set(v.video_id, [before, v.published_at]);
+}
+function humanize(seed) {
+  const rows = [...seed.history, ...seed.supervised.flatMap(x => x.rows)], byDevice = new Map();
+  for (const r of rows) {if (!byDevice.has(r.device_id)) byDevice.set(r.device_id, []); byDevice.get(r.device_id).push(r);}
+  for (const list of byDevice.values()) {
+    let end = 0;
+    for (const r of list.sort((x, y) => Date.parse(x.watched_at) - Date.parse(y.watched_at))) {
+      let t = Date.parse(r.watched_at) + seconds(r.row_id) * 1000;
+      if (t < end) t = end + (5 + hash(r.row_id, 'gap') % 40) * 1000;
+      r.watched_at = zonedTime(t, ZONE); end = t + r.watched_s * 1000;
+    }
+  }
+  const posted = new Map();
+  for (const c of [...seed.comments].sort((x, y) => Date.parse(x.posted_at) - Date.parse(y.posted_at))) {
+    const before = c.posted_at, parent = c.parent_id && posted.get(c.parent_id);
+    let t = Date.parse(c.posted_at) + seconds(c.comment_id) * 1000;
+    if (parent && t <= Date.parse(parent) + 60000) t = Date.parse(parent) + 60000 + seconds(c.comment_id, 'reply') * 1000;
+    c.posted_at = zonedTime(t, ZONE); posted.set(c.comment_id, c.posted_at); void before;
+  }
+  for (const p of seed.playlists) {
+    const last = p.items.map(i => i.added_at).sort((x, y) => Date.parse(x) - Date.parse(y)).at(-1);
+    for (const i of p.items) i.added_at = later(i.added_at, seconds(p.playlist_id, i.video_id));
+    const newest = p.items.map(i => i.added_at).sort((x, y) => Date.parse(x) - Date.parse(y)).at(-1);
+    const first = p.items.map(i => Date.parse(i.added_at)).sort((x, y) => x - y)[0];
+    p.created_at = later(p.created_at, seconds(p.playlist_id, 'created'));
+    if (first !== undefined && first < Date.parse(p.created_at)) p.created_at = zonedTime(first, ZONE);
+    p.updated_at = last && Date.parse(p.updated_at) === Date.parse(last) ? newest : later(p.updated_at, seconds(p.playlist_id, 'updated'));
+  }
+  for (const x of seed.subscriptions) x.subscribed_at = later(x.subscribed_at, seconds(x.subscription_id));
+  for (const f of seed.feedback) f.created_at = later(f.created_at, seconds(f.feedback_id));
+  for (const n of seed.notices) {
+    const v = n.video_id && released.get(n.video_id);
+    if (n.kind === 'new_video' && v && Date.parse(n.created_at) === Date.parse(v[0])) n.created_at = v[1];
+    else if (n.kind === 'comment_reply' && posted.has(n.comment_id)) n.created_at = posted.get(n.comment_id);
+    else n.created_at = later(n.created_at, seconds(n.notice_id));
+  }
+  return seed;
+}
 
 const minimal = {
   account_id: 'kitewatch-ines', owner_person_id: 'person-ines',
@@ -435,7 +489,7 @@ const binding = who => who === 'joss'
     accounts: [{app_id: 'kitewatch', account_id: 'kitewatch-ines', owner_person_id: 'person-ines'}], objects: {}};
 const dataset = (dataset_id, seed) => ({
   schema_version: 'pale.dataset.v1', dataset_id, version: '1.0.0',
-  description: 'Hand-authored synthetic smoke fixtures for Kitewatch: ' + seed.channels.length + ' invented channels and their ' + seed.videos.length + ' videos (some with chapters and transcripts), behind the proposal\'s three example requests, and the account of Ines Calder (with her daughter Tali\'s supervised account) or the separate account of Joss Amari, around Wednesday, November 25, 2026. Not a benchmark task.',
+  description: 'Fully synthetic, hand-authored smoke fixtures for Kitewatch: ' + seed.channels.length + ' invented channels and their ' + seed.videos.length + ' videos (some with chapters and transcripts), behind the proposal\'s three example requests, and the account of Ines Calder (with her daughter Tali\'s supervised account) or the separate account of Joss Amari, around Wednesday, November 25, 2026. Not a benchmark task.',
   record_source_ids: ['authored'],
   sources: [{source_id: 'authored', kind: 'synthetic',
     description: 'Original fictional records authored for this package by @byshail. Every record is a literal in dev/build-fixtures.cjs, which writes the fixture files; nothing is drawn at random. All people, channels, videos, chapters, transcripts and comments are invented; no real video, caption, comment or viewing data was collected or adapted.',
@@ -456,6 +510,7 @@ const dataset = (dataset_id, seed) => ({
 })([minimal, joss, events]);
 if (minimal.videos.some(v => v.video_id === scenario.payload.video_id)) throw Error('The scenario video must not be in the fixture.');
 
+humanize(minimal); humanize(joss);
 const write = (file, value) => fs.writeFileSync(path.join(out, file), JSON.stringify(value, null, 2) + '\n');
 write('fixtures/minimal.json', minimal);
 write('fixtures/binding.json', binding('ines'));
