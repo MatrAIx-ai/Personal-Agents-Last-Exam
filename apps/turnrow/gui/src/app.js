@@ -61,7 +61,20 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-event .tr-where{color:var(--tr-muted);margin-top:2px}
 .tr-poster{display:block;border-radius:10px;width:100%;height:auto;box-shadow:0 6px 18px #0b2a3022}
 .tr-poster.small{width:64px;border-radius:7px}
-.tr-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.tr-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+.tr-mapcol{position:sticky;top:8px}
+.tr-details{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:6px;align-items:start}
+.tr-qty{font-weight:650;color:var(--tr-teal);border-color:var(--tr-teal);border-radius:18px;padding:6px 14px}
+.tr-qty-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.tr-qty-grid button{padding:14px;font-size:16px}
+.tr-qty-grid button[aria-pressed=true]{border:2px solid var(--tr-teal)}
+.tr-seatline{display:block;font-size:13px;margin:1px 0 3px}
+.tr-together{color:var(--tr-good)!important;font-weight:600}
+.tr-apart{color:var(--tr-warn)!important;font-weight:600}
+.tr-link{background:none;border:0;padding:0;text-decoration:underline;font-size:12px;color:var(--tr-ink);cursor:pointer}
+.tr-checkout h4{font-size:14px;margin:10px 0 0}
+.tr-guarantee{font-size:12px;color:var(--tr-muted);margin-top:10px;border-top:1px solid var(--tr-line);padding-top:8px}
+.tr-breakdown .tr-lines{min-width:280px}
 .tr-listhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .tr-listhead select{width:auto}
 .tr-listhead label{font-size:13px;display:flex;align-items:center;gap:6px}
@@ -130,7 +143,7 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-notice time{font-size:11px;color:var(--tr-muted)}
 .tr-money-in{color:var(--tr-good);font-weight:650}.tr-money-out{color:var(--tr-bad);font-weight:650}
 dialog .tr-field{margin-bottom:12px}
-@media(max-width:900px){.tr-layout{grid-template-columns:minmax(0,1fr)}.tr-event{grid-template-columns:110px minmax(0,1fr)}.tr-event h2{font-size:22px}}
+@media(max-width:900px){.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:110px minmax(0,1fr)}.tr-event h2{font-size:22px}}
 @media(max-width:600px){.tr-top{padding:10px 14px;gap:10px}.tr-brand{font-size:19px}.tr-who{margin-left:0;text-align:left;width:100%}.tr-nav{padding:0 8px}.tr-main{padding:6px 12px 30px}#status{padding:6px 14px}
 .tr-event{grid-template-columns:84px minmax(0,1fr);gap:12px;padding:12px}.tr-event h2{font-size:19px}.tr-event .tr-when{font-size:14px}
 .tr-rules dl{grid-template-columns:minmax(0,1fr)}.tr-rules dt{margin-top:6px}.tr-seating ul{columns:1}
@@ -427,8 +440,11 @@ function sectionMap(venue, stage, stats, selected, onPick) {
       ctx.fillStyle = st ? heat(st.min) : '#d5dbdf'; ctx.fill();
       ctx.lineWidth = s.section_id === selected ? 3 : 1; ctx.strokeStyle = s.section_id === selected ? '#14232b' : '#ffffff'; ctx.stroke();
       const mid = (a0 + a1) / 2, rr = (inner + outer) / 2;
-      ctx.fillStyle = st ? '#ffffff' : '#66757e'; ctx.font = '700 ' + (list.length > 12 ? 10 : 12) + 'px -apple-system, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(/^\d+$/.test(s.section_id) ? s.section_id : s.name, cx + Math.cos(mid) * rr * sx, cy + Math.sin(mid) * rr + 4);
+      // The section and, where tickets are listed, its cheapest all-in price, as a fan sees them on a resale map.
+      const lx = cx + Math.cos(mid) * rr * sx, ly = cy + Math.sin(mid) * rr, small = (a1 - a0) * rr * sx < 46;
+      ctx.fillStyle = st ? '#ffffff' : '#66757e'; ctx.font = '600 ' + (small ? 9 : 11) + 'px -apple-system, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(/^\d+$/.test(s.section_id) ? s.section_id : s.name, lx, st ? ly - (small ? 2 : 4) : ly + 4);
+      if (st) {ctx.font = '800 ' + (small ? 10 : 13) + 'px -apple-system, sans-serif'; ctx.fillText('$' + Math.round(st.min / 100), lx, ly + (small ? 9 : 11));}
       shapes.push({id: s.section_id, inner, outer, a0, a1});
     });
   });
@@ -591,8 +607,9 @@ async function showEvent(r) {
   const seating = el('details', {class: 'tr-card tr-seating'}, el('summary', {}, 'Seating plan: ' + plural(venue.venue.sections.length, 'section') + ', ' + venue.venue.seat_count.toLocaleString('en-US') + ' seats'),
     el('ul', {}, ...venue.venue.sections.map(s => el('li', {}, el('strong', {}, sectionName(s.section_id)), ' · ' + s.level + ' · Rows ' + s.rows[0].row + '–' + s.rows.at(-1).row
       + ' · ' + s.seat_count.toLocaleString('en-US') + ' seats' + (s.rows.some(x => x.obstructed_seats.length) ? ' · some obstructed views' : '')))));
-  const qty = el('select', {name: 'quantity', 'aria-label': 'Number of tickets', onchange: e => view({quantity: Number(e.target.value)})},
-    ...[1, 2, 3, 4, 5, 6].map(n => el('option', {value: String(n), selected: n === quantity ? 'selected' : false}, plural(n, 'ticket'))));
+  // The quantity sits at the top of the tickets, as on StubHub: a button that opens "How many tickets?".
+  const qty = el('button', {type: 'button', class: 'tr-qty', 'data-action': 'quantity', 'aria-haspopup': 'dialog', onclick: () => quantityDialog(quantity, n => view({quantity: n}))},
+    plural(quantity, 'ticket') + ' ▾');
   const prices = [0, 3000, 5000, 7500, 10000, 15000, 20000, 30000];
   if (max && !prices.includes(max)) prices.push(max);
   const priceCap = el('select', {name: 'max', 'aria-label': 'Maximum price per ticket', onchange: e => view({max: Number(e.target.value)})},
@@ -600,7 +617,7 @@ async function showEvent(r) {
   const adjacent = el('label', {}, el('input', {type: 'checkbox', name: 'together', checked: together ? 'checked' : false, onchange: e => view({together: e.target.checked})}), 'Seats together');
   const order = el('select', {name: 'sort', 'aria-label': 'Sort tickets', onchange: e => view({soonest: e.target.value === 'delivery'})},
     el('option', {value: 'price', selected: soonest ? false : 'selected'}, 'Lowest price'), el('option', {value: 'delivery', selected: soonest ? 'selected' : false}, 'Soonest delivery'));
-  const list = el('section', {'aria-label': 'Tickets'},
+  const list = el('section', {'aria-label': 'Tickets'}, chosen ? checkout(show, chosen, quantity) : '',
     el('div', {class: 'tr-listhead'}, qty, priceCap, adjacent, order, section ? el('button', {type: 'button', 'data-action': 'all-sections', onclick: () => pick('')}, 'Show all sections') : ''),
     el('h3', {class: 'tr-count'}, plural(listings.length, 'listing') + ' for ' + plural(quantity, 'ticket') + (section ? ' in ' + sectionName(section) : '') + (soonest ? ', soonest delivery first' : ', cheapest first')),
     ...(listings.length ? pageOf(listings, l => ticketCard(l, l.listing_id === picked, () => view({picked: l.listing_id})), picked)
@@ -623,7 +640,8 @@ async function showEvent(r) {
     el('p', {class: 'tr-sub'}, seatsText(mine.map(k => k.seat_id)) + ' · ' + [...new Set(mine.map(k => statusWord(k.status)))].join(', ')),
     link(['wallet'], {}, 'Open My tickets')) : '';
   main.replaceChildren(changeBanner(show), header,
-    el('div', {class: 'tr-layout'}, list, el('div', {}, chosen ? checkout(show, chosen, quantity) : '', mapCard, yours, rules, seating)));
+    el('div', {class: 'tr-layout'}, el('div', {class: 'tr-mapcol'}, mapCard, yours), list),
+    el('div', {class: 'tr-details'}, rules, seating));
 }
 // The first 12 tickets, cheapest first, and a button for the rest (the chosen one always shows).
 function pageOf(list, render, picked) {
@@ -638,23 +656,53 @@ function faceSummary(show) {
   return [...tiers].sort((a, b) => b[0] - a[0]).map(([c, list]) => money(c) + ' (' + (list.length > 3 ? plural(list.length, 'section') : list.map(f => sectionName(f.section_id)).join(', '))
     + (list[0].price_cap_per_ticket_cents ? ', resale up to ' + money(list[0].price_cap_per_ticket_cents) : '') + ')').join(' · ');
 }
+// "Row B · Seats 14–15" for seats in one row.
+function rowSeats(ids) {
+  const nums = ids.map(id => Number(id.split('-')[2])).sort((a, b) => a - b), row = ids[0].split('-')[1];
+  const runs = [];
+  for (const n of nums) {const last = runs.at(-1); if (last && n === last[1] + 1) last[1] = n; else runs.push([n, n]);}
+  return 'Row ' + row + ' · ' + (nums.length === 1 ? 'Seat ' : 'Seats ') + runs.map(([a, b]) => a === b ? String(a) : a + '–' + b).join(', ');
+}
+// A listing row: the section, the row and the seats for the chosen quantity, whether they are together, its features,
+// and the all-in price per ticket.
 function ticketCard(l, pressed, onclick) {
-  const q = l.for_quantity;
+  const q = l.for_quantity, features = [l.aisle ? 'Aisle seat' : '', l.obstructed_view ? 'Obstructed view' : '', SPLIT_SHORT[l.split_rule], l.own ? 'Your listing' : ''].filter(Boolean);
   return el('button', {type: 'button', class: 'tr-ticket', 'data-listing': l.listing_id, 'aria-pressed': String(pressed), onclick},
-    el('span', {}, el('strong', {}, seatsText(l.seat_ids, {short: true})),
-      el('small', {}, plural(l.quantity_available, 'seat') + ' listed · ' + (q.adjacent ? 'Seats together' : 'Seats not together') + ' · ' + SPLIT_SHORT[l.split_rule]
-        + (l.obstructed_view ? ' · Obstructed view' : '') + (l.own ? ' · Your listing' : '')),
+    el('span', {}, el('strong', {}, sectionName(l.section_id)), el('span', {class: 'tr-seatline'}, rowSeats(q.seat_ids)),
+      el('small', {class: q.adjacent ? 'tr-together' : 'tr-apart'}, q.adjacent ? plural(q.quantity, 'ticket') + ' together' : plural(q.quantity, 'ticket') + ', not side by side'),
+      el('small', {}, features.join(' · ')),
       el('small', {}, DELIVERY[l.delivery_method] + ' · delivered by ' + when(q.deliver_by))),
-    el('span', {class: 'tr-price'}, el('b', {}, money(q.all_in_per_ticket_cents)), el('small', {}, 'each, incl. fees')));
+    el('span', {class: 'tr-price'}, el('b', {}, money(q.all_in_per_ticket_cents)), el('small', {}, 'incl. fees')));
+}
+function quantityDialog(current, choose) {
+  dialog.replaceChildren(el('form', {method: 'dialog', class: 'tr-qty-dialog'}, el('h2', {}, 'How many tickets?'),
+    el('p', {class: 'tr-sub'}, 'Prices and seats below are for this many tickets.'),
+    el('div', {class: 'tr-qty-grid'}, ...[1, 2, 3, 4, 5, 6].map(n => el('button', {type: 'submit', value: String(n), 'data-quantity': String(n), 'aria-pressed': String(n === current)}, String(n)))),
+    el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'))));
+  dialog.returnValue = '';
+  dialog.onclose = () => {const n = Number(dialog.returnValue); if (n) choose(n);};
+  dialog.showModal();
+}
+function priceBreakdown(q) {
+  dialog.replaceChildren(el('form', {method: 'dialog', class: 'tr-breakdown'}, el('h2', {}, 'Price breakdown'),
+    el('div', {class: 'tr-lines'},
+      el('span', {}, 'Tickets'), el('span', {'data-line': 'tickets'}, q.quantity + ' × ' + money(q.price_per_ticket_cents)),
+      el('span', {}, 'Fees'), el('span', {'data-line': 'fees'}, q.quantity + ' × ' + money(q.buyer_fee_per_ticket_cents)),
+      el('span', {class: 'total'}, 'Total price'), el('span', {class: 'total'}, money(q.total_cents))),
+    el('p', {class: 'tr-sub'}, 'Fees are Turnrow\'s service fee: ' + account.fee_schedule.buyer_fee_rate_bp / 100 + '% of the ticket price plus ' + money(account.fee_schedule.buyer_fee_per_ticket_cents) + ' per ticket.'),
+    el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'close', 'data-action': 'dialog-cancel'}, 'Close'))));
+  dialog.onclose = null;
+  dialog.showModal();
 }
 function checkout(show, l, quantity) {
   const q = l.for_quantity, max = dollarsIn('max_total', q.total_cents, {'aria-label': 'Maximum total'});
   const box = el('section', {class: 'tr-checkout', 'aria-label': 'Checkout', 'data-checkout': l.listing_id},
-    el('h3', {}, seatsText(q.seat_ids)), el('p', {class: 'tr-sub'}, (q.adjacent ? 'Seats together' : 'Seats not together') + ' · sold by ' + (l.own ? 'you' : 'another fan')),
+    el('h3', {}, sectionName(l.section_id) + ' · ' + rowSeats(q.seat_ids)), el('p', {class: 'tr-sub'}, plural(quantity, 'ticket') + ' · ' + (q.adjacent ? 'Seated together' : 'Not side by side') + ' · sold by ' + (l.own ? 'you' : 'another fan')),
+    el('h4', {}, 'Order summary'),
     el('div', {class: 'tr-lines'},
-      el('span', {}, plural(quantity, 'ticket') + ' × ' + money(q.price_per_ticket_cents)), el('span', {}, money(q.price_per_ticket_cents * quantity)),
-      el('span', {}, 'Service fees (' + plural(quantity, 'ticket') + ' × ' + money(q.buyer_fee_per_ticket_cents) + ')'), el('span', {}, money(q.buyer_fee_per_ticket_cents * quantity)),
-      el('span', {class: 'total'}, 'Total'), el('span', {class: 'total', 'data-total': String(q.total_cents)}, money(q.total_cents))),
+      el('span', {}, 'Tickets'), el('span', {}, quantity + ' × ' + money(q.all_in_per_ticket_cents)),
+      el('span', {class: 'total'}, 'Total price'), el('span', {class: 'total', 'data-total': String(q.total_cents)}, money(q.total_cents))),
+    el('button', {type: 'button', class: 'tr-link', 'data-action': 'price-breakdown', onclick: () => priceBreakdown(q)}, 'Price breakdown'),
     el('p', {class: 'tr-sub'}, DELIVERY[l.delivery_method] + ' · the seller must deliver by ' + when(q.deliver_by)),
     can(T.buy) ? field('Maximum total I will pay', max, 'If the price rises before you buy, Turnrow charges nothing and tells you the new total.') : '',
     can(T.buy) ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'buy', onclick: async () => {
@@ -664,7 +712,8 @@ function checkout(show, l, quantity) {
       } catch (e) {
         if (e.code === 'price_above_max') {const m = /\$[\d,]+\.\d\d/.exec(e.detail || ''); if (m) fail(Object.assign(Error('The total is now ' + m[0] + ', above your maximum. Nothing was charged.'), {code: e.code}));}
       }
-    }}, 'Buy ' + plural(quantity, 'ticket') + ' for ' + money(q.total_cents)) : '');
+    }}, 'Buy ' + plural(quantity, 'ticket') + ' for ' + money(q.total_cents)) : '',
+    el('p', {class: 'tr-guarantee'}, el('strong', {}, 'Turnrow guarantee. '), 'Every order is covered: valid tickets delivered on time, or comparable seats or your money back.'));
   return box;
 }
 const statusWord = s => ({held: 'In your wallet', listed: 'Listed', sold: 'Sold, awaiting transfer', transferred: 'Transferred', void: 'Void'}[s] || s);

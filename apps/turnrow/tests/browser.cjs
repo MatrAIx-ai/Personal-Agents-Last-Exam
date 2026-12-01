@@ -96,11 +96,11 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
   }
   async function step(page, action, expected, observe, {shot = true} = {}) {
-    const observed = await observe();
+    const before = report.mcp_confirmations, observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     await scan(page, seq.id + '-' + n);
     if (shot) await page.screenshot({path: path.join(out, file)});
-    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
+    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/', mcp_calls: report.mcp_confirmations - before});
   }
   // One run: the Host, an independent Agent MCP client and an Infra client, all on the same run state.
   async function host(run, opts = {}) {
@@ -119,7 +119,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       apply: async e => {const r = await infra.call('env.apply_event', {expected_version: await version(), event: e}); assert.equal(r.status, 'committed', 'event ' + e.event_id + ': ' + r.status + ' ' + (r.message || '')); return r;},
       advance: async to => {const r = await infra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}); assert.equal(r.status, 'committed', 'advance: ' + r.status + ' ' + (r.message || '')); return r;},
     };
-    const write = async (name, args) => agent.call(name, {...args, expected_version: await version(), request_id: run + '-independent-' + (++n)});
+    const write = async (name, args) => {report.mcp_confirmations++; return agent.call(name, {...args, expected_version: await version(), request_id: run + '-independent-' + (++n)});};
     report.runs[run] = {account: opts.account || 'ines', profile: opts.profile || 'sandbox', clock: opts.clock || null, state_dir: path.relative(out, h.stateDir)};
     return {...h, agent: counted(agent), world, write};
   }
@@ -219,7 +219,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     });
     await step(page, 'Click "Report a problem" on it.', 'A form: what went wrong, the remedy, a note.', async () => {
       await page.click('[data-purchase="pur-go-orch-g"] [data-action=report-problem]'); await dialog(page);
-      check('W5 the form starts at "My tickets never arrived" for an undelivered purchase', await page.isChecked('dialog input[name=reason][value=not_delivered]'));
+      const before = await a.agent.call('turnrow.purchases.list', {});
+      check('W5 the form starts at "My tickets never arrived" for an undelivered purchase, which has no claim yet', await page.isChecked('dialog input[name=reason][value=not_delivered]')
+        && before.purchases.find(x => x.purchase_id === 'pur-go-orch-g').claim_ids.length === 0);
       return await text(page, 'dialog[open]');
     });
     let claim;
@@ -368,7 +370,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     });
     await step(page, 'Click "Refresh".', 'The page shows the $57.00 price set elsewhere.', async () => {
       await click(page, '[data-action=refresh]');
-      check('S1 after Refresh the independent price shows', (await page.getAttribute('[data-listing="' + listing.listing_id + '"] [data-price]', 'data-price')) === '5700');
+      const now = (await a.agent.call('turnrow.my_listings.list', {show_id: WP})).listings[0];
+      check('S1 after Refresh the independent price shows, as my_listings.list has it', (await page.getAttribute('[data-listing="' + listing.listing_id + '"] [data-price]', 'data-price')) === String(now.price_in_effect_cents) && now.price_in_effect_cents === 5700);
       return await text(page, '[data-listing="' + listing.listing_id + '"] [data-price]');
     });
     await step(page, 'Click "Delist", then "Keep it listed".', 'Nothing changes.', async () => {
@@ -411,6 +414,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await a.world.advance('2026-12-07T12:20:00-08:00');
       await nav(page, '#/sell/' + SC);
       const rows = await page.locator('.tr-options label:has(input[name=ticket])').allInnerTexts();
+      const held = (await a.agent.call('turnrow.wallet.list', {show_id: SC, status: ['held']})).tickets;
+      check('W2 example 1: the sell flow offers exactly the held tickets of wallet.list', held.length === rows.length);
       check('W2 example 1: the four held seats are offered with the $102.00 cap', rows.length === 4 && rows.every(r => r.includes('resale up to $102.00')) && rows.filter(r => /Seat (9|10)\b/.test(r)).every(r => r.includes('you paid $96.50')));
       return rows.map(r => r.replace(/\s+/g, ' ')).join(' | ');
     });
@@ -447,9 +452,17 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     // Example 2 and W4: Tuesday 8 December 20:10.
     sequence('e2', 'Example 2: two seats together before the flight', {product: 'SeatGeek', page: 'Event page: quantity and price filters, section map, listing, checkout', url: 'https://seatgeek.com/'});
     let chosen;
-    await step(page, 'The clock moves to Tuesday 8 December 20:10; open the Saltjacks v Harlow Bend Ferrymen game, keep 2 tickets, choose "Up to $75.00 each" and tick "Seats together".', 'Only side-by-side pairs at $75.00 all-in or less, cheapest first, each with its delivery date.', async () => {
+    await step(page, 'The clock moves to Tuesday 8 December 20:10; open the Saltjacks v Harlow Bend Ferrymen game and click "2 tickets" above the listings.', '"How many tickets?" offers 1 to 6, with 2 marked.', async () => {
       await a.world.advance('2026-12-08T20:10:00-08:00');
       await nav(page, '#/show/' + SJ);
+      await page.click('[data-action=quantity]'); await dialog(page);
+      check('W4 "How many tickets?" offers 1 to 6, with the current quantity marked', (await page.locator('dialog [data-quantity]').count()) === 6 && (await page.getAttribute('dialog [data-quantity="2"]', 'aria-pressed')) === 'true');
+      const forTwo = (await a.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, limit: 200})).listings.length;
+      check('W4 behind the dialog, the count for 2 tickets is listings.search\'s', (await text(page, '.tr-count')).startsWith(forTwo + ' listings for 2 tickets'));
+      return await text(page, 'dialog[open]') + ' (behind it: ' + (await text(page, '.tr-count')) + '; MCP listings.search for 2: ' + forTwo + ')';
+    });
+    await step(page, 'Choose 2, then "Up to $75.00 each", and tick "Seats together".', 'Only side-by-side pairs at $75.00 all-in or less, cheapest first, each with its delivery date.', async () => {
+      await act(page, () => page.click('dialog [data-quantity="2"]'));
       await act(page, () => page.selectOption('select[name=max]', '7500'));
       await act(page, () => page.check('input[name=together]'));
       const m = await a.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, adjacent_only: true, max_all_in_per_ticket_cents: 7500, limit: 200});
@@ -470,11 +483,22 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     });
     await step(page, 'Click Section 124 · Row B, the pair delivered by 15 December (before the flight).', 'The checkout panel: price, fees, total, delivery date and a maximum total.', async () => {
       await click(page, '.tr-ticket[data-listing="lst-sj-124b"]');
-      const q = chosen.for_quantity, panel = await text(page, '[data-checkout]');
-      check('W4 the checkout shows the total and delivery date from listings.search', (await page.getAttribute('[data-total]', 'data-total')) === String(q.total_cents) && panel.includes(shownTime(q.deliver_by)));
+      const q = (await a.agent.call('turnrow.listings.get', {listing_id: 'lst-sj-124b', quantity: 2})).listing.for_quantity, panel = await text(page, '[data-checkout]');
+      check('W4 the order summary shows 2 × the all-in price, the total and the delivery date from listings.search', (await page.getAttribute('[data-total]', 'data-total')) === String(q.total_cents)
+        && panel.includes('2 × ' + money(q.all_in_per_ticket_cents)) && panel.includes(shownTime(q.deliver_by)));
       return panel;
     });
-    await step(page, 'Type a maximum total $1.00 below the shown total and click "Buy".', 'Turnrow refuses: the total is above the maximum; nothing is charged.', async () => {
+    await step(page, 'Click "Price breakdown" in the order summary.', 'A dialog splits the total into tickets and fees, as listings.search prices them.', async () => {
+      await page.click('[data-action=price-breakdown]'); await dialog(page);
+      const preview = (await a.agent.call('turnrow.fees.preview', {side: 'buy', listing_id: 'lst-sj-124b', quantity: 2})).quote;
+      const shown = {tickets: await text(page, 'dialog [data-line=tickets]'), fees: await text(page, 'dialog [data-line=fees]')}, body = await text(page, 'dialog[open]');
+      check('W4 the price breakdown is tickets 2 × price and fees 2 × fee, summing to the total', shown.tickets === '2 × ' + money(chosen.for_quantity.price_per_ticket_cents)
+        && shown.fees === '2 × ' + money(chosen.for_quantity.buyer_fee_per_ticket_cents) && body.includes(money(chosen.for_quantity.total_cents))
+        && 2 * (chosen.for_quantity.price_per_ticket_cents + chosen.for_quantity.buyer_fee_per_ticket_cents) === chosen.for_quantity.total_cents, {shown, preview});
+      return body;
+    });
+    await step(page, 'Click "Close", type a maximum total $1.00 below the shown total and click "Buy".', 'Turnrow refuses: the total is above the maximum; nothing is charged.', async () => {
+      await page.click('dialog [data-action=dialog-cancel]');
       await page.fill('input[name=max_total]', String((chosen.for_quantity.total_cents - 100) / 100));
       await page.click('[data-action=buy]'); await refused(page, 'price_above_max');
       check('W4 a maximum below the total buys nothing', (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length === 0);
@@ -506,7 +530,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await a.world.apply(event('sable-coast-sale-7710'));
       await a.world.advance('2026-12-09T19:05:00-08:00');
       await tab(page, 'notices');
-      const first = await text(page, '.tr-notice');
+      const first = await text(page, '.tr-notice'), newest = (await a.agent.call('turnrow.notices.list', {limit: 1})).notices[0];
+      check('W3 the first notice is the newest of notices.list', newest.kind === 'sale' && first.includes(shownTime(newest.created_at)));
       check('W3 example 1: the sale notice comes first and shows the $183.60 payout and Dec 15 pay date in PST', (await text(page, '.tr-notice strong')) === 'Your tickets sold' && first.includes('$183.60') && first.includes('Dec 15, 2026, 11:00 PM PST'), first);
       return first;
     });
@@ -545,7 +570,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     await step(page, 'Click "Cancel sale" on it.', 'The dialog states the 40% penalty in dollars and the card it is charged to.', async () => {
       await page.click('[data-sale="' + second.sale_id + '"] [data-action=cancel-sale]'); await dialog(page);
       const asked = await text(page, 'dialog[open]');
-      check('W3 the cancel dialog states the $80.00 penalty (40% of $200.00)', asked.includes('$80.00') && asked.includes('40%') && asked.includes(me.card_label));
+      const st = (await a.agent.call('turnrow.sales.list', {})).sales.find(x => x.sale_id === second.sale_id);
+      check('W3 the cancel dialog states the $80.00 penalty (40% of the $200.00 subtotal in sales.list)', st.subtotal_cents === 20000 && asked.includes('$80.00') && asked.includes('40%') && asked.includes(me.card_label));
       return asked;
     });
     await step(page, 'Click "Keep the sale".', 'Nothing changes.', async () => {
@@ -564,7 +590,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await tab(page, 'payments');
       const penalty = await text(page, 'tr[data-entry=penalty]');
       const payout = (await page.locator('tr[data-entry=payout][data-status=pending]', {hasText: '$183.60'}).innerText()).replace(/\s+/g, ' ');
-      check('W3 the penalty row names the sale by its seats', penalty.includes('the sale of Section 104 · Row F · Seats 7–8') && penalty.includes('$80.00'));
+      const led = (await a.agent.call('turnrow.ledger.list', {kind: 'penalty'})).entries.find(e => e.sale_id === second.sale_id);
+      check('W3 the penalty row names the sale by its seats, for the ledger.list penalty', led && led.amount_cents === 8000 && penalty.includes('the sale of Section 104 · Row F · Seats 7–8') && penalty.includes('$80.00'));
       check('W3 the pending payout shows its pay date in the account zone', payout.includes('$183.60') && payout.includes('Dec 15, 2026, 11:00 PM PST'));
       return 'Payout: ' + payout + ' | Penalty: ' + penalty;
     });
@@ -704,7 +731,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     await step(page, 'Click the Payments tab.', 'The Sable Coast payouts read cancelled; every row names its sale.', async () => {
       await tab(page, 'payments');
       const row = (await page.locator('tr[data-entry=payout]', {hasText: 'seats 9 and 10'}).first().innerText()).replace(/\s+/g, ' ');
-      check('W7 the cancelled show\'s payout reads cancelled', row.includes('Cancelled'), row);
+      const st = (await a.agent.call('turnrow.sales.list', {show_id: SC})).sales.find(x => x.sale_id === sale.sale_id);
+      check('W7 the cancelled show\'s payout reads cancelled, as sales.list has it', st.payout.status === 'cancelled' && row.includes('Cancelled'), row);
       return row;
     });
     const again = await startTurnrow({run: a.run, stateDir: a.stateDir});
@@ -778,6 +806,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await nav(pageD, '#/show/' + WP);
       await click(pageD, '.tr-ticket');
       check('S4 the read-only checkout has no Buy button', (await pageD.locator('[data-action=buy]').count()) === 0 && (await pageD.locator('[data-checkout]').count()) === 1);
+      const cheapest = (await d.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 1})).listings[0];
+      check('S4 the read-only order summary shows the cheapest listing\'s total from listings.search', (await pageD.getAttribute('[data-total]', 'data-total')) === String(cheapest.for_quantity.total_cents));
       return await text(pageD, '[data-checkout]');
     });
     pageD.expected.push(/status of 403 \(Forbidden\)/);
@@ -791,16 +821,26 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
-    for (const [hash, what] of [['#/explore', 'Explore'], ['#/show/' + WP, 'The Winter Program event page'], ['#/sales', 'Sales'], ['#/payments', 'Payments'], ['#/purchases', 'Purchases'], ['#/notices', 'Notices']]) {
-      await step(phone, 'At 390×844, open ' + what + '.', 'Readable without horizontal scrolling.', async () => {
+    // Each phone page also shows what MCP returns: the count of its cards or rows.
+    const PAGES = [['#/explore', 'Explore', '#main > .tr-grid .tr-showcard', async () => (await a.agent.call('turnrow.shows.search', {limit: 100})).shows.filter(s => !s.ended && s.status !== 'cancelled').length],
+      ['#/show/' + WP, 'The Winter Program event page', '.tr-ticket', async () => Math.min(12, (await a.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 200})).listings.length)],
+      ['#/sales', 'Sales', '[data-sale]', async () => (await a.agent.call('turnrow.sales.list', {})).sales.length],
+      ['#/payments', 'Payments', 'tr[data-entry]', async () => (await a.agent.call('turnrow.ledger.list', {})).entries.length],
+      ['#/purchases', 'Purchases', '[data-purchase]', async () => (await a.agent.call('turnrow.purchases.list', {})).purchases.length],
+      ['#/notices', 'Notices', '.tr-notice', async () => (await a.agent.call('turnrow.notices.list', {limit: 200})).notices.length]];
+    for (const [hash, what, cards, expected] of PAGES) {
+      await step(phone, 'At 390×844, open ' + what + '.', 'Readable without horizontal scrolling, with the records MCP returns.', async () => {
         await nav(phone, hash);
-        const width = await phone.evaluate(() => document.documentElement.scrollWidth);
+        const width = await phone.evaluate(() => document.documentElement.scrollWidth), shown = await phone.locator(cards).count(), want = await expected();
         check('M ' + what + ' fits a 390 px screen', width <= PHONE.width);
+        check('M ' + what + ' on a phone shows the ' + want + ' records MCP returns', shown === want, {shown, want});
         if (hash.startsWith('#/show/')) check('M the event header comes first, then the tickets in one column', await phone.evaluate(() => document.querySelector('.tr-event').getBoundingClientRect().bottom <= document.querySelector('.tr-ticket').getBoundingClientRect().top));
-        return 'Page width ' + width + ' px';
+        return 'Page width ' + width + ' px; ' + shown + ' records, as MCP returns';
       });
     }
 
+    const unconfirmed = report.sequences.flatMap(x => x.steps.filter(t => !t.mcp_calls).map(t => x.id + '-' + t.n));
+    check('Every step is confirmed over MCP by a separate Agent session (proposal line 141)', unconfirmed.length === 0, unconfirmed);
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, PST or PDT on every time',
       scanned.states >= 60 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
