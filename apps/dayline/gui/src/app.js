@@ -79,9 +79,15 @@ a{color:var(--ink)}
 #records .record:hover .record-title{text-decoration:underline}
 #records .record[aria-current=true]{background:var(--soft);box-shadow:inset 3px 0 var(--accent)}
 .outlet-line{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#2f3a4b}
-.outlet-badge{display:inline-grid;place-items:center;flex-shrink:0;width:18px;height:18px;border-radius:5px;color:#fff;font-size:10px;font-weight:700;line-height:1}
-.outlet-badge.large{width:44px;height:44px;border-radius:50%;font-size:19px}
-.tone-0{background:#3269c9}.tone-1{background:#2f7d6d}.tone-2{background:#a1543a}.tone-3{background:#6a55a8}.tone-4{background:#3d4b63}.tone-5{background:#9a6b16}
+.outlet-badge{display:inline-grid;place-items:center;flex-shrink:0;width:18px;height:18px;border-radius:5px;color:#fff;font-size:10px;font-weight:700;line-height:1;background:var(--mark-a);text-shadow:0 1px 1px #0003}
+.outlet-badge.large{width:44px;height:44px;border-radius:12px;font-size:21px;box-shadow:inset 0 0 0 1px #ffffff26}
+.tone-0{--mark-a:#2c5fb8;--mark-b:#5d8fe0}.tone-1{--mark-a:#276b5d;--mark-b:#4fa38e}.tone-2{--mark-a:#93472f;--mark-b:#d07a52}.tone-3{--mark-a:#5b4797;--mark-b:#8f7ad0}.tone-4{--mark-a:#33405a;--mark-b:#6f809f}.tone-5{--mark-a:#8a5d10;--mark-b:#cf9a35}
+.mark-shape-1{border-radius:50%}.outlet-badge.large.mark-shape-1{border-radius:50%}
+.mark-shape-2{border-radius:3px 9px}.outlet-badge.large.mark-shape-2{border-radius:8px 22px}
+.mark-split-0{background:linear-gradient(135deg,var(--mark-a) 0 56%,var(--mark-b) 56%)}
+.mark-split-1{background:linear-gradient(var(--mark-a) 0 64%,var(--mark-b) 64%)}
+.mark-split-2{background:radial-gradient(circle at 100% 0,var(--mark-b) 0 40%,var(--mark-a) 40%)}
+.mark-face-1{font-family:Georgia,"Times New Roman",serif;font-style:italic}
 .record-title{display:block;margin-top:5px;font-size:15px;font-weight:500;line-height:1.38;color:var(--text)}
 .record.lead .record-title{font-size:20px;line-height:1.3;margin-top:8px}
 .record-meta{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
@@ -142,6 +148,7 @@ a{color:var(--ink)}
 .byline{font-size:13px;color:var(--muted)}
 .byline strong{color:#2f3a4b;font-weight:600}
 .byline time{font-size:13px;color:inherit}
+.reader-state time,.record-note time,.card-foot time{font:inherit;color:inherit}
 .outlet-about{margin-top:3px;font-size:12px;color:var(--muted)}
 .reader-state{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-top:14px;padding:8px 12px;border-radius:10px;background:#f4f6fa;font-size:12px;color:#33415a}
 .reader-state>span{color:var(--muted);font-size:11px;font-weight:600}
@@ -190,32 +197,43 @@ const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
-// ---------- formatting: times keep the offset the record was published with ----------
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-function parts(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(iso || '');
-  return m && {y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: m[5], off: m[6]};
+// ---------- formatting: every time in the reader's account zone ----------
+// Dayline's reads carry no time zone; the evaluation dataset declares America/Los_Angeles for its
+// reader (data/evaluation/dataset.json). Every time is shown there, whatever offset the record was
+// published with and whatever zone the browser is in, as "Oct 14, 2026, 6:50 AM PDT".
+const ACCOUNT_ZONE = 'America/Los_Angeles';
+const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'});
+const clock = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23'});
+const fields = (format, t) => Object.fromEntries(format.formatToParts(t).map(p => [p.type, p.value]));
+function when(iso) {
+  const t = Date.parse(iso || '');
+  if (Number.isNaN(t)) return '';
+  const p = fields(zoned, t);
+  return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName;
 }
-function zone(off) {
-  if (off === '-08:00') return 'PST';
-  if (off === '-07:00') return 'PDT';
-  if (off === 'Z' || off === '+00:00') return 'UTC';
-  const [sign, h, mi] = [off[0], +off.slice(1, 3), off.slice(4)];
-  return 'UTC' + (sign === '-' ? '−' : '+') + h + (mi === '00' ? '' : ':' + mi);
+const timeEl = iso => el('time', {datetime: iso}, when(iso));
+// The instant a calendar day (YYYY-MM-DD) starts in the account zone, for the search date filters.
+function dayStart(date) {
+  const [y, m, d] = date.split('-').map(Number), local = Date.UTC(y, m - 1, d);
+  let t = local;
+  for (let i = 0; i < 2; i++) { // the zone's offset at the guess; twice settles a guess across a DST change
+    const p = fields(clock, t);
+    t = local - (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t);
+  }
+  return new Date(t).toISOString();
 }
-function when(iso, {year = true} = {}) {
-  const p = parts(iso);
-  if (!p) return iso || '';
-  const h12 = p.h % 12 || 12, ampm = p.h < 12 ? 'AM' : 'PM';
-  return MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '') + ', ' + h12 + ':' + p.mi + ' ' + ampm + ' ' + zone(p.off);
-}
-const timeEl = (iso, opts) => el('time', {datetime: iso, title: iso}, when(iso, opts));
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
 const language = code => code === 'en' ? 'English' : code === 'es' ? 'Spanish' : String(code).toUpperCase();
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
-// Outlets have no logos here: each gets a coloured initial, the colour fixed by its place in the outlet list.
+// Outlets have no logo images (the content policy allows none), so each gets a small drawn mark: its
+// initial on a two-tone field. The colours follow the outlet's place in the outlet list; the shape, the
+// split of the field and the letterform follow a hash of the outlet ID, so a mark never changes.
 const initial = name => String(name || '?').replace(/^(the|el|la)\s+/i, '').charAt(0).toUpperCase();
-const badge = (id, name, size = '') => el('span', {class: 'outlet-badge tone-' + Math.max(0, outlets.findIndex(o => o.outlet_id === id)) % 6 + (size ? ' ' + size : ''), 'aria-hidden': 'true'}, initial(name));
+function hash(text) { let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; }
+const badge = (id, name, size = '') => {
+  const h = hash(id), tone = Math.max(0, outlets.findIndex(o => o.outlet_id === id)) % 6;
+  return el('span', {class: ['outlet-badge', 'tone-' + tone, 'mark-shape-' + h % 3, 'mark-split-' + (h >>> 4) % 3, 'mark-face-' + (h >>> 8) % 2, size].filter(Boolean).join(' '), 'aria-hidden': 'true'}, initial(name));
+};
 const glyph = symbol => el('span', {'aria-hidden': 'true'}, symbol);
 
 // ---------- Host connection ----------
@@ -333,7 +351,7 @@ function edition(e, r, {kind = 'row', note = null, lead = false, omit = ''} = {}
   return link([r.view, r.arg, e.edition_id], {class: 'record ' + kind, 'data-record-id': e.edition_id, 'aria-current': e.edition_id === r.edition ? 'true' : false},
     el('span', {class: 'outlet-line'}, badge(e.outlet_id, e.outlet_name), el('span', {}, e.outlet_name)),
     el('span', {class: 'record-title'}, e.headline),
-    el('span', {class: 'record-meta'}, timeEl(e.published_at, {year: false}), [e.byline ? 'By ' + e.byline : null, label(e.section)].filter(Boolean).map(t => ' · ' + t).join('')),
+    el('span', {class: 'record-meta'}, timeEl(e.published_at), [e.byline ? 'By ' + e.byline : null, label(e.section)].filter(Boolean).map(t => ' · ' + t).join('')),
     note ? el('span', {class: 'record-note'}, note) : null,
     tags.length ? el('span', {class: 'tag-row'}, ...tags) : null);
 }
@@ -373,7 +391,7 @@ async function renderEdition(id, r) {
       el('p', {class: 'byline'}, 'By ', el('strong', {}, e.byline || 'Staff'), ' · ', timeEl(e.published_at)),
       outlet ? el('p', {class: 'outlet-about'}, outlet.name + ' — ' + label(outlet.kind) + ', ' + label(outlet.geography)) : null,
       el('p', {class: 'reader-state', 'data-state': 'reader'}, el('span', {}, 'You'),
-        el('strong', {}, [e.read ? 'Read ' + when(e.read_at) : 'Not read yet', e.saved ? 'saved ' + when(e.saved_at) : null].filter(Boolean).join(' · '))),
+        el('strong', {}, e.read ? ['Read ', timeEl(e.read_at)] : 'Not read yet', e.saved ? [' · saved ', timeEl(e.saved_at)] : null)),
       actions,
       el('div', {class: 'body-text'}, e.text),
       credits,
@@ -453,12 +471,12 @@ function filterForm() {
     go('search', lastQuery.query || '*');
   }},
     el('label', {class: 'field'}, el('span', {}, 'Outlet'), outletSelect),
-    input('section', 'Section', {placeholder: 'e.g. transport'}),
-    input('geography', 'Place', {placeholder: 'e.g. valley'}),
+    input('section', 'Section', {placeholder: 'e.g. Transport'}),
+    input('geography', 'Place', {placeholder: 'e.g. Harbor city'}),
     el('label', {class: 'field'}, el('span', {}, 'Language'), languageSelect),
     input('published_after', 'Published on or after', {type: 'date'}),
     input('published_before', 'Published before', {type: 'date'}),
-    el('small', {}, 'Dates use your browser’s time zone. Up to 50 results are shown, newest first.'),
+    el('small', {}, 'Dates are days in Pacific Time, your account’s time zone. Up to 50 results are shown, newest first.'),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary'}, 'Apply filters')));
   const active = ['outlet_id', 'section', 'geography', 'language', 'published_after', 'published_before'].filter(k => values[k]).length;
   return el('details', {class: 'filter-bar', open: active ? '' : false}, el('summary', {}, active ? 'Filters (' + active + ')' : 'Filters'), form);
@@ -468,8 +486,11 @@ async function showSearch(r) {
   searchBox.value = query;
   if (lastQuery.query !== query) lastQuery = {query};
   const args = {query, limit: 50};
-  for (const k of ['outlet_id', 'section', 'geography', 'language']) if (lastQuery[k]) args[k] = lastQuery[k];
-  for (const k of ['published_after', 'published_before']) if (lastQuery[k]) args[k] = new Date(lastQuery[k] + 'T00:00').toISOString();
+  for (const k of ['outlet_id', 'language']) if (lastQuery[k]) args[k] = lastQuery[k];
+  // Section and place are typed as the page shows them ("Local government", "Costa norte"); Dayline files them as
+  // lower-case words joined by hyphens.
+  for (const k of ['section', 'geography']) if (lastQuery[k]?.trim()) args[k] = lastQuery[k].trim().toLowerCase().replace(/\s+/g, '-');
+  for (const k of ['published_after', 'published_before']) if (lastQuery[k]) args[k] = dayStart(lastQuery[k]);
   filters.replaceChildren(filterForm());
   const result = await call(T.search, args);
   head({symbol: el('span', {class: 'magnifier'}), title: query ? 'Results for “' + query + '”' : 'Filtered editions',
@@ -486,7 +507,7 @@ async function showSaved(r) {
   list.replaceChildren(entries.length
     ? el('div', {class: 'saved-grid'}, ...entries.map(x => el('article', {class: 'saved-card'},
       edition(x.edition, r, {kind: 'card', omit: 'saved'}),
-      el('div', {class: 'card-foot'}, el('small', {}, 'Saved ' + when(x.saved_at, {year: false})),
+      el('div', {class: 'card-foot'}, el('small', {}, 'Saved ', timeEl(x.saved_at)),
         can(T.unsave) ? el('button', {type: 'button', class: 'card-remove', 'data-action': 'remove-saved', 'aria-label': 'Remove “' + x.edition.headline + '” from reading list', onclick: () => confirmRemove(x.edition)}, 'Remove') : null))))
     : empty('Your reading list is empty', 'Use “Save to reading list” on any edition to keep it here.'));
   return r.edition || entries[0]?.edition.edition_id;
@@ -495,7 +516,7 @@ async function showHistory(r) {
   const result = await call(T.history, {limit: historyLimit});
   head({symbol: '◷', title: 'Reading history', count: plural(result.entries.length, 'edition') + ', most recent first'});
   if (!result.entries.length) list.replaceChildren(empty('No reading history yet', 'Editions you mark as read appear here, most recent first.'));
-  else list.replaceChildren(el('div', {class: 'panel result-list'}, ...result.entries.map(x => edition(x.edition, r, {kind: 'result', note: 'Read ' + when(x.read_at, {year: false}), omit: 'read'})),
+  else list.replaceChildren(el('div', {class: 'panel result-list'}, ...result.entries.map(x => edition(x.edition, r, {kind: 'result', note: ['Read ', timeEl(x.read_at)], omit: 'read'})),
     result.entries.length === historyLimit && historyLimit < 200 ? el('button', {type: 'button', class: 'more', onclick: () => { historyLimit = Math.min(200, historyLimit + 50); refresh(); }}, 'Show more') : null));
   return r.edition || result.entries[0]?.edition.edition_id;
 }

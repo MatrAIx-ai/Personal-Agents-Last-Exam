@@ -20,6 +20,22 @@ const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(r
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
+// Dayline's reads carry no time zone; the evaluation dataset declares its reader's, and the page shows
+// every time there, formatted as below. The browser runs in another zone (TIMEZONE) to prove it is unused.
+const ACCOUNT_ZONE = data('dataset.json').sources.map(x => x.generation?.parameters?.time_zone).find(Boolean);
+const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'});
+const shownTime = iso => { const p = Object.fromEntries(zoned.formatToParts(new Date(iso)).map(x => [x.type, x.value])); return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName; };
+const ZONE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) (PST|PDT)$/;
+// Every ID in the run's data that could not pass for a word: edition, story, outlet, front page, account and
+// person IDs with a hyphen or digit. (The others are "local", "state", "national", "world", "sports" and
+// "tallywire", which the page shows only as ordinary words or as the outlet name "Tallywire".)
+const IDS = (() => {
+  const seed = data('seed.json'), binding = data('binding.json');
+  return [...new Set([seed.account_id, seed.owner_person_id, ...seed.outlets.map(o => o.outlet_id), ...seed.stories.map(x => x.story_id),
+    ...seed.editions.map(e => e.edition_id), ...seed.front_pages.map(f => f.front_page_id),
+    ...binding.people.map(x => x.person_id), ...binding.accounts.map(x => x.account_id)])].filter(id => /[-0-9]/.test(id));
+})();
+const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[.]/g, '\\.')).sort((x, y) => y.length - x.length).join('|') + ')(?![A-Za-z0-9-])');
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
@@ -29,16 +45,41 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     schema: 'dayline.browser-acceptance.v1', app_id: 'dayline', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
-    viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
-    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], passed: false
+    viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
+    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [],
+    visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
+  // Each step's page state is scanned: its visible text, labels, placeholders, tooltips, options and
+  // input values must hold no UTC or Z-suffixed or raw ISO time, no clock time without PST or PDT, and no
+  // Dayline ID; every shown <time> must be in the account zone's format.
+  async function scan(page, where) {
+    const seen = await page.evaluate(() => {
+      const shown = n => n.getClientRects().length > 0;
+      const texts = [document.body.innerText];
+      for (const n of document.querySelectorAll('[placeholder],[aria-label],[title],[alt]'))
+        for (const a of ['placeholder', 'aria-label', 'title', 'alt']) if (n.hasAttribute(a)) texts.push(n.getAttribute(a));
+      for (const n of document.querySelectorAll('input,textarea')) texts.push(n.value);
+      for (const n of document.querySelectorAll('option')) texts.push(n.textContent);
+      return {texts, times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim())};
+    });
+    const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
+    for (const t of seen.texts) {
+      for (const m of t.matchAll(/\bUTC\b|\bGMT\b|\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g)) hit('utc-or-raw-time', m[0]);
+      for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0]);
+      const id = ID_PATTERN.exec(t);
+      if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
+    }
+    for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
+    report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
+  }
   async function step(page, action, expected, observe, {shot = true} = {}) {
     const observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    await scan(page, seq.id + '-' + n);
     if (shot) await page.screenshot({path: path.join(out, file)});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
@@ -116,10 +157,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W1 the two Valley Line editions on the Valley page share one card, the earlier entry leading', railEntries.length === 2 && rail && same(rail.editions, railEntries));
       return cards.length + ' story cards for ' + front.entries.length + ' entries: ' + cards.map(c => c.story + ' (' + c.editions.join(', ') + ')').join('; ') + '; lead "' + (await text(page, '.detail h2')) + '" open in the reader';
     });
-    await step(page, 'Click "Eastbank\'s Ortega comes through in extra innings".', 'The Valley Daily edition opens with its byline and publication time in its own offset.', async () => {
+    await step(page, 'Click "Eastbank\'s Ortega comes through in extra innings".', 'The Valley Daily edition opens with its byline and publication time in the account\'s time zone.', async () => {
       await click(page, '#records [data-record-id="gulls-valley-1"]'); await selected(page, 'gulls-valley-1');
       const published = await page.locator('.detail time').first().innerText();
-      check('W1 times keep the record\'s offset in a non-Pacific browser', /PDT$/.test(published));
+      const e = (await a.agent.call('dayline.edition.get', {edition_id: 'gulls-valley-1'})).edition;
+      check('W1 the publication time is shown in the account zone, not the browser\'s', published === shownTime(e.published_at) && /PDT$/.test(published));
       return '"' + (await text(page, '.detail h2')) + '", published ' + published;
     });
     await step(page, 'Click "Full coverage of this story".', 'The story group lists every edition, oldest first, with the same edition selected.', async () => {
@@ -152,13 +194,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W2 the credit matches the edition\'s publisher-disclosed credit', credit === (await a.agent.call('dayline.edition.get', {edition_id: 'strike-wire-1'})).edition.credits[0].credit);
       return 'Credit: "' + credit + '"';
     });
-    await step(page, 'Click the credit.', 'The credited El Faro edition opens inside its own story group, in Spanish, with its own −03:00 time.', async () => {
+    await step(page, 'Click the credit.', 'The credited El Faro edition opens inside its own story group, in Spanish; its −03:00 publication time is shown in the account\'s time zone.', async () => {
       await click(page, '[data-credit="strike-faro-1"]'); await selected(page, 'strike-faro-1');
       const e = (await a.agent.call('dayline.edition.get', {edition_id: 'strike-faro-1'})).edition;
       const published = await page.locator('.detail time').first().innerText();
       check('W2 the credited edition opens with the headline Dayline returns', (await text(page, '.detail h2')) === e.headline);
-      check('W2 a −03:00 edition shows its own offset', published.endsWith('UTC−3'));
-      return '"' + e.headline + '" (' + e.outlet_name + '), published ' + published;
+      check('W2 a −03:00 edition is shown in the account zone, not its own offset', e.published_at.endsWith('-03:00') && published === shownTime(e.published_at) && published.endsWith(' PDT'));
+      return '"' + e.headline + '" (' + e.outlet_name + '), published ' + e.published_at + ', shown ' + published;
     });
 
     // W3. Save and remove a recap; mark it read (approved proposal check: "save and remove a recap").
@@ -335,6 +377,50 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP saved.list unchanged';
     }, {shot: false});
 
+    // S5. Account time zone and names, not IDs, on the reader's own pages and in the search filters.
+    sequence('s5', 'Times in the account zone; names, not IDs', null);
+    await step(page, 'Click the History tab.', 'Each read time is the MCP read_at shown in the account zone (PDT or PST), whatever offset it was stored with.', async () => {
+      await tab(page, 'History');
+      const h = await a.agent.call('dayline.history.list', {limit: 50});
+      const shown = await page.locator('#records .record-note time').allInnerTexts();
+      check('S5 every History row shows its read time in the account zone', shown.length === h.entries.length && same(shown, h.entries.map(x => shownTime(x.read_at))) && shown.every(t => ZONE_TIME.test(t)));
+      const pst = h.entries.find(x => /PST$/.test(shownTime(x.read_at)));
+      return shown.length + ' rows; first "' + shown[0] + '" for read_at ' + h.entries[0].read_at + (pst ? '; a winter read ' + pst.read_at + ' shows "' + shownTime(pst.read_at) + '"' : '');
+    });
+    await step(page, 'Open a winter edition, "Minimum wage rises to $16.50 in Calder" (Jan. 2, 2025).', 'Its time is shown in Pacific Standard Time.', async () => {
+      await route(page, '#/edition/calder-misc-20250102', 'calder-misc-20250102');
+      const e = (await a.agent.call('dayline.edition.get', {edition_id: 'calder-misc-20250102'})).edition;
+      const published = await page.locator('.detail .byline time').innerText();
+      check('S5 a winter edition is shown in PST', published === shownTime(e.published_at) && published.endsWith(' PST'));
+      return 'published_at ' + e.published_at + ', shown "' + published + '"';
+    });
+    await step(page, 'Open Search with no words, open Filters, set "Published on or after" to 2026-10-14 and apply.', 'The day starts at midnight Pacific Time, not in the browser\'s zone: the page lists what dayline.search returns from 2026-10-14T00:00:00-07:00.', async () => {
+      await route(page, '#/search/*');
+      await page.click('.filter-bar summary');
+      await page.fill('input[name=published_after]', '2026-10-14');
+      await act(page, () => page.click('.filter-bar button[type=submit]'));
+      const shown = await page.locator('#records [data-record-id]').evaluateAll(rows => rows.map(x => x.dataset.recordId));
+      const pacific = await a.agent.call('dayline.search', {query: '', published_after: '2026-10-14T00:00:00-07:00', limit: 50});
+      const browserDay = await a.agent.call('dayline.search', {query: '', published_after: '2026-10-14T00:00:00+05:30', limit: 50});
+      check('S5 a date filter is a day in the account zone', same(shown, pacific.editions.map(e => e.edition_id)) && pacific.total !== browserDay.total);
+      return shown.length + ' editions (the same day in the browser\'s zone, ' + TIMEZONE + ', would give ' + browserDay.total + '); ' + (await text(page, '.filter-bar small'));
+    });
+    await step(page, 'Clear the date, type "Costa norte" (as the page labels it) in Place and apply.', 'The place is matched as Dayline files it; no code has to be typed.', async () => {
+      await page.fill('input[name=published_after]', '');
+      await page.fill('input[name=geography]', 'Costa norte');
+      await act(page, () => page.click('.filter-bar button[type=submit]'));
+      const shown = await page.locator('#records [data-record-id]').evaluateAll(rows => rows.map(x => x.dataset.recordId));
+      const expected = await a.agent.call('dayline.search', {query: '', geography: 'costa-norte', limit: 50});
+      check('S5 a place typed as shown finds its editions', shown.length > 0 && same(shown, expected.editions.map(e => e.edition_id)));
+      return (await text(page, '.collection-count')) + '; Place field "' + (await page.inputValue('input[name=geography]')) + '"';
+    });
+    await step(page, 'Click the Outlets tab.', 'Each outlet is shown by name with its own drawn mark; no IDs.', async () => {
+      await tab(page, 'Outlets');
+      const marks = await page.locator('.outlet-card .outlet-badge').evaluateAll(xs => xs.map(x => x.className));
+      check('S5 every outlet card has a drawn mark', marks.length === (await a.agent.call('dayline.outlets.list')).outlets.length && new Set(marks).size === marks.length);
+      return marks.length + ' outlets: ' + (await page.locator('.outlet-card h3').allInnerTexts()).join(', ');
+    });
+
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -354,6 +440,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       });
     }
 
+    const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
+    check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
+    check('No page state shows a Dayline ID (' + scanned.ids_watched + ' IDs watched) in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     report.passed = true;
