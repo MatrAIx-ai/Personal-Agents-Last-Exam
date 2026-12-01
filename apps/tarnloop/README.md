@@ -116,7 +116,7 @@ Differences from the approved plan:
 - **Smoke fixture.** It is cut from the full seed (November 2026, no log) rather than written separately; the business tests run on the full seed and T16 loads the smoke one.
 - **Seed file layout.** One record per line, to stay under 1 MB (0.89 MB; 0.94 MB with the schedule and the smoke fixture).
 - **Date floor.** "Before 2025-01-01" is checked against 2025-01-01T00:00:00Z.
-- **Reference screenshots.** `evidence/README.md` links each reference page with what it shows and names where its capture goes.
+- **Reference screenshots.** `evidence/README.md` links each reference page and says what it shows; image captures of those third-party pages are not included in this commit.
 - **Smaller choices the plan left open.** A follower who is removed or leaves loses open invitations. `account.update` takes the account ID as `id`. `hidden_zones` replaces the whole list. A second request by the same athlete keeps the earlier one in `earlier`. An inline athlete record that comes with a no-op is not kept.
 
 Not in this version, as in the plan: GPS tracks, maps and segments, live location, photos, a feed of other athletes' activities, kudos, following other athletes, blocking, club pages, training plans, gear, creating places or challenges, the other rows of a leaderboard, subscriptions, device pairing, and delivery of notifications outside the App.
