@@ -1,8 +1,8 @@
 {
   "schema": "dayline.browser-acceptance.v1",
   "app_id": "dayline",
-  "package_sha256": "c9eee7f72f84b1eb2a24cc526e7e23b67e4c8b0d570c0e3ea4c4d5ccc521bc72",
-  "package_commit": "dd7107c4fda19fab1c8cc4c9d37d2c541908bb3d",
+  "package_sha256": "b229129cbd99472476eeef9ec074714f1fe6a8ec2d8b7d6cd77c1767f7f401fc",
+  "package_commit": "69c0e26ebf1831eae914c3d849175ba4c4fc80bd",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -18,25 +18,26 @@
     }
   },
   "browser_timezone": "Asia/Kolkata",
+  "account_time_zone": "America/Los_Angeles",
   "dataset_clock": "2026-10-14T07:00:00-07:00",
   "reader_account": "dayline-ana",
-  "started_at": "2026-11-30T00:44:49.446Z",
+  "started_at": "2026-12-01T05:48:06.081Z",
   "runs": {
     "browser-dayline-a": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-t0wvIX"
+      "state_dir": "dayline-web-NfPekK"
     },
     "browser-dayline-b": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-11UPYI"
+      "state_dir": "dayline-web-0LQRMl"
     },
     "browser-dayline-new-reader": {
       "profile": "sandbox",
-      "state_dir": "dayline-web-PtAr92"
+      "state_dir": "dayline-web-VmobyS"
     },
     "browser-dayline-read-only": {
       "profile": "scenario",
-      "state_dir": "dayline-web-sdaRgj"
+      "state_dir": "dayline-web-xEqf1A"
     }
   },
   "checks": [
@@ -44,13 +45,13 @@
     "W1 the Valley front page shows its five entries as story cards, in editorial order",
     "W1 the gulls-owls story card on the Valley page groups the editions front_page.get returns for that story",
     "W1 the two Valley Line editions on the Valley page share one card, the earlier entry leading",
-    "W1 times keep the record's offset in a non-Pacific browser",
+    "W1 the publication time is shown in the account zone, not the browser's",
     "W1 the story page shows exactly the editions story.get returns, in its order",
     "W1 the Sports page shows its entries as story cards, the three gulls-owls editions in one card",
     "W1 both sections lead to the same story group",
     "W2 the credit matches the edition's publisher-disclosed credit",
     "W2 the credited edition opens with the headline Dayline returns",
-    "W2 a −03:00 edition shows its own offset",
+    "W2 a −03:00 edition is shown in the account zone, not its own offset",
     "W3 the recap starts unsaved",
     "W3 the save is committed once, dated at the clock, and the version advances",
     "W3 the save persists across a reload",
@@ -73,11 +74,18 @@
     "S4 the read-only run exposes no write tools and shows no write buttons",
     "S4 the read-only reading list shows its saved editions without write controls",
     "S4 the Host refuses a write tool outside the policy",
+    "S5 every History row shows its read time in the account zone",
+    "S5 a winter edition is shown in PST",
+    "S5 a date filter is a day in the account zone",
+    "S5 a place typed as shown finds its editions",
+    "S5 every outlet card has a drawn mark",
     "M Sports front page fits a 390 px screen",
     "M the Sports front page is one column of story cards, ahead of the reader",
     "M Reading list fits a 390 px screen",
     "M Credited El Faro edition fits a 390 px screen",
     "M an opened edition comes first on a phone, above its story",
+    "Every page state (38 scanned, 650 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "No page state shows a Dayline ID (1353 IDs watched) in text, labels, placeholders, tooltips, options or inputs",
     "No unexpected console errors, CSP warnings or page errors"
   ],
   "sequences": [
@@ -101,7 +109,7 @@
         {
           "n": 2,
           "action": "Click \"Eastbank's Ortega comes through in extra innings\".",
-          "expected": "The Valley Daily edition opens with its byline and publication time in its own offset.",
+          "expected": "The Valley Daily edition opens with its byline and publication time in the account's time zone.",
           "observed": "\"Eastbank's Ortega comes through in extra innings\", published Oct 14, 2026, 6:50 AM PDT",
           "screenshot": "w1-02.png",
           "url_route": "#/front/local/gulls-valley-1"
@@ -152,8 +160,8 @@
         {
           "n": 2,
           "action": "Click the credit.",
-          "expected": "The credited El Faro edition opens inside its own story group, in Spanish, with its own −03:00 time.",
-          "observed": "\"Paro del viernes: confirman que afectará a San Telmo y Bahía Honda; en Puerto Claro siguen las negociaciones\" (El Faro del Litoral), published Oct 13, 2026, 9:30 PM UTC−3",
+          "expected": "The credited El Faro edition opens inside its own story group, in Spanish; its −03:00 publication time is shown in the account's time zone.",
+          "observed": "\"Paro del viernes: confirman que afectará a San Telmo y Bahía Honda; en Puerto Claro siguen las negociaciones\" (El Faro del Litoral), published 2026-10-13T21:30:00-03:00, shown Oct 13, 2026, 5:30 PM PDT",
           "screenshot": "w2-02.png",
           "url_route": "#/edition/strike-faro-1"
         }
@@ -188,7 +196,7 @@
           "n": 3,
           "action": "Reload the browser tab, then click the Reading list tab.",
           "expected": "The recap is the first saved card after the reload, with its saved time and a Remove control.",
-          "observed": "Reading list: 18 editions, first card \"Ortega's double in the 11th sends Gulls past Owls 5-4\", Saved Oct 14, 7:00 AM PDT",
+          "observed": "Reading list: 18 editions, first card \"Ortega's double in the 11th sends Gulls past Owls 5-4\", Saved Oct 14, 2026, 7:00 AM PDT",
           "screenshot": "w3-03.png",
           "url_route": "#/saved"
         },
@@ -317,7 +325,7 @@
           "n": 3,
           "action": "Click \"Save to reading list\" again.",
           "expected": "The same request ID is resent; Dayline returns the original result; one save exists.",
-          "observed": "Request IDs web-0c7b973a-e604-46fc-87b5-cc52feb9c160 = web-0c7b973a-e604-46fc-87b5-cc52feb9c160; MCP saved.list still 20 entries",
+          "observed": "Request IDs web-9c57903e-48d1-4dd6-b690-34d12a9914c4 = web-9c57903e-48d1-4dd6-b690-34d12a9914c4; MCP saved.list still 20 entries",
           "screenshot": "s2-03.png",
           "url_route": "#/front/local/library-1"
         }
@@ -394,6 +402,53 @@
       ]
     },
     {
+      "id": "s5",
+      "title": "Times in the account zone; names, not IDs",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click the History tab.",
+          "expected": "Each read time is the MCP read_at shown in the account zone (PDT or PST), whatever offset it was stored with.",
+          "observed": "50 rows; first \"Oct 14, 2026, 7:00 AM PDT\" for read_at 2026-10-14T07:00:00-07:00",
+          "screenshot": "s5-01.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 2,
+          "action": "Open a winter edition, \"Minimum wage rises to $16.50 in Calder\" (Jan. 2, 2025).",
+          "expected": "Its time is shown in Pacific Standard Time.",
+          "observed": "published_at 2025-01-02T10:15:00-08:00, shown \"Jan 2, 2025, 10:15 AM PST\"",
+          "screenshot": "s5-02.png",
+          "url_route": "#/edition/calder-misc-20250102"
+        },
+        {
+          "n": 3,
+          "action": "Open Search with no words, open Filters, set \"Published on or after\" to 2026-10-14 and apply.",
+          "expected": "The day starts at midnight Pacific Time, not in the browser's zone: the page lists what dayline.search returns from 2026-10-14T00:00:00-07:00.",
+          "observed": "11 editions (the same day in the browser's zone, Asia/Kolkata, would give 19); Dates are days in Pacific Time, your account’s time zone. Up to 50 results are shown, newest first.",
+          "screenshot": "s5-03.png",
+          "url_route": "#/search/*"
+        },
+        {
+          "n": 4,
+          "action": "Clear the date, type \"Costa norte\" (as the page labels it) in Place and apply.",
+          "expected": "The place is matched as Dayline files it; no code has to be typed.",
+          "observed": "50 of 144 editions; Place field \"Costa norte\"",
+          "screenshot": "s5-04.png",
+          "url_route": "#/search/*"
+        },
+        {
+          "n": 5,
+          "action": "Click the Outlets tab.",
+          "expected": "Each outlet is shown by name with its own drawn mark; no IDs.",
+          "observed": "6 outlets: Tallywire, Valley Daily, Harbor Ledger, Capitol Courier, The National Standard, El Faro del Litoral",
+          "screenshot": "s5-05.png",
+          "url_route": "#/outlets"
+        }
+      ]
+    },
+    {
       "id": "m1",
       "title": "Small-screen pass",
       "reference": null,
@@ -439,6 +494,12 @@
       "expected": true
     }
   ],
+  "visible_scan": {
+    "states": 38,
+    "ids_watched": 1353,
+    "times_seen": 650,
+    "hits": []
+  },
   "passed": true,
-  "finished_at": "2026-11-30T00:45:10.988Z"
+  "finished_at": "2026-12-01T05:48:31.225Z"
 }
