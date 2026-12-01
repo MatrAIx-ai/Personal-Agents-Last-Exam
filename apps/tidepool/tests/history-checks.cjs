@@ -74,6 +74,30 @@ function followHistory(seed, clock) {
   return problems;
 }
 
+// Nothing plays, downloads, notifies or waits in Up Next before its episode is out.
+function releaseOrder(seed) {
+  const problems = [], published = new Map(seed.episodes.map(e => [e.episode_id, e.published_at]));
+  const early = (id, at) => published.has(id) && ms(at) < ms(published.get(id));
+  for (const s of seed.sessions) if (s.item_type === 'episode' && early(s.item_id, s.started_at)) problems.push(s.session_id + ' plays ' + s.item_id + ' before it came out');
+  for (const d of seed.downloads) if (d.item_type === 'episode' && early(d.item_id, d.requested_at)) problems.push(d.download_id + ' downloads ' + d.item_id + ' before it came out');
+  for (const n of seed.notifications) if (n.object_type === 'episode' && early(n.object_id, n.created_at)) problems.push(n.notice_id + ' announces ' + n.object_id + ' before it came out');
+  for (const u of seed.upnext) for (const id of u.episode_ids) if (early(id, u.updated_at)) problems.push(u.member_id + '\'s Up Next holds ' + id + ' before it came out');
+  return problems;
+}
+
+// One account plays one thing at a time: no member's sessions overlap, whichever devices they are on.
+function overlaps(seed) {
+  const problems = [];
+  for (const m of seed.members) {
+    let last = null;
+    for (const s of seed.sessions.filter(x => x.member_id === m.member_id).sort((a, b) => ms(a.started_at) - ms(b.started_at))) {
+      if (last && ms(s.started_at) < ms(last.ended_at)) problems.push(last.session_id + ' and ' + s.session_id + ' overlap under ' + m.member_id);
+      if (!last || ms(s.ended_at) > ms(last.ended_at)) last = s;
+    }
+  }
+  return problems;
+}
+
 // Spread of times. Returns the figures; tests compare them with limits.
 function spread(seed, member) {
   const sessions = seed.sessions.filter(s => !member || s.member_id === member);
@@ -86,4 +110,4 @@ function spread(seed, member) {
     most_common_start: top(starts), whole_minute_starts: sessions.filter(s => s.started_at.slice(17, 19) === '00').length, item};
 }
 
-module.exports = {deviceTimes, followHistory, followWindows, spread};
+module.exports = {deviceTimes, followHistory, followWindows, releaseOrder, overlaps, spread};

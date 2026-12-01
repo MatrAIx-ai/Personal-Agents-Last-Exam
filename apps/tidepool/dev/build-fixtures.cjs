@@ -1,6 +1,7 @@
 'use strict';
 // Maintainer script (not run by tests or the verifier). Builds the fixtures, example events, the
-// second family's task data and dataset counts from one authored source. The catalog is written by hand.
+// second family's task data and dataset counts from one authored source. The catalog is written by hand: track titles
+// and episode titles and notes come from dev/catalog-text.cjs, release times from dev/release-schedule.cjs.
 // The family's history is drawn from seeded random streams around each member's routines (commutes,
 // school days, weekends, a week away), with the story's fixed facts placed by hand; progress, play counts,
 // automatic downloads, auto-deletes and episode notices are derived from it as the App's own rules would
@@ -10,6 +11,8 @@ const assert = require('node:assert/strict');
 const out = path.resolve(__dirname, '..');
 const write = (file, value) => {fs.mkdirSync(path.dirname(path.join(out, file)), {recursive: true}); fs.writeFileSync(path.join(out, file), JSON.stringify(value, null, 2) + '\n');};
 const MB = 1000000;
+const {TRACKS, EPISODES} = require('./catalog-text.cjs');
+const release = require('./release-schedule.cjs');
 
 // ---------------------------------------------------------------- time
 // Pacific time: PDT (-07:00) from Mar. 8 to Oct. 31, 2026; PST (-08:00) otherwise.
@@ -51,8 +54,6 @@ const ALBUMS = [
   ['gutterglow', 1, 'Corner Store Prophets', '2024-02-02', 7], ['gutterglow', 2, 'Streetlight Homework', '2025-10-03', 7],
   ['tamsin', 1, 'Overpass Summer', '2025-06-06', 7],
 ];
-const WORDS_A = ['Copper', 'Paper', 'Harbor', 'Midnight', 'Glass', 'Velvet', 'Borrowed', 'Northern', 'Hollow', 'Lantern', 'Silver', 'Rusted'];
-const WORDS_B = ['Lights', 'Avenue', 'Weather', 'Signals', 'Rooms', 'Tides', 'Letters', 'Engines', 'Gardens', 'Echoes'];
 const EXPLICIT_WITH_CLEAN = ['saltline-02', 'saltline-05', 'saltline-07', 'saltline-11', 'gutterglow-01', 'gutterglow-03', 'gutterglow-04',
   'gutterglow-06', 'gutterglow-09', 'gutterglow-12', 'copperleaf-04', 'copperleaf-08'];
 const EXPLICIT_NO_CLEAN = ['saltline-14', 'gutterglow-10', 'tamsin-05'];
@@ -63,11 +64,11 @@ for (const [slug, n, title, released, count] of ALBUMS) {
   const album = {album_id: 'alb-' + slug + '-' + n, artist_id: 'art-' + slug, title, released, track_ids: [], availability: 'available'};
   for (let i = 0; i < count; i++) {
     const num = perArtist[slug] = (perArtist[slug] || 0) + 1, key = slug + '-' + pad(num);
-    const combo = (titleIndex++ * 7) % 120;
+    titleIndex++;
     const duration = 150 + ((titleIndex * 37) % 181);
     const explicit = EXPLICIT_WITH_CLEAN.includes(key) || EXPLICIT_NO_CLEAN.includes(key);
     const track = {track_id: 'tr-' + key, album_id: album.album_id, artist_id: album.artist_id,
-      title: WORDS_A[combo % 12] + ' ' + WORDS_B[Math.floor(combo / 12)], duration_s: duration, explicit,
+      title: TRACKS[key], duration_s: duration, explicit,
       clean_version_id: EXPLICIT_WITH_CLEAN.includes(key) ? 'tr-' + key + 'c' : null, bytes: duration * 20000, availability: 'available'};
     tracks.push(track); album.track_ids.push(track.track_id);
   }
@@ -78,71 +79,34 @@ for (const key of EXPLICIT_WITH_CLEAN) {
   tracks.push({...t, track_id: t.track_id + 'c', explicit: false, clean_version_id: null});
 }
 assert.equal(new Set(tracks.filter(t => !t.track_id.endsWith('c')).map(t => t.title)).size, 108, 'Track titles are unique');
+assert.deepEqual(Object.keys(TRACKS).sort(), tracks.filter(t => !t.track_id.endsWith('c')).map(t => t.track_id.slice(3)).sort(), 'every track has its title, and every title its track');
 
 // ---------------------------------------------------------------- catalog: podcasts
 const SHOWS = {
   fieldnotes: {title: 'Field Notes', publisher: 'Wren Hollow Audio', explicit: false,
-    description: 'Short walks with a sound recordist and a guest naturalist, one habitat at a time.',
-    subjects: ['night herons of the estuary', 'a beaver dam after rain', 'urban crows at dusk', 'moss on a north-facing wall', 'tide pool hermit crabs',
-      'the dawn chorus in July', 'bats over the reservoir', 'a salt marsh at low tide', 'lichens on gravestones', 'wasps that build with paper',
-      'the first frost in the orchard', 'migrating geese overhead', 'fungi after the September rain', 'a creek in drought', 'owls in the cemetery oaks',
-      'the sound of ice forming', 'starlings over the pier', 'a meadow mowed too early', 'otters returning to the harbor', 'winter wrens']},
+    description: 'Short walks with a sound recordist and a guest naturalist, one habitat at a time.'},
   harborhours: {title: 'Harbor Hours', publisher: 'Pierlight Media', explicit: false,
-    description: 'Weekly stories from the docks, ferries and night shifts of a working harbor town.',
-    subjects: ['the last ferry captain', 'a lighthouse with no keeper', 'night shift at the fish market', 'the crane operators', 'a tugboat family',
-      'the harbor pilot exam', 'a sunken barge mystery', 'the bridge that opens at 3 a.m.', 'rope makers on Quay Street', 'the seawall vote',
-      'a ferry strike in 1974', 'container ship sleep schedules', 'the oyster beds', 'a radio operator\'s logbook', 'storm week',
-      'the dockside choir', 'smugglers\' tunnels that were never there', 'the new terminal', 'a harbor seal named Doris', 'fog horns and the people who miss them',
-      'lifeboat volunteers', 'the welders\' union', 'a shipyard closes', 'the floating library']},
+    description: 'Weekly stories from the docks, ferries and night shifts of a working harbor town.'},
   kettletheory: {title: 'Kettle Theory', publisher: 'Small Batch Studios', explicit: false,
-    description: 'The chemistry behind weeknight cooking, explained while something is on the stove.',
-    subjects: ['why onions brown', 'sourdough starters', 'cast iron seasoning', 'brown butter', 'salting pasta water', 'emulsions that break',
-      'the perfect boiled egg', 'rice that does not stick', 'resting meat', 'baking soda and baking powder', 'freezing bread', 'pickling in a hurry',
-      'stock from scraps', 'caramel without fear', 'yeast in the cold', 'crispy roast potatoes', 'tofu that soaks up flavor', 'why bread goes stale',
-      'whipping cream by hand', 'soup that tastes like more', 'rescuing a sauce', 'dry brining', 'a better grilled cheese']},
+    description: 'The chemistry behind weeknight cooking, explained while something is on the stove.'},
   overtimealmanac: {title: 'Overtime Almanac', publisher: 'Long Ball Audio', explicit: false,
-    description: 'Odd records, forgotten seasons and one listener argument settled each week.',
-    subjects: ['the longest rain delay', 'a goalkeeper who scored twice', 'the 19-inning game', 'mascots that were fired', 'a marathon run backwards',
-      'the umpire who wore glasses', 'stadiums built on landfill', 'a curling dynasty', 'the team that forfeited for fog', 'coaches who never smiled',
-      'the slowest triple', 'a bowling perfect game on live radio', 'women\'s baseball in 1948', 'the shortest boxing match', 'ice hockey in a heatwave',
-      'jerseys that changed rules', 'a horse race with no finish line', 'the commentator who quit live', 'trick plays that worked once', 'the draft-day trade',
-      'season review']},
+    description: 'Odd records, forgotten seasons and one listener argument settled each week.'},
   staticsignal: {title: 'Static & Signal', publisher: 'Relay Point Podcasts', explicit: false,
-    description: 'A plain-language look at the gadgets, networks and apps in an ordinary week.',
-    subjects: ['why phone batteries swell', 'mesh routers', 'passkeys', 'e-ink tablets', 'the end of a satellite', 'repairable laptops', 'spam calls',
-      'smart plugs that phone home', 'ham radio for beginners', 'cloud photo storage', 'fiber to the street', 'password managers', 'eSIMs',
-      'old game consoles', 'drone rules', 'right to repair', 'subscription creep', 'electric bike batteries', 'car software updates',
-      'printers that refuse ink', 'the year in gadgets']},
+    description: 'A plain-language look at the gadgets, networks and apps in an ordinary week.'},
   lanternledger: {title: 'The Lantern Ledger', publisher: 'Fogbound Audio', explicit: false,
-    description: 'Monthly long-form stories about small historical mysteries and the archivists who solve them.',
-    subjects: ['the missing parish register', 'a lighthouse keeper\'s second diary', 'the bank that opened for one day', 'a map with an extra island',
-      'the 1911 census error', 'a portrait with the wrong name', 'the stolen church bell', 'letters in a piano', 'the town that changed its clocks',
-      'a ship that arrived twice', 'the last telegram']},
+    description: 'Monthly long-form stories about small historical mysteries and the archivists who solve them.'},
   bedtimebramble: {title: 'Bedtime Bramble', publisher: 'Little Owl Audio', explicit: false,
-    description: 'Gentle bedtime stories about a hedgehog, a badger and their very small village.',
-    subjects: ['the lost acorn', 'the badger\'s birthday', 'a very windy night', 'the snail race', 'the moon in the pond', 'the hedgehog learns to whistle',
-      'the bridge made of leaves', 'a picnic in the rain', 'the owl who could not sleep', 'the first snow', 'the lantern parade', 'the borrowed scarf',
-      'the quietest drum', 'the hedgehog\'s new boots', 'a lost kite', 'the badger bakes bread', 'the longest day', 'the river picnic',
-      'the night of falling stars']},
+    description: 'Gentle bedtime stories about a hedgehog, a badger and their very small village.'},
   loudlibrary: {title: 'Loud Library', publisher: 'Hallpass Radio', explicit: true,
-    description: 'Two college students review books, games and music with no bleeps.',
-    subjects: ['books we were forced to read', 'the worst game sequels', 'graphic novels for beginners', 'concert ticket chaos', 'fan fiction, seriously',
-      'study playlists ranked', 'the summer reading list', 'horror novels for cowards', 'music festivals on a budget', 'debut albums of the year',
-      'library late fees', 'gift guide for people who read']},
+    description: 'Two college students review books, games and music with no bleeps.'},
 };
-// [show, first date, step in days, first number, count, duration base, duration spread]
+// [show, first number, count, duration base, duration spread]. Release times: dev/release-schedule.cjs.
 const SCHEDULE = [
-  ['fieldnotes', '2026-07-18', 7, 96, 19, 2160, 420], ['harborhours', '2026-01-06', 14, 65, 24, 2880, 600],
-  ['kettletheory', '2026-01-08', 14, 31, 23, 1920, 360], ['overtimealmanac', '2026-01-05', 14, 101, 21, 2520, 480],
-  ['staticsignal', '2026-01-14', 14, 51, 21, 2280, 420], ['lanternledger', '2026-01-02', 30, 1, 11, 3720, 300],
-  ['bedtimebramble', '2026-03-15', 14, 1, 19, 840, 240], ['loudlibrary', '2026-01-09', 28, 21, 12, 2700, 600],
+  ['fieldnotes', 96, 19, 2160, 420], ['harborhours', 65, 24, 2880, 600], ['kettletheory', 31, 23, 1920, 360], ['overtimealmanac', 101, 21, 2520, 480],
+  ['staticsignal', 51, 21, 2280, 420], ['lanternledger', 1, 11, 3720, 300], ['bedtimebramble', 1, 19, 840, 240], ['loudlibrary', 21, 12, 2700, 600],
 ];
-const PATTERNS = {
-  fieldnotes: s => s[0].toUpperCase() + s.slice(1), harborhours: s => s[0].toUpperCase() + s.slice(1),
-  kettletheory: s => s[0].toUpperCase() + s.slice(1), overtimealmanac: s => s[0].toUpperCase() + s.slice(1),
-  staticsignal: s => s[0].toUpperCase() + s.slice(1), lanternledger: s => s[0].toUpperCase() + s.slice(1),
-  bedtimebramble: s => s[0].toUpperCase() + s.slice(1), loudlibrary: s => s[0].toUpperCase() + s.slice(1),
-};
+// An episode's title and notes, written for it (dev/catalog-text.cjs).
+const TEXT = new Map(Object.entries(EPISODES).flatMap(([slug, list]) => list.map(([n, title, notes]) => ['ep-' + slug + '-' + String(n).padStart(3, '0'), {title, notes}])));
 const FIXED_EPISODES = {
   'ep-fieldnotes-112': {duration_s: 2520, end_of_content_s: 2450},
   'ep-fieldnotes-113': {duration_s: 2265, end_of_content_s: 2190},
@@ -150,28 +114,27 @@ const FIXED_EPISODES = {
   'ep-harborhours-088': {duration_s: 3120, end_of_content_s: 3050},
 };
 const shows = [], episodes = [];
-for (const [slug, first, step, start, count, base, spread] of SCHEDULE) {
+for (const [slug, start, count, base, spread] of SCHEDULE) {
   const s = SHOWS[slug];
   shows.push({show_id: 'show-' + slug, title: s.title, publisher: s.publisher, description: s.description, explicit: s.explicit, availability: 'available'});
   for (let i = 0; i < count; i++) {
     const number = start + i, id = 'ep-' + slug + '-' + String(number).padStart(3, '0');
-    const fixed = FIXED_EPISODES[id] || {};
+    const fixed = FIXED_EPISODES[id] || {}, text = TEXT.get(id);
+    assert.ok(text && release.published(slug, number), 'text and release time for ' + id);
     const duration = fixed.duration_s ?? base + ((i * 113) % spread);
-    const subject = s.subjects[i];
-    const date = addDays(first, i * step);
-    episodes.push({episode_id: id, show_id: 'show-' + slug, number, title: PATTERNS[slug](subject), published_at: T(date, '05:00'),
+    episodes.push({episode_id: id, show_id: 'show-' + slug, number, title: text.title, published_at: release.published(slug, number),
       duration_s: duration, end_of_content_s: fixed.end_of_content_s ?? duration - 60 - (i % 4) * 15,
-      chapters: [{title: 'Opening', start_s: 0}, {title: PATTERNS[slug](subject), start_s: 90 + (i % 3) * 30},
+      chapters: [{title: 'Opening', start_s: 0}, {title: text.title, start_s: 90 + (i % 3) * 30},
         {title: slug === 'bedtimebramble' ? 'Goodnight' : 'Listener notes', start_s: Math.floor(duration * 0.8)}],
-      notes: s.description.replace(/\.$/, '') + '. This episode: ' + subject + '.', bytes: duration * 16000, explicit: s.explicit,
+      notes: text.notes, bytes: duration * 16000, explicit: s.explicit,
       availability: 'available'});
   }
 }
 // One episode was pulled by its publisher after a rights dispute; it stays readable in history.
 episodes.find(e => e.episode_id === 'ep-lanternledger-003').availability = 'removed';
 const episode = id => episodes.find(e => e.episode_id === id);
-assert.ok(episode('ep-harborhours-088').published_at === '2026-11-24T05:00:00-08:00', 'Harbor Hours 88 is new on Nov. 24');
-assert.ok(episode('ep-fieldnotes-114').published_at === '2026-11-21T05:00:00-08:00', 'Field Notes 114 is out by Nov. 21');
+assert.ok(episode('ep-harborhours-088').published_at.startsWith('2026-11-24T0'), 'Harbor Hours 88 is new on the morning of Nov. 24');
+assert.ok(episode('ep-fieldnotes-114').published_at.startsWith('2026-11-21T0'), 'Field Notes 114 is out on the morning of Nov. 21');
 
 // ---------------------------------------------------------------- family
 const PEOPLE = [['priya', 'Priya Raman'], ['sam', 'Sam Ellis'], ['noor', 'Noor Raman-Ellis'], ['kai', 'Kai Raman-Ellis'],
@@ -192,10 +155,17 @@ const plans = [
   {plan_id: 'duo', name: 'Duo', max_members: 2, monthly_price_cents: 1499, rank: 2},
   {plan_id: 'family', name: 'Family', max_members: 6, monthly_price_cents: 1799, rank: 3},
 ];
-const monthlyPayments = (anchorDate, months, price, time) => Array.from({length: months}, (_, k) => {
+// A charge goes through on the billing day, usually in the small hours and now and then later in the morning, at
+// a different minute each month; the period starts at 00:00 standard time, 01:00 in summer, so no charge comes before
+// it. `zone` writes the local time (Pacific by default).
+const chargeTime = (s = B) => {
+  const minutes = s.int(0, 9) < 8 ? s.int(75, 430) : s.int(450, 700);
+  return pad(Math.floor(minutes / 60)) + ':' + pad(minutes % 60) + ':' + pad(s.int(0, 59));
+};
+const monthlyPayments = (anchorDate, months, price, zone = T) => Array.from({length: months}, (_, k) => {
   const d = new Date(anchorDate + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + k);
   const date = ymd(d);
-  return {invoice_id: 'inv-' + date, outcome: 'paid', at: T(date, time), amount_cents: price};
+  return {invoice_id: 'inv-' + date, outcome: 'paid', at: zone(date, chargeTime()), amount_cents: price};
 });
 
 // ---------------------------------------------------------------- random streams and calendar
@@ -212,6 +182,8 @@ function stream(seed) {
     weighted: pairs => {let x = next() * pairs.reduce((s, [, w]) => s + w, 0); for (const [v, w] of pairs) if ((x -= w) < 0) return v; return pairs.at(-1)[0];}};
 }
 const R = stream(20260103), P = stream(20260104), L = stream(20260115);
+// Q for when playlists grew and the invitation history, B for the time of day of each charge.
+const Q = stream(20260121), B = stream(20260203);
 const {int, pick, chance, weighted, shuffle} = R;
 const ms = ts => Date.parse(ts);
 const dow = d => new Date(d + 'T12:00:00Z').getUTCDay();
@@ -259,13 +231,14 @@ const eps = slug => episodes.filter(e => e.show_id === 'show-' + slug);
 const date = e => e.published_at.slice(0, 10);
 const full = e => Math.min(e.duration_s, e.end_of_content_s + int(0, e.duration_s - e.end_of_content_s));
 const clashes = (keys, a, b) => keys.some(k => (busy.get(k) || []).some(([x, y]) => a < y && b > x));
-// Records a session unless it overlaps another on the same device, or on the same person's own devices (the kitchen
-// speaker is shared). Wall time is the audio time at that speed, plus a little buffering and now and then a pause.
+// Records a session unless it overlaps another on the same device or under the same account: the kitchen speaker is
+// signed in to Priya's account, so nothing plays there while she listens elsewhere, and nothing plays before its
+// episode is out. Wall time is the audio time at that speed, plus a little buffering and now and then a pause.
 function listen(member, device, type, id, started, start, end, reason, {speed = 1, endReason, hint = null, pause = true} = {}) {
   const item = type === 'episode' ? episode(id) : track(id);
   const ended = plusSeconds(started, Math.ceil((end - start) / speed) + int(2, 25) + (pause && chance(0.08) ? int(60, 480) : 0));
-  const keys = ['dev:' + device, ...(device === 'kitchen-speaker' ? [] : ['who:' + member])];
-  if (clashes(keys, ms(started), ms(ended)) || ms(ended) >= ms(CLOCK)) return null;
+  const keys = ['dev:' + device, 'who:' + member];
+  if (clashes(keys, ms(started), ms(ended)) || ms(ended) >= ms(CLOCK) || type === 'episode' && ms(started) < ms(item.published_at)) return null;
   for (const k of keys) busy.set(k, [...(busy.get(k) || []), [ms(started), ms(ended)]]);
   const s = {session_id: null, member_id: 'mem-' + member, device_id: 'dev-' + device, item_type: type, item_id: id, started_at: started,
     start_reason: reason, speed, start_position_s: start, end_position_s: end,
@@ -373,7 +346,7 @@ for (const d of range('2026-01-05', addDays(LAST_DAY, -1))) {
   const ask = pick(KITCHEN_ASKS), radio = shuffle(from(KITCHEN_RADIO, d)).filter(id => id !== ask);
   streak('priya', 'kitchen-speaker', [ask, ...radio], wall(d, weekend(d) ? int(500, 650) : int(1080, 1170)), int(2, 6), 'voice', {skip: 0.12});
 }
-for (const slot of rides.filter(s => s.d >= '2026-02-16' && s.d <= '2026-10-30')) {
+for (const slot of rides.filter(s => s.d >= '2026-02-18' && s.d <= '2026-10-30')) {
   if (!chance(0.025)) continue;
   const d = slot.d, i = int(0, FOCUS.length - 1);
   streak('priya', 'priya-phone', [...FOCUS.slice(i), ...FOCUS.slice(0, i)], wall(d, int(600, 900)), int(3, 5), 'user', {next: 'queue', skip: 0.05});
@@ -572,26 +545,38 @@ for (const l of library) {
 assert.ok(library.filter(l => l.member_id === 'mem-kai').every(l => ms(l.saved_at) > ms(deviceOf('kai-tablet').registered_at)), 'Kai saves from his tablet');
 
 // ---------------------------------------------------------------- playlists and their notices
-const entries = (ids, by, at) => {let t = at; return ids.map(id => {const e = {track_id: id, added_by: 'mem-' + by, added_at: t}; t = plusSeconds(t, int(6, 48)); return e;});};
-const carCreated = wall('2026-04-04', int(590, 640));
-const carTracks = [...entries(['tr-kestrel-01', 'tr-marrow-02', 'tr-tamsin-01'], 'priya', carCreated), ...entries(['tr-halcyon-03', 'tr-kestrel-05'], 'sam', wall('2026-04-05', int(1060, 1110))),
-  ...entries(['tr-juno-02'], 'kai', wall('2026-06-21', int(1000, 1050)))];
-const roadCreated = wall('2026-11-21', int(1265, 1280)), roadTracks = entries(['tr-kestrel-02', 'tr-tamsin-03', 'tr-saltline-05', 'tr-copperleaf-08', 'tr-gutterglow-10', 'tr-marrow-04'], 'sam', plusSeconds(roadCreated, int(60, 240)));
-const focusCreated = wall('2026-02-14', int(530, 580)), focusTracks = entries(FOCUS, 'priya', plusSeconds(focusCreated, int(10, 40)));
-const noorCreated = wall('2026-09-08', int(980, 1000)), noorTracks = entries(['tr-gutterglow-01', 'tr-saltline-07', 'tr-gutterglow-06', 'tr-tamsin-02', 'tr-saltline-14'], 'noor', plusSeconds(noorCreated, int(10, 40)));
-const kaiCreated = wall('2026-06-20', int(1065, 1095)), kaiTracks = entries(['tr-tamsin-01', 'tr-tamsin-03', 'tr-gutterglow-04c', 'tr-kestrel-05'], 'kai', plusSeconds(kaiCreated, int(10, 40)));
+// Playlists grow over days and weeks, a few tracks at a time, each batch at an hour its author listens: Priya on a
+// Saturday morning or a weekday evening, Sam after the drive home or late at night, Noor after school or late in the
+// evening, Kai on a weekend afternoon. A batch is one version of the track list.
+const batch = (ids, by, at) => {let t = at; return ids.map(id => {const e = {track_id: id, added_by: 'mem-' + by, added_at: t}; t = plusSeconds(t, Q.int(6, 48)); return e;});};
+const grow = list => list.flatMap(([ids, by, at]) => batch(ids, by, at));
+const carCreated = wall('2026-04-04', Q.int(590, 640), Q);
+const carTracks = grow([[['tr-kestrel-01', 'tr-marrow-02'], 'priya', carCreated], [['tr-tamsin-01'], 'priya', wall('2026-04-06', Q.int(1210, 1250), Q)],
+  [['tr-halcyon-03', 'tr-kestrel-05'], 'sam', wall('2026-04-09', Q.int(1072, 1100), Q)], [['tr-juno-02'], 'kai', wall('2026-06-21', Q.int(1000, 1040), Q)]]);
+const roadCreated = wall('2026-11-21', Q.int(1265, 1280), Q);
+const roadTracks = grow([[['tr-kestrel-02', 'tr-tamsin-03', 'tr-saltline-05'], 'sam', plusSeconds(roadCreated, Q.int(60, 240))],
+  [['tr-copperleaf-08', 'tr-gutterglow-10', 'tr-marrow-04'], 'sam', wall('2026-11-22', Q.int(640, 800), Q)]]);
+const focusCreated = wall('2026-02-14', Q.int(530, 580), Q);
+const focusTracks = grow([[FOCUS.slice(0, 2), 'priya', plusSeconds(focusCreated, Q.int(10, 40))], [FOCUS.slice(2, 4), 'priya', wall('2026-02-15', Q.int(1230, 1280), Q)],
+  [FOCUS.slice(4), 'priya', wall('2026-02-17', Q.int(728, 760), Q)]]);
+const noorCreated = wall('2026-09-08', Q.int(980, 1000), Q);
+const noorTracks = grow([[['tr-gutterglow-01', 'tr-saltline-07'], 'noor', plusSeconds(noorCreated, Q.int(10, 40))],
+  [['tr-gutterglow-06', 'tr-tamsin-02'], 'noor', wall('2026-09-16', Q.int(1265, 1320), Q)], [['tr-saltline-14'], 'noor', wall('2026-10-02', Q.int(995, 1015), Q)]]);
+const kaiCreated = wall('2026-06-20', Q.int(1065, 1095), Q);
+const kaiTracks = grow([[['tr-tamsin-01', 'tr-tamsin-03'], 'kai', plusSeconds(kaiCreated, Q.int(10, 40))],
+  [['tr-gutterglow-04c', 'tr-kestrel-05'], 'kai', wall('2026-06-27', Q.int(905, 985), Q)]]);
 const playlists = [
   {playlist_id: 'pl-family-car', owner_member_id: 'mem-priya', name: 'Family car songs', description: 'Songs everyone in the car can agree on.',
     visibility: 'collaborative', collaborators: ['mem-sam', 'mem-noor', 'mem-kai'], tracks: carTracks, track_version: 4, created_at: carCreated,
     updated_at: carTracks.at(-1).added_at, origin: 'seed'},
   {playlist_id: 'pl-road-trip-ideas', owner_member_id: 'mem-sam', name: 'Road trip ideas', description: 'Sam\'s picks for the Thanksgiving drive.',
-    visibility: 'shared', collaborators: [], tracks: roadTracks, track_version: 2, created_at: roadCreated, updated_at: plusSeconds(roadTracks.at(-1).added_at, int(30, 200)), origin: 'seed'},
+    visibility: 'shared', collaborators: [], tracks: roadTracks, track_version: 2, created_at: roadCreated, updated_at: plusSeconds(roadTracks.at(-1).added_at, Q.int(30, 200)), origin: 'seed'},
   {playlist_id: 'pl-priya-focus', owner_member_id: 'mem-priya', name: 'Focus', description: '', visibility: 'private', collaborators: [],
-    tracks: focusTracks, track_version: 1, created_at: focusCreated, updated_at: focusTracks.at(-1).added_at, origin: 'seed'},
+    tracks: focusTracks, track_version: 3, created_at: focusCreated, updated_at: focusTracks.at(-1).added_at, origin: 'seed'},
   {playlist_id: 'pl-noor-after-school', owner_member_id: 'mem-noor', name: 'After school', description: 'no skips', visibility: 'shared', collaborators: [],
-    tracks: noorTracks, track_version: 3, created_at: noorCreated, updated_at: wall('2026-10-02', int(995, 1015)), origin: 'seed'},
+    tracks: noorTracks, track_version: 3, created_at: noorCreated, updated_at: noorTracks.at(-1).added_at, origin: 'seed'},
   {playlist_id: 'pl-kai-favourites', owner_member_id: 'mem-kai', name: 'Kai\'s favourites', description: '', visibility: 'private', collaborators: [],
-    tracks: kaiTracks, track_version: 1, created_at: kaiCreated, updated_at: kaiTracks.at(-1).added_at, origin: 'seed'},
+    tracks: kaiTracks, track_version: 2, created_at: kaiCreated, updated_at: kaiTracks.at(-1).added_at, origin: 'seed'},
 ];
 assert.ok(playlists.find(p => p.playlist_id === 'pl-kai-favourites').tracks.every(x => !track(x.track_id).explicit), 'Kai\'s playlist is clean');
 // A collaborator's addition to someone else's collaborative playlist notifies its owner, as playlist.edit does.
@@ -624,13 +609,17 @@ for (const x of downloads) {
 }
 assert.ok(follows.every(f => ms(f.followed_at) < ms(CLOCK)) && past_follows.every(f => ms(f.followed_at) < ms(f.unfollowed_at)));
 
+// Invitations: when the Family plan started, Priya also invited her sister Ana, who kept her own plan and declined.
+const anaInvited = wall('2026-01-03', Q.int(1150, 1190), Q);
+const invitations = [{invitation_id: 'invite-h1', person_id: 'person-ana', invited_by: 'mem-priya', invited_at: anaInvited, explicit_filter: false,
+  status: 'declined', responded_at: wall('2026-01-05', Q.int(735, 770), Q)}];
 const catalog = {artists, albums, tracks, shows, episodes, plans};
 const minimal = {
   account_id: 'tidepool-priya', owner_person_id: 'person-priya',
   family: {family_id: 'fam-raman-ellis', name: 'Raman-Ellis family', created_at: ANCHOR},
-  members, invitations: [], plans,
+  members, invitations, plans,
   billing: {currency: 'USD', anchor: ANCHOR, timeline: [{plan_id: 'family', from: ANCHOR, set_at: ANCHOR, change: 'start'}], adjustments: [],
-    payments: monthlyPayments('2026-01-03', 11, 1799, '02:10')},
+    payments: monthlyPayments('2026-01-03', 11, 1799)},
   artists, albums, tracks, shows, episodes, devices, sessions, progress, plays, follows, past_follows, upnext, downloads, library, playlists, notifications,
   activity: [], next_seq: 1,
 };
@@ -658,10 +647,10 @@ const events = {
     payload: {invitee_person_id: 'person-ana', response: 'declined'}},
   'invite-ana-accept': {event_id: 'invite-ana-accept', at: '2026-11-27T09:05:00-08:00', operation: 'family.invite_response',
     payload: {invitee_person_id: 'person-ana', response: 'accepted'}},
-  'fieldnotes-115-publish': {event_id: 'fieldnotes-115-publish', at: '2026-11-28T05:00:00-08:00', operation: 'episode.publish',
-    payload: {episode_id: 'ep-fieldnotes-115', show_id: 'show-fieldnotes', number: 115, title: 'Otters returning to the harbor', published_at: '2026-11-28T05:00:00-08:00',
-      duration_s: 2340, end_of_content_s: 2270, chapters: [{title: 'Opening', start_s: 0}, {title: 'Otters returning to the harbor', start_s: 120},
-        {title: 'Listener notes', start_s: 1870}], notes: 'Short walks with a sound recordist and a guest naturalist, one habitat at a time. This episode: otters returning to the harbor.',
+  'fieldnotes-115-publish': {event_id: 'fieldnotes-115-publish', at: '2026-11-28T05:47:00-08:00', operation: 'episode.publish',
+    payload: {episode_id: 'ep-fieldnotes-115', show_id: 'show-fieldnotes', number: 115, title: TEXT.get('ep-fieldnotes-115').title, published_at: '2026-11-28T05:47:00-08:00',
+      duration_s: 2340, end_of_content_s: 2270, chapters: [{title: 'Opening', start_s: 0}, {title: TEXT.get('ep-fieldnotes-115').title, start_s: 120},
+        {title: 'Listener notes', start_s: 1870}], notes: TEXT.get('ep-fieldnotes-115').notes,
       bytes: 2340 * 16000, explicit: false}},
   'catalog-remove-staticsignal-071': {event_id: 'catalog-remove-staticsignal-071', at: '2026-11-25T12:00:00-08:00', operation: 'catalog.update',
     payload: {item_type: 'episode', item_id: 'ep-staticsignal-071', availability: 'removed'}},
@@ -721,7 +710,8 @@ const soloNotices = [...soloHistory.notices, {notice_id: null, member_id: 'mem-l
   text: 'Payment of $10.99 for the period starting 2026-11-15 was declined. Pay by 2026-11-27T09:00:00-05:00 to keep downloads available offline.',
   object_type: 'invoice', object_id: 'inv-2026-11-15', event_id: 'history-charge-inv-2026-11-15'}].sort((a, b) => ms(a.created_at) - ms(b.created_at));
 soloNotices.forEach((n, i) => {n.notice_id = 'notice-h' + (i + 1);});
-const leilaUpNext = wall('2026-11-20', L.int(1190, 1230), L, E);
+// She queued the two newest Harbor Hours the morning 88 came out.
+const leilaUpNext = wall('2026-11-24', L.int(445, 470), L, E);
 const leilaLast = [...soloSessions.map(s => s.ended_at), ...soloHistory.downloads.map(d => d.completes_at), leilaUpNext].sort((a, b) => ms(a) - ms(b)).at(-1);
 leilaPhone.last_checkin_at = inEastern(plusSeconds(leilaLast, L.int(30, 900)));
 assert.ok(ms(leilaPhone.last_checkin_at) < ms(CLOCK));
@@ -730,7 +720,7 @@ const solo = {
   family: {family_id: 'fam-haddad', name: 'Leila\'s account', created_at: SOLO_ANCHOR},
   members: leilaMembers, invitations: [], plans,
   billing: {currency: 'USD', anchor: SOLO_ANCHOR, timeline: [{plan_id: 'individual', from: SOLO_ANCHOR, set_at: SOLO_ANCHOR, change: 'start'}], adjustments: [],
-    payments: [...monthlyPayments('2026-01-15', 10, 1099, '03:00').map(p => ({...p, at: E(p.invoice_id.slice(4), '03:00')})),
+    payments: [...monthlyPayments('2026-01-15', 10, 1099, E),
       {invoice_id: 'inv-2026-11-15', outcome: 'declined', at: '2026-11-20T09:00:00-05:00', amount_cents: 1099}]},
   artists, albums, tracks, shows, episodes,
   devices: [leilaPhone], sessions: soloSessions, progress: soloDerived.progress, plays: soloDerived.plays, follows: soloFollows,

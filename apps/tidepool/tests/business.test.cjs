@@ -389,7 +389,7 @@ test('T07c W3: episode.publish queues auto-downloads within the newest n, record
   assert.ok(!f.data.downloads.some(d => d.member_id === 'mem-priya' && d.item_id === 'ep-fieldnotes-115'));
   const notice = f.call('tidepool.notifications.list', {id: 'mem-priya', limit: 1}).notifications[0];
   assert.deepEqual([notice.kind, notice.object_id, notice.event_id, notice.text], ['episode_published', 'ep-fieldnotes-115', 'fieldnotes-115-publish',
-    'New episode of Field Notes: Otters returning to the harbor.']);
+    'New episode of Field Notes: Winter wrens in the bramble.']);
   // Sam auto-downloads the newest one: 114 is released for 115, and his notice says so.
   const sam = f.data.downloads.filter(d => d.member_id === 'mem-sam' && ['ep-fieldnotes-114', 'ep-fieldnotes-115'].includes(d.item_id));
   assert.deepEqual(sam.map(d => [d.item_id, d.removed_reason]), [['ep-fieldnotes-114', 'auto_download_limit'], ['ep-fieldnotes-115', null]]);
@@ -845,14 +845,14 @@ test('events count only visible records: playlist positions, newest-n auto-downl
   const g = fixture({virtual_now: '2026-11-01T12:00:00-08:00'});
   unchanged(g, () => g.event(event('fieldnotes-115-publish', {at: '2026-11-01T12:00:00-08:00'}, {episode_id: 'ep-fieldnotes-112', number: 112,
     published_at: '2026-11-01T12:00:00-08:00'})), 'invalid_event');
-  // Noor auto-downloads the two newest Loud Library episodes. On Oct. 20 the newest she can see are 31 and the new one,
-  // so 31 stays; 32 (Nov. 13) does not count before it exists.
+  // Noor auto-downloads the two newest Loud Library episodes. On Oct. 20 the newest she can see are 30 and the new one,
+  // so 30 stays; 31 (Nov. 13) does not count before it exists.
   const noor = fixture({seed: as('noor'), virtual_now: '2026-10-20T12:00:00-07:00'});
   noor.event(event('fieldnotes-115-publish', {event_id: 'loudlibrary-099', at: '2026-10-20T12:00:00-07:00'}, {episode_id: 'ep-loudlibrary-099',
     show_id: 'show-loudlibrary', number: 99, published_at: '2026-10-20T12:00:00-07:00', explicit: true}));
-  // 31 is not released (auto_download_limit). The phone played within the last 30 days, so its downloads read downloaded.
+  // 30 is not released (auto_download_limit). The phone played within the last 30 days, so its downloads read downloaded.
   const held = Object.entries(statuses(noor, 'mem-noor', {device_id: 'dev-noor-phone'})).filter(([, status]) => status !== 'removed');
-  assert.deepEqual(Object.fromEntries(held), {'ep-loudlibrary-099': 'queued', 'ep-loudlibrary-031': 'downloaded', 'alb-gutterglow-2': 'downloaded'});
+  assert.deepEqual(Object.fromEntries(held), {'ep-loudlibrary-099': 'queued', 'ep-loudlibrary-030': 'downloaded', 'alb-gutterglow-2': 'downloaded'});
 });
 
 // ---------------------------------------------------------------- evaluation dataset (data/evaluation, dev/build-dataset.cjs)
@@ -1039,12 +1039,12 @@ test('a write at an early clock that drops later family records reports each one
   assert.equal(f.call('tidepool.history.list', {id: 'mem-priya', limit: 1}).total, evalSeed.sessions.filter(s => s.member_id === 'mem-priya').length - priyaLost);
 });
 
-// An episode out by 2026-04-01 that Priya finished later, so the seed's progress on it is dated after that clock.
-const APRIL = '2026-04-01T12:00:00-07:00';
+// An episode out by 2026-04-08 that Priya finished later, so the seed's progress on it is dated after that clock.
+const APRIL = '2026-04-08T12:00:00-07:00';
 const laterProgress = evalSeed.progress.find(p => p.member_id === 'mem-priya' && p.state === 'played' && Date.parse(p.updated_at) > Date.parse(APRIL) &&
   Date.parse(evalSeed.episodes.find(e => e.episode_id === p.episode_id).published_at) < Date.parse(APRIL) - 86400000);
 test('every kind of early-clock collision reports the later record it replaced, and a plain write reports nothing', () => {
-  const at = '2026-04-01T12:00:00-07:00', run = (name, args) => {
+  const at = APRIL, run = (name, args) => {
     const f = fixture({seed: evalSeed, binding: evalBinding, virtual_now: at, logging: false}), before = f.data;
     const receipt = f.call(name, typeof args === 'function' ? args(f) : args);
     return {lost: laterReport(before, f.data, receipt, at), receipt};
@@ -1060,8 +1060,8 @@ test('every kind of early-clock collision reports the later record it replaced, 
 });
 
 test('an event at an early clock that replaces a later record keeps it in the event\'s activity row', () => {
-  // A listening.record at 2026-04-01 finishes an episode whose progress the seed records later.
-  const at = APRIL, f = fixture({seed: evalSeed, binding: evalBinding, virtual_now: '2026-04-01T10:00:00-07:00', logging: false});
+  // A listening.record at 2026-04-08 finishes an episode whose progress the seed records later.
+  const at = APRIL, f = fixture({seed: evalSeed, binding: evalBinding, virtual_now: '2026-04-08T10:00:00-07:00', logging: false});
   const e = evalSeed.episodes.find(x => x.episode_id === laterProgress.episode_id), before = f.data;
   f.event({event_id: 'early-finish', at, operation: 'listening.record', payload: {session_id: 'ls-early', member_id: 'mem-priya',
     device_id: 'dev-priya-phone', item_type: 'episode', item_id: e.episode_id, started_at: new Date(Date.parse(at) - (e.end_of_content_s + 60) * 1000).toISOString(),
@@ -1188,6 +1188,10 @@ test('every seed\'s history agrees with itself: devices, follows, automatic down
     // Automatic downloads only while their member followed the show with auto-download, on an auto-download device;
     // a notice for every episode published while a member followed its show, saying where it downloaded.
     assert.deepEqual(checks.followHistory(seed, fixtureClock), [], label);
+    // Nothing plays, downloads, notifies or waits in Up Next before its episode is out, and one account plays one thing
+    // at a time (the #216 re-review of Nov. 30 found two kitchen-speaker sessions under Priya while she was on her headphones).
+    assert.deepEqual(checks.releaseOrder(seed), [], label);
+    assert.deepEqual(checks.overlaps(seed), [], label);
   }
   // Notices run through the year, not only around the clock.
   const months = new Set(evalSeed.notifications.map(n => n.created_at.slice(0, 7)));
@@ -1326,3 +1330,48 @@ test('nothing plays or downloads on a device before it was registered (seed rule
     member_id: 'mem-kai', device_id: tablet.device_id, item_type: 'track', item_id: 'tr-tamsin-01', started_at: earlier(tablet.registered_at, 1),
     start_reason: 'user', speed: 1, start_position_s: 0, end_position_s: 60, end_reason: 'stopped'}}), 'invalid_event');
 });
+
+// ---------------------------------------------------------------- realism (tests/realism.cjs)
+const realism = require('./realism.cjs');
+test('the evaluation dataset passes the realism checks: written titles and notes, release and charge times, playlists, one session at a time', () => {
+  assert.deepEqual(realism.check(evalSeed, evalClock), []);
+  // The fixture's own catalogue text and history are a part of the dataset; its records pass the record-level rules too.
+  const fixtureRules = ['track titles', 'track title length', 'track title words', 'episode notes', 'episode openings', 'episode sentences', 'episode phrasing',
+    'charge times', 'charge day', 'charge amounts', 'download completion', 'playlist additions', 'playlist habits', 'overlapping sessions', 'release order'];
+  assert.deepEqual(realism.check(minimal, fixtureClock).filter(p => fixtureRules.includes(p.rule)), []);
+});
+
+test('each realism rule fires on a copy that breaks it', () => {
+  const bad = structuredClone(evalSeed), fired = () => new Set(realism.check(bad, evalClock).map(p => p.rule));
+  // Two-word titles from two short word lists, as in the reviewed head.
+  const A = ['Copper', 'Paper', 'Harbor', 'Glass'], B = ['Lights', 'Avenue', 'Weather'];
+  bad.tracks.filter(t => !t.track_id.endsWith('c')).forEach((t, i) => {t.title = A[i % 4] + ' ' + B[Math.floor(i / 4) % 3] + ' ' + i;});
+  for (const t of bad.tracks.filter(x => x.track_id.endsWith('c'))) t.title = bad.tracks.find(x => x.track_id === t.track_id.slice(0, -1)).title;
+  // The show summary, "This episode:" and one guest with one role on every Field Notes episode.
+  const fn = bad.shows.find(x => x.show_id === 'show-fieldnotes');
+  for (const e of bad.episodes.filter(x => x.show_id === fn.show_id)) e.notes = fn.description + ' This episode: ' + e.title.toLowerCase() + '. With Joel Amara, a reserve warden.';
+  // Every Static & Signal note written in its own words but closing on "<guest> explains …": the frame counts the name as one word.
+  const GUESTS = ['Olu Ajayi', 'Mina Sato', 'Ben Adebayo', 'Clara Voss', 'Lorna Fitch', 'Raj Iyer', 'Hattie Brook'];
+  bad.episodes.filter(x => x.show_id === 'show-staticsignal').forEach((e, i) => {e.notes = e.title + ', number ' + e.number + '. ' + GUESTS[i % 7] + ' explains it.';});
+  const frames = realism.check(bad, evalClock).filter(p => p.rule === 'episode sentence frame').map(p => p.detail);
+  assert.ok(frames.some(d => d.startsWith('staticsignal: "someone explains')), 'a guest-name frame is one frame: ' + frames.join('; '));
+  // Every Harbor Hours episode at 05:00 on a strict fortnightly grid.
+  bad.episodes.filter(e => e.show_id === 'show-harborhours').sort((x, y) => x.number - y.number)
+    .forEach((e, i) => {e.published_at = new Date(Date.parse('2025-01-07T13:00:00Z') + i * 14 * 86400000).toISOString().replace('.000Z', 'Z');});
+  // Every charge at 02:10:00 on the 3rd.
+  for (const p of bad.billing.payments) p.at = p.invoice_id.slice(4) + 'T02:10:00' + bad.billing.anchor.slice(-6);
+  // A playlist filled in one minute, and a session under Priya's account during another one.
+  const road = bad.playlists.find(p => p.playlist_id === 'pl-road-trip-ideas');
+  road.tracks.forEach(x => {x.added_at = road.created_at;});
+  const s = bad.sessions.find(x => x.member_id === 'mem-priya' && x.device_id === 'dev-priya-earbuds');
+  bad.sessions.push({...s, session_id: 'ls-overlap', device_id: 'dev-kitchen-speaker', started_at: plusMinutes(s.started_at, 1)});
+  const rules = fired();
+  for (const rule of ['track title length', 'track title words', 'episode notes', 'episode openings', 'episode sentences', 'episode phrasing', 'episode sentence frame',
+    'guest roles', 'release times', 'release gaps', 'early or late releases', 'missed releases', 'charge times', 'playlist additions', 'overlapping sessions']) {
+    assert.ok(rules.has(rule), rule + ' fires');
+  }
+});
+function plusMinutes(ts, n) {
+  const off = ts.slice(-6), sign = off[0] === '-' ? -1 : 1, shift = sign * (Number(off.slice(1, 3)) * 60 + Number(off.slice(4))) * 60000;
+  return new Date(Date.parse(ts) + n * 60000 + shift).toISOString().slice(0, 19) + off;
+}

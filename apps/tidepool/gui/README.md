@@ -11,6 +11,11 @@ Its CSS is a constructed stylesheet (`document.adoptedStyleSheets`) layered over
 
 Every record comes from Tidepool's Agent tools through the Host; the page never calls Infra and keeps no records between renders.
 
+**Times, IDs and covers.**
+- Every time is shown in the family's home zone with its abbreviation ("Nov 22, 2026, 8:01 AM PST"). No read names a zone, so the page takes it from the offset of `family.get`'s billing period, which starts at midnight in the home zone's standard offset. Raw times and dates inside Tidepool's notice and refusal texts are rewritten the same way.
+- No record ID reaches the page's text, labels, placeholders, inputs or tooltips; a refusal whose wording names one is shown in the page's own words. The invite form lists people by name (`members.list`).
+- Covers are drawn on `<canvas>` from each record's ID, with the title in a system font: no image files, SVG or data URLs.
+
 **Routes.** Navigation uses hash routes, because the Host refuses query strings:
 - `#/home`
 - `#/search/<words>/<type>`

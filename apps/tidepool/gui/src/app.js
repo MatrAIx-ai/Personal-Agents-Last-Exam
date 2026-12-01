@@ -87,21 +87,11 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .lib-item strong{display:block;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-item small{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-item[aria-current=page] strong{color:var(--sea)}
-.cover{position:relative;display:grid;place-items:center;width:48px;height:48px;border-radius:5px;overflow:hidden;color:#ffffffd9;font-weight:800;flex-shrink:0;background:linear-gradient(135deg,#2c6e74,#0f3540)}
+.cover{position:relative;display:block;width:48px;height:48px;border-radius:4px;overflow:hidden;flex-shrink:0;background:#0f3540;box-shadow:0 2px 8px #0006}
+.cover canvas{display:block;width:100%;height:100%}
 .cover.round{border-radius:50%}
-.cover.big{width:200px;height:200px;border-radius:6px;font-size:64px;box-shadow:0 8px 40px #0008}
-.cover.mid{width:140px;height:140px;font-size:44px}
-.cover::after{content:"";position:absolute;left:-20%;right:-20%;bottom:-38%;height:62%;border-radius:50%;background:#ffffff1c}
-.cover span{position:relative;z-index:1}
-.cover[data-hue="0"]{background:linear-gradient(135deg,#ff8a6b,#7b2d3a)}
-.cover[data-hue="1"]{background:linear-gradient(135deg,#5ed3c3,#145063)}
-.cover[data-hue="2"]{background:linear-gradient(135deg,#f2c879,#8a4a1c)}
-.cover[data-hue="3"]{background:linear-gradient(135deg,#8fa0ff,#2c2f78)}
-.cover[data-hue="4"]{background:linear-gradient(135deg,#7bd8a2,#1f5b45)}
-.cover[data-hue="5"]{background:linear-gradient(135deg,#e58fd0,#5a2463)}
-.cover[data-hue="6"]{background:linear-gradient(135deg,#9fd2ff,#1d4f7a)}
-.cover[data-hue="7"]{background:linear-gradient(135deg,#c9b38f,#4b3b2a)}
-.cover.saved{background:linear-gradient(135deg,#5ed3c3,#ff8a6b)}
+.cover.big{width:200px;height:200px;border-radius:6px;box-shadow:0 8px 40px #0008}
+.cover.mid{width:140px;height:140px}
 .tp-main{min-width:0;background:var(--pane);border-radius:10px;overflow:clip;display:flex;flex-direction:column}
 .tp-head{position:sticky;top:0;z-index:5;background:var(--pane)}
 .tp-top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:var(--pane)}
@@ -177,7 +167,7 @@ tr.flash td{background:#5ed3c31f}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
 .tile{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:8px;background:#ffffff08;text-decoration:none;color:var(--ink);min-width:0}
 .tile:hover{background:#ffffff12}
-.tile .cover{width:100%;height:auto;aspect-ratio:1;font-size:40px}
+.tile .cover{width:100%;height:auto;aspect-ratio:1}
 .tile strong{font-weight:650;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile small{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bar{display:block;height:4px;border-radius:2px;background:#ffffff26;overflow:hidden;min-width:40px}
@@ -226,6 +216,42 @@ tr.flash td{background:#5ed3c31f}
 .inline-error:empty{display:none}
 .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#ffffff06;border:1px dashed var(--line);border-radius:10px}
 .empty h3{margin-bottom:6px;color:var(--soft-ink);font-size:17px;font-weight:650}
+.empty.boxed{max-width:480px;margin:40px auto;padding:44px 32px;border:0;border-radius:12px;background:var(--pane-2)}
+.empty-ico{display:inline-flex;align-items:center;gap:4px;margin-bottom:14px;color:var(--sea);font-size:22px}
+.empty-ico b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--sea);color:var(--deep)}
+.empty .pill{margin-top:14px}
+.queue-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 4px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--muted);font-size:14px}
+.queue-head .spacer{flex:1}
+.queue-head .dot{color:var(--dim)}
+.text-btn{background:none;border:0;padding:0;color:var(--soft-ink);font:inherit;font-weight:650;cursor:pointer}
+.text-btn:hover{color:var(--ink);text-decoration:underline}
+.qrow{grid-template-columns:48px minmax(0,1fr) auto 70px auto;border-top:0;border-bottom:1px solid var(--line)}
+.qrow small{color:var(--muted)}
+.qrow .q-when{color:var(--muted);font-size:13.5px;white-space:nowrap;text-align:right}
+.qrow.drag-over{outline:2px dashed var(--sea);outline-offset:-2px}
+.q-btn{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border-radius:50%;background:none;border:1px solid transparent;color:var(--soft-ink);font-size:16px}
+.q-btn:hover{border-color:var(--line);color:var(--ink)}
+.q-btn.ghost{color:var(--ok);border:0}
+.q-btn.handle{cursor:grab;font-size:18px}
+.queued-mark{color:var(--sea);font-size:13px;margin-right:6px}
+.top-result{display:flex;align-items:center;gap:20px;padding:18px;border-radius:10px;background:var(--pane-2);text-decoration:none;color:var(--ink);max-width:560px}
+.top-result strong{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em}
+.top-result small{color:var(--muted)}
+.ep.with-art{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start}
+.ep.with-art .cover{width:96px;height:96px}
+.shows-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.plan-panel{display:grid;grid-template-columns:minmax(0,2fr) minmax(160px,1fr);gap:12px;margin:8px 0 20px}
+.your-plan{position:relative;padding:44px 18px 16px;border-radius:8px;background:var(--pane-2)}
+.your-plan .plan-tag{position:absolute;left:0;top:0;padding:4px 12px;border-radius:8px 0 8px 0;background:var(--pane-3);font-size:13px;font-weight:700}
+.your-plan h3{font-size:30px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
+.your-plan p{margin:4px 0}
+.plan-cta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:8px;background:linear-gradient(135deg,#2c6e74,#7b2d3a);color:var(--ink);font-weight:700;text-decoration:none}
+.plan-cta .ico{font-size:24px}
+.plan-card .brand-line{display:block;font-size:13px;font-weight:700;color:var(--soft-ink);margin:6px 0 2px}
+.plan-card h3{font-size:30px;font-weight:800;color:var(--coral-2)}
+.plan-card hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.plan-card .pill{display:block;text-align:center;margin-top:14px}
+.release{grid-template-columns:48px minmax(0,1fr) auto 70px 0}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px 16px;max-width:760px}
 .form .full{grid-column:1/-1}
 .field{display:flex;flex-direction:column;gap:6px;font-size:13px}
@@ -318,7 +344,7 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .page{padding:6px 14px 48px}
 .hero{flex-direction:column;align-items:flex-start;gap:14px;margin:-6px -14px 0;padding:18px 14px}
 .hero h2{font-size:32px}.hero h2.long{font-size:26px}
-.cover.big{width:140px;height:140px;font-size:44px}
+.cover.big{width:140px;height:140px}
 .tracks .alb,.tracks .date,.tracks .by,.tracks th.alb,.tracks th.date,.tracks th.by{display:none}
 .tracks .n{width:30px;padding-left:2px;padding-right:4px}
 .tracks .dur{width:52px;padding-left:4px;padding-right:4px}
@@ -327,6 +353,9 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .ep{grid-template-columns:minmax(0,1fr)}
 .ep .side{flex-direction:row;align-items:center;justify-content:flex-start}
 .row{grid-template-columns:26px minmax(0,1fr)}
+.qrow{grid-template-columns:40px minmax(0,1fr) auto}
+.qrow .q-when{display:none}
+.plan-panel{grid-template-columns:1fr}
 .row .acts{grid-column:2;justify-content:flex-start}
 .member{grid-template-columns:44px minmax(0,1fr)}
 .member .acts{grid-column:2;justify-content:flex-start}
@@ -341,31 +370,50 @@ const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
-// ---------- formatting: times keep the offset the record was written with ----------
+// ---------- formatting: every time in the family's time zone ----------
+// Tidepool's reads carry no time zone name. The family's billing calendar runs in its home zone's standard offset
+// (family.get: each billing period starts at midnight, -08:00 for the Raman-Ellis family), so the page takes the home
+// zone from that offset and shows every time in it, with its abbreviation: "Nov 22, 2026, 8:01 AM PST". A record's
+// own offset, UTC and the browser's zone are never shown. Dates without a time (an album's release) stay plain dates.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const HOME_ZONES = {'-10:00': 'Pacific/Honolulu', '-09:00': 'America/Anchorage', '-08:00': 'America/Los_Angeles', '-07:00': 'America/Denver',
+  '-06:00': 'America/Chicago', '-05:00': 'America/New_York', '-04:00': 'America/Halifax', '-03:30': 'America/St_Johns', '+00:00': 'Europe/London',
+  '+01:00': 'Europe/Paris', '+02:00': 'Europe/Athens', '+05:30': 'Asia/Kolkata', '+09:00': 'Asia/Tokyo', '+10:00': 'Australia/Sydney'};
+let homeZone = 'America/Los_Angeles';
+const zoneFrom = periodStart => HOME_ZONES[/([+-]\d{2}:\d{2}|Z)$/.exec(periodStart || '')?.[1]?.replace('Z', '+00:00')] || homeZone;
+const formats = new Map();
 function parts(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(iso || '');
-  return m && {y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: m[5], off: m[6]};
+  const t = Date.parse(iso || '');
+  if (!/T\d{2}:\d{2}/.test(iso || '') || Number.isNaN(t)) return null;
+  if (!formats.has(homeZone)) formats.set(homeZone, new Intl.DateTimeFormat('en-US', {timeZone: homeZone, weekday: 'long', year: 'numeric', month: 'numeric',
+    day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'}));
+  const p = Object.fromEntries(formats.get(homeZone).formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  return {y: +p.year, mo: +p.month, d: +p.day, h: p.hour, mi: p.minute, ap: p.dayPeriod, zone: p.timeZoneName, dow: p.weekday};
 }
-function zone(off) {
-  const named = {'-08:00': 'PST', '-07:00': 'PDT', '-05:00': 'EST', '-04:00': 'EDT', 'Z': 'UTC', '+00:00': 'UTC'};
-  if (named[off]) return named[off];
-  return 'UTC' + (off[0] === '-' ? '−' : '+') + (+off.slice(1, 3)) + (off.slice(4) === '00' ? '' : ':' + off.slice(4));
-}
-const clock = (h, mi) => (h % 12 || 12) + ':' + mi + ' ' + (h < 12 ? 'AM' : 'PM');
-// "Nov 22, 2026, 8:01 AM PST": the record's own wall time and offset, whatever the browser's time zone.
+const clock = p => p.h + ':' + p.mi + ' ' + p.ap;
+// "Nov 22, 2026, 8:01 AM PST" in the family's zone, whatever the browser's.
 function when(iso, {year = true, date = true, time = true} = {}) {
   const p = parts(iso);
-  if (!p) return iso || '';
+  if (!p) return /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? plainDate(iso) : iso || '';
   const d = MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '');
-  return date && time ? d + ', ' + clock(p.h, p.mi) + ' ' + zone(p.off) : date ? d : clock(p.h, p.mi) + ' ' + zone(p.off);
+  return date && time ? d + ', ' + clock(p) + ' ' + p.zone : date ? d : clock(p) + ' ' + p.zone;
 }
-const timeEl = (iso, opts) => el('time', {datetime: iso, title: iso}, when(iso, opts));
-// The weekday of a record's own calendar date (in its offset), computed without the browser's zone.
-const weekday = p => DOW[new Date(Date.UTC(p.y, p.mo - 1, p.d)).getUTCDay()];
-const dayKey = iso => (iso || '').slice(0, 10);
-function dayTitle(iso) { const p = parts(iso); return p ? weekday(p) + ', ' + MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y : iso; }
+const plainDate = ymd => {const [y, m, d] = ymd.split('-').map(Number); return MONTHS[m - 1] + ' ' + d + ', ' + y;};
+const timeEl = (iso, opts) => el('time', {datetime: iso}, when(iso, opts));
+// The calendar day of a time in the family's zone, as a key and as a heading.
+const dayKey = iso => {const p = parts(iso); return p ? p.y + '-' + String(p.mo).padStart(2, '0') + '-' + String(p.d).padStart(2, '0') : '';};
+function dayTitle(iso) { const p = parts(iso); return p ? p.dow + ', ' + MONTHS[p.mo - 1] + ' ' + p.d + ', ' + p.y : iso; }
+// A range on one day shares its zone: "8:01 – 8:42 AM PST" reads "8:01 AM – 8:42 AM PST".
+function span(from, to) {
+  const a = parts(from), b = parts(to);
+  if (!a || !b) return when(from, {date: false}) + ' – ' + when(to, {date: false});
+  return (a.zone === b.zone ? clock(a) : clock(a) + ' ' + a.zone) + ' – ' + clock(b) + ' ' + b.zone;
+}
+// Text written by Tidepool (a notice, a refusal) can hold a raw time or date; show those as the page does.
+const prose = text => String(text || '').replace(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})/g, m => when(m))
+  .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, m => plainDate(m));
+// Tidepool's record IDs. Text that holds one is not shown as it is.
+const RECORD_ID = /\b(?:ep|tr|alb|art|show|pl|mem|person|dev|dl|ls|inv|invite|notice|fam|tidepool)-[a-z0-9][a-z0-9-]*\b/;
 const pad = n => String(n).padStart(2, '0');
 // Positions and track lengths read like a player: 3:47, 31:10, 1:02:50.
 function mmss(s) {
@@ -391,7 +439,148 @@ const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c =
 const listText = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs.at(-1);
 const hue = id => [...String(id || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % 8;
 const initials = name => String(name || '?').split(/[\s&]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-const cover = (id, glyph, cls = '') => el('span', {class: 'cover ' + cls, 'data-hue': String(hue(id)), 'aria-hidden': 'true'}, el('span', {}, glyph));
+// ---------- cover art ----------
+// Tidepool has no artwork, so each album, show, playlist and artist gets a cover drawn on a canvas from its record ID:
+// the same ID always draws the same cover, on every page and in every run. A cover is a palette, layered gradients and
+// one of several compositions for its kind, with the title set in a system font. No image files, SVG or data URLs:
+// the page's content policy allows none.
+const PALETTES = [
+  ['#10343c', '#2c6e74', '#ff8a6b', '#f2c879', '#fff4e0'], ['#1b1b3a', '#4b3f8f', '#f25f5c', '#ffe066', '#f7f7ff'], ['#2d1e2f', '#7a3b69', '#ffb4a2', '#e5989b', '#fff1e6'],
+  ['#0b3d2e', '#1f7a5a', '#f4d35e', '#ee964b', '#f9f7f3'], ['#3a0f14', '#8c1c13', '#f0a202', '#f18805', '#fff3e0'], ['#0d1b2a', '#1b263b', '#e0e1dd', '#778da9', '#ffffff'],
+  ['#3c2a21', '#7d5a50', '#e5b299', '#b4846c', '#fcdec0'], ['#102542', '#1f7a8c', '#f87060', '#cdd7d6', '#ffffff'], ['#22223b', '#4a4e69', '#c9ada7', '#f2e9e4', '#f2e9e4'],
+  ['#14213d', '#fca311', '#e5e5e5', '#ffffff', '#ffffff'], ['#283618', '#606c38', '#dda15e', '#bc6c25', '#fefae0'], ['#3d0066', '#7b2cbf', '#ff7aa2', '#ffd6e0', '#ffffff'],
+  ['#002b36', '#268bd2', '#b58900', '#2aa198', '#fdf6e3'], ['#4a1942', '#c33c54', '#f5b700', '#89fc00', '#fff8f0'], ['#1d3557', '#457b9d', '#e63946', '#a8dadc', '#f1faee'],
+  ['#2b2d42', '#8d99ae', '#ef233c', '#edf2f4', '#edf2f4'],
+];
+const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif';
+const ART = 480;
+function seeded(seed) {
+  let h = 2166136261;
+  for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  let t0 = h >>> 0;
+  return () => { t0 = t0 + 0x6D2B79F5 | 0; let t = Math.imul(t0 ^ t0 >>> 15, 1 | t0); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+// Breaks a title into at most `max` lines that fit `width` at the current font.
+function lines(ctx, text, width, max) {
+  const out = [];
+  for (const w of String(text || '').split(/\s+/).filter(Boolean)) {
+    const next = out.length ? out.at(-1) + ' ' + w : w;
+    if (out.length && ctx.measureText(next).width <= width) out[out.length - 1] = next; else out.push(w);
+  }
+  if (out.length > max) { out.length = max; out[max - 1] += '…'; }
+  return out;
+}
+// Sets the largest font from `from` down to `to` at which the title fits in `max` lines.
+function fit(ctx, text, width, max, font, from, to) {
+  for (let px = from; px >= to; px -= 2) {
+    ctx.font = font(px);
+    const ls = lines(ctx, text, width, 99);
+    if (ls.length <= max && ls.every(l => ctx.measureText(l).width <= width)) return {px, ls};
+  }
+  ctx.font = font(to);
+  return {px: to, ls: lines(ctx, text, width, max)};
+}
+const gradient = (ctx, angle, stops) => {
+  const c = ART / 2, dx = Math.cos(angle) * c, dy = Math.sin(angle) * c, g = ctx.createLinearGradient(c - dx, c - dy, c + dx, c + dy);
+  stops.forEach((col, i) => g.addColorStop(i / (stops.length - 1), col));
+  return g;
+};
+function disc(ctx, x, y, r, fill, alpha = 1) { ctx.globalAlpha = alpha; ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1; }
+// Album covers: one of six compositions, the title small in a corner, as on a sleeve.
+function albumArt(ctx, rnd, pal, title) {
+  ctx.fillStyle = gradient(ctx, rnd() * Math.PI * 2, [pal[0], pal[1]]); ctx.fillRect(0, 0, ART, ART);
+  const motif = Math.floor(rnd() * 6), acc = [pal[2], pal[3], pal[4]];
+  if (motif === 0) { // a sun over a horizon, cut by bands
+    const y = ART * (0.5 + rnd() * 0.15); disc(ctx, ART / 2, y, ART * 0.3, gradient(ctx, Math.PI / 2, [pal[3], pal[2]]));
+    ctx.fillStyle = pal[0]; for (let i = 0; i < 6; i++) ctx.fillRect(0, y - ART * 0.02 + i * ART * 0.045, ART, ART * (0.006 + i * 0.004));
+    ctx.fillStyle = gradient(ctx, Math.PI / 2, [pal[1], pal[0]]); ctx.fillRect(0, y + ART * 0.25, ART, ART);
+  } else if (motif === 1) { // overlapping circles and blocks
+    for (let i = 0; i < 5; i++) {
+      const col = acc[i % 3], x = rnd() * ART, yy = rnd() * ART * 0.8, r = ART * (0.12 + rnd() * 0.22);
+      if (rnd() < 0.6) disc(ctx, x, yy, r, col, 0.85); else { ctx.globalAlpha = 0.85; ctx.fillStyle = col; ctx.fillRect(x - r, yy - r / 2, r * 1.6, r); ctx.globalAlpha = 1; }
+    }
+  } else if (motif === 2) { // diagonal bands
+    ctx.save(); ctx.translate(ART / 2, ART / 2); ctx.rotate((rnd() - 0.5) * 1.4);
+    for (let i = -6; i < 6; i++) { ctx.fillStyle = acc[(i + 6) % 3]; ctx.globalAlpha = 0.25 + ((i + 6) % 4) * 0.18; ctx.fillRect(i * ART * 0.13, -ART, ART * (0.04 + rnd() * 0.06), ART * 2); }
+    ctx.restore(); ctx.globalAlpha = 1;
+  } else if (motif === 3) { // a halftone field
+    const step = ART / (10 + Math.floor(rnd() * 6)), cx = rnd() * ART, cy = rnd() * ART;
+    for (let x = step / 2; x < ART; x += step) for (let yy = step / 2; yy < ART; yy += step) {
+      const d = Math.hypot(x - cx, yy - cy) / ART; disc(ctx, x, yy, Math.max(0.5, step * 0.45 * (1 - d)), pal[2], 0.9);
+    }
+  } else if (motif === 4) { // layered hills
+    for (let k = 0; k < 4; k++) {
+      ctx.fillStyle = [pal[3], pal[2], pal[1], pal[0]][k]; ctx.globalAlpha = 0.55 + k * 0.15; ctx.beginPath(); ctx.moveTo(0, ART);
+      const base = ART * (0.45 + k * 0.12), amp = ART * (0.04 + rnd() * 0.06), ph = rnd() * 6, fr = 1.5 + rnd() * 2;
+      for (let x = 0; x <= ART; x += 8) ctx.lineTo(x, base + Math.sin(x / ART * Math.PI * fr + ph) * amp);
+      ctx.lineTo(ART, ART); ctx.fill();
+    }
+    ctx.globalAlpha = 1; disc(ctx, ART * (0.2 + rnd() * 0.6), ART * 0.22, ART * 0.07, pal[4], 0.9);
+  } else { // rings
+    const x = ART * (0.3 + rnd() * 0.4), yy = ART * (0.3 + rnd() * 0.3);
+    ctx.lineWidth = ART * 0.018;
+    for (let r = ART * 0.05, i = 0; r < ART * 0.9; r += ART * (0.045 + rnd() * 0.03), i++) { ctx.strokeStyle = acc[i % 3]; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(x, yy, r, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  const serif = rnd() < 0.4, {px, ls} = fit(ctx, serif ? title : title.toUpperCase(), ART * 0.8, 2, n => (serif ? 'italic 600 ' : '800 ') + n + 'px ' + (serif ? SERIF : SANS), 40, 24);
+  ctx.fillStyle = pal[4]; ctx.shadowColor = '#0008'; ctx.shadowBlur = 8; ctx.textBaseline = 'alphabetic';
+  ls.forEach((l, i) => ctx.fillText(l, ART * 0.07, ART * 0.93 - (ls.length - 1 - i) * px * 1.1));
+  ctx.shadowBlur = 0;
+}
+// Show art: the title large over a bold shape, as podcast apps show it, with a small sound-wave mark.
+function showArt(ctx, rnd, pal, title) {
+  ctx.fillStyle = rnd() < 0.5 ? pal[0] : gradient(ctx, rnd() * Math.PI, [pal[0], pal[1]]); ctx.fillRect(0, 0, ART, ART);
+  const shape = Math.floor(rnd() * 3);
+  if (shape === 0) disc(ctx, ART * (0.65 + rnd() * 0.2), ART * (0.25 + rnd() * 0.2), ART * 0.36, pal[2]);
+  else if (shape === 1) { ctx.fillStyle = pal[2]; ctx.beginPath(); ctx.arc(ART / 2, ART * 1.02, ART * 0.55, Math.PI, 0); ctx.fill(); disc(ctx, ART / 2, ART * 1.02, ART * 0.32, pal[3]); }
+  else { ctx.fillStyle = pal[2]; ctx.fillRect(0, ART * (0.18 + rnd() * 0.1), ART, ART * 0.2); ctx.fillStyle = pal[3]; ctx.fillRect(0, ART * 0.44, ART, ART * 0.035); }
+  const upper = rnd() < 0.5, {px, ls} = fit(ctx, upper ? title.toUpperCase() : title, ART * 0.84, 3, n => '900 ' + n + 'px ' + SANS, 96, 40);
+  ctx.fillStyle = pal[4]; ctx.textBaseline = 'alphabetic'; ctx.shadowColor = '#0006'; ctx.shadowBlur = 10;
+  const top = ART * 0.86 - (ls.length - 1) * px * 1.02;
+  ls.forEach((l, i) => ctx.fillText(l, ART * 0.08, top + i * px * 1.02));
+  ctx.shadowBlur = 0; ctx.fillStyle = pal[3];
+  for (let i = 0; i < 9; i++) { const h = ART * (0.02 + Math.abs(Math.sin(i * 1.7 + rnd())) * 0.06); ctx.fillRect(ART * 0.08 + i * ART * 0.022, ART * 0.12 - h / 2, ART * 0.012, h); }
+}
+// Playlist covers: a gradient with stacked translucent panels and the name, as on a mixtape.
+function playlistArt(ctx, rnd, pal, title) {
+  ctx.fillStyle = gradient(ctx, rnd() * Math.PI * 2, [pal[1], pal[0], pal[2]]); ctx.fillRect(0, 0, ART, ART);
+  for (let i = 0; i < 4; i++) {
+    ctx.save(); ctx.translate(ART * (0.3 + rnd() * 0.4), ART * (0.25 + rnd() * 0.3)); ctx.rotate((rnd() - 0.5) * 0.9);
+    ctx.globalAlpha = 0.28; ctx.fillStyle = [pal[3], pal[4], pal[2], pal[1]][i]; ctx.fillRect(-ART * 0.25, -ART * 0.25, ART * 0.5, ART * 0.5); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  const {px, ls} = fit(ctx, title, ART * 0.84, 3, n => '800 ' + n + 'px ' + SANS, 72, 34);
+  ctx.fillStyle = pal[4]; ctx.shadowColor = '#0009'; ctx.shadowBlur = 12;
+  ls.forEach((l, i) => ctx.fillText(l, ART * 0.08, ART * 0.9 - (ls.length - 1 - i) * px * 1.05));
+  ctx.shadowBlur = 0;
+}
+// Artist pictures: a figure under stage lights, with the name.
+function artistArt(ctx, rnd, pal, title) {
+  ctx.fillStyle = pal[0]; ctx.fillRect(0, 0, ART, ART);
+  for (let i = 0; i < 3; i++) {
+    const x = ART * (0.2 + i * 0.3 + (rnd() - 0.5) * 0.1), g = ctx.createRadialGradient(x, 0, 0, x, 0, ART * 0.9);
+    g.addColorStop(0, [pal[2], pal[3], pal[4]][i] + 'cc'); g.addColorStop(1, '#0000'); ctx.fillStyle = g; ctx.fillRect(0, 0, ART, ART);
+  }
+  const x = ART * (0.4 + rnd() * 0.2);
+  ctx.fillStyle = pal[0]; ctx.beginPath(); ctx.ellipse(x, ART * 1.02, ART * 0.3, ART * 0.36, 0, Math.PI, 0); ctx.fill(); disc(ctx, x, ART * 0.5, ART * 0.13, pal[0]);
+  const {ls} = fit(ctx, title.toUpperCase(), ART * 0.7, 2, n => '800 ' + n + 'px ' + SANS, 34, 22);
+  ctx.fillStyle = pal[4]; ctx.textAlign = 'center'; ls.forEach((l, i) => ctx.fillText(l, ART / 2, ART * 0.15 + i * 38)); ctx.textAlign = 'start';
+}
+function savedArt(ctx) {
+  ctx.fillStyle = gradient(ctx, Math.PI * 0.75, ['#3a1c71', '#4b6cb7', '#a1ffce']); ctx.fillRect(0, 0, ART, ART);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); const x = ART / 2, y = ART * 0.42, w = ART * 0.18;
+  ctx.moveTo(x, y + w * 1.1); ctx.bezierCurveTo(x - w * 1.9, y - w * 0.2, x - w * 0.6, y - w * 1.6, x, y - w * 0.45); ctx.bezierCurveTo(x + w * 0.6, y - w * 1.6, x + w * 1.9, y - w * 0.2, x, y + w * 1.1); ctx.fill();
+  ctx.font = '800 40px ' + SANS; ctx.textAlign = 'center'; ctx.fillText('Saved tracks', x, ART * 0.86); ctx.textAlign = 'start';
+}
+const DRAW = {album: albumArt, show: showArt, playlist: playlistArt, artist: artistArt, saved: savedArt};
+// kind: album, show, playlist, artist or saved; the seed is the record's ID.
+function cover(id, title, kind, cls = '') {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = ART;
+  const ctx = canvas.getContext('2d'), rnd = seeded(kind + ':' + id);
+  if (ctx) DRAW[kind](ctx, rnd, PALETTES[Math.floor(rnd() * PALETTES.length)], String(title || ''));
+  return el('span', {class: 'cover ' + kind + (cls ? ' ' + cls : ''), 'data-cover': kind, 'aria-hidden': 'true'}, canvas);
+}
 const avatar = (m, cls = '') => el('span', {class: 'av ' + cls, 'data-hue': String(hue(m?.member_id || m?.person_id) % 6), 'aria-hidden': 'true'}, initials(m?.display_name || m?.name));
 const eBadge = () => el('span', {class: 'e', title: 'Explicit', 'aria-label': 'Explicit'}, 'E');
 // A progress or storage bar. Widths are set through the element's style property; the content policy refuses
@@ -522,11 +711,11 @@ function renderChrome(r) {
 function libraryItems() {
   const tracks = side.library.filter(x => x.item_type === 'track');
   return [
-    tracks.length ? {kind: 'playlists', path: ['saved'], id: 'saved', glyph: '♥', cls: 'saved', title: 'Saved tracks', sub: 'Playlist · ' + plural(tracks.length, 'track')} : null,
-    ...side.playlists.map(p => ({kind: 'playlists', path: ['playlist', p.playlist_id], id: p.playlist_id, glyph: '♫', title: p.name,
+    tracks.length ? {kind: 'playlists', path: ['saved'], id: 'saved', art: 'saved', title: 'Saved tracks', sub: 'Playlist · ' + plural(tracks.length, 'track')} : null,
+    ...side.playlists.map(p => ({kind: 'playlists', path: ['playlist', p.playlist_id], id: p.playlist_id, art: 'playlist', title: p.name,
       sub: (p.visibility === 'collaborative' ? 'Collaborative playlist' : 'Playlist') + ' · ' + p.owner_name})),
-    ...side.library.filter(x => x.item_type === 'album').map(a => ({kind: 'albums', path: ['album', a.item_id], id: a.item_id, glyph: '◉', title: a.title, sub: 'Album · ' + a.artist_name})),
-    ...side.follows.map(f => ({kind: 'podcasts', path: ['show', f.show_id], id: f.show_id, glyph: initials(f.title), title: f.title,
+    ...side.library.filter(x => x.item_type === 'album').map(a => ({kind: 'albums', path: ['album', a.item_id], id: a.item_id, art: 'album', title: a.title, sub: 'Album · ' + a.artist_name})),
+    ...side.follows.map(f => ({kind: 'podcasts', path: ['show', f.show_id], id: f.show_id, art: 'show', title: f.title,
       sub: 'Podcast · ' + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')}))].filter(Boolean);
 }
 function renderLibrary(chips, list, filter, r) {
@@ -538,15 +727,17 @@ function renderLibrary(chips, list, filter, r) {
     }}, t)));
   const shown = items.filter(x => filter === 'all' || x.kind === filter);
   list.replaceChildren(...(shown.length ? shown.map(x => link(x.path, {class: 'lib-item', 'data-lib-item': x.id, 'aria-current': hashOf(...x.path) === here ? 'page' : false},
-    cover(x.id, x.glyph, (x.kind === 'podcasts' ? '' : '') + (x.cls || '')), el('span', {}, el('strong', {}, x.title), el('small', {}, x.sub))))
+    cover(x.id, x.title, x.art), el('span', {}, el('strong', {}, x.title), el('small', {}, x.sub))))
     : [el('div', {class: 'empty', 'data-empty': 'library'}, el('h3', {}, filter === 'all' ? 'Your Library is empty' : 'Nothing here'),
       el('p', {}, filter === 'podcasts' ? 'Follow a show to see it here.' : 'Create a playlist, save an album or follow a show.'))]));
 }
 
 function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
+// Tidepool's own wording of a refusal, when it names no record ID; otherwise nothing.
+const shown = detail => detail && !RECORD_ID.test(detail) ? prose(detail) : '';
 function fail(error, box) {
   status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
-  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = error.detail || ''; }
+  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = shown(error.detail); }
 }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
@@ -559,9 +750,9 @@ function explain(error, context = {}) {
   const pos = /Position (\d+) s is beyond the episode's (\d+) s/.exec(d);
   if (error.code === 'invalid_position' && pos) text = 'That position (' + (context.typed || mmss(+pos[1])) + ') is past the end of this ' + mmss(+pos[2]) + ' episode. Nothing was changed.';
   if (error.code === 'storage_full' && context.device) text = 'There isn’t room on ' + context.device.name + ': ' + (context.bytes ? 'this needs ' + size(context.bytes) + ' and ' : '') + size(context.device.free_bytes) + ' is free. Nothing was downloaded.';
-  const plain = d && !/[a-z]+\.[a-z_]+\(|inputSchema/.test(d);
-  if (['too_many_members', 'already_invited', 'forbidden', 'not_found', 'already_member'].includes(error.code)) text = plain ? d : text + (context.owner ? ' ' + context.owner : '');
-  if (error.code === 'unavailable') text = (plain ? d + ' ' : '') + 'It can’t be queued, saved or downloaded. Nothing was changed.';
+  const plain = d && !/[a-z]+\.[a-z_]+\(|inputSchema/.test(d) && !RECORD_ID.test(d);
+  if (['too_many_members', 'already_invited', 'forbidden', 'not_found', 'already_member'].includes(error.code)) text = plain ? prose(d) : text + (context.owner ? ' ' + context.owner : '');
+  if (error.code === 'unavailable') text = (plain ? prose(d) + ' ' : '') + 'It can’t be queued, saved or downloaded. Nothing was changed.';
   if (error.code === 'invalid_arguments' && context.invalid) text = context.invalid;
   return Object.assign(Error(text.trim()), {code: error.code, detail: error.detail});
 }
@@ -712,7 +903,7 @@ function addToPlaylist(trackId, title, lists) {
       dialog.close();
       write(T.editTracks, {id: me.member_id, playlist_id: p.playlist_id, operations: [{op: 'add', track_id: trackId}], expected_track_version: p.track_version},
         {done: 'Added “' + title + '” to “' + p.name + '”.', context: {invalid: '“' + title + '” is already in “' + p.name + '”.'}});
-    }}, cover(p.playlist_id, '♫'), el('span', {}, el('strong', {}, p.name), el('small', {}, plural(p.track_count, 'track') + ' · ' + (p.your_role === 'owner' ? 'yours' : p.owner_name + '’s'))))))));
+    }}, cover(p.playlist_id, p.name, 'playlist'), el('span', {}, el('strong', {}, p.name), el('small', {}, plural(p.track_count, 'track') + ' · ' + (p.your_role === 'owner' ? 'yours' : p.owner_name + '’s'))))))));
   dialog.showModal();
 }
 function editTracks(pl, operations, done, extra = {}) {
@@ -777,21 +968,29 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
 }
 
 // ---------- Home ----------
+// An episode shows its show's art, a song its album's.
+const recentCover = (s, items) => {
+  const i = items.get(s.item_id);
+  return s.item_type === 'episode' ? cover(i?.show_id || s.context_title, s.context_title, 'show') : cover(i?.album_id || s.context_title, s.context_title, 'album');
+};
 async function showHome() {
   const [prog, hist, notes] = await Promise.all([call(T.progress, {id: me.member_id}), call(T.history, {id: me.member_id, limit: 40}), call(T.notices, {id: me.member_id, limit: 40})]);
   const cont = prog.progress.filter(p => p.state === 'in_progress').sort(byTime('updated_at')).slice(0, 6);
   const shows = await showTitles(cont.map(p => p.show_id));
   const seen = new Set(), recent = hist.sessions.filter(s => !seen.has(s.item_id) && seen.add(s.item_id)).slice(0, 8);
+  // Each recently played item shows its show's or album's cover, so its art matches the show and album pages.
+  const items = new Map((await Promise.all(recent.map(s => call(T.item, {item_id: s.item_id}).then(r => r.item, () => null)))).filter(Boolean)
+    .map(i => [i.track_id || i.episode_id, i]));
   const fresh = notes.notifications.filter(n => n.kind === 'episode_published').slice(0, 5);
   paint(el('h2', {class: 'page-title'}, 'Home'), readOnlyNote(),
     el('section', {class: 'section', 'data-section': 'continue'}, sectionHead('Continue listening', link(['history'], {}, 'Show all')),
       cont.length ? continueCards(cont, shows) : empty('Nothing in progress', 'Episodes you stop part-way through appear here.')),
     el('section', {class: 'section', 'data-section': 'playlists'}, sectionHead('Your playlists', link(['library', 'playlists'], {}, 'Show all')),
-      side.playlists.length ? el('div', {class: 'grid'}, ...side.playlists.slice(0, 6).map(p => link(['playlist', p.playlist_id], {class: 'tile'}, cover(p.playlist_id, '♫'),
+      side.playlists.length ? el('div', {class: 'grid'}, ...side.playlists.slice(0, 6).map(p => link(['playlist', p.playlist_id], {class: 'tile'}, cover(p.playlist_id, p.name, 'playlist'),
         el('strong', {}, p.name), el('small', {}, (VISIBILITY[p.visibility] || 'Playlist') + ' · ' + p.owner_name)))) : empty('No playlists yet', 'Create one from Your Library.')),
     el('section', {class: 'section', 'data-section': 'recent'}, sectionHead('Recently played'),
       recent.length ? el('div', {class: 'grid'}, ...recent.map(s => link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {class: 'tile'},
-        cover(s.context_title || s.item_id, s.item_type === 'episode' ? initials(s.context_title) : '♪'), el('strong', {}, s.title),
+        recentCover(s, items), el('strong', {}, s.title),
         el('small', {}, s.context_title + ' · ' + s.device_name)))) : empty('Nothing played yet', 'What you listen to on any of your devices appears here.')),
     el('section', {class: 'section', 'data-section': 'new-episodes'}, sectionHead('New episodes from your shows', link(['notifications'], {}, 'Show all')),
       fresh.length ? el('div', {class: 'card'}, ...fresh.map(noticeRow)) : empty('No new episodes', 'Follow a show to hear when it publishes.')));
@@ -803,12 +1002,15 @@ function continueCards(list, shows) {
 }
 
 // ---------- Search ----------
-const SEARCH_TYPES = [['all', 'All', null], ['songs', 'Songs', 'track'], ['albums', 'Albums', 'album'], ['artists', 'Artists', 'artist'], ['podcasts', 'Podcasts', 'show'], ['episodes', 'Episodes', 'episode']];
+// The filter chips in Spotify's order. Podcasts & Shows lists shows, then their episodes, as Spotify does.
+const SEARCH_TYPES = [['all', 'All', null], ['albums', 'Albums', 'album'], ['podcasts', 'Podcasts & Shows', 'show'], ['artists', 'Artists', 'artist'], ['songs', 'Songs', 'track'], ['episodes', 'Episodes', 'episode']];
 async function showSearch(r) {
   const [q = '', type = 'all'] = r.args, kind = SEARCH_TYPES.find(x => x[0] === type) || SEARCH_TYPES[0];
   searchBox.value = q;
   if (!q) return paint(el('h2', {class: 'page-title'}, 'Search'), empty('Search Tidepool', 'Find songs, albums, artists, podcasts and episodes: type in the search box above.', 'search'));
-  const res = await call(T.search, {query: q, limit: 50, ...(kind[2] ? {item_type: kind[2]} : {})});
+  const res = kind[0] === 'podcasts'
+    ? await Promise.all(['show', 'episode'].map(t => call(T.search, {query: q, limit: 50, item_type: t}))).then(([a, b]) => ({total: a.total + b.total, results: [...a.results, ...b.results]}))
+    : await call(T.search, {query: q, limit: 50, ...(kind[2] ? {item_type: kind[2]} : {})});
   const of = t => res.results.filter(x => x.item_type === t);
   const [songs, albums, artists, shows, eps] = ['track', 'album', 'artist', 'show', 'episode'].map(of);
   const filtered = songs.filter(x => x.filtered).length;
@@ -816,16 +1018,31 @@ async function showSearch(r) {
     el('p', {class: 'muted', 'data-count': res.total}, plural(res.total, 'result') + ' for “' + q + '”' + (res.total > res.results.length ? ', first ' + res.results.length + ' shown' : '')
       + (filtered ? ' · ' + plural(filtered, 'explicit track') + ' filtered for you, each followed by its clean version where there is one' : '')),
     !res.results.length ? empty('No results found for “' + q + '”', 'Check the spelling, or search for something else.', 'search') : null,
+    // The top result is an artist, show or album whose name starts with the search, or else the first match.
+    kind[0] === 'all' && res.results.length ? topResult(res.results.find(x => ['artist', 'show', 'album'].includes(x.item_type) && (x.name || x.title || '').toLowerCase().startsWith(q.toLowerCase())) || res.results[0]) : null,
     songs.length ? el('section', {class: 'section', 'data-section': 'songs'}, sectionHead('Songs'), trackTable(songs, {numbered: false})) : null,
     albums.length ? el('section', {class: 'section', 'data-section': 'albums'}, sectionHead('Albums'), el('div', {class: 'grid'}, ...albums.map(a => link(['album', a.album_id], {class: 'tile', 'data-album-id': a.album_id},
-      cover(a.album_id, '◉'), el('strong', {}, a.title), el('small', {}, a.released.slice(0, 4) + ' · ' + a.artist_name))))) : null,
+      cover(a.album_id, a.title, 'album'), el('strong', {}, a.title), el('small', {}, a.released.slice(0, 4) + ' · ' + a.artist_name))))) : null,
     artists.length ? el('section', {class: 'section', 'data-section': 'artists'}, sectionHead('Artists'), el('div', {class: 'grid'}, ...artists.map(a => link(['artist', a.artist_id], {class: 'tile'},
-      cover(a.artist_id, initials(a.name), 'round'), el('strong', {}, a.name), el('small', {}, 'Artist'))))) : null,
-    shows.length ? el('section', {class: 'section', 'data-section': 'podcasts'}, sectionHead('Podcasts'), el('div', {class: 'grid'}, ...shows.map(s => link(['show', s.show_id], {class: 'tile', 'data-show-id': s.show_id},
-      cover(s.show_id, initials(s.title)), el('strong', {}, s.title), el('small', {}, s.publisher + (s.following ? ' · Following' : '')))))) : null,
-    eps.length ? el('section', {class: 'section', 'data-section': 'episodes'}, sectionHead('Episodes'), el('div', {class: 'ep-list'}, ...eps.map(e => el('div', {class: 'ep', 'data-episode-id': e.episode_id},
+      cover(a.artist_id, a.name, 'artist', 'round'), el('strong', {}, a.name), el('small', {}, 'Artist'))))) : null,
+    shows.length ? el('section', {class: 'section', 'data-section': 'podcasts'}, sectionHead('Podcasts & Shows'), el('div', {class: 'grid'}, ...shows.map(s => link(['show', s.show_id], {class: 'tile', 'data-show-id': s.show_id},
+      cover(s.show_id, s.title, 'show'), el('strong', {}, s.title), el('small', {}, s.publisher + (s.following ? ' · Following' : '')))))) : null,
+    eps.length ? el('section', {class: 'section', 'data-section': 'episodes'}, sectionHead('Episodes'), el('div', {class: 'ep-list'}, ...eps.map(e => el('div', {class: 'ep with-art', 'data-episode-id': e.episode_id},
+      cover(e.show_id, e.show_title, 'show', 'mid'),
       el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + ' · ' + e.show_title), el('h4', {}, link(['episode', e.episode_id], {}, e.title)),
         el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, mins(e.duration_s), e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null)))))) : null);
+}
+
+// Search's top result: the first match, large, with what it is.
+function topResult(x) {
+  const [id, title, kind, sub, path] = x.item_type === 'track' ? [x.album_id, x.title, 'album', 'Song · ' + x.artist_name, ['track', x.track_id]]
+    : x.item_type === 'album' ? [x.album_id, x.title, 'album', 'Album · ' + x.artist_name, ['album', x.album_id]]
+    : x.item_type === 'artist' ? [x.artist_id, x.name, 'artist', 'Artist', ['artist', x.artist_id]]
+    : x.item_type === 'show' ? [x.show_id, x.title, 'show', 'Podcast · ' + x.publisher, ['show', x.show_id]]
+    : [x.show_id, x.title, 'show', 'Episode · ' + x.show_title, ['episode', x.episode_id]];
+  return el('section', {class: 'section', 'data-section': 'top-result'}, sectionHead('Top result'),
+    link(path, {class: 'top-result', 'data-top-result': x.item_type}, cover(id, kind === 'album' && x.item_type === 'track' ? x.album_title || title : title, kind, kind === 'artist' ? 'mid round' : 'mid'),
+      el('div', {}, el('strong', {}, title), el('small', {}, sub))));
 }
 
 // ---------- Your Library (the full-width view, used on small screens) and Saved tracks ----------
@@ -834,14 +1051,20 @@ async function showLibrary(r) {
   const chips = el('div', {class: 'chips'}), list = el('div', {class: 'lib-list'});
   renderLibrary(chips, list, ui.lib, r);
   renderLibrary(libChips, libList, ui.lib, r);
-  paint(el('h2', {class: 'page-title'}, 'Your Library'), readOnlyNote(),
-    can(T.createPlaylist) ? el('div', {class: 'action-row'}, link(['playlist-new'], {class: 'pill', 'data-action': 'create-playlist-main'}, '+ Create playlist')) : null, chips, list);
+  // Podcasts, as in Pocket Casts: a grid of the followed shows' covers, or a note on how to follow one.
+  const podcasts = ui.lib === 'podcasts' ? (side.follows.length
+    ? el('div', {class: 'grid shows-grid', 'data-section': 'followed-shows'}, ...side.follows.map(f => link(['show', f.show_id], {class: 'tile', 'data-show-id': f.show_id},
+      cover(f.show_id, f.title, 'show'), el('strong', {}, f.title), el('small', {}, f.unplayed_count ? f.unplayed_count + ' unplayed' : 'All played'))))
+    : el('div', {class: 'empty boxed', 'data-empty': 'podcasts'}, el('h3', {}, 'You don’t follow any podcasts yet'),
+      el('p', {}, 'Shows you follow appear here, with new episodes in Notifications. Search for one and click Follow.'), link(['search'], {class: 'pill', 'data-action': 'find-podcasts'}, 'Search for podcasts'))) : null;
+  paint(el('h2', {class: 'page-title'}, ui.lib === 'podcasts' ? 'Podcasts' : 'Your Library'), readOnlyNote(),
+    can(T.createPlaylist) && ui.lib !== 'podcasts' ? el('div', {class: 'action-row'}, link(['playlist-new'], {class: 'pill', 'data-action': 'create-playlist-main'}, '+ Create playlist')) : null, chips, podcasts || list);
 }
 async function showSaved() {
   const {items} = await call(T.library, {id: me.member_id, item_type: 'track'});
   const albums = await albumsOf(items.map(x => x.item_id));
   const rows = items.map((x, i) => ({...albums.get(x.item_id), ...x, track_id: x.item_id, position: i + 1}));
-  paint(el('div', {class: 'hero', 'data-hue': '1'}, cover('saved', '♥', 'big saved'),
+  paint(el('div', {class: 'hero', 'data-hue': '1'}, cover('saved', 'Saved tracks', 'saved', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Playlist'), el('h2', {}, 'Saved tracks'),
       el('p', {class: 'meta'}, el('strong', {}, me.display_name), el('span', {class: 'dot'}, '·'), plural(rows.length, 'song') + ', ' + total(rows.reduce((n, t) => n + (t.duration_s || 0), 0))))),
   readOnlyNote(),
@@ -862,7 +1085,7 @@ async function showPlaylist(r) {
   const inList = new Set(p.tracks.map(t => t.track_id));
   const box = errorBox(), q = el('input', {type: 'search', name: 'add-query', value: query, placeholder: 'Search for songs', 'aria-label': 'Search for songs to add'});
   paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-playlist-id': id},
-    cover(id, '♫', 'big'),
+    cover(id, p.name, 'playlist', 'big'),
     el('div', {}, el('span', {class: 'kind', 'data-visibility': p.visibility}, VISIBILITY[p.visibility]),
       el('h2', {class: p.name.length > 18 ? 'long' : ''}, p.name),
       p.description ? el('p', {class: 'desc'}, p.description) : null,
@@ -929,7 +1152,7 @@ async function showAlbum(r) {
   const [id] = r.args;
   const [{item: a}, devs, dls] = await Promise.all([call(T.item, {item_id: id}), call(T.devices, {id: me.member_id}), call(T.downloads, {id: me.member_id})]);
   const saved = savedHas('album', id), mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
-  paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-album-id': id}, cover(id, '◉', 'big'),
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-album-id': id}, cover(id, a.title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Album'), el('h2', {class: a.title.length > 18 ? 'long' : ''}, a.title),
       el('p', {class: 'meta'}, link(['artist', a.artist_id], {}, el('strong', {}, a.artist_name)), el('span', {class: 'dot'}, '·'), a.released.slice(0, 4),
         el('span', {class: 'dot'}, '·'), plural(a.track_count, 'song') + ', ' + total(a.duration_s), el('span', {class: 'dot'}, '·'), size(a.bytes),
@@ -945,15 +1168,15 @@ async function showAlbum(r) {
 }
 async function showArtist(r) {
   const {item: a} = await call(T.item, {item_id: r.args[0]});
-  paint(el('div', {class: 'hero', 'data-hue': String(hue(a.artist_id) % 6)}, cover(a.artist_id, initials(a.name), 'big round'),
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(a.artist_id) % 6)}, cover(a.artist_id, a.name, 'artist', 'big round'),
     el('div', {}, el('span', {class: 'kind'}, 'Artist'), el('h2', {}, a.name), el('p', {class: 'desc'}, a.bio))),
   el('section', {class: 'section'}, sectionHead('Discography'), el('div', {class: 'grid'}, ...a.albums.map(x => link(['album', x.album_id], {class: 'tile', 'data-album-id': x.album_id},
-    cover(x.album_id, '◉'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · Album · ' + plural(x.track_count, 'song')))))));
+    cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · Album · ' + plural(x.track_count, 'song')))))));
 }
 async function showTrack(r) {
   const [{item: t}, devs] = await Promise.all([call(T.item, {item_id: r.args[0]}), call(T.devices, {id: me.member_id})]);
   const saved = savedHas('track', t.track_id), lists = editablePlaylists();
-  paint(el('div', {class: 'hero', 'data-hue': String(hue(t.album_id) % 6), 'data-track-id': t.track_id}, cover(t.album_id, '♪', 'big'),
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(t.album_id) % 6), 'data-track-id': t.track_id}, cover(t.album_id, t.album_title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Song'), el('h2', {class: t.title.length > 18 ? 'long' : ''}, t.title),
       el('p', {class: 'meta'}, t.explicit ? eBadge() : null, link(['artist', t.artist_id], {}, el('strong', {}, t.artist_name)), el('span', {class: 'dot'}, '·'),
         link(['album', t.album_id], {}, t.album_title), el('span', {class: 'dot'}, '·'), mmss(t.duration_s), el('span', {class: 'dot'}, '·'), plural(t.plays || 0, 'play') + ' by you',
@@ -1014,7 +1237,8 @@ function episodeRow(e, ctx) {
   const mine = ctx.dls.downloads.filter(d => d.item_id === e.episode_id && d.status !== 'removed'), pos = queueIds(ctx.q).indexOf(e.episode_id);
   return el('div', {class: 'ep' + (e.availability === 'removed' ? ' unavailable' : ''), 'data-episode-id': e.episode_id, 'data-state': e.progress?.state || 'unplayed'},
     el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + (e.number ? ' · Episode ' + e.number : '')),
-      el('h4', {}, link(['episode', e.episode_id], {}, e.title)), e.notes ? el('p', {class: 'notes'}, e.notes) : null,
+      // A queued episode carries Pocket Casts' queued marker before its title.
+      el('h4', {}, pos >= 0 ? el('span', {class: 'queued-mark', 'data-queued-mark': pos + 1, 'aria-label': 'In Up Next'}, '▸≡') : null, link(['episode', e.episode_id], {}, e.title)), e.notes ? el('p', {class: 'notes'}, e.notes) : null,
       el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, ...progressText(e.progress, e.duration_s),
         e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed by the publisher') : null,
         pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null,
@@ -1049,7 +1273,7 @@ async function showShow(r) {
     can(T.followSettings) ? el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'save-follow-settings'}, 'Save settings')) : null),
   el('p', {class: 'muted'}, 'New episodes: a notice in Tidepool for every show you follow. Automatic downloads go to your devices with automatic downloads on' +
     (offline(devs.devices).filter(d => d.auto_download).length ? ' (' + offline(devs.devices).filter(d => d.auto_download).map(d => d.name).join(', ') + ').' : '; none of your devices has it on.')), box) : null;
-  paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-show-id': id}, cover(id, initials(s.title), 'big'),
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-show-id': id}, cover(id, s.title, 'show', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Podcast'), el('h2', {class: s.title.length > 18 ? 'long' : ''}, s.title),
       el('p', {class: 'meta'}, el('strong', {}, s.publisher), el('span', {class: 'dot'}, '·'), plural(s.episode_count, 'episode'), s.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null,
         s.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null),
@@ -1077,9 +1301,9 @@ async function showEpisode(r) {
   const mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
   const input = el('input', {name: 'position', value: mmss(e.progress.position_s || 0), inputmode: 'numeric', 'aria-label': 'Position (minutes:seconds)'});
   const state = e.progress.state;
-  const who = p ? (p.set_by === 'agent' ? 'Set in Tidepool ' + when(p.updated_at) + (p.replaced ? '; it replaced ' + replacedText(p.replaced) : '') + '.'
+  const who = p?.updated_at ? (p.set_by === 'agent' ? 'Set in Tidepool ' + when(p.updated_at) + (p.replaced ? '; it replaced ' + replacedText(p.replaced) : '') + '.'
     : 'From your listening, ' + when(p.updated_at) + '.') : 'You haven’t listened to this episode.';
-  paint(el('div', {class: 'hero', 'data-hue': String(hue(e.show_id) % 6), 'data-episode-id': id}, cover(e.show_id, initials(e.show_title), 'big'),
+  paint(el('div', {class: 'hero', 'data-hue': String(hue(e.show_id) % 6), 'data-episode-id': id}, cover(e.show_id, e.show_title, 'show', 'big'),
     el('div', {}, el('span', {class: 'date'}, el('time', {datetime: e.published_at, title: when(e.published_at)}, when(e.published_at, {time: false})), e.number ? ' · Episode ' + e.number : ''),
       el('h2', {class: e.title.length > 18 ? 'long' : ''}, e.title),
       link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, e.show_title + ' ›'),
@@ -1108,37 +1332,60 @@ const replacedText = x => x.state === 'in_progress' ? 'in progress at ' + mmss(x
 // ---------- Up Next: an ordered queue with its total time ----------
 async function showUpnext() {
   const [q, devs] = await Promise.all([call(T.upnext, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
+  // Each row shows its show's art and the episode's date, which the queue read does not carry.
+  const items = new Map((await Promise.all(q.entries.map(e => call(T.item, {item_id: e.episode_id}).then(r => r.item, () => null)))).filter(Boolean).map(i => [i.episode_id, i]));
   const ids = queueIds(q), move = (from, to) => { const x = [...ids]; x.splice(to, 0, ...x.splice(from, 1)); return x; };
-  let run = 0;
+  const moveTo = (e, from, to) => to >= 0 && to < ids.length && to !== from ? queueWith(q, move(from, to), 'Moved “' + e.title + '” to #' + (to + 1) + '.') : null;
+  let run = 0, dragging = -1;
+  // As in Pocket Casts: art, title over show, date and length, then the row menu, the row's main control (here
+  // Download, as Tidepool does not play audio) and a drag handle. Drag a row, or focus its handle and use the arrow keys.
   const rows = q.entries.map((e, i) => {
     run += e.remaining_s;
-    const dl = (e.downloads || []).filter(d => d.status !== 'removed');
-    return el('div', {class: 'row', 'data-episode-id': e.episode_id, 'data-position': e.position},
-      el('span', {class: 'pos'}, String(e.position)),
-      el('div', {}, el('small', {}, e.show_title), el('strong', {}, link(['episode', e.episode_id], {}, e.title)),
-        el('div', {class: 'ep-state'}, e.state === 'in_progress' ? [bar(e.position_s / e.duration_s), mmss(e.remaining_s) + ' left of ' + mins(e.duration_s)] : e.state === 'played' ? [el('span', {class: 'played'}, '✓ Played'), ' · plays again from the start · ' + mins(e.duration_s)] : mins(e.duration_s),
-          el('span', {class: 'muted', 'data-done-after': run}, '· done after ' + mmss(run) + ' at 1×'),
+    const it = items.get(e.episode_id) || {}, dl = (e.downloads || []).filter(d => d.status !== 'removed');
+    const menuItems = writable() && can(T.setUpnext) ? [
+      i > 0 ? {text: 'Move to top', action: 'top', ico: '⤒', run: () => moveTo(e, i, 0)} : null,
+      i > 0 ? {text: 'Move up', action: 'up', ico: '↑', run: () => moveTo(e, i, i - 1)} : null,
+      i < ids.length - 1 ? {text: 'Move down', action: 'down', ico: '↓', run: () => moveTo(e, i, i + 1)} : null,
+      {text: 'Remove from Up Next', action: 'unqueue', ico: '×', run: () => queueWith(q, ids.filter(x => x !== e.episode_id), 'Removed “' + e.title + '” from Up Next.')},
+      '-', {text: 'Go to episode', action: 'go-episode', path: ['episode', e.episode_id]}] : [{text: 'Go to episode', action: 'go-episode', path: ['episode', e.episode_id]}];
+    const row = el('div', {class: 'row qrow', 'data-episode-id': e.episode_id, 'data-position': e.position, draggable: writable() && can(T.setUpnext) ? 'true' : null,
+      ondragstart: ev => { dragging = i; ev.dataTransfer.effectAllowed = 'move'; },
+      ondragover: ev => { if (dragging >= 0) { ev.preventDefault(); row.classList.add('drag-over'); } },
+      ondragleave: () => row.classList.remove('drag-over'),
+      ondrop: ev => { ev.preventDefault(); row.classList.remove('drag-over'); const from = dragging; dragging = -1; if (from >= 0) moveTo(q.entries[from], from, i); }},
+      cover(it.show_id || e.show_title, e.show_title, 'show'),
+      el('div', {}, el('strong', {}, link(['episode', e.episode_id], {}, e.title)), el('small', {}, e.show_title),
+        el('div', {class: 'ep-state'}, e.state === 'in_progress' ? [bar(e.position_s / e.duration_s), mmss(e.remaining_s) + ' left of ' + mins(e.duration_s)] : e.state === 'played' ? [el('span', {class: 'played'}, '✓ Played'), ' · plays again from the start'] : null,
+          el('span', {class: 'muted', 'data-done-after': run}, (e.state === 'unplayed' ? '' : '· ') + 'done after ' + mmss(run) + ' at 1×'),
           e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null,
           ...dl.map(d => downloadBadge({...d, title: e.title}, devs.devices)))),
-      writable() ? el('div', {class: 'acts'},
-        can(T.setUpnext) && i > 0 ? button('↑', {'aria-label': 'Move up', 'data-action': 'up', title: 'Move up'}, () => queueWith(q, move(i, i - 1), 'Moved “' + e.title + '” up to #' + i + '.')) : null,
-        can(T.setUpnext) && i < ids.length - 1 ? button('↓', {'aria-label': 'Move down', 'data-action': 'down', title: 'Move down'}, () => queueWith(q, move(i, i + 1), 'Moved “' + e.title + '” down to #' + (i + 2) + '.')) : null,
-        can(T.download) && !dl.length ? button('Download', {'data-action': 'download'}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : null,
-        can(T.setUpnext) ? button('Remove', {'data-action': 'unqueue'}, () => queueWith(q, ids.filter(x => x !== e.episode_id), 'Removed “' + e.title + '” from Up Next.')) : null) : null);
+      el('span', {class: 'q-when'}, it.published_at ? when(it.published_at, {time: false, year: false}) : ''),
+      el('span', {class: 'q-when'}, e.state === 'in_progress' ? mmss(e.remaining_s) + ' left' : mins(e.duration_s)),
+      el('div', {class: 'acts'},
+        el('button', {type: 'button', class: 'q-btn', 'data-row-menu': '', 'aria-label': 'More for ' + e.title, onclick: () => openMenu(e.title, e.show_title, menuItems)}, '⋯'),
+        writable() && can(T.download) && !dl.length ? button('↓', {class: 'q-btn', 'data-action': 'download', 'aria-label': 'Download ' + e.title}, () => downloadEpisode({...e, bytes: null}, devs.devices)) : el('span', {class: 'q-btn ghost', 'aria-hidden': 'true'}, dl.length ? '✓' : ''),
+        writable() && can(T.setUpnext) ? button('≡', {class: 'q-btn handle', 'data-action': 'drag', 'aria-label': 'Reorder “' + e.title + '”: drag, or use the up and down arrow keys',
+          onkeydown: ev => { if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); moveTo(e, i, i + (ev.key === 'ArrowUp' ? -1 : 1)); } }}, () => {}) : null));
+    return row;
   });
   const missing = device => q.entries.filter(e => !(e.downloads || []).some(d => d.device_id === device.device_id && d.status !== 'removed'));
+  const downloadAll = () => chooseDevice(devs.devices, {title: 'Download Up Next', sub: 'Episodes not yet on the device you choose are downloaded, in queue order.',
+    run: d => !missing(d).length ? say('Everything in Up Next is already on ' + d.name + '.') : writeAll(missing(d).map(e => ({tool: T.download, args: {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id}, context: {device: d}})),
+      {done: steps => steps.length ? 'Downloading ' + plural(steps.length, 'episode') + ' to ' + d.name + ': ' + size(steps.reduce((n, s) => n + s.result.bytes, 0)) + ' reserved, ' + size(steps.at(-1).result.free_bytes_after) + ' free.' : 'Everything is already on ' + d.name + '.'})});
+  const clearAll = async () => {
+    if (await confirmDialog({title: 'Clear Up Next?', text: 'All ' + plural(ids.length, 'episode') + ' leave the queue. Progress and downloads stay.', ok: 'Clear'})) queueWith(q, [], 'Up Next cleared.');
+    else say('Up Next was kept.');
+  };
   paint(el('h2', {class: 'page-title'}, 'Up Next'), readOnlyNote(),
-    q.entries.length ? el('div', {class: 'total', 'data-total': q.total_remaining_s}, el('strong', {}, plural(q.entries.length, 'episode')),
-      el('span', {}, total(q.total_remaining_s) + ' left at 1× speed'), q.updated_at ? el('span', {class: 'muted'}, 'Updated ' + when(q.updated_at)) : null) : null,
-    q.entries.length ? el('div', {class: 'card', 'data-queue': '', 'data-list-version': q.list_version}, ...rows) : empty('Your Up Next is empty', 'Add episodes with Play Next or Play Last from a show or episode.', 'upnext'),
-    q.entries.length && writable() ? el('div', {class: 'action-row'},
-      can(T.download) ? button('↓ Download all…', {class: 'pill', 'data-action': 'download-all'}, () => chooseDevice(devs.devices, {title: 'Download Up Next', sub: 'Episodes not yet on the device you choose are downloaded, in queue order.',
-        run: d => !missing(d).length ? say('Everything in Up Next is already on ' + d.name + '.') : writeAll(missing(d).map(e => ({tool: T.download, args: {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id}, context: {device: d}})),
-          {done: steps => steps.length ? 'Downloading ' + plural(steps.length, 'episode') + ' to ' + d.name + ': ' + size(steps.reduce((n, s) => n + s.result.bytes, 0)) + ' reserved, ' + size(steps.at(-1).result.free_bytes_after) + ' free.' : 'Everything is already on ' + d.name + '.'})})) : null,
-      can(T.setUpnext) ? button('Clear Up Next', {class: 'pill danger', 'data-action': 'clear-queue'}, async () => {
-        if (await confirmDialog({title: 'Clear Up Next?', text: 'All ' + plural(ids.length, 'episode') + ' leave the queue. Progress and downloads stay.', ok: 'Clear'})) queueWith(q, [], 'Up Next cleared.');
-        else say('Up Next was kept.');
-      }) : null) : null);
+    q.entries.length ? el('div', {class: 'queue-head', 'data-total': q.total_remaining_s},
+      el('span', {}, plural(q.entries.length, 'episode')), el('span', {class: 'dot'}, '·'), el('span', {}, total(q.total_remaining_s) + ' total time remaining at 1×'),
+      writable() && can(T.setUpnext) ? [el('span', {class: 'dot'}, '·'), button('Clear all', {class: 'text-btn', 'data-action': 'clear-queue'}, clearAll)] : null,
+      el('span', {class: 'spacer'}),
+      writable() && can(T.download) ? button('↓ Download all…', {class: 'pill', 'data-action': 'download-all'}, downloadAll) : null,
+      q.updated_at ? el('small', {class: 'muted'}, 'Updated ' + when(q.updated_at)) : null) : null,
+    q.entries.length ? el('div', {class: 'queue', 'data-queue': '', 'data-list-version': q.list_version}, ...rows)
+      : el('div', {class: 'empty boxed', 'data-empty': 'upnext'}, el('div', {class: 'empty-ico', 'aria-hidden': 'true'}, el('b', {}, '0'), ' ≡'),
+        el('h3', {}, 'Nothing in Up Next'), el('p', {}, 'Queue episodes to play next with Play Next or Play Last in the ⋯ menu on an episode row.')));
 }
 
 // ---------- Downloads: storage per device, clean-up of played episodes, the list ----------
@@ -1148,7 +1395,7 @@ async function showDownloads() {
   const following = new Set(side.follows.map(f => f.title)), withFollowed = !!ui.downloads.followed;
   const candidates = active.filter(d => d.item_type === 'episode' && d.played === true && (withFollowed || !following.has(d.context_title)));
   const shows = [...new Set(candidates.map(d => d.context_title))];
-  const devName = id => devs.devices.find(x => x.device_id === id)?.name || id;
+  const devName = id => devs.devices.find(x => x.device_id === id)?.name || 'another device';
   const row = d => el('div', {class: 'row', 'data-download-id': d.download_id, 'data-status': d.status, 'data-item-id': d.item_id},
     el('span', {class: 'pos', 'aria-hidden': 'true'}, d.item_type === 'episode' ? '◉' : d.item_type === 'album' ? '◎' : '♪'),
     el('div', {}, el('strong', {}, link(d.item_type === 'episode' ? ['episode', d.item_id] : d.item_type === 'album' ? ['album', d.item_id] : ['track', d.item_id], {}, d.title)),
@@ -1216,7 +1463,7 @@ async function showHistory() {
 }
 function sessionRow(s) {
   return el('div', {class: 'session', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
-    el('div', {}, el('strong', {}, when(s.started_at, {date: false}).replace(/ [A-Z]+$/, '') + ' – ' + when(s.ended_at, {date: false})),
+    el('div', {}, el('strong', {}, span(s.started_at, s.ended_at)),
       el('small', {}, s.device_name)),
     el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
       el('div', {class: 'meta'}, (START[s.start_reason] || label(s.start_reason)) + ' · ' + s.speed + '× · ' + mmss(s.start_position_s) + ' → ' + mmss(s.end_position_s) + ', ' + (END[s.end_reason] || s.end_reason)),
@@ -1230,13 +1477,27 @@ function noticeRow(n) {
   const path = n.object_type === 'episode' ? ['episode', n.object_id] : n.object_type === 'playlist' ? ['playlist', n.object_id] : ['family'];
   return el('article', {class: 'notice', 'data-notice-id': n.notice_id, 'data-kind': n.kind},
     el('span', {class: 'ico', 'aria-hidden': 'true'}, NOTICE_ICON[n.kind] || '•'),
-    el('div', {}, el('p', {}, link(path, {}, n.text)), el('small', {}, label(n.kind) + ' · ' + when(n.created_at))));
+    el('div', {}, el('p', {}, link(path, {}, prose(n.text))), el('small', {}, label(n.kind) + ' · ' + when(n.created_at))));
 }
-async function showNotifications() {
-  const {notifications} = await call(T.notices, {id: me.member_id, limit: 100});
+// As Spotify's What's New: filter chips over the feed. As Pocket Casts' New Releases: the newest episodes of the shows
+// you follow, each with its art, show, queued marker, date and length.
+const NOTICE_FILTERS = [['all', 'All', null], ['episodes', 'New episodes', 'episode_published'], ['playlists', 'Playlists', 'playlist_edited'], ['billing', 'Billing', 'payment_declined']];
+async function showNotifications(r) {
+  const kind = NOTICE_FILTERS.find(x => x[0] === r?.args?.[0]) || NOTICE_FILTERS[0];
+  const [{notifications}, q, latest] = await Promise.all([call(T.notices, {id: me.member_id, limit: 100}), call(T.upnext, {id: me.member_id}),
+    Promise.all(side.follows.map(f => call(T.episodes, {show_id: f.show_id, limit: 4}).then(x => x.episodes, () => [])))]);
+  const queued = queueIds(q), releases = latest.flat().sort(byTime('published_at')).slice(0, 6);
+  const shown = kind[2] ? notifications.filter(n => n.kind === kind[2]) : notifications;
   paint(el('h2', {class: 'page-title'}, 'Notifications'),
-    el('p', {class: 'muted'}, 'New episodes of shows you follow, changes others make to your playlists, and billing, newest first.'),
-    notifications.length ? el('div', {class: 'card section'}, ...notifications.map(noticeRow)) : empty('No notifications', 'New episodes and playlist changes appear here.', 'notifications'));
+    el('div', {class: 'chips', 'aria-label': 'Notification types'}, ...NOTICE_FILTERS.map(([k, t]) => link(['notifications', k], {'aria-current': k === kind[0] ? 'page' : false, 'data-notice-filter': k}, t))),
+    ['all', 'episodes'].includes(kind[0]) && releases.length ? el('section', {class: 'section', 'data-section': 'new-releases'}, sectionHead('New releases'),
+      el('div', {class: 'queue'}, ...releases.map(e => el('div', {class: 'row qrow release', 'data-episode-id': e.episode_id},
+        cover(e.show_id, e.show_title, 'show'),
+        el('div', {}, el('strong', {}, link(['episode', e.episode_id], {}, e.title)),
+          el('small', {}, queued.includes(e.episode_id) ? el('span', {class: 'queued-mark', 'aria-label': 'In Up Next'}, '▸≡') : null, e.show_title)),
+        el('span', {class: 'q-when'}, when(e.published_at, {time: false, year: false})), el('span', {class: 'q-when'}, mins(e.duration_s)), el('span'))))) : null,
+    el('section', {class: 'section', 'data-section': 'notices'}, sectionHead(kind[0] === 'all' ? 'All notifications' : kind[1]),
+      shown.length ? el('div', {class: 'card'}, ...shown.map(noticeRow)) : empty('Nothing new yet', 'New episodes of the shows you follow, changes others make to your playlists and billing notices appear here.', 'notifications')));
 }
 
 // ---------- Family plan: the plan, members and their filters, invitations; change plan with a preview ----------
@@ -1254,11 +1515,22 @@ async function removeMember(m) {
 const filterSwitch = m => el('button', {type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(m.explicit_filter), 'data-write': '', 'data-action': 'filter', 'data-member': m.member_id,
   onclick: () => write(T.filter, {id: m.member_id, patch: {explicit_filter: !m.explicit_filter}}, {done: 'Explicit content for ' + m.display_name + ': ' + (m.explicit_filter ? 'allowed.' : 'filtered.'),
     context: {owner: 'Only ' + manager().display_name + ', the plan manager, can change filters.'}})}, 'Filter explicit content');
+// People the plan manager can invite, by name. Tidepool has no read of the family's contacts; members.list keeps every
+// invitation with the invitee's name, and former members can be invited back. Active members are left out; someone
+// with an open invitation stays in the list, marked, so that Tidepool's own refusal is shown if they are chosen.
+function invitable(roster) {
+  const people = new Map();
+  for (const i of roster.invitations) people.set(i.person_id, {name: i.display_name, open: i.status === 'open'});
+  for (const m of roster.members.filter(x => x.status !== 'active')) if (!people.has(m.person_id)) people.set(m.person_id, {name: m.display_name, open: false});
+  for (const m of roster.members.filter(x => x.status === 'active')) people.delete(m.person_id);
+  return [...people.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name)).map(([id, p]) => [id, p.name + (p.open ? ' (invitation open)' : '')]);
+}
 async function showFamily() {
-  const devs = await call(T.devices, {id: me.member_id});
+  const [devs, roster] = await Promise.all([call(T.devices, {id: me.member_id}), isManager() && can(T.invite) ? call(T.members) : null]);
   const mgr = isManager(), b = fam.billing, s = fam.plan.scheduled_change, slots = fam.slots;
   const active = fam.members.filter(m => m.status === 'active'), gone = fam.members.filter(m => m.status !== 'active');
-  const box = errorBox(), who = el('input', {name: 'person', placeholder: 'person-…', 'aria-label': 'Person ID'}), kidFilter = el('input', {type: 'checkbox', name: 'explicit_filter'});
+  const people = roster ? invitable(roster) : [];
+  const box = errorBox(), who = select('person', [['', 'Choose a person'], ...people], ''), kidFilter = el('input', {type: 'checkbox', name: 'explicit_filter'});
   const memberRow = m => el('div', {class: 'member', 'data-member-id': m.member_id, 'data-status': m.status, 'data-filter': String(m.explicit_filter)},
     avatar(m, 'big'),
     el('div', {}, el('h4', {}, mgr ? link(['member', m.member_id], {}, m.display_name) : m.display_name, ' ', m.is_you ? el('span', {class: 'tag you'}, 'You') : null, ' ',
@@ -1268,13 +1540,14 @@ async function showFamily() {
     el('div', {class: 'acts'}, mgr && can(T.filter) ? filterSwitch(m) : null,
       mgr && can(T.removeMember) && m.member_id !== fam.manager_member_id ? button('Remove', {class: 'pill danger', 'data-action': 'remove-member'}, () => removeMember(m)) : null));
   const nextLine = b.next_invoice ? 'Next bill ' + money(b.next_invoice.amount_cents) + ' on ' + when(b.next_invoice.period_start, {time: false}) + (b.next_invoice.plan_id !== fam.plan.plan_id ? ' (Tidepool ' + label(b.next_invoice.plan_id) + ')' : '') : '';
-  paint(el('h2', {class: 'page-title'}, 'Tidepool ' + fam.plan.name), readOnlyNote(),
-    el('section', {class: 'card', 'data-plan': fam.plan.plan_id, 'data-billing': b.status},
-      el('div', {class: 'section-head'}, el('h3', {}, fam.family.name), el('span', {class: 'muted'}, money(fam.plan.monthly_price_cents) + ' / month')),
-      el('p', {}, 'Billing period ' + when(b.period_start, {time: false}) + ' – ' + when(b.period_end, {time: false}) + ' · current bill ' + money(b.current_invoice.amount_cents) + ' (' + label(b.current_invoice.status).toLowerCase() + ')'),
-      el('p', {'data-next-bill': b.next_invoice?.amount_cents}, nextLine),
-      el('p', {class: 'muted'}, 'Managed by ' + manager().display_name + (mgr ? ' (you)' : '') + '.'),
-      el('div', {class: 'action-row'}, link(['plan'], {class: 'pill', 'data-action': 'change-plan'}, mgr && can(T.confirmPlan) ? 'Change plan' : 'See plans'))),
+  paint(el('h2', {class: 'page-title'}, 'Family plan'), readOnlyNote(),
+    // As Spotify's account overview: "Your plan" with the plan's name, and the plan change beside it.
+    el('section', {class: 'plan-panel', 'data-plan': fam.plan.plan_id, 'data-billing': b.status},
+      el('div', {class: 'your-plan'}, el('span', {class: 'plan-tag'}, 'Your plan'), el('h3', {}, 'Tidepool ' + fam.plan.name),
+        el('p', {}, el('strong', {}, money(fam.plan.monthly_price_cents) + ' / month'), ' · ' + fam.family.name + ' · managed by ' + manager().display_name + (mgr ? ' (you)' : '')),
+        el('p', {class: 'muted'}, 'Billing period ' + when(b.period_start, {time: false}) + ' – ' + when(b.period_end, {time: false}) + ' · current bill ' + money(b.current_invoice.amount_cents) + ' (' + label(b.current_invoice.status).toLowerCase() + ')'),
+        el('p', {'data-next-bill': b.next_invoice?.amount_cents}, nextLine)),
+      link(['plan'], {class: 'plan-cta', 'data-action': 'change-plan'}, el('span', {class: 'ico', 'aria-hidden': 'true'}, '◇'), mgr && can(T.confirmPlan) ? 'Change plan' : 'See plans')),
     s ? el('div', {class: 'banner warn', 'data-scheduled': s.plan_id}, el('p', {}, el('strong', {}, 'Your plan changes to ' + label(s.plan_id) + ' on ' + when(s.effective_at, {time: false})),
       'Until then you keep ' + fam.plan.name + '. Invitations count against the smaller plan’s ' + plural(slots.limit_after_scheduled_change, 'place') + '.'),
       mgr && can(T.revokePlan) ? button('Keep ' + fam.plan.name, {class: 'pill', 'data-action': 'revoke-change'}, () => write(T.revokePlan, {id: me.member_id}, {done: 'The change to ' + label(s.plan_id) + ' is cancelled. You keep ' + fam.plan.name + '.'})) : null) : null,
@@ -1290,14 +1563,15 @@ async function showFamily() {
     fam.invitations.length ? el('section', {class: 'section', 'data-section': 'invitations'}, sectionHead('Invitations'), el('div', {class: 'card'}, ...fam.invitations.map(i => el('div', {class: 'row', 'data-invitation': i.person_id},
       el('span', {class: 'pos'}, '✉'), el('div', {}, el('strong', {}, i.name || i.display_name || label(String(i.person_id).replace(/^person-/, ''))), el('small', {}, 'Invited ' + when(i.invited_at) + ' · waiting for an answer')), el('span', {class: 'tag'}, label(i.status || 'open')))))) : null,
     mgr && can(T.invite) ? el('section', {class: 'section', 'data-section': 'invite'}, sectionHead('Invite someone'),
-      el('form', {class: 'card', onsubmit: e => {
+      people.length ? el('form', {class: 'card', onsubmit: e => {
         e.preventDefault();
-        const id = who.value.trim();
-        if (!id) { box.textContent = 'Enter the person’s ID from your family’s contacts.'; return; }
-        write(T.invite, {id, ...(kidFilter.checked ? {explicit_filter: true} : {})}, {box, done: 'Invitation sent. It holds one of the ' + slots.limit + ' places until it is answered.'});
-      }}, el('p', {class: 'muted'}, 'Invite a person from your family’s contacts by their ID. An open invitation holds a place until they accept or decline.'),
-      el('div', {class: 'filters'}, field('Person ID', who), el('label', {class: 'check'}, kidFilter, 'Filter explicit content for them'),
-        el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'invite'}, 'Send invitation'))), box)) : null,
+        const id = who.value, name = who.selectedOptions[0]?.textContent.replace(/ \(invitation open\)$/, '');
+        if (!id) { box.textContent = 'Choose who to invite.'; return; }
+        write(T.invite, {id, ...(kidFilter.checked ? {explicit_filter: true} : {})}, {box, done: 'Invitation sent to ' + name + '. It holds one of the ' + slots.limit + ' places until it is answered.'});
+      }}, el('p', {class: 'muted'}, 'Invite someone you have invited before, or a former member. An open invitation holds a place until they accept or decline.'),
+      el('div', {class: 'filters'}, field('Person', who), el('label', {class: 'check'}, kidFilter, 'Filter explicit content for them'),
+        el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'invite'}, 'Send invitation'))), box)
+        : el('p', {class: 'muted card', 'data-no-invitees': ''}, 'There is no one to invite from this account yet. People you have invited before and former members are listed here.')) : null,
     gone.length ? el('details', {class: 'section'}, el('summary', {}, 'Former members (' + gone.length + ')'), el('div', {class: 'card'}, ...gone.map(m => el('div', {class: 'member', 'data-member-id': m.member_id, 'data-status': m.status},
       avatar(m, 'big'), el('div', {}, el('h4', {}, m.display_name), el('small', {}, label(m.status))), el('span'))))) : null,
     el('section', {class: 'section', 'data-section': 'devices'}, sectionHead('Your devices'), el('div', {class: 'card'}, ...devs.devices.map(d => el('div', {class: 'row', 'data-device-id': d.device_id},
@@ -1341,8 +1615,11 @@ async function showPlan(r) {
       const price = prices[q.to_plan_id] ?? planPrice(q), current = q.to_plan_id === fam.plan.plan_id, scheduled = fam.plan.scheduled_change?.plan_id === q.to_plan_id;
       return el('div', {class: 'plan-card', 'data-plan-id': q.to_plan_id, 'data-current': String(current)},
         current ? el('span', {class: 'tag you'}, 'Your plan') : scheduled ? el('span', {class: 'tag'}, 'Starts ' + when(fam.plan.scheduled_change.effective_at, {time: false})) : el('span', {class: 'tag'}, label(q.change)),
-        el('h3', {}, label(q.to_plan_id)), el('div', {class: 'price'}, price != null ? money(price) + ' / month' : ''),
-        el('ul', {}, el('li', {}, q.new_limit === 1 ? '1 account' : 'Up to ' + q.new_limit + ' accounts'), el('li', {}, q.new_limit > 1 ? 'Explicit-content filter for each member' : 'One listener')),
+        el('span', {class: 'brand-line'}, '◐ Tidepool'), el('h3', {}, label(q.to_plan_id)), price != null ? el('div', {class: 'price'}, money(price) + ' / month') : el('div', {class: 'price muted', 'data-price-blocked': q.blocked_by || ''},
+          q.blocked_by === 'too_many_members' ? 'Not available while your family has ' + q.members_counted + ' members' : 'Not available right now'), el('hr'),
+        el('ul', {}, el('li', {}, q.new_limit === 1 ? '1 account' : q.new_limit === 2 ? '2 accounts' : 'Up to ' + q.new_limit + ' accounts, each with its own library and history'),
+          el('li', {}, q.new_limit > 1 ? 'An explicit-content filter for each member, set by the plan manager' : 'An explicit-content filter for your account'),
+          el('li', {}, 'Downloads to listen offline on your phones, tablet and car')),
         q.allowed || !current ? (mgr && !current ? link(['plan', q.to_plan_id], {class: 'pill', 'data-action': 'choose-plan'}, 'Choose ' + label(q.to_plan_id)) : null) : null);
     })),
     !isManager() ? el('p', {class: 'muted section'}, 'Only ' + manager().display_name + ', the plan manager, can change the plan.') : null);
@@ -1397,7 +1674,7 @@ async function refresh({keepStatus = false} = {}) {
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     const f = await call(T.family);
     if (mine !== ticket) return;
-    fam = f; me = f.members.find(m => m.is_you); pageVersion = f.version;
+    fam = f; me = f.members.find(m => m.is_you); pageVersion = f.version; homeZone = zoneFrom(f.billing?.period_start);
     const [p, l, fo] = await Promise.all([call(T.playlists, {id: me.member_id}), call(T.library, {id: me.member_id}), call(T.follows, {id: me.member_id})]);
     if (mine !== ticket) return;
     side = {playlists: p.playlists, library: l.items, follows: fo.follows};

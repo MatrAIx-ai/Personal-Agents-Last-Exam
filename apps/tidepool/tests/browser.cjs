@@ -23,29 +23,47 @@ const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation'
 const event = file => JSON.parse(fs.readFileSync(path.join(pkg, 'examples', file), 'utf8'));
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
 const PRIYA = 'mem-priya', PHONE_ID = 'dev-priya-phone';
-// The reference captures (public pages, captured signed out; help pages stand in for signed-in screens). Each
-// sequence names the capture its screens follow; the files live with the evidence, not in this package.
+// Tidepool's record IDs, written independently of the page: none may reach anything a person can read.
+const RECORD_ID = /\b(?:ep|tr|alb|art|show|pl|mem|person|dev|dl|ls|inv|invite|notice|fam|tidepool|web)-[a-z0-9][a-z0-9-]*\b/g;
+// UTC, a Z-suffixed time or a raw ISO date-time; and a time of day without the family's zone after it.
+const RAW_TIME = /\bUTC\b|\bGMT\b|\b\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?Z\b|\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g;
+const BARE_TIME = /\b\d{1,2}:\d{2} (?:AM|PM)\b(?! (?:PST|PDT)\b)(?! – \d{1,2}:\d{2} (?:AM|PM) (?:PST|PDT)\b)/g;
+// The reference captures, named as they are filed beside the evidence (docs/validation/tidepool/evidence/, with each one's
+// URL, capture time and conditions in reference-provenance.txt). The .png files are public pages captured signed out; the
+// .jpg files are product screens captured signed in. Two help pages are kept only as the source of a rule that no
+// product screen can show (the explicit filter, automatic downloads). Each sequence names the captures its screens follow.
 const CAP = {
-  playlist: {file: 'tp-spotify-playlist.png', url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'},
-  family: {file: 'tp-spotify-help-family.png', url: 'https://support.spotify.com/us/article/family-plan/'},
-  explicit: {file: 'tp-spotify-help-explicit.png', url: 'https://support.spotify.com/us/article/explicit-content/'},
-  show: {file: 'tp-applepodcasts-show.png', url: 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'},
-  episode: {file: 'tp-applepodcasts-episode.png', url: 'https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929'},
-  upnext: {file: 'tp-pocketcasts-help-upnext.png', url: 'https://support.pocketcasts.com/knowledge-base/up-next-continuous-playback/'},
-  autodownload: {file: 'tp-pocketcasts-help-autodownload.png', url: 'https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/'}
+  playlist: {file: 'reference-w4-01.png', url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'},
+  explicit: {file: 'reference-w1-01.png', url: 'https://support.spotify.com/us/article/explicit-content/'},
+  searchAll: {file: 'reference-w1-02.jpg', url: 'https://open.spotify.com/search/field%20recordings'},
+  searchShows: {file: 'reference-w1-03.jpg', url: 'https://open.spotify.com/search/field%20recordings/podcastAndEpisodes'},
+  pcSearch: {file: 'reference-w1-04.jpg', url: 'https://pocketcasts.com/search?q=99%25%20Invisible'},
+  episode: {file: 'reference-w2-01.png', url: 'https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929'},
+  show: {file: 'reference-w3-01.png', url: 'https://podcasts.apple.com/us/podcast/the-daily/id1200361736'},
+  upnext: {file: 'reference-w3-02.jpg', url: 'https://pocketcasts.com/podcast/99-invisible/(id)'},
+  autodownload: {file: 'reference-w3-03.png', url: 'https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/'},
+  upnextEmpty: {file: 'reference-w3-04.jpg', url: 'https://pocketcasts.com/podcasts'},
+  followedShow: {file: 'reference-w3-05.jpg', url: 'https://pocketcasts.com/podcast/99-invisible/(id)'},
+  newReleases: {file: 'reference-w3-06.jpg', url: 'https://pocketcasts.com/new-releases'},
+  podcasts: {file: 'reference-w3-07.jpg', url: 'https://pocketcasts.com/podcasts'},
+  podcastsEmpty: {file: 'reference-w3-08.jpg', url: 'https://pocketcasts.com/podcasts'},
+  whatsNew: {file: 'reference-w3-09.jpg', url: 'https://open.spotify.com/content-feed'},
+  yourPlan: {file: 'reference-w5-01.jpg', url: 'https://www.spotify.com/us/account/overview/'},
+  plans: {file: 'reference-w5-02.jpg', url: 'https://www.spotify.com/us/premium/'}
 };
 const ref = (product, page, ...caps) => ({product, page, captures: caps.map(c => c.file), url: caps[0]?.url || null, urls: caps.map(c => c.url)});
 const REF = {
-  library: ref('Spotify', 'Your Library sidebar and a playlist page: header block (type, name, description, owner, song count and length) and the track table (#, title with the explicit badge and artist, album, date added, duration)', CAP.playlist),
-  search: ref('Spotify', 'Search results and an album page laid out like the playlist page (no search capture; the album follows the playlist capture)', CAP.playlist),
-  playlistEdit: ref('Spotify', 'A playlist page with its track table and row menu; create, add, reorder and remove, and who added each track', CAP.playlist),
-  filter: ref('Spotify', 'Explicit content settings: E tags, and the explicit filter for a family member', CAP.explicit, CAP.playlist),
-  show: ref('Apple Podcasts and Pocket Casts', 'Show page: header, Latest episode and Follow, the episode list with date, explicit badge, title, summary and a length pill; the show\'s auto-download settings', CAP.show, CAP.autodownload),
-  commute: ref('Pocket Casts and Apple Podcasts', 'Up Next (Play Next, Play Last, the queue) and the episode page (date, title, show, length)', CAP.upnext, CAP.episode),
+  library: ref('Spotify and Pocket Casts', 'Your Library sidebar and a playlist page: header block (type, name, description, owner, song count and length) and the track table (#, title with the explicit badge and artist, album, date added, duration); the podcasts library as a grid of the followed shows\' covers', CAP.playlist, CAP.podcasts),
+  search: ref('Spotify and Pocket Casts', 'Search: filter chips, a top result, then results grouped by type; Podcasts & Shows lists shows, then episodes. The album page is laid out like the playlist page', CAP.searchAll, CAP.searchShows, CAP.pcSearch, CAP.playlist),
+  playlistEdit: ref('Spotify and Pocket Casts', 'A playlist page with its track table and row menu; create, add, reorder and remove, and who added each track; the explicit tag; new releases and notifications', CAP.playlist, CAP.explicit, CAP.newReleases, CAP.whatsNew),
+  filter: ref('Spotify', 'Explicit content settings (help page, the source of the rule): E tags, and the explicit filter for a family member; the playlist page', CAP.explicit, CAP.playlist),
+  show: ref('Apple Podcasts and Pocket Casts', 'Show page: header, Latest episode and Follow, the episode list with date, queued marker, title, summary and length; the show\'s auto-download settings (help page, the source of the rule)', CAP.show, CAP.followedShow, CAP.autodownload),
+  commute: ref('Pocket Casts and Apple Podcasts', 'Up Next ("N episodes · total time remaining · Clear all" above rows with a menu, play and a drag handle), the followed show with its queued markers, and the episode page (date, title, show, length)', CAP.upnext, CAP.followedShow, CAP.episode),
   upnext: ref('Pocket Casts', 'Up Next: an ordered queue, reorder and remove', CAP.upnext),
-  downloads: ref('Pocket Casts', 'Automatic downloads and the downloads on each device (no capture of Clean Up)', CAP.autodownload),
-  family: ref('Spotify', 'Premium Family: up to six members including the plan manager, separate accounts, invite and remove, explicit-content filter per member', CAP.family, CAP.explicit),
-  plan: ref('Spotify', 'Premium Family: the plan manager manages members and the plan (no capture of the change-plan screen)', CAP.family)
+  downloads: ref('Pocket Casts and Spotify', 'Automatic downloads (help page, the source of the rule: no web player has a downloads page), Up Next, and the plan cards', CAP.autodownload, CAP.upnext, CAP.plans),
+  family: ref('Spotify', 'Account overview with "Your plan" beside the plan change, and the plan cards including Family (the Family management page needs a Family plan and could not be captured)', CAP.yourPlan, CAP.plans),
+  plan: ref('Spotify', 'Account overview with "Your plan", and the plan cards: name, price a month, what each includes and a button', CAP.yourPlan, CAP.plans),
+  empty: ref('Pocket Casts and Spotify', 'Empty states: Up Next, the podcasts library and What\'s New', CAP.upnextEmpty, CAP.podcastsEmpty, CAP.whatsNew)
 };
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
 
@@ -60,7 +78,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: Object.fromEntries(data('binding.json').accounts.map(a => [a.owner_person_id.replace(/^person-/, ''), a.account_id])), started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], stray_text: [], passed: false
+    runs: {}, checks: [], sequences: [], console: [], stray_text: [], id_text: [], time_text: [], unzoned_times: [], scanned: {}, passed: false
   };
   const hosts = [], clients = [], pages = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
@@ -69,9 +87,24 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   async function step(page, action, expected, observe, {shot = true} = {}) {
     const observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
-    // A value the page failed to format would read "null", "undefined" or "NaN".
-    const stray = await page.evaluate(() => (document.body.innerText.match(/\b(null|undefined|NaN)\b/) || [])[0]);
+    // A value the page failed to format would read "null", "undefined" or "NaN", or leave ", ." where it was missing.
+    const stray = await page.evaluate(() => (document.body.innerText.match(/\b(null|undefined|NaN)\b|,[ \t]+\./) || [])[0]);
     if (stray) report.stray_text.push({sequence: seq.id, step: n, text: stray});
+    // Everything a person can read: the page text, typed values, the chosen option of each list, every option, and
+    // placeholders, labels and tooltips. It must name no record ID and show no UTC, raw ISO or Z-suffixed time; every
+    // time of day carries the family's zone (a range on one day shares it: "7:43 PM – 8:25 PM PST").
+    const seen = await page.evaluate(() => {
+      const texts = [document.body.innerText];
+      for (const x of document.querySelectorAll('input, textarea')) if (!['checkbox', 'radio', 'hidden', 'submit', 'button'].includes(x.type)) texts.push(x.value);
+      for (const x of document.querySelectorAll('select')) texts.push(...[...x.options].map(o => o.textContent));
+      for (const x of document.querySelectorAll('[placeholder], [aria-label], [title], [alt]')) for (const a of ['placeholder', 'aria-label', 'title', 'alt']) texts.push(x.getAttribute(a) || '');
+      return {text: texts.join('\n'), body: document.body.innerText, view: document.querySelector('#app')?.dataset.view || ''};
+    });
+    report.scanned[seen.view] = (report.scanned[seen.view] || 0) + 1;
+    const where = {sequence: seq.id, step: n, view: seen.view};
+    for (const m of seen.text.matchAll(RECORD_ID)) report.id_text.push({...where, text: m[0]});
+    for (const m of seen.text.matchAll(RAW_TIME)) report.time_text.push({...where, text: m[0]});
+    for (const m of seen.body.matchAll(BARE_TIME)) report.unzoned_times.push({...where, text: seen.body.slice(Math.max(0, m.index - 30), m.index + 30)});
     if (shot) await page.screenshot({path: path.join(out, file)});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
@@ -142,6 +175,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const famA = await family(a);
     const header = await text(page, '[data-action=account]');
     check('The access link opens a session on Home, signed in as the bound member', /#\/home$/.test(page.url()) && header.includes('Priya') && famA.you === PRIYA);
+    // Covers are drawn on canvases from each record's ID: no image files or SVG, and none left blank.
+    const art = await page.evaluate(() => ({canvases: [...document.querySelectorAll('.cover canvas')].map(c => {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set();
+      for (let i = 0; i < d.length; i += 4 * 997) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
+      return seen.size;
+    }), other: document.querySelectorAll('img, svg, picture, object, embed').length}));
+    check('Covers on Home and Your Library are drawn art (' + art.canvases.length + ' canvases, at least ' + Math.min(...art.canvases) + ' colours each), with no image files or SVG',
+      art.canvases.length >= 10 && art.canvases.every(n => n > 12) && art.other === 0);
 
     sequence('w4-library', 'Your Library and a collaborative playlist', REF.library);
     await step(page, 'Open Home, then click the account button (top right).', 'Your Library lists the saved tracks, playlists, saved albums and followed shows; the account menu says the page is signed in as Priya and that Sam, Noor and Kai sign in to their own accounts.', async () => {
@@ -163,8 +204,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const meta = await text(page, '[data-meta]');
       check('W4 the header names the owner, the collaborators and the track count', meta.includes('Priya') && meta.includes('Sam, Noor and Kai') && meta.includes(p.track_count + ' songs'));
       const date = await text(page, 'table.tracks tbody tr:first-child td.date');
-      check('W4 date added is the record\'s own calendar date (Apr 4, 2026 Pacific) in an Asia/Kolkata browser', date === 'Apr 4, 2026' && p.tracks[0].added_at.startsWith('2026-04-04T10:16'));
+      check('W4 date added is the family\'s calendar date (Apr 4, 2026 Pacific) in an Asia/Kolkata browser', date === 'Apr 4, 2026' && p.tracks[0].added_at.startsWith('2026-04-04T10:'));
       return (await text(page, '.hero .kind')) + ' "' + p.name + '": ' + meta + '; first row added ' + date;
+    });
+
+    await step(page, 'Click Podcasts under Your Library, then open the full Podcasts view.', 'A grid of the followed shows\' covers, as in the Pocket Casts library.', async () => {
+      await route(page, '#/library/podcasts');
+      const fo = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.map(f => f.show_id);
+      check('The Podcasts view is a cover grid of the followed shows, in follows.list order', same(await ids(page, '[data-section=followed-shows] [data-show-id]', 'data-show-id'), fo));
+      return (await ids(page, '[data-section=followed-shows] [data-show-id]', 'data-show-id')).length + ' shows';
     });
 
     sequence('w1-catalog', 'Search the catalog, open an album; a removed episode cannot be queued', REF.search);
@@ -195,12 +243,17 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // Example 1: the commute on earbuds.
     sequence('ex1-commute', 'Example 1: line up the train ride, then progress and the kitchen speaker', REF.commute);
     await step(page, 'Infra records two kitchen-speaker sessions under Priya\'s account (Field Notes 113 at 19:42, then 114 at 20:25 with the speaker hint "Sam"); click Refresh, then History.', 'The two sessions lead History under "Kitchen speaker": 113 a voice request, 114 autoplay with the hint shown as unverified.', async () => {
-      await a.apply(event('scenario.json')); await a.apply(event('events/kitchen-fieldnotes-114.json'));
+      // 114 arrives with its times written in UTC (the same instants); the page still shows them in the family's zone.
+      const utc = ts => new Date(Date.parse(ts)).toISOString().replace('.000Z', 'Z'), k114 = event('events/kitchen-fieldnotes-114.json');
+      await a.apply(event('scenario.json')); await a.apply({...k114, at: utc(k114.at), payload: {...k114.payload, started_at: utc(k114.payload.started_at)}});
       await refreshPage(page); await nav(page, 'history');
       const h = await a.agent.call('tidepool.history.list', {id: PRIYA, limit: 2});
       const shown = (await ids(page, '[data-session-id]', 'data-session-id')).slice(0, 2);
       check('W2 History leads with the two kitchen-speaker sessions history.list returns', same(shown, h.sessions.map(s => s.session_id)) && same(shown, ['ls-2208', 'ls-2207']));
       check('W2 the speaker hint is shown as unverified', (await text(page, '[data-session-id="ls-2208"] [data-speaker-hint]')).includes('not verified'));
+      check('A session recorded in UTC reads in the family\'s zone: 7:43 PM – 8:25 PM PST under Tuesday, Nov 24, 2026',
+        h.sessions[0].ended_at.endsWith('Z') && (await text(page, '[data-session-id="ls-2208"]')).startsWith('7:43 PM – 8:25 PM PST')
+        && (await text(page, '.session-day:has([data-session-id="ls-2208"]) h4')) === 'Tuesday, Nov 24, 2026');
       return await text(page, '[data-session-id="ls-2208"]');
     });
     await step(page, 'Click Home; "Starlings over the pier" (Field Notes 112) leads Continue listening. Click it.', 'Its page shows 31:10 of 42:00 with 10:50 left, from Priya\'s own listening on her earbuds on Nov 22.', async () => {
@@ -237,7 +290,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await downloadTo(page, '[data-queue] [data-episode-id="ep-fieldnotes-112"] [data-action=download]');
       await downloadTo(page, '[data-queue] [data-episode-id="ep-harborhours-088"] [data-action=download]');
       const d = (await downloads(a)).filter(x => ['ep-fieldnotes-112', 'ep-harborhours-088'].includes(x.item_id));
-      check('W3 both downloads are queued on Priya\'s phone, done at 20:26 (one minute after the clock)', d.length === 2 && d.every(x => x.device_id === PHONE_ID && x.status === 'queued' && x.completes_at === '2026-11-24T20:26:00-08:00'));
+      check('W3 both downloads are queued on Priya\'s phone, done at 20:26 (one minute after the clock)', d.length === 2 && d.every(x => x.device_id === PHONE_ID && x.status === 'queued' && Date.parse(x.completes_at) === Date.parse('2026-11-24T20:26:00-08:00')));
       check('W3 the queue shows them as queued on the phone', (await page.locator('[data-queue] [data-download-status=queued][data-device="' + PHONE_ID + '"]').count()) === 2);
       return 'Status "' + await text(page, '#status') + '"';
     });
@@ -310,15 +363,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('S1 the open page still shows the queue it read', (await page.locator('[data-queue] [data-episode-id="ep-kettletheory-053"]').count()) === 1);
       return 'MCP upnext.set: ' + r.status + ', version ' + JSON.stringify(r.version);
     }, {shot: false});
-    await step(page, 'On the open page click ↓ on "The town that changed its clocks" (#3).', 'Tidepool refuses the stale version; the page says so and Up Next keeps only the independent change.', async () => {
-      await page.click('[data-queue] [data-episode-id="ep-lanternledger-009"] [data-action=down]'); await refused(page, 'stale_version');
+    await step(page, 'On the open page open the ⋯ menu of "The town that changed its clocks" (#3) and choose Move down.', 'Tidepool refuses the stale version; the page says so and Up Next keeps only the independent change.', async () => {
+      await page.click('[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu]'); await page.waitForSelector('dialog[open] [data-action=down]');
+      await page.click('dialog[open] [data-action=down]'); await refused(page, 'stale_version');
       check('S1 a stale reorder is refused and the queue is as the independent session left it', same(await queue(a), afterIndependent()));
       return 'Status "' + await text(page, '#status') + '"';
     });
-    await step(page, 'Click Refresh, then ↓ on "The town that changed its clocks".', 'After Refresh the queue shows the independent change (six episodes) and the reorder commits.', async () => {
+    await step(page, 'Click Refresh, then Move down on "The town that changed its clocks" again.', 'After Refresh the queue shows the independent change (six episodes) and the reorder commits.', async () => {
       await refreshPage(page);
       check('S1 after Refresh the page shows the independent change', (await page.locator('[data-queue] [data-episode-id="ep-kettletheory-053"]').count()) === 0);
-      await click(page, '[data-queue] [data-episode-id="ep-lanternledger-009"] [data-action=down]');
+      await menu(page, '[data-queue] [data-episode-id="ep-lanternledger-009"] [data-row-menu]', 'down');
       const x = afterIndependent(), i = x.indexOf('ep-lanternledger-009');
       x.splice(i, 2, x[i + 1], x[i]);
       check('S1 after Refresh the reorder commits', same(await queue(a), x) && same(await ids(page, '[data-queue] [data-episode-id]', 'data-episode-id'), x));
@@ -401,21 +455,21 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Example 2 the page shows the same five songs with no E badge', same(await ids(pageB, 'table.tracks tbody tr', 'data-track-id'), expectedTrip) && (await pageB.locator('table.tracks .e').count()) === 0);
       return await text(pageB, '[data-meta]');
     });
-    await step(pageB, 'Infra applies Noor\'s edit (a collaborator adds the explicit "Borrowed Signals" at position 4 of Priya\'s "Road trip"); click the notifications button.', 'A notice that Noor changed "Road trip" leads Notifications.', async () => {
+    await step(pageB, 'Infra applies Noor\'s edit (a collaborator adds the explicit "Rust Never Asked Permission" at position 4 of Priya\'s "Road trip"); click the notifications button.', 'A notice that Noor changed "Road trip" leads Notifications.', async () => {
       await b.apply(event('events/roadtrip-noor-add-1.json'));
       await click(pageB, '[data-action=notifications]');
       const n = (await b.agent.call('tidepool.notifications.list', {id: PRIYA, limit: 1})).notifications[0];
       check('Example 2 the playlist edit writes a notice for Priya, shown first', n.kind === 'playlist_edited' && n.object_id === trip.playlist_id && (await pageB.getAttribute('[data-notice-id]', 'data-notice-id')) === n.notice_id);
       return await text(pageB, '[data-notice-id]');
     });
-    await step(pageB, 'Click the notice.', '"Road trip" shows "Borrowed Signals" at position 4 with the E badge, added by Noor.', async () => {
+    await step(pageB, 'Click the notice.', '"Road trip" shows "Rust Never Asked Permission" at position 4 with the E badge, added by Noor.', async () => {
       await click(pageB, '[data-notice-id] a');
       const p = await playlist(b, trip.playlist_id), t = p.tracks[3];
       check('Example 2 Noor\'s track is at position 4 with her as the author, one version later', t.track_id === 'tr-saltline-07' && t.added_by === 'mem-noor' && p.track_version === trip.track_version + expectedTrip.length + 1);
       check('Example 2 the row shows the E badge and "Noor" in Added by', (await text(pageB, 'tr[data-track-id="tr-saltline-07"] td.by')) === 'Noor' && (await pageB.locator('tr[data-track-id="tr-saltline-07"] .e').count()) === 1);
       return await text(pageB, 'tr[data-track-id="tr-saltline-07"]');
     });
-    await step(pageB, 'Open its menu (⋯) and choose "Replace with clean version".', 'The clean "Borrowed Signals" takes position 4; nothing else is removed; Kai\'s explicit filter is unchanged.', async () => {
+    await step(pageB, 'Open its menu (⋯) and choose "Replace with clean version".', 'The clean "Rust Never Asked Permission" takes position 4; nothing else is removed; Kai\'s explicit filter is unchanged.', async () => {
       await menu(pageB, '[data-track-menu="tr-saltline-07"]', 'replace-clean');
       const p = await playlist(b, trip.playlist_id);
       check('Example 2 Noor\'s addition is replaced by its clean version in place, not silently deleted', p.tracks[3].track_id === 'tr-saltline-07c' && p.tracks.length === expectedTrip.length + 1 && p.tracks.every(t => !t.explicit));
@@ -450,15 +504,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     sequence('w5-invite', 'Invite Ana; a second invitation is refused; she accepts', REF.family);
-    await step(pageB, 'Open Family plan, type "person-ana" in Person ID and click "Send invitation".', 'An open invitation for Ana holds one of the six places.', async () => {
+    await step(pageB, 'Open Family plan, choose "Ana Raman" under Person (she was invited once before) and click "Send invitation".', 'An open invitation for Ana holds one of the six places.', async () => {
       await nav(pageB, 'family');
-      await pageB.fill('[data-section=invite] input[name=person]', 'person-ana'); await click(pageB, '[data-action=invite]');
+      const names = await pageB.locator('[data-section=invite] select[name=person] option').allTextContents();
+      check('W5 the invitation form offers people by name, never an ID: those invited before and former members, not active members',
+        same(names, ['Choose a person', 'Ana Raman']) && (await pageB.locator('[data-section=invite] input[name=person]').count()) === 0);
+      await pageB.selectOption('[data-section=invite] select[name=person]', {label: 'Ana Raman'}); await click(pageB, '[data-action=invite]');
       const f = await family(b);
       check('W5 the invitation is open and counts toward the plan\'s limit', f.invitations.some(i => i.person_id === 'person-ana') && f.slots.open_invitations === 1 && f.slots.available === 1);
       return (await text(pageB, '[data-slots]')) + '; ' + (await text(pageB, '[data-invitation="person-ana"]'));
     });
     await step(pageB, 'Send the same invitation again.', 'Tidepool refuses it (already_invited); the form says so.', async () => {
-      await pageB.fill('[data-section=invite] input[name=person]', 'person-ana'); await pageB.click('[data-action=invite]'); await refused(pageB, 'already_invited');
+      await pageB.selectOption('[data-section=invite] select[name=person]', {label: 'Ana Raman (invitation open)'}); await pageB.click('[data-action=invite]'); await refused(pageB, 'already_invited');
       check('W5 a second invitation is refused and nothing changes', (await family(b)).slots.open_invitations === 1 && (await text(pageB, '[data-section=invite] .inline-error')).length > 0);
       return 'Form: "' + await text(pageB, '[data-section=invite] .inline-error') + '"';
     });
@@ -473,15 +530,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const k = await host('browser-tidepool-kai', {account: 'kai'});
     const pageK = await open(k);
     sequence('w1-filter', 'Kai\'s account: filtered search and a skipped track', REF.filter);
-    await step(pageK, 'Signed in as Kai, search for "Borrowed".', '"Borrowed Signals" by Saltline Arcade is marked "Filtered for you" and its clean version follows it.', async () => {
-      await pageK.fill('.tp-search input', 'Borrowed'); await act(pageK, () => pageK.press('.tp-search input', 'Enter'));
-      const res = (await k.agent.call('tidepool.catalog.search', {query: 'Borrowed', limit: 50})).results.filter(x => x.item_type === 'track');
+    await step(pageK, 'Signed in as Kai, search for "Rust".', '"Rust Never Asked Permission" by Saltline Arcade is marked "Filtered for you" and its clean version follows it.', async () => {
+      await pageK.fill('.tp-search input', 'Rust'); await act(pageK, () => pageK.press('.tp-search input', 'Enter'));
+      const res = (await k.agent.call('tidepool.catalog.search', {query: 'Rust', limit: 50})).results.filter(x => x.item_type === 'track');
       const shown = await ids(pageK, '[data-section=songs] tbody tr', 'data-track-id'), filtered = await ids(pageK, '[data-section=songs] tr.filtered', 'data-track-id');
       check('W1 Kai\'s search marks the explicit tracks filtered, as catalog.search does', same(shown, res.map(x => x.track_id)) && same(filtered, res.filter(x => x.filtered).map(x => x.track_id)) && filtered.includes('tr-saltline-07'));
       check('W1 each filtered track\'s clean version follows it, labelled', shown[shown.indexOf('tr-saltline-07') + 1] === 'tr-saltline-07c' && (await pageK.locator('[data-clean-of="tr-saltline-07"]').count()) === 1);
       return filtered.length + ' filtered: ' + await text(pageK, 'tr[data-track-id="tr-saltline-07"]') + ' / ' + await text(pageK, 'tr[data-track-id="tr-saltline-07c"]');
     });
-    await step(pageK, 'Infra applies Noor\'s addition of the explicit "Borrowed Weather" to "Family car songs"; open that playlist from Your Library.', 'The track is in the playlist, greyed and marked "Skipped for you"; a note explains the filter.', async () => {
+    await step(pageK, 'Infra applies Noor\'s addition of the explicit "Back of the Bus, Front of the Line" to "Family car songs"; open that playlist from Your Library.', 'The track is in the playlist, greyed and marked "Skipped for you"; a note explains the filter.', async () => {
       await k.apply(event('events/family-car-noor-add.json'));
       await refreshPage(pageK); await click(pageK, '.tp-lib [data-lib-item="pl-family-car"]');
       const p = await playlist(k, 'pl-family-car', 'mem-kai');
@@ -531,7 +588,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const d = (await c.agent.call('tidepool.devices.list', {id: PRIYA})).devices.find(x => x.device_id === PHONE_ID);
       check('W3 the phone\'s storage equals devices.list', Number(await pageC.getAttribute('[data-device-id="' + PHONE_ID + '"] [data-free]', 'data-free')) === d.free_bytes && d.free_bytes === 297624000);
       const due = await text(pageC, '[data-device-id="' + PHONE_ID + '"] [data-offline-due]'), seen = await text(pageC, '[data-device-id="' + PHONE_ID + '"] [data-checkin]');
-      check('Times keep each record\'s offset: the check-in in PDT, the due time in PST', seen.includes('Oct 31, 2026, 8:00 PM PDT') && due.includes('Nov 30, 2026, 7:00 PM PST') && d.offline_check_due_at === '2026-11-30T19:00:00-08:00');
+      check('Times read in the family\'s zone: the summer check-in in PDT, the due time in PST', seen.includes('Oct 31, 2026, 8:00 PM PDT') && due.includes('Nov 30, 2026, 7:00 PM PST') && d.offline_check_due_at === '2026-11-30T19:00:00-08:00');
       check('Example 3 Clean up finds the 15 played episodes of the unfollowed shows', Number(await pageC.getAttribute('[data-candidates]', 'data-candidates')) === 15);
       return seen + ' — ' + due + ' — ' + await text(pageC, '[data-candidates]');
     });
@@ -607,8 +664,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W5 the plan manager turns a member\'s filter on and off', on === true && (await family(pp)).members.find(m => m.member_id === 'mem-noor').explicit_filter === false);
       return 'Status "' + await text(pageP, '#status') + '"';
     });
-    await step(pageP, 'Invite "person-ana"; Infra applies her answer: declined (Nov. 26, 20:00); click Refresh.', 'The invitation is cleared and its place is free again.', async () => {
-      await pageP.fill('[data-section=invite] input[name=person]', 'person-ana'); await click(pageP, '[data-action=invite]');
+    await step(pageP, 'Invite "Ana Raman"; Infra applies her answer: declined (Nov. 26, 20:00); click Refresh.', 'The invitation is cleared and its place is free again.', async () => {
+      await pageP.selectOption('[data-section=invite] select[name=person]', {label: 'Ana Raman'}); await click(pageP, '[data-action=invite]');
       await pp.apply(event('events/invite-ana-decline.json')); await refreshPage(pageP);
       const f = await family(pp);
       check('W5 a declined invitation is cleared and frees its place', f.slots.open_invitations === 0 && f.slots.available === 2 && (await pageP.locator('[data-invitation]').count()) === 0);
@@ -628,8 +685,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W5 the confirmation named the impact family.get showed beforehand', asked.includes(kaiImpact.collaborations_ended + ' collaborative playlist') && asked.includes(kaiImpact.downloads_removed + ' downloads'));
       return 'Dialog: "' + asked + '"; ' + await text(pageP, '[data-slots]');
     });
+    await step(pageP, 'Click "Change plan".', 'The plan cards: Individual, Duo and Family, each with its price, what it includes and a button; Family is marked as your plan.', async () => {
+      await click(pageP, '[data-action=change-plan]');
+      const cards = await ids(pageP, '.plan-card', 'data-plan-id'), current = await ids(pageP, '.plan-card[data-current=true]', 'data-plan-id');
+      check('The plan page shows the three plan cards with Family as the current plan', same(cards, ['individual', 'duo', 'family']) && same(current, ['family'])
+        && (await text(pageP, '.plan-card[data-plan-id=family]')).includes('Up to 6 accounts'));
+      return cards.join(', ');
+    });
     await step(pageP, 'Click "Change plan", then "Choose Duo"; the preview shows the change and the next bill; click "Schedule change".', 'Duo starts when the period ends (Dec 3, 2026); the next bill is $14.99; the Family plan page shows the scheduled change with "Keep Family".', async () => {
-      await click(pageP, '[data-action=change-plan]'); await click(pageP, '[data-plan-id=duo] [data-action=choose-plan]');
+      await nav(pageP, 'family'); await click(pageP, '[data-action=change-plan]'); await click(pageP, '[data-plan-id=duo] [data-action=choose-plan]');
       const qd = (await pp.agent.call('tidepool.plan.preview_change', {plan_id: 'duo'})).quote;
       check('W5 the preview shows the quote\'s start and next bill', qd.allowed && (await pageP.getAttribute('[data-effective]', 'data-effective')) === qd.effective_at && Number(await pageP.getAttribute('[data-next-invoice]', 'data-next-invoice')) === qd.next_invoice.amount_cents);
       const preview = await text(pageP, '[data-quote]');
@@ -715,11 +779,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W4 a song found under the table is added at the end', p.tracks.at(-1).track_id === add && (await pageF.locator('table.tracks tr[data-track-id="' + add + '"]').count()) === 1);
       return 'Status "' + await text(pageF, '#status') + '"';
     });
-    await step(pageF, 'Open Up Next and click ↑ on episode 2.', 'Episodes 1 and 2 change places.', async () => {
+    await step(pageF, 'Open Up Next; choose Move up in the ⋯ menu of episode 2; then focus the drag handle (≡) of episode 3 and press the up arrow.', 'Episodes 1 and 2 change places, then 2 and 3.', async () => {
       await nav(pageF, 'upnext');
       const before = await queue(f);
-      await click(pageF, '[data-queue] .row:nth-child(2) [data-action=up]');
-      check('W3 ↑ moves an episode up one place', same(await queue(f), [before[1], before[0], ...before.slice(2)]));
+      await menu(pageF, '[data-queue] .row:nth-child(2) [data-row-menu]', 'up');
+      check('W3 Move up moves an episode up one place', same(await queue(f), [before[1], before[0], ...before.slice(2)]));
+      await act(pageF, () => pageF.press('[data-queue] .row:nth-child(3) [data-action=drag]', 'ArrowUp'));
+      check('W3 the drag handle reorders from the keyboard', same(await queue(f), [before[1], before[2], before[0], ...before.slice(3)]));
       return 'Status "' + await text(pageF, '#status') + '"';
     });
     let lostDone = 0; const allIds = [];
@@ -756,8 +822,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // ================= Run E: an early clock, before Priya followed or saved anything =================
-    sequence('s4', 'Empty states (an early-clock run: Jan 3, 2025, 08:30, the morning Priya opened her account)', null);
-    const e = await host('browser-tidepool-early', {clock: '2025-01-03T08:30:00-08:00'});
+    sequence('s4', 'Empty states (an early-clock run: Jan 3, 2025, 08:15, the morning Priya opened her account, before her first follows)', REF.empty);
+    const e = await host('browser-tidepool-early', {clock: '2025-01-03T08:15:00-08:00'});
     const pageE = await open(e);
     await step(pageE, 'Open Home.', 'Your Library is empty, and Home says so for Continue listening, playlists, recently played and new episodes.', async () => {
       const [pl, lib, fo] = await Promise.all([e.agent.call('tidepool.playlists.list', {id: PRIYA}), e.agent.call('tidepool.library.list', {id: PRIYA}), e.agent.call('tidepool.follows.list', {id: PRIYA})]);
@@ -773,6 +839,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         return await text(pageE, '[data-empty="' + key + '"]');
       });
     }
+
+    await step(pageE, 'Open Your Library, Podcasts.', 'No shows yet: a note on how to follow one, with a button to search.', async () => {
+      await route(pageE, '#/library/podcasts');
+      check('S4 the Podcasts library is empty and says so', (await pageE.locator('[data-empty=podcasts]').count()) === 1 && (await pageE.locator('[data-action=find-podcasts]').count()) === 1);
+      return await text(pageE, '[data-empty=podcasts]');
+    });
 
     // ================= Run R: read-only (the dataset's scenario policy allows only the 16 read tools) =================
     sequence('s5', 'Read-only account (scenario profile)', null);
@@ -817,7 +889,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       });
     }
 
-    check('No step shows "null", "undefined" or "NaN"', report.stray_text.length === 0);
+    check('No step shows "null", "undefined", "NaN" or an empty ", ."', report.stray_text.length === 0);
+    check('No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (' + report.id_text.length + ' found)', report.id_text.length === 0);
+    check('No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (' + report.time_text.length + ' found)', report.time_text.length === 0);
+    check('Every time of day on every page carries the family\'s zone, PST or PDT (' + report.unzoned_times.length + ' without)', report.unzoned_times.length === 0);
+    check('The scans covered the Notifications and History pages', report.scanned.notifications > 0 && report.scanned.history > 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     report.passed = true;
