@@ -5,6 +5,7 @@
 const c = require('./common.cjs');
 const {quietAt} = require('./attention.cjs');
 const {pushSender} = require('./model.cjs');
+const words = require('./words.cjs');
 
 function feedItem(ctx, data, id, fields) {
   const quiet = quietAt(data.device, ctx.virtual_now);
@@ -23,7 +24,7 @@ function fire(ctx, data, event) {
     return data;
   }
   if (r.status !== 'scheduled') c.fail('already_fired', 'This reminder has already fired.');
-  if (c.ms(ctx.virtual_now) < c.ms(r.fire_at)) c.fail('not_due', 'The reminder is not due until ' + r.fire_at + '.');
+  if (c.ms(ctx.virtual_now) < c.ms(r.fire_at)) c.fail('not_due', 'The reminder is not due until ' + words.when(r.fire_at) + '.');
   const item = feedItem(ctx, data, c.nextId(data, 'feed'), {source:{kind:'reminder', reminder_id:r.id}, title:r.title,
     body:r.body, actionable:r.actionable, deep_link:null, sent_at:r.fire_at});
   r.status = item.delivery;

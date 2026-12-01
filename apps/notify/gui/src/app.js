@@ -100,8 +100,7 @@ Object.assign(config,{
   r.fired_at?metadata('Reached the phone',time(r.fired_at)+(r.status==='silenced'?' (silently)':'')):null,
   r.anchor?metadata('Calendar event',r.anchor.minutes_before+' min before '+time(r.anchor.event_start)):null),
  field:name=>name==='patch.fire_at'?{help:'Leave empty to keep the current time. A new time replaces any Calendar anchor.'}:
-  name.endsWith('calendar_account_id')?{help:'Optional. To be reminded before a Calendar event instead of at a fixed time, leave "Remind at" empty and fill in the four Calendar fields.',placeholder:'As shown in Calendar'}:
-  name.endsWith('calendar_event_id')?{placeholder:'The event ID from Calendar'}:{},
+  {},
  emptyView:ui=>{
   if(ui.section==='feed'){
    const feed=ui.aux.feed||[],unread=feed.filter(f=>f.read_at===null).length,quiet=feed.filter(f=>f.delivery==='silenced').length;
@@ -114,7 +113,8 @@ Object.assign(config,{
 });
 // Notify's own styles. The Host serves only index.html and this file under a style-src 'self' policy,
 // so they are added as a constructed stylesheet rather than an inline <style> element.
-const css=`/* Notify: a scheduled reminder list and a lock-screen notification stack. */
+const css=`
+body[data-app=notify] label.field[hidden]{display:none}/* Notify: a scheduled reminder list and a lock-screen notification stack. */
 body[data-app=notify]{--accent:#2f6fd6;--soft:#eef4fe}
 body[data-app=notify] .workspace{grid-template-columns:minmax(320px,40%) minmax(0,1fr)}
 body[data-app=notify] .brand h1{font-size:19px;white-space:nowrap;overflow-wrap:normal}
@@ -172,6 +172,9 @@ if(typeof document!=='undefined')new MutationObserver(()=>{
  // A new reminder has nothing to leave unchanged: its empty choice is simply No (the tool's default).
  const flag=d.dataset.operation==='notify.reminder.create'&&d.querySelector('select[data-field=actionable]');
  if(flag&&flag.options[0]?.value===''&&flag.options[0].text!=='No'){flag.options[0].text='No';flag.querySelector('option[value=false]')?.remove();}
+ // Anchoring to a Calendar event needs the event's IDs, which a person does not see; the assistant
+ // sets anchored reminders over MCP. The page's forms take a time, so the four Calendar fields are hidden.
+ for(const k of ['calendar_account_id','calendar_event_id','event_start','minutes_before']){const i=d.querySelector('[data-field$="'+k+'"]');const l=i&&i.closest('label');if(l&&!l.hidden)l.hidden=true;}
  // A refused write shows its reason at the end of a long form; bring it into view.
  const err=d.querySelector('.form-error');
  if(err&&err.textContent&&err.dataset.shown!==err.textContent){err.dataset.shown=err.textContent;err.scrollIntoView({block:'nearest'});}

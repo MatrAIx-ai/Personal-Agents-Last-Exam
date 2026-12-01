@@ -49,9 +49,13 @@ All writes use the run's virtual time, `expected_version` and `request_id`. Ever
 - **Messaging**: receive-only on `channel.push`. `examples/workflows/calendar-reminder/` publishes from a send-only travel fixture through the real router and checks delivery, deduplication, an unknown recipient and an unbound sender.
 - No `required_apps`. The package runs on the shared runtime alone.
 
+## Evaluation dataset (2025-2026)
+
+[`data/`](data/README.md) holds the delivered evaluation data for 2025-01-01 to 2026-12-31: six phones under `data/corpus/`, each loadable with `env.load_seed`, with a `pale.dataset.v1` descriptor and per-record provenance. Every month of the window has records and 712 of its 730 days have at least one. The generator, the public pages it uses (IRS due dates, NIST daylight-saving rules, OPM holidays, Apple's Focus schedules) and the scripts that load every seed through Core and count its dates are in [`examples/workflows/calendar-reminder/dataset/`](../../examples/workflows/calendar-reminder/dataset/README.md); the report is [`docs/validation/notify-dataset-coverage.md`](../../docs/validation/notify-dataset-coverage.md). The business tests load every corpus seed and check its hash and record count.
+
 ## GUI
 
-`gui/src/app.js` is a business page for the public Web Host: upcoming, fired and cancelled reminders, a lock-screen view of the feed with the current quiet state, and create, edit, cancel and mark-read actions. Focus, silence and dismissal are shown but not editable because the Host connects as the Agent. Start it with `node runtime/web/server.cjs --app notify --registry registry.notify.json --profile sandbox`. `gui/src/view.js` is the escaped reviewer renderer.
+`gui/src/app.js` is a business page for the public Web Host: upcoming, fired and cancelled reminders, a lock-screen view of the feed with the current quiet state, and create, edit, cancel and mark-read actions. The forms take a time: a Calendar anchor needs the event's IDs, which a person does not see, so the four anchor fields are hidden on the page and anchored reminders are set by the assistant over MCP (the page shows them as "N min before an event"). Focus, silence and dismissal are shown but not editable because the Host connects as the Agent. Start it with `node runtime/web/server.cjs --app notify --registry registry.notify.json --profile sandbox`. `gui/src/view.js` is the escaped reviewer renderer.
 
 ## Limitations
 
@@ -75,6 +79,7 @@ src/due.cjs                        Runner helper: due reminders from a snapshot,
 schemas/                           Generated business schemas plus copied public contracts
 contribution/                      Interfaces, events, receive contract, GUI, dataset, empty asset catalog
 fixtures/                          Seed, binding, policies, clock
+data/                              2025-2026 evaluation dataset: corpus seeds, descriptor, provenance
 examples/                          Runnable example, scenario event, replaceable task data
 tests/                             Business tests, App-only harness, schema validator
 gui/                               Business page and reviewer renderer
