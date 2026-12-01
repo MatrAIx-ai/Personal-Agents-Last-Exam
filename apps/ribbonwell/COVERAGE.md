@@ -12,28 +12,28 @@ Written by `node scripts/coverage.cjs`; `node scripts/coverage.cjs --check` reco
 
 | File | SHA-256 |
 | --- | --- |
-| `fixtures/minimal.json` | `575fc3a27ae30c262b0d1ac4d72b251aff27942d3a255c0ab8cfa395a450d04e` |
-| `fixtures/schedules/late-2026.json` | `42e2fdc1a8131c7751c15303ee3bf4923253a8a4dfe1730bd7cd38ec7fcb3c0b` |
+| `fixtures/minimal.json` | `6c92ee9035d23fd20ebb754c1247f3967ef50b3e266a298ca5ca6a6fba5f0f21` |
+| `fixtures/schedules/late-2026.json` | `6e5bd506ef90e3fe36a904c36ae9efa786bef2c55fc8552e862fa9e055c5281a` |
 | `fixtures/clock.json` | `91175196e63e32a9fe2b1659daf1456822c237edd6c5358e2dba5eea8e20b963` |
 
 ## Record types
 
 | Record type | Date field | Seed | Seed dates | Seed range | After clock | After-clock dates | After-clock range |
 | --- | --- | ---: | ---: | --- | ---: | ---: | --- |
-| `lists` | `created_at` | 15 | 14 | 2025-01-04 to 2025-01-28 | 0 | 0 | none |
-| `items` | `created_at` | 130 | 106 | 2025-01-30 to 2026-11-16 | 16 | 16 | 2026-11-19 to 2026-12-29 |
-| `claims` | `created_at` | 74 | 68 | 2025-02-19 to 2026-11-15 | 20 | 20 | 2026-11-20 to 2026-12-30 |
+| `lists` | `created_at` | 15 | 13 | 2025-01-04 to 2025-09-27 | 0 | 0 | none |
+| `items` | `created_at` | 130 | 107 | 2025-02-07 to 2026-11-15 | 16 | 16 | 2026-11-19 to 2026-12-29 |
+| `claims` | `created_at` | 76 | 70 | 2025-02-12 to 2026-11-15 | 20 | 20 | 2026-11-20 to 2026-12-30 |
 | `exchanges` | `created_at` | 4 | 4 | 2025-11-10 to 2026-11-12 | 0 | 0 | none |
-| `notifications` | `at` | 118 | 98 | 2025-01-30 to 2026-11-16 | 16 | 16 | 2026-11-19 to 2026-12-29 |
-| `activity` | `at` | 292 | 221 | 2025-01-30 to 2026-11-16 | 61 | 42 | 2026-11-19 to 2026-12-31 |
+| `notifications` | `at` | 122 | 102 | 2025-02-07 to 2026-11-15 | 16 | 16 | 2026-11-19 to 2026-12-29 |
+| `activity` | `at` | 295 | 222 | 2025-02-07 to 2026-11-15 | 61 | 41 | 2026-11-19 to 2026-12-31 |
 
 "After clock" counts the records that exist only once the 61 events of `fixtures/schedules/late-2026.json` (2026-11-19 to 2026-12-31) have been applied. They are in no seed: a read at the clock returns none of them, and each appears when its event runs.
 
 | Scope | Records | Distinct dates | Range |
 | --- | ---: | ---: | --- |
-| Seed (history before the clock) | 633 | 235 | 2025-01-04 to 2026-11-16 |
-| Schedule (after the clock) | 113 | 42 | 2026-11-19 to 2026-12-31 |
-| Both | 746 | 277 | 2025-01-04 to 2026-12-31 |
+| Seed (history before the clock) | 642 | 233 | 2025-01-04 to 2026-11-15 |
+| Schedule (after the clock) | 113 | 41 | 2026-11-19 to 2026-12-31 |
+| Both | 755 | 274 | 2025-01-04 to 2026-12-31 |
 
 ## By month
 
@@ -41,57 +41,60 @@ Counts are seed records, except the last three columns. "Dates" is the number of
 
 | Month | lists | items | claims | exchanges | notifications | activity | Seed total | Seed dates | After-clock records | After-clock dates | All dates |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 15 | 1 | 0 | 0 | 1 | 1 | 18 | 15 | 0 | 0 | 15 |
-| 2025-02 | 0 | 12 | 2 | 0 | 11 | 16 | 41 | 14 | 0 | 0 | 14 |
-| 2025-03 | 0 | 13 | 1 | 0 | 11 | 15 | 40 | 10 | 0 | 0 | 10 |
-| 2025-04 | 0 | 14 | 3 | 0 | 10 | 19 | 46 | 11 | 0 | 0 | 11 |
-| 2025-05 | 0 | 5 | 3 | 0 | 5 | 12 | 25 | 10 | 0 | 0 | 10 |
-| 2025-06 | 0 | 5 | 2 | 0 | 5 | 9 | 21 | 8 | 0 | 0 | 8 |
-| 2025-07 | 0 | 10 | 2 | 0 | 6 | 14 | 32 | 12 | 0 | 0 | 12 |
-| 2025-08 | 0 | 4 | 2 | 0 | 3 | 8 | 17 | 7 | 0 | 0 | 7 |
-| 2025-09 | 0 | 8 | 3 | 0 | 6 | 14 | 31 | 12 | 0 | 0 | 12 |
-| 2025-10 | 0 | 9 | 3 | 0 | 8 | 15 | 35 | 11 | 0 | 0 | 11 |
-| 2025-11 | 0 | 5 | 1 | 1 | 12 | 18 | 37 | 12 | 0 | 0 | 12 |
-| 2025-12 | 0 | 3 | 5 | 0 | 3 | 14 | 25 | 12 | 0 | 0 | 12 |
-| 2026-01 | 0 | 3 | 1 | 0 | 3 | 4 | 11 | 4 | 0 | 0 | 4 |
-| 2026-02 | 0 | 1 | 4 | 0 | 1 | 9 | 15 | 8 | 0 | 0 | 8 |
-| 2026-03 | 0 | 3 | 2 | 1 | 2 | 10 | 18 | 8 | 0 | 0 | 8 |
-| 2026-04 | 0 | 3 | 2 | 0 | 3 | 9 | 17 | 8 | 0 | 0 | 8 |
-| 2026-05 | 0 | 0 | 3 | 0 | 0 | 7 | 10 | 7 | 0 | 0 | 7 |
-| 2026-06 | 0 | 1 | 3 | 0 | 1 | 9 | 14 | 8 | 0 | 0 | 8 |
-| 2026-07 | 0 | 2 | 3 | 0 | 2 | 11 | 18 | 8 | 0 | 0 | 8 |
-| 2026-08 | 0 | 6 | 4 | 0 | 3 | 16 | 29 | 14 | 0 | 0 | 14 |
-| 2026-09 | 0 | 3 | 6 | 0 | 3 | 11 | 23 | 10 | 0 | 0 | 10 |
-| 2026-10 | 0 | 4 | 5 | 1 | 4 | 17 | 31 | 14 | 0 | 0 | 14 |
-| 2026-11 | 0 | 15 | 14 | 1 | 15 | 34 | 79 | 12 | 36 | 12 | 24 |
-| 2026-12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 77 | 30 | 30 |
+| 2025-01 | 9 | 0 | 0 | 0 | 0 | 0 | 9 | 7 | 0 | 0 | 7 |
+| 2025-02 | 2 | 7 | 2 | 0 | 5 | 10 | 26 | 11 | 0 | 0 | 11 |
+| 2025-03 | 1 | 10 | 1 | 0 | 7 | 13 | 32 | 13 | 0 | 0 | 13 |
+| 2025-04 | 1 | 13 | 1 | 0 | 10 | 15 | 40 | 11 | 0 | 0 | 11 |
+| 2025-05 | 0 | 6 | 2 | 0 | 5 | 10 | 23 | 9 | 0 | 0 | 9 |
+| 2025-06 | 1 | 3 | 3 | 0 | 2 | 9 | 18 | 8 | 0 | 0 | 8 |
+| 2025-07 | 0 | 7 | 2 | 0 | 6 | 10 | 25 | 10 | 0 | 0 | 10 |
+| 2025-08 | 0 | 8 | 2 | 0 | 8 | 13 | 31 | 10 | 0 | 0 | 10 |
+| 2025-09 | 1 | 5 | 2 | 0 | 5 | 9 | 22 | 7 | 0 | 0 | 7 |
+| 2025-10 | 0 | 20 | 1 | 0 | 18 | 23 | 62 | 15 | 0 | 0 | 15 |
+| 2025-11 | 0 | 6 | 6 | 1 | 13 | 26 | 52 | 19 | 0 | 0 | 19 |
+| 2025-12 | 0 | 5 | 8 | 0 | 4 | 24 | 41 | 16 | 0 | 0 | 16 |
+| 2026-01 | 0 | 1 | 4 | 0 | 1 | 7 | 13 | 7 | 0 | 0 | 7 |
+| 2026-02 | 0 | 4 | 3 | 0 | 3 | 11 | 21 | 9 | 0 | 0 | 9 |
+| 2026-03 | 0 | 5 | 2 | 1 | 6 | 12 | 26 | 11 | 0 | 0 | 11 |
+| 2026-04 | 0 | 5 | 2 | 0 | 5 | 10 | 22 | 7 | 0 | 0 | 7 |
+| 2026-05 | 0 | 1 | 1 | 0 | 0 | 5 | 7 | 5 | 0 | 0 | 5 |
+| 2026-06 | 0 | 3 | 3 | 0 | 3 | 10 | 19 | 7 | 0 | 0 | 7 |
+| 2026-07 | 0 | 1 | 3 | 0 | 1 | 10 | 15 | 7 | 0 | 0 | 7 |
+| 2026-08 | 0 | 1 | 2 | 0 | 0 | 7 | 10 | 5 | 0 | 0 | 5 |
+| 2026-09 | 0 | 1 | 6 | 0 | 1 | 9 | 17 | 9 | 0 | 0 | 9 |
+| 2026-10 | 0 | 7 | 5 | 1 | 8 | 21 | 42 | 16 | 0 | 0 | 16 |
+| 2026-11 | 0 | 11 | 15 | 1 | 11 | 31 | 69 | 14 | 36 | 12 | 26 |
+| 2026-12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 77 | 29 | 29 |
 
 ## Gaps
 
 - Months with no record: none.
-- Months with no `lists` record: 23 of 24.
-- Months with no `items` record: 2026-05.
+- Months with no `lists` record: 18 of 24.
+- Months with no `items` record: 2025-01.
 - Months with no `claims` record: 2025-01.
 - Months with no `exchanges` record: 20 of 24.
-- Months with no `notifications` record: 2026-05.
-- Months with no `activity` record: none.
+- Months with no `notifications` record: 2025-01, 2026-05, 2026-08.
+- Months with no `activity` record: 2025-01.
 - Runs of 7 or more days with no record of any type (window edges included): 
-  - 8 days between 2025-06-23 and 2025-07-02
-  - 10 days between 2025-08-08 and 2025-08-19
-  - 9 days between 2025-11-21 and 2025-12-01
-  - 9 days between 2025-12-18 and 2025-12-28
-  - 12 days between 2025-12-31 and 2026-01-13
-  - 11 days between 2026-01-13 and 2026-01-25
-  - 9 days between 2026-03-18 and 2026-03-28
-  - 14 days between 2026-04-24 and 2026-05-09
-  - 16 days between 2026-05-12 and 2026-05-29
-  - 9 days between 2026-06-16 and 2026-06-26
-  - 13 days between 2026-07-05 and 2026-07-19
-  - 9 days between 2026-09-13 and 2026-09-23
-  - 7 days between 2026-10-25 and 2026-11-02
-- Longest run: 16 days.
+  - 13 days between 2025-01-19 and 2025-02-02
+  - 9 days between 2025-02-16 and 2025-02-26
+  - 8 days between 2025-05-06 and 2025-05-15
+  - 7 days between 2025-07-11 and 2025-07-19
+  - 7 days between 2025-08-15 and 2025-08-23
+  - 8 days between 2025-08-27 and 2025-09-05
+  - 16 days between 2026-01-04 and 2026-01-21
+  - 7 days between 2026-02-07 and 2026-02-15
+  - 9 days between 2026-04-05 and 2026-04-15
+  - 10 days between 2026-04-30 and 2026-05-11
+  - 7 days between 2026-05-26 and 2026-06-03
+  - 20 days between 2026-06-19 and 2026-07-10
+  - 11 days between 2026-07-19 and 2026-07-31
+  - 14 days between 2026-08-01 and 2026-08-16
+  - 7 days between 2026-08-22 and 2026-08-30
+  - 7 days between 2026-09-03 and 2026-09-11
+- Longest run: 20 days.
 
-The window opens on 2025-01-01 and the first list is made on 2025-01-04. `lists` and `exchanges` are few by nature: 15 lists, all made in January 2025, and four exchanges.
+The window opens on 2025-01-01 and the first list is made on 2025-01-04. `lists` and `exchanges` are few by nature: 15 lists, opened between January and September 2025, and four exchanges.
 
 ## Left out
 
