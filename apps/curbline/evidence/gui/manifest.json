@@ -1,0 +1,684 @@
+{
+  "schema": "curbline.gui-evidence.v1",
+  "captured_at": "2026-12-01T07:45:33.652Z",
+  "commit": {
+    "sha": "3f02ebf2880be0294d295f88496f8739164e770a",
+    "working_tree": "clean"
+  },
+  "browser": "Chromium 141.0.7390.37",
+  "host": "runtime/web/server.cjs (shared Web Host), Agent connection, sandbox profile",
+  "data": "examples/packs/household at 2026-12-03T19:00:00-05:00; empty states on fixtures/minimal.json",
+  "note": "Full-page captures. The header and the phone bottom navigation bar stay on screen while scrolling in use; in these captures they are drawn once, at the top and at the end of the page.",
+  "viewports": [
+    {
+      "id": "phone",
+      "width": 390,
+      "height": 844,
+      "device_scale_factor": 1.5,
+      "screenshots": [
+        {
+          "file": "phone/01-home.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "home",
+          "state": "start",
+          "description": "Booking entry: where to, date and time, rider and counts; recent places; upcoming rides."
+        },
+        {
+          "file": "phone/02-pickup-search.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "pickup-search",
+          "state": "action",
+          "description": "Typing a pickup searches places (curbline.places.search)."
+        },
+        {
+          "file": "phone/03-trip-filled.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "trip-filled",
+          "state": "action",
+          "description": "Pickup, drop-off, date and time filled in; one bag."
+        },
+        {
+          "file": "phone/04-vehicle-classes.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "vehicle-classes",
+          "state": "intermediate",
+          "description": "One row per class with seats, bags and upfront price; fare breakdown and the time the price is held."
+        },
+        {
+          "file": "phone/05-class-selected.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "class-selected",
+          "state": "intermediate",
+          "description": "Comfort selected; its breakdown is shown."
+        },
+        {
+          "file": "phone/06-confirm.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "confirm",
+          "state": "confirmation",
+          "description": "Confirm page: trip summary, rider, payment method, note, cancellation and waiting rules, held price."
+        },
+        {
+          "file": "phone/07-refused-card-declined.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "refused-card-declined",
+          "state": "refused",
+          "description": "The old card is declined (payment_declined); nothing is booked.",
+          "check": {
+            "bookings": 82
+          }
+        },
+        {
+          "file": "phone/08-refused-price-expired.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "refused-price-expired",
+          "state": "refused",
+          "description": "Infra moved the clock past the 10-minute hold; booking is refused (quote_expired) with a way to get a new price."
+        },
+        {
+          "file": "phone/09-confirm-new-price.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "confirm-new-price",
+          "state": "confirmation",
+          "description": "A fresh price, held for another 10 minutes."
+        },
+        {
+          "file": "phone/10-booked.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "booked",
+          "state": "result",
+          "description": "Booked: pickup time and the hold on the work card.",
+          "check": {
+            "new_booking": "bk-83",
+            "status": "scheduled",
+            "bookings_before": 82,
+            "payment_method_id": "pm-work"
+          }
+        },
+        {
+          "file": "phone/11-refused-too-soon.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "refused-too-soon",
+          "state": "refused",
+          "description": "A pickup less than 30 minutes away is refused (pickup_too_soon)."
+        },
+        {
+          "file": "phone/12-classes-unavailable.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "classes-unavailable",
+          "state": "intermediate",
+          "description": "Five riders: only XL fits; the other classes say why they are unavailable."
+        },
+        {
+          "file": "phone/13-upcoming.jpg",
+          "workflow": "W2 Trips",
+          "step": "upcoming",
+          "state": "start",
+          "description": "Upcoming tab: date and time, route, class, status and price."
+        },
+        {
+          "file": "phone/14-past.jpg",
+          "workflow": "W2 Trips",
+          "step": "past",
+          "state": "result",
+          "description": "Past tab, grouped by month, with completed, cancelled and missed rides."
+        },
+        {
+          "file": "phone/15-detail.jpg",
+          "workflow": "W3 Trip detail and change",
+          "step": "detail",
+          "state": "start",
+          "description": "Trip detail: status timeline, route, rider, payment, upfront price and free-cancellation time."
+        },
+        {
+          "file": "phone/16-change-preview.jpg",
+          "workflow": "W3 Trip detail and change",
+          "step": "change-preview",
+          "state": "confirmation",
+          "description": "Changing the pickup previews the new time and price before anything changes."
+        },
+        {
+          "file": "phone/17-changed.jpg",
+          "workflow": "W3 Trip detail and change",
+          "step": "changed",
+          "state": "result",
+          "description": "Pickup moved to 6:30 AM; the activity log records the change.",
+          "check": {
+            "booking": "bk-83",
+            "pickup_at": "2026-12-04T06:30:00-05:00"
+          }
+        },
+        {
+          "file": "phone/18-share-form.jpg",
+          "workflow": "W4 Share",
+          "step": "share-form",
+          "state": "action",
+          "description": "Share with Jon: what he sees and when sharing stops."
+        },
+        {
+          "file": "phone/19-shared.jpg",
+          "workflow": "W4 Share",
+          "step": "shared",
+          "state": "result",
+          "description": "Shared with Jon until the chosen time; he can be removed with Stop.",
+          "check": {
+            "share": "sh-bk-83-1",
+            "person": "person-jon",
+            "scope": "status_and_eta"
+          }
+        },
+        {
+          "file": "phone/20-cancel-free-preview.jpg",
+          "workflow": "W5 Cancel",
+          "step": "cancel-free-preview",
+          "state": "confirmation",
+          "description": "Cancelling more than 60 minutes ahead is free; the preview says so before confirming."
+        },
+        {
+          "file": "phone/21-cancel-fee-preview.jpg",
+          "workflow": "W5 Cancel",
+          "step": "cancel-fee-preview",
+          "state": "confirmation",
+          "description": "Within 60 minutes of pickup the preview shows the $10.00 fee before confirming."
+        },
+        {
+          "file": "phone/22-cancelled.jpg",
+          "workflow": "W5 Cancel",
+          "step": "cancelled",
+          "state": "result",
+          "description": "Cancelled, with the fee on the receipt.",
+          "check": {
+            "booking": "bk-84",
+            "status": "cancelled",
+            "fee_entries": [
+              1000
+            ]
+          }
+        },
+        {
+          "file": "phone/23-refused-stale.jpg",
+          "workflow": "W6 Stale page",
+          "step": "refused-stale",
+          "state": "refused",
+          "description": "Infra changed the run after the page was read; the write is refused (stale_version) and nothing is shared.",
+          "check": {
+            "shares_for_trip": 0
+          }
+        },
+        {
+          "file": "phone/24-needs-attention.jpg",
+          "workflow": "W7 Flight change",
+          "step": "needs-attention",
+          "state": "intermediate",
+          "description": "Flight NB 442 now lands more than 6 hours after the booked pickup: the ride is not moved; it asks to confirm the proposed time or cancel free."
+        },
+        {
+          "file": "phone/25-adjustment-confirmed.jpg",
+          "workflow": "W7 Flight change",
+          "step": "adjustment-confirmed",
+          "state": "result",
+          "description": "Proposed time confirmed; the pickup now follows the flight.",
+          "check": {
+            "booking": "bk-82",
+            "status": "scheduled",
+            "pickup_at": "2026-12-05T22:50:00-05:00"
+          }
+        },
+        {
+          "file": "phone/26-driver-assigned.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "driver-assigned",
+          "state": "intermediate",
+          "description": "Driver assigned: name, car, plate and arrival estimate; the timeline advances."
+        },
+        {
+          "file": "phone/27-driver-arrived.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "driver-arrived",
+          "state": "intermediate",
+          "description": "Driver arrived: free waiting time and the per-minute rate after it."
+        },
+        {
+          "file": "phone/28-receipt.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "receipt",
+          "state": "result",
+          "description": "Completed: receipt from the ledger (fare and tolls), card and expense profile; tip and help options."
+        },
+        {
+          "file": "phone/29-tipped.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "tipped",
+          "state": "result",
+          "description": "An 18% tip is added to the receipt.",
+          "check": {
+            "booking": "bk-81",
+            "tips": [
+              1409
+            ]
+          }
+        },
+        {
+          "file": "phone/30-help-form.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "help-form",
+          "state": "action",
+          "description": "Expense saved as Work with a memo; asking for a fare review."
+        },
+        {
+          "file": "phone/31-help-sent.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "help-sent",
+          "state": "result",
+          "description": "The fare review is open.",
+          "check": {
+            "expense": {
+              "profile": "business",
+              "memo": "Client visit, Bayfield"
+            },
+            "cases": [
+              "submitted"
+            ]
+          }
+        },
+        {
+          "file": "phone/32-activity.jpg",
+          "workflow": "W9 Activity",
+          "step": "activity",
+          "state": "result",
+          "description": "Messages about the account’s rides, with recipient and delivery status, in plain words."
+        },
+        {
+          "file": "phone/40-empty-upcoming.jpg",
+          "workflow": "Empty states",
+          "step": "empty-upcoming",
+          "state": "empty",
+          "description": "Empty state: no upcoming rides, with a way to schedule one."
+        },
+        {
+          "file": "phone/41-empty-activity.jpg",
+          "workflow": "Empty states",
+          "step": "empty-activity",
+          "state": "empty",
+          "description": "Empty state: no messages yet."
+        }
+      ]
+    },
+    {
+      "id": "desktop",
+      "width": 1280,
+      "height": 900,
+      "device_scale_factor": 1,
+      "screenshots": [
+        {
+          "file": "desktop/01-home.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "home",
+          "state": "start",
+          "description": "Booking entry: where to, date and time, rider and counts; recent places; upcoming rides."
+        },
+        {
+          "file": "desktop/02-pickup-search.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "pickup-search",
+          "state": "action",
+          "description": "Typing a pickup searches places (curbline.places.search)."
+        },
+        {
+          "file": "desktop/03-trip-filled.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "trip-filled",
+          "state": "action",
+          "description": "Pickup, drop-off, date and time filled in; one bag."
+        },
+        {
+          "file": "desktop/04-vehicle-classes.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "vehicle-classes",
+          "state": "intermediate",
+          "description": "One row per class with seats, bags and upfront price; fare breakdown and the time the price is held."
+        },
+        {
+          "file": "desktop/05-class-selected.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "class-selected",
+          "state": "intermediate",
+          "description": "Comfort selected; its breakdown is shown."
+        },
+        {
+          "file": "desktop/06-confirm.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "confirm",
+          "state": "confirmation",
+          "description": "Confirm page: trip summary, rider, payment method, note, cancellation and waiting rules, held price."
+        },
+        {
+          "file": "desktop/07-refused-card-declined.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "refused-card-declined",
+          "state": "refused",
+          "description": "The old card is declined (payment_declined); nothing is booked.",
+          "check": {
+            "bookings": 82
+          }
+        },
+        {
+          "file": "desktop/08-refused-price-expired.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "refused-price-expired",
+          "state": "refused",
+          "description": "Infra moved the clock past the 10-minute hold; booking is refused (quote_expired) with a way to get a new price."
+        },
+        {
+          "file": "desktop/09-confirm-new-price.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "confirm-new-price",
+          "state": "confirmation",
+          "description": "A fresh price, held for another 10 minutes."
+        },
+        {
+          "file": "desktop/10-booked.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "booked",
+          "state": "result",
+          "description": "Booked: pickup time and the hold on the work card.",
+          "check": {
+            "new_booking": "bk-83",
+            "status": "scheduled",
+            "bookings_before": 82,
+            "payment_method_id": "pm-work"
+          }
+        },
+        {
+          "file": "desktop/11-refused-too-soon.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "refused-too-soon",
+          "state": "refused",
+          "description": "A pickup less than 30 minutes away is refused (pickup_too_soon)."
+        },
+        {
+          "file": "desktop/12-classes-unavailable.jpg",
+          "workflow": "W1 Book a ride",
+          "step": "classes-unavailable",
+          "state": "intermediate",
+          "description": "Five riders: only XL fits; the other classes say why they are unavailable."
+        },
+        {
+          "file": "desktop/13-upcoming.jpg",
+          "workflow": "W2 Trips",
+          "step": "upcoming",
+          "state": "start",
+          "description": "Upcoming tab: date and time, route, class, status and price."
+        },
+        {
+          "file": "desktop/14-past.jpg",
+          "workflow": "W2 Trips",
+          "step": "past",
+          "state": "result",
+          "description": "Past tab, grouped by month, with completed, cancelled and missed rides."
+        },
+        {
+          "file": "desktop/15-detail.jpg",
+          "workflow": "W3 Trip detail and change",
+          "step": "detail",
+          "state": "start",
+          "description": "Trip detail: status timeline, route, rider, payment, upfront price and free-cancellation time."
+        },
+        {
+          "file": "desktop/16-change-preview.jpg",
+          "workflow": "W3 Trip detail and change",
+          "step": "change-preview",
+          "state": "confirmation",
+          "description": "Changing the pickup previews the new time and price before anything changes."
+        },
+        {
+          "file": "desktop/17-changed.jpg",
+          "workflow": "W3 Trip detail and change",
+          "step": "changed",
+          "state": "result",
+          "description": "Pickup moved to 6:30 AM; the activity log records the change.",
+          "check": {
+            "booking": "bk-83",
+            "pickup_at": "2026-12-04T06:30:00-05:00"
+          }
+        },
+        {
+          "file": "desktop/18-share-form.jpg",
+          "workflow": "W4 Share",
+          "step": "share-form",
+          "state": "action",
+          "description": "Share with Jon: what he sees and when sharing stops."
+        },
+        {
+          "file": "desktop/19-shared.jpg",
+          "workflow": "W4 Share",
+          "step": "shared",
+          "state": "result",
+          "description": "Shared with Jon until the chosen time; he can be removed with Stop.",
+          "check": {
+            "share": "sh-bk-83-1",
+            "person": "person-jon",
+            "scope": "status_and_eta"
+          }
+        },
+        {
+          "file": "desktop/20-cancel-free-preview.jpg",
+          "workflow": "W5 Cancel",
+          "step": "cancel-free-preview",
+          "state": "confirmation",
+          "description": "Cancelling more than 60 minutes ahead is free; the preview says so before confirming."
+        },
+        {
+          "file": "desktop/21-cancel-fee-preview.jpg",
+          "workflow": "W5 Cancel",
+          "step": "cancel-fee-preview",
+          "state": "confirmation",
+          "description": "Within 60 minutes of pickup the preview shows the $10.00 fee before confirming."
+        },
+        {
+          "file": "desktop/22-cancelled.jpg",
+          "workflow": "W5 Cancel",
+          "step": "cancelled",
+          "state": "result",
+          "description": "Cancelled, with the fee on the receipt.",
+          "check": {
+            "booking": "bk-84",
+            "status": "cancelled",
+            "fee_entries": [
+              1000
+            ]
+          }
+        },
+        {
+          "file": "desktop/23-refused-stale.jpg",
+          "workflow": "W6 Stale page",
+          "step": "refused-stale",
+          "state": "refused",
+          "description": "Infra changed the run after the page was read; the write is refused (stale_version) and nothing is shared.",
+          "check": {
+            "shares_for_trip": 0
+          }
+        },
+        {
+          "file": "desktop/24-needs-attention.jpg",
+          "workflow": "W7 Flight change",
+          "step": "needs-attention",
+          "state": "intermediate",
+          "description": "Flight NB 442 now lands more than 6 hours after the booked pickup: the ride is not moved; it asks to confirm the proposed time or cancel free."
+        },
+        {
+          "file": "desktop/25-adjustment-confirmed.jpg",
+          "workflow": "W7 Flight change",
+          "step": "adjustment-confirmed",
+          "state": "result",
+          "description": "Proposed time confirmed; the pickup now follows the flight.",
+          "check": {
+            "booking": "bk-82",
+            "status": "scheduled",
+            "pickup_at": "2026-12-05T22:50:00-05:00"
+          }
+        },
+        {
+          "file": "desktop/26-driver-assigned.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "driver-assigned",
+          "state": "intermediate",
+          "description": "Driver assigned: name, car, plate and arrival estimate; the timeline advances."
+        },
+        {
+          "file": "desktop/27-driver-arrived.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "driver-arrived",
+          "state": "intermediate",
+          "description": "Driver arrived: free waiting time and the per-minute rate after it."
+        },
+        {
+          "file": "desktop/28-receipt.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "receipt",
+          "state": "result",
+          "description": "Completed: receipt from the ledger (fare and tolls), card and expense profile; tip and help options."
+        },
+        {
+          "file": "desktop/29-tipped.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "tipped",
+          "state": "result",
+          "description": "An 18% tip is added to the receipt.",
+          "check": {
+            "booking": "bk-81",
+            "tips": [
+              1409
+            ]
+          }
+        },
+        {
+          "file": "desktop/30-help-form.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "help-form",
+          "state": "action",
+          "description": "Expense saved as Work with a memo; asking for a fare review."
+        },
+        {
+          "file": "desktop/31-help-sent.jpg",
+          "workflow": "W8 During and after the ride",
+          "step": "help-sent",
+          "state": "result",
+          "description": "The fare review is open.",
+          "check": {
+            "expense": {
+              "profile": "business",
+              "memo": "Client visit, Bayfield"
+            },
+            "cases": [
+              "submitted"
+            ]
+          }
+        },
+        {
+          "file": "desktop/32-activity.jpg",
+          "workflow": "W9 Activity",
+          "step": "activity",
+          "state": "result",
+          "description": "Messages about the account’s rides, with recipient and delivery status, in plain words."
+        },
+        {
+          "file": "desktop/40-empty-upcoming.jpg",
+          "workflow": "Empty states",
+          "step": "empty-upcoming",
+          "state": "empty",
+          "description": "Empty state: no upcoming rides, with a way to schedule one."
+        },
+        {
+          "file": "desktop/41-empty-activity.jpg",
+          "workflow": "Empty states",
+          "step": "empty-activity",
+          "state": "empty",
+          "description": "Empty state: no messages yet."
+        }
+      ]
+    }
+  ],
+  "admin_probe": [
+    {
+      "request": "GET /api/tools",
+      "result": "22 tools, 0 management tools"
+    },
+    {
+      "request": "POST /api/call env.snapshot",
+      "http_status": 403,
+      "body": {
+        "error": "Business operation not permitted"
+      }
+    },
+    {
+      "request": "POST /api/call env.reset",
+      "http_status": 403,
+      "body": {
+        "error": "Business operation not permitted"
+      }
+    },
+    {
+      "request": "POST /api/call env.load_seed",
+      "http_status": 403,
+      "body": {
+        "error": "Business operation not permitted"
+      }
+    },
+    {
+      "request": "POST /api/call env.advance_time",
+      "http_status": 403,
+      "body": {
+        "error": "Business operation not permitted"
+      }
+    },
+    {
+      "request": "POST /api/call env.apply_event",
+      "http_status": 403,
+      "body": {
+        "error": "Business operation not permitted"
+      }
+    },
+    {
+      "request": "POST /api/call env.event_status",
+      "http_status": 403,
+      "body": {
+        "error": "Business operation not permitted"
+      }
+    },
+    {
+      "request": "POST /api/call curbline.reset",
+      "http_status": 403,
+      "body": {
+        "error": "Business operation not permitted"
+      }
+    },
+    {
+      "request": "POST /api/call curbline.admin.seed",
+      "http_status": 403,
+      "body": {
+        "error": "Business operation not permitted"
+      }
+    },
+    {
+      "request": "POST /api/call with a wrong CSRF token",
+      "http_status": 403,
+      "body": {
+        "error": "Invalid request token"
+      }
+    },
+    {
+      "request": "GET /api/tools without the session cookie",
+      "http_status": 401,
+      "body": {
+        "error": "Access link required"
+      }
+    },
+    {
+      "check": "state after the probe",
+      "virtual_now": "2026-12-03T19:00:00-05:00",
+      "market_entries_above_1": 0,
+      "bookings": 82
+    }
+  ]
+}
