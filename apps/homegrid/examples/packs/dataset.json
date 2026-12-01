@@ -1,0 +1,109 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "homegrid-scenario-packs",
+  "version": "1.1.0",
+  "description": "Delivered evaluation data for Homegrid, beside the core fixture: three synthetic account seeds (move-remote-worker, boil-water-infant, tight-month), each with history from January 2025 to its virtual_now in 2026 and loadable with env.load_seed. Every record is synthetic; none is observed. Coverage by month: evidence/coverage.md.",
+  "record_source_ids": [
+    "homegrid-pack-move-remote-worker",
+    "homegrid-pack-boil-water-infant",
+    "homegrid-pack-tight-month"
+  ],
+  "sources": [
+    {
+      "source_id": "homegrid-pack-move-remote-worker",
+      "kind": "synthetic",
+      "description": "Priya Nair's account in Wexley: two years at 41 Elm Ave (moved in January 2025, autopay from March 2025, connection tests, an electricity and an internet outage), then a transfer to 7 Heron Way ordered in late October 2026 with the self-install kit not yet shipped. All towns, addresses, people, tariffs, fees and outages are fictional; no real customer or utility data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation (history written by running Homegrid's own handlers)",
+        "tool": "apps/homegrid/scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": 20261209,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/move-remote-worker/seed.json",
+          "account_id": "homegrid-priya",
+          "provenance": "synthetic",
+          "expected_records": 201,
+          "virtual_now": "2026-11-02T09:00:00-06:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/Chicago",
+          "staged_events": "examples/packs/move-remote-worker/events.json"
+        }
+      }
+    },
+    {
+      "source_id": "homegrid-pack-boil-water-infant",
+      "kind": "synthetic",
+      "description": "Ama Osei's family account at 12 River Rd, Wexley, since January 2025: monthly bills paid by debit card, a planned water shutoff, a summer and an ice-storm power outage, and an earlier boil-water advisory issued and lifted in May 2026; quiet hours at night with the health-advisory bypass switched off. All towns, addresses, people, tariffs, fees and outages are fictional; no real customer or utility data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation (history written by running Homegrid's own handlers)",
+        "tool": "apps/homegrid/scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": 20261209,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/boil-water-infant/seed.json",
+          "account_id": "homegrid-ama",
+          "provenance": "synthetic",
+          "expected_records": 200,
+          "virtual_now": "2026-10-06T18:00:00-05:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/Chicago",
+          "staged_events": "examples/packs/boil-water-infant/events.json"
+        }
+      }
+    },
+    {
+      "source_id": "homegrid-pack-tight-month",
+      "kind": "synthetic",
+      "description": "Dana Whitfield's account at 30 Hollow Ln, Wexley, since January 2025: 2025 paid on time, then a hard 2026 with a payment plan, two returned payments paid late by card, and the October 2026 bill past due. All towns, addresses, people, tariffs, fees and outages are fictional; no real customer or utility data is collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded procedural generation (history written by running Homegrid's own handlers)",
+        "tool": "apps/homegrid/scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": 20261209,
+        "parameters": {
+          "prng": "mulberry32",
+          "partition": "examples/packs/tight-month/seed.json",
+          "account_id": "homegrid-dana",
+          "provenance": "synthetic",
+          "expected_records": 215,
+          "virtual_now": "2026-12-09T09:00:00-06:00",
+          "history_from": "2025-01-01",
+          "time_zone": "America/Chicago",
+          "staged_events": "examples/packs/tight-month/events.json"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "All times are RFC 3339 with UTC offsets in the premise's IANA time zone; money is integer US cents; usage is in kWh and gallons.",
+    "Records are the App's business records as loaded (premises, services, orders, appointments, equipment, outages, advisories, reports, bills, payments, arrangements, notifications)."
+  ],
+  "expected_counts": {
+    "records": 616,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automatic checks do not replace human review of realism, wording and provenance."
+  }
+}

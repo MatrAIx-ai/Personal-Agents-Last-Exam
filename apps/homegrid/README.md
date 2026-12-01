@@ -2,7 +2,7 @@
 
 Homegrid is a resettable, synthetic utility and home-internet account App for Personal Agents' Last Exam. A person can start, stop and transfer electricity, water and internet; book and move installation windows; borrow a temporary hotspot; and return equipment. They can also follow outages and water advisories, and pay bills or arrange a payment plan. Every order, appointment, shipment, advisory version, bill line and notification is kept as a record with its virtual time, so graders can check what happened and what the agent saw.
 
-Approved proposal: [`proposals/environment/homegrid-utilities-internet.md`](../../proposals/environment/homegrid-utilities-internet.md) (PR #170).
+Approved proposal: [`proposals/environment/homegrid-utilities-internet.md`](../../proposals/environment/homegrid-utilities-internet.md) (PR #170). Where the delivery differs from the proposal text because review asked for it, see [Scope against the proposal](#scope-against-the-proposal). Dataset coverage: [`evidence/coverage.md`](evidence/coverage.md).
 
 ## Run it
 
@@ -14,8 +14,9 @@ cd apps/homegrid
 npm test
 npm run example
 
-# Regenerate, or check for drift in, the generated contracts and fixtures
+# Regenerate, or check for drift in, the generated contracts, fixtures and coverage report
 npm run build
+npm run coverage
 npm run check
 
 # From the repository root: real MCP verification with the public runtime
@@ -25,11 +26,12 @@ npm run app:verify -- --app apps/homegrid --output .artifacts/homegrid.json
 cd apps/homegrid && npm run integration
 ```
 
-`npm run integration` runs `tests/runtime.integration.cjs` and then `examples/mail-integration/run.cjs`. The first checks four things through real MCP processes:
+`npm run integration` runs `tests/runtime.integration.cjs` and then `examples/mail-integration/run.cjs`. The first checks five things through real MCP processes:
 - a repeated `request_id` returns the original orders;
 - a write after an event gets `stale_version`;
 - `env.advance_time` changes no data, yet a held notice and a due order read correctly afterwards;
-- two resets are byte-identical.
+- two resets are byte-identical;
+- every scenario pack loads with `env.load_seed`, and its bills from January 2025 and its outages read back through the Agent's tools.
 
 The second covers four delivery cases, all from the proposal: a boil-water notice delivered to Mail during quiet hours, a duplicate republish, an ungranted recipient, and a quiet-hour release after `env.advance_time`.
 
@@ -41,18 +43,18 @@ Homegrid has a business web page served by the shared Web Host (`runtime/web/ser
 node runtime/web/server.cjs --app homegrid --registry <registry listing apps/homegrid> --run web-demo --profile sandbox
 ```
 
-The page has seven sections:
-- services;
-- moves and installations (orders with their appointment windows);
-- equipment;
-- outages and advisories (with version chains);
-- bills and payments (lines, payments, payment plans);
-- notices;
-- account and settings.
+The page is an account portal for one household, laid out like a utility and internet provider's account pages:
+- **Overview:** a greeting, then Balance (amount due, due date, last payment, Pay bill, autopay) beside Your plan (each service and plan by address), then alerts (outages, water advisories, a past-due bill, a booked installation, equipment to return), open orders and a 12-month electricity snapshot.
+- **Billing & payments:** the balance and an inline payment form (amount in dollars, method by name), the latest bill by line, payment plans, billing history newest first (12, then all) and payment activity. Each bill opens a statement (`bills.get`): account summary, usage beside the same month a year earlier, and charges by service.
+- **Usage:** electricity or water, 12 or 24 months, usage or cost, each month beside the same month a year earlier, with a monthly table.
+- **Services & moving:** service cards (plan, speed, last connection test; test, report a problem, stop, plans), a start/stop/move/hotspot form that shows only the fields for that order type and finds the new address with `premises.search`, a review of the preview in plain language (dates, lead times, gap and overlap, deposit, price, quote expiry), then the order; a window picker from `appointments.slots` for booking or changing an installation; open orders with their history; equipment and returns.
+- **Outages & alerts:** current outages and advisories with their estimates, an outage report form, and the outage and advisory history.
+- **Notices:** an inbox, unread first, filtered by type, with Mark as read.
+- **Account & settings:** account and addresses, payment methods, autopay, notification settings (only changed settings are sent) and an address lookup.
 
-Each section has a list and a detail view. Record actions open forms built from the live tool schemas with the record's IDs filled in: test a connection, book or move a window, change or cancel an order, arrange a return, report an outage, pay a bill, request a plan, mark a notice read, change preferences. Global actions preview and place orders and make payments. Read actions, such as a preview, slots, plans or a full bill, show their result in the detail pane.
+Writes go through the shared versioned write, so a page opened before an event or another write gets `stale_version` and asks for a refresh; simple confirmations (cancel a window or order, change a date, arrange a return, request a payment plan, report from a card) use the shared form with readable choices instead of IDs. All data comes from the Agent MCP tools through the Host. Calendar dates are shown as written, and times in the account's time zone. Homegrid's styles are a constructed stylesheet inside `gui/src/app.js`, because the Host serves only the page and the controller under `style-src 'self'`.
 
-All data comes from the Agent MCP tools through the Host. Calendar dates are shown as written, and times in the account's time zone. `npm run gui` (`tests/gui.browser.cjs`, which needs Playwright at the repository root) drives the page in Chromium. It checks every effect in MCP state and writes screenshots to `.artifacts/web/`.
+`npm run gui` (`tests/gui.browser.cjs`, which needs Playwright at the repository root) drives the page in Chromium workflow by workflow: overview, billing (statement, an invalid amount, a stale payment, a payment), usage, moving (a date inside the lead time, review, order, window), outages (a report, then the outage arrives and links it), notices, settings, and a 390 px layout. It checks every effect in MCP state through an Infra snapshot, reloads, and writes a numbered screenshot per step to `.artifacts/web/homegrid/` (or the directory given as its argument).
 
 ## Package boundary
 
@@ -119,13 +121,27 @@ Each pack in `examples/packs/<name>/` has a `seed.json`, `binding.json` and `clo
 
 | Pack | Contents |
 | :--- | :--- |
-| `move-remote-worker` | A remote worker mid-move in Wexley (#9-shaped): a transfer already ordered from a cable premise to a self-install premise, the kit on its way, the old gateway to return, bills on autopay since January 2025. Events: kit shipped and delivered, activation, a 27-hour outage (a $3.23 credit), the gateway returned, the first bill at the new address |
-| `boil-water-infant` | A family with an infant in Riverside (#115-shaped): quiet hours at night with the health bypass switched off, an earlier lifted advisory, bills since January 2025. Events: a boil-water advisory issued at 02:10, widened to a second area, a planned shutoff, then the lift |
-| `tight-month` | A household behind on bills: 26 months of bills and payments (2025 on time, then a hard 2026), two returned payments, one completed payment plan, the latest bill past due and a late fee on the open one. Events: a settlement for anything the agent pays, and the next cycle |
+| `move-remote-worker` | Mon 2026-11-02 09:00 CST. A remote worker mid-move in Wexley (#9-shaped): at 41 Elm Ave since January 2025 (the first two bills paid by hand, then autopay), a transfer ordered on Oct 30 from the cable premise to a self-install premise for Fri Nov 6, the kit not yet shipped, the old gateway to return. Events: kit shipped and delivered, activation, a 27-hour outage (a $3.33 credit), the gateway returned, the first bill at the new address |
+| `boil-water-infant` | Tue 2026-10-06 18:00 CDT. A family with an infant in Riverside (#115-shaped): quiet hours at night with the health bypass switched off, an earlier boil-water advisory issued and lifted in May 2026, bills since January 2025 and the September bill open. Events: a boil-water advisory issued at 02:10, widened to a second area, a planned shutoff, then the lift |
+| `tight-month` | Wed 2026-12-09 09:00 CST. A household behind on bills: 23 months of bills and payments (2025 on time, then a hard 2026), two returned payments, one completed payment plan, the October bill past due and a late fee on the open November one. Events: a settlement for anything the agent pays, and the December cycle |
 
 ## Data
 
-`scripts/generate-fixtures.cjs` writes every fixture and pack deterministically from a fixed seed; `npm run check` fails if a regenerated file differs. The account history in each fixture is produced by running Homegrid's own event and write handlers in time order. Every seeded bill, payment, arrangement and notification is therefore one the App itself computes, and the tests recompute each bill's usage lines from the catalog. Seeded history starts in January 2025, about two years before the core examples, and the task timeline starts in 2026. All towns, addresses, people, tariffs and fees are synthetic, recorded in `contribution/dataset.json`.
+`scripts/generate-fixtures.cjs` writes every fixture and pack deterministically from a fixed seed; `npm run check` fails if a regenerated file differs. The account history in each seed is produced by running Homegrid's own event and write handlers in time order, so every seeded order, bill, payment, report, arrangement and notification is one the App itself computes, and the tests recompute each bill's usage lines from the catalog. Each account's history runs from January 2025 to its `virtual_now` in 2026, inside the task timeline:
+- **Moving in (January 2025):** start orders for electricity and water, an internet order with a booked technician window, the visit, activation and a first connection test.
+- **Monthly bills:** usage that varies by season (electricity peaks in winter and summer, water in summer), billed at the 2025 rates for 2025 periods and the current rates from 2026-01-01 (`TARIFF_HISTORY` in `src/catalog.cjs`; `plans.list` shows the current rates). Payments are made 2–9 days before the due date at varied times, or settle by autopay the day after it.
+- **Area events:** outages (storms, ice, a fiber cut, maintenance) and water advisories (boil-water chains, planned shutoffs) that every account in the same area sees, with re-estimated restoration times, outage credits for 24 h or more, and the customer's own reports for some of them.
+- **Notices:** the customer reads waiting notices when they sign in to pay (or, on autopay, most months), so only recent ones are unread.
+
+The data are declared in `contribution/dataset.json` (the core fixture, `homegrid-minimal`) and `examples/packs/dataset.json` (the three packs, `homegrid-scenario-packs`), with each seed's record count and `virtual_now`. All towns, addresses, people, tariffs, fees and outages are synthetic. `scripts/coverage.cjs` (`npm run coverage`) counts the records actually loaded (seed schema and `validateSeed` with each seed's binding and `virtual_now`), each by its represented date in `America/Chicago`, and writes [`evidence/coverage.md`](evidence/coverage.md) and `evidence/coverage.json`: file hashes, per-month records and distinct dates per seed, the global deduplicated count, the dates outside the billing cycle, gaps and representative records. `npm run check` fails if the report is stale.
+
+## Scope against the proposal
+
+The proposal file is unchanged since approval; these differences were asked for in review on #170:
+- **Web page:** the proposal scoped the first version as MCP only. A GUI is now required of every Environment in the track (review, 2026-11-24), so Homegrid has the business web page described above. No business tool or schema changed for it.
+- **15 reads, not 14:** `homegrid.premises.search` was added at review (see Implementation notes).
+- **History from 2025-01-01:** the proposal planned about 14 months of history. Review set the history window to 2025-01-01 onward (2026-11-24), so every seed starts in January 2025.
+- **Dates inside the 2026 task timeline:** the proposal's worked examples are dated January 2027. Review asked for the Environment's present to sit inside 2026 (2026-11-29), so the core examples were moved 35 days earlier, keeping each weekday: the present is Tue 2026-12-08 10:00 EST (was Tue Jan 12, 2027), the move is Fri Dec 11 (was Fri Jan 15), the first free Linden window is Tue Dec 15 08–12 (was Tue Jan 19), and the rebooked visit is Wed Dec 16. Billing follows month ends instead: the first Linden bill closes Dec 31 (was Jan 31) and is due Jan 21, 2027. December has no Monday holiday where the proposal had Mon Jan 18, so the Linden windows on Mon Dec 14 are full instead, and the earliest window is still the Tuesday; Christmas (Fri Dec 25) is the holiday the tests use. Because that first bill now has 16 days of internet in a 31-day December (was 12), its amounts change: $131.68 (was $123.94), a three-part plan of $43.89, $43.89 and $43.90, and a $1.98 late fee. The packs moved to October–December 2026 in the same way; the move-remote-worker outage credit is $3.33 for a 30-day November (was $3.23 for March), and tight-month has 23 bills (was 26).
 
 ## Implementation notes
 
@@ -148,9 +164,10 @@ Where the approved plan left a detail open, or review asked for a change:
 - **Outages** may name `areas`, `premise_ids` or both; areas expand to their premises when the outage starts.
 - **Advisory updates and lifts** may omit fields; they carry over from the previous version. An update that no longer covers the account's premise says so.
 - **Seed flag:** a payment method seeded with `fails: true` always returns.
+- **Connection tests before a stop:** internet with a stop ordered (`pending_stop`) still works until its stop date, so a test then passes like an active service.
 - **Field name:** `outages.report` returns `report_status`, because Core reserves `status` in every result.
 - **Final bills:** `billing.cycle_closed` may name a `premise_id` when nothing metered is billed, for example a final bill after a move.
-- **Hotspot loans** are `effective` from their first day. They cost $10.00 per started 7-day period, counted from the first day (Jan 19–26 is one period), and last at most 30 days.
+- **Hotspot loans** are `effective` from their first day. They cost $10.00 per started 7-day period, counted from the first day (Dec 15–22 is one period), and last at most 30 days.
 - **Charges** carry a `ref` to the object they are for (appointment, order, outage, equipment, bill or payment), so each fee or credit is applied once.
 - **Dates:** a date that does not exist (such as `2027-02-30`) is rejected as `invalid_date`, or `invalid_event` in an event.
 

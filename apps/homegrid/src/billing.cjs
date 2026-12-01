@@ -2,7 +2,7 @@
 const {fail, localDate, addDays, daysBetween, daysInMonth, nextId, money, zoneOf, instantOf} = require('./common.cjs');
 // Last millisecond of a local date.
 const endOf = (date, zone) => instantOf(addDays(date, 1), '00:00', zone) - 1;
-const {TARIFFS, PLANS, FEES, POLICY} = require('./catalog.cjs');
+const {tariffFor, PLANS, FEES, POLICY} = require('./catalog.cjs');
 
 const counting = (p, pending) => p.status === 'settled' || (pending && p.status === 'pending');
 // What is owed, as pieces ordered by due date: a bill is one piece, or, once it has an arrangement, the part
@@ -92,7 +92,7 @@ function closeCycle(data, payload, at) {
   if (data.bills.some(b => b.premise_id === premiseId && !(b.period.to < from || b.period.from > to))) fail('invalid_event', 'The cycle overlaps an existing bill.');
   const lines = [];
   for (const s of services) {
-    const u = payload.usage[s.service_id], t = TARIFFS[s.service_type];
+    const u = payload.usage[s.service_id], t = tariffFor(s.service_type, from);
     if (!t) fail('invalid_event', 'Usage is only billed for electricity and water.');
     const qty = u[t.unit];
     if (typeof qty !== 'number') fail('invalid_event', 'Usage must give ' + t.unit + '.');

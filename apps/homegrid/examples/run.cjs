@@ -6,12 +6,13 @@ const {fixture} = require('../tests/harness.cjs');
 
 const f = fixture();
 const preview = f.call('homegrid.orders.preview', {type: 'transfer', from_premise_id: 'pr-maple-22', to_premise_id: 'pr-linden-14',
-  stop_date: '2027-01-15', start_date: '2027-01-15'});
+  stop_date: '2026-12-11', start_date: '2026-12-11'});
 const order = f.call('homegrid.orders.create', {order_token: preview.order_token});
 f.call('homegrid.preferences.update', {quiet_hours: {start: '22:00', end: '09:30'}});
 f.event(require('./scenario.json'));
-const advisory = f.call('homegrid.advisories.list', {premise_id: 'pr-maple-22'}).advisories[0];
-const n = f.call('homegrid.notifications.list', {type: 'advisory'}).notifications[0];
+const id = require('./scenario.json').payload.advisory_id;
+const advisory = f.call('homegrid.advisories.list', {premise_id: 'pr-maple-22'}).advisories.find(a => a.advisory_id === id);
+const n = f.call('homegrid.notifications.list', {type: 'advisory'}).notifications.find(x => x.trigger_key.includes(id));
 assert.deepEqual(preview.warnings.internet, {service_gap_days: 3});
 assert.equal(n.status, 'pending_delivery');
 console.log(JSON.stringify({

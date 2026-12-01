@@ -97,7 +97,8 @@ function runTest(ctx, data, serviceId) {
   const gateway = data.equipment.find(e => e.kind === 'gateway' && e.premise_id === s.premise_id && e.status !== 'returned');
   const failed = (reason, outage_id = null) => ({result: 'fail', speed_mbps: null, reason, outage_id});
   let result = {result: 'pass', speed_mbps: plan.speed_mbps, reason: null, outage_id: null};
-  if (s.status !== 'active') result = failed(gateway && ['ordered', 'shipped'].includes(gateway.status) ? 'equipment_not_delivered' : 'not_activated');
+  // Service still works until its stop date, so a pending stop tests like an active service.
+  if (!['active', 'pending_stop'].includes(s.status)) result = failed(gateway && ['ordered', 'shipped'].includes(gateway.status) ? 'equipment_not_delivered' : 'not_activated');
   else if (outage) result = failed('outage', outage.outage_id);
   s.last_test = {at: stamp(ctx, data), ...result};
   return {test: s.last_test};

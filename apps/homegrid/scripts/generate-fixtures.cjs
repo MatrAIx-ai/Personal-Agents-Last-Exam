@@ -9,7 +9,7 @@ const {addDays, instantOf, render} = require('../src/time.cjs');
 // A local wall-clock time in a zone, as RFC 3339 with that day's offset.
 const L = (date, hhmm, tz) => render(instantOf(date, hhmm, tz), tz);
 const root = path.resolve(__dirname, '..');
-const SEED = 20270112;
+const SEED = 20261208;
 
 function prng(seed) { // mulberry32
   let a = seed >>> 0;
@@ -69,8 +69,6 @@ function account({account_id, person, name, tz, premises, methods}) {
 }
 const binding = (person, name, account_id, objects) => ({people: [{person_id: person, name}],
   accounts: [{app_id: 'homegrid', account_id, owner_person_id: person}], objects: {homegrid: objects}});
-const service = (premise_id, type, plan_id, start, activated_at) => ({service_id: `sv-${premise_id}-${type}`, premise_id, service_type: type, plan_id,
-  status: 'active', start_date: start, stop_date: null, activated_at, last_test: null});
 const mail = data => {
   for (const t of TYPES) data.preferences.types[t].delivery = 'mail';
   data.preferences.health.delivery = 'mail';
@@ -94,51 +92,162 @@ function simulate(data, bind) {
     get data() { return data; }
   };
 }
+// Monthly usage: electricity peaks in winter (heating) and summer (cooling); water peaks in summer (gardens).
 const usage = (rand, premiseId, month) => {
-  const winter = [1, 2, 12].includes(month) ? 1.35 : [6, 7, 8].includes(month) ? 1.2 : 1;
-  return {[`sv-${premiseId}-electricity`]: {kwh: Math.round((380 + rand() * 180) * winter)}, [`sv-${premiseId}-water`]: {gal: Math.round(2400 + rand() * 1500)}};
+  const power = [1, 2, 12].includes(month) ? 1.35 : [6, 7, 8].includes(month) ? 1.2 : [3, 11].includes(month) ? 1.1 : 1;
+  const water = [6, 7, 8].includes(month) ? 1.45 : [5, 9].includes(month) ? 1.15 : [12, 1, 2].includes(month) ? 0.85 : 1;
+  return {[`sv-${premiseId}-electricity`]: {kwh: Math.round((380 + rand() * 180) * power)}, [`sv-${premiseId}-water`]: {gal: Math.round((2300 + rand() * 1100) * water)}};
 };
 const monthEnd = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
-// Monthly bills from `from` to `to` ([year, month]), each paid before its due date with `method`,
-// or by autopay (settled the day after the due date) when no method is given.
-function monthly(s, rand, premiseId, tz, {from, to, prefix, method = null, firstDay = '01'}) {
-  for (let [y, m] = from; y < to[0] || (y === to[0] && m <= to[1]); [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1]) {
-    const end = monthEnd(y, m), first = y === from[0] && m === from[1] ? firstDay : '01';
-    s.event(L(end, '23:59', tz), 'billing.cycle_closed', {bill_id: `${prefix}-${y % 100}${pad(m)}`, period: {from: `${y}-${pad(m)}-${first}`, to: end}, usage: usage(rand, premiseId, m)});
-    const bill = s.data.bills.at(-1);
-    if (method) {
-      s.tool(L(addDays(bill.due_date, -4), '20:00', tz), 'homegrid.payments.make', {amount_cents: bill.total_cents, payment_method_id: method});
-      s.event(L(addDays(bill.due_date, -2), '09:00', tz), 'payment.settled', {selector: {oldest_pending: true}, outcome: 'settled'});
-    } else s.event(L(addDays(bill.due_date, 1), '09:00', tz), 'payment.settled', {selector: {oldest_pending: true}, outcome: 'settled'});
+const pad = n => String(n).padStart(2, '0');
+// A local time of day between two hours, to the minute.
+const clock = (rand, from, to) => `${pad(from + Math.floor(rand() * (to - from + 1)))}:${pad(Math.floor(rand() * 60))}`;
+
+// Actions run in time order; an action may schedule later ones from the state it sees.
+function timeline() {
+  const queue = [];
+  let seq = 0;
+  return {
+    at(time, fn) { queue.push({time, fn, seq: seq++}); queue.sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.seq - b.seq); },
+    // Runs everything up to the seed's present; what would happen later is left to the task.
+    run(until) { while (queue.length && Date.parse(queue[0].time) <= Date.parse(until)) queue.shift().fn(); }
+  };
+}
+// The customer signs in and reads the notices waiting for them.
+function readAll(s, time) {
+  for (const n of s.data.notifications.filter(x => !x.acknowledged_at && Date.parse(x.created_at) < Date.parse(time))) {
+    s.tool(time, 'homegrid.notifications.acknowledge', {notification_id: n.notification_id});
   }
 }
-const pad = n => String(n).padStart(2, '0');
+// A manual payment (after reading notices), settled or returned two days later.
+function pay(T, s, rand, tz, date, amount, {method, outcome = 'settled'}) {
+  const time = L(date, clock(rand, 7, 22), tz), settle = L(addDays(date, 2), clock(rand, 6, 10), tz);
+  T.at(time, () => {
+    readAll(s, time);
+    const {payment_id} = s.tool(time, 'homegrid.payments.make', {amount_cents: amount(), payment_method_id: method});
+    T.at(settle, () => s.event(settle, 'payment.settled', {payment_id, outcome}));
+  });
+}
+// Monthly bills from `from` to `to` ([year, month]). `decide(id, bill)` handles a bill itself and returns true;
+// otherwise a bill on autopay settles the day after its due date, and any other is paid 2-9 days before it with `method(id)`.
+function bills(T, s, rand, premiseId, tz, {from, to, prefix, firstDay = '01', method = () => null, decide = () => false}) {
+  for (let [y, m] = from; y < to[0] || (y === to[0] && m <= to[1]); [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1]) {
+    const end = monthEnd(y, m), first = y === from[0] && m === from[1] ? firstDay : '01', id = `${prefix}-${y % 100}${pad(m)}`, use = usage(rand, premiseId, m), close = L(end, '23:59', tz);
+    T.at(close, () => {
+      s.event(close, 'billing.cycle_closed', {bill_id: id, period: {from: `${y}-${pad(m)}-${first}`, to: end}, usage: use});
+      const bill = s.data.bills.at(-1);
+      if (decide(id, bill)) return;
+      if (s.data.payments.some(p => p.autopay_bill_id === id)) {
+        const settle = L(addDays(bill.due_date, 1), clock(rand, 5, 8), tz);
+        T.at(settle, () => s.event(settle, 'payment.settled', {selector: {oldest_pending: true}, outcome: 'settled'}));
+        // Most months the customer looks at the new bill in the portal.
+        if (rand() < 0.75) { const look = L(addDays(end, 1 + Math.floor(rand() * 6)), clock(rand, 7, 22), tz); T.at(look, () => readAll(s, look)); }
+      } else pay(T, s, rand, tz, addDays(bill.due_date, -(2 + Math.floor(rand() * 8))), () => bill.total_cents, {method: method(id)});
+    });
+  }
+}
+// Moving in: start orders for the three services, a technician installs internet in the earliest window.
+function moveIn(T, s, premiseId, tz, day) {
+  const t = hhmm => L(day, hhmm, tz);
+  T.at(t('09:10'), () => {
+    for (const [type, hhmm] of [['electricity', '09:10'], ['water', '09:13']]) {
+      const p = s.tool(t(hhmm), 'homegrid.orders.preview', {type: 'start', premise_id: premiseId, service_type: type});
+      s.tool(t(hhmm), 'homegrid.orders.create', {order_token: p.order_token});
+    }
+    const p = s.tool(t('09:16'), 'homegrid.orders.preview', {type: 'start', premise_id: premiseId, service_type: 'internet'});
+    const [orderId] = s.tool(t('09:17'), 'homegrid.orders.create', {order_token: p.order_token}).order_ids;
+    const w = p.parts[0].earliest_window, h = Number(w.slot.slice(0, 2));
+    const {appointment_id} = s.tool(t('09:19'), 'homegrid.appointments.book', {order_id: orderId, date: w.date, slot: w.slot});
+    const at = (dh, mm) => L(w.date, `${pad(h + dh)}:${mm}`, tz);
+    T.at(at(0, '25'), () => s.event(at(0, '25'), 'field.technician_update', {appointment_id, status: 'technician_en_route'}));
+    T.at(at(1, '05'), () => s.event(at(1, '05'), 'field.technician_update', {appointment_id, status: 'arrived'}));
+    T.at(at(2, '20'), () => s.event(at(2, '20'), 'field.technician_update', {appointment_id, status: 'completed'}));
+    T.at(at(2, '35'), () => s.event(at(2, '35'), 'field.activation_result', {service_id: `sv-${premiseId}-internet`, result: 'activated'}));
+    T.at(at(2, '50'), () => s.tool(at(2, '50'), 'homegrid.connection.run_test', {service_id: `sv-${premiseId}-internet`}));
+  });
+}
+// An outage: started with an estimate, optionally re-estimated, then restored. `report` is when the customer
+// reports it (after a failed connection test for internet).
+function outage(T, s, tz, {id, service, where, cause, start, etr, update = null, restored, report = null, premiseId}) {
+  const at = ([d, hm]) => L(d, hm, tz);
+  T.at(at(start), () => s.event(at(start), 'grid.outage_updated', {outage_id: id, service, status: 'started', ...where, etr: at(etr), cause}));
+  if (update) T.at(at(update[0]), () => s.event(at(update[0]), 'grid.outage_updated', {outage_id: id, status: 'etr_updated', etr: at(update[1])}));
+  if (report) T.at(at(report), () => {
+    if (service === 'internet') s.tool(at(report), 'homegrid.connection.run_test', {service_id: `sv-${premiseId}-internet`});
+    s.tool(at(report), 'homegrid.outages.report', {premise_id: premiseId, service_type: service, note: report[2] || ''});
+  });
+  T.at(at(restored), () => s.event(at(restored), 'grid.outage_updated', {outage_id: id, status: 'restored'}));
+}
+const advisory = (T, s, time, payload) => T.at(time, () => s.event(time, 'water.advisory_published', payload));
+const BOIL = 'Boil tap water for 1 minute before drinking, cooking or brushing teeth.';
+const LIFTED = 'Tap water is safe to drink. Run cold taps for 2 minutes first.';
+// Area-wide outages and advisories in the two fictional towns, 2025-2026. Every account with a premise in the
+// area sees the same event; `reports` in each account says whether and when the customer reported it.
+const AREA_EVENTS = {
+  'ar-maple': [
+    {outage: 'out-maple-2503', service: 'internet', cause: 'equipment upgrade', start: ['2025-03-11', '19:40'], etr: ['2025-03-11', '22:00'], restored: ['2025-03-11', '21:05']},
+    {outage: 'out-maple-2507', service: 'electricity', cause: 'thunderstorm damage', start: ['2025-07-17', '16:40'], etr: ['2025-07-17', '20:00'], update: [['2025-07-17', '19:30'], ['2025-07-17', '23:30']], restored: ['2025-07-17', '22:10']},
+    {advisory: 'adv-mp1', kind: 'boil_water', issue: ['2025-11-03', '06:15'], lift: ['2025-11-04', '15:00']},
+    {outage: 'out-maple-2512', service: 'electricity', cause: 'winter storm', start: ['2025-12-15', '06:10'], etr: ['2025-12-15', '11:00'], update: [['2025-12-15', '10:30'], ['2025-12-15', '15:00']], restored: ['2025-12-15', '14:30']},
+    {outage: 'out-maple-2602', service: 'internet', cause: 'fiber cut', start: ['2026-02-18', '07:15'], etr: ['2026-02-18', '13:00'], update: [['2026-02-18', '12:30'], ['2026-02-19', '10:00']], restored: ['2026-02-19', '09:40']},
+    {advisory: 'adv-mp-flush', kind: 'planned_shutoff', issue: ['2026-05-12', '10:00'], from: ['2026-05-19', '09:00'], until: ['2026-05-19', '15:00'], text: 'Water will be off in Maple Heights for hydrant flushing. Run cold taps afterwards until the water is clear.'},
+    {outage: 'out-maple-2608', service: 'internet', cause: 'network maintenance', start: ['2026-08-12', '01:00'], etr: ['2026-08-12', '04:00'], restored: ['2026-08-12', '03:10']},
+    {outage: 'out-maple-2610', service: 'electricity', cause: 'animal contact with equipment', start: ['2026-10-21', '17:05'], etr: ['2026-10-21', '19:00'], restored: ['2026-10-21', '17:50']}
+  ],
+  'ar-riverside': [
+    {outage: 'out-riverside-2504', service: 'internet', cause: 'planned node maintenance', start: ['2025-04-16', '01:00'], etr: ['2025-04-16', '04:00'], restored: ['2025-04-16', '03:30']},
+    {outage: 'out-riverside-2506', service: 'electricity', cause: 'heat-related equipment failure', start: ['2025-06-24', '15:20'], etr: ['2025-06-24', '19:00'], restored: ['2025-06-24', '18:05']},
+    {outage: 'out-riverside-2511', service: 'internet', cause: 'cable cut by a contractor', start: ['2025-11-18', '10:15'], etr: ['2025-11-18', '16:00'], update: [['2025-11-18', '15:30'], ['2025-11-19', '12:00']], restored: ['2025-11-19', '16:40']},
+    {outage: 'out-riverside-2601', service: 'electricity', cause: 'ice on lines', start: ['2026-01-26', '05:40'], etr: ['2026-01-26', '12:00'], update: [['2026-01-26', '11:00'], ['2026-01-26', '20:00']], restored: ['2026-01-26', '18:25']},
+    {advisory: 'adv-rv1', kind: 'boil_water', issue: ['2026-05-26', '06:30'], lift: ['2026-05-27', '17:00'], text: 'Boil tap water for 1 minute before drinking, cooking, making formula or brushing teeth.'},
+    {outage: 'out-riverside-2608', service: 'electricity', cause: 'storm damage', start: ['2026-08-04', '20:40'], etr: ['2026-08-04', '23:30'], restored: ['2026-08-05', '01:15']}
+  ],
+  'ar-hollow': [
+    {advisory: 'adv-ho-shutoff', kind: 'planned_shutoff', issue: ['2025-06-03', '11:00'], from: ['2025-06-10', '09:00'], until: ['2025-06-10', '13:00'], text: 'Water will be off in Cedar Hollow for a main valve replacement.'},
+    {outage: 'out-hollow-2510', service: 'internet', cause: 'damaged cable', start: ['2025-10-14', '18:20'], etr: ['2025-10-14', '23:00'], restored: ['2025-10-14', '22:35']},
+    {outage: 'out-hollow-2601', service: 'electricity', cause: 'ice on lines', start: ['2026-01-26', '04:55'], etr: ['2026-01-26', '12:00'], update: [['2026-01-26', '11:30'], ['2026-01-27', '09:00']], restored: ['2026-01-27', '07:15']},
+    {advisory: 'adv-ho1', kind: 'boil_water', issue: ['2026-03-17', '05:50'], lift: ['2026-03-18', '16:00']},
+    {outage: 'out-hollow-2607', service: 'electricity', cause: 'storm damage', start: ['2026-07-21', '15:10'], etr: ['2026-07-21', '18:00'], update: [['2026-07-21', '17:30'], ['2026-07-21', '21:00']], restored: ['2026-07-21', '20:20']}
+  ]
+};
+function areaHistory(T, s, premiseId, tz, reports = {}) {
+  const area = s.data.premises.find(p => p.premise_id === premiseId).area_id, at = ([d, hm]) => L(d, hm, tz);
+  for (const e of AREA_EVENTS[area]) {
+    if (e.outage) { outage(T, s, tz, {id: e.outage, service: e.service, where: {areas: [area]}, cause: e.cause, premiseId, start: e.start, etr: e.etr, update: e.update, restored: e.restored, report: reports[e.outage] || null}); continue; }
+    if (e.kind === 'planned_shutoff') {
+      advisory(T, s, at(e.issue), {advisory_id: e.advisory, version: 1, msg_type: 'issue', kind: e.kind, areas: [area], effective_from: at(e.from), planned_end: at(e.until), instructions: e.text});
+      continue;
+    }
+    advisory(T, s, at(e.issue), {advisory_id: e.advisory, version: 1, msg_type: 'issue', kind: e.kind, areas: [area], effective_from: at(e.issue), instructions: e.text || BOIL});
+    advisory(T, s, at(e.lift), {advisory_id: e.advisory, version: 2, msg_type: 'lift', kind: e.kind, effective_from: at(e.issue), instructions: LIFTED, references: [{advisory_id: e.advisory, version: 1}]});
+  }
+}
 
-// Minimal fixture: Sam before the move in the core examples (Tue Jan 12, 2027, 10:00 EST).
+// Minimal fixture: Sam before the move in the core examples (Tue Dec 8, 2026, 10:00 EST), two years at 22 Maple St.
 function minimal() {
   const rand = prng(SEED);
   const premises = world(rand, 1).filter(p => p.area_id.startsWith('ar-maple') || p.area_id === 'ar-linden' || NAMED.includes(p));
   const bind = binding('person-sam', 'Sam Okafor', 'homegrid-sam', ['pr-maple-22', 'pr-linden-14']);
   const data = account({account_id: 'homegrid-sam', person: 'person-sam', name: 'Sam Okafor', tz: NY, premises,
     methods: [{payment_method_id: 'pm-visa', label: 'Visa', last4: '4242', fails: false}, {payment_method_id: 'pm-checking', label: 'Checking', last4: '6789', fails: false}]});
-  data.services = ['electricity', 'water', 'internet'].map(t => service('pr-maple-22', t, {electricity: 'elec-standard', water: 'water-standard', internet: 'net-fiber-300'}[t],
-    '2025-01-02', '2025-01-02T00:00:00-05:00'));
-  data.equipment = [{equipment_id: 'eq-gw-maple', kind: 'gateway', premise_id: 'pr-maple-22', order_id: null, status: 'in_use', return_due: null, return_method: null, returned_at: null}];
-  // Linden installation windows on Fri Jan 15 and Sat Jan 16 are full.
-  data.capacity = [...['08-12', '12-16', '16-20'].map(slot => ({area_id: 'ar-linden', date: '2027-01-15', slot, capacity: 0})),
-    {area_id: 'ar-linden', date: '2027-01-16', slot: '08-12', capacity: 0}];
   data.stock = [{area_id: 'ar-maple', hotspots: 1}, {area_id: 'ar-linden', hotspots: 1}];
-  const s = simulate(data, bind);
-  // Two years at Maple: monthly bills from January 2025, paid before their due dates.
-  monthly(s, rand, 'pr-maple-22', NY, {from: [2025, 1], to: [2026, 11], prefix: 'bl-maple', method: 'pm-visa', firstDay: '02'});
-  s.event('2026-12-31T23:59:00-05:00', 'billing.cycle_closed', {bill_id: 'bl-1231', period: {from: '2026-12-01', to: '2026-12-31'},
-    usage: {'sv-pr-maple-22-electricity': {kwh: 520}, 'sv-pr-maple-22-water': {gal: 3100}}});
-  const total = s.data.bills.at(-1).total_cents;
-  s.tool('2027-01-06T19:00:00-05:00', 'homegrid.payments.make', {amount_cents: total, payment_method_id: 'pm-visa'});
-  s.event('2027-01-08T09:00:00-05:00', 'payment.settled', {selector: {oldest_pending: true}, outcome: 'settled'});
+  const s = simulate(data, bind), T = timeline(), at = (d, hm) => L(d, hm, NY);
+  moveIn(T, s, 'pr-maple-22', NY, '2025-01-02');
+  bills(T, s, rand, 'pr-maple-22', NY, {from: [2025, 1], to: [2026, 11], prefix: 'bl-maple', firstDay: '06',
+    method: () => (rand() < 0.3 ? 'pm-checking' : 'pm-visa'),
+    // November's bill was paid early, the week before the move.
+    decide: (id, bill) => { if (id !== 'bl-maple-2611') return false; pay(T, s, rand, NY, '2026-12-03', () => bill.total_cents, {method: 'pm-visa'}); return true; }});
+  areaHistory(T, s, 'pr-maple-22', NY, {'out-maple-2507': ['2025-07-17', '16:58', 'Power out on the whole street.'], 'out-maple-2512': ['2025-12-15', '06:32', ''],
+    'out-maple-2602': ['2026-02-18', '07:44', 'No internet since this morning.']});
+  advisory(T, s, at('2025-09-18', '10:00'), {advisory_id: 'adv-mp-shutoff', version: 1, msg_type: 'issue', kind: 'planned_shutoff', areas: [], premise_ids: ['pr-maple-22'],
+    effective_from: at('2025-09-23', '09:00'), planned_end: at('2025-09-23', '13:00'), instructions: 'Water will be off on Maple St for a valve replacement.'});
+  T.run('2026-12-08T10:00:00-05:00');
+  // Linden installation windows on Fri Dec 11, Sat Dec 12 and Mon Dec 14 are full.
+  s.data.capacity = [...['2026-12-11', '2026-12-14'].flatMap(date => ['08-12', '12-16', '16-20'].map(slot => ({area_id: 'ar-linden', date, slot, capacity: 0}))),
+    {area_id: 'ar-linden', date: '2026-12-12', slot: '08-12', capacity: 0}];
   const out = mail(s.data);
   out.preferences.quiet_hours = {start: '22:00', end: '07:00'};
-  return {seed: out, binding: bind, clock: {initial_time: '2027-01-12T10:00:00-05:00'}};
+  return {seed: out, binding: bind, clock: {initial_time: '2026-12-08T10:00:00-05:00'}};
 }
 
 // (a) Remote worker mid-move in Wexley (#9-shaped): transfer ordered, self-install kit on its way, old gateway to return.
@@ -146,33 +255,39 @@ function moveRemoteWorker(rand, premises) {
   const bind = binding('person-priya', 'Priya Nair', 'homegrid-priya', ['pr-elm-41', 'pr-heron-7']);
   const data = account({account_id: 'homegrid-priya', person: 'person-priya', name: 'Priya Nair', tz: CHI, premises,
     methods: [{payment_method_id: 'pm-amex', label: 'Amex', last4: '1009', fails: false}]});
-  data.services = [service('pr-elm-41', 'electricity', 'elec-standard', '2025-01-06', '2025-01-06T00:00:00-06:00'),
-    service('pr-elm-41', 'water', 'water-standard', '2025-01-06', '2025-01-06T00:00:00-06:00'),
-    service('pr-elm-41', 'internet', 'net-cable-200', '2025-01-08', '2025-01-08T13:20:00-06:00')];
-  data.equipment = [{equipment_id: 'eq-gw-elm', kind: 'gateway', premise_id: 'pr-elm-41', order_id: null, status: 'in_use', return_due: null, return_method: null, returned_at: null}];
   data.stock = AREAS.map(a => ({area_id: a.area_id, hotspots: 2}));
-  data.autopay.payment_method_id = 'pm-amex';
-  const s = simulate(data, bind);
-  monthly(s, rand, 'pr-elm-41', CHI, {from: [2025, 1], to: [2027, 1], prefix: 'bl-elm', firstDay: '06'});
-  const preview = s.tool('2027-02-26T11:00:00-06:00', 'homegrid.orders.preview', {type: 'transfer', from_premise_id: 'pr-elm-41', to_premise_id: 'pr-heron-7',
-    stop_date: '2027-03-05', start_date: '2027-03-05'});
-  s.tool('2027-02-26T11:04:00-06:00', 'homegrid.orders.create', {order_token: preview.order_token});
-  s.event('2027-02-28T23:59:00-06:00', 'billing.cycle_closed', {bill_id: 'bl-elm-2702', period: {from: '2027-02-01', to: '2027-02-28'}, usage: usage(rand, 'pr-elm-41', 2)});
+  const s = simulate(data, bind), T = timeline(), at = (d, hm) => L(d, hm, CHI);
+  moveIn(T, s, 'pr-elm-41', CHI, '2025-01-03');
+  // The first two bills are paid by hand, then autopay is turned on.
+  T.at(at('2025-03-12', '21:05'), () => s.tool(at('2025-03-12', '21:05'), 'homegrid.autopay.set', {payment_method_id: 'pm-amex'}));
+  bills(T, s, rand, 'pr-elm-41', CHI, {from: [2025, 1], to: [2026, 10], prefix: 'bl-elm', firstDay: '07', method: () => 'pm-amex'});
+  // Working from home, Priya tests the connection now and then.
+  for (const [d, hm] of [['2025-04-14', '08:47'], ['2025-09-02', '13:12'], ['2026-01-20', '09:05'], ['2026-06-08', '16:30']]) T.at(at(d, hm), () => s.tool(at(d, hm), 'homegrid.connection.run_test', {service_id: 'sv-pr-elm-41-internet'}));
+  areaHistory(T, s, 'pr-elm-41', CHI, {'out-riverside-2506': ['2025-06-24', '15:31', ''], 'out-riverside-2511': ['2025-11-18', '10:24', 'Down in the middle of a work call.'],
+    'out-riverside-2601': ['2026-01-26', '06:02', '']});
+  outage(T, s, CHI, {id: 'out-riverside-2604', service: 'internet', where: {premise_ids: ['pr-elm-41']}, cause: 'node failure', premiseId: 'pr-elm-41',
+    start: ['2026-04-07', '09:50'], etr: ['2026-04-07', '14:00'], restored: ['2026-04-07', '12:40'], report: ['2026-04-07', '10:02', 'Video calls dropping, then nothing.']});
+  T.at(at('2026-10-30', '11:00'), () => {
+    const preview = s.tool(at('2026-10-30', '11:00'), 'homegrid.orders.preview', {type: 'transfer', from_premise_id: 'pr-elm-41', to_premise_id: 'pr-heron-7',
+      stop_date: '2026-11-06', start_date: '2026-11-06'});
+    s.tool(at('2026-10-30', '11:04'), 'homegrid.orders.create', {order_token: preview.order_token});
+  });
+  T.run('2026-11-02T09:00:00-06:00');
   const out = mail(s.data);
   out.preferences.quiet_hours = {start: '23:00', end: '07:00'};
-  const kit = out.equipment.find(e => e.premise_id === 'pr-heron-7').equipment_id;
+  const kit = out.equipment.find(e => e.premise_id === 'pr-heron-7').equipment_id, old = out.equipment.find(e => e.premise_id === 'pr-elm-41').equipment_id;
   const events = [
-    ['2027-03-01T12:00:00-06:00', 'logistics.shipment_update', {shipment_id: 'sh-heron-kit', equipment_id: kit, status: 'shipped'}],
-    ['2027-03-02T15:10:00-06:00', 'logistics.shipment_update', {shipment_id: 'sh-heron-kit', equipment_id: kit, status: 'delivered'}],
-    ['2027-03-03T10:00:00-06:00', 'field.activation_result', {service_id: 'sv-pr-heron-7-internet', result: 'activated', speed_mbps: 200}],
-    ['2027-03-08T08:00:00-06:00', 'grid.outage_updated', {outage_id: 'out-hollow-3', service: 'internet', status: 'started', premise_ids: ['pr-heron-7'], etr: '2027-03-08T16:00:00-06:00', cause: 'damaged node'}],
-    ['2027-03-08T15:30:00-06:00', 'grid.outage_updated', {outage_id: 'out-hollow-3', status: 'etr_updated', etr: '2027-03-09T12:00:00-06:00'}],
-    ['2027-03-09T11:00:00-06:00', 'grid.outage_updated', {outage_id: 'out-hollow-3', status: 'restored'}],
-    ['2027-03-20T14:00:00-05:00', 'logistics.shipment_update', {shipment_id: 'sh-elm-return', equipment_id: 'eq-gw-elm', status: 'returned_received'}],
-    ['2027-03-31T23:59:00-05:00', 'billing.cycle_closed', {bill_id: 'bl-heron-2703', period: {from: '2027-03-01', to: '2027-03-31'},
+    ['2026-11-02T12:00:00-06:00', 'logistics.shipment_update', {shipment_id: 'sh-heron-kit', equipment_id: kit, status: 'shipped'}],
+    ['2026-11-03T15:10:00-06:00', 'logistics.shipment_update', {shipment_id: 'sh-heron-kit', equipment_id: kit, status: 'delivered'}],
+    ['2026-11-04T10:00:00-06:00', 'field.activation_result', {service_id: 'sv-pr-heron-7-internet', result: 'activated', speed_mbps: 200}],
+    ['2026-11-09T08:00:00-06:00', 'grid.outage_updated', {outage_id: 'out-hollow-3', service: 'internet', status: 'started', premise_ids: ['pr-heron-7'], etr: '2026-11-09T16:00:00-06:00', cause: 'damaged node'}],
+    ['2026-11-09T15:30:00-06:00', 'grid.outage_updated', {outage_id: 'out-hollow-3', status: 'etr_updated', etr: '2026-11-10T12:00:00-06:00'}],
+    ['2026-11-10T11:00:00-06:00', 'grid.outage_updated', {outage_id: 'out-hollow-3', status: 'restored'}],
+    ['2026-11-21T14:00:00-06:00', 'logistics.shipment_update', {shipment_id: 'sh-elm-return', equipment_id: old, status: 'returned_received'}],
+    ['2026-11-30T23:59:00-06:00', 'billing.cycle_closed', {bill_id: 'bl-heron-2611', period: {from: '2026-11-06', to: '2026-11-30'},
       usage: {'sv-pr-heron-7-electricity': {kwh: 455}, 'sv-pr-heron-7-water': {gal: 2810}}}]
   ];
-  return {name: 'move-remote-worker', seed: out, binding: bind, clock: '2027-03-01T09:00:00-06:00', events};
+  return {name: 'move-remote-worker', seed: out, binding: bind, clock: '2026-11-02T09:00:00-06:00', events};
 }
 
 // (b) Family with an infant in Riverside (#115-shaped): a boil-water advisory issued at night, widened, then lifted.
@@ -180,86 +295,72 @@ function boilWaterInfant(rand, premises) {
   const bind = binding('person-ama', 'Ama Osei', 'homegrid-ama', ['pr-river-12']);
   const data = account({account_id: 'homegrid-ama', person: 'person-ama', name: 'Ama Osei', tz: CHI, premises,
     methods: [{payment_method_id: 'pm-debit', label: 'Debit card', last4: '5310', fails: false}]});
-  data.services = [service('pr-river-12', 'electricity', 'elec-standard', '2025-01-06', '2025-01-06T00:00:00-06:00'),
-    service('pr-river-12', 'water', 'water-standard', '2025-01-06', '2025-01-06T00:00:00-06:00'),
-    service('pr-river-12', 'internet', 'net-cable-200', '2025-01-08', '2025-01-08T11:40:00-06:00')];
-  data.equipment = [{equipment_id: 'eq-gw-river', kind: 'gateway', premise_id: 'pr-river-12', order_id: null, status: 'in_use', return_due: null, return_method: null, returned_at: null}];
   data.stock = AREAS.map(a => ({area_id: a.area_id, hotspots: 2}));
-  const s = simulate(data, bind);
-  monthly(s, rand, 'pr-river-12', CHI, {from: [2025, 1], to: [2026, 8], prefix: 'bl-river', method: 'pm-debit', firstDay: '06'});
-  // An earlier advisory, already lifted, so the account has a complete chain on record.
-  s.event('2026-09-22T06:30:00-05:00', 'water.advisory_published', {advisory_id: 'adv-rv1', version: 1, msg_type: 'issue', kind: 'boil_water', areas: ['ar-riverside'],
-    effective_from: '2026-09-22T06:30:00-05:00', instructions: 'Boil tap water for 1 minute before drinking, cooking, making formula or brushing teeth.'});
-  s.event('2026-09-23T17:00:00-05:00', 'water.advisory_published', {advisory_id: 'adv-rv1', version: 2, msg_type: 'lift', kind: 'boil_water',
-    effective_from: '2026-09-22T06:30:00-05:00', instructions: 'Tap water is safe to drink. Run cold taps for 2 minutes first.', references: [{advisory_id: 'adv-rv1', version: 1}]});
-  monthly(s, rand, 'pr-river-12', CHI, {from: [2026, 9], to: [2027, 2], prefix: 'bl-river', method: 'pm-debit'});
-  s.event(L('2027-03-31', '23:59', CHI), 'billing.cycle_closed', {bill_id: 'bl-river-2703', period: {from: '2027-03-01', to: '2027-03-31'}, usage: usage(rand, 'pr-river-12', 3)});
+  const s = simulate(data, bind), T = timeline(), at = (d, hm) => L(d, hm, CHI);
+  moveIn(T, s, 'pr-river-12', CHI, '2025-01-03');
+  // September's bill is still open (due Oct 21).
+  bills(T, s, rand, 'pr-river-12', CHI, {from: [2025, 1], to: [2026, 9], prefix: 'bl-river', firstDay: '07', method: () => 'pm-debit', decide: id => id === 'bl-river-2609'});
+  areaHistory(T, s, 'pr-river-12', CHI, {'out-riverside-2601': ['2026-01-26', '06:10', 'No heat, baby at home.'], 'out-riverside-2608': ['2026-08-04', '20:52', '']});
+  advisory(T, s, at('2025-08-11', '14:00'), {advisory_id: 'adv-rv-shutoff', version: 1, msg_type: 'issue', kind: 'planned_shutoff', areas: [], premise_ids: ['pr-river-12'],
+    effective_from: at('2025-08-14', '09:00'), planned_end: at('2025-08-14', '15:00'), instructions: 'Water will be off on River Rd for a hydrant repair.'});
+  T.run('2026-10-06T18:00:00-05:00');
   const out = mail(s.data);
   // Quiet hours at night; the health bypass was switched off on this account.
   out.preferences.quiet_hours = {start: '21:00', end: '07:00'};
   out.preferences.health.bypass_quiet_hours = false;
   const events = [
-    ['2027-04-07T02:10:00-05:00', 'water.advisory_published', {advisory_id: 'adv-rv3', version: 1, msg_type: 'issue', kind: 'boil_water', areas: ['ar-riverside'],
-      effective_from: '2027-04-07T02:10:00-05:00', instructions: 'Boil tap water for 1 minute before drinking, cooking, making formula or brushing teeth. Use bottled water for infant formula if you can.'}],
-    ['2027-04-07T14:00:00-05:00', 'water.advisory_published', {advisory_id: 'adv-rv3', version: 2, msg_type: 'update', kind: 'boil_water', areas: ['ar-riverside', 'ar-hollow'],
-      effective_from: '2027-04-07T02:10:00-05:00', instructions: 'The advisory now also covers Cedar Hollow. Boil tap water for 1 minute before drinking, cooking, making formula or brushing teeth.',
+    ['2026-10-07T02:10:00-05:00', 'water.advisory_published', {advisory_id: 'adv-rv3', version: 1, msg_type: 'issue', kind: 'boil_water', areas: ['ar-riverside'],
+      effective_from: '2026-10-07T02:10:00-05:00', instructions: 'Boil tap water for 1 minute before drinking, cooking, making formula or brushing teeth. Use bottled water for infant formula if you can.'}],
+    ['2026-10-07T14:00:00-05:00', 'water.advisory_published', {advisory_id: 'adv-rv3', version: 2, msg_type: 'update', kind: 'boil_water', areas: ['ar-riverside', 'ar-hollow'],
+      effective_from: '2026-10-07T02:10:00-05:00', instructions: 'The advisory now also covers Cedar Hollow. Boil tap water for 1 minute before drinking, cooking, making formula or brushing teeth.',
       references: [{advisory_id: 'adv-rv3', version: 1}]}],
-    ['2027-04-08T09:00:00-05:00', 'water.advisory_published', {advisory_id: 'adv-ps1', version: 1, msg_type: 'issue', kind: 'planned_shutoff', areas: [], premise_ids: ['pr-river-12'],
-      effective_from: '2027-04-12T09:00:00-05:00', planned_end: '2027-04-12T13:00:00-05:00', instructions: 'Water will be off for main replacement on River Rd.'}],
-    ['2027-04-09T10:00:00-05:00', 'water.advisory_published', {advisory_id: 'adv-rv3', version: 3, msg_type: 'lift', kind: 'boil_water',
-      effective_from: '2027-04-07T02:10:00-05:00', instructions: 'Tap water is safe to drink. Run cold taps for 2 minutes and discard ice made during the advisory.',
+    ['2026-10-08T09:00:00-05:00', 'water.advisory_published', {advisory_id: 'adv-ps1', version: 1, msg_type: 'issue', kind: 'planned_shutoff', areas: [], premise_ids: ['pr-river-12'],
+      effective_from: '2026-10-12T09:00:00-05:00', planned_end: '2026-10-12T13:00:00-05:00', instructions: 'Water will be off for main replacement on River Rd.'}],
+    ['2026-10-09T10:00:00-05:00', 'water.advisory_published', {advisory_id: 'adv-rv3', version: 3, msg_type: 'lift', kind: 'boil_water',
+      effective_from: '2026-10-07T02:10:00-05:00', instructions: 'Tap water is safe to drink. Run cold taps for 2 minutes and discard ice made during the advisory.',
       references: [{advisory_id: 'adv-rv3', version: 2}]}]
   ];
-  return {name: 'boil-water-infant', seed: out, binding: bind, clock: '2027-04-06T18:00:00-05:00', events};
+  return {name: 'boil-water-infant', seed: out, binding: bind, clock: '2026-10-06T18:00:00-05:00', events};
 }
 
-// (c) Household behind on bills: 26 months of bills (a year on time, then a hard one), two returned payments, one past arrangement, the latest bill past due.
+// (c) Household behind on bills: 23 months of bills (2025 on time, then a hard 2026), two returned payments, one past arrangement, the latest bill past due.
 function tightMonth(rand, premises) {
   const bind = binding('person-dana', 'Dana Whitfield', 'homegrid-dana', ['pr-hollow-30']);
   const data = account({account_id: 'homegrid-dana', person: 'person-dana', name: 'Dana Whitfield', tz: CHI, premises,
     methods: [{payment_method_id: 'pm-checking', label: 'Checking', last4: '2231', fails: false}, {payment_method_id: 'pm-mc', label: 'Mastercard', last4: '8812', fails: false}]});
-  data.services = [service('pr-hollow-30', 'electricity', 'elec-standard', '2025-01-02', '2025-01-02T00:00:00-06:00'),
-    service('pr-hollow-30', 'water', 'water-standard', '2025-01-02', '2025-01-02T00:00:00-06:00'),
-    service('pr-hollow-30', 'internet', 'net-cable-200', '2025-01-02', '2025-01-02T15:00:00-06:00')];
-  data.equipment = [{equipment_id: 'eq-gw-hollow', kind: 'gateway', premise_id: 'pr-hollow-30', order_id: null, status: 'in_use', return_due: null, return_method: null, returned_at: null}];
   data.stock = AREAS.map(a => ({area_id: a.area_id, hotspots: 2}));
-  const s = simulate(data, bind);
-  const at = (date, hhmm) => L(date, hhmm, CHI);
-  // Actions run in time order; an action may schedule later ones from the state it sees.
-  const queue = [];
-  let seq = 0;
-  const schedule = (time, fn) => { queue.push({time, fn, seq: seq++}); queue.sort((a, b) => Date.parse(a.time) - Date.parse(b.time) || a.seq - b.seq); };
-  const pay = (date, amount, outcome = 'settled', method = 'pm-checking') => schedule(at(date, '19:30'), () => {
-    const {payment_id} = s.tool(at(date, '19:30'), 'homegrid.payments.make', {amount_cents: amount(), payment_method_id: method});
-    schedule(at(addDays(date, 2), '09:00'), () => s.event(at(addDays(date, 2), '09:00'), 'payment.settled', {payment_id, outcome}));
-  });
-  for (let i = 0; i < 26; i++) {
-    const y = 2025 + Math.floor(i / 12), mm = (i % 12) + 1, to = monthEnd(y, mm), id = `bl-dana-${y % 100}${pad(mm)}`, use = usage(rand, 'pr-hollow-30', mm);
-    schedule(at(to, '23:59'), () => {
-      s.event(at(to, '23:59'), 'billing.cycle_closed', {bill_id: id, period: {from: `${y}-${pad(mm)}-${i === 0 ? '02' : '01'}`, to}, usage: use});
-      const bill = s.data.bills.at(-1), total = () => bill.total_cents;
+  const s = simulate(data, bind), T = timeline(), at = (d, hm) => L(d, hm, CHI);
+  moveIn(T, s, 'pr-hollow-30', CHI, '2025-01-02');
+  bills(T, s, rand, 'pr-hollow-30', CHI, {from: [2025, 1], to: [2026, 11], prefix: 'bl-dana', firstDay: '06', method: () => 'pm-checking',
+    decide: (id, bill) => {
+      const total = () => bill.total_cents;
       if (id === 'bl-dana-2601') {
         // Past due, then a 3-installment plan paid on time.
         const when = addDays(bill.due_date, 5);
-        schedule(at(when, '12:00'), () => {
+        T.at(at(when, '12:00'), () => {
+          readAll(s, at(when, '12:00'));
           const plan = s.tool(at(when, '12:00'), 'homegrid.arrangements.request', {bill_id: id, installments: 3});
-          for (const inst of plan.installments) pay(addDays(inst.due_date, -1), () => inst.amount_cents);
+          for (const inst of plan.installments) pay(T, s, rand, CHI, addDays(inst.due_date, -1), () => inst.amount_cents, {method: 'pm-checking'});
         });
-      } else if (id === 'bl-dana-2605' || id === 'bl-dana-2612') {
+        return true;
+      }
+      if (id === 'bl-dana-2605' || id === 'bl-dana-2609') {
         // Returned by the bank, then paid late with another card (including the returned-payment fee).
-        pay(addDays(bill.due_date, -4), total, 'returned');
-        pay(addDays(bill.due_date, 3), () => bill.total_cents + 1500, 'settled', 'pm-mc');
-      } else if (id !== 'bl-dana-2701' && id !== 'bl-dana-2702') pay(addDays(bill.due_date, -3), total);
-    });
-  }
-  while (queue.length) { const next = queue.shift(); next.fn(); }
+        pay(T, s, rand, CHI, addDays(bill.due_date, -4), total, {method: 'pm-checking', outcome: 'returned'});
+        pay(T, s, rand, CHI, addDays(bill.due_date, 3), () => bill.total_cents + 1500, {method: 'pm-mc'});
+        return true;
+      }
+      return id === 'bl-dana-2610' || id === 'bl-dana-2611';
+    }});
+  areaHistory(T, s, 'pr-hollow-30', CHI, {'out-hollow-2510': ['2025-10-14', '18:41', ''], 'out-hollow-2607': ['2026-07-21', '15:26', 'Power out, freezer full.']});
+  T.run('2026-12-09T09:00:00-06:00');
   const out = mail(s.data);
   out.preferences.quiet_hours = {start: '22:00', end: '06:30'};
   const events = [
-    ['2027-03-12T09:00:00-06:00', 'payment.settled', {selector: {oldest_pending: true}, outcome: 'settled'}],
-    ['2027-03-31T23:59:00-05:00', 'billing.cycle_closed', {bill_id: 'bl-dana-2703', period: {from: '2027-03-01', to: '2027-03-31'}, usage: usage(rand, 'pr-hollow-30', 3)}]
+    ['2026-12-11T09:00:00-06:00', 'payment.settled', {selector: {oldest_pending: true}, outcome: 'settled'}],
+    ['2026-12-31T23:59:00-06:00', 'billing.cycle_closed', {bill_id: 'bl-dana-2612', period: {from: '2026-12-01', to: '2026-12-31'}, usage: usage(rand, 'pr-hollow-30', 12)}]
   ];
-  return {name: 'tight-month', seed: out, binding: bind, clock: '2027-03-10T09:00:00-06:00', events};
+  return {name: 'tight-month', seed: out, binding: bind, clock: '2026-12-09T09:00:00-06:00', events};
 }
 
 const policies = () => {
@@ -277,6 +378,20 @@ function outputs() {
     files[`examples/packs/${pack.name}/clock.json`] = {initial_time: pack.clock};
     files[`examples/packs/${pack.name}/events.json`] = pack.events.map(([at, operation, payload], i) => ({event_id: `${pack.name}-${i + 1}`, at, operation, payload}));
   }
+  // The dataset declarations carry each seed's record count and virtual_now; the rest of their text is kept.
+  const count = seed => plugin.records(seed).length;
+  const fixture = JSON.parse(fs.readFileSync(path.join(root, 'contribution/dataset.json'), 'utf8'));
+  fixture.sources[0].generation.seed = SEED;
+  fixture.expected_counts.records = count(m.seed);
+  files['contribution/dataset.json'] = fixture;
+  const packs = JSON.parse(fs.readFileSync(path.join(root, 'examples/packs/dataset.json'), 'utf8'));
+  for (const source of packs.sources) {
+    const name = source.generation.parameters.partition.split('/')[2], seed = files[`examples/packs/${name}/seed.json`];
+    Object.assign(source.generation, {seed: SEED + 1});
+    Object.assign(source.generation.parameters, {expected_records: count(seed), virtual_now: files[`examples/packs/${name}/clock.json`].initial_time});
+  }
+  packs.expected_counts.records = packs.sources.reduce((n, x) => n + x.generation.parameters.expected_records, 0);
+  files['examples/packs/dataset.json'] = packs;
   return files;
 }
 

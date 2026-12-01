@@ -23,7 +23,7 @@ function seed() {
 }
 const binding = {people: [{person_id: 'person-maya', name: 'Maya Chen'}], accounts: [{app_id: 'homegrid', account_id: 'homegrid-maya', owner_person_id: 'person-maya'}],
   objects: {homegrid: ['pr-maple-22', 'pr-linden-14']}};
-const ADVISORY = 'n-adv-bw7-1-maya', BILL = 'n-bl-0131-1-maya';
+const ADVISORY = 'n-adv-bw7-1-maya', BILL = 'n-bl-1231-1-maya';
 
 const step = m => process.env.HOMEGRID_DEBUG && console.error('[step]', m);
 async function world(granted) {
@@ -93,12 +93,12 @@ async function main() {
     assert.equal((await w.inbox()).length, before + 1);
     report.case2_duplicate = {duplicate: again.duplicate, inbox_unchanged: true};
     // Case 4: a bill closing at 23:59 is held by quiet hours and published only after the clock passes 09:30.
-    await w.apply({event_id: 'ev-cycle-0131', at: '2027-01-31T23:59:00-05:00', operation: 'billing.cycle_closed', payload: {bill_id: 'bl-0131',
-      period: {from: '2027-01-01', to: '2027-01-31'}, usage: {'sv-pr-maple-22-electricity': {kwh: 498}, 'sv-pr-maple-22-water': {gal: 3020}}}});
+    await w.apply({event_id: 'ev-cycle-1231', at: '2026-12-31T23:59:00-05:00', operation: 'billing.cycle_closed', payload: {bill_id: 'bl-1231',
+      period: {from: '2026-12-01', to: '2026-12-31'}, usage: {'sv-pr-maple-22-electricity': {kwh: 498}, 'sv-pr-maple-22-water': {gal: 3020}}}});
     assert.equal((await publisher.deliver({infra: w.homegrid, router: w.router})).length, 0);
     const held = await note(w, BILL);
-    assert.deepEqual([held.status, held.release_at], ['held_quiet_hours', '2027-02-01T09:30:00-05:00']);
-    await w.advance('2027-02-01T09:30:00-05:00');                        // env.advance_time: no App code runs
+    assert.deepEqual([held.status, held.release_at], ['held_quiet_hours', '2027-01-01T09:30:00-05:00']);
+    await w.advance('2027-01-01T09:30:00-05:00');                        // env.advance_time: no App code runs
     const released = await publisher.deliver({infra: w.homegrid, router: w.router});
     assert.equal(released.length, 1);
     assert.equal(released[0].notification_id, BILL);
