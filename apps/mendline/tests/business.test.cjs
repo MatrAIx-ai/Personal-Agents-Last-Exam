@@ -2,6 +2,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const domain=require('../src/domain.cjs');
+require('./model-cases.cjs');
 function fixture() {
   let data=structuredClone(require('../fixtures/minimal.json'));
   // Business tests below start after the separately tested inbound receipt.

@@ -1,31 +1,62 @@
 'use strict';
 function fail(message){throw Object.assign(new Error(message),{code:'invalid_seed'});}
 function unique(rows,label){if(new Set(rows.map(r=>r.id)).size!==rows.length)fail('Duplicate '+label+' ID.');}
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function scopeMatches(a,b){return ['method','part_action','part_ids','costs','completion_window'].every(k=>same(a[k],b[k]));}
 function validateSeed(ctx,data){
   if(!ctx.binding.people.some(p=>p.person_id===data.owner_person_id)||!ctx.binding.accounts.some(a=>a.app_id==='mendline'&&a.account_id===data.account_id&&a.owner_person_id===data.owner_person_id))fail('Account must match trusted binding.');
   unique(data.items,'item');unique(data.jobs,'job');unique(data.assessment_specs,'assessment');unique(data.resolution_specs,'resolution');
+  unique([...data.items,...data.jobs],'top-level object');
   for(const i of data.items){
     unique(i.parts,'part');
     if(data.jobs.filter(j=>j.item_id===i.id&&!['closed','cancelled'].includes(j.status)).length>1)fail('Only one nonterminal job per item.');
-    for(const p of i.parts)if(p.origin==='replacement'&&!i.parts.some(old=>old.id===p.replaces_part_id))fail('Replacement must retain the replaced material identity.');
+    for(const p of i.parts){
+      if(p.origin==='replacement'&&(p.replaces_part_id===p.id||!i.parts.some(old=>old.id===p.replaces_part_id)))fail('Replacement must retain a distinct replaced material identity.');
+      if(p.removed_by_job&&!data.jobs.some(j=>j.id===p.removed_by_job&&j.item_id===i.id))fail('Removed material references another item or missing job.');
+      if(p.state==='discarded'&&(p.disposition!=='discard'||i.owner_kind!=='person'||i.owner_ref!==data.owner_person_id))fail('Discarded material needs owner-authorized disposition.');
+    }
   }
   for(const s of data.assessment_specs){
     const i=data.items.find(i=>i.id===s.item_id);if(!i)fail('Assessment references missing item.');
     for(const q of s.offers){
-      if(new Set(q.part_ids).size!==q.part_ids.length||q.part_ids.some(id=>!i.parts.some(p=>p.id===id)))fail('Offer part scope is invalid.');
+      if(!q.part_ids.length||new Set(q.part_ids).size!==q.part_ids.length||q.part_ids.some(id=>!i.parts.some(p=>p.id===id)))fail('Offer part scope is invalid.');
+      if(!q.costs.length||!q.dispositions.length)fail('Offer needs costs and disposition choices.');
       if(!Number.isSafeInteger(q.costs.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Offer cost total exceeds safe integer range.');
     }
   }
   for(const j of data.jobs){
     const i=data.items.find(i=>i.id===j.item_id);if(!i||j.account_id!==data.account_id)fail('Job item/account mismatch.');
     unique(j.quotes,'quote');unique(j.returns||[],'return');unique(j.obligations||[],'obligation');unique(j.cases||[],'case');
+    for(const q of j.quotes){
+      const spec=data.assessment_specs.find(s=>s.id===q.assessment_spec_id&&s.item_id===j.item_id&&s.service_episode===j.service_episode);
+      if(!spec||q.expires_at!==spec.expires_at||q.generation>j.quote_generation||!spec.offers.some(o=>scopeMatches(q,o)&&same(q.dispositions,o.dispositions)))fail('Quote must retain its applicable supplier specification.');
+    }
     if((j.returns||[]).filter(r=>r.status!=='delivered').length>1||(j.cases||[]).filter(c=>c.status==='open').length>1)fail('Multiple active returns or cases.');
     if(j.ticket&&!j.quotes.some(q=>q.id===j.ticket.quote_id))fail('Ticket quote is missing.');
+    if(j.ticket){
+      const q=j.quotes.find(q=>q.id===j.ticket.quote_id);
+      if(!scopeMatches(j.ticket,q)||j.ticket.quote_generation!==q.generation||!q.dispositions.includes(j.ticket.disposition))fail('Ticket scope differs from accepted quote.');
+      if(j.ticket.status==='approved'&&(!j.ticket.approval||q.declined||q.generation!==j.quote_generation))fail('Approved ticket needs current accepted quote and approval.');
+    }
     if(j.ticket?.approval&&(j.ticket.approval.ticket_revision!==j.ticket.revision||j.ticket.approval.quote_id!==j.ticket.quote_id))fail('Approval must bind current ticket.');
+    if(j.production){
+      const p=j.production,q=j.quotes.find(q=>q.id===p.quote_id);
+      if(!q||!scopeMatches(p.scope,q)||p.scope.quote_id!==q.id||p.ticket_revision!==p.scope.revision||p.scope.approval?.ticket_revision!==p.ticket_revision)fail('Production must retain an approved exact scope.');
+      if(p.completed_at&&Date.parse(p.completed_at)<Date.parse(p.started_at))fail('Production completion precedes start.');
+    }
+    for(const r of j.returns||[]){
+      if(r.item_id!==i.id||new Set(r.part_ids).size!==r.part_ids.length||r.part_ids.some(id=>!i.parts.some(p=>p.id===id&&p.removed_by_job===j.id&&p.disposition==='return')))fail('Return manifest contains unrelated material.');
+      if((r.status==='ready'&&(r.collected_at||r.delivered_at))||(r.status==='collected'&&(!r.collected_at||r.delivered_at))||(r.status==='delivered'&&(!r.collected_at||!r.delivered_at)))fail('Return status lacks matching receipts.');
+      if(r.delivered_at&&Date.parse(r.delivered_at)<Date.parse(r.collected_at))fail('Delivery precedes collection.');
+    }
+    for(const c of j.cases||[]){if(!c.part_ids.length||new Set(c.part_ids).size!==c.part_ids.length||c.part_ids.some(id=>!i.parts.some(p=>p.id===id&&p.treatments?.some(t=>t.job_id===j.id))))fail('Case claims unrelated material.');}
     let previous=Date.parse(j.created_at);
     for(const h of j.history){if(Date.parse(h.at)<previous||Date.parse(h.at)>Date.parse(j.updated_at))fail('Invalid job history chronology.');previous=Date.parse(h.at);}
     if(!j.history.length||previous!==Date.parse(j.updated_at))fail('History must contain the current update.');
-    for(const o of j.obligations||[])if(o.kind==='repair_invoice'&&o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0))fail('Invoice lines do not match total.');
+    for(const o of j.obligations||[]){
+      if(o.kind==='repair_invoice'&&(!j.production?.completed_at||o.quote_id!==j.production.quote_id||o.ticket_revision!==j.production.ticket_revision||!same(o.lines,j.production.scope.costs)||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Invoice must match completed production scope and total.');
+      if((o.status==='settled')!==Boolean(o.settled_at)||o.settled_at&&Date.parse(o.settled_at)<Date.parse(o.created_at))fail('Settlement status lacks a valid receipt.');
+    }
   }
 }
 module.exports={validateSeed,records:d=>[...d.items,...d.jobs],objects:d=>[...d.items,...d.jobs].map(r=>r.id),references:()=>[]};
