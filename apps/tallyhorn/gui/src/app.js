@@ -100,6 +100,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .datebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .datebar .day{font-weight:700;font-size:16px}
 .datebar input{width:auto}
+.daystrip a{font-size:13px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:10px;padding:16px}
 .hero .side a{overflow-wrap:normal;word-break:normal}
 .page td,.page td *,.page th,.hero,.hero *,.teamline,.teamline *{overflow-wrap:normal}
@@ -301,7 +302,7 @@ root.replaceChildren(el('header', {class: 'th-header'},
     link(['scores'], {class: 'th-brand', 'aria-label': 'Tallyhorn scores'}, el('span', {class: 'th-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Tallyhorn')),
     who, el('button', {type: 'button', class: 'th-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
   nav), status, page, dialog);
-const LEAGUE_SECTIONS = [['scores', 'Scores'], ['standings', 'Standings']];
+const LEAGUE_SECTIONS = [['scores', 'Scores'], ['watch', 'Where to watch'], ['standings', 'Standings']];
 const FANTASY_SECTIONS = [['team', 'My Team'], ['matchup', 'Matchup'], ['players', 'Players'], ['claims', 'Claims'], ['trades', 'Trades'], ['league', 'Fantasy league']];
 const ACCOUNT_SECTIONS = [['alerts', 'Alerts'], ['notices', 'Notices'], ['settings', 'Settings']];
 const SECTION_OF = {game: 'scores', club: 'standings', player: 'players'};
@@ -374,6 +375,17 @@ const injury = s => (s && s !== 'active' ? statusBadge(s) : null);
 const spoilerOn = teamId => account.spoilers.some(s => s.team.team_id === teamId && s.enabled);
 
 // ---------- Scores: a day's games in the account zone ----------
+// Each team's record in a season, as the standings give it (hidden games left out).
+async function records(seasonId) {
+  const {standings} = await call(T.league, seasonId ? {season_id: seasonId} : {});
+  return new Map(standings.teams.map(t => [t.team.team_id, t.wins + '-' + t.losses]));
+}
+const recordOf = (rec, team) => rec && rec.get(team.team_id) ? el('small', {class: 'muted', 'data-record': ''}, rec.get(team.team_id)) : null;
+// A strip of seven days around the chosen date, as on ESPN's scoreboard.
+const dayStrip = (view, date) => el('nav', {class: 'tabs daystrip', 'aria-label': 'Days'}, ...[-3, -2, -1, 0, 1, 2, 3].map(k => {
+  const d = addDays(date, k);
+  return link([view, d], {'aria-current': k === 0 ? 'page' : false, 'data-strip-day': d}, day(d, {year: false}));
+}));
 function gameStatus(g) {
   if (g.result_withheld) return el('span', {class: 'hidden-score', 'data-score-hidden': ''}, 'Score hidden');
   if (g.status === 'final') return el('strong', {}, g.period > 4 ? 'Final/' + periodOf(g.period) : 'Final');
@@ -381,9 +393,9 @@ function gameStatus(g) {
   if (g.status === 'postponed') return el('span', {}, statusBadge('postponed'), g.postponement_reason ? ' ' + g.postponement_reason : '');
   return el('span', {}, tipEl(g.starts_at), g.status === 'rescheduled' && g.original_starts_at ? el('span', {class: 'muted'}, ' · moved from ', timeEl(g.original_starts_at)) : null);
 }
-function gameCard(g) {
+function gameCard(g, rec) {
   const shown = g.score && !g.result_withheld, win = side => shown && g.status === 'final' ? (g.winner_team_id === g[side + '_team'].team_id ? '' : 'loser') : '';
-  const sideLine = side => el('div', {class: 'line ' + win(side)}, teamLine(g[side + '_team']), shown ? el('span', {class: 'pts ' + win(side)}, String(g.score[side === 'home' ? 'home' : 'away'])) : null);
+  const sideLine = side => el('div', {class: 'line ' + win(side)}, teamLine(g[side + '_team'], recordOf(rec, g[side + '_team'])), shown ? el('span', {class: 'pts ' + win(side)}, String(g.score[side === 'home' ? 'home' : 'away'])) : null);
   return el('article', {class: 'card game-card', 'data-game': '', 'data-status': g.status, 'data-hidden': g.result_withheld ? 'true' : 'false'},
     sideLine('away'), sideLine('home'),
     el('div', {class: 'meta'}, gameStatus(g), el('span', {}, g.feeds.map(f => f.channel_name).join(' · '))),
@@ -396,13 +408,33 @@ async function showScores(r) {
     const next = live.games[0] || (await call(T.games, {status: ['scheduled', 'rescheduled'], limit: 1})).games[0];
     date = next ? localDate(next.starts_at) : localDate(new Date().toISOString());
   }
-  const {games} = await call(T.games, {date, limit: 100});
+  const [{games}, rec] = await Promise.all([call(T.games, {date, limit: 100}), records()]);
   const picker = el('input', {type: 'date', name: 'date', value: date, 'aria-label': 'Choose a date', onchange: e => { if (ymd(e.target.value)) location.hash = hashOf('scores', e.target.value); }});
   paint(el('h2', {class: 'title'}, 'Scores'),
     el('div', {class: 'datebar'}, link(['scores', addDays(date, -1)], {class: 'btn', 'data-action': 'prev-day', 'aria-label': 'Previous day'}, '‹'),
       el('span', {class: 'day', 'data-day': date}, day(date)), link(['scores', addDays(date, 1)], {class: 'btn', 'data-action': 'next-day', 'aria-label': 'Next day'}, '›'), picker,
-      el('span', {class: 'muted'}, 'Times in ' + account.time_zone.replace(/_/g, ' '))),
-    games.length ? el('div', {class: 'scoreboard'}, ...games.map(gameCard)) : empty('No games', 'The Corvane League has no games on ' + day(date) + '.'));
+      el('span', {class: 'muted'}, 'Times in ' + account.time_zone.replace(/_/g, ' '))), dayStrip('scores', date),
+    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g, rec))) : empty('No games', 'The Corvane League has no games on ' + day(date) + '.'));
+}
+
+// ---------- Where to watch for a date: the day's games by start time with their channels (ESPN's Where to Watch) ----------
+async function showWatch(r) {
+  const date = ymd(r.args[0]) ? r.args[0] : (await (async () => {
+    const next = (await call(T.games, {status: ['in_progress'], limit: 1})).games[0] || (await call(T.games, {status: ['scheduled', 'rescheduled'], limit: 1})).games[0];
+    return next ? localDate(next.starts_at) : localDate(new Date().toISOString());
+  })());
+  const {games} = await call(T.games, {date, limit: 100});
+  const options = await Promise.all(games.map(g => call(T.watch, {game_id: g.game_id}).then(x => x.games[0])));
+  const row = (g, w) => el('article', {class: 'card pad', 'data-watch-game': g.away_team.name + ' at ' + g.home_team.name},
+    el('div', {class: 'spread'}, el('span', {class: 'row'}, g.status === 'postponed' ? statusBadge('postponed') : tipEl(g.starts_at), teamLine(g.away_team), '@', teamLine(g.home_team)),
+      link(['game', g.game_id], {}, 'Game page')),
+    w ? el('div', {class: 'row'}, ...w.available.map(c => el('span', {class: 'badge', 'data-held': String(c.services.some(s => s.held))}, c.channel_name + (c.services.some(s => s.held) ? ' · you have it' : ''))),
+      ...w.blacked_out.map(c => el('span', {class: 'badge', 'data-status': 'postponed'}, c.channel_name + ' · blacked out'))) : null,
+    w ? el('p', {class: 'verdict', 'data-watch-verdict': '', 'data-ok': String(w.watchable_with_held_services)}, w.watchable_with_held_services ? 'Your services can show it.' : 'None of your services can show it.') : null);
+  paint(el('h2', {class: 'title'}, 'Where to watch'),
+    el('p', {class: 'muted'}, 'Every game of the day in ' + account.region.name + ', with the channels that carry it and whether your services can show it. Times in ' + account.time_zone.replace(/_/g, ' ') + '.'),
+    dayStrip('watch', date),
+    games.length ? games.map((g, i) => row(g, options[i])) : empty('No games', 'The Corvane League has no games on ' + day(date) + '.'));
 }
 
 // ---------- Game page: score, box score and where to watch ----------
@@ -439,11 +471,11 @@ async function watchPanel(g, regionId) {
     verdict, ...rows, here.region_id !== account.region.region_id ? el('p', {class: 'muted'}, 'Answered for ' + here.name + '; your account stays in ' + account.region.name + '.') : null);
 }
 async function showGame(r) {
-  const id = r.args[0], {game: g} = await call(T.game, {game_id: id});
+  const id = r.args[0], {game: g} = await call(T.game, {game_id: id}), rec = await records(g.season_id);
   const shown = g.score && !g.result_withheld;
   const show = g.result_withheld && can(T.markSeen) ? button('Show result', {class: 'primary', 'data-action': 'show-result'}, () =>
     write(T.markSeen, {id: g.game_id}, {done: 'Marked as seen. The result is shown.'})) : null;
-  const side = s => el('div', {class: 'side'}, teamMark(g[s + '_team'].team_id, 56), link(['club', g[s + '_team'].team_id], {class: 'plink'}, g[s + '_team'].name),
+  const side = s => el('div', {class: 'side'}, teamMark(g[s + '_team'].team_id, 56), link(['club', g[s + '_team'].team_id], {class: 'plink'}, g[s + '_team'].name), recordOf(rec, g[s + '_team']),
     shown ? el('span', {class: 'big', 'data-points': s}, String(g.score[s])) : null);
   paint(crumbs({text: 'Scores', path: ['scores', localDate(g.starts_at)]}, {text: g.away_team.name + ' at ' + g.home_team.name}),
     el('section', {class: 'card hero', 'data-game-hero': '', 'data-status': g.status},
@@ -469,26 +501,36 @@ async function showStandings(r) {
         el('td', {class: 'num'}, String(t.wins)), el('td', {class: 'num'}, String(t.losses)), el('td', {class: 'num'}, pct(t.win_pct)), el('td', {class: 'num'}, t.games_behind ? String(t.games_behind) : '–'),
         el('td', {class: 'num'}, t.home_wins + '-' + t.home_losses), el('td', {class: 'num'}, t.away_wins + '-' + t.away_losses), el('td', {class: 'num'}, t.streak || '–')))))));
 }
-function scheduleRow(g, teamId) {
+function scheduleRow(g, teamId, running) {
   const home = g.home_team.team_id === teamId, opp = home ? g.away_team : g.home_team, shown = g.score && !g.result_withheld;
   const res = shown && g.status === 'final' ? (g.winner_team_id === teamId ? 'W ' : 'L ') + (home ? g.score.home + '-' + g.score.away : g.score.away + '-' + g.score.home) : null;
   return el('tr', {'data-schedule-game': '', 'data-status': g.status}, el('td', {}, day(localDate(g.starts_at), {year: false})),
     el('td', {}, el('span', {class: 'teamline'}, home ? 'vs' : '@', teamMark(opp.team_id, 20), link(['club', opp.team_id], {}, opp.name))),
     el('td', {}, res ? link(['game', g.game_id], {}, res) : g.result_withheld ? link(['game', g.game_id], {class: 'hidden-score', 'data-score-hidden': ''}, 'Score hidden') : g.status === 'postponed' ? statusBadge('postponed') : link(['game', g.game_id], {}, tipEl(g.starts_at))),
-    el('td', {class: 'hide-sm'}, g.feeds.map(f => f.channel_name).join(' · ')));
+    el('td', {class: 'num'}, running || ''), el('td', {class: 'hide-sm'}, g.feeds.map(f => f.channel_name).join(' · ')));
 }
 async function showClub(r) {
   const {team} = await call(T.team, {team_id: r.args[0]}), rec = team.record;
   const upcoming = team.schedule.filter(g => !['final'].includes(g.status)), played = team.schedule.filter(g => g.status === 'final');
+  // The record after each game, as ESPN's schedule shows it; games hidden by spoiler mode do not count.
+  const running = new Map();
+  let w = 0, l = 0;
+  for (const g of played) if (g.score && !g.result_withheld) { g.winner_team_id === team.team_id ? w++ : l++; running.set(g.game_id, w + '-' + l); }
+  const injured = team.players.filter(p => p.injury_status !== 'active');
+  const reports = await Promise.all(injured.map(p => call(T.player, {player_id: p.player_id}).then(x => x.player)));
   paint(crumbs({text: 'Standings', path: ['standings']}, {text: team.name}),
     el('section', {class: 'card pad row', 'data-team-header': ''}, teamMark(team.team_id, 64), el('div', {}, el('h2', {class: 'title'}, team.name),
       el('div', {class: 'muted'}, rec.wins + '-' + rec.losses + ' · ' + (rec.streak ? 'Streak ' + rec.streak + ' · ' : '') + team.venue.name + ', ' + team.venue.city + ' · ' + team.regional_channel.name),
       rec.hidden_games_left_out ? el('div', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Record leaves out ' + plural(rec.hidden_games_left_out, 'game') + ' you have not seen.') : null)),
     el('div', {class: 'cols'},
       el('div', {}, el('h3', {}, 'Schedule'), el('div', {class: 'card scroll'}, el('table', {'data-team-schedule': ''},
-        el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {}, 'Opponent'), el('th', {}, 'Result / Time'), el('th', {class: 'hide-sm'}, 'TV'))),
-        el('tbody', {}, ...[...played.slice(-8), ...upcoming.slice(0, 10)].map(g => scheduleRow(g, team.team_id)))))),
-      el('div', {}, el('h3', {}, 'Roster'), el('div', {class: 'card pad'}, ...team.players.map(p => el('div', {class: 'row'}, avatar(p.player_id, team.team_id, 26), playerLink(p),
+        el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {}, 'Opponent'), el('th', {}, 'Result / Time'), el('th', {class: 'num'}, 'W-L'), el('th', {class: 'hide-sm'}, 'TV'))),
+        el('tbody', {}, ...[...played.slice(-8), ...upcoming.slice(0, 10)].map(g => scheduleRow(g, team.team_id, running.get(g.game_id))))))),
+      el('div', {}, el('h3', {}, 'Injuries'), el('div', {class: 'card pad', 'data-team-injuries': ''}, reports.length ? reports.map(p => el('div', {class: 'notice'},
+        el('div', {class: 'row'}, avatar(p.player_id, team.team_id, 24), playerLink(p), el('span', {class: 'muted'}, p.positions.join('/')), statusBadge(p.injury.status)),
+        el('p', {}, p.injury.note || ''), el('small', {}, 'Updated ', timeEl(p.injury.updated_at), p.injury.expected_return ? ' · expected back ' + day(p.injury.expected_return) : '')))
+        : el('p', {class: 'muted'}, 'No injuries reported.')),
+        el('h3', {}, 'Roster'), el('div', {class: 'card pad'}, ...team.players.map(p => el('div', {class: 'row'}, avatar(p.player_id, team.team_id, 26), playerLink(p),
         el('span', {class: 'muted'}, '#' + p.jersey_number + ' · ' + p.positions.join('/')), injury(p.injury_status)))))));
 }
 async function showPlayer(r) {
@@ -766,7 +808,7 @@ async function showLeague() {
       el('section', {class: 'card pad', 'data-waiver-order': ''}, el('h3', {}, 'Waiver order'), el('ol', {}, ...fl.waiver_order.map(t => el('li', {}, t.name))))));
 }
 
-const VIEWS = {scores: showScores, game: showGame, standings: showStandings, club: showClub, player: showPlayer, settings: showSettings, alerts: showAlerts,
+const VIEWS = {scores: showScores, watch: showWatch, game: showGame, standings: showStandings, club: showClub, player: showPlayer, settings: showSettings, alerts: showAlerts,
   notices: showNotices, team: showTeam, matchup: showMatchup, players: showPlayers, claims: showClaims, trades: showTrades, league: showLeague};
 
 // ---------- refresh ----------

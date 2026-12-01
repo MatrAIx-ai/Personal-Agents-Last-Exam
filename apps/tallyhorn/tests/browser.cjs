@@ -27,6 +27,7 @@ const W07 = 'lu-alder-street-w07', W06 = 'lu-alder-street-w06', OFFER = 'to-bram
 const MONDAY_LATE = '2026-11-30T16:40:00-08:00', WEDNESDAY_8AM = '2026-12-02T08:00:00-08:00', WEDNESDAY_NOON = '2026-12-02T12:00:00-08:00', THURSDAY_10AM = '2026-12-03T10:00:00-08:00';
 const REF = {
   scoreboard: {product: 'ESPN', page: 'NBA scoreboard for a date: each game\'s teams, score or start time and status, and its TV listing', url: 'https://www.espn.com/nba/scoreboard'},
+  watchday: {product: 'ESPN', page: 'Where to Watch for a date: games by start time with the channels carrying each', url: 'https://www.espn.com/watch/schedule'},
   game: {product: 'ESPN', page: 'NBA game page with the score at the top and the box score below', url: 'https://www.espn.com/nba/boxscore'},
   team: {product: 'ESPN', page: 'NBA team schedule and standings pages', url: 'https://www.espn.com/nba/standings'},
   watch: {product: 'NBA app / NBA League Pass', page: 'Broadcaster listing on the game page, and League Pass\'s blackout guide', url: 'https://www.nba.com/watch/league-pass-stream'},
@@ -195,7 +196,9 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
     await step(page, 'Click the Port Alder Herons.', 'The team page with its record, schedule (results and start times) and roster.', async () => {
       await click(page, '[data-team-row="Port Alder Herons"] a');
       const {team} = await a.read('tallyhorn.teams.get', {team_id: 'tm-herons'});
-      check('W1 the team page shows teams.get\'s record', (await text(page, '[data-team-header]')).includes(team.record.wins + '-' + team.record.losses) && (await count(page, '[data-team-schedule] tbody tr')) > 0);
+      check('W1 the team page shows teams.get\'s record, a schedule with the running record, and an injuries list', (await text(page, '[data-team-header]')).includes(team.record.wins + '-' + team.record.losses)
+        && (await count(page, '[data-team-schedule] tbody tr')) > 0 && (await count(page, '[data-team-injuries]')) === 1
+        && (await page.locator('[data-team-schedule] tbody tr[data-status=final] td.num').last().innerText()) === team.record.wins + '-' + team.record.losses);
       return await text(page, '[data-team-header]');
     });
     await step(page, 'Click Dario Venn in the roster.', 'His page with season averages, game log and injury report.', async () => {
@@ -407,6 +410,16 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       check('E2 Saturday\'s exclusive is watchable on Cordline TV and Corvane Pass is blacked out', (await page.getAttribute('[data-watch-verdict]', 'data-ok')) === 'true'
         && (await count(page, '[data-blacked-out="Corvane Pass"]')) === 1 && (await text(page, '[data-channel="Arcline Sports"]')).includes('Cordline TV · you have it'));
       return await text(page, '[data-watch-verdict]') + ' | ' + await text(page, '[data-channel="Arcline Sports"]');
+    });
+
+    await step(page, 'Open Where to watch and choose Thursday, Dec 3 in the day strip.', 'The day\'s games by start time with their channels; the Herons–Sawbills game says none of Ines\'s services can show it, as on its game page.', async () => {
+      await go(page, '#/watch/2026-12-02');
+      await click(page, '[data-strip-day="2026-12-03"]');
+      const herons = page.locator('[data-watch-game="Rushford Sawbills at Port Alder Herons"]');
+      const {games} = await a.read('tallyhorn.games.list', {date: '2026-12-03', limit: 100});
+      check('E2 the Where to watch day lists the day\'s games and the Herons game is not watchable', (await count(page, '[data-watch-game]')) === games.length
+        && (await herons.locator('[data-watch-verdict]').getAttribute('data-ok')) === 'false' && (await herons.innerText()).includes('7:00 PM PST'));
+      return (await herons.innerText()).replace(/\s+/g, ' ');
     });
 
     // W3. Spoiler mode on every page.
