@@ -46,7 +46,9 @@ function build(profile){
   else{
    const replacement=n>=18&&n%2===0&&i.owner_kind==='person';const q=j.quotes[replacement?1:0];
    call('quote.accept',{job_id:j.id,quote_id:q.id,disposition:'return'});
-   call('ticket.approve',{job_id:j.id,ticket_revision:1});event('production.start',{},1);event('production.complete',{},2);
+   call('ticket.approve',{job_id:j.id,ticket_revision:1});event('production.start',{},1);
+   if(n%5===2){call('ticket.hold',{job_id:j.id,ticket_revision:1},1);call('ticket.approve',{job_id:j.id,ticket_revision:2},2);}
+   event('production.complete',{},2);
    if(n%7===0){
     data.resolution_specs.push({id:episode+'-resolve',item_id:i.id,service_episode:episode,action:'verify_original_return'});
     call('case.open',{job_id:j.id,part_ids:[part.id],description:'Confirm that the identified original comes home with this repair.'},2);
@@ -72,7 +74,7 @@ function main(){
  for(const profile of profiles){const {data,binding}=build(profile);const folder=path.join(output,profile.id);fs.mkdirSync(folder,{recursive:true});
   for(const [file,value]of [['seed.json',data],['binding.json',binding],['persona.json',profile]])fs.writeFileSync(path.join(folder,file),JSON.stringify(value,null,2)+'\n');
   const counts={items:data.items.length,jobs:data.jobs.length,parts:data.items.reduce((s,i)=>s+i.parts.length,0),quotes:data.jobs.reduce((s,j)=>s+j.quotes.length,0),tickets:data.jobs.filter(j=>j.ticket).length,production:data.jobs.filter(j=>j.production).length,returns:data.jobs.reduce((s,j)=>s+(j.returns||[]).length,0),obligations:data.jobs.reduce((s,j)=>s+(j.obligations||[]).length,0),cases:data.jobs.reduce((s,j)=>s+(j.cases||[]).length,0)};
-  const linked=Object.values(counts).reduce((s,n)=>s+n,0);summary.profiles.push({id:profile.id,...counts,linked_records:linked});summary.totals.items+=counts.items;summary.totals.jobs+=counts.jobs;summary.totals.linked_records+=linked;
+  const linked=Object.values(counts).reduce((s,n)=>s+n,0);summary.profiles.push({id:profile.id,...counts,linked_records:linked,paused_jobs:data.jobs.filter(j=>j.production?.resumed_at).length});summary.totals.items+=counts.items;summary.totals.jobs+=counts.jobs;summary.totals.linked_records+=linked;
   for(const j of data.jobs){const month=j.created_at.slice(0,7);summary.monthly_jobs[month]=(summary.monthly_jobs[month]||0)+1;}
  }
  fs.writeFileSync(path.join(__dirname,'coverage.json'),JSON.stringify(summary,null,2)+'\n');console.log(JSON.stringify(summary.totals));

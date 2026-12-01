@@ -209,7 +209,8 @@
             "cancelled",
             "in_production",
             "complete",
-            "closed"
+            "closed",
+            "production_held"
           ]
         },
         "revision": {
@@ -726,6 +727,21 @@
                       "type": "null"
                     }
                   ]
+                },
+                "paused_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "resumed_at": {
+                  "type": "string",
+                  "format": "date-time"
                 }
               },
               "required": [

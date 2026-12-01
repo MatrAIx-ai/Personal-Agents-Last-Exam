@@ -29,7 +29,8 @@ async function run(){
     await page.reload();await page.getByRole('button',{name:'Hold work',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>Boolean(window.injected)),false);
     await click('Hold work');assert.equal((await state()).data.jobs[0].status,'held');
-    await click('Approve this work ticket');await event('production.start');await event('production.complete');await click('Refresh');
+    await click('Approve this work ticket');await event('production.start');await click('Refresh');await click('Pause work in progress');assert.equal((await state()).data.jobs[0].status,'production_held');
+    await click('Resume approved work');assert.equal((await state()).data.jobs[0].status,'in_production');await event('production.complete');await click('Refresh');
     await page.getByLabel('Return address',{exact:true}).fill('Synthetic household');await page.getByLabel('Window start (ISO time with offset)',{exact:true}).fill('2026-12-09T09:00:00-05:00');await page.getByLabel('Window end (ISO time with offset)',{exact:true}).fill('2026-12-09T11:00:00-05:00');await click('Book return');
     assert.equal((await state()).data.jobs[0].returns[0].status,'ready');
     await page.getByLabel('Return address',{exact:true}).fill('Updated synthetic household');await click('Update return');assert.equal((await state()).data.jobs[0].returns[0].address,'Updated synthetic household');
@@ -39,7 +40,7 @@ async function run(){
     await page.getByLabel('What is still missing?',{exact:true}).fill('Please investigate again.');await click('Reopen claim');assert.equal((await state()).data.jobs[0].cases[0].cycle,2);
     await page.reload();await page.getByRole('heading',{name:'6. Invoices and material claims',exact:true}).waitFor();assert.equal(errors.length,0,errors.join('\n'));
     const screenshot=process.env.PALE_MENDLINE_SCREENSHOT;if(screenshot)await page.screenshot({path:screenshot,fullPage:true});
-    return {passed:true,browser:browser.version(),checks:['browser intake persists','concurrent MCP edit rejects stale browser overwrite','quote acceptance creates draft','approval and hold use exact revisions','reload retains state','untrusted request text does not execute','return booking and amendment persist','case close and reopen persist','no browser exceptions']};
+    return {passed:true,browser:browser.version(),checks:['browser intake persists','concurrent MCP edit rejects stale browser overwrite','quote acceptance creates draft','approval and hold use exact revisions','after-start pause and resume persist','reload retains state','untrusted request text does not execute','return booking and amendment persist','case close and reopen persist','no browser exceptions']};
   }finally{await infra?.close();await host?.close();await browser?.close();fs.rmSync(dir,{recursive:true,force:true});}
 }
 module.exports={run};if(require.main===module)run().then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1;});

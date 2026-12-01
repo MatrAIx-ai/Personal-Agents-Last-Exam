@@ -47,7 +47,7 @@ function activeQuote(ctx, j, id) {
   return q;
 }
 function editable(j) {
-  if (terminal(j) || j.status === 'in_production' || j.status === 'complete') {
+  if (terminal(j) || j.production || j.status === 'in_production' || j.status === 'complete') {
     fail('invalid_state', 'This job no longer permits pre-production changes.');
   }
 }
@@ -142,6 +142,27 @@ function handleTool(ctx, data, name, args) {
     stamp(ctx,j,name.endsWith('.book')?'return_booked':'return_updated',{return_id:r.id,return_revision:r.revision});
     return {data,result:{return:copy(r)}};
   }
+  if(j.production&&!j.production.completed_at&&['mendline.ticket.hold','mendline.ticket.approve'].includes(name)){
+    assertTicket(j,args.ticket_revision);
+    const t=j.ticket,p=j.production;
+    if(name==='mendline.ticket.hold'){
+      if(j.status!=='in_production')fail('invalid_state','Only active production can be paused.');
+      t.revision++;t.status='held';t.approval=null;j.status='production_held';
+      p.paused_at=ctx.virtual_now;
+      stamp(ctx,j,'production_held',{ticket_revision:t.revision});
+    }else{
+      if(j.status!=='production_held'||t.status!=='held')fail('invalid_state','Only paused production can be resumed.');
+      for(const key of ['quote_id','method','part_action','part_ids','costs','completion_window','disposition']){
+        if(JSON.stringify(t[key])!==JSON.stringify(p.scope[key]))fail('invalid_state','Resuming cannot change the scope already started.');
+      }
+      // Quote validity was checked before the initial start. Resuming the same
+      // contracted scope does not purchase a new offer after its expiry.
+      t.status='approved';t.approval={ticket_revision:t.revision,quote_id:t.quote_id,at:ctx.virtual_now};
+      p.paused_at=null;p.resumed_at=ctx.virtual_now;j.status='in_production';
+      stamp(ctx,j,'production_resumed',{ticket_revision:t.revision});
+    }
+    return {data,result:{job:copy(j)}};
+  }
   editable(j);
   if (name === 'mendline.intake.update') {
     if (typeof args.brief !== 'string' || !args.brief.trim()) fail('invalid_arguments','Brief must be nonempty text.');
@@ -235,7 +256,7 @@ function applyEvent(ctx, data, event) {
     if (event.operation === 'assessment.revise' && j.assessment_spec_id === null) fail('invalid_state','No assessment to revise.');
     issue(ec,data,j,event.payload.assessment_spec_id);
   } else if (event.operation === 'production.start') {
-    if (j.production && j.production.ticket_revision === j.ticket?.revision) return data;
+    if (j.production && ['in_production','complete'].includes(j.status)) return data;
     const t=j.ticket;
     if (j.status !== 'approved' || t?.status !== 'approved' || t.approval?.ticket_revision !== t.revision || t.approval.quote_id !== t.quote_id) fail('invalid_state','Production needs current exact-scope approval.');
     activeQuote(ec,j,t.quote_id);

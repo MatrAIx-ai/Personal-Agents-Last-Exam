@@ -257,3 +257,22 @@ test('case events match open cases across terminal jobs and reject ambiguous or 
   const duplicate=f.data;duplicate.jobs[1].cases=structuredClone(duplicate.jobs[0].cases);f.replace(duplicate);
   rejectUnchanged(f,()=>f.event('case.resolve',{resolution_spec_id:'locate-held-originals'}),'ambiguous_match');
 });
+test('after-start hold blocks completion; current approval resumes unchanged original scope',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');
+  const started=structuredClone(f.data.jobs[0].production.scope);
+  f.call('ticket.hold',{job_id:id,ticket_revision:1});assert.equal(f.data.jobs[0].status,'production_held');
+  rejectUnchanged(f,()=>f.event('production.complete'),'invalid_state');
+  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+  rejectUnchanged(f,()=>f.call('ticket.approve',{job_id:id,ticket_revision:1}),'version_conflict');
+  rejectUnchanged(f,()=>f.call('ticket.amend',{job_id:id,ticket_revision:2,patch:{disposition:'hold'}}),'invalid_state');
+  f.ctx.virtual_now='2026-12-09T00:00:00Z';
+  f.call('ticket.approve',{job_id:id,ticket_revision:2});assert.equal(f.data.jobs[0].status,'in_production');
+  assert.deepEqual(f.data.jobs[0].production.scope,started);
+  const resumed=f.data;f.event('production.start');assert.deepEqual(f.data,resumed);
+  f.event('production.complete');assert.equal(f.data.jobs[0].status,'complete');
+});
+test('resume refuses a changed scope rather than treating it as already authorized',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');f.call('ticket.hold',{job_id:id,ticket_revision:1});
+  const d=f.data;d.jobs[0].ticket.disposition='hold';f.replace(d);
+  rejectUnchanged(f,()=>f.call('ticket.approve',{job_id:id,ticket_revision:2}),'invalid_state');
+});

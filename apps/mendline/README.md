@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 39 business and seed-consistency tests. The common verifier passes 57 checks
+The standalone suite has 41 business and seed-consistency tests. The common verifier passes 57 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -36,6 +36,14 @@ they do not accept quotes or authorize work. Accept a different quote to change
 method/parts/price. Disposition-only ticket amendments revoke approval, as do brief
 updates and declining an accepted quote. Historical quotes remain readable. Ownership
 is separate from custody. Offers bind stable part IDs and integer-cent prices.
+
+After production starts, a hold pauses work and revokes the current ticket approval.
+Completion and repeated start events cannot bypass that hold. Approving the current
+revision resumes only the unchanged original production scope, preserving its first
+authorization and cost basis. Scope edits during a pause remain rejected. A quote
+expiring after initial start does not undo the already contracted scope. Business,
+real Core and browser tests cover pause/resume; fees, cancellation after start and
+new-scope reassessment still remain outstanding.
 
 Supplier offers now declare a material action (`preserve` or `replace`) separately
 from their display method. Completion retains original identities, records their
@@ -132,7 +140,7 @@ common verifier exercise those behaviors. There is no duplicate runtime or netwo
 adapter. Only the trusted host example publishes notices; Agent connections cannot
 record delivery or access the router.
 
-Still required for full approved delivery: after-start hold/fees, full inbound
+Still required for full approved delivery: after-start cancellation/fees/reassessment, full inbound
 custody, refunds and missing-part recovery; broader integration failure tests and production dependency assembly;
 complete GUI variants; remaining dataset lifecycle coverage, original PNG assets,
 provenance review and final evidence.

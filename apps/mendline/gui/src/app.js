@@ -26,7 +26,7 @@ function render(){
   const intake=form('Start a repair',[options('Textile','item_id',items.map(i=>[i.id,i.name])),input('What would you like repaired?','brief')],'Create repair',async a=>{const r=await write('intake.create',a);selected=jobs.at(-1)?.id;sessionStorage.setItem('mendline-job',selected);render();});
   const j=jobs.find(j=>j.id===selected);const i=items.find(i=>i.id===j?.item_id);
   if(!j){content.replaceChildren(el('article',{class:'people'},section('Textiles',...items.map(item=>el('div',{},el('h3',{},item.name),text(`Owner: ${item.owner_ref} · Location: ${human(item.custody)}`),...item.parts.map(p=>text(`${p.description} · ${p.origin} · ${human(p.state)}`))))),intake));return;}
-  const active=!['cancelled','closed','complete','in_production'].includes(j.status);
+  const active=!['cancelled','closed','complete','in_production','production_held'].includes(j.status);
   const inventory=section('1. Item and original parts',text(i.name),text(`Owner: ${i.owner_ref} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${p.description} · ${p.origin} · ${human(p.state)}`)));
   const brief=section('2. Repair request',text(j.brief));
   if(active)brief.append(form('Update your request',[input('Repair request','brief',j.brief)],'Update request',a=>write('intake.update',{job_id:j.id,...a})));
@@ -46,6 +46,8 @@ function render(){
     }
   }else ticket.append(text('No accepted quote yet.'));
   if(active)ticket.append(button('Cancel before work starts',()=>write('ticket.cancel',{job_id:j.id,...(j.ticket?{ticket_revision:j.ticket.revision}:{})})));
+  if(j.status==='in_production')ticket.append(button('Pause work in progress',()=>write('ticket.hold',{job_id:j.id,ticket_revision:j.ticket.revision})));
+  if(j.status==='production_held')ticket.append(text('Work is paused. Resuming keeps the original scope and materials unchanged.'),button('Resume approved work',()=>write('ticket.approve',{job_id:j.id,ticket_revision:j.ticket.revision})));
   const returns=section('5. Custody and return',text('A booking is a plan. Collection and household receipt are separate service events.'));
   const booking=(j.returns||[])[0];
   const returnForm=(existing)=>form(existing?'Change return booking':'Arrange return',[
