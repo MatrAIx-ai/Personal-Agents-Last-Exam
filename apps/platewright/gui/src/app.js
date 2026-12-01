@@ -92,16 +92,133 @@ body[data-pw-view=week] .collection-count,body[data-pw-view=shopping] .collectio
 .pw-chip button{padding:0 6px;font-size:11px;border:0;background:transparent}
 .pw-verdicts{display:grid;gap:6px;margin:10px 0}
 .pw-verdicts div{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:13px}
-@media(max-width:1150px){body[data-app=platewright] .workspace{grid-template-columns:minmax(0,1fr)}body[data-app=platewright] .detail{border-top:1px solid var(--line)}}
-@media(max-width:760px){body[data-app=platewright] #records{max-height:none}body[data-pw-view=recipes] #records,body[data-pw-view=archived] #records{max-height:360px;overflow:auto}.pw-pane{padding:0 14px 18px}.pw-slot{grid-template-columns:76px minmax(0,1fr)}.pw-slot .meal{letter-spacing:.02em;word-break:keep-all}.pw-slot .pw-state{grid-column:2;justify-self:start}}
+body[data-app=platewright] .detail-actions{display:none}
+.pw-thumb{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:10px;width:44px;height:44px;background:var(--t1)}
+.pw-thumb::before{content:"";position:absolute;width:74%;height:74%;border-radius:50%;background:radial-gradient(circle,#fffffff2 0 52%,#ffffff8c 53% 64%,#ffffff40 65% 100%)}
+.pw-thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffff26,#0000 45%,#00000014)}
+.pw-thumb span{position:relative;z-index:1;font-weight:700;font-size:13px;letter-spacing:.03em;color:var(--t2)}
+.pw-thumb.s{width:36px;height:36px;border-radius:8px}.pw-thumb.s span{font-size:11px}
+.pw-thumb.card{width:100%;height:118px;border-radius:12px 12px 0 0}.pw-thumb.card span{font-size:22px}.pw-thumb.card::before{width:96px;height:96px}
+.pw-thumb.hero{width:220px;height:156px;border-radius:14px}.pw-thumb.hero span{font-size:30px}.pw-thumb.hero::before{width:124px;height:124px}
+.pw-t0{--t1:#e7c79a;--t2:#7a4a12}.pw-t1{--t1:#b9d7a8;--t2:#2f5d22}.pw-t2{--t1:#f0b4a0;--t2:#84321c}.pw-t3{--t1:#a9cbe0;--t2:#1f4f6e}
+.pw-t4{--t1:#e3d08a;--t2:#6a5508}.pw-t5{--t1:#d6b5d9;--t2:#5d2d63}.pw-t6{--t1:#9fd3c7;--t2:#1d5c50}.pw-t7{--t1:#e9a9b8;--t2:#7d2338}
+.pw-meal{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;border-radius:999px;padding:2px 8px;margin-bottom:3px;white-space:nowrap}
+.pw-meal.breakfast{background:#fde6cc;color:#8a4708}.pw-meal.lunch{background:#d9f0dc;color:#22643a}.pw-meal.dinner{background:#dae6fb;color:#2b4e8e}.pw-meal.snack{background:#ebe0fa;color:#5a3a8c}
+.pw-slot{grid-template-columns:44px minmax(0,1fr) auto}
+.pw-slot .serv{display:block;font-size:11px;color:var(--muted)}
+.pw-past{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fafbfa;font-size:12px;color:#596579}
+.pw-past strong{font-size:13px;color:#253144}
+.pw-past .grow{flex:1}
+.pw-jump{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.pw-jump input{width:auto;padding:3px 6px;font-size:12px}
+.pw-panel{padding:26px 28px;max-width:640px}
+.pw-panel h2{margin:0 0 16px;font-size:22px}
+.pw-panel section{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.pw-panel h3{font-size:13px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.pw-panel h3 small{margin-left:auto;font-weight:400;color:var(--muted)}
+.pw-prow-mini{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:transparent;padding:6px 0;border-bottom:1px solid #f1f3f7;border-radius:0;font-size:13px}
+.pw-prow-mini:last-child{border-bottom:0}
+.pw-prow-mini .grow{flex:1;min-width:0}
+.pw-prow-mini small{display:block;font-size:11px;color:var(--muted)}
+.pw-big{font-size:26px;font-weight:700;line-height:1.1}
+.pw-rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:14px;padding:4px 22px 18px}
+.pw-rcard{display:flex;flex-direction:column;padding:0;border:1px solid var(--line);border-radius:12px;background:#fff;text-align:left;overflow:hidden}
+.pw-rcard:hover{border-color:#c9d6cc;box-shadow:0 4px 14px #1f3a2a14}
+.pw-rcard .body{padding:10px 12px 12px;display:grid;gap:4px}
+.pw-rcard strong{font-size:13px;line-height:1.35}
+.pw-rcard small{font-size:11px;color:var(--muted)}
+.pw-course{margin:0 0 6px}
+.pw-course>summary{cursor:pointer;list-style:none;padding:12px 22px 8px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.pw-course>summary::before{content:"▾ "}.pw-course:not([open])>summary::before{content:"▸ "}
+body[data-pw-view=recipes] .workspace,body[data-pw-view=archived] .workspace{grid-template-columns:minmax(0,1fr)}
+body[data-pw-recipe=closed] .detail{display:none}
+body[data-pw-recipe=open] .collection{display:none}
+.pw-back{border:0;background:transparent;color:var(--accent);padding:0;font-size:13px;margin-bottom:14px}
+.pw-rhead{display:flex;gap:24px;align-items:flex-start;margin-bottom:8px}
+.pw-rhead .grow{flex:1;min-width:0}
+.pw-rhead h2{margin:0 0 8px}
+.pw-facts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.pw-facts span{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:12px;color:#596579}
+.pw-facts strong{display:block;font-size:15px;color:#253144}
+.pw-rcols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:28px;margin-top:10px}
+.pw-stepper{display:inline-flex;align-items:center;gap:4px}
+.pw-stepper button{width:30px;padding:4px 0}
+.pw-stepper input{width:64px;text-align:center}
+.pw-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.pw-seg button{border:0;border-radius:0;padding:5px 10px;font-size:12px;background:#fff}
+.pw-seg button[aria-pressed=true]{background:var(--soft);color:var(--accent);font-weight:600}
+.pw-ing td.c{width:1%;padding-right:2px}
+.pw-ing td.c input{width:16px;height:16px}
+.pw-ing tr.done td{color:var(--muted);text-decoration:line-through}
+.pw-stepcards{list-style:none;padding:0;margin:6px 0 18px;display:grid;gap:10px}
+.pw-stepcards li{border:1px solid var(--line);border-radius:10px;padding:10px 14px;line-height:1.6}
+.pw-stepcards li b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);margin-bottom:2px}
+.pw-caption{font-size:11px;color:var(--muted);margin-top:-12px;margin-bottom:16px}
+.pw-aisle{display:flex;align-items:baseline;gap:8px}
+.pw-basket>summary,.pw-made>summary{cursor:pointer;margin:18px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.pw-quickadd{display:flex;gap:8px;margin:0 0 6px}
+.pw-quickadd input{flex:1}
+.pw-quickadd button{padding:5px 12px;font-size:12px}
+.pw-summary{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.pw-summary button{font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid var(--line);background:#fff}
+.pw-summary button.expired{background:#fdecec;color:#a52a2a;border-color:#f3c9c9}.pw-summary button.use_soon{background:#fff3df;color:#8a5a0a;border-color:#f1dcb5}
+.pw-summary button.fresh{background:#e6f4ec;color:#2c6e4d;border-color:#c7e4d3}
+body[data-pw-view=pantry] .workspace{grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr)}
+.pw-prow{display:grid;grid-template-columns:minmax(120px,1fr) 84px minmax(120px,1.1fr) 76px 84px;gap:10px;align-items:center;width:100%;text-align:left;border-bottom:1px solid var(--line);padding:9px 8px;font-size:13px;cursor:pointer}
+.pw-prow.head{cursor:default;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding-top:4px;padding-bottom:4px}
+.pw-prow[aria-pressed=true]{background:var(--soft)!important;box-shadow:inset 3px 0 var(--accent)}
+.pw-prow.expired{background:#fdf1f0}.pw-prow.use_soon{background:#fff8ea}.pw-prow.out{color:var(--muted)}
+.pw-prow strong{font-weight:600}
+.pw-prow .q{text-align:right;font-weight:600}
+.pw-prow button{font-size:11px;padding:3px 8px}
+.pw-avatar{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#dfeee5;color:#2c6e4d;font-size:12px;font-weight:700}
+.pw-avatar.other{background:#eceff3;color:#6a7486}
+.pw-card .pw-avatar{width:36px;height:36px;font-size:14px}
+.pw-card>.top{display:flex;gap:12px;align-items:center}
+.pw-filter{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px}
+.pw-filter select{width:auto;font-size:12px;padding:4px 8px}
+.pw-options{display:grid;gap:2px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px;margin-top:6px}
+.pw-options button{display:flex;align-items:center;gap:10px;border:0;background:transparent;text-align:left;padding:5px 6px;border-radius:8px}
+.pw-options button:hover,.pw-options button:focus{background:var(--soft)}
+.pw-options small{display:block;font-size:11px;color:var(--muted)}
+.pw-chosen{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:6px}
+.pw-chosen .grow{flex:1;min-width:0;display:grid;gap:3px}
+.pw-chosen small{font-size:11px;color:var(--muted)}
+.pw-picker{display:grid;gap:4px;font-size:12px;min-width:0}
+.pw-inline[data-dish]{display:grid;grid-template-columns:130px minmax(0,1fr) 100px auto;align-items:start}
+.pw-inline[data-dish]>button{margin-top:20px}
+.pw-swap{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.pw-swap>strong{font-size:13px}
+.pw-swap label{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;font-weight:400;font-size:13px}
+.pw-swap label input{width:16px;height:16px;margin-top:2px}
+.pw-swap label small{grid-column:2;font-size:11px;color:var(--muted)}
+.pw-more{display:none!important}
+@media(max-width:1150px){body[data-app=platewright] .workspace{grid-template-columns:minmax(0,1fr)}body[data-app=platewright] .detail{border-top:1px solid var(--line)}.pw-prow{grid-template-columns:minmax(0,1fr) 90px 130px 80px 80px}}
+@media(max-width:760px){body[data-app=platewright] #records{max-height:none}.pw-pane{padding:0 14px 18px}.pw-slot{grid-template-columns:40px minmax(0,1fr)}.pw-slot .pw-state{grid-column:2;justify-self:start}
+ body[data-app=platewright] .app-main{padding-bottom:76px}
+ body[data-app=platewright] .sidebar nav{position:fixed;left:0;right:0;bottom:0;z-index:20;flex-direction:row;justify-content:space-around;gap:0;overflow:visible;background:#fbfcfb;border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #0000000f}
+ body[data-app=platewright] .sidebar nav button{flex:1 1 0;min-width:0;flex-direction:column;gap:1px;padding:5px 2px;font-size:10px;white-space:normal;text-align:center;line-height:1.15;border-radius:8px}
+ body[data-app=platewright] .sidebar nav button small{display:none}
+ body[data-app=platewright] .sidebar nav button.pw-extra{display:none}
+ body[data-app=platewright] .pw-more{display:flex!important}
+ body.pw-more-open .sidebar nav button.pw-extra{display:flex;position:fixed;right:8px;width:180px;flex-direction:row;gap:10px;justify-content:flex-start;padding:12px 14px;font-size:13px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px #0000001f}
+ body.pw-more-open .sidebar nav button.pw-extra.x1{bottom:70px}body.pw-more-open .sidebar nav button.pw-extra.x2{bottom:118px}body.pw-more-open .sidebar nav button.pw-extra.x3{bottom:166px}
+ .pw-rgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 14px 14px}.pw-thumb.card{height:96px}
+ .pw-inline[data-dish]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pw-inline[data-dish]>.pw-picker{grid-column:1/-1}.pw-inline[data-dish]>button{margin-top:0}
+ .pw-rhead{flex-direction:column;gap:12px}.pw-thumb.hero{width:100%;height:140px}.pw-rcols{grid-template-columns:minmax(0,1fr);gap:4px}
+ .pw-prow{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.pw-prow.head{display:none}.pw-prow .u{grid-column:1;font-size:11px;color:var(--muted)}.pw-prow .st{grid-column:2;grid-row:2;justify-self:end}.pw-prow .act{grid-column:1/-1;justify-self:start}
+ .pw-panel{padding:18px 16px}}
 `;
 try{const sheet=new CSSStyleSheet();sheet.replaceSync(CSS);document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];}catch(e){/* shared styles still apply */}
 
 // ---- Small helpers --------------------------------------------------------------------------------
 let UI=null,schemas=new Map(),weekStart=null,activityDays=45;
+// Page state only (what is open or chosen on screen); no business data is kept between reads.
+let recipeOpen=false,pastOpen=false,basketOpen=false,moreOpen=false,savedScroll=0,activityWho='',activityKind='',lastSection=null;
+const closedCourses=new Set();
 const focus={week:null,shopping:null,pantry:null,household:null};
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
-const dayLabel=(d,o={weekday:'short',day:'numeric',month:'short'})=>new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',...o}).format(new Date(d+'T12:00:00Z'));
+const dayLabel=(d,o={weekday:'short',day:'numeric',month:'short'})=>new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',...o}).format(new Date(d+'T12:00:00Z')).replace(/,/g,'');
 // Times are shown as the household recorded them (the wall clock in their UTC offset), not in the browser's zone.
 const time=at=>at?dayLabel(at.slice(0,10),{day:'numeric',month:'short',year:'numeric'})+', '+at.slice(11,16):'—';
 const words=s=>String(s??'').replace(/_/g,' ');
@@ -134,6 +251,21 @@ const dateInput=(value,attrs={})=>el('input',{type:'date',value:value||'',...att
 const numberInput=(value,attrs={})=>el('input',{type:'number',step:'any',value:value??'',...attrs});
 const textInput=(value,attrs={})=>el('input',{type:'text',value:value??'',...attrs});
 function checks(options,chosen){const box=el('div',{class:'pw-checks'});for(const [v,l] of options)box.append(el('label',{},el('input',{type:'checkbox',value:v,checked:chosen.includes(v)}),l));box.values=()=>[...box.querySelectorAll('input:checked')].map(i=>i.value);return box;}
+// A recipe's picture tile. The App ships no photographs, so every recipe gets a designed tile: a plate
+// on a colour chosen from the recipe ID and the recipe's initials. Built from classes only (no data in CSS).
+const hashOf=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.codePointAt(0))>>>0;return h;};
+const initials=title=>String(title||'?').replace(/\(.*?\)/g,'').split(/[\s-]+/).filter(w=>/^[\p{L}\p{N}]/u.test(w)&&!/^(and|with|of|the|a|in|on|for)$/i.test(w)).slice(0,2).map(w=>[...w][0].toUpperCase()).join('');
+const thumb=(id,title,size='')=>el('span',{class:'pw-thumb pw-t'+(hashOf(id)%8)+(size?' '+size:''),'aria-hidden':'true'},el('span',{},initials(title)));
+const mealChip=meal=>el('span',{class:'pw-meal '+meal},cap(meal));
+const avatar=(name,other)=>el('span',{class:'pw-avatar'+(other?' other':''),'aria-hidden':'true'},[...String(name||'?')][0].toUpperCase());
+// Courses for the recipe box, in this order; a recipe goes under the first course its tags name.
+const COURSES=[['Soups',t=>t.includes('soup')],['Breakfast and brunch',t=>t.includes('breakfast')||t.includes('brunch')],['Baking and desserts',t=>t.includes('baking')||t.includes('dessert')||t.includes('treat')],
+ ['Snacks',t=>t.includes('snack')],['Lunch',t=>t.includes('lunch')],['Dinner',()=>true]];
+const COURSE_ORDER=['Breakfast and brunch','Lunch','Dinner','Soups','Snacks','Baking and desserts'];
+const courseOf=r=>COURSES.find(([,test])=>test(r.tags||[]))[0];
+// Shop order for the shopping list's aisles; lines added by hand come last.
+const AISLES=['produce','bakery','meat and fish','dairy and eggs','chilled','frozen','grains and pulses','canned','sauces','oils','baking','herbs and spices','nuts and seeds','drinks'];
+const activate=handler=>e=>{if(e.key==='Enter'||e.key===' '){if(e.target!==e.currentTarget)return;e.preventDefault();handler(e);}};
 // History rows name what happened; a few actions read better in other words.
 const ACTION_WORDS={event:'Changed',derived:'Added from the plan',needed_again:'Needed again',revised:'Edited'};
 function history(rows,describe,limit=12,labels={}){
@@ -243,7 +375,8 @@ function formDialog({title,tool,fields=[],build,submitLabel,note,after,danger}){
  d.append(form);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
  return d;
 }
-const confirmDialog=(title,tool,args,note,after)=>formDialog({title,tool,note,build:()=>args,after,submitLabel:title});
+// A confirmation names the record in its title ("Archive Shakshuka?") and the action on its button.
+const confirmDialog=(title,tool,args,note,after,submitLabel)=>formDialog({title,tool,note,build:()=>args,after,submitLabel:submitLabel||title});
 
 // ---- Meal plan --------------------------------------------------------------------------------------
 // A slot's history row in words: what was planned at that point and who the guests were, so a
@@ -269,17 +402,34 @@ function weekView(shown,ui){
  const plan=ui.aux.plan,today=ui.aux.today;
  if(!plan)return el('div',{class:'empty'},el('h3',{},'The plan is not available'),el('p',{},'This account cannot read the meal plan.'));
  const move=n=>{weekStart=addDays(plan.start,n);focus.week=null;return ui.refresh();};
+ const jump=dateInput('',{'aria-label':'Go to a date'});
+ jump.addEventListener('change',()=>{if(!jump.value)return;weekStart=weekOf(jump.value,ui.aux.household?.household?.week_start);focus.week=null;ui.refresh().catch(ui.error);});
  const pane=el('div',{class:'pw-pane'},el('div',{class:'pw-bar'},el('h3',{},dayLabel(plan.start,{day:'numeric',month:'short'})+' – '+dayLabel(plan.end,{day:'numeric',month:'short',year:'numeric'})),
-  button('‹',()=>move(-7),{'aria-label':'Previous week'}),button('This week',()=>{weekStart=null;focus.week=null;return ui.refresh();}),button('›',()=>move(7),{'aria-label':'Next week'})));
- for(let i=0;i<7;i++){
-  const day=addDays(plan.start,i),slots=plan.slots.filter(s=>s.date===day);
+  button('‹',()=>move(-7),{'aria-label':'Previous week'}),button('This week',()=>{weekStart=null;focus.week=null;return ui.refresh();}),button('›',()=>move(7),{'aria-label':'Next week'}),
+  el('label',{class:'pw-jump'},'Go to',jump)));
+ const days=[...Array(7)].map((_,i)=>addDays(plan.start,i));
+ // In the current week the page opens on today: the days before it fold into one line that opens them.
+ const selectedDay=plan.slots.find(s=>s.id===focus.week)?.date;
+ const earlier=today>plan.start&&today<=plan.end?days.filter(d=>d<today):[];
+ const folded=earlier.length&&!pastOpen&&!(selectedDay&&selectedDay<today);
+ if(earlier.length){
+  const ss=plan.slots.filter(s=>s.date<today),by=st=>ss.filter(s=>s.state===st).length;
+  const parts=[by('cooked')&&by('cooked')+' cooked',by('skipped')&&by('skipped')+' skipped',by('cleared')&&by('cleared')+' cleared',by('planned')&&by('planned')+' still planned'].filter(Boolean);
+  pane.append(el('button',{type:'button',class:'pw-past','aria-expanded':String(!folded),onclick:()=>{pastOpen=folded;rerender();}},
+   el('span',{class:'grow'},el('strong',{},dayLabel(earlier[0],{weekday:'short',day:'numeric'})+' – '+dayLabel(earlier.at(-1),{weekday:'short',day:'numeric',month:'short'})),
+    ' · '+plural(ss.length,'meal')+(parts.length?': '+parts.join(', '):'')),el('span',{},folded?'Show earlier days':'Hide earlier days')));
+ }
+ for(const day of days){
+  if(folded&&day<today)continue;
+  const slots=plan.slots.filter(s=>s.date===day).sort((a,b)=>MEALS.indexOf(a.meal)-MEALS.indexOf(b.meal));
   const box=el('section',{class:'pw-day'+(day===today?' today':day<today?' past':''),'data-date':day},
    el('header',{},el('h4',{},dayLabel(day,{weekday:'long',day:'numeric',month:'short'})),day===today?tag('Today'):null,
     has(TOOLS.slotSet)&&day>=today?button('+ Plan a meal',()=>slotEditor({date:day}),{class:'pw-add','aria-label':'Plan a meal on '+dayLabel(day,{weekday:'long',day:'numeric',month:'long'})}):null));
   for(const s of slots){
-   const warn=s.flags.filter(f=>f.type!=='person'||f.verdict!=='ok');
+   const warn=s.flags.filter(f=>f.type!=='person'||f.verdict!=='ok'),first=s.dishes[0];
    box.append(el('button',{type:'button',class:'pw-slot '+s.state,'data-slot-id':s.id,'aria-pressed':String(focus.week===s.id),onclick:()=>show('week','week',s.id).catch(ui.error)},
-    el('span',{class:'meal'},cap(s.meal)),el('span',{},el('strong',{},slotSummary(s)),el('small',{},people(s).join(', ')),warn.map(flagChip)),
+    first?thumb(first.recipe_id,first.title):el('span',{class:'pw-thumb pw-t0','aria-hidden':'true'}),
+    el('span',{},mealChip(s.meal),el('strong',{},slotSummary(s)),el('small',{},people(s).join(', ')),s.dishes.length?el('span',{class:'serv'},servingsText(s)):null,warn.map(flagChip)),
     el('span',{class:'pw-state '+s.state},cap(s.state))));
   }
   if(!slots.length)box.append(el('p',{class:'pw-none'},'Nothing planned'));
@@ -287,17 +437,78 @@ function weekView(shown,ui){
  }
  return pane;
 }
+const servingsText=s=>s.dishes.map(d=>d.kind==='leftovers'?'leftovers, '+plural(d.portions,'portion'):plural(d.servings,'serving')).join(' + ');
+// "This week": what the right half shows when nothing is selected. Its reads (the plan of the last four
+// weeks and the next one, and the shopping list unless the view has just read it) are sent together
+// after the view is shown, every time the panel is drawn; nothing is kept for the next view.
+let panelTicket=0;
+function thisWeekPanel(ui){
+ const today=ui.aux.today||lastToday,ticket=++panelTicket;
+ const body=el('div',{}),box=el('article',{class:'pw-panel','aria-label':'This week','aria-busy':'true'},el('span',{class:'kicker'},'This week'),
+  el('h2',{},today?dayLabel(today,{weekday:'long',day:'numeric',month:'long'}):'This week'),body);
+ const done=()=>box.setAttribute('aria-busy','false');
+ if(!today){body.append(el('p',{class:'muted'},'Select an item to see its details.'));done();return box;}
+ body.append(el('p',{class:'muted'},'Loading…'));
+ const read=(name,args)=>has(name)?ui.call(name,args).catch(()=>null):Promise.resolve(null);
+ Promise.all([read(TOOLS.plan,{start:addDays(today,-27),end:addDays(today,6)}),ui.aux.shopping?Promise.resolve(ui.aux.shopping):read(TOOLS.shopping,{})]).then(([plan,shop])=>{
+  if(ticket!==panelTicket||!box.isConnected)return;
+  const parts=[],slots=plan?.slots||[];
+  // Opens a meal in the plan, on its own week.
+  const go=id=>{const s=slots.find(x=>x.id===id),start=weekOf(s.date,ui.aux.household?.household?.week_start),own=weekOf(today,ui.aux.household?.household?.week_start);
+   const next=start===own?null:start,reload=next!==weekStart;weekStart=next;focus.week=id;
+   if(group(UI.section)!=='week')return UI.navigate('week');return reload?UI.refresh():rerender();};
+  if(plan){
+   const todays=slots.filter(s=>s.date===today).sort((a,b)=>MEALS.indexOf(a.meal)-MEALS.indexOf(b.meal));
+   parts.push(el('section',{'data-panel':'today'},el('h3',{},'Today',el('small',{},plural(todays.filter(s=>s.dishes.length).length,'meal'))),
+    todays.length?todays.map(s=>el('button',{type:'button',class:'pw-prow-mini',onclick:()=>go(s.id).catch(ui.error)},s.dishes[0]?thumb(s.dishes[0].recipe_id,s.dishes[0].title,'s'):null,
+     el('span',{class:'grow'},mealChip(s.meal),' ',slotSummary(s),el('small',{},people(s).join(', '))),el('span',{class:'pw-state '+s.state},cap(s.state)))):el('p',{class:'muted'},'Nothing planned today.')));
+   const next=slots.filter(s=>s.date>today&&s.state==='planned').sort((a,b)=>a.id<b.id?-1:1).slice(0,3);
+   if(next.length)parts.push(el('section',{'data-panel':'next'},el('h3',{},'Coming up'),next.map(s=>el('button',{type:'button',class:'pw-prow-mini',onclick:()=>go(s.id).catch(ui.error)},thumb(s.dishes[0].recipe_id,s.dishes[0].title,'s'),
+    el('span',{class:'grow'},slotSummary(s),el('small',{},dayLabel(s.date,{weekday:'long',day:'numeric',month:'short'})+' · '+s.meal)),s.flags.some(f=>f.type==='person'&&f.verdict!=='ok')?el('span',{class:'pw-warn unsafe'},'Flagged'):null))));
+  }
+  const list=shop?.list;
+  if(shop!==null){
+   const needed=list?list.lines.filter(l=>l.state==='needed').length:0,ticked=list?list.lines.filter(l=>l.state==='ticked').length:0;
+   parts.push(el('section',{'data-panel':'shopping'},el('h3',{},'Shopping list',el('small',{},list?'for '+dayLabel(list.start,{day:'numeric',month:'short'})+' – '+dayLabel(list.end,{day:'numeric',month:'short'}):'')),
+    list?el('div',{class:'pw-bar'},el('span',{},el('span',{class:'pw-big'},String(needed)),' still to buy'+(ticked?' · '+ticked+' in the basket':'')),button('Open the list',()=>UI.navigate('shopping'))):el('p',{class:'muted'},'No list yet.'),
+    list?.stale?el('div',{class:'pw-banner',role:'note'},'The plan, pantry, recipes or profiles changed since this list was made.'):null));
+   const exp=list?.expiring_before_use||[];
+   parts.push(el('section',{'data-panel':'expiring'},el('h3',{},'Use before it expires',el('small',{},exp.length?plural(exp.length,'item'):'')),
+    exp.length?exp.map(o=>el('div',{class:'pw-prow-mini'},el('span',{class:'grow'},o.name,el('small',{},'Use by '+fullDate(o.use_by)+' · needed '+fullDate(o.first_needed))),el('span',{class:'pw-warn'},'Expires first'))):
+     el('p',{class:'muted'},'Nothing in the pantry runs out of date before the meals that need it.')));
+  }
+  if(plan){
+   const count=new Map();
+   for(const s of slots)if(s.state==='cooked'&&s.date<=today)for(const d of s.dishes)if(d.kind==='recipe'){const c=count.get(d.recipe_id)||{title:d.title,n:0};c.n++;count.set(d.recipe_id,c);}
+   const top=[...count].sort((a,b)=>b[1].n-a[1].n||a[1].title.localeCompare(b[1].title)).slice(0,4);
+   parts.push(el('section',{'data-panel':'cooked'},el('h3',{},'Cooked most',el('small',{},'last four weeks')),
+    top.length?top.map(([id,c])=>el('button',{type:'button',class:'pw-prow-mini',onclick:()=>openRecipe(id).catch(ui.error)},thumb(id,c.title,'s'),el('span',{class:'grow'},c.title),el('small',{},c.n===1?'once':c.n+' times'))):el('p',{class:'muted'},'Nothing cooked in the last four weeks.')));
+  }
+  body.replaceChildren(...(parts.length?parts:[el('p',{class:'muted'},'Select an item to see its details.')]));
+  done();
+ }).catch(e=>{if(box.isConnected){body.replaceChildren(el('p',{class:'muted'},'This week is not available.'));done();}});
+ return box;
+}
+// Opens a recipe on its own page in the recipe box.
+let wantRecipe=null;
+async function openRecipe(id){
+ recipeOpen=true;savedScroll=0;
+ if(group(UI.section)==='recipes'&&ready(UI)){if(UI.section!=='recipes')await UI.navigate('recipes');await UI.select(id);document.body.dataset.pwRecipe='open';window.scrollTo(0,0);return;}
+ wantRecipe=id;await UI.navigate('recipes');
+}
 function slotDetail(ui){
  const s=ui.aux.plan?.slots.find(x=>x.id===focus.week);
- if(!s)return el('div',{class:'empty'},el('h3',{},'Pick a meal'),el('p',{},'Select a meal to see who it is for, what the check found and what happened to it.'));
+ if(!s)return thisWeekPanel(ui);
  const today=ui.aux.today,future=s.date>=today;
  const actions=el('div',{class:'pw-actions'});
  if(s.state!=='cooked'&&future&&has(TOOLS.slotSet))actions.append(button(s.state==='planned'?'Change meal':'Plan again',()=>slotEditor(s),{class:'primary'}));
  if(s.state==='planned'&&s.date<=today&&has(TOOLS.slotMark))actions.append(button('Mark cooked',()=>markDialog(s,'cooked')));
  if(s.state==='planned'&&has(TOOLS.slotMark))actions.append(button('Mark skipped',()=>markDialog(s,'skipped')));
- if(s.state==='planned'&&future&&has(TOOLS.slotSet))actions.append(button('Clear',()=>confirmDialog('Clear this meal',TOOLS.slotSet,{id:s.id,dishes:[]},'The meal stays in the plan\'s history as cleared.')));
- return el('article',{class:'pw-slot-detail'},el('span',{class:'kicker'},dayLabel(s.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+cap(s.meal)),
-  el('h2',{},slotSummary(s)),el('div',{class:'tags'},tag(cap(s.state)),tag(cap(s.phase))),actions,
+ if(s.state==='planned'&&future&&has(TOOLS.slotSet))actions.append(button('Clear',()=>confirmDialog('Clear '+slotLabel(s.id)+' ('+slotSummary(s)+')?',TOOLS.slotSet,{id:s.id,dishes:[]},'The meal stays in the plan\'s history as cleared.',null,'Clear this meal')));
+ const first=s.dishes[0];
+ return el('article',{class:'pw-slot-detail'},el('div',{class:'pw-rhead'},first?thumb(first.recipe_id,first.title,'hero'):null,el('div',{class:'grow'},
+  el('span',{class:'kicker'},dayLabel(s.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})),mealChip(s.meal),
+  el('h2',{},slotSummary(s)),el('div',{class:'tags'},tag(cap(s.state)),tag(cap(s.phase))),s.dishes.length?el('div',{class:'pw-facts'},el('span',{},el('strong',{},servingsText(s)),'for '+plural(s.attendees.length+s.guests.length,'person','people'))):null)),actions,
   s.flags.length?el('section',{},el('h3',{},'What the check found'),s.flags.map(f=>el('div',{class:'metadata-line'},el('span',{},flagText(f)),el('strong',{},f.type==='person'?f.dishes.flatMap(d=>d.findings.map(x=>findingText(x,l=>ingredientName(l.ingredient_id)+(l.optional?' (optional)':'')))).join('; '):'')))):s.dishes.length?el('p',{class:'muted'},'Right for everyone at the table on this day.'):null,
   s.dishes.length?el('h3',{},'Dishes'):null,s.dishes.map(d=>metadata(d.kind==='leftovers'?'Leftovers':'Recipe',d.title+(d.kind==='leftovers'?' · '+plural(d.portions,'portion')+' from '+slotLabel(d.leftovers_of):' · '+plural(d.servings,'serving')+(d.servings_source==='explicit'?' (set for this meal)':' (for who is eating)')))),
   metadata('At the table',people(s).join(', ')),s.guests.map(g=>metadata(g.name,g.constraints.length?g.constraints.map(constraintText).join('; '):'No needs given')),
@@ -306,24 +517,60 @@ function slotDetail(ui){
   s.leftovers?.length?metadata('Leftovers',s.leftovers.map(l=>l.portions_left?plural(l.portions_left,'portion')+' left, good until '+fullDate(l.usable_until):'None left').join('; ')):null,
   el('h3',{},'History'),history(s.history,r=>slotRowText(s,r),12,SLOT_ACTIONS));
 }
+// The plan form's recipe picker: type to filter the recipe box (each option with its tile, time and
+// tags); the chosen recipe is shown as a card with its allergens and how it checks for the table.
+function recipePicker(recipes,initial,context){
+ let chosen=initial||'',ticket=0;
+ const byId=new Map(recipes.map(r=>[r.id,r]));
+ const input=el('input',{type:'search',placeholder:'Type to find a recipe','aria-label':'Find a recipe',autocomplete:'off'});
+ const options=el('div',{class:'pw-options',role:'listbox','aria-label':'Recipes'}),card=el('div',{class:'pw-chosen'}),flags=el('div',{});
+ const meta=r=>[r.total_minutes?r.total_minutes+' min':null,'serves '+r.servings,...r.tags.slice(0,2)].filter(Boolean).join(' · ');
+ const hits=()=>{const q=input.value.trim().toLowerCase();return recipes.filter(r=>!q||r.title.toLowerCase().includes(q)||r.tags.some(t=>t.toLowerCase().includes(q)));};
+ const drawOptions=()=>{const h=hits();options.replaceChildren(...h.slice(0,40).map(r=>el('button',{type:'button',role:'option','data-recipe-id':r.id,'aria-selected':String(r.id===chosen),onclick:()=>choose(r.id)},
+  thumb(r.id,r.title,'s'),el('span',{},r.title,el('small',{},meta(r))))),...(h.length?[]:[el('p',{class:'muted'},'No recipe matches.')]));};
+ const drawCard=()=>{const r=byId.get(chosen);card.hidden=!r;if(!r){card.replaceChildren();return;}
+  card.replaceChildren(thumb(r.id,r.title),el('div',{class:'grow'},el('strong',{},r.title),el('small',{},meta(r)),el('small',{},r.contains.length?'Contains '+r.contains.map(words).join(', '):'None of the nine allergens'),flags),
+   button('Change',()=>{options.hidden=false;drawOptions();input.focus();}));};
+ async function check(){
+  if(!chosen||!has(TOOLS.check)){flags.replaceChildren();return;}
+  const t=++ticket,c=context();flags.replaceChildren(el('small',{},'Checking for the table…'));
+  try{
+   const out=await UI.call(TOOLS.check,{id:chosen,members:c.members,...(/^\d{4}-\d{2}-\d{2}$/.test(c.date||'')?{date:c.date}:{}),...(c.guests.length?{guests:c.guests}:{})});if(t!==ticket)return;
+   const bad=out.verdicts.filter(v=>v.verdict!=='ok');
+   flags.replaceChildren(...(bad.length?bad.map(v=>el('span',{class:'pw-warn '+v.verdict},v.name+': '+VERDICT[v.verdict])):[el('span',{class:'pw-warn ok'},out.verdicts.length?'Right for everyone at the table':'No one ticked')]));
+  }catch(e){if(t===ticket)flags.replaceChildren();}
+ }
+ const choose=rid=>{chosen=rid;input.value='';options.hidden=true;drawCard();check();};
+ input.addEventListener('input',()=>{options.hidden=false;drawOptions();});
+ input.addEventListener('focus',()=>{options.hidden=false;drawOptions();});
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const first=hits()[0];if(first)choose(first.id);}});
+ drawOptions();options.hidden=!!chosen;drawCard();
+ return {node:el('div',{class:'pw-pickbox'},input,options,card),value:()=>chosen,check};
+}
 async function slotEditor(slot){
  const today=UI.aux.today,recipes=(await allRecipes()).filter(r=>r.state==='active').sort((a,b)=>a.title.localeCompare(b.title));
  const members=(UI.aux.household?.members)||(await UI.call(TOOLS.household,{})).members;
  const id=slot.id||null,dateBox=dateInput(slot.date,{min:today,required:true}),mealBox=select(MEALS,slot.meal||'dinner');
  if(id){dateBox.disabled=true;mealBox.disabled=true;}
+ const attendees=checks(members.map(m=>[m.person_id,m.display_name]),slot.attendees||members.map(m=>m.person_id));
+ // Each chosen recipe's card shows how it checks for the people ticked, the guests and the date.
+ const recheck=new Set(),checkAll=()=>{for(const f of recheck)f();};
+ attendees.addEventListener('change',checkAll);dateBox.addEventListener('change',checkAll);
+ let readGuests=()=>[];
  const dishes=el('div',{class:'pw-subform'}),addDish=d=>{
   const kind=select([['recipe','Recipe'],['leftovers','Leftovers']],d?.kind||'recipe',{'aria-label':'Dish kind'});
-  const recipe=select([['','Choose a recipe']].concat(recipes.map(r=>[r.id,r.title])),d?.recipe_id||'',{'aria-label':'Recipe'});
+  const recipe=recipePicker(recipes,d?.recipe_id||'',()=>({members:attendees.values(),date:dateBox.value||today,guests:readGuests()}));
+  recheck.add(recipe.check);
   const servings=numberInput(d?.servings_source==='explicit'?d.servings:'',{min:1,max:200,placeholder:'auto','aria-label':'Servings'});
   const sources=(UI.aux.plan?.slots||[]).filter(s=>['planned','cooked'].includes(s.state)&&s.id!==id&&s.dishes.some(x=>x.kind==='recipe'));
   const from=select([['','From which meal?']].concat(sources.map(s=>[s.id,dayLabel(s.date)+' '+s.meal+' · '+slotSummary(s)])),d?.leftovers_of||'',{'aria-label':'Leftovers from'});
   const portions=numberInput(d?.portions||2,{min:0.5,'aria-label':'Portions'});
-  const row=el('div',{class:'pw-inline','data-dish':''},el('label',{},'Dish',kind),el('label',{class:'r'},'Recipe',recipe),el('label',{class:'r'},'Servings',servings),
-   el('label',{class:'l'},'From',from),el('label',{class:'l'},'Portions',portions),button('Remove',()=>row.remove()));
+  const row=el('div',{class:'pw-inline','data-dish':''},el('label',{},'Dish',kind),el('div',{class:'r pw-picker'},el('span',{},'Recipe'),recipe.node),el('label',{class:'r'},'Servings',servings),
+   el('label',{class:'l'},'From',from),el('label',{class:'l'},'Portions',portions),button('Remove',()=>{recheck.delete(recipe.check);row.remove();}));
   const sync=()=>{for(const x of row.querySelectorAll('.r'))x.hidden=kind.value!=='recipe';for(const x of row.querySelectorAll('.l'))x.hidden=kind.value!=='leftovers';};
   kind.addEventListener('change',sync);sync();
   row.read=()=>{
-   if(kind.value==='recipe'){if(!recipe.value)throw Error('Choose a recipe for each dish.');return {recipe_id:recipe.value,...(servings.value?{servings:Number(servings.value)}:{})};}
+   if(kind.value==='recipe'){if(!recipe.value())throw Error('Choose a recipe for each dish.');return {recipe_id:recipe.value(),...(servings.value?{servings:Number(servings.value)}:{})};}
    if(!from.value)throw Error('Choose the meal the leftovers come from.');
    const src=sources.find(s=>s.id===from.value),cooked=src.dishes.filter(x=>x.kind==='recipe');
    return {leftovers_of:from.value,...(cooked.length>1?{recipe_id:cooked[0].recipe_id}:{}),portions:Number(portions.value)};
@@ -332,7 +579,6 @@ async function slotEditor(slot){
  };
  dishes.append(button('+ Add a dish',()=>addDish()));
  for(const d of slot.dishes?.length?slot.dishes:[{}])addDish(d.recipe_id||d.leftovers_of?d:(slot.recipe_id?{recipe_id:slot.recipe_id}:null));
- const attendees=checks(members.map(m=>[m.person_id,m.display_name]),slot.attendees||members.map(m=>m.person_id));
  // A guest keeps the ID the App returned; a new guest gets the next free guest-<n> of this meal, so two
  // guests never share an ID whatever their names are.
  const guestIds=new Set((slot.guests||[]).map(g=>g.guest_id)),freshGuestId=()=>{let n=1;while(guestIds.has('guest-'+n))n++;guestIds.add('guest-'+n);return 'guest-'+n;};
@@ -349,14 +595,16 @@ async function slotEditor(slot){
    else if(kind.value==='limit'){const n=select(Object.entries(NUTRIENTS)),m=numberInput('',{min:0,placeholder:'max'});value.replaceChildren(n,m);read=()=>({kind:'limit',nutrient:n.value,max:Number(m.value)});}
    else{value.replaceChildren();read=null;}
   });
-  const row=el('div',{class:'pw-subform','data-guest':''},el('div',{class:'pw-inline'},el('label',{},'Guest',name),button('Remove guest',()=>row.remove())),chips,
-   el('div',{class:'pw-inline'},kind,value,button('Add need',()=>{if(read){needs.push(read());kind.value='';kind.dispatchEvent(new Event('change'));draw();}})));
+  const row=el('div',{class:'pw-subform','data-guest':''},el('div',{class:'pw-inline'},el('label',{},'Guest',name),button('Remove guest',()=>{row.remove();checkAll();})),chips,
+   el('div',{class:'pw-inline'},kind,value,button('Add need',()=>{if(read){needs.push(read());kind.value='';kind.dispatchEvent(new Event('change'));draw();checkAll();}})));
   draw();
   row.read=()=>{const n=name.value.trim();if(!n)throw Error('Give each guest a name.');return {guest_id:guestId,name:n,constraints:needs};};
   guests.insertBefore(row,guests.lastChild);
  };
  guests.append(button('+ Add a guest',()=>addGuest()));
  for(const g of slot.guests||[])addGuest(g);
+ readGuests=()=>{try{return [...guests.querySelectorAll('[data-guest]')].map(r=>r.read());}catch(e){return [];}};
+ checkAll();
  const note=el('textarea',{rows:2},slot.note||'');
  formDialog({title:id?'Change '+slot.meal+' on '+dayLabel(slot.date):'Plan a meal',tool:TOOLS.slotSet,submitLabel:'Save meal',
   note:'A dish that is wrong for someone is still planned; the plan then shows why.',
@@ -388,43 +636,72 @@ function markDialog(s,status){
 // ---- Recipes -----------------------------------------------------------------------------------------
 function recipeList(shown,ui){
  const pane=el('div',{});
+ document.body.dataset.pwRecipe=recipeOpen?'open':'closed';
  if(ui.section==='recipes'&&has(TOOLS.create))pane.append(el('div',{class:'pw-pane'},el('div',{class:'pw-bar'},el('h3',{},'Your recipe box'),button('New recipe',()=>recipeEditor(),{class:'primary'}))));
- for(const r of shown)pane.append(ui.record(r,el('span',{class:'record-title'},r.title),
-  el('span',{class:'record-subtitle'},[r.total_minutes?r.total_minutes+' min':null,'serves '+r.servings,r.variant_of?'variant':null,...r.tags.slice(0,3)].filter(Boolean).join(' · ')),
-  r.contains.length?el('span',{class:'record-subtitle'},'Contains '+r.contains.map(words).join(', ')):null));
- if(!shown.length)pane.append(el('div',{class:'empty'},el('h3',{},'No recipes here'),el('p',{},'Try a different search.')));
+ // Cards with the recipe's tile, grouped by course with counts; a card opens the recipe on its own page.
+ const card=r=>el('button',{type:'button',class:'pw-rcard','data-record-id':r.id,'aria-pressed':String(ui.selected?.id===r.id&&recipeOpen),
+   onclick:()=>{savedScroll=window.scrollY;recipeOpen=true;ui.select(r.id).then(()=>{document.body.dataset.pwRecipe='open';window.scrollTo(0,0);}).catch(ui.error);}},
+  thumb(r.id,r.title,'card'),el('span',{class:'body'},el('strong',{},r.title),
+   el('small',{},[r.total_minutes?r.total_minutes+' min':null,'serves '+r.servings,r.variant_of?'variant':null].filter(Boolean).join(' · ')),
+   r.contains.length?el('small',{},'Contains '+r.contains.map(words).join(', ')):el('small',{},'None of the nine allergens')));
+ const byCourse=new Map(COURSE_ORDER.map(c=>[c,[]]));for(const r of shown)byCourse.get(courseOf(r)).push(r);
+ for(const [course,rs] of byCourse){
+  if(!rs.length)continue;
+  const d=el('details',{class:'pw-course','data-course':course,open:!closedCourses.has(course)},el('summary',{},course+' ('+rs.length+')'),el('div',{class:'pw-rgrid'},rs.map(card)));
+  d.addEventListener('toggle',()=>{if(d.open)closedCourses.delete(course);else closedCourses.add(course);});
+  pane.append(d);
+ }
+ if(!shown.length){
+  const search=document.querySelector('.toolbar input[type=search]');
+  pane.append(el('div',{class:'empty'},el('h3',{},'No recipes here'),el('p',{},search?.value?'Nothing matches “'+search.value+'”.':'Try a different search.'),
+   search?.value?button('Clear search',()=>{search.value='';search.dispatchEvent(new Event('input'));}):null));
+ }
  return pane;
 }
 function ingredientRows(recipe){
- return el('table',{class:'pw-table'},el('tbody',{},recipe.lines.map(l=>el('tr',{},el('td',{class:'q'},qty(l.quantity,l.unit)),el('td',{},l.name,l.optional?el('small',{},'optional'):null,l.note?el('small',{},l.note):null)))));
+ const row=l=>{const box=el('input',{type:'checkbox','aria-label':'Have '+l.name}),tr=el('tr',{},el('td',{class:'c'},box),el('td',{class:'q'},qty(l.quantity,l.unit)),el('td',{},l.name,l.optional?el('small',{},' optional'):null,l.note?el('small',{},' '+l.note):null));
+  box.addEventListener('change',()=>tr.classList.toggle('done',box.checked));return tr;};
+ return el('table',{class:'pw-table pw-ing'},el('tbody',{},recipe.lines.map(row)));
 }
 const lineNamer=recipe=>l=>recipe.lines.find(x=>x.line===l.line)?.name||ingredientName(l.ingredient_id);
 function nutritionBlock(n,missing,recipe){
  if(!n)return el('p',{class:'muted'},'Nutrition cannot be computed: no weight for '+[...new Set((missing||[]).map(lineNamer(recipe)))].join(', ')+'.');
- return el('div',{class:'pw-nutrition'},Object.entries(NUTRIENTS).map(([k,l])=>el('div',{},el('strong',{},n[k]),el('small',{},l))));
+ return el('div',{},el('div',{class:'pw-nutrition'},Object.entries(NUTRIENTS).map(([k,l])=>el('div',{},el('strong',{},n[k]),el('small',{},l)))),
+  el('p',{class:'pw-caption'},'Per serving, for '+plural(recipe.servings,'serving')+'.'));
 }
 function recipeView(r,ui){
  const art=el('article',{class:'pw-recipe'});
  const ingredients=el('div',{},ingredientRows(r)),nutrition=el('div',{},nutritionBlock(r.nutrition,r.missing_for,r));
- const servings=numberInput(r.servings,{min:1,max:200,'aria-label':'Servings'}),units=select(enumOf(TOOLS.recipe,'unit_system').length?enumOf(TOOLS.recipe,'unit_system'):['recipe','metric','us'],r.unit_system,{'aria-label':'Units'});
- const scale=async()=>{const x=(await ui.call(TOOLS.recipe,{id:r.id,servings:Number(servings.value),unit_system:units.value})).recipe;ingredients.replaceChildren(ingredientRows(x));nutrition.replaceChildren(nutritionBlock(x.nutrition,x.missing_for,x));};
+ // Servings: − and + rescale at once; the unit system is a switch. Exact values stay with the App.
+ const systems=enumOf(TOOLS.recipe,'unit_system').length?enumOf(TOOLS.recipe,'unit_system'):['recipe','metric','us'];
+ let system=r.unit_system;
+ const servings=numberInput(r.servings,{min:1,max:200,'aria-label':'Servings'});
+ let scaleTicket=0;
+ const scale=async()=>{const n=Number(servings.value);if(!Number.isFinite(n)||n<1||n>200)return;const t=++scaleTicket;const x=(await ui.call(TOOLS.recipe,{id:r.id,servings:n,unit_system:system})).recipe;if(t!==scaleTicket)return;ingredients.replaceChildren(ingredientRows(x));nutrition.replaceChildren(nutritionBlock(x.nutrition,x.missing_for,x));};
+ const step=d=>{servings.value=String(Math.min(200,Math.max(1,(Number(servings.value)||r.servings)+d)));return scale();};
+ servings.addEventListener('change',()=>scale().catch(ui.error));
+ const SYSTEM_WORDS={recipe:'As written',metric:'Metric',us:'US'};
+ const seg=el('div',{class:'pw-seg',role:'group','aria-label':'Units'},systems.map(u=>button(SYSTEM_WORDS[u]||cap(u),async()=>{system=u;for(const b of seg.children)b.setAttribute('aria-pressed',String(b.dataset.unit===u));await scale();},{'data-unit':u,'aria-pressed':String(u===system)})));
  const actions=el('div',{class:'pw-actions'});
  if(r.state==='active'&&has(TOOLS.slotSet))actions.append(button('Plan this',()=>slotEditor({date:ui.aux.today,recipe_id:r.id}),{class:'primary'}));
  if(r.state==='active'&&!r.variant&&has(TOOLS.update))actions.append(button('Edit recipe',()=>recipeEditor(r)));
  if(r.state==='active'&&!r.variant&&has(TOOLS.variant))actions.append(button('Swap ingredients',()=>variantDialog(r)));
- if(has(TOOLS.update))actions.append(r.state==='active'?button('Archive',()=>confirmDialog('Archive recipe',TOOLS.update,{id:r.id,patch:{archived:true}},'It stays readable and stays in past plans.',()=>UI.navigate('archived'))):
-  button('Restore',()=>confirmDialog('Restore recipe',TOOLS.update,{id:r.id,patch:{archived:false}},null,()=>UI.navigate('recipes'))));
+ if(has(TOOLS.update))actions.append(r.state==='active'?button('Archive',()=>confirmDialog('Archive '+r.title+'?',TOOLS.update,{id:r.id,patch:{archived:true}},'It stays readable and stays in past plans.',()=>{recipeOpen=true;return UI.navigate('archived');},'Archive recipe')):
+  button('Restore',()=>confirmDialog('Restore '+r.title+'?',TOOLS.update,{id:r.id,patch:{archived:false}},'It goes back into the recipe box.',()=>{recipeOpen=true;return UI.navigate('recipes');},'Restore recipe')));
  // The suitability check for chosen people on a chosen day.
  const members=ui.aux.household?.members||[],who=checks(members.map(m=>[m.person_id,m.display_name]),members.map(m=>m.person_id)),on=dateInput(ui.aux.today),verdicts=el('div',{class:'pw-verdicts'});
  const runCheck=async()=>{const c=await ui.call(TOOLS.check,{id:r.id,members:who.values(),...(on.value?{date:on.value}:{})});
   verdicts.replaceChildren(...c.verdicts.map(v=>el('div',{'data-verdict':v.verdict},el('strong',{},v.name),el('span',{class:'pw-warn '+v.verdict},VERDICT[v.verdict]),
    el('small',{},[...v.findings.map(f=>findingText(f,lineNamer(r))),...(v.unchecked.length?['limit cannot be checked: nutrition unknown']:[])].join('; ')))));};
- art.append(...[el('span',{class:'kicker'},(r.variant?'Variant · ':'')+(r.state==='archived'?'Archived · ':'')+'Revision '+r.revision),el('h2',{},r.title),
-  el('div',{class:'tags'},r.tags.map(tag),r.method_tags.map(m=>tag(m))),actions,
-  el('div',{class:'pw-inline'},el('label',{},'Servings',servings),el('label',{},'Units',units),button('Scale',scale)),
-  el('h3',{},'Ingredients'),ingredients,el('h3',{},'Method'),el('ol',{class:'pw-steps'},r.steps.map(s=>el('li',{},s))),
-  el('h3',{},'Per serving'),nutrition,
-  metadata('Time',(r.active_minutes!=null?r.active_minutes+' min active · ':'')+(r.total_minutes!=null?r.total_minutes+' min total':'')),
+ const back=button('‹ '+(r.state==='archived'?'Archived recipes':'All recipes'),()=>{recipeOpen=false;document.body.dataset.pwRecipe='closed';for(const b of document.querySelectorAll('.pw-rcard'))b.setAttribute('aria-pressed','false');window.scrollTo(0,savedScroll);},{class:'pw-back'});
+ const facts=[r.total_minutes!=null?['Total',r.total_minutes+' min']:null,r.active_minutes!=null?['Active',r.active_minutes+' min']:null,['Serves',String(r.servings)],['Method',r.method_tags.map(words).join(', ')]].filter(Boolean);
+ art.append(...[back,el('div',{class:'pw-rhead'},thumb(r.id,r.title,'hero'),el('div',{class:'grow'},
+   el('span',{class:'kicker'},courseOf(r)+' · '+(r.variant?'Variant · ':'')+(r.state==='archived'?'Archived · ':'')+'Revision '+r.revision),el('h2',{},r.title),
+   el('div',{class:'tags'},r.tags.map(tag)),el('div',{class:'pw-facts'},facts.map(([k,v])=>el('span',{},el('strong',{},v),k))),actions)),
+  el('div',{class:'pw-rcols'},
+   el('section',{},el('h3',{},'Ingredients'),el('div',{class:'pw-inline'},el('div',{class:'pw-stepper'},button('−',()=>step(-1),{'aria-label':'Fewer servings'}),servings,button('+',()=>step(1),{'aria-label':'More servings'})),el('span',{class:'muted'},'servings'),seg),ingredients),
+   el('section',{},el('h3',{},'Method'),el('ol',{class:'pw-stepcards'},r.steps.map((s,i)=>el('li',{},el('b',{},'Step '+(i+1)),s))))),
+  el('h3',{},'Nutrition'),nutrition,
   metadata('Contains',r.contains.map(words).join(', ')||'None of the nine allergens'),r.may_contain.length?metadata('May contain',r.may_contain.map(words).join(', ')):null,
   metadata('Flags',r.flags.map(words).join(', ')||'None'),
   r.variant?metadata('Variant of',r.variant.base_title+' (revision '+r.variant.base_revision+')'+(r.variant.stale_base?' · the base has changed since':'')+(r.variant.unverified?' · unverified swap':'')):null,
@@ -462,22 +739,28 @@ async function recipeEditor(r){
    const patch=Object.fromEntries(Object.entries(v).filter(([k,x])=>JSON.stringify(x)!==JSON.stringify(before[k])));
    if(!Object.keys(patch).length)throw Error('No changes to save.');
    return {id:r.id,patch};},
-  after:x=>UI.navigate('recipes').then(()=>UI.select(x.id))});
+  after:x=>{recipeOpen=true;return UI.navigate('recipes').then(()=>UI.select(x.id)).then(()=>{document.body.dataset.pwRecipe='open';});}});
 }
 async function variantDialog(r){
  const subs=await UI.call(TOOLS.substitutions,{id:r.id});
- const choices=subs.lines.map(l=>{const s=select([['','Keep '+l.name]].concat(l.rules.map(x=>[x.id,(x.applicable?'':'✕ ')+x.to_name+' ('+x.ratio+'×)'+(x.applicable?'':' — '+words(x.reason))])),'',{'aria-label':'Swap for '+l.name,disabled:!l.rules.length});return {l,s};});
+ // Every ingredient line that has an applicable rule, with "keep" and each substitute as a choice; the
+ // rule's note says why it works. Rules that do not apply to this recipe's methods are not offered.
+ const choices=subs.lines.filter(l=>l.rules.some(x=>x.applicable)).map(l=>{
+  const name='swap-'+l.line,keep=el('input',{type:'radio',name,value:'',checked:true});
+  const box=el('fieldset',{class:'pw-swap','data-line':String(l.line),'aria-label':'Swap for '+l.name},el('strong',{},l.name),el('label',{},keep,el('span',{},'Keep '+l.name)),
+   l.rules.filter(x=>x.applicable).map(x=>el('label',{},el('input',{type:'radio',name,value:x.id}),el('span',{},x.to_name+(x.ratio!==1?' (×'+x.ratio+' the amount)':' (same amount)')),x.note?el('small',{},x.note):null)));
+  return {l,value:()=>box.querySelector('input:checked')?.value||'',node:box};});
  const title=textInput('',{placeholder:'Default: names the swaps'}),out=el('div',{class:'pw-verdicts'});
- const swaps=()=>choices.filter(c=>c.s.value).map(c=>({ingredient_id:c.l.ingredient_id,line:c.l.line,rule_id:c.s.value}));
+ const swaps=()=>choices.filter(c=>c.value()).map(c=>({ingredient_id:c.l.ingredient_id,line:c.l.line,rule_id:c.value()}));
  const previewBtn=button('Preview',async()=>{
   if(!swaps().length)throw Error('Choose at least one swap.');
   const p=await UI.call(TOOLS.preview,{id:r.id,swaps:swaps(),...(title.value.trim()?{title:title.value.trim()}:{})});
   out.replaceChildren(el('strong',{},p.title),...p.check.map((v,i)=>el('div',{},el('span',{},v.name),el('span',{class:'pw-warn '+p.base_check[i].verdict},VERDICT[p.base_check[i].verdict]),'→',el('span',{class:'pw-warn '+v.verdict},VERDICT[v.verdict]))));
  });
  formDialog({title:'Swap ingredients in '+r.title,tool:TOOLS.variant,submitLabel:'Save as a variant',note:'A variant is a recipe of its own that records what was swapped. Preview shows exactly what will be saved and how it checks for the household today.',
-  fields:[...choices.map(c=>field(c.l.name,c.s)),field('Variant title',title),previewBtn,out],
+  fields:[...(choices.length?choices.map(c=>c.node):[el('p',{class:'muted'},'No substitution rule applies to this recipe.')]),field('Variant title',title),previewBtn,out],
   build:()=>{if(!swaps().length)throw Error('Choose at least one swap.');return {id:r.id,swaps:swaps(),...(title.value.trim()?{title:title.value.trim()}:{})};},
-  after:x=>UI.navigate('recipes').then(()=>UI.select(x.id))});
+  after:x=>{recipeOpen=true;return UI.navigate('recipes').then(()=>UI.select(x.id)).then(()=>{document.body.dataset.pwRecipe='open';});}});
 }
 
 // ---- Shopping list -----------------------------------------------------------------------------------
@@ -488,31 +771,56 @@ function shoppingView(shown,ui){
  if(list&&has(TOOLS.lineSet))bar.append(button('Add item',()=>lineDialog()));
  pane.append(bar);
  if(!list){pane.append(el('p',{class:'muted'},'Make a list from the planned meals of a window, less what the pantry already holds.'));return pane;}
- if(list.stale)pane.append(el('div',{class:'pw-banner',role:'note'},'The plan, pantry, recipes or profiles changed since this list was made.',has(TOOLS.generate)?button('Update the list',()=>confirmDialog('Update the list',TOOLS.generate,{start:list.start,end:list.end},'Your own items, ticks and exclusions are kept.')):null));
+ if(list.stale)pane.append(el('div',{class:'pw-banner',role:'note'},'The plan, pantry, recipes or profiles changed since this list was made.',has(TOOLS.generate)?button('Update the list',()=>confirmDialog('Update the list for '+dayLabel(list.start,{day:'numeric',month:'short'})+' – '+dayLabel(list.end,{day:'numeric',month:'short'})+'?',TOOLS.generate,{start:list.start,end:list.end},'Your own items, ticks and exclusions are kept.',null,'Update the list')):null));
+ // A one-line field at the top opens the add form with what was typed.
+ if(has(TOOLS.lineSet)){
+  const what=textInput('',{'aria-label':'Add an item',placeholder:'Add an item, e.g. Birthday candles'});
+  const quick=el('form',{class:'pw-quickadd'},what,el('button',{type:'submit'},'Add…'));
+  quick.addEventListener('submit',e=>{e.preventDefault();lineDialog(null,what.value.trim()).catch(ui.error);});
+  pane.append(quick);
+ }
+ const meals=ui.aux.listMeals||new Map();
+ const dishesOf=id=>meals.get(id)?.dishes.filter(d=>d.kind==='recipe').map(d=>d.title).join(', ')||'';
+ const forText=l=>l.kind==='manual'?'Added by hand':l.slots.map(id=>[dishesOf(id),slotLabel(id)].filter(Boolean).join(' · ')).join('; ');
  const row=l=>{
   const box=el('input',{type:'checkbox',checked:l.state==='ticked','aria-label':(l.state==='ticked'?'Untick ':'Tick ')+(l.name||l.text),disabled:!has(TOOLS.lineSet)||l.state==='excluded'});
   box.addEventListener('click',e=>{e.stopPropagation();e.preventDefault();UI.perform(TOOLS.lineSet,{id:l.id,ticked:l.state!=='ticked'}).catch(err=>UI.error(err));});
-  return el('div',{class:'pw-row '+l.state,role:'button',tabindex:'0','data-line-id':l.id,'aria-pressed':String(focus.shopping===l.id),onclick:()=>show('shopping','shopping',l.id).catch(ui.error)},
-   box,el('span',{class:'grow'},el('strong',{},l.name||l.text),el('small',{},l.kind==='manual'?'Added by hand':'For '+l.slots.map(slotLabel).join(', '))),
+  const open=()=>show('shopping','shopping',l.id).catch(ui.error);
+  return el('div',{class:'pw-row '+l.state,role:'button',tabindex:'0','data-line-id':l.id,'aria-pressed':String(focus.shopping===l.id),onclick:open,onkeydown:activate(open)},
+   box,el('span',{class:'grow'},el('strong',{},l.name||l.text),el('small',{},forText(l))),
    el('span',{},qty(l.quantity,l.unit)),l.surplus?tag('Surplus'):null);
  };
- const groups=[['Still to buy',x=>x.state==='needed'],['In the basket',x=>x.state==='ticked'],['Not buying',x=>x.state==='excluded']];
- for(const [label,test] of groups){const ls=list.lines.filter(test);if(ls.length)pane.append(el('h4',{class:'pw-group'},label+' · '+ls.length),...ls.map(row));}
+ // Still to buy, by aisle in shop order, each aisle with its count.
+ const byId=ui.aux.ingredientsById||new Map(),aisleOf=l=>l.kind==='manual'||!l.ingredient_id?'Added by hand':(byId.get(l.ingredient_id)?.category||'other');
+ const needed=list.lines.filter(x=>x.state==='needed');
+ pane.append(el('h4',{class:'pw-group'},'Still to buy · '+needed.length));
+ const order=[...AISLES,'other','Added by hand'];
+ for(const aisle of order){const ls=needed.filter(l=>aisleOf(l)===aisle);if(!ls.length)continue;
+  pane.append(el('div',{class:'pw-aisle','data-aisle':aisle},el('h4',{class:'pw-group'},cap(aisle)+' · '+ls.length)),...ls.map(row));}
+ // Ticked items fold into one line that opens them.
+ const ticked=list.lines.filter(x=>x.state==='ticked');
+ if(ticked.length){const d=el('details',{class:'pw-basket',open:basketOpen},el('summary',{},'In the basket · '+ticked.length),...ticked.map(row));d.addEventListener('toggle',()=>{basketOpen=d.open;});pane.append(d);}
+ const excluded=list.lines.filter(x=>x.state==='excluded');
+ if(excluded.length)pane.append(el('h4',{class:'pw-group'},'Not buying · '+excluded.length),...excluded.map(row));
  if(list.optional_lines?.length)pane.append(el('h4',{class:'pw-group'},'Optional, not on the list'),el('p',{class:'muted'},[...new Set(list.optional_lines.map(o=>o.name))].join(', ')));
  if(list.expiring_before_use?.length)pane.append(el('h4',{class:'pw-group'},'In the pantry but expiring before use'),el('p',{class:'muted'},list.expiring_before_use.map(o=>o.name+' (use by '+fullDate(o.use_by)+', needed '+fullDate(o.first_needed)+')').join(', ')));
+ // The meals the list was made from.
+ const slotIds=[...new Set(list.lines.flatMap(l=>l.kind==='derived'?l.slots:[]))].sort();
+ if(slotIds.length)pane.append(el('details',{class:'pw-made'},el('summary',{},'Made from '+plural(slotIds.length,'meal')),
+  el('ul',{class:'pw-history'},slotIds.map(id=>el('li',{},el('strong',{},slotLabel(id)),dishesOf(id)?' · '+dishesOf(id):'')))));
  return pane;
 }
 function lineDetail(ui){
  const l=ui.aux.shopping?.list?.lines.find(x=>x.id===focus.shopping);
- if(!l)return el('div',{class:'empty'},el('h3',{},'Your list'),el('p',{},'Select an item to see which meals it is for and what happened to it.'));
+ if(!l)return thisWeekPanel(ui);
  const actions=el('div',{class:'pw-actions'});
  if(has(TOOLS.lineSet)){
-  if(l.kind==='derived')actions.append(...[l.state==='excluded'?button('Buy it after all',()=>confirmDialog('Put back on the list',TOOLS.lineSet,{id:l.id,excluded:false})):l.state==='needed'?button('Not buying',()=>excludeDialog(l)):null].filter(Boolean));
+  if(l.kind==='derived')actions.append(...[l.state==='excluded'?button('Buy it after all',()=>confirmDialog('Put '+(l.name||l.text)+' back on the list?',TOOLS.lineSet,{id:l.id,excluded:false},null,null,'Put back on the list')):l.state==='needed'?button('Not buying',()=>excludeDialog(l)):null].filter(Boolean));
   else actions.append(button('Edit item',()=>lineDialog(l)));
  }
- if(l.kind==='manual'&&has(TOOLS.lineRemove))actions.append(button('Remove',()=>confirmDialog('Remove item',TOOLS.lineRemove,{id:l.id},null,()=>{focus.shopping=null;})));
+ if(l.kind==='manual'&&has(TOOLS.lineRemove))actions.append(button('Remove',()=>confirmDialog('Remove '+(l.name||l.text)+' from the list?',TOOLS.lineRemove,{id:l.id},null,()=>{focus.shopping=null;},'Remove item')));
  return el('article',{},el('span',{class:'kicker'},l.kind==='manual'?'Added by hand':'From the plan'),el('h2',{},l.name||l.text),el('div',{class:'tags'},tag(cap(l.state)),l.surplus?tag('Surplus'):null),actions,
-  metadata('To buy',qty(l.quantity,l.unit)),l.kind==='derived'?[metadata('Needed in all',qty(l.needed_total,l.unit)),metadata('From the pantry',qty(l.from_pantry,l.unit)),metadata('For',l.slots.map(slotLabel).join(', ')),metadata('First needed',fullDate(l.first_needed))]:null,
+  metadata('To buy',qty(l.quantity,l.unit)),l.kind==='derived'?[metadata('Needed in all',qty(l.needed_total,l.unit)),metadata('From the pantry',qty(l.from_pantry,l.unit)),metadata('For',l.slots.map(id=>{const t=ui.aux.listMeals?.get(id)?.dishes.filter(d=>d.kind==='recipe').map(d=>d.title).join(', ');return slotLabel(id)+(t?' ('+t+')':'');}).join(', ')),metadata('First needed',fullDate(l.first_needed))]:null,
   l.excluded_reason?metadata('Why not',l.excluded_reason):null,el('h3',{},'History'),history(l.history));
 }
 async function generateDialog(w){
@@ -522,11 +830,14 @@ async function generateDialog(w){
  formDialog({title:'Make a shopping list',tool:TOOLS.generate,submitLabel:'Make list',note:'From every planned meal in the window (at most 28 days), less usable pantry stock. Your own items, ticks and exclusions are kept.',
   fields:[el('div',{class:'pw-inline'},el('label',{},'From',start),el('label',{},'To',end))],build:()=>({start:start.value,end:end.value})});
 }
-async function lineDialog(l){
+async function lineDialog(l,typed){
  const ingredients=await allIngredients(),byId=new Map(ingredients.map(i=>[i.id,i]));
  const ing=select([['','Something else (free text)']].concat(ingredients.map(i=>[i.id,i.name])),l?.ingredient_id||'',{'aria-label':'Ingredient'});
  const text=textInput(l?.text||'',{placeholder:'e.g. Birthday candles'}),q=numberInput(l?.quantity??1,{min:0}),unit=unitSelect(byId.get(l?.ingredient_id),TOOLS.lineSet,l?.unit||'each');
  ing.addEventListener('change',()=>{const i=byId.get(ing.value);refillUnits(unit,i,TOOLS.lineSet);if(i)unit.value=i.buy_unit;text.disabled=!!ing.value;});
+ // Text typed in the field at the top of the list: an ingredient when it names one, otherwise free text.
+ if(!l&&typed){const t=typed.toLowerCase(),hit=ingredients.find(i=>i.name.toLowerCase()===t||(i.aliases||[]).some(a=>a.toLowerCase()===t));
+  if(hit){ing.value=hit.id;refillUnits(unit,hit,TOOLS.lineSet);unit.value=hit.buy_unit;}else text.value=typed;}
  text.disabled=!!ing.value;
  if(l)ing.disabled=true;
  formDialog({title:l?'Edit item':'Add to the list',tool:TOOLS.lineSet,submitLabel:l?'Save':'Add',
@@ -548,22 +859,29 @@ function pantryView(shown,ui){
  if(!p)return el('div',{class:'empty'},el('h3',{},'The pantry is not available'));
  pane.append(el('div',{class:'pw-bar'},el('h3',{},'In the kitchen'),has(TOOLS.pantrySet)?button('Add item',()=>pantryDialog()):null));
  const groups=[['Past use-by','expired'],['Use soon','use_soon'],['Fresh','fresh'],['No use-by date','no_date']];
- for(const [label,f] of groups){
-  const items=p.items.filter(i=>i.state==='in_stock'&&i.freshness===f);if(!items.length)continue;
-  pane.append(el('h4',{class:'pw-group'},label+' · '+items.length),...items.map(i=>pantryRow(i)));
- }
- const out=p.items.filter(i=>i.state==='out');
- if(out.length)pane.append(el('h4',{class:'pw-group'},'Used up · '+out.length),...out.map(i=>pantryRow(i)));
+ const sets=groups.map(([label,f])=>[label,f,p.items.filter(i=>i.state==='in_stock'&&i.freshness===f)]).concat([['Used up','out',p.items.filter(i=>i.state==='out')]]);
+ // Counts per freshness group; each scrolls to its group.
+ pane.append(el('div',{class:'pw-summary','aria-label':'Pantry by freshness'},sets.filter(([,,items])=>items.length).map(([label,f,items])=>
+  button(items.length+' '+label.toLowerCase(),()=>document.getElementById('pw-g-'+f)?.scrollIntoView({block:'start'}),{class:f}))));
+ pane.append(el('div',{class:'pw-prow head','aria-hidden':'true'},el('span',{},'Ingredient'),el('span',{class:'q'},'Quantity'),el('span',{},'Use by'),el('span',{},''),el('span',{},'')));
+ for(const [label,f,items] of sets){if(!items.length)continue;
+  pane.append(el('h4',{class:'pw-group',id:'pw-g-'+f},label+' · '+items.length),...items.map(i=>pantryRow(i)));}
  return pane;
 }
-const pantryRow=i=>el('button',{type:'button',class:'pw-row','data-item-id':i.ingredient_id,'aria-pressed':String(focus.pantry===i.ingredient_id),onclick:()=>show('pantry','pantry',i.ingredient_id).catch(UI.error)},
- el('span',{class:'grow'},el('strong',{},i.name),el('small',{},i.use_by?'Use by '+fullDate(i.use_by)+(i.state==='in_stock'&&i.days_left!=null&&i.days_left>=0?' · '+daysLeft(i.days_left):''):'No use-by date')),
- el('span',{},i.state==='out'?'out':qty(i.quantity,i.unit)),i.freshness==='expired'&&i.state==='in_stock'?el('span',{class:'pw-warn unsafe'},'Expired'):i.freshness==='use_soon'?el('span',{class:'pw-warn'},'Use soon'):null);
+function pantryRow(i){
+ const open=()=>show('pantry','pantry',i.ingredient_id).catch(UI.error);
+ const status=i.state==='out'?el('span',{class:'pw-state st'},'Used up'):i.freshness==='expired'?el('span',{class:'pw-warn unsafe st'},'Expired'):i.freshness==='use_soon'?el('span',{class:'pw-warn st'},'Use soon'):el('span',{class:'st'});
+ // "Used up" on the row asks first, naming the item, and sends the version of the list on screen.
+ const used=i.state==='in_stock'&&has(TOOLS.pantrySet)?button('Used up',()=>confirmDialog('Mark '+i.name+' used up?',TOOLS.pantrySet,{id:i.ingredient_id,quantity:0,unit:i.unit},'It stays in the pantry list as used up, with its history.',null,'Mark used up'),{class:'act','aria-label':'Mark '+i.name+' used up'}):el('span',{class:'act'});
+ return el('div',{class:'pw-prow '+(i.state==='out'?'out':i.freshness),role:'button',tabindex:'0','data-item-id':i.ingredient_id,'aria-pressed':String(focus.pantry===i.ingredient_id),onclick:open,onkeydown:activate(open)},
+  el('strong',{},i.name),el('span',{class:'q'},i.state==='out'?'none left':qty(i.quantity,i.unit)),
+  el('span',{class:'u'},i.use_by?'Use by '+fullDate(i.use_by)+(i.state==='in_stock'&&i.days_left!=null&&i.days_left>=0?' · '+daysLeft(i.days_left):''):'No use-by date'),status,used);
+}
 function pantryDetail(ui){
  const i=ui.aux.pantry?.items.find(x=>x.ingredient_id===focus.pantry);
- if(!i)return el('div',{class:'empty'},el('h3',{},'Your pantry'),el('p',{},'Select an item to see its stock history.'));
+ if(!i)return thisWeekPanel(ui);
  const actions=el('div',{class:'pw-actions'});
- if(has(TOOLS.pantrySet)){actions.append(button('Update stock',()=>pantryDialog(i),{class:'primary'}));if(i.state==='in_stock')actions.append(button('Used up',()=>confirmDialog('Mark '+i.name+' used up',TOOLS.pantrySet,{id:i.ingredient_id,quantity:0,unit:i.unit})));}
+ if(has(TOOLS.pantrySet)){actions.append(button('Update stock',()=>pantryDialog(i),{class:'primary'}));if(i.state==='in_stock')actions.append(button('Used up',()=>confirmDialog('Mark '+i.name+' used up?',TOOLS.pantrySet,{id:i.ingredient_id,quantity:0,unit:i.unit},'It stays in the pantry list as used up, with its history.',null,'Mark used up')));}
  return el('article',{},el('span',{class:'kicker'},'Pantry'),el('h2',{},i.name),el('div',{class:'tags'},tag(cap(i.freshness)),i.state==='out'?tag('Used up'):null),actions,
   metadata('In stock',qty(i.quantity,i.unit)),metadata('Use by',i.use_by?fullDate(i.use_by):'No date'),metadata('Last changed',time(i.updated_at)),
   el('h3',{},'History'),history(i.history,r=>qty(r.quantity,r.unit)+(r.use_by?' · use by '+fullDate(r.use_by):'')+(r.slot_id?' · cooking '+slotLabel(r.slot_id):'')));
@@ -594,14 +912,14 @@ function householdView(shown,ui){
  for(const m of h.members){
   const current=m.constraints.filter(c=>c.state==='active'),later=m.constraints.filter(c=>c.state==='scheduled');
   pane.append(el('button',{type:'button',class:'pw-card','data-member-id':m.person_id,'aria-pressed':String(focus.household===m.person_id),onclick:()=>show('household','household',m.person_id).catch(ui.error)},
-   el('h4',{},m.display_name+(m.account_holder?' (you)':'')),el('small',{},['Portion '+m.portion_factor,plural(current.length,'current need'),later.length?plural(later.length,'need')+' starting later':''].filter(Boolean).join(' · ')),
+   el('div',{class:'top'},avatar(m.display_name),el('div',{},el('h4',{},m.display_name+(m.account_holder?' (you)':'')),el('small',{},['Portion '+m.portion_factor,plural(current.length,'current need'),later.length?plural(later.length,'need')+' starting later':''].filter(Boolean).join(' · ')))),
    el('div',{},[...current,...later].map(c=>el('span',{class:'pw-warn '+(c.kind==='allergy'?'unsafe':'')},constraintText(c)+(c.state==='scheduled'?' (from '+fullDate(c.effective_from)+')':''))))));
  }
  return pane;
 }
 function memberDetail(ui){
  const m=ui.aux.household?.members.find(x=>x.person_id===focus.household);
- if(!m)return el('div',{class:'empty'},el('h3',{},'Who eats here'),el('p',{},'Select a person to see their dietary needs, with their dates and history.'));
+ if(!m)return thisWeekPanel(ui);
  const order={active:0,scheduled:1,expired:2,ended:3};
  const rows=[...m.constraints].sort((a,b)=>order[a.state]-order[b.state]).map(c=>el('section',{class:'pw-subform','data-constraint-id':c.id},
   el('div',{class:'pw-bar'},el('h3',{},constraintText(c)),tag(cap(c.state)),
@@ -636,21 +954,30 @@ async function constraintDialog(m,c){
 }
 function endDialog(m,c){
  const note=textInput('',{placeholder:'Optional note'});
- formDialog({title:'End '+constraintText(c).toLowerCase(),tool:TOOLS.constraintRemove,submitLabel:'End it now',note:'It stops applying from today; its history is kept.',
+ formDialog({title:'End '+m.display_name+'\u2019s need: '+constraintText(c).replace(/^./,x=>x.toLowerCase())+'?',tool:TOOLS.constraintRemove,submitLabel:'End it now',note:'It stops applying from today; its history is kept.',
   fields:[field('Note',note)],build:()=>({id:m.person_id,constraint_id:c.id,...(note.value.trim()?{note:note.value.trim()}:{})})});
 }
 
 // ---- Activity --------------------------------------------------------------------------------------
+const KIND_WORDS={'plan.changed':'Plan','guest.changed':'Guests','pantry.changed':'Pantry','shopping.changed':'Shopping list','member.updated':'Needs','recipe.added':'Recipes'};
 function activityView(shown,ui){
- const n=ui.aux.notifications?.notifications,pane=el('div',{class:'pw-pane'});
- if(!n)return el('div',{class:'empty'},el('h3',{},'Activity is not available'));
- pane.append(el('div',{class:'pw-bar'},el('h3',{},'What others changed, last '+activityDays+' days'),button('Show older',()=>{activityDays+=180;return ui.refresh();})));
+ const all=ui.aux.notifications?.notifications,pane=el('div',{class:'pw-pane'});
+ if(!all)return el('div',{class:'empty'},el('h3',{},'Activity is not available'));
+ const since=ui.aux.activitySince;
+ pane.append(el('div',{class:'pw-bar'},el('h3',{},'What others changed'+(since?', last '+activityDays+' days':'')),button('Show older',()=>{activityDays+=180;return ui.refresh();})));
+ // Filters by person and by kind of change; they only narrow what this read returned.
+ const people=[...new Set(all.map(x=>x.by).filter(Boolean))],kinds=[...new Set(all.map(x=>x.kind))];
+ const who=select([['','Everyone'],...people.map(p=>[p,memberName(p)]),...(all.some(x=>!x.by)?[['none','Not a member']]:[])],activityWho,{'aria-label':'Who'});
+ const kind=select([['','Every kind'],...kinds.map(k=>[k,KIND_WORDS[k]||cap(k)])],activityKind,{'aria-label':'Kind of change'});
+ who.addEventListener('change',()=>{activityWho=who.value;rerender();});kind.addEventListener('change',()=>{activityKind=kind.value;rerender();});
+ pane.append(el('div',{class:'pw-filter'},who,kind));
+ const n=all.filter(x=>(!activityWho||(activityWho==='none'?!x.by:x.by===activityWho))&&(!activityKind||x.kind===activityKind));
  let day=null;
  for(const x of [...n].reverse()){
   const d=x.at.slice(0,10);if(d!==day){day=d;pane.append(el('h4',{class:'pw-group'},dayLabel(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})));}
-  pane.append(el('div',{class:'pw-row','data-notification-id':x.id},el('span',{class:'grow'},el('strong',{},x.title),el('small',{},x.body)),el('small',{},time(x.at))));
+  pane.append(el('div',{class:'pw-row','data-notification-id':x.id},avatar(x.by?memberName(x.by):'?',!x.by),el('span',{class:'grow'},el('strong',{},x.title),el('small',{},x.body)),el('small',{},(KIND_WORDS[x.kind]||'')+' · '+time(x.at))));
  }
- if(!n.length)pane.append(el('p',{class:'muted'},'Nothing in this period.'));
+ if(!n.length)pane.append(el('p',{class:'muted'},all.length?'Nothing matches these filters.':'Nothing in this period.'));
  return pane;
 }
 
@@ -701,10 +1028,21 @@ const config={
     view==='household'?ensureIngredientNames(ui.records.map(m=>m.constraints)):null]);
    if(household)learnMembers(household.members);
    aux.today=household?.today||lastToday;
-   if(view==='shopping'){aux.household={members:ui.records};aux.shopping=extra;}
+   if(view==='shopping'){
+    aux.household={members:ui.records};aux.shopping=extra;
+    // The meals of the list's window name the dishes under each line; the ingredient table gives its aisle.
+    const list=extra?.list;
+    const [plan,table]=await Promise.all([list?read(TOOLS.plan,{start:list.start,end:list.end}).catch(()=>null):null,has(TOOLS.ingredients)?allIngredients().catch(()=>null):null]);
+    aux.listMeals=new Map((plan?.slots||[]).map(s=>[s.id,s]));aux.ingredientsById=new Map((table||[]).map(i=>[i.id,i]));
+   }
    else if(view==='pantry')aux.pantry={items:ui.records};
    else if(view==='household')aux.household={members:ui.records,household:null};
-   else if(view==='activity')aux.notifications={notifications:ui.records};
+   else if(view==='activity'){
+    // The list is read from the start of the window once today is known; a page that opens on Activity
+    // learns today from the same load, so the window is applied here as well.
+    const since=aux.today?addDays(aux.today,-activityDays):null;aux.activitySince=since;
+    aux.notifications={notifications:since?ui.records.filter(x=>x.at.slice(0,10)>=since):ui.records};
+   }
   }
   if(aux.household?.members)learnMembers(aux.household.members);
   if(aux.today)lastToday=aux.today;
@@ -727,7 +1065,10 @@ const config={
  sort:(a,b)=>a.title.localeCompare(b.title),
  renderList:(shown,ui)=>{
   document.body.dataset.pwView=ui.section;
+  if(!['recipes','archived'].includes(ui.section))delete document.body.dataset.pwRecipe;
+  phoneNav(ui);
   if(!ready(ui))return el('div',{class:'empty'},el('h3',{},'Loading…'));
+  if(wantRecipe&&group(ui.section)==='recipes'){const id=wantRecipe;wantRecipe=null;setTimeout(()=>ui.select(id).then(()=>{document.body.dataset.pwRecipe='open';window.scrollTo(0,0);}).catch(ui.error),0);}
   return ({week:weekView,shopping:shoppingView,pantry:pantryView,household:householdView,activity:activityView}[ui.section]||recipeList)(shown,ui);
  },
  // A recipe read that finishes after the person moved to another view does not replace that view.
@@ -736,8 +1077,19 @@ const config={
 };
 for(const [key,pick] of Object.entries({list:v=>v.list,listArgs:v=>v.args(),collection:v=>v.collection,queryField:v=>v.query}))
  Object.defineProperty(config,key,{get:()=>pick(VIEWS[currentView()]),enumerable:true});
+// On a phone the navigation is a tab bar at the bottom: the four main views and "More" for the rest.
+function phoneNav(ui){
+ const nav=document.querySelector('.sidebar nav');if(!nav)return;
+ if(lastSection!==ui.section){moreOpen=false;lastSection=ui.section;}
+ document.body.classList.toggle('pw-more-open',moreOpen);
+ let extra=0;
+ for(const b of nav.querySelectorAll('button:not(.pw-more)')){const label=b.textContent;if(/^.(Household|Activity|Archived recipes)/.test(label)){b.classList.add('pw-extra','x'+(++extra));}}
+ const current=[...nav.querySelectorAll('button.pw-extra')].some(b=>b.getAttribute('aria-current')==='page');
+ nav.append(el('button',{type:'button',class:'pw-more','aria-expanded':String(moreOpen),'aria-current':current?'page':false,onclick:()=>{moreOpen=!moreOpen;document.body.classList.toggle('pw-more-open',moreOpen);nav.querySelector('.pw-more')?.setAttribute('aria-expanded',String(moreOpen));}},
+  el('span',{class:'nav-symbol','aria-hidden':'true'},'⋯'),el('span',{},'More')));
+}
 function detailFor(ui){
  if(!ready(ui))return el('div',{class:'empty'},el('h3',{},'Loading…'));
- return ({week:slotDetail,shopping:lineDetail,pantry:pantryDetail,household:memberDetail}[ui.section]||(()=>el('div',{class:'empty'},el('h3',{},ui.section==='activity'?'Activity':'No recipe selected'),el('p',{},ui.section==='activity'?'Changes other household members made: plans, guests, pantry, list and profiles.':'Choose a recipe from the box.'))))(ui);
+ return ({week:slotDetail,shopping:lineDetail,pantry:pantryDetail,household:memberDetail,activity:thisWeekPanel}[ui.section]||(()=>el('div',{class:'empty'},el('h3',{},'No recipe selected'),el('p',{},'Choose a recipe from the box.'))))(ui);
 }
 mount(config);
