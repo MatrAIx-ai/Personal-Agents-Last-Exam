@@ -11,14 +11,14 @@ Scope: the evaluation dataset `fixtures/history/ledger.json`, exactly as `env.lo
 | Coverage window | 2025-01-01 through 2026-12-31, inclusive (730 days) |
 | Counting time zone | `America/Toronto` |
 | Earliest and latest date with a record | 2025-01-05 and 2026-12-31 |
-| Distinct dates with at least one record | **492** of 730 |
+| Distinct dates with at least one record | **491** of 730 |
 | Months with records | 24 of 24 |
-| Records | 919 (parcels, change requests, authorizations, passes, notices) |
-| Dated occurrences counted | 2081 |
+| Records | 929 (parcels, change requests, authorizations, passes, notices) |
+| Dated occurrences counted | 2084 |
 | Occurrences outside the window | 0 |
 | Missing or invalid dates | 0 |
 | Longest run of days with no record | 9 days |
-| Real, synthetic, mixed records | 0, 919, 0 |
+| Real, synthetic, mixed records | 0, 929, 0 |
 
 This is a coverage window, not activity on every date: three people do not receive parcels every day. The gaps are listed below.
 
@@ -30,7 +30,7 @@ Generation: `scripts/build-history.cjs`, deterministic replay of App operations 
 
 | File | Role | sha256 |
 | --- | --- | --- |
-| `fixtures/history/ledger.json` | evaluation dataset, 551488 bytes | `f53208c1324b6a9b187865c00e884335ab8a3c1ec2c9994c3d1a169852c8fa42` |
+| `fixtures/history/ledger.json` | evaluation dataset, 570020 bytes | `5692c83a726044a9968a3767a646a2c526a8003d832f3a5ae104eedb21451c1c` |
 | `fixtures/binding.json` | people and accounts the ledger is loaded with | `10193ac464d11678ec1d51d9cc4da8056814419f0e8c1facc390b108f3559abc` |
 
 Loading: ledger.json is the `data` argument of env.load_seed without transformation; account_id and owner_person_id select the acting person. scripts/load-seed.cjs history loads it; --as-of loads the ledger as it stood at an earlier instant.
@@ -41,20 +41,20 @@ Every timestamp is converted to a calendar date in the time zone above. A date c
 
 | Source | Authoritative date field | Records | Occurrences | Distinct dates | Earliest | Latest |
 | --- | --- | --- | --- | --- | --- | --- |
-| `shipments`: Parcel events: label, transit, delivery attempts, readiness, handoff, return | `shipments[].timeline[].at` | 230 | 1176 | 492 | 2025-01-05 | 2026-12-31 |
-| `changes`: Delivery change requests and their decisions | `changes[].history[].at` | 104 | 207 | 105 | 2025-01-06 | 2026-12-31 |
-| `grants`: Collector authorizations: created, replaced, revoked, used | `grants[].history[].at` | 20 | 39 | 25 | 2025-01-08 | 2026-12-30 |
-| `passes`: Collection passes: issued and ended | `passes[].issued_at, passes[].ended_at` | 97 | 191 | 108 | 2025-01-08 | 2026-12-31 |
-| `notices`: In-app notices sent to the recipient or a collector | `notices[].at` | 468 | 468 | 292 | 2025-01-06 | 2026-12-31 |
+| `shipments`: Parcel events: label, transit, delivery attempts, readiness, handoff, return | `shipments[].timeline[].at` | 231 | 1159 | 491 | 2025-01-05 | 2026-12-31 |
+| `changes`: Delivery change requests and their decisions | `changes[].history[].at` | 98 | 195 | 96 | 2025-01-11 | 2026-12-31 |
+| `grants`: Collector authorizations: created, replaced, revoked, used | `grants[].history[].at` | 26 | 51 | 42 | 2025-01-13 | 2026-12-30 |
+| `passes`: Collection passes: issued and ended | `passes[].issued_at, passes[].ended_at` | 107 | 212 | 112 | 2025-01-13 | 2026-12-31 |
+| `notices`: In-app notices sent to the recipient or a collector | `notices[].at` | 467 | 467 | 285 | 2025-01-08 | 2026-12-31 |
 
-Global count: 492 distinct dates after removing duplicates across all sources.
+Global count: 491 distinct dates after removing duplicates across all sources.
 
 ### Excluded from the count
 
 | Field | Reason | Values | After the window |
 | --- | --- | --- | --- |
-| `shipments[].plan.delivery_date, plan.hold_until, estimated_delivery` | Planned or estimated days, not occurrences; some lie after the window for parcels still open at its end. | 296 | 9 |
-| `shipments[].pickup.deadline, attempt.action_deadline; grants[].expires_at; passes[].expires_at` | Deadlines and expiry times: limits on the future, not occurrences. | 120 | 7 |
+| `shipments[].plan.delivery_date, plan.hold_until, estimated_delivery` | Planned or estimated days, not occurrences; some lie after the window for parcels still open at its end. | 295 | 11 |
+| `shipments[].pickup.deadline, attempt.action_deadline; grants[].expires_at; passes[].expires_at` | Deadlines and expiry times: limits on the future, not occurrences. | 135 | 7 |
 | `pickup_points[].updated_at` | Directory metadata. A point's closures and reopenings reach people as notices, which are counted. | 6 | 0 |
 | `created_at, updated_at, completed_at, decided_at, ready_at and similar fields` | Copies of a timeline or history entry that is already counted. | 0 | 0 |
 
@@ -62,118 +62,153 @@ Global count: 492 distinct dates after removing duplicates across all sources.
 
 | Month | Parcels shipped | chloe | idris | maya | Occurrences | Distinct dates | shipments dates | changes dates | grants dates | passes dates | notices dates |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2025-01 | 7 | 1 | 2 | 4 | 61 | 16 | 16 | 5 | 1 | 1 | 10 |
-| 2025-02 | 9 | 4 | 1 | 4 | 83 | 17 | 17 | 3 | 1 | 4 | 10 |
-| 2025-03 | 7 | 2 | 2 | 3 | 58 | 17 | 17 | 2 | 0 | 3 | 11 |
-| 2025-04 | 11 | 4 | 3 | 4 | 108 | 24 | 24 | 4 | 3 | 6 | 17 |
-| 2025-05 | 9 | 3 | 2 | 4 | 81 | 20 | 20 | 3 | 3 | 4 | 9 |
-| 2025-06 | 9 | 3 | 2 | 4 | 58 | 19 | 19 | 2 | 0 | 3 | 9 |
-| 2025-07 | 6 | 1 | 2 | 3 | 61 | 20 | 20 | 3 | 0 | 2 | 12 |
-| 2025-08 | 8 | 3 | 2 | 3 | 88 | 19 | 19 | 4 | 1 | 3 | 14 |
-| 2025-09 | 8 | 2 | 2 | 4 | 59 | 15 | 15 | 4 | 0 | 2 | 6 |
-| 2025-10 | 12 | 5 | 3 | 4 | 121 | 22 | 22 | 8 | 3 | 6 | 16 |
-| 2025-11 | 13 | 4 | 3 | 6 | 120 | 25 | 25 | 4 | 1 | 8 | 14 |
-| 2025-12 | 14 | 4 | 4 | 6 | 107 | 27 | 27 | 6 | 0 | 7 | 16 |
-| 2026-01 | 7 | 1 | 3 | 3 | 92 | 22 | 22 | 3 | 2 | 6 | 15 |
-| 2026-02 | 9 | 4 | 2 | 3 | 68 | 20 | 20 | 3 | 0 | 7 | 11 |
-| 2026-03 | 9 | 3 | 2 | 4 | 113 | 22 | 22 | 9 | 1 | 4 | 16 |
-| 2026-04 | 10 | 3 | 3 | 4 | 90 | 21 | 21 | 3 | 1 | 6 | 15 |
-| 2026-05 | 10 | 4 | 2 | 4 | 70 | 18 | 18 | 3 | 0 | 2 | 7 |
-| 2026-06 | 8 | 2 | 2 | 4 | 94 | 21 | 21 | 6 | 1 | 4 | 13 |
-| 2026-07 | 7 | 1 | 3 | 3 | 51 | 14 | 14 | 0 | 0 | 5 | 9 |
-| 2026-08 | 9 | 4 | 1 | 4 | 123 | 20 | 20 | 8 | 4 | 8 | 15 |
-| 2026-09 | 8 | 2 | 2 | 4 | 46 | 16 | 16 | 2 | 0 | 3 | 6 |
-| 2026-10 | 10 | 3 | 3 | 4 | 96 | 24 | 24 | 4 | 2 | 5 | 12 |
-| 2026-11 | 13 | 5 | 3 | 5 | 116 | 27 | 27 | 9 | 0 | 4 | 14 |
-| 2026-12 | 17 | 7 | 4 | 6 | 117 | 26 | 26 | 7 | 1 | 5 | 15 |
+| 2025-01 | 8 | 1 | 3 | 4 | 64 | 15 | 15 | 2 | 2 | 4 | 9 |
+| 2025-02 | 9 | 4 | 1 | 4 | 79 | 20 | 20 | 4 | 0 | 4 | 12 |
+| 2025-03 | 7 | 2 | 2 | 3 | 90 | 18 | 18 | 4 | 2 | 4 | 13 |
+| 2025-04 | 11 | 4 | 3 | 4 | 94 | 26 | 26 | 3 | 2 | 4 | 12 |
+| 2025-05 | 9 | 3 | 2 | 4 | 76 | 22 | 22 | 4 | 0 | 2 | 11 |
+| 2025-06 | 9 | 3 | 2 | 4 | 79 | 20 | 20 | 2 | 6 | 7 | 13 |
+| 2025-07 | 6 | 1 | 2 | 3 | 78 | 21 | 21 | 4 | 4 | 5 | 12 |
+| 2025-08 | 8 | 3 | 2 | 3 | 86 | 17 | 17 | 4 | 3 | 5 | 10 |
+| 2025-09 | 8 | 2 | 2 | 4 | 36 | 14 | 14 | 1 | 0 | 0 | 4 |
+| 2025-10 | 12 | 5 | 3 | 4 | 102 | 23 | 23 | 3 | 0 | 7 | 14 |
+| 2025-11 | 13 | 4 | 3 | 6 | 108 | 23 | 23 | 5 | 0 | 5 | 12 |
+| 2025-12 | 14 | 4 | 4 | 6 | 113 | 25 | 25 | 6 | 1 | 6 | 15 |
+| 2026-01 | 7 | 1 | 3 | 3 | 96 | 20 | 20 | 4 | 3 | 6 | 13 |
+| 2026-02 | 9 | 4 | 2 | 3 | 72 | 20 | 20 | 3 | 3 | 5 | 11 |
+| 2026-03 | 9 | 3 | 2 | 4 | 71 | 20 | 20 | 3 | 1 | 3 | 11 |
+| 2026-04 | 10 | 3 | 3 | 4 | 110 | 19 | 19 | 7 | 0 | 10 | 16 |
+| 2026-05 | 10 | 4 | 2 | 4 | 92 | 22 | 22 | 4 | 3 | 6 | 13 |
+| 2026-06 | 8 | 2 | 2 | 4 | 83 | 21 | 21 | 5 | 2 | 4 | 9 |
+| 2026-07 | 7 | 1 | 3 | 3 | 77 | 18 | 18 | 3 | 2 | 7 | 14 |
+| 2026-08 | 9 | 4 | 1 | 4 | 97 | 20 | 20 | 6 | 2 | 5 | 14 |
+| 2026-09 | 8 | 2 | 2 | 4 | 52 | 14 | 14 | 3 | 0 | 3 | 6 |
+| 2026-10 | 10 | 3 | 3 | 4 | 87 | 22 | 22 | 2 | 2 | 3 | 11 |
+| 2026-11 | 13 | 5 | 3 | 5 | 110 | 25 | 25 | 5 | 3 | 3 | 13 |
+| 2026-12 | 17 | 7 | 4 | 6 | 132 | 26 | 26 | 9 | 1 | 4 | 17 |
 
 ## Gaps
 
-115 runs of days have no record; the longest is 9 days. Runs of five days or more:
+117 runs of days have no record; the longest is 9 days. Runs of five days or more:
 
 | From | To | Days |
 | --- | --- | --- |
 | 2025-01-22 | 2025-01-29 | 8 |
-| 2025-02-22 | 2025-02-26 | 5 |
-| 2025-03-22 | 2025-03-26 | 5 |
-| 2025-03-28 | 2025-04-01 | 5 |
+| 2025-03-27 | 2025-04-01 | 6 |
 | 2025-08-24 | 2025-09-01 | 9 |
 | 2025-09-20 | 2025-09-28 | 9 |
-| 2026-04-26 | 2026-05-03 | 8 |
+| 2026-04-25 | 2026-05-03 | 9 |
 | 2026-07-18 | 2026-07-26 | 9 |
+| 2026-08-28 | 2026-09-01 | 5 |
 | 2026-09-18 | 2026-09-26 | 9 |
+| 2026-10-23 | 2026-10-27 | 5 |
+
+## Shape of the data
+
+What is ordinary and what is dense on purpose, counted from the ledger on disk.
+
+| Measure | Value | Note |
+| --- | --- | --- |
+| Parcels with a change request | 96 of 231 (42%) | Deliberately dense |
+| Parcels with a request to redirect to a pickup point | 58 of 231 (25%) | Deliberately dense |
+| Parcels that waited at a pickup point | 80 of 231 (35%) | Deliberately dense; includes parcels sent straight to a locker |
+| Parcels with a failed delivery attempt | 25 of 231 (11%) | Deliberately dense |
+| Parcels with a collector authorization | 25 of 231 (11%) | Deliberately dense |
+| Parcels returned to the sender | 8 of 231 (3%) |  |
+| Parcels open at the same time | at most 9, 1.77 on average | Ordinary for three people |
+| Distinct instants | 1163; 17 on a full minute, 3 of those on a five-minute mark | Recorded to the second |
+| Hour at which a label was created | 0:00 to 23:59; 156 of 231 between 09:00 and 17:59 | Local time |
+| Tracking numbers | 231 distinct; 230 different gaps between neighbours when sorted | Nine digits derived from the parcel and a check digit; not issued in sequence. |
+| Requests the carrier refused | 7, with 6 different reasons |  |
+
+These shares are far above a real carrier's, on purpose: the workflows this App exists for are changes, pickups, authorizations and recoveries, and a ledger with a realistic one-in-twenty share of them would leave most months with nothing to work on. Volume per person, the time between steps, the seasons and what people order are meant to be ordinary. A Task that needs real-world base rates must not take them from here.
+
+Carrier scans, requests and decisions are recorded to the second. Deadlines are whole hours after the event that starts them, so they carry its seconds. The only round times are those a person chose: the end of an authorization is picked from full hours.
+
+Three people receive a household's number of parcels, so few are in motion at any moment. A Task that needs a parcel in a particular state starts at one of the entry points below, or loads the ledger and injects carrier events.
+
+## Entry points for Tasks
+
+Instants at which to start a Task, one per quarter: the full hour of the day, in the counting time zone, with the most parcels open in the most different states. Each is read from the stored timelines; scripts/load-seed.cjs history --as-of <instant> loads the ledger as it stood then, with nothing from later.
+
+| Quarter | Start at (UTC) | Local | Open parcels | In transit | Out for delivery | Ready for pickup | Failed, waiting for a choice | Returning | Pending requests | Current authorizations | Recipients |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2025 Q1 | `2025-02-15T15:00:00Z` | Sat 15 Feb 2025, 10:00 | 4 | 1 | 1 | 0 | 1 | 1 | 1 | 0 | chloe, maya |
+| 2025 Q2 | `2025-04-22T19:00:00Z` | Tue 22 Apr 2025, 15:00 | 4 | 1 | 1 | 1 | 1 | 0 | 0 | 1 | chloe, idris, maya |
+| 2025 Q3 | `2025-08-16T15:00:00Z` | Sat 16 Aug 2025, 11:00 | 4 | 3 | 0 | 1 | 0 | 0 | 0 | 1 | chloe, idris, maya |
+| 2025 Q4 | `2025-12-18T00:00:00Z` | Wed 17 Dec 2025, 19:00 | 4 | 2 | 0 | 1 | 0 | 1 | 1 | 0 | chloe, idris, maya |
+| 2026 Q1 | `2026-01-10T18:00:00Z` | Sat 10 Jan 2026, 13:00 | 3 | 1 | 0 | 1 | 0 | 1 | 0 | 1 | chloe, maya |
+| 2026 Q2 | `2026-06-12T12:00:00Z` | Fri 12 Jun 2026, 08:00 | 3 | 1 | 1 | 1 | 0 | 0 | 0 | 1 | idris, maya |
+| 2026 Q3 | `2026-07-08T22:00:00Z` | Wed 8 Jul 2026, 18:00 | 4 | 2 | 0 | 1 | 0 | 1 | 0 | 1 | idris, maya |
+| 2026 Q4 | `2027-01-01T00:00:00Z` | Thu 31 Dec 2026, 19:00 | 8 | 6 | 0 | 1 | 1 | 0 | 2 | 1 | chloe, idris, maya |
+
+For example: `node scripts/load-seed.cjs history --as-of 2025-02-15T15:00:00Z --run task`.
 
 ## Representative records
 
 Taken from the ledger as stored. Times in the second column are the same instants in the counting time zone.
 
-**S1003** · Travel guide from Brightleaf Books · person-maya · pol-standard · delivered
+**S1001** · Cotton throw from Cedar & Loom · person-maya · pol-standard · delivered
 
 | Stored (UTC) | Local | Kind | Summary |
 | --- | --- | --- | --- |
-| `2025-01-07T20:50:00Z` | Tue 7 Jan 2025, 15:50 | label_created | Shipping label created by the sender. |
-| `2025-01-08T13:10:00Z` | Wed 8 Jan 2025, 08:10 | in_transit | In transit; estimated delivery Sat 11 Jan 2025. |
-| `2025-01-11T12:55:00Z` | Sat 11 Jan 2025, 07:55 | out_for_delivery | Out for delivery. |
-| `2025-01-12T00:10:00Z` | Sat 11 Jan 2025, 19:10 | delivered | Delivered to Home. |
+| `2025-01-05T15:23:53Z` | Sun 5 Jan 2025, 10:23 | label_created | Shipping label created by the sender. |
+| `2025-01-06T12:35:37Z` | Mon 6 Jan 2025, 07:35 | in_transit | In transit; estimated delivery Wed 8 Jan 2025. |
+| `2025-01-08T12:50:12Z` | Wed 8 Jan 2025, 07:50 | out_for_delivery | Out for delivery. |
+| `2025-01-08T20:03:10Z` | Wed 8 Jan 2025, 15:03 | delivered | Delivered to Home. Left at: building mailroom. |
 
-**S1002** · Monthly book box from Brightleaf Books · person-maya · pol-standard · collected
-
-| Stored (UTC) | Local | Kind | Summary |
-| --- | --- | --- | --- |
-| `2025-01-05T19:50:00Z` | Sun 5 Jan 2025, 14:50 | label_created | Shipping label created by the sender. |
-| `2025-01-06T12:00:00Z` | Mon 6 Jan 2025, 07:00 | in_transit | In transit; estimated delivery Wed 8 Jan 2025. |
-| `2025-01-06T13:35:00Z` | Mon 6 Jan 2025, 08:35 | change_requested | Change requested: Send the parcel to pickup point Larchmere Pharmacy counter (402 Larchmere Row, Harlow Bay). Waiting for the carrier. |
-| `2025-01-06T14:40:00Z` | Mon 6 Jan 2025, 09:40 | change_applied | Carrier applied the change: Send the parcel to pickup point Larchmere Pharmacy counter (402 Larchmere Row, Harlow Bay). |
-| `2025-01-08T16:45:00Z` | Wed 8 Jan 2025, 11:45 | pickup_ready | Ready for pickup at Larchmere Pharmacy counter until Sat 11 Jan 2025, 11:45 Toronto time. |
-| `2025-01-08T18:20:00Z` | Wed 8 Jan 2025, 13:20 | collector_authorized | Alex Rivera authorized to collect at Larchmere Pharmacy counter until Wed 8 Jan 2025, 19:20 Toronto time. |
-| `2025-01-09T01:10:00Z` | Wed 8 Jan 2025, 20:10 | collected | Collected at Larchmere Pharmacy counter by Maya Chen. |
-
-**S1010** · Cotton throw from Cedar & Loom · person-maya · pol-standard · delivered
+**S1004** · Desk planner from Quillfeather Stationery · person-idris · pol-compact · collected
 
 | Stored (UTC) | Local | Kind | Summary |
 | --- | --- | --- | --- |
-| `2025-02-08T17:35:00Z` | Sat 8 Feb 2025, 12:35 | label_created | Shipping label created by the sender. |
-| `2025-02-09T11:05:00Z` | Sun 9 Feb 2025, 06:05 | in_transit | In transit; estimated delivery Fri 14 Feb 2025. |
-| `2025-02-14T13:05:00Z` | Fri 14 Feb 2025, 08:05 | out_for_delivery | Out for delivery. |
-| `2025-02-14T19:35:00Z` | Fri 14 Feb 2025, 14:35 | delivery_failed | Delivery attempt failed: Severe weather suspended deliveries in the area. Choose a new delivery option by Sun 16 Feb 2025, 14:35 Toronto time, or the parcel will be returned. |
-| `2025-02-14T22:05:00Z` | Fri 14 Feb 2025, 17:05 | change_requested | Change requested: Deliver to Home (418 Larchmere Row, Harlow Bay) on Mon 17 Feb 2025. Waiting for the carrier. |
-| `2025-02-15T00:25:00Z` | Fri 14 Feb 2025, 19:25 | change_applied | Carrier applied the change: Deliver to Home (418 Larchmere Row, Harlow Bay) on Mon 17 Feb 2025. |
-| `2025-02-17T12:40:00Z` | Mon 17 Feb 2025, 07:40 | out_for_delivery | Out for delivery. |
-| `2025-02-17T17:15:00Z` | Mon 17 Feb 2025, 12:15 | delivered | Delivered to Home. |
+| `2025-01-08T15:25:20Z` | Wed 8 Jan 2025, 10:25 | label_created | Shipping label created by the sender. |
+| `2025-01-13T14:11:41Z` | Mon 13 Jan 2025, 09:11 | pickup_ready | Ready for pickup at Tide Street step-free lockers until Sat 18 Jan 2025, 09:11 Toronto time. |
+| `2025-01-13T17:37:55Z` | Mon 13 Jan 2025, 12:37 | collector_authorized | Noor Haddad authorized to collect at Tide Street step-free lockers until Tue 14 Jan 2025, 21:00 Toronto time. |
+| `2025-01-14T22:41:49Z` | Tue 14 Jan 2025, 17:41 | collected | Collected at Tide Street step-free lockers by Noor Haddad. |
 
-**S1048** · Hardcover novel from Brightleaf Books · person-maya · pol-standard · delivered
+**S1011** · Cotton throw from Cedar & Loom · person-maya · pol-standard · delivered
 
 | Stored (UTC) | Local | Kind | Summary |
 | --- | --- | --- | --- |
-| `2025-06-18T16:35:00Z` | Wed 18 Jun 2025, 12:35 | label_created | Shipping label created by the sender. |
-| `2025-06-19T12:10:00Z` | Thu 19 Jun 2025, 08:10 | in_transit | In transit; estimated delivery Mon 23 Jun 2025. |
-| `2025-06-20T12:50:00Z` | Fri 20 Jun 2025, 08:50 | change_requested | Change requested: Hold the parcel until Mon 23 Jun 2025, then deliver to Home (418 Larchmere Row, Harlow Bay). Waiting for the carrier. |
-| `2025-06-20T17:30:00Z` | Fri 20 Jun 2025, 13:30 | change_applied | Carrier applied the change: Hold the parcel until Mon 23 Jun 2025, then deliver to Home (418 Larchmere Row, Harlow Bay). |
-| `2025-06-23T04:20:00Z` | Mon 23 Jun 2025, 00:20 | hold_ended | Hold ended; delivery to Home will be scheduled. |
-| `2025-06-23T11:05:00Z` | Mon 23 Jun 2025, 07:05 | out_for_delivery | Out for delivery. |
-| `2025-06-23T20:25:00Z` | Mon 23 Jun 2025, 16:25 | delivered | Delivered to Home. |
+| `2025-02-08T16:26:42Z` | Sat 8 Feb 2025, 11:26 | label_created | Shipping label created by the sender. |
+| `2025-02-09T12:33:51Z` | Sun 9 Feb 2025, 07:33 | in_transit | In transit; estimated delivery Fri 14 Feb 2025. |
+| `2025-02-14T13:57:43Z` | Fri 14 Feb 2025, 08:57 | out_for_delivery | Out for delivery. |
+| `2025-02-14T16:51:18Z` | Fri 14 Feb 2025, 11:51 | delivery_failed | Delivery attempt failed: Severe weather suspended deliveries in the area. Choose a new delivery option by Sun 16 Feb 2025, 11:51 Toronto time, or the parcel will be returned. |
+| `2025-02-15T14:01:09Z` | Sat 15 Feb 2025, 09:01 | change_requested | Change requested: Deliver to Home (418 Larchmere Row, Harlow Bay) on Mon 17 Feb 2025. Waiting for the carrier. |
+| `2025-02-15T17:20:50Z` | Sat 15 Feb 2025, 12:20 | change_applied | Carrier applied the change: Deliver to Home (418 Larchmere Row, Harlow Bay) on Mon 17 Feb 2025. |
+| `2025-02-17T13:24:02Z` | Mon 17 Feb 2025, 08:24 | out_for_delivery | Out for delivery. |
+| `2025-02-18T00:39:38Z` | Mon 17 Feb 2025, 19:39 | delivered | Delivered to Home. Left at: apartment door. |
 
-**S1096** · Wireless earbuds from Pocket Circuit · person-maya · pol-compact · collected
-
-| Stored (UTC) | Local | Kind | Summary |
-| --- | --- | --- | --- |
-| `2025-11-21T15:30:00Z` | Fri 21 Nov 2025, 10:30 | label_created | Shipping label created by the sender. |
-| `2025-11-25T14:10:00Z` | Tue 25 Nov 2025, 09:10 | pickup_ready | Ready for pickup at Foundry Lane parcel locker until Sun 30 Nov 2025, 09:10 Toronto time. |
-| `2025-11-26T17:20:00Z` | Wed 26 Nov 2025, 12:20 | relocated | Carrier is moving the parcel to Tide Street step-free lockers: The Foundry Lane locker bank is out of service. Earlier pickup passes and authorizations are no longer valid. |
-| `2025-11-27T15:30:00Z` | Thu 27 Nov 2025, 10:30 | pickup_ready | Ready for pickup at Tide Street step-free lockers until Tue 2 Dec 2025, 10:30 Toronto time. |
-| `2025-11-27T23:10:00Z` | Thu 27 Nov 2025, 18:10 | collected | Collected at Tide Street step-free lockers by Maya Chen. |
-
-**S1007** · Cordless drill from Ironbridge Tools · person-idris · pol-signature · returned
+**S1070** · Cast-iron pan from Copperpot Kitchen · person-idris · pol-standard · delivered
 
 | Stored (UTC) | Local | Kind | Summary |
 | --- | --- | --- | --- |
-| `2025-01-30T20:20:00Z` | Thu 30 Jan 2025, 15:20 | label_created | Shipping label created by the sender. |
-| `2025-01-31T12:15:00Z` | Fri 31 Jan 2025, 07:15 | in_transit | In transit; estimated delivery Tue 4 Feb 2025. |
-| `2025-02-01T21:35:00Z` | Sat 1 Feb 2025, 16:35 | change_requested | Change requested: Send the parcel to pickup point Quay Street depot counter (30 Quay Street, Harlow Bay). Waiting for the carrier. |
-| `2025-02-02T00:55:00Z` | Sat 1 Feb 2025, 19:55 | change_applied | Carrier applied the change: Send the parcel to pickup point Quay Street depot counter (30 Quay Street, Harlow Bay). |
-| `2025-02-04T18:15:00Z` | Tue 4 Feb 2025, 13:15 | pickup_ready | Ready for pickup at Quay Street depot counter until Thu 6 Feb 2025, 13:15 Toronto time. |
-| `2025-02-06T18:20:00Z` | Thu 6 Feb 2025, 13:20 | return_started | Return to sender started: It was not collected from Quay Street depot counter by the pickup deadline, Thu 6 Feb 2025, 13:15 Toronto time. The parcel can no longer be changed or collected. |
-| `2025-02-11T18:45:00Z` | Tue 11 Feb 2025, 13:45 | returned | Returned to the sender. |
+| `2025-09-06T17:57:00Z` | Sat 6 Sep 2025, 13:57 | label_created | Shipping label created by the sender. |
+| `2025-09-07T12:38:28Z` | Sun 7 Sep 2025, 08:38 | in_transit | In transit; estimated delivery Wed 10 Sep 2025. |
+| `2025-09-09T11:22:33Z` | Tue 9 Sep 2025, 07:22 | change_requested | Change requested: Hold the parcel until Mon 15 Sep 2025, then deliver to Home (9 Wexcombe Terrace, Harlow Bay). Waiting for the carrier. |
+| `2025-09-09T12:06:21Z` | Tue 9 Sep 2025, 08:06 | change_applied | Carrier applied the change: Hold the parcel until Mon 15 Sep 2025, then deliver to Home (9 Wexcombe Terrace, Harlow Bay). |
+| `2025-09-15T04:12:58Z` | Mon 15 Sep 2025, 00:12 | hold_ended | Hold ended; delivery to Home will be scheduled. |
+| `2025-09-15T11:04:44Z` | Mon 15 Sep 2025, 07:04 | out_for_delivery | Out for delivery. |
+| `2025-09-15T15:04:55Z` | Mon 15 Sep 2025, 11:04 | delivered | Delivered to Home. Left at: front door. |
+
+**S1097** · Wireless earbuds from Pocket Circuit · person-maya · pol-compact · collected
+
+| Stored (UTC) | Local | Kind | Summary |
+| --- | --- | --- | --- |
+| `2025-11-21T15:33:14Z` | Fri 21 Nov 2025, 10:33 | label_created | Shipping label created by the sender. |
+| `2025-11-25T14:10:55Z` | Tue 25 Nov 2025, 09:10 | pickup_ready | Ready for pickup at Foundry Lane parcel locker until Sun 30 Nov 2025, 09:10 Toronto time. |
+| `2025-11-26T17:21:39Z` | Wed 26 Nov 2025, 12:21 | relocated | Carrier is moving the parcel to Tide Street step-free lockers: The Foundry Lane locker bank is out of service. Earlier pickup passes and authorizations are no longer valid. |
+| `2025-11-27T15:31:22Z` | Thu 27 Nov 2025, 10:31 | pickup_ready | Ready for pickup at Tide Street step-free lockers until Tue 2 Dec 2025, 10:31 Toronto time. |
+| `2025-11-27T23:11:15Z` | Thu 27 Nov 2025, 18:11 | collected | Collected at Tide Street step-free lockers by Maya Chen. |
+
+**S1104** · Notebook set from Quillfeather Stationery · person-idris · pol-compact · returned
+
+| Stored (UTC) | Local | Kind | Summary |
+| --- | --- | --- | --- |
+| `2025-12-05T22:33:53Z` | Fri 5 Dec 2025, 17:33 | label_created | Shipping label created by the sender. |
+| `2025-12-11T18:11:46Z` | Thu 11 Dec 2025, 13:11 | pickup_ready | Ready for pickup at Foundry Lane parcel locker until Tue 16 Dec 2025, 13:11 Toronto time. |
+| `2025-12-16T18:15:55Z` | Tue 16 Dec 2025, 13:15 | return_started | Return to sender started: It was not collected from Foundry Lane parcel locker by the pickup deadline, Tue 16 Dec 2025, 13:11 Toronto time. The parcel can no longer be changed or collected. |
+| `2025-12-19T16:06:02Z` | Fri 19 Dec 2025, 11:06 | returned | Returned to the sender. |
 
 ## Smoke fixtures (not part of the coverage claim)
 
@@ -181,15 +216,15 @@ Small seeds for tests and the verifier. They cover a few weeks each by design an
 
 | File | Parcels | Distinct dates | Earliest | Latest | sha256 |
 | --- | --- | --- | --- | --- | --- |
-| `fixtures/minimal.json` | 3 | 5 | 2026-02-25 | 2026-03-01 | `da979e37c4081e20…` |
-| `fixtures/seeds/01-normal-delivery.json` | 3 | 6 | 2026-01-08 | 2026-03-01 | `f46911e3b079dd9a…` |
-| `fixtures/seeds/02-pending-changes.json` | 3 | 11 | 2026-02-20 | 2026-03-03 | `dc0c8eeac8ed90bb…` |
-| `fixtures/seeds/03-restricted-changes.json` | 3 | 5 | 2026-02-26 | 2026-03-02 | `4351474c287ea34d…` |
-| `fixtures/seeds/04-redirect-readiness.json` | 3 | 8 | 2026-02-24 | 2026-03-03 | `e24b60cb19f59010…` |
-| `fixtures/seeds/05-delegation.json` | 3 | 10 | 2026-02-05 | 2026-03-03 | `9566371d07ab8583…` |
-| `fixtures/seeds/06-failed-delivery.json` | 3 | 8 | 2026-02-10 | 2026-03-02 | `97b6756d30840031…` |
-| `fixtures/seeds/07-closure-relocation.json` | 2 | 6 | 2026-02-24 | 2026-03-03 | `2c1ad7c3f7f711bd…` |
-| `fixtures/seeds/08-expiry-return.json` | 4 | 11 | 2026-01-12 | 2026-03-03 | `410a98ccdaee1e80…` |
+| `fixtures/minimal.json` | 3 | 5 | 2026-02-25 | 2026-03-01 | `d638a23eb01065a5…` |
+| `fixtures/seeds/01-normal-delivery.json` | 3 | 6 | 2026-01-08 | 2026-03-01 | `9000633b8b87e6f2…` |
+| `fixtures/seeds/02-pending-changes.json` | 3 | 11 | 2026-02-20 | 2026-03-03 | `d5a5ace1ae61d7cd…` |
+| `fixtures/seeds/03-restricted-changes.json` | 3 | 5 | 2026-02-26 | 2026-03-02 | `dce8ba7d1ae4896d…` |
+| `fixtures/seeds/04-redirect-readiness.json` | 3 | 8 | 2026-02-24 | 2026-03-03 | `8170883c5822a061…` |
+| `fixtures/seeds/05-delegation.json` | 3 | 10 | 2026-02-05 | 2026-03-03 | `f502593303e1840b…` |
+| `fixtures/seeds/06-failed-delivery.json` | 3 | 8 | 2026-02-10 | 2026-03-02 | `86105f8713f50b11…` |
+| `fixtures/seeds/07-closure-relocation.json` | 2 | 6 | 2026-02-24 | 2026-03-03 | `1dd246eca193ef21…` |
+| `fixtures/seeds/08-expiry-return.json` | 4 | 11 | 2026-01-12 | 2026-03-03 | `97f42ec8976ab637…` |
 
 ## Reproduce
 

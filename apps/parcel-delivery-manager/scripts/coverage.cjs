@@ -86,6 +86,74 @@ function measure(data) {
   };
 }
 
+// ---------- shape: what the data looks like, and what is dense on purpose ----------
+const HOUR = 3600000, CLOSED = ['delivered', 'collected', 'returned'];
+const has = (s, kind) => s.timeline.some(e => e.kind === kind);
+function shape(data) {
+  const parcels = data.shipments, n = parcels.length, of = test => parcels.filter(test).length;
+  const requested = kind => new Set(data.changes.filter(c => !kind || c.kind === kind).map(c => c.shipment_id));
+  const instants = new Set();
+  const walk = v => { if (typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v)) instants.add(v); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
+  walk({shipments: parcels.map(s => s.timeline), changes: data.changes.map(c => c.history), notices: data.notices.map(x => x.at)});
+  const hours = parcels.map(s => Number(t.localClock(Date.parse(s.created_at), ZONE).time.slice(0, 2)));
+  const numbers = parcels.map(s => Number(s.tracking_number.replace(/\D/g, ''))).sort((a, b) => a - b);
+  const reasons = data.changes.filter(c => c.status === 'rejected' && c.reason && !/^[a-z_]+: /.test(c.reason)).map(c => c.reason);
+  // How many parcels are open at once, over the whole window.
+  const moves = parcels.flatMap(s => [[Date.parse(s.created_at), 1], ...(s.completed_at ? [[Date.parse(s.completed_at), -1]] : [])]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let open = 0, most = 0, area = 0, previous = moves[0][0];
+  for (const [at, step] of moves) { area += open * (at - previous); previous = at; open += step; most = Math.max(most, open); }
+  return {
+    parcels: n,
+    deliberate_density: {
+      with_a_change_request: requested().size, with_a_redirect_request: requested('redirect').size, waited_at_a_pickup_point: of(s => has(s, 'pickup_ready')),
+      with_a_failed_attempt: of(s => has(s, 'delivery_failed')), with_a_collector_authorization: of(s => has(s, 'collector_authorized')), returned_to_sender: of(s => s.status === 'returned'),
+      note: 'These shares are far above a real carrier\'s, on purpose: the workflows this App exists for are changes, pickups, authorizations and recoveries, and a ledger with a realistic one-in-twenty share of them would leave most months with nothing to work on. ' +
+        'Volume per person, the time between steps, the seasons and what people order are meant to be ordinary. A Task that needs real-world base rates must not take them from here.'},
+    open_at_once: {most, mean: Math.round(area / (previous - moves[0][0]) * 100) / 100,
+      note: 'Three people receive a household\'s number of parcels, so few are in motion at any moment. A Task that needs a parcel in a particular state starts at one of the entry points below, or loads the ledger and injects carrier events.'},
+    timestamps: {distinct_instants: instants.size, on_a_full_minute: [...instants].filter(x => Date.parse(x) % 60000 === 0).length, on_a_five_minute_mark: [...instants].filter(x => Date.parse(x) % 300000 === 0).length,
+      note: 'Carrier scans, requests and decisions are recorded to the second. Deadlines are whole hours after the event that starts them, so they carry its seconds. The only round times are those a person chose: the end of an authorization is picked from full hours.'},
+    label_created_hours: {earliest: Math.min(...hours), latest: Math.max(...hours), between_09_and_17: hours.filter(h => h >= 9 && h <= 17).length},
+    tracking_numbers: {distinct: new Set(numbers).size, distinct_gaps_between_neighbours: new Set(numbers.slice(1).map((x, i) => x - numbers[i])).size,
+      note: 'Nine digits derived from the parcel and a check digit; not issued in sequence.'},
+    carrier_refusals: {count: reasons.length, distinct_reasons: new Set(reasons).size}
+  };
+}
+// A parcel's state at an instant, read from its stored timeline only.
+function stateAt(s, at) {
+  let status = null, pending = false;
+  for (const e of s.timeline) {
+    if (Date.parse(e.at) > at) break;
+    if (e.kind === 'change_requested') pending = true;
+    else if (['change_applied', 'change_rejected', 'change_cancelled', 'delivered', 'collected', 'return_started', 'relocated', 'hold_ended'].includes(e.kind)) pending = false;
+    status = {label_created: 'in_transit', in_transit: 'in_transit', change_applied: 'in_transit', relocated: 'in_transit', out_for_delivery: 'out_for_delivery', delivery_failed: 'attempt_failed',
+      pickup_ready: 'at_pickup', delivered: 'delivered', collected: 'collected', return_started: 'returning', returned: 'returned'}[e.kind] ?? status;
+  }
+  return status === null ? null : {status, pending};
+}
+function snapshot(data, at) {
+  const open = data.shipments.map(s => ({s, state: stateAt(s, at)})).filter(x => x.state && !CLOSED.includes(x.state.status));
+  const count = status => open.filter(x => x.state.status === status).length;
+  return {open: open.length, in_transit: count('in_transit'), out_for_delivery: count('out_for_delivery'), at_pickup: count('at_pickup'), attempt_failed: count('attempt_failed'), returning: count('returning'),
+    pending_requests: open.filter(x => x.state.pending).length,
+    current_authorizations: data.grants.filter(g => Date.parse(g.created_at) <= at && at < Math.min(Date.parse(g.expires_at), g.ended_at ? Date.parse(g.ended_at) : Infinity)).length,
+    recipients: [...new Set(open.map(x => x.s.recipient_person_id.replace('person-', '')))].sort(), parcels: open.map(x => x.s.id).sort()};
+}
+// One daytime hour per quarter at which the most is going on: many open parcels in many different
+// states. The earliest such hour wins a tie.
+function entryPoints(data) {
+  const best = new Map();
+  for (let day = WINDOW.from; day <= WINDOW.to; day = t.addDays(day, 1)) {
+    for (let hour = 8; hour <= 21; hour++) {
+      const at = t.startOfDay(day, ZONE) + hour * HOUR, snap = snapshot(data, at);
+      const kinds = ['in_transit', 'out_for_delivery', 'at_pickup', 'attempt_failed', 'returning'].filter(k => snap[k]).length + (snap.pending_requests ? 1 : 0) + (snap.current_authorizations ? 1 : 0);
+      const quarter = day.slice(0, 4) + ' Q' + (Math.floor((Number(day.slice(5, 7)) - 1) / 3) + 1), score = kinds * 10 + snap.open;
+      if (!best.has(quarter) || score > best.get(quarter).score) best.set(quarter, {quarter, score, as_of: new Date(at).toISOString().replace('.000Z', 'Z'), local: t.sayTime(at, ZONE), ...snap});
+    }
+  }
+  return [...best.values()].map(({score, ...entry}) => entry);
+}
+
 function report() {
   const index = JSON.parse(read('fixtures/history/index.json')), ledgerText = read('fixtures/history/ledger.json'), ledger = JSON.parse(ledgerText);
   const hash = sha256(ledgerText);
@@ -97,7 +165,6 @@ function report() {
   const sample = id => { const s = ledger.shipments.find(x => x.id === id); return {id: s.id, recipient_person_id: s.recipient_person_id, sender_label: s.sender_label, contents_label: s.contents_label,
     policy_id: s.policy_id, status: s.status, timeline: s.timeline.map(e => ({at: e.at, local: t.sayTime(e.at, ZONE), kind: e.kind, summary: e.summary}))}; };
   const pick = test => ledger.shipments.find(test)?.id;
-  const has = (s, kind) => s.timeline.some(e => e.kind === kind);
   return {
     schema: 'parcel-delivery-manager.data-coverage.v1',
     scope: 'Evaluation dataset fixtures/history/ledger.json, as loaded by env.load_seed. Smoke fixtures are reported separately and are not part of the coverage claim.',
@@ -111,6 +178,9 @@ function report() {
       {file: 'fixtures/binding.json', sha256: sha256(read('fixtures/binding.json')), role: 'people and accounts the ledger is loaded with'}],
     loading: 'ledger.json is the `data` argument of env.load_seed without transformation; account_id and owner_person_id select the acting person. scripts/load-seed.cjs history loads it; --as-of loads the ledger as it stood at an earlier instant.',
     coverage: measure(ledger),
+    shape: shape(ledger),
+    entry_points: {note: 'Instants at which to start a Task, one per quarter: the full hour of the day, in the counting time zone, with the most parcels open in the most different states. ' +
+      'Each is read from the stored timelines; scripts/load-seed.cjs history --as-of <instant> loads the ledger as it stood then, with nothing from later.', instants: entryPoints(ledger)},
     representative_records: [pick(s => s.status === 'delivered' && s.timeline.length === 4), pick(s => has(s, 'collector_authorized') && s.status === 'collected'),
       pick(s => has(s, 'delivery_failed') && s.status === 'delivered'), pick(s => has(s, 'hold_ended')), pick(s => has(s, 'relocated')), pick(s => s.status === 'returned' && has(s, 'pickup_ready'))].filter(Boolean).map(sample),
     smoke_fixtures: {note: 'Small seeds for tests and the verifier. They cover a few weeks each by design and do not replace the evaluation dataset.',
@@ -152,6 +222,25 @@ function markdown(r) {
     c.by_month.map(m => [m.month, m.parcels_shipped, ...people.map(p => m.by_recipient[p]), m.occurrences, m.distinct_dates, ...c.sources.map(s => m.by_source[s.id].distinct_dates)]));
   lines.push('## Gaps', '', c.gaps.count + ' runs of days have no record; the longest is ' + c.gaps.longest_days + ' days. Runs of five days or more:', '');
   table(['From', 'To', 'Days'], c.gaps.five_days_or_more.map(g => [g.from, g.to, g.days]));
+  const sh = r.shape, d = sh.deliberate_density, share = n => n + ' of ' + sh.parcels + ' (' + Math.round(n / sh.parcels * 100) + '%)';
+  lines.push('## Shape of the data', '', 'What is ordinary and what is dense on purpose, counted from the ledger on disk.', '');
+  table(['Measure', 'Value', 'Note'], [
+    ['Parcels with a change request', share(d.with_a_change_request), 'Deliberately dense'],
+    ['Parcels with a request to redirect to a pickup point', share(d.with_a_redirect_request), 'Deliberately dense'],
+    ['Parcels that waited at a pickup point', share(d.waited_at_a_pickup_point), 'Deliberately dense; includes parcels sent straight to a locker'],
+    ['Parcels with a failed delivery attempt', share(d.with_a_failed_attempt), 'Deliberately dense'],
+    ['Parcels with a collector authorization', share(d.with_a_collector_authorization), 'Deliberately dense'],
+    ['Parcels returned to the sender', share(d.returned_to_sender), ''],
+    ['Parcels open at the same time', 'at most ' + sh.open_at_once.most + ', ' + sh.open_at_once.mean + ' on average', 'Ordinary for three people'],
+    ['Distinct instants', sh.timestamps.distinct_instants + '; ' + sh.timestamps.on_a_full_minute + ' on a full minute, ' + sh.timestamps.on_a_five_minute_mark + ' of those on a five-minute mark', 'Recorded to the second'],
+    ['Hour at which a label was created', sh.label_created_hours.earliest + ':00 to ' + sh.label_created_hours.latest + ':59; ' + sh.label_created_hours.between_09_and_17 + ' of ' + sh.parcels + ' between 09:00 and 17:59', 'Local time'],
+    ['Tracking numbers', sh.tracking_numbers.distinct + ' distinct; ' + sh.tracking_numbers.distinct_gaps_between_neighbours + ' different gaps between neighbours when sorted', sh.tracking_numbers.note],
+    ['Requests the carrier refused', sh.carrier_refusals.count + ', with ' + sh.carrier_refusals.distinct_reasons + ' different reasons', '']]);
+  lines.push(d.note, '', sh.timestamps.note, '', sh.open_at_once.note, '',
+    '## Entry points for Tasks', '', r.entry_points.note, '');
+  table(['Quarter', 'Start at (UTC)', 'Local', 'Open parcels', 'In transit', 'Out for delivery', 'Ready for pickup', 'Failed, waiting for a choice', 'Returning', 'Pending requests', 'Current authorizations', 'Recipients'],
+    r.entry_points.instants.map(e => [e.quarter, '`' + e.as_of + '`', e.local.replace(' Toronto time', ''), e.open, e.in_transit, e.out_for_delivery, e.at_pickup, e.attempt_failed, e.returning, e.pending_requests, e.current_authorizations, e.recipients.join(', ')]));
+  lines.push('For example: `node scripts/load-seed.cjs history --as-of ' + r.entry_points.instants[0].as_of + ' --run task`.', '');
   lines.push('## Representative records', '', 'Taken from the ledger as stored. Times in the second column are the same instants in the counting time zone.', '');
   for (const s of r.representative_records) {
     lines.push('**' + s.id + '** · ' + s.contents_label + ' from ' + s.sender_label + ' · ' + s.recipient_person_id + ' · ' + s.policy_id + ' · ' + s.status, '');
@@ -175,7 +264,7 @@ function build({check = false} = {}) {
   }
   return drift;
 }
-module.exports = {build, report, measure, SOURCES, ZONE, WINDOW};
+module.exports = {build, report, measure, shape, snapshot, entryPoints, SOURCES, ZONE, WINDOW};
 if (require.main === module) {
   if (process.argv.includes('--print')) {
     const c = report().coverage;

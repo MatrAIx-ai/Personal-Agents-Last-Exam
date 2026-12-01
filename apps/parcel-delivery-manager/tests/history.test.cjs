@@ -69,7 +69,7 @@ test('the dataset loads for every identity and each sees only what they may', ()
 
 test('the history has the variety and the habits it describes', () => {
   const kinds = tally(ledger.changes, c => c.kind + '/' + c.status), grants = tally(ledger.grants, g => g.status), status = tally(ledger.shipments, s => s.status);
-  for (const key of ['reschedule/applied', 'reschedule/rejected', 'reschedule/cancelled', 'reschedule/pending', 'address/applied', 'address/rejected', 'hold/applied', 'redirect/applied', 'home_delivery/applied']) assert.ok(kinds[key] >= 1, key);
+  for (const key of ['reschedule/applied', 'reschedule/rejected', 'reschedule/cancelled', 'reschedule/pending', 'address/applied', 'address/rejected', 'hold/applied', 'redirect/applied', 'redirect/rejected', 'home_delivery/applied']) assert.ok(kinds[key] >= 1, key);
   for (const key of ['active', 'consumed', 'revoked', 'replaced', 'invalidated']) assert.ok(grants[key] >= 1, 'authorization ' + key);
   for (const key of ['delivered', 'collected', 'returned', 'in_transit', 'at_pickup', 'attempt_failed']) assert.ok(status[key] >= 1, 'status ' + key);
   assert.deepEqual(Object.keys(tally(ledger.shipments, s => s.policy_id)).sort(), ledger.policies.map(p => p.id).sort(), 'Every delivery profile is used');
@@ -95,6 +95,60 @@ test('the history has the variety and the habits it describes', () => {
   // People act during waking hours.
   const waking = at => { const clock = t.localClock(Date.parse(at), ZONE).time; return clock >= '07:00' && clock <= '23:00'; };
   assert.ok(ledger.changes.every(c => waking(c.created_at)) && ledger.grants.every(g => waking(g.created_at)) && ledger.shipments.filter(s => s.status === 'collected').every(s => waking(s.completed_at)));
+});
+
+test('nothing in the dataset sits on a generator\'s grid: times, hours, tracking numbers, reasons and receipts', () => {
+  const shape = coverage.shape(ledger), n = ledger.shipments.length;
+  // Scans, requests and decisions are recorded to the second.
+  const events = [...ledger.shipments.flatMap(s => s.timeline.map(e => e.at)), ...ledger.changes.flatMap(c => c.history.map(e => e.at)), ...ledger.notices.map(x => x.at)];
+  const round = events.filter(at => Date.parse(at) % 300000 === 0);
+  assert.ok(round.length / events.length < 0.02 && shape.timestamps.on_a_five_minute_mark / shape.timestamps.distinct_instants < 0.02, round.length + ' of ' + events.length + ' events on a five-minute mark');
+  assert.ok(new Set(events.map(at => at.slice(17, 19))).size >= 55, 'Seconds take nearly every value');
+  // The only round times are ends of authorizations, which a person picks from full hours, or the last allowed moment.
+  for (const g of ledger.grants) {
+    const s = ledger.shipments.find(x => x.id === g.shipment_id), policy = ledger.policies.find(p => p.id === s.policy_id);
+    const ready = s.timeline.filter(e => e.kind === 'pickup_ready' && e.at <= g.created_at).at(-1).at;
+    const latest = Math.min(Date.parse(ready) + policy.pickup_window_hours * 3600000, Date.parse(g.created_at) + policy.max_grant_hours * 3600000);
+    assert.ok(Date.parse(g.expires_at) % 3600000 === 0 || Date.parse(g.expires_at) === latest, g.id + ' ends at ' + g.expires_at);
+  }
+  // Labels are created around the clock, most of them in working hours.
+  const h = shape.label_created_hours;
+  assert.ok(h.earliest <= 5 && h.latest >= 22 && h.between_09_and_17 > n * 0.5 && h.between_09_and_17 < n * 0.85, JSON.stringify(h));
+  // Tracking numbers pass their check digit and are no arithmetic sequence.
+  const valid = number => /^NL[1-9]\d{9}$/.test(number) && [...number.slice(2)].reduce((sum, d, i) => sum + Number(d) * (i === 9 ? 1 : i % 2 ? 1 : 3), 0) % 10 === 0;
+  assert.ok(ledger.shipments.every(s => valid(s.tracking_number)));
+  assert.deepEqual([shape.tracking_numbers.distinct, shape.tracking_numbers.distinct_gaps_between_neighbours], [n, n - 1]);
+  // The carrier refuses for more than one or two stock reasons.
+  const reasons = tally(ledger.changes.filter(c => c.status === 'rejected' && !/^[a-z_]+: /.test(c.reason)), c => c.reason), refusals = Object.values(reasons).reduce((a, b) => a + b, 0);
+  assert.ok(Object.keys(reasons).length >= 5 && Math.max(...Object.values(reasons)) <= refusals / 2, JSON.stringify(reasons));
+  assert.deepEqual([shape.carrier_refusals.count, shape.carrier_refusals.distinct_reasons], [refusals, Object.keys(reasons).length]);
+  // Every delivered parcel says where it was left or who signed; services that need a signature have one.
+  const delivered = ledger.shipments.filter(s => s.status === 'delivered');
+  assert.ok(delivered.every(s => Boolean(s.received.left_at) !== Boolean(s.received.signed_by)));
+  assert.ok(new Set(delivered.map(s => s.received.left_at).filter(Boolean)).size >= 8);
+  for (const s of delivered) assert.equal(Boolean(s.received.signed_by), ['pol-signature', 'pol-recipient-only', 'pol-bulky'].includes(s.policy_id), s.id);
+  assert.ok(ledger.shipments.filter(s => s.status !== 'delivered').every(s => s.received === null));
+});
+
+test('the entry points for Tasks describe the ledger of that moment', () => {
+  const entries = coverage.report().entry_points.instants;
+  assert.deepEqual(entries.map(e => e.quarter), ['2025 Q1', '2025 Q2', '2025 Q3', '2025 Q4', '2026 Q1', '2026 Q2', '2026 Q3', '2026 Q4']);
+  for (const e of entries) {
+    const at = Date.parse(e.as_of), {data} = history.generate({until: e.as_of}), open = data.shipments.filter(s => !['delivered', 'collected', 'returned'].includes(s.status));
+    const count = status => open.filter(s => s.status === status).length;
+    // The stored timelines alone give the same picture as replaying the App up to that instant.
+    assert.deepEqual([e.parcels, e.open, e.in_transit, e.out_for_delivery, e.at_pickup, e.attempt_failed, e.returning, e.pending_requests, e.current_authorizations],
+      [open.map(s => s.id).sort(), open.length, count('in_transit'), count('out_for_delivery'), count('at_pickup'), count('attempt_failed'), count('returning'),
+        open.filter(s => s.pending_change_id).length, data.grants.filter(g => g.status === 'active' && Date.parse(g.expires_at) > at).length], e.quarter + ' at ' + e.as_of);
+    const situations = [e.in_transit, e.out_for_delivery, e.at_pickup, e.attempt_failed, e.returning, e.pending_requests, e.current_authorizations].filter(Boolean).length;
+    assert.ok(e.open >= 3 && situations >= 3, e.quarter + ' has ' + e.open + ' open parcels in ' + situations + ' different situations');
+    const clock = t.localClock(at, ZONE).time;
+    assert.ok(clock >= '08:00' && clock <= '21:00' && at % 3600000 === 0, 'A full daytime hour: ' + clock);
+    // It loads for each recipient named, who has an open parcel then.
+    for (const name of e.recipients) assert.ok(as('person-' + name, data, e.as_of).call('shipments.list').items.length >= 1, name);
+  }
+  // Between them every kind of open situation occurs.
+  for (const key of ['out_for_delivery', 'attempt_failed', 'returning', 'pending_requests', 'current_authorizations']) assert.ok(entries.some(e => e[key] > 0), key);
 });
 
 test('the ledger as of any earlier instant is a coherent ledger with nothing from the future', () => {
