@@ -8,8 +8,8 @@ Every command below was run on Node.js 22.23.1 and 18.20.8 on the final package,
 
 | Command (repository root unless noted) | Node 22 | Node 18 |
 | --- | --- | --- |
-| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs with a 60 s limit) | 45 of 45 tests pass; NODE22_TIME | 45 of 45; NODE18_TIME |
-| `npm run test:deep` in `apps/platewright` (`tests/deep.test.cjs`, not run by the verifier) | 4 of 4 tests pass (full input tables, every reference record written back, fixtures rebuilt from their builder), about 24 s idle | 4 of 4, about 30 s |
+| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs with a 60 s limit) | 45 of 45 tests pass; 11.3 s for the whole `npm test` on an idle 20-thread desktop | 45 of 45; 12.8 s |
+| `npm run test:deep` in `apps/platewright` (`tests/deep.test.cjs`, not run by the verifier) | 4 of 4 tests pass (full input tables, every reference record written back, fixtures rebuilt from their builder), about 30 s idle | 4 of 4, about 34 s |
 | `npm run test:all` in `apps/platewright` | both entries pass, 49 tests | 49 |
 | `npm run example` in `apps/platewright` | passes; prints the walkthrough state | passes |
 | `npm run contracts:check` in `apps/platewright` | generated contracts match | match |
