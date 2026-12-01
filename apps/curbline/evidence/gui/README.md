@@ -47,23 +47,51 @@ For each screenshot, the manifest records its workflow, its step (start, action,
 
 ## Reference screenshots
 
-Captured by hand by the contributor on their own phone on 2026-12-01, from the iOS apps, which need a signed-in account. Personal details are covered by grey boxes.
+All references are in [`reference/`](reference/). [`reference/sources.json`](reference/sources.json) records, for each image, the page it came from, the original asset URL, the capture date and any masking. Captured 2026-12-01.
 
-| File | Product and screen | Source | Masked |
-| :-- | :-- | :-- | :-- |
-| [`reference/lyft-01-home.png`](reference/lyft-01-home.png) | Lyft app, home: "Where are you going?", **Schedule ahead**, **Change rider**, saved places | Lyft iOS app (lyft.com), signed in | The name in the greeting; the "You are here" map, which shows the capturer's location |
-| [`reference/uber-01-home.png`](reference/uber-01-home.png) | Uber app, home: "Where to?" with **Later** (scheduled rides / Uber Reserve) | Uber iOS app (uber.com), signed in; the app's language was Chinese | Recent addresses; the city card, which shows the capturer's city |
+- **Official public material** (12 images): product images and frames of product videos from the pages listed below, used without changes other than cropping one phone out of a group and putting three frames side by side. They show Uber and Lyft's own demo accounts, so nothing is masked.
+- **Captured by hand** (2 images): the home screens of the contributor's own Uber and Lyft apps. Personal details are covered by grey boxes.
+
+| File | Product and screen | Source page |
+| :-- | :-- | :-- |
+| [`uber-01-home.png`](reference/uber-01-home.png) | Uber home: "Where to?" with **Later** (app in Chinese; recent addresses and city card masked) | Contributor's app, signed in |
+| [`uber-02-home-english.png`](reference/uber-02-home-english.png) | Uber home in English: "Where to?" with **Later**, saved places | [Uber newsroom: holiday travel features](https://www.uber.com/us/en/newsroom/airport-travel/) |
+| [`uber-03-reserve-terms.png`](reference/uber-03-reserve-terms.png) | Uber Reserve sheet: price locked at booking, driver waits, Reserve terms | [Uber Reserve: how it works](https://www.uber.com/us/en/ride/how-it-works/reserve/) (product video, 3 s) |
+| [`uber-04-choose-time.png`](reference/uber-04-choose-time.png) | Reserve: Choose a time | same video, 6 s |
+| [`uber-05-which-airline.png`](reference/uber-05-which-airline.png), [`uber-06-find-flight.png`](reference/uber-06-find-flight.png) | Airport reservation: Which airline? / Find your flight | same page, second product video |
+| [`uber-07-choose-a-ride.png`](reference/uber-07-choose-a-ride.png) | Choose a ride: classes with prices, card, **Choose UberX** | [Uber newsroom: app redesign](https://www.uber.com/us/en/newsroom/were-redesigning-the-uber-app-just-for-you/) (app animation, 1 s) |
+| [`uber-08-reservation-confirmed.png`](reference/uber-08-reservation-confirmed.png) | Your reservation is confirmed, with **Manage** | Reserve product video, 11 s |
+| [`uber-09-trip-status.png`](reference/uber-09-trip-status.png) | Trip status: pickup in 5 min with car and plate; your driver is here; ride completed | App redesign animation, 6, 10 and 14 s |
+| [`lyft-01-home.png`](reference/lyft-01-home.png) | Lyft home: Where are you going?, **Schedule ahead**, **Change rider** (name and map masked) | Contributor's app, signed in |
+| [`lyft-02-choose-pickup-time.png`](reference/lyft-02-choose-pickup-time.png) | Schedule a ride: Choose a pickup time; "cancel or edit for free up to 1 hour before pickup" | [Lyft: on-time pickup promise](https://www.lyft.com/rider/scheduled-rides/on-time-pickup-promise) |
+| [`lyft-03-choose-ride-type.png`](reference/lyft-03-choose-ride-type.png) | Choose a ride type: classes with seats and prices, card, **Select** | same page |
+| [`lyft-04-ride-scheduled.png`](reference/lyft-04-ride-scheduled.png) | Your ride is scheduled, with **Trip details** | same page |
+| [`lyft-05-airport-pickup.png`](reference/lyft-05-airport-pickup.png) | Airport pickup: preorder when you land, classes with prices, pickup spot | [Lyft blog: airport travel](https://www.lyft.com/blog/posts/lyft-makes-airport-travel-simple) |
+
+Full-page captures of each source page are in [`reference/pages/`](reference/pages/), with their URL and HTTP status in `sources.json`. In the Uber Reserve page capture the product videos show as black, because the open-source Chromium build used has no H.264 decoder. The frames above were taken from the same video files.
 
 ## Side by side
 
-| Workflow | Curbline | Reference | Notes |
-| :-- | :-- | :-- | :-- |
-| Booking entry | [`phone/01-home.jpg`](phone/01-home.jpg), [`phone/03-trip-filled.jpg`](phone/03-trip-filled.jpg) | [`reference/lyft-01-home.png`](reference/lyft-01-home.png), [`reference/uber-01-home.png`](reference/uber-01-home.png) | Destination search first; scheduling ahead and choosing the rider sit next to it, as in both apps. Recent places stand in for Uber's recent addresses and Lyft's saved places. Curbline shows the date, time and counts on the same page, because every Curbline ride is scheduled. |
-| Choose a ride | [`phone/04-vehicle-classes.jpg`](phone/04-vehicle-classes.jpg) | Pending | |
-| Confirm | [`phone/06-confirm.jpg`](phone/06-confirm.jpg) | Pending | |
-| Booked | [`phone/10-booked.jpg`](phone/10-booked.jpg) | Pending | |
-| Trips | [`phone/13-upcoming.jpg`](phone/13-upcoming.jpg), [`phone/14-past.jpg`](phone/14-past.jpg), [`phone/40-empty-upcoming.jpg`](phone/40-empty-upcoming.jpg) | Pending | |
-| Trip detail, change and cancel | [`phone/15-detail.jpg`](phone/15-detail.jpg), [`phone/16-change-preview.jpg`](phone/16-change-preview.jpg), [`phone/21-cancel-fee-preview.jpg`](phone/21-cancel-fee-preview.jpg) | Pending | |
-| Receipt, tip and help | [`phone/28-receipt.jpg`](phone/28-receipt.jpg), [`phone/30-help-form.jpg`](phone/30-help-form.jpg) | Pending | |
+Each image in [`pairs/`](pairs/) shows the Curbline phone screen (the first screenful of the full-page capture) on the left and the original screens it follows on the right.
 
-**Pending:** the reference screens after the home screen will be captured by hand in English on the same accounts and added here. They are the scheduled-time picker, the vehicle class list with prices, the reservation confirmation, the booked screen, the trips list (upcoming, past and empty), a reserved trip's detail with its change or cancel option, the cancellation dialog with its fee, a past trip's receipt with tip, and the help entry point. If a screen cannot be captured (for example, one that only appears during a live trip), this table will name it, give the reason and propose a substitute.
+| Workflow | Pair | Curbline | Uber | Lyft | What Curbline follows, and how it differs |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| Booking entry | [`1-booking-entry.jpg`](pairs/1-booking-entry.jpg) | `01-home` | `uber-02` | `lyft-01` | Destination search first, scheduling and the rider next to it, recent or saved places below. Every Curbline ride is scheduled, so the date and time sit on this page rather than behind **Later** / **Schedule ahead**. |
+| Pickup time | [`2-pickup-time.jpg`](pairs/2-pickup-time.jpg) | `03-trip-filled` | `uber-04` | `lyft-02` | Day and time chosen before prices. Curbline uses the browser's date and time inputs instead of a wheel picker. |
+| Choose a ride | [`3-choose-a-ride.jpg`](pairs/3-choose-a-ride.jpg) | `04-vehicle-classes` | `uber-07` | `lyft-03` | One row per class with seats and price, the chosen row outlined, a full-width **Choose …** button. Curbline adds bags and the fare breakdown with the time the price is held; it has no map. |
+| Terms and confirm | [`4-rules-and-confirm.jpg`](pairs/4-rules-and-confirm.jpg) | `06-confirm` | `uber-03` | `lyft-02` | Price locked at booking, free cancellation up to an hour before, waiting rules, shown before reserving. |
+| Booked | [`5-booked.jpg`](pairs/5-booked.jpg) | `10-booked` | `uber-08` | `lyft-04` | Confirmation with the day, time and price, and a way into the trip (**Manage** / **Trip details** / **View trip**) or to book another. |
+| Flight pickups | [`6-flight.jpg`](pairs/6-flight.jpg) | `24-needs-attention` | `uber-05`, `uber-06` | `lyft-05` | The ride is tied to a flight and follows it. Curbline takes the flight number as text; when the flight moves too far it asks the rider to confirm, rather than picking an airline from a list. |
+| Trip status | [`7-trip-status.jpg`](pairs/7-trip-status.jpg) | `26-driver-assigned`, `27-driver-arrived` | `uber-09` | — | Driver, car and plate, arrival estimate, "driver is here", then completed. Curbline shows them in the trip page's timeline. |
+
+### Screens with no public original, and the substitutes
+
+These screens appear only inside a signed-in account with trip history. No official page or video we found shows them. Each is paired with the official help article that describes the screen and its rules, captured in full in [`reference/pages/`](reference/pages/).
+
+| Curbline screen | Original screen | Substitute (official description) |
+| :-- | :-- | :-- |
+| Trips: upcoming and past, empty state (`13`, `14`, `40`) | Uber Activity → Upcoming / Past; Lyft Trip tab | [`uber-help-using-reserve.jpg`](reference/pages/uber-help-using-reserve.jpg), [`lyft-help-scheduled-rides.jpg`](reference/pages/lyft-help-scheduled-rides.jpg) ("open the Trip tab, tap Details") |
+| Trip detail, change and cancel with fee preview (`15`–`22`) | Reserved trip → Manage / Details → Edit or Cancel | [`uber-help-cancel-or-modify-reservation.jpg`](reference/pages/uber-help-cancel-or-modify-reservation.jpg), [`lyft-help-cancel-and-no-show.jpg`](reference/pages/lyft-help-cancel-and-no-show.jpg) (fee within an hour of pickup) |
+| Receipt, tip and help (`28`–`31`) | Past trip → Receipt, Tip, Help | [`uber-help-trip-receipt.jpg`](reference/pages/uber-help-trip-receipt.jpg), [`lyft-help-tip-your-driver.jpg`](reference/pages/lyft-help-tip-your-driver.jpg), [`lyft-help-ride-history.jpg`](reference/pages/lyft-help-ride-history.jpg) |
+
+If the reviewer wants the original screens themselves, the contributor can capture them by hand after taking a reserved ride. They will be masked like the home screens and added here.
