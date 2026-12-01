@@ -1,10 +1,27 @@
 # Mendline — implementation in progress
 
-This is the first business-layer slice of the approved #274 design. It is **not
-the submitted environment v1** and is not yet a loadable public-runtime package.
-The approved proposal remains unchanged.
+This is a loadable, incremental implementation of the approved #274 design. It is
+**not the submitted environment v1**: GUI, integrations and the full dataset remain
+outstanding. The approved proposal remains unchanged.
 
 Run with Node 18+: `cd apps/mendline && npm test`.
+
+From the repository root (public runtime 1.6.0 / Core API 1.2.0):
+
+```sh
+node apps/mendline/examples/run.cjs
+node apps/mendline/tests/runtime-replay.cjs
+npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
+node runtime/build-contracts.cjs --check
+```
+
+The standalone suite has 30 business tests. The common verifier passes 55 checks
+including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
+application/retry and reset. The separate real Core replay executes the dynamic
+intake, alternative, amendment, approval, production, return, charge and case flow,
+plus duplicate requests, conflicting request IDs, stale writes, reset and expiry
+after `env.advance_time`. These are public-reference-runtime results, not model
+difficulty evidence or full Environment acceptance. No runtime code is modified.
 
 Implemented: seeded item intake, first assessment with catalog quotes, quote
 acceptance, distinct exact-revision ticket approval, pre-start hold/cancellation,
@@ -24,7 +41,9 @@ scope. Return bookings inventory only originals designated for return. Booking,
 carrier collection and actual delivery are separate states; retries do not duplicate
 parts or deliveries. Destination edits require the current booking revision and stop
 at collection. An item with a pending return cannot start another production job.
-The minimal fixture starts with workshop custody; inbound transport is still pending.
+The minimal fixture starts at the household. `custody.receive` records workshop
+receipt for the seeded item/episode before production; intermediate inbound carrier
+stages remain pending. Existing business tests start after that receipt.
 
 Production completion creates a USD invoice from the approved production scope.
 Charge settlement resolves the unique recorded invoice across all jobs in the
@@ -53,17 +72,15 @@ Implementation decisions addressing the November 30 review:
   it never overrides it. Ambiguity rejects instead of selecting the newest job.
 - Quote expiry is derived from the supplied virtual clock at each read or action.
   Reads never mutate data, and clock advancement needs no App callback.
-- Charge/case selectors will search obligations/open cases across retained jobs,
+- Charge/case selectors search obligations/open cases across retained jobs,
   requiring a unique applicable object, including settled obligations for retry
-  detection. These operations are not implemented in this slice.
+  detection. No latest-job fallback is used.
 
-The business module expects Core's working-copy transaction boundary. Core will
-own global expected-version checks and request/event-ID receipts; the tests here
-do not claim to verify those behaviors. There is no duplicate runtime or network
+The business module uses Core's working-copy transaction boundary. Core owns
+global expected-version checks and request/event-ID receipts; the Core replay and
+common verifier exercise those behaviors. There is no duplicate runtime or network
 adapter. Notifications are not yet implemented or published.
 
-Still required for full approved delivery: schemas/manifest/tool declarations and
-real MCP verification; after-start
-hold/fees; inbound custody and missing-material recovery,
-refunds and missing-part recovery; host-published Mail and Notes/Calendar demonstrations; six GUI
+Still required for full approved delivery: after-start hold/fees, full inbound
+custody, refunds and missing-part recovery; host-published Mail and Notes/Calendar demonstrations; six GUI
 workflows; full synthetic dataset, original PNG assets, provenance and evidence.

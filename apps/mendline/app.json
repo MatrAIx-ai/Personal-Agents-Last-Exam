@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "app_id": "mendline",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "PR #274 / @XuanmiaoG"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "assessment.issue",
+    "assessment.revise",
+    "production.start",
+    "production.complete",
+    "carrier.collect",
+    "carrier.deliver",
+    "charge.settle",
+    "case.resolve",
+    "custody.receive"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "not implemented",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Incremental runtime package: GUI, messaging, dependency workflows and full dataset pending."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

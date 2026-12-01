@@ -196,6 +196,13 @@ function resolveJob(data, payload, includeTerminal = false) {
 }
 function applyEvent(ctx, data, event) {
   const ec = {...ctx,virtual_now:event.at};
+  if(event.operation==='custody.receive'){
+    const i=item(data,event.payload.item_id);
+    if(i.service_episode!==event.payload.service_episode)fail('no_match','Receipt belongs to a different episode.');
+    if(i.custody==='workshop')return data;
+    if(i.custody!=='household')fail('invalid_state','Inbound receipt cannot override an active return.');
+    i.custody='workshop';i.received_at=event.at;return data;
+  }
   if(event.operation==='case.resolve'){
     const {job,c,changed}=cases.resolve(data,event);
     if(changed)stamp(ec,job,'case_resolution_checked',{case_id:c.id,case_revision:c.revision});

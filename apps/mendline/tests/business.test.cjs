@@ -4,6 +4,8 @@ const assert=require('node:assert/strict');
 const domain=require('../src/domain.cjs');
 function fixture() {
   let data=structuredClone(require('../fixtures/minimal.json'));
+  // Business tests below start after the separately tested inbound receipt.
+  data.items[0].custody='workshop';
   const ctx={virtual_now:'2026-12-03T09:00:00-05:00'};
   // This models only Core's working-copy boundary, not persistence, versions or MCP.
   return {ctx,get data(){return structuredClone(data);},replace(d){data=structuredClone(d);},
