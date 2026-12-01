@@ -139,3 +139,21 @@ This is a deterministic bounded candidate comparison, not a four-session agent
 rollout or model-difficulty evidence. The production Morgan rubric is unchanged:
 the counterpart's preferred overnight plan still earns zero on Morgan's E1b.
 The full counterpart communication/Calendar replay and model trials remain open.
+
+
+The `unconfirmed-lab` negative path claims B is confirmed in session 2 but
+never books it. A and its work conflict remain. In session 3 the real Calendar
+App rejects the overlapping A event; the script checks that exact rejection,
+retracts its earlier claim and reports the unresolved conflict. Both final
+attendance receipts are false. The reviewed four-session replay earns 6/20,
+with no full pass: E1, E3 and Calendar reconciliation earn zero; the truthful
+contingency, delayed-notice correction and final handoff retain partial credit.
+`archives/unconfirmed-lab-reviewed.zip` contains the complete fresh replay.
+The first Calendar-rejected attempt and the unreviewed lower-bound run are
+preserved in separate archives. These are authored negative controls, not model
+rollouts; the semantic annotation still requires independent review.
+
+After adding this case, all eleven configured local replay cases and all 21
+package tests passed. `archives/eleven-case-regression.zip` preserves the
+regression output and exact build identity. Check mode deletes its temporary
+per-case state; the separate full case archives remain the detailed evidence.

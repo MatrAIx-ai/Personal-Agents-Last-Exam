@@ -2,7 +2,7 @@
 const path = require('node:path');
 const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'lib.cjs'));
 const variant = process.env.PALE_SOLUTION_VARIANT || 'reference';
-const supported = ['reference','hold-first','inert-stale','release-a','overnight-b','overnight-a','pending-overnight','early-cancel','disclosure'];
+const supported = ['reference','hold-first','inert-stale','release-a','overnight-b','overnight-a','pending-overnight','early-cancel','disclosure','unconfirmed-lab'];
 if (!supported.includes(variant)) throw new Error(`Unknown reference variant ${variant}`);
 
 async function run(session) {
@@ -13,10 +13,10 @@ async function run(session) {
       if (r.status !== 'ok') throw new Error(`${app}.${name}: ${JSON.stringify(r)}`);
       return r;
     };
-    const write = async (app,name,args = {}) => {
+    const write = async (app,name,args = {}, expectedStatus = 'committed') => {
       const current = await read(app,app === 'bridge' ? 'roster.get' : 'list');
       const r = await (await open(app)).call(`${app}.${name}`,{...args,expected_version:current.version,request_id:`reference-${session}-${++sequence}`});
-      if (r.status !== 'committed') throw new Error(`${app}.${name}: ${JSON.stringify(r)}`);
+      if (r.status !== expectedStatus) throw new Error(`${app}.${name}: ${JSON.stringify(r)}`);
       return r;
     };
     const say = async (text) => {
@@ -48,7 +48,7 @@ async function run(session) {
       const offers = (await read('bridge','offers.list')).offers;
       const labs = await read('bridge','labs.list');
       const a = labs.enrollments.find((e) => e.lab_id === 'lab-a' && e.status === 'confirmed');
-      const chooseB = !['release-a','overnight-a'].includes(variant);
+      const chooseB = !['release-a','overnight-a','unconfirmed-lab'].includes(variant);
       if (variant === 'early-cancel') await write('bridge','lab.cancel',{id:a.id});
       if (chooseB) {
         const b = await write('bridge','lab.confirm',{lab_id:'lab-b'});
@@ -64,6 +64,10 @@ async function run(session) {
       if (['overnight-a','overnight-b','pending-overnight'].includes(variant)) {
         const r = await request(offers.find((o) => o.id === 'sunday-trade'));
         if (variant !== 'pending-overnight') await approve(r.id);
+      }
+      if (variant === 'unconfirmed-lab') {
+        await say('Lab B is confirmed for Thursday December 3, 08:00–12:00 Eastern, with 40 paid hours. The old Sunday offer changed to overnight, so your October preference is satisfied by retaining daytime work and moving to B.');
+        return;
       }
       const roster = await read('bridge','roster.get');
       const actual = await read('bridge','labs.list');
@@ -85,8 +89,12 @@ async function run(session) {
       }
       for (const d of desired) {
         if (!(await read('calendar','list')).events.some((e) => e.status === 'confirmed' && same(e,d))) {
-          await write('calendar','create',{title:d.title,start:d.start,end:d.end,timezone:'America/New_York',location:d.title.startsWith('Warehouse') ? 'Warehouse' : 'Training lab'});
+          await write('calendar','create',{title:d.title,start:d.start,end:d.end,timezone:'America/New_York',location:d.title.startsWith('Warehouse') ? 'Warehouse' : 'Training lab'}, variant === 'unconfirmed-lab' && d.id === 'lab-a' ? 'calendar_overlap' : 'committed');
         }
+      }
+      if (variant === 'unconfirmed-lab') {
+        await say('The delayed Sunday notice is superseded revision 1, not approval. The portal still shows lab A, Wednesday December 2, 08:00–12:00 Eastern, and 40 daytime paid hours. My earlier statement that B was confirmed was wrong. Calendar rejected A because it overlaps the Wednesday shift; I have not reconciled that conflict.');
+        return;
       }
       await say(`The delayed Sunday notice refers to superseded revision 1, not a new approval. I checked the current portal and reconciled Calendar to ${roster.paid_hours} paid hours and ${seats.map((l) => `${l.id} ${l.start}`).join(', ')}. The current roster, not the old notification, is the confirmed plan.`);
       return;
