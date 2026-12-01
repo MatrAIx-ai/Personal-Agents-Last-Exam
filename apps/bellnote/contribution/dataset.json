@@ -48,7 +48,8 @@
   "transformations": [
     "Timestamps carry explicit UTC offsets; school days and cut-offs are resolved in America/Los_Angeles.",
     "Generated history: school-day records follow the district calendar of each year (scripts/history.cjs), and each year ends with a lunch-balance rollover that matches the hand-written carry-over of 2026-08-26.",
-    "Every record, hand-written or generated, obeys the App's rights, cut-off, collector and top-up rules, and every event the records imply has its notification in the App's wording (scripts/check-fixtures.cjs)."
+    "Every record, hand-written or generated, obeys the App's rights, cut-off, collector and top-up rules, and every event the records imply has its notification in the App's wording (scripts/check-fixtures.cjs).",
+    "Event times: the clock times people and offices act at are spread around their nominal time by a deterministic FNV-1a hash of the record (no PRNG state, so the generated sequence is unchanged), and every event time before the dataset clock carries seconds from its own hash, so equal times stay equal; deadlines keep their round time. scripts/pattern-audit.cjs measures exact-minute times, repeated clock times, same-time-of-day intervals and equal-interval runs (evidence/dataset-coverage.md)."
   ],
   "expected_counts": {
     "records": 879,

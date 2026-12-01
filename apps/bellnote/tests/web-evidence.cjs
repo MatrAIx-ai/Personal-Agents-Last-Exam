@@ -57,7 +57,7 @@ async function frame(p, file, meta, focus) {
   const text = await p.evaluate(() => document.body.innerText);
   const leaks = [...new Set(text.match(LEAK) || [])];
   check(file + ': no record ID, null, undefined or NaN visible', leaks.length === 0, leaks);
-  await p.evaluate(() => window.scrollTo(0, 0));
+  await p.mouse.move(0, 0); await p.evaluate(() => window.scrollTo(0, 0));
   const vp = p.viewportSize(), height = await p.evaluate(() => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight));
   await p.setViewportSize({width: vp.width, height: Math.min(Math.max(vp.height, height), 8000)});
   await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(120);

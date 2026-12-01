@@ -6,8 +6,8 @@
   "run": "bellnote-evidence",
   "profile": "sandbox",
   "account": "bellnote-maya (Maya Chen, synthetic)",
-  "checkout_head": "97ac6b82a5d97ac335c83f8e7dbd1302e3caa7b3",
-  "app_files_sha256": "c95e724bd066a157dca87225218ce15b2a1618a001d218bc9f19f378b59fdbd5",
+  "checkout_head": "ef8e54beb2a6586cd6889abec233d14683eb59c0",
+  "app_files_sha256": "4041ffccf5e9cc2622b9b32b2b1a5d705785126db2cd001379072c07bb56f1a3",
   "app_files": [
     "gui/index.html",
     "gui/src/app.js",
@@ -28,14 +28,16 @@
     "src/time.cjs"
   ],
   "viewports": {
-    "desktop": "1280x720",
+    "desktop": "1280x900",
     "phone": "390x844"
   },
-  "checks": 76,
+  "checks": 81,
   "frames": [
     {
       "file": "home-01-start.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": null,
       "workflow": "Home",
       "step": "start",
       "action": "Open the access link the Host prints",
@@ -43,17 +45,36 @@
       "observed": "3 children, 3 items need attention",
       "browser_test": [
         "Host serves the App-owned page and Home lists three children",
-        "Home shows what needs attention (changed form, unanswered form, low balance)"
+        "Home shows what needs attention (changed form, unanswered form, low balance)",
+        "Each item that needs attention has a specific primary action and forms carry a due chip"
       ],
-      "bytes": 79884
+      "bytes": 105014
+    },
+    {
+      "file": "home-02-add-money-sheet.png",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
+      "workflow": "Home",
+      "step": "action",
+      "action": "Needs your attention → Add money (Ines); type 20",
+      "expected": "Lunch opens on Ines with the Add money sheet: balance $3.10 and alert band, allowed range, total line, button \"Pay $20.00\"",
+      "observed": "sheet open; button \"Pay $20.00\"",
+      "browser_test": [
+        "Home \"Add money\" opens the Add money sheet for Ines with her balance and alert",
+        "The pay button names the amount and a total line shows it"
+      ],
+      "bytes": 197357
     },
     {
       "file": "w1-01-start.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": null,
       "workflow": "W1 Attendance",
       "step": "start",
       "action": "Attendance, Theo",
-      "expected": "Theo's marks, reports and coming school days with their cut-offs",
+      "expected": "Theo's month calendar marking only exceptions (late on Nov 12, no school Nov 26–27) with a legend and counts; reports with their state",
       "observed": "shown",
       "mcp": {
         "tool": "bellnote.absences.list",
@@ -62,11 +83,13 @@
         },
         "observed": "11 reports"
       },
-      "bytes": 71663
+      "bytes": 112815
     },
     {
       "file": "w1-02-report-form.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W1 Attendance",
       "step": "action",
       "action": "Report absence or late arrival: absent, Wednesday, November 18, reason \"Dentist appointment\", then Send report",
@@ -75,15 +98,17 @@
       "browser_test": [
         "W1 browser report commits; MCP reads it with the exact reason"
       ],
-      "bytes": 109185
+      "bytes": 195519
     },
     {
       "file": "w1-03-reported.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div[data-report-id=\"rep-0007\"]",
       "workflow": "W1 Attendance",
       "step": "outcome",
       "action": "Send report",
-      "expected": "Status line \"Report sent to the school.\"; the report is listed as sent for Wed, Nov 18",
+      "expected": "Banner \"Report sent to the school.\"; the report is listed as sent for Wed, Nov 18 with \"You can cancel until Wed 8:30 AM\"; Nov 18 is marked as reported in the calendar",
       "observed": "status \"Report sent to the school.\"; report listed",
       "mcp": {
         "tool": "bellnote.absences.list",
@@ -97,16 +122,18 @@
           "revision": 1
         }
       },
-      "bytes": 64495
+      "bytes": 125804
     },
     {
       "file": "w1-04-overlap-refused.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W1 Attendance",
       "step": "invalid",
       "action": "Report the same day again, Send report",
       "expected": "Refused (conflict); the App's message stays in the form; nothing written",
-      "observed": "\"A report sent on Tuesday, November 17 at 07:00 already covers Wednesday, November 18; cancel it first or report other days.\"; version unchanged",
+      "observed": "\"A report sent on Tuesday, November 17 at 7:00 AM already covers Wednesday, November 18; cancel it first or report other days. Nothing was sent.\"; version unchanged",
       "mcp": {
         "tool": "env.snapshot (Infra)",
         "version": {
@@ -115,11 +142,13 @@
         },
         "observed": "unchanged"
       },
-      "bytes": 118043
+      "bytes": 221447
     },
     {
       "file": "w1-05-cancel-confirm.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W1 Attendance",
       "step": "cancel: confirmation",
       "action": "Cancel report",
@@ -128,11 +157,13 @@
       "browser_test": [
         "W1 cancel through the confirmation commits; MCP reads cancelled"
       ],
-      "bytes": 116957
+      "bytes": 223013
     },
     {
       "file": "w1-06-cancelled-after-reload.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div[data-report-id=\"rep-0007\"]",
       "workflow": "W1 Attendance",
       "step": "outcome after reload",
       "action": "Confirm, then reload the page",
@@ -154,11 +185,13 @@
       "browser_test": [
         "A fully cancelled report still names its day"
       ],
-      "bytes": 64671
+      "bytes": 120006
     },
     {
       "file": "w2-01-start.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "article[data-form-id]",
       "workflow": "W2 Forms",
       "step": "start",
       "action": "Forms",
@@ -171,11 +204,13 @@
         },
         "observed": "needs_review"
       },
-      "bytes": 95098
+      "bytes": 140301
     },
     {
       "file": "w2-02-answer-sheet.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W2 Forms",
       "step": "action",
       "action": "Review and sign again: the sheet is prefilled with the earlier answers; change Lunch to \"Bring own\", then Send answer",
@@ -184,11 +219,13 @@
       "browser_test": [
         "Answer sheet prefills the earlier answers"
       ],
-      "bytes": 144573
+      "bytes": 220830
     },
     {
       "file": "w2-03-signed-v2.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div.bn-item[data-child-id=child-theo]",
       "workflow": "W2 Forms",
       "step": "outcome",
       "action": "Send answer",
@@ -211,26 +248,30 @@
       "browser_test": [
         "W2 browser signature on version 2 commits; MCP reads signed, no second payment"
       ],
-      "bytes": 79507
+      "bytes": 134648
     },
     {
       "file": "w2-04-withdraw-confirm.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W2 Forms",
       "step": "cancel: confirmation",
       "action": "Winter concert evening → Withdraw answer (Theo)",
       "expected": "A confirmation that the $5.00 fee is refunded",
       "observed": "confirmation shown",
-      "bytes": 140068
+      "bytes": 218722
     },
     {
       "file": "w2-05-withdrawn.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div.bn-item[data-child-id=child-theo]",
       "workflow": "W2 Forms",
       "step": "outcome",
       "action": "Withdraw answer",
-      "expected": "Theo's answer reads withdrawn and Answer is offered again; the payment reads refunded (MCP here, Account → Payments in frame account-03)",
-      "observed": "withdrawn, Answer offered",
+      "expected": "Banner says the fee is refunded; Theo's answer reads withdrawn and \"Sign for Theo\" is offered again; the payment reads refunded (MCP here, Account → Payments in frame account-03)",
+      "observed": "withdrawn, Sign for Theo offered",
       "mcp": {
         "tool": "bellnote.forms.get + bellnote.payments.list",
         "record": "fr-0013",
@@ -245,16 +286,18 @@
       "browser_test": [
         "W2 browser withdrawal commits; MCP reads withdrawn and the fee refunded"
       ],
-      "bytes": 76138
+      "bytes": 133510
     },
     {
       "file": "w2-06-stale-sheet.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W2 Forms",
       "step": "stale",
-      "action": "Answer (Ines), size Youth S; meanwhile the school changes the form (Infra form.changed event); Send answer",
+      "action": "Sign for Ines, size Youth S; meanwhile the school changes the form (Infra form.changed event); Send answer",
       "expected": "Refused as stale: the form changed since the page read it; nothing is signed or charged",
-      "observed": "\"This record changed. Close this form and refresh before trying again.\"",
+      "observed": "\"Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Close this and the page shows the latest details.\"",
       "mcp": {
         "tool": "env.apply_event (Infra)",
         "event": "ev-evidence-form-change",
@@ -263,14 +306,16 @@
           "revision": 5
         }
       },
-      "bytes": 127165
+      "bytes": 219309
     },
     {
       "file": "w2-07-signed-after-refresh.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div.bn-item[data-child-id=child-ines]",
       "workflow": "W2 Forms",
       "step": "outcome after reload",
-      "action": "Close, Refresh, Answer again, Send answer; reload the page",
+      "action": "Close (the page re-reads the account), Refresh, Sign for Ines again, Send answer; reload the page",
       "expected": "Ines's answer reads signed on version 2, fee $5.00 paid once",
       "observed": "signed; kept after reload",
       "reload": "kept",
@@ -288,39 +333,45 @@
           "revision": 6
         }
       },
-      "bytes": 78406
+      "bytes": 139989
     },
     {
       "file": "w2-08-denied-nico.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div.bn-item[data-child-id=child-nico]",
       "workflow": "W2 Forms",
       "step": "denied",
       "action": "Open Band festival (Nico)",
-      "expected": "No Answer control: Maya cannot sign for Nico; the page says who can",
+      "expected": "No signing control: Maya cannot sign for Nico; an info panel says Sam Reyes signs and the tag reads \"View only\"",
       "observed": "\"Signing for Nico is with Sam Reyes\"",
       "browser_test": [
         "Signing is not offered where the right belongs to another guardian"
       ],
-      "bytes": 72194
+      "bytes": 119193
     },
     {
       "file": "w3-01-start.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": null,
       "workflow": "W3 Pickup",
       "step": "start",
-      "action": "Pickup & dismissal, Theo",
-      "expected": "Way home for the next two weeks with cut-offs, people who may collect Theo, restriction on file",
+      "action": "Pickup, Theo",
+      "expected": "Usual way home with its cut-off; today, tomorrow and changed days, the rest folded; guardians, then approved and pending collectors, earlier and declined folded; the restriction in its own card",
       "observed": "shown",
-      "bytes": 75092
+      "bytes": 103508
     },
     {
       "file": "w3-02-restricted-refused.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W3 Pickup",
       "step": "denied",
       "action": "Add pickup person \"R. Halvorsen\", family friend, 555-0191 (the number of the person on file with the office), Add person",
       "expected": "Refused (restricted_person): matched by the school-held person, not by name; nothing written",
-      "observed": "\"The school office holds a restriction for this person and Theo Okafor.\"; version unchanged",
+      "observed": "\"The school office holds a restriction for this person and Theo Okafor. Nothing was saved. Please contact the school office about this person.\"; version unchanged",
       "mcp": {
         "tool": "env.snapshot (Infra)",
         "version": {
@@ -329,15 +380,17 @@
         },
         "observed": "unchanged"
       },
-      "bytes": 112995
+      "bytes": 174471
     },
     {
       "file": "w3-03-added-pending.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div[data-person-id=\"pp-0007\"]",
       "workflow": "W3 Pickup",
       "step": "outcome",
       "action": "Change the entry to \"June Park\", neighbor, 555-0166, Add person",
-      "expected": "June Park listed as waiting for the office",
+      "expected": "Banner \"Pickup person sent to the school office for approval.\"; June Park listed as waiting for the office",
       "observed": "waiting for the office",
       "mcp": {
         "tool": "bellnote.pickup.get",
@@ -354,21 +407,25 @@
       "browser_test": [
         "W3 browser add commits; MCP reads the person waiting for review"
       ],
-      "bytes": 48166
+      "bytes": 113052
     },
     {
       "file": "w3-04-change-form.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W3 Pickup",
       "step": "action",
       "action": "Wednesday, November 18 → Change: Pickup, collected by Rosa Delgado, note, Save change",
       "expected": "Only approved collectors are offered",
       "observed": "Rosa Delgado selected",
-      "bytes": 112005
+      "bytes": 186923
     },
     {
       "file": "w3-05-changed.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div[data-date=\"2026-11-18\"]",
       "workflow": "W3 Pickup",
       "step": "outcome",
       "action": "Save change",
@@ -389,21 +446,25 @@
       "browser_test": [
         "W3 browser way-home change commits; MCP plan names Rosa"
       ],
-      "bytes": 79198
+      "bytes": 116528
     },
     {
       "file": "w3-06-cancel-confirm.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W3 Pickup",
       "step": "cancel: confirmation",
       "action": "Cancel change",
       "expected": "A confirmation before anything is sent",
       "observed": "confirmation shown",
-      "bytes": 126223
+      "bytes": 205396
     },
     {
       "file": "w3-07-cancelled-after-reload.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div[data-date=\"2026-11-18\"]",
       "workflow": "W3 Pickup",
       "step": "outcome after reload",
       "action": "Confirm, then reload the page",
@@ -424,11 +485,13 @@
       "browser_test": [
         "W3 browser cancel commits; MCP plan is the default again"
       ],
-      "bytes": 75881
+      "bytes": 115265
     },
     {
       "file": "w3-08-denied-nico.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": null,
       "workflow": "W3 Pickup",
       "step": "denied",
       "action": "Choose Nico",
@@ -444,40 +507,46 @@
       "browser_test": [
         "Non-custodial child: no pickup list and no controls"
       ],
-      "bytes": 47118
+      "bytes": 46644
     },
     {
       "file": "w4-01-start.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": null,
       "workflow": "W4 Lunch",
       "step": "start",
       "action": "Lunch, Ines",
       "expected": "Balance $3.10 under the $5.00 alert; meal restrictions; purchases; this week's menu",
       "observed": "balance 310 cents",
-      "bytes": 59592
+      "bytes": 120733
     },
     {
       "file": "w4-02-amount-refused.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W4 Lunch",
       "step": "invalid",
-      "action": "Add money $2.00, Pay",
+      "action": "Add money $2.00, Pay $2.00",
       "expected": "Refused (amount_out_of_range) with the school's range; nothing charged",
       "observed": "\"A top-up must be between $5.00 and $200.00.\"",
       "browser_test": [
         "A refusal stays in the form with the App message (no protocol code shown)",
         "No false success after a refusal"
       ],
-      "bytes": 105400
+      "bytes": 197874
     },
     {
       "file": "w4-03-stale-refused.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W4 Lunch",
       "step": "stale",
       "action": "Another Agent connection changes the account (preferences.update); then $20.00, Pay",
       "expected": "Refused as stale; the balance stays $3.10",
-      "observed": "\"This record changed. Close this form and refresh before trying again.\"",
+      "observed": "\"Something changed after you opened this: the school or another guardian updated the account. Nothing was sent. Close this and the page shows the latest details.\"",
       "mcp": {
         "tool": "bellnote.preferences.update (other client)",
         "state": "committed",
@@ -490,25 +559,29 @@
         "A stale form shows the conflict instead of overwriting",
         "Nothing was charged by the stale form"
       ],
-      "bytes": 105814
+      "bytes": 202112
     },
     {
       "file": "w4-04-topup-form.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W4 Lunch",
       "step": "action",
-      "action": "Cancel, Refresh, Add money $20.00 with the card ending 4417, Pay",
-      "expected": "Amount typed in dollars, card chosen from the usable payment methods",
-      "observed": "filled",
-      "bytes": 105584
+      "action": "Close (the page re-reads the account), Refresh, Add money $20.00 with the card ending 4417, Pay $20.00",
+      "expected": "Amount typed in dollars; balance band, range, total line and a button naming the amount; card chosen from the usable payment methods",
+      "observed": "filled; button \"Pay $20.00\"",
+      "bytes": 198502
     },
     {
       "file": "w4-05-topped-up.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": null,
       "workflow": "W4 Lunch",
       "step": "outcome",
-      "action": "Pay",
-      "expected": "Balance $23.10 and a top-up row",
+      "action": "Pay $20.00",
+      "expected": "Banner \"Lunch account topped up.\"; balance $23.10 above the alert; a top-up row with the running balance",
       "observed": "balance 2310 cents",
       "mcp": {
         "tool": "bellnote.lunch.account_get",
@@ -523,21 +596,25 @@
           "revision": 11
         }
       },
-      "bytes": 60443
+      "bytes": 126639
     },
     {
       "file": "w4-06-settings-form.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "W4 Lunch",
       "step": "edit",
       "action": "Alerts and limits: alert under $8.00, no daily limit, Save",
       "expected": "Prefilled with the current values",
       "observed": "filled",
-      "bytes": 105586
+      "bytes": 205728
     },
     {
       "file": "w4-07-charge-after-reload.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "div[data-transaction-id=tx-evidence-1]",
       "workflow": "W4 Lunch",
       "step": "independent update, after reload",
       "action": "Infra applies a cafeteria charge (lunch.charged, peanut item); Refresh, then reload",
@@ -562,11 +639,13 @@
         "Refresh shows the cafeteria charge, flagged as restricted",
         "Reload keeps the view and the committed balance"
       ],
-      "bytes": 63291
+      "bytes": 129701
     },
     {
       "file": "w4-08-menu.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "h3:has-text(\"Menu this week\")",
       "workflow": "W4 Lunch",
       "step": "read",
       "action": "Scroll to the week's menu",
@@ -583,11 +662,13 @@
           "revision": 13
         }
       },
-      "bytes": 50445
+      "bytes": 129701
     },
     {
       "file": "account-01-preferences-form.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "dialog[open]",
       "workflow": "Account",
       "step": "edit",
       "action": "Account → Edit: the form opens with email copies on (set by the other client during W4); change the default card to the one ending 2291, Save",
@@ -596,11 +677,13 @@
       "browser_test": [
         "The preferences form is prefilled with the current value"
       ],
-      "bytes": 105153
+      "bytes": 241411
     },
     {
       "file": "account-02-saved-after-reload.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": null,
       "workflow": "Account",
       "step": "outcome after reload",
       "action": "Save; reload the page",
@@ -618,11 +701,13 @@
       "browser_test": [
         "Preferences commit; MCP reads them"
       ],
-      "bytes": 66335
+      "bytes": 133898
     },
     {
       "file": "account-03-payments.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "h3:has-text(\"Payments\")",
       "workflow": "Account",
       "step": "read",
       "action": "Scroll to Payments",
@@ -632,76 +717,118 @@
         "tool": "bellnote.payments.list",
         "observed": "pay-0001 lunch_topup paid; pay-0002 lunch_topup paid; pay-0003 form_fee paid"
       },
-      "bytes": 72819
+      "bytes": 133898
     },
     {
       "file": "notifications-01-read.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "article[data-notice-id]",
       "workflow": "Notifications",
       "step": "read",
       "action": "Notifications → the latest one",
       "expected": "What the school, cafeteria or other guardian did, in names and dates; a link to the related view",
-      "observed": "31 notifications listed",
+      "observed": "20 notifications listed",
       "browser_test": [
         "Notifications list and reader render"
       ],
-      "bytes": 71899
+      "bytes": 224745
     },
     {
       "file": "phone-home.png",
       "viewport": "390x844",
+      "capture": "full page",
+      "focus": null,
       "workflow": "Phone width",
       "step": "Home",
       "action": "Open Home at 390 px",
-      "expected": "Single column, no horizontal page scroll",
-      "observed": "no horizontal overflow",
+      "expected": "Needs your attention first with full-width actions, then the children; bottom tab bar with count badges; no horizontal page scroll",
+      "observed": "no horizontal overflow; primary action ends 411 px from the top (screen 844 px)",
       "browser_test": [
         "390px home has no horizontal overflow"
       ],
-      "bytes": 36722
+      "bytes": 81573
     },
     {
       "file": "phone-attendance.png",
       "viewport": "390x844",
+      "capture": "full page",
+      "focus": null,
       "workflow": "Phone width",
       "step": "Attendance",
       "action": "Open Attendance at 390 px",
-      "expected": "Single column, no horizontal page scroll",
-      "observed": "no horizontal overflow",
+      "expected": "One-line child selector and the report button on the first screen; the month calendar; no horizontal page scroll",
+      "observed": "no horizontal overflow; primary action ends 275 px from the top (screen 844 px)",
       "browser_test": [
         "390px attendance has no horizontal overflow"
       ],
-      "bytes": 33814
+      "bytes": 86047
     },
     {
       "file": "phone-forms.png",
       "viewport": "390x844",
+      "capture": "full page",
+      "focus": null,
       "workflow": "Phone width",
       "step": "Forms",
       "action": "Open Forms at 390 px",
-      "expected": "Single column, no horizontal page scroll",
+      "expected": "Forms list with who still has to answer; bottom tab bar; no horizontal page scroll",
       "observed": "no horizontal overflow",
       "browser_test": [
         "390px forms has no horizontal overflow"
       ],
-      "bytes": 37248
+      "bytes": 121130
+    },
+    {
+      "file": "phone-pickup.png",
+      "viewport": "390x844",
+      "capture": "full page",
+      "focus": null,
+      "workflow": "Phone width",
+      "step": "Pickup",
+      "action": "Open Pickup at 390 px",
+      "expected": "Child selector and \"Add pickup person\" on the first screen; no horizontal page scroll",
+      "observed": "no horizontal overflow; primary action ends 275 px from the top (screen 844 px)",
+      "browser_test": [
+        "390px pickup has no horizontal overflow"
+      ],
+      "bytes": 87897
     },
     {
       "file": "phone-lunch.png",
       "viewport": "390x844",
+      "capture": "full page",
+      "focus": null,
       "workflow": "Phone width",
       "step": "Lunch",
-      "action": "Open Lunch at 390 px",
-      "expected": "Single column, no horizontal page scroll",
-      "observed": "no horizontal overflow",
+      "action": "Open Lunch at 390 px (More → Lunch)",
+      "expected": "Lunch opened from More: child selector, \"Add money\" on the first screen, balance with its state; no horizontal page scroll",
+      "observed": "no horizontal overflow; primary action ends 275 px from the top (screen 844 px)",
       "browser_test": [
         "390px lunch has no horizontal overflow"
       ],
-      "bytes": 31849
+      "bytes": 73295
+    },
+    {
+      "file": "phone-more.png",
+      "viewport": "390x844",
+      "capture": "full page",
+      "focus": "dialog[open]",
+      "workflow": "Phone width",
+      "step": "More",
+      "action": "Tap More in the bottom bar",
+      "expected": "Lunch, Notifications and Account with their badges",
+      "observed": "sheet open",
+      "browser_test": [
+        "390px: a bottom tab bar with Home, Attendance, Forms, Pickup and More"
+      ],
+      "bytes": 113972
     },
     {
       "file": "restricted-01-view-only.png",
-      "viewport": "1280x720",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": null,
       "workflow": "Read-only profile",
       "step": "denied",
       "action": "Host started with --profile scenario; Lunch",
@@ -711,7 +838,7 @@
         "Restricted profile says the session is view only",
         "Restricted profile renders no write controls"
       ],
-      "bytes": 58299
+      "bytes": 99909
     }
   ]
 }
