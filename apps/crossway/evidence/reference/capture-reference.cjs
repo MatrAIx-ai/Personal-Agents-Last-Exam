@@ -312,14 +312,18 @@ async function shoot(page, capture, action, type, quality) {
 
   const outPath = path.join(OUT, 'sources.json');
   let merged = { generated_by: 'capture-reference.cjs', sources, blocked };
+  // Entries written by capture-account-references.cjs (they carry "script") are kept as they are.
+  const prior = fs.existsSync(outPath) ? JSON.parse(fs.readFileSync(outPath, 'utf8')) : { sources: [], blocked: [] };
+  const others = { sources: (prior.sources || []).filter((s) => s.script), blocked: (prior.blocked || []).filter((b) => b.script) };
   if (only.length && fs.existsSync(outPath)) {
     // partial re-run: replace only the re-captured entries
     const prev = JSON.parse(fs.readFileSync(outPath, 'utf8'));
-    const keep = (prev.sources || []).filter((s) => !only.includes(s.file.replace(/\.(png|jpg)$/, '')));
-    merged = { generated_by: 'capture-reference.cjs', sources: [...keep, ...sources], blocked: [...(prev.blocked || []).filter((b) => !TARGETS.some((t) => only.includes(t.file) && t.url === b.url)), ...blocked] };
+    const keep = (prev.sources || []).filter((s) => !s.script && !only.includes(s.file.replace(/\.(png|jpg)$/, '')));
+    merged = { generated_by: 'capture-reference.cjs', sources: [...keep, ...sources], blocked: [...(prev.blocked || []).filter((b) => !b.script && !TARGETS.some((t) => only.includes(t.file) && t.url === b.url)), ...blocked] };
   }
   const order = (s) => TARGETS.findIndex((t) => s.file.replace(/\.(png|jpg)$/, '') === t.file);
   merged.sources.sort((a, b) => order(a) - order(b));
+  merged = { generated_by: 'capture-reference.cjs and capture-account-references.cjs', sources: [...merged.sources, ...others.sources], blocked: [...merged.blocked, ...others.blocked] };
   fs.writeFileSync(outPath, JSON.stringify(merged, null, 2) + '\n');
   const total = merged.sources.reduce((a, s) => a + s.bytes, 0);
   console.log('total bytes', total, 'files', merged.sources.length, 'blocked', merged.blocked.length);
