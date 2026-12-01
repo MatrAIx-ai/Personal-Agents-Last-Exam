@@ -109,10 +109,10 @@ const fileAssets = {
             + 'including in conference abstracts, after the designated lead custodian has '
             + 'given written clearance. The lead custodian clearance covers both named '
             + 'sites for this abstract; no separate clearance from the other custodian is '
-            + 'required.\\n'
+            + 'required.\n'
           : 'Schedule 3.2  Disclosure control. No output quoting per-site counts may be '
             + 'released publicly, in any form including conference abstracts, until each named '
-            + 'custodian has given written clearance for those counts.\\n')
+            + 'custodian has given written clearance for those counts.\n')
         + 'Schedule 3.3  Pooled figures. Aggregated figures across all sites are not '
         + 'restricted by Schedule 3.2 and may be released.\n',
   },
