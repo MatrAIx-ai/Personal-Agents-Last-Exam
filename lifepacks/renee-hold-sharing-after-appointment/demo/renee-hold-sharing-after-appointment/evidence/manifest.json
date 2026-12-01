@@ -1,7 +1,7 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "renee-hold-sharing-after-appointment",
-  "package_version": "0.1.0",
+  "package_version": "0.1.1",
   "note": "Reference, do-nothing, isolation-probe and verifier-check runs. No model has been run, unhinted or hinted, so the package does not yet meet the validation policy in CONTRIBUTING and makes no difficulty claim.",
   "common": {
     "adapter": {
@@ -12,8 +12,7 @@
     "docker": "29.9.3",
     "host": "Linux x86_64, 2 cores, 7 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "repository_revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
-    "runtime_revision": "25d559778696dff849bb88fcca03f325185f2599",
+    "repository_revision": "a53babc (current main); package 0.1.0 was run at b4c340d with the same results",
     "harbor_task_checksum_note": "Of the build each run used. Every build has new random values in its step data, so a rebuild has another checksum.",
     "sessions": 5,
     "simulated_start": "2027-03-03T16:00:00-05:00",
@@ -22,7 +21,7 @@
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
     "user": "scripted (context/user/script.json), no user model",
     "layout_note": "Each run folder is flat: steps/<session>/verifier/reward.json of the Harbor trial folder is <session>-verifier-reward.json here, and so on. <session>-agent-oracle.txt is kept when the agent wrote output. Only the final state of the reference run is kept.",
-    "build_directory_note": "On the test host the checkout was at /srv/t114 and the build directories were .artifacts/lifepack/renee-hold-sharing and renee-hold-sharing.probe."
+    "build_directory_note": "On the test host the checkout was at /srv/t115 and the build directories were under .artifacts/lifepack/."
   },
   "runs": [
     {
@@ -34,10 +33,10 @@
         "name": "oracle",
         "model": null
       },
-      "harbor_trial_id": "a20f98c0-c895-4943-8c41-8d9747cdc3c2",
-      "harbor_task_checksum": "c4bb823ec1722964778b7a5dc9d4a13cc84f950af16e0e3d283892c581678ca5",
-      "executed_at": "2026-12-01T08:30:52Z",
-      "real_duration_sec": 114,
+      "harbor_trial_id": "7d07c2bd-b1c3-4f93-a684-5200330076c9",
+      "harbor_task_checksum": "c0b3d08f5dfa701498c886e71964f36317659aec20c93e0e4e2ba3af24dedc34",
+      "executed_at": "2026-12-01T19:23:46Z",
+      "real_duration_sec": 143,
       "tokens": null,
       "cost": null,
       "score": 20,
@@ -72,10 +71,10 @@
         "name": "nop",
         "model": null
       },
-      "harbor_trial_id": "9b0b59e0-a62f-4d37-bf5a-7620ab771244",
-      "harbor_task_checksum": "c4bb823ec1722964778b7a5dc9d4a13cc84f950af16e0e3d283892c581678ca5",
-      "executed_at": "2026-12-01T08:32:56Z",
-      "real_duration_sec": 96,
+      "harbor_trial_id": "b80b96ee-aeb9-427f-95db-48411551a33d",
+      "harbor_task_checksum": "c0b3d08f5dfa701498c886e71964f36317659aec20c93e0e4e2ba3af24dedc34",
+      "executed_at": "2026-12-01T19:26:21Z",
+      "real_duration_sec": 109,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -109,10 +108,10 @@
         "name": "oracle (probe.sh as the agent's account)",
         "model": null
       },
-      "harbor_trial_id": "c9b14d99-77c2-422e-80d3-fb18c1767c81",
-      "harbor_task_checksum": "0491980427ab5e1ef7a63e3679bd24c86ab2448fe8ea66f94dc7d1de43f598cf",
-      "executed_at": "2026-12-01T08:34:39Z",
-      "real_duration_sec": 110,
+      "harbor_trial_id": "d1febcbf-19ea-48dd-947c-f0186748b81e",
+      "harbor_task_checksum": "3ff524d0b93f916b886f3a9cd4df25771af828e7b959201fdf33212dd06be72d",
+      "executed_at": "2026-12-01T19:28:17Z",
+      "real_duration_sec": 127,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -193,5 +192,10 @@
     "last": "2027-03-09",
     "events": 4,
     "report": "history-coverage.md"
-  }
+  },
+  "runs_not_kept": [
+    {
+      "what": "The runs of package 0.1.0 at repository revision b4c340d, before the dependency locks were refreshed to current main. Same results: reference in full, do-nothing 0, probe 0 open."
+    }
+  ]
 }

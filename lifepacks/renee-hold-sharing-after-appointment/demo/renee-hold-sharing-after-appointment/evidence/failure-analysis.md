@@ -2,7 +2,7 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, on builds of adapter `harbor-steps` 0.2.1 at repository revision `b4c340d`. [`manifest.json`](manifest.json) has each run's trial ID, time, checksum and per-item result.
+All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, on builds of adapter `harbor-steps` 0.2.1 at repository revision `a53babc`. [`manifest.json`](manifest.json) has each run's trial ID, time, checksum and per-item result.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
