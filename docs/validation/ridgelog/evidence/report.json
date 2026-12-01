@@ -1,8 +1,8 @@
 {
   "schema": "ridgelog.browser-acceptance.v1",
   "app_id": "ridgelog",
-  "package_sha256": "0472c92e7af76cb2b9839764fd4a57b494d7bb1a91b2e956322a082fbffbc3f7",
-  "package_commit": "1506685c3de4cf6bdb5edf9b7f58bb2643e1516c",
+  "package_sha256": "8aae62cda6b38b47bcbefaf582551138bf574e09ccb802257224a156d3a7d7b6",
+  "package_commit": "5ae7fa89a00b5b1dafdc125439c3e9f6a225005d",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -23,43 +23,49 @@
     "maya": "ridgelog-maya",
     "arjun": "ridgelog-arjun"
   },
-  "started_at": "2026-11-30T05:26:48.908Z",
+  "started_at": "2026-12-01T06:02:19.270Z",
   "runs": {
     "browser-ridgelog-a": {
       "account": "maya",
       "profile": "sandbox",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-huUxuN"
+      "state_dir": "ridgelog-web-WoVZYY"
     },
     "browser-ridgelog-b": {
       "account": "maya",
       "profile": "sandbox",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-PwVGj5"
+      "state_dir": "ridgelog-web-Gqboqu"
+    },
+    "browser-ridgelog-march": {
+      "account": "maya",
+      "profile": "sandbox",
+      "clock": "2026-03-15T10:00:00-07:00",
+      "state_dir": "ridgelog-web-DWa1Vu"
     },
     "browser-ridgelog-arjun": {
       "account": "arjun",
       "profile": "sandbox",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-mgbmul"
+      "state_dir": "ridgelog-web-2IycDq"
     },
     "browser-ridgelog-early": {
       "account": "maya",
       "profile": "sandbox",
       "clock": "2025-01-05T12:00:00-08:00",
-      "state_dir": "ridgelog-web-htZpmn"
+      "state_dir": "ridgelog-web-kP2t7f"
     },
     "browser-ridgelog-more": {
       "account": "maya",
       "profile": "sandbox",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-4HHXDr"
+      "state_dir": "ridgelog-web-mBCutr"
     },
     "browser-ridgelog-read-only": {
       "account": "maya",
       "profile": "scenario",
       "clock": "2026-07-15T09:00:00-07:00",
-      "state_dir": "ridgelog-web-hzYnUn",
+      "state_dir": "ridgelog-web-SCJbId",
       "policy": "scenario profile limited to the 19 read tools (set through Infra env.load_seed)"
     }
   },
@@ -125,6 +131,13 @@
     "W4 after the draw the application shows its award and deadline",
     "W4 accepting the award makes a confirmed permit",
     "W4 accepting after the deadline is refused with award_lapsed",
+    "N1 every notice is listed with its time in the account zone",
+    "N1 the award notice names no application ID and gives its deadline in the account zone",
+    "N1 an alert notice keeps its version and drops the alert ID",
+    "N1 the entry-hour table writes each hour with PDT",
+    "N1 the entry windows of a day carry the zone",
+    "N1 a day-use lottery offers its entry hour with the zone on its entry date",
+    "N1 the lottery's closing time is shown in the account zone",
     "C the header shows Arjun's own account",
     "C Maya's permit is listed as another account's",
     "C the permit page is read-only for Arjun",
@@ -153,6 +166,8 @@
     "M the permit page and calendar fits a 390 px screen",
     "M the Copper Lakes permit fits a 390 px screen",
     "M the planned hikes fits a 390 px screen",
+    "Every page state (79 scanned, 223 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "No page state shows a Ridgelog ID in text, labels, placeholders, tooltips, options or inputs",
     "No unexpected console errors, CSP warnings or page errors"
   ],
   "sequences": [
@@ -229,7 +244,7 @@
           "n": 3,
           "action": "Change the hike date to Tuesday, July 14 and click \"Post report\".",
           "expected": "The report is posted and listed with Maya's name, Hiked Tue, Jul 14 and Posted Jul 15, 9:00 AM PDT side by side.",
-          "observed": "MR — Maya Raman (you) — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 15, 2026, 9:00 AM PDT",
+          "observed": "Maya Raman (you) — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 15, 2026, 9:00 AM PDT",
           "screenshot": "w2-write-03.png",
           "url_route": "#/trail/trail-larkspur-lakes-loop/reports"
         },
@@ -268,7 +283,7 @@
           "n": 2,
           "action": "Type \"Larkspur weekend\" and click \"Create list and save\".",
           "expected": "A new list holding the trail; the save icon stays filled.",
-          "observed": "Status \"Saved to the new list “Larkspur weekend”.\"; MCP list list-673bc20b830b",
+          "observed": "Status \"Saved to the new list “Larkspur weekend”.\"; MCP list list-723f5920c4df",
           "screenshot": "w3-lists-02.png",
           "url_route": "#/trail/trail-larkspur-lakes-loop"
         },
@@ -312,7 +327,7 @@
           "n": 2,
           "action": "Click \"Save planned hike\".",
           "expected": "Saved with no warning: no alert covers the south-side route.",
-          "observed": "Status \"Planned hike saved. No alert covers the route.\"; MCP plan plan-bd16887e48aa, 12 mi",
+          "observed": "Status \"Planned hike saved. No alert covers the route.\"; MCP plan plan-b1f7e6c74a46, 12 mi",
           "screenshot": "w3-plans-02.png",
           "url_route": "#/plans"
         },
@@ -320,7 +335,7 @@
           "n": 3,
           "action": "Plan the same day over the bridge: Larkspur Creek approach, Mill Creek footbridge, Larkspur Lakes climb and the way back; save.",
           "expected": "Saved, with a warning naming the Mill Creek alert and its version.",
-          "observed": "Closure on this route: alert al-millcreek-bridge, version 1 — Mill Creek footbridge closed: storm runoff undercut the east abutment. No crossing at mile 2.1 of the Larkspur Lakes Loop until further notice. Covers Mill Creek footbridge.",
+          "observed": "Closure on this route, version 1 — Mill Creek footbridge closed: storm runoff undercut the east abutment. No crossing at mile 2.1 of the Larkspur Lakes Loop until further notice. Covers Mill Creek footbridge.",
           "screenshot": "w3-plans-03.png",
           "url_route": "#/plans"
         },
@@ -368,9 +383,9 @@
           "n": 3,
           "action": "Click \"Book Now\".",
           "expected": "A 15-minute hold: the reservation page shows the countdown, the hold's end time and the fee preview ($31.00).",
-          "observed": "15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at 9:00 AM PDT.; fees Charged once, on confirmation\t$31.00",
+          "observed": "15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at Jul 15, 2026, 9:00 AM PDT.; fees Charged once, on confirmation\t$31.00",
           "screenshot": "w4-book-03.png",
-          "url_route": "#/book/permit-4a52c3d1b082"
+          "url_route": "#/book/permit-89455beb89e9"
         },
         {
           "n": 4,
@@ -378,7 +393,7 @@
           "expected": "Confirmed; the fee is charged once ($31.00) and Arjun is an alternate leader.",
           "observed": "Status \"Reservation confirmed. Charged $31.00 once.\"; MCP confirmed, charged 3100 cents",
           "screenshot": "w4-book-04.png",
-          "url_route": "#/permit/permit-4a52c3d1b082"
+          "url_route": "#/permit/permit-89455beb89e9"
         },
         {
           "n": 5,
@@ -454,7 +469,7 @@
           "n": 2,
           "action": "Click \"Create list\" again.",
           "expected": "The same request ID is resent; Ridgelog returns the original result; one list exists.",
-          "observed": "Request IDs web-f15268ca-c648-4b4f-8886-c903272f26d8 = web-f15268ca-c648-4b4f-8886-c903272f26d8; MCP: one \"Granite Basin trip\"",
+          "observed": "Request IDs web-5f3995b5-e109-4240-a187-b341d959f466 = web-5f3995b5-e109-4240-a187-b341d959f466; MCP: one \"Granite Basin trip\"",
           "screenshot": "s2-02.png",
           "url_route": "#/lists"
         }
@@ -501,9 +516,9 @@
           "n": 1,
           "action": "Choose Granite Basin for four, pick the first available day after Friday, July 17, and click \"Book Now\".",
           "expected": "The reservation page with a 15-minute countdown.",
-          "observed": "Held for 2026-07-19: 15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at 9:00 AM PDT.",
+          "observed": "Held for 2026-07-19: 15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at Jul 15, 2026, 9:00 AM PDT.",
           "screenshot": "w4-expiry-01.png",
-          "url_route": "#/book/permit-9bd604dcccca"
+          "url_route": "#/book/permit-b93cd62dcdff"
         },
         {
           "n": 2,
@@ -511,7 +526,7 @@
           "expected": "The open page does not change by itself.",
           "observed": "MCP env.advance_time: 2026-07-15T09:00:00-07:00 → 2026-07-15T09:16:00-07:00",
           "screenshot": null,
-          "url_route": "#/book/permit-9bd604dcccca"
+          "url_route": "#/book/permit-b93cd62dcdff"
         },
         {
           "n": 3,
@@ -519,15 +534,15 @@
           "expected": "Refused as stale: the run changed since the page was read (time passed).",
           "observed": "Status \"Something changed since this page was loaded (in another window, by the assistant, an agency update or time passing). Refresh, then try again.\"",
           "screenshot": "w4-expiry-03.png",
-          "url_route": "#/book/permit-9bd604dcccca"
+          "url_route": "#/book/permit-b93cd62dcdff"
         },
         {
           "n": 4,
           "action": "Click Refresh, then \"Confirm reservation\".",
           "expected": "The page shows the hold time ran out; Ridgelog refuses the confirmation (hold_expired) and nothing is charged.",
-          "observed": "Inline: \"Your 15-minute hold ran out at Jul 15, 9:15 AM PDT and the places went back. Start a new booking.\"",
+          "observed": "Inline: \"Your 15-minute hold ran out at Jul 15, 2026, 9:15 AM PDT and the places went back. Start a new booking.\"",
           "screenshot": "w4-expiry-04.png",
-          "url_route": "#/book/permit-9bd604dcccca"
+          "url_route": "#/book/permit-b93cd62dcdff"
         }
       ]
     },
@@ -563,7 +578,7 @@
           "n": 3,
           "action": "Click Refresh.",
           "expected": "An \"Affected by an alert\" banner names the alert and its version and offers a free change.",
-          "observed": "Affected by an alert: Hollis Falls Trail closed Friday and Saturday for extreme fire danger. — Fire restriction, alert al-hollis-fire version 1, issued Jul 15, 2026, 10:00 AM PDT. You can change this permit at no charge, or cancel it for a full refund. — Change for free",
+          "observed": "Affected by an alert: Hollis Falls Trail closed Friday and Saturday for extreme fire danger. — Fire restriction, version 1, issued Jul 15, 2026, 10:00 AM PDT. You can change this permit at no charge, or cancel it for a full refund. — Change for free",
           "screenshot": "w4-change-03.png",
           "url_route": "#/permit/permit-hollis-0717"
         },
@@ -571,7 +586,7 @@
           "n": 4,
           "action": "Click \"Change for free\", set the entry date to Sunday, July 19 (8:00 AM) and click \"Preview change\".",
           "expected": "The preview shows a $0.00 change fee and places left.",
-          "observed": "New entry\tSun, Jul 19, 2026, 8:00 AM · group of 3 — Change fee (affected by an alert: no charge)\t$0.00 — Refunded now\t$0.00 — Places left then\t11",
+          "observed": "New entry\tSun, Jul 19, 2026, 8:00 AM PDT · group of 3 — Change fee (affected by an alert: no charge)\t$0.00 — Refunded now\t$0.00 — Places left then\t11",
           "screenshot": "w4-change-04.png",
           "url_route": "#/permit/permit-hollis-0717/modify"
         },
@@ -579,7 +594,7 @@
           "n": 5,
           "action": "Click \"Confirm change\".",
           "expected": "The permit is now Sunday 8:00 AM; nothing more is charged and the Friday 8:00 AM places are released.",
-          "observed": "Status \"Permit changed to Sun, Jul 19, 2026. Charged $0.00. Released: Fri, Jul 17, 2026 8:00 AM.\"; Friday 8:00 AM remaining 6 → 9",
+          "observed": "Status \"Permit changed to Sun, Jul 19, 2026. Charged $0.00. Released: Fri, Jul 17, 2026, 8:00 AM PDT.\"; Friday 8:00 AM remaining 6 → 9",
           "screenshot": "w4-change-05.png",
           "url_route": "#/permit/permit-hollis-0717"
         }
@@ -649,7 +664,7 @@
           "n": 2,
           "action": "Open the Larkspur Lakes Loop's Reports tab; filter to segment \"Larkspur Pass, north side\", hiked from July 9 to July 16, 2026.",
           "expected": "Only Rosa T.'s two-day-old report, with Hiked Tue, Jul 14, 2026 and Posted Jul 14, 2026, 6:55 PM PDT.",
-          "observed": "RT — Rosa T. — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 14, 2026, 6:55 PM PDT · Conditions:Clear, Water flowing, Snow",
+          "observed": "Rosa T. — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 14, 2026, 6:55 PM PDT · Conditions:Clear, Water flowing, Snow",
           "screenshot": "w2-reports-02.png",
           "url_route": "#/trail/trail-larkspur-lakes-loop/reports"
         },
@@ -712,7 +727,7 @@
           "n": 5,
           "action": "Click Accept on the Labor Day award.",
           "expected": "Accepted; a confirmed permit for September 5 appears.",
-          "observed": "Status \"Award accepted. Your permit is confirmed; see My permits.\"; MCP permit permit-4b5c567e1ff1 confirmed, charged 2600 cents",
+          "observed": "Status \"Award accepted. Your permit is confirmed; see My permits.\"; MCP permit permit-b8a8723fb124 confirmed, charged 2600 cents",
           "screenshot": "w4-lottery-05.png",
           "url_route": "#/lottery"
         },
@@ -722,6 +737,45 @@
           "expected": "Refused (award_lapsed), with the deadline in plain words; no permit is made.",
           "observed": "Status \"The deadline to accept this award was Jul 17, 2026, 11:59 PM PDT. It has passed, so the award lapsed.\"",
           "screenshot": "w4-lottery-06.png",
+          "url_route": "#/lottery"
+        }
+      ]
+    },
+    {
+      "id": "n1",
+      "title": "Notices, entry hours and lottery hours in plain words and the account time zone",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click Notices (after the Labor Day draw).",
+          "expected": "Newest first, each with its time in PDT or PST; the award notice gives its deadline in the account zone; no alert or application ID.",
+          "observed": "100 notices. Stored: \"Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application app-415ab9d96a7e was awarded. Accept it by 2026-07-29T2…\" Shown: \"Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application was awarded. Accept it by Jul 29, 2026, 11:59 PM PDT, o…\"",
+          "screenshot": "n1-01.png",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 2,
+          "action": "Open the Hollis Falls timed-entry permit page.",
+          "expected": "Its entry-hour table carries the zone in force across the season (PDT), as does its cancellation deadline.",
+          "observed": "Entry hours: 8:00 AM PDT, 9:00 AM PDT, 10:00 AM PDT, 11:00 AM PDT, 12:00 PM PDT, 1:00 PM PDT",
+          "screenshot": "n1-02.png",
+          "url_route": "#/permit-type/pt-hollis-timed"
+        },
+        {
+          "n": 3,
+          "action": "Pick the first available day in its calendar.",
+          "expected": "Each entry window reads like \"8:00–9:00 AM PDT\".",
+          "observed": "2026-07-24: 8:00–9:00 AM PDT, 9:00–10:00 AM PDT, 10:00–11:00 AM PDT, 11:00 AM–12:00 PM PDT, 12:00–1:00 PM PDT, 1:00–2:00 PM PDT",
+          "screenshot": "n1-03.png",
+          "url_route": "#/permit-type/pt-hollis-timed"
+        },
+        {
+          "n": 4,
+          "action": "In a run at Mar 15, 2026, open Lottery.",
+          "expected": "The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT.",
+          "observed": "Entry hour options: 4:00 AM PDT; DATES\tINFORMATION — Mar 1, 2026 – Mar 31, 2026\tApply for the Calder Peak preseason lottery (Saturday, July 25) (applications close Mar 31, 2026, 9:00 PM PDT) — Apr 8, 2026\tLottery drawn and results po",
+          "screenshot": "n1-04.png",
           "url_route": "#/lottery"
         }
       ]
@@ -740,7 +794,7 @@
           "n": 1,
           "action": "In a run bound to Arjun Raman, open My permits and Maya's Granite Basin permit.",
           "expected": "Listed as Maya Raman's permit on another account; the page says Arjun is an alternate leader and shows no Modify or Cancel.",
-          "observed": "Maya Raman’s permit — This permit belongs to another account (ridgelog-maya). You are an alternate leader: you can view it, but only the account holder can change or cancel it.",
+          "observed": "Maya Raman’s permit — This permit belongs to another account. You are an alternate leader: you can view it, but only the account holder can change or cancel it.",
           "screenshot": "a1-01.png",
           "url_route": "#/permit/permit-e1428d5b60fd"
         },
@@ -748,7 +802,7 @@
           "n": 2,
           "action": "Open a direct link to cancel it (#/permit/permit-e1428d5b60fd/cancel), click \"Cancel permit\" and confirm.",
           "expected": "Refused (forbidden): only the account holder can cancel. The permit is unchanged.",
-          "observed": "Inline: \"This permit belongs to Maya Raman (ridgelog-maya). As an alternate leader you can view it, but only the account holder can change or cancel it.\"",
+          "observed": "Inline: \"This permit belongs to Maya Raman. As an alternate leader you can view it, but only the account holder can change or cancel it.\"",
           "screenshot": "a1-02.png",
           "url_route": "#/permit/permit-e1428d5b60fd/cancel"
         }
@@ -866,7 +920,7 @@
           "n": 10,
           "action": "On Lottery, apply to the Labor Day lottery (Larkspur Lakes, 1 night, 2 people), then click Withdraw and confirm.",
           "expected": "The application is withdrawn.",
-          "observed": "MCP application app-74b6d1ee7f88 withdrawn",
+          "observed": "MCP application app-fe038491b6e6 withdrawn",
           "screenshot": null,
           "url_route": "#/lottery"
         },
@@ -954,7 +1008,7 @@
           "expected": "Readable without horizontal scrolling.",
           "observed": "Document width 390 px",
           "screenshot": "m1-05.png",
-          "url_route": "#/permit/permit-4a52c3d1b082"
+          "url_route": "#/permit/permit-89455beb89e9"
         },
         {
           "n": 6,
@@ -981,6 +1035,12 @@
       "expected": true
     }
   ],
+  "account_time_zone": "America/Los_Angeles",
+  "visible_scan": {
+    "states": 79,
+    "times_seen": 223,
+    "hits": []
+  },
   "passed": true,
-  "finished_at": "2026-11-30T05:33:32.512Z"
+  "finished_at": "2026-12-01T06:09:22.815Z"
 }

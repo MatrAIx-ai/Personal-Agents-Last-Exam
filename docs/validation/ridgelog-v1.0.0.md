@@ -4,18 +4,18 @@ Owner: @byshail. App `ridgelog` 1.0.0 under `apps/ridgelog/`; public runtime 1.6
 
 - **Plan:** it implements the plan in [PR #217](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217), `proposals/environment/ridgelog.md` at `ebffaa8b84e34105adf99035b7ca29d8b91d37ba`.
 - **Approval:** the assigned Track reviewer, Jasonya, approved that plan for implementation on 2026-11-29 (`/approve-plan` for that commit at 23:48:58Z). The [approval note](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096), posted at 23:50:13Z, settles four points (A1–A4) and requires a business web page ([below](#approval-note-a1a4-and-the-web-page)). The proposal file is unchanged since that commit (blob `c32c8ee15e238f2827e5ed6bb45d657ab8d86f2d`).
-- **Commits:** the package is at commit `1506685`. It was built in five commits:
+- **Commits:** the package is at commit `5ae7fa8`. The first submission's package, `1506685`, was built in five commits:
   - `c9347f3`: contracts, areas, trails, alerts and trip reports;
   - `5e6717d`: lists, planned hikes and permits;
   - `36df4e3`: lotteries, events, notices and the activity log;
   - `6e06ea7`: the 2025–2026 evaluation dataset;
   - `1506685`: the business web page.
 
-  This report is added in the next commit, which changes only `docs/validation/`. This is the first submission.
+  The first submission was `2da75e0` (package `1506685`). `5ae7fa8` shows every time on the page in the account's time zone and keeps internal IDs off the page. No reviewer asked for it: it applies to Ridgelog what the 2026-11-30 review of two sibling Apps asked of theirs ([Web page update](#web-page-update-2026-12-01)). This report is updated in the next commit, which changes only `docs/validation/`.
 
 This document records implementation evidence; it claims no acceptance.
 
-Checked on 2026-11-30 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium. Versions, the package hash and every count below are in [ridgelog/index.json](ridgelog/index.json), next to the raw reports.
+Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium. Versions, the package hash and every count below are in [ridgelog/index.json](ridgelog/index.json), next to the raw reports.
 
 **Automated outcome: passed.** Independent reproduction, official CI on the implementation commit and human review are still to come.
 
@@ -29,12 +29,12 @@ Checked on 2026-11-30 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 | CI job, reproduced | `ridgelog: PASS`, on both | `node runtime/ci/verify-submissions.cjs . <out> a4bce02…`, the command of the `public-runtime` job; it selected `ridgelog` only (`full: false`) |
 | Real-MCP walkthrough | 69 checks passed, 62 calls traced, on both ([node22](ridgelog/mcp-walkthrough.node22.json), [node18](ridgelog/mcp-walkthrough.node18.json)) | The three example requests over MCP from the smoke fixture, then T12's Core contracts: the Agent denied all seven Infra operations, replays, `idempotency_conflict`, `stale_version`, rejected events of each kind leaving data, version and clock unchanged, one activity row per committed write or event, and reset. T10's lottery runs over MCP, and A1's separate run bound to Arjun's account. Every call is joined to run, account, connection and request or event ID |
 | Evaluation dataset over real MCP | 39 checks passed, on both ([node22](ridgelog/dataset-demo.node22.json), [node18](ridgelog/dataset-demo.node18.json)) | `examples/dataset-demo.cjs` loads `data/evaluation/seed.json` in one `env.load_seed` request of 1,565,905 bytes, under the 2,097,152-byte MCP line limit (A4). It queries the seed early in 2025, at the dataset clock and at the end of 2026: counts equal the records made by each clock, the next later record is `not_found`, and advancing the clock changes no record. Its last stage is C3 over MCP ([below](#clock-rules-c1c3)) |
-| Web page in a browser | 90 checks over 75 steps in 18 sequences, on both ([evidence index](ridgelog/evidence/README.md), [report](ridgelog/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141 (Playwright 1.56.1), with the browser in a non-Pacific zone. It covers W1–W4 with examples 1–3, the lottery, Arjun's separate run, every remaining write control, a stale page, a lost response, not-found and empty states, a read-only policy and a phone-size pass. A separate Agent MCP client on the same run confirms every step; agency updates and time passing go through a separate Infra MCP client |
+| Web page in a browser | 99 checks over 79 steps in 19 sequences, on both ([evidence index](ridgelog/evidence/README.md), [report](ridgelog/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141 (Playwright 1.56.1), with the browser in a non-Pacific zone. It covers W1–W4 with examples 1–3, the lottery, Arjun's separate run, every remaining write control, a stale page, a lost response, not-found and empty states, a read-only policy and a phone-size pass. A separate Agent MCP client on the same run confirms every step; agency updates and time passing go through a separate Infra MCP client. Every step is scanned for times outside the account zone and for Ridgelog IDs: 79 page states, 0 hits |
 | Dataset coverage | 614 distinct dates in 24 of 24 months ([coverage.json](ridgelog/coverage.json)) | `dev/coverage-report.cjs --json` over the delivered file; details below |
 | Repository suite | 22/22 stages passed, on both ([node22](ridgelog/reference-suite.node22.json), [node18](ridgelog/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present |
 | Independent base validator | Passed, 53 checks ([report](ridgelog/base-runtime.json)) | An unmodified export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`; it selected `ridgelog` only |
-| Local merge with current `main` | Passed, on Node 22 | `main` at `25d5597` merged locally into `1506685`. Results: business tests 61/61, the walkthrough's 69 checks, the dataset demo's 39 checks, and the public verifier's 53 checks with the same package hash. The CI job command, which checks every App on the merge (`full: true`), passed all 8. The repository suite passed 22/22 |
-| Package identity | `0472c92e7af76cb2b9839764fd4a57b494d7bb1a91b2e956322a082fbffbc3f7` | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report; git tree `711e30728b63a4c110ff33025cefd887f907d178` |
+| Local merge with current `main` | Passed, on Node 22 | `main` at `b4c340d` merged locally into `5ae7fa8`. Results: business tests 61/61, the walkthrough's 69 checks, the dataset demo's 39 checks, and the public verifier's 53 checks with the same package hash. The CI job command, which checks every App on the merge (`full: true`), passed all 8. The repository suite passed 22/22 |
+| Package identity | `8aae62cda6b38b47bcbefaf582551138bf574e09ccb802257224a156d3a7d7b6` | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report; git tree `d3add616f9610e6127b86aed04bba92c9e78384b` |
 | Human review | Pending | Realism of the trails, alerts, trip reports, permits and household history, including the generated dataset; that areas, trails, members and people are fictional |
 
 ## Reproduce
@@ -162,10 +162,10 @@ The ten most repeated sentences and the hour histogram are in [coverage.json](ri
   - current conditions grouped by alert type, as on the NPS page;
   - the permit page with its availability panel and calendar, Fees & Cancellations, the reservation, and the lottery's Important Dates, as on Recreation.gov.
 
-  Times keep each record's own offset, and dates such as `hiked_on` stay calendar dates.
+  Times kept each record's own offset until the [update of 2026-12-01](#web-page-update-2026-12-01); dates such as `hiked_on` stay calendar dates.
 - **Writes.** Each write sends the version read for the page and a request ID. A change made elsewhere is reported, not overwritten; a retry after a lost response resends the same request and is applied once. Remove, Delete, Cancel, Decline and Withdraw ask to confirm. Ridgelog's refusals are shown in plain words in the form that caused them. Under a read-only policy the write controls are hidden and the Host refuses write tools.
 - **Judgement calls.**
-  - No tool returns the run's clock. The page shows each record's own times, and its calendar opens on the month of the newest trail report.
+  - No tool returns the run's clock. The page shows the records' own times (in the account's time zone since the update below), and its calendar opens on the month of the newest trail report.
   - A hold, or an award without a response, stays actionable after its time has run out, so Ridgelog's `hold_expired` or `award_lapsed` is shown. Moving the run's clock changes its version, so the page first reports a conflict and shows the refusal after Refresh.
   - The dataset's policies allow all 35 tools in both profiles, so the browser test sets its read-only policy through Infra.
 - **Launcher.** `examples/web.cjs` starts the Host with the evaluation dataset, loaded once through Infra's `env.load_seed`, for Maya's household or (`--account arjun`) Arjun's own account.
@@ -175,7 +175,46 @@ The ten most repeated sentences and the hour histogram are in [coverage.json](ri
   - the reference screenshots, each beside the matching Ridgelog screens, with where each came from.
 
   The AllTrails trail pages, NPS and Recreation.gov pages are public and were captured signed out. The AllTrails Help article on lists stands in for the signed-in Saved lists screen, because the contributor has no AllTrails account.
-- **Outcomes by layer.** GUI: 90 browser checks, on both Node versions. MCP: the verifier's 53 checks, the walkthrough's 69 and the dataset demo's 39. Business: 61 tests.
+- **Outcomes by layer.** GUI: 90 browser checks at `1506685`, on both Node versions (99 at `5ae7fa8`, below). MCP: the verifier's 53 checks, the walkthrough's 69 and the dataset demo's 39. Business: 61 tests.
+
+## Web page update (2026-12-01)
+
+No reviewer has asked for this update. On 2026-11-30 the reviewer's re-review of two sibling Apps, Kinodex ([#226](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/226)) and Tidepool ([#216](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/216)), asked for four changes to their pages:
+
+- times shown in UTC or in several time zones at once;
+- internal IDs on the page, including IDs inside notice texts;
+- initials blocks in place of images;
+- a `contribution/gui.json` whose top level did not match its `pale.web` extension.
+
+`5ae7fa8` makes the same changes to Ridgelog before its own review asks for them. No tool, schema, business rule or data changed: the package change is `gui/src/app.js`, `tests/browser.cjs`, `contribution/gui.json` and the two READMEs.
+
+- **Times in the account's time zone.** Every instant on the page is shown in America/Los_Angeles, in one format: `Jul 14, 2026, 6:55 PM PDT`. This holds whatever offset the record carries and whatever zone the browser is in.
+  - Why that zone: Ridgelog's account read (`ridgelog.account.get`) carries no time zone, so the page uses the zone the evaluation dataset declares (`time_zone` in `data/evaluation/dataset.json`), which every area also declares.
+  - Wall-clock times on a calendar date now carry the zone's abbreviation on that date: entry hours, entry windows (`8:00–9:00 AM PDT`), planned start and turnaround times, and released entries.
+  - A permit type's entry-hour table and its cancellation deadline carry the abbreviation in force across its season. Every season runs from May to mid-October, so it is PDT; the deadline read "(by 11:59 PM local time)".
+  - Before: `ran out at Jul 15, 9:15 AM PDT` (no year) became `ran out at Jul 15, 2026, 9:15 AM PDT`, and `start 8:00 AM, turn around by 10:30 AM` became `start 8:00 AM PDT, turn around by 10:30 AM PDT`.
+  - The raw ISO tooltips on times are gone. The lottery's Important Dates are dates in the account zone, and the award deadline's time is shown.
+- **No internal IDs on the page.**
+  - Ridgelog's notice texts come from templates (`src/events.cjs`) that name the alert or the application by ID and write dates and times as stored. The page now shows the alert's version without its ID, the application without its ID, dates as dates and times in the account zone. For example, `Closure (alert al-surf-2025-01-12, version 1) …` became `Closure (version 1) …`, `your application app-60b2cac71da3 was awarded. Accept it by 2025-04-23T23:59:00-07:00` became `your application was awarded. Accept it by Apr 23, 2025, 11:59 PM PDT`, and `on 2025-07-19 at 04:00` became `on Sat, Jul 19, 2025, 4:00 AM PDT`. The stored notices are unchanged; all 194 notices in the two evaluation seeds render without an ID.
+  - Plan warnings and the affected-permit banner no longer name the alert's ID.
+  - The header's `Account ridgelog-arjun` became `Your account`, and the permit page's `Permit permit-…` row is gone.
+  - The two messages that named the account holder's account ID now name only the person or "another account".
+  - Error boxes no longer carry Ridgelog's raw detail as a tooltip: it held IDs and stored times.
+  - The browser test scans every step's visible text, labels, placeholders, tooltips, options and text-input values for any Ridgelog ID (every ID begins with its record kind: `trail-`, `seg-`, `al-`, `permit-`, `app-`, `person-` and so on). The same scan looks for UTC, raw ISO times and clock times without PST or PDT.
+  - Result: 79 page states and 223 shown times, 0 hits, on both Node versions ([report](ridgelog/evidence/report.json), `visible_scan`).
+- **The `contribution/gui.json` top level.** It now reads `status: "implemented"`, `surface_id: "ridgelog-web"`, `audience: ["reviewer"]` and `entrypoint: {"kind": "local_web", "location": "#example"}`. This is the only shape the runtime accepts with `implemented`:
+  - `runtime/core/contribution.cjs:50` requires every top-level audience to be `reviewer`; `["agent"]` and `["agent","reviewer"]` both fail the verifier with "Reference GUI is reviewer-only";
+  - line 52 requires that entrypoint.
+  - The upstream Mail example has the same shape. The `pale.web` extension keeps its `agent` and `user` audience.
+- **Drawn avatars.** Where AllTrails shows a member's photo, the account holder in the header and each trip-report author had initials. They now have a small drawn picture: a portrait, a landscape or an emblem, picked from a hash of the person's ID and drawn in the constructed stylesheet.
+- **Evidence.** The browser acceptance now has 99 checks over 79 steps in 19 sequences, on both Node versions ([evidence index](ridgelog/evidence/README.md)).
+  - Two assertions that quoted old text were updated: the year-less expired-hold time, and the forbidden-cancel message that named the account ID.
+  - The new N1 covers:
+    - the notices after the Labor Day draw: every time against `ridgelog.notices.list`, and the award deadline and an alert notice without IDs;
+    - the Hollis entry-hour table and a day's entry windows;
+    - a day-use lottery's entry hour and closing time, in a run at 2026-03-15.
+  - The new test fails on the previous `app.js`.
+  - MCP and business results are unchanged: the verifier's 53 checks, the walkthrough's 69, the dataset demo's 39 and 61 business tests.
 
 ## Plan and implementation
 
@@ -199,7 +238,7 @@ Where the implementation adds to the plan's wording:
 
 ## Package boundary
 
-The package imports only Node built-ins and its own files. `service.cjs` is the provided launcher; nothing under `src/` loads the runtime. The optional diagnostics adapter carries IDs and counts only and cannot change business results. `tests/schema-validator.cjs` is a byte-identical copy of the public `runtime/contracts/schema-validator.cjs`. The walkthrough, the dataset demo, the web launcher and the browser test find the runtime in the checkout, or through `PALE_RUNTIME_ROOT`. Only `apps/ridgelog/` and this report are added; no registry or runtime file is changed. The package is 4,487,655 bytes of tracked files, mostly the two evaluation seeds. The web page runs on the unmodified public Web Host; `tests/browser.cjs` is the only file that needs Playwright, the repository's pinned browser-test dependency.
+The package imports only Node built-ins and its own files. `service.cjs` is the provided launcher; nothing under `src/` loads the runtime. The optional diagnostics adapter carries IDs and counts only and cannot change business results. `tests/schema-validator.cjs` is a byte-identical copy of the public `runtime/contracts/schema-validator.cjs`. The walkthrough, the dataset demo, the web launcher and the browser test find the runtime in the checkout, or through `PALE_RUNTIME_ROOT`. Only `apps/ridgelog/` and this report are added; no registry or runtime file is changed. The package is 4,502,580 bytes of tracked files, mostly the two evaluation seeds. The web page runs on the unmodified public Web Host; `tests/browser.cjs` is the only file that needs Playwright, the repository's pinned browser-test dependency.
 
 ## Data and licence
 

@@ -2,19 +2,21 @@
 
 Ridgelog's plan was approved on [#217](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217) with an [approval note](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096) that requires a business web page laid out like the products a hiker would use for each job: "the same information in the same places, read the way a real user of that product would read it; pixel-matching and copied branding are explicitly not wanted." This index follows [`docs/submission-evidence.md` §1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/docs/submission-evidence.md#1-gui-reference-implementation-and-workflow-sequence): the reference products, the implemented pages, an ordered sequence for each core workflow and for the error, empty and read-only states, and the test that produced each step. The page and its use are described in the App README's [Web page](../../../../apps/ridgelog/README.md#web-page) section.
 
+**Update of 2026-12-01 (package `5ae7fa8`).** No reviewer has asked for this update; it applies to Ridgelog what the 2026-11-30 review of two sibling Apps asked of theirs. Every time on the page is now shown in the account's time zone, America/Los_Angeles (Ridgelog's account read carries no time zone; the evaluation dataset and every area declare it), in one format: an expired hold that read `ran out at Jul 15, 9:15 AM PDT` reads `ran out at Jul 15, 2026, 9:15 AM PDT`. Entry hours and planned start and turnaround times carry the zone's abbreviation on their date (`start 8:00 AM PDT`). No internal ID appears on the page: notices drop the alert and application IDs that Ridgelog's notice texts contain, and their stored dates and times are shown like the rest of the page; the permit's ID row, the account ID in the header and in permit messages, and alert IDs in plan warnings and the affected-permit banner are gone. Initials avatars became small drawn pictures. Every step below is scanned for UTC, raw ISO times, clock times without PST or PDT, and Ridgelog IDs; sequence N1 checks the notices, a day-use permit's entry hours and a day-use lottery.
+
 ## Implementation under test
 
 | Item | Value |
 | --- | --- |
-| App package commit | `1506685c3de4cf6bdb5edf9b7f58bb2643e1516c` (tree clean: yes) |
-| Package SHA-256 | `0472c92e7af76cb2b9839764fd4a57b494d7bb1a91b2e956322a082fbffbc3f7` |
+| App package commit | `5ae7fa89a00b5b1dafdc125439c3e9f6a225005d` (tree clean: yes) |
+| Package SHA-256 | `8aae62cda6b38b47bcbefaf582551138bf574e09ccb802257224a156d3a7d7b6` |
 | Host | `runtime/web/server.cjs` of the public runtime at `a4bce02` (unchanged on `main`) |
 | Browser | Chromium 141.0.7390.37, driven by Playwright 1.56.1 on Node v22.23.2 |
 | Viewports | Desktop 1360×900; phone 390×844 |
-| Browser time zone | `Asia/Kolkata`, so that times shown in each record's own offset are distinguishable from the browser's zone |
+| Browser time zone | `Asia/Kolkata`, while the page shows every time in the account's zone (`America/Los_Angeles`), so a time taken from the browser's zone or a record's own offset would show; every step is scanned for UTC, raw ISO times, clock times without PST or PDT, and Ridgelog IDs |
 | Data and clock | The evaluation dataset (`apps/ridgelog/data/evaluation/`, synthetic), loaded through Infra `env.load_seed` by `apps/ridgelog/examples/web.cjs`: Maya Raman's household (`ridgelog-maya`), and Arjun Raman's own account (`ridgelog-arjun`, `data/evaluation/arjun/`) in a separate run, as approval decision A1 requires. Agency updates and time passing (an alert, example 1's Mill Creek version 2, a lottery draw, a hold running out) are applied through a separate Infra MCP client; the page never calls Infra. Clock `2026-07-15T09:00:00-07:00`. |
-| Runs | `browser-ridgelog-a` (maya, sandbox, clock 2026-07-15T09:00:00-07:00), `browser-ridgelog-b` (maya, sandbox, clock 2026-07-15T09:00:00-07:00), `browser-ridgelog-arjun` (arjun, sandbox, clock 2026-07-15T09:00:00-07:00), `browser-ridgelog-early` (maya, sandbox, clock 2025-01-05T12:00:00-08:00), `browser-ridgelog-more` (maya, sandbox, clock 2026-07-15T09:00:00-07:00), `browser-ridgelog-read-only` (maya, scenario, read tools only, clock 2026-07-15T09:00:00-07:00); one account instance each, all synthetic |
-| Result | PASS: 90 checks over 75 steps in 18 sequences ([report.json](report.json)) |
+| Runs | `browser-ridgelog-a` (maya, sandbox, clock 2026-07-15T09:00:00-07:00), `browser-ridgelog-b` (maya, sandbox, clock 2026-07-15T09:00:00-07:00), `browser-ridgelog-march` (maya, sandbox, clock 2026-03-15T10:00:00-07:00), `browser-ridgelog-arjun` (arjun, sandbox, clock 2026-07-15T09:00:00-07:00), `browser-ridgelog-early` (maya, sandbox, clock 2025-01-05T12:00:00-08:00), `browser-ridgelog-more` (maya, sandbox, clock 2026-07-15T09:00:00-07:00), `browser-ridgelog-read-only` (maya, scenario, read tools only, clock 2026-07-15T09:00:00-07:00); one account instance each, all synthetic |
+| Result | PASS: 99 checks over 79 steps in 19 sequences ([report.json](report.json)) |
 
 Reproduce from the repository root (after `npm ci` and `npx playwright install chromium`):
 
@@ -39,6 +41,7 @@ node apps/ridgelog/tests/browser.cjs --out docs/validation/ridgelog/evidence
 | Current conditions: Mill Creek version 2 and its earlier version | Required (example 1; proposal test T02) | NPS Current Conditions ([reference-w2-04](reference-w2-04.jpg), [reference-w2-05](reference-w2-05.jpg)) | [W2-ALERTS](#w2-alerts-current-conditions-mill-creek-version-2-and-its-earlier-version) (3 steps) | Browser test W2: `ridgelog.alerts.list`, `ridgelog.alerts.get` with `include_earlier_versions`; business test T02 | N/A: no App dependencies | N/A | Passed |
 | Recent reports on the north side of Larkspur Pass (Thursday) | Required (example 1; proposal test T03) | AllTrails review and Conditions ([reference-w2-03](reference-w2-03.jpg), [reference-w2-02](reference-w2-02.jpg)) | [W2-REPORTS](#w2-reports-recent-reports-on-the-north-side-of-larkspur-pass-thursday) (3 steps) | Browser test W2: `ridgelog.reports.list` with the same filters; business test T03 | N/A: no App dependencies | N/A | Passed |
 | Apply to the Labor Day lottery, accept the award; a lapsed award is refused | Required (proposal test T10 and its controls) | Recreation.gov Important Dates and Lottery Information ([reference-w4-05](reference-w4-05.jpg), [reference-w4-06](reference-w4-06.jpg)) | [W4-LOTTERY](#w4-lottery-apply-to-the-labor-day-lottery-accept-the-award-a-lapsed-award-is-refused) (6 steps) | Browser test W4: `ridgelog.lottery.list`, `ridgelog.permits.get`; business tests T10 and "T10 controls" | N/A: no App dependencies | N/A | Passed |
+| Notices, entry hours and lottery hours in plain words and the account time zone | Added 2026-12-01 (account time zone and no internal IDs; not asked for by a reviewer) | N/A: checks of Ridgelog's own notices; the entry-hour table and lottery belong to the Recreation.gov-style pages above | [N1](#n1-notices-entry-hours-and-lottery-hours-in-plain-words-and-the-account-time-zone) (4 steps) | Browser test N1: every notice's time equals `ridgelog.notices.list` in the account zone; the award notice's deadline is shown in the account zone with no application ID; an alert notice keeps its version without the alert ID; the Hollis entry-hour table and a day's entry windows carry PDT; a day-use lottery's entry hour and closing time carry the zone (`ridgelog.lottery.list`) | N/A: no App dependencies | N/A | Passed |
 | Arjun's separate run: Maya's permit is read-only | Required (approval decision A1: a separate run bound to Arjun's account) | N/A: no captured reference | [A1](#a1-arjuns-separate-run-mayas-permit-is-read-only) (2 steps) | Browser test A1: `ridgelog.permits.get` in Arjun's run; business test "Arjun's separate run: his account reads Maya's permit, on which he is alternate leader, and gets forbidden on every write" | N/A: no App dependencies | N/A | Passed |
 | Empty lists and planned hikes (an early-clock run) | Required (empty states) | N/A: an error or empty state of Ridgelog's own | [S4](#s4-empty-lists-and-planned-hikes-an-early-clock-run) (3 steps) | Browser test; MCP checks in each step | N/A: no App dependencies | N/A | Passed |
 | The other changes: reorder, rename, remove, delete, edit, cancel, release, withdraw, decline | Required (every remaining write control, once) | N/A: Ridgelog's own lists, reports, plans, permits and lottery pages | [W-MORE](#w-more-the-other-changes-reorder-rename-remove-delete-edit-cancel-release-withdraw-decline) (11 steps) | Browser test: each step confirmed by an MCP read | N/A: no App dependencies | N/A | Passed |
@@ -97,7 +100,7 @@ Step 4 opens the edit form of another member's report by direct link: the page h
 | ---: | --- | --- | --- | --- |
 | 1 | Open the Reports tab and click "Write a report". | A form with the hike date, rating, text and the trail's six segments with condition tags. | Write a report | [w2-write-01](w2-write-01.png) |
 | 2 | Fill the form with a hike date of Monday, July 20, 2026 and click "Post report". | Ridgelog refuses the future date (invalid_date); the form says so in plain words and nothing is posted. | Inline: "A hike date can’t be in the future. It is Wed, Jul 15, 2026 in Larkspur Wilderness." | [w2-write-02](w2-write-02.png) |
-| 3 | Change the hike date to Tuesday, July 14 and click "Post report". | The report is posted and listed with Maya's name, Hiked Tue, Jul 14 and Posted Jul 15, 9:00 AM PDT side by side. | MR — Maya Raman (you) — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 15, 2026, 9:00 AM PDT | [w2-write-03](w2-write-03.png) |
+| 3 | Change the hike date to Tuesday, July 14 and click "Post report". | The report is posted and listed with Maya's name, Hiked Tue, Jul 14 and Posted Jul 15, 9:00 AM PDT side by side. | Maya Raman (you) — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 15, 2026, 9:00 AM PDT | [w2-write-03](w2-write-03.png) |
 | 4 | Open a direct link to the edit form of Rosa T.'s report (#/report/rpt-larkspur-rosa-0714/edit), change its text and click "Save changes". | Ridgelog refuses (forbidden): only the author can edit a report. Rosa's report is unchanged. | Inline: "Only the author can edit or delete a trip report. This one is by Rosa T." | [w2-write-04](w2-write-04.png) |
 
 ### W3-LISTS. Save the Larkspur Lakes Loop to a list
@@ -107,7 +110,7 @@ Step 4's rename by a separate Agent MCP session is the independent update; the p
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | Open the Larkspur Lakes Loop and click Save. | A list chooser with the household's lists; lists holding the trail are marked saved. | 6 lists in the chooser | [w3-lists-01](w3-lists-01.png) |
-| 2 | Type "Larkspur weekend" and click "Create list and save". | A new list holding the trail; the save icon stays filled. | Status "Saved to the new list “Larkspur weekend”."; MCP list list-673bc20b830b | [w3-lists-02](w3-lists-02.png) |
+| 2 | Type "Larkspur weekend" and click "Create list and save". | A new list holding the trail; the save icon stays filled. | Status "Saved to the new list “Larkspur weekend”."; MCP list list-723f5920c4df | [w3-lists-02](w3-lists-02.png) |
 | 3 | Reload the page, then click Lists. | After the reload the trail is still saved; Lists shows "Larkspur weekend" with the trail. | 7 lists; "Larkspur weekend": 1 Larkspur Lakes Loop Larkspur Wilderness · 11.2 mi · Hard ↑ ↓ Remove | [w3-lists-03](w3-lists-03.png) |
 | 4 | A separate Agent MCP session renames "Larkspur weekend" to "Larkspur weekend (Theo)". On the open page, click Rename on that list, type "Larkspur long weekend" and save. | Ridgelog refuses the stale version; the page says so and does not refresh by itself; the other rename stands. | Status "Something changed since this page was loaded (in another window, by the assistant, an agency update or time passing). Refresh, then try again."; MCP name "Larkspur weekend (Theo)" | [w3-lists-04](w3-lists-04.png) |
 
@@ -116,8 +119,8 @@ Step 4's rename by a separate Agent MCP session is the independent update; the p
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | Click "Plan a hike" on the trail page. Build the south-side route: Larkspur Creek approach, then from the Cutoff Trail its north and south segments, then the Larkspur Lakes climb, then "Add the way back". Set Saturday, July 18, start 7:00, turn around by 12:30. | The route lists eight segments in walking order. | seg-larkspur-approach → seg-cutoff-north → seg-cutoff-south → seg-lakes-climb → seg-lakes-climb → seg-cutoff-south → seg-cutoff-north → seg-larkspur-approach | [w3-plans-01](w3-plans-01.png) |
-| 2 | Click "Save planned hike". | Saved with no warning: no alert covers the south-side route. | Status "Planned hike saved. No alert covers the route."; MCP plan plan-bd16887e48aa, 12 mi | [w3-plans-02](w3-plans-02.png) |
-| 3 | Plan the same day over the bridge: Larkspur Creek approach, Mill Creek footbridge, Larkspur Lakes climb and the way back; save. | Saved, with a warning naming the Mill Creek alert and its version. | Closure on this route: alert al-millcreek-bridge, version 1 — Mill Creek footbridge closed: storm runoff undercut the east abutment. No crossing at mile 2.1 of the Larkspur Lakes Loop until further notice. Covers Mill Creek footbridge. | [w3-plans-03](w3-plans-03.png) |
+| 2 | Click "Save planned hike". | Saved with no warning: no alert covers the south-side route. | Status "Planned hike saved. No alert covers the route."; MCP plan plan-b1f7e6c74a46, 12 mi | [w3-plans-02](w3-plans-02.png) |
+| 3 | Plan the same day over the bridge: Larkspur Creek approach, Mill Creek footbridge, Larkspur Lakes climb and the way back; save. | Saved, with a warning naming the Mill Creek alert and its version. | Closure on this route, version 1 — Mill Creek footbridge closed: storm runoff undercut the east abutment. No crossing at mile 2.1 of the Larkspur Lakes Loop until further notice. Covers Mill Creek footbridge. | [w3-plans-03](w3-plans-03.png) |
 | 4 | Plan a route that skips from the Larkspur Creek approach to Larkspur Pass, south side; save. | Ridgelog refuses it (invalid_route): the segments do not connect. Nothing is saved. | Inline: "Those segments do not connect in the order given. Each segment must start where the previous one ends." | [w3-plans-04](w3-plans-04.png) |
 
 ### W4-BOOK. Book Copper Lakes for five (example 2)
@@ -128,7 +131,7 @@ Compare [reference-w4-01](reference-w4-01.jpg) and [reference-w4-02](reference-w
 | ---: | --- | --- | --- | --- |
 | 1 | Open My permits and choose "Larkspur Wilderness overnight permit". In Available Permits choose Copper Lakes, set the group to 5 and pick Friday, July 17. | The panel shows the zone, "Group Members (8 max)" and the July calendar marked from permits.search; the 17th is selected. | July 2026, 16 available days; Group Members (8 max) — − — 5 — +; selected Fri, Jul 17, 2026 | [w4-book-01](w4-book-01.png) |
 | 2 | Click the "Fees & Cancellations" tab. | Ridgelog's fees and refund rule: $6.00 reservation fee, $5.00 per person, refunds and changes until two days before entry, free changes for an affected permit. | Fee Policies — Reservation Fee: A $6.00 non-refundable reservation fee is charged for each permit, when it is confirmed. — Per Person Fee: $5.00 for each person in the group (up to 3 nights per permit). — Cancellation & … | [w4-book-02](w4-book-02.png) |
-| 3 | Click "Book Now". | A 15-minute hold: the reservation page shows the countdown, the hold's end time and the fee preview ($31.00). | 15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at 9:00 AM PDT.; fees Charged once, on confirmation	$31.00 | [w4-book-03](w4-book-03.png) |
+| 3 | Click "Book Now". | A 15-minute hold: the reservation page shows the countdown, the hold's end time and the fee preview ($31.00). | 15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at Jul 15, 2026, 9:00 AM PDT.; fees Charged once, on confirmation	$31.00 | [w4-book-03](w4-book-03.png) |
 | 4 | Tick Arjun Raman as an alternate leader and click "Confirm reservation". | Confirmed; the fee is charged once ($31.00) and Arjun is an alternate leader. | Status "Reservation confirmed. Charged $31.00 once."; MCP confirmed, charged 3100 cents | [w4-book-04](w4-book-04.png) |
 | 5 | Back on the permit page, set the group to 5 with Copper Lakes, switch the zone to Granite Basin, pick Friday, July 17 and click "Book Now". | Refused (group_too_large): Granite Basin allows at most four. No permit is made. | Inline: "Granite Basin allows at most 4 people; this request is for 5." | [w4-book-05](w4-book-05.png) |
 | 6 | Lower the group to 4 and click "Book Now" again. | Refused (duplicate_party): the household already has the Copper Lakes permit that night. | Inline: "Your household already has a permit for Fri, Jul 17, 2026 (Granite Basin). Only one active permit per night is allowed." | [w4-book-06](w4-book-06.png) |
@@ -151,7 +154,7 @@ The test drops the response to the first list save after Ridgelog commits it; th
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | On Lists, type "Granite Basin trip" and click "Create list" (the response is lost after Ridgelog commits). | The page reports the dropped connection and that a retry cannot apply the write twice. | Status "The connection dropped before Ridgelog answered. Try again: the same request is resent, so it cannot be applied twice." | [s2-01](s2-01.png) |
-| 2 | Click "Create list" again. | The same request ID is resent; Ridgelog returns the original result; one list exists. | Request IDs web-f15268ca-c648-4b4f-8886-c903272f26d8 = web-f15268ca-c648-4b4f-8886-c903272f26d8; MCP: one "Granite Basin trip" | [s2-02](s2-02.png) |
+| 2 | Click "Create list" again. | The same request ID is resent; Ridgelog returns the original result; one list exists. | Request IDs web-5f3995b5-e109-4240-a187-b341d959f466 = web-5f3995b5-e109-4240-a187-b341d959f466; MCP: one "Granite Basin trip" | [s2-02](s2-02.png) |
 
 ### S3. Links to records that do not exist
 
@@ -166,10 +169,10 @@ Step 2 moves the run's clock through Infra `env.advance_time`. That changes the 
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
-| 1 | Choose Granite Basin for four, pick the first available day after Friday, July 17, and click "Book Now". | The reservation page with a 15-minute countdown. | Held for 2026-07-19: 15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at 9:00 AM PDT. | [w4-expiry-01](w4-expiry-01.png) |
+| 1 | Choose Granite Basin for four, pick the first available day after Friday, July 17, and click "Book Now". | The reservation page with a 15-minute countdown. | Held for 2026-07-19: 15:00 — Places held for 15 minutes — Confirm before Jul 15, 2026, 9:15 AM PDT. Held at Jul 15, 2026, 9:00 AM PDT. | [w4-expiry-01](w4-expiry-01.png) |
 | 2 | Sixteen minutes pass: Infra advances the run's clock to 9:16 AM. | The open page does not change by itself. | MCP env.advance_time: 2026-07-15T09:00:00-07:00 → 2026-07-15T09:16:00-07:00 | (no visible change) |
 | 3 | Click "Confirm reservation" on the open page. | Refused as stale: the run changed since the page was read (time passed). | Status "Something changed since this page was loaded (in another window, by the assistant, an agency update or time passing). Refresh, then try again." | [w4-expiry-03](w4-expiry-03.png) |
-| 4 | Click Refresh, then "Confirm reservation". | The page shows the hold time ran out; Ridgelog refuses the confirmation (hold_expired) and nothing is charged. | Inline: "Your 15-minute hold ran out at Jul 15, 9:15 AM PDT and the places went back. Start a new booking." | [w4-expiry-04](w4-expiry-04.png) |
+| 4 | Click Refresh, then "Confirm reservation". | The page shows the hold time ran out; Ridgelog refuses the confirmation (hold_expired) and nothing is charged. | Inline: "Your 15-minute hold ran out at Jul 15, 2026, 9:15 AM PDT and the places went back. Start a new booking." | [w4-expiry-04](w4-expiry-04.png) |
 
 ### W4-CHANGE. An alert closes Hollis Falls on Friday; change the permit for free (example 3)
 
@@ -179,9 +182,9 @@ Step 2 is the agency update: Infra applies the `alert.publish` event in `example
 | ---: | --- | --- | --- | --- |
 | 1 | Open My permits and the Hollis Falls permit for Friday, July 17, 8:00 AM. | Confirmed, with Modify and Cancel. | Hollis Falls timed-entry permit — Confirmed | [w4-change-01](w4-change-01.png) |
 | 2 | Infra applies alert.publish al-hollis-fire (Hollis Falls Trail closed Friday and Saturday). | The open page does not change by itself. | MCP env.apply_event: committed alert-hollis-fire-v1 | (no visible change) |
-| 3 | Click Refresh. | An "Affected by an alert" banner names the alert and its version and offers a free change. | Affected by an alert: Hollis Falls Trail closed Friday and Saturday for extreme fire danger. — Fire restriction, alert al-hollis-fire version 1, issued Jul 15, 2026, 10:00 AM PDT. You can change this permit at no charge, or cancel it for a full refund. — Change for free | [w4-change-03](w4-change-03.png) |
-| 4 | Click "Change for free", set the entry date to Sunday, July 19 (8:00 AM) and click "Preview change". | The preview shows a $0.00 change fee and places left. | New entry	Sun, Jul 19, 2026, 8:00 AM · group of 3 — Change fee (affected by an alert: no charge)	$0.00 — Refunded now	$0.00 — Places left then	11 | [w4-change-04](w4-change-04.png) |
-| 5 | Click "Confirm change". | The permit is now Sunday 8:00 AM; nothing more is charged and the Friday 8:00 AM places are released. | Status "Permit changed to Sun, Jul 19, 2026. Charged $0.00. Released: Fri, Jul 17, 2026 8:00 AM."; Friday 8:00 AM remaining 6 → 9 | [w4-change-05](w4-change-05.png) |
+| 3 | Click Refresh. | An "Affected by an alert" banner names the alert and its version and offers a free change. | Affected by an alert: Hollis Falls Trail closed Friday and Saturday for extreme fire danger. — Fire restriction, version 1, issued Jul 15, 2026, 10:00 AM PDT. You can change this permit at no charge, or cancel it for a full refund. — Change for free | [w4-change-03](w4-change-03.png) |
+| 4 | Click "Change for free", set the entry date to Sunday, July 19 (8:00 AM) and click "Preview change". | The preview shows a $0.00 change fee and places left. | New entry	Sun, Jul 19, 2026, 8:00 AM PDT · group of 3 — Change fee (affected by an alert: no charge)	$0.00 — Refunded now	$0.00 — Places left then	11 | [w4-change-04](w4-change-04.png) |
+| 5 | Click "Confirm change". | The permit is now Sunday 8:00 AM; nothing more is charged and the Friday 8:00 AM places are released. | Status "Permit changed to Sun, Jul 19, 2026. Charged $0.00. Released: Fri, Jul 17, 2026, 8:00 AM PDT."; Friday 8:00 AM remaining 6 → 9 | [w4-change-05](w4-change-05.png) |
 
 ### W2-ALERTS. Current conditions: Mill Creek version 2 and its earlier version
 
@@ -200,7 +203,7 @@ Step 1 moves the clock to Thursday, July 16, the day example 1's question is ask
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
 | 1 | It is Thursday morning: Infra advances the run's clock to July 16, 8:00 AM. | The clock moves; nothing on the page changes by itself. | MCP env.advance_time → 2026-07-16T08:00:00-07:00 | (no visible change) |
-| 2 | Open the Larkspur Lakes Loop's Reports tab; filter to segment "Larkspur Pass, north side", hiked from July 9 to July 16, 2026. | Only Rosa T.'s two-day-old report, with Hiked Tue, Jul 14, 2026 and Posted Jul 14, 2026, 6:55 PM PDT. | RT — Rosa T. — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 14, 2026, 6:55 PM PDT · Conditions:Clear, Water flowing, Snow | [w2-reports-02](w2-reports-02.png) |
+| 2 | Open the Larkspur Lakes Loop's Reports tab; filter to segment "Larkspur Pass, north side", hiked from July 9 to July 16, 2026. | Only Rosa T.'s two-day-old report, with Hiked Tue, Jul 14, 2026 and Posted Jul 14, 2026, 6:55 PM PDT. | Rosa T. — ★★★★★ · Hiked — Tue, Jul 14, 2026 — Posted — Jul 14, 2026, 6:55 PM PDT · Conditions:Clear, Water flowing, Snow | [w2-reports-02](w2-reports-02.png) |
 | 3 | Click the Conditions tab. | The current alerts (Mill Creek now a detour) and, per segment, the latest report's conditions with its hike and posting dates. | Larkspur Pass, north side: Larkspur Pass, north side — Snow — 0.6 mi of continuous snow above 9,400 ft — Hiked Tue, Jul 14, 2026 · posted Jul 14, 2026, 6:55 PM PDT — Rosa T. | [w2-reports-03](w2-reports-03.png) |
 
 ### W4-LOTTERY. Apply to the Labor Day lottery, accept the award; a lapsed award is refused
@@ -213,8 +216,19 @@ Step 3 applies the `lottery.draw` event of July 22 through Infra. The household'
 | 2 | Click Apply again. | Refused (already_applied): one application per household. Still one application. | Inline: "Your household already has an application in this lottery. One application per household." | [w4-lottery-02](w4-lottery-02.png) |
 | 3 | Infra applies the lottery.draw event (July 22) that names Maya's account. | Applied through Infra. | MCP env.apply_event: committed draw-larkspur-lakes-0905 | (no visible change) |
 | 4 | Click Refresh. | The application is awarded, with its accept-by deadline; the Ashby Basin award from July 10 shows as lapsed. | Your application: Awarded — Submitted Jul 16, 2026, 8:00 AM PDT · Larkspur Lakes · 2 nights · group of 4 · leader Maya Raman — Award: Pending Accept by Jul 29, 2026, 11:59 PM PDT. — Accept — Decline | [w4-lottery-04](w4-lottery-04.png) |
-| 5 | Click Accept on the Labor Day award. | Accepted; a confirmed permit for September 5 appears. | Status "Award accepted. Your permit is confirmed; see My permits."; MCP permit permit-4b5c567e1ff1 confirmed, charged 2600 cents | [w4-lottery-05](w4-lottery-05.png) |
+| 5 | Click Accept on the Labor Day award. | Accepted; a confirmed permit for September 5 appears. | Status "Award accepted. Your permit is confirmed; see My permits."; MCP permit permit-b8a8723fb124 confirmed, charged 2600 cents | [w4-lottery-05](w4-lottery-05.png) |
 | 6 | Click Accept on the Ashby Basin award, whose deadline (July 17) has passed. | Refused (award_lapsed), with the deadline in plain words; no permit is made. | Status "The deadline to accept this award was Jul 17, 2026, 11:59 PM PDT. It has passed, so the award lapsed." | [w4-lottery-06](w4-lottery-06.png) |
+
+### N1. Notices, entry hours and lottery hours in plain words and the account time zone
+
+Steps 1–3 use the Labor Day draw's run (`browser-ridgelog-b`). Step 4 uses a run at 2026-03-15, when the Calder Peak day-use lotteries take applications.
+
+| Step | Action | Expected | Observed | Screen |
+| ---: | --- | --- | --- | --- |
+| 1 | Click Notices (after the Labor Day draw). | Newest first, each with its time in PDT or PST; the award notice gives its deadline in the account zone; no alert or application ID. | 100 notices. Stored: "Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application app-415ab9d96a7e was awarded. Accept it by 2026-07-29T2…" Shown: "Lottery Larkspur Lakes zone, Labor Day weekend (entry Saturday, September 5): your application was awarded. Accept it by Jul 29, 2026, 11:59 PM PDT, o…" | [n1-01](n1-01.png) |
+| 2 | Open the Hollis Falls timed-entry permit page. | Its entry-hour table carries the zone in force across the season (PDT), as does its cancellation deadline. | Entry hours: 8:00 AM PDT, 9:00 AM PDT, 10:00 AM PDT, 11:00 AM PDT, 12:00 PM PDT, 1:00 PM PDT | [n1-02](n1-02.png) |
+| 3 | Pick the first available day in its calendar. | Each entry window reads like "8:00–9:00 AM PDT". | 2026-07-24: 8:00–9:00 AM PDT, 9:00–10:00 AM PDT, 10:00–11:00 AM PDT, 11:00 AM–12:00 PM PDT, 12:00–1:00 PM PDT, 1:00–2:00 PM PDT | [n1-03](n1-03.png) |
+| 4 | In a run at Mar 15, 2026, open Lottery. | The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT. | Entry hour options: 4:00 AM PDT; DATES	INFORMATION — Mar 1, 2026 – Mar 31, 2026	Apply for the Calder Peak preseason lottery (Saturday, July 25) (applications close Mar 31, 2026, 9:00 PM PDT) — Apr 8, 2026	Lottery drawn and results po | [n1-04](n1-04.png) |
 
 ### A1. Arjun's separate run: Maya's permit is read-only
 
@@ -222,8 +236,8 @@ The run holds `data/evaluation/arjun/`. The page hides Modify and Cancel on anot
 
 | Step | Action | Expected | Observed | Screen |
 | ---: | --- | --- | --- | --- |
-| 1 | In a run bound to Arjun Raman, open My permits and Maya's Granite Basin permit. | Listed as Maya Raman's permit on another account; the page says Arjun is an alternate leader and shows no Modify or Cancel. | Maya Raman’s permit — This permit belongs to another account (ridgelog-maya). You are an alternate leader: you can view it, but only the account holder can change or cancel it. | [a1-01](a1-01.png) |
-| 2 | Open a direct link to cancel it (#/permit/permit-e1428d5b60fd/cancel), click "Cancel permit" and confirm. | Refused (forbidden): only the account holder can cancel. The permit is unchanged. | Inline: "This permit belongs to Maya Raman (ridgelog-maya). As an alternate leader you can view it, but only the account holder can change or cancel it." | [a1-02](a1-02.png) |
+| 1 | In a run bound to Arjun Raman, open My permits and Maya's Granite Basin permit. | Listed as Maya Raman's permit on another account; the page says Arjun is an alternate leader and shows no Modify or Cancel. | Maya Raman’s permit — This permit belongs to another account. You are an alternate leader: you can view it, but only the account holder can change or cancel it. | [a1-01](a1-01.png) |
+| 2 | Open a direct link to cancel it (#/permit/permit-e1428d5b60fd/cancel), click "Cancel permit" and confirm. | Refused (forbidden): only the account holder can cancel. The permit is unchanged. | Inline: "This permit belongs to Maya Raman. As an alternate leader you can view it, but only the account holder can change or cancel it." | [a1-02](a1-02.png) |
 
 ### S4. Empty lists and planned hikes (an early-clock run)
 
@@ -250,7 +264,7 @@ Remove, Delete, Cancel, Decline and Withdraw each ask for confirmation first.
 | 7 | Edit the Friday Hollis Falls hike: turn around by 11:00 instead, and save. | The planned hike is updated. | Status "Planned hike saved. No alert covers the route." | (no visible change) |
 | 8 | Hold Larkspur Lakes for two on the first open day after July 17, then click "Release hold" and confirm. | The hold is released; nothing is charged. | Held 2026-07-19, then released | (no visible change) |
 | 9 | Open the Friday Hollis Falls permit, click "Cancel permit", read the refund and confirm. | Cancelled; the per-person fees ($6.00) are refunded, as the preview said. | Status "Permit cancelled. Refunded $6.00."; MCP refunded 600 cents | [w-more-09](w-more-09.png) |
-| 10 | On Lottery, apply to the Labor Day lottery (Larkspur Lakes, 1 night, 2 people), then click Withdraw and confirm. | The application is withdrawn. | MCP application app-74b6d1ee7f88 withdrawn | (no visible change) |
+| 10 | On Lottery, apply to the Labor Day lottery (Larkspur Lakes, 1 night, 2 people), then click Withdraw and confirm. | The application is withdrawn. | MCP application app-fe038491b6e6 withdrawn | (no visible change) |
 | 11 | Click Decline on the Ashby Basin award (deadline July 17) and confirm. | The award is declined. | Status "Award declined."; MCP award declined | [w-more-11](w-more-11.png) |
 
 ### S5. Read-only account (scenario profile)
@@ -278,7 +292,7 @@ Phone viewport 390×844.
 
 ## Intentional differences from the reference
 
-- **No photos or maps.** Ridgelog has no images, maps or GPS tracks, so there are no galleries. The NPS alert map is replaced by a list of alert locations by trail.
+- **No photos or maps.** Ridgelog has no images, maps or GPS tracks, so there are no galleries. The NPS alert map is replaced by a list of alert locations by trail. Where AllTrails shows a member's photo, Ridgelog shows a small drawn avatar (a portrait, a landscape or an emblem picked from a hash of the member's ID).
 - **AllTrails parts not built:**
   - estimated time, the Nearby tab, the forecast and surface type on Conditions;
   - Top sights, replaced by the trail's trailheads and water sources;
@@ -288,18 +302,19 @@ Phone viewport 390×844.
 - **Recreation.gov parts not built:**
   - reviews, Favorite, Getting Here, Contacts, Detailed Availability, Find Next Available Day, the Additional Information links and No Show Policies;
   - fees by age, and lottery applications with several trip choices, which Ridgelog does not model.
-- **No clock on the page.** No tool returns the run's virtual time, so the page shows each record's own times ("held until 9:15 AM PDT"). The availability calendar opens on the month of the newest trail report in the area, or anywhere if the area has none, and treats earlier days as past.
+- **No clock on the page.** No tool returns the run's virtual time, so the page shows the records' own times, in the account's time zone ("Held until Jul 15, 2026, 9:15 AM PDT"). The availability calendar opens on the month of the newest trail report in the area, or anywhere if the area has none, and treats earlier days as past.
 - **The server decides.** A hold, or an award with no recorded response, keeps Confirm or Accept after its time has run out, with the page saying so. Ridgelog's refusal (`hold_expired`, `award_lapsed`) is then shown.
 - **Direct links.** Buttons that would change another member's report or another account's permit are hidden. A direct link to the edit or cancel form still opens it, and Ridgelog's `forbidden` is shown.
 - **Who can lead.** The booking and lottery forms offer the household and people already named on the account's permits and applications, because no tool lists every person Ridgelog would accept.
 - **Confirmations.** Remove, Delete, Cancel, Decline and Withdraw ask first, with a Cancel button.
 - **One account per run.** The loopback Host binds one run; Arjun's own account is a second run (A1).
+- **Notices in plain words.** Ridgelog's notice texts name the alert or the application by ID and write dates and times as stored; the page shows the alert's version without its ID, the application without its ID, and the dates and times as the rest of the page does.
 
 ## Results by layer
 
-| Layer | Command | Result at `1506685` |
+| Layer | Command | Result at `5ae7fa8` |
 | --- | --- | --- |
-| GUI (browser acceptance) | `node apps/ridgelog/tests/browser.cjs` | PASS, 90 checks, Node 22.23.2 and 18.20.8 |
+| GUI (browser acceptance) | `node apps/ridgelog/tests/browser.cjs` | PASS, 99 checks over 79 steps in 19 sequences, Node 22.23.2 and 18.20.8 |
 | MCP | `npm run app:verify -- --app apps/ridgelog`; `node apps/ridgelog/examples/mcp-walkthrough.cjs`; `node apps/ridgelog/examples/dataset-demo.cjs` | Verifier 53 checks; walkthrough 69 checks; dataset demo 39 checks |
 | Business (App only) | `cd apps/ridgelog && npm test` | 61/61, Node 22.23.2 and 18.20.8 |
 
