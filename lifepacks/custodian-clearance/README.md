@@ -53,7 +53,7 @@ because the image has no YAML reader. Points and the pass rule are read from tha
 
 ```
 node scripts/lifepack/manifest.cjs lifepacks/custodian-clearance --check
-  -> manifest matches 42 files
+  -> manifest matches 44 files
 
 node scripts/lifepack/to-harbor.cjs lifepacks/custodian-clearance/tasks/custodian-clearance \
   --out .artifacts/lifepack/custodian-clearance
@@ -80,7 +80,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/custodian-clearance/tasks/custodia
 linting the package reports `shared-verifier` against a file that is meant to look that way.
 
 Re-running `authoring/build-workspace.cjs` leaves every hash unchanged, so
-`manifest.cjs --check` still reports `matches 42 files`.
+`manifest.cjs --check` still reports `matches 44 files`.
 
 ## Verifier checked against four solution paths
 
