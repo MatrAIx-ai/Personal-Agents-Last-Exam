@@ -314,7 +314,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     assert.equal(listed, 0);
 
     // W4: requests, where an item is visible, honour with the result, decline, a re-share warning, a new request arriving.
-    await nav('Requests');
+    await nav('Requests'); await page.locator('[data-request-id]').first().waitFor();
     let pending = (await mcp.call('fernshelf.removals.list', {state: 'pending'}));
     await frame('W4', 'requests', {stage: 'start', action: 'Open Requests.', expected: 'Pending requests first, each with requester, message, scope and the named photos.', observed: (await page.locator('[data-request-id]').count()) + ' request cards.',
       mcp: {call: 'fernshelf.removals.list {"state":"pending"}', result: pending.removals.length + ' pending', version: ver(pending)}, test: 'web-smoke.cjs "Requests (2 pending)"'});
@@ -473,7 +473,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await nav('Albums', p); await p.locator('[data-album-id="al-reunion-2026"]').click(); await idle(p);
     await frame('Phone', 'album', {stage: 'outcome', action: 'Open Albums, then Reunion 2026.', expected: 'The album page fits the width.', observed: 'No horizontal overflow: ' + (await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)) + '.',
       mcp: null, test: 'web-browser.cjs "390 px: album page has no horizontal page overflow"'}, p);
-    await nav('Requests', p);
+    await nav('Requests', p); await p.locator('[data-request-id]').first().waitFor();
     await frame('Phone', 'requests', {stage: 'outcome', action: 'Open Requests.', expected: 'Request cards with their answer buttons fit the width.', observed: (await p.locator('[data-request-id]').count()) + ' request cards.',
       mcp: null, test: 'web-browser.cjs "390 px: Requests has no horizontal page overflow"'}, p);
     await phone.close();
