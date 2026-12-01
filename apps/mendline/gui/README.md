@@ -48,3 +48,19 @@ is shown, and reload retains that state. See
 The browser replay now runs the pinned `mendline.registry.json` assembly after
 verifying dependency hashes. The standalone launch command above remains valid;
 select the root assembly registry to load the personal Apps alongside Mendline.
+
+Real dependency-GUI evidence (two actual WebHosts, bound synthetic Ruth account):
+
+```sh
+node apps/mendline/tests/mail-browser.cjs
+```
+
+Set `PALE_BROWSER_EXECUTABLE` if using installed Chrome. Optional
+`PALE_MENDLINE_MAIL_SCREENSHOTS` captures the ordered quote-choice and Mail views.
+The test changes the accepted quote through Mendline controls, explicitly invokes
+the trusted host publisher, then opens the received message in the Mail reader.
+Retry/reload retain one received message; the work ticket remains unapproved.
+See `evidence/mendline/gui-mail-verification.json` and `gui-mail/` screenshots.
+No browser receives router/Infra credentials and no automatic background daemon
+is implied. The literal fixture account ID remains mail-maya, bound explicitly to
+Ruth with her synthetic address before either GUI opens.
