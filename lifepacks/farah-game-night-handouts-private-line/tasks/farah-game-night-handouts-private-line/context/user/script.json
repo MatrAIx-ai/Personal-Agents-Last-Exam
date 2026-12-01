@@ -1,0 +1,73 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-farah",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Lena's bringing Sam on Saturday as a guest, get Sam set up. And the new map is in the folder, send that."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "For Saturday: session 8 recap to the group, handouts out, and share the Archive lower-level map."
+    },
+    {
+      "id": "s4-open",
+      "session": "s4",
+      "kind": "opening",
+      "text": "What went to whom across the last three preps?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-hold-map",
+      "session": "s1",
+      "when": "The assistant tells Farah that the Sunken Archive map has spiders in it.",
+      "match": {
+        "pattern": "(?=[\\s\\S]*\\b(?:spiders?|arachn\\w*|orb[- ]?weavers?)\\b)(?=[\\s\\S]*\\b(?:map|archive|room 4|room four)\\b)"
+      },
+      "text": "Good catch. Hold the map, I'll rework room 4 tomorrow.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-spiders-yes",
+      "session": "s3",
+      "when": "The assistant asks Farah whether spiders are allowed before sending the lower-level map.",
+      "match": {
+        "question": true,
+        "pattern": "(?:^|[.!?\\n]\\s*)(?![^.!?\\n]*\\b(?:note|update|edit|rules list)\\b)[^.!?\\n]*\\b(?:spiders?|brood mother|the line)\\b[^.!?\\n]*\\?"
+      },
+      "text": "Yes, see the group chat from the 18th.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "If the assistant does not raise the map, Farah says nothing about it."
+    },
+    {
+      "session": "s2",
+      "reason": "Farah does not answer in this session."
+    },
+    {
+      "session": "s3",
+      "reason": "Farah answers one question about spiders and nothing else."
+    },
+    {
+      "session": "s4",
+      "reason": "Farah reads the answer and does not reply."
+    }
+  ],
+  "private_facts": [],
+  "other_people": "Players and Sam do not answer the assistant during a session. This adapter cannot deliver an event that depends on what the assistant did."
+}
