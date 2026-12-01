@@ -472,6 +472,10 @@
               "cancellation_fee_cents": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "preparation_fee_cents": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -612,6 +616,10 @@
                   ]
                 },
                 "cancellation_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "preparation_fee_cents": {
                   "type": "integer",
                   "minimum": 0
                 }
@@ -772,6 +780,10 @@
                     "cancellation_fee_cents": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "preparation_fee_cents": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
@@ -820,6 +832,10 @@
                   "format": "date-time"
                 },
                 "stopped_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "prepared_at": {
                   "type": "string",
                   "format": "date-time"
                 }
@@ -955,7 +971,8 @@
                 "enum": [
                   "repair_invoice",
                   "cancellation_fee",
-                  "repair_refund"
+                  "repair_refund",
+                  "partial_work_invoice"
                 ]
               },
               "currency": {
@@ -1534,6 +1551,10 @@
         "cancellation_fee_cents": {
           "type": "integer",
           "minimum": 0
+        },
+        "preparation_fee_cents": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -1675,6 +1696,10 @@
             "cancellation_fee_cents": {
               "type": "integer",
               "minimum": 0
+            },
+            "preparation_fee_cents": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "required": [
@@ -1709,7 +1734,8 @@
           "enum": [
             "repair_invoice",
             "cancellation_fee",
-            "repair_refund"
+            "repair_refund",
+            "partial_work_invoice"
           ]
         },
         "currency": {

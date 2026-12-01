@@ -18,6 +18,27 @@ function intake(f){return f.call('intake.create',{item_id:'Q12',brief:'Keep the 
 function assessed(f){const id=intake(f);f.event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});return id;}
 function accepted(f){const id=assessed(f);const quote=f.call('quotes.list',{job_id:id}).quotes[0];f.call('quote.accept',{job_id:id,quote_id:quote.id,disposition:'return'});return id;}
 function rejectUnchanged(f,fn,code){const before=f.data;assert.throws(fn,{code});assert.deepEqual(f.data,before);}
+test('cancelled preparation earns only its disclosed amount plus cancellation fee and retains originals',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');
+  const parts=f.data.items[0].parts;f.event('production.prepare');const prepared=f.data;f.event('production.prepare');assert.deepEqual(f.data,prepared);
+  assert.deepEqual(f.data.items[0].parts,parts);assert.equal((f.data.jobs[0].obligations||[]).length,0);
+  f.call('ticket.cancel',{job_id:id,ticket_revision:1});const j=f.data.jobs[0];
+  assert.deepEqual(j.obligations.map(o=>[o.kind,o.amount_cents]),[['cancellation_fee',1500],['partial_work_invoice',1000]]);
+  assert.equal(j.production.completed_at,null);assert.deepEqual(f.data.items[0].parts,parts);
+  f.event('charge.settle',{obligation_kind:'partial_work_invoice'});const settled=f.data;f.event('charge.settle',{obligation_kind:'partial_work_invoice'});assert.deepEqual(f.data,settled);
+});
+test('preparation requires actual active work and cannot run during a hold',()=>{
+  const f=fixture(),id=accepted(f);rejectUnchanged(f,()=>f.event('production.prepare'),'invalid_state');
+  f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');f.call('ticket.hold',{job_id:id,ticket_revision:1});
+  rejectUnchanged(f,()=>f.event('production.prepare'),'invalid_state');
+  f.call('ticket.approve',{job_id:id,ticket_revision:2});f.event('production.prepare');assert.ok(f.data.jobs[0].production.prepared_at);
+});
+test('completed repair includes preparation once and unperformed preparation is not charged on cancellation',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');f.event('production.prepare');f.event('production.complete');
+  assert.deepEqual(f.data.jobs[0].obligations.map(o=>[o.kind,o.amount_cents]),[['repair_invoice',8500]]);
+  const g=fixture(),other=accepted(g);g.call('ticket.approve',{job_id:other,ticket_revision:1});g.event('production.start');g.call('ticket.cancel',{job_id:other,ticket_revision:1});
+  assert.deepEqual(g.data.jobs[0].obligations.map(o=>o.kind),['cancellation_fee']);
+});
 test('inbound carrier pickup preserves ownership and blocks production until workshop receipt',()=>{
   const f=fixture(),d=f.data;d.items[0].custody='household';f.replace(d);
   const id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});

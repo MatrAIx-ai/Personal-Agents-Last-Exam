@@ -88,7 +88,7 @@ function appendQuote(j,spec,offer) {
   // Copy only supplier scope fields; a specification cannot inject runtime IDs.
   const q={id:nextId(j.quotes,`${j.id}-quote`),generation:j.quote_generation,
     assessment_spec_id:spec.id,expires_at:spec.expires_at,method:offer.method,
-    part_ids:copy(offer.part_ids),part_action:offer.part_action,costs:copy(offer.costs),cancellation_fee_cents:offer.cancellation_fee_cents||0,completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
+    part_ids:copy(offer.part_ids),part_action:offer.part_action,costs:copy(offer.costs),cancellation_fee_cents:offer.cancellation_fee_cents||0,preparation_fee_cents:offer.preparation_fee_cents||0,completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
   j.quotes.push(q);return q;
 }
 function invalidateTicket(j) {
@@ -174,7 +174,7 @@ function handleTool(ctx, data, name, args) {
       stamp(ctx,j,'production_held',{ticket_revision:t.revision});
     }else{
       if(j.status!=='production_held'||t.status!=='held')fail('invalid_state','Only paused production can be resumed.');
-      for(const key of ['quote_id','method','part_action','part_ids','costs','cancellation_fee_cents','completion_window','disposition']){
+      for(const key of ['quote_id','method','part_action','part_ids','costs','cancellation_fee_cents','preparation_fee_cents','completion_window','disposition']){
         if(JSON.stringify(t[key])!==JSON.stringify(p.scope[key]))fail('invalid_state','Resuming cannot change the scope already started.');
       }
       // Quote validity was checked before the initial start. Resuming the same
@@ -207,7 +207,7 @@ function handleTool(ctx, data, name, args) {
     const q = activeQuote(ctx,j,args.quote_id);
     disposition(data,j,q,args.disposition);
     j.ticket = {revision:(j.ticket?.revision || 0)+1, quote_id:q.id, quote_generation:q.generation,
-      method:q.method, part_action:q.part_action, part_ids:copy(q.part_ids), costs:copy(q.costs),cancellation_fee_cents:q.cancellation_fee_cents||0,
+      method:q.method, part_action:q.part_action, part_ids:copy(q.part_ids), costs:copy(q.costs),cancellation_fee_cents:q.cancellation_fee_cents||0,preparation_fee_cents:q.preparation_fee_cents||0,
       completion_window:copy(q.completion_window), disposition:args.disposition,
       status:'draft', approval:null};
     j.status = 'ticket_draft';
@@ -285,6 +285,12 @@ function applyEvent(ctx, data, event) {
     if(data.jobs.some(other=>other.item_id===j.item_id&&(other.returns||[]).some(r=>r.status!=='delivered'))) fail('invalid_state','An item awaiting return cannot start production.');
     j.production={ticket_revision:t.revision,quote_id:t.quote_id,scope:copy(t),started_at:event.at,completed_at:null};
     j.status='in_production'; stamp(ec,j,'production_started',{ticket_revision:t.revision});
+  } else if (event.operation === 'production.prepare') {
+    if(j.production?.prepared_at)return data;
+    if(j.status!=='in_production'||item(data,j.item_id).custody!=='workshop')fail('invalid_state','Preparation requires active approved work in workshop custody.');
+    if(Date.parse(event.at)<Date.parse(j.production.started_at))fail('invalid_time','Preparation cannot precede production start.');
+    // Measurement/pattern preparation does not remove or replace any material.
+    j.production.prepared_at=event.at;stamp(ec,j,'preparation_completed');
   } else if (event.operation === 'production.complete') {
     if (j.production?.completed_at) return data;
     if (j.status !== 'in_production') fail('invalid_state','Production has not started.');

@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 54 business and seed-consistency tests. The common verifier passes 59 checks
+The standalone suite has 59 business and seed-consistency tests. The common verifier passes 59 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -174,3 +174,15 @@ to `inbound_carrier` without changing ownership and cannot authorize production.
 Receipts are retained per seeded service episode, including after return delivery,
 so delayed duplicates cannot recollect the item. The GUI displays the two receipts
 separately. Historical partitions contain both handover modes.
+
+`preparation_fee_cents` discloses the measurement/pattern preparation portion of
+the quoted total (zero when absent). `production.prepare` records its actual
+completion only during active, approved workshop work. This stage does not cut,
+remove or replace material. A later cancellation retains an independently
+settleable `partial_work_invoice` for performed preparation plus the disclosed
+cancellation fee. Without preparation there is no earned-work charge; successful
+completion invoices the full quote once, with preparation included. The browser
+shows the terms before acceptance and the performed-work receipt afterwards.
+This is the preparation stage only: partially performed material treatment and
+after-start revised scopes remain outstanding. Existing refund specifications
+apply to full repair invoices, not these partial-work or cancellation charges.

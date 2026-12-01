@@ -29,10 +29,17 @@ function cancellation(job,at){
   job.obligations.push({id:`${job.id}-cancellation-fee`,kind:'cancellation_fee',currency:'USD',amount_cents:amount,
     lines:[{label:'Disclosed after-start cancellation fee',amount_cents:amount}],quote_id:p.quote_id,ticket_revision:p.ticket_revision,
     created_at:at,status:'due',settled_at:null});
+  if(p.prepared_at&&(p.scope.preparation_fee_cents||0)>0){
+    const earned=p.scope.preparation_fee_cents;
+    if(!Number.isSafeInteger(earned)||earned<0||earned>p.scope.costs.reduce((sum,c)=>sum+c.amount_cents,0))fail('invalid_state','Preparation amount must be within approved repair total.');
+    job.obligations.push({id:`${job.id}-partial-work-invoice`,kind:'partial_work_invoice',currency:'USD',amount_cents:earned,
+      lines:[{label:'Completed measurement and pattern preparation',amount_cents:earned}],quote_id:p.quote_id,ticket_revision:p.ticket_revision,
+      created_at:at,status:'due',settled_at:null});
+  }
 }
 function settle(data,event){
   const resolved=resolve(data,event.payload),o=resolved.obligation;
-  if(event.operation==='refund.settle'?o.kind!=='repair_refund':!['repair_invoice','cancellation_fee'].includes(o.kind))fail('invalid_state','Settlement operation does not match the obligation kind.');
+  if(event.operation==='refund.settle'?o.kind!=='repair_refund':!['repair_invoice','cancellation_fee','partial_work_invoice'].includes(o.kind))fail('invalid_state','Settlement operation does not match the obligation kind.');
   if(event.payload.amount_cents!==undefined&&event.payload.amount_cents!==o.amount_cents)fail('version_conflict','Amount assertion differs from the recorded invoice.');
   if(o.status==='settled')return {...resolved,changed:false};
   if(o.status!=='due'||Date.parse(event.at)<Date.parse(o.created_at))fail('invalid_state','Invoice cannot be settled at this time.');

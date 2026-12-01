@@ -15,6 +15,8 @@ function completed(){
   event('carrier.collect');event('carrier.deliver');validateSeed(ctx,d);return d;
 }
 const corruptions={
+  'quote preparation fee differs from disclosed specification':d=>{d.jobs[0].quotes[1].preparation_fee_cents=999;},
+  'preparation receipt is later than completed production':d=>{d.jobs[0].production.prepared_at='2027-01-01T00:00:00Z';},
   'inbound carrier custody without pickup':d=>{d.items[0].custody='inbound_carrier';},
   'duplicate inbound receipt for one episode':d=>{d.items[0].inbound_receipts.push(structuredClone(d.items[0].inbound_receipts[0]));},
   'quote price differs from supplier catalog':d=>{d.jobs[0].quotes[1].costs[0].amount_cents=1;},

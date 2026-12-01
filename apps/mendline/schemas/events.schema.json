@@ -348,7 +348,8 @@
               "type": "string",
               "enum": [
                 "repair_invoice",
-                "cancellation_fee"
+                "cancellation_fee",
+                "partial_work_invoice"
               ]
             },
             "job_id": {
@@ -889,6 +890,55 @@
             "service_episode": {
               "type": "string",
               "minLength": 1
+            }
+          },
+          "required": [
+            "item_id",
+            "service_episode"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "production.prepare"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "service_episode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "job_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "quote_version": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "required": [
