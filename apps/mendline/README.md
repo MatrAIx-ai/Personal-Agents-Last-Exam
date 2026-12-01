@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 47 business and seed-consistency tests. The common verifier passes 58 checks
+The standalone suite has 49 business and seed-consistency tests. The common verifier passes 59 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -78,6 +78,11 @@ both count against the paid amount. Authorization/settlement retries do not repe
 effects, and changed amounts or specifications reject. Cancellation fees are not
 waived by this refund contract. The browser distinguishes authorized-but-pending
 refunds from settled ones. This is a bounded internal payment simulation.
+
+`job.close` requires completed or cancelled work, delivered returns, settled charges
+and refunds, closed material claims, and no missing or undelivered originals owed
+by that repair. It retains the full service history. The GUI exposes the same action;
+historical completed jobs are closed through this operation rather than a seed-only marker.
 
 Material claims support opening, reading, closing and reopening the same case.
 Only one open case per job is allowed. Prewritten resolution events select the

@@ -18,10 +18,13 @@ async function run(){
    const months=new Set(jobs.jobs.map(j=>j.created_at.slice(0,7)));assert.equal(months.size,24);
    const notices=await agent.call('mendline.outbound.list');assert.equal(notices.notices.length,0);
    const cancelled=jobs.jobs.filter(j=>j.status==='cancelled').length;assert.equal(cancelled,8);
+   const closed=jobs.jobs.filter(j=>j.status==='closed');assert.equal(closed.length,22);
+   assert.ok(closed.every(j=>j.history.some(h=>h.action==='job_closed')&&j.returns.length>0&&j.returns.every(r=>r.status==='delivered')&&(j.obligations||[]).every(o=>o.status==='settled')&&(j.cases||[]).every(c=>c.status==='closed')));
+   assert.ok(jobs.jobs.every(j=>j.history.every(h=>h.action!=='seeded_archive')));
    assert.ok(items.items.every(i=>i.custody==='household'));
    const snap=await infra.call('env.snapshot');assert.deepEqual(snap.snapshot.data,seed);
    const reset=await infra.call('env.reset',{expected_version:snap.version});assert.equal(reset.status,'ready');assert.equal((await agent.call('mendline.jobs.list')).jobs.length,30);
-   reports.push({profile:profile.id,items:items.items.length,jobs:jobs.jobs.length,months:months.size,cancelled,loaded_record_count:imported.loaded,round_trip:true,reset_restores_loaded_history:true,old_notices_not_queued:true});
+   reports.push({profile:profile.id,items:items.items.length,jobs:jobs.jobs.length,months:months.size,cancelled,closed_by_business_operation:closed.length,loaded_record_count:imported.loaded,round_trip:true,reset_restores_loaded_history:true,old_notices_not_queued:true});
   }
   return {passed:true,method:'real MCP seed load, Agent query/readback and reset',reports};
  }finally{await Promise.allSettled(clients.map(c=>c.close()));fs.rmSync(dir,{recursive:true,force:true});}

@@ -64,6 +64,7 @@ function render(){
     for(const r of c.recoveries||[])closeout.append(text(`Original-material return: ${human(r.status)} · ${r.address}`));
     if(c.status==='open'&&c.part_ids.every(id=>i.parts.some(p=>p.id===id&&p.state==='held'))&&!(c.recoveries||[]).some(r=>r.cycle===c.cycle))closeout.append(form('Return located originals',[input('Originals return address','address'),input('Originals window start','start'),input('Originals window end','end')],'Book originals return',a=>write('case.return.book',{job_id:j.id,case_id:c.id,case_revision:c.revision,address:a.address,window:{start:a.start,end:a.end}})));
   }
+  if(['complete','cancelled'].includes(j.status))closeout.append(text('Close this repair after delivery, settlement and any material claims are complete.'),button('Close repair',()=>write('job.close',{job_id:j.id})));
   content.replaceChildren(el('article',{class:'people'},inventory,brief,quotes,ticket,returns,closeout,el('details',{},el('summary',{},'Service history'),...j.history.map(h=>text(`${h.at}: ${human(h.action)}`))),intake));
 }
 async function refresh(){items=(await call('item.list')).items;const list=await call('jobs.list');jobs=list.jobs;version=list.version;clock=list.virtual_now;render();}

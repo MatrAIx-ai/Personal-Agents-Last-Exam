@@ -45,7 +45,9 @@ async function run(){
     assert.equal((await state()).data.items[0].parts[0].state,'delivered');
     await event('charge.settle',{obligation_kind:'repair_invoice'});await event('refund.authorize',{refund_spec_id:'q12-service-credit'});await click('Refresh');
     assert.ok((await page.locator('.detail').innerText()).includes('Refund authorized — awaiting settlement'));
+    await click('Close repair');assert.equal((await state()).data.jobs[0].status,'complete');await page.locator('#status[role=alert]').waitFor();
     await event('refund.settle',{obligation_kind:'repair_refund'});await click('Refresh');assert.ok((await page.locator('.detail').innerText()).includes('Refund settled'));
+    await click('Close repair');assert.equal((await state()).data.jobs[0].status,'closed');
     await page.reload();await page.getByRole('heading',{name:'6. Invoices and material claims',exact:true}).waitFor();assert.equal(errors.length,0,errors.join('\n'));
     const beforeReset=await infra.call('env.snapshot');assert.equal((await infra.call('env.reset',{expected_version:beforeReset.version})).status,'ready');await click('Refresh');
     await page.getByLabel('What would you like repaired?',{exact:true}).fill('Check cancellation fee disclosure');await click('Create repair');await event('custody.receive');await event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});await click('Refresh');
@@ -53,7 +55,7 @@ async function run(){
     await click('Accept replace matched fabric');await click('Approve this work ticket');await event('production.start');await click('Refresh');await click('Cancel started work');
     const cancelled=(await state()).data.jobs[0];assert.equal(cancelled.status,'cancelled');assert.equal(cancelled.obligations[0].amount_cents,1500);assert.equal(cancelled.production.completed_at,null);
     const screenshot=process.env.PALE_MENDLINE_SCREENSHOT;if(screenshot)await page.screenshot({path:screenshot,fullPage:true});
-    return {passed:true,browser:browser.version(),checks:['browser intake persists','concurrent MCP edit rejects stale browser overwrite','quote acceptance creates draft','approval and hold use exact revisions','after-start pause and resume persist','after-start cancellation shows and retains disclosed fee','refund authorization and settlement are distinct','reload retains state','untrusted request text does not execute','return booking and amendment persist','case close and reopen persist','reopened material claim gets a separate recovery receipt','no browser exceptions']};
+    return {passed:true,browser:browser.version(),checks:['browser intake persists','concurrent MCP edit rejects stale browser overwrite','quote acceptance creates draft','approval and hold use exact revisions','after-start pause and resume persist','after-start cancellation shows and retains disclosed fee','refund authorization and settlement are distinct','pending refund blocks closure; settlement permits closure','reload retains state','untrusted request text does not execute','return booking and amendment persist','case close and reopen persist','reopened material claim gets a separate recovery receipt','no browser exceptions']};
   }finally{await infra?.close();await host?.close();await browser?.close();fs.rmSync(dir,{recursive:true,force:true});}
 }
 module.exports={run};if(require.main===module)run().then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1;});

@@ -11,7 +11,9 @@ connection. Assessment, carrier, production and settlement events remain separat
 Infra operations; the GUI has no staff shortcuts or direct state-file access.
 
 The six areas cover original-part inventory, intake, quote comparison, work-ticket
-consent, return booking and invoice/material claims. Inputs and imported text are
+consent, return booking and invoice/material claims. Closing a repair requires
+completed returns, settled obligations and closed material claims; pending refunds
+block closure. Inputs and imported text are
 rendered as text, not HTML. Writes use the last rendered Core version. A conflict
 is shown and requires Refresh; the interface does not silently overwrite a newer
 record. Transport retries retain the same request identity for an unchanged action.

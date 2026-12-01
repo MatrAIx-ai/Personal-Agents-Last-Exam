@@ -131,6 +131,14 @@ function handleTool(ctx, data, name, args) {
   if (name === 'mendline.quotes.list') return {data,result:{quotes:j.quotes.map(q => quoteView(ctx,q))}};
   if (name === 'mendline.quote.get') return {data,result:{quote:quoteView(ctx,unique(j.quotes.filter(q=>q.id===args.quote_id)))}};
   if (name === 'mendline.ticket.get') return {data,result:{ticket:copy(j.ticket)}};
+  if(name==='mendline.job.close'){
+    if(!['complete','cancelled'].includes(j.status))fail('invalid_state','Only completed or cancelled work can be closed.');
+    if(!(j.returns||[]).length||j.returns.some(r=>r.status!=='delivered'))fail('invalid_state','Actual return delivery is required before closing.');
+    if((j.obligations||[]).some(o=>o.status!=='settled'))fail('invalid_state','All recorded charges and refunds must settle before closing.');
+    if((j.cases||[]).some(c=>c.status!=='closed'))fail('invalid_state','Resolve and close all material claims first.');
+    if(item(data,j.item_id).parts.some(p=>p.removed_by_job===j.id&&(['missing','in_return'].includes(p.state)||(p.disposition==='return'&&p.state!=='delivered'))))fail('invalid_state','Required original-material return is still incomplete.');
+    j.status='closed';stamp(ctx,j,'job_closed');return {data,result:{job:copy(j)}};
+  }
   if (name === 'mendline.invoice.get') return {data,result:{obligations:copy(j.obligations || [])}};
   if (name === 'mendline.case.get') return {data,result:{case:copy(cases.get(j,args.case_id))}};
   if(name==='mendline.case.return.book'){

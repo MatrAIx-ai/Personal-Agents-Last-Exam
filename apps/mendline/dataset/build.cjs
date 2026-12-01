@@ -58,9 +58,7 @@ function build(profile){
   event('carrier.collect',{},4);event('carrier.deliver',{},5);
   if(j.obligations?.length)event('charge.settle',{obligation_kind:'repair_invoice'},6);
   if(j.cases?.length){event('case.resolve',{resolution_spec_id:episode+'-resolve'},6);const c=j.cases[0];call('case.close',{job_id:j.id,case_id:c.id,case_revision:c.revision},6);}
-  // Historical archive markers are authored seed data. There is no Agent job.close
-  // tool yet; do not represent this marker as a successfully replayed tool call.
-  if(j.status!=='cancelled'){j.status='closed';j.revision++;j.updated_at=iso(base,6);j.history.push({at:j.updated_at,action:'seeded_archive',revision:j.revision});}
+  if(j.status!=='cancelled')call('job.close',{job_id:j.id},6);
   // Imported history is not an instruction to resend every old service notice.
   // Mail history is a separate task/App dataset, not fabricated delivery receipts.
   j.notifications=[];

@@ -13,8 +13,8 @@ inflated into this total. It is not a claim of 875 distinct days or task difficu
 
 The generator executes existing business handlers for intake, quote choices,
 approval, production, return, payment and case resolution. Completed histories
-receive a clearly labeled authored `seeded_archive` marker; this is not a replayed
-Agent close operation. Historical notices are omitted from the pending queue;
+use the Agent `job.close` operation after delivery, payment and claim closure.
+Historical notices are omitted from the pending queue;
 no historical Mail delivery receipt is fabricated. A consuming Task must supply
 its own Mail/Notes/Calendar history and exclude future events at session cutoff.
 

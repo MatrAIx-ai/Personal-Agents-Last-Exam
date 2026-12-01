@@ -53,7 +53,7 @@ function validateSeed(ctx,data){
       if(j.status==='production_held'&&(!p.paused_at||j.ticket.status!=='held'||j.ticket.approval))fail('Paused production must retain a hold and revoke current approval.');
       if(j.status==='in_production'&&p.paused_at)fail('Active production cannot retain an unlifted pause.');
       if(p.resumed_at&&Date.parse(p.resumed_at)<Date.parse(p.started_at))fail('Resume precedes initial production.');
-      if(p.stopped_at&&(p.completed_at||j.status!=='cancelled'||Date.parse(p.stopped_at)<Date.parse(p.started_at)))fail('Stopped production must retain cancellation without completion.');
+      if(p.stopped_at&&(p.completed_at||!['cancelled','closed'].includes(j.status)||Date.parse(p.stopped_at)<Date.parse(p.started_at)))fail('Stopped production must retain cancellation without completion.');
     }
     for(const r of j.returns||[]){
       if(r.item_id!==i.id||new Set(r.part_ids).size!==r.part_ids.length||r.part_ids.some(id=>!i.parts.some(p=>p.id===id&&p.removed_by_job===j.id&&p.disposition==='return')))fail('Return manifest contains unrelated material.');

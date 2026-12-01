@@ -331,3 +331,24 @@ test('missing-part report cannot name unrelated material or change a committed d
   f.event('carrier.deliver',{missing_part_ids:['Q12-blue-cuff']});
   rejectUnchanged(f,()=>f.event('carrier.deliver'),'version_conflict');
 });
+test('job close requires delivery, settlement and closed material claims',()=>{
+  const f=fixture(),id=repaired(f);
+  const c=claim(f,id);
+  rejectUnchanged(f,()=>f.call('job.close',{job_id:id}),'invalid_state');
+  f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
+  rejectUnchanged(f,()=>f.call('job.close',{job_id:id}),'invalid_state');
+  f.event('charge.settle',{obligation_kind:'repair_invoice'});f.event('refund.authorize',{refund_spec_id:'q12-service-credit'});
+  rejectUnchanged(f,()=>f.call('job.close',{job_id:id}),'invalid_state');
+  f.event('refund.settle',{obligation_kind:'repair_refund'});
+  rejectUnchanged(f,()=>f.call('job.close',{job_id:id}),'invalid_state');
+  f.event('case.resolve',{resolution_spec_id:'locate-held-originals'});
+  const resolved=f.call('case.get',{job_id:id,case_id:c.id}).case;
+  f.call('case.close',{job_id:id,case_id:c.id,case_revision:resolved.revision});
+  f.call('job.close',{job_id:id});assert.equal(f.data.jobs[0].status,'closed');
+  assert.equal(f.data.jobs[0].obligations.length,2);assert.equal(f.data.jobs[0].quotes.length,2);
+  const next=intake(f);assert.notEqual(next,id);
+});
+test('missing original prevents closure even if invoice is settled',()=>{
+  const f=fixture(),id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver',{missing_part_ids:['Q12-blue-cuff']});f.event('charge.settle',{obligation_kind:'repair_invoice'});
+  rejectUnchanged(f,()=>f.call('job.close',{job_id:id}),'invalid_state');
+});
