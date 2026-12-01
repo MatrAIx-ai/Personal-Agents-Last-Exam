@@ -25,8 +25,9 @@ const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
+const { resolveTaskApps } = require('./task-apps.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.3.0', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -196,7 +197,7 @@ function humanTime(at, timezone) {
   return `${f.format(new Date(at))} (${timezone}, ${at})`;
 }
 
-function build(task, sessions, opts, integrity) {
+function build(task, sessions, opts, integrity, taskApps) {
   const out = path.resolve(opts.out);
   if (fs.existsSync(out) && fs.readdirSync(out).length) {
     if (!fs.existsSync(path.join(out, MARKER))) usage(`${out} exists and was not written by this script; choose another --out`);
@@ -207,12 +208,19 @@ function build(task, sessions, opts, integrity) {
   const taskSrc = (rel) => path.join(task.dir, rel);
 
   // ---- environment/: the author's files, the runtime at this checkout, and the task's load payloads.
-  copyDir(taskSrc('environment'), path.join(out, 'environment'), (p) => p === taskSrc('environment/workspace'));
+  copyDir(taskSrc('environment'), path.join(out, 'environment'), (p) => [taskSrc('environment/workspace'), taskSrc('environment/task-apps')].includes(p));
   const junk = (p, entry) => IGNORED.has(entry.name);
   for (const dir of ['runtime', 'apps', 'examples/apps']) copyDir(path.join(REPO, dir), path.join(out, 'environment/pale', dir), junk);
   for (const f of ['apps.registry.json', 'examples/registry.json', 'package.json', 'LICENSE']) {
     if (fs.existsSync(path.join(REPO, f))) write(path.join(out, 'environment/pale', f), fs.readFileSync(path.join(REPO, f)));
   }
+  const registryPath = path.join(out, 'environment/pale/apps.registry.json');
+  const registry = JSON.parse(fs.readFileSync(registryPath, 'utf8'));
+  for (const app of taskApps) {
+    copyDir(app.dir, path.join(out, 'environment/pale', app.path));
+    registry.apps.push({ app_id: app.app_id, version: app.version, path: app.path });
+  }
+  write(registryPath, JSON.stringify(registry, null, 2) + '\n');
   const assets = require(path.join(REPO, 'runtime/core/assets.cjs'));
   const { inside } = require(path.join(REPO, 'runtime/core/registry.cjs'));
   for (const app of task.meta.apps) {
@@ -326,7 +334,9 @@ function build(task, sessions, opts, integrity) {
     format: 'lifepack', format_version: '1.0', adapter: ADAPTER, task_id: task.id, hinted: opts.hinted, probe: opts.probe,
     source: path.relative(REPO, task.dir), checkout_revision: revision, runtime_modified: dirty,
     runtime_revision: integrity.dependencies['pale-runtime'].revision, integrity,
-    agent_user: AGENT_USER, verifier: 'separate container', apps, steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
+    agent_user: AGENT_USER, verifier: 'separate container', apps,
+    task_apps: taskApps.map(({ dir, ...record }) => record),
+    steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
   }, null, 2) + '\n');
   return out;
 }
@@ -359,7 +369,8 @@ function main() {
   let integrity;
   try { integrity = verifyTask(taskDir, REPO); }
   catch (error) { console.error(`Cannot build ${task.id}: ${error.message}`); process.exit(1); }
-  const out = build(task, sessions, opts, integrity);
+  const taskApps = resolveTaskApps(taskDir, task.meta.apps, JSON.parse(fs.readFileSync(path.join(REPO, 'apps.registry.json'), 'utf8')));
+  const out = build(task, sessions, opts, integrity, taskApps);
   console.log(`${task.id}: ${sessions.length} session(s) -> ${path.relative(process.cwd(), out) || '.'}${opts.hinted ? ' (hinted)' : ''}${opts.probe ? ' (probe)' : ''}`);
   for (const s of sessions) console.log(`  ${s.id}  ${s.at}  events: ${s.events.map((e) => e.id).join(', ') || 'none'}  reply rules: ${s.replies.length}`);
 }

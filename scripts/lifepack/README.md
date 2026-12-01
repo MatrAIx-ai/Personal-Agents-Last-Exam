@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`lifepacks/offer-start-date`](../../lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.3.0.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`lifepacks/offer-start-date`](../../lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -114,6 +114,36 @@ An event is delivered before the first session whose time is at or after the eve
 A reply rule is tried each time the assistant calls `chat.send` in that session. `match` supports `question` (the message contains a question mark) and `pattern` (a regular expression, case-insensitive). The first rule that matches and has uses left answers. When none matches, the user does not reply.
 
 The YAML files are read by a small strict reader (`yaml.cjs`): indented mappings and lists, one-line values, quoted strings, `[a, b]` lists and comments. Multi-line text blocks, anchors and tags are errors.
+
+## Task-owned Apps
+
+A workspace App may declare a reviewed task-local implementation in `meta.json`:
+
+```json
+{ "app_id": "bridge", "dir": "bridge", "task_app": {
+  "path": "environment/task-apps/bridge", "version": "1.0.0"
+} }
+```
+
+The path is relative to the task directory and must be beneath
+`environment/task-apps/`. It contains a normal Core App package (`app.json`,
+plugins, schemas and contribution files). Its exact ID/version must match the
+workspace declaration. The package manifest hashes these files along with the
+rest of the task; the build record also records the App's content snapshot.
+Symlinks, ignored input directories, duplicate IDs, unknown undeclared Apps and
+replacement of repository-registered Apps are rejected before replacing an
+existing build. Existing personal Apps still use the repository registry.
+
+The builder copies the implementation into `environment/pale/task-apps/` and
+adds it only to the generated registry. Core validates and loads it through the
+same MCP server, roles, state store and session clock as registered Apps. It is
+trusted executable code requiring review, not a sandbox for untrusted plugins.
+Its implementation and generic fixtures are public to the agent: future task
+records, answer keys and reference solutions must stay out of this directory.
+Initial task records belong in the private workspace seed, later records in
+session events, and grading in `tests/`. Platform resource-access registrations
+are not granted by this feature; any such capability still needs the existing
+maintainer-reviewed runtime registration.
 
 ## What a build contains
 

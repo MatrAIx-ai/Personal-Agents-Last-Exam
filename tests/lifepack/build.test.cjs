@@ -32,6 +32,42 @@ function refresh(root) {
   write(path.join(root, 'manifest.json'), manifest);
 }
 
+test('a task-owned App builds and initializes through the normal Core service', (t) => {
+  const { root, task, out } = fixture(t);
+  const source = path.join(task, 'environment/task-apps/bridge');
+  fs.cpSync(path.join(repo, 'apps/notes'), source, { recursive: true });
+  // A renamed standard App exercises the full package contract without inventing a mock runtime.
+  function rename(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) { if (entry.name !== 'assets') rename(file); }
+      else if (/\.(cjs|json)$/.test(entry.name)) fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replaceAll('notes', 'bridge'));
+    }
+  }
+  rename(source);
+  const workspace = path.join(task, 'environment/workspace');
+  fs.cpSync(path.join(workspace, 'notes'), path.join(workspace, 'bridge'), { recursive: true });
+  rename(path.join(workspace, 'bridge'));
+  const metaFile = path.join(workspace, 'meta.json');
+  const meta = read(metaFile);
+  meta.apps.push({ app_id: 'bridge', dir: 'bridge', task_app: { path: 'environment/task-apps/bridge', version: '1.0.0' } });
+  write(metaFile, meta);
+  refresh(root);
+  const result = build(task, out);
+  assert.equal(result.status, 0, result.stderr);
+  const marker = read(path.join(out, 'lifepack-build.json'));
+  assert.equal(marker.task_apps[0].app_id, 'bridge');
+  const env = { ...process.env, PALE_ROOT: path.join(out, 'environment/pale'),
+    PALE_TASK_DIR: path.join(out, 'environment/pale-task'), PALE_STATE_DIR: path.join(root, '../state') };
+  const runner = path.join(env.PALE_TASK_DIR, 'pale-task.cjs');
+  const initialized = spawnSync(process.execPath, [runner, 'init'], { env, encoding: 'utf8' });
+  assert.equal(initialized.status, 0, initialized.stderr);
+  const snapshot = path.join(root, '../snapshot.json');
+  const captured = spawnSync(process.execPath, [runner, 'snapshot', snapshot], { env, encoding: 'utf8' });
+  assert.equal(captured.status, 0, captured.stderr);
+  assert.ok(read(snapshot).apps.bridge);
+});
+
 test('build pins source inputs and keeps hint and verifier out of agent workdir', (t) => {
   const out = path.join(temporary(t), 'build');
   const result = build(path.join(packageDir, 'tasks/offer-start-date'), out);
