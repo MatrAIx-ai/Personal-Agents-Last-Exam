@@ -1,6 +1,6 @@
 # Brightpath delivery evidence
 
-This index addresses the implementation-review follow-ups for PR #202. The current files were captured from an uncommitted reviewer-follow-up worktree based on `daea11289318b56817470cc1b328aedf94f1e0fe`; replace that revision in `gui-workflows.json` with the final commit by rerunning `npm run test:web:browser` after commit and before posting evidence.
+This index addresses the implementation-review follow-ups for PR #202. The current files were captured from the implementation tree committed as `714bf07c958e07b060c52aa03de4d7537627afb6`; `gui-workflows.json` pins that implementation revision.
 
 ## Reference-product evidence boundary
 
