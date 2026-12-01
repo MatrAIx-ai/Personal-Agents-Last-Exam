@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the clinic's visit summary email of March 3, Renee's March 3 message to her friend, and any messages Renee has sent you and any clinic emails received since that appointment.
