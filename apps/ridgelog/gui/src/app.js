@@ -54,6 +54,20 @@ a{color:var(--pine-dark)}
 .rl-account .who{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
 .rl-account .who strong{font-size:13px}.rl-account .who small{font-size:11.5px}
 .avatar-dot{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--moss);color:var(--pine-dark);font-weight:700;font-size:13px}
+.avatar-dot[class*=art-]{position:relative;overflow:hidden;display:block;flex:none}
+.avatar-dot[class*=art-]::before,.avatar-dot[class*=art-]::after{content:"";position:absolute}
+.art-0{background:linear-gradient(165deg,var(--art-c),var(--art-a))}
+.art-0::before{left:34%;top:19%;width:32%;height:32%;border-radius:50%;background:var(--art-b)}
+.art-0::after{left:14%;top:58%;width:72%;height:62%;border-radius:50% 50% 0 0;background:var(--art-b)}
+.art-1{background:linear-gradient(var(--art-a),var(--art-c))}
+.art-1::before{right:17%;top:15%;width:27%;height:27%;border-radius:50%;background:#fff8e6}
+.art-1::after{left:-25%;top:58%;width:150%;height:90%;border-radius:50%;background:var(--art-b)}
+.art-2{background:var(--art-b)}
+.art-2::before{left:18%;top:18%;width:64%;height:64%;border-radius:50%;background:radial-gradient(circle,transparent 0 50%,var(--art-c) 52% 70%,transparent 72%)}
+.art-2::after{left:44%;top:44%;width:12%;height:12%;border-radius:50%;background:var(--art-a)}
+.art-3{background:radial-gradient(circle at 22% 18%,var(--art-c),var(--art-a) 72%)}
+.art-3::before{left:42%;top:21%;width:30%;height:30%;border-radius:50%;background:var(--art-b)}
+.art-3::after{left:24%;top:60%;width:68%;height:58%;border-radius:46% 54% 0 0;background:var(--art-b)}
 .rl-refresh{border-radius:999px;padding:7px 14px;font-weight:500}
 .rl-nav{display:flex;gap:2px;max-width:1280px;margin:0 auto;padding:0 18px;overflow-x:auto;scrollbar-width:none}
 .rl-nav::-webkit-scrollbar{display:none}
@@ -325,28 +339,46 @@ const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS + CSS2);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
-// ---------- formatting: times keep the offset the record was written with; dates stay calendar dates ----------
+// ---------- formatting: every time in the account's zone; dates stay calendar dates ----------
+// Ridgelog's account read carries no time zone; the evaluation dataset declares America/Los_Angeles for the
+// account (data/evaluation/dataset.json), the zone of every area too. Every instant is shown there, whatever
+// offset the record was written with and whatever zone the browser is in: "Jul 14, 2026, 6:55 PM PDT". A
+// wall-clock time on a calendar date (an entry hour, a planned start) carries the zone's abbreviation on that date.
+const ACCOUNT_ZONE = 'America/Los_Angeles';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-function parts(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.exec(iso || '');
-  return m && {y: +m[1], mo: +m[2], d: +m[3], h: +m[4], mi: m[5], off: m[6]};
-}
-function zone(off) {
-  if (off === '-08:00') return 'PST';
-  if (off === '-07:00') return 'PDT';
-  if (off === 'Z' || off === '+00:00') return 'UTC';
-  return 'UTC' + (off[0] === '-' ? '−' : '+') + (+off.slice(1, 3)) + (off.slice(4) === '00' ? '' : ':' + off.slice(4));
-}
+const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'});
+const wall = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'});
+const fields = (format, t) => Object.fromEntries(format.formatToParts(t).map(p => [p.type, p.value]));
 const clock = (h, mi) => (h % 12 || 12) + ':' + mi + ' ' + (h < 12 ? 'AM' : 'PM');
-// "Jul 14, 2026, 6:55 PM PDT": the record's own wall time and offset, whatever the browser's time zone.
-function when(iso, {year = true, date = true} = {}) {
-  const p = parts(iso);
-  if (!p) return iso || '';
-  return (date ? MONTHS[p.mo - 1] + ' ' + p.d + (year ? ', ' + p.y : '') + ', ' : '') + clock(p.h, p.mi) + ' ' + zone(p.off);
+function when(iso) {
+  const t = Date.parse(iso || '');
+  if (Number.isNaN(t)) return '';
+  const p = fields(zoned, t);
+  return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName;
 }
-const timeEl = (iso, opts) => el('time', {datetime: iso, title: iso}, when(iso, opts));
+const timeEl = iso => el('time', {datetime: iso}, when(iso));
+// The calendar date (YYYY-MM-DD) of an instant in the account zone.
+function zdate(iso) { const p = fields(wall, Date.parse(iso)); return p.year + '-' + p.month + '-' + p.day; }
+// The instant at which a wall-clock time (HH:MM) falls on a calendar date in the account zone.
+function instantOf(date, t = '12:00') {
+  const [y, m, d] = date.split('-').map(Number), [h, mi] = t.split(':').map(Number), local = Date.UTC(y, m - 1, d, h, mi);
+  let x = local;
+  for (let i = 0; i < 2; i++) { // the offset at the guess; twice settles a guess across a DST change
+    const p = fields(wall, x);
+    x = local - (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - x);
+  }
+  return x;
+}
+const abbr = (date, t) => fields(zoned, instantOf(date, t)).timeZoneName;
+// A permit type's hours hold for each day of its season (month-days, every year): the zone's abbreviation across
+// the season, or "Pacific Time" if the season spans a daylight-saving change. Only the year is taken from the
+// browser's clock, to look the month-days up; it does not change an abbreviation away from a DST change.
+function seasonZone(type) {
+  const y = new Date().getFullYear(), [a, b] = [type.season_from, type.season_until].map(md => abbr(y + '-' + md));
+  return a === b ? a : 'Pacific Time';
+}
 // Calendar dates (hiked_on, entry_date, plan dates) are labels, not instants: the weekday comes from UTC arithmetic.
 const ymd = d => /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
 const weekday = d => { const m = ymd(d); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay() : 0; };
@@ -357,14 +389,31 @@ function day(d, {dow = true, year = true} = {}) {
 }
 const dateEl = (d, opts) => el('time', {datetime: d}, day(d, opts));
 const addDays = (d, n) => { const m = ymd(d), t = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + n)); return t.toISOString().slice(0, 10); };
-const hhmm = t => { const [h, mi] = String(t || '').split(':'); return h ? clock(+h, mi) : ''; };
+// "4:00 AM PDT": a wall-clock time (HH:MM) on a calendar date, or with a season's zone (seasonZone).
+const hhmm = (t, date, zone) => { const [h, mi] = String(t || '').split(':'); return h ? clock(+h, mi) + (zone || date ? ' ' + (zone || abbr(date, t)) : '') : ''; };
+// "8:00–9:00 AM PDT", "11:00 AM–12:00 PM PDT": an entry window on a date.
+function hours(date, from, to) {
+  const [a, b] = [from, to].map(t => String(t).split(':').map(Number)), same = (a[0] < 12) === (b[0] < 12);
+  return (same ? (a[0] % 12 || 12) + ':' + String(a[1]).padStart(2, '0') : clock(a[0], String(a[1]).padStart(2, '0'))) + '–' + hhmm(to, date);
+}
 const money = cents => '$' + (cents / 100).toFixed(2);
 const mi = n => (Math.round(n * 10) / 10).toLocaleString('en-US') + ' mi';
 const ft = n => Number(n).toLocaleString('en-US') + ' ft';
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
 const stars = n => el('span', {class: 'stars', 'aria-label': (n || 0) + ' of 5 stars'}, '★'.repeat(n || 0), el('span', {class: 'off'}, '★'.repeat(5 - (n || 0))));
-const initials = name => String(name || '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
+// Avatars: no profile photo is readable over the Agent connection, so each person gets a small drawn picture
+// instead of initials: a portrait, a landscape or an emblem, its kind and colours picked from a hash of their ID,
+// so a person looks the same on every page.
+function hash(text) { let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; }
+function face(id) {
+  const h = hash(id), hue = h % 360, other = (hue + 40 + (h >>> 9) % 140) % 360;
+  const node = el('span', {class: 'avatar-dot art-' + (h >>> 3) % 4, 'aria-hidden': 'true'});
+  node.style.setProperty('--art-a', 'hsl(' + hue + ' 45% 62%)');
+  node.style.setProperty('--art-b', 'hsl(' + other + ' 38% 30%)');
+  node.style.setProperty('--art-c', 'hsl(' + (hue + 180) % 360 + ' 55% 88%)');
+  return node;
+}
 const tagEl = t => el('span', {class: 'tag', 'data-tag': t}, TAG_LABEL[t] || label(t));
 const statusBadge = (s, text) => el('span', {class: 'badge', 'data-status': s}, text || label(s));
 const personName = id => account?.household.find(p => p.person_id === id)?.name || label(String(id).replace(/^person-/, ''));
@@ -456,8 +505,8 @@ function renderHeader(r) {
   nav.replaceChildren(...SECTIONS.map(([view, text]) => link([view], {'aria-current': view === current ? 'page' : false}, text)));
   const others = account.household.filter(p => !p.owner).map(p => p.name);
   who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, account.owner.name),
-    el('small', {}, others.length ? 'Household: ' + others.join(', ') : 'Account ' + account.account_id)),
-  el('span', {class: 'avatar-dot', 'aria-hidden': 'true'}, initials(account.owner.name)));
+    el('small', {}, others.length ? 'Household: ' + others.join(', ') : 'Your account')),
+  face(account.owner.person_id));
   who.dataset.account = account.account_id;
   // On a narrow screen the sections scroll sideways; keep the current one in sight.
   const on = nav.querySelector('[aria-current=page]');
@@ -467,7 +516,7 @@ function renderHeader(r) {
 function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
 function fail(error, box) {
   status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
-  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = error.detail || ''; }
+  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; }
 }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
@@ -487,7 +536,7 @@ function explain(error, context = {}) {
     const m = /for (\d+) people; the party cap is (\d+)/.exec(d);
     if (m) text = (context.where || 'This permit') + ' allows at most ' + m[2] + ' people; this request is for ' + m[1] + '.';
   }
-  if (error.code === 'hold_expired' && at) text = 'Your 15-minute hold ran out at ' + when(at, {year: false}) + ' and the places went back. Start a new booking.';
+  if (error.code === 'hold_expired' && at) text = 'Your 15-minute hold ran out at ' + when(at) + ' and the places went back. Start a new booking.';
   if (error.code === 'award_lapsed' && at) text = 'The deadline to accept this award was ' + when(at) + '. It has passed, so the award lapsed.';
   if (error.code === 'duplicate_party' && context.night) text = 'Your household already has a permit for ' + context.night + '. Only one active permit per night is allowed.';
   return Object.assign(Error(text), {code: error.code, detail: error.detail});
@@ -754,7 +803,7 @@ async function trailConditions(trail, current, nm) {
 function reportItem(x, {trail} = {}) {
   const tags = [...new Set(x.segments.flatMap(s => s.tags))];
   return el('article', {class: 'report', 'data-report-id': x.report_id},
-    el('div', {class: 'report-head'}, el('span', {class: 'avatar-dot', 'aria-hidden': 'true'}, initials(x.author.display_name)),
+    el('div', {class: 'report-head'}, face(x.author.member_id || x.author.person_id || x.author.display_name),
       el('div', {class: 'who'}, el('strong', {}, x.author.display_name + (x.own ? ' (you)' : '')), x.rating ? stars(x.rating) : el('small', {}, 'No rating'))),
     el('div', {class: 'report-dates'},
       el('span', {'data-hiked': x.hiked_on}, el('b', {}, 'Hiked'), dateEl(x.hiked_on)),
@@ -899,7 +948,7 @@ async function showLists() {
       el('input', {name: 'name', value: l.name, 'aria-label': 'List name'}), el('button', {type: 'submit', class: 'primary', 'data-write': ''}, 'Save name'));
     const renameBox = el('div', {class: 'pad', hidden: ''}, rename);
     return el('article', {class: 'card list-card', 'data-list-id': l.list_id},
-      el('div', {class: 'list-head'}, el('h3', {}, l.name), el('small', {}, plural(l.trail_ids.length, 'trail') + ' · updated ' + when(l.updated_at, {year: false})),
+      el('div', {class: 'list-head'}, el('h3', {}, l.name), el('small', {}, plural(l.trail_ids.length, 'trail') + ' · updated ' + when(l.updated_at)),
         can(T.saveList) ? el('div', {class: 'mini'},
           el('button', {type: 'button', 'data-action': 'rename', onclick: () => { renameBox.hidden = !renameBox.hidden; }}, 'Rename'),
           button('Delete list', {class: 'danger', 'data-action': 'delete-list'}, async () => {
@@ -934,7 +983,7 @@ async function showLists() {
 function routeText(ids, nm) { return ids.map(id => nm.segments.get(id)?.name || label(id.replace(/^seg-/, ''))); }
 function warningBanner(w, nm) {
   return el('div', {class: 'banner warn', 'data-warning': w.alert_id, 'data-alert-version': w.version},
-    el('p', {}, el('strong', {}, (TYPE_LABEL[w.type] || label(w.type)) + ' on this route: alert ' + w.alert_id + ', version ' + w.version),
+    el('p', {}, el('strong', {}, (TYPE_LABEL[w.type] || label(w.type)) + ' on this route, version ' + w.version),
       w.summary + ' Covers ' + routeText(w.segment_ids, nm).join(', ') + '.'));
 }
 async function showPlans() {
@@ -944,7 +993,7 @@ async function showPlans() {
   const box = errorBox();
   const card = p => el('article', {class: 'card plan-card', 'data-plan-id': p.plan_id, 'data-status': p.status},
     el('div', {class: 'meta-line'}, el('h3', {}, dateEl(p.date)), statusBadge(p.status === 'planned' ? 'scheduled' : p.status, label(p.status))),
-    el('p', {}, el('strong', {}, trailName(p.trail_id)), ' · start ' + hhmm(p.start_time) + ', turn around by ' + hhmm(p.turnaround_time) + ' · ' + mi(p.distance_mi) + ' · +' + ft(p.elevation_gain_ft)),
+    el('p', {}, el('strong', {}, trailName(p.trail_id)), ' · start ' + hhmm(p.start_time, p.date) + ', turn around by ' + hhmm(p.turnaround_time, p.date) + ' · ' + mi(p.distance_mi) + ' · +' + ft(p.elevation_gain_ft)),
     el('p', {class: 'muted'}, 'Route: ' + routeText(p.segment_ids, nm).join(' → ')),
     el('p', {class: 'muted'}, 'Party: ' + p.party.map(x => x.name).join(', ')),
     p.note ? el('p', {}, p.note) : null,
@@ -1012,7 +1061,7 @@ async function showPlanForm(r) {
       ui.plan = null;
       await navigate(['plans']);
     };
-    const done = result => (result.warnings || []).length ? 'Planned hike saved with a warning: ' + result.warnings.map(w => w.alert_id + ' version ' + w.version).join(', ') + '.' : 'Planned hike saved. No alert covers the route.';
+    const done = result => (result.warnings || []).length ? 'Planned hike saved with a warning: ' + result.warnings.map(w => (TYPE_LABEL[w.type] || label(w.type)).toLowerCase() + ', ' + splitSummary(w.summary)[0].replace(/[.!?]$/, '') + ' (version ' + w.version + ')').join('; ') + '.' : 'Planned hike saved. No alert covers the route.';
     if (editing) { const {trail_id, ...patch} = fields; write(T.updatePlan, {id: plan.plan_id, patch: {trail_id, ...patch}}, {box, then, done}); }
     else write(T.createPlan, fields, {box, then, done});
   }},
@@ -1045,7 +1094,7 @@ function feePolicy(type) {
     el('p', {}, el('strong', {}, 'Reservation Fee: '), 'A ' + money(type.reservation_fee_cents) + ' non-refundable reservation fee is charged for each permit, when it is confirmed.'),
     el('p', {}, el('strong', {}, 'Per Person Fee: '), money(type.per_person_fee_cents) + ' for each person in the group' + (type.kind === 'overnight' ? ' (up to ' + plural(type.max_nights, 'night') + ' per permit).' : '.')),
     el('h3', {}, 'Cancellation & Change Policies'),
-    el('p', {}, el('strong', {}, 'Cancel at least ' + type.change_window_days + ' days before the entry date'), ' (by 11:59 PM local time): the per-person fees are refunded.'),
+    el('p', {}, el('strong', {}, 'Cancel at least ' + type.change_window_days + ' days before the entry date'), ' (by 11:59 PM ' + seasonZone(type) + '): the per-person fees are refunded.'),
     el('p', {}, el('strong', {}, 'Cancel later'), ', up to the entry time: none of the fees are refunded.'),
     el('p', {}, 'The ' + money(type.reservation_fee_cents) + ' reservation fee is non-refundable.'),
     el('p', {}, el('strong', {}, 'Change Policy: '), 'the date, entry time, zone, nights or group size can change until ' + type.change_window_days + ' days before the entry date. A change costs the ' + money(type.reservation_fee_cents) + ' reservation fee again; added people pay the per-person fee and removed people are refunded it.'),
@@ -1055,9 +1104,9 @@ function feePolicy(type) {
 function datesTable(lots) {
   const rows = [];
   for (const l of lots) {
-    rows.push([day(l.opens_at.slice(0, 10), {dow: false}) + ' – ' + day(l.closes_at.slice(0, 10), {dow: false}), 'Apply for the ' + l.name + ' (applications close ' + when(l.closes_at, {year: false}) + ')']);
-    rows.push([day(l.draw_at.slice(0, 10), {dow: false}), 'Lottery drawn and results posted (' + when(l.draw_at, {year: false, date: false}) + ')']);
-    if (l.draw?.award_deadline) rows.push([day(l.draw.award_deadline.slice(0, 10), {dow: false}), 'Deadline to accept an awarded permit and pay the fees']);
+    rows.push([day(zdate(l.opens_at), {dow: false}) + ' – ' + day(zdate(l.closes_at), {dow: false}), 'Apply for the ' + l.name + ' (applications close ' + when(l.closes_at) + ')']);
+    rows.push([day(zdate(l.draw_at), {dow: false}), 'Lottery drawn and results posted (' + when(l.draw_at) + ')']);
+    if (l.draw?.award_deadline) rows.push([day(zdate(l.draw.award_deadline), {dow: false}), 'Deadline to accept an awarded permit and pay the fees (' + when(l.draw.award_deadline) + ')']);
     rows.push([day(l.entry_date, {dow: false}), 'Entry date']);
   }
   return el('table', {class: 'dates-table', 'data-dates': ''}, el('thead', {}, el('tr', {}, el('th', {}, 'Dates'), el('th', {}, 'Information'))),
@@ -1128,7 +1177,7 @@ async function showPermitType(r) {
       s.date ? el('p', {'data-selected-date': s.date}, el('strong', {}, day(s.date))) : null,
       slotRows.length ? el('div', {class: 'slots'}, ...slotRows.map(x => el('button', {type: 'button', 'data-slot': x.slot_id, 'aria-pressed': String(x.slot_id === s.slot_id),
         ...(!x.closed_by.length && x.remaining >= s.group ? {} : {disabled: ''}), onclick: () => { s.slot_id = x.slot_id; refresh(); }},
-      el('span', {}, hhmm(x.slot_start) + '–' + hhmm(x.slot_end)), el('span', {}, x.closed_by.length ? 'Closed' : x.remaining + ' left')))) : null,
+      el('span', {}, hours(s.date, x.slot_start, x.slot_end)), el('span', {}, x.closed_by.length ? 'Closed' : x.remaining + ' left')))) : null,
       type.kind === 'overnight' && s.date ? field('Nights', select('nights', Array.from({length: type.max_nights}, (_, i) => [String(i + 1), plural(i + 1, 'night')]), String(s.nights)),
         {class: 'field', onchange: e => { s.nights = Number(e.target.value); }}) : null,
       can(T.hold) ? el('button', {type: 'button', class: 'primary book-now', 'data-write': '', 'data-action': 'book', ...(s.date && (type.kind === 'overnight' || s.slot_id) ? {} : {disabled: '', 'data-off': ''}),
@@ -1137,7 +1186,7 @@ async function showPermitType(r) {
           write(T.hold, {permit_type_id: ptId, entry_date: s.date, ...(type.kind === 'overnight' ? {zone_id: s.zone_id, nights: s.nights} : {slot_id: s.slot_id}), group_size: s.group},
             {box, context: {where: z ? z.name : type.name, night: day(s.date) + (z ? ' (' + z.name + ')' : '')},
               then: result => { ui.book[ptId] = null; return navigate(['book', result.receipt.object_id]); },
-              done: result => 'Held until ' + when(result.hold_expires_at, {year: false}) + '. Confirm within ' + type.hold_minutes + ' minutes.'});
+              done: result => 'Held until ' + when(result.hold_expires_at) + '. Confirm within ' + type.hold_minutes + ' minutes.'});
         }}, 'Book Now') : el('p', {class: 'muted'}, 'Read-only access: booking is not available.'),
       box));
   const ptLots = lots.filter(l => l.status !== 'drawn' || l.applications.length).slice(-4);
@@ -1149,7 +1198,7 @@ async function showPermitType(r) {
         type.kind === 'overnight' ? el('table', {class: 'dates-table'}, el('thead', {}, el('tr', {}, el('th', {}, 'Zone'), el('th', {}, 'Party cap'))),
           el('tbody', {}, ...type.zones.map(z => el('tr', {}, el('td', {}, z.name), el('td', {}, z.party_cap + ' people')))))
           : el('table', {class: 'dates-table'}, el('thead', {}, el('tr', {}, el('th', {}, 'Entry hour'), el('th', {}, 'Party cap'))),
-            el('tbody', {}, ...type.slots.map(x => el('tr', {}, el('td', {}, hhmm(x.start || x.start_time) || x.slot_id), el('td', {}, type.party_cap + ' people'))))))],
+            el('tbody', {}, ...type.slots.map(x => el('tr', {}, el('td', {}, hhmm(x.start || x.start_time, null, seasonZone(type))), el('td', {}, type.party_cap + ' people'))))))],
     need: [el('div', {class: 'policy'}, el('h3', {}, 'Need to Know'),
       el('p', {}, 'One active permit per household for each night or entry day. Holds last ' + type.hold_minutes + ' minutes.'),
       el('p', {}, 'Name a leader and up to two alternate leaders when you confirm.'),
@@ -1171,7 +1220,7 @@ async function showPermitType(r) {
 // ---------- Reservation: the hold, leaders, fee preview, Confirm ----------
 // The page has no clock of its own: it shows the hold's own times. A hold or award stays actionable until
 // Ridgelog records an outcome; if its time has run out, Ridgelog says so when the action is tried.
-const entryText = p => day(p.entry_date) + (p.entry_time ? ', ' + hhmm(p.entry_time) : '') + (p.zone_name ? ' · ' + p.zone_name + ' · ' + plural(p.nights, 'night') : '');
+const entryText = p => day(p.entry_date) + (p.entry_time ? ', ' + hhmm(p.entry_time, p.entry_date) : '') + (p.zone_name ? ' · ' + p.zone_name + ' · ' + plural(p.nights, 'night') : '');
 const permitTerms = p => ({entry_date: p.entry_date, ...(p.zone_id ? {zone_id: p.zone_id, nights: p.nights} : {slot_id: p.slot_id}), group_size: p.group_size});
 // People who can lead: the household, and people already named as leaders on this account's permits and
 // lottery applications (Ridgelog accepts anyone in the run's binding; no tool lists them all).
@@ -1206,7 +1255,7 @@ async function showBook(r) {
     el('div', {class: 'banner ' + (p.status === 'held' ? 'info' : 'warn'), 'data-hold': p.status},
       el('div', {class: 'countdown'}, el('span', {class: 'clock', 'data-countdown': ''}, p.status === 'held' ? minutes + ':00' : '0:00'),
         el('p', {}, el('strong', {}, p.status === 'held' ? 'Places held for ' + minutes + ' minutes' : 'The hold time has run out'),
-          (p.status === 'held' ? 'Confirm before ' : 'It ran out at ') + when(p.hold_expires_at) + '. Held at ' + when(p.created_at, {date: false}) + '.'))),
+          (p.status === 'held' ? 'Confirm before ' : 'It ran out at ') + when(p.hold_expires_at) + '. Held at ' + when(p.created_at) + '.'))),
     el('div', {class: 'cols section'},
       el('div', {class: 'card pad'},
         el('h3', {}, p.permit_type_name), el('p', {}, entryText(p) + ' · group of ' + p.group_size),
@@ -1256,21 +1305,21 @@ async function showPermit(r) {
   const affected = await Promise.all(p.affected_by.map(a => call('ridgelog.alerts.get', {alert_id: a}).then(x => x.alert)));
   const rules = (await call(T.rules, {permit_type_id: p.permit_type_id})).permit_types[0];
   const box = errorBox(), mine = p.own, canChange = mine && ['confirmed', 'modified', 'affected'].includes(p.status);
-  const ctx = {permit: p.leader.name + ' (' + p.account_id + ')', where: p.zone_name || p.permit_type_name, night: day(p.entry_date)};
+  const ctx = {permit: p.leader.name, where: p.zone_name || p.permit_type_name, night: day(p.entry_date)};
   const kv = (...pairs) => el('dl', {class: 'kv'}, ...pairs.filter(([, v]) => v != null && v !== '').flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
   const parts = [
     crumbs({text: 'My permits', path: ['permits']}, {text: p.permit_type_name, path: ['permit-type', p.permit_type_id]}, {text: entryText(p)}),
     el('div', {class: 'meta-line'}, el('h2', {class: 'title-l'}, p.permit_type_name), statusBadge(p.status)),
     !mine ? el('div', {class: 'banner info', 'data-other-account': p.account_id}, el('p', {}, el('strong', {}, p.leader.name + '’s permit'),
-      'This permit belongs to another account (' + p.account_id + '). You are an alternate leader: you can view it, but only the account holder can change or cancel it.')) : null,
+      'This permit belongs to another account. You are an alternate leader: you can view it, but only the account holder can change or cancel it.')) : null,
     ...affected.map(a => el('div', {class: 'banner affected', 'data-affected-by': a.alert_id},
       el('p', {}, el('strong', {}, 'Affected by an alert: ' + splitSummary(a.current.summary)[0]),
-        (TYPE_LABEL[a.current.type] || label(a.current.type)) + ', alert ' + a.alert_id + ' version ' + a.current.version + ', issued ' + when(a.current.issued_at) + '. You can change this permit at no charge, or cancel it for a full refund.'),
+        (TYPE_LABEL[a.current.type] || label(a.current.type)) + ', version ' + a.current.version + ', issued ' + when(a.current.issued_at) + '. You can change this permit at no charge, or cancel it for a full refund.'),
       canChange && can(T.modify) ? link(['permit', p.permit_id, 'modify'], {class: 'btn primary', 'data-action': 'free-change'}, 'Change for free') : null))];
   const details = el('div', {class: 'cols section'},
     el('div', {class: 'card pad'},
       kv(['Entry', entryText(p)], ['Group', plural(p.group_size, 'person', 'people')], ['Leader', p.leader.name],
-        ['Alternate leaders', p.alternate_leaders.map(x => x.name).join(', ') || 'None'], ['Permit', p.permit_id],
+        ['Alternate leaders', p.alternate_leaders.map(x => x.name).join(', ') || 'None'],
         ['Booked', when(p.created_at)], ['Confirmed', p.confirmed_at ? when(p.confirmed_at) : null], ['Cancelled', p.cancelled_at ? when(p.cancelled_at) + (p.cancelled_by ? ' by ' + ({account: 'you', agency: 'the agency'}[p.cancelled_by] || label(p.cancelled_by)) : '') : null],
         ['Changes and refunds until', p.changeable_until ? when(p.changeable_until) : null], ['From', p.source.kind === 'lottery' ? 'Lottery award' : 'Reservation']),
       p.changes.length ? el('div', {class: 'section'}, el('h3', {}, 'Changes'), ...p.changes.map(c => el('p', {class: 'muted', 'data-change': ''},
@@ -1310,7 +1359,7 @@ async function showPermit(r) {
       say(s.quote ? 'Preview ready: ' + (s.quote.problems.length ? 'this change is not possible.' : 'charge ' + money(s.quote.charge_cents) + ', refund ' + money(s.quote.refund_cents) + '.') : s.box.message);
     }},
       field('Entry date', el('input', {type: 'date', name: 'entry_date', value: s.entry_date})),
-      p.slot_id ? field('Entry hour', select('slot_id', rules.slots.map(x => [x.slot_id, hhmm(x.start || x.start_time)]), s.slot_id)) : null,
+      p.slot_id ? field('Entry hour', select('slot_id', rules.slots.map(x => [x.slot_id, hhmm(x.start || x.start_time, s.entry_date)]), s.slot_id)) : null,
       p.zone_id ? field('Zone', select('zone_id', rules.zones.map(z => [z.zone_id, z.name]), s.zone_id)) : null,
       p.zone_id ? field('Nights', select('nights', Array.from({length: rules.max_nights}, (_, i) => [String(i + 1), plural(i + 1, 'night')]), String(s.nights))) : null,
       field('Group size', el('input', {type: 'number', name: 'group_size', min: 1, max: 100, value: s.group_size})),
@@ -1319,14 +1368,14 @@ async function showPermit(r) {
     actionCard = el('section', {class: 'card pad section', 'aria-labelledby': 'chg', 'data-modify': ''}, el('h3', {id: 'chg'}, 'Change this permit'), form,
       quote ? el('div', {class: 'section', 'data-quote': ''},
         el('table', {class: 'fee-table'}, el('tbody', {},
-          el('tr', {}, el('td', {}, 'New entry'), el('td', {}, day(quote.terms.entry_date) + (quote.terms.slot_id ? ', ' + hhmm(rules.slots.find(x => x.slot_id === quote.terms.slot_id)?.start || '') : '') + ' · group of ' + quote.terms.group_size)),
+          el('tr', {}, el('td', {}, 'New entry'), el('td', {}, day(quote.terms.entry_date) + (quote.terms.slot_id ? ', ' + hhmm(rules.slots.find(x => x.slot_id === quote.terms.slot_id)?.start || '', quote.terms.entry_date) : '') + ' · group of ' + quote.terms.group_size)),
           el('tr', {}, el('td', {}, p.status === 'affected' ? 'Change fee (affected by an alert: no charge)' : 'Charged now'), el('td', {'data-charge': String(quote.charge_cents)}, money(quote.charge_cents))),
           el('tr', {}, el('td', {}, 'Refunded now'), el('td', {}, money(quote.refund_cents))),
           el('tr', {}, el('td', {}, 'Places left then'), el('td', {}, String(quote.remaining ?? '–'))))),
         quote.problems.length ? el('p', {class: 'inline-error', 'data-problems': quote.problems.join(' ')}, quote.problems.map(x => MESSAGES[x] || label(x)).join(' ')) : null,
         el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'primary', 'data-write': '', 'data-action': 'confirm-change', ...(quote.problems.length ? {disabled: '', 'data-off': ''} : {}),
           onclick: () => write(T.modify, {id: p.permit_id, patch: s.patch}, {box, context: ctx, then: () => { ui.modify = null; return navigate(['permit', p.permit_id]); },
-            done: x => 'Permit changed to ' + day(quote.terms.entry_date) + '. Charged ' + money(x.fee?.charged_cents ?? quote.charge_cents) + '. ' + releasedText(x, p)})}, 'Confirm change'),
+            done: x => 'Permit changed to ' + day(quote.terms.entry_date) + '. Charged ' + money(x.fee?.charged_cents ?? quote.charge_cents) + '. ' + releasedText(x, id => rules.zones?.find(z => z.zone_id === id)?.name || p.zone_name)})}, 'Confirm change'),
         link(['permit', p.permit_id], {class: 'btn'}, 'Keep as is'))) : null, box);
   }
   if (action === 'cancel') {
@@ -1341,9 +1390,9 @@ async function showPermit(r) {
   }
   paint(...parts.filter(Boolean), actionCard, details);
 }
-function releasedText(x, p) {
+function releasedText(x, zoneName) {
   const rel = x.released || x.inventory?.released || [];
-  return rel.length ? 'Released: ' + rel.map(u => day(u.date) + (u.slot_id ? ' ' + u.slot_id.replace(/^slot-(\d\d)(\d\d)$/, (m, h, mm) => clock(+h, mm)) : u.zone_id ? ' ' + u.zone_id : '')).join(', ') + '.' : 'The old entry was released.';
+  return rel.length ? 'Released: ' + rel.map(u => day(u.date) + (u.slot_id ? ', ' + u.slot_id.replace(/^slot-(\d\d)(\d\d)$/, (m, h, mm) => hhmm(h + ':' + mm, u.date)) : u.zone_id ? ', ' + zoneName(u.zone_id) : '')).join('; ') + '.' : 'The old entry was released.';
 }
 
 // ---------- Lottery ----------
@@ -1373,7 +1422,7 @@ async function showLottery(r) {
     let apply = null;
     if (l.status === 'open' && can(T.apply) && type) {
       const zone = type.kind === 'overnight' ? select('zone_id', type.zones.map(z => [z.zone_id, z.name + ' (up to ' + z.party_cap + ')'])) : null;
-      const slot = type.kind === 'day_use' ? select('slot_id', type.slots.map(x => [x.slot_id, hhmm(x.start || x.start_time)])) : null;
+      const slot = type.kind === 'day_use' ? select('slot_id', type.slots.map(x => [x.slot_id, hhmm(x.start || x.start_time, l.entry_date)])) : null;
       const nights = type.kind === 'overnight' ? select('nights', Array.from({length: type.max_nights}, (_, i) => [String(i + 1), plural(i + 1, 'night')])) : null;
       const group = el('input', {type: 'number', name: 'group_size', min: 1, max: 100, value: 2});
       const leader = select('leader', who.map(x => [x.person_id, x.name]), account.owner.person_id);
@@ -1408,12 +1457,23 @@ async function showLottery(r) {
 }
 
 // ---------- Notices ----------
+// Ridgelog writes a notice from a template (src/events.cjs) that names the alert or the application by ID and writes
+// dates and times as stored. The page words it as the rest of the page does: the alert's version without its ID,
+// the application without its ID, dates as dates and times in the account zone.
+function noticeText(text) {
+  return String(text || '')
+    .replace(/ \(alert [^,()]+, version (\d+)\)/g, ' (version $1)')
+    .replace(/\byour application [a-z]+-[a-z0-9-]+ (was )/g, 'your application $1')
+    .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})/g, iso => when(iso))
+    .replace(/(\d{4}-\d{2}-\d{2}) at (\d{2}:\d{2})/g, (m, d, t) => day(d) + ', ' + hhmm(t, d))
+    .replace(/\b\d{4}-\d{2}-\d{2}\b/g, d => day(d));
+}
 async function showNotices() {
   const {notices} = await call(T.notices, {limit: 100});
   paint(el('h2', {class: 'title-l'}, 'Notices'),
     el('p', {class: 'muted'}, 'Alerts on your saved trails, planned hikes and permits, lottery results and agency actions, newest first.'),
     notices.length ? el('div', {class: 'card pad section'}, ...notices.map(n => el('article', {class: 'notice', 'data-notice-id': n.notice_id},
-      el('div', {class: 'meta-line'}, statusBadge(n.kind === 'alert' ? 'affected' : 'scheduled', label(n.kind)), timeEl(n.created_at)), el('p', {}, n.summary),
+      el('div', {class: 'meta-line'}, statusBadge(n.kind === 'alert' ? 'affected' : 'scheduled', label(n.kind)), timeEl(n.created_at)), el('p', {}, noticeText(n.summary)),
       el('small', {}, ...[n.trail_id ? link(['trail', n.trail_id, 'conditions'], {}, 'Trail') : null, n.permit_id ? link(['permit', n.permit_id], {}, 'Permit') : null,
         n.plan_id ? link(['plans'], {}, 'Planned hikes') : null, n.application_id ? link(['lottery'], {}, 'Lottery') : null].filter(Boolean).flatMap((x, i) => i ? [' · ', x] : [x]))))) : empty('No notices', 'Nothing has changed on your trails, plans or permits.'));
 }

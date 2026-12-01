@@ -457,10 +457,11 @@ Each page follows the product a hiker would use for that job (the same informati
   - an **Available Permits** panel: zone or entry hour, a group stepper with its cap, and a month calendar marked Available, Unavailable or Lottery from `permits.search`;
   - **Book Now** holds for 15 minutes; the reservation page shows the hold's own times, the leader and up to two alternate leaders, and the fee preview from `permits.preview`; Confirm charges once;
   - **My permits:** status badges; Modify and Cancel each preview the charge or refund before confirming;
-  - an "Affected by an alert" banner names the alert and offers the free change;
+  - an "Affected by an alert" banner names the alert by its headline, type and version and offers the free change;
   - **Lottery:** Important Dates, terms, Apply, Withdraw, and Accept or Decline an award;
-  - **Notices:** a list.
-- **Times:** each record's own offset (PDT or PST), whatever the browser's time zone. Dates such as `hiked_on` and `entry_date` stay calendar dates.
+  - **Notices:** a list. Ridgelog's notice texts name records by ID and write dates and times as stored; the page shows them without IDs, with dates as dates and times in the account time zone (for example "your application was unsuccessful", "Accept it by Jul 17, 2026, 11:59 PM PDT").
+- **Times:** every time on the page is shown in the account's time zone, America/Los_Angeles as declared in `data/evaluation/dataset.json` (and by every area), whatever offset the record carries and whatever zone the browser uses: `Jul 14, 2026, 6:55 PM PDT`. Ridgelog's account read carries no time zone of its own. Entry hours and planned start and turnaround times carry the zone's abbreviation on their date (`Fri, Jul 17, 2026, 4:00 AM PDT`); a permit type's hour table and cancellation deadline carry the one in force across its season. Dates such as `hiked_on` and `entry_date` stay calendar dates.
+- **Names, not IDs:** no trail, segment, alert, permit, application, account or person ID appears in the page's text, labels or inputs; refusals keep Ridgelog's detail out of the page. Trip-report authors and the account holder get a small drawn avatar (a portrait, a landscape or an emblem picked from a hash of their ID) instead of initials.
 - **Writes** send the version read for the current page and a request ID:
   - a change made elsewhere (by the assistant, an agency alert or time passing) is reported as a conflict, not overwritten; **Refresh** reloads;
   - after a lost response, a retry resends the same request, so it is applied once;

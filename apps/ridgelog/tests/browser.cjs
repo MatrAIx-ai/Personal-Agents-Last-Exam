@@ -45,6 +45,15 @@ const REF = {
     url: 'https://www.recreation.gov/permits/445860'}
 };
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
+// Ridgelog's account read carries no time zone; the evaluation dataset declares the account's (each area also
+// carries it), and the page shows every time there, formatted as below. The browser runs in another zone.
+const ACCOUNT_ZONE = data('dataset.json').sources.map(x => x.generation?.parameters?.time_zone).find(Boolean);
+const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'});
+const shownTime = iso => { const p = Object.fromEntries(zoned.formatToParts(new Date(iso)).map(x => [x.type, x.value])); return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName; };
+const ZONE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) (PST|PDT)$/;
+// Ridgelog's IDs all start with their record kind (trail-, seg-, al-, permit-, app-, person- and so on, as in the
+// seed and the IDs Ridgelog creates); none may appear in the page's text, labels, placeholders or inputs.
+const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|ws|zone|pt|slot|rule|lot|mem|al|rpt|list|plan|permit|app|draw|notice)-[a-z0-9]+(?:-[a-z0-9]+)*)(?![A-Za-z0-9-])/;
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
@@ -56,15 +65,43 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: {maya: data('seed.json').account_id, arjun: data('arjun/seed.json').account_id}, started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], passed: false
+    runs: {}, checks: [], sequences: [], console: [], account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [], pages = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
+  // Each step's page state is scanned: its visible text, labels, placeholders, tooltips, options and text input
+  // values must hold no UTC or Z-suffixed or raw ISO time and no Ridgelog ID; every shown <time> that carries a
+  // clock time must be in the account zone's format, and no clock time on the page may lack PST or PDT.
+  async function scan(page, where) {
+    const seen = await page.evaluate(() => {
+      const shown = n => n.getClientRects().length > 0;
+      const texts = [document.body.innerText];
+      for (const n of document.querySelectorAll('[placeholder],[aria-label],[title],[alt]'))
+        for (const a of ['placeholder', 'aria-label', 'title', 'alt']) if (n.hasAttribute(a)) texts.push(n.getAttribute(a));
+      for (const n of document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea')) texts.push(n.value);
+      for (const n of document.querySelectorAll('option')) texts.push(n.textContent);
+      const page = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n; (n = walk.nextNode());) if (n.parentElement && shown(n.parentElement)) page.push(n.data);
+      for (const n of document.querySelectorAll('option')) page.push(n.textContent);
+      return {texts, page, times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim()).filter(t => /\d:\d\d/.test(t))};
+    });
+    const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
+    for (const t of seen.texts) {
+      for (const m of t.matchAll(/\bUTC\b|\bGMT\b|\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g)) hit('utc-or-raw-time', m[0]);
+      const id = ID_PATTERN.exec(t);
+      if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
+    }
+    // A time may also open a range that ends in the zone: "11:00 AM–12:00 PM PDT".
+    for (const t of seen.page) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)(?!–\d{1,2}:\d{2} (?:AM|PM) (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
+    for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
+    report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
+  }
   async function step(page, action, expected, observe, {shot = true} = {}) {
     const observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    await scan(page, seq.id + '-' + n);
     if (shot) await page.screenshot({path: path.join(out, file)});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
@@ -416,7 +453,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W4 after Refresh the page shows the hold ran out', (await page.getAttribute('[data-hold]', 'data-hold')) === 'expired');
       await page.click('[data-action=confirm]'); await refused(page, 'hold_expired');
       const p = (await a.agent.call('ridgelog.permits.get', {permit_id: granite.permit_id})).permit;
-      check('W4 confirming an expired hold is refused with hold_expired, in plain words, and nothing is charged', /ran out at Jul 15, 9:15 AM PDT/.test(await text(page, '.inline-error')) && p.status === 'expired' && p.fees.charged_cents === 0);
+      check('W4 confirming an expired hold is refused with hold_expired, in plain words, and nothing is charged', /ran out at Jul 15, 2026, 9:15 AM PDT/.test(await text(page, '.inline-error')) && p.status === 'expired' && p.fees.charged_cents === 0);
       return 'Inline: "' + await text(page, '.inline-error') + '"';
     });
 
@@ -556,6 +593,47 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // ================= Run C: Arjun's own account (approval decision A1) =================
+    // N1. Notices: Ridgelog's notice texts name records by ID and write stored dates and times; the page words them
+    // without IDs, with dates as dates and times in the account zone.
+    sequence('n1', 'Notices, entry hours and lottery hours in plain words and the account time zone', null);
+    await step(pageB, 'Click Notices (after the Labor Day draw).', 'Newest first, each with its time in PDT or PST; the award notice gives its deadline in the account zone; no alert or application ID.', async () => {
+      await nav(pageB, 'Notices');
+      const {notices} = await b.agent.call('ridgelog.notices.list', {limit: 100});
+      const times = await pageB.locator('.notice time').allInnerTexts(), texts = await pageB.locator('.notice > p').allInnerTexts();
+      const award = notices.findIndex(n => n.kind === 'lottery_result' && /Accept it by (\S+),/.test(n.summary));
+      const deadline = award >= 0 && /Accept it by (\S+),/.exec(notices[award].summary)[1];
+      const alert = notices.findIndex(n => / \(alert [^,]+, version \d+\)/.test(n.summary));
+      check('N1 every notice is listed with its time in the account zone', times.length === notices.length && same(times, notices.map(n => shownTime(n.created_at))));
+      check('N1 the award notice names no application ID and gives its deadline in the account zone', award >= 0 && texts[award].includes('Accept it by ' + shownTime(deadline) + ',') && !ID_PATTERN.test(texts[award]));
+      check('N1 an alert notice keeps its version and drops the alert ID', alert >= 0 && /\(version \d+\)/.test(texts[alert]) && !ID_PATTERN.test(texts[alert]));
+      return notices.length + ' notices. Stored: "' + notices[award].summary.slice(0, 150) + '…" Shown: "' + texts[award].slice(0, 150) + '…"';
+    });
+
+    await step(pageB, 'Open the Hollis Falls timed-entry permit page.', 'Its entry-hour table carries the zone in force across the season (PDT), as does its cancellation deadline.', async () => {
+      await route(pageB, '#/permit-type/pt-hollis-timed');
+      const cells = await pageB.locator('.dates-table tbody tr td:first-child').allInnerTexts();
+      const rules = (await b.agent.call('ridgelog.permits.rules', {permit_type_id: 'pt-hollis-timed'})).permit_types[0];
+      check('N1 the entry-hour table writes each hour with PDT', cells.length === rules.slots.length && cells[0] === '8:00 AM PDT' && cells.every(x => /^\d{1,2}:\d{2} (AM|PM) PDT$/.test(x)));
+      return 'Entry hours: ' + cells.join(', ');
+    });
+    await step(pageB, 'Pick the first available day in its calendar.', 'Each entry window reads like "8:00–9:00 AM PDT".', async () => {
+      const date = await pageB.getAttribute('.cal [data-state=available]', 'data-date');
+      await click(pageB, '.cal [data-date="' + date + '"]');
+      const windows = await pageB.locator('[data-slot] span:first-child').allInnerTexts();
+      check('N1 the entry windows of a day carry the zone', windows.length > 0 && windows[0] === '8:00–9:00 AM PDT' && windows.every(x => /^\d{1,2}:\d{2}( (AM|PM))?–\d{1,2}:\d{2} (AM|PM) PDT$/.test(x)));
+      return date + ': ' + windows.join(', ');
+    });
+    const march = await host('browser-ridgelog-march', {clock: '2026-03-15T10:00:00-07:00'});
+    const pageM = await open(march);
+    await step(pageM, 'In a run at Mar 15, 2026, open Lottery.', 'The Calder Peak lotteries are open: applications close Mar 31, 2026, 9:00 PM PDT, and the entry-hour choice is 4:00 AM PDT.', async () => {
+      await nav(pageM, 'Lottery');
+      const card = '[data-lottery-id="lot-calder-2026-07-25"]', l = (await march.agent.call('ridgelog.lottery.list', {})).lotteries.find(x => x.lottery_id === 'lot-calder-2026-07-25');
+      const options = await pageM.locator(card + ' select[name=slot_id] option').allInnerTexts(), dates = await text(pageM, card + ' [data-dates]');
+      check('N1 a day-use lottery offers its entry hour with the zone on its entry date', same(options, ['4:00 AM PDT']));
+      check('N1 the lottery\'s closing time is shown in the account zone', dates.includes('applications close ' + shownTime(l.closes_at) + ')') && shownTime(l.closes_at) === 'Mar 31, 2026, 9:00 PM PDT');
+      return 'Entry hour options: ' + options.join(', ') + '; ' + dates.slice(0, 200);
+    });
+
     sequence('a1', 'Arjun\'s separate run: Maya\'s permit is read-only', REF.alternate);
     const c = await host('browser-ridgelog-arjun', {account: 'arjun'});
     const pageC = await open(c);
@@ -574,7 +652,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(pageC, '#/permit/' + ARJUN_SEES + '/cancel');
       await pageC.click('[data-action=confirm-cancel]'); await pageC.click('dialog [data-action=dialog-ok]'); await refused(pageC, 'forbidden');
       const after_ = (await c.agent.call('ridgelog.permits.get', {permit_id: ARJUN_SEES})).permit;
-      check('C Arjun\'s cancel is refused with forbidden and nothing changes', same(after_, before_) && /belongs to Maya Raman \(ridgelog-maya\)/.test(await text(pageC, '[data-cancel] .inline-error')));
+      check('C Arjun\'s cancel is refused with forbidden and nothing changes', same(after_, before_) && /belongs to Maya Raman\. /.test(await text(pageC, '[data-cancel] .inline-error')) && !ID_PATTERN.test(await text(pageC, '[data-cancel] .inline-error')));
       return 'Inline: "' + await text(pageC, '[data-cancel] .inline-error') + '"';
     });
 
@@ -737,6 +815,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       });
     }
 
+    const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
+    check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
+    check('No page state shows a Ridgelog ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     report.passed = true;
