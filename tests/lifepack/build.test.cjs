@@ -172,6 +172,8 @@ test('source lock rejects symlinks and placeholder revisions', (t) => {
 
 test('task-local App packages are isolated in the build registry and run through Core', (t) => {
   const { root, task, out } = fixture(t);
+  const globalRegistryPath = path.join(repo, 'apps.registry.json');
+  const originalGlobalRegistry = fs.readFileSync(globalRegistryPath, 'utf8');
   const source = path.join(repo, 'apps/notes');
   const packageDir = path.join(task, 'environment/apps/releasehub');
   const workspaceDir = path.join(task, 'environment/workspace/releasehub');
@@ -207,6 +209,7 @@ test('task-local App packages are isolated in the build registry and run through
   assert.ok(fs.existsSync(path.join(out, 'environment/pale/task-apps/releasehub/app.json')));
   assert.equal(fs.existsSync(path.join(out, 'environment/apps')), false);
   assert.deepEqual(read(path.join(out, 'lifepack-build.json')).task_apps, [{ app_id: 'releasehub', package_dir: 'releasehub' }]);
+  assert.equal(fs.readFileSync(globalRegistryPath, 'utf8'), originalGlobalRegistry, 'task-local Apps must not mutate the repository registry');
 
   const { createRuntime } = require('../../runtime/core/runtime.cjs');
   const runtime = createRuntime({ registryFile });
