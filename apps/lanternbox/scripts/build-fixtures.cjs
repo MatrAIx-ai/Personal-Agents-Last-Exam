@@ -15,6 +15,9 @@ const APP = 'lanternbox';
 let state = 0x1a47e2b0;
 const rand = () => { state |= 0; state = state + 0x6D2B79F5 | 0; let t = Math.imul(state ^ state >>> 15, 1 | state); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const int = (a, b) => a + Math.floor(rand() * (b - a + 1));
+// A second stream for small irregularities (odd seconds, minutes either side of a billing run), so that adding them does not move the main sequence.
+let fine = 0x51f7e9a3;
+const jit = (a, b) => { fine = Math.imul(fine ^ fine >>> 15, 0x2c1b3c6d) + 0x6D2B79F5 | 0; return a + ((fine ^ fine >>> 13) >>> 0) % (b - a + 1); };
 const pick = rows => rows[int(0, rows.length - 1)];
 const shuffle = rows => { const a = [...rows]; for (let i = a.length - 1; i > 0; i--) { const j = int(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Local times are Eastern; the offset follows the calendar through Node's built-in Intl.
@@ -48,14 +51,23 @@ const SERIES = [['Harbor Lights', '13+', ['drama', 'mystery'], [8, 5]], ['The Gr
   ['Static Bloom', '18+', ['science fiction', 'thriller'], [6, 4]]];
 const EPISODES = ['First Light', 'The Long Way Round', 'Borrowed Keys', 'A Small Favour', 'Crosswinds', 'What the Map Left Out', 'Second Thoughts', 'The Lost Hour', 'Paper Trail', 'Open Water', 'Night Ferry', 'Half Measures',
   'The Quiet Room', 'Left at the Lighthouse', 'Old Debts', 'A Fair Exchange', 'Still Waters', 'The Missing Page', 'Under the Arches', 'Company', 'Fog Signal', 'Seven Lanterns', 'The Other Key', 'Slack Water', 'An Honest Mistake',
-  'Wrong Platform', 'The Understudy', 'Last Orders', 'Breadcrumbs', 'High Ground', 'A Change in the Weather', 'Loose Threads', 'The Locked Drawer', 'Homecoming', 'Two Truths', 'Ebb', 'Closing Time', 'The Visitor', 'Salt and Iron', 'Morning After'];
+  'Wrong Platform', 'The Understudy', 'Last Orders', 'Breadcrumbs', 'High Ground', 'A Change in the Weather', 'Loose Threads', 'The Locked Drawer', 'Homecoming', 'Two Truths', 'Ebb', 'Closing Time', 'The Visitor', 'Salt and Iron', 'Morning After',
+  'The Glass Hour', 'Stowaway', 'A Bad Penny', 'Low Bridge', 'The Third Chair', 'Rain Check', 'Small Print', 'Northbound', 'The Wrong Coat', 'Thin Ice', 'A Good Neighbour', 'Lamp Oil', 'The Long Table', 'Early Frost', 'Catch and Release',
+  'What Wren Saw', 'The Ledger', 'Double Shift', 'Paper Boats', 'A Word in Private', 'Dry Dock', 'The Last Postbox', 'Understood', 'Yellow Door', 'Out of Season', 'The Apprentice', 'Tide Tables', 'Nobody Home', 'A Little Late',
+  'The Promise', 'Short Change', 'Winter Timber', 'Open House', 'The Fourth Bell', 'Lost Property Office', 'Signal Failure', 'A Dry Spell', 'Hard Frost', 'The Borrowed Boat', 'Plain Sight', 'One for the Road', 'The Night Watch',
+  'A Change of Plan', 'Running Repairs', 'Hand Me Down', 'The Committee', 'Sea Legs', 'A Quiet Word', 'First Frost', 'The Other Road', 'Off the Books', 'Stone Soup', 'A Matter of Record', 'Under Glass', 'The Long Game',
+  'Fair Weather', 'Bad Harvest', 'The Empty Chair', 'Cold Storage', 'A Clean Slate', 'Second Sitting', 'The Inventory', 'Lights Out', 'Something Borrowed', 'The Return Leg', 'Home Fixture', 'A Narrow Margin', 'Dead Calm',
+  'The Stand-In', 'Proof of Postage', 'Good Company', 'A Long Weekend', 'The Spare Room', 'Short Notice', 'Round the Point', 'Quarter Day', 'The Last Batch', 'Night Class', 'A Fine Mess', 'Back Stairs', 'The Flood Mark',
+  'Borrowed Light', 'Halfway House', 'The Reading', 'Spring Clean', 'A Safe Pair of Hands', 'Outbound', 'The Raffle', 'Burnt Toast', 'High Water', 'A Clear Night', 'The Recipe', 'Common Ground', 'Slow Train', 'Finders Keepers',
+  'The Open Door', 'A Proper Send-Off', 'Mended', 'The Short Straw', 'Low Tide', 'Before the Rush', 'A Friend of a Friend', 'The Upper Deck', 'Something in the Water', 'Even Keel', 'The Long Dark', 'Harvest Home', 'Full Circle',
+  'A Familiar Face', 'Night Bus', 'The Arrangement', 'Loose Change', 'Above the Shop', 'The Crossing', 'A Kept Promise', 'Lantern Slides', 'End of the Line'];
 const slug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^(the|a)-/, '').replace(/^-|-$/g, '').split('-').slice(0, 2).join('-');
 const titles = [];
 const ENDS = {'Kestrel Over Low Water': local(2026, 6, 30, 23, 59), 'Borrowed Thunder': local(2026, 10, 31, 23, 59), 'Tin Roof Sonata': local(2026, 11, 28, 23, 59), 'The Last Bus to Ellery': local(2026, 12, 31, 23, 59),
   'Small Hours Radio': local(2027, 1, 31, 23, 59), 'Otter Club': local(2027, 3, 15, 23, 59)};
 const STARTS = {'Hollow Reed': local(2026, 11, 27, 3), 'Cold Harbour Arithmetic': local(2026, 12, 11, 3)};   // two films still upcoming at the fixture time
 FILMS.forEach(([name, maturity, genres], i) => titles.push({title_id: 'ttl-' + slug(name), kind: 'film', name, maturity, genres, synopsis: null,
-  available_from: iso(STARTS[name] ?? local(2022 + i % 4, 1 + (i * 5) % 12, 1 + (i * 7) % 27, 3)), available_until: ENDS[name] ? iso(ENDS[name]) : null, runtime_seconds: (['all', '7+'].includes(maturity) ? int(74, 98) : int(88, 134)) * 60, seasons: []}));
+  available_from: iso(STARTS[name] ?? local(2022 + i % 4, 1 + (i * 5) % 12, 1 + (i * 7) % 27, 3)), available_until: ENDS[name] ? iso(ENDS[name]) : null, runtime_seconds: (['all', '7+'].includes(maturity) ? int(74, 98) : int(88, 134)) * 60 + jit(0, 59), seasons: []}));
 let pool = 0;
 SERIES.forEach(([name, maturity, genres, counts], i) => {
   const id = 'ttl-' + slug(name), short = slug(name).split('-')[0], kids = ['all', '7+'].includes(maturity) && genres.includes('family');
@@ -64,16 +76,38 @@ SERIES.forEach(([name, maturity, genres, counts], i) => {
   const seasons = counts.map((n, s) => {
     const start = s === counts.length - 1 && lastSeasonStart ? lastSeasonStart : local(2023 + Math.floor((i + s * 3) / 5) % 3, 1 + (i * 3 + s * 5) % 12, 2 + (i * 5) % 24, 3) ;
     return {number: s + 1, episodes: Array.from({length: n}, (_, e) => ({playable_id: 'ep-' + short + '-s' + (s + 1) + 'e' + String(e + 1).padStart(2, '0'), number: e + 1, name: EPISODES[(pool++ * 7 + i) % EPISODES.length],
-      runtime_seconds: name === 'Harbor Lights' && s === 1 && e === 4 ? 2820 : (kids ? int(11, 24) : int(24, 58)) * 60, released_at: iso(start + e * 7 * DAY)}))};
+      runtime_seconds: name === 'Harbor Lights' && s === 1 && e === 4 ? 2820 : (kids ? int(11, 24) : int(24, 58)) * 60 + jit(0, 59), released_at: iso(start + e * 7 * DAY)}))};
   });
   // Harbor Lights season 2, episodes 1-5, arrive as events below (so their notifications exist); the last Beacon Row and Static Bloom episodes are still unreleased.
   if (name === 'Harbor Lights') seasons[1].episodes = [];
   const first = Math.min(...seasons.flatMap(s => s.episodes).map(e => at(e.released_at)));
   titles.push({title_id: id, kind: 'series', name, maturity, genres, synopsis: null, available_from: iso(first), available_until: null, runtime_seconds: null, seasons});
 });
-const SYNOPSES = {'ttl-harbor-lights': 'A ferry town keeps its own counsel, until a keeper\'s logbook turns up forty years late.', 'ttl-paper-kites': 'Two cousins spend a windless summer trying to fly the kite their grandfather never finished.',
-  'ttl-night-bakers': 'Six bakeries, one night each: what a town eats at dawn and who makes it.', 'ttl-tumblewick-farm': 'A goat, a goose and a very small tractor run the farm while the farmer naps.'};
-for (const t of titles) t.synopsis = SYNOPSES[t.title_id] ?? null;
+// One line for every title, as a catalog would carry.
+const SYNOPSES = {'Harbor Lights': 'A ferry town keeps its own counsel, until a keeper\'s logbook turns up forty years late.', 'Paper Kites': 'Two cousins spend a windless summer trying to fly the kite their grandfather never finished.',
+  'The Night Bakers': 'Six bakeries, one night each: what a town eats at dawn and who makes it.', 'Tumblewick Farm': 'A goat, a goose and a very small tractor run the farm while the farmer naps.',
+  'The Lamplighter\'s Almanac': 'A retired lamplighter leaves his niece a notebook of weather, debts and one unposted letter.', 'Salt on the Ferry Road': 'A night driver takes a fare who knows more about the road than she should.',
+  'Nine Winters in Varrow': 'Nine Decembers in one northern town, seen from the same kitchen window.', 'A Field Guide to Leaving': 'She is packing up the family house; he is the surveyor sent to value it.',
+  'The Quiet Semaphore': 'A signal box that closed in 1961 starts sending again.', 'Marigold Station': 'Three children miss the last train and decide to run the station until morning.', 'Understory': 'A forester finds a second set of bootprints on a path only she uses.',
+  'Tin Roof Sonata': 'A piano tuner and a roofer share one building and one very long rainy season.', 'Kestrel Over Low Water': 'A year on an estuary, filmed from one hide.', 'Borrowed Thunder': 'A storm chaser borrows a stranger\'s van and a stranger\'s trouble.',
+  'The Orchard at Milepost 9': 'Every autumn a crate of apples arrives with no sender. This year it comes with a name.', 'Half Past the Moon': 'A clockmaker\'s cat stops the town clock to make bedtime last longer.',
+  'Wren and the Weather Machine': 'Wren builds a machine to stop the rain and gets rather more weather than she ordered.', 'The Biscuit Tin Expedition': 'A map in a biscuit tin sends four neighbours to the far end of their own street.',
+  'Captain Pim and the Paper Sea': 'A boy folds a boat big enough to sail across the kitchen floor and beyond.', 'Moss, Stone, Lantern': 'A slow walk through three old gardens and the people who keep them.',
+  'The Last Bus to Ellery': 'Six strangers, one broken-down bus and a driver who insists on finishing the route.', 'Small Hours Radio': 'A late-night host takes a call from a listener who says she is already off the air.',
+  'The Understudy\'s Winter': 'The lead is snowed in, the understudy has learned the wrong play, and the curtain goes up at eight.', 'Copper Wire Lullaby': 'An engineer on a relay station hears her daughter\'s voice in the static.',
+  'Seven Doors Down the Quay': 'A locksmith is hired to open seven doors on one quay, and told not to ask why.', 'Juniper Rules': 'Juniper, aged nine, is made referee of everything for one week.', 'The Long Division of Summer': 'Two brothers split one summer job, one bicycle and one secret.',
+  'Night Shift at the Aviary': 'The birds sleep. The keepers on nights do not, and neither does the heron.', 'Brine': 'A salvage diver brings up a locked case and is asked, firmly, to put it back.', 'The Honest Burglar of Thistle Row': 'A burglar who returns things keeps getting caught putting them back.',
+  'The Afterlight Shift': 'The crew that works after the lights go out starts keeping a list of what should not still be on.', 'Gravel Hymn': 'A quarry town buries a foreman and reopens an argument.', 'The Clockmender\'s Holiday': 'A clockmender takes one week off and cannot stop fixing the seaside.',
+  'Otter Club': 'Four otters start a club. The rules change daily.', 'Pepper and the Midnight Garden': 'Pepper follows a snail through the hedge into a garden that is only there at night.', 'The Tallest Hat in Quillby': 'A hat contest gets out of hand in a town with low doorways.',
+  'Dandelion Courier': 'A bicycle courier carries one parcel across a country that has run out of fuel.', 'What the Tide Kept': 'A beachcomber\'s shed holds thirty years of finds and one thing the police would like back.', 'Ashgrove Protocol': 'A night at a research station where every door logs who opened it, except one.',
+  'The Velvet Ledger': 'A bookkeeper for a failing theatre finds a second set of accounts.', 'Hollow Reed': 'A flute maker returns to the marsh village that sent her away.', 'Cold Harbour Arithmetic': 'How a fishing port counted its catch, its debts and its dead.',
+  'A Map of Small Mercies': 'A district nurse on her last round before the practice closes.', 'The Greenhouse Mysteries': 'A head gardener solves what goes missing, and who, at a botanical garden.', 'North of Varrow': 'A family runs the last garage before the border.',
+  'Beacon Row': 'One street, one power cut, and neighbours who each saw something different.', 'The Pocket Detectives': 'Three cousins take cases too small for anyone else.', 'Lantern Street': 'The shopkeepers of one street and the customers they pretend not to mind.',
+  'Underfloor': 'A heating engineer hears voices in the pipes of a block of flats.', 'Bramble and Co.': 'A hedgehog opens a repair shop for things the forest has broken.', 'Salt Marsh Division': 'Two detectives police a district that is under water twice a day.',
+  'Quillby Junior Explorers': 'A scout troop that has never left Quillby explores it very thoroughly.', 'The Ferry Clerks': 'The ticket office of a ferry company in the year it is sold.', 'Third Bell Shift': 'The night staff of a hospital canteen.',
+  'The Almanac Hour': 'One old almanac entry each episode, tested against the real weather.', 'Paperweight Court': 'A junior clerk at a small claims court learns what people will fight over.', 'Low Country Tides': 'A lock keeper and a bargewoman meet once a fortnight, by timetable.',
+  'Wickerby Hall': 'A country house hotel where the guests are the lesser mystery.', 'The Understory Files': 'An archivist catalogues recordings from a forest that should be silent.', 'Static Bloom': 'A town\'s radios start growing something.'};
+for (const t of titles) { if (!SYNOPSES[t.name]) throw Error('No synopsis for ' + t.name); t.synopsis = SYNOPSES[t.name]; }
 const T = name => titles.find(t => t.name === name);
 
 // ---- starting records: the account on Basic with its two adult profiles ----
@@ -114,8 +148,8 @@ plan(local(2025, 6, 1, 11, 5), () => { rename[tool(local(2025, 6, 1, 11, 5), 'pr
 for (let k = 0; k < 23; k++) {
   const y = 2025 + Math.floor(k / 12), m = 1 + k % 12, startMs = local(y, m, 3), endMs = local(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1, 3), label = y + '-' + String(m).padStart(2, '0');
   const charge = (ms, result, id, reason) => plan(ms, () => event(ms, 'billing.charged', {charge_id: id, period_start: data.account.paid_through, period_end: iso(endMs), amount_cents: derive.account(data, iso(ms)).next_charge.amount_cents, result, ...(reason ? {reason} : {})}));
-  if (label === '2026-04') { charge(startMs + 250 * MIN, 'failed', 'chg-' + label + '-a', 'card_declined'); charge(startMs + 2 * DAY + 600 * MIN, 'paid', 'chg-' + label + '-b'); }
-  else charge(startMs + 250 * MIN, 'paid', 'chg-' + label);
+  if (label === '2026-04') { charge(startMs + (250 + jit(-30, 75)) * MIN, 'failed', 'chg-' + label + '-a', 'card_declined'); charge(startMs + 2 * DAY + 600 * MIN, 'paid', 'chg-' + label + '-b'); }
+  else charge(startMs + (250 + jit(-30, 75)) * MIN, 'paid', 'chg-' + label);
 }
 // Harbor Lights season 2 arrives weekly; a film gets an end date
 const WEEKS = [[10, 16], [10, 23], [10, 30], [11, 6], [11, 13]];
@@ -131,7 +165,7 @@ const FOLLOWS = {Sana: ['The Greenhouse Mysteries', 'Lantern Street', 'Salt Mars
   Timi: ['Tumblewick Farm', 'The Pocket Detectives', 'Bramble and Co.', 'Quillby Junior Explorers']};
 const RESERVED = new Set(['Harbor Lights', 'The Night Bakers', 'Paper Kites']);
 function watch(ms, who, playableId, runtime, {partial = null, device} = {}) {
-  const position = partial ?? runtime, end = ms + Math.ceil(position / 60) * MIN;
+  const position = partial ?? runtime, end = ms + position * 1000;
   plan(end, () => event(end, 'playback.recorded', {profile_id: profileId(who), device_id: device || pick(DEVICES[who].filter(id => data.devices.some(d => d.device_id === id && d.status === 'signed_in'))), playable_id: playableId, started_at: iso(ms), position_seconds: position, completed: partial === null}));
 }
 function session(ms, who) {
@@ -144,11 +178,11 @@ function session(ms, who) {
     if (!choice) { const films = data.titles.filter(t => t.kind === 'film' && !RESERVED.has(t.name) && open(t) && (who !== 'Timi' || t.genres.includes('family') || t.genres.includes('animation')) &&
       !data.progress.some(r => r.profile_id === p.profile_id && r.playable_id === t.title_id && r.completed)); if (films.length) choice = derive.playables(pick(films))[0]; }
     if (!choice) return;
-    const partial = rand() < 0.14 ? Math.round(choice.runtime_seconds * (0.2 + rand() * 0.55) / 60) * 60 : null;
+    const partial = rand() < 0.14 ? Math.round(choice.runtime_seconds * (0.2 + rand() * 0.55)) : null;
     watch(ms, who, choice.playable_id, choice.runtime_seconds, {partial});
   });
 }
-const evening = (from, to, earliest, latest) => { const day = at(iso(from).slice(0, 10) + 'T00:00:00Z') + int(0, Math.floor((to - from) / DAY)) * DAY; const d = new Date(day); return local(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), int(earliest, latest), pick([0, 5, 10, 20, 30, 40, 45, 50])); };
+const evening = (from, to, earliest, latest) => { const day = at(iso(from).slice(0, 10) + 'T00:00:00Z') + int(0, Math.floor((to - from) / DAY)) * DAY; const d = new Date(day); return local(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), int(earliest, latest), int(0, 59)); };
 for (let i = 0; i < 128; i++) session(evening(local(2025, 1, 5), local(2026, 11, 15), 19, 21), 'Sana');
 for (let i = 0; i < 108; i++) session(evening(local(2025, 1, 6), local(2026, 11, 15), 20, 22), 'Dele');
 for (let i = 0; i < 92; i++) session(evening(local(2025, 3, 12), local(2026, 11, 15), 15, 18), 'Timi');
@@ -162,13 +196,13 @@ plan(at('2026-11-14T21:42:00-05:00'), () => event(at('2026-11-14T21:42:00-05:00'
 const bisi = [...['The Clockmender\'s Holiday', 'Moss, Stone, Lantern', 'Juniper Rules'].map(n => derive.playables(T(n))[0]), ...derive.playables(T('The Night Bakers')).slice(0, 6)];
 [4, 4, 4, 3, 3, 3, 3, 3, 4].forEach((sittings, i) => { const first = local(2025, 6, 8, 14, 30) + i * 55 * DAY;
   for (let s = 0; s < sittings; s++) { const ms = first + s * (2 + i % 3) * DAY + s * 20 * MIN, share = (s + 1) / sittings;
-    watch(ms, 'Auntie Bisi', bisi[i].playable_id, bisi[i].runtime_seconds, {partial: s === sittings - 1 && i !== 8 ? null : Math.round(bisi[i].runtime_seconds * Math.min(0.9, share * 0.85) / 60) * 60}); } });
+    watch(ms, 'Auntie Bisi', bisi[i].playable_id, bisi[i].runtime_seconds, {partial: s === sittings - 1 && i !== 8 ? null : Math.round(bisi[i].runtime_seconds * Math.min(0.9, share * 0.85)) + jit(1, 40)}); } });
 
 // ---- watchlists (the account holder keeps them through the App): 8, 6, 4 and 4 entries ----
-const LISTS = {Sana: ['Paper Kites', 'Tin Roof Sonata', 'The Quiet Semaphore', 'Wickerby Hall', 'The Last Bus to Ellery', 'Harbor Lights', 'A Map of Small Mercies', 'The Almanac Hour'],
+const LISTS = {Sana: ['Paper Kites', 'Tin Roof Sonata', 'The Quiet Semaphore', 'Borrowed Thunder', 'The Last Bus to Ellery', 'Harbor Lights', 'A Map of Small Mercies', 'The Almanac Hour'],
   Dele: ['Harbor Lights', 'Copper Wire Lullaby', 'The Ferry Clerks', 'The Afterlight Shift', 'Small Hours Radio', 'Dandelion Courier'], Timi: ['Otter Club', 'Half Past the Moon', 'Marigold Station', 'Captain Pim and the Paper Sea'],
   'Auntie Bisi': ['The Night Bakers', 'The Almanac Hour', 'The Tallest Hat in Quillby', 'Moss, Stone, Lantern']};
-Object.entries(LISTS).forEach(([who, names], w) => names.forEach((name, i) => { const ms = Math.max(local(2025, 6, 2, 12), at(T(name).available_from) + DAY) + (w * 9 + i * 37) * DAY % (300 * DAY) + (10 + i) * 61 * MIN;
+Object.entries(LISTS).forEach(([who, names], w) => names.forEach((name, i) => { const day = Math.max(local(2025, 6, 2), Math.floor((at(T(name).available_from) + DAY) / DAY) * DAY + 5 * 60 * MIN) + (w * 9 + i * 37) * 3 % 480 * DAY, ms = day + jit(8, 22) * 60 * MIN + jit(0, 59) * MIN;
   plan(ms, () => tool(ms, 'watchlist.add', {id: profileId(who), title_id: T(name).title_id})); }));
 // One viewing hidden by the account holder, and one episode she saw elsewhere marked as watched by hand.
 plan(local(2026, 2, 9, 8, 30), () => { const row = data.history.find(h => h.profile_id === 'prof-sana' && !h.hidden); tool(local(2026, 2, 9, 8, 30), 'history.hide', {id: 'prof-sana', history_id: row.history_id, hidden: true}); });
