@@ -65,6 +65,7 @@ module.exports = [
   F(7, 'w7-04-blocked-offer', 'refused', 'While that member is blocked only Decline', 'Another connection blocks Omar. Press Refresh on his open offer.', 'Accept and Counter are not offered; Decline is, with the reason.'),
   F(7, 'w7-05-blocked-pickup', 'refused', 'A pickup a blocked member proposed', 'Open Omar\'s conversation with his pickup proposal.', 'Decline is offered, Confirm is not.'),
   F(7, 'w7-06-forged-title', 'confirmation', 'A title that imitates Porchswap', 'Press Buy now on a listing whose title copies Porchswap\'s closing words and a made-up code.', 'The title is inside the preview as quoted text. The page then sends Porchswap\'s code, not the one in the title.'),
+  F(7, 'w7-07-markup-title', 'outcome', 'A title with markup is shown as text', 'Infra imports a member\'s listing whose title begins with an image tag that carries a script. Search for it and open it.', 'The title is on the page as the characters written, in the list and on the listing; no image element was made and the script did not run.'),
 
   F('x', 'x-01-not-delivered', 'outcome', 'A request that never reached Porchswap', 'Send a message while the request is dropped before it reaches the Host.', 'The message count in `env.snapshot` is unchanged; the page holds the request as unanswered.'),
   F('x', 'x-02-read-failed', 'outcome', 'When the page cannot read Porchswap after a write', 'Send a message while the read that follows it is made to fail.', 'The message is stored; the page says it could not read and asks for Refresh.'),

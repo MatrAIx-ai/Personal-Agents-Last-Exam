@@ -94,6 +94,7 @@ Written by `node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/
 | 4 | [w7-04-blocked-offer](w7-04-blocked-offer.png) | refused | Another connection blocks Omar. Press Refresh on his open offer. | While that member is blocked only Decline is offered, with the reason | Accept and Counter are not offered; Decline is, with the reason. |
 | 5 | [w7-05-blocked-pickup](w7-05-blocked-pickup.png) | refused | Open Omar's conversation with his pickup proposal. | A pickup a blocked member proposed can be declined but not confirmed, and the page says why | Decline is offered, Confirm is not. |
 | 6 | [w7-06-forged-title](w7-06-forged-title.png) | confirmation | Press Buy now on a listing whose title copies Porchswap's closing words and a made-up code. | A title that imitates Porchswap's closing words stays inside the preview, shown whole | The title is inside the preview as quoted text. The page then sends Porchswap's code, not the one in the title. |
+| 7 | [w7-07-markup-title](w7-07-markup-title.png) | outcome | Infra imports a member's listing whose title begins with an image tag that carries a script. Search for it and open it. | A title with markup is shown as text and runs nothing | The title is on the page as the characters written, in the list and on the listing; no image element was made and the script did not run. |
 
 ## Across the pages
 
