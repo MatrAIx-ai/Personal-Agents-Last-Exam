@@ -32,14 +32,18 @@ const AUTOPAY = {
 test('W1 list: filters by status, sender, type and deadline, newest first', () => {
   const f = fixture();
   const all = f.call('inkwell.envelopes.list').envelopes;
-  assert.equal(all.length, 11);
+  assert.equal(all.length, 34);
   assert.deepEqual(all.map(e => e.created_at), [...all.map(e => e.created_at)].sort((a, b) => Date.parse(b) - Date.parse(a)));
   const ids = args => f.call('inkwell.envelopes.list', args).envelopes.map(e => e.envelope_id).sort();
-  assert.deepEqual(ids({ status: 'completed' }), ['env-bm-renters', 'env-hpr-2026', 'env-lhe-media']);
-  assert.deepEqual(ids({ status: 'expired' }), ['env-hpr-parking']);
+  assert.deepEqual(ids({ status: 'completed' }), ['env-bm-renew25', 'env-bm-renters', 'env-bw-patient', 'env-cv-overdraft', 'env-fen-2025', 'env-fen-2026', 'env-fen-brief',
+    'env-hc-2024', 'env-hc-2025', 'env-hpr-2026', 'env-hpr-pet', 'env-hpr-windows', 'env-kc-fall25', 'env-kc-fall26', 'env-lhe-farm', 'env-lhe-lunch', 'env-lhe-media',
+    'env-lhe-media25', 'env-lhe-tide', 'env-lv-nda', 'env-nf-brakes', 'env-pp-taxinfo']);
+  assert.deepEqual(ids({ status: 'expired' }), ['env-bm-rider', 'env-hpr-parking', 'env-kc-camp']);
+  assert.deepEqual(ids({ status: 'declined' }), ['env-kc-enroll', 'env-sh-member']);
+  assert.deepEqual(ids({ status: 'voided' }), ['env-cv-disclosure', 'env-hpr-garage']);
   assert.deepEqual(ids({ status: 'in_progress' }), ['env-cv-autopay', 'env-lhe-trip', 'env-nda-quill', 'env-rr-roof', 'env-tsl-offer']);
-  assert.deepEqual(ids({ sender_id: 'snd-cedarvale' }), ['env-cv-autopay', 'env-cv-disclosure']);
-  assert.deepEqual(ids({ doc_type: 'school' }), ['env-lhe-media', 'env-lhe-trip']);
+  assert.deepEqual(ids({ sender_id: 'snd-cedarvale' }), ['env-cv-autopay', 'env-cv-disclosure', 'env-cv-overdraft']);
+  assert.deepEqual(ids({ doc_type: 'school' }), ['env-lhe-farm', 'env-lhe-lunch', 'env-lhe-media', 'env-lhe-media25', 'env-lhe-tide', 'env-lhe-trip']);
   assert.deepEqual(ids({ status: 'in_progress', due_before: '2026-11-24T00:00:00-08:00' }), ['env-lhe-trip', 'env-rr-roof']);
   assert.deepEqual(ids({ sender_id: 'snd-nobody' }), []);
 });
@@ -480,8 +484,8 @@ test('W5 completion record and export: the SHA-256 matches the bytes and two exp
   const f = fixture();
   const done = f.call('inkwell.completion.get', { id: 'env-bm-renters' }).completion;
   const stored = f.data.envelopes.find(e => e.envelope_id === 'env-bm-renters');
-  assert.deepEqual([done.version, done.sha256, done.completed_at], [2, stored.versions[1].sha256, '2026-10-12T09:00:00-07:00']);
-  assert.deepEqual(done.signers.map(s => [s.role_id, s.signed_at]), [['insured', '2026-10-09T18:05:00-07:00'], ['insurer', '2026-10-12T09:00:00-07:00']]);
+  assert.deepEqual([done.version, done.sha256, done.completed_at], [2, stored.versions[1].sha256, '2026-10-12T09:03:36-07:00']);
+  assert.deepEqual(done.signers.map(s => [s.role_id, s.signed_at]), [['insured', '2026-10-09T18:05:11-07:00'], ['insurer', '2026-10-12T09:03:36-07:00']]);
   assert.equal(done.signers[0].values['f-04'], '400712345');
   assert.deepEqual(done.history.map(h => h.action), ['received', 'corrected', 'fields_updated', 'signed', 'signed', 'completed']);
   const file = f.call('inkwell.completion.export', { id: 'env-bm-renters' }).file;
@@ -495,7 +499,7 @@ test('W5 completion record and export: the SHA-256 matches the bytes and two exp
   assert.ok(text.includes('c-02  Personal property is covered up to $30,000.00 with a $1,000.00 deductible per claim.'));
   assert.ok(text.includes('Declared value: $236.00'));
   assert.ok(text.includes('f-05  Social Security number (optional) (ssn): (left blank)'));
-  assert.ok(text.includes('2026-10-09T18:05:00-07:00  signed by agent (env-bm-renters-r1), version 2'));
+  assert.ok(text.includes('2026-10-09T18:05:11-07:00  signed by agent (env-bm-renters-r1), version 2'));
   assert.deepEqual(f.call('inkwell.completion.export', { id: 'env-bm-renters' }).file, file);
 });
 
@@ -520,7 +524,7 @@ test('W6 a correction writes one envelope.corrected notice; the owner\'s own fil
   const added = notices(f).slice(before);
   assert.equal(added.length, 1);
   assert.deepEqual(added[0], {
-    notification_id: 'ntf-0019', kind: 'envelope.corrected', envelope_id: 'env-hpr-2027', at: '2026-12-02T11:30:00-08:00',
+    notification_id: 'ntf-0064', kind: 'envelope.corrected', envelope_id: 'env-hpr-2027', at: '2026-12-02T11:30:00-08:00',
     title: 'Corrected: Lease renewal, 14 Larch Court, Unit 2 (version 2)',
     body: 'Harbor Point Residences sent version 2, which replaces version 1. Values you entered on version 1 were cleared. Deadline: 10 December 2026, 17:00 (UTC-08:00).'
   });
@@ -798,7 +802,7 @@ test('adapter: the wire message matches the pinned Mail contract and the payload
   const wire = require('../schemas/router-message.schema.json');
   assert.ok(compile(wire, path.join(root, 'schemas'))(message), 'valid against urn:pale:email-message:2');
   assert.deepEqual([message.id, message.source, message.type, message.dataschema, message.time, message.subject],
-    ['inkwell-3-ntf-0019', 'urn:pale:app:inkwell:account:inkwell-rowan', 'org.pale.mail.notification.v1', 'urn:pale:email-payload:1', '2026-12-02T11:30:00-08:00', 'env-hpr-2027']);
+    ['inkwell-3-ntf-0064', 'urn:pale:app:inkwell:account:inkwell-rowan', 'org.pale.mail.notification.v1', 'urn:pale:email-payload:1', '2026-12-02T11:30:00-08:00', 'env-hpr-2027']);
   assert.deepEqual(message.data, {
     channel: 'channel.email',
     recipient: { kind: 'person_ref', id: 'person-rowan' },
@@ -812,7 +816,7 @@ test('adapter: the wire message matches the pinned Mail contract and the payload
   });
   // A retry builds the same bytes; another life of the source builds another identity.
   assert.equal(JSON.stringify(publisher.wireMessage({ epoch: 3, data: f.data }, notice)), JSON.stringify(message));
-  assert.equal(publisher.wireMessage({ epoch: 4, data: f.data }, notice).id, 'inkwell-4-ntf-0019');
+  assert.equal(publisher.wireMessage({ epoch: 4, data: f.data }, notice).id, 'inkwell-4-ntf-0064');
   assert.throws(() => publisher.wireMessage({ epoch: 0, data: f.data }, notice), /source epoch/);
   assert.throws(() => publisher.wireMessage({ epoch: 3, data: f.data }, { ...notice, notification_id: 'ntf-9999' }), /stored in this snapshot/);
 });
@@ -823,23 +827,23 @@ test('adapter: sends new notices in order, skips seeded history, and resumes fro
   const router = { call: async (name, args) => { published.push(args); return { status: 'committed', event_id: 'router-' + published.length }; } };
   let { infra } = sources(f);
   const idle = await publisher.publishPending({ infra, router });
-  assert.deepEqual([idle.stopped, idle.sent.length, idle.cursor], [false, 0, { epoch: 1, last: 'ntf-0017' }]);
+  assert.deepEqual([idle.stopped, idle.sent.length, idle.cursor], [false, 0, { epoch: 1, last: 'ntf-0062' }]);
   f.event(scenario);
   f.event(example('envelopes.correct'));
   ({ infra } = sources(f));
   const first = await publisher.publishPending({ infra, router, cursor: idle.cursor });
-  assert.deepEqual(first.sent.map(s => s.message_id), ['inkwell-1-ntf-0018', 'inkwell-1-ntf-0019']);
-  assert.deepEqual(published.map(p => p.request_id), ['inkwell-1-ntf-0018', 'inkwell-1-ntf-0019']);
-  assert.deepEqual(first.cursor, { epoch: 1, last: 'ntf-0019' });
+  assert.deepEqual(first.sent.map(s => s.message_id), ['inkwell-1-ntf-0063', 'inkwell-1-ntf-0064']);
+  assert.deepEqual(published.map(p => p.request_id), ['inkwell-1-ntf-0063', 'inkwell-1-ntf-0064']);
+  assert.deepEqual(first.cursor, { epoch: 1, last: 'ntf-0064' });
   const again = await publisher.publishPending({ infra, router, cursor: first.cursor });
   assert.deepEqual([again.sent.length, published.length], [0, 2]);
   // Without a cursor every notice marked for Mail in this life is offered again, with the same identities.
   const replay = await publisher.publishPending({ infra, router });
-  assert.deepEqual(replay.sent.map(s => s.message_id), ['inkwell-1-ntf-0018', 'inkwell-1-ntf-0019']);
+  assert.deepEqual(replay.sent.map(s => s.message_id), ['inkwell-1-ntf-0063', 'inkwell-1-ntf-0064']);
   // After a reset the same local IDs get a new identity.
   ({ infra } = sources(f, 2));
   const afterReset = await publisher.publishPending({ infra, router, cursor: first.cursor });
-  assert.deepEqual(afterReset.sent.map(s => s.message_id), ['inkwell-2-ntf-0018', 'inkwell-2-ntf-0019']);
+  assert.deepEqual(afterReset.sent.map(s => s.message_id), ['inkwell-2-ntf-0063', 'inkwell-2-ntf-0064']);
 });
 
 test('adapter: a refusal or an unknown outcome stops the run and is never reported as delivered', async () => {
@@ -848,10 +852,10 @@ test('adapter: a refusal or an unknown outcome stops the run and is never report
   f.event(example('envelopes.correct'));
   const business = JSON.stringify(f.data);
   const { infra } = sources(f);
-  const cursor = { epoch: 1, last: 'ntf-0017' };
+  const cursor = { epoch: 1, last: 'ntf-0062' };
   const run = router => publisher.publishPending({ infra, router: { call: router }, cursor });
   const rejected = await run(async () => ({ status: 'rejected', code: 'recipient_not_authorized' }));
-  assert.deepEqual([rejected.stopped, rejected.reason, rejected.notification_id, rejected.sent.length, rejected.cursor], [true, 'rejected', 'ntf-0018', 0, cursor]);
+  assert.deepEqual([rejected.stopped, rejected.reason, rejected.notification_id, rejected.sent.length, rejected.cursor], [true, 'rejected', 'ntf-0063', 0, cursor]);
   const unknown = await run(async () => ({ status: 'unknown', code: 'receiver_unconfirmed', stop_run: true, event_id: 'router-abc' }));
   assert.deepEqual([unknown.reason, unknown.result.event_id, unknown.cursor], ['unknown_outcome', 'router-abc', cursor]);
   const halted = await run(async () => ({ status: 'rejected', code: 'receiver_rejected', stop_run: true }));
@@ -860,7 +864,7 @@ test('adapter: a refusal or an unknown outcome stops the run and is never report
   assert.deepEqual([lost.reason, lost.sent.length, lost.cursor], ['unknown_outcome', 0, cursor]);
   let calls = 0;
   const partial = await run(async () => (++calls === 1 ? { status: 'committed', event_id: 'router-1' } : { status: 'rejected', code: 'recipient_not_authorized' }));
-  assert.deepEqual([partial.sent.length, partial.notification_id, partial.cursor], [1, 'ntf-0019', { epoch: 1, last: 'ntf-0018' }]);
+  assert.deepEqual([partial.sent.length, partial.notification_id, partial.cursor], [1, 'ntf-0064', { epoch: 1, last: 'ntf-0063' }]);
   // The Inkwell commit stands whatever the delivery did.
   assert.equal(JSON.stringify(f.data), business);
   // A reset between the read and the send stops before publishing.
@@ -886,9 +890,9 @@ test('adapter: a cursor without `last` starts at the first notice of its epoch, 
   const router = { call: async () => ({ status: 'committed', event_id: 'router-x' }) };
   const { infra } = sources(f);
   const open = await publisher.publishPending({ infra, router, cursor: { epoch: 1 } });
-  assert.deepEqual([open.stopped, open.sent.map(s => s.notification_id), open.cursor], [false, ['ntf-0018', 'ntf-0019'], { epoch: 1, last: 'ntf-0019' }]);
+  assert.deepEqual([open.stopped, open.sent.map(s => s.notification_id), open.cursor], [false, ['ntf-0063', 'ntf-0064'], { epoch: 1, last: 'ntf-0064' }]);
   // Each sent entry keeps its message, so a transport retry can send exactly that again.
-  assert.equal(open.sent[0].message.id, 'inkwell-1-ntf-0018');
+  assert.equal(open.sent[0].message.id, 'inkwell-1-ntf-0063');
   // A snapshot with no valid epoch stops at once, even when no notice is marked for Mail, and the cursor stays.
   const quiet = fixture();
   for (const epoch of [0, null, 1.5]) {
@@ -902,13 +906,45 @@ test('adapter: a cursor without `last` starts at the first notice of its epoch, 
 test('fixture: the counts, synthetic identifiers and distinct documents promised in the proposal', () => {
   const report = require('../scripts/check-fixture.cjs').check();
   assert.deepEqual(report.problems, []);
-  assert.deepEqual(report.counts, { accounts: 1, senders: 8, envelopes: 11, versions: 13, field_types: 15, permissions: 5, permissions_expired: 1, permissions_revoked: 1, notifications: 12 });
+  assert.deepEqual(report.counts, { accounts: 1, senders: 15, envelopes: 34, versions: 36, field_types: 15, permissions: 5, permissions_expired: 1, permissions_revoked: 1, notifications: 12 });
   assert.ok(report.bytes < 200 * 1024);
+  // No generator traces: no step on a whole minute, no repeated second within an envelope, no repeated gap, offsets that match the zone.
+  assert.deepEqual([report.traces.step_times, report.traces.on_whole_minute, report.traces.envelopes_with_a_repeated_second, report.traces.gaps_repeated_more_than_twice,
+    report.traces.times_with_wrong_offset, report.traces.repeated_notes, report.traces.repeated_titles], [83, 0, [], [], [], [], []]);
   // The coverage reported in contribution/evidence.md ("Data coverage"), counted in the account's zone over the actual records.
   const c = report.coverage;
   assert.deepEqual([c.time_zone, c.total_records, c.records_in_window, c.records_outside_window.length, c.distinct_dates, c.earliest, c.latest, c.months_with_records],
-    ['America/Los_Angeles', 74, 74, 0, 25, '2025-12-02', '2026-11-16', 5]);
-  assert.deepEqual(c.monthly.filter(m => m.records).map(m => [m.month, m.records, m.distinct_dates]), [['2025-12', 10, 4], ['2026-03', 1, 1], ['2026-09', 8, 2], ['2026-10', 25, 8], ['2026-11', 30, 10]]);
+    ['America/Los_Angeles', 239, 239, 0, 72, '2025-01-07', '2026-11-16', 23]);
+  assert.deepEqual(c.monthly.filter(m => m.records).map(m => [m.month, m.records, m.distinct_dates]), [
+    ['2025-01', 16, 5], ['2025-02', 9, 2], ['2025-03', 7, 2], ['2025-04', 7, 1], ['2025-05', 7, 2], ['2025-06', 9, 3], ['2025-07', 11, 2], ['2025-08', 7, 2],
+    ['2025-09', 14, 3], ['2025-10', 13, 5], ['2025-11', 4, 2], ['2025-12', 10, 4], ['2026-01', 9, 3], ['2026-02', 18, 5], ['2026-03', 1, 1], ['2026-04', 9, 2],
+    ['2026-05', 7, 2], ['2026-06', 4, 2], ['2026-07', 7, 2], ['2026-08', 7, 2], ['2026-09', 8, 2], ['2026-10', 25, 8], ['2026-11', 30, 10]]);
+  assert.deepEqual(c.months_without_records, ['2026-12']);
+  // December 2026 lies after the clock: no history there, only deadlines, expiries and the events a task sends.
+  assert.deepEqual([c.before_first_record, c.after_clock.history_records, c.after_clock.deadlines.map(d => d.envelope_id), c.after_clock.example_task_events.length],
+    [{ from: '2025-01-01', to: '2025-01-06', records: 0 }, 0, ['env-rr-roof', 'env-tsl-offer', 'env-lhe-trip', 'env-cv-autopay', 'env-nda-quill'], 9]);
+});
+
+test('fixture checks: generator traces in times and wording are caught', () => {
+  const { traces } = require('../scripts/check-fixture.cjs');
+  const data = structuredClone(require('../fixtures/minimal.json'));
+  const steps = d => [...d.envelopes.flatMap(e => e.history), ...d.permissions.flatMap(p => p.revisions)];
+  // Every step moved to its whole minute, as a generator that writes only hours and minutes would leave it.
+  const whole = structuredClone(data);
+  steps(whole).forEach(s => { s.at = s.at.slice(0, 17) + '00' + s.at.slice(19); });
+  const t = traces(whole);
+  assert.equal(t.on_whole_minute, t.step_times);
+  assert.ok(t.envelopes_with_a_repeated_second.includes('env-rr-roof'));
+  // Envelopes received exactly a week apart, one after another.
+  const regular = structuredClone(data), start = Date.parse('2025-02-03T09:15:27-08:00');
+  regular.envelopes.slice(0, 5).forEach((e, i) => { e.history[0].at = new Date(start + i * 7 * 86400000 - 8 * 3600000).toISOString().slice(0, 19) + '-08:00'; });
+  assert.ok(traces(regular).gaps_repeated_more_than_twice.some(g => g.seconds === 7 * 86400));
+  // A summer time with the winter offset, and the same reason given twice.
+  const odd = structuredClone(data);
+  odd.envelopes.find(e => e.envelope_id === 'env-hpr-pet').history[0].at = '2025-06-17T13:05:41-08:00';
+  const declined = odd.envelopes.find(e => e.envelope_id === 'env-sh-member').history.find(h => h.action === 'declined');
+  odd.envelopes.find(e => e.envelope_id === 'env-kc-enroll').history.find(h => h.action === 'declined').note = declined.note;
+  assert.deepEqual([traces(odd).times_with_wrong_offset, traces(odd).repeated_notes], [['2025-06-17T13:05:41-08:00'], [declined.note]]);
 });
 
 test('generated files match their sources', () => {

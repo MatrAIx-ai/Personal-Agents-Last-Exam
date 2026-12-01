@@ -53,9 +53,9 @@ async function session(browser, stateDir, run, profile, report) {
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   // Script errors, console errors (a content-security violation is one) and every request that failed or was refused.
-  // A request this test makes fail on purpose is declared with allow(); the browser asks for /favicon.ico by itself,
-  // and the Host serves four files only.
-  const errors = [], consoleErrors = [], failures = [], allowed = [{ path: '/favicon.ico', status: 404 }], calls = [];
+  // A request this test makes fail on purpose is declared with allow(). Nothing else may fail: the page declares an
+  // empty icon, so the browser does not ask the Host for /favicon.ico, which it would answer 404.
+  const errors = [], consoleErrors = [], failures = [], allowed = [], calls = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) consoleErrors.push(m.text()); });
   page.on('response', r => { if (r.status() >= 400) failures.push({ path: new URL(r.url()).pathname, status: r.status() }); });
@@ -186,6 +186,8 @@ async function main(s, check, report) {
   check('The controller names every one of the ' + tools.length + ' Agent tools', tools.length === 14 && tools.every(t => controller.includes("'" + t.name + "'")));
   const discovered = (await s.host.client.request('tools/list')).result.tools.map(t => t.name);
   check('Business discovery lists the Inkwell tools and no env.* operation', discovered.length === tools.length && discovered.every(n => n.startsWith('inkwell.')));
+  // Whether a browser asks for /favicon.ico on its own depends on its version (headless Chromium 149 does not), so the declaration is checked itself.
+  check('The page declares an icon of its own, an empty blob: URL, so no browser asks the Host for /favicon.ico', await page.evaluate(() => { const icon = document.querySelector('link[rel=icon]'); return Boolean(icon) && icon.href.startsWith('blob:'); }));
   check('Times are in the account\'s zone although the browser is in ' + ZONE, (await s.text('[data-clock]')) === 'Updated 9:00 AM' && (await page.locator('[data-clock]').getAttribute('title')).includes('Wed, Nov 18, 2026, 9:00 AM PST'));
   assert.deepEqual(await rows(), await listed({ status: 'in_progress' }));
   check('The page opens on the open envelopes, exactly as Inkwell lists them and in its order');
@@ -200,7 +202,8 @@ async function main(s, check, report) {
   await s.pick('[data-filter=status]', 'completed');
   assert.deepEqual(await rows(), await listed({ status: 'completed' }));
   await s.pick('[data-filter=status]', 'expired');
-  assert.deepEqual(await rows(), ['env-hpr-parking']);
+  assert.deepEqual(await rows(), ['env-hpr-parking', 'env-kc-camp', 'env-bm-rider']);
+  assert.deepEqual(await rows(), await listed({ status: 'expired' }));
   check('The status filter is Inkwell\'s own, including "expired", which Inkwell works out from the clock');
   await s.pick('[data-filter=status]', '');
   await s.pick('[data-filter=sender]', 'snd-cedarvale');
@@ -697,7 +700,8 @@ async function restricted(s, check) {
   const checker = list => (name, condition = true) => { assert.ok(condition, name); list.push(name); console.log('  ok  ' + name); };
   let browser, s, r;
   try {
-    browser = await playwright.chromium.launch({ headless: true, ...(option('--chrome') ? { executablePath: option('--chrome') } : {}) });
+    // The browser's own controls (the date inputs) follow the machine's language; this keeps them in US English in the screenshots.
+    browser = await playwright.chromium.launch({ headless: true, args: ['--lang=en-US'], env: { ...process.env, LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8', LANGUAGE: 'en_US' }, ...(option('--chrome') ? { executablePath: option('--chrome') } : {}) });
     report.browser = 'chromium ' + browser.version();
     s = await session(browser, stateDir, 'inkwell-web', 'sandbox', report);
     try { await main(s, checker(report.checks), report); } catch (e) { await s.shot('failed').catch(() => {}); throw e; }

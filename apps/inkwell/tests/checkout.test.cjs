@@ -102,7 +102,7 @@ test('Core: authority, task history at virtual_now, stale and repeated writes, t
     // A task loads its own history, policy and clock.
     const history = seed();
     const loaded = await infra.call('env.load_seed', { expected_version: first.version, request_id: 'task-history', data: history, policies: everything, virtual_now: '2026-11-19T08:00:00-08:00' });
-    assert.deepEqual([loaded.status, loaded.loaded], ['ready', 11]);
+    assert.deepEqual([loaded.status, loaded.loaded], ['ready', 34]);
     const baseline = await snapshot(infra);
     assert.deepEqual(baseline.snapshot.data, history);
     assert.equal(baseline.snapshot.virtual_now, '2026-11-19T08:00:00-08:00');
@@ -215,7 +215,7 @@ test('Mail: a notice becomes one unread inbox message; repeats are duplicates; a
     const first = await publisher.publishPending({ infra, router, cursor: idle.cursor });
     assert.equal(first.stopped, false);
     assert.deepEqual(first.sent.map(s => [s.notification_id, s.message_id, s.receipt.status]),
-      [['ntf-0018', 'inkwell-1-ntf-0018', 'committed'], ['ntf-0019', 'inkwell-1-ntf-0019', 'committed']]);
+      [['ntf-0063', 'inkwell-1-ntf-0063', 'committed'], ['ntf-0064', 'inkwell-1-ntf-0064', 'committed']]);
     const receipt = first.sent[1].receipt;
     assert.deepEqual([receipt.channel, receipt.target, receipt.source_app], ['channel.email', { app_id: 'mail', account_id: 'mail-rowan' }, 'inkwell']);
     // Mail's own record, read with Mail's Agent tool by the receipt's event ID.
@@ -246,14 +246,14 @@ test('Mail: a notice becomes one unread inbox message; repeats are duplicates; a
     assert.equal((await publisher.publishPending({ infra, router, cursor: first.cursor })).sent.length, 0);
 
     // Inkwell alone is reset; Mail and Messaging keep running. The next notice
-    // reuses the local ID ntf-0018 and still arrives once, under a new identity.
+    // reuses the local ID ntf-0063 and still arrives once, under a new identity.
     const beforeReset = await snapshot(infra);
     assert.equal((await infra.call('env.reset', { expected_version: beforeReset.version })).status, 'ready');
     assert.equal((await inbox()).length, 2, 'resetting Inkwell does not touch Mail');
     assert.equal((await apply(infra, { ...scenario, at: correction.at })).status, 'committed');
     const second = await publisher.publishPending({ infra, router, cursor: first.cursor });
     assert.deepEqual(second.sent.map(s => [s.notification_id, s.message_id, s.receipt.status, s.receipt.duplicate]),
-      [['ntf-0018', 'inkwell-2-ntf-0018', 'committed', undefined]]);
+      [['ntf-0063', 'inkwell-2-ntf-0063', 'committed', undefined]]);
     assert.equal((await inbox()).length, 3);
     const retry = await publisher.publishPending({ infra, router, cursor: first.cursor });
     assert.deepEqual(retry.sent.map(s => s.receipt.duplicate), [true]);
@@ -275,13 +275,13 @@ test('Mail: without a grant the delivery is refused, Mail is unchanged and the I
     assert.equal((await apply(infra, scenario)).status, 'committed');
     const mailBefore = await snapshot(mailInfra), source = await snapshot(infra);
     const out = await publisher.publishPending({ infra, router });
-    assert.deepEqual([out.stopped, out.reason, out.result.code, out.notification_id, out.sent.length], [true, 'rejected', 'recipient_not_authorized', 'ntf-0018', 0]);
+    assert.deepEqual([out.stopped, out.reason, out.result.code, out.notification_id, out.sent.length], [true, 'rejected', 'recipient_not_authorized', 'ntf-0063', 0]);
     const mailAfter = await snapshot(mailInfra);
     assert.deepEqual([mailAfter.snapshot.data, mailAfter.version], [mailBefore.snapshot.data, mailBefore.version]);
     const after = await snapshot(infra);
     assert.deepEqual([after.snapshot.data, after.version], [source.snapshot.data, source.version]);
     assert.ok(after.snapshot.data.envelopes.some(e => e.envelope_id === 'env-hpr-2027'));
-    assert.equal(after.snapshot.data.notifications.at(-1).notification_id, 'ntf-0018');
+    assert.equal(after.snapshot.data.notifications.at(-1).notification_id, 'ntf-0063');
   });
 });
 
@@ -297,7 +297,7 @@ test('Mail: with email_notices off the notice stays in Inkwell and no wire messa
     const router = await w.router();
     assert.equal((await apply(infra, scenario)).status, 'committed');
     const out = await publisher.publishPending({ infra, router });
-    assert.deepEqual([out.stopped, out.sent.length, out.cursor.last], [false, 0, 'ntf-0018']);
+    assert.deepEqual([out.stopped, out.sent.length, out.cursor.last], [false, 0, 'ntf-0063']);
     assert.equal((await snapshot(mailInfra)).snapshot.data.messages.length, 0);
     const shown = (await agent.call('inkwell.notifications.list', { envelope_id: 'env-hpr-2027' })).notifications;
     assert.deepEqual(shown.map(n => n.kind), ['envelope.received']);
@@ -341,7 +341,7 @@ test('Mail: when Mail stops answering, the outcome is unknown, the run halts and
     // The router cannot tell whether Mail stored the message, so it answers
     // unknown and halts the run. The adapter stops there and claims nothing.
     const lost = await publisher.publishPending({ infra, router, cursor: first.cursor });
-    assert.deepEqual([lost.stopped, lost.reason, lost.notification_id, lost.sent.length], [true, 'unknown_outcome', 'ntf-0019', 0]);
+    assert.deepEqual([lost.stopped, lost.reason, lost.notification_id, lost.sent.length], [true, 'unknown_outcome', 'ntf-0064', 0]);
     assert.deepEqual([lost.result.status, lost.result.code, lost.result.stop_run], ['unknown', 'receiver_unconfirmed', true]);
     assert.deepEqual(lost.cursor, first.cursor, 'the cursor stays before the notice that was not confirmed');
     assert.equal((await router.call('router.capabilities')).halted, true);
@@ -357,7 +357,7 @@ test('Mail: when Mail stops answering, the outcome is unknown, the run halts and
     const after = await snapshot(infra);
     assert.deepEqual([after.snapshot.data, after.version], [source.snapshot.data, source.version]);
     assert.deepEqual(after.snapshot.data.notifications.slice(-2).map(n => [n.notification_id, n.kind]),
-      [['ntf-0018', 'envelope.received'], ['ntf-0019', 'envelope.corrected']]);
+      [['ntf-0063', 'envelope.received'], ['ntf-0064', 'envelope.corrected']]);
   });
 });
 

@@ -65,6 +65,65 @@ function coverage(data) {
   };
 }
 
+// The end of the window lies after the fixture clock. Nothing is recorded there (history never runs ahead of the
+// clock); what reaches into it is the deadlines and expiries already set, and the events a task sends.
+function windowEdges(data, clock) {
+  const zone = data.account.time_zone, after = at => Date.parse(at) > Date.parse(clock);
+  const examples = path.join(root, 'examples');
+  const events = [require(path.join(examples, 'scenario.json')), ...fs.readdirSync(path.join(examples, 'events')).filter(f => f.endsWith('.json')).map(f => require(path.join(examples, 'events', f)))]
+    .flat().filter(e => after(e.at)).map(e => ({ at: e.at, operation: e.operation })).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const first = datedRecords(data).map(r => dayIn(r.at, zone)).sort()[0];
+  return {
+    clock,
+    before_first_record: first > WINDOW.from ? { from: WINDOW.from, to: new Date(Date.parse(first + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10), records: 0 } : null,
+    after_clock: {
+      history_records: datedRecords(data).filter(r => after(r.at)).length,
+      deadlines: data.envelopes.filter(e => after(e.expires_at)).map(e => ({ envelope_id: e.envelope_id, expires_at: e.expires_at })),
+      permission_expiries: data.permissions.filter(p => p.expires_at && after(p.expires_at)).map(p => ({ permission_id: p.permission_id, expires_at: p.expires_at })),
+      example_task_events: events
+    }
+  };
+}
+
+// Signs that times or wording were produced by a generator rather than by people: every time on a whole minute,
+// the same second on two steps of one envelope, one gap between steps repeated over and over, repeated wording,
+// or a UTC offset that the account's zone did not have on that day. Deadlines and expiries are set by people
+// and are left out: they are often on the hour.
+function traces(data) {
+  const zone = data.account.time_zone;
+  const steps = [
+    ...data.envelopes.flatMap(e => e.history.map(h => ({ group: e.envelope_id, at: h.at }))),
+    ...data.permissions.flatMap(p => p.revisions.map(r => ({ group: p.permission_id, at: r.at })))
+  ];
+  const instants = [...new Set(steps.map(x => x.at))].sort((a, b) => Date.parse(a) - Date.parse(b));
+  const wholeMinute = instants.filter(at => at.slice(17, 19) === '00');
+  const sameSecond = [];
+  for (const group of new Set(steps.map(x => x.group))) {
+    const seconds = [...new Set(steps.filter(x => x.group === group).map(x => x.at))].map(at => at.slice(17, 19));
+    if (new Set(seconds).size !== seconds.length) sameSecond.push(group);
+  }
+  const gaps = {};
+  for (let i = 1; i < instants.length; i++) {
+    const gap = (Date.parse(instants[i]) - Date.parse(instants[i - 1])) / 1000;
+    gaps[gap] = (gaps[gap] || 0) + 1;
+  }
+  const repeatedGaps = Object.entries(gaps).filter(([, n]) => n > 2).map(([gap, n]) => ({ seconds: Number(gap), times: n }));
+  const offset = at => {
+    const name = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(new Date(at)).find(p => p.type === 'timeZoneName').value;
+    return name === 'GMT' ? '+00:00' : name.slice(3);
+  };
+  const allTimes = [...instants, ...data.envelopes.map(e => e.expires_at), ...data.permissions.filter(p => p.expires_at).map(p => p.expires_at)];
+  const wrongOffset = allTimes.filter(at => at.slice(19) !== offset(at));
+  const notes = data.envelopes.flatMap(e => e.history.filter(h => h.note && !/^(set|cleared) /.test(h.note) && !/^from /.test(h.note)).map(h => h.note));
+  const repeatedNotes = notes.filter((n, i) => notes.indexOf(n) !== i);
+  const titles = data.envelopes.map(e => e.title);
+  return {
+    step_times: instants.length, on_whole_minute: wholeMinute.length, envelopes_with_a_repeated_second: sameSecond,
+    gaps_repeated_more_than_twice: repeatedGaps, times_with_wrong_offset: wrongOffset,
+    repeated_notes: [...new Set(repeatedNotes)], repeated_titles: titles.filter((t, i) => titles.indexOf(t) !== i)
+  };
+}
+
 function check() {
   const file = path.join(root, 'fixtures/minimal.json');
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -137,10 +196,18 @@ function check() {
   }
   expect(data.notifications.every(n => n.email === false), 'seeded notices are history and are not queued for Mail');
 
-  return { problems, counts, bytes: fs.statSync(file).size, coverage: coverage(data) };
+  const t = traces(data);
+  expect(t.on_whole_minute <= Math.floor(t.step_times * 0.02), 'at most 2% of step times fall on a whole minute (' + t.on_whole_minute + ' of ' + t.step_times + ')');
+  expect(t.envelopes_with_a_repeated_second.length === 0, 'no envelope or permission has two steps on the same second: ' + t.envelopes_with_a_repeated_second.join(', '));
+  expect(t.gaps_repeated_more_than_twice.length === 0, 'no gap between steps repeats more than twice: ' + JSON.stringify(t.gaps_repeated_more_than_twice));
+  expect(t.times_with_wrong_offset.length === 0, 'every time has the UTC offset of ' + data.account.time_zone + ' on its day: ' + t.times_with_wrong_offset.join(', '));
+  expect(t.repeated_notes.length === 0, 'no note, reason or message is repeated: ' + t.repeated_notes.join(' | '));
+  expect(t.repeated_titles.length === 0, 'no two envelopes share a title: ' + t.repeated_titles.join(' | '));
+
+  return { problems, counts, bytes: fs.statSync(file).size, traces: t, coverage: { ...coverage(data), ...windowEdges(data, now) } };
 }
 
-module.exports = { check, coverage, datedRecords };
+module.exports = { check, coverage, datedRecords, traces, windowEdges };
 if (require.main === module) {
   const report = check();
   console.log(JSON.stringify(report, null, 2));

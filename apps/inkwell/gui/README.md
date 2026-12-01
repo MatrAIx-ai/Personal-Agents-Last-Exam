@@ -50,6 +50,8 @@ All 14 tools are used.
 - **The list.** The filters are the ones `envelopes.list` takes: the status is always on screen, and sender, document type and deadline open under "Filters". The search box in the bar narrows the rows on screen by their text; Inkwell's lists take no text, so it reads nothing. An envelope that leaves the chosen list while it is open (signed, completed, expired) stays open and keeps a row of its own at the head of the list, above Inkwell's rows. A choice whose read fails (another envelope, a filter, a link) is taken back: the page keeps what it had read and does not carry the choice out later.
 - **A narrow screen.** Under 760 pixels the sections are a bar along the bottom, and a list and what it opens are separate screens with a way back. While an envelope is open the bar of sections gives way to the bar at the foot. A question comes up as a sheet from the bottom.
 - **Styling.** One constructed style sheet, with every rule under the page's own `body[data-app=inkwell]` so that it wins over the shared one. The fonts are the ones the system has; there is no inline style or script, no image and no font file, as the Host's content security policy requires. The shared Host, client and stylesheet are unchanged.
+- **Declarations.** `contribution/gui.json` names the surface `inkwell-web`, and `app.json` gives `capabilities.ui` as the account holder's web pages (the `pale.web` extension, whose audience is `agent` and `user`) and the reviewer renderer. The top-level `audience` stays `["reviewer"]` because the platform requires it: `runtime/core/contribution.cjs` accepts a package's GUI declaration only when every top-level audience is `reviewer`. The pages are not a reviewer console.
+- **No icon request.** The controller declares an empty icon when the page starts, so the browser does not ask the Host for `/favicon.ico`, which the Host does not serve. It is an empty `blob:` URL: the Host's content security policy takes images only from the page itself or from `blob:`, and refuses a `data:` URL with a console error. The browser test fails on any request that fails or is refused, the icon included.
 - **Icons and `"svg": "disabled"`.** `contribution/gui.json` declares `"svg": "disabled"` in its content policy. That rule is about content: nothing Inkwell returns (a title, a clause, a label, a note) is ever drawn as SVG or any other markup. The page's own icons are SVG, but they are fixed outlines written into `src/app.js` (the `ICON` table) and built with `document.createElementNS`; no SVG is read from Inkwell, from a file or from the network.
 
 ## Not in the pages
@@ -68,6 +70,8 @@ From `apps/inkwell`:
 npm run test:web       # 6 tests, real Host, no browser and no npm install
 npm run test:browser   # real Chromium through Playwright; needs `npm ci` and `npx playwright install chromium` in the repository root
 ```
+
+`node apps/inkwell/scripts/capture-screens.cjs`, from the repository root with Playwright, writes the screens in `evidence/gui/` that `evidence/README.md` sets beside DocuSign, Dropbox Sign and Acrobat Sign. It works on a run of its own and cancels every question it opens.
 
 `tests/web.test.cjs` checks what the Host serves, that a page session reaches the 14 tools and no `env.*` operation, that a repeated request is applied once, that filling, signing and exporting through the Host leave the record MCP reads, the read-only policy, and, run from the controller's source, the page's rules for amounts, numbers, field entries and for times entered on the nights the clocks change.
 

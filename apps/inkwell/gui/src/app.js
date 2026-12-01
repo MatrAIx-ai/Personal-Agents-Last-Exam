@@ -1586,6 +1586,10 @@ color:var(--text);background:#fff;font-family:var(--sans);font-size:15px;line-he
 // Rules for the page's own classes go into a constructed sheet, which the Host's content security policy allows.
 try { const sheet = new CSSStyleSheet(); sheet.replaceSync(STYLES); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; }
 catch (e) { /* the shared styles still apply */ }
+// The page declares an icon, so the browser does not ask the Host for /favicon.ico, which it does not serve.
+// The Host's content policy takes images only from the page itself or from blob: URLs (a data: URL is refused
+// and logged), so the icon is an empty blob.
+document.head.append(Object.assign(document.createElement('link'), { rel: 'icon', href: URL.createObjectURL(new Blob([], { type: 'image/png' })) }));
 
 const NAV = [{ id: 'envelopes', label: 'Envelopes', icon: 'inbox' }, { id: 'permissions', label: 'Permissions', icon: 'shield' }, { id: 'notifications', label: 'Notifications', icon: 'bell' }, { id: 'account', label: 'Account', icon: null }];
 const LISTS = { envelopes: envelopesList, permissions: permissionsList, notifications: notificationsList, account: () => el('div') };

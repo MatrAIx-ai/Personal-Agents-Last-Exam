@@ -85,7 +85,7 @@ The account holder's own fills and declines write no notice. Their signature wri
 
 ## State, time and history
 
-`fixtures/minimal.json` is the packaged history: one account (Rowan Ellery), 8 senders, 11 envelopes with 13 document versions, 5 permissions (one expired, one revoked) and 12 notices. `fixtures/clock.json` sets the package clock to `2026-11-18T09:00:00-08:00`, the same instant as the repository registry. `fixtures/policies.json` gives `scenario` (the 8 reads) and `sandbox` (all 14 tools).
+`fixtures/minimal.json` is the packaged history, from 7 January 2025 to the clock: one account (Rowan Ellery), 15 senders, 34 envelopes with 36 document versions, 5 permissions (one expired, one revoked) and 12 notices. The 11 open and recent envelopes the proposal describes come last; the 23 before them are settled (completed, declined, voided or expired). `contribution/evidence.md` reports its coverage by month. `fixtures/clock.json` sets the package clock to `2026-11-18T09:00:00-08:00`, the same instant as the repository registry. `fixtures/policies.json` gives `scenario` (the 8 reads) and `sandbox` (all 14 tools).
 
 A task loads its own account, history, policy and clock with `env.load_seed`. `validateSeed` rejects duplicate IDs, dangling references, gaps in version numbers, a stored hash that does not match its content, statuses that do not fit the routing order, signatures or completion records that disagree with their envelope, and any record dated after the clock (history is loaded with a `virtual_now` at or after its last record). Core runs the same checks on the whole state after every tool call and event.
 
@@ -137,6 +137,8 @@ Remaining:
 Where the implementation is more specific than the proposal text:
 
 - Web pages (`gui/`) were added after approval. They add no tool, event or state.
+- The packaged history was extended after approval to cover the data window that PR #260 set (2025-01-01 to 2026-12-31): 34 envelopes and 15 senders where the proposal has 11 and 8, with history from January 2025. The step times are written to the second. The fixture stays under 200 KB.
+- `evidence/` (screenshots of the pages and of the reference products, about 6.8 MB) was added for delivery review. It is review evidence, which `docs/submission-evidence.md` §1 (PR #260) keeps apart from runtime assets and outside the App's media-bundle budget. Without it the package is about 950 KB, inside the 1 MB in the proposal.
 - The wire `id` includes the source epoch (`inkwell-<epoch>-<notification_id>`, not `inkwell-<notification_id>`), following the design review.
 - Result fields that carry a document's version number are named `document_version`, because `version` in a result is Core's state version.
 - `invalid_field` is one more refusal code than the proposal listed.
@@ -171,12 +173,14 @@ examples/                     walkthrough, one event per operation, router confi
 scripts/build-contracts.cjs   writes tools.json and the seed and event schemas
 scripts/fixture-source.cjs    the hand-written documents and dated steps
 scripts/build-fixture.cjs     replays them through the App's handlers into fixtures/minimal.json
-scripts/check-fixture.cjs     counts, statuses, hashes, deadlines, synthetic identifiers, repeated text
+scripts/check-fixture.cjs     counts, statuses, hashes, deadlines, synthetic identifiers, repeated text, generator traces, coverage by month
+scripts/capture-screens.cjs   the screens in evidence/gui (Playwright)
 scripts/seal-seed.cjs         fills version hashes into a task's seed
 tests/business.test.cjs       App-only tests
 tests/checkout.test.cjs       real-MCP tests
 tests/web.test.cjs            the pages on the real Web Host, no browser
 tests/web.browser.cjs         the pages in a real browser (Playwright)
+evidence/                     the pages beside the reference products, and the browser test's screenshots
 ```
 
-Code, schemas and fixtures are MIT. Every sender, person, document and number is invented. DocuSign, Dropbox Sign and Adobe Acrobat Sign help pages were read for workflow shape only; nothing from them is reproduced.
+Code, schemas and fixtures are MIT. Every sender, person, document and number is invented. DocuSign, Dropbox Sign and Adobe Acrobat Sign help pages were read for workflow shape only; nothing from them is reproduced in the App. The screenshots of those products in `evidence/reference/` are there for review only and are not covered by the licence.

@@ -39,15 +39,30 @@ function replay({ account, senders, timeline, noticesSince }) {
   return data;
 }
 
+// Two-space JSON, except that an object or array holding only plain values is written on one line,
+// so a field, a history entry or a recipient reads as one row.
+function format(value, indent = '') {
+  const flat = v => v === null || typeof v !== 'object';
+  const inline = v => Array.isArray(v) ? '[' + v.map(x => JSON.stringify(x)).join(', ') + ']'
+    : '{' + Object.entries(v).map(([k, x]) => JSON.stringify(k) + ': ' + JSON.stringify(x)).join(', ') + '}';
+  if (flat(value)) return JSON.stringify(value);
+  const items = Array.isArray(value) ? value : Object.values(value);
+  if (items.length === 0 || items.every(flat)) return inline(value);
+  const next = indent + '  ';
+  const rows = Array.isArray(value) ? value.map(v => next + format(v, next))
+    : Object.entries(value).map(([k, v]) => next + JSON.stringify(k) + ': ' + format(v, next));
+  return (Array.isArray(value) ? '[' : '{') + '\n' + rows.join(',\n') + '\n' + indent + (Array.isArray(value) ? ']' : '}');
+}
+
 function build({ check = false } = {}) {
   const target = path.join(root, 'fixtures/minimal.json');
-  const expected = JSON.stringify(replay(source), null, 2) + '\n';
+  const expected = format(replay(source)) + '\n';
   if (!check) fs.writeFileSync(target, expected);
   else if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== expected) throw new Error('fixtures/minimal.json is out of date; run node scripts/build-fixture.cjs');
   return JSON.parse(expected);
 }
 
-module.exports = { build, replay };
+module.exports = { build, replay, format };
 if (require.main === module) {
   const data = build({ check: process.argv.includes('--check') });
   console.log(JSON.stringify({
