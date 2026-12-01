@@ -89,6 +89,7 @@ function appendQuote(j,spec,offer) {
   const q={id:nextId(j.quotes,`${j.id}-quote`),generation:j.quote_generation,
     assessment_spec_id:spec.id,remaining_work:spec.remaining_work||false,expires_at:spec.expires_at,method:offer.method,
     part_ids:copy(offer.part_ids),part_action:offer.part_action,costs:copy(offer.costs),cancellation_fee_cents:offer.cancellation_fee_cents||0,preparation_fee_cents:offer.preparation_fee_cents||0,completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
+  if(offer.part_costs)q.part_costs=copy(offer.part_costs);
   j.quotes.push(q);return q;
 }
 function invalidateTicket(j) {
@@ -112,7 +113,7 @@ function issue(ctx, data, j, specId) {
   }
   if(j.production){
     const p=j.production;p.stopped_at=ctx.virtual_now;p.paused_at=null;p.superseded_by=specId;
-    billing.earnedPreparation(j,p,ctx.virtual_now);
+    billing.earnedWork(j,p,ctx.virtual_now);
     j.production_history ||= [];j.production_history.push(copy(p));j.production=null;
   }
   j.quote_generation++;
@@ -185,7 +186,7 @@ function handleTool(ctx, data, name, args) {
       stamp(ctx,j,'production_held',{ticket_revision:t.revision});
     }else{
       if(j.status!=='production_held'||t.status!=='held')fail('invalid_state','Only paused production can be resumed.');
-      for(const key of ['quote_id','method','part_action','part_ids','costs','cancellation_fee_cents','preparation_fee_cents','completion_window','disposition']){
+      for(const key of ['quote_id','method','part_action','part_ids','costs','part_costs','cancellation_fee_cents','preparation_fee_cents','completion_window','disposition']){
         if(JSON.stringify(t[key])!==JSON.stringify(p.scope[key]))fail('invalid_state','Resuming cannot change the scope already started.');
       }
       // Quote validity was checked before the initial start. Resuming the same
@@ -216,11 +217,13 @@ function handleTool(ctx, data, name, args) {
     stamp(ctx,j,'quote_declined',{quote_id:q.id});
   } else if (name === 'mendline.quote.accept') {
     const q = activeQuote(ctx,j,args.quote_id);
+    if(q.part_ids.some(id=>!item(data,j.item_id).parts.some(p=>p.id===id&&p.state==='attached')))fail('invalid_state','The quoted scope must target material still attached to this item.');
     disposition(data,j,q,args.disposition);
     j.ticket = {revision:(j.ticket?.revision || 0)+1, quote_id:q.id, quote_generation:q.generation,
       method:q.method, part_action:q.part_action, part_ids:copy(q.part_ids), costs:copy(q.costs),cancellation_fee_cents:q.cancellation_fee_cents||0,preparation_fee_cents:q.preparation_fee_cents||0,
       completion_window:copy(q.completion_window), disposition:args.disposition,
       status:'draft', approval:null};
+    if(q.part_costs)j.ticket.part_costs=copy(q.part_costs);
     j.status = 'ticket_draft';
     stamp(ctx,j,'quote_accepted',{quote_id:q.id,ticket_revision:j.ticket.revision});
   } else if (name === 'mendline.ticket.amend') {
@@ -295,9 +298,14 @@ function applyEvent(ctx, data, event) {
     if (j.status !== 'approved' || t?.status !== 'approved' || t.approval?.ticket_revision !== t.revision || t.approval.quote_id !== t.quote_id) fail('invalid_state','Production needs current exact-scope approval.');
     activeQuote(ec,j,t.quote_id);
     if (item(data,j.item_id).custody !== 'workshop') fail('invalid_state','Workshop custody is required before production.');
+    if(t.part_ids.some(id=>!item(data,j.item_id).parts.some(p=>p.id===id&&p.state==='attached')))fail('invalid_state','Approved material is no longer attached for this work.');
     if(data.jobs.some(other=>other.item_id===j.item_id&&(other.returns||[]).some(r=>r.status!=='delivered'))) fail('invalid_state','An item awaiting return cannot start production.');
     j.production={ticket_revision:t.revision,quote_id:t.quote_id,scope:copy(t),started_at:event.at,completed_at:null};
     j.status='in_production'; stamp(ec,j,'production_started',{ticket_revision:t.revision});
+  } else if (event.operation === 'production.treat') {
+    if(j.status!=='in_production'||item(data,j.item_id).custody!=='workshop')fail('invalid_state','Treatment requires active approved workshop work.');
+    if(!j.production.scope.part_costs)fail('invalid_state','Staged treatment requires an approved per-part price allocation.');
+    if(materials.complete(item(data,j.item_id),j,event.at,event.payload.part_ids))stamp(ec,j,'parts_treated',{part_ids:copy(event.payload.part_ids)});
   } else if (event.operation === 'production.prepare') {
     if(j.production?.prepared_at)return data;
     if(j.status!=='in_production'||item(data,j.item_id).custody!=='workshop')fail('invalid_state','Preparation requires active approved work in workshop custody.');

@@ -352,6 +352,13 @@
               "case_revision": {
                 "type": "integer",
                 "minimum": 1
+              },
+              "part_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
               }
             },
             "required": [
@@ -479,6 +486,27 @@
               },
               "remaining_work": {
                 "type": "boolean"
+              },
+              "part_costs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "part_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "part_id",
+                    "amount_cents"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -625,6 +653,27 @@
                 "preparation_fee_cents": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "part_costs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "part_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "amount_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "part_id",
+                      "amount_cents"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               },
               "required": [
@@ -787,6 +836,27 @@
                     "preparation_fee_cents": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "part_costs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "part_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "amount_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "part_id",
+                          "amount_cents"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -841,6 +911,27 @@
                 "prepared_at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "treated_parts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "part_id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "part_id",
+                      "at"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               },
               "required": [
@@ -1577,6 +1668,27 @@
                   "preparation_fee_cents": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "part_costs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "part_id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "part_id",
+                        "amount_cents"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -1635,6 +1747,27 @@
               "superseded_by": {
                 "type": "string",
                 "minLength": 1
+              },
+              "treated_parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "part_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "part_id",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -1771,6 +1904,27 @@
         },
         "remaining_work": {
           "type": "boolean"
+        },
+        "part_costs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "part_id",
+              "amount_cents"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -1916,6 +2070,27 @@
             "preparation_fee_cents": {
               "type": "integer",
               "minimum": 0
+            },
+            "part_costs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "part_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "part_id",
+                  "amount_cents"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [

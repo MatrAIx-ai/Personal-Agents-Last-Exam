@@ -29,18 +29,24 @@ function cancellation(job,at,source=job.production){
   job.obligations.push({id:`${job.id}-cancellation-fee`,kind:'cancellation_fee',currency:'USD',amount_cents:amount,
     lines:[{label:'Disclosed after-start cancellation fee',amount_cents:amount}],quote_id:p.quote_id,ticket_revision:p.ticket_revision,
     created_at:at,status:'due',settled_at:null});
-  earnedPreparation(job,p,at);
+  earnedWork(job,p,at);
 }
-function earnedPreparation(job,p,at){
+function earnedWork(job,p,at){
   job.obligations ||= [];
   if(job.obligations.some(o=>o.kind==='partial_work_invoice'&&o.quote_id===p.quote_id))return;
-  if(p.prepared_at&&(p.scope.preparation_fee_cents||0)>0){
-    const earned=p.scope.preparation_fee_cents;
-    if(!Number.isSafeInteger(earned)||earned<0||earned>p.scope.costs.reduce((sum,c)=>sum+c.amount_cents,0))fail('invalid_state','Preparation amount must be within approved repair total.');
+  const lines=earnedLines(p),earned=lines.reduce((sum,l)=>sum+l.amount_cents,0);
+  if(earned>0){
+    if(!Number.isSafeInteger(earned)||earned<0||earned>p.scope.costs.reduce((sum,c)=>sum+c.amount_cents,0))fail('invalid_state','Earned work must be within the approved repair total.');
     job.obligations.push({id:`${job.id}-partial-work-${p.quote_id}`,kind:'partial_work_invoice',currency:'USD',amount_cents:earned,
-      lines:[{label:'Completed measurement and pattern preparation',amount_cents:earned}],quote_id:p.quote_id,ticket_revision:p.ticket_revision,
+      lines,quote_id:p.quote_id,ticket_revision:p.ticket_revision,
       created_at:at,status:'due',settled_at:null});
   }
+}
+function earnedLines(p){
+  const lines=[];
+  if(p.prepared_at&&(p.scope.preparation_fee_cents||0)>0)lines.push({label:'Completed measurement and pattern preparation',amount_cents:p.scope.preparation_fee_cents});
+  for(const r of p.treated_parts||[]){const cost=(p.scope.part_costs||[]).find(c=>c.part_id===r.part_id);if(cost)lines.push({label:`Completed treatment of ${r.part_id}`,amount_cents:cost.amount_cents});}
+  return lines;
 }
 function settle(data,event){
   const resolved=resolve(data,event.payload),o=resolved.obligation;
@@ -70,4 +76,4 @@ function authorizeRefund(data,event){
     parent_charge_id:charge.id,refund_spec_id:spec.id,created_at:event.at,status:'due',settled_at:null};
   job.obligations.push(obligation);return {job,obligation,changed:true};
 }
-module.exports={issue,resolve,settle,cancellation,authorizeRefund,earnedPreparation};
+module.exports={issue,resolve,settle,cancellation,authorizeRefund,earnedWork,earnedLines};

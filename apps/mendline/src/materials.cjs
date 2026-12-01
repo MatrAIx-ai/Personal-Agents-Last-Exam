@@ -2,10 +2,12 @@
 const copy=x=>structuredClone(x);
 function fail(code,message){throw Object.assign(new Error(message),{code});}
 function one(rows){if(rows.length!==1)fail(rows.length?'ambiguous_match':'no_match','Expected one matching material or return.');return rows[0];}
-function complete(item,job,at){
+function complete(item,job,at,partIds=job.production.scope.part_ids){
   const scope=job.production.scope;
   if (!['preserve','replace'].includes(scope.part_action)) fail('invalid_state','Supplier scope needs a supported material action.');
-  const originals=scope.part_ids.map(id=>one(item.parts.filter(p=>p.id===id)));
+  if(!partIds.length||new Set(partIds).size!==partIds.length||partIds.some(id=>!scope.part_ids.includes(id)))fail('invalid_arguments','Treatment must name distinct parts in the approved scope.');
+  const done=job.production.treated_parts||[];
+  const originals=partIds.filter(id=>!done.some(r=>r.part_id===id)).map(id=>one(item.parts.filter(p=>p.id===id)));
   if(originals.some(p=>p.state!=='attached'))fail('invalid_state','Work can only treat attached parts.');
   for(const part of originals){
     part.treatments ||= [];
@@ -18,7 +20,9 @@ function complete(item,job,at){
       item.parts.push({id,origin:'replacement',replaces_part_id:part.id,state:'attached',
         installed_by_job:job.id,installed_at:at,description:`Supplier replacement for ${part.id}`});
     }
+    job.production.treated_parts ||= [];job.production.treated_parts.push({part_id:part.id,at});
   }
+  return originals.length>0;
 }
 function destination(args){
   if(typeof args.address!=='string'||!args.address.trim())fail('invalid_arguments','A return address is required.');

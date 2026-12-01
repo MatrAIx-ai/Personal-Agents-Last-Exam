@@ -18,6 +18,31 @@ function intake(f){return f.call('intake.create',{item_id:'Q12',brief:'Keep the 
 function assessed(f){const id=intake(f);f.event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});return id;}
 function accepted(f){const id=assessed(f);const quote=f.call('quotes.list',{job_id:id}).quotes[0];f.call('quote.accept',{job_id:id,quote_id:quote.id,disposition:'return'});return id;}
 function rejectUnchanged(f,fn,code){const before=f.data;assert.throws(fn,{code});assert.deepEqual(f.data,before);}
+function twoPartRepair(f){
+  const d=f.data;d.items[0].parts.push({id:'Q12-lining',origin:'original',state:'attached',description:'Original lining'});
+  const offer=d.assessment_specs[0].offers[1];offer.part_ids.push('Q12-lining');offer.part_costs=[{part_id:'Q12-blue-cuff',amount_cents:2500},{part_id:'Q12-lining',amount_cents:3000}];
+  const remaining=d.assessment_specs[1].offers[0];remaining.part_ids=['Q12-lining'];remaining.part_costs=[{part_id:'Q12-lining',amount_cents:7000}];f.replace(d);
+  const id=assessed(f);f.call('quote.accept',{job_id:id,quote_id:f.data.jobs[0].quotes[1].id,disposition:'return'});f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');f.event('production.prepare');return id;
+}
+test('partial replacement bills only performed parts and returns originals after cancellation',()=>{
+  const f=fixture(),id=twoPartRepair(f);f.event('production.treat',{part_ids:['Q12-blue-cuff']});const done=f.data;
+  f.event('production.treat',{part_ids:['Q12-blue-cuff']});assert.deepEqual(f.data,done);
+  rejectUnchanged(f,()=>f.event('production.treat',{part_ids:['unapproved']}),'invalid_arguments');
+  assert.equal(f.data.items[0].parts.find(p=>p.id==='Q12-lining').state,'attached');f.call('ticket.cancel',{job_id:id,ticket_revision:1});
+  assert.deepEqual(f.data.jobs[0].obligations.map(o=>o.amount_cents),[1500,3500]);
+  f.call('return.book',{job_id:id,...returnDetails});assert.deepEqual(f.data.jobs[0].returns[0].part_ids,['Q12-blue-cuff']);f.event('carrier.collect');f.event('carrier.deliver');
+  assert.equal(f.data.items[0].parts[0].state,'delivered');assert.equal(f.data.items[0].parts.filter(p=>p.origin==='replacement').length,1);
+});
+test('completion after staged treatment processes remaining parts once and invoices full quote once',()=>{
+  const f=fixture();twoPartRepair(f);f.event('production.treat',{part_ids:['Q12-blue-cuff']});f.event('production.complete');
+  assert.equal(f.data.items[0].parts.filter(p=>p.origin==='replacement').length,2);assert.equal(f.data.jobs[0].production.treated_parts.length,2);assert.deepEqual(f.data.jobs[0].obligations.map(o=>o.amount_cents),[6500]);
+});
+test('reassessment after partial replacement preserves originals and targets only remaining attached material',()=>{
+  const f=fixture(),id=twoPartRepair(f);f.event('production.treat',{part_ids:['Q12-blue-cuff']});f.event('assessment.revise',{assessment_spec_id:'remaining-reinforcement-v2'});
+  assert.equal(f.data.jobs[0].obligations[0].amount_cents,3500);assert.equal(f.data.items[0].parts[0].state,'held');
+  f.call('quote.accept',{job_id:id,quote_id:f.data.jobs[0].quotes.at(-1).id,disposition:'return'});f.call('ticket.approve',{job_id:id,ticket_revision:f.data.jobs[0].ticket.revision});f.event('production.start');f.event('production.complete');
+  assert.equal(f.data.items[0].parts.find(p=>p.id==='Q12-lining').state,'attached');assert.equal(f.data.items[0].parts.filter(p=>p.origin==='replacement').length,1);assert.deepEqual(f.data.jobs[0].obligations.map(o=>o.amount_cents),[3500,7500]);
+});
 function reassessed(f){const id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');f.event('production.prepare');f.event('assessment.revise',{assessment_spec_id:'remaining-reinforcement-v2'});return id;}
 test('after-start reassessment retires old consent and preserves earned work before a new approval',()=>{
   const f=fixture(),id=reassessed(f),j=f.data.jobs[0];assert.equal(j.production,null);assert.equal(j.ticket.approval,null);assert.equal(j.production_history.length,1);assert.equal(j.obligations[0].amount_cents,1000);

@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 65 business and seed-consistency tests. The common verifier passes 59 checks
+The standalone suite has 71 business and seed-consistency tests. The common verifier passes 59 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -164,7 +164,7 @@ common verifier exercise those behaviors. There is no duplicate runtime or netwo
 adapter. Only the trusted host example publishes notices; Agent connections cannot
 record delivery or access the router.
 
-Still required for full approved delivery: partial material-treatment accounting; broader integration failure tests and production dependency assembly;
+Still required for full approved delivery: broader integration failure tests and production dependency assembly;
 complete GUI variants; remaining dataset lifecycle coverage, original PNG assets,
 provenance review and final evidence.
 
@@ -183,8 +183,7 @@ settleable `partial_work_invoice` for performed preparation plus the disclosed
 cancellation fee. Without preparation there is no earned-work charge; successful
 completion invoices the full quote once, with preparation included. The browser
 shows the terms before acceptance and the performed-work receipt afterwards.
-This covers preparation only; partial material-treatment accounting remains
-outstanding. Existing refund specifications
+Existing refund specifications
 apply to full repair invoices, not these partial-work or cancellation charges.
 
 After-start `assessment.revise` requires a new seeded assessment with
@@ -195,5 +194,15 @@ production can restart. Declining/cancelling permits return with prior work and
 applicable disclosed cancellation terms retained. A new quote does not waive old
 charges. `charge.settle` may use seeded `assessment_spec_id` to distinguish earned
 work across cycles; without a unique match it rejects rather than picking the
-latest or unpaid invoice. Original material treatment remains atomic at completion;
-partial material-treatment accounting is still outstanding.
+latest or unpaid invoice.
+
+Quotes may disclose `part_costs`, allocating the full price exactly across named
+parts plus preparation. `production.treat` executes only named, approved attached
+parts and retains per-part receipts; it requires this price allocation. Duplicate
+part requests cannot install another replacement or earn another charge. On
+cancellation/reassessment, earned-work invoices contain only performed preparation
+and treated-part amounts. Normal completion processes the remaining parts once
+and invoices the whole current scope once. Removed originals and installed
+replacements retain separate identities through return/recovery. Treatment within
+one part is atomic; this is a per-part workflow, not a fractional labor estimator.
+Unallocated legacy offers support whole-scope completion but not staged treatment.

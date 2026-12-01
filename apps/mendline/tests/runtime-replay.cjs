@@ -55,9 +55,9 @@ call('infra','env.reset',{expected_version:runtime.version(state)},'ready');even
 const cancelled=write('intake.create',{item_id:'Q12',brief:'Cancellation cost check'}).job.id;
 event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});
 const offer=call('agent','mendline.quotes.list',{job_id:cancelled},'ok').quotes[0];assert.equal(offer.cancellation_fee_cents,1500);
-write('quote.accept',{job_id:cancelled,quote_id:offer.id,disposition:'return'});write('ticket.approve',{job_id:cancelled,ticket_revision:1});event('production.start');event('production.prepare');write('ticket.cancel',{job_id:cancelled,ticket_revision:1});
+write('quote.accept',{job_id:cancelled,quote_id:offer.id,disposition:'return'});write('ticket.approve',{job_id:cancelled,ticket_revision:1});event('production.start');event('production.prepare');event('production.treat',{part_ids:['Q12-blue-cuff']});write('ticket.cancel',{job_id:cancelled,ticket_revision:1});
 event('charge.settle',{obligation_kind:'cancellation_fee'});assert.equal(state.data.jobs[0].obligations[0].amount_cents,1500);runtime.normalize(structuredClone(state));
-event('charge.settle',{obligation_kind:'partial_work_invoice'});assert.equal(state.data.jobs[0].obligations[1].amount_cents,1000);
+event('charge.settle',{obligation_kind:'partial_work_invoice'});assert.equal(state.data.jobs[0].obligations[1].amount_cents,8500);
 write('return.book',{job_id:cancelled,address:'Synthetic household',window:{start:'2026-12-09T09:00:00-05:00',end:'2026-12-10T18:00:00-05:00'}});
 event('carrier.collect');event('carrier.deliver');write('job.close',{job_id:cancelled});
 assert.equal(state.data.jobs[0].status,'closed');assert.equal(state.data.jobs[0].production.completed_at,null);runtime.normalize(structuredClone(state));

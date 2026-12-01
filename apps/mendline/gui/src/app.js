@@ -39,6 +39,7 @@ function render(){
     if(active&&valid)card.append(form('Original-material instructions',[options('Removed originals','disposition',q.dispositions.map(d=>[d,human(d)]),'return')],'Accept '+human(q.method),a=>write('quote.accept',{job_id:j.id,quote_id:q.id,...a})),button('Decline '+human(q.method),()=>write('quote.decline',{job_id:j.id,quote_id:q.id})));
     card.append(text(`Measurement and pattern preparation: ${money([{amount_cents:q.preparation_fee_cents||0}])}, included in the repair total. If completed before cancellation, this amount is due in addition to the cancellation fee.`));
     if(q.remaining_work)card.append(text('This quote prices remaining work only. Previously earned work is retained separately in invoices below.'));
+    for(const c of q.part_costs||[])card.append(text(`Treatment of ${c.part_id}: ${money([c])}, included in the quoted total and earned only when performed.`));
     quotes.append(card);
   }
   if(active&&j.assessment_spec_id)quotes.append(button('Request available alternatives',()=>write('quote.request',{job_id:j.id,criteria:{}})));
@@ -54,6 +55,7 @@ function render(){
   if(j.status==='in_production')ticket.append(button('Pause work in progress',()=>write('ticket.hold',{job_id:j.id,ticket_revision:j.ticket.revision})));
   if(j.status==='production_held')ticket.append(text('Work is paused. Resuming keeps the original scope and materials unchanged.'),button('Resume approved work',()=>write('ticket.approve',{job_id:j.id,ticket_revision:j.ticket.revision})));
   if(j.production?.prepared_at)ticket.append(text(`Measurement and pattern preparation completed: ${j.production.prepared_at}. Earned preparation amount: ${money([{amount_cents:j.production.scope.preparation_fee_cents||0}])}. Preparation alone does not remove or replace original material.`));
+  for(const p of [...(j.production_history||[]),...(j.production?[j.production]:[])])for(const r of p.treated_parts||[])ticket.append(text(`Completed material treatment: ${r.part_id} · ${human(p.scope.method)} · ${r.at}`));
   if(['in_production','production_held'].includes(j.status))ticket.append(text(`Cancelling now retains the disclosed ${money([{amount_cents:j.production.scope.cancellation_fee_cents||0}])} fee.`),button('Cancel started work',()=>write('ticket.cancel',{job_id:j.id,ticket_revision:j.ticket.revision})));
   const returns=section('5. Custody and return',text('A booking is a plan. Collection and household receipt are separate service events.'));
   const booking=(j.returns||[])[0];
