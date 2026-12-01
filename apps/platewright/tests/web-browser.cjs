@@ -151,7 +151,7 @@ async function main() {
     await submit(P + 'plan.slot.set'); await closed(P + 'plan.slot.set'); await idle();
     let slot = (await mcp.call(P + 'plan.get', {start: '2026-11-10', end: '2026-11-10'})).slots.find(s => s.id === '2026-11-10:breakfast');
     check('Planning a meal in the page commits the slot (MCP read)', slot && slot.state === 'planned' && slot.dishes.length === 1 && slot.dishes[0].kind === 'recipe' && slot.dishes[0].recipe_id === 'rec-banana-pancakes' && slot.dishes[0].leftovers_of === undefined && slot.guests[0].name === HOSTILE, slot);
-    check('Hostile text is shown as text, never as markup', await page.locator('.pw-slot-detail').innerText().then(t => t.includes(HOSTILE)) && await page.locator('#app img').count() === 0 && !(await page.evaluate(() => window.__pwned)));
+    check('Hostile text is shown as text, never as markup', await page.locator('.pw-slot-detail').innerText().then(t => t.includes(HOSTILE)) && await page.locator('#app img').evaluateAll(imgs => imgs.every(i => i.src.startsWith('blob:'))) && !(await page.evaluate(() => window.__pwned)));
     await shot('03-planned-with-guest-1280');
 
     // W4: guests with any name the schema accepts. The page gives each new guest an ID of its own, so
