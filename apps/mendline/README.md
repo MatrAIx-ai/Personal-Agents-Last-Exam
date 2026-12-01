@@ -222,3 +222,13 @@ photographs, current-condition evidence or a damage classifier. Reproduce with
 (Pillow version pinned in `dataset/requirements-media.txt`). Run
 `node apps/mendline/tests/media.cjs` from the repository root for byte/hash,
 cross-run denial, parent-permission and corrupt-bundle controls.
+
+Public workflow context is recorded in `research/public-sources.json`: five
+accessible source pages and eight short document excerpts observed on
+2026-11-30 Seattle time (2026-12-01 UTC). These include a provider intake form,
+two sewing articles and two distinct public mending communities. Each excerpt
+separates observation from design inference. No interactive repair submission,
+private content, provider imagery or customer profile was collected. Provider
+prices and policies do not establish Mendline prices or consent semantics.
+The contrast between sentimental repair, continued use and non-sentimental reuse
+motivates item-specific preference evidence; it is not model-difficulty evidence.
