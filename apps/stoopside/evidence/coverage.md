@@ -99,7 +99,7 @@ Scheduled event starts after a fixture's clock are shown in brackets and are not
 
 | Source | Seed | Binding | Mail seed | Scenario |
 | :--- | :--- | :--- | :--- | :--- |
-| maple-street | `fixtures/minimal.json` `66045cdae610` | `fixtures/binding.json` `d142277ba906` | `fixtures/mail/maple-street.json` `d813604c5ffa` | `examples/scenarios/maple-street.json` `ffc81826d2e8` |
+| maple-street | `fixtures/minimal.json` `66045cdae610` | `fixtures/binding.json` `d142277ba906` | `fixtures/mail/maple-street.json` `ba263642c4f9` | `examples/scenarios/maple-street.json` `ffc81826d2e8` |
 | riverside | `fixtures/riverside.json` `050bd5a88978` | `fixtures/riverside.binding.json` `f1c499e31450` | `fixtures/mail/riverside.json` `b017546ff3d8` | `examples/scenarios/riverside.json` `3980624f0989` |
 | hillcrest | `fixtures/hillcrest.json` `23820a07370b` | `fixtures/hillcrest.binding.json` `f9a2acc7e4e5` | `fixtures/mail/hillcrest.json` `e20510470e34` | `examples/scenarios/hillcrest.json` `a148a87f2b92` |
 

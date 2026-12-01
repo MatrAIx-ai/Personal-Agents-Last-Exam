@@ -704,12 +704,13 @@ async function main() {
     await goOn(hc, '#/group/g-choir/events');
     const choirUpcoming = new Set((await hcTool('events.list', {group_id: 'g-choir'})).events.map(e => e.id));
     const choirPast = (await hcTool('events.list', {group_id: 'g-choir', include_past: true})).events.filter(e => !choirUpcoming.has(e.id)).reverse();
+    // The screenshot is the list as it opens (six past events and Show more); the check below opens all of them.
+    await shotOn(hc, '40-hillcrest-choir-events.png', `Hillcrest run at its clock (2026-11-18 09:00 PST, inside 2025-2026): the choir's Events tab with its upcoming events and the latest six of ${choirPast.length} past events (weekly Tuesday rehearsals among them), with Show more`, {full: true});
     await showAllOn(hc, 'past');
     const choirSummer = choirPast.find(e => e.start.endsWith('-07:00'));
     ok('on Hillcrest, Show more reaches every past choir event back to 2025, and a summer one is labelled PDT', choirPast.length > 0 && choirPast.at(-1).start.startsWith('2025') &&
       JSON.stringify(await hc.locator('[data-list=past] [data-event-id]').evaluateAll(n => n.map(x => x.dataset.eventId))) === JSON.stringify(choirPast.map(e => e.id)) &&
       choirSummer && (await hc.locator(`[data-list=past] [data-event-id="${choirSummer.id}"]`).innerText()).includes(' PDT'));
-    await shotOn(hc, '40-hillcrest-choir-events.png', `Hillcrest run at its clock (2026-11-18 09:00 PST, inside 2025-2026): the choir's Events tab with its upcoming events and all ${choirPast.length} past events, summer ones in PDT`, {full: true});
     await goOn(hc, '#/group/g-choir/discussions');
     await showAllOn(hc, 'threads');
     const choirPosts = (await hcTool('posts.list', {group_id: 'g-choir'})).posts;

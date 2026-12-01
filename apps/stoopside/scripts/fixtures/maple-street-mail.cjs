@@ -42,7 +42,7 @@ module.exports = {
     {id: 'ms-bulbs-thanks', subject: 'Bulb planting', messages: [
       {from: 12, at: '2026-10-18T13:00:00-04:00', body: 'Thanks for the trowels. The median looks great. Kemi'}]},
     {id: 'ms-library-room', subject: 'Community room booking', messages: [
-      {from: 'rooms@maple-library.example.org', at: '2026-12-10T14:00:00-05:00', body: 'Your booking of the community room on January 23, 18:00 to 21:00, is confirmed.'}]},
+      {from: 'rooms@maple-library.example.org', at: '2026-12-10T14:00:00-05:00', body: 'Your booking of the community room on January 21, 18:30 to 21:00, is confirmed.'}]},
     {id: 'ms-fling-helpers', subject: 'Spring fling helpers', messages: [
       {from: 4, at: '2027-02-21T20:00:00-05:00', body: 'Setup crew meets at 15:00 on the 20th if you can help. Gus'}]},
     {id: 'ms-hydrant-flush', subject: 'Hydrant flushing Thursday', messages: [
