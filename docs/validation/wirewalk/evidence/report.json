@@ -1,8 +1,8 @@
 {
   "schema": "wirewalk.browser-acceptance.v1",
   "app_id": "wirewalk",
-  "package_sha256": "f6f0fb30d711884a98cdab18cd6c86f5ad6369105419e29c7c758fbf955edaa3",
-  "package_commit": "7bc387150136f5878a98f0d0828e4e4c208a3efc",
+  "package_sha256": "3a1f106d99c6bec0481767d4d4f890ea09751aae8dc7c225d6b2273d1cabb317",
+  "package_commit": "aa227941ff156152a16f1b27930004f77fa76d05",
   "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
@@ -20,40 +20,46 @@
   "browser_timezone": "Asia/Kolkata",
   "dataset_clock": "2026-10-10T21:10:00-07:00",
   "reader_account": "ww-priya",
-  "started_at": "2026-11-30T00:50:40.940Z",
+  "started_at": "2026-12-01T05:55:28.309Z",
   "runs": {
     "browser-wirewalk-a": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-8sSB6L"
+      "state_dir": "wirewalk-web-VzZcW9"
     },
     "browser-wirewalk-dario": {
       "profile": "sandbox",
       "account": "ww-dario",
       "clock": "2026-10-12T18:00:00-07:00",
-      "state_dir": "wirewalk-web-gu2GHH"
+      "state_dir": "wirewalk-web-WEXh6d"
     },
     "browser-wirewalk-early": {
       "profile": "sandbox",
       "account": "ww-priya",
       "clock": "2025-01-01T12:00:00-08:00",
-      "state_dir": "wirewalk-web-yJkusE"
+      "state_dir": "wirewalk-web-R7kPeB"
     },
     "browser-wirewalk-read-only": {
       "profile": "scenario",
       "account": "ww-priya",
       "clock": "2026-10-10T21:10:00-07:00",
-      "state_dir": "wirewalk-web-EMFv4K"
+      "state_dir": "wirewalk-web-YxbCRN"
+    },
+    "browser-wirewalk-zones": {
+      "profile": "sandbox",
+      "account": "ww-priya",
+      "clock": "2026-10-10T21:10:00-07:00",
+      "state_dir": "wirewalk-web-v3jh14"
     }
   },
   "checks": [
     "The access link opens a session and lands on Home",
     "W1 Home shows the first feed page in feed.list order, newest first",
-    "W1 card times keep the post's own offset in a non-Pacific browser",
+    "W1 card times are shown in the account zone in a non-Pacific browser",
     "W1 the Home header is the first thing in the timeline column and stays at the top while scrolling",
     "W1 Show more appends exactly the next cursor page",
-    "W1 the post page shows the reply in its own offset",
+    "W1 the post page shows the reply's time in the account zone",
     "W1 the conversation shows thread.get's posts in its order: ancestor, the post, the later reply",
     "W1 after a reload the post page keeps its header (back arrow and \"Post\") and joins the post it replies to with a thread line",
     "W1 the profile's display name, join date and first recent post match account.get",
@@ -91,12 +97,20 @@
     "S4 the read-only run exposes no write tools and shows no toggle",
     "S4 the page shows the read-only note",
     "S4 the Host refuses a write tool outside the policy",
+    "S5 setup: a run holds p18 published in UTC, p10 at +05:30 and the p01 bookmark saved in UTC",
+    "S5 a post stored in UTC is shown in the account zone",
+    "S5 a post stored at +05:30 is shown in the account zone",
+    "S5 a bookmark saved in UTC is shown in the account zone, and every saved time matches bookmarks.list",
+    "S5 date filters are whole days in the account zone",
+    "S5 the post link is copied, not printed",
     "M Home feed fits a 390 px screen",
     "M Home feed uses one column with the navigation bar at the bottom",
     "M conversation of Tessa Lu's reply fits a 390 px screen",
     "M conversation of Tessa Lu's reply uses one column with the navigation bar at the bottom",
     "M Bookmarks page fits a 390 px screen",
     "M Bookmarks page uses one column with the navigation bar at the bottom",
+    "Every page state (40 scanned, 2462 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "No page state shows an internal ID (1876 post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs",
     "No unexpected console errors, CSP warnings or page errors"
   ],
   "sequences": [
@@ -113,7 +127,7 @@
           "n": 1,
           "action": "Open Home from the left navigation.",
           "expected": "The public feed under the \"Home\" header, newest first, starting with Pine Hollow Neighbors' \"Smoke over the ridge north of Pine Hollow tonight…\".",
-          "observed": "1,611 posts; first 20 shown, newest Pine Hollow Neighbors \"Smoke over the ridge north of Pine Hollow…\" at Oct 10, 9:10 PM PDT",
+          "observed": "1,611 posts; first 20 shown, newest Pine Hollow Neighbors \"Smoke over the ridge north of Pine Hollow…\" at Oct 10, 2026, 9:10 PM PDT",
           "screenshot": "w1-01.png",
           "url_route": "#/feed"
         },
@@ -128,8 +142,8 @@
         {
           "n": 3,
           "action": "Click the time on Tessa Lu's reply, \"Which direction? The photo cuts off the destination column.\"",
-          "expected": "The reply's post page: \"Replying to @mika-sorensen\" and its full time in its own offset.",
-          "observed": "Post page, #/feed//p10: Reply, Replying to @mika-sorensen; posted 9:07 PM PDT · Oct 10, 2026",
+          "expected": "The reply's post page: \"Replying to @mika-sorensen\" and its time in the account's time zone.",
+          "observed": "Post page, #/feed//p10: Reply, Replying to @mika-sorensen; posted Oct 10, 2026, 9:07 PM PDT",
           "screenshot": "w1-03.png",
           "url_route": "#/feed//p10"
         },
@@ -223,7 +237,7 @@
           "n": 3,
           "action": "Reload the browser tab, then open \"Bookmarks\" in the left navigation.",
           "expected": "The post is first on Bookmarks after the reload, with the time it was saved.",
-          "observed": "Bookmarks: 128 posts, first Pine Hollow Neighbors \"Smoke over the ridge north of Pine Hollow…\" — ★ — Saved Oct 10, 9:10 PM PDT",
+          "observed": "Bookmarks: 128 posts, first Pine Hollow Neighbors \"Smoke over the ridge north of Pine Hollow…\" — ★ — Saved Oct 10, 2026, 9:10 PM PDT",
           "screenshot": "w3-03.png",
           "url_route": "#/bookmarks"
         },
@@ -362,7 +376,7 @@
           "n": 3,
           "action": "Click \"Bookmark\" again.",
           "expected": "The same request ID is resent; Wirewalk returns the original result; one bookmark exists.",
-          "observed": "Request IDs web-482f49de-3357-4145-b849-eabd932b7d44 = web-482f49de-3357-4145-b849-eabd932b7d44; MCP bookmarks.list still 131 bookmarks, p16 once",
+          "observed": "Request IDs web-3fea616f-a1ed-4fe1-a64f-98f266f57eca = web-3fea616f-a1ed-4fe1-a64f-98f266f57eca; MCP bookmarks.list still 131 bookmarks, p16 once",
           "screenshot": "s2-03.png",
           "url_route": "#/post/p16"
         }
@@ -432,6 +446,54 @@
       ]
     },
     {
+      "id": "s5",
+      "title": "Times in the account zone; names, not IDs",
+      "reference": null,
+      "note": "A run of the evaluation dataset in which three records carry their instants at other offsets: post p18 in UTC (Z), reply p10 at +05:30 and the bookmark of p01 saved in UTC. The page must show the same Pacific times as for the shipped data.",
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home in that run.",
+          "expected": "Pine Hollow Neighbors' post, stored in UTC, shows the same Pacific time as before: Oct 10, 2026, 9:10 PM PDT.",
+          "observed": "p18 published_at 2026-10-11T04:10:00Z, shown \"Oct 10, 2026, 9:10 PM PDT\"",
+          "screenshot": "s5-01.png",
+          "url_route": "#/feed"
+        },
+        {
+          "n": 2,
+          "action": "Open Tessa Lu's reply, stored at +05:30.",
+          "expected": "Its time line reads Oct 10, 2026, 9:07 PM PDT, not the stored offset.",
+          "observed": "p10 published_at 2026-10-11T09:37:00+05:30, shown \"Oct 10, 2026, 9:07 PM PDT\"",
+          "screenshot": "s5-02.png",
+          "url_route": "#/post/p10"
+        },
+        {
+          "n": 3,
+          "action": "Open Bookmarks.",
+          "expected": "The p01 bookmark, saved in UTC, shows its saved time in the account zone; every bookmark carries PDT or PST.",
+          "observed": "127 bookmarks; p01 saved_at 2026-10-10T22:05:00Z, shown \"Saved Oct 10, 2026, 3:05 PM PDT\"",
+          "screenshot": "s5-03.png",
+          "url_route": "#/bookmarks"
+        },
+        {
+          "n": 4,
+          "action": "Search with From and To both set to 2026-10-10.",
+          "expected": "Whole days in Pacific Time: the results are what wirewalk.search returns from 00:00 to 23:59:59 PDT on that day.",
+          "observed": "18 posts; From and To are whole days, midnight to midnight, in Pacific Time, your account’s time zone, not your device’s.",
+          "screenshot": "s5-04.png",
+          "url_route": "#/search/since%3D2026-10-10%26until%3D2026-10-10"
+        },
+        {
+          "n": 5,
+          "action": "Open Pine Hollow Neighbors' post and click \"Copy link to post\".",
+          "expected": "The page shows no post ID; the link is copied and is post.get's link.",
+          "observed": "Link text \"Copy link to post\"; copied https://wirewalk.example/@pine-hollow-neighbors/posts/…",
+          "screenshot": "s5-05.png",
+          "url_route": "#/post/p18"
+        }
+      ]
+    },
+    {
       "id": "m1",
       "title": "Small-screen pass",
       "reference": null,
@@ -477,6 +539,13 @@
       "expected": true
     }
   ],
+  "account_time_zone": "America/Los_Angeles",
+  "visible_scan": {
+    "states": 40,
+    "ids_watched": 1876,
+    "times_seen": 2462,
+    "hits": []
+  },
   "passed": true,
-  "finished_at": "2026-11-30T00:50:55.526Z"
+  "finished_at": "2026-12-01T05:55:46.646Z"
 }

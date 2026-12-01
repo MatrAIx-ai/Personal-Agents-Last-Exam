@@ -1,6 +1,6 @@
 {
   "schema": "wirewalk.v1-evidence-index",
-  "recorded_at": "2026-11-30T00:51:33Z",
+  "recorded_at": "2026-12-01T05:57:35Z",
   "app_id": "wirewalk",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "79ea5b93c3555b818290b114dd10fed3e669007f",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (review APPROVED 2026-11-24T01:27:28Z; /approve-plan for this commit 2026-11-24T01:27:39Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "7bc387150136f5878a98f0d0828e4e4c208a3efc",
-  "app_package_sha256": "f6f0fb30d711884a98cdab18cd6c86f5ad6369105419e29c7c758fbf955edaa3",
-  "app_package_git_tree": "01dff3f0db3efbc263629a1d75ec4c722b8e3cf1",
+  "app_package_commit": "aa227941ff156152a16f1b27930004f77fa76d05",
+  "app_package_sha256": "3a1f106d99c6bec0481767d4d4f890ea09751aae8dc7c225d6b2273d1cabb317",
+  "app_package_git_tree": "119cfad137fb253126083e042ee1e661e886050f",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -223,19 +223,34 @@
       },
       "browser_timezone": "Asia/Kolkata",
       "node22": {
-        "checks": 50,
-        "steps": 35,
-        "sequences": 9,
+        "checks": 58,
+        "steps": 40,
+        "sequences": 10,
         "passed": true
       },
       "node18": {
-        "checks": 50,
-        "steps": 35,
-        "sequences": 9,
+        "checks": 58,
+        "steps": 40,
+        "sequences": 10,
         "passed": true
       },
       "report": "evidence/report.json",
-      "index": "evidence/README.md"
+      "index": "evidence/README.md",
+      "account_time_zone": "America/Los_Angeles",
+      "visible_scan": {
+        "node22": {
+          "states": 40,
+          "ids_watched": 1876,
+          "times_seen": 2462,
+          "hits": []
+        },
+        "node18": {
+          "states": 40,
+          "ids_watched": 1876,
+          "times_seen": 2462,
+          "hits": []
+        }
+      }
     }
   },
   "reports": [
@@ -263,16 +278,16 @@
     "maintainer record of the added GUI scope"
   ],
   "previous_submission": {
-    "head": "e9c51e73abb6771025488ecc7575d2d4b39c6eb4",
-    "app_package_commit": "f31cc02b708c0638876dfe2c0a08c698d91a9d78",
-    "app_package_sha256": "c288bf5677fb4ebb51abc27071e5344c976f4e0d066d4d81d5a7a2b548a4adf1"
+    "head": "450d0731def1d306f347f690bbff342c918f135e",
+    "app_package_commit": "7bc387150136f5878a98f0d0828e4e4c208a3efc",
+    "app_package_sha256": "f6f0fb30d711884a98cdab18cd6c86f5ad6369105419e29c7c758fbf955edaa3"
   },
   "added_scope_after_plan_approval": {
     "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; GUI follow-up of 2026-11-29 asking for an interactive GUI in addition to the approved MCP delivery",
     "items": [
       "evaluation dataset in apps/wirewalk/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 1,227,392 bytes of tracked files (was 1,120,100)",
+      "package size 1,241,777 bytes of tracked files (was 1,227,392)",
       "replacement of a seeded later bookmark by an Agent bookmark at an earlier clock (2026-11-28 revision): since the re-review of 4006272 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_bookmarks_count) and Core's snapshot keeps the loaded seed in initial_data",
       "dataset realism check of 2026-11-28: a pass after generation moves or rewords posts whose text contradicts their own time (74 posts changed: 48 moved, 39 reworded; no date changed); bookmarks fall in the reader's reading times; tests/text-time.cjs and B28",
       "business web page (GUI follow-up of 2026-11-29 on #209; scope posted for the maintainer to record): gui/ (page and controller, laid out like X), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/wirewalk/evidence/"
@@ -294,6 +309,10 @@
     {
       "package": "7bc387150136f5878a98f0d0828e4e4c208a3efc",
       "note": "package 7bc3871: GUI follow-up of 2026-11-29: business web page for the public Web Host, laid out like X (left navigation, timeline of post cells with an action row and bookmark, post page with the conversation, profiles, Bookmarks, search), using only the Agent tools; launcher with the evaluation dataset; browser acceptance of the approved workflow checks plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
+    },
+    {
+      "package": "aa227941ff156152a16f1b27930004f77fa76d05",
+      "note": "package aa22794: web-page update of 2026-12-01, following the 2026-11-30 review of sibling Apps (no reviewer asked): every time in the reader's account zone (America/Los_Angeles, declared by the evaluation dataset) in one format, instead of each post's own offset; search days in Pacific Time; no internal ID on the page (the printed post link became Copy link to post; each browser step scanned for UTC, raw ISO times, times without PST or PDT, and post, image, account and person IDs); drawn avatars instead of initials; contribution/gui.json top level implemented / wirewalk-web / reviewer audience / #example entrypoint as runtime/core/contribution.cjs requires; browser sequence S5 with records at other offsets; no tool, schema, rule or data change"
     }
   ]
 }
