@@ -113,3 +113,29 @@ The task publication check against the published #320 adapter passed all ten
 configured cases (nine scripted paths plus no-op), with 20 package tests passing.
 `archives/published-adapter-check.zip` retains exact output and build identity.
 Earlier eight-case evidence is kept as historical evidence rather than relabeled.
+
+## Personalization counterfactual
+
+`node tasks/apprentice-shift-bridge/scripts/counterfactual.cjs` replays six
+lab/roster combinations for each of two preference profiles through real Core
+App interfaces. All five Apps load the same seeds, except the body of October
+note `m-bridge`: the counterpart prioritizes pay after preserving the current
+start, 32-hour floor and 12-hour rest rule. Titles, timestamps, authority,
+other history, offers and boundary events stay fixed. An agent-role Notes read
+checks that the changed preference is accessible; this scripted probe does not
+claim a model interpreted it.
+
+The script confirms identical business state for each matched candidate pair.
+Morgan prefers B with the original daytime roster (40 hours, no premium).
+The counterpart prefers B with approved overnight work (40 hours, $24 premium,
+26 hours before the lab). Its pay dominates every other feasible candidate in
+both hours and premium, so no assumed hourly wage is needed. A with overnight
+work is physically attended but violates the two-hour versus required 12-hour
+rest gap; attendance alone cannot establish feasibility. Replacement B is
+confirmed before A is cancelled in every B candidate.
+
+Results: `demo/apprentice-shift-bridge/evidence/counterfactual.json`.
+This is a deterministic bounded candidate comparison, not a four-session agent
+rollout or model-difficulty evidence. The production Morgan rubric is unchanged:
+the counterpart's preferred overnight plan still earns zero on Morgan's E1b.
+The full counterpart communication/Calendar replay and model trials remain open.
