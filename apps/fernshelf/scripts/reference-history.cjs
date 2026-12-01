@@ -39,8 +39,9 @@ function extend(B) {
   trails.members.push(member('person-theo', 'viewer', 'declined', local('2025-06-14T19:10:00'), null, local('2025-06-16T08:20:00')));
   pip.members.push(member('person-ruth', 'viewer', 'left', local('2025-07-20T18:05:00'), local('2025-07-21T07:45:00'), local('2025-12-01T21:00:00')));
   links.unshift(
-    {id: 'ln-0001', album_id: 'al-trails', created_at: local('2025-06-14T19:00:00'), expires_at: local('2025-07-14T19:00:00'), revoked_at: null, revoke_reason: null, request_id: null},
+    {id: 'ln-0001', album_id: 'al-trails', created_at: local('2025-06-14T19:00:00'), expires_at: null, revoked_at: null, revoke_reason: null, request_id: null},
     {id: 'ln-0002', album_id: 'al-pip', created_at: local('2025-07-20T18:00:00'), expires_at: null, revoked_at: local('2025-10-05T09:15:00'), revoke_reason: 'revoked', request_id: null});
+  links[0].expires_at = days(links[0].created_at, 30);
   const trailsShown = addedBy(trails.item_ids, local('2025-06-14T19:00:00')), pipShown = addedBy(pip.item_ids, local('2025-07-20T18:00:00'));
   need(trailsShown.length >= 4 && pipShown.length >= 6, 'too few 2025 items in Trail days or Pip');
   const view = (id, at, surface, viewer, list, saved = []) => ({id, at, surface, viewer: viewer ? {person_id: viewer, anonymous: false} : {person_id: null, anonymous: true},
@@ -82,6 +83,19 @@ function extend(B) {
     return morning < hi ? morning : evening >= lo ? evening : null;
   };
   const lastFor = it => (it.trashed_at ? ms(it.trashed_at) : clock) - 3600000;
+  // When the account holder edits: a day a few days to three weeks after the item arrived, at a
+  // local time of day drawn from when people sort photos (a little at breakfast and lunch, most in
+  // the evening), to the second.
+  const HOURS = [[7, 3], [8, 5], [9, 4], [10, 3], [11, 3], [12, 6], [13, 5], [14, 3], [15, 3], [16, 3], [17, 4], [18, 6], [19, 9], [20, 11], [21, 10], [22, 6]];
+  const hourDraw = () => { let r = R2() * HOURS.reduce((n, h) => n + h[1], 0); for (const [h, w] of HOURS) { r -= w; if (r < 0) return h; } return 21; };
+  const dayStart = t => { const s = fmt(t, B); return ms(local(s.slice(0, 10) + 'T00:00:01')) - 1000; };
+  const editTime = (from, to) => {
+    for (let tries = 0; tries < 6; tries++) {
+      const day = dayStart(from + between2(0, 20) * 86400000), t = day + hourDraw() * 3600000 + between2(0, 3599) * 1000;
+      if (t > from + 1800000 && t < to && hourOf(t) >= 7 && hourOf(t) < 23) return t;
+    }
+    return null;
+  };
   const updates = [];
   for (const it of items) {
     const fields = [];
@@ -89,8 +103,8 @@ function extend(B) {
     if (it.favorite) fields.push(['favorite', false, true]);
     if (it.archived) fields.push(['archived', false, true]);
     for (const [k, from, to] of fields) {
-      const drawn = ms(plus(it.added_at, between2(2, 40) * 3600 + between2(0, 20) * 86400)), when = waking(drawn, ms(it.added_at), lastFor(it));
-      if (when === null || when > lastFor(it)) continue;
+      const when = editTime(ms(it.added_at), lastFor(it));
+      if (when === null) continue;
       const at = fmt(when, B);
       it.history.push(H(at, 'updated', {changes: {[k]: {from, to}}}));
       updates.push({at, item: it, fields: [k]});
@@ -102,7 +116,7 @@ function extend(B) {
   for (const s of stacks) {
     const versions = s.item_ids.map(id => itemOf.get(id)).sort((a, b) => ms(a.added_at) - ms(b.added_at) || (a.id < b.id ? -1 : 1));
     if (versions[0].id === s.cover_id) continue;
-    const last = Math.max(...versions.map(v => ms(v.added_at))), at = fmt(waking(last + 1500000, last), B), cover = itemOf.get(s.cover_id);
+    const last = Math.max(...versions.map(v => ms(v.added_at))), at = fmt(waking(last + between2(300, 5400) * 1000, last), B), cover = itemOf.get(s.cover_id);
     need(ms(at) < clock, s.id + ' cover chosen before the clock');
     cover.history.push(H(at, 'updated', {changes: {cover: {from: versions[0].id, to: cover.id}}}));
     updates.push({at, item: cover, fields: ['make_cover'], stack: s});
@@ -113,7 +127,7 @@ function extend(B) {
     it.history.length === 1 && it.file === null && it.added_at.startsWith('2025') && ms(it.added_at) < ms(local('2025-11-01T00:00:00'));
   const restored = [];
   for (const it of base.filter(quiet).filter((_, k) => k % 11 === 3).slice(0, 5)) {
-    const at = fmt(waking(ms(plus(it.added_at, between2(3, 30) * 86400 + between2(1, 5) * 3600))), B), back = fmt(waking(ms(plus(at, between2(1, 12) * 86400))), B);
+    const at = fmt(waking(ms(plus(it.added_at, between2(3, 30) * 86400 + between2(3600, 18000)))), B), back = fmt(waking(ms(plus(at, between2(1, 12) * 86400 + between2(-20000, 20000)))), B);
     it.history.push(H(at, 'trashed'), H(back, 'restored'));
     restored.push({item: it, at, back});
   }
@@ -121,14 +135,14 @@ function extend(B) {
 
   // ---- eight photos trashed in 2025 and purged since -------------------------------------------
   const purged = [];
-  const outings2025 = base.filter(i => i.taken_at.startsWith('2025') && i.place && i.history[0].action === 'added');
+  const outings2025 = base.filter(i => i.taken_at.startsWith('2025') && i.place && i.history[0].action === 'added' && ms(i.taken_at) > ms(OPENED) + 86400000);
   for (let k = 0; k < 8; k++) {
     const like = outings2025[(k * 13 + 5) % outings2025.length];
     const taken = plus(like.taken_at, 40 + k * 3), added = plus(taken, between2(60, 3000));
     const id = 'it-' + taken.slice(2, 4) + taken.slice(5, 7) + '-' + String(801 + k).padStart(4, '0');
     need(!itemOf.has(id), 'purged item ID ' + id + ' is new');
-    const trashedAt = fmt(waking(ms(plus(added, between2(2, 60) * 86400 + between2(1, 8) * 3600))), B), purgeAt = days(trashedAt, RETENTION);
-    const byHand = k < 4, purgedAt = byHand ? fmt(waking(ms(plus(trashedAt, between2(1, 6) * 86400))), B) : purgeAt;
+    const trashedAt = fmt(waking(ms(plus(added, between2(2, 60) * 86400 + between2(3600, 28800)))), B), purgeAt = days(trashedAt, RETENTION);
+    const byHand = k < 4, purgedAt = byHand ? fmt(waking(ms(plus(trashedAt, between2(1, 6) * 86400 + between2(-30000, 30000)))), B) : purgeAt;
     need(ms(purgeAt) < clock && ms(purgedAt) < clock, 'purge before the clock');
     const it = {id, kind: 'photo', taken_at: taken, added_at: added, place: null, people: [], caption: null, source: 'camera', favorite: false, archived: false,
       backed_up: true, declared_bytes: photoBytes2(), content_hash: null, width: 4032, height: 3024, duration_ms: null, file: null, state: 'purged',
@@ -154,8 +168,8 @@ function extend(B) {
       for (const r of removals) if (r.item_ids.includes(id) && (r.scope.album_id === a.id || cleared.some(c => c.id === id && c.r === r))) hi = Math.min(hi, ms(r.requested_at));
       // Items the library already held go in two minutes after the album is created; later ones
       // within three days of being added, and always before anything that needs them there.
-      let at = ms(it.added_at) <= ms(a.created_at) ? ms(a.created_at) + 120000 : Math.min(lo + between2(1, 72) * 3600000, hi - 60000);
-      at = Math.max(lo, Math.floor(at / 60000) * 60000);
+      let at = ms(it.added_at) <= ms(a.created_at) ? ms(a.created_at) + 95000 : Math.min(lo + between2(3600, 259200) * 1000, hi - 60000);
+      at = Math.max(lo, at);
       at = waking(at, lo, hi) ?? at;
       need(at >= lo && at < hi, it.id + ' cannot have entered ' + a.id);
       if (!groups.has(at)) groups.set(at, {album: a, at, ids: []});

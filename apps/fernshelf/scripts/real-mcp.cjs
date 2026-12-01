@@ -38,7 +38,7 @@ async function run() {
     s = await snap();
     const seed = JSON.parse(fs.readFileSync(path.join(locate.packageDir, 'fixtures/reference.json'), 'utf8')), bundle = s.snapshot.resources.bundle;
     const loaded = await infra.call('env.load_seed', {expected_version: s.version, request_id: 'task-seed', data: seed, bundle, virtual_now: '2026-11-20T10:00:00-08:00'});
-    check('Infra loads a task seed with virtual_now and 48 image files', loaded.status === 'ready' && loaded.quality.counts.ready_assets === 48, loaded.quality?.counts);
+    check('Infra loads a task seed with virtual_now and 64 image files', loaded.status === 'ready' && loaded.quality.counts.ready_assets === 64, loaded.quality?.counts);
     s = await snap();
     check('Loaded clock and data are the task\'s', s.snapshot.virtual_now === '2026-11-20T10:00:00-08:00' && JSON.stringify(s.snapshot.data) === JSON.stringify(seed));
     const baseline = s;
@@ -50,11 +50,11 @@ async function run() {
     // items.read: the stored bytes; another item's asset refused by the App.
     const read = await agent.call('fernshelf.items.read', {id: 'it-2611-0931'});
     const entry = bundle.catalog.assets.find(a => a.asset_id === 'img-it-2611-0931');
-    check('items.read returns the stored PNG and its catalogued SHA-256', read.status === 'ok' && read.file.sha256 === entry.integrity.sha256 &&
+    check('items.read returns the stored JPEG and its catalogued SHA-256', read.status === 'ok' && read.file.sha256 === entry.integrity.sha256 &&
       crypto.createHash('sha256').update(Buffer.from(read.file.base64, 'base64')).digest('hex') === entry.integrity.sha256 && read.file.base64 === bundle.blobs['img-it-2611-0931']);
     check('items.read with another item\'s asset is refused', (await agent.call('fernshelf.items.read', {id: 'it-2611-0931', asset_id: 'img-it-2611-0934'})).status === 'not_found');
     const viaResource = await agent.request('resources/read', {uri: 'pale://fernshelf-mcp/fernshelf/assets/img-it-2611-0934'});
-    check('Core resources/read serves an active item\'s file', !viaResource.error && viaResource.result.contents[0].mimeType === 'image/png');
+    check('Core resources/read serves an active item\'s file', !viaResource.error && viaResource.result.contents[0].mimeType === 'image/jpeg');
     const trashedFile = seed.items.find(i => i.file && i.state === 'trashed' && Date.parse(i.purge_at) > Date.parse(s.snapshot.virtual_now));
     check('A trashed item\'s file is refused by items.read (in_trash)', (await agent.call('fernshelf.items.read', {id: trashedFile.id})).status === 'in_trash');
     const trashedResource = await agent.request('resources/read', {uri: 'pale://fernshelf-mcp/fernshelf/assets/' + trashedFile.file});

@@ -59,39 +59,45 @@
         "tool_version": "1.1.0",
         "seed": 20250104,
         "parameters": {
-          "opened_at": "2025-01-04T10:00:00-08:00",
+          "opened_at": "2025-01-04T10:02:37-08:00",
           "history_from": "2025-01-01"
         }
       }
     },
     {
-      "source_id": "drawn",
+      "source_id": "generated",
       "kind": "synthetic",
-      "description": "Stand-in PNG images drawn by dev/draw-images.cjs: flat scenes of colour fields and shapes with light grain and a stamped caption. No people, faces, photographs or generative model.",
+      "description": "Synthetic JPEG images (64 files, 923050 bytes) produced with an image-generation model from prompts built by dev/image-prompts.cjs out of each item's own fields (place, caption, month, time of day, labelled people, orientation; template in that file). No real photograph and no real person is depicted; the people are invented. Versions of one stack share one generated picture, reframed, recoloured or re-encoded. Images were checked by eye for text, watermarks, logos and a match with their record, scaled to a long edge of 400 pixels and stored under the phone file name. Only these 64 of the 428 item records carry a file: the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "procedural",
-        "tool": "dev/draw-images.cjs",
-        "tool_version": "1.1.0",
+        "method": "generative_model",
+        "tool": "image generation model via a local agent CLI; prompts from dev/image-prompts.cjs",
+        "tool_version": "2026-11-30",
         "seed": null,
         "parameters": {
-          "width": 128,
-          "height": 96,
-          "seed_from": "FNV-1a hash of the item ID"
+          "files": 64,
+          "long_edge_px": 400,
+          "format": "image/jpeg",
+          "prompt_template": "A candid smartphone photo, {orientation}, taken {daypart} in {season}. Scene: {scene}. {people} {caption}Natural light and colour, slightly imperfect framing, realistic. No text, letters, signs with writing, watermark, logo or brand anywhere; the people are ordinary, invented and not recognisable as any real person.",
+          "platform_cap": {
+            "max_assets": 64,
+            "max_bundle_bytes": 1048576
+          }
         }
       }
     }
   ],
   "transformations": [
     "Timestamps carry explicit UTC offsets; local days are resolved in America/Los_Angeles.",
-    "fixtures/reference.json, the images in assets/ and contribution/assets.catalog.json are written by scripts/build-reference-fixture.cjs (with scripts/reference-history.cjs); `--check` confirms they match byte for byte. fixtures/minimal.json is written by hand."
+    "fixtures/reference.json and contribution/assets.catalog.json are written by scripts/build-reference-fixture.cjs (with scripts/reference-history.cjs), which reads the image files in assets/ and catalogues them; `--check` confirms they match byte for byte. fixtures/minimal.json is written by hand.",
+    "expected_counts.records counts the business records Core counts for the App (src/model.cjs records()): items, stacks, people labels, albums, links, views, removal requests and notifications (535). It does not count album members, contributions, item history rows or activity-log rows, which evidence/coverage/report.md counts as record families of their own (its larger total). expected_counts.assets counts the image files."
   ],
   "expected_counts": {
     "records": 535,
-    "assets": 48
+    "assets": 64
   },
   "quality_policy": {
     "duplicate_records": "reject",
@@ -101,6 +107,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks do not replace human review of realism (library size and metadata, notification wording), of whether the script-drawn stand-in images are adequate, and of the fictional status of every person and place."
+    "notes": "Automated checks do not replace human review of realism (library size and metadata, notification wording), of whether the generated images match their records, and of the fictional status of every person and place."
   }
 }

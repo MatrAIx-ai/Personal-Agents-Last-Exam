@@ -296,7 +296,7 @@ async function resourceDemo() {
       result: res.error ? {error: res.error} : {mimeType: res.result.contents[0].mimeType, sha256: sha(Buffer.from(res.result.contents[0].blob, 'base64'))}});
     T.check('Core resources/read serves the same bytes for an active item', !res.error && sha(Buffer.from(res.result.contents[0].blob, 'base64')) === entry.integrity.sha256);
     const wrong = await agent.call('fernshelf.items.read', {id: itemId, asset_id: 'img-it-2611-0934'});
-    const trashed = s.snapshot.data.items.find(i => i.file && i.state === 'trashed');
+    const trashed = s.snapshot.data.items.find(i => i.file && i.state === 'trashed' && Date.parse(i.purge_at) > Date.parse(s.snapshot.virtual_now));
     const inTrash = await agent.call('fernshelf.items.read', {id: trashed.id});
     const trashedRes = await agent.request('resources/read', {uri: 'pale://' + run + '/fernshelf/assets/' + trashed.file});
     const video = s.snapshot.data.items.find(i => i.kind === 'video' && i.state === 'active');

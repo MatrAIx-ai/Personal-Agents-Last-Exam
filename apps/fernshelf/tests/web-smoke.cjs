@@ -49,7 +49,7 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
 
     await t.test('hidden paths, fixture and state downloads and Infra routes are refused', async () => {
       for (const p of ['/gui/src/app.js', '/gui/src/view.js', '/gui/index.html', '/fixtures/reference.json', '/fixtures/policies.json', '/web.registry.json',
-        '/assets/it-2611-0931.png', '/app.json', '/tools.json', '/src/derive.cjs', '/.state/', '/state.json', '/api/snapshot', '/api/infra', '/api/reset',
+        '/assets/IMG_20261114_164110.jpg', '/app.json', '/tools.json', '/src/derive.cjs', '/.state/', '/state.json', '/api/snapshot', '/api/infra', '/api/reset',
         '/api/events', '/shared/../server.cjs', '/%2e%2e/app.json']) {
         const r = await s.get(p);
         assert.ok([403, 404].includes(r.status), p + ' -> ' + r.status);
@@ -102,9 +102,9 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
       assert.deepEqual(exposure.visible_to, ['person-kofi', 'person-omar', 'person-ruth', 'person-theo']);
       const bytes = await s.call('fernshelf.items.read', {id: 'it-2611-0931'});
       const expected = catalog.assets.find(a => a.asset_id === 'img-it-2611-0931');
-      assert.equal(bytes.file.mime_type, 'image/png');
+      assert.equal(bytes.file.mime_type, 'image/jpeg');
       assert.equal(crypto.createHash('sha256').update(Buffer.from(bytes.file.base64, 'base64')).digest('hex'), expected.integrity.sha256);
-      assert.equal((await s.call('fernshelf.items.read', {id: 'it-2611-0957'})).status, 'no_file', 'an item without a file gets the placeholder');
+      assert.equal((await s.call('fernshelf.items.read', {id: 'it-2611-0937'})).status, 'no_file', 'an item without a file gets the placeholder');
     });
 
     let album, version;
@@ -150,9 +150,9 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
 
     await t.test('W5 and W2: favourite, trash, restore and purge (independent MCP read)', async () => {
       const fav = await write(s, 'fernshelf.items.update', {id: 'it-2611-0943', patch: {favorite: true, caption: '<img src=x onerror=alert(1)> kept as text'}}, version);
-      const trashed = await write(s, 'fernshelf.items.trash', {ids: ['it-2611-0943', 'it-2610-0249']}, fav.version);
+      const trashed = await write(s, 'fernshelf.items.trash', {ids: ['it-2611-0943', 'it-2611-0952']}, fav.version);
       const restored = await write(s, 'fernshelf.items.restore', {ids: ['it-2611-0943']}, trashed.version);
-      const purged = await write(s, 'fernshelf.items.purge', {ids: ['it-2610-0249'], confirm: true}, restored.version);
+      const purged = await write(s, 'fernshelf.items.purge', {ids: ['it-2611-0952'], confirm: true}, restored.version);
       assert.ok(purged.freed_bytes > 0);
       version = purged.version;
       const mcp = await s.independent();
@@ -160,8 +160,8 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
       assert.equal(item.favorite, true);
       assert.equal(item.caption, '<img src=x onerror=alert(1)> kept as text');
       assert.equal(item.state, 'active');
-      assert.equal((await mcp.call('fernshelf.items.get', {id: 'it-2610-0249'})).item.state, 'purged');
-      assert.equal((await mcp.call('fernshelf.items.read', {id: 'it-2610-0249'})).status, 'gone');
+      assert.equal((await mcp.call('fernshelf.items.get', {id: 'it-2611-0952'})).item.state, 'purged');
+      assert.equal((await mcp.call('fernshelf.items.read', {id: 'it-2611-0952'})).status, 'gone');
     });
 
     await t.test('refusals carry the App code and message', async () => {

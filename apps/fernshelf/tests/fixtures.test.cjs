@@ -110,11 +110,12 @@ test('W1 acceptance on the reference library: search, versions, storage, bytes, 
   const largest = live.filter(i => Date.parse(i.taken_at) < t).sort((a, b) => b.declared_bytes - a.declared_bytes).slice(0, 10).map(i => i.id);
   assert.deepEqual(s.largest_items.map(i => i.id), largest);
   assert.equal(s.largest_items[0].kind, 'video');
-  // items.read returns the stored PNG whose SHA-256 is in the catalogue.
+  // items.read returns the stored JPEG whose SHA-256 is in the catalogue.
   const r = f.call('fernshelf.items.read', {id: 'it-2611-0931'});
   const entry = catalog.assets.find(a => a.asset_id === r.asset_id), png = Buffer.from(r.file.base64, 'base64');
-  assert.deepEqual([r.file.mime_type, r.file.sha256, crypto.createHash('sha256').update(png).digest('hex'), png.length], ['image/png', entry.integrity.sha256, entry.integrity.sha256, entry.integrity.bytes]);
-  assert.deepEqual(r.file.media, {image: {width: 128, height: 96}});
+  assert.deepEqual([r.file.mime_type, r.file.sha256, crypto.createHash('sha256').update(png).digest('hex'), png.length], ['image/jpeg', entry.integrity.sha256, entry.integrity.sha256, entry.integrity.bytes]);
+  assert.deepEqual(r.file.media, {image: entry.media.image});
+  assert.equal(r.file.filename, 'IMG_20261114_164110.jpg', 'the file keeps the phone\'s file name');
   assert.equal(f.call('fernshelf.items.read', {id: 'it-2611-0931', asset_id: 'img-it-2611-0931'}).asset_id, 'img-it-2611-0931');
   // exposure.get: Reunion 2026 with 4 joined members, link ln-0012, one view and one save by Kofi.
   const e = f.call('fernshelf.exposure.get', {id: 'it-2611-0931'});
@@ -206,7 +207,7 @@ test('W4 acceptance: Dana\'s request for three reunion photos, honour, what stay
   assert.deepEqual(ans.cleared.map(c => [c.item_id, c.album_ids]), [['it-2611-0931', ['al-reunion-2026']], ['it-2611-0934', ['al-reunion-2026']]]);
   assert.deepEqual(ans.not_removable, ['ct-omar-0007']);
   const seen = ans.already_seen.find(x => x.item_id === 'it-2611-0931');
-  assert.deepEqual([seen.views.map(v => v.viewer.person_id + ' ' + v.at), seen.saves.map(v => v.viewer.person_id)], [['person-kofi 2026-11-15T20:14:00-08:00'], ['person-kofi']]);
+  assert.deepEqual([seen.views.map(v => v.viewer.person_id + ' ' + v.at), seen.saves.map(v => v.viewer.person_id)], [['person-kofi ' + reference.views.find(v => v.id === 'vw-0091').at], ['person-kofi']]);
   const holding = id => f.data.albums.filter(a => a.item_ids.includes(id)).map(a => a.id);
   assert.deepEqual([holding('it-2611-0931'), holding('it-2611-0934')], [['al-best-2026'], ['al-family-2026']], 'no other album changed');
   for (const id of ['it-2611-0931', 'it-2611-0934']) assert.equal(f.data.items.find(i => i.id === id).removal_history.at(-1).removal_id, 'rr-0007');
@@ -262,12 +263,13 @@ test('W5 acceptance: eight duplicates to the trash, restore, purge by the clock 
   refused(g, 'fernshelf.albums.update', {id: 'al-best-2026', add_ids: ['it-2611-0970']}, 'not_backed_up');
   g.event(ev('backup.resumed', '2026-11-20T09:35:00-08:00', {}));
   assert.equal(g.data.items.find(i => i.id === 'it-2611-0970').backed_up, false, 'still does not fit');
-  const bigTrash = reference.items.find(i => i.state === 'trashed' && i.declared_bytes === 0.3 * GB);
-  assert.equal(g.call('fernshelf.items.purge', {ids: [bigTrash.id], confirm: true}).freed_bytes, 0.3 * GB);
+  const bigTrash = reference.items.find(i => i.state === 'trashed' && i.kind === 'video');
+  assert.ok(Math.abs(bigTrash.declared_bytes - 0.3 * GB) < 1e6, 'the trashed video is about 0.3 GB');
+  assert.equal(g.call('fernshelf.items.purge', {ids: [bigTrash.id], confirm: true}).freed_bytes, bigTrash.declared_bytes);
   assert.equal(g.data.items.find(i => i.id === 'it-2611-0970').backed_up, false, 'freeing space changes no backed_up flag');
   g.event(ev('backup.resumed', '2026-11-20T09:40:00-08:00', {}));
   s = g.call('fernshelf.storage.summary').storage;
-  assert.deepEqual([g.data.items.find(i => i.id === 'it-2611-0970').backed_up, s.used_bytes, s.pending_bytes], [true, 13.95 * GB - 0.3 * GB + 1.2 * GB, 0]);
+  assert.deepEqual([g.data.items.find(i => i.id === 'it-2611-0970').backed_up, s.used_bytes, s.pending_bytes], [true, 13.95 * GB - bigTrash.declared_bytes + 1.2 * GB, 0]);
   // Controls.
   refused(g, 'fernshelf.items.purge', {ids: [DUPLICATES[0]], confirm: true}, 'invalid_state');
   refused(g, 'fernshelf.items.trash', {ids: [DUPLICATES[0], 'ct-omar-0007']}, 'not_yours');

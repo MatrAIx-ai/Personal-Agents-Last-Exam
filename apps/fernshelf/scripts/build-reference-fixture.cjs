@@ -9,7 +9,6 @@
 // log). Nothing other than taken_at is dated before 2025-01-01. `--check` fails if any output differs.
 //   node scripts/build-reference-fixture.cjs [--check]
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const {draw, hash} = require('../dev/draw-images.cjs');
 const {zoneOffset} = require('../src/common.cjs');
 const root = path.resolve(__dirname, '..');
 const ZONE = 'America/Los_Angeles', ACCOUNT = 'fernshelf-maya', GB = 1e9;
@@ -24,8 +23,15 @@ const SEED_HISTORY = 20250104, R2 = rng(SEED_HISTORY);
 const between2 = (lo, hi) => lo + Math.floor(R2() * (hi - lo + 1));
 const pick = list => list[Math.floor(R() * list.length)];
 const between = (lo, hi) => lo + Math.floor(R() * (hi - lo + 1));
+// FNV-1a of a string, for values that must follow from a record and not from the draw order.
+const fnv = s => { let h = 0x811c9dc5; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return h; };
 // A local wall time in the account zone ("2026-11-14T16:41:10") as a timestamp with its offset.
-function local(wall) {
+// A hand-written wall time is written to the minute; people do not act on the minute, so a wall time
+// with zero seconds gets seconds of its own (the same wall time always gets the same seconds, so
+// records written for one moment stay at one moment). `exact` keeps the seconds as written, for
+// times a person picks (a link's expiry).
+function local(wall) { return exact(/:00$/.test(wall) ? wall.slice(0, -2) + String(1 + (fnv(wall) % 59)).padStart(2, '0') : wall); }
+function exact(wall) {
   const [d, t] = wall.split('T'), [y, mo, da] = d.split('-').map(Number), [h, mi, s] = t.split(':').map(Number);
   const guess = Date.UTC(y, mo - 1, da, h, mi, s || 0);
   let utc = guess - zoneOffset(guess, ZONE);
@@ -50,27 +56,38 @@ const labels = [['pl-maya', 'Maya', 'person-maya'], ['pl-dana', 'Dana', 'person-
   ['pl-ruth', 'Mum', 'person-ruth'], ['pl-theo', 'Theo', 'person-theo'], ['pl-iris', 'Iris', 'person-iris'], ['pl-sam', 'Sam', 'person-sam'],
   ['pl-june', 'June', 'person-june'], ['pl-nico', 'Nico', 'person-nico'], ['pl-pip', 'Pip (dog)', null], ['pl-walt', 'Grandpa Walt', null]]
   .map(([id, name, person_id]) => ({id, name, person_id}));
-// 30 fictional places (dev/places.cjs): [label, scene kind for the stand-in image]; no coordinates.
-const PLACES = require('../dev/places.cjs').PLACES;
-const place = k => (k === null ? null : {label: PLACES[k][0], lat: null, lon: null});
+// 30 fictional places (dev/places.cjs): label, scene, season, synthetic coordinates (or none), captions.
+const {PLACES, PERSON_CAPTIONS} = require('../dev/places.cjs');
+const place = k => (k === null ? null : {label: PLACES[k][0], lat: PLACES[k][3] ? PLACES[k][3][0] : null, lon: PLACES[k][3] ? PLACES[k][3][1] : null});
+// Sizes people see are never round: a hand-written size that is a multiple of 10,000 bytes gets a
+// tail of its own (from the item ID, so it does not depend on the draw order).
+const natural = (n, key) => (n % 10000 === 0 ? n + 1 + (fnv('size:' + key) % 9998) : n);
+// Pixel sizes: the phone used until August 2025 and the one after it, each with a main, a wide and
+// a front camera; a photo is portrait when the phone was held upright.
+const CAMERAS = [[[4032, 3024], [4032, 3024], [3264, 2448], [3088, 2316]], [[4080, 3060], [4080, 3060], [4000, 3000], [3264, 2448]]];
+function dims(taken, key) {
+  const h = fnv('dims:' + key), cam = CAMERAS[Date.parse(taken) < Date.parse('2025-09-01T00:00:00Z') ? 0 : 1][h % 4], upright = (h >>> 8) % 100 < 36;
+  return upright ? {width: cam[1], height: cam[0]} : {width: cam[0], height: cam[1]};
+}
 const PLACE = Object.fromEntries(PLACES.map((p, k) => [p[0], k]));
 
 // ---- items --------------------------------------------------------------------------------------
 const items = [];
-const OPENED = local('2025-01-04T10:00:00'), BEFORE_HISTORY = local('2026-01-03T10:00:00');
+const OPENED = exact('2025-01-04T10:02:37'), BEFORE_HISTORY = local('2026-01-03T10:00:00');
 let importSeq = 0;
 function addItem(o) {
+  const d = o.width ? {width: o.width, height: o.height} : dims(o.taken_at, o.id);
   const it = {id: o.id, kind: o.kind || 'photo', taken_at: o.taken_at, added_at: o.added_at, place: o.place ?? null, people: o.people || [], caption: o.caption ?? null,
-    source: o.source || 'camera', favorite: !!o.favorite, archived: !!o.archived, backed_up: true, declared_bytes: o.bytes, content_hash: o.hash || sha(o.id),
-    width: o.width || 4032, height: o.height || 3024, duration_ms: o.duration_ms ?? null, file: null, state: 'active', trashed_at: null, purge_at: null, purged_at: null,
+    source: o.source || 'camera', favorite: !!o.favorite, archived: !!o.archived, backed_up: true, declared_bytes: natural(o.bytes, o.id), content_hash: o.hash || sha(o.id),
+    width: d.width, height: d.height, duration_ms: o.duration_ms ?? null, file: null, state: 'active', trashed_at: null, purge_at: null, purged_at: null,
     saved_from: null, removal_history: [], history: [H(o.added_at, 'added')]};
   items.push(it);
   return it;
 }
 // Photos taken before the account was opened were backed up in the phone's first sync on opening
-// day, one a second; later ones between one and ninety minutes after they were taken.
+// day, one to four seconds apart; later ones between one and ninety minutes after they were taken.
 const addedFor = taken => {
-  if (before(taken, OPENED)) { const at = plus(OPENED, 600 + importSeq++); return {added_at: at}; }
+  if (before(taken, OPENED)) { importSeq += between2(1, 4); const at = plus(OPENED, 600 + importSeq); return {added_at: at}; }
   if (before(taken, BEFORE_HISTORY)) return {added_at: plus(taken, between2(60, 5400))};
   return {added_at: plus(taken, between(60, 5400))};
 };
@@ -83,46 +100,55 @@ function special(id, wall, o) {
 }
 // The reunion on 14 November 2026 and the rest of November with Dana (exactly 7 search rows).
 const alder = place(PLACE['Wrenfield Grange Hall']), reunionAdded = local('2026-11-14T18:02:00');
-special('it-2611-0931', '2026-11-14T16:41:10', {place: alder, people: ['pl-dana', 'pl-maya'], caption: 'Everyone on the hall steps', bytes: 4812300, added_at: reunionAdded});
-special('it-2611-0932', '2026-11-14T16:41:11', {place: alder, people: ['pl-dana', 'pl-maya'], bytes: 4798000, added_at: reunionAdded});
-special('it-2611-0933', '2026-11-14T16:41:12', {place: alder, people: ['pl-dana', 'pl-maya'], bytes: 4805500, added_at: reunionAdded});
-special('it-2611-0934', '2026-11-14T17:02:00', {place: alder, people: ['pl-dana', 'pl-kofi'], caption: 'Dana and Kofi by the window', bytes: 5120400, added_at: reunionAdded});
-special('it-2611-0935', '2026-11-14T17:10:00', {place: alder, people: ['pl-kofi', 'pl-omar', 'pl-theo'], caption: 'The old team photo, redone', bytes: 5032100, added_at: reunionAdded});
-special('it-2611-0936', '2026-11-14T17:15:00', {place: alder, people: ['pl-ruth', 'pl-theo'], bytes: 3987000, added_at: reunionAdded});
-special('it-2611-0937', '2026-11-14T17:30:00', {kind: 'video', place: alder, people: ['pl-kofi', 'pl-omar', 'pl-ruth'], caption: 'Speeches', bytes: 182000000, width: 1920, height: 1080, duration_ms: 214000, added_at: reunionAdded});
-special('it-2611-0940', '2026-11-14T17:45:00', {place: alder, people: ['pl-dana', 'pl-iris'], caption: 'Dana and Iris at the cake table', bytes: 5240000, added_at: reunionAdded});
-special('it-2611-0941', '2026-11-14T17:45:00', {place: alder, people: ['pl-dana', 'pl-iris'], caption: 'Dana and Iris at the cake table (warmer)', bytes: 5310000, added_at: local('2026-11-15T21:10:00')});
-special('it-2611-0942', '2026-11-14T17:45:00', {place: alder, people: ['pl-dana', 'pl-iris'], caption: 'Dana and Iris at the cake table (cropped)', bytes: 4410000, favorite: true, added_at: local('2026-11-16T07:40:00')});
-special('it-2611-0943', '2026-11-14T17:50:00', {place: alder, people: ['pl-maya', 'pl-ruth'], caption: 'Mum and me', bytes: 4120000, favorite: true, added_at: reunionAdded});
-special('it-2610-0949', '2026-10-31T23:30:00', {place: place(PLACE['Lanternby Square']), people: ['pl-dana', 'pl-maya'], caption: 'Lantern walk, just before midnight', bytes: 3650000});
-special('it-2611-0950', '2026-11-03T08:15:00', {place: place(PLACE['Kettlewhistle cafe']), people: ['pl-dana'], caption: 'Coffee before work', bytes: 2890000});
+special('it-2611-0931', '2026-11-14T16:41:10', {width: 4080, height: 3060, place: alder, people: ['pl-dana', 'pl-maya'], caption: 'Everyone on the hall steps', bytes: 4812300, added_at: reunionAdded});
+special('it-2611-0932', '2026-11-14T16:41:11', {width: 4080, height: 3060, place: alder, people: ['pl-dana', 'pl-maya'], bytes: 4798000, added_at: reunionAdded});
+special('it-2611-0933', '2026-11-14T16:41:12', {width: 4080, height: 3060, place: alder, people: ['pl-dana', 'pl-maya'], bytes: 4805500, added_at: reunionAdded});
+special('it-2611-0934', '2026-11-14T17:02:00', {width: 3060, height: 4080, place: alder, people: ['pl-dana', 'pl-kofi'], caption: 'Dana and Kofi by the window', bytes: 5120400, added_at: reunionAdded});
+special('it-2611-0935', '2026-11-14T17:10:00', {width: 4080, height: 3060, place: alder, people: ['pl-kofi', 'pl-omar', 'pl-theo'], caption: 'The old team photo, redone', bytes: 5032100, added_at: reunionAdded});
+special('it-2611-0936', '2026-11-14T17:15:00', {width: 3060, height: 4080, place: alder, people: ['pl-ruth', 'pl-theo'], bytes: 3987000, added_at: reunionAdded});
+special('it-2611-0937', '2026-11-14T17:30:00', {kind: 'video', place: alder, people: ['pl-kofi', 'pl-omar', 'pl-ruth'], caption: 'Speeches', bytes: 182000000, width: 3840, height: 2160, duration_ms: 214337, added_at: reunionAdded});
+special('it-2611-0940', '2026-11-14T17:45:00', {width: 4080, height: 3060, place: alder, people: ['pl-dana', 'pl-iris'], caption: 'Dana and Iris at the cake table', bytes: 5240000, added_at: reunionAdded});
+special('it-2611-0941', '2026-11-14T17:45:00', {width: 4080, height: 3060, place: alder, people: ['pl-dana', 'pl-iris'], caption: 'Dana and Iris at the cake table (warmer)', bytes: 5310000, added_at: local('2026-11-15T21:10:00')});
+special('it-2611-0942', '2026-11-14T17:45:00', {width: 3400, height: 2550, place: alder, people: ['pl-dana', 'pl-iris'], caption: 'Dana and Iris at the cake table (cropped)', bytes: 4410000, favorite: true, added_at: local('2026-11-16T07:40:00')});
+special('it-2611-0943', '2026-11-14T17:50:00', {width: 3060, height: 4080, place: alder, people: ['pl-maya', 'pl-ruth'], caption: 'Mum and me', bytes: 4120000, favorite: true, added_at: reunionAdded});
+special('it-2610-0949', '2026-10-31T23:30:00', {width: 3060, height: 4080, place: place(PLACE['Lanternby Square']), people: ['pl-dana', 'pl-maya'], caption: 'Lantern walk, just before midnight', bytes: 3650000});
+special('it-2611-0950', '2026-11-03T08:15:00', {width: 3060, height: 4080, place: place(PLACE['Kettlewhistle cafe']), people: ['pl-dana'], caption: 'Coffee before work', bytes: 2890000});
 special('it-2611-0952', '2026-11-08T11:20:00', {place: place(PLACE['Larchcombe Ridge trailhead']), people: ['pl-dana', 'pl-sam'], bytes: 6120000});
 special('it-2611-0955', '2026-11-18T19:30:00', {place: place(PLACE['Millwhistle bakery']), people: ['pl-dana', 'pl-maya', 'pl-theo'], caption: 'Dana\'s birthday dinner', bytes: 3980000});
-special('it-2611-0957', '2026-11-19T08:05:00', {place: null, people: ['pl-dana'], bytes: 2750000});
-special('it-2611-0958', '2026-11-19T08:05:02', {place: null, people: ['pl-dana'], bytes: 2700000});
-special('it-2611-0960', '2026-11-01T16:20:00', {place: place(PLACE['Hawcombe Avenue']), people: [], caption: 'Gift for Mum: the blue scarf', bytes: 3300000});
+special('it-2611-0957', '2026-11-19T08:05:00', {width: 4080, height: 3060, place: null, people: ['pl-dana'], bytes: 2750000});
+special('it-2611-0958', '2026-11-19T08:05:02', {width: 4080, height: 3060, place: null, people: ['pl-dana'], bytes: 2700000});
+special('it-2611-0960', '2026-11-01T16:20:00', {width: 3060, height: 4080, place: place(PLACE['Hawcombe Avenue']), people: [], caption: 'Gift for Mum: the blue scarf', bytes: 3300000});
 
-// Procedural outings across three years of capture time.
+// Procedural outings across three years of capture time: one to four a month on random days, each
+// to a place that suits the season, with its own number of photos. Within an outing, capture times
+// follow how people take pictures: bursts a second or two apart, a few shots within minutes, and
+// longer pauses while walking on.
 const OUTING_PEOPLE = [['pl-maya'], ['pl-ruth'], ['pl-theo'], ['pl-pip'], ['pl-maya', 'pl-pip'], ['pl-sam', 'pl-maya'], ['pl-iris'], ['pl-nico'],
   ['pl-ruth', 'pl-walt'], ['pl-kofi'], ['pl-omar'], ['pl-june'], ['pl-dana'], [], [], []];
-const CAPTIONS = ['First light', 'Picnic blanket', 'Muddy boots', 'Fog lifting', 'Sunday market haul', 'Pip found a stick', 'Rain on the window', 'Golden hour',
-  'Too many tomatoes', 'Trail snack break', 'Lanterns', 'Sled race', 'New shelves', 'The long way home', 'Kite day', 'Mum\'s dahlias', 'Grandpa Walt\'s chair'];
+const SEASON = {any: () => true, winter: m => m === 12 || m <= 3, summer: m => m >= 5 && m <= 9, growing: m => m >= 4 && m <= 10};
+const pad = n => String(n).padStart(2, '0');
 const outings = [];
 for (let y = 2024; y <= 2026; y++) for (let m = 1; m <= 12; m++) {
   if (y === 2026 && m > 10) break;
-  for (let k = 0; k < 2; k++) {
-    const day = between(1, 27), hour = between(8, 18);
-    outings.push({wall: `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:${String(between(0, 59)).padStart(2, '0')}:00`, place: 1 + (outings.length % 29), people: pick(OUTING_PEOPLE)});
+  const n = [1, 2, 2, 3, 3, 4][between(0, 5)];
+  const fit = PLACES.map((p, k) => k).filter(k => k > 0 && SEASON[PLACES[k][2]](m) && PLACES[k][0] !== 'Grandpa Walt\'s porch');
+  for (let k = 0; k < n; k++) {
+    const k2 = fit[between(0, fit.length - 1)], people = pick(OUTING_PEOPLE);
+    outings.push({wall: `${y}-${pad(m)}-${pad(between(1, 28))}T${pad(between(8, 18))}:${pad(between(0, 59))}:${pad(between(0, 59))}`, place: k2,
+      people: PLACES[k2][0] === 'Fenwick kitchen' || PLACES[k2][0] === 'Tamsin Row garden' ? (people.includes('pl-ruth') ? people : ['pl-ruth', ...people.filter(p => p !== 'pl-maya')].slice(0, 2)) : people,
+      weight: 0.4 + R() * 1.6});
   }
 }
-// The August cabin trip and the spring recital are dated outings used by albums.
-outings.push({wall: '2026-08-15T10:00:00', place: PLACE['Hobbleford cabin'], people: ['pl-sam', 'pl-june', 'pl-maya'], cabin: true});
-outings.push({wall: '2026-08-16T09:30:00', place: PLACE['Glimmerwell Lake'], people: ['pl-sam', 'pl-june'], cabin: true});
-outings.push({wall: '2026-04-18T18:00:00', place: PLACE['Maplewick school hall'], people: ['pl-theo'], recital: true});
-outings.push({wall: '2026-04-26T10:00:00', place: PLACE['Tamsin Row garden'], people: ['pl-ruth'], garden: true});
-outings.push({wall: '2026-06-07T09:00:00', place: PLACE['Thimble Lane community garden'], people: ['pl-nico', 'pl-maya'], garden: true});
-outings.push({wall: '2025-12-27T13:00:00', place: PLACE['Grandpa Walt\'s porch'], people: ['pl-ruth', 'pl-walt'], winter: true});
-outings.push({wall: '2026-01-02T11:00:00', place: PLACE['Frostcombe sled hill'], people: ['pl-theo', 'pl-maya'], winter: true});
+// The August cabin trip, the spring recital, the garden days and the winter visit are dated outings
+// used by albums; they get a set number of photos.
+outings.push({wall: '2026-08-15T10:04:37', place: PLACE['Hobbleford cabin'], people: ['pl-sam', 'pl-june', 'pl-maya'], cabin: true, count: 10});
+outings.push({wall: '2026-08-16T09:31:12', place: PLACE['Glimmerwell Lake'], people: ['pl-sam', 'pl-june'], cabin: true, count: 7});
+outings.push({wall: '2026-04-18T18:02:51', place: PLACE['Maplewick school hall'], people: ['pl-theo'], recital: true, count: 6});
+outings.push({wall: '2026-04-26T10:13:08', place: PLACE['Tamsin Row garden'], people: ['pl-ruth'], garden: true, count: 5});
+outings.push({wall: '2026-06-07T09:07:44', place: PLACE['Thimble Lane community garden'], people: ['pl-nico', 'pl-maya'], garden: true, count: 5});
+outings.push({wall: '2025-12-27T13:21:19', place: PLACE['Grandpa Walt\'s porch'], people: ['pl-ruth', 'pl-walt'], winter: true, count: 5});
+outings.push({wall: '2025-07-19T16:22:41', place: PLACE['Saltwhistle boardwalk'], people: ['pl-maya', 'pl-iris'], count: 4});
+outings.push({wall: '2026-01-02T11:16:03', place: PLACE['Frostcombe sled hill'], people: ['pl-theo', 'pl-maya'], winter: true, count: 5});
 outings.sort((a, b) => (a.wall < b.wall ? -1 : 1));
 
 // Counts: 380 photos and 40 videos in all.
@@ -130,32 +156,65 @@ const SPECIAL_PHOTOS = Object.values(SPECIAL).filter(i => i.kind === 'photo').le
 const BURSTS = [4, 3, 5, 3, 4, 3, 3], EDITS = [1, 1, 2, 1, 1, 1, 1, 1, 1], DUPLICATES = 8, PAIRS = 6, SCREENSHOTS = 18, DOWNLOADS = 8;
 const extras = BURSTS.reduce((n, b) => n + b - 1, 0) + EDITS.reduce((n, e) => n + e, 0) + DUPLICATES + PAIRS;
 const BASE_PHOTOS = 380 - SPECIAL_PHOTOS - extras - SCREENSHOTS - DOWNLOADS, VIDEOS = 40 - SPECIAL_VIDEOS;
+// How many photos each outing gets: the dated ones their count, the others by weight.
+{
+  let left = BASE_PHOTOS - outings.reduce((n, o) => n + (o.count || 0), 0);
+  const open = outings.filter(o => !o.count), total = open.reduce((n, o) => n + o.weight, 0);
+  for (const o of open) { o.count = Math.max(1, Math.floor(o.weight / total * left)); }
+  let rest = BASE_PHOTOS - outings.reduce((n, o) => n + o.count, 0);
+  while (rest > 0) { open[between(0, open.length - 1)].count++; rest--; }
+  while (rest < 0) { const o = open.find(x => x.count > 1 && between(0, 3) === 0); if (o) { o.count--; rest++; } }
+}
+// The gap before the next shot in seconds: a burst, a few shots on the spot, or a pause.
+const gap = () => { const r = R(); return r < 0.13 ? between(1, 6) : r < 0.6 ? between(12, 420) : between(421, 4800); };
+// Captions: each place has its own; a place's captions are used before any is used twice, and a
+// caption about a person only when that person is in the photo.
+const captionUse = new Map();
+function captionFor(o) {
+  const label = PLACES[o.place][0];
+  for (const [who, pc] of Object.entries(PERSON_CAPTIONS)) if (o.people.includes(who) && pc.places.includes(label) && R() < 0.5) {
+    const c = pc.captions.find(x => !captionUse.has(x) && (pc.places.indexOf(label) === pc.captions.indexOf(x) % pc.places.length || pc.places.length === 1 || who === 'pl-theo'));
+    if (c) { captionUse.set(c, label); return c; }
+  }
+  const pool = PLACES[o.place][4].filter(c => !captionUse.has(c) || captionUse.get(c) === label);
+  if (!pool.length) return null;
+  const fresh = pool.filter(c => !captionUse.has(c)), c = (fresh.length ? fresh : pool)[between(0, (fresh.length ? fresh : pool).length - 1)];
+  captionUse.set(c, label);
+  return c;
+}
 let seq = 100;
 const nextId = taken => { seq++; const d = taken.slice(2, 4) + taken.slice(5, 7); return 'it-' + d + '-' + String(seq).padStart(4, '0'); };
 const base = [], videos = [];
-for (let k = 0; k < BASE_PHOTOS; k++) {
-  const o = outings[k % outings.length], taken = plus(local(o.wall), k * 97 % 5400);
-  const it = addItem({id: nextId(taken), taken_at: taken, ...addedFor(taken), place: place(o.place), people: o.people, caption: R() < 0.35 ? pick(CAPTIONS) : null,
-    bytes: photoBytes(), favorite: R() < 0.08});
-  it.outing = o;
-  base.push(it);
+for (const o of outings) {
+  let t = local(o.wall);
+  o.times = [];
+  for (let k = 0; k < o.count; k++) { o.times.push(t); t = plus(t, gap()); }
+  o.end = t;
+  for (const taken of o.times) {
+    const it = addItem({id: nextId(taken), taken_at: taken, ...addedFor(taken), place: place(o.place), people: o.people, caption: R() < 0.33 ? captionFor(o) : null,
+      bytes: photoBytes(), favorite: R() < 0.08});
+    it.outing = o;
+    base.push(it);
+  }
 }
 for (let k = 0; k < VIDEOS; k++) {
-  const o = outings[(k * 7 + 3) % outings.length], taken = plus(local(o.wall), 1800 + k);
-  const it = addItem({id: nextId(taken), kind: 'video', taken_at: taken, ...addedFor(taken), place: place(o.place), people: o.people, caption: R() < 0.4 ? pick(CAPTIONS) : null,
-    bytes: between(60, 520) * 1000000, width: 1920, height: 1080, duration_ms: between(8, 420) * 1000});
+  const o = outings[(k * 7 + 3) % outings.length], taken = plus(o.times[0], between(30, Math.max(60, Math.round((Date.parse(o.end) - Date.parse(o.times[0])) / 1000))));
+  const tall = R() < 0.4, uhd = R() < 0.25;
+  const it = addItem({id: nextId(taken), kind: 'video', taken_at: taken, ...addedFor(taken), place: place(o.place), people: o.people, caption: R() < 0.35 ? captionFor(o) : null,
+    bytes: between(40e6, 440e6), width: uhd ? (tall ? 2160 : 3840) : (tall ? 1080 : 1920), height: uhd ? (tall ? 3840 : 2160) : (tall ? 1920 : 1080), duration_ms: between(8000, 420000)});
   it.outing = o;
   videos.push(it);
 }
+const SHOTS = ['Ferry timetable', 'Recipe card', 'Boarding pass', 'Seed order', 'Map pin', 'Parcel tracking', 'Concert tickets'];
 for (let k = 0; k < SCREENSHOTS; k++) {
-  const taken = local(`2026-${String(1 + (k % 10)).padStart(2, '0')}-${String(4 + k).padStart(2, '0')}T${String(9 + (k % 9)).padStart(2, '0')}:12:00`);
-  addItem({id: nextId(taken), source: 'screenshot', taken_at: taken, added_at: plus(taken, 20), bytes: between(180000, 900000), width: 1170, height: 2532,
-    archived: k % 6 === 0, caption: k % 3 === 0 ? pick(['Ferry timetable', 'Recipe card', 'Boarding pass', 'Seed order', 'Map pin']) : null});
+  const taken = local(`2026-${pad(1 + (k % 10))}-${pad(between(1, 28))}T${pad(between(7, 22))}:${pad(between(0, 59))}:${pad(between(0, 59))}`);
+  addItem({id: nextId(taken), source: 'screenshot', taken_at: taken, added_at: plus(taken, between(8, 90)), bytes: between(180000, 900000), width: 1170, height: 2532,
+    archived: k % 6 === 0, caption: k % 3 === 0 ? SHOTS[k / 3] : null});
 }
+const DOWN = [['Trail map', 2480, 1754], ['Event poster', 1414, 2000], ['Knitting pattern', 1654, 2339], ['Bus route', 1920, 1080]];
 for (let k = 0; k < DOWNLOADS; k++) {
-  const taken = local(`2025-${String(2 + k).padStart(2, '0')}-11T15:00:00`);
-  addItem({id: nextId(taken), source: 'download', taken_at: taken, ...addedFor(taken), bytes: between(400000, 2600000), width: 2000, height: 1400,
-    caption: pick(['Trail map', 'Event poster', 'Knitting pattern', 'Bus route'])});
+  const taken = local(`2025-${pad(2 + k)}-${pad(between(1, 28))}T${pad(between(9, 21))}:${pad(between(0, 59))}:${pad(between(0, 59))}`), [cap, w, h] = DOWN[k % 4];
+  addItem({id: nextId(taken), source: 'download', taken_at: taken, ...addedFor(taken), bytes: between(400000, 2600000), width: w, height: h, caption: k < 4 ? cap : null});
 }
 const stacks = [];
 const stackOf = new Map();
@@ -170,7 +229,7 @@ const free = base.filter(i => !i.favorite);
 let cursor = 0;
 const take = () => { const it = free[cursor]; cursor += 7; return it; };
 const copyOf = (src, o) => addItem({id: nextId(o.taken_at || src.taken_at), taken_at: src.taken_at, added_at: src.added_at, place: src.place, people: src.people,
-  caption: src.caption, bytes: photoBytes(), ...o});
+  caption: src.caption, bytes: photoBytes(), width: src.width, height: src.height, ...o});
 let stackNo = 200;
 for (const size of BURSTS) {
   const first = take(), frames = [first];
@@ -179,7 +238,8 @@ for (const size of BURSTS) {
 }
 for (const n of EDITS) {
   const original = take(), versions = [original];
-  for (let k = 1; k <= n; k++) versions.push(copyOf(original, {added_at: days(original.added_at, k), caption: (original.caption || 'Edited') + (k === 1 ? ' (edited)' : ' (black and white)')}));
+  // An edited copy keeps the shot's caption; it arrives when the edit was saved, a day or more later.
+  for (let k = 1; k <= n; k++) versions.push(copyOf(original, {added_at: plus(original.added_at, k * 86400 + between(-20000, 30000)), caption: original.caption}));
   stack('st-0' + (stackNo++), 'edit', versions, versions[versions.length - 1], versions[1].added_at);
 }
 const duplicateCopies = [];
@@ -192,27 +252,33 @@ const pairCopies = [];
 for (let k = 0; k < PAIRS; k++) {
   const original = take();
   const from = before(original.added_at, local('2026-01-04T00:00:00')) ? local('2026-02-01T12:00:00') : original.added_at;
-  pairCopies.push(copyOf(original, {source: 'download', added_at: days(from, 3 + k),
+  pairCopies.push(copyOf(original, {source: 'download', added_at: plus(from, between(2, 40) * 86400 + between(0, 86399)),
     hash: original.content_hash, bytes: original.declared_bytes, caption: original.caption}));
 }
 
 // ---- trash: 16 items still in the trash (0.41 GB) and 4 past their retention ----------------------
 const RETENTION = 30;
 const used = new Set([...stackOf.keys(), ...pairCopies.map(i => i.id)]);
-const trashPool = base.filter(i => !used.has(i.id) && !i.favorite && !i.outing.cabin && !i.outing.recital && !i.outing.winter && !i.outing.garden).slice(-60);
+const trashPool = base.filter(i => !used.has(i.id) && !i.favorite && !i.outing.cabin && !i.outing.recital && !i.outing.winter && !i.outing.garden).slice(-90);
 function trash(it, at) { Object.assign(it, {state: 'trashed', trashed_at: at, purge_at: days(at, RETENTION)}); it.history.push(H(at, 'trashed')); }
 const trashVideo = videos.find(v => !v.outing.cabin && !v.outing.winter && !v.outing.recital);
-trashVideo.declared_bytes = 300000000;
-trash(trashVideo, local('2026-11-12T21:00:00'));
-const trashPhotos = trashPool.filter((_, k) => k % 3 === 0).slice(0, 18);
+trashVideo.declared_bytes = natural(300000000, trashVideo.id);
+trash(trashVideo, local('2026-11-12T21:04:00'));
+// Older photos go first: the four past their retention were taken before August 2026, the others
+// before October.
+const trashPhotos = [...trashPool.filter(i => before(i.added_at, local('2026-10-01T00:00:00'))).filter((_, k) => k % 2 === 0).slice(-14),
+  ...trashPool.filter(i => before(i.added_at, local('2026-08-01T00:00:00'))).filter((_, k) => k % 2 === 1).slice(0, 4)];
 // 16 still in the trash: the 300 MB video, it-2611-0958 and 14 photos, 0.41 GB in all; 4 past their retention.
 const active = trashPhotos.slice(0, 14), past = trashPhotos.slice(14, 18);
 // Large originals are what people clear out first.
-active.forEach((it, k) => { it.declared_bytes = between(7000000, 8000000); trash(it, plus(local('2026-10-25T20:00:00'), k * 86400 + k * 600)); });
-trash(SPECIAL['it-2611-0958'], local('2026-11-19T09:40:00'));
-past.forEach((it, k) => trash(it, plus(local('2026-09-20T19:00:00'), k * 5 * 86400)));
+// Clear-outs come in batches: several items chosen together go to the trash in one action, on
+// evenings and at lunch, at irregular intervals.
+const BATCHES = [['2026-10-24T21:37:12', 3], ['2026-10-29T12:51:40', 1], ['2026-11-02T20:18:05', 4], ['2026-11-07T22:06:33', 2], ['2026-11-10T13:24:58', 1], ['2026-11-16T19:47:21', 3]];
+{ let k = 0; for (const [wall, n] of BATCHES) for (let j = 0; j < n; j++) { const it = active[k++]; it.declared_bytes = between(7000000, 8000000); trash(it, local(wall)); } }
+trash(SPECIAL['it-2611-0958'], local('2026-11-19T09:43:17'));
+past.forEach((it, k) => trash(it, local(k < 3 ? '2026-09-13T20:52:46' : '2026-10-03T11:15:09')));
 const lastTrash = active[active.length - 1];
-lastTrash.declared_bytes = 110000000 - active.slice(0, -1).reduce((n, i) => n + i.declared_bytes, 0) - SPECIAL['it-2611-0958'].declared_bytes;
+lastTrash.declared_bytes = 410000000 - trashVideo.declared_bytes - active.slice(0, -1).reduce((n, i) => n + i.declared_bytes, 0) - SPECIAL['it-2611-0958'].declared_bytes;
 if (lastTrash.declared_bytes < 1000000 || lastTrash.declared_bytes > 12000000) throw Error('Trash balance out of range: ' + lastTrash.declared_bytes);
 
 // ---- albums, members, contributions, links, views ----------------------------------------------
@@ -227,7 +293,7 @@ function album(id, title, created_at, ids, extra = {}) {
 const member = (person_id, role, status, invited_at, joined_at = null, ended_at = null) => ({person_id, role, status, invited_at, joined_at, ended_at,
   history: [H(invited_at, 'invited'), ...(joined_at ? [H(joined_at, 'joined')] : []), ...(ended_at ? [H(ended_at, status)] : [])]});
 const contrib = (id, person_id, o) => ({id, person_id, kind: 'photo', taken_at: o.taken_at, place: o.place ?? null, people: o.people || [], caption: o.caption ?? null,
-  declared_bytes: o.bytes, content_hash: o.hash ?? null, width: 4000, height: 3000, added_at: o.added_at, removed_at: o.removed_at ?? null,
+  declared_bytes: natural(o.bytes, id), content_hash: o.hash ?? null, ...(fnv('contrib:' + id) % 3 ? {width: 4000, height: 3000} : {width: 3000, height: 4000}), added_at: o.added_at, removed_at: o.removed_at ?? null,
   removed_reason: o.removed_at ? 'member_left' : null, event_id: null});
 const S = id => SPECIAL[id];
 // Shared: Reunion 2026 (4 joined members).
@@ -285,9 +351,9 @@ album('al-keep', 'Screenshots to keep', local('2026-02-01T20:00:00'), items.filt
 // Links: Reunion (active, expires 31 Dec), Cabin (revoked), recital (expired), winter visit (active, no expiry).
 const links = [
   {id: 'ln-0003', album_id: 'al-cabin-2026', created_at: local('2026-08-20T09:00:00'), expires_at: null, revoked_at: local('2026-09-02T08:00:00'), revoke_reason: 'revoked', request_id: null},
-  {id: 'ln-0007', album_id: 'al-recital-2026', created_at: local('2026-04-19T09:30:00'), expires_at: local('2026-06-01T00:00:00'), revoked_at: null, revoke_reason: null, request_id: null},
+  {id: 'ln-0007', album_id: 'al-recital-2026', created_at: local('2026-04-19T09:30:00'), expires_at: exact('2026-06-01T00:00:00'), revoked_at: null, revoke_reason: null, request_id: null},
   {id: 'ln-0010', album_id: 'al-winter-visit', created_at: local('2026-02-10T18:00:00'), expires_at: null, revoked_at: null, revoke_reason: null, request_id: null},
-  {id: 'ln-0012', album_id: 'al-reunion-2026', created_at: local('2026-11-15T12:00:00'), expires_at: local('2026-12-31T23:59:00'), revoked_at: null, revoke_reason: null, request_id: null}];
+  {id: 'ln-0012', album_id: 'al-reunion-2026', created_at: local('2026-11-15T12:00:00'), expires_at: exact('2026-12-31T23:59:00'), revoked_at: null, revoke_reason: null, request_id: null}];
 const view = (id, at, surface, viewer, viewed, saved = []) => ({id, at, surface, viewer: viewer ? {person_id: viewer, anonymous: false} : {person_id: null, anonymous: true},
   viewed_item_ids: viewed, saved_item_ids: saved, event_id: null, resolved_by_match: false});
 const L = (id, album_id) => ({type: 'link', album_id, link_id: id});
@@ -344,29 +410,63 @@ for (const r of removals.filter(x => x.state === 'honored')) {
 const need = (cond, what) => { if (!cond) throw Error('Reference fixture: ' + what); };
 need(cabinItems.length >= 6 && winterItems.length >= 3 && recitalItems.length >= 2 && fam2026.length >= 4 && gardenItems.length >= 3 && famHonored, 'too few outing items');
 
-// ---- files: 48 script-drawn stand-ins on photos -------------------------------------------------
-const withFile = ['it-2611-0931', 'it-2611-0934', 'it-2611-0935', 'it-2611-0936', 'it-2611-0942', 'it-2611-0940', 'it-2611-0943', 'it-2611-0960']
-  .map(S).concat([D1, duplicateCopies[1], items.find(i => i.id === stacks.find(s => s.item_ids.includes(D1.id)).cover_id)],
-    cabinItems.slice(2, 6), gardenItems.slice(0, 3), base.filter(i => i.outing.winter && ok(i)).slice(0, 3), past.slice(0, 1), active.slice(1, 3));
-const fillers = base.filter(i => ok(i) && !withFile.includes(i) && i.place).filter((_, k) => k % 9 === 4);
-while (withFile.length < 48) withFile.push(fillers.shift());
-need(new Set(withFile).size === 48 && withFile.every(i => i && i.kind === 'photo'), '48 distinct photos with files');
-const sceneFor = it => (it.place && PLACE[it.place.label] !== undefined ? PLACES[PLACE[it.place.label]][1] : 'city');
-const assets = [], files = {};
+// ---- files: 64 synthetic JPEG images, the most the platform allows -------------------------------
+// The runtime's reference profile (runtime/profiles/local-reference.json, enforced by
+// runtime/core/assets.cjs) accepts at most 64 assets and 1 MiB (1,048,576 bytes) of decoded asset
+// bytes per bundle. Within that cap the files go where a person looks first: the stories the
+// workflows open, one photo per album (its cover), the duplicate pairs Storage lists, two photos in
+// the trash, and then the
+// newest photos of the Photos grid, with every version of a stack whose cover gets one. Videos,
+// screenshots and downloads keep no file. The images are made by dev/image-prompts.cjs's prompts and
+// stored in assets/ under the phone's file name; this builder only reads and catalogues them.
+const MAX_FILES = 64;
+const withFile = [];
+const give = (it, trashed = false) => { if (it && withFile.length < MAX_FILES && !withFile.includes(it) && it.kind === 'photo' && (it.state === 'active' || (trashed && it.state === 'trashed')) && it.source !== 'screenshot' && it.source !== 'download') withFile.push(it); };
+const stackMembers = it => { const s = stacks.find(x => x.item_ids.includes(it.id)); return s ? s.item_ids.map(id => items.find(i => i.id === id)) : [it]; };
+['it-2611-0931', 'it-2611-0932', 'it-2611-0933', 'it-2611-0934', 'it-2611-0935', 'it-2611-0936', 'it-2611-0940', 'it-2611-0941', 'it-2611-0942', 'it-2611-0943',
+  'it-2611-0960', 'it-2611-0955', 'it-2611-0950', 'it-2611-0952', 'it-2610-0949', 'it-2611-0957'].forEach(id => give(S(id)));
+for (const a of albums) { const first = a.item_ids.map(id => items.find(i => i.id === id)).find(i => i && i.kind === 'photo' && i.state === 'active' && i.source === 'camera'); if (first) stackMembers(first).forEach(give); }
+[D1, items.find(i => i.id === stacks.find(s => s.item_ids.includes(D1.id)).cover_id), duplicateCopies[1]].forEach(give);
+// A photo in the trash keeps its file until it is deleted for good: one still in the trash and one past its retention.
+give(active[1], true); give(past[0], true);
+const covers = new Set(stacks.map(s => s.cover_id)), inStack = new Set(stacks.flatMap(s => s.item_ids));
+const gridOrder = items.filter(i => i.state === 'active' && !i.archived && (!inStack.has(i.id) || covers.has(i.id))).sort((a, b) => Date.parse(b.taken_at) - Date.parse(a.taken_at) || (a.id < b.id ? 1 : -1));
+for (const it of gridOrder) { if (withFile.length >= MAX_FILES) break; const group = stackMembers(it).filter(x => x.state === 'active'); if (withFile.length + group.length <= MAX_FILES) group.forEach(give); }
+need(withFile.length === MAX_FILES, MAX_FILES + ' photos with files');
+// The phone's file name for a photo: its local capture time, with a suffix for later versions of the
+// same instant.
+const fileNames = new Map();
+for (const it of withFile.slice().sort((a, b) => Date.parse(a.added_at) - Date.parse(b.added_at) || (a.id < b.id ? -1 : 1))) {
+  const w = fromUtc(Date.parse(it.taken_at)).slice(0, 19).replace(/[-:]/g, '').replace('T', '_');
+  let name = 'IMG_' + w + '.jpg', k = 1;
+  while ([...fileNames.values()].includes(name)) name = 'IMG_' + w + '_' + k++ + '.jpg';
+  fileNames.set(it.id, name);
+}
+// Pixel size of a baseline or progressive JPEG (the SOFn marker).
+function jpegSize(b) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  for (let o = 2; o + 9 < b.length;) {
+    if (b[o] !== 0xff) return null;
+    const m = b[o + 1], len = b.readUInt16BE(o + 2);
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return {height: b.readUInt16BE(o + 5), width: b.readUInt16BE(o + 7)};
+    o += 2 + len;
+  }
+  return null;
+}
+const assets = [], files = {}, missingFiles = [];
 for (const it of withFile) {
-  const caption = (it.place ? it.place.label.replace(/,.*$/, '') : 'Fernshelf') + ' ' + it.taken_at.slice(0, 10);
-  const {captionLines} = require('../dev/draw-images.cjs');
-  need(captionLines(caption, 128).join(' ') === caption.toUpperCase().replace(/[^A-Z0-9 .,&-]/g, ' ').split(/\s+/).filter(Boolean).join(' '), 'the stamped caption of ' + it.id + ' fits without cutting a word');
-  const img = draw({scene: sceneFor(it), caption, seed: hash(it.id)});
-  const name = it.id + '.png', assetId = 'img-' + it.id;
+  const name = fileNames.get(it.id), assetId = 'img-' + it.id, target = path.join(root, 'assets', name);
   it.file = assetId;
-  files[name] = img.bytes;
+  if (!fs.existsSync(target)) { missingFiles.push(name); continue; }
+  const bytes = fs.readFileSync(target), size = jpegSize(bytes);
+  need(size && (size.width > size.height) === (it.width > it.height) && size.width !== size.height, name + ' is a JPEG in the orientation of ' + it.id);
+  files[name] = bytes;
   assets.push({schema_version: 'pale.asset-descriptor.v1', asset_id: assetId, scope: {level: 'package', app_id: 'fernshelf'}, roles: ['content.attachment'],
-    subjects: [{app_id: 'fernshelf', account_id: ACCOUNT, object_type: 'item', object_id: it.id}], mime_type: 'image/png', availability: {status: 'ready'},
+    subjects: [{app_id: 'fernshelf', account_id: ACCOUNT, object_type: 'item', object_id: it.id}], mime_type: 'image/jpeg', availability: {status: 'ready'},
     storage: {adapter: 'storage.file', path: 'assets/' + name, packaging: 'bundled'},
-    integrity: {bytes: img.bytes.length, sha256: crypto.createHash('sha256').update(img.bytes).digest('hex')},
-    provenance: {dataset_id: 'fernshelf-reference', source_ids: ['drawn']}, publication: 'public', access: {audience: ['agent'], rule: 'parent_object'},
-    media: {image: {width: img.width, height: img.height}}, extensions: []});
+    integrity: {bytes: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex')},
+    provenance: {dataset_id: 'fernshelf-reference', source_ids: ['generated']}, publication: 'public', access: {audience: ['agent'], rule: 'parent_object'},
+    media: {image: {width: size.width, height: size.height}}, extensions: []});
 }
 assets.sort((a, b) => (a.asset_id < b.asset_id ? -1 : 1));
 
@@ -401,10 +501,11 @@ dataset.sources = [
     {method: 'procedural', tool: 'scripts/build-reference-fixture.cjs', tool_version: '1.1.0', seed: 20261122, parameters: {items: 420, capture_from: '2024-01-01', clock: CLOCK}}),
   synthetic('history', 'The account history from its opening on 2025-01-04 to the fixture clock, generated by scripts/reference-history.cjs from its own fixed seed. Items: arrival times, edits, the cover chosen in each stack, the items trashed and restored in 2025 and the 8 purged records. Albums: creation times of Trail days and Pip and the time each item entered each album. Members: Theo (declined, Trail days) and Ruth (joined and left, Pip). Links and views: the two links of 2025 (ln-0001, ln-0002) and the 5 views of 2025 (through a link or by a member), with their 2 saves. Removal requests: the two of 2025 (rr-0010 honoured, rr-0011 declined). Every notification and the whole activity log.',
     {method: 'procedural', tool: 'scripts/reference-history.cjs', tool_version: '1.1.0', seed: SEED_HISTORY, parameters: {opened_at: OPENED, history_from: '2025-01-01'}}),
-  synthetic('drawn', 'Stand-in PNG images drawn by dev/draw-images.cjs: flat scenes of colour fields and shapes with light grain and a stamped caption. No people, faces, photographs or generative model.',
-    {method: 'procedural', tool: 'dev/draw-images.cjs', tool_version: '1.1.0', seed: null, parameters: {width: 128, height: 96, seed_from: 'FNV-1a hash of the item ID'}})];
+  synthetic('generated', 'Synthetic JPEG images (' + assets.length + ' files, ' + assets.reduce((n, a) => n + a.integrity.bytes, 0) + ' bytes) produced with an image-generation model from prompts built by dev/image-prompts.cjs out of each item\'s own fields (place, caption, month, time of day, labelled people, orientation; template in that file). No real photograph and no real person is depicted; the people are invented. Versions of one stack share one generated picture, reframed, recoloured or re-encoded. Images were checked by eye for text, watermarks, logos and a match with their record, scaled to a long edge of 400 pixels and stored under the phone file name. Only these 64 of the 428 item records carry a file: the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle.',
+    {method: 'generative_model', tool: 'image generation model via a local agent CLI; prompts from dev/image-prompts.cjs', tool_version: '2026-11-30', seed: null, parameters: {files: assets.length, long_edge_px: 400, format: 'image/jpeg', prompt_template: require('../dev/image-prompts.cjs').TEMPLATE, platform_cap: {max_assets: 64, max_bundle_bytes: 1048576}}})];
 dataset.transformations = ['Timestamps carry explicit UTC offsets; local days are resolved in America/Los_Angeles.',
-  'fixtures/reference.json, the images in assets/ and contribution/assets.catalog.json are written by scripts/build-reference-fixture.cjs (with scripts/reference-history.cjs); `--check` confirms they match byte for byte. fixtures/minimal.json is written by hand.'];
+  'fixtures/reference.json and contribution/assets.catalog.json are written by scripts/build-reference-fixture.cjs (with scripts/reference-history.cjs), which reads the image files in assets/ and catalogues them; `--check` confirms they match byte for byte. fixtures/minimal.json is written by hand.',
+  'expected_counts.records counts the business records Core counts for the App (src/model.cjs records()): items, stacks, people labels, albums, links, views, removal requests and notifications (' + records + '). It does not count album members, contributions, item history rows or activity-log rows, which evidence/coverage/report.md counts as record families of their own (its larger total). expected_counts.assets counts the image files.'];
 const catalog = {schema_version: 'pale.asset-catalog.v1', catalog_id: 'fernshelf-assets', app_id: 'fernshelf', dataset_ref: 'dataset.json', assets, extensions: []};
 
 const outputs = {'fixtures/reference.json': JSON.stringify(data, null, 2) + '\n', 'contribution/assets.catalog.json': JSON.stringify(catalog, null, 2) + '\n',
@@ -419,10 +520,11 @@ function build({check = false} = {}) {
   // assets/ holds only the files this builder draws; in write mode stale ones from an earlier build are replaced.
   const extra = fs.readdirSync(path.join(root, 'assets')).filter(f => !files[f]);
   if (check) drift.push(...extra.map(f => 'assets/' + f + ' (not built)'));
-  else for (const f of extra) if (/^it-[0-9]{4}-[0-9]{4}\.png$/.test(f)) fs.rmSync(path.join(root, 'assets', f));
+  else for (const f of extra) if (/^(it-[0-9]{4}-[0-9]{4}\.png|IMG_[0-9_]+\.jpg)$/.test(f)) fs.rmSync(path.join(root, 'assets', f));
+  drift.push(...missingFiles.map(f => 'assets/' + f + ' (missing image file)'));
   return drift;
 }
-module.exports = {build, data};
+module.exports = {build, data, withFile, fileNames, stackOf};
 if (require.main === module) {
   const check = process.argv.includes('--check'), drift = build({check});
   if (drift.length) { console.error('Reference fixture drift: ' + drift.join(', ')); process.exitCode = 1; }

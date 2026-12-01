@@ -6,7 +6,7 @@
 // 2025-01-01 or before the account was opened; nothing after the fixture clock except due times),
 // the history as of each date (item histories, member and contribution times, link windows for
 // views, removal answers, storage over time and the 80% notification), image files against the
-// catalogue (hash, size, PNG dimensions, no duplicates), wire messages against Mail's schema,
+// catalogue (hash, size, image type and dimensions, orientation, no duplicates, the runtime profile's limits), wire messages against Mail's schema,
 // places (invented names, no coordinates) and the reference counts. A fixture that carries an
 // activity log (the reference does) must also have one row, at the right time, for everything its
 // records say happened, and one notification for each event that writes one.
@@ -21,7 +21,18 @@ const catalog = require('../contribution/assets.catalog.json'), dataset = requir
 const CLOCK = require('../fixtures/clock.json').initial_time;
 const seedValid = compile(require('../schemas/seed.schema.json'), path.join(root, 'schemas'));
 const wireValid = compile(require('../schemas/router-message.schema.json'), path.join(root, 'schemas'));
-const FICTIONAL = new Set(require('../dev/places.cjs').PLACES.map(x => x[0]));
+// Pixel size of a JPEG (its SOFn marker).
+function jpegSize(b) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  for (let o = 2; o + 9 < b.length;) {
+    if (b[o] !== 0xff) return null;
+    const m = b[o + 1];
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return {height: b.readUInt16BE(o + 5), width: b.readUInt16BE(o + 7)};
+    o += 2 + b.readUInt16BE(o + 2);
+  }
+  return null;
+}
+const FICTIONAL = new Map(require('../dev/places.cjs').PLACES.map(x => [x[0], x]));
 const DUE = new Set(['purge_at', 'expires_at']);
 const FLOOR = '2025-01-01';
 const TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
@@ -44,7 +55,7 @@ function check(name, data, problems) {
   })(data, '', '');
   // Places: only the invented names of dev/places.cjs, never coordinates.
   const places = [...data.items.map(i => i.place), ...data.albums.flatMap(al => al.contributions.map(k => k.place))].filter(Boolean);
-  for (const pl of places) if (!FICTIONAL.has(pl.label) || pl.lat !== null || pl.lon !== null) p('place ' + JSON.stringify(pl) + ' is not one of the fictional places without coordinates');
+  for (const pl of places) { const f = FICTIONAL.get(pl.label); if (!f || !((pl.lat === null && pl.lon === null) || (f[3] && pl.lat === f[3][0] && pl.lon === f[3][1]))) p('place ' + JSON.stringify(pl) + ' is not one of the fictional places with its own synthetic coordinates'); }
   for (const i of data.items) {
     if (i.state === 'trashed' && Date.parse(i.purge_at) - Date.parse(i.trashed_at) !== retention * 86400000) p(i.id + ': purge_at is not trashed_at + ' + retention + ' days');
   }
@@ -332,8 +343,10 @@ function checkImages(data, problems) {
     const bytes = fs.readFileSync(path.join(root, a.storage.path));
     const sha = crypto.createHash('sha256').update(bytes).digest('hex');
     if (sha !== a.integrity.sha256 || bytes.length !== a.integrity.bytes) p(a.asset_id + ' hash or size differs from the catalogue');
-    if (bytes.length > 16 * 1024) p(a.asset_id + ' is larger than 16 KB');
-    if (!bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) || bytes.readUInt32BE(16) !== a.media.image.width || bytes.readUInt32BE(20) !== a.media.image.height) p(a.asset_id + ' is not a PNG of the catalogued size');
+    if (bytes.length > 24 * 1024) p(a.asset_id + ' is larger than 24 KB');
+    const dims = a.mime_type === 'image/jpeg' ? jpegSize(bytes) : a.mime_type === 'image/png' && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) ? {width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20)} : null;
+    if (!dims || dims.width !== a.media.image.width || dims.height !== a.media.image.height) p(a.asset_id + ' is not an image of the catalogued type and size');
+    else if (owner && owner.width && (dims.width > dims.height) !== (owner.width > owner.height)) p(a.asset_id + ' is not in the orientation of its item');
     if (hashes.has(sha)) p(a.asset_id + ' duplicates another file');
     hashes.add(sha);
     total += bytes.length;
@@ -341,6 +354,11 @@ function checkImages(data, problems) {
   for (const id of files.keys()) if (!catalog.assets.some(a => a.asset_id === id)) p(id + ' is referenced by an item but not catalogued');
   const onDisk = fs.readdirSync(path.join(root, 'assets'));
   if (onDisk.length !== catalog.assets.length) p(onDisk.length + ' files on disk, ' + catalog.assets.length + ' catalogued');
+  // The runtime's reference profile (runtime/profiles/local-reference.json) accepts at most this many assets and bytes per bundle.
+  // From a copy of the package alone the profile file is not there; its values at runtime 1.6.0 are used.
+  let profile = {max_assets: 64, max_bundle_bytes: 1048576};
+  try { profile = require(path.join(root, '..', '..', 'runtime', 'profiles', 'local-reference.json')); } catch { /* package copy */ }
+  if (catalog.assets.length > profile.max_assets || total > profile.max_bundle_bytes) p(catalog.assets.length + ' files and ' + total + ' bytes exceed the runtime profile (' + profile.max_assets + ' files, ' + profile.max_bundle_bytes + ' bytes)');
   if (dataset.expected_counts.assets !== catalog.assets.length || dataset.expected_counts.records !== plugin.records(data).length) p('dataset expected_counts do not match');
   return total;
 }
@@ -355,7 +373,7 @@ function referenceCounts(data, s, problems) {
   const expect = {
     // The library holds 420 items; 8 more are records of photos purged in 2025 and 2026.
     items: [count(i => i.state !== 'purged'), 420], purged_records: [count(i => i.state === 'purged'), 8],
-    photos: [count(i => i.kind === 'photo' && i.state !== 'purged'), 380], videos: [count(i => i.kind === 'video'), 40], files: [count(i => i.file), 48],
+    photos: [count(i => i.kind === 'photo' && i.state !== 'purged'), 380], videos: [count(i => i.kind === 'video'), 40], files: [count(i => i.file), 64],
     labels: [data.labels.length, 12], places: [new Set(data.items.filter(i => i.place).map(i => i.place.label)).size, 30],
     edit_stacks: [kinds('edit'), 10], burst_stacks: [kinds('burst'), 8], duplicate_stacks: [kinds('duplicate'), 8],
     exact_duplicate_pairs: [Object.values(hashes).filter(n => n === 2).length, 6], albums: [data.albums.length, 12],
@@ -363,7 +381,7 @@ function referenceCounts(data, s, problems) {
     contributions: [data.albums.reduce((n, a) => n + a.contributions.length, 0), 14], links: [data.links.length, 6], views: [data.views.length, 16],
     saves: [data.views.reduce((n, v) => n + v.saved_item_ids.length, 0), 7], removal_requests: [data.removals.length, 8], removal_states: [states.size, 4],
     in_trash: [count(i => i.state === 'trashed'), 20], past_retention: [count(i => i.state === 'trashed' && d.itemState(i, t) === 'purged'), 4],
-    notifications: [data.notifications.length, 27], opened_at: [data.account.opened_at, '2025-01-04T10:00:00-08:00'], quota: [data.account.quota_bytes, 15e9], used_bytes: [s.used_bytes, 13.95e9], trash_bytes: [s.trash_bytes, 0.41e9],
+    notifications: [data.notifications.length, 27], opened_at: [data.account.opened_at, '2025-01-04T10:02:37-08:00'], quota: [data.account.quota_bytes, 15e9], used_bytes: [s.used_bytes, 13.95e9], trash_bytes: [s.trash_bytes, 0.41e9],
     pending_bytes: [s.pending_bytes, 0]
   };
   for (const [k, [actual, wanted]] of Object.entries(expect)) if (actual !== wanted) p(k + ' is ' + actual + ', expected ' + wanted);
