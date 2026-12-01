@@ -9,6 +9,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const time = require('../src/time.cjs');
 const history = require('./history.cjs');
+const {around} = history;
 const root = path.resolve(__dirname, '..'), TZ = 'America/Los_Angeles';
 const at = (date, hm) => time.zonedIso(date, hm, TZ);
 const h = (when, action, extra = {}) => ({at: when, action, ...extra});
@@ -78,7 +79,7 @@ function build({withHistory = true} = {}) {
     const s = schoolOf[kid.id];
     for (const date of schoolDays(s, '2026-09-21', '2026-11-16')) {
       const sp = special[kid.id + '|' + date] || {status: 'present'};
-      const markAt = sp.time && sp.time > '09:00' ? at(date, time.isoInZone(time.zonedInstant(date, sp.time, TZ) + 10 * 60000, TZ).slice(11, 16)) : at(date, s.id === 'school-alder' ? '09:15' : '08:45');
+      const markAt = sp.time && sp.time > '09:00' ? at(date, time.isoInZone(time.zonedInstant(date, sp.time, TZ) + 10 * 60000, TZ).slice(11, 16)) : around(date, s.id === 'school-alder' ? '09:15' : '08:45', 22, 'mark|' + kid.id);
       d.attendance.push({id: 'att-' + kid.id + '-' + date, child_id: kid.id, date, status: sp.status, time_local: sp.time || null,
         explanation: sp.status === 'present' ? null : sp.report ? 'explained' : 'unexplained', report_id: sp.report || null, office_review: sp.review || null,
         marked_by: office(s), marked_at: markAt, history: [h(markAt, 'marked', {status: sp.status, by: office(s)})]});
@@ -106,7 +107,9 @@ function build({withHistory = true} = {}) {
     doses: {id: 'q-doses', type: 'number', label: 'Puffs per dose', required: true},
     size: {id: 'q-size', type: 'choice', label: 'T-shirt size', options: ['youth_s', 'youth_m', 'youth_l', 'adult_s'], required: true}
   };
-  const form = (id, school, kids, kind, title, text, questions, fee, eventDate, due, published, extra = {}) => {
+  const form = (id, school, kids, kind, title, text, questions, fee, eventDate, due, nominal, extra = {}) => {
+    // The office posts forms during the afternoon, not on the hour.
+    const published = around(time.localDate(nominal, TZ), time.localTime(nominal, TZ), 50, 'publish|' + id);
     const content = {title, text, questions, fee_cents: fee, event_date: eventDate};
     return {id, school_id: school, child_ids: kids, kind, ...content, due_at: due, version: 1,
       versions: [{version: 1, at: published, ...structuredClone(content), reason: null, event_id: null}], published_at: published,
@@ -208,7 +211,7 @@ function build({withHistory = true} = {}) {
       const menu = d.menu_days.find(m => m.school_id === s.id && m.date === date);
       let item = menu ? menu.items.find(it => !it.allergens.some(x => kid.meal_restrictions.includes(x))) || menu.items[1] : rotation[i % 2];
       if (restricted.has(kid.id + '|' + date)) item = menu.items.find(it => it.id === 'item-almond-bar');
-      addTx(kid.id, 'purchase', -price[kid.id], at(date, s.id === 'school-alder' ? '11:55' : '12:20'), {item: item.name, allergens: [...item.allergens]});
+      addTx(kid.id, 'purchase', -price[kid.id], around(date, s.id === 'school-alder' ? '12:00' : '12:25', 14, 'lunch|' + kid.id), {item: item.name, allergens: [...item.allergens]});
       if (kid.id === 'child-ines' && date === '2026-11-04') addTx(kid.id, 'purchase', -275, at(date, '13:40'), {item: 'Fruit cup', allergens: []}); // over the 6.00 daily limit
     });
   }
@@ -267,7 +270,7 @@ function build({withHistory = true} = {}) {
   note('school.day_changed', at('2026-10-14', '16:30'), 'child-nico', 'school_day', 'day-kestrel-2026-10-16', 'Kestrel Ridge Middle School: closed on Friday, October 16',
     'Kestrel Ridge Middle School will be closed on Friday, October 16. Reason given: District air-quality closure.');
   note('absence.reviewed', at('2026-10-21', '15:00'), 'child-ines', 'absence_report', 'rep-0004', "Alder Elementary: Ines Okafor's report marked unexcused", 'The office reviewed your report for Ines Okafor (Wednesday, October 21) and marked it unexcused. Note from the office: Not an excused reason under district policy.');
-  note('attendance.unexplained', at('2026-10-28', '08:45'), 'child-nico', 'attendance_record', 'att-child-nico-2026-10-28', 'Kestrel Ridge Middle School: Nico Reyes marked absent on Wednesday, October 28',
+  note('attendance.unexplained', d.attendance.find(a => a.id === 'att-child-nico-2026-10-28').marked_at, 'child-nico', 'attendance_record', 'att-child-nico-2026-10-28', 'Kestrel Ridge Middle School: Nico Reyes marked absent on Wednesday, October 28',
     'Kestrel Ridge Middle School marked Nico Reyes absent on Wednesday, October 28 and has no report from a guardian for that day.');
   note('dismissal.recorded', at('2026-11-04', '18:00'), 'child-ines', 'dismissal_change', 'dc-0002', 'Dana Okafor changed Ines Okafor\'s way home on Friday, November 6', 'Dana Okafor recorded that Ines Okafor will be collected by Dana Okafor on Friday, November 6.');
   for (const {acct, t, bal} of refundNotes) {
@@ -291,7 +294,9 @@ function build({withHistory = true} = {}) {
   d.notifications = nt;
   // The family's earlier history, from 2025-01-01 to the summer of 2026, generated in front of the
   // hand-written school year (scripts/history.cjs; fixed seed, no clock).
-  return withHistory ? history.merge(d) : d;
+  // Natural seconds on every event time before the clock (deadlines keep their round time).
+  const clockMs = Date.parse(JSON.parse(fs.readFileSync(path.join(root, 'fixtures/clock.json'), 'utf8')).initial_time);
+  return history.naturalSeconds(withHistory ? history.merge(d) : d, clockMs);
 }
 const file = path.join(root, 'fixtures/reference.json');
 const text = () => JSON.stringify(build(), null, 2) + '\n';

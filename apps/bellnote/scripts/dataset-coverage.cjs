@@ -111,7 +111,7 @@ function compute() {
 
   const monthsWithHistory = months().filter(m => monthly[m].records > 0), monthsWithout = months().filter(m => monthly[m].records === 0);
   const hashes = {};
-  for (const rel of [seedFile, 'fixtures/clock.json', 'fixtures/binding.json', 'fixtures/minimal.json', 'scripts/history.cjs', 'scripts/build-reference-fixture.cjs']) hashes[rel] = sha256(read(rel));
+  for (const rel of [seedFile, 'fixtures/clock.json', 'fixtures/binding.json', 'fixtures/minimal.json', 'scripts/history.cjs', 'scripts/build-reference-fixture.cjs', 'scripts/pattern-audit.cjs']) hashes[rel] = sha256(read(rel));
   const dataset = JSON.parse(read('contribution/dataset.json'));
   const generated = dataset.sources.find(s => s.source_id === 'generated');
   return {
@@ -141,6 +141,7 @@ function compute() {
     exclusions,
     scheduled_after_clock: scheduled,
     scheduled_by_month: scheduledMonths,
+    pattern_audit: (() => { const pa = require('./pattern-audit.cjs'), m = pa.audit(data, clockIso); return {limits: pa.LIMITS, ...m, failures: pa.failures(m)}; })(),
     hashes,
     reproduce: 'cd apps/bellnote && node scripts/dataset-coverage.cjs --check (or --write to regenerate)'
   };
@@ -223,6 +224,17 @@ function render(r) {
   const data = JSON.parse(read(r.dataset.seed_file));
   const L = markdown(r);
   L.push('The earliest generated record and the latest hand-written record of each family (all synthetic):', '', '| Family | Record | Content |', '| --- | --- | --- |', ...samples(r, data), '');
+  const pa = r.pattern_audit;
+  L.push('## Generator pattern audit', '', 'Measured by `scripts/pattern-audit.cjs` (`npm run fixtures:patterns`, also run by `npm test`) over the ' + pa.event_times + ' event times before the clock (excluded: ' + pa.excluded + ').', '',
+    '| Measure | Value | Limit |', '| --- | --- | --- |',
+    '| Times on the exact minute (seconds :00) | ' + pa.zero_second_share + ' | ' + pa.limits.zero_second_share + ' |',
+    '| Largest share of one clock time (HH:MM) within a family and field | ' + pa.top_clock_share + ' (' + (pa.clock_times[0] ? pa.clock_times[0].field + ' at ' + pa.clock_times[0].top_clock_time : '–') + ') | ' + pa.limits.top_clock_share + ' |',
+    '| Consecutive times of one child that repeat the same time of day | ' + pa.same_time_day_gap_share + ' of ' + pa.consecutive_gaps + ' gaps | ' + pa.limits.same_time_day_gap_share + ' |',
+    '| Runs of three times with an equal interval | ' + pa.arithmetic_runs + ' | ' + pa.limits.arithmetic_runs + ' |',
+    '| Top-ups: distinct amounts / share on whole $5 | ' + pa.amounts.distinct_topup_amounts + ' of ' + pa.amounts.topups + ' / ' + pa.amounts.topups_multiple_of_5_dollars + ' | reported |', '',
+    'Free texts: ' + pa.texts.map(t => '`' + t.field + '` ' + t.distinct + ' distinct of ' + t.values + (t.top ? ', most used ' + t.top : '')).join('; ') + '.', '',
+    'Clock times by family and field (10 or more records): ' + pa.clock_times.map(c => '`' + c.field + '` ' + c.distinct_clock_times + ' distinct of ' + c.records + ', top ' + c.top_clock_time + ' ' + c.top_share).join('; ') + '.', '',
+    pa.failures.length ? 'Over the limit: ' + pa.failures.join('; ') + '.' : 'All measures are within their limits.', '');
   L.push('## Fixture and generator hashes (sha256)', '');
   for (const [k, v] of Object.entries(r.hashes)) L.push('- `' + k + '` `' + v + '`');
   L.push('', 'Reproduce: `' + r.reproduce + '`. The loading and query demonstration is [dataset-retrieval.md](dataset-retrieval.md).', '');

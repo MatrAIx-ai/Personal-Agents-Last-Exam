@@ -5,7 +5,7 @@
     "id": "bellnote-reference",
     "version": "1.0.0",
     "seed_file": "fixtures/reference.json",
-    "sha256": "a2dca94213e6583d3afcfbfcb0856158f06d9986b753227de8da0ec71afb6148",
+    "sha256": "95765dbd06a1d66492f8596b59cfca9172b3bc3d5ba670a0954d1bf47dc18606",
     "records": 879,
     "expected_records": 879
   },
@@ -1049,13 +1049,138 @@
     "2026-11": 19,
     "2026-12": 9
   },
+  "pattern_audit": {
+    "limits": {
+      "zero_second_share": 0.05,
+      "top_clock_share": 0.35,
+      "same_time_day_gap_share": 0.1,
+      "arithmetic_runs": 0
+    },
+    "event_times": 759,
+    "zero_second_share": 0.017,
+    "top_clock_share": 0.158,
+    "clock_times": [
+      {
+        "field": "attendance.history",
+        "records": 19,
+        "distinct_clock_times": 13,
+        "top_clock_time": "15:27",
+        "top_share": 0.158
+      },
+      {
+        "field": "form_responses.answered_at",
+        "records": 37,
+        "distinct_clock_times": 25,
+        "top_clock_time": "19:00",
+        "top_share": 0.108
+      },
+      {
+        "field": "absence_reports.reviewed_at",
+        "records": 16,
+        "distinct_clock_times": 16,
+        "top_clock_time": "13:14",
+        "top_share": 0.063
+      },
+      {
+        "field": "attendance.marked_at",
+        "records": 147,
+        "distinct_clock_times": 71,
+        "top_clock_time": "09:06",
+        "top_share": 0.061
+      },
+      {
+        "field": "payments.paid_at",
+        "records": 34,
+        "distinct_clock_times": 30,
+        "top_clock_time": "20:15",
+        "top_share": 0.059
+      },
+      {
+        "field": "dismissal_changes.created_at",
+        "records": 35,
+        "distinct_clock_times": 33,
+        "top_clock_time": "19:18",
+        "top_share": 0.057
+      },
+      {
+        "field": "absence_reports.submitted_at",
+        "records": 20,
+        "distinct_clock_times": 20,
+        "top_clock_time": "06:44",
+        "top_share": 0.05
+      },
+      {
+        "field": "lunch_transactions.at",
+        "records": 264,
+        "distinct_clock_times": 80,
+        "top_clock_time": "11:50",
+        "top_share": 0.038
+      },
+      {
+        "field": "forms.published_at",
+        "records": 28,
+        "distinct_clock_times": 28,
+        "top_clock_time": "11:20",
+        "top_share": 0.036
+      },
+      {
+        "field": "notifications.at",
+        "records": 122,
+        "distinct_clock_times": 105,
+        "top_clock_time": "07:30",
+        "top_share": 0.025
+      }
+    ],
+    "consecutive_gaps": 673,
+    "same_time_day_gap_share": 0,
+    "arithmetic_runs": 0,
+    "arithmetic_run_examples": [],
+    "texts": [
+      {
+        "field": "absence_reports.reason",
+        "values": 20,
+        "distinct": 16,
+        "reused_4_or_more": 0,
+        "top": "Dentist appointment (3)"
+      },
+      {
+        "field": "absence_reports.review_note",
+        "values": 7,
+        "distinct": 5,
+        "reused_4_or_more": 0,
+        "top": "Feel better. (3)"
+      },
+      {
+        "field": "dismissal_changes.note",
+        "values": 0,
+        "distinct": 0,
+        "reused_4_or_more": 0,
+        "top": null
+      },
+      {
+        "field": "lunch_transactions.note",
+        "values": 16,
+        "distinct": 6,
+        "reused_4_or_more": 1,
+        "top": "Balance carried over from last year (5)"
+      }
+    ],
+    "amounts": {
+      "topups": 26,
+      "distinct_topup_amounts": 8,
+      "topups_multiple_of_5_dollars": 0.885
+    },
+    "excluded": "form due times (deadlines), the clock, scheduled items after it, and the district's year-end and opening balance adjustments (batch jobs)",
+    "failures": []
+  },
   "hashes": {
-    "fixtures/reference.json": "a2dca94213e6583d3afcfbfcb0856158f06d9986b753227de8da0ec71afb6148",
+    "fixtures/reference.json": "95765dbd06a1d66492f8596b59cfca9172b3bc3d5ba670a0954d1bf47dc18606",
     "fixtures/clock.json": "cf9c238c5f997bd116030fe05b1061a58695e0bb3d8e6d4065f1b0dffafe3ffc",
     "fixtures/binding.json": "aedfc982d4bbf820c44347260206cf2bb1684c9b93c3b7fc4c553f3a7f03dadf",
     "fixtures/minimal.json": "51faada1b02078797828193ac4d837703a9ec3b136862d6dc383285e36db58db",
-    "scripts/history.cjs": "0bc950e0cb5a47e5e639c494b37c911c9f64308e85246a691f14e6bb2bb56158",
-    "scripts/build-reference-fixture.cjs": "d5f46fe560604f742ae07f80d9b2fc80a88eca128318273d6ebfb3cbb218cb9b"
+    "scripts/history.cjs": "ca4155e5a699628b0c75db33308cc74cd6d2357dc7e88113f921f9ef77234887",
+    "scripts/build-reference-fixture.cjs": "62c049d29c6aebcfcd74c206bfdd0ac66be59dd8df09711338b57e3b17b6a6d9",
+    "scripts/pattern-audit.cjs": "1036b2aeb3ba553cb801b147d484126c4ef5e95c1ce7ce32c5c4b67379e3e320"
   },
   "reproduce": "cd apps/bellnote && node scripts/dataset-coverage.cjs --check (or --write to regenerate)"
 }

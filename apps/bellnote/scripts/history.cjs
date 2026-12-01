@@ -31,11 +31,29 @@ const {MODE_TEXT} = require('../src/pickup.cjs');
 const SEED = 20250101, FLOOR = '2025-01-01', LAST = '2026-08-25', TZ = 'America/Los_Angeles';
 const at = (date, hm) => time.zonedIso(date, hm, TZ);
 const h = (when, action, extra = {}) => ({at: when, action, ...extra});
+// Clock times people and offices act at vary: a deterministic spread (FNV-1a of a tag, no PRNG
+// state, so the generated sequence is unchanged) moves a nominal time by up to `width` minutes.
+const fnv = s => { let x = 0x811c9dc5; for (const ch of s) { x ^= ch.charCodeAt(0); x = Math.imul(x, 0x01000193) >>> 0; } return x; };
+const shifted = (hm, minutes) => { const m = time.minutesOf(hm) + minutes; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const around = (date, hm, width, tag) => at(date, shifted(hm, fnv(tag + '|' + date + '|' + hm) % (2 * width + 1) - width));
+// Natural seconds: every event time before the clock gets the seconds of its own FNV hash, so equal
+// times (a record, its history entry and its notification) stay equal. Deadlines keep their round
+// time; scheduled items after the clock are left as written.
+const DEADLINE_KEYS = new Set(['due_at']);
+const ISO_MINUTE = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:)00([+-]\d\d:\d\d)$/;
+function naturalSeconds(value, clockMs, key = '') {
+  if (Array.isArray(value)) return value.map(v => naturalSeconds(v, clockMs, key));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, naturalSeconds(v, clockMs, k)]));
+  if (typeof value !== 'string' || DEADLINE_KEYS.has(key)) return value;
+  const m = ISO_MINUTE.exec(value);
+  if (!m || Date.parse(value) >= clockMs - 60000) return value;
+  return m[1] + String(fnv('s|' + value) % 60).padStart(2, '0') + m[2];
+}
 const MAYA = 'person-maya', DANA = 'person-dana', SAM = 'person-sam', SITTER = 'person-marisol';
 const A = 'school-alder', K = 'school-kestrel';
 const OFFICE = {[A]: 'staff-office-alder', [K]: 'staff-office-kestrel'};
 const SCHOOL_NAME = {[A]: 'Alder Elementary', [K]: 'Kestrel Ridge Middle School'};
-const MARK_TIME = {[A]: '09:15', [K]: '08:45'}, LUNCH_TIME = {[A]: '11:55', [K]: '12:20'};
+const MARK_TIME = {[A]: '09:15', [K]: '08:45'}, LUNCH_TIME = {[A]: '12:00', [K]: '12:25'};
 
 // mulberry32: a tiny deterministic PRNG.
 function prng(seed) {
@@ -190,7 +208,7 @@ function generate(base) {
   let repN = 0;
   const repId = () => 'rep-tmp' + String(++repN).padStart(4, '0');
   const mark = (child, date, status, timeLocal, explanation, reportId, review, reviewedAt) => {
-    const school = schoolOn(child, date), when = timeLocal ? at(date, timeLocal) : at(date, MARK_TIME[school]);
+    const school = schoolOn(child, date), when = timeLocal ? around(date, timeLocal, 3, 'mark-late|' + child) : around(date, MARK_TIME[school], 22, 'mark|' + child);
     const rec = {id: 'att-' + child + '-' + date, child_id: child, date, status, time_local: timeLocal, explanation, report_id: reportId, office_review: review,
       marked_by: OFFICE[school], marked_at: when, history: [h(when, 'marked', {status, by: OFFICE[school]})]};
     if (review) rec.history.push(h(reviewedAt, 'office_' + review));
@@ -241,13 +259,13 @@ function generate(base) {
       submitted_at: null, reviewed_by: null, reviewed_at: null, review_note: null, request_id: null, history: []};
     let status = 'absent', markTime = null;
     if (kind === 'ill') r.submitted_at = at(first, minutes(6 * 60 + 20, 8 * 60 + 15));
-    else if (kind === 'trip') r.submitted_at = at(time.addDays(first, -8), '21:00');
-    else if (kind === 'cancelled') r.submitted_at = at(time.addDays(first, -1), '21:10');
+    else if (kind === 'trip') r.submitted_at = around(time.addDays(first, -8), '21:00', 40, 'trip|' + child);
+    else if (kind === 'cancelled') r.submitted_at = around(time.addDays(first, -1), '21:10', 30, 'cancel-sent|' + child);
     else if (kind === 'late') { r.kind = 'late'; r.time_local = '09:45'; r.submitted_at = at(first, minutes(7 * 60 + 10, 8 * 60 + 20)); status = 'late'; markTime = '09:50'; }
     else if (kind === 'early') { r.kind = 'early_leave'; r.time_local = '13:30'; r.submitted_at = at(time.addDays(first, -1), minutes(19 * 60, 21 * 60 + 30)); status = 'left_early'; markTime = '13:30'; }
     r.history.push(h(r.submitted_at, 'submitted', {by}));
     if (kind === 'cancelled') {
-      const when = at(first, '07:20');
+      const when = around(first, '07:20', 12, 'cancel|' + child);
       Object.assign(r, {state: 'cancelled', dates: [], cancelled_dates: [first]});
       r.history.push(h(when, 'cancelled', {by, dates: [first]}));
       used.delete(child + '|' + first); // she went to school after all
@@ -287,7 +305,7 @@ function generate(base) {
       const roll = rnd();
       if (by === MAYA && roll < 0.2) {
         // Dana changes the plan the next morning, before the cut-off.
-        const when = at(date, '07:35'), alt = d.person_id === DANA ? ['pickup', MAYA] : ['pickup', DANA];
+        const when = around(date, '07:35', 20, 'replace|' + child), alt = d.person_id === DANA ? ['pickup', MAYA] : ['pickup', DANA];
         const d2 = {id: dcId(), child_id: child, date, mode: alt[0], person_id: alt[1], note: null, recorded_by: DANA, actor: 'seed', created_at: when, status: 'active',
           replaces: d.id, replaced_by: null, request_id: null, event_id: null, history: [h(when, 'recorded', {by: DANA})]};
         Object.assign(d, {status: 'replaced', replaced_by: d2.id}); d.history.push(h(when, 'replaced', {by: d2.id}));
@@ -295,7 +313,7 @@ function generate(base) {
         note('dismissal.recorded', when, child, 'dismissal_change', d2.id, 'Dana Okafor changed ' + kids[child].display_name + "'s way home on " + longDate(date),
           'Dana Okafor recorded that ' + kids[child].display_name + ' will be ' + describe(d2) + ' on ' + longDate(date) + '. This replaces the earlier plan (' + describe(d) + ', set by you).');
       } else if (by === MAYA && roll < 0.3) {
-        const when = at(date, '07:05');
+        const when = around(date, '07:05', 15, 'dc-cancel|' + child);
         d.status = 'cancelled'; d.history.push(h(when, 'cancelled', {by: MAYA}));
       }
       i += 2; // at most one change in three school days
@@ -314,7 +332,9 @@ function generate(base) {
     glasses: {id: 'q-glasses', type: 'boolean', label: 'My child wears glasses or contact lenses', required: false},
     attending: {id: 'q-attending', type: 'boolean', label: 'A guardian will attend', required: true}
   };
-  const form = (id, school, kidsOf, kind, title, text, questions, fee, eventDate, due, published) => {
+  const form = (id, school, kidsOf, kind, title, text, questions, fee, eventDate, due, publishedNominal) => {
+    // The office posts forms during the afternoon, not on the hour.
+    const published = around(time.localDate(publishedNominal, TZ), time.localTime(publishedNominal, TZ), 50, 'publish|' + id);
     const content = {title, text, questions: structuredClone(questions), fee_cents: fee, event_date: eventDate};
     const f = {id, school_id: school, child_ids: kidsOf, kind, ...content, due_at: due, version: 1,
       versions: [{version: 1, at: published, ...structuredClone(content), reason: null, event_id: null}], published_at: published,
@@ -442,11 +462,12 @@ function generate(base) {
       const items = menuItems(school, date), item = items.find(it => !it.allergens.some(x => kid.meal_restrictions.includes(x)));
       menuDays.set(school + '|' + date, items);
       const price = PRICE[child][yearOf(date).id];
-      buys.push({kind: 'purchase', amount: -price, at: at(date, LUNCH_TIME[school]), item: item.name, allergens: [...item.allergens], date});
+      const lunchAt = around(date, LUNCH_TIME[school], 14, 'lunch|' + child);
+      buys.push({kind: 'purchase', amount: -price, at: lunchAt, item: item.name, allergens: [...item.allergens], date});
       if (!refunded && REFUNDS[child] && date.startsWith(REFUNDS[child])) {
         refunded = true;
-        buys.push({kind: 'purchase', amount: -price, at: at(date, LUNCH_TIME[school].slice(0, 3) + '58'), item: item.name, allergens: [...item.allergens], date});
-        buys.push({kind: 'refund', amount: price, at: at(date, '14:00'), item: item.name, note: 'Charged twice', date});
+        buys.push({kind: 'purchase', amount: -price, at: time.isoInZone(Date.parse(lunchAt) + 3 * 60000, TZ), item: item.name, allergens: [...item.allergens], date});
+        buys.push({kind: 'refund', amount: price, at: around(date, '14:00', 25, 'refund|' + child), item: item.name, note: 'Charged twice', date});
       }
     }
     const opening = OPENING[acct.id] ? [{kind: 'adjustment', amount: OPENING[acct.id], at: at('2025-01-02', '08:00'), note: 'Balance brought forward from 2024'}] : [];
@@ -475,13 +496,13 @@ function generate(base) {
           finalDate.done = true;
           const amount = carry - bal - after;
           if (amount < 500 || amount > 20000) return null;
-          const row = {kind: 'topup', amount, at: at(finalDate.date, '19:30')};
+          const row = {kind: 'topup', amount, at: around(finalDate.date, '19:30', 35, 'topup-final|' + acct.id)};
           push(row); ups.push(row); pending = null;
         }
         push({...b});
         if (bal < thr && !pending && !(finalDate && b.date >= time.addDays(finalDate.date, -3) && b.date <= finalDate.date)) {
           const next = time.addDays(b.date, upRnd() < 0.7 ? 0 : 1);
-          if (!finalDate || next < finalDate.date) pending = {kind: 'topup', amount: [2000, 2500, 3000][Math.floor(upRnd() * 3)], at: at(next, upRnd() < 0.5 ? '20:00' : '21:15')};
+          if (!finalDate || next < finalDate.date) pending = {kind: 'topup', amount: [2000, 2500, 3000][Math.floor(upRnd() * 3)], at: around(next, upRnd() < 0.5 ? '20:00' : '21:15', 35, 'topup|' + acct.id)};
         }
       }
       if (pending) return null;
@@ -653,7 +674,7 @@ function historyProblems(data, fail) {
   return counts;
 }
 
-module.exports = {SEED, FLOOR, LAST, CALENDAR, YEARS, ENROLLMENT, generate, merge, historyProblems, isGenerated, isSchoolDay, schoolOn, dayOf, absenceCutoff, dismissalCutoff};
+module.exports = {SEED, FLOOR, LAST, CALENDAR, YEARS, ENROLLMENT, around, naturalSeconds, generate, merge, historyProblems, isGenerated, isSchoolDay, schoolOn, dayOf, absenceCutoff, dismissalCutoff};
 if (require.main === module) {
   const {build} = require('./build-reference-fixture.cjs');
   const file = path.resolve(__dirname, '../fixtures/reference.json'), data = build(), text = JSON.stringify(data, null, 2) + '\n';
