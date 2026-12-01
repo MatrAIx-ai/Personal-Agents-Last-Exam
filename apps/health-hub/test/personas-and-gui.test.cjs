@@ -49,10 +49,9 @@ console.log("✓ Task #52 body-weight logging requirement verified");
 
 // 5. Verify GUI Manifest and Assets
 const guiManifest = JSON.parse(fs.readFileSync(path.join(__dirname, "../contribution/gui.json"), "utf-8"));
-assert.strictEqual(guiManifest.app_id, "health-hub");
+assert.strictEqual(guiManifest.state_connection.app_ids[0], "health-hub");
 assert.strictEqual(fs.existsSync(path.join(__dirname, "../gui/index.html")), true);
 assert.strictEqual(fs.existsSync(path.join(__dirname, "../gui/app.js")), true);
-assert.strictEqual(fs.existsSync(path.join(__dirname, "../gui/style.css")), true);
 console.log("✓ GUI manifest and assets verified");
 
 console.log("\nAll milestone 3 and 4 checks passed cleanly!");

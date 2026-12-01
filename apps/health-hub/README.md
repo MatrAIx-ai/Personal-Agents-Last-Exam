@@ -14,4 +14,10 @@ Simulated personal health, recovery, and fitness platform running on PALE Runtim
 
 ```bash
 npm run app:verify -- --app apps/health-hub
+npm run web -- --app health-hub --registry apps/health-hub/registry.json
+node apps/health-hub/scripts/count_records.cjs
 ```
+
+## Evidence
+
+See [evidence/README.md](evidence/README.md) for reference comparisons, ordered GUI workflow screenshots, and dataset coverage counts.

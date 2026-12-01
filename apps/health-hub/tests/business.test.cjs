@@ -158,10 +158,11 @@ test('applyEvent ingests daily sync and persists low_recovery notification', () 
   assert.ok(notifs.result.notifications.some((n) => n.type === 'low_recovery'));
 });
 
-test('all 5 persona fixtures pass validateSeed', () => {
+test('all 5 persona fixtures pass validateSeed and have distinct synthetic series + planned workouts', () => {
   const personasDir = path.join(__dirname, '../fixtures/personas');
-  const files = fs.readdirSync(personasDir).filter((f) => f.endsWith('.json'));
+  const files = fs.readdirSync(personasDir).filter((f) => f.endsWith('.json')).sort();
   assert.equal(files.length, 5);
+  const sleepSignatures = new Set();
   for (const file of files) {
     const pSeed = JSON.parse(fs.readFileSync(path.join(personasDir, file), 'utf8'));
     const pCtx = {
@@ -174,5 +175,8 @@ test('all 5 persona fixtures pass validateSeed', () => {
     assert.equal(plugin.validateSeed(pCtx, pSeed).valid, true);
     assert.equal(pSeed.daily_summaries.length, 365);
     assert.equal(pSeed.daily_summaries[0].date, '2025-01-01');
+    assert.ok(pSeed.workouts.some((w) => w.status === 'planned'), `${file} must include at least one planned workout`);
+    sleepSignatures.add(pSeed.daily_summaries.slice(0, 10).map((s) => s.metrics?.sleep?.duration_minutes).join(','));
   }
+  assert.equal(sleepSignatures.size, 5, 'All 5 personas must have distinct sleep series');
 });
