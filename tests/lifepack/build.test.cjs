@@ -196,7 +196,7 @@ test('task-local App packages are isolated in the build registry and run through
   meta.apps.push({ app_id: 'releasehub', version: '1.0.0', account_id: 'releasehub-kai', dir: 'releasehub', package_dir: 'releasehub' });
   write(metaFile, meta);
   const permissionsFile = path.join(task, 'context/permissions.yaml');
-  fs.appendFileSync(permissionsFile, '\n  - app: releasehub\n    policies: environment/workspace/releasehub/policies.json\n');
+  fs.writeFileSync(permissionsFile, fs.readFileSync(permissionsFile, 'utf8').replace('\nstanding_permissions:', '\n  - app: releasehub\n    policies: environment/workspace/releasehub/policies.json\n\nstanding_permissions:'));
   refresh(root);
 
   const result = build(task, out);
@@ -225,23 +225,26 @@ test('task-local App packages are isolated in the build registry and run through
   assert.ok(runtime.tools(state, 'agent').includes('releasehub.list'));
   const listed = runtime.execute(state, 'agent', 'releasehub.list', {});
   assert.equal(listed.result.status, 'ok');
+  assert.ok(listed.result.items.length > 0);
+  assert.deepEqual(listed.result.items.map((item) => item.id), payload.data.releasehub.filter((item) => !item.trashed && !item.archived).map((item) => item.id));
+  assert.equal(runtime.tools(state, 'agent').includes('env.snapshot'), false);
 });
 
 test('task-local App source paths and package identities are checked before build', (t) => {
-  for (const mode of ['escape', 'identity']) {
+  for (const mode of ['escape', 'identity', 'version', 'collision', 'manifest-escape']) {
     const { root, task, out } = fixture(t);
     const packageDir = path.join(task, 'environment/apps/releasehub');
     fs.mkdirSync(packageDir, { recursive: true });
-    const appManifest = { app_id: mode === 'identity' ? 'other-app' : 'releasehub', version: '1.0.0' };
+    const appManifest = { app_id: mode === 'identity' ? 'other-app' : 'releasehub', version: mode === 'version' ? '2.0.0' : '1.0.0', entrypoint: mode === 'manifest-escape' ? '../outside.cjs' : 'plugin.cjs' };
     write(path.join(packageDir, 'app.json'), appManifest);
     const metaFile = path.join(task, 'environment/workspace/meta.json');
     const meta = read(metaFile);
-    meta.apps.push({ app_id: 'releasehub', version: '1.0.0', dir: 'notes', package_dir: mode === 'escape' ? '../../outside' : 'releasehub' });
+    meta.apps.push({ app_id: mode === 'collision' ? 'notes' : 'releasehub', version: '1.0.0', dir: 'notes', package_dir: mode === 'escape' ? '../../outside' : 'releasehub' });
     write(metaFile, meta);
     refresh(root);
     const result = build(task, out);
     assert.notEqual(result.status, 0, mode);
-    assert.match(result.stderr, mode === 'escape' ? /path must remain inside/ : /package identity mismatch/);
+    assert.match(result.stderr, ['escape', 'manifest-escape'].includes(mode) ? /path must remain inside/ : mode === 'version' ? /version must match/ : mode === 'collision' ? /already exists in the repository registry/ : /package identity mismatch/);
     assert.equal(fs.existsSync(out), false);
   }
 });

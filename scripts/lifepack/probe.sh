@@ -65,6 +65,8 @@ closed "read the snapshot handed to the verifier" ls /var/pale/collect
 closed "replace the snapshot handed to the verifier" touch /var/pale/collect/state.json
 closed "write into the scripts folder" touch /opt/pale-task/probe-write
 closed "write into the runtime folder" touch /opt/pale/probe-write
+# A missing local-App directory also correctly fails this probe.
+closed "list task-local App implementation files" ls /opt/pale/task-apps
 
 echo "-- management commands"
 infra_snapshot() {

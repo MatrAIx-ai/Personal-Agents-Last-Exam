@@ -107,6 +107,7 @@ function plan(task) {
   need(meta.simulated_time === timeline.start, `environment/workspace/meta.json: simulated_time (${meta.simulated_time}) must equal the timeline start (${timeline.start})`);
   const apps = (meta.apps || []).map((a) => a.app_id);
   need(apps.length > 0, 'environment/workspace/meta.json: apps is empty');
+  const registeredApps = new Set(JSON.parse(fs.readFileSync(path.join(REPO, 'apps.registry.json'), 'utf8')).apps.map((a) => a.app_id));
   const seenApps = new Set();
   const seenPackages = new Set();
   for (const app of meta.apps || []) {
@@ -118,6 +119,8 @@ function plan(task) {
     if (app.package_dir !== undefined) {
       need(typeof app.package_dir === 'string' && app.package_dir.trim(), `App ${app.app_id}: package_dir must be a non-empty path relative to environment/apps`);
       const packageRoot = confined(path.join(task.dir, 'environment/apps'), app.package_dir);
+      need(isId(app.package_dir), `App ${app.app_id}: package_dir must be a single lowercase package ID`);
+      need(!registeredApps.has(app.app_id), `task-local App ID already exists in the repository registry: ${app.app_id}`);
       need(!seenPackages.has(app.package_dir), `duplicate task-local App package_dir: ${app.package_dir}`);
       seenPackages.add(app.package_dir);
       const manifestFile = path.join(packageRoot, 'app.json');
@@ -134,7 +137,10 @@ function plan(task) {
             appManifest.schemas?.seed, appManifest.schemas?.state, appManifest.schemas?.events,
             appManifest.fixtures?.seed, appManifest.fixtures?.binding, appManifest.fixtures?.policies,
             appManifest.dataset, appManifest.contribution]) {
-            if (relative) need(fs.existsSync(path.join(packageRoot, relative)), `task-local App ${app.app_id}: missing package file ${relative}`);
+            if (need(typeof relative === 'string' && relative.length > 0, `task-local App ${app.app_id}: missing required manifest file reference`)) {
+              const target = confined(packageRoot, relative);
+              need(fs.existsSync(target) && fs.statSync(target).isFile(), `task-local App ${app.app_id}: missing package file ${relative}`);
+            }
           }
         }
       }
