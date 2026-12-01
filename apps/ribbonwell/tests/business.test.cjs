@@ -552,6 +552,34 @@ test('fixtures: the schedule after the clock applies in order, and none of its r
   assert.equal(f.data.exchanges.find(x => x.exchange_id === 'exc-family-cookies').assignments.length, 6);
 });
 
+test('fixtures: no generator pattern a reader would spot, and a seed can be cut for an earlier clock', () => {
+  const s = seed(), count = (rows, key) => rows.reduce((m, r) => { const k = key(r); m[k] = (m[k] || 0) + 1; return m; }, {});
+  // Lists were opened at irregular times, not all in one month; they are not all the same length.
+  const opened = s.lists.map(l => Date.parse(l.created_at)).sort((a, b) => a - b), gaps = new Set(opened.slice(1).map((t, i) => t - opened[i]));
+  assert.equal(gaps.size, 14); assert.ok(new Set(s.lists.map(l => l.created_at.slice(0, 7))).size >= 5);
+  const sizes = Object.values(count(s.items, i => i.list_id)); assert.ok(Math.min(...sizes) <= 4 && Math.max(...sizes) >= 14);
+  // A name is on at most two lists, and never twice in the same variant.
+  assert.ok(Object.keys(count(s.items, i => i.name)).length >= 110); assert.ok(Math.max(...Object.values(count(s.items, i => i.name))) <= 2);
+  assert.ok(Object.values(count(s.items, i => i.name + '|' + i.variant)).every(n => n === 1));
+  // Prices end as shop prices do; notes vary.
+  const endings = count(s.items.filter(i => i.price_cents !== null), i => i.price_cents % 100);
+  assert.ok(Object.keys(endings).length >= 4 && endings[0] < s.items.length / 2);
+  assert.ok(s.items.filter(i => i.note).length >= 30 && new Set(s.items.map(i => i.note).filter(Boolean)).size >= 15);
+  // Claims are made in waking hours, are not stepped in half hours, and some are for more than one or for an exchange.
+  for (const c of s.claims) for (const t of [c.created_at, c.updated_at]) assert.ok(Number(t.slice(11, 13)) >= 7 && Number(t.slice(11, 13)) < 23, c.claim_id + ' ' + t);
+  assert.ok(s.claims.filter(c => c.updated_at !== c.created_at && (Date.parse(c.updated_at) - Date.parse(c.created_at)) % 1800000 === 0).length <= 5);
+  assert.ok(s.claims.filter(c => c.quantity > 1).length >= 5 && s.claims.filter(c => c.for_exchange_id).length >= 2 && s.claims.filter(c => c.note).length >= 8);
+  // More claims before the December 2025 exchange than in an ordinary month.
+  assert.ok(s.claims.filter(c => c.created_at >= '2025-11-20' && c.created_at < '2025-12-24').length >= 8);
+  // The generator cuts a seed for an earlier clock, and that seed loads at that clock.
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rw-trim-')), 'june.json'), JUNE = '2026-06-15T09:00:00-04:00';
+  require('node:child_process').execFileSync(process.execPath, [path.resolve(__dirname, '../scripts/build-fixtures.cjs'), '--at', JUNE, '--out', out], {stdio: 'pipe'});
+  const june = JSON.parse(fs.readFileSync(out, 'utf8')), f = fixture({seed: june, at: JUNE});
+  assert.ok(june.items.length < s.items.length && june.exchanges.length === 2 && june.claims.every(c => Date.parse(c.updated_at) < Date.parse(JUNE)));
+  assert.equal(f.call('account.get').now, JUNE); assert.equal(f.call('exchanges.get', {id: 'exc-friends-plants'}).exchange.status, 'expired');
+  fs.rmSync(path.dirname(out), {recursive: true, force: true});
+});
+
 test('fixtures: COVERAGE.md is the count of the delivered files', () => {
   require('node:child_process').execFileSync(process.execPath, [require('node:path').resolve(__dirname, '../scripts/coverage.cjs'), '--check'], {stdio: 'pipe'});
 });
