@@ -15,7 +15,7 @@ function myMembership(data, g, user) {
 }
 
 function groupView(data, g, user) {
-  return {id: g.id, name: g.name, description: g.description, utc_offset: g.utc_offset, time_zone: g.tz_label,
+  return {id: g.id, name: g.name, description: g.description, time_zone: g.time_zone,
     requires_approval: g.requires_approval, hide_from_member_list: g.hide_from_member_list, hide_rsvps: g.hide_rsvps,
     member_count: data.memberships.filter(m => m.group_id === g.id && m.state === 'member').length,
     my_membership: myMembership(data, g, user)};
@@ -95,7 +95,7 @@ function swapView(data, w) {
 
 const HELP = {
   time: [
-    'Times are shown in the group\'s fixed UTC offset (no daylight-saving changes).',
+    'Each group has a time zone (time_zone, an IANA name such as America/Los_Angeles). Timestamps are written in the group\'s local time with the UTC offset in force on that date, so summer times carry the daylight-saving offset.',
     'Stoopside follows the environment clock. Your reads and writes do not move it; only a scheduled clock advance or a scenario event does.',
     'Deadlines (RSVP close, waitlist claims, reconfirmations, sheet locks, swap expiry and the Monday digest) are worked out from stored due times. A deadline that passes is committed at the next write or event, stamped with its own due time. A missed deadline therefore needs a scheduled clock advance or event before anything changes.',
     'A preview expires 15 minutes after it is made (preview_expired). Confirming fails with preview_stale if anything the preview read has changed since.',

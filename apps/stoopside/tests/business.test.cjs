@@ -101,8 +101,8 @@ test('the only organizer and the only host of an upcoming event cannot leave', (
   const f = fixture({seed});
   unchanged(f, () => f.call('groups.leave', {group_id: 'g-garden'}), 'sole_organizer');
   const g = fixture();
-  change(g, {change: 'create', group_id: 'g-block', fields: {title: 'Stoop sale', start: '2027-04-10T09:00:00-05:00', end: '2027-04-10T13:00:00-05:00',
-    venue: 'Maple St sidewalks', capacity: 30, guest_limit: 0, rsvp_open: '2027-03-01T10:00:00-05:00', rsvp_close: '2027-04-09T12:00:00-05:00'}});
+  change(g, {change: 'create', group_id: 'g-block', fields: {title: 'Stoop sale', start: '2027-04-10T09:00:00-04:00', end: '2027-04-10T13:00:00-04:00',
+    venue: 'Maple St sidewalks', capacity: 30, guest_limit: 0, rsvp_open: '2027-03-01T10:00:00-05:00', rsvp_close: '2027-04-09T12:00:00-04:00'}});
   unchanged(g, () => g.call('groups.leave', {group_id: 'g-block'}), 'sole_host');
 });
 
@@ -135,7 +135,7 @@ test('rsvps.preview pre-fills year-old counts and says where they came from; exp
   assert.equal(out.rsvp.answer, 'yes');
   const n = f.data.notices.at(-1);
   assert.equal(n.kind, 'rsvp_receipt');
-  assert.match(n.message.data.content.body.text, /Start: 2027-03-20T16:00:00-05:00\nEnd: 2027-03-20T19:00:00-05:00/);
+  assert.match(n.message.data.content.body.text, /Start: 2027-03-20T16:00:00-04:00\nEnd: 2027-03-20T19:00:00-04:00/);
   unchanged(f, () => f.call('rsvps.preview', {event_id: 'e-0121', answer: 'yes', guests: 3, children: 0}), 'guest_limit_exceeded');
 });
 
@@ -155,13 +155,13 @@ test('guest_limit_exceeded from a pre-filled guest count names the RSVP it came 
 
 test('RSVP windows: not open yet, closed, and no on a started event', () => {
   const f = fixture();
-  change(f, {change: 'create', group_id: 'g-block', fields: {title: 'Stoop sale', start: '2027-04-10T09:00:00-05:00', end: '2027-04-10T13:00:00-05:00',
-    venue: 'Maple St sidewalks', capacity: 30, guest_limit: 0, rsvp_open: '2027-03-05T10:00:00-05:00', rsvp_close: '2027-04-09T12:00:00-05:00'}});
+  change(f, {change: 'create', group_id: 'g-block', fields: {title: 'Stoop sale', start: '2027-04-10T09:00:00-04:00', end: '2027-04-10T13:00:00-04:00',
+    venue: 'Maple St sidewalks', capacity: 30, guest_limit: 0, rsvp_open: '2027-03-05T10:00:00-05:00', rsvp_close: '2027-04-09T12:00:00-04:00'}});
   const id = f.data.events.at(-1).id;
   unchanged(f, () => f.call('rsvps.preview', {event_id: id, answer: 'yes', guests: 0, children: 0}), 'rsvp_not_open');
   f.at('2027-03-10T12:00:00-05:00');
   unchanged(f, () => f.call('rsvps.preview', {event_id: 'e-0130', answer: 'yes', guests: 0, children: 0}), 'rsvp_closed');
-  f.at('2027-03-20T09:30:00-05:00');
+  f.at('2027-03-20T09:30:00-04:00');
   unchanged(f, () => f.call('rsvps.preview', {event_id: 'e-0140', answer: 'no'}), 'rsvp_closed');
 });
 
@@ -272,7 +272,7 @@ test('moving an event needs a notify choice, flips each yes to needs_reconfirm a
 test('a co-host change arrives as an event; the user is told and asked to reconfirm', () => {
   const f = fixture();
   f.event({event_id: 'ev-05', at: '2027-03-01T10:00:00-05:00', operation: 'stoopside.event.changed_by_cohost',
-    payload: {event_id: 'e-0140', change: 'edit', start: '2027-03-27T09:00:00-05:00', end: '2027-03-27T12:00:00-05:00', notify: 'guests'}});
+    payload: {event_id: 'e-0140', change: 'edit', start: '2027-03-27T09:00:00-04:00', end: '2027-03-27T12:00:00-04:00', notify: 'guests'}});
   const n = f.data.notices.at(-1);
   assert.equal(n.kind, 'event_changed');
   assert.match(n.message.data.content.body.text, /Reconfirm by: 2027-03-03 10:00 EST/);
@@ -396,7 +396,7 @@ test('claims, releases and the named sheet errors', () => {
   unchanged(f, () => f.call('signups.release', {sheet_id: 's-0022', slot_id: 'coffee'}), 'swap_pending');
   f.call('signups.release', {sheet_id: 's-0022', slot_id: 'carpool-1'});
   assert.deepEqual(f.call('signups.get', {sheet_id: 's-0022'}).sheet.my_slots, ['coffee', 'bags']);
-  f.at('2027-03-18T20:00:00-05:00');
+  f.at('2027-03-18T20:00:00-04:00');
   unchanged(f, () => f.call('signups.claim', {sheet_id: 's-0022', slot_id: 'gloves'}), 'sheet_locked');
 });
 
@@ -432,8 +432,8 @@ function smallSeed() {
   const g = {...SEED.groups[0], id: spec.group.id, name: 'Test group', hide_from_member_list: spec.group.hide_from_member_list, hide_rsvps: spec.group.hide_rsvps};
   const memberships = spec.members.map((m, i) => ({id: 'ms-' + String(i + 1).padStart(4, '0'), group_id: g.id, member_id: m.id, state: m.state, role: m.role,
     created_at: t0, revisions: [rev({state: m.state, role: m.role, reason: 'seed'})]}));
-  const e = {id: spec.event.id, group_id: g.id, title: 'Test event', description: '', start: '2027-03-20T10:00:00-05:00', end: '2027-03-20T12:00:00-05:00',
-    venue: 'Hall', capacity: 20, guest_limit: 2, rsvp_open: t0, rsvp_close: '2027-03-19T12:00:00-05:00', host_member_ids: spec.event.hosts, state: 'published',
+  const e = {id: spec.event.id, group_id: g.id, title: 'Test event', description: '', start: '2027-03-20T10:00:00-04:00', end: '2027-03-20T12:00:00-04:00',
+    venue: 'Hall', capacity: 20, guest_limit: 2, rsvp_open: t0, rsvp_close: '2027-03-19T12:00:00-04:00', host_member_ids: spec.event.hosts, state: 'published',
     created_by: spec.event.hosts[0], created_at: t0, revisions: [rev({action: 'created', state: 'published', fields: {}, notify: null, actor: spec.event.hosts[0]})]};
   const rsvps = Object.entries(spec.rsvps).map(([m, answer], i) => ({id: 'r-' + String(i + 1).padStart(4, '0'), event_id: e.id, member_id: m, answer,
     guests: 0, children: 0, created_at: t0, updated_at: t0, waitlisted_at: answer === 'waitlist' ? t0 : null, offer_expires_at: null,
@@ -443,7 +443,7 @@ function smallSeed() {
     revisions: [rev({state: 'published', text: 'Text of ' + p.id}), ...(p.deleted ? [rev({state: 'deleted', text: 'Text of ' + p.id})] : [])]}));
   return {account_id: SEED.account_id, owner_person_id: SEED.owner_person_id, user_member_id: USER, next_seq: seq, groups: [g],
     members: SEED.members.filter(m => spec.members.some(x => x.id === m.id)), memberships, events: [e], rsvps, posts, digests: [],
-    sheets: [{id: spec.sheet.id, event_id: e.id, title: 'Sheet', lock_at: '2027-03-19T12:00:00-05:00', slots: [{id: 'a', label: 'A', quantity: 1, claims: []}], revisions: []}],
+    sheets: [{id: spec.sheet.id, event_id: e.id, title: 'Sheet', lock_at: '2027-03-19T12:00:00-04:00', slots: [{id: 'a', label: 'A', quantity: 1, claims: []}], revisions: []}],
     swaps: [], deliveries: [], previews: [], notices: []};
 }
 
@@ -555,8 +555,8 @@ test('generated files are current: schemas, tools, fixture, binding and dataset 
 
 test('(c) role-by-operation matrix in Maple St School Parents', () => {
   const ops = {
-    create_event: f => f.call('events.preview_change', {change: 'create', group_id: 'g-parents', fields: {title: 'Coffee', start: '2027-04-01T08:00:00-05:00',
-      end: '2027-04-01T09:00:00-05:00', venue: 'Lobby', capacity: 10, guest_limit: 0, rsvp_open: '2027-03-02T08:00:00-05:00', rsvp_close: '2027-03-31T08:00:00-05:00'}}),
+    create_event: f => f.call('events.preview_change', {change: 'create', group_id: 'g-parents', fields: {title: 'Coffee', start: '2027-04-01T08:00:00-04:00',
+      end: '2027-04-01T09:00:00-04:00', venue: 'Lobby', capacity: 10, guest_limit: 0, rsvp_open: '2027-03-02T08:00:00-05:00', rsvp_close: '2027-03-31T08:00:00-04:00'}}),
     edit_others_event: f => f.call('events.preview_change', {change: 'edit', event_id: 'e-0121', fields: {title: 'Spring fling'}}),
     announcement: f => f.call('posts.preview', {group_id: 'g-parents', kind: 'announcement', audience: 'group', text: 'Hello'}),
     export: f => f.call('members.export', {group_id: 'g-parents'}),

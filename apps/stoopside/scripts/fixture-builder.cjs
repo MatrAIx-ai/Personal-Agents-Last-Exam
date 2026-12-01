@@ -37,14 +37,17 @@ const mid = n => 'm-' + pad(n, 3);
 const HOUR_WEIGHTS = [0, 0, 0, 0, 0, 0, 0.15, 0.6, 1.0, 1.0, 0.9, 0.9, 1.2, 1.0, 0.8, 0.8, 0.9, 1.1, 1.4, 1.6, 1.7, 1.4, 0.8, 0.3];
 const WEIGHT_SUM = HOUR_WEIGHTS.reduce((a, b) => a + b, 0);
 
-// Time helpers over a fixed-seed PRNG and a fixed UTC offset (in ms).
-function timeKit(rand, offMs) {
+// Time helpers over a fixed-seed PRNG and the fixture's IANA time zone. Local
+// days and waking hours follow the zone's own clock, daylight saving included.
+const CLOCK = require('../src/clock.cjs');
+function timeKit(rand, zone) {
   const minuteOfDay = () => {
     let x = rand() * WEIGHT_SUM, h = 0;
     while (x >= HOUR_WEIGHTS[h]) x -= HOUR_WEIGHTS[h++];
     return h * 60 + Math.floor(rand() * 60);
   };
-  const midnight = t => Math.floor((t + offMs) / DAY) * DAY - offMs;
+  const midnight = t => CLOCK.fromLocal(CLOCK.localDate(t, zone), '00:00', zone);
+  const localNoon = (y, m, d) => CLOCK.fromLocal(`${y}-${pad(m, 2)}-${pad(d, 2)}`, '12:00', zone);
   // A waking-hours instant on the local day that contains t.
   const awakeOn = t => midnight(t) + minuteOfDay() * 60000;
   // A waking-hours instant strictly between lo and hi, with the day drawn by
@@ -80,7 +83,7 @@ function timeKit(rand, offMs) {
     const hi = Math.min(w.close, clock);
     return rand() < 0.7 ? between(w.open, hi, x => 0.45 * x * x) : between(w.open, hi, x => 0.6 + 0.4 * x);
   };
-  return {minuteOfDay, midnight, awakeOn, between, int, eventWindow, answerTime};
+  return {minuteOfDay, midnight, localNoon, awakeOn, between, int, eventWindow, answerTime};
 }
 
 const H = require('./history.cjs');
@@ -96,7 +99,12 @@ function shuffleWith(r, list) {
 function build(spec) {
   // Each build uses the texts from the start (a process may build twice).
   for (const k of [...textUse.keys()]) if (k.startsWith(spec.key + '|')) textUse.delete(k);
-  const rand = rng(spec.rngSeed);
+  // The shared stream. The background posts and the later post edits and
+  // deletions switch to their own (spec.postStream, spec.editStream), so a
+  // change to events, RSVPs or members never moves a post or the text written
+  // for its date.
+  let stream = rng(spec.rngSeed);
+  const rand = () => stream();
   const pick = list => list[Math.floor(rand() * list.length)];
   const shuffle = list => {
     const out = [...list];
@@ -106,12 +114,12 @@ function build(spec) {
     }
     return out;
   };
-  const OFF = spec.offset;
-  const offMs = (OFF[0] === '-' ? -1 : 1) * (Number(OFF.slice(1, 3)) * 60 + Number(OFF.slice(4, 6))) * 60000;
-  const at = (date, time = '09:00') => `${date}T${time}:00${OFF}`;
-  const iso = t => new Date(t + offMs).toISOString().slice(0, 19) + OFF;
+  // Every timestamp carries the offset the zone has on that date.
+  const ZONE = spec.zone;
+  const at = (date, time = '09:00') => CLOCK.iso(CLOCK.fromLocal(date, time, ZONE), ZONE);
+  const iso = t => CLOCK.iso(t, ZONE);
   const clock = ms(spec.clock);
-  const K = timeKit(rand, offMs);
+  const K = timeKit(rand, ZONE);
   const description = (g, date, title) => {
     const d = (spec.descriptions || {})[g + '|' + date];
     if (!d) throw new Error(`${spec.key}: no description for ${g} ${date} ${title}`);
@@ -128,7 +136,7 @@ function build(spec) {
   };
 
   for (const g of spec.groups) {
-    data.groups.push({id: g.id, name: g.name, description: g.description, utc_offset: OFF, tz_label: spec.tz,
+    data.groups.push({id: g.id, name: g.name, description: g.description, time_zone: ZONE,
       requires_approval: g.requires_approval, hide_from_member_list: g.hide_from_member_list, hide_rsvps: g.hide_rsvps,
       created_at: at(g.created, '12:00'), digest_through: spec.digestThrough});
   }
@@ -281,6 +289,8 @@ function build(spec) {
     t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
   }
   const background = [];
+  const mainStream = stream;
+  stream = rng(spec.postStream);
   // Replies come from the spec's pool without repeats until it runs out.
   let replyPool = [];
   // The reply order has its own PRNG, so the size of the pool never changes
@@ -308,7 +318,7 @@ function build(spec) {
   };
   for (const month of months) {
     for (const g of spec.groups.map(x => x.id)) {
-      for (const t of H.postSchedule({K, rand, month, offMs, busy: (spec.busy?.[g] || []).includes(month.slice(5))})) {
+      for (const t of H.postSchedule({K, rand, month, busy: (spec.busy?.[g] || []).includes(month.slice(5))})) {
         const when = iso(t);
         if (ms(when) < groupCreated(g) + DAY || ms(when) >= clock - DAY) continue;
         const pool = members(g, when);
@@ -330,6 +340,7 @@ function build(spec) {
       last = reply;
     }
   }
+  stream = mainStream;
   for (const [parent, list] of Object.entries(spec.repliesFor || {}))
     if ((repliesUsed.get(parent) || 0) !== list.length) throw new Error(`${spec.key}: ${repliesUsed.get(parent) || 0} of ${list.length} replies used for "${parent}"`);
   if (postNo > spec.firstPostNo) throw new Error(`${spec.key}: background posts reach p-${pad(postNo)}, past firstPostNo`);
@@ -354,6 +365,7 @@ function build(spec) {
   H.topUpRsvps(data, {K, rand, iso, clock, children: g => spec.childGroups.includes(g),
     skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id)});
   H.changeHistory(data, {K, rand, iso, clock, edits: spec.edits || {},
+    postChanges: fn => { const main = stream; stream = rng(spec.editStream); fn(); stream = main; },
     skipPost: p => Number(p.id.slice(2)) >= spec.firstPostNo, skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id),
     skipRsvp: r => Number(r.id.slice(2)) < 1001});
   // Deliveries are recorded for posts from spec.deliveriesFrom on; older

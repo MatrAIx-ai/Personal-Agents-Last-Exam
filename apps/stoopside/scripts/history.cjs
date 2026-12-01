@@ -26,14 +26,14 @@ function weighted(rand, weights) {
 
 // Background posts in one group and month: 0 to 3, mostly 1 or 2, on any day.
 // `busy` raises the odds in a group's busy season. Returns instants.
-function postSchedule({K, rand, month, offMs, busy = false}) {
+function postSchedule({K, rand, month, busy = false}) {
   const n = weighted(rand, busy ? [0.08, 0.34, 0.38, 0.2] : [0.18, 0.47, 0.27, 0.08]);
   const [y, m] = month.split('-').map(Number);
   const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const out = [];
   for (let i = 0; i < n; i++) {
     const day = 1 + Math.floor(rand() * days);
-    out.push(K.awakeOn(Date.UTC(y, m - 1, day, 12) - offMs));
+    out.push(K.awakeOn(K.localNoon(y, m, day)));
   }
   return out.sort((a, b) => a - b);
 }
@@ -150,8 +150,10 @@ function topUpRsvps(data, {K, rand, iso, clock, children = () => false, skipEven
 
 // Later revisions on past records, so history is not a set of single rows.
 // `skipPost`, `skipEvent` and `skipRsvp` keep hand-written records unchanged.
+// `postChanges` runs the post edits and deletions; the generators pass one that
+// switches to the posts' own random stream, so those never depend on RSVPs.
 function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => false, skipEvent = () => false, skipRsvp = () => false,
-  moves = 2, cancels = 1}) {
+  moves = 2, cancels = 1, postChanges = fn => fn()}) {
   const user = data.user_member_id, out = {rsvps: 0, edited: 0, deleted: 0, moved: [], cancelled: []};
   const ev = new Map(data.events.map(e => [e.id, e]));
   const places = r => 1 + r.guests + r.children;
@@ -178,6 +180,7 @@ function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => 
     out.rsvps++;
   }
 
+  postChanges(() => {
   // Edited posts: the hand-written edits (original text -> edited text).
   for (const p of data.posts) {
     const text = edits[p.text];
@@ -197,6 +200,7 @@ function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => 
     p.revisions.push({seq: nextSeq(), at, state: 'deleted', text: p.text});
     out.deleted++;
   }
+  });
 
   // Moved events: a past event's start and end shift by half an hour or an
   // hour a few days ahead, with the guests told.
@@ -208,8 +212,7 @@ function changeHistory(data, {K, rand, iso, clock, edits = {}, skipPost = () => 
     const lo = ms(e.created_at) + DAY, hi = Math.min(ms(e.start) - DAY, ms(e.rsvp_close) - HOUR);
     if (!(hi > lo)) continue;
     const at = iso(K.between(lo, hi));
-    const off = e.start.slice(19);
-    const shiftIso = t => iso(ms(t) + shift).slice(0, 19) + off;
+    const shiftIso = t => iso(ms(t) + shift);
     const fields = {start: shiftIso(e.start), end: shiftIso(e.end)}, previous = {start: e.start, end: e.end};
     if (!(ms(e.rsvp_close) <= ms(fields.end))) continue;
     Object.assign(e, fields);

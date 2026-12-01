@@ -20,7 +20,7 @@ for (const fx of FIXTURES) {
   test(`fixture checker: ${fx.key} passes every check`, () => {
     const r = checkFixture(fx);
     for (const c of r.checks) assert.ok(c.pass, `${fx.key} ${c.name}: ${c.problems.join('; ')}`);
-    assert.deepEqual(r.checks.map(c => c.name), ['shape', 'seed_valid', 'unique_ids', 'ordered_dates', 'coherent_history', 'capacity', 'mail_emails', 'name_links', 'stale_default', 'scenario_applies']);
+    assert.deepEqual(r.checks.map(c => c.name), ['shape', 'seed_valid', 'unique_ids', 'ordered_dates', 'time_zones', 'coherent_history', 'capacity', 'mail_emails', 'name_links', 'stale_default', 'scenario_applies']);
   });
 }
 
@@ -38,11 +38,14 @@ test('fixture checker: each check catches a broken copy of the fixture', () => {
   broken(f => { f.mail.messages[0].from = 'someone.else@example.net'; }, 'mail_emails');
   broken(f => { f.mail.address = 'nadia@example.org'; }, 'mail_emails');
   broken(f => { f.mail.messages = f.mail.messages.filter(m => !/Kwabena/.test(m.body)); }, 'name_links');
-  broken(f => { f.scenario[3].at = '2026-04-01T09:00:00-06:00'; }, 'ordered_dates');
+  broken(f => { f.scenario[3].at = '2026-04-01T09:00:00-05:00'; }, 'ordered_dates');
   broken(f => { f.data.posts[0].created_at = '2024-12-30T09:00:00-06:00'; }, 'ordered_dates');
   broken(f => { for (const r of f.data.rsvps) if (r.member_id === 'm-001') { r.guests = 0; r.children = 0; r.revisions.at(-1).guests = 0; r.revisions.at(-1).children = 0; } }, 'stale_default');
   broken(f => { f.scenario[0].payload.member_id = 'm-999'; }, 'scenario_applies');
   broken(f => { f.data.members = f.data.members.slice(0, 50); }, 'shape');
+  // A July timestamp written with the winter offset, and a group in another zone.
+  broken(f => { const e = f.data.events.find(x => x.start.startsWith('2025-06')); e.start = e.start.slice(0, 19) + '-06:00'; }, 'time_zones');
+  broken(f => { f.data.groups[1].time_zone = 'America/Denver'; }, 'time_zones');
   // The reviewer's contradictions: an RSVP before the member joined, a claim
   // before the event was posted, an event posted before its group existed.
   broken(f => { const r = f.data.rsvps.find(x => x.member_id === 'm-001'), e = f.data.events.find(x => x.id === r.event_id);
@@ -303,8 +306,8 @@ test('a cut-off at the fixture clock reproduces the fixture byte for byte', () =
 
 test('cut-offs inside the window pass every history check and leave the user work at typical clocks', () => {
   const {cutoff} = require('../scripts/generate-fixture.cjs');
-  const clocks = ['2025-09-15T09:00:00-05:00', '2026-01-20T09:00:00-05:00', '2026-03-10T09:00:00-05:00', '2026-06-15T09:00:00-05:00',
-    '2026-09-01T09:00:00-05:00', '2026-11-16T09:00:00-05:00'];
+  const clocks = ['2025-09-15T09:00:00-04:00', '2026-01-20T09:00:00-05:00', '2026-03-10T09:00:00-04:00', '2026-06-15T09:00:00-04:00',
+    '2026-09-01T09:00:00-04:00', '2026-11-16T09:00:00-05:00'];
   const work = {};
   for (const fx of FIXTURES) {
     for (const t of clocks.filter(x => Date.parse(x) < Date.parse(fx.clock))) {

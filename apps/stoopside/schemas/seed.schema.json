@@ -39,14 +39,10 @@
             "minLength": 0,
             "maxLength": 2000
           },
-          "utc_offset": {
+          "time_zone": {
             "type": "string",
-            "pattern": "^[+-]\\d{2}:\\d{2}$"
-          },
-          "tz_label": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 10
+            "pattern": "^[A-Za-z_]+(/[A-Za-z0-9_+-]+)+$",
+            "maxLength": 64
           },
           "requires_approval": {
             "type": "boolean"
@@ -70,8 +66,7 @@
           "id",
           "name",
           "description",
-          "utc_offset",
-          "tz_label",
+          "time_zone",
           "requires_approval",
           "hide_from_member_list",
           "hide_rsvps",

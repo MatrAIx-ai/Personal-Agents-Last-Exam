@@ -362,7 +362,7 @@ const WRITES = {
     if (pending) fail('swap_pending', `Swap ${pending.id} already involves one of these claims.`);
     const g = T.groupOf(data, R.event(data, s.event_id));
     const w = {id: nextId(data.swaps, 'sw'), sheet_id: s.id, from_member_id: user, to_member_id: other.id, give_slot: give.id,
-      want_slot: want.id, state: 'proposed', proposed_at: ctx.virtual_now, expires_at: iso(R.swapEnds(s, now), g.utc_offset), decided_at: null};
+      want_slot: want.id, state: 'proposed', proposed_at: ctx.virtual_now, expires_at: iso(R.swapEnds(s, now), g.time_zone), decided_at: null};
     data.swaps.push(w);
     deliver(data, {at: ctx.virtual_now, recipients: [other.id], object_type: 'swap', object_id: w.id, channel: 'email', reason: 'swap_proposed'});
     return {swap: V.swapView(data, w)};

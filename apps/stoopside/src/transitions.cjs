@@ -29,8 +29,8 @@ function setRsvp(data, r, at, {answer, guests = r.guests, children = r.children}
   const t = ms(at);
   if (answer === 'waitlist' && r.answer !== 'waitlist') r.waitlisted_at = at;
   if (answer !== 'waitlist' && answer !== 'offered') r.waitlisted_at = null;
-  r.offer_expires_at = answer === 'offered' ? iso(R.offerEnds(e, t), groupOf(data, e).utc_offset) : null;
-  r.reconfirm_by = answer === 'needs_reconfirm' ? iso(R.reconfirmEnds(e, t), groupOf(data, e).utc_offset) : null;
+  r.offer_expires_at = answer === 'offered' ? iso(R.offerEnds(e, t), groupOf(data, e).time_zone) : null;
+  r.reconfirm_by = answer === 'needs_reconfirm' ? iso(R.reconfirmEnds(e, t), groupOf(data, e).time_zone) : null;
   Object.assign(r, {answer, guests, children, updated_at: at});
   r.revisions.push({seq: seq(data), at, answer, guests, children, reason, ...extra});
   return r;

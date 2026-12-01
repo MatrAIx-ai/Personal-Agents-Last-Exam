@@ -51,7 +51,7 @@ function cut({data, binding, mail}, cutoff) {
   d.rsvps = d.rsvps.filter(r => events.has(r.event_id) && ms(r.created_at) <= T).map(r => {
     const dropped = r.revisions.length;
     r.revisions = upTo(r.revisions, T);
-    const v = last(r), e = events.get(r.event_id), off = d.groups.find(g => g.id === e.group_id).utc_offset;
+    const v = last(r), e = events.get(r.event_id), off = d.groups.find(g => g.id === e.group_id).time_zone;
     Object.assign(r, {answer: v.answer, guests: v.guests, children: v.children, updated_at: v.at});
     if (r.revisions.length !== dropped) {
       const since = [...r.revisions].reverse().find((x, i, all) => !['waitlist', 'offered'].includes(all[i + 1]?.answer) && x.answer === 'waitlist');
@@ -83,7 +83,7 @@ function cut({data, binding, mail}, cutoff) {
   d.previews = d.previews.filter(x => ms(x.created_at) <= T);
   d.notices = d.notices.filter(x => ms(x.created_at) <= T);
   // The digest has run up to the last Monday 08:00 before the cut-off.
-  for (const g of d.groups) if (ms(g.digest_through) > T) g.digest_through = iso(nextMonday8(T - 7 * DAY, g.utc_offset, false), g.utc_offset);
+  for (const g of d.groups) if (ms(g.digest_through) > T) g.digest_through = iso(nextMonday8(T - 7 * DAY, g.time_zone, false), g.time_zone);
   // Commit sequence: the kept rows, renumbered in time order.
   const rows = [...d.memberships, ...d.events, ...d.rsvps, ...d.posts, ...d.sheets].flatMap(x => x.revisions).concat(d.deliveries);
   rows.sort((a, b) => ms(a.at) - ms(b.at) || a.seq - b.seq).forEach((row, i) => { row.seq = i + 1; });

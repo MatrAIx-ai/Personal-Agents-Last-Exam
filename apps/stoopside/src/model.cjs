@@ -2,7 +2,7 @@
 // Record consistency for seeds, events and every committed write.
 const {fail, references} = require('./domain-utils.cjs');
 const R = require('./rules.cjs');
-const {ms} = require('./clock.cjs');
+const {ms, isZone} = require('./clock.cjs');
 
 function unique(list, what, key = x => x.id) {
   const seen = new Set();
@@ -63,7 +63,10 @@ function validateSeed(ctx, data) {
   const people = new Set(ctx.binding.people.map(p => p.person_id));
   const seqs = new Set();
   const groups = unique(data.groups, 'group');
-  for (const g of data.groups) ms(g.digest_through);
+  for (const g of data.groups) {
+    ms(g.digest_through);
+    if (!isZone(g.time_zone)) fail('invalid_seed', `Group ${g.id} time zone ${g.time_zone} is not an IANA time zone.`);
+  }
   const members = unique(data.members, 'member');
   unique(data.members.map(m => m.email.toLowerCase()), 'member email', x => x);
   for (const m of data.members) if (!people.has(m.person_id)) fail('invalid_seed', `Member ${m.id} person is not in the binding.`);

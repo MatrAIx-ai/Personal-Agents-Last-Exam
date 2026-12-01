@@ -117,7 +117,7 @@ const HANDLERS = {
     }
     const e = R.event(data, s.event_id), g = R.group(data, e.group_id);
     const w = {id: p.swap_id, sheet_id: s.id, from_member_id: from.id, to_member_id: user, give_slot: give.id, want_slot: want.id,
-      state: 'proposed', proposed_at: ctx.virtual_now, expires_at: require('./clock.cjs').iso(R.swapEnds(s, now), g.utc_offset), decided_at: null};
+      state: 'proposed', proposed_at: ctx.virtual_now, expires_at: require('./clock.cjs').iso(R.swapEnds(s, now), g.time_zone), decided_at: null};
     data.swaps.push(w);
     deliver(data, {at: ctx.virtual_now, recipients: [user], object_type: 'swap', object_id: w.id, channel: 'email', reason: 'swap_proposed'});
     notify(data, {at: ctx.virtual_now, kind: 'swap_proposed', object_type: 'swap', object_id: w.id,

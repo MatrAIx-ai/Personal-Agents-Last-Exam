@@ -153,24 +153,42 @@ const atLeast = (id, role) => roleIn(id) !== null && RANK[roleIn(id)] >= RANK[ro
 const canManage = e => atLeast(e.group_id, 'co_organizer') || e.hosts.some(h => h.member_id === ctx.me);
 
 // ---- Times in the group's zone --------------------------------------------------------
-let zone = {offset: '-05:00', label: 'EST'};
-function useZone(g) { if (g && g.utc_offset) zone = {offset: g.utc_offset, label: g.time_zone || 'UTC' + g.utc_offset}; }
-const offsetMinutes = o => (o[0] === '-' ? -1 : 1) * (Number(o.slice(1, 3)) * 60 + Number(o.slice(4, 6)));
-const local = s => { const t = Date.parse(s); return Number.isFinite(t) ? new Date(t + offsetMinutes(zone.offset) * 60000) : null; };
-const fmt = opts => { const f = new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', ...opts}); return d => f.format(d).replace(/ /g, ' '); };
+// A group has an IANA time zone (America/Los_Angeles). Every time is shown in
+// that zone with the name in force on its date: PST in December, PDT in July.
+let zone = 'America/New_York';
+function useZone(g) { if (g && g.time_zone) zone = g.time_zone; }
+const formats = new Map();
+const fmt = opts => {
+  const of = z => { const k = z + JSON.stringify(opts); if (!formats.has(k)) formats.set(k, new Intl.DateTimeFormat('en-US', {timeZone: z, ...opts})); return formats.get(k); };
+  return (d, z = zone) => of(z).format(d).replace(/\u202f/g, ' ');
+};
+const part = (opts, type) => { const f = fmt(opts); return (d, z = zone) => { const k = z + JSON.stringify(opts); f(d, z); return formats.get(k).formatToParts(d).find(p => p.type === type).value; }; };
+const local = s => { const t = Date.parse(s); return Number.isFinite(t) ? new Date(t) : null; };
 const fDay = fmt({weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'});
 const fTime = fmt({hour: 'numeric', minute: '2-digit'});
 const fMonth = fmt({month: 'short'});
-// "Sat, Mar 20, 2027, 4:00 PM EST"
-const when = s => { const d = s && local(s); return d ? `${fDay(d)}, ${fTime(d)} ${zone.label}` : 'not set'; };
+const fDate = fmt({day: 'numeric'});
+const zoneName = part({timeZoneName: 'short'}, 'timeZoneName');          // PST or PDT
+const zoneLong = part({timeZoneName: 'longGeneric'}, 'timeZoneName');    // Pacific Time
+const zoneOffset = d => { const v = part({timeZoneName: 'longOffset'}, 'timeZoneName')(d); return v === 'GMT' ? '+00:00' : v.slice(3); };
+// "Sat, Mar 20, 2027, 4:00 PM EDT"
+const when = s => { const d = s && local(s); return d ? `${fDay(d)}, ${fTime(d)} ${zoneName(d)}` : 'not set'; };
 const day = s => { const d = s && local(s); return d ? fDay(d) : 'not set'; };
 function span(a, b) {
   const x = local(a), y = local(b);
   if (!x || !y) return when(a);
-  return fDay(x) === fDay(y) ? `${fDay(x)}, ${fTime(x)} to ${fTime(y)} ${zone.label}` : `${when(a)} to ${when(b)}`;
+  return fDay(x) === fDay(y) ? `${fDay(x)}, ${fTime(x)} to ${fTime(y)} ${zoneName(x)}` : `${when(a)} to ${when(b)}`;
 }
-const toInput = s => { const d = s && local(s); return d ? d.toISOString().slice(0, 16) : ''; };
-const fromInput = v => (v ? `${v}:00${zone.offset}` : '');
+// A datetime-local value is the wall-clock time in the group's zone.
+const wall = fmt({hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
+const toInput = s => { const d = s && local(s); if (!d) return ''; const m = /(\d{2})\/(\d{2})\/(\d{4}), (\d{2}):(\d{2})/.exec(wall(d)); return `${m[3]}-${m[1]}-${m[2]}T${m[4]}:${m[5]}`; };
+function fromInput(v) {
+  if (!v) return '';
+  const utc = Date.parse(v + ':00Z'), minutes = o => (o[0] === '-' ? -1 : 1) * (Number(o.slice(1, 3)) * 60 + Number(o.slice(4, 6)));
+  let off = zoneOffset(new Date(utc));
+  off = zoneOffset(new Date(utc - minutes(off) * 60000));
+  return `${v}:00${off}`;
+}
 
 // ---- Presentation helpers -----------------------------------------------------------
 
@@ -213,12 +231,11 @@ const digitsDate = (y, mo, d, h, mi) => new Date(Date.UTC(+y, mo - 1, +d, +h, +m
 function pageDates(text) {
   return String(text)
     .replace(/\b(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::\d{2})?([+-]\d{2}:\d{2})/g, (m, y, mo, d, h, mi, off) => {
-      const x = digitsDate(y, mo, d, h, mi);
-      return `${fDay(x)}, ${fTime(x)} ${off === zone.offset ? zone.label : 'UTC' + off}`;
+      return when(m);
     })
     .replace(/\b(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}) ([A-Z]{2,5}|UTC[+-]\d{2}:\d{2})/g, (m, y, mo, d, h, mi, z) => {
       const x = digitsDate(y, mo, d, h, mi);
-      return `${fDay(x)}, ${fTime(x)} ${z}`;
+      return `${fDay(x, 'UTC')}, ${fTime(x, 'UTC')} ${z}`;
     });
 }
 const PAGE_ERROR = {
@@ -322,7 +339,7 @@ function previewBox(heading, lines, preview, confirmLabel, confirm, {allowed: ok
 
 function dateBlock(s) {
   const d = local(s);
-  return el('span', {class: 'st-date', 'aria-hidden': 'true'}, el('small', {}, d ? fMonth(d).toUpperCase() : ''), el('strong', {}, d ? String(d.getUTCDate()) : '?'));
+  return el('span', {class: 'st-date', 'aria-hidden': 'true'}, el('small', {}, d ? fMonth(d).toUpperCase() : ''), el('strong', {}, d ? fDate(d) : '?'));
 }
 function placesChip(e) {
   if (e.state === 'cancelled') return chip('Cancelled', 'bad');
@@ -506,7 +523,7 @@ async function groupsPage(id) {
   const detail = [el('span', {class: 'kicker'}, 'Group'), el('h2', {'data-group-name': g.id}, g.name), el('p', {class: 'st-lead'}, g.description),
     el('div', {class: 'st-chips'}, chip(plural(g.member_count, 'member')), chip(member ? `You are ${/^[aeiou]/i.test(ROLE[mine.role]) ? 'an' : 'a'} ${ROLE[mine.role].toLowerCase()}` : membershipText(mine), member ? 'mine' : ''),
       ...[g.requires_approval && 'Organizers approve new members', g.hide_from_member_list && 'Member list hidden', g.hide_rsvps && 'Guest lists hidden'].filter(Boolean).map(t => chip(t)),
-      chip(`Times in ${g.time_zone} (UTC${g.utc_offset})`)),
+      chip(`Times in ${zoneLong(new Date())}`)),
     actions, slot,
     section('Hosts', el('div', {class: 'st-chips'}, ...r.hosts.map(h => chip(`${h.display_name}, ${ROLE[h.role]}`))))];
   if (member) {
@@ -634,7 +651,7 @@ async function changePage(mode, id) {
       const numeric = ['capacity', 'guest_limit'].includes(k), time = TIME_FIELDS.includes(k);
       const value = e ? (time ? toInput(e[k]) : e[k]) : '';
       form.append(field(FIELD[k], k === 'description' ? el('textarea', {'data-field': k, rows: 3}, value) : input(k, value, numeric ? {type: 'number', min: 0} : time ? {type: 'datetime-local'} : {}),
-        time ? `In the group's time zone, ${zone.label} (UTC${zone.offset}).` : null));
+        time ? `In the group's time zone, ${zoneLong(new Date())}.` : null));
     }
     if (mode === 'edit') {
       form.append(field('Who to notify', select('notify', [['', 'Nobody (only when the date, time and venue stay the same)'], ['guests', 'Guests: every open RSVP'], ['group', 'Everyone in the group']]),

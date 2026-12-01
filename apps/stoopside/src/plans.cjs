@@ -190,8 +190,8 @@ function postPlan(data, args, now, user) {
     if (kind === 'announcement') {
       R.requireRole(data, g.id, user, 'co_organizer');
       if (audience !== 'group') fail('invalid_arguments', 'Announcements go to the whole group.');
-      const today = localDate(now, g.utc_offset);
-      if (data.posts.some(p => p.group_id === g.id && p.kind === 'announcement' && localDate(ms(p.created_at), g.utc_offset) === today)) {
+      const today = localDate(now, g.time_zone);
+      if (data.posts.some(p => p.group_id === g.id && p.kind === 'announcement' && localDate(ms(p.created_at), g.time_zone) === today)) {
         fail('announcement_limit_reached', `${g.name} already has an announcement today (${today}).`);
       }
     }

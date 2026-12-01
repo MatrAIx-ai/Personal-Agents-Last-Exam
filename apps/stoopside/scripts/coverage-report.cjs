@@ -58,12 +58,6 @@ const dayIn = zone => {
   return iso => f.format(new Date(iso));
 };
 const day = dayIn(ZONE);
-const offsetZone = offset => {   // "-06:00" -> "Etc/GMT+6" (IANA signs are inverted)
-  const m = /^([+-])(\d\d):00$/.exec(offset);
-  if (!m) throw new Error('Unsupported offset ' + offset);
-  const h = Number(m[2]);
-  return h === 0 ? 'Etc/GMT' : `Etc/GMT${m[1] === '-' ? '+' : '-'}${h}`;
-};
 
 function datedRecords(seed, mail) {
   const out = [];
@@ -106,8 +100,8 @@ function build() {
     const dates = [...new Set(histIn.map(r => day(r.at)))].sort();
     const schedDates = [...new Set(schedIn.map(r => day(r.at)))].sort();
     for (const d of dates) global.add(d);
-    const ownZone = offsetZone(seed.groups[0].utc_offset);
-    if (seed.groups.some(g => g.utc_offset !== seed.groups[0].utc_offset)) throw new Error(f.key + ': groups use different offsets');
+    const ownZone = seed.groups[0].time_zone;
+    if (seed.groups.some(g => g.time_zone !== ownZone)) throw new Error(f.key + ': groups use different time zones');
     const ownDay = dayIn(ownZone);
     const ownDates = new Set(histIn.map(r => ownDay(r.at)).filter(d => d >= WINDOW.from && d <= WINDOW.to));
     const byCollection = {};
@@ -121,13 +115,13 @@ function build() {
       source_id: f.key, kind: 'synthetic',
       files: {seed: f.seed, seed_sha256: sha(f.seed), binding: f.binding, binding_sha256: sha(f.binding),
         mail_seed: f.mail_seed, mail_seed_sha256: sha(f.mail_seed), scenario: f.scenario, scenario_sha256: sha(f.scenario)},
-      group_offset: seed.groups[0].utc_offset, clock,
+      group_time_zone: ownZone, clock,
       dated_records_total: valid.length,
       history_records_in_window: histIn.length,
       history_records_out_of_window: history.length - histIn.length,
       distinct_dates: dates.length,
       earliest: dates[0] || null, latest: dates.at(-1) || null,
-      distinct_dates_in_group_offset: {zone: ownZone, count: ownDates.size},
+      distinct_dates_in_group_time_zone: {zone: ownZone, count: ownDates.size},
       by_collection: byCollection,
       months,
       empty_months: MONTHS.filter(m => months[m] === 0),
@@ -143,7 +137,7 @@ function build() {
     generated_by: 'apps/stoopside/scripts/coverage-report.cjs',
     reproduce: 'cd apps/stoopside && node scripts/coverage-report.cjs --check',
     time_zone: ZONE,
-    time_zone_note: 'Etc/GMT+5 is the IANA fixed-offset zone for UTC-05:00 with no daylight-saving change, the Maple St groups\' offset. Riverside (UTC-06:00) and Hillcrest (UTC-08:00) timestamps are converted to it before counting, so one global deduplicated count is possible. Each source\'s count in its own group offset is also given.',
+    time_zone_note: 'Etc/GMT+5 is the IANA fixed-offset zone for UTC-05:00 with no daylight-saving change, used here as one counting zone so a single global deduplicated count is possible. The groups themselves use America/New_York (Maple St), America/Chicago (Riverside) and America/Los_Angeles (Hillcrest), with daylight saving time; each source\'s count in its own time zone is also given.',
     window: WINDOW,
     provenance: 'All records in every source are synthetic (0 real, 0 mixed). No real group, person, post or message is used, nothing was crawled, and there is no real-data anchor. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.',
     authoritative_fields: FIELDS.map(([collection, field, meaning]) => ({collection, field, meaning})),
@@ -173,10 +167,10 @@ function markdown(r) {
   L.push('## Which source covers the window', '');
   L.push('Maple St is the full-window source: its history runs from January 2025 to its clock (2027-03-01), so every month of 2025 and 2026 has records. Riverside and Hillcrest are bounded by their clocks by design: each fixture is a snapshot taken at its clock (Riverside 2026-04-20, Hillcrest 2026-11-18), and a fixture has no history after its own clock (a load at an earlier clock is refused). Their months after the clock hold only upcoming events (scheduled, not history) or nothing. For an earlier start, scripts/generate-fixture.cjs --cutoff builds any fixture as it stood at that instant. Together the three sources cover every month of the window; the global row below is the deduplicated union.', '');
   L.push('## Totals', '');
-  L.push('| Source | Kind | Clock | Dated records | History in window | Distinct dates | Earliest | Latest | Distinct dates in own offset | Empty months |');
+  L.push('| Source | Kind | Clock | Dated records | History in window | Distinct dates | Earliest | Latest | Distinct dates in own time zone | Empty months |');
   L.push('| :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | ---: | :--- |');
   for (const s of r.sources) {
-    L.push(`| ${s.source_id} | ${s.kind} | ${s.clock} | ${s.dated_records_total} | ${s.history_records_in_window} | ${s.distinct_dates} | ${s.earliest} | ${s.latest} | ${s.distinct_dates_in_group_offset.count} (\`${s.distinct_dates_in_group_offset.zone}\`) | ${s.empty_months.length ? s.empty_months.join(', ') : 'none'} |`);
+    L.push(`| ${s.source_id} | ${s.kind} | ${s.clock} | ${s.dated_records_total} | ${s.history_records_in_window} | ${s.distinct_dates} | ${s.earliest} | ${s.latest} | ${s.distinct_dates_in_group_time_zone.count} (\`${s.distinct_dates_in_group_time_zone.zone}\`) | ${s.empty_months.length ? s.empty_months.join(', ') : 'none'} |`);
   }
   L.push(`| **global (deduplicated)** | synthetic | | | | **${r.global.distinct_dates}** | ${r.global.earliest} | ${r.global.latest} | | ${r.global.empty_months.length ? r.global.empty_months.join(', ') : 'none'} |`, '');
   L.push('## Distinct history dates by month', '');

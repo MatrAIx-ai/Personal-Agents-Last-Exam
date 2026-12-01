@@ -10,6 +10,10 @@
 //   ordered_dates    history from 2025-01-01 up to the clock; the clock and
 //                    every scenario event from 2026-01-01; revisions, threads
 //                    and scenario events in time order; event times consistent
+//   time_zones       every group has the fixture's IANA time zone, and every
+//                    timestamp in the seed, the Mail seed, the scenario and the
+//                    clock carries the UTC offset that zone has on that date
+//                    (daylight saving time included)
 //   coherent_history nobody acts in a group before joining it or after leaving;
 //                    events are posted after their group exists and by a member;
 //                    RSVPs fall in the RSVP window after the posting; sheet
@@ -35,6 +39,7 @@ const plugin = require('../plugin.cjs');
 const R = require('../src/rules.cjs');
 const V = require('../src/visibility.cjs');
 const {compile} = require('../tests/schema-validator.cjs');
+const {isZone, offsetAt} = require('../src/clock.cjs');
 
 const root = path.resolve(__dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
@@ -142,6 +147,27 @@ function checkFixture(fx) {
       prev = ms(e.at);
     }
     add('ordered_dates', p);
+  }
+
+  // time_zones: one IANA zone per fixture, and the offset written on every
+  // timestamp is the zone's offset at that instant.
+  {
+    const p = [], zone = data.groups[0].time_zone;
+    for (const g of data.groups) if (g.time_zone !== zone || !isZone(g.time_zone)) p.push(`group ${g.id} time zone ${g.time_zone}`);
+    if (isZone(zone)) {
+      const stamps = [];
+      const walk = (v, where) => {
+        if (typeof v === 'string') { if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) stamps.push([v, where]); }
+        else if (Array.isArray(v)) v.forEach(x => walk(x, where));
+        else if (v && typeof v === 'object') for (const x of Object.values(v)) walk(x, where);
+      };
+      walk(data, 'seed'); walk(mail, 'Mail seed'); walk(scenario, 'scenario'); walk(clock, 'clock');
+      for (const [stamp, where] of stamps) {
+        const want = offsetAt(ms(stamp), zone).text;
+        if (!stamp.endsWith(want)) p.push(`${where}: ${stamp} should carry ${want} in ${zone}`);
+      }
+    }
+    add('time_zones', p);
   }
 
   // coherent_history: nobody acts in a group before they joined it or after

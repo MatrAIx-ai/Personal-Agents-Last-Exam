@@ -33,8 +33,8 @@ const seed = {
     user_member_id: ID,
     next_seq: int(1, 1000000000),
     groups: arr(obj({
-      id: ID, name: str(1, 200), description: str(0, 2000), utc_offset: {type: 'string', pattern: '^[+-]\\d{2}:\\d{2}$'},
-      tz_label: str(1, 10), requires_approval: BOOL, hide_from_member_list: BOOL, hide_rsvps: BOOL,
+      id: ID, name: str(1, 200), description: str(0, 2000), time_zone: {type: 'string', pattern: '^[A-Za-z_]+(/[A-Za-z0-9_+-]+)+$', maxLength: 64},
+      requires_approval: BOOL, hide_from_member_list: BOOL, hide_rsvps: BOOL,
       created_at: TIME, digest_through: TIME,
     }), 100),
     members: arr(obj({

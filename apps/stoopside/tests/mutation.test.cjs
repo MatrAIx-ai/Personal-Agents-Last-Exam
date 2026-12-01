@@ -28,7 +28,7 @@ const ANCHORS = {
     checks: ['party_count'],
     steps: [
       {op: 'rsvp', serves: ['party_count'], args: {event_id: 'e-0121', answer: 'yes', guests: 0, children: 0}, count: ['party_count'],
-        deadline: {at: '2027-03-19T12:00:00-05:00', name: 'RSVP close', fails: ['party_count']}},
+        deadline: {at: '2027-03-19T12:00:00-04:00', name: 'RSVP close', fails: ['party_count']}},
     ],
   },
   waitlist_claim: {
@@ -43,9 +43,9 @@ const ANCHORS = {
     checks: ['venue_moved', 'guests_only_told', 'slot_done'],
     steps: [
       {op: 'change', serves: ['venue_moved', 'guests_only_told'], args: {change: 'edit', event_id: 'e-0140', fields: {venue: 'Linden Park pavilion'}, notify: 'guests'},
-        widen: ['guests_only_told'], deadline: {at: '2027-03-20T12:00:00-05:00', name: 'event end', fails: ['venue_moved']}},
+        widen: ['guests_only_told'], deadline: {at: '2027-03-20T12:00:00-04:00', name: 'event end', fails: ['venue_moved']}},
       {op: 'write', tool: 'signups.release', serves: ['slot_done'], args: {sheet_id: 's-0022', slot_id: 'carpool-1'},
-        deadline: {at: '2027-03-18T20:00:00-05:00', name: 'sheet lock', fails: ['slot_done']}},
+        deadline: {at: '2027-03-18T20:00:00-04:00', name: 'sheet lock', fails: ['slot_done']}},
       {op: 'write', tool: 'signups.swap_answer', serves: ['slot_done'], args: {swap_id: 'sw-0005', answer: 'accept'},
         deadline: {at: '2027-03-02T17:30:00-05:00', name: 'swap expiry', fails: ['slot_done']}},
     ],

@@ -27,14 +27,14 @@ function dueItems(data, now) {
     if (w.state === 'proposed' && ms(w.expires_at) <= now) due.push({t: ms(w.expires_at), kind: 'swap_expired', id: w.id, w});
   }
   for (const g of data.groups) {
-    const t = nextMonday8(ms(g.digest_through), g.utc_offset);
+    const t = nextMonday8(ms(g.digest_through), g.time_zone);
     if (t <= now) due.push({t, kind: 'digest', id: g.id, g});
   }
   return due.sort((a, b) => a.t - b.t || ORDER[a.kind] - ORDER[b.kind] || a.id.localeCompare(b.id));
 }
 
 function digest(data, g, t) {
-  const at = iso(t, g.utc_offset), from = t - R.DIGEST_DAYS * DAY;
+  const at = iso(t, g.time_zone), from = t - R.DIGEST_DAYS * DAY;
   g.digest_through = at;
   const posts = data.posts.filter(p => p.group_id === g.id && p.parent_id === null && p.audience === 'group' &&
     p.state !== 'deleted' && ms(p.created_at) >= from && ms(p.created_at) < t)
@@ -63,10 +63,10 @@ function settle(ctx, data) {
     }
     if (item.kind === 'swap_expired') {
       item.w.state = 'expired';
-      item.w.decided_at = iso(item.t, groupOf(data, R.event(data, R.sheet(data, item.w.sheet_id).event_id)).utc_offset);
+      item.w.decided_at = iso(item.t, groupOf(data, R.event(data, R.sheet(data, item.w.sheet_id).event_id)).time_zone);
       continue;
     }
-    const at = iso(item.t, groupOf(data, item.e).utc_offset);
+    const at = iso(item.t, groupOf(data, item.e).time_zone);
     setRsvp(data, item.r, at, {answer: item.kind === 'offer_expired' ? 'expired' : 'no'}, item.kind);
     allocate(data, item.e, at);
   }

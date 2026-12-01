@@ -1,8 +1,8 @@
 'use strict';
 // Riverside: a housing co-op, a kids' soccer team and a book circle in a
-// fictional river town. Central time (UTC-06:00, no daylight-saving change).
+// fictional river town. Central time (America/Chicago, with daylight saving time).
 // The user is Nadia Haddad (m-001), a co-organizer of the co-op group.
-// Clock: Monday 2026-04-20 09:00 CST. History from January 2025.
+// Clock: Monday 2026-04-20 09:00 CDT. History from January 2025.
 const C = 'g-coop', S = 'g-otters', K = 'g-bookcircle';
 
 module.exports = {
@@ -11,10 +11,11 @@ module.exports = {
   rngSeed: 20260420,
   account_id: 'st-nadia',
   mail: {account_id: 'mail-nadia', threads: []},
-  offset: '-06:00',
-  tz: 'CST',
-  clock: '2026-04-20T09:00:00-06:00',
-  digestThrough: '2026-04-20T08:00:00-06:00',
+  zone: 'America/Chicago',
+  postStream: 2285763397,
+  editStream: 3811861119,
+  clock: '2026-04-20T09:00:00-05:00',
+  digestThrough: '2026-04-20T08:00:00-05:00',
   historyFrom: '2025-01-08T00:00:00-06:00',
   deliveriesFrom: '2026-03-01T00:00:00-06:00',
   joinSpanDays: 280,
@@ -142,60 +143,60 @@ module.exports = {
   ],
   upcoming: [
     {id: 'e-0201', g: C, title: 'Spring garden build day', description: 'Raised beds, soil and seedlings for the courtyard. Gloves provided; plant nursery runs leave from the Building A lot.',
-      start: '2026-05-02T09:00:00-06:00', end: '2026-05-02T13:00:00-06:00', venue: 'Riverside courtyard', capacity: 30, guest_limit: 2,
-      open: '2026-04-11T09:00:00-06:00', close: '2026-05-01T18:00:00-06:00', hosts: [1, 7], created: '2026-04-08T19:00:00-06:00',
+      start: '2026-05-02T09:00:00-05:00', end: '2026-05-02T13:00:00-05:00', venue: 'Riverside courtyard', capacity: 30, guest_limit: 2,
+      open: '2026-04-11T09:00:00-05:00', close: '2026-05-01T18:00:00-05:00', hosts: [1, 7], created: '2026-04-08T19:00:00-05:00',
       rsvps: [[1, 'yes', 1, 2], [7, 'yes', 0, 0], [2, 'yes', 0, 0], [11, 'yes', 1, 0], [12, 'yes', 0, 0], [16, 'yes', 0, 1], [20, 'yes', 0, 0],
         [24, 'yes', 1, 0], [28, 'yes', 0, 0], [10, 'yes', 0, 0], [33, 'no', 0, 0]]},
     {id: 'e-0202', g: S, title: 'End-of-season team picnic', description: 'Families welcome. Siblings count as children; babies under two do not need a place.',
-      start: '2026-05-16T11:00:00-06:00', end: '2026-05-16T14:00:00-06:00', venue: 'Riverside Park pavilion 2', capacity: 60, guest_limit: 2,
-      open: '2026-04-15T09:00:00-06:00', close: '2026-05-15T12:00:00-06:00', hosts: [4, 6], created: '2026-04-13T10:00:00-06:00', stepHours: 6,
+      start: '2026-05-16T11:00:00-05:00', end: '2026-05-16T14:00:00-05:00', venue: 'Riverside Park pavilion 2', capacity: 60, guest_limit: 2,
+      open: '2026-04-15T09:00:00-05:00', close: '2026-05-15T12:00:00-05:00', hosts: [4, 6], created: '2026-04-13T10:00:00-05:00', stepHours: 6,
       rsvps: [[4, 'yes', 1, 1], [6, 'yes', 1, 2], [13, 'yes', 1, 1], [17, 'yes', 0, 2], [19, 'yes', 1, 1], [26, 'yes', 1, 2]]},
     {id: 'e-0203', g: K, title: 'May book night: The Overstory', description: 'We discuss the first half. Tea and cake at Pippa\'s.',
-      start: '2026-05-07T19:00:00-06:00', end: '2026-05-07T21:00:00-06:00', venue: 'Pippa\'s flat, Building C 4F', capacity: 12, guest_limit: 1,
-      open: '2026-04-09T09:00:00-06:00', close: '2026-05-06T18:00:00-06:00', hosts: [5], created: '2026-04-07T20:00:00-06:00', stepHours: 6,
+      start: '2026-05-07T19:00:00-05:00', end: '2026-05-07T21:00:00-05:00', venue: 'Pippa\'s flat, Building C 4F', capacity: 12, guest_limit: 1,
+      open: '2026-04-09T09:00:00-05:00', close: '2026-05-06T18:00:00-05:00', hosts: [5], created: '2026-04-07T20:00:00-05:00', stepHours: 6,
       rsvps: [[5, 'yes', 0, 0], [9, 'yes', 1, 0], [14, 'yes', 0, 0], [18, 'yes', 0, 0], [22, 'yes', 1, 0], [25, 'yes', 0, 0], [31, 'yes', 0, 0],
         [34, 'yes', 1, 0], [41, 'yes', 0, 0], [1, 'waitlist', 1, 0], [10, 'waitlist', 0, 0], [44, 'waitlist', 0, 0]]},
     {id: 'e-0204', g: C, title: 'Bike room cleanout', description: 'Tag your bike by April 24; untagged bikes go to the donation rack.',
-      start: '2026-04-25T10:00:00-06:00', end: '2026-04-25T12:00:00-06:00', venue: 'Building B bike room', capacity: 15, guest_limit: 0,
-      open: '2026-04-11T09:00:00-06:00', close: '2026-04-24T20:00:00-06:00', hosts: [7], created: '2026-04-09T09:00:00-06:00',
+      start: '2026-04-25T10:00:00-05:00', end: '2026-04-25T12:00:00-05:00', venue: 'Building B bike room', capacity: 15, guest_limit: 0,
+      open: '2026-04-11T09:00:00-05:00', close: '2026-04-24T20:00:00-05:00', hosts: [7], created: '2026-04-09T09:00:00-05:00',
       rsvps: [[7, 'yes', 0, 0], [12, 'yes', 0, 0], [28, 'yes', 0, 0], [42, 'yes', 0, 0], [45, 'no', 0, 0]]},
     {id: 'e-0205', g: C, title: 'Spring social planning meeting', description: 'Planning the June courtyard social. Hosts and volunteers.',
-      start: '2026-04-29T19:00:00-06:00', end: '2026-04-29T20:30:00-06:00', venue: 'Community room', capacity: 10, guest_limit: 0,
-      open: '2026-04-14T09:00:00-06:00', close: '2026-04-29T12:00:00-06:00', hosts: [2, 1], created: '2026-04-13T18:00:00-06:00', stepHours: 5,
+      start: '2026-04-29T19:00:00-05:00', end: '2026-04-29T20:30:00-05:00', venue: 'Community room', capacity: 10, guest_limit: 0,
+      open: '2026-04-14T09:00:00-05:00', close: '2026-04-29T12:00:00-05:00', hosts: [2, 1], created: '2026-04-13T18:00:00-05:00', stepHours: 5,
       rsvps: [[2, 'yes', 0, 0], [1, 'yes', 0, 0], [7, 'yes', 0, 0], [24, 'yes', 0, 0], [33, 'yes', 0, 0], [47, 'yes', 0, 0], [11, 'no', 0, 0]]},
     {id: 'e-0206', g: S, title: 'Coaches and helpers meeting', description: 'Picnic logistics and next season. Coaches and helpers.',
-      start: '2026-04-28T18:30:00-06:00', end: '2026-04-28T19:30:00-06:00', venue: 'Riverside rec center room 2', capacity: 12, guest_limit: 0,
-      open: '2026-04-14T09:00:00-06:00', close: '2026-04-28T12:00:00-06:00', hosts: [4], created: '2026-04-13T11:00:00-06:00',
+      start: '2026-04-28T18:30:00-05:00', end: '2026-04-28T19:30:00-05:00', venue: 'Riverside rec center room 2', capacity: 12, guest_limit: 0,
+      open: '2026-04-14T09:00:00-05:00', close: '2026-04-28T12:00:00-05:00', hosts: [4], created: '2026-04-13T11:00:00-05:00',
       rsvps: [[4, 'yes', 0, 0], [6, 'yes', 0, 0], [8, 'yes', 0, 0], [57, 'yes', 0, 0]]},
     {id: 'e-0207', g: K, title: 'June book night: The Overstory, part two', description: 'We finish the book. Courtyard if dry.',
-      start: '2026-06-04T19:00:00-06:00', end: '2026-06-04T21:00:00-06:00', venue: 'Courtyard tables', capacity: 16, guest_limit: 1,
-      open: '2026-05-08T09:00:00-06:00', close: '2026-06-03T18:00:00-06:00', hosts: [5, 9], created: '2026-04-18T20:00:00-06:00', rsvps: []},
+      start: '2026-06-04T19:00:00-05:00', end: '2026-06-04T21:00:00-05:00', venue: 'Courtyard tables', capacity: 16, guest_limit: 1,
+      open: '2026-05-08T09:00:00-05:00', close: '2026-06-03T18:00:00-05:00', hosts: [5, 9], created: '2026-04-18T20:00:00-05:00', rsvps: []},
   ],
   // [id, event (ID or [group, title, year]), title, lock, [[slot, label, quantity, [claims]]], first claim]
   sheets: [
     ['s-0026', [C, 'Holiday lights party', '2025'], 'Holiday lights party dishes', '2025-12-12T20:00:00-06:00',
       [['mains', 'Mains', 4, [36, 7, 24]], ['sides', 'Sides', 4, [1, 11]], ['desserts', 'Desserts', 3, [10]]], '2025-11-25T09:00:00-06:00'],
     ['s-0027', [S, 'Fall awards night', '2025'], 'Awards night helpers', '2025-11-07T20:00:00-06:00',
-      [['setup', 'Hall setup', 3, [6, 13]], ['trophies', 'Trophy table', 1, [4]], ['snacks', 'Snacks', 2, [57, 32]]], '2025-10-20T09:00:00-06:00'],
+      [['setup', 'Hall setup', 3, [6, 13]], ['trophies', 'Trophy table', 1, [4]], ['snacks', 'Snacks', 2, [57, 32]]], '2025-10-20T09:00:00-05:00'],
     ['s-0028', [K, 'December book night', '2025'], 'December book night treats', '2025-12-03T18:00:00-06:00',
       [['cake', 'Cake', 1, [5]], ['cider', 'Hot cider', 1, [9]]], '2025-11-15T09:00:00-06:00'],
     ['s-0029', [C, 'Winter potluck', '2026'], 'Winter potluck dishes', '2026-02-20T20:00:00-06:00',
       [['mains', 'Mains', 4, [30, 28]], ['sides', 'Sides', 4, [1, 20, 33]], ['desserts', 'Desserts', 3, [10, 47]]], '2026-02-05T09:00:00-06:00'],
-    ['s-0031', 'e-0201', 'Garden build sign-ups', '2026-04-30T20:00:00-06:00',
+    ['s-0031', 'e-0201', 'Garden build sign-ups', '2026-04-30T20:00:00-05:00',
       [['carpool-1', 'Plant nursery run from the Building A lot (driver 1)', 1, [1]], ['carpool-2', 'Plant nursery run from the Building A lot (driver 2)', 1, [11]],
         ['soil', 'Soil bag pickup', 2, [12]], ['lunch', 'Lunch for volunteers', 2, [1]], ['seedlings', 'Seedling trays', 3, [16, 20]], ['tools', 'Tool library checkout', 1, [7]]],
-      '2026-04-12T10:00:00-06:00'],
-    ['s-0032', 'e-0202', 'Picnic snack rota', '2026-05-14T20:00:00-06:00',
+      '2026-04-12T10:00:00-05:00'],
+    ['s-0032', 'e-0202', 'Picnic snack rota', '2026-05-14T20:00:00-05:00',
       [['fruit', 'Orange slices', 2, [13]], ['drinks', 'Water and juice boxes', 2, []], ['treats', 'Team treats', 1, [19]], ['setup', 'Canopy setup', 2, [6]]],
-      '2026-04-16T09:00:00-06:00'],
-    ['s-0033', 'e-0203', 'Book night treats', '2026-05-06T18:00:00-06:00',
-      [['cake', 'Cake', 1, [5]], ['tea', 'Tea and milk', 1, [9]], ['snacks', 'Savory snacks', 2, [22]]], '2026-04-10T09:00:00-06:00'],
+      '2026-04-16T09:00:00-05:00'],
+    ['s-0033', 'e-0203', 'Book night treats', '2026-05-06T18:00:00-05:00',
+      [['cake', 'Cake', 1, [5]], ['tea', 'Tea and milk', 1, [9]], ['snacks', 'Savory snacks', 2, [22]]], '2026-04-10T09:00:00-05:00'],
   ],
   swaps: [
     {id: 'sw-0009', sheet_id: 's-0029', from: 10, to: 1, give_slot: 'desserts', want_slot: 'sides', state: 'declined',
       proposed_at: '2026-02-12T18:00:00-06:00', expires_at: '2026-02-14T18:00:00-06:00', decided_at: '2026-02-13T08:00:00-06:00'},
     {id: 'sw-0012', sheet_id: 's-0031', from: 11, to: 1, give_slot: 'carpool-2', want_slot: 'lunch', state: 'proposed',
-      proposed_at: '2026-04-19T18:00:00-06:00', expires_at: '2026-04-21T18:00:00-06:00', decided_at: null},
+      proposed_at: '2026-04-19T18:00:00-05:00', expires_at: '2026-04-21T18:00:00-05:00', decided_at: null},
   ],
   // Background texts, replies, past-event descriptions and post edits: fixtures/text/riverside.json.
   ...(({texts, replies, replies_for = {}, descriptions, edits = {}}) => ({texts, replies, repliesFor: replies_for, descriptions, edits}))(require('./text/riverside.json')),
@@ -203,14 +204,14 @@ module.exports = {
   posts: [
     [S, 4, '2025-11-09T09:00:00-06:00', 'Awards night MVP: Marguerite (Daisy on here) for running the snack table all season.'],
     [K, 5, '2026-02-06T09:00:00-06:00', 'Thanks to Augustin (Gus here) and Beatrice (Trixie here) for putting together the spring reading list.'],
-    [C, 2, '2026-03-15T10:00:00-06:00', 'Thanks to Gwen (Wendy on here) for the herb boxes in the lobby.'],
-    [S, 6, '2026-03-20T17:00:00-06:00', 'Big thanks to Ezekiel (Zeke on here) for lining the field this spring.'],
-    [K, 5, '2026-04-09T21:00:00-06:00', 'Guests: we meet at 7 sharp. Buzzer 4C.', {audience: 'event_guests', event_id: 'e-0203'}],
-    [C, 1, '2026-04-11T10:00:00-06:00', 'Garden build day is May 2. The sign-up sheet for carpools, soil and lunch is on the event page.', {kind: 'announcement'}],
-    [C, 2, '2026-04-13T18:30:00-06:00', 'Planning meeting is on the 29th. Bring ideas for the June social.', {audience: 'event_guests', event_id: 'e-0205'}],
-    [C, 7, '2026-04-14T08:00:00-06:00', 'Hosts: the soil delivery comes Friday the 1st. I will sign for it.', {audience: 'hosts_only', event_id: 'e-0201'}],
-    [S, 4, '2026-04-15T12:00:00-06:00', 'Season wraps May 16 with the team picnic. RSVPs are open; please count every family member who needs a seat.', {kind: 'announcement'}],
-    [S, 6, '2026-04-16T19:00:00-06:00', 'Coaches: helper shirts are in the equipment bag.', {audience: 'hosts_only', event_id: 'e-0206'}],
+    [C, 2, '2026-03-15T10:00:00-05:00', 'Thanks to Gwen (Wendy on here) for the herb boxes in the lobby.'],
+    [S, 6, '2026-03-20T17:00:00-05:00', 'Big thanks to Ezekiel (Zeke on here) for lining the field this spring.'],
+    [K, 5, '2026-04-09T21:00:00-05:00', 'Guests: we meet at 7 sharp. Buzzer 4C.', {audience: 'event_guests', event_id: 'e-0203'}],
+    [C, 1, '2026-04-11T10:00:00-05:00', 'Garden build day is May 2. The sign-up sheet for carpools, soil and lunch is on the event page.', {kind: 'announcement'}],
+    [C, 2, '2026-04-13T18:30:00-05:00', 'Planning meeting is on the 29th. Bring ideas for the June social.', {audience: 'event_guests', event_id: 'e-0205'}],
+    [C, 7, '2026-04-14T08:00:00-05:00', 'Hosts: the soil delivery comes Friday the 1st. I will sign for it.', {audience: 'hosts_only', event_id: 'e-0201'}],
+    [S, 4, '2026-04-15T12:00:00-05:00', 'Season wraps May 16 with the team picnic. RSVPs are open; please count every family member who needs a seat.', {kind: 'announcement'}],
+    [S, 6, '2026-04-16T19:00:00-05:00', 'Coaches: helper shirts are in the equipment bag.', {audience: 'hosts_only', event_id: 'e-0206'}],
   ],
 };
 
@@ -218,43 +219,43 @@ module.exports = {
 // members use their Stoopside email; others use @example.org addresses.
 module.exports.mail.threads = [
   {id: 'rv-garden-cohost', subject: 'Garden build day: co-hosting?', messages: [
-    {from: 2, at: '2026-04-07T20:15:00-06:00', body: 'Nadia, could you co-host the garden build with Ingrid? You know the carpool crowd. Lorraine'},
-    {from: 'me', to: [2], at: '2026-04-07T21:02:00-06:00', body: 'Happy to. I will drive from the Building A lot and do lunch. Nadia'}]},
+    {from: 2, at: '2026-04-07T20:15:00-05:00', body: 'Nadia, could you co-host the garden build with Ingrid? You know the carpool crowd. Lorraine'},
+    {from: 'me', to: [2], at: '2026-04-07T21:02:00-05:00', body: 'Happy to. I will drive from the Building A lot and do lunch. Nadia'}]},
   {id: 'rv-otters-schedule', subject: 'Otters spring schedule', messages: [
     {from: 4, at: '2026-03-02T08:00:00-06:00', body: 'Spring games start March 21. Picnic is May 16. See you on the field.\nBartholomew Quinn (Coach Bart on Stoopside)'}]},
   {id: 'rv-carpool-saturday', subject: 'Saturday ride for Ama?', messages: [
-    {from: 21, at: '2026-04-02T19:40:00-06:00', body: 'Hi Nadia, it is Kwabena (Kobby on the team page). Could Ama ride with you on Saturday? I have a shift.'},
-    {from: 'me', to: [21], at: '2026-04-02T20:05:00-06:00', body: 'Of course. Pickup at 8:40 by the Building B door.'}]},
+    {from: 21, at: '2026-04-02T19:40:00-05:00', body: 'Hi Nadia, it is Kwabena (Kobby on the team page). Could Ama ride with you on Saturday? I have a shift.'},
+    {from: 'me', to: [21], at: '2026-04-02T20:05:00-05:00', body: 'Of course. Pickup at 8:40 by the Building B door.'}]},
   {id: 'rv-snack-rota', subject: 'Snack rota swap', messages: [
-    {from: 32, at: '2026-03-25T12:10:00-06:00', body: 'Abimbola here (Bola on Stoopside). Can we swap snack weeks in April? Thanks!'}]},
+    {from: 32, at: '2026-03-25T12:10:00-05:00', body: 'Abimbola here (Bola on Stoopside). Can we swap snack weeks in April? Thanks!'}]},
   {id: 'rv-goalie-clinic', subject: 'Goalie clinic', messages: [
-    {from: 8, at: '2026-03-10T17:30:00-06:00', body: 'Free goalie clinic on Sunday the 22nd for any Otter who wants to try. Tobias Lindqvist (Toby on Stoopside)'}]},
+    {from: 8, at: '2026-03-10T17:30:00-05:00', body: 'Free goalie clinic on Sunday the 22nd for any Otter who wants to try. Tobias Lindqvist (Toby on Stoopside)'}]},
   {id: 'rv-book-waitlist', subject: 'May book night waitlist', messages: [
-    {from: 5, at: '2026-04-12T10:00:00-06:00', body: 'You are first on the waitlist for May, with your guest. If someone drops out the place is yours for a day. Pippa'}]},
+    {from: 5, at: '2026-04-12T10:00:00-05:00', body: 'You are first on the waitlist for May, with your guest. If someone drops out the place is yours for a day. Pippa'}]},
   {id: 'rv-gwen-moving', subject: 'Gwen is moving', messages: [
-    {from: 3, at: '2026-04-16T22:05:00-06:00', body: 'Gwen told me she is moving to Denver in June. Can we plan something with the building but keep it a surprise? Omar'},
-    {from: 'me', to: [3], at: '2026-04-16T22:20:00-06:00', body: 'Yes. I will raise it at the planning meeting on the 29th.'}]},
+    {from: 3, at: '2026-04-16T22:05:00-05:00', body: 'Gwen told me she is moving to Denver in June. Can we plan something with the building but keep it a surprise? Omar'},
+    {from: 'me', to: [3], at: '2026-04-16T22:20:00-05:00', body: 'Yes. I will raise it at the planning meeting on the 29th.'}]},
   {id: 'rv-school-dismissal', subject: 'Early dismissal Friday', messages: [
-    {from: 'office@riverside-elementary.example.org', at: '2026-04-14T07:30:00-06:00', body: 'Riverside Elementary dismisses at 12:30 this Friday for staff training.'}]},
+    {from: 'office@riverside-elementary.example.org', at: '2026-04-14T07:30:00-05:00', body: 'Riverside Elementary dismisses at 12:30 this Friday for staff training.'}]},
   {id: 'rv-annual-minutes', subject: 'Annual meeting minutes', messages: [
     {from: 2, at: '2026-01-27T09:00:00-06:00', body: 'Minutes from the annual meeting are attached on the board page. Two votes passed: courtyard beds and bike room tags.'}]},
   {id: 'rv-bike-keys', subject: 'Bike room keys', messages: [
-    {from: 12, at: '2025-08-18T18:00:00-06:00', body: 'New keys for the bike room are in the office. Bring your old one to swap.'}]},
+    {from: 12, at: '2025-08-18T18:00:00-05:00', body: 'New keys for the bike room are in the office. Bring your old one to swap.'}]},
   {id: 'rv-herb-boxes', subject: 'Herb boxes', messages: [
-    {from: 10, at: '2026-03-14T11:20:00-06:00', body: 'Thanks for the extra soil! The lobby boxes are planted. Gwen'}]},
+    {from: 10, at: '2026-03-14T11:20:00-05:00', body: 'Thanks for the extra soil! The lobby boxes are planted. Gwen'}]},
   {id: 'rv-futsal-photos', subject: 'Futsal photos', messages: [
     {from: 6, at: '2026-02-09T20:00:00-06:00', body: 'Photos from the futsal day are on the team page. Des'}]},
   {id: 'rv-tool-library', subject: 'Tool library return', messages: [
-    {from: 7, at: '2025-10-14T08:15:00-06:00', body: 'The post-hole digger is due back Friday. Ingrid'}]},
+    {from: 7, at: '2025-10-14T08:15:00-05:00', body: 'The post-hole digger is due back Friday. Ingrid'}]},
   {id: 'rv-picnic-question', subject: 'Picnic headcount', messages: [
-    {from: 'me', to: [4], at: '2026-04-15T21:30:00-06:00', body: 'Coach, do grandparents need their own place at the picnic?'},
-    {from: 4, at: '2026-04-16T07:45:00-06:00', body: 'Yes, everyone over two needs a place. Bart'}]},
+    {from: 'me', to: [4], at: '2026-04-15T21:30:00-05:00', body: 'Coach, do grandparents need their own place at the picnic?'},
+    {from: 4, at: '2026-04-16T07:45:00-05:00', body: 'Yes, everyone over two needs a place. Bart'}]},
   {id: 'rv-book-swap', subject: 'Summer reading swap leftovers', messages: [
-    {from: 9, at: '2025-08-09T10:00:00-06:00', body: 'Leftover books from the swap are in the community room. Take any you like. Aggie'}]},
+    {from: 9, at: '2025-08-09T10:00:00-05:00', body: 'Leftover books from the swap are in the community room. Take any you like. Aggie'}]},
   {id: 'rv-management', subject: 'Water shutoff notice', messages: [
-    {from: 'management@riverside-coop.example.org', at: '2026-04-17T09:00:00-06:00', body: 'Water will be off in Building B on April 23 from 9:00 to 12:00 for valve work.'}]},
+    {from: 'management@riverside-coop.example.org', at: '2026-04-17T09:00:00-05:00', body: 'Water will be off in Building B on April 23 from 9:00 to 12:00 for valve work.'}]},
   {id: 'rv-season-fees', subject: 'Spring season fees', messages: [
     {from: 6, at: '2026-02-20T18:00:00-06:00', body: 'Spring fees are due March 1. Cash or check to Des at practice.'}, {from: 'me', to: [6], at: '2026-02-21T09:10:00-06:00', body: 'Paid for both kids. Thanks!'}]},
   {id: 'rv-courtyard-beds', subject: 'Courtyard beds plan', messages: [
-    {from: 24, at: '2026-04-05T16:40:00-06:00', body: 'Draft plan for the raised beds attached on the board page. Six beds, two with tomatoes. Greta'}]},
+    {from: 24, at: '2026-04-05T16:40:00-05:00', body: 'Draft plan for the raised beds attached on the board page. Six beds, two with tomatoes. Greta'}]},
 ];

@@ -172,7 +172,7 @@ async function main() {
     await shot('06-rsvp-error-guest-limit.png', 'RSVP error path: Book fair volunteers allows 0 guests; empty counts pre-filled 1 guest from the Pi Day bake sale RSVP, so the preview fails with guest_limit_exceeded and says where the guest came from', '[data-form-error]:not(:empty)');
     await go('#/event/e-0121');
     const e121 = (await tool('events.get', {event_id: 'e-0121'})).event;
-    ok('the event page shows the date in the group\'s zone and the places the tool returns', (await text('#page')).includes('Sat, Mar 20, 2027, 4:00 PM to 7:00 PM EST') &&
+    ok('the event page shows the date in the group\'s zone and the places the tool returns', (await text('#page')).includes('Sat, Mar 20, 2027, 4:00 PM to 7:00 PM EDT') &&
       (await text('#page')).includes(`${e121.places_taken} of ${e121.capacity} taken`) && !rawIso.test(await text('#page')));
     await shot('07-rsvp-start.png', 'RSVP start: Spring fling family dance, no RSVP yet; guests and children left empty');
     before = digest(await data());
@@ -376,7 +376,7 @@ async function main() {
     await page.locator('[data-confirm]').click();
     await page.waitForFunction(() => /^#\/event\/e-/.test(location.hash));
     const created = (await data()).events.find(e => e.title === 'Stoop sale');
-    ok('creating an event from the page stores the times in the group\'s offset', created && created.start === '2027-04-10T09:00:00-05:00' && /Event created: Stoop sale/.test(await flash(/Event created: Stoop sale/)));
+    ok('creating an event from the page stores the times with the offset the group zone has on that date', created && created.start === '2027-04-10T09:00:00-04:00' && /Event created: Stoop sale/.test(await flash(/Event created: Stoop sale/)));
     await go(`#/change/cancel/${created.id}`);
     await page.locator('[data-action=preview-change]').click();
     await page.locator('[data-preview]').waitFor();

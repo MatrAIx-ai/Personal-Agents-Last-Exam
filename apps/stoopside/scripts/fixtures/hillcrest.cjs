@@ -1,7 +1,7 @@
 'use strict';
 // Hillcrest: a community choir the user directs, a dog park group, a cycling
 // club the user has asked to join and the library friends group. Pacific time
-// (UTC-08:00, no daylight-saving change). The user is Jonah Feld (m-001),
+// (America/Los_Angeles, with daylight saving time). The user is Jonah Feld (m-001),
 // the choir's only organizer. Clock: Wednesday 2026-11-18 09:00 PST, the same
 // instant as the shared registry's initial_time. History from January 2025.
 const H = 'g-choir', D = 'g-dogpark', Y = 'g-cycling', L = 'g-library';
@@ -12,12 +12,13 @@ module.exports = {
   rngSeed: 20261118,
   account_id: 'st-jonah',
   mail: {account_id: 'mail-jonah', threads: []},
-  offset: '-08:00',
-  tz: 'PST',
+  zone: 'America/Los_Angeles',
+  postStream: 1593318025,
+  editStream: 418732873,
   clock: '2026-11-18T09:00:00-08:00',
   digestThrough: '2026-11-16T08:00:00-08:00',
   historyFrom: '2025-01-09T00:00:00-08:00',
-  deliveriesFrom: '2026-10-01T00:00:00-08:00',
+  deliveriesFrom: '2026-10-01T00:00:00-07:00',
   joinSpanDays: 300,
   childGroups: [L],
   firstEventNo: 251,
@@ -159,12 +160,12 @@ module.exports = {
   upcoming: [
     {id: 'e-0301', g: H, title: 'Winter concert', description: 'Our winter program, with the children\'s choir joining for two songs. Free; donations welcome.',
       start: '2026-12-12T19:00:00-08:00', end: '2026-12-12T21:00:00-08:00', venue: 'Hillcrest Community Church hall', capacity: 150, guest_limit: 4,
-      open: '2026-11-01T09:00:00-08:00', close: '2026-12-11T18:00:00-08:00', hosts: [1, 3], created: '2026-10-28T20:00:00-08:00', stepHours: 9,
+      open: '2026-11-01T09:00:00-08:00', close: '2026-12-11T18:00:00-08:00', hosts: [1, 3], created: '2026-10-28T20:00:00-07:00', stepHours: 9,
       rsvps: [[1, 'yes', 1, 0], [3, 'yes', 1, 0], [9, 'yes', 2, 0], [11, 'yes', 1, 0], [14, 'yes', 2, 0], [15, 'yes', 0, 0], [20, 'yes', 3, 0],
         [24, 'yes', 1, 1], [30, 'yes', 2, 0], [37, 'yes', 1, 0]]},
     {id: 'e-0302', g: H, title: 'Concert dress rehearsal', description: 'Full run with risers and lights. Black clothes.',
       start: '2026-12-10T19:00:00-08:00', end: '2026-12-10T21:30:00-08:00', venue: 'Hillcrest Community Church hall', capacity: 45, guest_limit: 0,
-      open: '2026-11-01T09:00:00-08:00', close: '2026-12-10T12:00:00-08:00', hosts: [1], created: '2026-10-28T20:30:00-08:00', stepHours: 8,
+      open: '2026-11-01T09:00:00-08:00', close: '2026-12-10T12:00:00-08:00', hosts: [1], created: '2026-10-28T20:30:00-07:00', stepHours: 8,
       rsvps: [[1, 'yes', 0, 0], [3, 'yes', 0, 0], [9, 'yes', 0, 0], [11, 'yes', 0, 0], [14, 'yes', 0, 0], [15, 'yes', 0, 0], [20, 'yes', 0, 0], [24, 'yes', 0, 0]]},
     {id: 'e-0303', g: D, title: 'Saturday park cleanup', description: 'Rake, restock bags and spread mulch by the benches. Coffee provided.',
       start: '2026-11-21T09:00:00-08:00', end: '2026-11-21T11:00:00-08:00', venue: 'Hillcrest dog park, north gate', capacity: 25, guest_limit: 1,
@@ -193,14 +194,14 @@ module.exports = {
       rsvps: [[1, 'yes', 0, 0], [9, 'yes', 0, 0], [2, 'yes', 0, 0], [14, 'yes', 0, 0], [11, 'no', 0, 0]]},
   ],
   sheets: [
-    ['s-0034', [D, 'Pup splash day', '2026'], 'Splash day supplies', '2026-07-10T18:00:00-08:00',
-      [['pools', 'Kiddie pools', 3, [4, 10]], ['towels', 'Towels', 4, [1, 25]], ['treats', 'Frozen treats', 2, [17, 57]]], '2026-06-25T09:00:00-08:00'],
+    ['s-0034', [D, 'Pup splash day', '2026'], 'Splash day supplies', '2026-07-10T18:00:00-07:00',
+      [['pools', 'Kiddie pools', 3, [4, 10]], ['towels', 'Towels', 4, [1, 25]], ['treats', 'Frozen treats', 2, [17, 57]]], '2026-06-25T09:00:00-07:00'],
     ['s-0035', [H, 'Winter concert', '2025'], 'Winter concert volunteers', '2025-12-12T12:00:00-08:00',
       [['ushers', 'Ushers', 4, [14, 30, 54]], ['bake', 'Bake sale table', 3, [11, 50]], ['setup', 'Riser setup', 4, [1, 20]]], '2025-11-20T09:00:00-08:00'],
-    ['s-0036', [L, 'Book sale', '2026-10'], 'Book sale shifts', '2026-10-02T12:00:00-08:00',
-      [['early', 'Setup 8:00-10:00', 3, [8, 6]], ['mid', 'Cashier 10:00-13:00', 2, [28, 19]], ['late', 'Pack-up 13:00-15:00', 3, [80]]], '2026-09-15T09:00:00-08:00'],
-    ['s-0037', [Y, 'Lakeshore 40', '2026'], 'Rest stop volunteers', '2026-06-12T18:00:00-08:00',
-      [['water', 'Water table', 2, [71, 38]], ['repair', 'Repair stand', 1, [38]]], '2026-05-30T09:00:00-08:00'],
+    ['s-0036', [L, 'Book sale', '2026-10'], 'Book sale shifts', '2026-10-02T12:00:00-07:00',
+      [['early', 'Setup 8:00-10:00', 3, [8, 6]], ['mid', 'Cashier 10:00-13:00', 2, [28, 19]], ['late', 'Pack-up 13:00-15:00', 3, [80]]], '2026-09-15T09:00:00-07:00'],
+    ['s-0037', [Y, 'Lakeshore 40', '2026'], 'Rest stop volunteers', '2026-06-12T18:00:00-07:00',
+      [['water', 'Water table', 2, [71, 38]], ['repair', 'Repair stand', 1, [38]]], '2026-05-30T09:00:00-07:00'],
     ['s-0041', 'e-0301', 'Winter concert volunteers', '2026-12-11T12:00:00-08:00',
       [['ushers', 'Ushers', 4, [14, 30]], ['bake', 'Bake sale table', 3, [11]], ['setup', 'Riser setup (17:00)', 4, [1, 20]], ['programs', 'Print programs', 1, [3]]],
       '2026-11-02T10:00:00-08:00'],
@@ -212,7 +213,7 @@ module.exports = {
   ],
   swaps: [
     {id: 'sw-0016', sheet_id: 's-0034', from: 17, to: 1, give_slot: 'treats', want_slot: 'towels', state: 'expired',
-      proposed_at: '2026-07-01T18:00:00-08:00', expires_at: '2026-07-03T18:00:00-08:00', decided_at: '2026-07-03T18:00:00-08:00'},
+      proposed_at: '2026-07-01T18:00:00-07:00', expires_at: '2026-07-03T18:00:00-07:00', decided_at: '2026-07-03T18:00:00-07:00'},
     {id: 'sw-0021', sheet_id: 's-0042', from: 29, to: 1, give_slot: 'mulch', want_slot: 'coffee', state: 'proposed',
       proposed_at: '2026-11-17T20:00:00-08:00', expires_at: '2026-11-19T20:00:00-08:00', decided_at: null},
   ],
@@ -220,11 +221,11 @@ module.exports = {
   ...(({texts, replies, replies_for = {}, descriptions, edits = {}}) => ({texts, replies, repliesFor: replies_for, descriptions, edits}))(require('./text/hillcrest.json')),
   posts: [
     [D, 4, '2025-11-02T10:00:00-08:00', 'Welcome Archibald (Archie here) and his beagle, Pickle.'],
-    [D, 10, '2026-05-10T09:30:00-08:00', 'Thanks to Augustus (Gus here) for the new water bowls by the gate.'],
-    [D, 4, '2026-08-20T18:00:00-08:00', 'Shout-out to Theodore (Ted on here) and Augustina (Tina on here) for fixing the fence.'],
-    [D, 10, '2026-09-05T08:15:00-08:00', 'Lorenzo (Enzo here) found the missing blue leash. And thanks, Eleanor (Nora here), for the treats.'],
-    [L, 8, '2026-09-20T12:00:00-08:00', 'Bernadette (Bernie here) has the storeroom keys for the sale.'],
-    [L, 6, '2026-10-10T10:00:00-08:00', 'Winifred (Freddie here) donated two boxes of picture books.'],
+    [D, 10, '2026-05-10T09:30:00-07:00', 'Thanks to Augustus (Gus here) for the new water bowls by the gate.'],
+    [D, 4, '2026-08-20T18:00:00-07:00', 'Shout-out to Theodore (Ted on here) and Augustina (Tina on here) for fixing the fence.'],
+    [D, 10, '2026-09-05T08:15:00-07:00', 'Lorenzo (Enzo here) found the missing blue leash. And thanks, Eleanor (Nora here), for the treats.'],
+    [L, 8, '2026-09-20T12:00:00-07:00', 'Bernadette (Bernie here) has the storeroom keys for the sale.'],
+    [L, 6, '2026-10-10T10:00:00-07:00', 'Winifred (Freddie here) donated two boxes of picture books.'],
     [H, 1, '2026-11-02T09:00:00-08:00', 'Winter concert is December 12. The volunteer sheet for ushers, bake sale and risers is on the event page.', {kind: 'announcement'}],
     [H, 3, '2026-11-05T20:00:00-08:00', 'Section leads: the riser crew arrives at 17:00, keys from the church office.', {audience: 'hosts_only', event_id: 'e-0301'}],
     [D, 10, '2026-11-06T17:00:00-08:00', 'Hosts: the city drops off mulch Friday afternoon.', {audience: 'hosts_only', event_id: 'e-0303'}],
@@ -250,7 +251,7 @@ module.exports.mail.threads = [
     {from: 2, to: ['me'], at: '2026-11-16T22:10:00-08:00', body: 'Delia told the altos she is retiring after the spring program. Can we plan a send-off at the planning meeting without her knowing? Miriam'},
     {from: 'me', to: [2], at: '2026-11-16T22:30:00-08:00', body: 'Yes. She is not on the planning list, so we can talk freely there.'}]},
   {id: 'hc-church-hall', subject: 'Hall booking confirmed', messages: [
-    {from: 'office@hillcrest-church.example.org', at: '2026-10-20T09:00:00-08:00', body: 'The hall is booked for December 10 and 12, 17:00 to 22:00.'}]},
+    {from: 'office@hillcrest-church.example.org', at: '2026-10-20T09:00:00-07:00', body: 'The hall is booked for December 10 and 12, 17:00 to 22:00.'}]},
   {id: 'hc-story-time', subject: 'Story time on the 19th', messages: [
     {from: 13, at: '2026-11-13T15:00:00-08:00', body: 'Would you read one story at holiday story time? Penelope'}]},
   {id: 'hc-book-sale', subject: 'Book sale volunteers', messages: [
@@ -258,22 +259,22 @@ module.exports.mail.threads = [
   {id: 'hc-vet', subject: 'Vaccination reminder for Biscuit', messages: [
     {from: 'clinic@hillcrest-vet.example.org', at: '2026-11-03T09:00:00-08:00', body: 'Biscuit is due for a booster this month.'}]},
   {id: 'hc-choir-dues', subject: 'Choir dues', messages: [
-    {from: 3, at: '2026-09-15T18:00:00-08:00', body: 'Dues for the fall term are in. Three members still owe; list on the board page. Delia'}]},
+    {from: 3, at: '2026-09-15T18:00:00-07:00', body: 'Dues for the fall term are in. Three members still owe; list on the board page. Delia'}]},
   {id: 'hc-cleanup-swap', subject: 'Swap for Saturday?', messages: [
     {from: 29, at: '2026-11-17T20:05:00-08:00', body: 'I asked on the sheet: would you swap the coffee for the mulch run? My truck might be in the shop. Archie'}]},
   {id: 'hc-risers', subject: 'Risers', messages: [
     {from: 20, at: '2026-11-11T19:30:00-08:00', body: 'Risers are in the church basement behind the piano. Desmond'}]},
   {id: 'hc-library-board', subject: 'Friends board notes', messages: [
-    {from: 6, at: '2026-10-15T20:00:00-08:00', body: 'Notes from the board meeting are on the Friends page. Next sale is December 5.'}]},
+    {from: 6, at: '2026-10-15T20:00:00-07:00', body: 'Notes from the board meeting are on the Friends page. Next sale is December 5.'}]},
   {id: 'hc-water-bowls', subject: 'Water bowls', messages: [
-    {from: 4, at: '2026-05-09T17:00:00-08:00', body: 'New bowls arrive tomorrow. Thanks for chipping in. Gus'}]},
+    {from: 4, at: '2026-05-09T17:00:00-07:00', body: 'New bowls arrive tomorrow. Thanks for chipping in. Gus'}]},
   {id: 'hc-spring-program', subject: 'Spring program draft', messages: [
     {from: 'me', to: [3], at: '2026-11-12T22:00:00-08:00', body: 'Draft program attached on the board page. Thoughts before the 24th?'},
     {from: 3, at: '2026-11-13T08:40:00-08:00', body: 'Looks good. I would swap the second and third pieces.'}]},
   {id: 'hc-concert-carpool', subject: 'Concert carpool', messages: [
     {from: 30, at: '2026-11-09T12:00:00-08:00', body: 'Can I ride with you to the dress rehearsal? Yasmin'}]},
   {id: 'hc-sheet-music', subject: 'Your sheet music order', messages: [
-    {from: 'orders@scoreshop.example.org', at: '2026-10-30T10:00:00-08:00', body: 'Your order of 45 copies has shipped.'}]},
+    {from: 'orders@scoreshop.example.org', at: '2026-10-30T10:00:00-07:00', body: 'Your order of 45 copies has shipped.'}]},
   {id: 'hc-lost-dog', subject: 'Lost dog flyer', messages: [
-    {from: 25, at: '2026-08-02T07:30:00-08:00', body: 'Pretzel is home, thanks for sharing the flyer. Raphael'}]},
+    {from: 25, at: '2026-08-02T07:30:00-07:00', body: 'Pretzel is home, thanks for sharing the flyer. Raphael'}]},
 ];

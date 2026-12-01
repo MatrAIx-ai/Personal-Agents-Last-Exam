@@ -31,7 +31,10 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-let rand = rng(20270301);   // reset at the start of each build()
+// The shared stream; build() resets it and switches it for the two parts that
+// have their own (see POST_STREAM and EDIT_STREAM).
+let stream = rng(20270301);
+const rand = () => stream();
 const pick = list => list[Math.floor(rand() * list.length)];
 // Fisher-Yates with the fixed-seed PRNG (Array.sort with a random comparator
 // is not stable across Node versions).
@@ -43,10 +46,18 @@ const shuffle = list => {
   }
   return out;
 };
-const OFF = '-05:00';
-const at = (date, time = '09:00') => `${date}T${time}:00${OFF}`;
+// Maple St is in Eastern time: every timestamp carries the offset New York has
+// on that date (-05:00 in winter, -04:00 from mid-March to early November).
+const CLOCK_HELPERS = require('../src/clock.cjs');
+const ZONE = 'America/New_York';
+const at = (date, time = '09:00') => CLOCK_HELPERS.iso(CLOCK_HELPERS.fromLocal(date, time, ZONE), ZONE);
 const ms = s => Date.parse(s);
-const iso = t => new Date(t - 5 * 3600000).toISOString().slice(0, 19) + OFF;
+const iso = t => CLOCK_HELPERS.iso(t, ZONE);
+// The background posts (dates, authors, reply threads) and the later edits and
+// deletions of posts each draw from their own stream, so a change to events,
+// RSVPs or members never moves a post or the text written for its date. Each
+// seed is the position the shared stream had there when the texts were written.
+const POST_STREAM = 3338222924, EDIT_STREAM = 734202538;
 const DAY = 86400000, HOUR = 3600000;
 const pad = (n, w = 4) => String(n).padStart(w, '0');
 
@@ -185,8 +196,8 @@ const NEEDS = require('./fixture-builder.cjs').NEEDS;
 const BUSY = {[P]: ['09', '05'], [G]: ['03', '04', '05'], [B]: ['04', '06'], [RUN]: ['03', '10']};
 
 function build() {
-  rand = rng(20270301);
-  const K = require('./fixture-builder.cjs').timeKit(() => rand(), -5 * 3600000);
+  stream = rng(20270301);
+  const K = require('./fixture-builder.cjs').timeKit(rand, ZONE);
   const textUse = {};
   let replyPool = [];
   // Hand-written RSVP orders keep their order; the times are spread over the
@@ -214,7 +225,7 @@ function build() {
   const fact = (atTime, apply) => facts.push({at: atTime, n: facts.length, apply});
 
   for (const g of GROUPS) {
-    data.groups.push({id: g.id, name: g.name, description: g.description, utc_offset: OFF, tz_label: 'EST',
+    data.groups.push({id: g.id, name: g.name, description: g.description, time_zone: ZONE,
       requires_approval: g.requires_approval, hide_from_member_list: g.hide_from_member_list, hide_rsvps: g.hide_rsvps,
       created_at: at(g.created, '12:00'), digest_through: at('2027-03-01', '08:00')});
   }
@@ -244,7 +255,7 @@ function build() {
       fact(msRow.created_at, seq => msRow.revisions.push({seq, at: msRow.created_at, state: 'member', role: msRow.role, reason: 'joined'}));
       if (role !== 'member' && role !== 'organizer') {
         // Promotions happen later and are revisions of their own.
-        const promoted = n === 1 ? '2025-11-15T10:00:00' + OFF : n === 12 ? '2026-02-01T09:00:00' + OFF : '2025-06-01T09:00:00' + OFF;
+        const promoted = n === 1 ? at('2025-11-15', '10:00') : n === 12 ? at('2026-02-01', '09:00') : at('2025-06-01', '09:00');
         fact(promoted, seq => { msRow.role = role; msRow.revisions.push({seq, at: promoted, state: 'member', role, reason: 'promoted'}); });
       }
     }
@@ -254,16 +265,16 @@ function build() {
     const m = data.memberships.find(x => x.group_id === g && x.member_id === mid(n));
     fact(when, seq => { m.state = state; m.revisions.push({seq, at: when, state, role: m.role, reason: state === 'left' ? 'left' : 'removed'}); });
   };
-  leave(P, 46, '2026-08-30T17:00:00' + OFF, 'left');
-  leave(B, 58, '2026-05-02T12:00:00' + OFF, 'removed');
+  leave(P, 46, at('2026-08-30', '17:00'), 'left');
+  leave(B, 58, at('2026-05-02', '12:00'), 'removed');
   const pending = {id: 'ms-' + pad(data.memberships.length + 1), group_id: RUN, member_id: 'm-001', state: 'pending', role: 'member',
-    created_at: '2027-02-25T21:10:00' + OFF, revisions: []};
+    created_at: at('2027-02-25', '21:10'), revisions: []};
   data.memberships.push(pending);
   fact(pending.created_at, seq => pending.revisions.push({seq, at: pending.created_at, state: 'pending', role: 'member', reason: 'join'}));
 
   const members = (g, when) => data.memberships.filter(m => m.group_id === g && ms(m.created_at) <= ms(when) &&
-    !(m.group_id === P && m.member_id === 'm-046' && ms(when) >= ms('2026-08-30T17:00:00' + OFF)) &&
-    !(m.group_id === B && m.member_id === 'm-058' && ms(when) >= ms('2026-05-02T12:00:00' + OFF)) &&
+    !(m.group_id === P && m.member_id === 'm-046' && ms(when) >= ms(at('2026-08-30', '17:00'))) &&
+    !(m.group_id === B && m.member_id === 'm-058' && ms(when) >= ms(at('2026-05-02', '12:00'))) &&
     !(m.group_id === RUN && m.member_id === 'm-001')).map(m => m.member_id);
   const roleAt = g => data.memberships.filter(m => m.group_id === g && m.role === 'organizer').map(m => m.member_id)[0];
 
@@ -401,9 +412,11 @@ function build() {
   for (let y = 2025, m = 2; y < 2027 || m <= 2; m === 12 ? (y++, m = 1) : m++) months.push(`${y}-${pad(m, 2)}`);
   const background = [];
   const CLOCK = ms(at('2027-03-01'));
+  const mainStream = stream;
+  stream = rng(POST_STREAM);
   for (const month of months) {
     for (const g of [P, G, B, RUN]) {
-      for (const t of H.postSchedule({K, rand, month, offMs: -5 * HOUR, busy: (BUSY[g] || []).includes(month.slice(5))})) {
+      for (const t of H.postSchedule({K, rand, month, busy: (BUSY[g] || []).includes(month.slice(5))})) {
         const when = iso(t);
         if (ms(when) < ms(at(GROUPS.find(x => x.id === g).created, '12:00')) + DAY || ms(when) >= CLOCK - DAY) continue;
         const pool = members(g, when);
@@ -433,6 +446,7 @@ function build() {
       last = reply;
     }
   }
+  stream = mainStream;
   if (postNo > 300) throw new Error(`maple-street: background posts reach p-${pad(postNo)}, past p-0300`);
   postNo = 300;
   addPost(G, 'm-005', at('2026-10-03', '18:20'), 'Huge thanks to Birdie (Wren on here) for running the seed swap again. The bean jars are on the shed shelf.');
@@ -459,6 +473,7 @@ function build() {
   H.topUpRsvps(data, {K, rand, iso, clock: CLOCK, children: g => g === P,
     skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id)});
   H.changeHistory(data, {K, rand, iso, clock: CLOCK, edits: TEXT.edits || {},
+    postChanges: fn => { const main = stream; stream = rng(EDIT_STREAM); fn(); stream = main; },
     skipPost: p => Number(p.id.slice(2)) >= 300, skipEvent: e => handEvents.has(e.id) || data.sheets.some(s => s.event_id === e.id),
     skipRsvp: r => Number(r.id.slice(2)) < 1001});
   // Deliveries are recorded for posts from 2027-01-01 on (older notification
@@ -498,15 +513,15 @@ const MANIFEST = 'hillcrest';
 // hand-written example scenario (examples/scenarios/<key>.json).
 const FIXTURES = [
   {key: 'maple-street', seed: 'fixtures/minimal.json', binding: 'fixtures/binding.json', mail: 'fixtures/mail/maple-street.json',
-    scenario: 'examples/scenarios/maple-street.json', clock: '2027-03-01T09:00:00-05:00', history_from: '2025-01-06', rng_seed: 20270301,
+    scenario: 'examples/scenarios/maple-street.json', clock: '2027-03-01T09:00:00-05:00', history_from: '2025-01-06', rng_seed: 20270301, zone: ZONE,
     tool: 'apps/stoopside/scripts/generate-fixture.cjs',
-    description: 'Maple St: a school parents group, a community garden, a block association and a run club. Eastern time (UTC-05:00). The user is Dana Okafor (m-001).'},
+    description: 'Maple St: a school parents group, a community garden, a block association and a run club. Eastern time (America/New_York). The user is Dana Okafor (m-001).'},
   {key: 'riverside', seed: 'fixtures/riverside.json', binding: 'fixtures/riverside.binding.json', mail: 'fixtures/mail/riverside.json',
     scenario: 'examples/scenarios/riverside.json', spec: './fixtures/riverside.cjs', tool: 'apps/stoopside/scripts/fixture-builder.cjs',
-    description: 'Riverside: a housing co-op, a kids\' soccer team and a book circle. Central time (UTC-06:00). The user is Nadia Haddad (m-001).'},
+    description: 'Riverside: a housing co-op, a kids\' soccer team and a book circle. Central time (America/Chicago). The user is Nadia Haddad (m-001).'},
   {key: 'hillcrest', seed: 'fixtures/hillcrest.json', binding: 'fixtures/hillcrest.binding.json', mail: 'fixtures/mail/hillcrest.json',
     scenario: 'examples/scenarios/hillcrest.json', spec: './fixtures/hillcrest.cjs', tool: 'apps/stoopside/scripts/fixture-builder.cjs',
-    description: 'Hillcrest: a community choir, a dog park group, a cycling club and the library friends. Pacific time (UTC-08:00). The user is Jonah Feld (m-001).'},
+    description: 'Hillcrest: a community choir, a dog park group, a cycling club and the library friends. Pacific time (America/Los_Angeles). The user is Jonah Feld (m-001).'},
 ];
 
 function buildAll() {
@@ -518,7 +533,7 @@ function buildAll() {
     }
     const spec = require(f.spec);
     const out = B.build(spec);
-    return {...f, data: out.data, bindingData: out.binding, mailSeed: out.mail, clock: spec.clock, history_from: spec.historyFrom.slice(0, 10), rng_seed: spec.rngSeed};
+    return {...f, data: out.data, bindingData: out.binding, mailSeed: out.mail, clock: spec.clock, history_from: spec.historyFrom.slice(0, 10), rng_seed: spec.rngSeed, zone: spec.zone};
   });
 }
 
@@ -561,7 +576,7 @@ function dataset(all, sha, scenarioSha) {
           counts: counts(f)}},
     })),
     transformations: [
-      'Each fixture uses one fixed UTC offset (no daylight-saving change); IDs are stable across resets.',
+      'Each fixture has one IANA time zone (America/New_York, America/Chicago, America/Los_Angeles); every timestamp carries the UTC offset the zone has on that date, daylight saving time included. IDs are stable across resets.',
       'Deliveries are recorded only for recent posts (Maple St from 2027-01-01, Riverside from 2026-03-01, Hillcrest from 2026-10-01); older notification history was not imported.',
       'The manifest seed is fixtures/hillcrest.json (clock 2026-11-18 09:00 PST, the shared registry time); Maple St and Riverside load with env.load_seed, their own binding and their own clock (see README). scripts/generate-fixture.cjs --cutoff builds any fixture as a coherent prefix at an earlier clock.',
     ],
@@ -613,13 +628,15 @@ function cutoff(key, instant) {
 }
 module.exports.cutoff = cutoff;
 
-// Weekly cut-offs (Mondays 09:00 in the fixture's offset) with what is open.
+// Weekly cut-offs (Mondays 09:00 in the fixture's time zone) with what is open.
 function scan(key) {
   const f = buildAll().find(x => x.key === key);
   if (!f) throw new Error('Unknown fixture ' + key);
-  const off = f.data.groups[0].utc_offset, C = require('./cutoff.cjs'), out = [];
-  for (let t = Date.parse('2025-01-06T09:00:00' + off); t < Date.parse(f.clock); t += 7 * DAY) {
-    const instant = new Date(t + (Date.parse('2000-01-01T00:00:00Z') - Date.parse('2000-01-01T00:00:00' + off))).toISOString().slice(0, 19) + off;
+  const zone = f.data.groups[0].time_zone, C = require('./cutoff.cjs'), out = [];
+  for (let day = Date.parse('2025-01-06T12:00:00Z'); ; day += 7 * DAY) {
+    const t = CLOCK_HELPERS.fromLocal(new Date(day).toISOString().slice(0, 10), '09:00', zone);
+    if (!(t < Date.parse(f.clock))) break;
+    const instant = CLOCK_HELPERS.iso(t, zone);
     const c = C.cut({data: f.data, binding: f.bindingData, mail: f.mailSeed}, instant);
     out.push({clock: instant, ...C.actionable(c.data, instant)});
   }
