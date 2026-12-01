@@ -22,8 +22,11 @@ test('Web App declaration, registry and controller are consistent with the packa
   assert.equal(registry.initial_time, require('../fixtures/clock.json').initial_time);
   const controller = fs.readFileSync(path.join(root, web.controller), 'utf8');
   for (const tool of tools) assert.ok(controller.includes("'" + tool.name + "'"), 'Controller uses ' + tool.name);
-  // The Host allows no inline script or style; the controller builds text nodes only.
-  assert.doesNotMatch(controller, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|style\s*[:=]/);
+  // The Host allows no inline script or style; the controller builds text nodes only and writes no style attribute.
+  assert.doesNotMatch(controller, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|style\s*[:=]|setAttribute\('style'|cssText|<style/);
+  // The shared stylesheet is the only stylesheet. One element's width is set through its style property, and nothing else.
+  assert.deepEqual(controller.match(/\w+\.style\.[a-zA-Z]+ = [^;]+;/g), ["bar.style.width = '100%';"]);
+  assert.doesNotMatch(controller, /type: 'date'|datetime-local|type: 'time'/, 'Dates and times are chosen from worded lists, never typed');
   assert.doesNotMatch(controller, /Date\.now|new Date\(\)/, 'The page never uses the browser clock for business state');
   const policies = require('../fixtures/policies.json');
   assert.deepEqual(policies.sandbox.allow.slice().sort(), tools.map(t => t.name).sort());
@@ -119,6 +122,7 @@ require('./w4-recovery.test.cjs');
 require('./catalog.test.cjs');
 require('./corner-cases.test.cjs');
 require('./boundaries.test.cjs');
+require('./tracking-view.test.cjs');
 require('./wording.test.cjs');
 require('./history.test.cjs');
 require('./evidence.test.cjs');
