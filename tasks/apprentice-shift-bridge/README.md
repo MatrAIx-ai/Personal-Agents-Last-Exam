@@ -193,3 +193,8 @@ and replay evidence, not proof that a model can solve the task with the hint.
 All three designated-model hinted runs remain outstanding. The existing Docker
 isolation evidence is separate; this comparison does not assert new isolation
 coverage or official acceptance of the adapter.
+
+The [model evaluation protocol](demo/apprentice-shift-bridge/evidence/evaluation-protocol.md)
+records the unstarted pilot/frozen-batch procedure, required maintainer roster,
+exact-version requirements, cost authorization and independent grading. It does
+not claim provider access or model qualification.
