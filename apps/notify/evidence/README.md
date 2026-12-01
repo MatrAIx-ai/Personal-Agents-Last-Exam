@@ -9,9 +9,9 @@ The reference images are crops of Apple's public support pages, captured on 2026
 | Reference | Notify | Image |
 | --- | --- | --- |
 | [Reminders User Guide for Mac](https://support.apple.com/guide/reminders/welcome/mac): lists, a scheduled count, reminders with an open circle | Upcoming: reminders with an open circle, grouped under the phone's date, with flags for "Needs action" and a Calendar anchor (step 1) | [compare-1](compare-1-reminder-list.jpg) |
-| [Use Reminders on your iPhone](https://support.apple.com/en-us/102484): New Reminder with title, notes, date and time | New reminder: title, details, a time, or four Calendar fields instead (step 2) | [compare-2](compare-2-new-reminder.jpg) |
+| [Use Reminders on your iPhone](https://support.apple.com/en-us/102484): New Reminder with title, notes, date and time | New reminder: title, details, a time and Needs action (step 2) | [compare-2](compare-2-new-reminder.jpg) |
 | [Use notifications on your iPhone or iPad](https://support.apple.com/en-us/108781): Lock Screen notifications, each with app, time, title and text | Lock screen at phone width: a card per notification with the sending App, arrival time, title, text, and Mark read or Read (steps 8–9) | [compare-3](compare-3-lock-screen.jpg) |
-| [Google Calendar notifications](https://support.google.com/calendar/answer/37242): an alert a set number of minutes before an event | The Calendar fields in New reminder (step 2); the "15 min before an event" flag on the fired design review (step 10) | Text only. The help page has no screenshot of the alert, so it is compared by its description. |
+| [Google Calendar notifications](https://support.google.com/calendar/answer/37242): an alert a set number of minutes before an event | Reminders the assistant anchors to a Calendar event over MCP; the "15 min before an event" flag on the fired design review (step 10) | Text only. The help page has no screenshot of the alert, so it is compared by its description. |
 
 ![Apple Reminders list and Notify Upcoming](compare-1-reminder-list.jpg)
 ![Apple New Reminder and Notify New reminder](compare-2-new-reminder.jpg)
@@ -21,7 +21,7 @@ The reference images are crops of Apple's public support pages, captured on 2026
 
 ## Implementation run
 
-- App: Notify 1.0.0 at the commit submitted with `/submit-implementation`, served by `node runtime/web/server.cjs --app notify --registry registry.notify.json --run evidence-v3 --profile sandbox` on a new state directory, with the shipped `fixtures/` (account `notify-maya`, synthetic). The run clock is the registry's `initial_time`, 2026-11-18 09:00 Pacific.
+- App: Notify 1.0.0. Steps 1 and 3-14 were captured at `8bcb4000b12b78a89418b9ffd07dcbc365e9d169` (run `evidence-v3`); step 2 was retaken at `ddf1dd0` (run `notify-evidence-v4`, same fixture and inputs) after the form stopped showing the Calendar anchor fields, the only page change since. Served by `node runtime/web/server.cjs --app notify --registry registry.notify.json --run evidence-v3 --profile sandbox` on a new state directory, with the shipped `fixtures/` (account `notify-maya`, synthetic). The run clock is the registry's `initial_time`, 2026-11-18 09:00 Pacific.
 - Browser: the Chromium 156 browser pane of the Claude desktop app on macOS, viewport 1280×800 (steps 1–12) and 375×812 (13–14), browser time zone America/Chicago. The phone's time zone is America/Los_Angeles, so times on the page are Pacific. Desktop screenshots are scaled to 800×500.
 
 ## Ordered demonstration
@@ -29,7 +29,7 @@ The reference images are crops of Apple's public support pages, captured on 2026
 | Step | Action | Expected | Observed |
 | --- | --- | --- | --- |
 | 1 | Open the page ([01](01-upcoming.jpg)) | Two scheduled reminders under Wednesday, November 18, on the phone's clock | Pantry at 5:30 PM with "Needs action", plants at 11:00 PM; the footer reads "This phone, Times in Pacific Time" |
-| 2 | New reminder: title, details, Nov 19 12:30 in the browser's time zone ([02](02-create-form.jpg)) | The form takes a browser-local time; the Calendar fields explain they are an alternative | As expected |
+| 2 | New reminder: title, details, Nov 19 12:30 in the browser's time zone ([02](02-create-form.jpg)) | The form takes a browser-local time; no Calendar IDs to type (anchoring is the assistant's, over MCP) | As expected |
 | 3 | Submit ([03](03-created.jpg)) | `notify.reminder.create` commits; the reminder is Upcoming at 10:30 AM Pacific | "Reminder scheduled."; a new Thursday, November 19 group; Upcoming shows 3 |
 | 4 | Edit reminder: change only the title ([04](04-edit-form.jpg)) | The time field starts empty so the time is kept | As expected |
 | 5 | Save ([05](05-edited.jpg)) | New title, still November 19, 10:30 AM | "Reminder updated." |
