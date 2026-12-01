@@ -109,7 +109,7 @@ function chapterAt(chapters, second) {
 
 // Case- and accent-insensitive matching. Search matches the start of words, as in the other PALE Apps; transcript
 // search matches whole words.
-const fold = value => String(value).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fold = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const words = value => fold(value).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const matches = (query, fields) => {
   const terms = words(query || ''), haystack = words(fields.join(' '));

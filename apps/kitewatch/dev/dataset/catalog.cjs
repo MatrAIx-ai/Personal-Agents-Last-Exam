@@ -43,13 +43,14 @@ const NEW_CHANNELS = [
 // deletes.
 const P = (prefix, family, start, budget, weekday, slot, jitter, dur, levels, shares = {}) => ({prefix, family, start, budget, weekday, slot, jitter, dur, levels,
   premiere: shares.premiere ?? 0, chapters: shares.chapters ?? 0.6, transcript: shares.transcript ?? 0, deleted: shares.deleted ?? 0, games: shares.games ?? null,
+  weekly: shares.weekly ?? false,
   hiatus: shares.hiatus ?? null});
 const ALL = [['all', 1]], KID = [['all', 4], ['9+', 1]], GAME = [['9+', 3], ['all', 2], ['13+', 1]];
 const H = h => h * 60;
 const PARAMS = {
   'ch-hollow-bench': P('hb', 'handtools', '2025-01-03', 28, 5, H(18), 0, [600, 2100], ALL, {premiere: 0.05, chapters: 0.97, transcript: 0.04}),
   'ch-shavings-hour': P('sh', 'furniture', '2025-01-11', 24, 6, H(8), 0, [1200, 3300], ALL, {premiere: 0.08, chapters: 0.97, hiatus: ['2025-12-06', '2026-01-25']}),
-  'ch-tool-drawer': P('td', 'tools', '2025-01-04', 50, 6, H(7), 0, [480, 780], ALL, {chapters: 0.97, transcript: 0.12, deleted: 1}),
+  'ch-tool-drawer': P('td', 'tools', '2025-01-04', 50, 6, H(7), 0, [480, 780], ALL, {chapters: 0.97, transcript: 0.12, deleted: 1, weekly: true}),
   'ch-mitre-moss': P('mm', 'finishing', '2025-01-09', 20, 4, H(12), 0, [720, 1500], ALL, {chapters: 0.93}),
   'ch-grumblecart': P('gc', 'gaming', '2026-04-02', 26, null, H(15), 0, [600, 1500], GAME, {chapters: 0.43}),
   'ch-yetiframe': P('yf', 'gaming', '2025-11-04', 24, null, H(16), 0, [360, 660], [['all', 3], ['9+', 1]], {chapters: 0.53}),
@@ -94,6 +95,7 @@ const END = '2026-12-31';
 // channel's habits. Most fall on its usual weekday; some come a day or two late or early, a few planned slots are
 // skipped, and none falls within two days of the fixture's own videos, of another upload or in a hiatus.
 function slots(r, p, n, fixtureDays) {
+  if (p.weekly) return weeklySlots(r, p, n, fixtureDays);
   const span = U.between(p.start, END), taken = [...fixtureDays];
   for (let factor = 1.15; factor < 4; factor += 0.15) {
     const step = span / ((n + fixtureDays.length) * factor), out = [];
@@ -113,6 +115,21 @@ function slots(r, p, n, fixtureDays) {
     return kept.sort();
   }
   throw Error('Not enough upload days for ' + p.prefix);
+}
+
+// A weekly channel (Tool Drawer Weekly): one upload in most weeks on its usual weekday, about one in seven a day early
+// or late, weeks holding a fixture video left to it, and the weeks left over skipped at random.
+function weeklySlots(r, p, n, fixtureDays) {
+  let first = p.start;
+  while (U.weekday(first) !== p.weekday) first = U.addDays(first, 1);
+  const out = [];
+  for (let d = first; d <= END; d = U.addDays(d, 7)) {
+    if (fixtureDays.some(x => Math.abs(U.between(x, d)) < 4)) continue;
+    out.push(r.next() < 0.14 ? U.addDays(d, r.pick([-1, 1, 1])) : d);
+  }
+  if (out.length < n) throw Error('Not enough weeks for ' + p.prefix);
+  while (out.length > n) out.splice(r.int(0, out.length - 1), 1);
+  return out.filter(d => d <= END).sort();
 }
 
 // The catalog: fixture channels and videos verbatim, plus each channel's entries laid out on its upload days. An entry

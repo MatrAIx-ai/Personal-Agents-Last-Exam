@@ -13,7 +13,7 @@ The agent watches nothing. Viewing on the person's devices arrives as `watch.rec
 
 - **Proposal:** [Environment proposal #253](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253) (`proposals/environment/kitewatch.md`), approved on 2026-11-30 together with the approval review on #253.
 - **Domain:** Media & entertainment; secondary Social & communities.
-- **Interface:** Agent MCP and Infra MCP through the public runtime. There is no web page in this build.
+- **Interface:** Agent MCP and Infra MCP through the public runtime, and a business [web page](#web-page) (`gui/`) on the public Web Host.
 - **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0). No other Apps, packages, network access or credentials.
 
 ## Build status
@@ -34,9 +34,8 @@ It also includes:
 - acceptance tests T01–T16 with their controls, and clock-rule tests for every write and event;
 - the smoke fixtures behind the three example requests, and the second account as task data for a separate run;
 - a real-MCP walkthrough of the example requests (`examples/mcp-walkthrough.cjs`);
-- the 2025–2026 [evaluation dataset](#evaluation-dataset) for both accounts, with its consistency and realism tests, coverage report, dataset demo and a way to slice it for a task's own dates.
-
-The web page comes in the next build.
+- the 2025–2026 [evaluation dataset](#evaluation-dataset) for both accounts, with its consistency and realism tests, coverage report, dataset demo and a way to slice it for a task's own dates;
+- a business [web page](#web-page) for the public Web Host, with a browser test of every workflow and the three example requests.
 
 ## Decisions from the approval review
 
@@ -412,44 +411,47 @@ The builder is deterministic, and a rebuild on Node 18 or 22 gives the same byte
 | Item | Delivered | Proposal |
 | --- | ---: | --- |
 | Channels | 40 (9 first topics) | 40 across 9 topics |
-| Videos through 2026-12-31 | 591 (36 after the dataset clock) | about 700 (see below) |
-| Videos with chapters | 285 | about 450 (see below) |
+| Videos through 2026-12-31 | 657 (39 after the dataset clock) | about 700 (see below) |
+| Videos with chapters | 308 | about 450 (see below) |
 | Videos with transcripts | 70 (5 hand-written in the fixture) | 70 |
 | Transcript text | 33112 bytes | about 350 KB (see below) |
-| Ines's history rows | 479 | about 1,600 (see below) |
+| Ines's history rows | 520 | about 1,600 (see below) |
 | Subscriptions | 19 (3 all, 7 personalized, 9 none) | 19 across the three levels |
-| Notices | 85 (11 comment_reply) | about 80 |
+| Notices | 84 (11 comment_reply) | about 80 |
 | Feedback rows | 6 | 6 |
 | Watch Later items / named playlists | 23 / 5 | 23 / 5 |
 | Ines's comments / replies to them | 14 / 11 | 14 with 11 replies |
-| Tali's rows / blocked | 226 / 12 (from 2026-03-01) | about 260 from 2026-03-01, 12 blocked |
-| Joss's history rows | 232 (earliest 2025-06-01, latest 2026-09-30) | about 400 from 2025-06-01 to 2026-09-30 |
-| Seed size | 531525 bytes (Ines), 421574 bytes (Joss) | one `env.load_seed` under the 2 MiB line limit |
+| Tali's rows / blocked | 215 / 12 (from 2026-03-01) | about 260 from 2026-03-01, 12 blocked |
+| Joss's history rows | 284 (earliest 2025-06-01, latest 2026-09-30) | about 400 from 2025-06-01 to 2026-09-30 |
+| Seed size | 566106 bytes (Ines), 459848 bytes (Joss) | one `env.load_seed` under the 2 MiB line limit |
 
 - **Coverage.** Every month of the window has records:
-  - **Ines:** 542 distinct dates;
-  - **Joss:** 485 distinct dates;
-  - **Longest stretch without a record:** 7 days (2025-01-01 to 2025-01-07).
+  - **Ines:** 538 distinct dates;
+  - **Joss:** 509 distinct dates;
+  - **Longest stretch without a record:** 5 days (2025-02-03 to 2025-02-07).
 - **Provenance: fully synthetic** (R6). The fixture's records are copied verbatim, and everything else is generated. No real platform, channel, video, caption, comment or viewing data was collected or adapted.
-  - **Ines:** 183 records copied from the fixture and 1474 built by the dataset builder (video text written by hand per entry; times and activity generated).
-  - **Joss:** 98 copied and 929 built the same way.
-- **Planned against delivered: the catalog.** The plan has about 700 videos; this build has 591. Every generated video is written individually (516 entries), so no title or description follows a template; the authored-text rules in `tests/realism.cjs` check this. The catalog is sized to what could be written that way. For the same reason, 285 videos have chapters against about 450.
-- **Planned against delivered: Ines's history.** The plan's two figures conflict. Her generated viewing covers 25 channels, which hold 399 videos published by the dataset clock, and never includes gaming, pranks, clips or slime channels. About 1,600 rows over 399 videos would be 4.0 openings of each.
-  - **What this build does instead:** she opens 267 of those 399 videos (67%), because not every upload or multi-part build interests her. Of the 132 she has not opened, 9 are on a channel she asked not to be recommended. The builds she does take up she finishes.
+  - **Ines:** 183 records copied from the fixture and 1573 built by the dataset builder (video text written by hand per entry; times and activity generated).
+  - **Joss:** 98 copied and 1051 built the same way.
+- **Planned against delivered: the catalog.** The plan has about 700 videos; this build has 657. Every generated video is written individually (582 entries), so no title or description follows a template; the authored-text rules in `tests/realism.cjs` check this. The catalog is sized to what could be written that way. For the same reason, 308 videos have chapters against about 450.
+- **Planned against delivered: Ines's history.** The plan's two figures conflict. Her generated viewing covers 25 channels, which hold 462 videos published by the dataset clock, and never includes gaming, pranks, clips or slime channels. About 1,600 rows over 462 videos would be 3.5 openings of each.
+  - **What this build does instead:** she opens 310 of those 462 videos (67%), because not every upload or multi-part build interests her. Of the 152 she has not opened, 6 are on a channel she asked not to be recommended. The builds she does take up she finishes.
   - **How the generator views:**
     - a part-watched video is sometimes resumed;
     - a finished video is reopened now and then, usually a how-to video to check a step;
     - a session ends when nothing new appeals.
-  - **The views:**
-    - 127 videos opened once;
-    - 108 twice;
-    - 34 three times;
+  - **The views,** over all 313 videos she opened, 3 of them before their channels removed them:
+    - 158 videos opened once;
+    - 137 twice;
+    - 18 three times;
     - 0 four times.
   - **The rows:**
-    - 269 first views;
-    - 99 resumes;
-    - 77 returns to a finished video, 69 of them to how-to videos.
-  - **Total:** 479 rows, fixture rows included.
+    - 313 first views;
+    - 127 resumes;
+    - 46 returns to a finished video, 37 of them to how-to videos.
+  - **Total:** 520 rows, fixture rows included.
+- **Planned against delivered: Joss's and Tali's rows.** Both are short of the plan for the same two reasons as Ines's history: the catalog is written by hand, and the rewatch rate is kept realistic.
+  - **Joss:** 284 rows against about 400. His viewing covers 22 channels, which hold 331 videos published before his history pauses on 2026-10-01. He opens 205 of them (62%): 130 once, 71 twice and 4 three times. About 400 rows would be 1.2 openings of every one of those videos.
+  - **Tali:** 215 rows against about 260, 12 of them blocked. Her 203 watched rows cover 17 channels, which hold 221 videos published by the dataset clock. She opens 176 of them (80%): 151 once, 23 twice and 2 three times. About 248 watched rows would be 1.1 openings of every one of those videos.
 - **The example requests still hold on the dataset.** At the fixture clock, the example-1 feed, the example-2 Watch Later and transcripts, Tali's 24 November and the premiere's three Hollow Bench rows are as described above; `consistency.examples()` checks them. The generator keeps them true with these rules:
   - Ines never watches games or pranks.
   - Nothing is generated on 21–22 November 2026, or on any day that holds the fixture's own rows.
@@ -496,6 +498,81 @@ The builder is deterministic, and a rebuild on Node 18 or 22 gives the same byte
 - **For task authors.** A full-dataset load at an earlier clock shows only what existed then. Agent writes that meet a later record replace it, as described in [State and time](#state-and-time). Settings are the dataset clock's values (not rewound). A task that needs a different history should supply its own seed or a slice.
 - **The smoke declaration.** `contribution/dataset.json` (also fully synthetic) still describes `fixtures/minimal.json`, which is the package's default seed and the one Core checks the declaration against. Each evaluation seed has its own `dataset.json`.
 
+## Web page
+
+`gui/` is Kitewatch's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows. The page holds no data of its own and never calls Infra.
+
+Start it with the evaluation dataset, from the repository root:
+
+```sh
+node apps/kitewatch/examples/web.cjs                     # Ines Calder's account, with Tali's supervision page; prints an access link
+node apps/kitewatch/examples/web.cjs --account joss      # Joss Amari's own account, a separate run
+```
+
+Options:
+
+- `--account ines|joss` (default `ines`): which seed in `data/evaluation/` the run holds.
+- `--run` (default `web-demo`).
+- `--state-dir`.
+- `--profile sandbox|scenario`.
+- `--clock` (default: the dataset clock, 2026-11-24 19:00 Pacific). The example requests are set at 2026-11-25 09:00 Pacific.
+- `--port`.
+
+The dataset is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state.
+
+Each page follows the YouTube page for the same job (the proposal's "Web page plan": the same information in the same places), under Kitewatch's own name, kite mark and colours:
+
+- **Home (W4):**
+  - the feed as a grid in feed order (up to 30 videos), each with drawn artwork, the duration, title, channel, content level, publication time and a reason line built from `reason` and `reason_detail`;
+  - each video's ⋮ menu: Not interested and Don't recommend channel.
+- **Feedback (W4):** the recorded choices, with Delete behind a confirmation.
+- **Search (W1):** channels, then videos.
+- **Channel page (W1, W2):**
+  - name, handle, topics and description;
+  - Subscribe, or the notice-level bell menu and Unsubscribe;
+  - the channel's videos, newest first, with duration, publication time and content level.
+- **Watch page (W1, W5, W7):**
+  - **Where YouTube has the player:** drawn artwork with the title, duration and content level; a premiere's start time, or "No longer available" for a deleted video.
+  - **Below it:** the channel and Save. Save opens a dialog listing the playlists with check boxes, plus "Create new playlist".
+  - **The description box:** publication time, duration, level, topics, the description and the chapters.
+  - **Beside it:** the transcript panel. Its search box returns the matching segments with their chapter.
+  - **Below:** the comments. There is Ines's comment box, top-level comments with their replies and Reply, and Delete on her own comments; the confirmation says how many replies go with it. There is no Edit.
+- **Subscriptions and Notifications (W2):**
+  - each subscription with its date, a notice-level menu (All, Personalized, None) and Unsubscribe behind a confirmation;
+  - new videos and replies, newest first.
+- **History (W3):**
+  - rows grouped by day in the account's zone, each with the video, channel, device, watch time and progress, and Remove;
+  - beside the list: Pause or Resume, the auto-delete period and Delete a range. The range covers whole days in the account zone; Preview counts the rows, then Delete confirms with that count.
+- **Playlists (W5):**
+  - Watch Later first, then the named playlists;
+  - a playlist page with its name, privacy, description and count, then the items in order with the date added, Move up, Move down and Remove;
+  - Edit details and Delete playlist for named playlists only. Watch Later has no rename, privacy or delete controls.
+- **Supervision (W6):**
+  - Tali's content level, "Approved channels only", the approved channels and the blocked channels with Unblock;
+  - "Can Tali watch it?", which checks a video and gives the reason it is hidden;
+  - "Search as Tali";
+  - her rows by day, each blocked attempt with its reason.
+
+How the page behaves:
+
+- **Times:** every time is shown in the account's IANA zone (from `kitewatch.account.get`), with its abbreviation, in one format ("Nov 24, 2026, 7:00 PM PST"). The browser's own zone is never used.
+- **IDs:** no Kitewatch ID appears in the text, labels, placeholders, options or inputs. Records are resolved to names through reads.
+- **Artwork:** thumbnails and channel pictures are drawn on a `<canvas>`, seeded by the record's ID, with a motif from its topic. No image is fetched.
+- **Writes:**
+  - send `expected_version` from the read that rendered the page;
+  - keep a `request_id` only after a lost response;
+  - on `stale_version`, show the conflict and wait for Refresh;
+  - destructive actions confirm, with Cancel;
+  - every Kitewatch error code is shown in plain words.
+- **Read-only runs:** a run whose policy allows reads only hides every write control and shows a short note.
+- **Layout:** the page fits a 390-pixel phone screen without horizontal scrolling.
+
+`tests/browser.cjs` checks this in Chromium. It covers W1–W7 and the three example requests, the example events applied through Infra, a stale page, a lost response, not-found links, empty states, a read-only run, Joss's run and a phone pass. Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times and Kitewatch IDs:
+
+```sh
+node apps/kitewatch/tests/browser.cjs --out .artifacts/kitewatch-web    # needs Playwright and Chromium
+```
+
 ## Commands
 
 From this directory:
@@ -506,6 +583,8 @@ npm run example                   # apply examples/scenario.json and print the r
 npm run walkthrough               # the example requests and Core contracts over real MCP; prints a JSON evidence report
 npm run dataset:demo              # load the evaluation dataset over MCP and query it at three clocks; prints a JSON report
 npm run dataset:coverage          # coverage report for Ines's account (add -- --account joss, or -- --json)
+npm run web                       # the web page with the evaluation dataset (add -- --account joss); prints an access link
+npm run test:browser              # browser acceptance of the web page (needs Playwright and Chromium)
 node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
 node dev/build-fixtures.cjs       # regenerate the smoke fixtures, task data, scenario and example events
 node dev/build-dataset.cjs        # regenerate data/evaluation/ (run after build-fixtures)
@@ -518,9 +597,25 @@ From the checkout root:
 npm run app:verify -- --app apps/kitewatch
 ```
 
+## Package map
+
+| Path | Holds |
+| --- | --- |
+| `app.json`, `package.json`, `service.cjs`, `plugin.cjs`, `LICENSE` | Manifest, scripts, the launcher and the hook exports |
+| `tools.json`, `schemas/` | The 32 Agent tools, and the seed, state, event, dataset and asset schemas (generated by `dev/build-contracts.cjs`) |
+| `src/` | Seed validation (`model.cjs`), the clock cut and read shapes (`catalog.cjs`), tool handlers (`operations.cjs`, `playlists.cjs`, `supervision.cjs`, `comments.cjs`), the feed and notice rules (`feed.cjs`, `notices.cjs`), events (`events.cjs`) and activity rows (`activity.cjs`) |
+| `fixtures/`, `examples/task-data/` | Smoke fixtures for Ines's account, and Joss's account for a separate run |
+| `gui/` | The business web page: `index.html`, the controller `src/app.js` and the reviewer renderer `src/view.js` |
+| `examples/` | The example events, the App-only example (`run.cjs`, `scenario.json`), the real-MCP walkthrough, the dataset demo and the web page launcher (`web.cjs`) |
+| `data/evaluation/` | The evaluation dataset for Ines's account and, under `joss/`, for Joss's account |
+| `dev/` | Generators for the contracts, the fixtures and the dataset (with its hand-written entries, people, fact sheets and viewing model in `dev/dataset/`), the coverage report and the seed slicer |
+| `tests/` | Business tests and their cases, the App-only harness, the schema validator, the dataset's consistency and realism checks, and the browser acceptance test (`browser.cjs`) |
+| `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance and the (empty) asset catalog |
+
 ## Limitations
 
-- No video files, audio, thumbnails or playback; a video is metadata with a duration, chapters and a transcript (`capabilities.resources: false`).
+- No video files, audio, thumbnails or playback; a video is metadata with a duration, chapters and a transcript (`capabilities.resources: false`). The web page draws synthetic artwork where a thumbnail or channel picture would be.
+- The web page is a local, single-account page for the loopback Web Host. It has no sign-in, player, uploads, likes or reviewer console, and its range delete works in whole days.
 - One Kitewatch account per App instance, with the supervised accounts it manages; a second account is tested in a separate run.
 - No uploads, creator tools, likes, live chat, ads, comment editing, or email and push delivery; every record is synthetic.
 - Search matches the start of words and transcript search matches whole words, case- and accent-insensitive, with no ranking, stemming or learned recommendation.

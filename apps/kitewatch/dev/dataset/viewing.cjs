@@ -75,8 +75,9 @@ function chooser(r, videos, taste, extra = () => true, interest = 1, who = '') {
         const ageDays = (t - Date.parse(v.premiere_at ?? v.published_at)) / U.DAY;
         const recency = ageDays < 3 ? 5 : ageDays < 10 ? 3 : ageDays < 40 ? 1.4 : ageDays < 200 ? 0.6 : 0.3;
         const resume = s && s.watched < 0.9 * v.duration_s && t - s.last < 10 * U.DAY;
-        const again = !s ? 1 : resume ? (s.watched >= 0.4 * v.duration_s ? 0.15 : 0.03) : howTo && t - s.last > 7 * U.DAY ? 0.01
-          : t - s.last > 45 * U.DAY ? 0.01 : 0.002;
+        // Returns to a finished video stay rare even on a channel with a long back catalogue.
+        const again = !s ? 1 : resume ? (s.watched >= 0.4 * v.duration_s ? 0.12 : 0.03) : howTo && t - s.last > 7 * U.DAY ? 0.006
+          : t - s.last > 45 * U.DAY ? 0.002 : 0.0005;
         options.push([v, recency * again, ageDays < 7 && !s]);
       }
       // A channel with nothing new left to watch is chosen far less.
@@ -88,8 +89,8 @@ function chooser(r, videos, taste, extra = () => true, interest = 1, who = '') {
   };
 }
 
-// How-to videos, which people reopen to check a step.
-const HOW_TO = new Set(['handtools', 'furniture', 'finishing', 'carving', 'turning', 'smallprojects', 'tools']);
+// How-to videos, which people reopen to check a step (tool reviews are watched once, or resumed).
+const HOW_TO = new Set(['handtools', 'furniture', 'finishing', 'carving', 'turning', 'smallprojects']);
 const FIXTURE_FAMILY = {'ch-hollow-bench': 'handtools', 'ch-shavings-hour': 'furniture', 'ch-mitre-moss': 'finishing', 'ch-tool-drawer': 'tools'};
 
 const DEVICE = {tv: 'dev-living-room-tv', phone: 'dev-ines-phone', laptop: 'dev-ines-laptop', tablet: 'dev-tali-tablet', jossPhone: 'dev-joss-phone', jossTv: 'dev-joss-tv'};

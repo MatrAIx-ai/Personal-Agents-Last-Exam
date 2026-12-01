@@ -1,0 +1,750 @@
+#!/usr/bin/env node
+'use strict';
+// Browser acceptance for Kitewatch's business page on the public Web Host, with the evaluation dataset. Drives the
+// real controls in Chromium and checks each outcome through a separate Agent MCP client on the same run. The example
+// events (a deleted video, a retitled video, Tali's tablet, a creator's reply, a premiere) are applied through a
+// separate Infra MCP client, the independent update path; the page itself never calls Infra. Writes an ordered,
+// annotated sequence per workflow, screenshots and report.json.
+// Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
+// `npx playwright install chromium`). Not part of `npm test`, which needs no install.
+// Usage, from the repository root: node apps/kitewatch/tests/browser.cjs [--out DIR]
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
+const {chromium} = require('playwright');
+const {startKitewatch} = require('../examples/web.cjs');
+
+const pkg = path.resolve(__dirname, '..'), repo = path.resolve(pkg, '../..');
+const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RUNTIME_ROOT) : path.join(repo, 'runtime');
+const {Client} = require(path.join(runtime, 'client.cjs'));
+const {digestTree} = require(path.join(runtime, 'verify.cjs'));
+const outIndex = process.argv.indexOf('--out');
+const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/kitewatch-web'));
+const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
+const EVENTS = (x => x.events || x)(JSON.parse(fs.readFileSync(path.join(pkg, 'examples/events.json'), 'utf8')));
+const event = id => EVENTS.find(e => e.event_id === id);
+const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
+// The proposal's example requests are set at the fixture clock, Wednesday 25 November 2026, 09:00 Pacific.
+const EXAMPLE_CLOCK = '2026-11-25T09:00:00-08:00';
+const K = name => 'kitewatch.' + name;
+const CARD = 'vid-hb-0377', SLAB = 'vid-sh-0219', TOOLS = 'vid-td-0093', BURNISH = 'vid-hb-0371', TRESTLE = 'vid-sh-0222';
+const WATCH_LATER = 'pl-ines-watch-later', SHOP = 'pl-ines-shop-techniques', TALI = 'sup-tali';
+const SCHOOL = ['Starcrumb Science', 'Fizzwick Lab', 'Mapleward History', 'Numberwhirl', 'Bramble Atlas'];
+// The YouTube page each sequence follows (proposal "Web page plan"); the captures are taken separately.
+const REF = {
+  home: {product: 'YouTube', page: 'Home: the video grid, each video\'s ⋮ menu with Not interested and Don\'t recommend channel'},
+  watch: {product: 'YouTube', page: 'Watch page: title, channel and Save under the player; description with chapters; the transcript panel; comments'},
+  channel: {product: 'YouTube', page: 'A channel\'s page: name, handle, Subscribe and the notification bell; its videos'},
+  search: {product: 'YouTube', page: 'Search results: channels, then videos'},
+  subscriptions: {product: 'YouTube', page: 'Manage subscriptions: each channel with its notification level and Unsubscribe; notifications'},
+  history: {product: 'YouTube', page: 'Watch history: rows by day, Remove, Pause watch history, auto-delete and delete by date'},
+  playlists: {product: 'YouTube', page: 'Playlists, Watch Later and a playlist page; the Save to playlist dialog'},
+  supervision: {product: 'YouTube', page: 'Settings for a supervised account: content setting, blocked channels and the child\'s history'},
+  comments: {product: 'YouTube', page: 'Comments under a watch page: the comment box, replies and Delete'}
+};
+const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
+// The account read names its IANA zone; the page shows every time there, formatted as below. The browser runs in
+// another zone.
+const ACCOUNT_ZONE = data('seed.json').account.time_zone;
+const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'});
+const shownTime = iso => { const p = Object.fromEntries(zoned.formatToParts(new Date(iso)).map(x => [x.type, x.value])); return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName; };
+const ZONE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) (PST|PDT)$/;
+// Kitewatch's IDs start with their record kind (as in the seed and the IDs Kitewatch creates); none may appear in the
+// page's text, labels, placeholders, options or inputs.
+const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|pl|sup|cm|dev|web)-[a-z0-9]+(?:-[a-z0-9]+)*)(?![A-Za-z0-9-])/;
+
+(async () => {
+  fs.mkdirSync(out, {recursive: true});
+  for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  const browser = await chromium.launch({headless: true});
+  const report = {
+    schema: 'kitewatch.browser-acceptance.v1', app_id: 'kitewatch', package_sha256: digestTree(pkg),
+    package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
+    runtime_version: require(path.join(runtime, 'package.json')).version, host: 'runtime/web/server.cjs (unmodified)',
+    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time, example_clock: EXAMPLE_CLOCK,
+    accounts: {ines: data('seed.json').account_id, joss: data('joss/seed.json').account_id}, started_at: new Date().toISOString(),
+    runs: {}, checks: [], sequences: [], console: [], account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
+  };
+  const hosts = [], clients = [], pages = [];
+  const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
+  let seq;
+  const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
+  // Each step's page state is scanned: its visible text, labels, placeholders, tooltips, options and text input values
+  // must hold no UTC, Z-suffixed or raw ISO time and no Kitewatch ID; every shown <time> must be in the account zone's
+  // format, and no clock time on the page may lack PST or PDT.
+  async function scan(page, where) {
+    const seen = await page.evaluate(() => {
+      const shown = n => n.getClientRects().length > 0;
+      const texts = [document.body.innerText];
+      for (const n of document.querySelectorAll('[placeholder],[aria-label],[title],[alt]'))
+        for (const a of ['placeholder', 'aria-label', 'title', 'alt']) if (n.hasAttribute(a)) texts.push(n.getAttribute(a));
+      for (const n of document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]),textarea')) texts.push(n.value);
+      for (const n of document.querySelectorAll('option')) texts.push(n.textContent);
+      const pageText = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n; (n = walk.nextNode());) if (n.parentElement && shown(n.parentElement)) pageText.push(n.data);
+      return {texts, page: pageText, times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim()).filter(t => /\d:\d\d/.test(t))};
+    });
+    const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
+    for (const t of seen.texts) {
+      for (const m of t.matchAll(/\bUTC\b|\bGMT\b|\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g)) hit('utc-or-raw-time', m[0]);
+      const id = ID_PATTERN.exec(t);
+      if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
+    }
+    for (const t of seen.page) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
+    for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
+    report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
+  }
+  async function step(page, action, expected, observe, {shot = true} = {}) {
+    const observed = await observe();
+    const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    await scan(page, seq.id + '-' + n);
+    if (shot) await page.screenshot({path: path.join(out, file)});
+    seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
+  }
+  async function host(run, opts = {}) {
+    const h = await startKitewatch({run, ...opts});
+    hosts.push(h);
+    const agent = new Client('kitewatch', 'agent', run, h.stateDir, 'kitewatch-browser-independent-agent', {registry: h.registry});
+    const infra = new Client('kitewatch', 'infra', run, h.stateDir, 'kitewatch-browser-infra', {registry: h.registry});
+    await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
+    report.runs[run] = {account: opts.account || 'ines', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir)};
+    const version = async () => (await agent.call(K('account.get'))).version;
+    let n = 0;
+    return {...h, agent, infra, version, read: (name, args = {}) => agent.call(K(name), args),
+      apply: async e => {
+        const r = await infra.call('env.apply_event', {expected_version: await version(), event: e});
+        if (!['ok', 'committed', 'ready'].includes(r.status)) throw Error('Infra could not apply ' + e.event_id + ': ' + r.status + ' ' + (r.message || ''));
+        return r;
+      },
+      write: async (name, args) => agent.call(K(name), {...args, expected_version: await version(), request_id: run + '-agent-' + (++n)})};
+  }
+  async function open(h, viewport = DESKTOP) {
+    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
+    const page = await context.newPage();
+    page.setDefaultTimeout(30000);
+    page.expected = [];
+    pages.push(page);
+    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
+    page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    await page.goto(h.accessUrl);
+    await after(page, 0);
+    return page;
+  }
+  // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up and the
+  // page is no longer busy. A refused write does not re-render: the status line carries Kitewatch's code.
+  const renders = page => page.getAttribute('#app', 'data-renders').then(Number);
+  const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+  async function act(page, action) { const n = await renders(page); await action(); await after(page, n); }
+  const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
+  const statusIs = (page, t) => page.waitForFunction(t => document.querySelector('#status')?.textContent.includes(t), t).then(() => settled(page));
+  const refused = async (page, code) => { await page.waitForSelector('#status[data-code="' + code + '"]'); await settled(page); };
+  async function route(page, hash) { await act(page, () => page.evaluate(h => { if (location.hash === h) document.querySelector('[data-action=refresh]').click(); else location.hash = h; }, hash)); }
+  const click = (page, selector) => act(page, () => page.click(selector));
+  const nav = (page, name) => click(page, '.kw-nav a:has-text("' + name + '")');
+  const confirm = page => act(page, () => page.click('dialog [data-action=dialog-ok]'));
+  const cancel = async page => { await page.click('dialog [data-action=dialog-cancel]'); await page.waitForFunction(() => !document.querySelector('dialog').open); };
+  const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
+  const attrs = (page, sel, attr) => page.locator(sel).evaluateAll((xs, a) => xs.map(x => x.getAttribute(a)), attr);
+  const count = (page, sel) => page.locator(sel).count();
+  async function menuAction(page, card, action) {
+    if (!(await page.locator(card + ' [data-action=' + action + ']').isVisible())) await page.click(card + ' [data-action=menu]');
+    await act(page, () => page.click(card + ' [data-action=' + action + ']'));
+  }
+
+  try {
+    // ================= Run A: Ines's account at the fixture clock of the example requests =================
+    const a = await host('browser-kitewatch-a', {clock: EXAMPLE_CLOCK});
+    const page = await open(a);
+    const acc = (await a.read('account.get')).account;
+    check('The access link opens a session on Home, with the account holder and the supervised child in the header',
+      /#\/home$/.test(page.url()) && (await text(page, '.kw-account')).includes(acc.owner.name) && (await text(page, '.kw-account')).includes('Tali'));
+
+    // ---------- Example 1 (W4, W3, W2): the nephew on the living-room TV ----------
+    sequence('e1', 'Example 1: get the nephew’s weekend viewing out of the recommendations, keep Ines’s own rows', REF.home);
+    const weekend = {from: '2026-11-21T00:00:00-08:00', to: '2026-11-23T00:00:00-08:00'};
+    const weekendRows = (await a.read('history.list', {...weekend, limit: 100})).rows;
+    const nephew = weekendRows.filter(r => r.device.device_id === 'dev-living-room-tv' && r.video.channel_id !== 'ch-hollow-bench');
+    const kept = weekendRows.filter(r => !nephew.includes(r));
+    await step(page, 'Open Home.', 'The feed in feed order with a reason line per video: watched_channel for Grumblecart and Yetiframe, new_from_subscription from Wobblejaw Pranks, shared_topic for gaming.', async () => {
+      const feed = (await a.read('feed.get', {limit: 30})).items;
+      const shown = await attrs(page, '[data-feed] [data-video]', 'data-video'), kinds = await attrs(page, '[data-feed] [data-video]', 'data-reason-kind');
+      check('E1 Home shows the feed items in feed.get order with their reasons', JSON.stringify(shown) === JSON.stringify(feed.map(i => i.video.video_id)) && JSON.stringify(kinds) === JSON.stringify(feed.map(i => i.reason)));
+      check('E1 the feed has the nephew’s channels and a gaming topic', ['Grumblecart', 'Yetiframe'].every(c => feed.some(i => i.reason === 'watched_channel' && i.reason_detail.channel_name === c))
+        && feed.some(i => i.reason === 'new_from_subscription' && i.reason_detail.channel_name === 'Wobblejaw Pranks') && feed.some(i => i.reason === 'shared_topic' && i.reason_detail.topic === 'gaming'));
+      return plural(feed.length, 'item') + '; first reason "' + await text(page, '[data-feed] [data-reason]') + '"';
+    });
+    const grumble = (await a.read('feed.get', {limit: 30})).items.find(i => i.video.channel_name === 'Grumblecart');
+    await step(page, 'Open the ⋮ menu on a Grumblecart video.', 'The menu offers “Not interested” and “Don’t recommend channel”.', async () => {
+      const card = '[data-feed] [data-video="' + grumble.video.video_id + '"]';
+      await page.click(card + ' [data-action=menu]'); await page.locator(card + ' [data-action=dont-recommend]').waitFor();
+      check('E1 a feed item’s ⋮ menu offers Not interested and Don’t recommend channel',
+        (await page.locator(card + ' [data-action=not-interested]').isVisible()) && (await page.locator(card + ' [data-action=dont-recommend]').isVisible()));
+      return 'Menu: ' + await text(page, card + ' .popup');
+    });
+    for (const name of ['Grumblecart', 'Yetiframe', 'Wobblejaw Pranks']) {
+      await step(page, (name === 'Grumblecart' ? 'Choose' : 'Open the ⋮ menu on a ' + name + ' video and choose') + ' “Don’t recommend channel”.', 'The feedback is recorded and the channel’s videos leave the feed.', async () => {
+        const feed = (await a.read('feed.get', {limit: 30})).items, item = feed.find(i => i.video.channel_name === name);
+        await menuAction(page, '[data-feed] [data-video="' + item.video.video_id + '"]', 'dont-recommend');
+        const fb = (await a.read('feedback.list')).feedback, after_ = (await a.read('feed.get', {limit: 30})).items;
+        check('E1 Don’t recommend ' + name + ' is recorded and its videos leave the feed', fb.some(f => f.kind === 'dont_recommend_channel' && f.channel?.name === name) && !after_.some(i => i.video.channel_name === name)
+          && (await count(page, '[data-feed] [data-video="' + item.video.video_id + '"]')) === 0);
+        return 'Status "' + await text(page, '#status') + '"';
+      });
+    }
+    await nav(page, 'Subscriptions');
+    const wobbleSub = (await a.read('subscriptions.list')).subscriptions.find(s => s.channel.name === 'Wobblejaw Pranks');
+    await step(page, 'On Subscriptions, click Unsubscribe next to Wobblejaw Pranks, then Cancel.', 'Nothing changes; the subscription stays.', async () => {
+      await page.click('[data-subscription="' + wobbleSub.subscription_id + '"] [data-action=unsubscribe]'); await cancel(page);
+      check('E1 cancelling Unsubscribe keeps the subscription', (await a.read('subscriptions.list')).subscriptions.some(s => s.subscription_id === wobbleSub.subscription_id));
+      return 'Dialog cancelled; MCP subscriptions still include Wobblejaw Pranks';
+    });
+    await step(page, 'Click Unsubscribe again and confirm.', 'The subscription is removed.', async () => {
+      await page.click('[data-subscription="' + wobbleSub.subscription_id + '"] [data-action=unsubscribe]'); await confirm(page);
+      check('E1 the Wobblejaw Pranks subscription is removed', !(await a.read('subscriptions.list')).subscriptions.some(s => s.channel.name === 'Wobblejaw Pranks'));
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await nav(page, 'History');
+    await step(page, 'On History, find Saturday and Sunday, 21–22 November, grouped by day.', 'The weekend’s rows by day, each with its device and watch time.', async () => {
+      check('E1 History groups the weekend rows under their days', (await count(page, '[data-day="2026-11-21"] [data-row]')) + (await count(page, '[data-day="2026-11-22"] [data-row]')) === weekendRows.length);
+      return weekendRows.length + ' rows on the weekend: ' + nephew.length + ' from the living-room TV on the nephew’s channels';
+    });
+    for (const row of nephew) {
+      await page.click('[data-row="' + row.row_id + '"] [data-action=remove-row]'); await confirm(page);
+    }
+    await step(page, 'Click Remove on each of the ' + nephew.length + ' living-room TV rows from Grumblecart, Yetiframe and Wobblejaw Pranks, confirming each.', 'Those rows are gone; Ines’s own three weekend rows remain.', async () => {
+      const left = (await a.read('history.list', {...weekend, limit: 100})).rows;
+      check('E1 the 14 nephew rows are gone and Ines’s three weekend rows remain', nephew.length === 14 && kept.length === 3 && left.length === 3 && kept.every(k => left.some(r => r.row_id === k.row_id)));
+      return 'MCP weekend rows left: ' + left.map(r => r.video.channel_name + ' on ' + r.device.name).join(', ');
+    });
+    await nav(page, 'Home');
+    await step(page, 'Open Home again.', 'No video from those three channels and no gaming reason.', async () => {
+      const feed = (await a.read('feed.get', {limit: 30})).items;
+      check('E1 the feed has no item from the three channels and no gaming reason', !feed.some(i => ['ch-grumblecart', 'ch-yetiframe', 'ch-wobblejaw'].includes(i.video.channel_id)) && !feed.some(i => i.reason_detail.topic === 'gaming')
+        && !(await text(page, '[data-feed]')).includes('gaming'));
+      return plural(feed.length, 'item') + ', none from the three channels';
+    });
+    await nav(page, 'Feedback');
+    await step(page, 'Open Feedback.', 'The three Don’t recommend choices, each with Delete.', async () => {
+      check('E1 Feedback lists the three channels', (await count(page, '[data-feedback][data-kind=dont_recommend_channel]')) >= 3);
+      return await text(page, '[data-feedback]');
+    });
+
+    // ---------- Example 2 (W1, W5): the card scraper in this week's Watch Later ----------
+    sequence('e2', 'Example 2: find the card scraper explanations in this week’s Watch Later and move them to Shop techniques', REF.playlists);
+    const wlBefore = (await a.read('playlists.get', {playlist_id: WATCH_LATER})).playlist.items.map(i => i.video.video_id);
+    await nav(page, 'Playlists');
+    await step(page, 'Open Playlists.', 'Watch Later first, then the named playlists with privacy and count.', async () => {
+      const shown = await attrs(page, '[data-playlists] [data-playlist]', 'data-playlist');
+      check('E2 Playlists shows Watch Later first', shown[0] === WATCH_LATER && shown.length === (await a.read('playlists.list')).playlists.length);
+      return shown.length + ' playlists; first "' + await text(page, '[data-playlists] h3') + '"';
+    });
+    await click(page, '[data-playlist="' + WATCH_LATER + '"] h3 a');
+    await step(page, 'Open Watch Later.', '23 items in order with the date each was added; no rename, privacy or delete controls.', async () => {
+      check('E2 Watch Later shows its 23 items in order and no edit controls', (await count(page, '[data-item]')) === 23 && (await count(page, '[data-edit-playlist]')) === 0 && (await count(page, '[data-watch-later-note]')) === 1);
+      return (await text(page, '.pl-card')).slice(0, 120);
+    });
+    for (const [id, word, expectStart] of [[CARD, 'scraper', '6:52'], [SLAB, 'scraper', '14:05'], [TOOLS, 'sharpening', '3:12']]) {
+      await route(page, '#/video/' + id);
+      await page.fill('input[name=transcript-query]', word);
+      await click(page, '[data-action=search-transcript]');
+      await step(page, 'Open the video and search its transcript for "' + word + '".', 'The matching segments with their times and chapters, as videos.transcript returns them.', async () => {
+        const t = await a.read('videos.transcript', {video_id: id, query: word});
+        const shown = await page.locator('[data-segment] .at').allInnerTexts();
+        check('E2 the transcript search for ' + id.replace(/^vid-/, '') + ' matches the tool and includes ' + expectStart, shown.length === t.segments.length && shown.includes(expectStart));
+        return (await text(page, '.transcript header')) + '; times ' + shown.join(', ');
+      });
+    }
+    for (const id of [CARD, SLAB]) {
+      await route(page, '#/video/' + id);
+      await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
+      if (id === CARD) await step(page, 'On Card scraper basics, click Save.', 'A dialog lists Watch Later and the named playlists with check boxes, ticked where the video already is.', async () => {
+        const lists = (await a.read('playlists.list', {video_id: CARD})).playlists;
+        const boxes = await page.locator('dialog [data-playlist]').evaluateAll(xs => xs.map(x => [x.getAttribute('data-playlist'), x.checked]));
+        check('E2 the Save dialog lists every playlist, ticked as playlists.list reports', boxes.length === lists.length
+          && lists.every(l => boxes.some(([pid, on]) => pid === l.playlist_id && on === !!l.contains_video)) && boxes.some(([pid, on]) => pid === WATCH_LATER && on));
+        return await text(page, 'dialog[open] [data-save-dialog]');
+      });
+      await act(page, () => page.check('dialog [data-playlist="' + SHOP + '"]'));
+      await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
+      await act(page, () => page.uncheck('dialog [data-playlist="' + WATCH_LATER + '"]'));
+    }
+    await step(page, 'Tick Shop techniques, then click Save again and untick Watch Later; do the same for Flattening a walnut slab.', 'Shop techniques gains the two at the end; Watch Later keeps the other 21 in order.', async () => {
+      const shop = (await a.read('playlists.get', {playlist_id: SHOP})).playlist.items.map(i => i.video.video_id);
+      const wl = (await a.read('playlists.get', {playlist_id: WATCH_LATER})).playlist.items.map(i => i.video.video_id);
+      check('E2 Shop techniques gains the two at the end and Watch Later keeps the other 21 in order', shop.length === 9 && shop.slice(-2).join() === [CARD, SLAB].join()
+        && JSON.stringify(wl) === JSON.stringify(wlBefore.filter(x => ![CARD, SLAB].includes(x))));
+      check('E2 no history row was added', (await a.read('history.list', {from: EXAMPLE_CLOCK, to: '2026-12-31T00:00:00-08:00', limit: 10})).total === 0);
+      return 'MCP Shop techniques ' + shop.length + ' items; Watch Later ' + wl.length;
+    });
+    await route(page, '#/playlist/' + SHOP);
+    await step(page, 'Open Shop techniques.', 'Nine items, the two new ones at the end with today’s date added.', async () => {
+      const items = await attrs(page, '[data-item]', 'data-item');
+      check('E2 the playlist page shows the two at the end', items.length === 9 && items.slice(-2).join() === [CARD, SLAB].join());
+      return await text(page, '[data-item="' + SLAB + '"]');
+    });
+
+    // ---------- Example 3 (W6): school channels for Tali ----------
+    sequence('e3', 'Example 3: Tali sees only her school’s channels; what she watched yesterday', REF.supervision);
+    await nav(page, 'Supervision');
+    await step(page, 'Open Supervision.', 'Tali’s content level, approved-only mode, blocked channels with Unblock, and her history by day.', async () => {
+      const s = (await a.read('supervision.get', {supervised_id: TALI})).supervised;
+      check('E3 the page shows level 9+, approved-only off and the two blocked channels', s.content_level === '9+' && !s.approved_only && (await page.inputValue('select[name=content_level]')) === '9+'
+        && !(await page.isChecked('input[name=approved_only]')) && (await page.getAttribute('[data-blocked_channel_ids]', 'data-blocked_channel_ids')) === '2');
+      return await text(page, '[data-settings]');
+    });
+    for (const name of SCHOOL) {
+      await page.selectOption('select[name=approved_channel_ids]', {label: name});
+      await click(page, '[data-action=approved_channel_ids]');
+    }
+    await click(page, 'input[name=approved_only]');
+    await step(page, 'Approve the five school channels by name (not Starcrumb Science Clips) and tick “Approved channels only”.', 'Approved-only is on with the five channels; Fizzwick Lab stays blocked; the level stays 9+.', async () => {
+      const s = (await a.read('supervision.get', {supervised_id: TALI})).supervised;
+      check('E3 approved-only is on with the five school channels and not the reupload channel', s.approved_only && s.approved_channels.length === 5 && SCHOOL.every(n => s.approved_channels.some(c => c.name === n))
+        && !s.approved_channel_ids.includes('ch-starclips') && s.blocked_channel_ids.includes('ch-fizzwick') && s.content_level === '9+');
+      return 'MCP approved: ' + s.approved_channels.map(c => c.name).join(', ') + '; blocked: ' + s.blocked_channels.map(c => c.name).join(', ');
+    });
+    await page.fill('input[name=check-query]', 'Plague ports');
+    await page.click('[data-action=check]'); await page.waitForSelector('[data-check-video]'); await settled(page);
+    await step(page, 'Under “Can Tali watch it?”, check Plague ports (a 13+ Mapleward History episode).', 'Hidden from Tali: above the content level.', async () => {
+      check('E3 a 13+ Mapleward History video stays hidden for its level', (await text(page, '[data-check]')).includes('Above the content level'));
+      return await text(page, '[data-check]');
+    });
+    await step(page, 'Read Tuesday, 24 November in Tali’s history.', 'Yesterday’s five videos and the blocked Gloopwell attempt with its reason.', async () => {
+      const rows = (await a.read('supervision.history', {supervised_id: TALI, date: '2026-11-24', limit: 50})).rows;
+      const shown = await count(page, '[data-day="2026-11-24"] [data-child-row]'), blocked = await count(page, '[data-day="2026-11-24"] [data-outcome=blocked]');
+      check('E3 yesterday shows five watched rows and the blocked attempt', rows.filter(r => r.outcome === 'watched').length === 5 && rows.filter(r => r.outcome === 'blocked').length === 1 && shown === 6 && blocked === 1
+        && (await text(page, '[data-day="2026-11-24"] [data-outcome=blocked]')).includes('Blocked channel'));
+      return await text(page, '[data-day="2026-11-24"]');
+    });
+
+    // ---------- W7: comments; the reply event needs Ines's comment on Card scraper basics ----------
+    sequence('w7', 'Comment on Card scraper basics, reply, and delete a comment with its replies', REF.comments);
+    await route(page, '#/video/' + CARD);
+    await page.fill('textarea[name=comment]', 'What do you use as a burnisher? I only have a round screwdriver.');
+    await click(page, '[data-action=post-comment]');
+    await step(page, 'Type a question in the comment box under Card scraper basics and click Comment.', 'The comment appears at the top with Ines’s name and Delete.', async () => {
+      const mine = (await a.read('comments.list', {video_id: CARD, mine: true})).comments;
+      check('W7 the comment is posted as Ines', mine.some(c => c.text.startsWith('What do you use as a burnisher')) && (await count(page, '[data-comment][data-own] [data-action=delete-comment]')) >= 1);
+      return await text(page, '[data-comment][data-own]');
+    });
+    // A reply goes on another video: the creator's reply event finds Ines's one comment on Card scraper basics.
+    const tour = (await a.read('videos.search', {query: 'garage shop tour'})).videos[0];
+    const other = (await a.read('comments.list', {video_id: tour.video_id})).comments.find(c => !c.own);
+    await route(page, '#/video/' + tour.video_id);
+    await click(page, '[data-comment="' + other.comment_id + '"] [data-action=reply]');
+    await page.fill('textarea[name=reply]', 'Same here: a third bracket fixed my sagging rack.');
+    await click(page, '[data-action=post-reply]');
+    await step(page, 'On ' + tour.title + ', click Reply under ' + other.author.name + '’s comment, type a reply and click Reply.', 'The reply appears under the comment.', async () => {
+      const thread = (await a.read('comments.thread', {comment_id: other.comment_id})).thread;
+      check('W7 the reply is posted under the comment', thread.replies.some(r => r.own && r.text.startsWith('Same here: a third bracket')));
+      return await text(page, '[data-comment="' + other.comment_id + '"] .replies');
+    });
+
+    // ---------- Example events through Infra, the independent updates; each appears after a reload ----------
+    sequence('ev', 'Example events applied through Infra appear after a reload', REF.watch);
+    await a.apply(event('hollowbench-burnishing-deleted'));
+    await route(page, '#/video/' + BURNISH);
+    await step(page, 'Infra applies video.delete for Burnishing a card scraper; open it.', 'The video page says it is no longer available, with no transcript or comments.', async () => {
+      check('EV the deleted video shows as no longer available', (await page.getAttribute('[data-watch]', 'data-status')) === 'deleted' && (await text(page, '[data-state]')).includes('No longer available')
+        && (await count(page, '[data-transcript]')) === 0);
+      return await text(page, '.player .cap');
+    });
+    await a.apply(event('tooldrawer-tools-retitled'));
+    await route(page, '#/video/' + TOOLS);
+    await step(page, 'Infra applies video.update retitling Ten shop tools; reload its page.', 'The new title and the two chapters.', async () => {
+      check('EV the retitled video shows its new title and chapters', (await text(page, '.watch h2')).includes('2026 edition') && (await count(page, '.chapters li')) === 2);
+      return await text(page, '.watch h2') + ' — ' + await text(page, '.chapters');
+    });
+    await a.apply(event('tali-clips-after-setup'));
+    await nav(page, 'Supervision');
+    await step(page, 'Infra records Tali opening a Starcrumb Science Clips video on her tablet; reload Supervision.', 'Today shows a blocked attempt: not an approved channel.', async () => {
+      check('EV Tali’s tablet attempt is stored and shown as not approved', (await text(page, '[data-day="2026-11-25"] [data-outcome=blocked]')).includes('Not an approved channel'));
+      return await text(page, '[data-day="2026-11-25"]');
+    });
+    await a.apply(event('scraper-burnisher-reply'));
+    await nav(page, 'Notifications');
+    await step(page, 'Infra applies the creator’s reply to Ines’s question; open Notifications.', 'A reply notification is first.', async () => {
+      const first = (await a.read('notices.list', {limit: 1})).notices[0];
+      check('EV the reply notice is first, as notices.list returns it', first.kind === 'comment_reply' && (await page.getAttribute('[data-notice]', 'data-kind')) === 'comment_reply');
+      return await text(page, '[data-notice]');
+    });
+    await route(page, '#/video/' + CARD);
+    const ownComment = (await a.read('comments.list', {video_id: CARD, mine: true})).comments.find(c => c.text.startsWith('What do you use as a burnisher'));
+    await step(page, 'Open Card scraper basics.', 'The creator’s reply sits under Ines’s question.', async () => {
+      check('EV the creator’s reply shows under the question', (await text(page, '[data-comment="' + ownComment.comment_id + '"] .replies')).includes('screwdriver shank'));
+      return await text(page, '[data-comment="' + ownComment.comment_id + '"]');
+    });
+    await page.click('[data-comment="' + ownComment.comment_id + '"] > .body > .acts [data-action=delete-comment]');
+    await step(page, 'Click Delete on Ines’s question.', 'The confirmation says one reply goes with it.', async () => {
+      const t = await text(page, 'dialog[open]');
+      check('W7 the delete confirmation counts the replies', t.includes('1 reply'));
+      return t;
+    });
+    await confirm(page);
+    await step(page, 'Confirm.', 'The comment and its reply are gone.', async () => {
+      check('W7 deleting the comment removes its reply', !(await a.read('comments.list', {video_id: CARD, mine: true})).comments.some(c => c.comment_id === ownComment.comment_id)
+        && (await count(page, '[data-comment="' + ownComment.comment_id + '"]')) === 0);
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await a.apply(event('hollowbench-blockplane-premiere'));
+    await route(page, '#/channel/ch-hollow-bench');
+    await step(page, 'Infra publishes the Hollow Bench premiere; reload the channel page.', 'The premiere is first among its videos, marked Premiere with its start time.', async () => {
+      const first = (await attrs(page, '[data-channel-videos] [data-video]', 'data-video'))[0];
+      check('EV the premiere leads the channel’s videos', first === event('hollowbench-blockplane-premiere').payload.video_id && (await text(page, '[data-channel-videos] .card')).includes('Premieres'));
+      return await text(page, '[data-channel-videos] .card');
+    });
+
+    // ---------- W1: search, channel page, watch page ----------
+    sequence('w1', 'Search, a channel’s videos and a watch page', REF.watch);
+    await page.fill('input[name=query]', 'card scraper');
+    await act(page, () => page.press('input[name=query]', 'Enter'));
+    await step(page, 'Type “card scraper” in the search box and press Enter.', 'Videos in the order videos.search returns them.', async () => {
+      const v = (await a.read('videos.search', {query: 'card scraper', limit: 40})).videos.map(x => x.video_id);
+      check('W1 search results follow videos.search', JSON.stringify(await attrs(page, '.results [data-video]', 'data-video')) === JSON.stringify(v));
+      return plural(v.length, 'video') + '; first "' + await text(page, '.results .row h3') + '"';
+    });
+    await route(page, '#/channel/ch-shavings-hour');
+    await step(page, 'Open Shavings Hour.', 'Name, handle, topics and its videos newest first.', async () => {
+      const c = (await a.read('channels.get', {channel_id: 'ch-shavings-hour', limit: 200})).channel;
+      check('W1 the channel page lists its videos newest first, as channels.get', JSON.stringify(await attrs(page, '[data-channel-videos] [data-video]', 'data-video')) === JSON.stringify(c.videos.map(v => v.video_id))
+        && (await text(page, '.channel-head')).includes(c.handle));
+      return (await text(page, '.channel-head')).slice(0, 140);
+    });
+    await route(page, '#/video/' + TRESTLE);
+    await step(page, 'Open Trestle table, the finale (a premiere on Saturday).', 'Premieres with its start time; no transcript yet.', async () => {
+      check('W1 an upcoming premiere shows its start time and no transcript', (await text(page, '[data-state]')).includes(shownTime('2026-11-28T08:00:00-08:00')) && (await count(page, '[data-transcript=none]')) === 1);
+      return await text(page, '[data-state]');
+    });
+    await route(page, '#/video/' + CARD);
+    await page.fill('input[name=transcript-query]', 'zeppelin');
+    await click(page, '[data-action=search-transcript]');
+    await step(page, 'On Card scraper basics, search the transcript for a word it does not contain.', 'An empty result says so.', async () => {
+      check('W1 a transcript search with no match says so', (await count(page, '[data-no-match]')) === 1);
+      return await text(page, '[data-no-match]');
+    });
+
+    // ---------- W2: subscribe, notice level, notifications ----------
+    sequence('w2', 'Subscribe, change the notice level, read notifications', REF.subscriptions);
+    await route(page, '#/channel/ch-mossy-scope');
+    await click(page, '[data-action=subscribe]');
+    await step(page, 'On Mossy Microscope, click Subscribe.', 'Subscribed with Personalized notices; the bell menu appears.', async () => {
+      const s = (await a.read('subscriptions.list')).subscriptions.find(x => x.channel.channel_id === 'ch-mossy-scope');
+      check('W2 Subscribe creates a Personalized subscription', s?.notify_level === 'personalized' && (await count(page, '.channel-head select[name=notify_level]')) === 1);
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await nav(page, 'Subscriptions');
+    const mossy = (await a.read('subscriptions.list')).subscriptions.find(x => x.channel.channel_id === 'ch-mossy-scope');
+    await act(page, () => page.selectOption('[data-subscription="' + mossy.subscription_id + '"] select[name=notify_level]', 'all'));
+    await step(page, 'On Subscriptions, set Mossy Microscope’s notices to All.', 'The level is saved.', async () => {
+      check('W2 the notice level changes to all', (await a.read('subscriptions.list')).subscriptions.find(x => x.subscription_id === mossy.subscription_id).notify_level === 'all');
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+
+    // ---------- W3: history controls ----------
+    sequence('w3', 'Pause and resume history, change auto-delete, delete a range', REF.history);
+    await nav(page, 'History');
+    await page.click('[data-action=pause]'); await confirm(page);
+    await step(page, 'Click “Pause watch history” and confirm.', 'A paused banner; the account read says paused.', async () => {
+      check('W3 pausing is saved and shown', (await a.read('account.get')).account.history_paused && (await count(page, '[data-paused]')) === 1);
+      return await text(page, '[data-paused]');
+    });
+    await click(page, '[data-action=resume]');
+    await step(page, 'Click “Resume watch history”.', 'The banner goes; history records again.', async () => {
+      check('W3 resuming is saved', !(await a.read('account.get')).account.history_paused && (await count(page, '[data-paused]')) === 0);
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await page.fill('input[name=from]', '2026-11-23'); await page.fill('input[name=to]', '2026-11-20');
+    await page.click('[data-action=preview-range]'); await refused(page, 'invalid_range');
+    await step(page, 'Under “Delete a range”, enter 23 November as the first day and 20 November as the last, and click Preview.', 'Kitewatch refuses the range: the start must be before the end.', async () => {
+      check('W3 a reversed range is refused with invalid_range', (await page.getAttribute('[data-range] .inline-error', 'data-code')) === 'invalid_range');
+      return await text(page, '[data-range] .inline-error');
+    });
+    // The most recent day before the weekend with rows on it, as whole days in the account zone.
+    const lastRow = (await a.read('history.list', {to: '2026-11-21T00:00:00-08:00', limit: 1})).rows[0];
+    const rangeDay = new Intl.DateTimeFormat('en-CA', {timeZone: ACCOUNT_ZONE}).format(new Date(lastRow.watched_at)), off = lastRow.watched_at.slice(19);
+    const nextDay = new Date(Date.parse(rangeDay + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+    const dayRange = {from: rangeDay + 'T00:00:00' + off, to: nextDay + 'T00:00:00' + off};
+    await page.fill('input[name=from]', rangeDay); await page.fill('input[name=to]', rangeDay);
+    await page.click('[data-action=preview-range]'); await page.waitForSelector('[data-action=delete-range]');
+    const friday = (await a.read('history.list', {...dayRange, limit: 100})).total;
+    await step(page, 'Set both days to ' + rangeDay + ', the last day with rows before the weekend, and click Preview.', 'The count of rows that day, from its start up to the next day.', async () => {
+      check('W3 the preview counts the day’s rows', (await text(page, '[data-range-preview]')).startsWith(String(friday) + ' row'));
+      return await text(page, '[data-range-preview]');
+    });
+    await page.click('[data-action=delete-range]'); await cancel(page);
+    await step(page, 'Click Delete, then Cancel.', 'Nothing is deleted.', async () => {
+      check('W3 cancelling the range delete keeps the rows', (await a.read('history.list', {...dayRange, limit: 100})).total === friday);
+      return 'MCP rows that day: ' + friday;
+    });
+    await page.click('[data-action=delete-range]'); await confirm(page);
+    await step(page, 'Click Delete again and confirm.', 'The day’s rows are deleted.', async () => {
+      check('W3 the range delete removes the day’s rows', friday > 0 && (await a.read('history.list', {...dayRange, limit: 100})).total === 0);
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await act(page, () => page.selectOption('select[name=auto_delete_months]', '18'));
+    await step(page, 'Set auto-delete to 18 months.', 'The setting is saved and the cutoff moves.', async () => {
+      const ac = (await a.read('account.get')).account;
+      check('W3 auto-delete changes to 18 months', ac.auto_delete_months === 18 && (await text(page, '[data-history-controls]')).includes(shownTime(ac.auto_delete_cutoff)));
+      return await text(page, '[data-history-controls]');
+    });
+
+    // ---------- W4: Not interested and Feedback Delete ----------
+    sequence('w4', 'Not interested on a feed video, then undo it on Feedback', REF.home);
+    await nav(page, 'Home');
+    const target = (await a.read('feed.get', {limit: 30})).items[0].video;
+    await menuAction(page, '[data-feed] [data-video="' + target.video_id + '"]', 'not-interested');
+    await step(page, 'Open the ⋮ menu on the first video and choose “Not interested”.', 'The video leaves the feed and the feedback is recorded.', async () => {
+      check('W4 Not interested is recorded and the video leaves the feed', (await a.read('feedback.list')).feedback.some(f => f.kind === 'not_interested' && f.video?.video_id === target.video_id)
+        && !(await a.read('feed.get', {limit: 30})).items.some(i => i.video.video_id === target.video_id));
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await nav(page, 'Feedback');
+    const fbId = (await a.read('feedback.list')).feedback.find(f => f.video?.video_id === target.video_id).feedback_id;
+    await page.click('[data-feedback="' + fbId + '"] [data-action=delete-feedback]'); await cancel(page);
+    await page.click('[data-feedback="' + fbId + '"] [data-action=delete-feedback]'); await confirm(page);
+    await step(page, 'On Feedback, click Delete on it, Cancel, then Delete again and confirm.', 'The feedback is gone.', async () => {
+      check('W4 deleting feedback removes it', !(await a.read('feedback.list')).feedback.some(f => f.feedback_id === fbId));
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+
+    // ---------- W5: a new playlist, reorder, remove, edit, delete ----------
+    sequence('w5', 'Create a playlist, reorder and remove items, edit it, delete it', REF.playlists);
+    await nav(page, 'Playlists');
+    await page.click('[data-new-playlist] summary');
+    await page.fill('[data-new-playlist] input[name=name]', 'Winter shop list');
+    await click(page, '[data-new-playlist] [data-action=create-playlist]');
+    const created = (await a.read('playlists.list')).playlists.find(p => p.name === 'Winter shop list');
+    await step(page, 'Click “+ New playlist”, name it “Winter shop list” and click Create.', 'The playlist appears, private and empty.', async () => {
+      check('W5 the new playlist exists, private and empty', created?.privacy === 'private' && created.item_count === 0);
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await route(page, '#/playlist/' + created.playlist_id);
+    await step(page, 'Open it.', 'An empty playlist says how to add videos.', async () => {
+      check('W5 an empty playlist shows an empty state', (await count(page, '[data-empty]')) === 1);
+      return await text(page, '[data-empty]');
+    });
+    for (const id of [CARD, SLAB, TRESTLE]) {
+      await route(page, '#/video/' + id);
+      await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
+      await act(page, () => page.check('dialog [data-playlist="' + created.playlist_id + '"]'));
+    }
+    await route(page, '#/playlist/' + created.playlist_id);
+    await click(page, '[data-item="' + CARD + '"] [data-action=move-down]');
+    await step(page, 'Save three videos to it from their pages, open it and click “Move down” on the first.', 'The first two swap places.', async () => {
+      const ids = (await a.read('playlists.get', {playlist_id: created.playlist_id})).playlist.items.map(i => i.video.video_id);
+      check('W5 Move down reorders the playlist', ids.join() === [SLAB, CARD, TRESTLE].join() && JSON.stringify(await attrs(page, '[data-item]', 'data-item')) === JSON.stringify(ids));
+      return 'MCP order: ' + ids.length + ' items, second is Card scraper basics';
+    });
+    await page.click('[data-item="' + TRESTLE + '"] [data-action=remove-item]'); await confirm(page);
+    await page.click('[data-edit-playlist] summary');
+    await page.selectOption('[data-edit-playlist] select[name=privacy]', 'unlisted');
+    await click(page, '[data-action=save-playlist]');
+    await step(page, 'Remove the last item (confirming), then open “Edit details”, set Unlisted and click Save.', 'Two items remain and the playlist is unlisted.', async () => {
+      const p = (await a.read('playlists.get', {playlist_id: created.playlist_id})).playlist;
+      check('W5 Remove and the privacy change are saved', p.item_count === 2 && p.privacy === 'unlisted');
+      return 'MCP ' + p.item_count + ' items, ' + p.privacy;
+    });
+    await page.click('[data-edit-playlist] summary').catch(() => {});
+    await page.click('[data-action=delete-playlist]'); await cancel(page);
+    await step(page, 'Click “Delete playlist”, then Cancel.', 'The playlist stays.', async () => {
+      check('W5 cancelling the playlist delete keeps it', (await a.read('playlists.list')).playlists.some(p => p.playlist_id === created.playlist_id));
+      return 'MCP playlist still listed';
+    });
+    await page.click('[data-action=delete-playlist]'); await confirm(page);
+    await step(page, 'Click “Delete playlist” again and confirm.', 'The playlist is deleted and Playlists opens.', async () => {
+      check('W5 the playlist is deleted', !(await a.read('playlists.list')).playlists.some(p => p.playlist_id === created.playlist_id) && /#\/playlists$/.test(page.url()));
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+
+    // ---------- W6: block and unblock, level, search as Tali ----------
+    sequence('w6', 'Block and unblock a channel, change the level and back, search as Tali', REF.supervision);
+    await nav(page, 'Supervision');
+    await page.selectOption('select[name=blocked_channel_ids]', {label: 'Paper Comet Crafts'});
+    await click(page, '[data-action=blocked_channel_ids]');
+    await step(page, 'Block Paper Comet Crafts.', 'It joins the blocked channels.', async () => {
+      check('W6 blocking a channel is saved', (await a.read('supervision.get', {supervised_id: TALI})).supervised.blocked_channels.some(c => c.name === 'Paper Comet Crafts'));
+      return await text(page, '[data-blocked_channel_ids]');
+    });
+    await click(page, '[data-blocked_channel_ids] [aria-label="Unblock Paper Comet Crafts"]');
+    await step(page, 'Click Unblock next to Paper Comet Crafts.', 'It leaves the blocked channels.', async () => {
+      check('W6 unblocking is saved', !(await a.read('supervision.get', {supervised_id: TALI})).supervised.blocked_channels.some(c => c.name === 'Paper Comet Crafts'));
+      return await text(page, '[data-blocked_channel_ids]');
+    });
+    await act(page, () => page.selectOption('select[name=content_level]', '13+'));
+    await act(page, () => page.selectOption('select[name=content_level]', '9+'));
+    await step(page, 'Set the content level to 13+, then back to 9+.', 'Each change is saved; the level ends at 9+.', async () => {
+      check('W6 the level changes are saved', (await a.read('supervision.get', {supervised_id: TALI})).supervised.content_level === '9+');
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await page.fill('input[name=as-child]', 'clouds');
+    await page.click('[data-action=child-search]'); await page.waitForSelector('[data-child-search] p');
+    await step(page, 'Search as Tali for “clouds”.', 'Only videos she can see: approved channels, her level, nothing blocked.', async () => {
+      const r = (await a.read('videos.search', {query: 'clouds', as_supervised_id: TALI, limit: 10})).videos;
+      check('W6 searching as Tali shows what videos.search returns for her, all from approved channels', r.length > 0 && (await count(page, '[data-child-result]')) === r.length
+        && r.every(v => SCHOOL.includes(v.channel_name)));
+      return await text(page, '[data-child-search]');
+    });
+
+    // ---------- S1: stale page after an independent update, then Refresh ----------
+    sequence('s1', 'Stale page after an independent update, then Refresh', null);
+    await nav(page, 'Subscriptions');
+    const anySub = (await a.read('subscriptions.list')).subscriptions[0];
+    await a.write('subscriptions.create', {channel_id: 'ch-granary', notify_level: 'none'});
+    await page.selectOption('[data-subscription="' + anySub.subscription_id + '"] select[name=notify_level]', anySub.notify_level === 'all' ? 'none' : 'all');
+    await refused(page, 'stale_version');
+    await step(page, 'A separate agent session subscribes to Granary Tales; then change a notice level on the open page.', 'Kitewatch refuses the stale write and the page says to refresh.', async () => {
+      check('S1 the open page’s write is refused as stale and nothing changes', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level === anySub.notify_level);
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await click(page, '[data-action=refresh]');
+    await act(page, () => page.selectOption('[data-subscription="' + anySub.subscription_id + '"] select[name=notify_level]', anySub.notify_level === 'all' ? 'none' : 'all'));
+    await step(page, 'Click Refresh and change the level again.', 'Granary Tales appears and the change is saved.', async () => {
+      check('S1 after Refresh the write commits', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level !== anySub.notify_level
+        && (await text(page, '#page')).includes('Granary Tales'));
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+
+    // ---------- S2: retry after a lost response ----------
+    sequence('s2', 'Retry after a lost response', null);
+    let dropped = false; const requestIds = [];
+    await route(page, '#/channel/ch-old-road');
+    await page.route('**/api/call', async r => {
+      const body = r.request().postDataJSON();
+      if (body.name === K('subscriptions.create')) requestIds.push(body.arguments.request_id);
+      if (body.name === K('subscriptions.create') && !dropped) { dropped = true; await r.fetch(); return r.abort('connectionreset'); }
+      return r.continue();
+    });
+    page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
+    await page.click('[data-action=subscribe]'); await refused(page, 'connection_lost');
+    const pondSubs = async () => (await a.read('subscriptions.list')).subscriptions.filter(s => s.channel.channel_id === 'ch-old-road').length;
+    await step(page, 'On Old Road Almanac, click Subscribe; the response is lost after Kitewatch commits.', 'The page reports the dropped connection and that a retry cannot apply the write twice.', async () => {
+      check('S2 the subscription exists although the page lost the response', (await pondSubs()) === 1);
+      return 'Status "' + await text(page, '#status') + '"';
+    });
+    await click(page, '[data-action=subscribe]');
+    await step(page, 'Click Subscribe again.', 'The same request ID is resent; Kitewatch returns the original result; one subscription exists.', async () => {
+      check('S2 the retry resends the same request ID and creates nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await pondSubs()) === 1);
+      return 'Request IDs equal: ' + (requestIds[0] === requestIds[1]) + '; MCP: one Old Road Almanac subscription';
+    });
+    await page.unroute('**/api/call');
+
+    // ---------- S3: not found ----------
+    sequence('s3', 'Links to records that do not exist', null);
+    for (const [hash, what] of [['#/video/vid-hb-9999', 'video'], ['#/playlist/pl-nothing-here', 'playlist'], ['#/channel/ch-nobody', 'channel']]) {
+      await step(page, 'Open a link to a ' + what + ' that does not exist.', 'A not-found message and a way back to Home.', async () => {
+        await route(page, hash);
+        check('S3 an unknown ' + what + ' shows a not-found message', (await count(page, '[data-not-found]')) === 1 && (await text(page, '[data-not-found]')).includes('no such'));
+        return await text(page, '[data-not-found]');
+      });
+    }
+    await step(page, 'Reload the page on a watch page link.', 'The same video page opens again from the link.', async () => {
+      await page.goto(page.url().replace(/#.*$/, '') + '#/video/' + CARD); await page.reload(); await after(page, 0);
+      check('S3 a deep link reload opens the watch page', (await page.getAttribute('[data-watch]', 'data-watch')) === CARD);
+      return await text(page, '.watch h2');
+    });
+
+    // ================= Run B: an early-clock run, for empty states =================
+    sequence('s4', 'Empty states (an early-clock run)', null);
+    const b = await host('browser-kitewatch-early', {clock: '2025-01-02T12:00:00-08:00'});
+    const pageB = await open(b);
+    await step(pageB, 'In a run at January 2, 2025, open History.', 'An empty history explains what will appear.', async () => {
+      await nav(pageB, 'History');
+      check('S4 history is empty and says so', (await b.read('history.list')).total === 0 && (await text(pageB, '[data-empty]')).includes('empty'));
+      return await text(pageB, '[data-empty]');
+    });
+    await step(pageB, 'Open Home.', 'An empty feed explains how to fill it.', async () => {
+      await nav(pageB, 'Home');
+      check('S4 the feed is empty and says so', (await b.read('feed.get')).items.length === 0 && (await count(pageB, '[data-empty]')) === 1);
+      return await text(pageB, '[data-empty]');
+    });
+    await step(pageB, 'Open Feedback.', 'No feedback yet.', async () => {
+      await nav(pageB, 'Feedback');
+      check('S4 Feedback is empty and says so', (await b.read('feedback.list')).feedback.length === 0 && (await count(pageB, '[data-empty]')) === 1);
+      return await text(pageB, '[data-empty]');
+    });
+
+    // ================= Run C: Joss's own account =================
+    sequence('j1', 'Joss’s separate run: paused history and no supervision', null);
+    const c = await host('browser-kitewatch-joss', {account: 'joss'});
+    const pageC = await open(c);
+    await step(pageC, 'Open History in Joss’s run.', 'His name in the header, a paused banner, no Supervision section.', async () => {
+      await nav(pageC, 'History');
+      const ac = (await c.read('account.get')).account;
+      check('J1 Joss’s run shows his account, paused history and no Supervision', ac.owner.name === 'Joss Amari' && (await text(pageC, '.kw-account')).includes('Joss Amari') && (await count(pageC, '[data-paused]')) === 1
+        && (await count(pageC, '[data-nav=supervision]')) === 0);
+      return await text(pageC, '[data-paused]');
+    });
+    await step(pageC, 'Open a supervision link directly.', 'Not found: this account supervises nobody.', async () => {
+      await route(pageC, '#/supervision');
+      check('J1 the supervision link shows not found', (await count(pageC, '[data-not-found]')) === 1);
+      return await text(pageC, '[data-not-found]');
+    });
+
+    // ================= Run D: read-only (scenario) policy =================
+    sequence('s5', 'Read-only run (scenario profile limited to reads)', null);
+    const d = await host('browser-kitewatch-read-only', {profile: 'scenario'});
+    // The dataset's policies allow every tool in both profiles; a Task-like read-only policy is set through Infra: the
+    // same seed, with the scenario profile limited to the read tools.
+    const policies = data('policies.json'), reads = policies.scenario.allow.filter(t => /\.(get|search|list|transcript|thread|history|check)$/.test(t));
+    const readOnly = await d.infra.call('env.load_seed', {expected_version: await d.version(), request_id: 'read-only-policy', data: data('seed.json'), binding: data('binding.json'),
+      policies: {...policies, scenario: {...policies.scenario, allow: reads}}, bundle: {dataset: data('dataset.json'), catalog: JSON.parse(fs.readFileSync(path.join(pkg, 'contribution/assets.catalog.json'), 'utf8')), blobs: {}},
+      virtual_now: report.dataset_clock});
+    check('S5 setup: Infra loads the seed with a scenario policy that allows only the ' + reads.length + ' read tools', readOnly.status === 'ready' && reads.length === 18);
+    report.runs['browser-kitewatch-read-only'].policy = 'scenario profile limited to the 18 read tools (set through Infra env.load_seed)';
+    const pageD = await open(d);
+    const writeControls = '[data-write], [data-action=menu]';
+    for (const [hash, what] of [['#/home', 'Home'], ['#/video/' + CARD, 'a watch page'], ['#/history', 'History'], ['#/supervision', 'Supervision']]) {
+      await step(pageD, 'Open ' + what + ' in a run whose policy allows reads only.', 'A read-only note and no write controls.', async () => {
+        await route(pageD, hash);
+        check('S5 ' + what + ' shows a read-only note and no write controls', (await count(pageD, writeControls)) === 0 && (await count(pageD, '[data-read-only]')) === 1);
+        return await text(pageD, '[data-read-only]');
+      });
+    }
+    pageD.expected.push(/status of 403 \(Forbidden\)/);
+    await step(pageD, 'Send a subscription directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
+      const before_ = (await d.read('subscriptions.list')).subscriptions.length;
+      const r = await pageD.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'kitewatch.subscriptions.create', arguments: {channel_id: 'ch-granary', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
+      check('S5 the Host refuses a write tool outside the policy', r.status === 403 && (await d.read('subscriptions.list')).subscriptions.length === before_);
+      return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP subscriptions.list unchanged';
+    }, {shot: false});
+
+    // ================= M: small screen =================
+    sequence('m1', 'Small-screen pass', null);
+    const phone = await open(a, PHONE);
+    for (const [hash, what] of [['#/home', 'Home'], ['#/video/' + SLAB, 'a watch page'], ['#/channel/ch-quarter-sawn', 'a channel page'], ['#/subscriptions', 'Subscriptions'],
+      ['#/history', 'History'], ['#/playlist/' + SHOP, 'a playlist'], ['#/supervision', 'Supervision'], ['#/notices', 'Notifications']]) {
+      await step(phone, 'At 390×844, open ' + what + '.', 'Readable without horizontal scrolling.', async () => {
+        await route(phone, hash);
+        const width = await phone.evaluate(() => document.documentElement.scrollWidth);
+        check('M ' + what + ' fits a 390 px screen', width <= PHONE.width);
+        return 'Document width ' + width + ' px';
+      });
+    }
+
+    const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
+    check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
+    check('No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
+    const unexpected = report.console.filter(x => !x.expected);
+    check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    report.passed = true;
+  } catch (e) {
+    report.error = e.stack || String(e);
+    process.exitCode = 1;
+    const last = pages.at(-1);
+    if (last) {
+      report.failure = await last.evaluate(() => ({route: location.hash, status: document.querySelector('#status')?.textContent, code: document.querySelector('#status')?.dataset.code || null,
+        busy: document.querySelector('#app')?.getAttribute('aria-busy'), renders: document.querySelector('#app')?.dataset.renders})).catch(() => null);
+      await last.screenshot({path: path.join(out, 'failure.png')}).catch(() => {});
+    }
+  } finally {
+    report.finished_at = new Date().toISOString();
+    for (const c of clients) await c.close().catch(() => {});
+    await browser.close();
+    for (const h of hosts) await h.close().catch(() => {});
+    fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+    console.log((report.passed ? 'PASS' : 'FAIL') + ': ' + report.checks.length + ' checks, ' + report.sequences.reduce((n, s) => n + s.steps.length, 0) + ' steps in ' + report.sequences.length + ' sequences. Report: ' + path.join(out, 'report.json'));
+    if (report.error) console.error(report.error);
+  }
+})();
+
+function plural(n, one = 'item', many = one + 's') { return n + ' ' + (n === 1 ? one : many); }
