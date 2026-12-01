@@ -1,8 +1,10 @@
-# Mendline — implementation in progress
+# Mendline — first runnable v1
 
-This is a loadable, incremental implementation of the approved #274 design. It is
-**not the submitted environment v1**: full GUI/integration coverage and dataset/provenance acceptance remain
-outstanding. The approved proposal remains unchanged.
+This is the first runnable v1 of the approved #274 design, offered for reviewer
+validation rather than final acceptance. The [v1 evidence index](../../evidence/mendline/v1.md)
+records clean-install results and explicit remaining work. Full GUI/integration
+coverage and dataset/provenance acceptance remain outstanding. The approved
+proposal remains unchanged.
 
 Run with Node 18+: `cd apps/mendline && npm test`.
 
