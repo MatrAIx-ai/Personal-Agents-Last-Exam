@@ -8,7 +8,10 @@ while (!fs.existsSync(path.join(root, 'runtime/launch.cjs'))) { const parent = p
 const {chromium} = require('playwright');
 const {start} = require(path.join(root, 'runtime/web/server.cjs')), {Client} = require(path.join(root, 'runtime/client.cjs'));
 const registry = path.resolve(__dirname, '../registry.json'), APP = 'lanternbox';
-const out = path.resolve(process.env.LANTERNBOX_WEB_REPORT_DIR || path.join(root, '.artifacts/lanternbox-web'));
+// With --evidence the screenshots of each workflow step are written to evidence/screens with an index.
+const evidence = process.argv.includes('--evidence');
+const out = evidence ? path.resolve(__dirname, '../evidence/screens') : path.resolve(process.env.LANTERNBOX_WEB_REPORT_DIR || path.join(root, '.artifacts/lanternbox-web'));
+const shots = [];
 const checks = [];
 const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
 
@@ -21,6 +24,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     host = await start({app: APP, registry, stateDir, run: 'browser'});
     infra = new Client(APP, 'infra', host.run, stateDir, 'lanternbox-web-inspector', {registry}); await infra.initialize();
     const data = async () => (await infra.call('env.snapshot')).snapshot.data;
+    const revision = async () => (await infra.call('env.snapshot')).version.revision;
     const context = await browser.newContext({viewport: {width: 1280, height: 900}}), page = await context.newPage(); page.setDefaultTimeout(8000);
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     const settle = async () => { await page.waitForFunction(() => /^Account |Saved/.test(document.querySelector('#status').textContent)); await page.waitForTimeout(150); };
@@ -32,25 +36,43 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const refusal = async code => { await page.click('dialog button[type=submit]'); await page.waitForFunction(c => document.querySelector('dialog [role=alert]').textContent.includes(c), code); };
     const closeForm = () => page.click('dialog button[type=button]');
     const row = async (profile, playable) => (await data()).progress.find(r => r.profile_id === profile && r.playable_id === playable);
+    const shot = async (name, what, full = false) => { const dialogOpen = await page.evaluate(() => document.querySelector('dialog').open); await page.screenshot({path: path.join(out, name + '.png'), fullPage: full && !dialogOpen}); shots.push({file: name + '.png', what, revision: await revision()}); };
     await page.goto(host.accessUrl); await settle();
-    check('The page opens on the catalog as the account holder and names the account', /Account lanternbox-okoro · standard plan · active/.test(await page.textContent('#status')) && await page.inputValue('select[name=viewing-as]') === 'prof-sana');
+    check('The page opens on the catalog as the account holder and names the account', /Account lanternbox-okoro · Standard plan · active · App time Nov 18, 2026, 12:00 PM \(New York\)/.test(await page.textContent('#status')) && await page.inputValue('select[name=viewing-as]') === 'prof-sana');
     check('The access token is removed from the address bar', !page.url().includes('access='));
+    await shot('w1-01-catalog', 'W1: the catalog as the account holder, first title selected');
+    await page.fill('input[name=query]', 'zeppelin'); await page.press('input[name=query]', 'Enter'); await settle();
+    check('A search with no match says so', /No titles match\./.test(await page.textContent('.detail')) && await page.textContent('.collection-count') === '0');
+    await shot('w1-02-empty-search', 'W1, empty: a search with no match');
+    await page.fill('input[name=query]', ''); await page.press('input[name=query]', 'Enter'); await settle();
 
     // W1 and W2: one series seen as two profiles; marking, positions and lists with real controls.
     await open('ttl-harbor-lights');
     check('As Sana, every released episode is watched: nothing is next', /nothing new to watch/.test(await page.textContent('.detail')));
+    await shot('w1-03-series-as-sana', 'W1: a series as Sana, every released episode watched');
     await as('prof-dele');
     check('As Dele, the same series is next up at season 2, episode 4', /Season 2, episode 4 · Spring Tide/.test(await page.textContent('.detail')) && /not started/.test(await episode('ep-harbor-s2e04').textContent()));
+    await page.locator('.detail h2').first().scrollIntoViewIfNeeded();
+    await shot('w1-04-series-as-dele', 'W1: the same series as Dele, next up at season 2, episode 4');
     const viewings = (await data()).history.length;
-    await episode('ep-harbor-s2e04').locator('button', {hasText: 'Mark watched'}).click(); await save();
+    await episode('ep-harbor-s2e04').locator('button', {hasText: 'Mark watched'}).click(); await page.waitForSelector('dialog[open] form');
+    await shot('w2-01-mark-watched-confirm', 'W2, confirmation: marking an episode watched for one profile');
+    await save();
     let stored = await row('prof-dele', 'ep-harbor-s2e04');
     check('Mark watched stores the progress as set by hand and adds no viewing', stored && stored.completed && stored.set_by === 'agent' && (await data()).history.length === viewings && /marked by hand/.test(await episode('ep-harbor-s2e04').textContent()));
-    await episode('ep-harbor-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '600'); await save();
+    await episode('ep-harbor-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '10:00'); await shot('w2-02-set-position-form', 'W2: the Set position form (minutes:seconds)'); await save();
     stored = await row('prof-dele', 'ep-harbor-s2e05');
     check('Set position stores the position for that profile only', stored.position_seconds === 600 && !stored.completed && (await row('prof-sana', 'ep-harbor-s2e05')).set_by === 'playback');
-    await episode('ep-harbor-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '99999');
+    check('The episode then reads at 10:00', /at 10:00 of 47 min \(set by hand\)/.test(await episode('ep-harbor-s2e05').textContent()));
+    await episode('ep-harbor-s2e05').scrollIntoViewIfNeeded(); await shot('w2-03-progress-after', 'W2: the two episodes after the writes: watched (marked by hand) and at 10:00 (set by hand)');
+    await episode('ep-harbor-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', 'ten minutes'); await page.click('dialog button[type=submit]');
+    await page.waitForFunction(() => /minutes:seconds/.test(document.querySelector('dialog [role=alert]').textContent));
+    check('A position that is not minutes:seconds is refused in the form before any request', (await row('prof-dele', 'ep-harbor-s2e05')).position_seconds === 600);
+    await closeForm();
+    await episode('ep-harbor-s2e05').locator('button', {hasText: 'Set position'}).click(); await page.fill('dialog [name=position]', '999:59');
     const beforeRefusal = JSON.stringify(await data());
     await refusal('invalid_position');
+    await shot('w2-04-refused-position', 'W2, refused: a position past the end stays in the form with its code');
     check('A refused write stays visible in the form and changes nothing', JSON.stringify(await data()) === beforeRefusal);
     await closeForm();
     await open('ttl-paper-kites');
@@ -61,17 +83,20 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await as('prof-timi');
     const shown = await page.locator('.collection .record-subtitle').allTextContents();
     check('As the kids profile the catalog leaves out everything above 7+', shown.length === 19 && shown.every(text => / · (all|7\+) · /.test(text)) && await page.textContent('.collection-count') === '19');
+    await shot('w1-05-kids-catalog', 'W1: the catalog as the kids profile, nothing above 7+');
     await as('prof-dele');
 
     // W3: profiles and devices.
     await view('profiles');
     await page.click('[data-action="profiles.create"]'); await page.fill('dialog [name=name]', 'Ola'); await page.selectOption('dialog [name=kind]', 'kids');
     await refusal('limit_reached');
+    await shot('w3-01-refused-fifth-profile', 'W3, refused: a fifth profile on a four-profile plan');
     check('A fifth profile on a four-profile plan is refused in the form', (await data()).profiles.length === 4);
     await closeForm();
     await open('prof-bisi');
     await page.click('[data-action="profiles.delete"]'); await page.waitForSelector('dialog[open] form');
     check('The delete form says what it will remove', /31 viewings, 9 progress rows and 4 list entries/.test(await page.textContent('dialog')));
+    await shot('w3-02-delete-profile-confirm', 'W3, confirmation: the delete form states what goes with the profile');
     await save();
     let now = await data();
     check('Delete profile removes the profile with its rows and records the counts', !now.profiles.some(p => p.profile_id === 'prof-bisi') && !now.history.some(h => h.profile_id === 'prof-bisi') &&
@@ -88,30 +113,35 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     made = (await data()).profiles.find(p => p.profile_id === 'prof-r1');
     check('Edit profile refuses a kids ceiling above 7+ and then saves the corrected form', made.name === 'Ola' && made.autoplay === false && made.maturity_ceiling === '7+');
     await open('prof-sana');
+    await shot('w3-03-profile', 'W3: a profile with its settings, watchlist, what is in progress and its viewing history');
     const first = await page.locator('.detail [data-history-id]').first().getAttribute('data-history-id');
     await page.locator('[data-history-id="' + first + '"] [data-action="history.hide"]').click(); await save();
     check('Hide stores the flag and takes the viewing out of the default list', (await data()).history.find(h => h.history_id === first).hidden === true && await page.locator('[data-history-id="' + first + '"]').count() === 0);
-    await page.check('#show-hidden'); await settle(); await page.waitForSelector('[data-history-id="' + first + '"]');
+    await page.check('#show-hidden'); await settle(); await page.waitForSelector('[data-history-id="' + first + '"]'); await page.locator('[data-history-id="' + first + '"]').scrollIntoViewIfNeeded();
+    await shot('w3-04-hidden-viewing', 'W3: the hidden viewing, shown with "Show hidden viewings" ticked');
     await page.locator('[data-history-id="' + first + '"] [data-action="history.hide"]').click(); await save();
     check('With hidden viewings shown, Unhide restores it', (await data()).history.find(h => h.history_id === first).hidden === false);
     await view('account');
+    await shot('w4-01-plan-and-billing', 'W4: plan and billing before any change: status, plans with why a move is not possible, devices, charges', true);
     await page.locator('[data-device-id="dev-sana-phone"] [data-action="devices.sign_out"]').click(); await save();
     check('Sign out is stored and the button goes away', (await data()).devices.find(d => d.device_id === 'dev-sana-phone').status === 'signed_out' && await page.locator('[data-device-id="dev-sana-phone"] [data-action]').count() === 0);
 
     // W4: plan and billing.
     await page.locator('[data-plan-id="basic"] [data-action="plan.change"]').click();
     await refusal('too_many_profiles');
+    await shot('w4-02-refused-downgrade', 'W4, refused: a downgrade with more profiles than the plan allows');
     check('A downgrade with too many profiles is refused in the form', (await data()).account.pending === null);
     await closeForm();
     await page.locator('[data-plan-id="premium"] [data-action="plan.change"]').click(); await save();
     check('An upgrade takes effect at once', (await data()).account.plan_id === 'premium' && /Premium · \$22\.99 a month/.test(await page.textContent('.detail')));
     await page.locator('[data-plan-id="standard"] [data-action="plan.change"]').click(); await save();
     now = await data();
-    check('A downgrade is stored as pending and shown with its date', now.account.plan_id === 'premium' && now.account.pending.plan_id === 'standard' && /downgrade to Standard at 2026-12-03 00:00/.test(await page.textContent('.detail')));
+    check('A downgrade is stored as pending and shown with its date', now.account.plan_id === 'premium' && now.account.pending.plan_id === 'standard' && /downgrade to Standard at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')));
+    await shot('w4-03-pending-downgrade', 'W4: an upgrade applied at once and a downgrade pending with its date');
     await page.click('[data-action="plan.resume"]'); await save();
     check('Undo pending change clears it', (await data()).account.pending === null && await page.locator('[data-action="plan.resume"]').count() === 0);
-    await page.click('[data-action="plan.cancel"]'); await save();
-    check('Cancel plan stores a pending cancellation and the account stays active', (await data()).account.pending.kind === 'cancel' && /cancellation at 2026-12-03 00:00/.test(await page.textContent('.detail')) && /active$/.test(await page.textContent('[data-account-id]')));
+    await page.click('[data-action="plan.cancel"]'); await page.waitForSelector('dialog[open] form'); await shot('w4-04-cancel-confirm', 'W4, confirmation: cancelling says until when the account stays active'); await save();
+    check('Cancel plan stores a pending cancellation and the account stays active', (await data()).account.pending.kind === 'cancel' && /cancellation at Dec 3, 2026, 12:00 AM/.test(await page.textContent('.detail')) && /active$/.test(await page.textContent('[data-account-id]')));
     await page.click('[data-action="plan.resume"]'); await save();
 
     // Reload keeps committed state; an Infra event appears after Refresh.
@@ -121,6 +151,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Infra applies a scenario event', (await infra.call('env.apply_event', {expected_version: snap.version, event: {...require('../examples/scenario.json')}})).status === 'committed');
     await view('notifications');
     check('The event\'s notification appears after a refresh', /New episode of Harbor Lights: season 2, episode 6, "Low Tide"/.test(await page.textContent('.detail')));
+    await shot('w1-06-notifications', 'W1: the notification log, newest first, after Infra released an episode');
     await view('browse'); await as('prof-sana'); await open('ttl-harbor-lights');
     check('…and the new episode is next up for the profile that had finished the season', /Season 2, episode 6 · Low Tide/.test(await page.textContent('.detail')));
 
@@ -131,6 +162,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await infra.call('env.apply_event', {expected_version: snap.version, event: {event_id: 'web-stale', at: '2026-11-22T23:18:00-05:00', operation: 'lanternbox.device.signed_in', payload: {device_id: 'dev-tablet-02', name: 'Android tablet', kind: 'tablet'}}});
     const mid = JSON.stringify(await data());
     await refusal('stale_version');
+    await shot('w3-05-stale-form', 'W3, stale: a form opened before another change reports the conflict and saves nothing');
     check('A form opened before another change reports the conflict and saves nothing', JSON.stringify(await data()) === mid && await page.evaluate(() => document.querySelector('dialog').open));
     await closeForm();
 
@@ -156,7 +188,8 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     snap = await infra.call('env.snapshot');
     await infra.call('env.advance_time', {expected_version: snap.version, virtual_now: '2026-12-03T00:00:00-05:00', request_id: 'web-clock'});
     await view('account');
-    check('After the clock passes paid_through the page reads past due and says when the account suspends', / · past due · /.test(await page.textContent('#status')) && /Suspends at\s*2026-12-10 00:00/.test(await page.textContent('.detail')));
+    check('After the clock passes paid_through the page reads past due and says when the account suspends', / · past due · /.test(await page.textContent('#status')) && /Suspends at\s*Dec 10, 2026, 12:00 AM/.test(await page.textContent('.detail')));
+    await shot('w4-05-past-due', 'W4: after the clock passes the paid period: past due, with the suspension date');
 
     // Management stays out of reach, even when requested directly from the page.
     const direct = await page.evaluate(async () => { const {csrf} = await (await fetch('/session')).json();
@@ -167,10 +200,8 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     // Narrow layout.
     await page.setViewportSize({width: 390, height: 800}); await page.click('#refresh'); await settle();
     check('At 390 px nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
-    await page.screenshot({path: path.join(out, 'narrow.png')});
-    await page.setViewportSize({width: 1280, height: 900}); await page.click('#refresh'); await settle(); await page.screenshot({path: path.join(out, 'account.png')});
-    await view('profiles'); await page.screenshot({path: path.join(out, 'profiles.png')});
-    await view('browse'); await open('ttl-harbor-lights'); await page.screenshot({path: path.join(out, 'browse.png')});
+    await shot('w1-07-narrow', 'W1: plan and billing at 390 px wide');
+    await page.setViewportSize({width: 1280, height: 900}); await page.click('#refresh'); await settle();
     check('No JavaScript error was raised', errors.length === 0);
 
     // A read-only profile: the same page shows no write control.
@@ -178,7 +209,10 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const quiet = await context.newPage(); await quiet.goto(readOnly.accessUrl); await quiet.waitForFunction(() => /^Account /.test(document.querySelector('#status').textContent));
     await quiet.click('[data-record-id="ttl-harbor-lights"]'); await quiet.waitForSelector('[data-playable-id]');
     check('Under the read-only profile the page offers no write button', await quiet.locator('[data-action]').count() === 0 && await quiet.locator('.detail [data-playable-id]').count() === 13);
+    await quiet.screenshot({path: path.join(out, 'w1-08-read-only.png')}); shots.push({file: 'w1-08-read-only.png', what: 'W1: the same page under the read-only policy, with no write button', revision: 0});
     const report = {schema: 'lanternbox.web-acceptance.v1', app: APP, node: process.version, browser: browser.version(), passed: true, checks};
+    if (evidence) fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify({app: APP, browser: 'Chromium ' + browser.version(), viewport: '1280x900 (390x800 for the narrow one)', account: 'lanternbox-okoro (synthetic, fixtures/minimal.json)', shots}, null, 2) + '\n');
+    else 
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n'); console.log(JSON.stringify(report, null, 2));
   } catch (e) { console.error(JSON.stringify({app: APP, passed: false, completed: checks, error: e.message}, null, 2)); process.exitCode = 1; }
   finally { await browser.close(); await infra?.close(); await host?.close(); await readOnly?.close(); fs.rmSync(stateDir, {recursive: true, force: true}); }

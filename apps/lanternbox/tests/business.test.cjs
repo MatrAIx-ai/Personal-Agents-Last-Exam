@@ -108,7 +108,7 @@ test('T03 [W1] availability at each boundary: upcoming, available, leaving_soon 
   assert.equal(state('Tin Roof Sonata'), 'expired');
   assert.deepEqual(f.data, stored);
   // An expired title stays on a list it was on, and is shown as expired.
-  assert.deepEqual(f.call('watchlist.list', {id: 'prof-sana'}).watchlist.filter(w => w.title.availability === 'expired').map(w => w.title_id), ['ttl-paper-kites', 'ttl-tin-roof']);
+  assert.deepEqual(f.call('watchlist.list', {id: 'prof-sana'}).watchlist.filter(w => w.title.availability === 'expired').map(w => w.title_id), ['ttl-paper-kites', 'ttl-tin-roof', 'ttl-borrowed-thunder']);
   // One jump and several steps read the same.
   const g = fixture(); g.event(LEAVING('2026-11-18T13:00:00-05:00')); g.advance('2026-11-30T23:59:00-05:00');
   assert.deepEqual(g.call('catalog.search', {limit: 100}), f.call('catalog.search', {limit: 100}));
@@ -131,8 +131,8 @@ test('T04 [W1] account, plans, charges, devices and notifications; plans.list sa
   assert.deepEqual(f.call('profiles.get', {id: 'prof-bisi'}).counts, {history_rows: 31, progress_rows: 9, watchlist_entries: 4});
   refuses(f, () => f.call('history.list', {id: 'prof-sana', from: '2026-11-10T00:00:00-05:00', to: '2026-11-01T00:00:00-05:00'}), 'invalid_window');
   assert.deepEqual(f.call('history.list', {id: 'prof-sana', from: '2026-11-07T00:00:00-05:00', to: '2026-11-18T00:00:00-05:00'}).history.map(h => [h.history_id, h.started_at]),
-    [['hst-0362', '2026-11-14T20:55:00-05:00'], ['hst-0361', '2026-11-10T19:00:00-05:00'], ['hst-0360', '2026-11-07T20:45:00-05:00']]);
-  assert.deepEqual([f.call('progress.list', {id: 'prof-sana'}).total, f.call('progress.list', {id: 'prof-sana', state: 'completed'}).total, f.call('progress.list', {id: 'prof-sana', state: 'in_progress'}).total], [122, 120, 2]);
+    [['hst-0365', '2026-11-14T20:55:00-05:00'], ['hst-0364', '2026-11-10T19:03:00-05:00'], ['hst-0363', '2026-11-07T20:45:00-05:00']]);
+  assert.deepEqual([f.call('progress.list', {id: 'prof-sana'}).total, f.call('progress.list', {id: 'prof-sana', state: 'completed'}).total, f.call('progress.list', {id: 'prof-sana', state: 'in_progress'}).total], [122, 121, 1]);
   assert.deepEqual(f.data, before);
   // With two profiles the cheaper plan is open, and the answer says when it would take effect.
   const g = twoProfiles(), basic = g.call('plans.list').plans[0];
@@ -209,24 +209,24 @@ test('T06 [W2] progress.set: a position, completed, back to the start; the repla
 test('T07 [W2] history.hide and unhide; default and include_hidden lists; progress is unaffected', () => {
   const f = fixture(), progress = JSON.stringify(f.data.progress);
   assert.deepEqual([f.call('history.list', {id: 'prof-sana'}).total, f.call('history.list', {id: 'prof-sana', include_hidden: true}).total], [140, 141], 'the fixture has one hidden row');
-  assert.deepEqual(f.call('history.hide', {id: 'prof-sana', history_id: 'hst-0362', hidden: true}), {id: 'prof-sana', history_id: 'hst-0362', hidden: true});
-  assert.ok(!f.call('history.list', {id: 'prof-sana', limit: 200}).history.some(h => h.history_id === 'hst-0362'));
+  assert.deepEqual(f.call('history.hide', {id: 'prof-sana', history_id: 'hst-0365', hidden: true}), {id: 'prof-sana', history_id: 'hst-0365', hidden: true});
+  assert.ok(!f.call('history.list', {id: 'prof-sana', limit: 200}).history.some(h => h.history_id === 'hst-0365'));
   const row = f.call('history.list', {id: 'prof-sana', include_hidden: true, limit: 1}).history[0];
-  assert.deepEqual([row.history_id, row.hidden, row.device_name, row.title_name, row.playable_name, row.season, row.number, row.seconds_watched], ['hst-0362', true, 'Living-room TV', 'Harbor Lights', 'Leading Lights', 2, 5, 2820]);
+  assert.deepEqual([row.history_id, row.hidden, row.device_name, row.title_name, row.playable_name, row.season, row.number, row.seconds_watched], ['hst-0365', true, 'Living-room TV', 'Harbor Lights', 'Leading Lights', 2, 5, 2820]);
   assert.equal(JSON.stringify(f.data.progress), progress); assert.equal(harbor(f, 'prof-sana').next_up, null);
   assert.deepEqual(f.data.activity.at(-1).replaced, {hidden: false});
-  f.call('history.hide', {id: 'prof-sana', history_id: 'hst-0362', hidden: false});
+  f.call('history.hide', {id: 'prof-sana', history_id: 'hst-0365', hidden: false});
   assert.equal(f.call('history.list', {id: 'prof-sana'}).total, 140);
   assert.deepEqual(f.data.activity.at(-1).replaced, {hidden: true});
   // A row belongs to one profile: another profile's ID does not reach it.
-  assert.throws(() => f.call('history.hide', {id: 'prof-dele', history_id: 'hst-0362', hidden: true}), e => e.code === 'not_found' && /lanternbox\.history\.list/.test(e.message));
+  assert.throws(() => f.call('history.hide', {id: 'prof-dele', history_id: 'hst-0365', hidden: true}), e => e.code === 'not_found' && /lanternbox\.history\.list/.test(e.message));
   refuses(f, () => f.call('history.hide', {id: 'prof-sana', history_id: 'hst-9999', hidden: true}), 'not_found');
-  assert.equal(f.call('history.list', {id: 'prof-dele'}).total, 115);
+  assert.equal(f.call('history.list', {id: 'prof-dele'}).total, 117);
 });
 
 test('T08 [W2] writes while suspended or cancelled are refused; reads still work; past_due can still be changed', () => {
   const writes = f => [['watchlist.add', {id: 'prof-dele', title_id: 'ttl-paper-kites'}], ['watchlist.remove', {id: 'prof-dele', title_id: 'ttl-harbor-lights'}],
-    ['progress.set', {id: 'prof-dele', playable_id: 'ep-harbor-s2e04', patch: {completed: true}}], ['history.hide', {id: 'prof-sana', history_id: 'hst-0362', hidden: true}],
+    ['progress.set', {id: 'prof-dele', playable_id: 'ep-harbor-s2e04', patch: {completed: true}}], ['history.hide', {id: 'prof-sana', history_id: 'hst-0365', hidden: true}],
     ['profiles.create', {profile: {name: 'Ola', kind: 'kids'}}], ['profiles.update', {id: 'prof-dele', patch: {autoplay: true}}], ['profiles.delete', {id: 'prof-bisi'}], ['devices.sign_out', {id: 'dev-sana-phone'}],
     ['plan.change', {id: 'premium'}]].forEach(([name, args]) => refuses(f, () => f.call(name, args), 'account_inactive'));
   const reads = f => { for (const [name, args] of [['account.get'], ['plans.list'], ['billing.history'], ['profiles.list'], ['profiles.get', {id: 'prof-bisi'}], ['catalog.search'], ['titles.get', {title_id: 'ttl-harbor-lights', id: 'prof-dele'}],
@@ -291,11 +291,11 @@ test('T10 [W3] ceilings: invalid_ceiling for kids; lowering hides and raising re
   refuses(f, () => f.call('profiles.create', {profile: {name: 'Ola', kind: 'kids', maturity_ceiling: '13+'}}), 'invalid_ceiling');
   const lists = () => [f.call('watchlist.list', {id: 'prof-dele'}), f.call('history.list', {id: 'prof-dele', limit: 200}), f.call('progress.list', {id: 'prof-dele', limit: 200})];
   const before = lists(), rows = stored();
-  assert.deepEqual(rows, [115, 98, 6]);
+  assert.deepEqual(rows, [117, 100, 6]);
   f.call('profiles.update', {id: 'prof-dele', patch: {maturity_ceiling: '13+'}});
   const low = lists();
   assert.deepEqual(low[0].watchlist.map(w => w.title_id), ['ttl-harbor-lights', 'ttl-dandelion-courier']);
-  assert.ok(low[1].total < 115 && low[2].total < 98);
+  assert.ok(low[1].total < 117 && low[2].total < 100);
   assert.ok([...low[1].history, ...low[2].progress].every(r => ['all', '7+', '13+'].includes(f.data.titles.find(t => t.title_id === r.title_id).maturity)));
   assert.deepEqual(stored(), rows, 'nothing was deleted');
   assert.equal(f.call('catalog.search', {id: 'prof-dele', maturity: '16+'}).total, 0);
@@ -669,6 +669,18 @@ test('fixtures: the schedule after the clock applies in order, and none of its r
   assert.ok(made.every(id => JSON.stringify(f.data).includes('"' + id + '"')));
   assert.equal(f.data.history.length, s.history.length + schedule.filter(e => e.operation.endsWith('playback.recorded')).length);
   assert.equal(f.data.account.paid_through, '2027-01-03T00:00:00-05:00');
+});
+
+test('fixtures: the data shows no generator pattern a reader would notice', () => {
+  const d = seed(), episodes = d.titles.flatMap(t => t.seasons.flatMap(s => s.episodes));
+  assert.ok(new Set(d.history.map(h => h.started_at.slice(14, 16))).size >= 55, 'viewings start at any minute of the hour');
+  assert.ok(d.history.filter(h => h.seconds_watched % 60 === 0).length < d.history.length / 10, 'watched time is not rounded to the minute');
+  assert.ok(episodes.filter(e => e.runtime_seconds % 60 === 0).length < episodes.length / 10, 'runtimes are not whole minutes');
+  assert.ok(d.titles.every(t => typeof t.synopsis === 'string' && t.synopsis.length > 20) && new Set(d.titles.map(t => t.synopsis)).size === d.titles.length, 'every title has its own synopsis');
+  for (const t of d.titles) { const names = t.seasons.flatMap(s => s.episodes.map(e => e.name)); assert.equal(new Set(names).size, names.length, 'no episode name repeats within ' + t.name); }
+  assert.ok(new Set(episodes.map(e => e.name)).size >= 150, 'episode names are varied');
+  assert.ok(new Set(d.charges.map(c => c.at.slice(11, 16))).size >= 20, 'charges do not all land on one minute');
+  assert.ok(d.watchlist.filter(w => w.added_at >= '2026-03').length >= 6 && d.watchlist.every(w => { const h = Number(w.added_at.slice(11, 13)); return h >= 8 && h <= 22; }), 'watchlist additions continue through 2026, at waking hours');
 });
 
 test('fixtures: COVERAGE.md is the count of the delivered files', () => {
