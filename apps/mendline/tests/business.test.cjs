@@ -310,3 +310,24 @@ test('unknown or changed refund specification cannot create another payment',()=
   f.event('refund.authorize',{refund_spec_id:'q12-service-credit'});const d=f.data;d.refund_specs[0].amount_cents=2000;f.replace(d);
   rejectUnchanged(f,()=>f.event('refund.authorize',{refund_spec_id:'q12-service-credit'}),'version_conflict');
 });
+test('missing original requires locating and a separate collected recovery before case closure',()=>{
+  const f=fixture(),id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver',{missing_part_ids:['Q12-blue-cuff']});
+  assert.equal(f.data.items[0].custody,'household');assert.equal(f.data.items[0].parts[0].state,'missing');
+  const c=claim(f,id);
+  rejectUnchanged(f,()=>f.call('case.return.book',{job_id:id,case_id:c.id,case_revision:c.revision,...returnDetails}),'invalid_state');
+  f.event('case.resolve',{resolution_spec_id:'locate-held-originals'});assert.equal(f.data.jobs[0].cases[0].resolution.status,'pending');
+  f.event('material.locate',{part_ids:['Q12-blue-cuff']});assert.equal(f.data.items[0].parts[0].state,'held');
+  const current=f.call('case.get',{job_id:id,case_id:c.id}).case;
+  f.call('case.return.book',{job_id:id,case_id:c.id,case_revision:current.revision,...returnDetails});
+  rejectUnchanged(f,()=>f.event('recovery.deliver'),'invalid_state');
+  f.event('recovery.collect');assert.equal(f.data.items[0].custody,'household');f.event('recovery.deliver');
+  const delivered=f.data;f.event('recovery.deliver');assert.deepEqual(f.data,delivered);
+  f.event('case.resolve',{resolution_spec_id:'locate-held-originals'});const resolved=f.call('case.get',{job_id:id,case_id:c.id}).case;
+  assert.equal(resolved.resolution.status,'confirmed');f.call('case.close',{job_id:id,case_id:c.id,case_revision:resolved.revision});
+});
+test('missing-part report cannot name unrelated material or change a committed delivery',()=>{
+  const f=fixture(),id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');
+  rejectUnchanged(f,()=>f.event('carrier.deliver',{missing_part_ids:['foreign-part']}),'invalid_arguments');
+  f.event('carrier.deliver',{missing_part_ids:['Q12-blue-cuff']});
+  rejectUnchanged(f,()=>f.event('carrier.deliver'),'version_conflict');
+});

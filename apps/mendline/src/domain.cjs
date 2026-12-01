@@ -5,6 +5,7 @@ const copy = value => structuredClone(value);
 const materials = require('./materials.cjs');
 const billing = require('./billing.cjs');
 const cases = require('./cases.cjs');
+const recovery = require('./recovery.cjs');
 function fail(code, message) { throw Object.assign(new Error(message), {code}); }
 function unique(rows) {
   if (!rows.length) fail('no_match', 'No matching record in this account and episode.');
@@ -132,6 +133,9 @@ function handleTool(ctx, data, name, args) {
   if (name === 'mendline.ticket.get') return {data,result:{ticket:copy(j.ticket)}};
   if (name === 'mendline.invoice.get') return {data,result:{obligations:copy(j.obligations || [])}};
   if (name === 'mendline.case.get') return {data,result:{case:copy(cases.get(j,args.case_id))}};
+  if(name==='mendline.case.return.book'){
+    const c=recovery.book(ctx,item(data,j.item_id),j,args);stamp(ctx,j,'recovery_booked',{case_id:c.id,case_revision:c.revision});return {data,result:{case:copy(c)}};
+  }
   if (name === 'mendline.case.open' || name === 'mendline.case.close') {
     const c=name.endsWith('.open')?cases.open(ctx,item(data,j.item_id),j,args):cases.close(ctx,item(data,j.item_id),j,args);
     stamp(ctx,j,name.endsWith('.open')?'case_opened':'case_closed',{case_id:c.id,case_revision:c.revision});
@@ -234,6 +238,9 @@ function resolveJob(data, payload, includeTerminal = false) {
 }
 function applyEvent(ctx, data, event) {
   const ec = {...ctx,virtual_now:event.at};
+  if(['material.locate','material.missing','recovery.collect','recovery.deliver'].includes(event.operation)){
+    const {job,c,changed}=recovery.apply(data,event);if(changed)stamp(ec,job,event.operation.replace('.','_'),{case_id:c.id,case_revision:c.revision});return data;
+  }
   if(event.operation==='notification.delivered'){
     const p=event.payload,j=job(data,p.job_id),n=unique((j.notifications||[]).filter(n=>n.id===p.notice_id));
     if(n.delivery){if(n.delivery.message_id!==p.message_id||n.delivery.receiver_event_id!==p.receiver_event_id)fail('version_conflict','Receipt differs from recorded delivery.');return data;}

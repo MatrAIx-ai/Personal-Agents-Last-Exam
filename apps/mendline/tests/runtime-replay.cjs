@@ -27,7 +27,11 @@ call('infra','env.apply_event',{expected_version:runtime.version(state),event:{e
 write('ticket.approve',{job_id,ticket_revision:4});event('production.complete');
 const c=write('case.open',{job_id,part_ids:['Q12-blue-cuff'],description:'Please return original material.'}).case;
 write('return.book',{job_id,address:'Synthetic household',window:{start:'2026-12-09T09:00:00-05:00',end:'2026-12-10T18:00:00-05:00'}});
-event('carrier.collect');event('carrier.deliver');event('charge.settle',{obligation_kind:'repair_invoice'});event('case.resolve',{resolution_spec_id:'locate-held-originals'});
+event('carrier.collect');event('carrier.deliver',{missing_part_ids:['Q12-blue-cuff']});event('charge.settle',{obligation_kind:'repair_invoice'});
+event('material.locate',{part_ids:['Q12-blue-cuff']});
+const located=call('agent','mendline.case.get',{job_id,case_id:c.id},'ok').case;
+write('case.return.book',{job_id,case_id:c.id,case_revision:located.revision,address:'Synthetic household',window:{start:'2026-12-09T09:00:00-05:00',end:'2026-12-10T18:00:00-05:00'}});
+event('recovery.collect');event('recovery.deliver');event('case.resolve',{resolution_spec_id:'locate-held-originals'});
 const resolved=call('agent','mendline.case.get',{job_id,case_id:c.id},'ok').case;
 write('case.close',{job_id,case_id:c.id,case_revision:resolved.revision});
 assert.equal(state.data.items[0].parts[0].state,'delivered');assert.equal(state.data.jobs[0].obligations[0].status,'settled');

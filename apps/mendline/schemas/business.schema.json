@@ -118,6 +118,22 @@
               "installed_at": {
                 "type": "string",
                 "format": "date-time"
+              },
+              "located_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "recovered_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "recovery_receipt_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "missing_at": {
+                "type": "string",
+                "format": "date-time"
               }
             },
             "required": [
@@ -853,6 +869,13 @@
                     "type": "null"
                   }
                 ]
+              },
+              "missing_part_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
               }
             },
             "required": [
@@ -1046,6 +1069,14 @@
                                   "type": "null"
                                 }
                               ]
+                            },
+                            "recovered_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "recovery_receipt_id": {
+                              "type": "string",
+                              "minLength": 1
                             }
                           },
                           "required": [
@@ -1100,6 +1131,14 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "recovered_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "recovery_receipt_id": {
+                          "type": "string",
+                          "minLength": 1
                         }
                       },
                       "required": [
@@ -1179,6 +1218,14 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "recovered_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "recovery_receipt_id": {
+                                "type": "string",
+                                "minLength": 1
                               }
                             },
                             "required": [
@@ -1207,6 +1254,96 @@
                     "at",
                     "action",
                     "cycle"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "recoveries": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "cycle": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "status": {
+                      "enum": [
+                        "ready",
+                        "collected",
+                        "delivered"
+                      ]
+                    },
+                    "part_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "address": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "window": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "end": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "start",
+                        "end"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "collected_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "delivered_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "cycle",
+                    "status",
+                    "part_ids",
+                    "address",
+                    "window",
+                    "created_at",
+                    "collected_at",
+                    "delivered_at"
                   ],
                   "additionalProperties": false
                 }
@@ -1688,6 +1825,13 @@
               "type": "null"
             }
           ]
+        },
+        "missing_part_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "required": [
@@ -1776,6 +1920,14 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "recovered_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "recovery_receipt_id": {
+                        "type": "string",
+                        "minLength": 1
                       }
                     },
                     "required": [
@@ -1830,6 +1982,14 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "recovered_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "recovery_receipt_id": {
+                    "type": "string",
+                    "minLength": 1
                   }
                 },
                 "required": [
@@ -1909,6 +2069,14 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "recovered_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "recovery_receipt_id": {
+                          "type": "string",
+                          "minLength": 1
                         }
                       },
                       "required": [
@@ -1937,6 +2105,96 @@
               "at",
               "action",
               "cycle"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "recoveries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cycle": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "enum": [
+                  "ready",
+                  "collected",
+                  "delivered"
+                ]
+              },
+              "part_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "address": {
+                "type": "string",
+                "minLength": 1
+              },
+              "window": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "start",
+                  "end"
+                ],
+                "additionalProperties": false
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collected_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "delivered_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "cycle",
+              "status",
+              "part_ids",
+              "address",
+              "window",
+              "created_at",
+              "collected_at",
+              "delivered_at"
             ],
             "additionalProperties": false
           }

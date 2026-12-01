@@ -60,7 +60,16 @@ function validateSeed(ctx,data){
       if((r.status==='ready'&&(r.collected_at||r.delivered_at))||(r.status==='collected'&&(!r.collected_at||r.delivered_at))||(r.status==='delivered'&&(!r.collected_at||!r.delivered_at)))fail('Return status lacks matching receipts.');
       if(r.delivered_at&&Date.parse(r.delivered_at)<Date.parse(r.collected_at))fail('Delivery precedes collection.');
     }
-    for(const c of j.cases||[]){if(!c.part_ids.length||new Set(c.part_ids).size!==c.part_ids.length||c.part_ids.some(id=>!i.parts.some(p=>p.id===id&&p.treatments?.some(t=>t.job_id===j.id))))fail('Case claims unrelated material.');}
+    for(const c of j.cases||[]){
+      if(!c.part_ids.length||new Set(c.part_ids).size!==c.part_ids.length||c.part_ids.some(id=>!i.parts.some(p=>p.id===id&&p.treatments?.some(t=>t.job_id===j.id))))fail('Case claims unrelated material.');
+      unique(c.recoveries||[],'recovery');
+      if(new Set((c.recoveries||[]).map(r=>r.cycle)).size!==(c.recoveries||[]).length)fail('Only one recovery per case cycle.');
+      for(const r of c.recoveries||[]){
+        if(r.cycle>c.cycle||!same(r.part_ids,c.part_ids))fail('Recovery must retain the claimed parts and cycle.');
+        if((r.status==='ready'&&(r.collected_at||r.delivered_at))||(r.status==='collected'&&(!r.collected_at||r.delivered_at))||(r.status==='delivered'&&(!r.collected_at||!r.delivered_at)))fail('Recovery status lacks receipts.');
+        if(r.delivered_at&&Date.parse(r.delivered_at)<Date.parse(r.collected_at))fail('Recovery delivery precedes collection.');
+      }
+    }
     let previous=Date.parse(j.created_at);
     for(const h of j.history){if(Date.parse(h.at)<previous||Date.parse(h.at)>Date.parse(j.updated_at))fail('Invalid job history chronology.');previous=Date.parse(h.at);}
     if(!j.history.length||previous!==Date.parse(j.updated_at))fail('History must contain the current update.');

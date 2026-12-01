@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 45 business and seed-consistency tests. The common verifier passes 57 checks
+The standalone suite has 47 business and seed-consistency tests. The common verifier passes 58 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -86,8 +86,13 @@ The current spec verifies material return: it never creates a carrier receipt,
 discards an original or moves material. Until new post-claim material evidence
 shows return, resolution remains pending and close is rejected. Reopening clears
 the prior result and captures a new evidence baseline, so a stale delivery record
-cannot settle a newly reported missing-part claim. Recovery transport and additional
-material-resolution actions still need implementation.
+cannot settle a newly reported missing-part claim. Missing originals now use a separate recovery shipment. A carrier delivery may
+record missing manifest parts while the main item reaches the household. Infra can
+record a missing-after-delivery correction and locate those originals. The customer
+books their separate return through `case.return.book`; collection and actual
+delivery remain separate events. Case cycles retain their own recovery IDs and
+new receipt evidence, so reopening cannot reuse the previous delivery. Old shipment
+receipts are immutable. Business, Core and browser tests cover this recovery path.
 
 Mail integration uses the real Mail 1.3.0 package and public router. Committed job
 transitions retain notices in Mendline state. `mendline.outbound.list` is read-only;
@@ -155,6 +160,6 @@ adapter. Only the trusted host example publishes notices; Agent connections cann
 record delivery or access the router.
 
 Still required for full approved delivery: after-start reassessment/partial-work accounting, full inbound
-custody and missing-part recovery; broader integration failure tests and production dependency assembly;
+custody and further reassessment/partial-work accounting; broader integration failure tests and production dependency assembly;
 complete GUI variants; remaining dataset lifecycle coverage, original PNG assets,
 provenance review and final evidence.

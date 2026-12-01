@@ -57,11 +57,14 @@ function carrier(item,job,event){
     r.status='collected';r.collected_at=event.at;item.custody='return_carrier';
     for(const p of parts)p.state='in_return';
   }else{
-    if(r.delivered_at)return false;
+    const missing=event.payload.missing_part_ids||[];
+    if(new Set(missing).size!==missing.length||missing.some(id=>!r.part_ids.includes(id)))fail('invalid_arguments','Missing parts must belong to this return manifest.');
+    if(r.delivered_at){if(JSON.stringify([...missing].sort())!==JSON.stringify([...(r.missing_part_ids||[])].sort()))fail('version_conflict','Repeated delivery changes the missing-part report.');return false;}
     if(r.status!=='collected'||item.custody!=='return_carrier'||parts.some(p=>p.state!=='in_return'))fail('invalid_state','Delivery requires a collected return.');
     r.status='delivered';r.delivered_at=event.at;item.custody='household';
-    for(const p of parts)p.state='delivered';
+    r.missing_part_ids=[...missing];
+    for(const p of parts)p.state=missing.includes(p.id)?'missing':'delivered';
   }
   r.revision++;return true;
 }
-module.exports={complete,book,update,carrier};
+module.exports={complete,book,update,carrier,destination};

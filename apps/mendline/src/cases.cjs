@@ -13,7 +13,7 @@ function parts(item,job,ids){
 function evidence(item,c){
   return c.part_ids.map(id=>{
     const p=one(item.parts.filter(p=>p.id===id));
-    return {part_id:id,state:p.state,disposition:p.disposition||null};
+    return {part_id:id,state:p.state,disposition:p.disposition||null,...(p.recovered_at?{recovered_at:p.recovered_at,recovery_receipt_id:p.recovery_receipt_id}:{})};
   });
 }
 function returned(item,c){return evidence(item,c).every(p=>p.state==='delivered'||(p.state==='attached'&&item.custody==='household'));}
@@ -47,11 +47,14 @@ function close(ctx,item,job,args){
   if(c.status!=='open'||c.resolution?.status!=='confirmed'||!returned(item,c))fail('invalid_state','Case needs confirmed material-return evidence before closing.');
   c.status='closed';c.revision++;c.history.push({at:ctx.virtual_now,action:'closed',cycle:c.cycle});return c;
 }
-function resolve(data,event){
-  const p=event.payload;
+function select(data,p){
   const {job,c}=one(data.jobs.filter(j=>j.item_id===p.item_id&&j.service_episode===p.service_episode)
     .flatMap(job=>(job.cases||[]).filter(c=>c.status==='open').map(c=>({job,c}))));
   if((p.job_id!==undefined&&p.job_id!==job.id)||(p.case_id!==undefined&&p.case_id!==c.id))fail('version_conflict','Case or job assertion differs.');
+  return {job,c};
+}
+function resolve(data,event){
+  const p=event.payload,{job,c}=select(data,p);
   const spec=one((data.resolution_specs||[]).filter(s=>s.id===p.resolution_spec_id&&s.item_id===job.item_id&&s.service_episode===job.service_episode));
   if(spec.action!=='verify_original_return')fail('invalid_event','Unsupported resolution specification.');
   const item=one(data.items.filter(i=>i.id===job.item_id));
@@ -61,4 +64,4 @@ function resolve(data,event){
   c.resolution=result;c.revision++;c.history.push({at:event.at,action:'resolution_checked',cycle:c.cycle,resolution:copy(result)});
   return {job,c,changed:true};
 }
-module.exports={open,get,close,resolve};
+module.exports={open,get,close,resolve,select};
