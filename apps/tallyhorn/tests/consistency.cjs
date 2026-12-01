@@ -200,4 +200,32 @@ function consistency(seed, {clock, events = [], binding} = {}) {
   return out;
 }
 
-module.exports = {consistency, fold, local};
+// The waiver runs' reference file (data/evaluation/waiver-runs.json): each run's event, replayed on the seed as it stood
+// just before the run, gives the awards and order the seed stores for that run; every claim's outcome is listed, each
+// won claim is an award, and the claim totals add up.
+function waiverRuns(seed, file, {binding} = {}) {
+  const {slice} = require('../dev/slice-dataset.cjs'), out = [], say = text => out.push(text);
+  const ctx = {app_id: 'tallyhorn', binding: binding ?? {people: [{person_id: seed.owner_person_id}], accounts: [{app_id: 'tallyhorn', account_id: seed.account_id,
+    owner_person_id: seed.owner_person_id}], objects: {}}};
+  for (const r of file.runs) {
+    const stored = seed.fantasy.waiver_runs.find(x => ms(x.run_at) === ms(r.run_at));
+    if (!stored) {say('the seed has no run at ' + r.run_at); continue;}
+    const before = slice(seed, {from: '2025-01-01', to: new Date(ms(r.event.at) - 1000).toISOString()}).seed;
+    let after;
+    try {after = plugin.applyEvent({...ctx, virtual_now: r.event.at}, before, structuredClone(r.event));}
+    catch (error) {say('the run at ' + r.run_at + ' does not replay: ' + error.message); continue;}
+    const got = after.fantasy.waiver_runs.find(x => ms(x.run_at) === ms(r.run_at));
+    if (JSON.stringify(got.awards) !== JSON.stringify(stored.awards) || JSON.stringify(got.order_after) !== JSON.stringify(stored.order_after)) {
+      say('replaying the run at ' + r.run_at + ' does not give the stored awards and order');
+    }
+    if (JSON.stringify(r.event.payload.other_claims) !== JSON.stringify(r.other_claim_outcomes.map(({status, reason, ...x}) => x))) say('the outcomes at ' + r.run_at + ' do not list the payload\'s claims');
+    for (const w of r.other_claim_outcomes.filter(x => x.status === 'won')) {
+      if (!stored.awards.some(a => a.fantasy_team_id === w.team_id && a.player_id === w.add_player_id)) say('a won claim at ' + r.run_at + ' is not an award');
+    }
+  }
+  if (file.runs.length !== seed.fantasy.waiver_runs.length) say('the file has ' + file.runs.length + ' runs and the seed ' + seed.fantasy.waiver_runs.length);
+  if (file.runs.reduce((n, r) => n + r.other_claim_outcomes.length, 0) !== file.other_claims || seed.fantasy.claims.length !== file.account_claims) say('the claim totals do not add up');
+  return out;
+}
+
+module.exports = {consistency, waiverRuns, fold, local};

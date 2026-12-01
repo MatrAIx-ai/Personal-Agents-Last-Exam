@@ -18,14 +18,15 @@ const DRAFT_ORDER = ['mudlarks', 'fen-road', 'backboard', 'alder-street', 'third
 const SLOTS = ['G1', 'G2', 'F1', 'F2', 'C', 'UTIL1', 'UTIL2'];
 const FITS = {G1: ['G'], G2: ['G'], F1: ['F'], F2: ['F'], C: ['C'], UTIL1: ['G', 'F', 'C'], UTIL2: ['G', 'F', 'C']};
 // Lineup habits: which weeks a manager saves, on which day and at what hour (league time), and how many extra saves.
+// waivers: how keen the manager is on the waiver wire (the weight of his claims in a run).
 const HABITS = {
-  'glass-cleaners': {every: 1, day: -1, hours: [17, 21], tz: PT},
-  'mudlarks': {weeks: [1, 4], day: -1, hours: [9, 12], tz: CT},
-  'fen-road': {every: 1, day: -1, hours: [20, 23], tz: CT, extra: 0.6},
-  'backboard': {every: 2, day: -1, hours: [13, 16], tz: CT},
-  'third-quarter': {every: 1, day: -2, hours: [21, 23], tz: CT},
-  'tidewater': {every: 1, day: 0, hours: [6, 9], tz: CT},
-  'zone-defense': {weeks: [1], day: -1, hours: [18, 20], tz: CT},
+  'glass-cleaners': {every: 1, day: -1, hours: [17, 21], tz: PT, waivers: 1},
+  'mudlarks': {weeks: [1, 4], day: -1, hours: [9, 12], tz: CT, waivers: 2},
+  'fen-road': {every: 1, day: -1, hours: [20, 23], tz: CT, extra: 0.6, waivers: 3},
+  'backboard': {every: 2, day: -1, hours: [13, 16], tz: CT, waivers: 2},
+  'third-quarter': {every: 1, day: -2, hours: [21, 23], tz: CT, waivers: 2},
+  'tidewater': {every: 1, day: 0, hours: [6, 9], tz: CT, waivers: 3},
+  'zone-defense': {weeks: [1], day: -1, hours: [18, 20], tz: CT, waivers: 0.5},
 };
 const value = p => p.minutes * (p.usage * 0.52 + p.reb * 1.2 + p.ast * 1.5 + (p.stl + p.blk) * 3 - p.tov) + 0;
 

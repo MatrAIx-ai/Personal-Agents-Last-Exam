@@ -261,14 +261,14 @@ for (const [name, data, b] of [['Ines', ines2, binding], ['Noa', noaSeed, noaBin
 }
 
 // ---- Files ----
-function declaration(id, description, seedText, seed, account) {
+function declaration(id, description, seedText, seed, account, extraOutputs = {}) {
   return {schema_version: 'pale.dataset.v1', dataset_id: id, version: '1.0.0', description, record_source_ids: ['authored', 'generated'],
     sources: [
       {source_id: 'authored', kind: 'synthetic', description: 'Fully synthetic. Records copied verbatim from the hand-written smoke fixture (dev/build-fixtures.cjs) by @byshail: the league catalog, the 56 named players, the games from 30 November 2026 on, three injury updates, the account settings and the week 5 and week 7 lineups. All leagues, teams, players, venues, channels, services and managers are invented.',
         uri: null, license: 'MIT', usage: 'permitted', collection: null, generation: {method: 'manual', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: null, parameters: {}}},
       {source_id: 'generated', kind: 'synthetic', description: 'Fully synthetic. Written by dev/build-dataset.cjs from hand-written outlines (dev/dataset/) and a fixed-seed generator: 100 more players, three seasons of schedule, scores and box scores from player profiles, injuries, postponements, the fantasy league, and ' + account + '\'s history replayed through the App\'s own tools and events. Nothing was collected from real leagues, broadcasters or fantasy platforms, and the generator rejects real league, team and player names.',
         uri: null, license: 'MIT', usage: 'permitted', collection: null, generation: {method: 'template', tool: 'dev/build-dataset.cjs', tool_version: '1.0.0', seed: SEED,
-          parameters: {window: WINDOW, time_zone: PT, clock: CLOCK, outputs: {'seed.json': {bytes: Buffer.byteLength(seedText), sha256: crypto.createHash('sha256').update(seedText).digest('hex')}}}}},
+          parameters: {window: WINDOW, time_zone: PT, clock: CLOCK, outputs: {'seed.json': {bytes: Buffer.byteLength(seedText), sha256: crypto.createHash('sha256').update(seedText).digest('hex')}, ...extraOutputs}}}},
     ],
     transformations: ['The account\'s history from 2025-01-01 to the dataset clock is replayed in time order through the App\'s tools (spoiler mode, seen marks, alert rules, the account\'s fantasy moves) and events (games, injuries, waiver runs, other managers\' offers and answers); the replay\'s activity rows are not kept.',
       'Games after 2026-12-31 (to 2027-04-11) are part of the 2026-27 schedule but outside the coverage window.'],
@@ -281,6 +281,18 @@ const json = value => JSON.stringify(value, null, 1) + '\n';
 for (const [sub, seed, b, policies, account, label] of [['', ines2, binding, 'fixtures/policies.json', 'Ines Albarran', 'ines'], ['noa', noaSeed, noaBinding, 'examples/task-data/policies.json', 'Noa Petrakis', 'noa']]) {
   const base = path.join(dir, sub), text = json(seed);
   write(path.join(base, 'seed.json'), text);
+  // Reference data beside Ines's seed: the six waiver runs' events exactly as replayed, with every other manager's claim
+  // and its outcome. Core never loads it (env.load_seed takes seed.json); tests/consistency.cjs replays it.
+  let extra = {};
+  if (seed.fantasy) {
+    const runsText = json({schema: 'tallyhorn.waiver-runs.v1', description: 'Reference data for task authors and reviewers: the ' + outline.runLog.length
+      + ' Mossgate waiver runs of 2026-27 up to the dataset clock, each with its tallyhorn.fantasy.waivers.process event exactly as dev/build-dataset.cjs replayed it, and every other'
+      + ' manager\'s claim with its outcome. Other managers\' claims are private to them, so Tallyhorn stores only the runs\' awards and order; this file is not loaded by env.load_seed.'
+      + ' The account\'s own claims are in seed.json (fantasy.claims).', account_claims: seed.fantasy.claims.length,
+      other_claims: outline.runLog.reduce((n, r) => n + r.other_claim_outcomes.length, 0), runs: outline.runLog});
+    write(path.join(base, 'waiver-runs.json'), runsText);
+    extra = {'waiver-runs.json': {bytes: Buffer.byteLength(runsText), sha256: crypto.createHash('sha256').update(runsText).digest('hex')}};
+  }
   write(path.join(base, 'binding.json'), json(b));
   write(path.join(base, 'policies.json'), fs.readFileSync(path.join(out, policies), 'utf8'));
   write(path.join(base, 'clock.json'), json({initial_time: CLOCK}));
@@ -289,10 +301,14 @@ for (const [sub, seed, b, policies, account, label] of [['', ines2, binding, 'fi
     'Fully synthetic evaluation dataset for Tallyhorn, 2025-01-01 through 2026-12-31 (America/Los_Angeles): the invented Corvane League\'s 12 teams and ' + seed.players.length
     + ' players, ' + seed.games.length + ' games (' + played + ' played by the dataset clock, the rest scheduled), ' + seed.injury_updates.length + ' injury updates, and the account of '
     + account + (seed.fantasy ? ' with the Mossgate fantasy league' : ' (no fantasy team)') + '. The dataset clock is ' + CLOCK + '; scheduled games after it are part of the schedule. Not a benchmark task.',
-    text, seed, account)));
+    text, seed, account, extra)));
 }
+const tally = list => Object.fromEntries([...list.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map())].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
 console.log(JSON.stringify({replay_seconds: replaySeconds, ines: {bytes: Buffer.byteLength(json(ines2)), records: records(ines2).length, games: ines2.games.length,
   injuries: ines2.injury_updates.length, notices: ines2.notices.length, seen: ines2.seen.length, claims: ines2.fantasy.claims.length, offers: ines2.fantasy.offers.length,
   roster_moves: ines2.fantasy.roster_moves.length, lineup_saves: ines2.fantasy.lineup_saves.length, waiver_runs: ines2.fantasy.waiver_runs.length,
-  other_claims_in_runs: otherClaims, completed_trades: ines2.fantasy.offers.filter(o => o.status === 'completed').length},
+  other_claims_in_runs: otherClaims, completed_trades: ines2.fantasy.offers.filter(o => o.status === 'completed').length,
+  claims_in_all: ines2.fantasy.claims.length + otherClaims, account_claims_by_outcome: tally(ines2.fantasy.claims.map(x => x.status)),
+  other_claims_by_outcome: tally(outline.claimLog.map(x => x.status + (x.reason ? ' (' + x.reason + ')' : ''))),
+  other_claims_by_manager: tally(outline.claimLog.map(x => x.team.slice(3) + ': ' + x.status))},
 noa: {bytes: Buffer.byteLength(json(noaSeed)), records: records(noaSeed).length, notices: noaSeed.notices.length}}));

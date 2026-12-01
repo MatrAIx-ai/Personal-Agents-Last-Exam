@@ -83,12 +83,53 @@ function outline2026({seed, players, profiles, fixture, statusOf}) {
     move(data, time, [...ga.map(id => ({fantasy_team_id: T(a), player_id: id, action: 'drop', via})), ...gb.map(id => ({fantasy_team_id: T(b), player_id: id, action: 'drop', via})),
       ...ga.map(id => ({fantasy_team_id: T(b), player_id: id, action: 'add', via})), ...gb.map(id => ({fantasy_team_id: T(a), player_id: id, action: 'add', via}))]);
   }});
-  // A waiver run with the other managers' claims, worked out when it runs.
+  // A waiver run with the other managers' claims, worked out when it runs. The scripted claims decide the run; the other
+  // managers add claims that do not win, drawn from their waiver habits (F.HABITS[team].waivers): a claim for a player a
+  // team higher in the order takes, a claim naming a drop player the team has since traded away, or a claim with no drop
+  // from a full roster. Each is simulated with Tallyhorn's own run (fx.runWaivers) and kept only if the run's awards stay
+  // the same. claimLog records every other manager's claim with its outcome, for the build summary.
+  const claimLog = [];
+  const simulate = (v, list, runMs) => {
+    const own = v.fantasy.account_team_id;
+    const mine = v.claims.filter(x => x.status === 'pending' && Date.parse(x.run_at) <= runMs)
+      .map(x => ({team: own, claim_id: x.claim_id, rank: x.rank, order: Date.parse(x.created_at), add_player_id: x.add_player_id, drop_player_id: x.drop_player_id}));
+    const others = list.map((x, i) => ({team: x.team_id, claim_id: null, rank: x.rank, order: i, add_player_id: x.add_player_id, drop_player_id: x.drop_player_id}));
+    const res = fx.runWaivers(v, [...mine, ...others], runMs);
+    return {awards: JSON.stringify(res.awards), outcomes: others.map(x => res.decided.get(x))};
+  };
+  const otherClaims = (data, time, date, scripted) => {
+    const rr = rng(Number(date.replace(/-/g, '')) * 7 + 11), v = view(data, time), runMs = zonedInstant(date, '03:00', CT), base = simulate(v, scripted, runMs).awards;
+    const onWaivers = players.map(p => p.player_id).filter(id => {const f = c.playerFantasy(v, id); return f.status === 'waivers' && Date.parse(f.waiver_run_at) <= runMs;});
+    const targets = [...new Set([...scripted.map(x => x.add_player_id), ...onWaivers])], keen = Object.keys(F.HABITS).map(t => [t, F.HABITS[t].waivers]);
+    const accepted = [...scripted], want = rr.int(3, 4);
+    for (let tries = 0, added = 0; tries < 80 && added < want; tries++) {
+      // Most claims chase the players other teams want too; a few go after anyone on waivers.
+      const team = rr.weighted(keen), add = scripted.length && rr.chance(0.75) ? rr.pick(scripted).add_player_id : rr.pick(targets), roster = rosterOf(data, time, team);
+      if (roster.includes(add) || accepted.some(x => x.team_id === T(team) && x.add_player_id === add)) continue;
+      const kind = rr.weighted([['usual', 8], ['gone', 2], ['nodrop', 1]]), gone = (picked['gave-' + team] || []).filter(id => !roster.includes(id));
+      if (kind === 'gone' && !gone.length) continue;
+      const drop = kind === 'gone' ? rr.pick(gone) : kind === 'nodrop' ? null : (roster.length >= 12 ? weakest(data, time, team) : null);
+      const claim = {team_id: T(team), rank: 1 + accepted.filter(x => x.team_id === T(team)).length, add_player_id: add, drop_player_id: drop};
+      if (simulate(v, [...accepted, claim], runMs).awards !== base) continue;
+      accepted.push(claim); added++;
+    }
+    const outcomes = simulate(v, accepted, runMs).outcomes;
+    outcomes.forEach((o, i) => claimLog.push({run: date, team: accepted[i].team_id, scripted: i < scripted.length, status: o.status, reason: o.reason}));
+    return {accepted, outcomes};
+  };
+  // Each run's event exactly as replayed, with every other manager's claim and its outcome (written to
+  // data/evaluation/waiver-runs.json by dev/build-dataset.cjs).
+  const runLog = [];
   const run = (date, minute, claims) => {
     const runAt = zonedTime(zonedInstant(date, '03:00', CT), CT), time = at(date, '03:0' + minute, CT, r.int(0, 59));
-    item(time, 'event', {event: data => ({event_id: 'mossgate-waivers-' + date, at: time, operation: 'tallyhorn.fantasy.waivers.process',
-      payload: {fantasy_league_id: 'fl-mossgate', run_at: runAt, other_claims: claims(data, time).map(([team, add, dropId]) => ({team_id: T(team), rank: 1, add_player_id: add,
-        drop_player_id: dropId === undefined ? (rosterOf(data, time, team).length >= 12 ? weakest(data, time, team) : null) : dropId}))}})});
+    item(time, 'event', {event: data => {
+      const {accepted, outcomes} = otherClaims(data, time, date, claims(data, time).map(([team, add, dropId]) => ({team_id: T(team), rank: 1, add_player_id: add,
+        drop_player_id: dropId === undefined ? (rosterOf(data, time, team).length >= 12 ? weakest(data, time, team) : null) : dropId})));
+      const event = {event_id: 'mossgate-waivers-' + date, at: time, operation: 'tallyhorn.fantasy.waivers.process',
+        payload: {fantasy_league_id: 'fl-mossgate', run_at: runAt, other_claims: accepted}};
+      runLog.push({run_at: runAt, event: structuredClone(event), other_claim_outcomes: accepted.map((x, i) => ({...x, status: outcomes[i].status, reason: outcomes[i].reason}))});
+      return event;
+    }});
   };
   const ines = (time, name, args, after) => item(time, 'tool', {name, args, after});
 
@@ -191,7 +232,7 @@ function outline2026({seed, players, profiles, fixture, statusOf}) {
   addFree(at('2026-11-27', '15:06', CT, 20), 'backboard');
   drop(at('2026-11-28', '11:42', CT, 0), 'mudlarks', 'p0418', () => SCRIPTED.p0418);
   ines(at('2026-11-29', '20:14', PT, 0), 'tallyhorn.fantasy.claims.create', {player_id: SCRIPTED.p0418, drop_player_id: SCRIPTED.casimir});
-  return {items, D: [D1, D2, D3], E: [E1, E2], fixtureRosters};
+  return {items, D: [D1, D2, D3], E: [E1, E2], fixtureRosters, claimLog, runLog};
 }
 
 module.exports = {outline2026};

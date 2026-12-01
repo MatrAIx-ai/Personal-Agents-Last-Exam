@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const plugin = require('../plugin.cjs');
 const {fixture, seedValid} = require('./harness.cjs');
-const {consistency} = require('./consistency.cjs');
+const {consistency, waiverRuns} = require('./consistency.cjs');
 const {realism, RULES} = require('./realism.cjs');
 const {slice} = require('../dev/slice-dataset.cjs');
 const c = require('../src/catalog.cjs');
@@ -130,6 +130,17 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
   const s = structuredClone(INES.seed);
   for (const u of s.injury_updates.filter(x => x.status === 'questionable').slice(0, 5)) u.note = 'Sore left knee in a scrimmage; he will try it in the pregame workout.';
   assert.ok(realism(s, {clock: INES.clock}).some(p => p.rule === 'injury notes' && / is in \d+ of /.test(p.detail)));
+});
+
+test('dataset: waiver-runs.json replays to the stored awards and order; 34 other managers\' claims, 62 in all; a broken copy is caught', () => {
+  const file = require('../data/evaluation/waiver-runs.json');
+  assert.deepEqual(waiverRuns(INES.seed, file, {binding: INES.binding}), []);
+  const outcomes = file.runs.flatMap(r => r.other_claim_outcomes);
+  assert.deepEqual([file.other_claims, file.account_claims, file.other_claims + file.account_claims], [34, 28, 62]);
+  assert.deepEqual(['won', 'lost', 'invalid'].map(s => outcomes.filter(x => x.status === s).length), [7, 16, 11]);
+  const broken = structuredClone(file);
+  broken.runs[0].event.payload.other_claims.shift(); broken.runs[0].other_claim_outcomes.shift();
+  assert.ok(waiverRuns(INES.seed, broken, {binding: INES.binding}).some(p => /does not give the stored awards/.test(p)));
 });
 
 test('dataset: the example requests\' premises hold at the dataset clock', () => {
