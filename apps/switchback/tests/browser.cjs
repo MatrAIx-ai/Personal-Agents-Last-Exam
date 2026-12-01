@@ -15,8 +15,13 @@ const {chromium} = require('playwright');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
 const {prepare} = require(path.join(root, 'runtime/prepare.cjs'));
+const {prepareRun} = require('../examples/web-demo.cjs');
 const out = path.join(root, '.artifacts/web/switchback');
 
+// A record number as the pages print it: the digits of the stored ID.
+const refNo = id => id.replace(/^[a-z-]+-(?=\d+$)/, '');
+// Stored IDs that must not be printed to the user (reservations, payments, holds, closures, alerts, saved records, sites).
+const RAW_ID = /\b(?:res|pay|hold|cl|al|equip|comp|card|pol|sb-notice)-[a-z0-9-]+|\bsb-dana\b|\b[a-z]{2}-[A-Z]\d{2}\b/;
 // Every visible text node inside #app must render at 12px or more.
 async function smallText(page) {
   return page.evaluate(() => {
@@ -39,7 +44,7 @@ async function smallText(page) {
   const browser = await chromium.launch({headless: true});
   const checks = [], errors = [], report = {app: 'switchback', checked_at: new Date().toISOString(), node: process.version, browser: browser.version(), checks, passed: false};
   const record = (name, condition = true) => { assert.ok(condition, name); checks.push(name); };
-  let host, readOnlyHost, infra, context, page;
+  let host, readOnlyHost, desertHost, infra, context, page;
   try {
     host = await start({app: 'switchback', registry: prepared.registry, stateDir, run: 'browser', profile: 'sandbox'});
     infra = new Client('switchback', 'infra', 'browser', stateDir, 'switchback-browser-inspector', {registry: prepared.registry});
@@ -77,19 +82,44 @@ async function smallText(page) {
     const facilities = (await agent('facilities.search')).facilities;
     record('Search page lists the facilities facilities.search returns',
       JSON.stringify(await page.locator('[data-facility-id]').evaluateAll(l => l.map(e => e.dataset.facilityId))) === JSON.stringify(facilities.map(f => f.id)));
+    // The reference's result page: a control bar on top with the dates and a Filters button, then results as rows with a count.
+    const form = page.getByRole('form', {name: 'Site search'});
+    const layout = await page.evaluate(() => {
+      const top = s => document.querySelector(s).getBoundingClientRect().top, bar = document.querySelector('form.sb-searchbar');
+      const rows = [...document.querySelectorAll('[data-campgrounds] [data-facility-id]')].map(e => e.getBoundingClientRect());
+      return {barFirst: top('form.sb-searchbar') < top('[data-page-title=search]') && top('[data-page-title=search]') < top('[data-campgrounds]'), sticky: getComputedStyle(bar).position,
+        inBar: ['[name=facility_id]', '[name=arrival]', '[name=departure]', '[data-action=filters]', 'button[type=submit]'].every(s => bar.querySelector('.sb-bar ' + s)),
+        stacked: rows.every((r, i) => i === 0 || (r.top >= rows[i - 1].bottom && r.left === rows[0].left)), pictureLeft: rows.length > 0 && [...document.querySelectorAll('[data-campgrounds] [data-facility-id]')].every(e => e.querySelector('img[data-scene]').getBoundingClientRect().right <= e.querySelector('h4').getBoundingClientRect().left)};
+    });
+    record('The search bar sits above the results and carries the campground, the dates, a Filters button and Search', layout.barFirst && layout.sticky === 'sticky' && layout.inBar);
+    record('Campgrounds are listed as rows down the page, picture on the left', layout.stacked && layout.pictureLeft);
+    const counter = page.locator('[data-facility-count]');
+    record('The list shows its count against the real total ("1 - N results of M") and no pager when one page holds them all',
+      (await counter.innerText()) === `1 - ${facilities.length} results of ${facilities.length}` && (await counter.getAttribute('data-facility-count')) === String(facilities.length) && await page.locator('nav.sb-pager').isHidden());
+    record('Before dates are entered each row says so over its picture', (await page.locator('[data-availability]').allInnerTexts()).every(t => /enter dates for availability/i.test(t)));
+    record('The attribute filters are behind the Filters button, closed at first', await page.locator('#filter-panel').isHidden() && (await page.locator('[data-action=filters]').getAttribute('aria-expanded')) === 'false');
+    record('No save or favourite control is offered (outside the approved operations)', await page.locator('[data-action=save],[data-action=favorite],[aria-label*=avorite i]').count() === 0);
 
     // Workflow 1: the filters, and the same sites and night states the tool returns.
-    const form = page.getByRole('form', {name: 'Site search'});
     await form.locator('[name=facility_id]').selectOption('cedar-flat');
     await form.locator('[name=arrival]').fill('2027-06-25'); await form.locator('[name=departure]').fill('2027-06-27');
+    await page.locator('[data-action=filters]').click(); await page.locator('#filter-panel').waitFor();
     await form.locator('[name=electric_min_amps]').selectOption('30'); await form.locator('[name=min_vehicle_ft]').fill('26');
     await form.locator('[name=available_only]').check();
+    record('The Filters button opens the panel and counts the filters set', (await page.locator('[data-action=filters]').getAttribute('aria-expanded')) === 'true' && (await page.locator('[data-action=filters]').innerText()).trim() === 'Filters (3)');
     await form.getByRole('button', {name: 'Search sites'}).click(); await page.locator('#site-results h3').waitFor();
     const shown = await page.locator('#site-results tr[data-site-id]').evaluateAll(l => l.map(e => e.dataset.siteId));
     const found = (await agent('sites.search', {facility_id: 'cedar-flat', arrival: '2027-06-25', departure: '2027-06-27', electric_min_amps: 30, min_vehicle_ft: 26, available_only: true})).sites;
     record('Filtered site results match sites.search', JSON.stringify(shown) === JSON.stringify(found.map(s => s.id)) && shown.length > 0);
     const cells = await page.locator('#site-results td[data-night]').evaluateAll(l => l.map(e => e.dataset.night + ':' + e.dataset.state));
     record('The availability matrix shows each night state sites.search returns', JSON.stringify(cells) === JSON.stringify(found.flatMap(s => s.nights.map(n => n.date + ':' + n.state))));
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    record('The search bar stays at the top of the window while the page scrolls', await page.evaluate(() => scrollY > 0 && Math.round(document.querySelector('form.sb-searchbar').getBoundingClientRect().top) === 0));
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const freeFor = id => found.filter(s => s.facility_id === id && s.nights.every(n => n.state === 'open' && !n.past)).length;
+    record('After a search each row says how many matching sites are free for the dates, from sites.search',
+      JSON.stringify(await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => [e.dataset.facilityId, e.querySelector('[data-availability]').dataset.availability]))) ===
+      JSON.stringify(facilities.map(x => [x.id, x.id === 'cedar-flat' ? String(freeFor(x.id)) : 'outside'])));
     record('Search results print dates as readable US dates', (await page.locator('#site-results h3').innerText()).includes('Fri, Jun 25 to Sun, Jun 27, 2027'));
     // Results presentation: count, the filters in force, sorting, removing a filter.
     record('Results show the match count sites.search returned', (await page.locator('[data-result-count]').getAttribute('data-result-count')) === String(found.length));
@@ -133,6 +163,9 @@ async function smallText(page) {
     await go('#/site/cf-B12/2027-06-25/2027-06-27', 'site');
     const nights = (await agent('sites.get', {site_id: 'cf-B12', arrival: '2027-06-25', departure: '2027-06-27'})).nights;
     record('Site page night states match sites.get', JSON.stringify(await page.locator('[data-night]').evaluateAll(l => l.map(e => ({date: e.dataset.night, state: e.dataset.state})))) === JSON.stringify(nights.map(n => ({date: n.date, state: n.state}))));
+    const bookBar = await page.evaluate(() => { const b = document.querySelector('[aria-label=Booking]'); return {position: getComputedStyle(b).position, hold: !!b.querySelector('[data-action=hold].primary'), total: b.querySelector('[data-stay-total]').dataset.stayTotal, last: !b.nextElementSibling}; });
+    record('Site page: the booking bar (campground, site, total, Hold) is the last block and stays at the bottom of the window',
+      bookBar.position === 'sticky' && bookBar.hold && bookBar.last && bookBar.total === String(nights.length * (await agent('sites.get', {site_id: 'cf-B12'})).site.nightly_cents));
     await shot('3-site');
 
     // Controls that are certain to fail are disabled with a reason.
@@ -169,20 +202,23 @@ async function smallText(page) {
     await page.getByRole('form', {name: 'Checkout details'}).locator('[name=card_id]').selectOption('card-dana-visa');
     const before = (await snapshot()).previews.length;
     await page.locator('[data-action=preview]').click();
-    await page.waitForFunction(n => document.querySelector('[data-preview-id]') && document.querySelector('[data-preview-id]').dataset.previewId !== n, preview.id); await idle();
+    await page.locator('[data-preview-id] [data-card-id=card-dana-visa]').waitFor(); await idle();
     preview = (await snapshot()).previews.at(-1);
     record('The preview shows the tool\'s total, ladder and paying card', (await snapshot()).previews.length > before && preview.card_id === 'card-dana-visa' &&
       (await page.locator('[data-total]').getAttribute('data-total')) === String(preview.total_cents) && (await page.locator('[data-preview-id] [data-rung]').count()) === 4);
+    record('Checkout shows the booking steps and an order summary with the preview total',
+      JSON.stringify(await page.locator('.sb-steps li').evaluateAll(l => l.map(e => [e.dataset.step, e.getAttribute('aria-current')]))) === JSON.stringify([['Hold', null], ['Details', null], ['Review', 'step'], ['Confirmation', null]]) &&
+      (await page.locator('[data-summary-total]').getAttribute('data-summary-total')) === String(preview.total_cents));
     await shot('4-checkout');
     await page.locator('[data-action=confirm]').click(); await page.locator('#page[data-page=receipt]').waitFor();
     const receiptFlash = await flash('success');
     const booked = (await snapshot()).reservations.at(-1), charge = (await snapshot()).payments.at(-1);
     record('Confirm books through reservations.confirm; the receipt page keeps the receipt (reservation, amount, payment ID) visible',
-      booked.card_id === 'card-dana-visa' && booked.site_id === 'cf-B12' && receiptFlash.includes(booked.id) && receiptFlash.includes(charge.id) && receiptFlash.includes('$84.00'));
+      booked.card_id === 'card-dana-visa' && booked.site_id === 'cf-B12' && receiptFlash.includes('Reservation number ' + refNo(booked.id)) && receiptFlash.includes('payment reference ' + refNo(charge.id)) && receiptFlash.includes('$84.00'));
     record('The receipt page names the campground and site, with IDs secondary', (await page.locator('h2').innerText()).includes('Reservation confirmed') && (await text()).includes('Cedar Flat · Site B12'));
     await shot('5-receipt');
     await page.reload(); await page.locator('#page[data-page=receipt]').waitFor(); await idle();
-    record('After a reload the booking is still there', (await text()).includes(booked.id));
+    record('After a reload the booking is still there', (await text()).includes('Reservation number ' + refNo(booked.id)));
 
     // Workflow 3: modify one stay (with Discard), cancel another (with Keep), file a late-arrival notice (with a confirmation).
     await go('#/reservation/res-0001', 'reservation');
@@ -240,8 +276,13 @@ async function smallText(page) {
     const listed = (await agent('reservations.list', {state: 'confirmed'})).reservations.map(r => r.id);
     const cardIds = await page.locator('[data-reservation-id]').evaluateAll(l => l.map(e => e.dataset.reservationId));
     record('The reservations page filters through reservations.list', JSON.stringify([...cardIds].sort()) === JSON.stringify([...listed].sort()));
-    record('Reservation cards lead with the campground and site; the reservation ID is secondary', (await page.locator('[data-reservation-id] h4').allInnerTexts()).every(t => !t.includes('res-') && t.includes('Site')));
+    record('Reservation rows lead with the dates, campground and site; the reservation number comes last', (await page.locator('[data-reservation-id] h4').allInnerTexts()).every(t => !t.includes('res-') && t.includes('Site')) &&
+      JSON.stringify(await page.locator('[data-reservation-id]').evaluateAll(l => l.map(e => e.querySelector('[data-reservation-number]').innerText))) === JSON.stringify(cardIds.map(id => 'Reservation number ' + refNo(id))));
     await shot('8-reservations');
+    await go('#/reservations', 'reservations');
+    const everyStay = (await agent('reservations.list')).reservations, upcoming = everyStay.filter(r => ['confirmed', 'checked_in'].includes(r.state)).length;
+    record('The full list is grouped into Upcoming and Past, as the reference account is',
+      (await page.locator('h3[data-group=upcoming]').innerText()) === `Upcoming (${upcoming})` && (await page.locator('h3[data-group=past]').innerText()) === `Past and cancelled (${everyStay.length - upcoming})`);
 
     // Account and wallet: a stale page shows stale_version next to the control; a removal asks first.
     await go('#/account', 'account');
@@ -279,10 +320,15 @@ async function smallText(page) {
     // Every App-owned text is at least 12px on every page.
     const pagesToCheck = [['#/search', 'search'], ['#/facility/cedar-flat', 'facility'], ['#/site/cf-B12/2027-06-25/2027-06-27', 'site'], ['#/checkout', 'checkout'],
       ['#/receipt/' + booked.id, 'receipt'], ['#/reservations', 'reservations'], ['#/reservation/' + booked.id, 'reservation'], ['#/account', 'account'], ['#/policy', 'policy']];
-    const small = [];
-    for (const [hash, name] of pagesToCheck) { await go(hash, name); small.push(...(await smallText(page)).map(x => name + ': ' + x)); }
+    const small = [], rawIds = [];
+    for (const [hash, name] of pagesToCheck) {
+      await go(hash, name); small.push(...(await smallText(page)).map(x => name + ': ' + x));
+      const hit = RAW_ID.exec(await page.locator('#app').innerText()); if (hit) rawIds.push(name + ': ' + hit[0]);
+    }
     assert.deepEqual(small, [], 'text under 12px');
     record('All App text on the nine pages is at least 12px');
+    assert.deepEqual(rawIds, [], 'a stored ID is printed');
+    record('No page prints a stored record ID; reservations, payments and closure notices show their number');
 
     // The browse profile (Infra reset): confirms leave discovery, and the pages say so instead of offering them.
     assert.equal((await infra.call('env.reset', {expected_version: await version(), profile: 'browse'})).status, 'ready');
@@ -313,6 +359,24 @@ async function smallText(page) {
     record('A direct write request from the read-only page is refused by the Host (403, operation not permitted)', forbidden.http === 403 && /not permitted/.test(forbidden.body.error));
     await ro.close();
 
+    // Paging, on a fixture with more campgrounds than a page holds (desert-rivers at its own clock).
+    desertHost = await start({app: 'switchback', registry: prepared.registry, stateDir, run: 'browser-desert', profile: 'sandbox'});
+    await prepareRun({registry: prepared.registry, run: 'browser-desert', stateDir, fixture: 'desert-rivers', until: null, reload: true});
+    const dr = await context.newPage();
+    dr.on('pageerror', e => errors.push('pageerror: ' + e.message));
+    await dr.goto(desertHost.accessUrl); await dr.locator('#page[data-page=search]').waitFor(); await dr.locator('#app[aria-busy=false]').waitFor();
+    const all = (await desertHost.client.call('switchback.facilities.search', {})).facilities.map(x => x.id);
+    const rowIds = () => dr.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => e.dataset.facilityId));
+    const first = await rowIds(), firstCount = await dr.locator('[data-facility-count]').innerText();
+    const previousOff = await dr.locator('[data-action=page-previous]').isDisabled();
+    await dr.locator('[data-action=page-next]').click();
+    const second = await rowIds(), secondCount = await dr.locator('[data-facility-count]').innerText();
+    record('With more campgrounds than a page holds the list pages: the count names the real total and the pages together hold every campground once',
+      all.length > 5 && firstCount === `1 - 5 results of ${all.length}` && secondCount === `6 - ${all.length} results of ${all.length}` && previousOff && await dr.locator('[data-action=page-next]').isDisabled() &&
+      JSON.stringify([...first, ...second]) === JSON.stringify(all));
+    await dr.screenshot({path: path.join(out, '12-search-paged.png'), fullPage: true}); shots.push('12-search-paged.png');
+    await dr.close();
+
     // Every page fits a phone-width viewport, and nothing logged an error.
     await page.setViewportSize({width: 390, height: 844});
     for (const [hash, name] of pagesToCheck.map(([h, n]) => [h.replace(booked.id, 'res-0001'), n])) {
@@ -334,7 +398,7 @@ async function smallText(page) {
     console.error(e, errors);
     process.exitCode = 1;
   } finally {
-    await context?.close(); await infra?.close(); await host?.close(); await readOnlyHost?.close(); await browser.close();
+    await context?.close(); await infra?.close(); await host?.close(); await readOnlyHost?.close(); await desertHost?.close(); await browser.close();
     fs.rmSync(stateDir, {recursive: true, force: true}); prepared.cleanup();
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     process.exit(process.exitCode || 0);

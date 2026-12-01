@@ -26,6 +26,12 @@ test('the generator reproduces every committed fixture, schedule and the manifes
   assert.equal(load('app.json').fixtures.seed, 'fixtures/minimal.json');
 });
 
+test('the package registry for a direct Host start lists this version at the manifest clock', () => {
+  const registry = load('registry.json'), manifest = load('app.json');
+  assert.deepEqual(registry.apps, [{app_id: manifest.app_id, version: manifest.version, path: '.'}]);
+  assert.equal(registry.initial_time, load('fixtures/clock.json').initial_time);
+});
+
 for (const name of FIXTURES) {
   test(`fixture ${name}: validateSeed, unique IDs, amounts to the cent, no night taken twice`, () => {
     const seed = seedOf(name), schedule = scheduleOf(name);

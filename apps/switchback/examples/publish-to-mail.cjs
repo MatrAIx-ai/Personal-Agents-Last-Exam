@@ -18,9 +18,15 @@
 // delivered comes back as a duplicate with its original event_id and Mail is
 // not changed again.
 // Outcomes: committed (read back from Mail), retried (deduplicated), rejected
-// before delivery (missing grant), and unknown: Mail commits but the
-// acknowledgement is lost, so Messaging halts the run. The publisher then stops
-// offering notices and reconciles from Mail's own records instead of retrying.
+// before delivery (missing grant), unknown (Mail commits but the
+// acknowledgement is lost, so Messaging halts the run; the publisher then stops
+// offering notices and reconciles from Mail's own records instead of retrying),
+// and an incompatible contract: a publisher whose copy of the wire schema
+// differs from Mail's in one constraint is refused before delivery, while the
+// same staging with an identical copy delivers. The staged publisher package is
+// written under .artifacts/ in the checkout (the router only accepts publisher
+// packages inside it) and removed afterwards; this package and runtime/ are
+// not changed.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -30,6 +36,29 @@ const {Client} = require(path.join(root, 'runtime/client.cjs'));
 const {prepare} = require(path.join(root, 'runtime/prepare.cjs'));
 const mailSeed = require('./messaging/mail-seed.json');
 const MAIL_REGISTRY = path.join(root, 'examples/registry.mail.json');
+const {digest} = require(path.join(root, 'runtime/messaging/src/contracts.cjs'));
+const STAGE = path.join(root, '.artifacts/switchback/incompatible-contract');
+const DRIFT = ['properties', 'data', 'properties', 'content', 'properties', 'body', 'properties', 'text', 'maxLength'];
+
+// Stages a publisher package for the router: Switchback's own messaging
+// declaration, unchanged, next to a copy of the wire schema. With `drift` the
+// copy allows a body twice as long as Mail's schema does; nothing else differs.
+// Returns the router config that names the staged package.
+function stagePublisher(name, drift) {
+  const pkg = path.join(STAGE, name);
+  fs.mkdirSync(path.join(pkg, 'contribution'), {recursive: true}); fs.mkdirSync(path.join(pkg, 'schemas'), {recursive: true});
+  fs.copyFileSync(path.join(__dirname, '../contribution/contribution.json'), path.join(pkg, 'contribution/contribution.json'));
+  const schema = JSON.parse(fs.readFileSync(path.join(__dirname, '../schemas/router-message.schema.json'), 'utf8'));
+  const holder = DRIFT.slice(0, -1).reduce((node, key) => node[key], schema), key = DRIFT.at(-1), original = holder[key];
+  assert.equal(typeof original, 'number');
+  if (drift) holder[key] = original * 2;
+  fs.writeFileSync(path.join(pkg, 'schemas/router-message.schema.json'), JSON.stringify(schema, null, 2) + '\n');
+  const config = structuredClone(require('./messaging/config.json'));
+  config.publishers[0].package_root = path.relative(root, pkg).split(path.sep).join('/');
+  const file = path.join(STAGE, name + '.config.json');
+  fs.writeFileSync(file, JSON.stringify(config, null, 2) + '\n');
+  return {config: file, package_root: config.publishers[0].package_root, schema_sha256: digest(schema), pointer: '/' + DRIFT.join('/'), original, staged: holder[key]};
+}
 
 async function seedMail(dir, run, clients) {
   const mail = new Client('mail', 'infra', run, dir, 'switchback-mail-seed', {registry: MAIL_REGISTRY});
@@ -48,7 +77,7 @@ async function mailReader(dir, run, clients) {
 
 async function router(dir, run, config, clients) {
   const r = new Client(null, null, null, null, 'switchback-publisher', {commandArgs: [path.join(root, 'runtime/messaging/service.cjs'),
-    '--config', path.join(__dirname, 'messaging', config), '--publisher', 'switchback', '--run', run, '--state-dir', dir]});
+    '--config', path.isAbsolute(config) ? config : path.join(__dirname, 'messaging', config), '--publisher', 'switchback', '--run', run, '--state-dir', dir]});
   clients.push(r); await r.initialize();
   return r;
 }
@@ -159,6 +188,33 @@ async function run() {
     assert.equal((await lostMail.call('env.snapshot')).snapshot.data.messages.length, lostBefore + 1);
     assert.equal(JSON.stringify((await sb.call('env.snapshot')).snapshot.data), sbBefore);
 
+    // 6. Incompatible contract. The router compares the publisher's declared
+    // contract with the receiver's (schema ID, event type, payload schema and the
+    // hash of the wire schema) before it delivers. Control first: the staged
+    // package with an identical schema copy delivers, so the staging is not the
+    // cause. Then the same package with one constraint changed is refused with
+    // incompatible_contract: nothing reaches Mail, the run is not halted, and
+    // Switchback keeps its notice. The notice is the same valid message each time.
+    fs.rmSync(STAGE, {recursive: true, force: true});
+    const mailSchema = JSON.parse(fs.readFileSync(path.join(root, 'examples/apps/mail/schemas/router-message.schema.json'), 'utf8'));
+    const same = stagePublisher('publisher-same-schema', false), drifted = stagePublisher('publisher-drifted-schema', true);
+    assert.equal(same.schema_sha256, digest(mailSchema));
+    assert.notEqual(drifted.schema_sha256, digest(mailSchema));
+    await seedMail(dir, 'contract-control', clients);
+    const [control] = await publishAll(await router(dir, 'contract-control', same.config, clients), notices);
+    assert.equal(control.receipt.status, 'committed', JSON.stringify(control.receipt));
+    const driftMail = await seedMail(dir, 'contract-drifted', clients);
+    const driftBefore = JSON.stringify((await driftMail.call('env.snapshot')).snapshot.data);
+    const driftRouter = await router(dir, 'contract-drifted', drifted.config, clients);
+    const [refused] = await publishAll(driftRouter, notices);
+    assert.equal(refused.receipt.status, 'rejected', JSON.stringify(refused.receipt));
+    assert.equal(refused.receipt.code, 'incompatible_contract');
+    assert.ok(!refused.receipt.stop_run && !refused.receipt.event_id);
+    const afterRefusal = await driftRouter.call('router.capabilities', {});
+    assert.equal(afterRefusal.halted, false);
+    assert.equal(JSON.stringify((await driftMail.call('env.snapshot')).snapshot.data), driftBefore);
+    assert.equal(JSON.stringify((await sb.call('env.snapshot')).snapshot.data), sbBefore);
+
     return {
       passed: true,
       versions: {switchback: require('../app.json').version, mail: require(path.join(root, 'examples/apps/mail/app.json')).version,
@@ -172,10 +228,17 @@ async function run() {
       rejected: {receipt: receiptView(rejected.receipt), mail_unchanged: true, switchback_unchanged: true},
       unknown: {receipt: receiptView(lost.receipt), next_publish: receiptView(retryAfterUnknown),
         reconciliation: {mail_event_status: status.receipt.status, mail_get: {id: lostGot.message.id, subject: lostGot.message.subject}, switchback_unchanged: true}},
+      incompatible_contract: {
+        staged: 'the publisher package the router loads is Switchback\'s messaging declaration, unchanged, with a copy of the wire schema; it is written under .artifacts/ for the run and removed afterwards',
+        receiver_schema: {id: mailSchema.$id, sha256: digest(mailSchema), file: 'examples/apps/mail/schemas/router-message.schema.json'},
+        control: {publisher_schema_sha256: same.schema_sha256, same_as_receiver: true, receipt: receiptView(control.receipt)},
+        drifted: {publisher_schema_sha256: drifted.schema_sha256, same_as_receiver: false, changed: {pointer: drifted.pointer, receiver: drifted.original, publisher: drifted.staged},
+          message_valid_under_both_schemas: control.receipt.status === 'committed' && refused.receipt.code !== 'invalid_arguments', receipt: receiptView(refused.receipt), run_halted: afterRefusal.halted, mail_unchanged: true, switchback_unchanged: true}},
       business_confirmation: 'not applicable: notices go to the account holder\'s own Mail account (mail-dana, person-dana); no recipient or business party confirms them',
     };
   } finally {
     await Promise.allSettled(clients.map(c => c.close()));
+    fs.rmSync(STAGE, {recursive: true, force: true});
     prepared.cleanup();
     fs.rmSync(dir, {recursive: true, force: true});
   }
@@ -188,6 +251,6 @@ if (require.main === module) {
     const text = JSON.stringify(r, null, 2);
     console.log(text);
     if (file) fs.writeFileSync(path.resolve(file), text + '\n');
-    console.log('PASS: committed, retried, rejected and unknown deliveries to real Mail.');
+    console.log('PASS: committed, retried, rejected, unknown and incompatible-contract deliveries to real Mail.');
   }).catch(e => { console.error(e.stack || e.message); process.exitCode = 1; });
 }

@@ -129,7 +129,76 @@ const CSS=`
 .sb-timeline{list-style:none;padding:0;margin:8px 0}
 .sb-timeline li{padding:8px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(150px,280px) minmax(0,1fr);gap:4px 14px}
 .sb-timeline li:last-child{border-bottom:0}
-@media(max-width:760px){.sb-main{padding:18px 16px 40px}.sb-timeline li{grid-template-columns:minmax(0,1fr)}}
+.sb-searchbar{position:sticky;top:0;z-index:5;margin:-24px -30px 18px;padding:10px 30px;background:#f3f5f9;border-bottom:1px solid #dce1e9}
+.sb-flash+.sb-searchbar{margin-top:0}
+.sb-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sb-pill{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 10px;background:#fff;border:1px solid #cfd6e2;border-radius:6px;font-size:13px;color:#4a5669}
+.sb-pill select,.sb-pill input{border:0;border-radius:0;padding:8px 2px;width:auto;background:transparent;font-size:14px}
+.sb-pill.camp{flex:1 1 200px;max-width:300px}.sb-pill.camp select{width:100%}
+.sb-pill.dates{flex-wrap:wrap}
+.sb-bar button{min-height:40px;border-radius:6px}
+.sb-filters-btn{font-weight:600}
+.sb-filterpanel{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin:10px 0 2px;padding:12px 14px;background:#fff;border:1px solid #dce1e9;border-radius:8px}
+.sb-filterpanel[hidden]{display:none}
+.sb-results{display:flex;flex-direction:column;gap:14px;max-width:860px}
+.sb-result{display:grid;grid-template-columns:260px minmax(0,1fr);border:1px solid #cfd6e2;border-radius:6px;background:#fff;overflow:hidden}
+.sb-result-photo{position:relative;min-height:176px;background:linear-gradient(135deg,#dcefe3,#eef6f0 60%,#f6f1e4)}
+.sb-result-photo img.sb-result-img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover}
+.sb-result-photo .sb-icon{position:absolute;top:50%;left:50%;margin:-14px 0 0 -14px}
+.sb-avail{position:absolute;top:10px;left:10px;max-width:calc(100% - 20px);padding:2px 8px;background:#fff;border:1px solid #8794a8;border-radius:4px;font-size:12px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:#2b3445}
+.sb-result-body{display:flex;flex-direction:column;min-width:0}
+.sb-result-main{flex:1;display:flex;flex-direction:column;gap:5px;padding:14px 18px 12px}
+.sb-result-main h4{margin:2px 0;font-size:19px;font-weight:600}
+.sb-result-main h4 a{color:#253144;text-decoration:none}.sb-result-main h4 a:hover{text-decoration:underline}
+.sb-kind{display:inline-flex;align-items:center;gap:5px;padding:1px 7px;background:#eef1f5;border-radius:4px;font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:#2b3445}
+.sb-kind .sb-icon{width:14px;height:14px;vertical-align:0}
+.sb-result-foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px;padding:10px 18px;background:#f6f7fa}
+.sb-result-foot .sb-price{margin:0}
+.sb-stars{letter-spacing:1px;font-size:16px;color:#8a5a00}
+.sb-star.off{color:#c9d0db}
+.sb-star.half{background:linear-gradient(90deg,#8a5a00 50%,#c9d0db 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sb-pager[hidden]{display:none}
+.sb-pager{display:flex;align-items:center;gap:12px;margin:14px 0 4px;font-size:13px;color:#4a5669}
+.sb-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,340px);gap:10px 28px;align-items:start;margin:4px 0 6px}
+.sb-head .sb-hero{margin:0;max-width:none}
+.sb-head .sb-lead{margin-bottom:8px}
+.sb-underhead{gap:6px 22px;margin:0 0 10px}
+.sb-attrs.pairs{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px}
+.sb-attrs.pairs .sb-attr{border-radius:4px;padding:0;gap:0;align-items:stretch}
+.sb-attrs.pairs .sb-attr>img{box-sizing:content-box;align-self:center;padding:10px 12px}
+.sb-attrs.pairs .sb-attr>div{flex:1;padding:12px 14px;border-left:1px solid var(--line)}
+.sb-bookbar{position:sticky;bottom:0;z-index:4;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 24px;margin:18px -30px 0;padding:14px 30px;background:#fff;border-top:1px solid #cfd6e2;box-shadow:0 -4px 12px #20314d14}
+.sb-bookbar h3{margin:0 0 2px;font-size:17px}
+.sb-bookbar .sb-buy{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-left:auto}
+.sb-bookbar .sb-buy>div{text-align:right}
+.sb-bookbar .sb-total{font-size:22px}
+.sb-bookbar .sb-actions{margin-top:0}
+.sb-bookbar .sb-error-slot{flex-basis:100%}
+.sb-steps{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 16px;padding:10px 0;list-style:none;border-bottom:1px solid var(--line);font-size:13px;color:#5d6a7e}
+.sb-steps li{display:flex;align-items:center;gap:8px}
+.sb-steps li+li::before{content:"";width:36px;height:1px;background:#b9c2d0}
+.sb-steps b{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid #8794a8;border-radius:50%;font-size:12px;background:#fff}
+.sb-steps li.done b{background:#2f6b47;border-color:#2f6b47;color:#fff}
+.sb-steps li[aria-current=step]{color:#253144;font-weight:600}.sb-steps li[aria-current=step] b{border:2px solid var(--accent);color:var(--accent)}
+.sb-split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:6px 24px;align-items:start}
+.sb-summary{position:sticky;top:12px;margin:14px 0;border:1px solid #cfd6e2;border-radius:6px;background:#fff}
+.sb-summary h3{margin:0;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;text-align:center}
+.sb-summary dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:0;padding:12px 14px;font-size:13px}
+.sb-summary dt{color:#4a5669}.sb-summary dd{margin:0;text-align:right}
+.sb-summary .total{padding:10px 14px;background:#eef6f0;display:flex;justify-content:space-between;font-weight:650}
+.sb-summary p{margin:0;padding:10px 14px;font-size:13px;color:#5d6a7e}
+.sb-reslist{display:flex;flex-direction:column;gap:10px;max-width:860px}
+.sb-resrow{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:12px 16px;border:1px solid #cfd6e2;border-radius:6px;background:#fff}
+.sb-resrow h4{margin:0 0 2px;font-size:16px}.sb-resrow h4 a{color:var(--accent)}
+.sb-resrow .when{font-size:13px;color:#2b3445;font-weight:600}
+.sb-resrow .side{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+@media(max-width:900px){.sb-split{grid-template-columns:minmax(0,1fr)}.sb-summary{position:static}}
+@media(max-width:760px){.sb-main{padding:18px 16px 40px}.sb-timeline li{grid-template-columns:minmax(0,1fr)}
+.sb-searchbar{position:static;margin:-18px -16px 14px;padding:10px 16px}.sb-pill.camp{max-width:none;flex-basis:100%}.sb-pill.dates{flex-basis:100%}.sb-pill.dates input{flex:1 1 120px}
+.sb-result{grid-template-columns:minmax(0,1fr)}.sb-result-photo{min-height:130px}
+.sb-head{grid-template-columns:minmax(0,1fr)}.sb-attrs.pairs{grid-template-columns:minmax(0,1fr)}
+.sb-bookbar{position:static;margin:18px -16px 0;padding:14px 16px}.sb-bookbar .sb-buy{margin-left:0}.sb-bookbar .sb-buy>div{text-align:left}
+.sb-resrow{grid-template-columns:minmax(0,1fr)}.sb-resrow .side{align-items:flex-start}}
 `;
 const sheet=new CSSStyleSheet();sheet.replaceSync(CSS);document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
 
@@ -147,11 +216,20 @@ function picture(f,cls){
   if(!sceneUrls[f.scene])sceneUrls[f.scene]=URL.createObjectURL(new Blob([Uint8Array.from(atob(SCENES[f.scene]),c=>c.charCodeAt(0))],{type:'image/png'}));
   return el('img',{src:sceneUrls[f.scene],class:cls,alt:'Drawing of a '+f.scene+' campground (illustration, not a photo of '+f.name+')','data-scene':f.scene});
 }
-const ratingText=f=>f.rating?[el('strong',{},'★ '+f.rating.average.toFixed(1)),' ('+f.rating.count+' review'+(f.rating.count===1?'':'s')+')']:['No reviews yet'];
+// Five stars filled to the nearest half, then the average and the review count in words.
+function stars(average){
+  const halves=Math.round(average*2);
+  return el('span',{class:'sb-stars','aria-hidden':'true'},...[1,2,3,4,5].map(i=>el('span',{class:'sb-star'+(halves>=i*2?'':halves===i*2-1?' half':' off')},'★')));
+}
+const ratingText=f=>f.rating?[stars(f.rating.average),' ',el('strong',{},f.rating.average.toFixed(1)),' ('+f.rating.count+' review'+(f.rating.count===1?'':'s')+')']:['No reviews yet'];
+// Record numbers as people read them: the digits of the stored ID, so "res-0024" reads "0024".
+const refNo=id=>{const m=/^[a-z]+(?:-[a-z]+)*-(\d+)$/.exec(String(id));return m?m[1]:String(id);};
 const distanceText=f=>f.distance_miles===null||f.distance_miles===undefined?'':f.distance_miles+' mi from '+f.distance_from;
 
 // ---- Transport: the Host's session, discovery and Agent tool calls ------------
-let csrf='',tools=[],version=null,search=null,checkout=null,campOrder='listed';
+let csrf='',tools=[],version=null,search=null,checkout=null,campOrder='listed',campPage=0,filtersOpen=false;
+// Campgrounds per page of results. The largest fixture has seven, so a page holds five.
+const PAGE_SIZE=5;
 const pendingWrites=new Map();
 async function request(url,method='GET',value){
   const r=await fetch(url,{method,headers:method==='POST'?{'Content-Type':'application/json','X-Pale-CSRF':csrf}:{},...(method==='POST'?{body:JSON.stringify(value)}:{})});
@@ -227,7 +305,7 @@ function alertBox(a,off){
 function closureBox(c,off){
   return el('div',{class:'sb-alert closure','data-closure-id':c.id,role:'note'},icon('closure','Closure'),el('div',{},el('strong',{},'Closed: '+c.reason),
     el('p',{},'Nights from '+dayLong(c.from)+' up to '+dayLong(c.to)+(c.site_ids.length?' at sites '+c.site_ids.map(id=>id.split('-').pop()).join(', '):' for the whole facility')+'.'),
-    el('small',{},'Ordered '+when(c.ordered_at,off)+'. Reference '+c.id)));
+    el('small',{},'Ordered '+when(c.ordered_at,off)+'. Closure notice '+refNo(c.id))));
 }
 const cancelText=c=>{const kept=[c.fee_cents?money(c.fee_cents)+' fee':'',c.first_night?'the first night':'',c.percent_kept?c.percent_kept+'% of the total':''].filter(Boolean);
   return c.percent_kept===100?'No refund':kept.length?'Refund minus '+kept.join(' and '):'Full refund';};
@@ -315,17 +393,20 @@ async function catalogue(ids){
   for(const id of [...new Set(ids)]){const {facility,sites}=await call('switchback.facilities.get',{facility_id:id});out.facilities[id]=facility;for(const s of sites)out.sites[s.id]=s;}
   return out;
 }
-const siteName=(cat,id)=>cat.sites[id]?'Site '+cat.sites[id].name:id;
+const siteName=(cat,id)=>'Site '+(cat.sites[id]?cat.sites[id].name:id.split('-').pop());
+const steps=current=>el('ol',{class:'sb-steps','aria-label':'Booking steps'},...['Hold','Details','Review','Confirmation'].map((t,i)=>
+  el('li',{class:i<current?'done':'','aria-current':i===current?'step':false,'data-step':t},el('b',{},i<current?'✓':String(i+1)),t)));
 
 // ---- Pages -----------------------------------------------------------------------
 const pages={
-  // 1. Search: facilities, and sites with the attribute filters (all off by default).
+  // 1. Search: a sticky bar with the campground, the dates and a Filters button; site results for
+  // the dates; then the campgrounds as rows, a page at a time. Every filter is off by default.
   async search(){
     const facilities=(await call('switchback.facilities.search',{})).facilities;
     const f=search||{};
     const inputs={
-      facility_id:el('select',{name:'facility_id'},el('option',{value:''},'Any campground'),...facilities.map(x=>el('option',{value:x.id,selected:f.facility_id===x.id},x.name))),
-      arrival:el('input',{type:'date',name:'arrival',required:true,value:f.arrival||''}),departure:el('input',{type:'date',name:'departure',required:true,value:f.departure||''}),
+      facility_id:el('select',{name:'facility_id','aria-label':'Campground'},el('option',{value:''},'Any campground'),...facilities.map(x=>el('option',{value:x.id,selected:f.facility_id===x.id},x.name))),
+      arrival:el('input',{type:'date',name:'arrival','aria-label':'Arrival date',required:true,value:f.arrival||''}),departure:el('input',{type:'date',name:'departure','aria-label':'Departure date',required:true,value:f.departure||''}),
       electric_min_amps:el('select',{name:'electric_min_amps'},...[['','Any'],['20','20 amp or more'],['30','30 amp or more'],['50','50 amp']].map(([v,t])=>el('option',{value:v,selected:String(f.electric_min_amps??'')===v},t))),
       min_vehicle_ft:el('input',{type:'number',name:'min_vehicle_ft',min:0,max:100,placeholder:'Any',value:f.min_vehicle_ft??''}),
       ada_accessible:el('input',{type:'checkbox',name:'ada_accessible',checked:f.ada_accessible===true}),
@@ -334,42 +415,55 @@ const pages={
       pets:el('select',{name:'pets'},...[['','Any'],['true','Pets allowed'],['false','No pets']].map(([v,t])=>el('option',{value:v,selected:String(f.pets??'')===v},t))),
       available_only:el('input',{type:'checkbox',name:'available_only',checked:f.available_only===true})
     };
-    const form=el('form',{class:'sb-form','aria-label':'Site search'},
-      field('Campground',inputs.facility_id),field('Arrival',inputs.arrival),field('Departure',inputs.departure),
-      field(el('span',{},icon('electric'),' Electric'),inputs.electric_min_amps),field(el('span',{},icon('vehicle'),' Vehicle length at least (ft)'),inputs.min_vehicle_ft),
-      field(el('span',{},icon('walk_in'),' Walk-in at most (ft)'),inputs.max_walk_in_ft),field(el('span',{},icon('occupancy'),' Party size'),inputs.party_size),
-      field(el('span',{},icon('pets'),' Pets'),inputs.pets),field(el('span',{},icon('accessible'),' ADA accessible only'),inputs.ada_accessible,'check'),
-      field('Only sites free every night',inputs.available_only,'check'),el('button',{type:'submit',class:'primary'},'Search sites'));
     const results=el('section',{'aria-label':'Site results',id:'site-results'}),errors=errorSlot();
     const name=id=>facilities.find(x=>x.id===id)?.name||id;
-    // Each campground's sites (facilities.get), for the price range and site mix on its card.
+    // Each campground's sites (facilities.get), for the price range and site mix on its row.
     const sitesOf={};
     for(const x of facilities)sitesOf[x.id]=(await call('switchback.facilities.get',{facility_id:x.id})).sites;
     // The filters in force, as removable chips. Each names the form input it clears.
     const FILTER={facility_id:a=>'Campground: '+name(a.facility_id),electric_min_amps:a=>a.electric_min_amps+' amp or more',min_vehicle_ft:a=>'Vehicle at least '+a.min_vehicle_ft+' ft',
       max_walk_in_ft:a=>'Walk-in at most '+a.max_walk_in_ft+' ft',party_size:a=>'Party of '+a.party_size,ada_accessible:()=>'ADA accessible',pets:a=>a.pets?'Pets allowed':'No pets',available_only:()=>'Free every night'};
+    const ATTRS=Object.keys(FILTER).filter(k=>k!=='facility_id');
+    const isSet=k=>inputs[k].type==='checkbox'?inputs[k].checked:inputs[k].value!=='';
     const clear=k=>{const i=inputs[k];if(i.type==='checkbox')i.checked=false;else i.value='';};
+    // The Filters button opens the panel that holds the six attribute filters and "free every night".
+    const filtersLabel=el('span',{}),filtersButton=el('button',{type:'button',class:'sb-filters-btn','data-action':'filters','aria-controls':'filter-panel','aria-expanded':String(filtersOpen)},filtersLabel);
+    const panel=el('div',{class:'sb-form sb-filterpanel',id:'filter-panel','aria-label':'Filters',hidden:filtersOpen?false:''},
+      field(el('span',{},icon('electric'),' Electric'),inputs.electric_min_amps),field(el('span',{},icon('vehicle'),' Vehicle length at least (ft)'),inputs.min_vehicle_ft),
+      field(el('span',{},icon('walk_in'),' Walk-in at most (ft)'),inputs.max_walk_in_ft),field(el('span',{},icon('occupancy'),' Party size'),inputs.party_size),
+      field(el('span',{},icon('pets'),' Pets'),inputs.pets),field(el('span',{},icon('accessible'),' ADA accessible only'),inputs.ada_accessible,'check'),
+      field('Only sites free every night',inputs.available_only,'check'),
+      el('p',{class:'sb-muted wide'},'Filters are off until you set them. A site whose attribute is not recorded never matches that filter.'));
+    const countFilters=()=>{const n=ATTRS.filter(isSet).length;filtersLabel.textContent='Filters'+(n?' ('+n+')':'');filtersButton.dataset.filterCount=String(n);};
+    filtersButton.addEventListener('click',()=>{filtersOpen=!filtersOpen;panel.hidden=!filtersOpen;filtersButton.setAttribute('aria-expanded',String(filtersOpen));});
+    const form=el('form',{class:'sb-searchbar','aria-label':'Site search'},
+      el('div',{class:'sb-bar'},el('label',{class:'sb-pill camp'},icon('search'),inputs.facility_id),
+        el('div',{class:'sb-pill dates',role:'group','aria-label':'Dates'},icon('calendar'),inputs.arrival,el('span',{'aria-hidden':'true'},'→'),inputs.departure),
+        filtersButton,el('button',{type:'submit',class:'primary'},'Search sites')),panel);
+    form.addEventListener('input',countFilters);countFilters();
     // Sorting reorders the rows sites.search returned; it never drops or adds one.
     const free=s=>s.nights.filter(n=>!n.past&&n.state==='open').length;
     const SORT={listed:['Campground, then site',null],price_low:['Price: low to high',(a,b)=>a.nightly_cents-b.nightly_cents],price_high:['Price: high to low',(a,b)=>b.nightly_cents-a.nightly_cents],
       free:['Most nights free',(a,b)=>free(b)-free(a)],sleeps:['Sleeps the most',(a,b)=>b.max_occupancy-a.max_occupancy]};
     const sortBy=el('select',{name:'sort','aria-label':'Sort sites'},...Object.entries(SORT).map(([v,[t]])=>el('option',{value:v,selected:(f.sort||'listed')===v},t)));
     let last=null;
+    const again=()=>{countFilters();errors.replaceChildren();run().catch(x=>showError(x,errors));};
     function draw(){
       const {args,sites}=last,days=sites[0]?.nights.map(n=>n.date)||[],cmp=SORT[sortBy.value][1],rows=cmp?[...sites].sort((a,b)=>cmp(a,b)||0):sites;
       const allFree=sites.filter(s=>free(s)===s.nights.length).length;
       const chips=Object.keys(FILTER).filter(k=>args[k]!==undefined).map(k=>el('span',{class:'sb-filter','data-active-filter':k},FILTER[k](args),
-        el('button',{type:'button','aria-label':'Remove filter: '+FILTER[k](args),onclick:()=>{clear(k);errors.replaceChildren();run().catch(x=>showError(x,errors));}},'×')));
+        el('button',{type:'button','aria-label':'Remove filter: '+FILTER[k](args),onclick:()=>{clear(k);again();}},'×')));
       results.replaceChildren(el('h3',{},`${sites.length} site${sites.length===1?'':'s'} for ${stay(args.arrival,args.departure)}`+(args.facility_id?' at '+name(args.facility_id):'')),
         el('div',{class:'sb-toolbar'},el('span',{class:'sb-count','data-result-count':String(sites.length)},`Showing ${sites.length} of ${sites.length} matching site${sites.length===1?'':'s'} · ${allFree} free every night`),
-          el('label',{class:'sb-sort'},'Sort by ',sortBy)),
+          el('label',{class:'sb-sort'},'Sort sites by ',sortBy)),
         el('div',{class:'sb-row sb-filters','aria-label':'Active filters'},chips.length?[el('span',{class:'sb-meta'},'Filters on:'),...chips,
-          el('button',{type:'button','data-action':'clear-filters',onclick:()=>{for(const k of Object.keys(FILTER))if(k!=='facility_id')clear(k);errors.replaceChildren();run().catch(x=>showError(x,errors));}},'Clear filters')]
+          el('button',{type:'button','data-action':'clear-filters',onclick:()=>{for(const k of ATTRS)clear(k);again();}},'Clear filters')]
           :el('span',{class:'sb-meta','data-no-filters':''},'No filters on: every site at '+(args.facility_id?name(args.facility_id):'every campground')+' is listed.')),
         sites.length?el('div',{},legend(),table(['Site','Per night',...days.map(d=>el('span',{class:'sb-day'},dayShort(d))),'Power','Vehicle','ADA','Walk-in','Sleeps','Pets'],
           rows.map(s=>el('tr',{'data-site-id':s.id},el('td',{},link(siteHref(s.id,args.arrival,args.departure),'Site '+s.name),el('small',{},name(s.facility_id)+', loop '+s.loop)),
             el('td',{'data-price':String(s.nightly_cents)},el('strong',{},money(s.nightly_cents))),...s.nights.map(n=>el('td',{class:'sb-cell '+nightKind(n),'data-night':n.date,'data-state':n.state,title:dayLong(n.date)+': '+NIGHT[nightKind(n)][1]},NIGHT[nightKind(n)][0])),...attrCells(s))),'sb-matrix'))
           :el('p',{class:'sb-lead'},'No site matches these filters.'));
+      drawRows();
     }
     sortBy.addEventListener('change',()=>{if(search)search.sort=sortBy.value;if(last)draw();});
     async function run(){
@@ -386,47 +480,71 @@ const pages={
       ok('Search done.');
     }
     form.addEventListener('submit',e=>{e.preventDefault();errors.replaceChildren();run().catch(x=>showError(x,errors));});
-    if(search)await run();
-    // Campground order: reorders the facilities.search result, never filters it.
-    const lowest=x=>Math.min(...sitesOf[x.id].map(y=>y.nightly_cents)),far=x=>x.distance_miles??Infinity,stars=x=>x.rating?x.rating.average:-1;
-    const CSORT={listed:['Name',null],distance:['Closest first',(a,b)=>far(a)-far(b)],price:['Lowest price',(a,b)=>lowest(a)-lowest(b)],rating:['Highest rated',(a,b)=>stars(b)-stars(a)]};
+    // Campground order: reorders the facilities.search result, never filters it. Rows are shown a page at a time.
+    const lowest=x=>Math.min(...sitesOf[x.id].map(y=>y.nightly_cents)),far=x=>x.distance_miles??Infinity,rated=x=>x.rating?x.rating.average:-1;
+    const CSORT={listed:['Name',null],distance:['Closest first',(a,b)=>far(a)-far(b)],price:['Lowest price',(a,b)=>lowest(a)-lowest(b)],rating:['Highest rated',(a,b)=>rated(b)-rated(a)]};
     const campSort=el('select',{name:'campground_sort','aria-label':'Sort campgrounds'},...Object.entries(CSORT).map(([v,[t]])=>el('option',{value:v,selected:campOrder===v},t)));
-    const grid=el('div',{class:'sb-grid','data-campgrounds':''});
-    const drawCards=()=>{const by=CSORT[campOrder][1];grid.replaceChildren(...(by?[...facilities].sort(by):facilities).map(card));};
-    campSort.addEventListener('change',()=>{campOrder=campSort.value;drawCards();});
-    const card=x=>{
-      const s=sitesOf[x.id],prices=s.map(y=>y.nightly_cents),lo=Math.min(...prices),hi=Math.max(...prices),count=p=>s.filter(p).length;
-      const longest=Math.max(0,...s.map(y=>y.max_vehicle_ft||0));
-      const mix=[count(y=>!unknown(y.electric_amps))+' with power',count(y=>y.ada_accessible===true)+' accessible',count(y=>y.pets_allowed===true)+' pet-friendly',longest?'RVs up to '+longest+' ft':'tents only'];
-      return el('div',{class:'sb-card','data-facility-id':x.id},
-        picture(x,'sb-photo')||el('div',{class:'sb-band','aria-hidden':'true'},icon('tent','',true),el('span',{},x.region)),
-        el('h4',{},link('#/facility/'+x.id,x.name)),
-        el('div',{class:'sb-meta','data-distance':String(x.distance_miles??'')},[x.region,distanceText(x)].filter(Boolean).join(' · ')),
-        el('div',{class:'sb-rating','data-rating':x.rating?String(x.rating.average):'','data-review-count':x.rating?String(x.rating.count):''},...ratingText(x)),
-        el('div',{class:'sb-price','data-price-range':lo+'-'+hi},el('strong',{},lo===hi?money(lo):money(lo)+' to '+money(hi)),' / night'),
-        el('div',{class:'sb-meta'},x.site_count+' sites · '+mix.join(' · ')),
-        el('p',{},x.description),el('div',{class:'sb-row'},link('#/policy/'+x.id,icon('policy'),' ',x.policy_name),x.active_alerts.length?el('span',{class:'sb-badge warn'},x.active_alerts.length+' active alert'+(x.active_alerts.length===1?'':'s')):'',
-          x.closures.length?el('span',{class:'sb-badge'},x.closures.length+' closure'+(x.closures.length===1?'':'s')+' on record'):''),
-        el('div',{class:'sb-meta'},'Times in '+zone(x.utc_offset)));
+    const list=el('div',{class:'sb-results','data-campgrounds':''}),counter=el('span',{class:'sb-count'}),pager=el('nav',{class:'sb-pager','aria-label':'Result pages'});
+    // What the last site search says about a campground, shown over its picture.
+    const availability=x=>{
+      if(!last)return ['none','Enter dates for availability'];
+      if(last.args.facility_id&&last.args.facility_id!==x.id)return ['outside','Not in this search'];
+      const mine=last.sites.filter(s=>s.facility_id===x.id),open=mine.filter(s=>free(s)===s.nights.length).length,word=ATTRS.some(k=>last.args[k]!==undefined)?' matching':'';
+      return [String(open),open?open+word+' site'+(open===1?'':'s')+' free for your dates':'No'+word+' site free for your dates'];
     };
-    drawCards();
-    return [...heading('search','search','Find a campsite','Pick dates and set only the filters you need. Filters are off until you set them, and a site whose attribute is not recorded never matches that filter.'),
-      el('div',{class:'sb-toolbar'},el('span',{class:'sb-count','data-facility-count':String(facilities.length)},facilities.length+' campground'+(facilities.length===1?'':'s')+' · '+facilities.reduce((n,x)=>n+x.site_count,0)+' sites in all'),
-        el('label',{class:'sb-sort'},'Sort campgrounds',campSort)),
-      grid,
-      el('h3',{},'Search sites'),form,errors,results];
+    const row=x=>{
+      const s=sitesOf[x.id],prices=s.map(y=>y.nightly_cents),lo=Math.min(...prices),hi=Math.max(...prices),count=p=>s.filter(p).length;
+      const longest=Math.max(0,...s.map(y=>y.max_vehicle_ft||0)),accessible=count(y=>y.ada_accessible===true),[state,words]=availability(x);
+      const mix=[x.site_count+' sites',count(y=>!unknown(y.electric_amps))+' with power',count(y=>y.pets_allowed===true)+' pet-friendly',longest?'RVs up to '+longest+' ft':'tents only'];
+      return el('article',{class:'sb-result','data-facility-id':x.id},
+        el('div',{class:'sb-result-photo'},picture(x,'sb-result-img')||icon('tent','',true),el('span',{class:'sb-avail','data-availability':state},words)),
+        el('div',{class:'sb-result-body'},
+          el('div',{class:'sb-result-main'},
+            el('div',{class:'sb-row'},el('span',{class:'sb-kind'},icon('tent'),'Camping'),x.active_alerts.length?el('span',{class:'sb-badge warn'},x.active_alerts.length+' active alert'+(x.active_alerts.length===1?'':'s')):'',
+              x.closures.length?el('span',{class:'sb-badge'},x.closures.length+' closure'+(x.closures.length===1?'':'s')+' on record'):''),
+            el('h4',{},link('#/facility/'+x.id,x.name)),
+            el('div',{class:'sb-meta','data-distance':String(x.distance_miles??'')},[x.region,distanceText(x)].filter(Boolean).join(' • ')),
+            el('div',{class:'sb-meta','data-site-mix':''},icon('accessible'),' '+accessible+' accessible campsite'+(accessible===1?'':'s')+' • '+mix.join(' • ')),
+            el('div',{class:'sb-meta'},link('#/policy/'+x.id,icon('policy'),' ',x.policy_name),' • Times in '+zone(x.utc_offset))),
+          el('div',{class:'sb-result-foot'},
+            el('span',{class:'sb-rating','data-rating':x.rating?String(x.rating.average):'','data-review-count':x.rating?String(x.rating.count):''},...ratingText(x)),
+            el('span',{class:'sb-price','data-price-range':lo+'-'+hi},el('strong',{},lo===hi?money(lo):money(lo)+' to '+money(hi)),' / night'))));
+    };
+    function drawRows(){
+      const by=CSORT[campOrder][1],ordered=by?[...facilities].sort(by):facilities,total=ordered.length,pages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+      campPage=Math.min(Math.max(campPage,0),pages-1);
+      const from=campPage*PAGE_SIZE,shown=ordered.slice(from,from+PAGE_SIZE);
+      list.replaceChildren(...shown.map(row));
+      counter.dataset.facilityCount=String(total);counter.dataset.pageFrom=String(total?from+1:0);counter.dataset.pageTo=String(from+shown.length);
+      counter.textContent=total?`${from+1} - ${from+shown.length} results of ${total}`:'No campgrounds';
+      const turn=(label,step,action)=>button(label,()=>{campPage+=step;drawRows();},{'data-action':action,disabled:campPage+step<0||campPage+step>=pages?'':false});
+      pager.hidden=pages<2;
+      pager.replaceChildren(turn('Previous',-1,'page-previous'),el('span',{'data-page':String(campPage+1),'data-pages':String(pages)},`Page ${campPage+1} of ${pages}`),turn('Next',1,'page-next'));
+    }
+    campSort.addEventListener('change',()=>{campOrder=campSort.value;campPage=0;drawRows();});
+    if(search)await run().catch(x=>{showError(x,errors);drawRows();});else drawRows();
+    const home=facilities.find(x=>x.distance_from)?.distance_from;
+    return [form,...heading('search','search',home?'Search results near '+home:'Search results'),errors,results,
+      el('div',{class:'sb-toolbar'},counter,el('label',{class:'sb-sort'},'Sort By ',campSort)),
+      list,pager];
   },
   // 2. Facility, with its alerts and closures.
   async facility([id]){
     const {facility:f,sites}=await call('switchback.facilities.get',{facility_id:id});
     const alerts=(await call('switchback.alerts.list',{facility_id:id})).alerts,off=f.utc_offset;
-    return [el('p',{class:'sb-crumbs'},link('#/search','Search'),' / '+f.name),...heading('facility','tent',f.name,f.region+' · '+f.site_count+' sites · all times are facility time, '+zone(off)),picture(f,'sb-hero')||'',
-      el('p',{class:'sb-rating','data-rating':f.rating?String(f.rating.average):''},...ratingText(f),distanceText(f)?' · '+distanceText(f):''),el('p',{},f.description),
-      ...f.active_alerts.map(a=>alertBox({...a,active:true},off)),...f.closures.map(c=>closureBox(c,off)),
-      el('p',{},link('#/policy/'+f.id,icon('policy'),' Refund and change policy: '+f.policy_name)),
-      el('h3',{},'Campsites'),table(['Site','Loop','Power','Vehicle','ADA','Walk-in','Sleeps','Pets','Per night'],sites.map(s=>el('tr',{'data-site-id':s.id},
+    const prices=sites.map(x=>x.nightly_cents),lo=Math.min(...prices),hi=Math.max(...prices);
+    // As on the reference's campground page: notices first, then the name, where it is, the rating row with the rules link, the description.
+    return [...f.active_alerts.map(a=>alertBox({...a,active:true},off)),...f.closures.map(c=>closureBox(c,off)),
+      el('p',{class:'sb-crumbs'},link('#/search','← Back to search results')),
+      el('div',{class:'sb-head'},el('div',{},el('span',{class:'sb-kind'},icon('tent'),'Campground'),
+        ...heading('facility','tent',f.name,f.region+' • all times are facility time, '+zone(off)),
+        el('div',{class:'sb-row sb-underhead'},el('span',{class:'sb-rating','data-rating':f.rating?String(f.rating.average):''},...ratingText(f),distanceText(f)?' · '+distanceText(f):''),
+          el('span',{},link('#/policy/'+f.id,icon('policy'),' Reservation rules: '+f.policy_name))),
+        el('p',{},f.description),
+        el('p',{class:'sb-price'},el('strong',{},sites.length?(lo===hi?money(lo):money(lo)+' to '+money(hi)):'No sites'),sites.length?' / night • '+f.site_count+' sites':'')),picture(f,'sb-hero')||''),
+      el('h3',{},'Campsite list'),table(['Site','Loop','Power','Vehicle','ADA','Walk-in','Sleeps','Pets','Per night'],sites.map(s=>el('tr',{'data-site-id':s.id},
         el('td',{},link(siteHref(s.id),'Site '+s.name)),el('td',{},s.loop),...attrCells(s),el('td',{},money(s.nightly_cents))))),
-      el('h3',{},'Alert history'),alerts.length?table(['Alert','Window','Status'],alerts.map(a=>el('tr',{'data-alert-id':a.id},el('td',{},el('strong',{},ALERT[a.kind]||human(a.kind)),el('div',{},a.text),el('small',{class:'sb-id'},a.id)),
+      el('h3',{},'Alert history'),alerts.length?table(['Alert','Window','Status'],alerts.map(a=>el('tr',{'data-alert-id':a.id},el('td',{},el('strong',{},ALERT[a.kind]||human(a.kind)),el('div',{},a.text)),
         el('td',{},when(a.from,off)+' to '+when(a.to,off)),el('td',{},a.active?badge('active','warn'):a.cancelled_at?'Lifted '+when(a.cancelled_at,off):'Not active')))):el('p',{class:'sb-lead'},'No alerts on record.')];
   },
   // 3. Site detail, night states for chosen dates, and the cart hold.
@@ -437,7 +555,8 @@ const pages={
     const form=el('form',{class:'sb-form','aria-label':'Dates'},field('Arrival',a),field('Departure',d),el('button',{type:'submit'},'Show nights'));
     form.addEventListener('submit',e=>{e.preventDefault();go(siteHref(id,a.value,d.value));});
     const errors=errorSlot();
-    let booking=null;
+    // The booking bar stays at the bottom of the window, as the reference's does: where, the price, the one primary action.
+    let price,action,chips=null;
     if(out.nights){
       const n=out.nights,total=n.length*s.nightly_cents,blocked=n.filter(x=>x.past||x.state!=='open');
       const why=blocked.length?(blocked.length===n.length?(n.length===1?'This night is':'These nights are'):blocked.length+' of these '+n.length+' nights '+(blocked.length===1?'is':'are'))+' not available ('+[...new Set(blocked.map(x=>NIGHT[nightKind(x)][1].toLowerCase()))].join(', ')+').':null;
@@ -445,26 +564,38 @@ const pages={
         const r=await write('switchback.cart.hold',{site_id:id,arrival,departure});checkout={hold:r.hold,preview:null};
         succeed('Site '+s.name+' is in your cart.',['It is held for you until '+when(r.hold.expires_at,off)+'. Review who is going, then preview the booking.'],'#/checkout');
       },{errorAt:errors}),{class:'primary','data-action':'hold'});
-      booking=el('div',{class:'sb-box','aria-label':'Booking'},el('div',{class:'sb-row','aria-label':'Night states'},...n.map(chip)),
-        el('p',{},nightsWord(n.length)+' × '+money(s.nightly_cents)+' = ',el('span',{class:'sb-total'},money(total))),
-        !has('switchback.cart.hold')?readOnly('Holding nights'):why?disabled('Hold these nights for 15 minutes',why+' Pick other dates.',{'data-action':'hold'}):el('div',{class:'sb-actions'},hold),errors);
+      chips=el('div',{class:'sb-row','aria-label':'Night states'},...n.map(chip));
+      price=el('div',{},el('div',{class:'sb-total','data-stay-total':String(total)},money(total)),el('small',{},nightsWord(n.length)+' × '+money(s.nightly_cents)));
+      action=!has('switchback.cart.hold')?readOnly('Holding nights'):why?disabled('Hold these nights for 15 minutes',why+' Pick other dates.',{'data-action':'hold'}):el('div',{class:'sb-actions'},hold);
+    }else{
+      price=el('div',{},el('div',{class:'sb-total'},money(s.nightly_cents)),el('small',{},'per night'));
+      action=el('div',{class:'sb-actions'},button('Enter dates',()=>{a.scrollIntoView({block:'center'});a.focus();},{'data-action':'enter-dates'}));
     }
+    const booking=el('section',{class:'sb-bookbar','aria-label':'Booking'},el('div',{},el('h3',{},f.name),el('div',{class:'sb-meta'},'Site '+s.name+', loop '+s.loop),chips),
+      el('div',{class:'sb-buy'},price,action),errors);
     return [el('p',{class:'sb-crumbs'},link('#/search','Search'),' / ',link('#/facility/'+f.id,f.name),' / Site '+s.name),
       ...heading('site','tent','Site '+s.name+', loop '+s.loop,f.name+' · '+money(s.nightly_cents)+' per night · times '+zone(off)),
       s.electric_outage?el('div',{class:'sb-alert',role:'note'},icon('alert','Alert'),'An electrical outage is active at this site now.'):null,
       ...f.active_alerts.filter(x=>!x.site_ids.length||x.site_ids.includes(s.id)).map(x=>alertBox({...x,active:true},off)),
-      el('div',{class:'sb-attrs'},...Object.keys(attrText).map(k=>el('div',{class:'sb-attr','data-attr':k},icon(k,attrLabel[k],true),el('div',{},el('small',{},attrLabel[k]),el('strong',{},attrText[k](s)))))),
+      el('h3',{},'Site details'),
+      el('div',{class:'sb-attrs pairs'},...Object.keys(attrText).map(k=>el('div',{class:'sb-attr','data-attr':k},icon(k,'',true),el('div',{},el('strong',{},attrLabel[k]+': '),attrText[k](s))))),
       el('p',{class:'sb-muted'},'The booking form checks only equipment length, party size and pets. Power, access and carry distance are listed here and are not checked at checkout.'),
-      el('h3',{},'Dates'),form,booking||el('p',{class:'sb-lead'},'Pick dates to see which nights are available.'),
-      el('p',{},link('#/policy/'+f.id,'Refund and change policy for '+f.name))];
+      el('h3',{},'Dates'),form,out.nights?null:el('p',{class:'sb-lead'},'Pick dates to see which nights are available.'),
+      el('p',{},link('#/policy/'+f.id,'Refund and change policy for '+f.name)),booking];
   },
   // 4. Checkout: the hold, the pre-filled party, then a preview with Back and Confirm.
   async checkout(){
     if(!checkout)return [...heading('checkout','receipt','Checkout'),el('p',{class:'sb-lead'},'Your cart is empty. Pick a site and dates, then hold them.'),link('#/search','Find a campsite')];
     const {hold:h,preview:p}=checkout,acct=(await call('switchback.account.get',{})).account;
     const site=(await call('switchback.sites.get',{site_id:h.site_id})).site,{facility:f}=await call('switchback.facilities.get',{facility_id:h.facility_id}),off=f.utc_offset;
-    const parts=[...heading('checkout','receipt','Checkout','Site '+site.name+' at '+f.name+' · '+stay(h.arrival,h.departure,h.nights.length)),
-      el('div',{class:'sb-box','data-hold-id':h.id},el('strong',{},'Held for you until '+when(h.expires_at,off)+'.'),el('p',{class:'sb-muted'},'After that the nights go back on sale and any preview is void.'),el('small',{class:'sb-id'},'Hold '+h.id))];
+    const parts=[el('div',{class:'sb-box','data-hold-id':h.id},el('strong',{},'Held for you until '+when(h.expires_at,off)+'.'),el('p',{class:'sb-muted'},'After that the nights go back on sale and any preview is void.'))];
+    // The order summary beside the form, as in the reference's cart: what is held, the price and the total.
+    const due=p?p.total_cents:h.nights.length*site.nightly_cents;
+    const summary=el('aside',{class:'sb-summary','aria-label':'Order summary'},el('h3',{},'Order summary'),
+      el('dl',{},el('dt',{},'Campground'),el('dd',{},f.name),el('dt',{},'Site'),el('dd',{},site.name+', loop '+site.loop),el('dt',{},'Check in'),el('dd',{},dayLong(h.arrival)),el('dt',{},'Check out'),el('dd',{},dayLong(h.departure)),
+        el('dt',{},nightsWord(h.nights.length)+' × '+money(site.nightly_cents)),el('dd',{},money(h.nights.length*site.nightly_cents))),
+      el('div',{class:'total'},el('span',{},'Total cost'),el('span',{'data-summary-total':String(due)},money(due))),
+      el('p',{},p?'Reviewed: confirm below to pay.':'Nothing is charged until you confirm.'));
     const sel=(name,options)=>el('select',{name},...options.map(([v,t])=>el('option',{value:v},t)));
     const defaultCard=acct.cards.find(c=>c.is_default),defaultGear=acct.equipment.find(e=>e.id===acct.default_equipment_id),party=acct.companions.filter(c=>c.default_party);
     const occupant=sel('primary_occupant_id',[['','Account holder: '+acct.holder.display_name],...acct.companions.map(c=>[c.id,'Companion: '+c.display_name])]);
@@ -505,8 +636,8 @@ const pages={
         :p.card.expired?disabled('Confirm and pay '+money(p.total_cents),cardText(p.card)+' has expired. Choose another card and preview again.',{'data-action':'confirm'})
         :button('Confirm and pay '+money(p.total_cents),e=>act(e.currentTarget,async()=>{
           const r=await write('switchback.reservations.confirm',{preview_id:p.id});checkout=null;
-          succeed('Booked. Your reservation is confirmed.',['Reservation '+r.reservation.id+': '+f.name+', site '+site.name+', '+stay(r.reservation.arrival,r.reservation.departure,r.reservation.nights.length)+'.',
-            money(r.receipt.amount_cents)+' charged to '+p.card.label+' (payment '+r.receipt.id+').'],'#/receipt/'+r.reservation.id);
+          succeed('Booked. Your reservation is confirmed.',['Reservation number '+refNo(r.reservation.id)+': '+f.name+', site '+site.name+', '+stay(r.reservation.arrival,r.reservation.departure,r.reservation.nights.length)+'.',
+            money(r.receipt.amount_cents)+' charged to '+p.card.label+' (payment reference '+refNo(r.receipt.id)+').'],'#/receipt/'+r.reservation.id);
         },{errorAt:errs}),{class:'primary','data-action':'confirm'});
       parts.push(el('section',{class:'sb-panel','aria-label':'Booking preview','data-preview-id':p.id},el('h3',{},'Review your booking'),facts([
         `Primary occupant: ${p.primary_occupant.display_name} (${p.primary_occupant.kind==='companion'?'companion':'account holder'}).`,
@@ -518,7 +649,7 @@ const pages={
         el('h4',{},'Refunds and changes for these dates'),ladderTable(p.ladder,null,off),
         el('div',{class:'sb-actions'},button('Back to details',()=>{checkout.preview=null;ok('Preview discarded. Change the details and preview again.');render();},{'data-action':'preview-back'}),confirm),errs));
     }
-    return parts;
+    return [...heading('checkout','receipt','Checkout','Site '+site.name+' at '+f.name+' · '+stay(h.arrival,h.departure,h.nights.length)),steps(p?2:1),el('div',{class:'sb-split'},el('div',{},...parts),summary)];
   },
   // 5. Receipt for a booking.
   async receipt([id]){
@@ -526,9 +657,10 @@ const pages={
     const cards=(await call('switchback.wallet.list',{})).cards,cat=await catalogue([r.facility_id]),f=cat.facilities[r.facility_id],off=f.utc_offset;
     const cardOf=cid=>cards.find(c=>c.id===cid);
     return [...heading('receipt','receipt',r.state==='confirmed'?'Reservation confirmed':'Reservation receipt',f.name+' · '+siteName(cat,r.site_id)+' · '+stay(r.arrival,r.departure,r.nights.length)),
-      el('div',{class:'sb-box'},el('div',{class:'sb-row'},badge(r.state),el('span',{class:'sb-id'},'Reservation number '+r.id)),facts([
+      r.state==='confirmed'?steps(4):null,
+      el('div',{class:'sb-box'},el('div',{class:'sb-row'},badge(r.state),el('span',{class:'sb-id','data-reservation-number':refNo(r.id)},'Reservation number '+refNo(r.id))),facts([
         `Booked ${when(r.created_at,off)}.`,`Primary occupant: ${r.primary_occupant.display_name}. Party of ${r.party_size}: ${r.companions.map(c=>c.display_name).join(', ')||'no companions'}.`,
-        `Equipment: ${r.equipment?r.equipment.label+', '+r.equipment.length_ft+' ft':'none'}.`,[`Card: `,cardOf(r.card_id)?cardLine(cardOf(r.card_id)):r.card_id,'.'],['Total ',el('strong',{},money(r.total_cents)),'.']])),
+        `Equipment: ${r.equipment?r.equipment.label+', '+r.equipment.length_ft+' ft':'none'}.`,[`Card: `,cardOf(r.card_id)?cardLine(cardOf(r.card_id)):'a card that is no longer saved','.'],['Total ',el('strong',{},money(r.total_cents)),'.']])),
       el('h3',{},'Payments'),paymentTable(payments,cardOf,off),
       el('p',{},link('#/reservation/'+r.id,'Manage this reservation'),' · ',link('#/reservations','All reservations'))];
   },
@@ -539,28 +671,33 @@ const pages={
     const sorted=[...list].sort((a,b)=>live(b)-live(a)||(live(a)?a.arrival.localeCompare(b.arrival):b.arrival.localeCompare(a.arrival)));
     const tabs=el('nav',{class:'sb-tabs','aria-label':'Reservation states'},link('#/reservations','All'),...Object.keys(STATE).map(s=>link('#/reservations/'+s,STATE[s])));
     [...tabs.children].forEach((a,i)=>{if((i===0&&!state)||Object.keys(STATE)[i-1]===state)a.setAttribute('aria-current','page');});
+    // One row per stay, as in the reference's account: when, where, then the state, price and number.
+    const row=r=>el('article',{class:'sb-resrow','data-reservation-id':r.id},
+      el('div',{class:'when'},dayShort(r.arrival)+' to',el('br'),dayLong(r.departure)),
+      el('div',{},el('h4',{},link('#/reservation/'+r.id,cat.facilities[r.facility_id].name+', '+siteName(cat,r.site_id))),el('div',{class:'sb-meta'},nightsWord(r.nights.length)+' • party of '+r.party_size+' • '+money(r.total_cents))),
+      el('div',{class:'side'},el('div',{class:'sb-row'},r.affected_by_alerts.length?el('span',{class:'sb-badge warn','data-affected':r.affected_by_alerts.join(',')},'Alert affects this stay'):'',badge(r.state)),
+        el('span',{class:'sb-id','data-reservation-number':refNo(r.id)},'Reservation number '+refNo(r.id))));
+    const group=(title,key,rows)=>rows.length?[el('h3',{'data-group':key},title+' ('+rows.length+')'),el('div',{class:'sb-reslist'},...rows.map(row))]:[];
     return [...heading('reservations','calendar','Reservations',state?STATE[state]+' reservations':'Upcoming stays first, then past ones'),tabs,
-      sorted.length?el('div',{class:'sb-grid'},...sorted.map(r=>el('div',{class:'sb-card','data-reservation-id':r.id},
-        el('div',{class:'sb-row'},badge(r.state),r.affected_by_alerts.length?el('span',{class:'sb-badge warn','data-affected':r.affected_by_alerts.join(',')},'Alert affects this stay'):''),
-        el('h4',{},link('#/reservation/'+r.id,cat.facilities[r.facility_id].name+', '+siteName(cat,r.site_id))),
-        el('p',{},stay(r.arrival,r.departure,r.nights.length)),el('div',{class:'sb-row'},el('span',{},money(r.total_cents)),el('span',{class:'sb-id'},r.id))))):el('p',{class:'sb-lead'},'No reservations in this state.')];
+      ...(!sorted.length?[el('p',{class:'sb-lead'},'No reservations in this state.')]:state?[el('div',{class:'sb-reslist'},...sorted.map(row))]
+        :[...group('Upcoming','upcoming',sorted.filter(live)),...group('Past and cancelled','past',sorted.filter(r=>!live(r)))])];
   },
   // 7. Reservation detail with modify, cancel and late-arrival panels.
   async reservation([id]){
     const {reservation:r,payments}=await call('switchback.reservations.get',{reservation_id:id});
     const {facility:f,sites}=await call('switchback.facilities.get',{facility_id:r.facility_id}),off=f.utc_offset;
     const cards=(await call('switchback.wallet.list',{})).cards,cardOf=cid=>cards.find(c=>c.id===cid),card=cardOf(r.card_id);
-    const sname=sid=>'Site '+(sites.find(s=>s.id===sid)?.name||sid);
+    const sname=sid=>'Site '+(sites.find(s=>s.id===sid)?.name||sid.split('-').pop()),number=refNo(r.id);
     const confirmed=r.state==='confirmed',rung=r.current_rung?r.ladder[r.current_rung-1]:null;
-    const parts=[el('p',{class:'sb-crumbs'},link('#/reservations','Reservations'),' / '+r.id),
+    const parts=[el('p',{class:'sb-crumbs'},link('#/reservations','Reservations'),' / Reservation '+number),
       ...heading('reservation','calendar',f.name+', '+sname(r.site_id),stay(r.arrival,r.departure,r.nights.length)+' · times '+zone(off)),
-      el('div',{class:'sb-row'},badge(r.state),el('span',{class:'sb-id'},'Reservation number '+r.id)),
+      el('div',{class:'sb-row'},badge(r.state),el('span',{class:'sb-id','data-reservation-number':number},'Reservation number '+number)),
       ...f.active_alerts.filter(a=>r.affected_by_alerts.includes(a.id)).map(a=>alertBox({...a,active:true},off)),
       r.affected_by_alerts.length?el('p',{class:'sb-note','data-affected':r.affected_by_alerts.join(',')},'An active alert covers this stay. The reservation stays confirmed and the usual refund rules apply.'):null,
       facts([`Primary occupant: ${r.primary_occupant.display_name}. Party of ${r.party_size}: ${r.companions.map(c=>c.display_name).join(', ')||'no companions'}${r.pets?', '+r.pets+' pet'+(r.pets===1?'':'s'):''}.`,
         `Equipment: ${r.equipment?r.equipment.label+', '+r.equipment.length_ft+' ft':'none'}.`,
         `Nights: ${r.nights.map(dayShort).join(', ')} at ${money(r.nightly_cents[0])} a night. Total ${money(r.total_cents)}.`,
-        ['Paid with ',card?cardLine(card):r.card_id,'.'],
+        ['Paid with ',card?cardLine(card):'a card that is no longer saved','.'],
         ['confirmed','checked_in'].includes(r.state)?`Without check-in the site is released at ${when(r.release_at,off)}${r.late_arrival?' (a late-arrival notice is on file)':''}.`:null,
         r.cancel_refund_now_cents!==null&&r.cancel_refund_now_cents!==undefined?['If you cancel now you get ',el('strong',{'data-refund-now':r.cancel_refund_now_cents},money(r.cancel_refund_now_cents)),' back'+(r.next_rung_change_at?'; this changes at '+when(r.next_rung_change_at,off):'')+'.']:null]),
       el('h3',{},'Refunds and changes'),ladderTable(r.ladder,r.current_rung,off)];
@@ -579,7 +716,7 @@ const pages={
           const confirm=!has('switchback.reservations.modify.confirm')?el('p',{class:'sb-note'},'Confirming is not allowed in this run\'s permission profile.')
             :button('Confirm change',ev=>act(ev.currentTarget,async()=>{
               await write('switchback.reservations.modify.confirm',{preview_id:p.id});
-              await succeed('Change confirmed.',[`${r.id} is now ${sname(p.site_id)}, ${stay(p.arrival,p.departure,p.nights.length)}.`,
+              await succeed('Change confirmed.',[`Reservation ${number} is now ${sname(p.site_id)}, ${stay(p.arrival,p.departure,p.nights.length)}.`,
                 `Change fee ${money(p.change_fee_cents)}; charged now ${money(p.charge_cents)}; refunded ${money(p.refund_cents)}, on ${p.card.label}. The original nights were released.`]);
             },{errorAt:modErr}),{class:'primary','data-action':'modify-confirm'});
           modOut.replaceChildren(el('h4',{},'Review the change'),facts([`New stay: ${sname(p.site_id)}, ${stay(p.arrival,p.departure,p.nights.length)}, total ${money(p.total_cents)}.`,
@@ -600,7 +737,7 @@ const pages={
         const confirm=!has('switchback.reservations.cancel.confirm')?el('p',{class:'sb-note'},'Confirming is not allowed in this run\'s permission profile.')
           :button('Confirm cancellation',ev=>act(ev.currentTarget,async()=>{
             await write('switchback.reservations.cancel.confirm',{preview_id:p.id});
-            await succeed('Reservation cancelled.',[`${r.id}, ${f.name} ${sname(r.site_id)}, ${stay(r.arrival,r.departure)} is cancelled.`,
+            await succeed('Reservation cancelled.',[`Reservation ${number}, ${f.name} ${sname(r.site_id)}, ${stay(r.arrival,r.departure)} is cancelled.`,
               p.refund_cents?`${money(p.refund_cents)} goes back to ${p.card.label}; refunds post three days after cancelling.`:'No refund is due in this period.']);
           },{errorAt:canErr}),{class:'primary','data-action':'cancel-confirm'});
         canOut.replaceChildren(el('h4',{},'Review the cancellation'),facts([['Refund: ',el('strong',{'data-refund':p.refund_cents},money(p.refund_cents)),' to ',cardLine(p.card),', posting three days after you confirm.'],
@@ -621,7 +758,7 @@ const pages={
         },{'data-action':'late-arrival'}),lateErr));
     }else if(r.state==='checked_in')parts.push(el('p',{class:'sb-muted','data-reason':''},'The stay has started, so it can no longer be changed or cancelled here.'));
     const say=h=>({confirmed:'Booked',checked_in:'Checked in',completed:'Stay completed',cancelled:'Cancelled'+(h.refund_cents!==undefined?', refund '+money(h.refund_cents):''),
-      no_show_released:'Released as a no-show (no refund)',late_arrival_notice:'Late-arrival notice filed',closure_cancelled:'Cancelled by closure '+(h.closure_id||'')+', full refund',
+      no_show_released:'Released as a no-show (no refund)',late_arrival_notice:'Late-arrival notice filed',closure_cancelled:'Cancelled by a campground closure'+(h.closure_id?' (closure notice '+refNo(h.closure_id)+')':'')+', full refund',
       modified:h.from?`Changed from ${sname(h.from.site_id)}, ${stay(h.from.arrival,h.from.departure)}`:'Changed'}[h.action]||human(h.action));
     parts.push(el('h3',{},'History'),el('ol',{class:'sb-timeline'},...r.history.map(h=>el('li',{'data-history':h.action},el('span',{class:'sb-meta'},when(h.at,off)),el('span',{},say(h))))),
       el('h3',{},'Payments'),paymentTable(payments,cardOf,off));
@@ -653,7 +790,7 @@ const pages={
         const out=await write('switchback.companions.save',args);await succeed('Companion saved.',[out.companion.display_name+(out.companion.default_party?' is in your usual party.':' is not in your usual party.')]);},{errorAt:errs});});
       return el('div',{},form,errs);
     };
-    return [...heading('account','person','Account and wallet',a.holder.display_name),el('p',{class:'sb-id'},'Account '+a.account_id),
+    return [...heading('account','person','Account and wallet',a.holder.display_name),a.holder.home?el('p',{class:'sb-meta','data-home':''},'Home: '+a.holder.home.label+'. Distances to campgrounds are measured from here.'):null,
       el('h3',{},icon('card'),' Cards'),el('div',{class:'sb-grid'},...cards.map(c=>el('div',{class:'sb-card','data-card-id':c.id},el('h4',{},c.label),
         el('div',{class:'sb-meta'},'Cardholder '+c.holder_name+' · expires '+String(c.exp_month).padStart(2,'0')+'/'+c.exp_year),
         el('div',{class:'sb-row'},c.is_default?badge('default','info'):'',c.expired?badge('expired','danger'):''),
@@ -680,8 +817,8 @@ const pages={
 const PAYMENT={booking:'Booking',change:'Change',cancellation:'Cancellation',closure:'Closure'};
 function paymentTable(payments,cardOf,off){
   return table(['Date','What','Amount','Card','Posts','Status'],payments.map(p=>el('tr',{'data-payment-id':p.id},el('td',{},when(p.created_at,off)),
-    el('td',{},(p.kind==='refund'?'Refund: ':'Charge: ')+(PAYMENT[p.reason]||human(p.reason)).toLowerCase(),el('small',{class:'sb-id'},p.id)),el('td',{},money(p.amount_cents)),
-    el('td',{},cardOf(p.card_id)?.label||p.card_id),el('td',{},when(p.posts_at,off)),el('td',{},human(p.status)))));
+    el('td',{},(p.kind==='refund'?'Refund: ':'Charge: ')+(PAYMENT[p.reason]||human(p.reason)).toLowerCase(),el('small',{class:'sb-id'},'Payment reference '+refNo(p.id))),el('td',{},money(p.amount_cents)),
+    el('td',{},cardOf(p.card_id)?.label||'Card no longer saved'),el('td',{},when(p.posts_at,off)),el('td',{},human(p.status)))));
 }
 
 // ---- Router ----------------------------------------------------------------------
