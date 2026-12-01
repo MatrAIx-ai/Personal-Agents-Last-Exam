@@ -72,7 +72,7 @@ harbor run -p .artifacts/lifepack/offer-start-date.probe -a oracle   # read step
 - **Network:** the image build downloads the base image and three Debian packages. The Apps and the verifier use no network. Harbor's default lets the agent reach the internet.
 - **Execution mode:** one Harbor step per session and a fresh conversation in each session. The agent runs as the account `agent`, not as root. The verifier runs in a container of its own and scores a state snapshot that Harbor takes after each session.
 
-The builder verifies the package hashes and pinned adapter/Core/App content before copying anything. Source version mismatches fail explicitly; see [input locking](../../scripts/lifepack/README.md#reproducible-inputs). Version 0.2.1 requires a fresh build/trial after its internal conversation-state change.
+The builder verifies the package hashes and pinned adapter/Core/App content before copying anything. Source version mismatches fail explicitly; see [input locking](../../scripts/lifepack/README.md#reproducible-inputs). Version 0.3.0 adds integrity-checked task-scoped App packages. This existing example still exercises only repository-registered Apps; it is not evidence of a task-local App runtime trial. Build and validate each task-local App package separately.
 
 After changing a record, run `node lifepacks/offer-start-date/authoring/build-workspace.cjs`, then `node scripts/lifepack/manifest.cjs lifepacks/offer-start-date` to refresh the file hashes.
 
