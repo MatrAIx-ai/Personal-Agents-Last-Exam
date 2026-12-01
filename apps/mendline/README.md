@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 42 business and seed-consistency tests. The common verifier passes 57 checks
+The standalone suite has 45 business and seed-consistency tests. The common verifier passes 57 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -47,8 +47,8 @@ Cancellation stops the existing production record and retains a separate invoice
 for the fee disclosed by the accepted supplier quote (the smoke example is $15).
 No treatment or removal is fabricated by cancellation; completed-treatment progress
 is currently atomic at the completion event. A cancelled started job can return
-unrepaired and settle that fee, but cannot resume. Partial-work progress, revised
-scope after starting and refunds still remain outstanding.
+unrepaired and settle that fee, but cannot resume. Partial-work progress and revised
+scope after starting still remain outstanding.
 
 Supplier offers now declare a material action (`preserve` or `replace`) separately
 from their display method. Completion retains original identities, records their
@@ -68,8 +68,16 @@ item/episode, including closed jobs and already-settled invoices. An ambiguous
 selector rejects rather than charging a different job; amount/ID assertions must
 match. Settlements are idempotent at the obligation level and prove neither
 delivery nor material correctness. Pre-start cancellation incurs no repair charge
-in this slice; separate assessment fees and refunds remain pending. After-start
+in this slice; separate assessment fees remain pending. After-start
 cancellation charges only the accepted quote's disclosed cancellation fee.
+
+Refunds use task-seeded, item/episode-specific specifications. `refund.authorize`
+requires a settled repair invoice and creates a separately visible refund obligation;
+`refund.settle` records the actual simulated settlement. Pending and settled refunds
+both count against the paid amount. Authorization/settlement retries do not repeat
+effects, and changed amounts or specifications reject. Cancellation fees are not
+waived by this refund contract. The browser distinguishes authorized-but-pending
+refunds from settled ones. This is a bounded internal payment simulation.
 
 Material claims support opening, reading, closing and reopening the same case.
 Only one open case per job is allowed. Prewritten resolution events select the
@@ -79,7 +87,7 @@ discards an original or moves material. Until new post-claim material evidence
 shows return, resolution remains pending and close is rejected. Reopening clears
 the prior result and captures a new evidence baseline, so a stale delivery record
 cannot settle a newly reported missing-part claim. Recovery transport and additional
-resolution/refund actions still need implementation.
+material-resolution actions still need implementation.
 
 Mail integration uses the real Mail 1.3.0 package and public router. Committed job
 transitions retain notices in Mendline state. `mendline.outbound.list` is read-only;
@@ -147,6 +155,6 @@ adapter. Only the trusted host example publishes notices; Agent connections cann
 record delivery or access the router.
 
 Still required for full approved delivery: after-start reassessment/partial-work accounting, full inbound
-custody, refunds and missing-part recovery; broader integration failure tests and production dependency assembly;
+custody and missing-part recovery; broader integration failure tests and production dependency assembly;
 complete GUI variants; remaining dataset lifecycle coverage, original PNG assets,
 provenance review and final evidence.

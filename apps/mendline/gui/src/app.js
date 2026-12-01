@@ -56,7 +56,7 @@ function render(){
   if(booking){returns.append(text(`${human(booking.status)} · ${booking.address}`),text(`${booking.window.start}–${booking.window.end}`),text(`Separate originals: ${booking.part_ids.join(', ')||'None'}`));if(booking.status==='ready')returns.append(returnForm(booking));}
   else if(['complete','cancelled'].includes(j.status))returns.append(returnForm());
   const closeout=section('6. Invoices and material claims');
-  for(const o of j.obligations||[])closeout.append(text(`${human(o.kind)} · ${money(o.lines)} · ${human(o.status)}`));
+  for(const o of j.obligations||[])closeout.append(text(`${human(o.kind)} · ${money(o.lines)} · ${o.kind==='repair_refund'?(o.status==='settled'?'Refund settled':'Refund authorized — awaiting settlement'):human(o.status)}`));
   const treated=i.parts.filter(p=>p.treatments?.some(t=>t.job_id===j.id));
   if(treated.length&&!(j.cases||[]).some(c=>c.status==='open'))closeout.append(form('Report missing material',[options('Original part','part_id',treated.map(p=>[p.id,p.description])),input('What is missing?','description')],'Open material claim',a=>write('case.open',{job_id:j.id,part_ids:[a.part_id],description:a.description})));
   for(const c of j.cases||[]){closeout.append(text(`Claim ${c.id} · ${c.status} · ${c.resolution?.status||'Awaiting investigation'}`),text(c.description));if(c.status==='open'&&c.resolution?.status==='confirmed')closeout.append(button('Close resolved claim',()=>write('case.close',{job_id:j.id,case_id:c.id,case_revision:c.revision})));if(c.status==='closed')closeout.append(form('Reopen this claim',[input('What is still missing?','description')],'Reopen claim',a=>write('case.open',{job_id:j.id,case_id:c.id,case_revision:c.revision,part_ids:c.part_ids,...a})));}

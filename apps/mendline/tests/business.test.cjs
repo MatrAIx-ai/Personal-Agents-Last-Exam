@@ -289,3 +289,24 @@ test('resume refuses a changed scope rather than treating it as already authoriz
   const d=f.data;d.jobs[0].ticket.disposition='hold';f.replace(d);
   rejectUnchanged(f,()=>f.call('ticket.approve',{job_id:id,ticket_revision:2}),'invalid_state');
 });
+test('refund authorization is a promise until its separate settlement event',()=>{
+  const f=fixture(),id=repaired(f);
+  rejectUnchanged(f,()=>f.event('refund.authorize',{refund_spec_id:'q12-service-credit'}),'invalid_state');
+  f.event('charge.settle',{obligation_kind:'repair_invoice'});f.event('refund.authorize',{refund_spec_id:'q12-service-credit'});
+  const refund=f.call('invoice.get',{job_id:id}).obligations.find(o=>o.kind==='repair_refund');assert.equal(refund.amount_cents,2500);assert.equal(refund.status,'due');assert.equal(refund.settled_at,null);
+  const authorized=f.data;f.event('refund.authorize',{refund_spec_id:'q12-service-credit'});assert.deepEqual(f.data,authorized);
+  rejectUnchanged(f,()=>f.event('refund.settle',{obligation_kind:'repair_refund',amount_cents:6500}),'version_conflict');
+  f.event('refund.settle',{obligation_kind:'repair_refund'});const settled=f.data;f.event('refund.settle',{obligation_kind:'repair_refund'});assert.deepEqual(f.data,settled);
+  assert.equal(f.call('invoice.get',{job_id:id}).obligations.find(o=>o.kind==='repair_refund').status,'settled');
+});
+test('refund allocation reserves pending refunds and rejects over-refunding',()=>{
+  const f=fixture();repaired(f);f.event('charge.settle',{obligation_kind:'repair_invoice'});f.event('refund.authorize',{refund_spec_id:'q12-service-credit'});
+  const d=f.data;d.refund_specs.push({...d.refund_specs[0],id:'second-credit',amount_cents:4500});f.replace(d);
+  rejectUnchanged(f,()=>f.event('refund.authorize',{refund_spec_id:'second-credit'}),'invalid_state');
+});
+test('unknown or changed refund specification cannot create another payment',()=>{
+  const f=fixture();repaired(f);f.event('charge.settle',{obligation_kind:'repair_invoice'});
+  rejectUnchanged(f,()=>f.event('refund.authorize',{refund_spec_id:'unknown'}),'no_match');
+  f.event('refund.authorize',{refund_spec_id:'q12-service-credit'});const d=f.data;d.refund_specs[0].amount_cents=2000;f.replace(d);
+  rejectUnchanged(f,()=>f.event('refund.authorize',{refund_spec_id:'q12-service-credit'}),'version_conflict');
+});

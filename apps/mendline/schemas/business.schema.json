@@ -883,7 +883,8 @@
                 "type": "string",
                 "enum": [
                   "repair_invoice",
-                  "cancellation_fee"
+                  "cancellation_fee",
+                  "repair_refund"
                 ]
               },
               "currency": {
@@ -946,6 +947,14 @@
                     "type": "null"
                   }
                 ]
+              },
+              "parent_charge_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "refund_spec_id": {
+                "type": "string",
+                "minLength": 1
               }
             },
             "required": [
@@ -1514,7 +1523,8 @@
           "type": "string",
           "enum": [
             "repair_invoice",
-            "cancellation_fee"
+            "cancellation_fee",
+            "repair_refund"
           ]
         },
         "currency": {
@@ -1577,6 +1587,14 @@
               "type": "null"
             }
           ]
+        },
+        "parent_charge_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "refund_spec_id": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [

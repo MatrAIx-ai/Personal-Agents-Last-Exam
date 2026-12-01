@@ -526,6 +526,117 @@
         "payload"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "refund.authorize"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "service_episode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "refund_spec_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "job_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "item_id",
+            "service_episode",
+            "refund_spec_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "refund.settle"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "item_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "service_episode": {
+              "type": "string",
+              "minLength": 1
+            },
+            "obligation_kind": {
+              "const": "repair_refund"
+            },
+            "refund_spec_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "job_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "obligation_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "amount_cents": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "item_id",
+            "service_episode",
+            "obligation_kind"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
     }
   ]
 }

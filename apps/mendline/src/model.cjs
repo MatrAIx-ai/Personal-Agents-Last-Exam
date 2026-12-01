@@ -6,6 +6,7 @@ function scopeMatches(a,b){return (a.cancellation_fee_cents||0)===(b.cancellatio
 function validateSeed(ctx,data){
   if(!ctx.binding.people.some(p=>p.person_id===data.owner_person_id)||!ctx.binding.accounts.some(a=>a.app_id==='mendline'&&a.account_id===data.account_id&&a.owner_person_id===data.owner_person_id))fail('Account must match trusted binding.');
   unique(data.items,'item');unique(data.jobs,'job');unique(data.assessment_specs,'assessment');unique(data.resolution_specs,'resolution');
+  unique(data.refund_specs||[],'refund specification');
   unique([...data.items,...data.jobs],'top-level object');
   for(const i of data.items){
     unique(i.parts,'part');
@@ -66,6 +67,13 @@ function validateSeed(ctx,data){
     for(const o of j.obligations||[]){
       if(o.kind==='repair_invoice'&&(!j.production?.completed_at||o.quote_id!==j.production.quote_id||o.ticket_revision!==j.production.ticket_revision||!same(o.lines,j.production.scope.costs)||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Invoice must match completed production scope and total.');
       if(o.kind==='cancellation_fee'&&(!j.production?.stopped_at||o.quote_id!==j.production.quote_id||o.ticket_revision!==j.production.ticket_revision||o.amount_cents!==(j.production.scope.cancellation_fee_cents||0)||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Cancellation invoice must match disclosed production terms.');
+      if(o.kind==='repair_refund'){
+        const charge=j.obligations.find(c=>c.id===o.parent_charge_id&&c.kind==='repair_invoice');
+        const spec=(data.refund_specs||[]).find(s=>s.id===o.refund_spec_id&&s.item_id===j.item_id&&s.service_episode===j.service_episode);
+        if(!charge||charge.status!=='settled'||!spec||spec.charge_kind!=='repair_invoice'||spec.amount_cents!==o.amount_cents||o.amount_cents<=0||o.quote_id!==charge.quote_id||o.ticket_revision!==charge.ticket_revision||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)||Date.parse(o.created_at)<Date.parse(charge.settled_at))fail('Refund must retain settled payment and approved specification.');
+        const total=j.obligations.filter(r=>r.kind==='repair_refund'&&r.parent_charge_id===charge.id).reduce((sum,r)=>sum+r.amount_cents,0);
+        if(total>charge.amount_cents)fail('Refunds exceed settled payment.');
+      }
       if((o.status==='settled')!==Boolean(o.settled_at)||o.settled_at&&Date.parse(o.settled_at)<Date.parse(o.created_at))fail('Settlement status lacks a valid receipt.');
     }
   }

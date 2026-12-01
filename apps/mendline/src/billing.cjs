@@ -14,7 +14,7 @@ function resolve(data,p){
   // Include terminal jobs AND settled obligations. Removing either would redirect
   // a delayed payment or retry to a different job in the same service episode.
   const matches=data.jobs.filter(j=>j.item_id===p.item_id&&j.service_episode===p.service_episode)
-    .flatMap(job=>(job.obligations||[]).filter(o=>o.kind===p.obligation_kind).map(obligation=>({job,obligation})));
+    .flatMap(job=>(job.obligations||[]).filter(o=>o.kind===p.obligation_kind&&(p.refund_spec_id===undefined||o.refund_spec_id===p.refund_spec_id)).map(obligation=>({job,obligation})));
   if(matches.length!==1)fail(matches.length?'ambiguous_match':'no_match','Payment must identify one recorded obligation.');
   const result=matches[0];
   if(p.job_id!==undefined&&p.job_id!==result.job.id)fail('version_conflict','Job assertion differs.');
@@ -32,11 +32,30 @@ function cancellation(job,at){
 }
 function settle(data,event){
   const resolved=resolve(data,event.payload),o=resolved.obligation;
-  if(!['repair_invoice','cancellation_fee'].includes(o.kind))fail('invalid_state','Charge settlement requires an invoice.');
+  if(event.operation==='refund.settle'?o.kind!=='repair_refund':!['repair_invoice','cancellation_fee'].includes(o.kind))fail('invalid_state','Settlement operation does not match the obligation kind.');
   if(event.payload.amount_cents!==undefined&&event.payload.amount_cents!==o.amount_cents)fail('version_conflict','Amount assertion differs from the recorded invoice.');
   if(o.status==='settled')return {...resolved,changed:false};
   if(o.status!=='due'||Date.parse(event.at)<Date.parse(o.created_at))fail('invalid_state','Invoice cannot be settled at this time.');
   o.status='settled';o.settled_at=event.at;
   return {...resolved,changed:true};
 }
-module.exports={issue,resolve,settle,cancellation};
+function authorizeRefund(data,event){
+  const p=event.payload;
+  const specs=(data.refund_specs||[]).filter(s=>s.id===p.refund_spec_id&&s.item_id===p.item_id&&s.service_episode===p.service_episode);
+  if(specs.length!==1)fail(specs.length?'ambiguous_match':'no_match','Refund specification must be uniquely applicable.');
+  const spec=specs[0];
+  if(spec.charge_kind!=='repair_invoice')fail('invalid_state','This refund contract does not waive cancellation fees.');
+  const {job,obligation:charge}=resolve(data,{item_id:p.item_id,service_episode:p.service_episode,obligation_kind:spec.charge_kind,...(p.job_id!==undefined?{job_id:p.job_id}:{})});
+  if(charge.status!=='settled')fail('invalid_state','Refund requires an actually settled charge.');
+  const prior=job.obligations.filter(o=>o.kind==='repair_refund'&&o.parent_charge_id===charge.id&&o.refund_spec_id===spec.id);
+  if(prior.length>1)fail('ambiguous_match','Duplicate refund obligations.');
+  if(prior.length){if(prior[0].amount_cents!==spec.amount_cents)fail('version_conflict','Refund terms changed after authorization.');return {job,obligation:prior[0],changed:false};}
+  const reserved=job.obligations.filter(o=>o.kind==='repair_refund'&&o.parent_charge_id===charge.id).reduce((s,o)=>s+o.amount_cents,0);
+  if(!Number.isSafeInteger(spec.amount_cents)||spec.amount_cents<=0||reserved+spec.amount_cents>charge.amount_cents)fail('invalid_state','Refund exceeds the remaining settled charge.');
+  if(Date.parse(event.at)<Date.parse(charge.settled_at))fail('invalid_time','Refund cannot precede payment settlement.');
+  const obligation={id:`${job.id}-refund-${job.obligations.filter(o=>o.kind==='repair_refund').length+1}`,kind:'repair_refund',currency:charge.currency,
+    amount_cents:spec.amount_cents,lines:[{label:spec.reason,amount_cents:spec.amount_cents}],quote_id:charge.quote_id,ticket_revision:charge.ticket_revision,
+    parent_charge_id:charge.id,refund_spec_id:spec.id,created_at:event.at,status:'due',settled_at:null};
+  job.obligations.push(obligation);return {job,obligation,changed:true};
+}
+module.exports={issue,resolve,settle,cancellation,authorizeRefund};

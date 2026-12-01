@@ -31,6 +31,8 @@ event('carrier.collect');event('carrier.deliver');event('charge.settle',{obligat
 const resolved=call('agent','mendline.case.get',{job_id,case_id:c.id},'ok').case;
 write('case.close',{job_id,case_id:c.id,case_revision:resolved.revision});
 assert.equal(state.data.items[0].parts[0].state,'delivered');assert.equal(state.data.jobs[0].obligations[0].status,'settled');
+event('refund.authorize',{refund_spec_id:'q12-service-credit'});assert.equal(state.data.jobs[0].obligations[1].status,'due');
+event('refund.settle',{obligation_kind:'repair_refund'});assert.equal(state.data.jobs[0].obligations[1].status,'settled');
 runtime.normalize(structuredClone(state));
 call('agent','env.reset',{expected_version:runtime.version(state)},'permission_denied');
 call('infra','env.reset',{expected_version:runtime.version(state)},'ready');

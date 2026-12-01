@@ -252,9 +252,9 @@ function applyEvent(ctx, data, event) {
     if(changed)stamp(ec,job,'case_resolution_checked',{case_id:c.id,case_revision:c.revision});
     return data;
   }
-  if(event.operation==='charge.settle'){
-    const {job,obligation,changed}=billing.settle(data,event);
-    if(changed)stamp(ec,job,'charge_settled',{obligation_id:obligation.id,amount_cents:obligation.amount_cents});
+  if(['charge.settle','refund.authorize','refund.settle'].includes(event.operation)){
+    const {job,obligation,changed}=event.operation==='refund.authorize'?billing.authorizeRefund(data,event):billing.settle(data,event);
+    if(changed)stamp(ec,job,{'charge.settle':'charge_settled','refund.authorize':'refund_authorized','refund.settle':'refund_settled'}[event.operation],{obligation_id:obligation.id,amount_cents:obligation.amount_cents});
     return data;
   }
   const j = resolveJob(data,event.payload,event.operation.startsWith('carrier.'));
