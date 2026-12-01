@@ -102,22 +102,25 @@ const addCounts = (into, more) => {for (const [k, n] of Object.entries(more)) in
 const decidedLater = (x, T) => x.decided_at !== null && instant(x.decided_at) > T;
 
 // Roster moves at time T: every drop is written before every add, so no player is on two rosters at once. A player
-// who leaves a roster is removed from that team's current and later lineups (a save at T); past weeks keep him.
+// who leaves a roster is removed from that team's current and later lineups (a save at T); past weeks keep him. All of a
+// team's departures at T leave in one save per lineup, so no save at T holds a player who left at T.
 function moveRoster(data, T, at, moves, refs) {
   const f = data.fantasy;
   for (const m of [...moves.filter(x => x.action === 'drop'), ...moves.filter(x => x.action === 'add')]) {
     insertByTime(f.roster_moves, {at, fantasy_team_id: m.fantasy_team_id, player_id: m.player_id, action: m.action, via: m.via, claim_id: m.claim_id ?? null,
       offer_id: m.offer_id ?? null, request_id: refs.request_id ?? null, event_id: refs.event_id ?? null}, 'at');
   }
-  for (const m of moves.filter(x => x.action === 'drop')) removeFromLineups(f, m.fantasy_team_id, m.player_id, T, at, refs);
+  const leaving = new Map();
+  for (const m of moves.filter(x => x.action === 'drop')) leaving.set(m.fantasy_team_id, [...(leaving.get(m.fantasy_team_id) ?? []), m.player_id]);
+  for (const [team, ids] of leaving) removeFromLineups(f, team, ids, T, at, refs);
 }
-function removeFromLineups(f, fantasyTeamId, playerId, T, at, refs) {
+function removeFromLineups(f, fantasyTeamId, playerIds, T, at, refs) {
   const first = c.weekOf(f, T) ?? (T < c.weekBounds(f, 1).start ? 1 : null);
   if (first === null) return;
   for (let w = first; w <= f.weeks; w++) {
     const lineup = lineupAt(f, fantasyTeamId, w, T);
-    if ((w !== first && !lineup.saved) || !starters(lineup.slots).includes(playerId)) continue;
-    const slots = Object.fromEntries(SLOTS.map(s => [s, lineup.slots[s] === playerId ? null : lineup.slots[s]]));
+    if ((w !== first && !lineup.saved) || !starters(lineup.slots).some(id => playerIds.includes(id))) continue;
+    const slots = Object.fromEntries(SLOTS.map(s => [s, playerIds.includes(lineup.slots[s]) ? null : lineup.slots[s]]));
     insertByTime(f.lineup_saves, {lineup_id: lineupId(fantasyTeamId, w), at, slots, request_id: refs.request_id ?? null, event_id: refs.event_id ?? null}, 'at');
   }
 }

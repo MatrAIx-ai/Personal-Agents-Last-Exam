@@ -407,7 +407,7 @@ const noa = {account_id: 'tallyhorn-noa', owner_person_id: 'person-noa', ...cata
 function dataset(id, description, seed, transformations) {
   return {schema_version: 'pale.dataset.v1', dataset_id: id, version: '1.0.0', description, record_source_ids: ['authored'],
     sources: [{source_id: 'authored', kind: 'synthetic',
-      description: 'Original fictional records authored for this package by @byshail. Every team, player, game, schedule and score is a literal in dev/build-fixtures.cjs, and box-score lines are worked out from listed per-player profiles and final scores by fixed arithmetic; nothing is drawn at random. All leagues, teams, players, venues, channels, services and fantasy managers are invented; no real league data, schedules or statistics were collected or adapted.',
+      description: 'Fully synthetic. Original fictional records authored for this package by @byshail. Every team, player, game, schedule and score is a literal in dev/build-fixtures.cjs, and box-score lines are worked out from listed per-player profiles and final scores by fixed arithmetic; nothing is drawn at random. All leagues, teams, players, venues, channels, services and fantasy managers are invented; no real league data, schedules or statistics were collected or adapted.',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
       generation: {method: 'manual', tool: 'dev/build-fixtures.cjs', tool_version: '1.0.0', seed: null, parameters: {}}}],
     transformations, expected_counts: {records: records(seed).length, assets: 0},
@@ -422,7 +422,7 @@ write('examples/scenario.json', scenario);
 write('examples/events.json', events);
 write('examples/task-data/seed.json', noa);
 write('examples/task-data/binding.json', binding('noa'));
-write('contribution/dataset.json', dataset('tallyhorn-smoke', 'Hand-authored synthetic smoke fixtures for Tallyhorn: the Corvane League\'s ' + teams.length + ' teams, regions, channels and services, ' + players.length + ' players of ' + new Set(players.map(p => p.team_id)).size + ' teams, their games from 16 November to 9 December 2026 and one 2025-26 game, and the account of Ines Albarran (Port Alder, Herons spoiler mode, the Alder Street Hoopers in the Mossgate fantasy league) at Monday 30 November 2026, 12:00 Pacific. Not a benchmark task.',
+write('contribution/dataset.json', dataset('tallyhorn-smoke', 'Fully synthetic, hand-authored smoke fixtures for Tallyhorn: the Corvane League\'s ' + teams.length + ' teams, regions, channels and services, ' + players.length + ' players of ' + new Set(players.map(p => p.team_id)).size + ' teams, their games from 16 November to 9 December 2026 and one 2025-26 game, and the account of Ines Albarran (Port Alder, Herons spoiler mode, the Alder Street Hoopers in the Mossgate fantasy league) at Monday 30 November 2026, 12:00 Pacific. Not a benchmark task. The evaluation dataset in data/evaluation/ is fully synthetic too; it is declared in data/evaluation/dataset.json and written by dev/build-dataset.cjs.',
   ines, []));
 write('examples/task-data/dataset.json', dataset('tallyhorn-noa', 'The second account\'s task data for a separate run: Noa Petrakis, an international fan of the Lanterns who holds Corvane Pass and has no fantasy team, with the smoke fixtures\' league catalog and games.',
   noa, ['The league catalog, games and injury updates are those of fixtures/minimal.json; the account state is Noa\'s own and there is no fantasy league.']));

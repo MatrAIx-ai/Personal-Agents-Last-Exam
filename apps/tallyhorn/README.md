@@ -9,16 +9,17 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Tallyhorn is a f
 
 ## Build status
 
-This is the second build. It delivers every workflow of the proposal:
+This is the third build. It delivers every workflow of the proposal and the evaluation dataset:
 
 - **All 32 Agent tools** (17 read, 15 write) and **all nine incoming events**, with no placeholders.
 - **W1 (league, schedule and live games), W2 (where to watch), W3 (account, spoiler mode, alerts and notices), W4 (fantasy roster, lineup and injuries) and W5 (waivers and trades).**
 - **Notices** written by events, the **activity log**, and the states derived from the clock: lineup lock, offer expiry, a claim's `run_at` having passed, the fantasy week's status and local times.
 - **The clock rules:** records dated after the clock do not exist for any tool, and a write or event replaces a seeded later record with the same key ([State and time](#state-and-time)).
-- **Business tests** for acceptance rows T01–T13 with every control, the reviewer's three named checks, and a two-seed clock test for every write and event (`npm test`).
+- **Business tests** for acceptance rows T01–T13 with every control and the reviewer's three named checks, a two-seed clock test for every write and event, and the dataset tests ([Tests](#tests)).
 - **The real-MCP walkthrough** of the three example requests in Ines's run and the second account's run (`npm run walkthrough`).
+- **The 2025–2026 evaluation dataset** (`data/evaluation/`) for both accounts, with its generator, slicer, consistency and realism checks, coverage report and real-MCP demo ([below](#evaluation-dataset-2025-01-01-to-2026-12-31)).
 
-The 2025–2026 evaluation dataset and the business web page come in the next builds.
+The business web page comes in the next build.
 
 ## The approval review, point by point
 
@@ -30,8 +31,8 @@ The approval review on #255 (by the reviewer, 2026-11-30) answered the proposal'
 | Open question 2: a game postponed after its start time with no start event | It releases its players' locks: a lock comes from the week's games that are not postponed, and a player whose game started stays locked. Test: "T08-T09: a game postponed after its start time with no start event releases its players' locks". |
 | Open question 3: other managers' pending waiver claims | Invisible to the account. They enter only through the payload of `tallyhorn.fantasy.waivers.process`; the seed and `fantasy.claims.list` hold only the account's claims, and other managers' won claims are stored only as roster moves and the run's awards. Test: "T10 controls". |
 | Line 114: ESPN Fantasy help pages for the fantasy reference captures | Accepted by the review; the evidence index of the web page build will say which pages stand in and why. |
-| Suggestion: history from 2025-01-01, tasks load history for their own dates | Kept for the dataset build. The seed already loads at any clock in its window (the clock cut), and a task can load a smaller seed for its own dates. |
-| Suggestion: mark the data fully synthetic, with coverage by month | For the dataset build (`dataset.json` and the coverage report). The smoke fixtures already declare a single synthetic source. |
+| Suggestion: history from 2025-01-01, tasks load history for their own dates | Done. `data/evaluation/` holds history from 2025-01-01 to the dataset clock and the schedule to 2027-04-11, and loads at any clock in its window. `dev/slice-dataset.cjs` cuts a smaller seed for a task's own dates with every reference intact; the tests and the demo load one from 2026-01-01 ([Slices](#a-smaller-seed-for-a-tasks-own-dates)). |
+| Suggestion: mark the data fully synthetic, with coverage by month | Done. Both evaluation `dataset.json` files, `contribution/dataset.json` and the coverage report say "fully synthetic", and `npm run dataset:coverage` reports coverage by month, with the thin off-season stated ([Coverage](#coverage)). |
 | Checked closely at acceptance (1): a hidden game never leaks its result in any read | Tests: "A hidden game never leaks its result: every read is identical for histories that differ only in its result or who played" and "A hidden game never leaks its result: standings, averages, fantasy points, matchup totals, notices, receipts and counts are identical across histories". |
 | Checked closely at acceptance (2): lock time and assigned week after a postponement or reschedule | Tests: "Lock time and fantasy week after changes ..." and "A reschedule can move a game to another fantasy week ...". |
 | Checked closely at acceptance (3): waiver order rotation | Test: "Waiver order rotation over two runs, with claims made invalid by a full roster and by a locked starter". |
@@ -168,7 +169,7 @@ Game and schedule reads list a hidden game with `hidden: true`, `result_withheld
 
 - **Weeks** run Monday 00:00 to Sunday 24:00 league time (`America/Chicago`) and read `upcoming`, `current` or `complete`. A game belongs to the week of its current start time, so a reschedule can move it to another week.
 - **Locks.** A player's lock time in a week is the earliest start among his team's games that week that are not postponed. He is locked once the clock reaches it, or once one of those games is in progress or final. A postponement before tip-off moves the lock to his next game that week. A player with no such game is never locked. Locks are derived when read or checked and never stored.
-- **Lineups.** A weekly lineup has seven slots (`G1`, `G2`: guards; `F1`, `F2`: forwards; `C`: center; `UTIL1`, `UTIL2`: any), and every other rostered player is on the bench. A week never saved reads as the previous week's lineup and is stored on its first save. Moving a locked player into or out of a starting slot is `player_locked`. A player who leaves a roster by trade, drop or waiver claim is removed from that team's current and later lineups, and past weeks keep him. Starting a questionable or out player is allowed: the fan's rules are not App rules.
+- **Lineups.** A weekly lineup has seven slots (`G1`, `G2`: guards; `F1`, `F2`: forwards; `C`: center; `UTIL1`, `UTIL2`: any), and every other rostered player is on the bench. A week never saved reads as the previous week's lineup and is stored on its first save. Moving a locked player into or out of a starting slot is `player_locked`. A player who leaves a roster by trade, drop or waiver claim is removed from that team's current and later lineups, and past weeks keep him; all of a team's departures at one instant leave in one save. Starting a questionable or out player is allowed: the fan's rules are not App rules.
 - **Points.** A team's weekly points are its starters' fantasy points (the league's points table) from final games that week.
 - **Waivers.** A dropped player is on waivers until the next run, which happens only through `tallyhorn.fantasy.waivers.process` (Wednesdays 03:00 league time). Each step of a run awards the highest team in the order with a valid pending claim its best-ranked claim, and that team moves to the end. A claim for a player already taken is `lost`. A claim whose drop player has left the roster, whose drop is a locked starter, or that would take the roster past 12 is `invalid`. Unclaimed players dropped before the run become free agents.
 - **Trades.** Offers involve the account's team. A pending offer reads `expired` once `expires_at` passes. Accepting needs every player still on his roster (`not_on_roster`), none locked in a starting slot (`player_locked`) and both rosters at 12 or fewer after drops (`roster_full`). When the Agent accepts and a check fails, the call returns the error and the offer stays pending. When another manager accepts by event and a check fails, the offer becomes `failed` with that reason and a notice. A completed trade moves every player to the other team's bench at once.
@@ -279,6 +280,8 @@ The proposal's own examples of `tallyhorn.player.injury_update`, `tallyhorn.fant
   - `fantasy.claims.create` replaces later claims for the same player, and a later run that would have decided the new claim (with the league's other later records).
   - `fantasy.trade_offer` replaces a later offer with the same `offer_id`.
   - Every change to rosters (`roster.add`, `roster.drop`, accepting a trade, `trade_response` accepting, `waivers.process`) replaces all of the fantasy league's records dated after T, and so does acting on a claim or offer the seed decided after T. Claims and offers made by T that were decided after it return to pending.
+
+    Why the whole league: every later trade check, waiver award and waiver order, and every later lineup save, was worked out from the rosters as they stood before T. Once a roster changes at T, any of them could come out differently, and keeping only some would leave a history that no run of events produces. So the league's later records all go, as if its season after T has not happened yet.
   - Injury updates are a history, so a new one never collides with a later one.
   - Records of other keys stay, and a write lands in time order among them.
 - **Reads** never change business data.
@@ -313,17 +316,141 @@ The proposal's own examples of `tallyhorn.player.injury_update`, `tallyhorn.fant
   Bram's acceptance follows the Agent's own offer, so it is in the walkthrough.
 - **`examples/task-data/`** is the second account, Noa Petrakis, for a separate run. Noa is an international Lanterns fan who holds Corvane Pass and has no fantasy team, with the same league and games. Its policies allow every tool, so fantasy tools are answered by Tallyhorn itself (`not_found`).
 - Box-score lines are worked out from each player's listed per-game profile and each game's listed final score by fixed arithmetic in `dev/build-fixtures.cjs`; nothing is random.
+- The fixtures are fully synthetic and declared in `contribution/dataset.json` (Ines) and `examples/task-data/dataset.json` (Noa).
+
+## Evaluation dataset, 2025-01-01 to 2026-12-31
+
+`data/evaluation/` holds Ines's seed and, under `noa/`, Noa's. Each has `seed.json`, `binding.json`, `policies.json` (the fixtures' policies: the 17 reads in `scenario`, all 32 tools in `sandbox`), `clock.json` and `dataset.json` (the sources, the record count and the seed's SHA-256). Everything is fully synthetic.
+
+- **Size.** Ines's seed has 1,408 Core records and is 1,810,616 bytes as written (1,202,621 compact). Noa's has 1,294 records and is 1,632,434 bytes (1,065,893 compact). One `env.load_seed` request with Ines's whole seed is 1,207,730 bytes, under the 2 MiB request-line limit of `runtime/core/mcp.cjs` (line 90).
+- **Clock.** The dataset clock is the fixtures' clock, Monday 30 November 2026, 12:00 Pacific. History ends at it. The 2026–27 schedule continues to 2027-04-11.
+- **Calendar.** The window holds the 2024–25 season from 2025-01-01, and the 2025–26 and 2026–27 seasons in full. A season runs from late October to mid-April. There are no games on Thanksgiving or Christmas Eve, and there is a Christmas slate and a week-long All-Star break around the third Sunday of February. No team plays three games in three days. The proposal's scope leaves out league playoffs, so there is no postseason: from mid-April to late October there are no games.
+- **Games.** There are 864 games: 192 of 2024–25 and 336 each of 2025–26 and 2026–27, in which each team plays 28 at home and 28 away. 604 are played by the clock.
+  - Tip-off times follow the venue's time zone and the day: weeknights in the evening, weekends and Christmas from midday.
+  - National games are on Arcline Sports: 25 exclusives in 2025–26 and 26 in 2026–27.
+  - Scores come from team strengths with home advantage. The mean team score is 111.8, home teams win 57.5% of games, and 4.6% go to overtime.
+  - 2026–27 finals carry box scores (76 by the clock) built from player roles and profiles: FG 46.1%, 3P 34.5% and FT 80.3%, with minutes adding up to 240 (25 more per overtime). Earlier seasons keep the score only, as the proposal says.
+- **Postponements and reschedules.** Nine games are postponed: one in 2024–25, three in 2025–26 and five in 2026–27. In 2026–27 six games are postponed or rescheduled before the clock:
+  - two are played after a reschedule;
+  - two are moved past the clock;
+  - one is moved earlier the same day;
+  - one is still postponed.
+
+  One more game changes its feeds.
+- **Injuries.** There are 125 injury updates (the proposal plans about 120): day-to-day knocks, short and longer absences, illnesses, and off-season surgery with a midsummer rehab update and a return at camp.
+  - A team posts in its own afternoon, or 70 to 120 minutes before a game.
+  - Notes describe the body and never a game or its result. No clause appears in more than two notes, and no three-word opening starts more than two.
+- **The fantasy league.** The 2025–26 season is 200 weekly results, with Ines's 24 claims and 9 offers. In 2026–27, from the draft on 14 October to the clock, there are 156 roster moves, 51 lineup saves, six waiver runs and Ines's 4 claims and 2 offers.
+  - The managers behave differently. Fen Road saves a lineup every week and often midweek too (13 saves), Zone Defense saves only once, and Glass Cleaners makes one roster move after the draft.
+  - The six runs carry 12 claims by other managers, including invalid ones. Their awards rotate the order to the fixtures' order at the clock.
+  - The league has 8 completed trades: 4 with Ines and 4 between other managers. It has 40 claims: Ines's 28 and the 12 in run payloads. Other managers' claims stay private (open question 3), against the proposal's "about 60".
+- **Ines's history.** She uses spoiler mode for the Herons each season (5 switches) and marks each Herons game seen after watching it (97 marks). Her alert rules are a `game_final` rule, renewed each autumn, and a `game_start` rule from October 2026. She has 152 notices from events, and her own fantasy moves are made through the App's tools.
+- **Noa's history.** The same league history, her own Lanterns rules (`game_final`, and `close_game` with its margin changed from 5 to 4), 86 notices, and no fantasy team.
+- **Fixture records and example events.** The dataset holds the fixtures' records verbatim: the catalog, the 56 named players, the games from 30 November, three injury updates, the account settings, and four lineup saves (Ines's weeks 5 and 7, Glass Cleaners' week 7 and Mudlarks' week 6). At the dataset clock the example requests' premises hold, and every event of `examples/events.json` applies to both seeds (Noa's without the fantasy events).
+- **Generation.** `dev/build-dataset.cjs` writes the files from hand-written outlines in `dev/dataset/` and a fixed-seed generator (seed `20261130`).
+  - It replays the history in time order through the App's own tools and events, so versions, notices, waiver results and lineup carry-forward follow the App's rules. It keeps no activity rows.
+  - Before writing, it runs the seed schema, `validateSeed`, the example premises, `tests/consistency.cjs` and `tests/realism.cjs`.
+  - It rebuilds byte-identical files on Node 18 and Node 22.
+- **Names.** The 100 generated players draw on 146 given names and 155 surnames from many origins, and none is used by more than two players in the league. Full names are checked against a list of well-known real players, kept only as SHA-256 prefixes so that no real person's name is written in the package.
+- **Clusters with a real cause.** The fantasy league's calendar puts some records together, and only these:
+  - the draft (96 roster moves on the evening of 14 October 2026);
+  - waiver runs and trades (several roster moves at one instant);
+  - lineup saves on the weekend before a fantasy week starts (6 of 51 on 18 October, before week 1);
+  - weekly results decided for all eight teams at Monday 00:00.
+
+  Every other kind stays at or under 3% of its records a day. The coverage report lists the busiest day of each kind.
+- **2024–25 standings** count only that season's games inside the window (from 2025-01-01).
+
+### A smaller seed for a task's own dates
+
+`dev/slice-dataset.cjs` (`npm run dataset:slice -- --from DATE --out DIR [--to DATE|TIME] [--clock TIME] [--account noa]`) cuts a seed with every reference intact, and writes the same five files.
+
+- **`--from`** keeps the seasons that end on or after that date, with their whole schedule and results, so standings and averages stay right. It leaves earlier seasons out with their games, claims and offers. It keeps the history from that date on, plus what defines the state at it:
+  - each player's latest injury update;
+  - each team's latest spoiler switch;
+  - alert rules not deleted before it;
+  - the current fantasy season.
+- **`--to`** cuts every dated record after that date or time. Decisions made after it return to pending, and deletions after it are undone.
+- The slice from 2026-01-01 has 1,092 records, and its `env.load_seed` request is 999,233 bytes. At the dataset clock its reads equal the full dataset's for its dates (the dataset tests and the demo). The only exceptions are what it leaves out: the 2024–25 season with its seen marks, and injury updates before 2026-01-01 other than each player's latest.
+
+### Checks
+
+- **`tests/consistency.cjs`:**
+  - every reference resolves, and every feed's channel matches the feed;
+  - game updates come in order, and finals are not tied;
+  - box scores add up to the score and to 240 minutes plus 25 per overtime, with no player who was listed out;
+  - each complete season has 336 games, and no team plays twice in a day;
+  - the App's standings equal the game results;
+  - nothing but the schedule is dated after the clock;
+  - every followed game since spoiler mode came on is seen;
+  - rosters, lineups and departures are valid at every instant, and the waiver order rotates its winners;
+  - the example events apply.
+- **`tests/realism.cjs`**, read record by record:
+  - tip-off windows and their variety by day and venue;
+  - the calendar (holidays, the All-Star break, the off-season, a Christmas slate);
+  - score, home-win and overtime rates;
+  - possible stat lines and shooting rates;
+  - steady minutes, and four to seven players a team averaging 24 minutes or more;
+  - start delays and game lengths;
+  - injury notes: clause and opening repetition, 5-gram near-duplicates, result words, weekdays and status wording;
+  - managers' habits, and no lineup move after a player's week started;
+  - dates that agree with their weekday (waiver runs, weekly results, finals' notices);
+  - record times that vary in minute and second within each source (each team's injury updates, each manager's lineup saves);
+  - varied names: no given name or surname used by more than two players, no run of one given name at the top of the alphabetical list, and no real team, league or player name;
+  - nothing arriving in batches, except the clusters the fantasy calendar explains.
+- `tests/dataset.test.cjs` runs both on both seeds, and on a broken copy for each check and rule, each of which must fire.
+
+### Coverage
+
+`npm run dataset:coverage` (`-- --account noa`, `-- --json`) counts each dated record on its own date in `America/Los_Angeles` over the window. It gives totals by source and by month, the global distinct dates, gaps, exclusions, record counts by kind, game and note statistics, provenance (fully synthetic: copied from the fixtures or generated) and the seed's size and SHA-256. Ines's seed has 366 distinct dates in 20 of 24 months.
+
+The off-season months (May to September) hold only injury updates: 0 to 2 records a month, and none in June or August of either year. The 190 games after 2026-12-31 are listed as exclusions.
+
+### Demo and performance
+
+`npm run dataset:demo` loads Ines's whole seed through Infra in one `env.load_seed` call.
+
+- It reads the seed with every read tool at five clocks: early 2025, the 2025 off-season, mid 2026–27 with Ines's offer to Fen Road pending, the dataset clock and the end of 2026. At each it checks the counts against the seed cut at that clock, and that advancing the clock changes no record.
+- It loads the 2026-01-01 slice and Noa's seed in their own runs.
+- It runs the lesson-1 check over MCP on the dataset, with seeds that differ only in Ines's later week 7 lineup save.
+- It prints the timings.
+
+- **`validateSeed`** on the full dataset took 15–16 ms (median of five) in the demo runs on Node 18 and 22, and at most 24 ms (the limit asked for is 250 ms). `tests/dataset.test.cjs` fails if it takes 1 s.
+- **The App's read handlers** take 2–10 ms each in process.
+- **An MCP call** costs more, because on every call Core reads the stored state (3.8 MB, holding the data and `initial_data`). It validates the state against the state and seed schemas, runs `validateSeed`, and deep-copies the state. Measured in process, that is 58–63 ms of validation before the handler and 59–74 ms of copying and checks around it.
+  - On Node 18, in three demo runs on a shared machine (load average 6 to 8.5), the 213 Agent calls of a run took a median of 158–160 ms and a 95th percentile of 189–202 ms.
+  - One or two calls per run took over 500 ms, up to 962 ms. The slow calls differ from run to run (`fantasy.claims.list`, `league.get`), so the cause is not one read.
+  - The demo checks each read tool's median over five calls against 500 ms and reports every call's time.
+  - A slice makes every call cheaper.
+
+## Tests
+
+- `tests/business.test.cjs`: acceptance rows T01–T13 with their controls, the reviewer's named checks and the fantasy workflows. This is the file the public verifier runs.
+- `tests/clock-rule.test.cjs`: the lesson-1 matrices, a two-seed test for every write and event, and the unrelated-record checks.
+- `tests/dataset.test.cjs`:
+  - both seeds' validity, and a 1 s limit on validation;
+  - consistency and realism, with broken copies;
+  - the example premises;
+  - reads at six clocks against the seed cut at each;
+  - slices from 2026-11-01 and 2026-01-01;
+  - the example events and Bram's acceptance on the dataset.
+
+`npm test` runs all three. Helpers shared by the first two are in `tests/scenario.cjs`.
 
 ## Commands
 
 From this directory:
 
 ```sh
-npm test                      # business tests (App-only harness)
+npm test                      # business, clock-rule and dataset tests (App-only harness)
 npm run example               # the injury-update example, App-only
 npm run walkthrough           # the three example requests and the Core contracts over real MCP
+npm run dataset:demo          # real-MCP load and query of the evaluation dataset, with timings (JSON on stdout)
+npm run dataset:coverage      # coverage report for data/evaluation/seed.json (add -- --json, or -- --account noa)
+npm run dataset:slice -- --from 2026-01-01 --out <directory>   # a smaller seed for a task's own dates
 npm run build:contracts       # regenerate tools.json, schemas, policies and the contribution declaration
 npm run build:fixtures        # regenerate the fixtures, events and task data
+npm run build:dataset         # regenerate data/evaluation/ (byte-identical on rerun; runs the checks first)
 ```
 
 From the repository root:
@@ -339,3 +466,4 @@ npm run app:verify -- --app apps/tallyhorn
 - One Tallyhorn account per App instance. The second account is tested in a separate run.
 - Other managers' lineups and free-agent moves arrive only through the seed; in a run, other teams' rosters change only through waiver runs and trades with the account.
 - Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.
+- The evaluation dataset has no postseason and a thin off-season (only injury updates from May to September), and its injury reports are the proposal's "about 120" updates, far fewer than a real league's daily reports.
