@@ -1,0 +1,229 @@
+{
+ "schema": "tallyhorn.v1-evidence-index",
+ "recorded_at": "2026-12-01T05:48:53Z",
+ "app_id": "tallyhorn",
+ "app_version": "1.0.0",
+ "runtime_version": "1.6.0",
+ "core_api_version": "1.2.0",
+ "proposal": "proposals/environment/tallyhorn.md",
+ "proposal_commit": "83d4dc2814f4bcaaa89fe6f3c27bcbb2563d6988",
+ "proposal_blob_sha": "f70575d54e21cc08ea680a9f2b43e1ca882aa6f2",
+ "proposal_status": "plan approved for implementation by reviewer Chenngzz on 2026-11-30 at 21:29:29Z, after a review recommending scope approval; the proposal file is unchanged since",
+ "approval": {
+  "pr": 255,
+  "url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255",
+  "reviewer": "Chenngzz",
+  "review_posted_at": "2026-11-30T21:29:14Z",
+  "approved_at": "2026-11-30T21:29:29Z",
+  "approved_by": "/approve-plan 83d4dc2814f4bcaaa89fe6f3c27bcbb2563d6988",
+  "approval_comment": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7292481272",
+  "answers": {
+   "Q1": "injury notes are not filtered for hidden games; the App withholds only structured results, and the README tells task authors to keep results out of notes",
+   "Q2": "a game postponed after its start time with no start event releases its players' locks",
+   "Q3": "the account cannot see other managers' pending waiver claims; they enter only through the tallyhorn.fantasy.waivers.process payload"
+  },
+  "line_114": "ESPN Fantasy public help pages accepted in place of the fantasy screens; the evidence index notes which pages are substitutes and why the originals were not captured (evidence/README.md, Reference product)",
+  "suggestions": {
+   "history": "kept as is: history from 2025-01-01, evaluation data 2025-01-01 to 2026-12-31; tasks can load history for their own dates with dev/slice-dataset.cjs",
+   "synthetic": "marked fully synthetic in both evaluation dataset.json files, contribution/dataset.json and the coverage report, which gives coverage by month",
+   "close_checks": "hidden-game leaks, lock time and week after a postponement or reschedule, and waiver order rotation; tests named in tallyhorn-v1.0.0.md"
+  },
+  "decisions": {
+   "D6_2": "fully synthetic data accepted"
+  },
+  "gui": "in scope: the approved proposal has a Web page plan (lines 104-118) and a web page acceptance check (line 132); the track requirement is recorded on #217, \"A GUI or website is required of every Environment in this track\" (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096)",
+  "reference_captures": "W1 captured; W4 and W5 use the reviewed help-page alternative; W2 uses ESPN Where to Watch, a substitute not yet reviewed; W3 has no capture; captures are desktop only at 1360x759"
+ },
+ "public_runtime_base_commit": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+ "app_package_commit": "f186e0c97f45fa6633b0d0be03c4269c8bafa2aa",
+ "app_package_sha256": "fa650c3ecae664065a827c86b3dfc448a26d092dd87d8425a4af11d3fb0729c8",
+ "app_package_git_tree": "68a7b658ecf5d62ea7a39a7062c210e26c34ce1f",
+ "app_package_bytes": 5045570,
+ "package_hash_agrees_in": [
+  "public-runtime.node22.json",
+  "public-runtime.node18.json",
+  "base-runtime.json",
+  "mcp-walkthrough.node22.json",
+  "mcp-walkthrough.node18.json",
+  "dataset-demo.node22.json",
+  "dataset-demo.node18.json",
+  "evidence/report.json"
+ ],
+ "tested_node": {
+  "18": "v18.20.8",
+  "22": "v22.23.2"
+ },
+ "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
+ "interface": {
+  "operations": 32,
+  "read": 17,
+  "write": 15,
+  "events": 9,
+  "web_page": {
+   "page": "gui/index.html",
+   "controller": "gui/src/app.js",
+   "declaration": "contribution/gui.json",
+   "host": "runtime/web/server.cjs (public, unchanged)",
+   "tools": "Agent tools only, filtered by the run policy"
+  }
+ },
+ "checks": {
+  "standalone_business": {
+   "node22": {
+    "tests": 46,
+    "pass": 46,
+    "fail": 0,
+    "skipped": 0
+   },
+   "node18": {
+    "tests": 46,
+    "pass": 46,
+    "fail": 0,
+    "skipped": 0
+   }
+  },
+  "package_tests": {
+   "files": [
+    "tests/business.test.cjs",
+    "tests/clock-rule.test.cjs",
+    "tests/dataset.test.cjs"
+   ],
+   "node22": {
+    "tests": 101,
+    "pass": 101,
+    "fail": 0
+   },
+   "node18": {
+    "tests": 101,
+    "pass": 101,
+    "fail": 0
+   }
+  },
+  "standalone_event_example": "examples/run.cjs passed from a copy of apps/tallyhorn alone, with only PATH and LANG set, on both Node versions",
+  "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+  "public_app_verifier": {
+   "node22": 51,
+   "node18": 51,
+   "passed": true
+  },
+  "ci_reproduction": "node runtime/ci/verify-submissions.cjs . <out> 7a05aa958c824143ab9eee1aa21c2dfacd8be31a printed \"tallyhorn: PASS\" on both Node versions",
+  "independent_base_validator": {
+   "base": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+   "result": "PASS",
+   "checks": 51
+  },
+  "mcp_walkthrough": {
+   "node22": {
+    "checks": 85,
+    "calls": 79,
+    "passed": true
+   },
+   "node18": {
+    "checks": 85,
+    "calls": 79,
+    "passed": true
+   }
+  },
+  "dataset_demo": {
+   "node22": {
+    "checks": 92,
+    "passed": true,
+    "load_request_bytes": 1207841,
+    "agent_call_median_ms": 170.9,
+    "agent_call_max_ms": 1971.5,
+    "calls_over_500_ms": 3,
+    "load_average": [
+     8.54,
+     7.8,
+     9.54
+    ]
+   },
+   "node18": {
+    "checks": 92,
+    "passed": true,
+    "load_request_bytes": 1207841,
+    "agent_call_median_ms": 179.3,
+    "agent_call_max_ms": 747.5,
+    "calls_over_500_ms": 1,
+    "load_average": [
+     8.36,
+     7.86,
+     9.31
+    ]
+   }
+  },
+  "reference_suite": {
+   "node22": {
+    "stages": 22,
+    "passed": true
+   },
+   "node18": {
+    "stages": 22,
+    "passed": true
+   }
+  },
+  "coverage": {
+   "seed_bytes": 1810616,
+   "records": 1408,
+   "distinct_dates": 366,
+   "months_with_records": 20
+  },
+  "browser_acceptance": {
+   "node22": {
+    "checks": 74,
+    "steps": 66,
+    "sequences": 17,
+    "passed": true
+   },
+   "node18": {
+    "checks": 74,
+    "steps": 66,
+    "sequences": 17,
+    "passed": true,
+    "report": "not committed; the committed evidence/report.json is the Node 22 run"
+   }
+  },
+  "merge_test": {
+   "target": "upstream/main b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
+   "node": "v22.23.2",
+   "result": "merged without conflicts; business 46/46, walkthrough 85 checks, dataset demo 92 checks, verifier 51 checks and the repository suite 22/22 stages passed; verify-submissions printed \"tallyhorn: PASS\" against base 7a05aa958c824143ab9eee1aa21c2dfacd8be31a and against b4c340d; package hash unchanged"
+  }
+ },
+ "reports": [
+  "base-runtime.json",
+  "coverage.json",
+  "dataset-demo.node18.json",
+  "dataset-demo.node22.json",
+  "evidence/README.md",
+  "evidence/reference-provenance.json",
+  "evidence/report.json",
+  "mcp-walkthrough.node18.json",
+  "mcp-walkthrough.node22.json",
+  "public-runtime.node18.json",
+  "public-runtime.node22.json",
+  "reference-suite.node18.json",
+  "reference-suite.node22.json"
+ ],
+ "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+ "not_claimed": [
+  "agent or model trials",
+  "reviewer console",
+  "production deployment",
+  "maintainer acceptance",
+  "official PR CI on the implementation commit",
+  "human review of realism and invented names",
+  "a reference capture for W3, phone-size captures, and review of the W2 substitute"
+ ],
+ "additions_to_proposal_wording": [
+  "clock rules and the strict exceptions for records made after the clock (README \"State and time\")",
+  "tests/consistency.cjs and tests/realism.cjs, run by the dataset generator and tests/dataset.test.cjs",
+  "data/evaluation/waiver-runs.json, reference data for the other managers' claims",
+  "the Where to watch day page and the standings, team injuries and day strip, following the ESPN captures"
+ ],
+ "revisions": [
+  {
+   "package": "f186e0c97f45fa6633b0d0be03c4269c8bafa2aa",
+   "note": "first v1 submission: package, evaluation dataset and business web page"
+  }
+ ]
+}
