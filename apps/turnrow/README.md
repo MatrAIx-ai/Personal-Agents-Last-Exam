@@ -4,19 +4,20 @@ Self-contained PALE App package, version 1.0.0, Core API 1.2.0. Turnrow is a fic
 
 - **Proposal:** [Environment proposal #254](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/254) (`proposals/environment/turnrow.md`), approved on 2026-11-30 with the review on #254.
 - **Domains:** Media & entertainment; Shopping & groceries.
-- **Interface:** Agent MCP and Infra MCP through the public runtime. There is no GUI in this build.
+- **Interface:** Agent MCP and Infra MCP through the public runtime, and a business web page for the public Web Host (`gui/`, see [Web page](#web-page)) that uses only the Agent tools above.
 - **Dependencies:** Node.js 18+ and the public runtime 1.6.0 (Core API 1.2.0). No other Apps, packages, network access or credentials.
 
 ## Build status
 
-This is the third build. It delivers every workflow of the proposal (W1–W7), all five incoming events, notices, the activity log and every state derived from the clock, with no tool or event a placeholder, and now the evaluation dataset.
+This is the fourth build. It delivers every workflow of the proposal (W1–W7), all five incoming events, notices, the activity log and every state derived from the clock, with no tool or event a placeholder, the evaluation dataset, and now the web page.
 
 - **Contracts:** the 27 Agent tools in `tools.json` (15 read, 12 write), the seed and state schemas with a timestamp for every transition a record can make, the payloads of all five events, and the `scenario` and `sandbox` policies. They are unchanged in this build.
 - **Seed validation and the clock cut** for every record kind, and the clock rule for every write and event ([State and time](#state-and-time)).
 - **Acceptance tests T01–T15** from the proposal, with their controls, in `tests/business.test.cjs`; the three example requests, Owen's separate run and the Core contracts over real MCP in `examples/mcp-walkthrough.cjs`.
 - **The evaluation dataset** in `data/evaluation/` ([below](#evaluation-dataset)), with its generator, coverage report, consistency and realism checks, a slicing script and a demo over real MCP.
+- **The web page** in `gui/` ([below](#web-page)), with its launcher `examples/web.cjs` and the browser acceptance test `tests/browser.cjs`.
 
-Still to come: the web page and the validation evidence.
+Still to come: the validation evidence.
 
 ## Decisions from the approval review
 
@@ -200,8 +201,44 @@ Owen Pratt's account (`examples/task-data/`: binding, seed, clock, policies and 
   - No more records of one kind may share one clock minute than six times an even spread over the day's 1,440 minutes plus three (between 3 and 3% of the kind).
   - The rules run on the dataset and on the three smoke seeds; rules about spread (the weekend share, the median lead) need at least 20 records.
   - **The bad copy:** the tests mutate the dataset once for each realism rule and each consistency check, and every one fires.
-  - **Notices: an open decision.** The varied-voice rules (no normalised sentence in more than 2% of records, word 5-gram near-duplicates) are applied to the text people write: claim and decision notes. Turnrow's notices are templated messages, and one of their sentences appears in about half of them (the coverage report lists the counts). Whether the 2% rule should also cover notices, which would need several rotating phrasings in `src/`, is left to review; until then the coverage report lists their most repeated sentences instead of limiting them.
-- **Performance.** Core validates the seed after every call, so validation is scoped to one show at a time and compares instants directly. A test fails if validating the dataset takes over 1 s. `npm run dataset:demo` reports the validation time and every MCP call's time, against the runtime client's 6 s request timeout. It also reports the size of the single `env.load_seed` request, which carries the whole seed under the 2 MiB line limit of `runtime/core/mcp.cjs` (line 90).
+  - **Voice rules and system notices.** The 2% rule (no normalised sentence in more than 2% of records) and the word 5-gram near-duplicate report cover text people write: claim and decision notes. Turnrow's notices are system messages that follow fixed templates, as real resale platforms' notifications do; the coverage report lists their most repeated sentences.
+- **Performance.** Core validates the seed after every call, so validation is scoped to one show at a time and compares instants directly; it went from 270.2 ms to 33.8 ms on Node 18 for the full dataset, and a test fails if it takes over 1 s. `npm run dataset:demo` reports every call's time against the runtime client's 6 s request timeout, and the size of the single `env.load_seed` request, which carries the whole seed under the 2 MiB line limit of `runtime/core/mcp.cjs` (line 90). Pooled over four Node 18 demo runs (304 MCP calls) on a shared machine with a load average near 8 from other builds: p50 161.9 ms, p95 260.2 ms, max 1,616.2 ms. Most of each call is Core's own work on the 2.3 MB state; the App's validation is 15–48 ms of it.
+
+## Web page
+
+`gui/` is Turnrow's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows; the page holds no data of its own and calls no tool the Agent lacks. Start it from the repository root:
+
+```sh
+node apps/turnrow/examples/web.cjs                         # Ines Varela, evaluation dataset, at its clock; prints an access link
+node apps/turnrow/examples/web.cjs --account owen          # Owen Pratt's separate account (examples/task-data/), no payout method
+node apps/turnrow/examples/web.cjs --profile scenario      # a fresh run with the read-only Task policy
+```
+
+Options: `--run` (default `web-demo`), `--state-dir`, `--clock` (default: the account's clock; Thursday 3 December 2026 09:00 Pacific for Ines) and `--port`. The account is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state. One run holds one account, so Owen is always a separate run.
+
+The layout follows SeatGeek's and StubHub's event pages for buying, and StubHub's seller pages for selling, in Turnrow's own name, mark and colours:
+
+- **Explore and search (W1):** upcoming shows by month, each with a drawn poster, local date and time, venue, status and the lowest all-in price; past and cancelled shows folded below.
+- **Event page (W1, W4, W6, W7):** the event header (poster, title, local date and time, the original time for a postponed or rescheduled show, venue, status) above the tickets. Below it, the ticket list with the quantity, a maximum all-in price, "Seats together" and a sort by price or soonest delivery; each listing shows its section, row, seat count, adjacency, split rule, delivery method and date, and the all-in price per ticket, cheapest first, twelve at a time. Beside it: the section map, the checkout panel for a chosen listing (price, fees, total, delivery date, a maximum total, **Buy**), the person's own tickets for the show, the resale rules (price cap, listing cutoff, delivery methods, reschedule refunds, face values) and the venue's sections and rows as a list. **Sell your tickets** (while listings are open) and **Set price alert** (also while a show is postponed) sit in the header. A banner explains a postponement, reschedule or cancellation, and every listing, sale and purchase card for that show carries the same banner.
+- **Section map and posters:** drawn on `<canvas>` from the venue and show records: a fan of levels below the stage for Wexley Pavilion and Orrin Hall, rings round the pitch for Brannock Field. Each section is coloured by its cheapest all-in price and outlined when chosen; clicking it, or its chip below the map, filters the list. Posters are seeded by the show, so each show keeps its own. No image files, SVG or data URLs.
+- **Sell (W2):** the sell flow: which tickets (with face value, price paid and the resale cap), split rule, delivery, in-hand date, fixed price or match the lowest with a floor, and the end date. The payout after the 10% fee, from `turnrow.fees.preview`, is shown beside the price, with any problem the write would meet.
+- **My tickets, My listings (W2):** the wallet grouped by show (seat, status, source, face value, price paid); listings with seats, price in effect (and floor for match the lowest), payout per ticket, split rule, in-hand and end dates and status, with **Edit** and **Delist**.
+- **Sales, Payments (W3):** sales newest first (seats, buyer, price, delivery deadline reading late or failed by the clock, payout), with **Transfer tickets** (the buyer's address) and **Cancel sale** (the confirmation states the 40% penalty in dollars). Payments lists each payout with its fee, pay date and status, then card activity (purchases, refunds, penalties) by date.
+- **Purchases, Claims (W4, W5, W7):** purchases with status, delivery deadline, refunds and an open reschedule refund window (**Refund**); **Report a problem** (reason, seats for tickets that do not work, refund or replacement, note); claims with status, decision and note, and **Withdraw claim**.
+- **Price alerts, Notices (W6, W7):** alerts with their terms, expiry and the listing that triggered them, with **Edit** and **Delete**; an alert that a listing already satisfies is not saved, and the dialog shows that listing. Notices newest first.
+- **Times:** every time is shown in the account's zone, read from `turnrow.account.get` (America/Los_Angeles), with its abbreviation (`Dec 12, 2026, 8:00 PM PST`), whatever offset the record carries and whatever zone the browser uses. Typed dates and times (an alert's or listing's end, an in-hand date) are read as Pacific wall time and sent with the zone's offset. Notice texts quote times as `YYYY-MM-DD HH:MM` in the account zone; the page shows them in the same format as everything else, and takes a reschedule's new time from the show's change record, because that notice quotes the event's time as it was written.
+- **Names, not IDs:** no record ID, seat code or section code appears in the page's text, labels or inputs. Seats read "Section 104 · Row F · Seats 9–10" or "Orchestra · Row C · Seats 11–12", with section names read once per session from `turnrow.venues.get`; IDs inside stored notice and payment texts are replaced with what the reads call them ("the sale of Section 104 · Row F · Seats 7–8"). Fee rates, the match-the-lowest undercut and the payout delay come from `turnrow.account.get`.
+- **Phones:** one column; the nav scrolls sideways. Wide tables keep their first three columns, so My tickets hides face value and price paid, and Payments hides the pay date and fee breakdown (the sale and purchase cards still show them).
+- **Writes** send the version read for the current page and a request ID. A change made elsewhere in the meantime is reported, not overwritten; **Refresh** reloads. After a lost response, a retry resends the same request, so a write is applied once. Destructive actions (delist, cancel a sale, refund, withdraw a claim, delete an alert) ask first and can be cancelled. Every refusal is shown in plain words, never Turnrow's internal message.
+- **Read-only runs:** under the `scenario` policy the page says so, hides every write control, and the Host refuses write tools.
+
+Browser acceptance (needs the repository's pinned Playwright: `npm ci` and `npx playwright install chromium` at the repository root):
+
+```sh
+node apps/turnrow/tests/browser.cjs [--out DIR]            # default .artifacts/turnrow-web/: report.json, screenshots and run state
+```
+
+It drives the page in Chromium with the browser in Asia/Kolkata, at 1360×900 and 390×844, through W1–W7 and the three example requests on Ines's dataset run (events and clock moves through Infra, ending with a postponement, two reschedules and a cancellation), a stale page, a lost response, an unknown show, an empty account (a run a year before its first record), Owen's run, a read-only run, a launcher restart and a phone pass. Every step that shows or changes Turnrow data is checked against a separate Agent MCP session; the phone steps check layout only. Every page state is scanned for UTC or raw ISO times, times without PST or PDT, record IDs, seat codes and section codes. Sales that turn late or failed are shown by the same cards but are not driven live in the browser; the business tests and the walkthrough cover them.
 
 ## Commands
 
@@ -218,11 +255,13 @@ From `apps/turnrow/`:
 | `npm run dataset:coverage` | The coverage report (Markdown; `-- --json` for JSON) |
 | `npm run dataset:demo` | The dataset over real MCP: one load, timings, three clocks, example 2, the clock rule and a 2026 slice; prints a JSON report |
 | `npm run dataset:slice -- --from YYYY-MM-DD --out <file>` | A smaller seed for a task's own dates |
+| `npm run web -- [--account ines\|owen]` | The web page on the public Web Host; prints an access link |
+| `npm run test:browser` | The browser acceptance test (needs the pinned Playwright) |
 
 From the checkout root: `npm run app:verify -- --app apps/turnrow`.
 
 ## Limitations
 
-- No seat-map images, barcodes or real ticket delivery: sections and rows are lists, and a transfer is a recorded address.
+- No venue seat-map images, barcodes or real ticket delivery: the page draws its section map and posters from the records, and a transfer is a recorded address.
 - One Turnrow account per App instance; a second account is a separate run.
 - Primary sales, transfers to friends, offers and bidding, chat, claims that market buyers file against the person's sales, paper, PDF and will-call delivery, venue changes, taxes, more than one currency, payout-method editing, and pricing beyond `fixed` and `match_lowest` are outside this version.
