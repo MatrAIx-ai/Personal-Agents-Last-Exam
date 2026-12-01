@@ -2,7 +2,7 @@
 
 Homegrid is a resettable, synthetic utility and home-internet account App for Personal Agents' Last Exam. A person can start, stop and transfer electricity, water and internet; book and move installation windows; borrow a temporary hotspot; and return equipment. They can also follow outages and water advisories, and pay bills or arrange a payment plan. Every order, appointment, shipment, advisory version, bill line and notification is kept as a record with its virtual time, so graders can check what happened and what the agent saw.
 
-Approved proposal: [`proposals/environment/homegrid-utilities-internet.md`](../../proposals/environment/homegrid-utilities-internet.md) (PR #170). Where the delivery differs from the proposal text because review asked for it, see [Scope against the proposal](#scope-against-the-proposal). Dataset coverage: [`evidence/coverage.md`](evidence/coverage.md).
+Approved proposal: [`proposals/environment/homegrid-utilities-internet.md`](../../proposals/environment/homegrid-utilities-internet.md) (PR #170). Where the delivery differs from the proposal text because review asked for it, see [Scope against the proposal](#scope-against-the-proposal). Delivery evidence index (reference and implementation screenshots per workflow): [`evidence/README.md`](evidence/README.md); dataset coverage: [`evidence/coverage.md`](evidence/coverage.md).
 
 ## Run it
 

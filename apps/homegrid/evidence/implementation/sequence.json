@@ -1,0 +1,165 @@
+{
+  "app": "homegrid",
+  "host": "runtime/web/server.cjs",
+  "browser": "Chromium 141.0.7390.37",
+  "viewport": "1280x900 (mobile steps 390x844), full page",
+  "account": "homegrid-sam (fixtures/minimal.json), sandbox profile",
+  "virtual_now": "2026-12-08T10:00:00-05:00",
+  "checks": [
+    "The Host serves the App-owned page",
+    "The controller covers every declared business tool",
+    "Business discovery has no management tools",
+    "The overview opens on the amount due",
+    "The overview shows a year of electricity use beside the year before",
+    "Billing history lists the newest statement first",
+    "Billing history shows 12 statements until asked for all",
+    "Show all lists every statement since January 2025",
+    "A statement shows its charges by service and usage beside the year before",
+    "An invalid amount is refused on the page and nothing is written",
+    "A payment sent with a version from before an event is refused as stale",
+    "After a refresh the payment commits as pending from the chosen method",
+    "After a reload the payment is listed as pending",
+    "Usage shows 12 months of electricity with the year before",
+    "Water over 24 months reads from January 2025",
+    "A move inside the lead time is refused with the earliest date",
+    "The review shows the gap, the overlap and the earliest installation window",
+    "Placing the order creates the six orders of one move",
+    "Full windows cannot be chosen and none is offered inside the lead time",
+    "Booking a window commits the appointment",
+    "After a reload the overview shows the booked installation",
+    "A connection test from a service card commits its result",
+    "A report with no known outage is investigating",
+    "After the outage is announced the page shows it and the report is linked",
+    "Advisory text is shown as text and runs no script",
+    "Notices open on the unread filter with the newest unread notice",
+    "Marking a notice read commits and lowers the unread count",
+    "The billing filter lists only billing notices",
+    "Turning on autopay commits the chosen method",
+    "Saving notification settings changes only what was edited",
+    "Narrow layout has no horizontal overflow",
+    "Narrow billing page has no horizontal overflow",
+    "No JavaScript errors"
+  ],
+  "steps": [
+    {
+      "workflow": "overview",
+      "file": "overview-01-start.png",
+      "caption": "Overview as of Tue Dec 8, 2026: nothing due, last payment, usage snapshot, services"
+    },
+    {
+      "workflow": "billing",
+      "file": "billing-01-history.png",
+      "caption": "Billing & payments: amount due, latest bill, history newest first, payment activity"
+    },
+    {
+      "workflow": "billing",
+      "file": "billing-02-statement.png",
+      "caption": "Statement for Nov 1 – Nov 30, 2026 (homegrid.bills.get): account summary, usage, charges"
+    },
+    {
+      "workflow": "billing",
+      "file": "billing-03-invalid.png",
+      "caption": "Invalid: a $0.00 payment is refused before anything is sent"
+    },
+    {
+      "workflow": "billing",
+      "file": "billing-04-pay-form.png",
+      "caption": "Make a payment: amount in dollars, method chosen by name"
+    },
+    {
+      "workflow": "billing",
+      "file": "billing-05-stale.png",
+      "caption": "Stale: the account changed after the page loaded; the payment is refused, nothing is written"
+    },
+    {
+      "workflow": "billing",
+      "file": "billing-06-paid.png",
+      "caption": "Payment received: $25.00 from Checking ••6789, pending until it settles"
+    },
+    {
+      "workflow": "usage",
+      "file": "usage-01-electricity.png",
+      "caption": "Usage: electricity, 12 months, each month beside the same month a year earlier"
+    },
+    {
+      "workflow": "usage",
+      "file": "usage-02-water-24.png",
+      "caption": "Usage: water over 24 months, summer peaks visible"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-01-start.png",
+      "caption": "Services & moving: services at 22 Maple St with their actions"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-02-invalid.png",
+      "caption": "Invalid: a stop on Wed Dec 9 is inside the 2-business-day lead time; the earliest is Dec 10"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-03-review.png",
+      "caption": "Review your order: six parts, internet gap 3 days, overlap 1 day, earliest window Tue Dec 15 8–12"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-04-placed.png",
+      "caption": "Order placed: open orders listed, internet needs a window"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-05-windows.png",
+      "caption": "Choose a window (homegrid.appointments.slots): Fri, Sat and Mon full, first free Tue Dec 15"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-06-booked.png",
+      "caption": "Installation booked for Tue Dec 15, 8 AM – 12 PM"
+    },
+    {
+      "workflow": "moving",
+      "file": "moving-07-overview-after.png",
+      "caption": "Overview after the move is placed: installation alert and open orders"
+    },
+    {
+      "workflow": "outages",
+      "file": "outages-01-reported.png",
+      "caption": "Report an outage: no known outage yet, the report is investigating"
+    },
+    {
+      "workflow": "outages",
+      "file": "outages-02-current.png",
+      "caption": "The outage is announced: current outage with its estimate; the report is linked"
+    },
+    {
+      "workflow": "outages",
+      "file": "outages-03-advisory.png",
+      "caption": "A boil-water advisory in effect, shown on Outages & alerts"
+    },
+    {
+      "workflow": "notices",
+      "file": "notices-01-unread.png",
+      "caption": "Notices: unread first, newest open"
+    },
+    {
+      "workflow": "notices",
+      "file": "notices-02-billing.png",
+      "caption": "Notices filtered to billing"
+    },
+    {
+      "workflow": "settings",
+      "file": "settings-01-saved.png",
+      "caption": "Account & settings: autopay on with Checking, quiet hours from 9:30 PM, outage notices in the account only"
+    },
+    {
+      "workflow": "mobile",
+      "file": "mobile-01-overview.png",
+      "caption": "Overview at 390 px"
+    },
+    {
+      "workflow": "mobile",
+      "file": "mobile-02-billing.png",
+      "caption": "Billing at 390 px"
+    }
+  ]
+}
