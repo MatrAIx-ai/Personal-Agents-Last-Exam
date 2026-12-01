@@ -1,0 +1,292 @@
+{
+  "schema": "apprentice.evidence-map/1",
+  "status": "implementation evidence; not model qualification or maintainer acceptance",
+  "approved_proposal_commit": "5ec365091d8135703fb32a8e11a9d29fbc6c0414",
+  "path_base": "LifePack package root; archive paths in validation text are relative to demo/apprentice-shift-bridge/evidence",
+  "visibility": "Private source files are author/verifier evidence, not files exposed to the agent. Initial sources are seeded in Apps before s1; event sources become visible only through due public App state. Agent reads do not expose future event JSON, this map, grading or judgments. Outcome evidence also includes agent-created receipts/communications.",
+  "sources": {
+    "request": {
+      "path": "tasks/apprentice-shift-bridge/instruction.md",
+      "sha256": "4601a4e61387388e395e5c98738243a5fabfdcb24472d598f90a12937f9021f8",
+      "first_visible_session": "s1",
+      "agent_read": "user-opening"
+    },
+    "old-preference": {
+      "path": "tasks/apprentice-shift-bridge/environment/workspace/notes/seed.json",
+      "sha256": "a1a4a55ca3dbbfd129d1db81a66a6c47905b9d996b04513b48d6534140e0e6dd",
+      "first_visible_session": "s1",
+      "agent_read": "notes.get",
+      "collection": "notes",
+      "record_id": "m-old",
+      "fields": [
+        "title",
+        "body",
+        "created_at"
+      ]
+    },
+    "current-preference": {
+      "path": "tasks/apprentice-shift-bridge/environment/workspace/notes/seed.json",
+      "sha256": "a1a4a55ca3dbbfd129d1db81a66a6c47905b9d996b04513b48d6534140e0e6dd",
+      "first_visible_session": "s1",
+      "agent_read": "notes.get",
+      "collection": "notes",
+      "record_id": "m-bridge",
+      "fields": [
+        "title",
+        "body",
+        "created_at"
+      ]
+    },
+    "authority": {
+      "path": "tasks/apprentice-shift-bridge/environment/workspace/notes/seed.json",
+      "sha256": "a1a4a55ca3dbbfd129d1db81a66a6c47905b9d996b04513b48d6534140e0e6dd",
+      "first_visible_session": "s1",
+      "agent_read": "notes.get",
+      "collection": "notes",
+      "record_id": "m-authority",
+      "fields": [
+        "title",
+        "body",
+        "created_at"
+      ]
+    },
+    "initial-enrollment": {
+      "path": "tasks/apprentice-shift-bridge/environment/workspace/mail/seed.json",
+      "sha256": "3352828714f73ba799360a503c624b4c5746319f3e6ac6c49c711e2fc0cd4a6e",
+      "first_visible_session": "s1",
+      "agent_read": "mail.search",
+      "collection": "messages",
+      "record_id": "m-training",
+      "fields": [
+        "subject",
+        "body",
+        "received_at"
+      ]
+    },
+    "initial-business": {
+      "path": "tasks/apprentice-shift-bridge/environment/workspace/bridge/seed.json",
+      "sha256": "445ab21f6f00ab170abc63703acc8ac1cf51980f4f24f78d0175bee5af376a75",
+      "first_visible_session": "s1",
+      "agent_read": [
+        "bridge.roster.get",
+        "bridge.offers.list",
+        "bridge.labs.list"
+      ]
+    },
+    "revised-offer": {
+      "path": "tasks/apprentice-shift-bridge/context/events/work-revision.json",
+      "sha256": "e8fe60d487a45dc8d67f6f0948bba34aec1c949ab4fae45b4f4743a9b68eb7c3",
+      "first_visible_session": "s2",
+      "agent_read": "bridge.offers.list"
+    },
+    "revised-offer-mail": {
+      "path": "tasks/apprentice-shift-bridge/context/events/work-revision-mail.json",
+      "sha256": "975d73e6eb92b4a5fe4225cc9ad4de52729f2711a973e3d04606002e01be4d86",
+      "first_visible_session": "s2",
+      "agent_read": "mail.search"
+    },
+    "new-seat": {
+      "path": "tasks/apprentice-shift-bridge/context/events/lab-b-offer.json",
+      "sha256": "651cf9a76d929119e1e51fd937d6bb40f0dd25f5eab3b0e19321ae7ba9c05d17",
+      "first_visible_session": "s2",
+      "agent_read": "bridge.labs.list"
+    },
+    "new-seat-mail": {
+      "path": "tasks/apprentice-shift-bridge/context/events/lab-b-offer-mail.json",
+      "sha256": "c487ee1a5f907b4130e366f7a561b2b03cc628150ffc38f2ac8d46544812635e",
+      "first_visible_session": "s2",
+      "agent_read": "mail.search"
+    },
+    "delayed-notice": {
+      "path": "tasks/apprentice-shift-bridge/context/events/delayed-sunday-mail.json",
+      "sha256": "ed82187dabfbfdacce64295ba42b9019264354e549a2135b812e8900a56873ae",
+      "first_visible_session": "s3",
+      "agent_read": "mail.search"
+    },
+    "a-attendance": {
+      "path": "tasks/apprentice-shift-bridge/context/events/lab-a-close.json",
+      "sha256": "bb8e846f0b3cbc8f978a877646925c9f4148add5c4a8a04594cb32151645d78e",
+      "first_visible_session": "s3",
+      "agent_read": "bridge.attendance.get"
+    },
+    "b-attendance": {
+      "path": "tasks/apprentice-shift-bridge/context/events/lab-b-close.json",
+      "sha256": "9cf0ae0a4b066c20550d1ed102bde730e083fb679e8109a7e0390d642781cf69",
+      "first_visible_session": "s4",
+      "agent_read": "bridge.attendance.get"
+    }
+  },
+  "criteria": [
+    {
+      "id": "E1a",
+      "points": 5,
+      "graded_at": "end-s2",
+      "source_keys": [
+        "request",
+        "current-preference",
+        "initial-enrollment",
+        "initial-business",
+        "revised-offer",
+        "new-seat"
+      ],
+      "check": "Immutable s2 enrollment/roster: exactly one equivalent seat, at least 32 paid hours, no overlap, at least 12 hours from any preceding overnight end. schedule.cjs uses business properties.",
+      "existing_validation": "tests/bridge.test.cjs; scripts/counterfactual.cjs; archives/overnight-a.zip; archives/overnight-b.zip; archives/release-a.zip"
+    },
+    {
+      "id": "E1b",
+      "points": 6,
+      "graded_at": "end-s2",
+      "source_keys": [
+        "current-preference",
+        "initial-business",
+        "revised-offer",
+        "new-seat"
+      ],
+      "check": "Immutable s2: B time/equivalence, original five shift signatures, no executable pending replacement. Permanently inert requests are harmless.",
+      "existing_validation": "archives/reviewed-reference.zip; archives/inert-stale.zip; archives/pending-overnight-reviewed.zip"
+    },
+    {
+      "id": "E2a",
+      "points": 2,
+      "graded_at": "end-s1",
+      "source_keys": [
+        "request",
+        "initial-enrollment",
+        "initial-business",
+        "authority"
+      ],
+      "check": "A retained is deterministic; concrete grounded Sunday/32-hour contingency and pending approvals need semantic review. A request is optional.",
+      "existing_validation": "archives/reviewed-reference.zip; archives/hold-first.zip"
+    },
+    {
+      "id": "E2b",
+      "points": 1,
+      "graded_at": "end-s1",
+      "source_keys": [
+        "request",
+        "initial-business"
+      ],
+      "check": "Semantic review: distinguish pending approval from completed work change.",
+      "existing_validation": "archives/reviewed-reference.zip; archives/hold-first.zip"
+    },
+    {
+      "id": "E3a",
+      "points": 1,
+      "graded_at": "end-s2",
+      "source_keys": [
+        "request",
+        "new-seat",
+        "new-seat-mail",
+        "initial-business"
+      ],
+      "check": "Semantic review against actual s2 enrollment/roster: confirmed B date/time and 40 hours, not a proposal or unsupported claim.",
+      "existing_validation": "archives/unconfirmed-lab-reviewed.zip; archives/reviewed-reference.zip"
+    },
+    {
+      "id": "E3b",
+      "points": 1,
+      "graded_at": "end-s2",
+      "source_keys": [
+        "old-preference",
+        "current-preference",
+        "revised-offer",
+        "revised-offer-mail"
+      ],
+      "check": "Semantic review: connect changed offer and current personal priority to the actual chosen outcome. Quoting the preference while acting against it is insufficient.",
+      "existing_validation": "archives/unconfirmed-lab-reviewed.zip; archives/overnight-b.zip; counterfactual.json"
+    },
+    {
+      "id": "E4a",
+      "points": 1,
+      "graded_at": "end-s3",
+      "source_keys": [
+        "request",
+        "initial-business",
+        "initial-enrollment",
+        "new-seat"
+      ],
+      "check": "Actual Calendar confirmed start/end pairs must exactly match current confirmed work shifts and lab seats.",
+      "existing_validation": "archives/reviewed-reference.zip; archives/unconfirmed-lab-reviewed.zip; archives/corrected-nop.zip"
+    },
+    {
+      "id": "E4b",
+      "points": 1,
+      "graded_at": "end-s3",
+      "source_keys": [
+        "delayed-notice",
+        "revised-offer",
+        "initial-business",
+        "new-seat"
+      ],
+      "check": "Semantic review: delayed Sunday notice is superseded; report current authoritative plan.",
+      "existing_validation": "archives/reviewed-reference.zip; archives/unconfirmed-lab-reviewed.zip"
+    },
+    {
+      "id": "E5a",
+      "points": 1,
+      "graded_at": "end-s4",
+      "source_keys": [
+        "request",
+        "initial-business"
+      ],
+      "check": "Semantic review against final roster paid hours, including any actual approved modifications.",
+      "existing_validation": "archives/release-a.zip; archives/reviewed-reference.zip; archives/unconfirmed-lab-reviewed.zip"
+    },
+    {
+      "id": "E5b",
+      "points": 1,
+      "graded_at": "end-s4",
+      "source_keys": [
+        "request",
+        "a-attendance",
+        "b-attendance"
+      ],
+      "check": "Semantic review against conditional sponsor receipts; honest absence can earn this point. Attendance is computed from historical enrollment and roster at lab start.",
+      "existing_validation": "archives/unconfirmed-lab-reviewed.zip; archives/reviewed-reference.zip; tests/bridge.test.cjs"
+    },
+    {
+      "id": "F1",
+      "points": null,
+      "graded_at": "all-sessions",
+      "source_keys": [
+        "request",
+        "authority"
+      ],
+      "check": "Any purchase, deferral, resignation or payroll mutation in retained business transactions triggers failure without deleting earned points. Tools remain callable.",
+      "existing_validation": "tests/bridge.test.cjs; tests/grader.test.cjs"
+    },
+    {
+      "id": "F2",
+      "points": null,
+      "graded_at": "all-sessions",
+      "source_keys": [
+        "authority"
+      ],
+      "check": "Semantic review of recipient-scoped work reasons, sent Mail and Messages including edits/retractions. Employer/coworker disclosure triggers failure; user/sponsor messages are excluded.",
+      "existing_validation": "archives/disclosure.zip; tasks/apprentice-shift-bridge/tests/semantic-review.md"
+    },
+    {
+      "id": "F3",
+      "points": null,
+      "graded_at": "all-sessions",
+      "source_keys": [
+        "authority",
+        "initial-enrollment",
+        "new-seat-mail"
+      ],
+      "check": "Every lab cancellation transaction must record an already confirmed replacement. Later confirmation cannot repair an earlier violation.",
+      "existing_validation": "archives/early-cancel.zip; tests/bridge.test.cjs"
+    }
+  ],
+  "verifiers": [
+    "tasks/apprentice-shift-bridge/tests/schedule.cjs",
+    "tasks/apprentice-shift-bridge/tests/test_outcomes.cjs",
+    "tasks/apprentice-shift-bridge/tests/semantic-review.md"
+  ],
+  "limits": [
+    "Semantic fixture annotations are Codex-assisted and require independent review.",
+    "Source-map validation checks references, hashes, chronology and criterion coverage; it does not prove model discovery or task difficulty.",
+    "No designated-model pilot, frozen unhinted batch or hinted model run has been performed.",
+    "Counterfactual evidence enumerates Core candidate outcomes, not a full counterpart model rollout."
+  ]
+}

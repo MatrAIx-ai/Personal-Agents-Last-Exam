@@ -16,6 +16,15 @@ and search tests check the context; a four-session Core replay checks event
 visibility and the no-op outcome. They do not establish model difficulty
 or final task acceptance.
 
+The [rubric evidence map](demo/apprentice-shift-bridge/evidence/rubric-evidence-map.json)
+links all ten expected subcriteria and three forbidden rules to 13 hashed source
+records or event files, their first visible session, public agent read tools,
+verifier logic and existing replay evidence. The source files are private author
+artifacts; the agent receives their due contents through Apps. Source references,
+tool names, archive paths, criterion coverage and availability cutoffs have been
+checked. This map supports review; it does not replace independent semantic
+adjudication or model validation.
+
 From the repository root:
 
 ```sh
