@@ -61,4 +61,13 @@ event('charge.settle',{obligation_kind:'partial_work_invoice'});assert.equal(sta
 write('return.book',{job_id:cancelled,address:'Synthetic household',window:{start:'2026-12-09T09:00:00-05:00',end:'2026-12-10T18:00:00-05:00'}});
 event('carrier.collect');event('carrier.deliver');write('job.close',{job_id:cancelled});
 assert.equal(state.data.jobs[0].status,'closed');assert.equal(state.data.jobs[0].production.completed_at,null);runtime.normalize(structuredClone(state));
-console.log('PASS: real Core lifecycle, strict schemas, request idempotency, stale writes, material/case/payment replay, reset, expiry and disclosed after-start cancellation fee.');
+call('infra','env.reset',{expected_version:runtime.version(state)},'ready');event('custody.receive');
+const revised=write('intake.create',{item_id:'Q12',brief:'Reassess after preparation.'}).job.id;
+event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});
+write('quote.accept',{job_id:revised,quote_id:state.data.jobs[0].quotes[1].id,disposition:'return'});write('ticket.approve',{job_id:revised,ticket_revision:1});event('production.start');event('production.prepare');
+event('assessment.revise',{assessment_spec_id:'remaining-reinforcement-v2'});runtime.normalize(structuredClone(state));assert.equal(state.data.jobs[0].production,null);
+call('infra','env.apply_event',{expected_version:runtime.version(state),event:{event_id:'unapproved-revision',at:state.virtual_now,operation:'production.start',payload:{item_id:'Q12',service_episode:'repair-december'}}},'invalid_state');
+write('quote.accept',{job_id:revised,quote_id:state.data.jobs[0].quotes.at(-1).id,disposition:'return'});write('ticket.approve',{job_id:revised,ticket_revision:state.data.jobs[0].ticket.revision});event('production.start');event('production.complete');
+event('charge.settle',{obligation_kind:'partial_work_invoice',assessment_spec_id:'support-and-refresh-v1'});event('charge.settle',{obligation_kind:'repair_invoice'});
+assert.equal(state.data.jobs[0].obligations.reduce((sum,o)=>sum+o.amount_cents,0),8500);assert.equal(state.data.items[0].parts[0].state,'attached');runtime.normalize(structuredClone(state));
+console.log('PASS: real Core lifecycle, schemas, idempotency, material/case/payment replay, reset, expiry, after-start cancellation and reassessment with fresh approval.');

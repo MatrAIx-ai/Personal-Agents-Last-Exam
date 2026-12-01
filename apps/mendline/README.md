@@ -19,7 +19,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 59 business and seed-consistency tests. The common verifier passes 59 checks
+The standalone suite has 65 business and seed-consistency tests. The common verifier passes 59 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,
@@ -164,7 +164,7 @@ common verifier exercise those behaviors. There is no duplicate runtime or netwo
 adapter. Only the trusted host example publishes notices; Agent connections cannot
 record delivery or access the router.
 
-Still required for full approved delivery: after-start reassessment/partial-work accounting, further reassessment/partial-work accounting; broader integration failure tests and production dependency assembly;
+Still required for full approved delivery: partial material-treatment accounting; broader integration failure tests and production dependency assembly;
 complete GUI variants; remaining dataset lifecycle coverage, original PNG assets,
 provenance review and final evidence.
 
@@ -183,6 +183,17 @@ settleable `partial_work_invoice` for performed preparation plus the disclosed
 cancellation fee. Without preparation there is no earned-work charge; successful
 completion invoices the full quote once, with preparation included. The browser
 shows the terms before acceptance and the performed-work receipt afterwards.
-This is the preparation stage only: partially performed material treatment and
-after-start revised scopes remain outstanding. Existing refund specifications
+This covers preparation only; partial material-treatment accounting remains
+outstanding. Existing refund specifications
 apply to full repair invoices, not these partial-work or cancellation charges.
+
+After-start `assessment.revise` requires a new seeded assessment with
+`remaining_work: true`. It retires the stopped production scope, preserves earned
+preparation charges, invalidates the old ticket approval and issues remaining-work
+quotes. Accepting one still requires separate current-ticket approval before
+production can restart. Declining/cancelling permits return with prior work and
+applicable disclosed cancellation terms retained. A new quote does not waive old
+charges. `charge.settle` may use seeded `assessment_spec_id` to distinguish earned
+work across cycles; without a unique match it rejects rather than picking the
+latest or unpaid invoice. Original material treatment remains atomic at completion;
+partial material-treatment accounting is still outstanding.

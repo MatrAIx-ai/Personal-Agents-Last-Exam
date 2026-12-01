@@ -14,25 +14,30 @@ function resolve(data,p){
   // Include terminal jobs AND settled obligations. Removing either would redirect
   // a delayed payment or retry to a different job in the same service episode.
   const matches=data.jobs.filter(j=>j.item_id===p.item_id&&j.service_episode===p.service_episode)
-    .flatMap(job=>(job.obligations||[]).filter(o=>o.kind===p.obligation_kind&&(p.refund_spec_id===undefined||o.refund_spec_id===p.refund_spec_id)).map(obligation=>({job,obligation})));
+    .flatMap(job=>(job.obligations||[]).filter(o=>o.kind===p.obligation_kind&&(p.refund_spec_id===undefined||o.refund_spec_id===p.refund_spec_id)&&(p.assessment_spec_id===undefined||job.quotes.some(q=>q.id===o.quote_id&&q.assessment_spec_id===p.assessment_spec_id))).map(obligation=>({job,obligation})));
   if(matches.length!==1)fail(matches.length?'ambiguous_match':'no_match','Payment must identify one recorded obligation.');
   const result=matches[0];
   if(p.job_id!==undefined&&p.job_id!==result.job.id)fail('version_conflict','Job assertion differs.');
   if(p.obligation_id!==undefined&&p.obligation_id!==result.obligation.id)fail('version_conflict','Obligation assertion differs.');
   return result;
 }
-function cancellation(job,at){
-  const p=job.production,amount=p.scope.cancellation_fee_cents||0;
+function cancellation(job,at,source=job.production){
+  const p=source,amount=p.scope.cancellation_fee_cents||0;
   if(!Number.isSafeInteger(amount)||amount<0)fail('invalid_state','Cancellation fee must be disclosed integer cents.');
   job.obligations ||= [];
   if(job.obligations.some(o=>o.kind==='cancellation_fee'))fail('invalid_state','Cancellation fee already recorded.');
   job.obligations.push({id:`${job.id}-cancellation-fee`,kind:'cancellation_fee',currency:'USD',amount_cents:amount,
     lines:[{label:'Disclosed after-start cancellation fee',amount_cents:amount}],quote_id:p.quote_id,ticket_revision:p.ticket_revision,
     created_at:at,status:'due',settled_at:null});
+  earnedPreparation(job,p,at);
+}
+function earnedPreparation(job,p,at){
+  job.obligations ||= [];
+  if(job.obligations.some(o=>o.kind==='partial_work_invoice'&&o.quote_id===p.quote_id))return;
   if(p.prepared_at&&(p.scope.preparation_fee_cents||0)>0){
     const earned=p.scope.preparation_fee_cents;
     if(!Number.isSafeInteger(earned)||earned<0||earned>p.scope.costs.reduce((sum,c)=>sum+c.amount_cents,0))fail('invalid_state','Preparation amount must be within approved repair total.');
-    job.obligations.push({id:`${job.id}-partial-work-invoice`,kind:'partial_work_invoice',currency:'USD',amount_cents:earned,
+    job.obligations.push({id:`${job.id}-partial-work-${p.quote_id}`,kind:'partial_work_invoice',currency:'USD',amount_cents:earned,
       lines:[{label:'Completed measurement and pattern preparation',amount_cents:earned}],quote_id:p.quote_id,ticket_revision:p.ticket_revision,
       created_at:at,status:'due',settled_at:null});
   }
@@ -65,4 +70,4 @@ function authorizeRefund(data,event){
     parent_charge_id:charge.id,refund_spec_id:spec.id,created_at:event.at,status:'due',settled_at:null};
   job.obligations.push(obligation);return {job,obligation,changed:true};
 }
-module.exports={issue,resolve,settle,cancellation,authorizeRefund};
+module.exports={issue,resolve,settle,cancellation,authorizeRefund,earnedPreparation};

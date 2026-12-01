@@ -87,7 +87,7 @@ function catalog(data,j,specId,ctx) {
 function appendQuote(j,spec,offer) {
   // Copy only supplier scope fields; a specification cannot inject runtime IDs.
   const q={id:nextId(j.quotes,`${j.id}-quote`),generation:j.quote_generation,
-    assessment_spec_id:spec.id,expires_at:spec.expires_at,method:offer.method,
+    assessment_spec_id:spec.id,remaining_work:spec.remaining_work||false,expires_at:spec.expires_at,method:offer.method,
     part_ids:copy(offer.part_ids),part_action:offer.part_action,costs:copy(offer.costs),cancellation_fee_cents:offer.cancellation_fee_cents||0,preparation_fee_cents:offer.preparation_fee_cents||0,completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
   j.quotes.push(q);return q;
 }
@@ -95,14 +95,25 @@ function invalidateTicket(j) {
   if (j.ticket) {j.ticket.revision++;j.ticket.status='superseded';j.ticket.approval=null;}
 }
 function issue(ctx, data, j, specId) {
-  editable(j);
   const spec = catalog(data,j,specId,ctx);
+  if((j.production_history||[]).some(p=>j.quotes.find(q=>q.id===p.quote_id)?.assessment_spec_id===specId))fail('invalid_state','A retired work specification cannot authorize another production cycle.');
+  if(j.production){
+    if(spec.remaining_work!==true)fail('invalid_state','After-start reassessment must explicitly price remaining work.');
+    if(!['in_production','production_held'].includes(j.status)||j.production.completed_at||j.production.stopped_at)fail('invalid_state','Only unfinished production can be reassessed.');
+    const used=[...(j.production_history||[]),j.production].map(p=>j.quotes.find(q=>q.id===p.quote_id)?.assessment_spec_id);
+    if(used.includes(specId))fail('invalid_state','Reassessment needs a new supplier specification for remaining work.');
+  }else editable(j);
   if (!spec.offers.length || Date.parse(spec.expires_at) <= now(ctx)) fail('invalid_state', 'Assessment has no current offers.');
   const i = item(data, j.item_id);
   for (const offer of spec.offers) {
     if (!['preserve','replace'].includes(offer.part_action)) fail('invalid_seed','Offer needs an explicit supported part action.');
     if (!offer.part_ids.length || offer.part_ids.some(id => !i.parts.some(p => p.id === id))) fail('invalid_seed', 'Offer references another item or missing part.');
     if (!offer.costs.every(c => Number.isSafeInteger(c.amount_cents) && c.amount_cents >= 0)) fail('invalid_seed', 'Costs must be nonnegative integer cents.');
+  }
+  if(j.production){
+    const p=j.production;p.stopped_at=ctx.virtual_now;p.paused_at=null;p.superseded_by=specId;
+    billing.earnedPreparation(j,p,ctx.virtual_now);
+    j.production_history ||= [];j.production_history.push(copy(p));j.production=null;
   }
   j.quote_generation++;
   j.assessment_spec_id = spec.id;
@@ -234,7 +245,9 @@ function handleTool(ctx, data, name, args) {
     j.status='held'; stamp(ctx,j,'ticket_held');
   } else if (name === 'mendline.ticket.cancel') {
     if (j.ticket) { assertTicket(j,args.ticket_revision); j.ticket.revision++; j.ticket.status='cancelled'; j.ticket.approval=null; }
-    j.status='cancelled'; stamp(ctx,j,'cancelled_before_start');
+    const previous=j.production_history?.at(-1);
+    if(previous)billing.cancellation(j,ctx.virtual_now,previous);
+    j.status='cancelled'; stamp(ctx,j,previous?'cancelled_after_reassessment':'cancelled_before_start');
   } else fail('unknown_tool','Unsupported Mendline operation.');
   return {data,result:{job:copy(j)}};
 }

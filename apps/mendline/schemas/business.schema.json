@@ -476,6 +476,9 @@
               "preparation_fee_cents": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "remaining_work": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -1433,6 +1436,216 @@
           "items": {
             "$ref": "#/$defs/notice"
           }
+        },
+        "production_history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ticket_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "quote_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "scope": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "quote_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "quote_generation": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "method": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "part_action": {
+                    "type": "string",
+                    "enum": [
+                      "preserve",
+                      "replace"
+                    ]
+                  },
+                  "part_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "costs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "amount_cents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "completion_window": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "end": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "disposition": {
+                    "type": "string",
+                    "enum": [
+                      "hold",
+                      "return",
+                      "discard"
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "draft",
+                      "approved",
+                      "held",
+                      "superseded",
+                      "cancelled"
+                    ]
+                  },
+                  "approval": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "ticket_revision": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "quote_id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "ticket_revision",
+                          "quote_id",
+                          "at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cancellation_fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "preparation_fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "revision",
+                  "quote_id",
+                  "quote_generation",
+                  "method",
+                  "part_action",
+                  "part_ids",
+                  "costs",
+                  "completion_window",
+                  "disposition",
+                  "status",
+                  "approval"
+                ],
+                "additionalProperties": false
+              },
+              "started_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "completed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "paused_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "resumed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "stopped_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "prepared_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "superseded_by": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "ticket_revision",
+              "quote_id",
+              "scope",
+              "started_at",
+              "completed_at"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -1555,6 +1768,9 @@
         "preparation_fee_cents": {
           "type": "integer",
           "minimum": 0
+        },
+        "remaining_work": {
+          "type": "boolean"
         }
       },
       "required": [

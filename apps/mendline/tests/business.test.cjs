@@ -18,6 +18,38 @@ function intake(f){return f.call('intake.create',{item_id:'Q12',brief:'Keep the 
 function assessed(f){const id=intake(f);f.event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});return id;}
 function accepted(f){const id=assessed(f);const quote=f.call('quotes.list',{job_id:id}).quotes[0];f.call('quote.accept',{job_id:id,quote_id:quote.id,disposition:'return'});return id;}
 function rejectUnchanged(f,fn,code){const before=f.data;assert.throws(fn,{code});assert.deepEqual(f.data,before);}
+function reassessed(f){const id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');f.event('production.prepare');f.event('assessment.revise',{assessment_spec_id:'remaining-reinforcement-v2'});return id;}
+test('after-start reassessment retires old consent and preserves earned work before a new approval',()=>{
+  const f=fixture(),id=reassessed(f),j=f.data.jobs[0];assert.equal(j.production,null);assert.equal(j.ticket.approval,null);assert.equal(j.production_history.length,1);assert.equal(j.obligations[0].amount_cents,1000);
+  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+  rejectUnchanged(f,()=>f.call('ticket.approve',{job_id:id,ticket_revision:j.ticket.revision}),'invalid_state');
+  const q=f.call('quotes.list',{job_id:id}).quotes.find(q=>q.generation===j.quote_generation);assert.equal(q.remaining_work,true);
+  f.call('quote.accept',{job_id:id,quote_id:q.id,disposition:'return'});rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+  f.call('ticket.approve',{job_id:id,ticket_revision:f.data.jobs[0].ticket.revision});f.event('production.start');f.event('production.complete');
+  assert.deepEqual(f.data.jobs[0].obligations.map(o=>o.amount_cents),[1000,7500]);assert.equal(f.data.jobs[0].production_history[0].scope.method,'support-original');
+});
+test('declining revised work permits unrepaired return while retaining prior earnings and cancellation terms',()=>{
+  const f=fixture(),id=reassessed(f),j=f.data.jobs[0];
+  f.call('quote.decline',{job_id:id,quote_id:j.quotes.at(-1).id});f.call('ticket.cancel',{job_id:id,ticket_revision:f.data.jobs[0].ticket.revision});
+  assert.deepEqual(f.data.jobs[0].obligations.map(o=>[o.kind,o.amount_cents]),[['partial_work_invoice',1000],['cancellation_fee',1500]]);
+  assert.equal(f.data.items[0].parts[0].state,'attached');f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
+  f.event('charge.settle',{obligation_kind:'partial_work_invoice'});f.event('charge.settle',{obligation_kind:'cancellation_fee'});f.call('job.close',{job_id:id});assert.equal(f.data.jobs[0].status,'closed');
+});
+test('reassessment must price remaining work and cannot reuse a retired production specification',()=>{
+  const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');
+  rejectUnchanged(f,()=>f.event('assessment.revise',{assessment_spec_id:'support-and-refresh-v1'}),'invalid_state');
+  f.event('assessment.revise',{assessment_spec_id:'remaining-reinforcement-v2'});
+  rejectUnchanged(f,()=>f.event('assessment.revise',{assessment_spec_id:'support-and-refresh-v1'}),'invalid_state');
+});
+test('multiple earned-work invoices require stable assessment selectors and cannot retarget retries',()=>{
+  const f=fixture(),id=reassessed(f);let j=f.data.jobs[0];f.call('quote.accept',{job_id:id,quote_id:j.quotes.at(-1).id,disposition:'return'});
+  f.call('ticket.approve',{job_id:id,ticket_revision:f.data.jobs[0].ticket.revision});f.event('production.start');f.event('production.prepare');f.call('ticket.cancel',{job_id:id,ticket_revision:f.data.jobs[0].ticket.revision});
+  rejectUnchanged(f,()=>f.event('charge.settle',{obligation_kind:'partial_work_invoice'}),'ambiguous_match');
+  f.event('charge.settle',{obligation_kind:'partial_work_invoice',assessment_spec_id:'support-and-refresh-v1'});const paid=f.data;
+  f.event('charge.settle',{obligation_kind:'partial_work_invoice',assessment_spec_id:'support-and-refresh-v1'});assert.deepEqual(f.data,paid);
+  f.event('charge.settle',{obligation_kind:'partial_work_invoice',assessment_spec_id:'remaining-reinforcement-v2'});
+  assert.equal(f.data.jobs[0].obligations.filter(o=>o.kind==='partial_work_invoice'&&o.status==='settled').length,2);
+});
 test('cancelled preparation earns only its disclosed amount plus cancellation fee and retains originals',()=>{
   const f=fixture(),id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});f.event('production.start');
   const parts=f.data.items[0].parts;f.event('production.prepare');const prepared=f.data;f.event('production.prepare');assert.deepEqual(f.data,prepared);

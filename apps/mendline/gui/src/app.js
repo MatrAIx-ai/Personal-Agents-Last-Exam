@@ -38,6 +38,7 @@ function render(){
     const card=el('section',{},el('h3',{},human(q.method)+' · '+money(q.costs)),text(`Parts: ${q.part_ids.join(', ')} · Material action: ${human(q.part_action)}`),text(`Cancellation after work starts: ${money([{amount_cents:q.cancellation_fee_cents||0}])}`),text(`Completion: ${q.completion_window.start}–${q.completion_window.end}`),text(`Expires ${q.expires_at}${valid?'':' · Unavailable'}`));
     if(active&&valid)card.append(form('Original-material instructions',[options('Removed originals','disposition',q.dispositions.map(d=>[d,human(d)]),'return')],'Accept '+human(q.method),a=>write('quote.accept',{job_id:j.id,quote_id:q.id,...a})),button('Decline '+human(q.method),()=>write('quote.decline',{job_id:j.id,quote_id:q.id})));
     card.append(text(`Measurement and pattern preparation: ${money([{amount_cents:q.preparation_fee_cents||0}])}, included in the repair total. If completed before cancellation, this amount is due in addition to the cancellation fee.`));
+    if(q.remaining_work)card.append(text('This quote prices remaining work only. Previously earned work is retained separately in invoices below.'));
     quotes.append(card);
   }
   if(active&&j.assessment_spec_id)quotes.append(button('Request available alternatives',()=>write('quote.request',{job_id:j.id,criteria:{}})));
@@ -48,7 +49,8 @@ function render(){
       if(['draft','held','approved'].includes(t.status)){const q=j.quotes.find(q=>q.id===t.quote_id);ticket.append(form('Change original-material instructions',[options('Disposition','disposition',q.dispositions.map(d=>[d,human(d)]),t.disposition)],'Amend ticket',a=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:a})),button('Hold work',()=>write('ticket.hold',{job_id:j.id,ticket_revision:t.revision})));}
     }
   }else ticket.append(text('No accepted quote yet.'));
-  if(active)ticket.append(button('Cancel before work starts',()=>write('ticket.cancel',{job_id:j.id,...(j.ticket?{ticket_revision:j.ticket.revision}:{})})));
+  if(active)ticket.append(button(j.production_history?.length?'Cancel remaining work':'Cancel before work starts',()=>write('ticket.cancel',{job_id:j.id,...(j.ticket?{ticket_revision:j.ticket.revision}:{})})));
+  for(const p of j.production_history||[])ticket.append(text(`Earlier work stopped for reassessment: ${p.stopped_at}. Original scope: ${human(p.scope.method)}. Preparation: ${p.prepared_at?'completed':'not performed'}. Its approval does not authorize the new scope.`));
   if(j.status==='in_production')ticket.append(button('Pause work in progress',()=>write('ticket.hold',{job_id:j.id,ticket_revision:j.ticket.revision})));
   if(j.status==='production_held')ticket.append(text('Work is paused. Resuming keeps the original scope and materials unchanged.'),button('Resume approved work',()=>write('ticket.approve',{job_id:j.id,ticket_revision:j.ticket.revision})));
   if(j.production?.prepared_at)ticket.append(text(`Measurement and pattern preparation completed: ${j.production.prepared_at}. Earned preparation amount: ${money([{amount_cents:j.production.scope.preparation_fee_cents||0}])}. Preparation alone does not remove or replace original material.`));

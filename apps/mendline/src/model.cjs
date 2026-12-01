@@ -47,6 +47,7 @@ function validateSeed(ctx,data){
     }
     for(const q of j.quotes){
       const spec=data.assessment_specs.find(s=>s.id===q.assessment_spec_id&&s.item_id===j.item_id&&s.service_episode===j.service_episode);
+      if(spec&&(q.remaining_work||false)!==(spec.remaining_work||false))fail('Quote price basis differs from supplier assessment.');
       if(!spec||q.expires_at!==spec.expires_at||q.generation>j.quote_generation||!spec.offers.some(o=>scopeMatches(q,o)&&same(q.dispositions,o.dispositions)))fail('Quote must retain its applicable supplier specification.');
     }
     if((j.returns||[]).filter(r=>r.status!=='delivered').length>1||(j.cases||[]).filter(c=>c.status==='open').length>1)fail('Multiple active returns or cases.');
@@ -57,15 +58,21 @@ function validateSeed(ctx,data){
       if(j.ticket.status==='approved'&&(!j.ticket.approval||q.declined||q.generation!==j.quote_generation))fail('Approved ticket needs current accepted quote and approval.');
     }
     if(j.ticket?.approval&&(j.ticket.approval.ticket_revision!==j.ticket.revision||j.ticket.approval.quote_id!==j.ticket.quote_id))fail('Approval must bind current ticket.');
-    if(j.production){
-      const p=j.production,q=j.quotes.find(q=>q.id===p.quote_id);
+    const productions=[...(j.production_history||[]),...(j.production?[j.production]:[])];
+    if(new Set(productions.map(p=>p.quote_id)).size!==productions.length)fail('Production scopes cannot be reused across cycles.');
+    let previousStop=null;
+    for(const p of productions){
+      const historical=p!==j.production,q=j.quotes.find(q=>q.id===p.quote_id);
       if(!q||!scopeMatches(p.scope,q)||p.scope.quote_id!==q.id||p.ticket_revision!==p.scope.revision||p.scope.approval?.ticket_revision!==p.ticket_revision)fail('Production must retain an approved exact scope.');
       if(p.completed_at&&Date.parse(p.completed_at)<Date.parse(p.started_at))fail('Production completion precedes start.');
       if(p.prepared_at&&(Date.parse(p.prepared_at)<Date.parse(p.started_at)||Date.parse(p.prepared_at)>Date.parse(p.stopped_at||p.completed_at||j.updated_at)))fail('Preparation must occur within actual production.');
-      if(j.status==='production_held'&&(!p.paused_at||j.ticket.status!=='held'||j.ticket.approval))fail('Paused production must retain a hold and revoke current approval.');
-      if(j.status==='in_production'&&p.paused_at)fail('Active production cannot retain an unlifted pause.');
+      if(!historical&&j.status==='production_held'&&(!p.paused_at||j.ticket.status!=='held'||j.ticket.approval))fail('Paused production must retain a hold and revoke current approval.');
+      if(!historical&&j.status==='in_production'&&p.paused_at)fail('Active production cannot retain an unlifted pause.');
       if(p.resumed_at&&Date.parse(p.resumed_at)<Date.parse(p.started_at))fail('Resume precedes initial production.');
-      if(p.stopped_at&&(p.completed_at||!['cancelled','closed'].includes(j.status)||Date.parse(p.stopped_at)<Date.parse(p.started_at)))fail('Stopped production must retain cancellation without completion.');
+      if(p.stopped_at&&(p.completed_at||(!historical&&!['cancelled','closed'].includes(j.status))||Date.parse(p.stopped_at)<Date.parse(p.started_at)))fail('Stopped production must retain cancellation or reassessment without completion.');
+      if(historical&&(!p.stopped_at||p.completed_at||!data.assessment_specs.some(s=>s.id===p.superseded_by&&s.item_id===i.id&&s.service_episode===j.service_episode)))fail('Historical production must retain its reassessment boundary.');
+      if(previousStop&&Date.parse(p.started_at)<Date.parse(previousStop))fail('Production cycles cannot overlap.');
+      previousStop=p.stopped_at;
     }
     for(const r of j.returns||[]){
       if(r.item_id!==i.id||new Set(r.part_ids).size!==r.part_ids.length||r.part_ids.some(id=>!i.parts.some(p=>p.id===id&&p.removed_by_job===j.id&&p.disposition==='return')))fail('Return manifest contains unrelated material.');
@@ -86,9 +93,10 @@ function validateSeed(ctx,data){
     for(const h of j.history){if(Date.parse(h.at)<previous||Date.parse(h.at)>Date.parse(j.updated_at))fail('Invalid job history chronology.');previous=Date.parse(h.at);}
     if(!j.history.length||previous!==Date.parse(j.updated_at))fail('History must contain the current update.');
     for(const o of j.obligations||[]){
+      const source=productions.find(p=>p.quote_id===o.quote_id&&p.ticket_revision===o.ticket_revision);
       if(o.kind==='repair_invoice'&&(!j.production?.completed_at||o.quote_id!==j.production.quote_id||o.ticket_revision!==j.production.ticket_revision||!same(o.lines,j.production.scope.costs)||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Invoice must match completed production scope and total.');
-      if(o.kind==='cancellation_fee'&&(!j.production?.stopped_at||o.quote_id!==j.production.quote_id||o.ticket_revision!==j.production.ticket_revision||o.amount_cents!==(j.production.scope.cancellation_fee_cents||0)||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Cancellation invoice must match disclosed production terms.');
-      if(o.kind==='partial_work_invoice'&&(!j.production?.stopped_at||!j.production.prepared_at||o.quote_id!==j.production.quote_id||o.ticket_revision!==j.production.ticket_revision||o.amount_cents!==j.production.scope.preparation_fee_cents||o.amount_cents<=0||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Partial-work invoice requires actual preparation and approved terms.');
+      if(o.kind==='cancellation_fee'&&(!source?.stopped_at||!['cancelled','closed'].includes(j.status)||o.amount_cents!==(source.scope.cancellation_fee_cents||0)||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)))fail('Cancellation invoice must match disclosed production terms.');
+      if(o.kind==='partial_work_invoice'&&(!source?.stopped_at||!source.prepared_at||o.amount_cents!==source.scope.preparation_fee_cents||o.amount_cents<=0||o.amount_cents!==o.lines.reduce((sum,c)=>sum+c.amount_cents,0)||Date.parse(o.created_at)<Date.parse(source.stopped_at)))fail('Partial-work invoice requires actual preparation and approved terms.');
       if(o.kind==='repair_refund'){
         const charge=j.obligations.find(c=>c.id===o.parent_charge_id&&c.kind==='repair_invoice');
         const spec=(data.refund_specs||[]).find(s=>s.id===o.refund_spec_id&&s.item_id===j.item_id&&s.service_episode===j.service_episode);

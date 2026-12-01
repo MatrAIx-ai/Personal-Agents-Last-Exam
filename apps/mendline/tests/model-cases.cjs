@@ -3,14 +3,16 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {handleTool,applyEvent,validateSeed}=require('../plugin.cjs');
 const ctx={virtual_now:'2026-12-03T09:00:00-05:00',binding:require('../fixtures/binding.json')};
-function completed(){
+function completed(revise=false){
   let d=structuredClone(require('../fixtures/minimal.json'));
   const event=(operation,payload={})=>{d=applyEvent(ctx,d,{event_id:operation,at:ctx.virtual_now,operation,payload:{item_id:'Q12',service_episode:'repair-december',...payload}});};
   const call=(name,args)=>{d=handleTool(ctx,d,'mendline.'+name,args).data;};
   event('custody.receive');call('intake.create',{item_id:'Q12',brief:'Return removed cuff.'});
   event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});
   call('quote.accept',{job_id:'job-1',quote_id:'job-1-quote-2',disposition:'return'});
-  call('ticket.approve',{job_id:'job-1',ticket_revision:1});event('production.start');event('production.complete');
+  call('ticket.approve',{job_id:'job-1',ticket_revision:1});event('production.start');
+  if(revise){event('production.prepare');event('assessment.revise',{assessment_spec_id:'remaining-reinforcement-v2'});call('quote.accept',{job_id:'job-1',quote_id:d.jobs[0].quotes.at(-1).id,disposition:'return'});call('ticket.approve',{job_id:'job-1',ticket_revision:d.jobs[0].ticket.revision});event('production.start');}
+  event('production.complete');
   call('return.book',{job_id:'job-1',address:'Synthetic destination',window:{start:'2026-12-09T09:00:00Z',end:'2026-12-10T09:00:00Z'}});
   event('carrier.collect');event('carrier.deliver');validateSeed(ctx,d);return d;
 }
@@ -32,3 +34,5 @@ const corruptions={
 for(const [label,mutate] of Object.entries(corruptions))test('seed rejects '+label,()=>{
   const d=completed();mutate(d);assert.throws(()=>validateSeed(ctx,d),{code:'invalid_seed'});
 });
+test('seed rejects retired work with altered approved scope',()=>{const d=completed(true);d.jobs[0].production_history[0].scope.method='unapproved';assert.throws(()=>validateSeed(ctx,d),{code:'invalid_seed'});});
+test('seed rejects retired work without its stop receipt',()=>{const d=completed(true);d.jobs[0].production_history[0].stopped_at=null;assert.throws(()=>validateSeed(ctx,d),{code:'invalid_seed'});});
