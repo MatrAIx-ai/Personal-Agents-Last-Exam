@@ -792,7 +792,7 @@ function photoView(item){
  if(item.stack){
   const list=el('ul',{class:'fs-versions'});
   // Versions are told apart by their number, exact capture time (bursts are a second apart) and size.
-  item.stack.versions.forEach((v,k)=>{const rec=record(v.id)||{id:v.id,state:v.state,kind:v.kind,width:v.width,height:v.height,has_file:false};
+  item.stack.versions.forEach((v,k)=>{const rec=record(v.id)||{id:v.id,state:v.state,kind:v.kind,width:v.width,height:v.height};
    list.append(el('li',{class:v.id===item.id?'current':''},el('span',{class:'fs-thumb'},media(rec,{known:!!record(v.id)})),
    el('span',{},'Version '+(k+1)+(v.id===item.id?' (this one)':'')+' · '+seconds(v.taken_at)+' · '+size(v.declared_bytes)+(v.state==='trashed'?' · in the trash':'')),v.is_cover?badge('Cover','shared'):null,
    !v.is_cover&&v.state==='active'&&can(T.update)?button('Make cover',()=>write(T.update,{id:v.id,patch:{make_cover:true}},{version,keepId:item.id}),'quiet'):null,

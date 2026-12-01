@@ -87,8 +87,12 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       const n = frames.filter(f => f.workflow === workflow).length + 1, file = workflow.toLowerCase() + '-' + String(n).padStart(2, '0') + '-' + slug + '.jpg';
       const covered = await p.locator('dialog[open]').count(), vp = p.viewportSize();
       let shot, region;
-      if (covered) { shot = await p.screenshot({type: 'jpeg', quality: QUALITY}); region = 'whole window (' + (await viewerOpen(p).count() && !(await dialog.count()) ? 'viewer' : 'dialog') + ' open)'; }
+      if (covered) { shot = await p.screenshot({type: 'jpeg', quality: QUALITY}); region = 'whole window (' + (await viewerOpen(p).count() && !(await p.locator('dialog[open]:not(.fs-viewer)').count()) ? 'viewer' : 'dialog') + ' open)'; }
       else {
+        // Images load as their tiles come into view: scroll through the part of the page the frame
+        // keeps, letting each screenful load, then go back to the top.
+        const full = await p.evaluate(() => document.documentElement.scrollHeight);
+        for (let y = vp.height; y < Math.min(full, MAX_HEIGHT); y += vp.height) { await p.evaluate(top => window.scrollTo(0, top), y); await settle(p); }
         await p.evaluate(() => window.scrollTo(0, 0)); await settle(p);
         const height = await p.evaluate(() => document.documentElement.scrollHeight);
         shot = await p.screenshot({type: 'jpeg', quality: QUALITY, fullPage: true, clip: {x: 0, y: 0, width: vp.width, height: Math.min(height, MAX_HEIGHT)}});
