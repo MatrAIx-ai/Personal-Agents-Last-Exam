@@ -78,7 +78,7 @@ for (const t of TYPES) { const none = months.filter(m => !rows.some(r => r.month
 out.push('- Runs of 7 or more days with no record of any type (window edges included): ' + (gaps.length ? '' : 'none.'));
 for (const [a, b, n] of gaps) out.push('  - ' + n + ' days between ' + a + ' and ' + b);
 out.push('- Longest run: ' + Math.max(0, ...gaps.map(g => g[2])) + ' days.', '');
-out.push('The window opens on 2025-01-01 and the first list is made on ' + all[0] + '. `lists` and `exchanges` are few by nature: 15 lists, all made in January 2025, and four exchanges.', '');
+out.push('The window opens on 2025-01-01 and the first list is made on ' + all[0] + '. `lists` and `exchanges` are few by nature: 15 lists, opened between January and September 2025, and four exchanges.', '');
 out.push('## Left out', '');
 out.push('- `members`, `groups` and `settings` have no date field and are not counted (' + seed.members.length + ' members, ' + seed.groups.length + ' groups).');
 out.push('- Secondary and planned dates are not counted: `updated_at`, `reserved_until`, `drawn_at`, `occasion_date`, `join_by`, `exchange_date`.');
