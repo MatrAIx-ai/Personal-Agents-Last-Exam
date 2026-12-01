@@ -5,8 +5,9 @@
 // registry's initial_time; for Maple St this script then loads the fixture
 // through Infra's env.load_seed (scripts/load-fixture.cjs), with its binding
 // and its clock, before printing the access link.
-//   node apps/stoopside/scripts/web-fixture.cjs hillcrest      (npm run web:hillcrest)
-//   node apps/stoopside/scripts/web-fixture.cjs maple-street   (npm run web)
+//   node apps/stoopside/scripts/web-fixture.cjs                (npm run web: Hillcrest, the default)
+//   node apps/stoopside/scripts/web-fixture.cjs hillcrest      (npm run web:hillcrest, the same)
+//   node apps/stoopside/scripts/web-fixture.cjs maple-street   (npm run web:maple-street)
 // web.hillcrest.registry.json starts at 2026-11-18 09:00 PST, inside the
 // 2025-01-01 to 2026-12-31 coverage window; web.registry.json starts at the
 // Maple St clock, 2027-03-01 09:00 EST.
