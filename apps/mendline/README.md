@@ -12,6 +12,7 @@ From the repository root (public runtime 1.6.0 / Core API 1.2.0):
 node apps/mendline/examples/run.cjs
 node apps/mendline/tests/runtime-replay.cjs
 node apps/mendline/examples/mail-integration.cjs
+node apps/mendline/examples/personal-apps-integration.cjs
 npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
@@ -83,6 +84,18 @@ are recorded in `evidence/mendline/mail-integration.json` at the repository root
 Missing-dependency and crash/unknown-acknowledgement recovery remain to be tested;
 Mail/Notes/Calendar production assembly and GUI evidence remain pending.
 
+The personal-App example runs two isolated real-MCP scenarios against Notes 1.0.0
+and Calendar 1.3.0. It loads dated synthetic Notes, reads them with `notes.list/get`,
+and uses a deliberately explicit text-matching demo policy to choose between
+supporting the original cuff and replacing it while returning the original. Only
+the note text changes; the catalog is identical. This is an interface demonstration,
+not LLM reasoning or measured personalization difficulty. Notes state stays unchanged.
+After a confirmed Mendline return booking, Agent-side Calendar create/readback/retry
+is verified. A later return-window change does not secretly update Calendar: the
+Agent explicitly updates it and reads it back. A calendar entry proves an appointment,
+not carrier collection or delivery. These fixtures are not the full Quilt task history.
+See `evidence/mendline/personal-apps-integration.json` for the two recorded outcomes.
+
 Implementation decisions addressing the November 30 review:
 
 - Intake accepts only items already in the seed. It creates jobs, not new item
@@ -103,5 +116,5 @@ adapter. Only the trusted host example publishes notices; Agent connections cann
 record delivery or access the router.
 
 Still required for full approved delivery: after-start hold/fees, full inbound
-custody, refunds and missing-part recovery; broader Mail failure tests and Notes/Calendar demonstrations; six GUI
+custody, refunds and missing-part recovery; broader integration failure tests and production dependency assembly; six GUI
 workflows; full synthetic dataset, original PNG assets, provenance and evidence.
