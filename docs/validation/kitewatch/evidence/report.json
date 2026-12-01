@@ -1,0 +1,1028 @@
+{
+  "schema": "kitewatch.browser-acceptance.v1",
+  "app_id": "kitewatch",
+  "package_sha256": "4d003ee05780f54e912001c746ae777b69be68fb8ba38d50003484dced60607c",
+  "package_commit": "b7dcb7b425e96c5ebbdc4ea83ed7dd5e9c4efe59",
+  "package_tree_clean": true,
+  "runtime_version": "1.6.0",
+  "host": "runtime/web/server.cjs (unmodified)",
+  "node": "v22.23.2",
+  "playwright": "1.56.1",
+  "browser": "Chromium 141.0.7390.37",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "example_clock": "2026-11-25T09:00:00-08:00",
+  "accounts": {
+    "ines": "kitewatch-ines",
+    "joss": "kitewatch-joss"
+  },
+  "started_at": "2026-12-01T06:11:09.164Z",
+  "runs": {
+    "browser-kitewatch-a": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-25T09:00:00-08:00",
+      "state_dir": "kitewatch-web-oTKXRJ"
+    },
+    "browser-kitewatch-early": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2025-01-02T12:00:00-08:00",
+      "state_dir": "kitewatch-web-tCGEtL"
+    },
+    "browser-kitewatch-joss": {
+      "account": "joss",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "kitewatch-web-tGCWCs"
+    },
+    "browser-kitewatch-read-only": {
+      "account": "ines",
+      "profile": "scenario",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "kitewatch-web-PF6ZUX",
+      "policy": "scenario profile limited to the 18 read tools (set through Infra env.load_seed)"
+    }
+  },
+  "checks": [
+    "The access link opens a session on Home, with the account holder and the supervised child in the header",
+    "E1 Home shows the feed items in feed.get order with their reasons",
+    "E1 the feed has the nephew’s channels and a gaming topic",
+    "E1 a feed item’s ⋮ menu offers Not interested and Don’t recommend channel",
+    "E1 Don’t recommend Grumblecart is recorded and its videos leave the feed",
+    "E1 Don’t recommend Yetiframe is recorded and its videos leave the feed",
+    "E1 Don’t recommend Wobblejaw Pranks is recorded and its videos leave the feed",
+    "E1 cancelling Unsubscribe keeps the subscription",
+    "E1 the Wobblejaw Pranks subscription is removed",
+    "E1 History groups the weekend rows under their days",
+    "E1 the 14 nephew rows are gone and Ines’s three weekend rows remain",
+    "E1 the feed has no item from the three channels and no gaming reason",
+    "E1 Feedback lists the three channels",
+    "E2 Playlists shows Watch Later first",
+    "E2 Watch Later shows its 23 items in order and no edit controls",
+    "E2 the transcript search for hb-0377 matches the tool and includes 6:52",
+    "E2 the matching segments of hb-0377 sit under their chapter headings",
+    "E2 the transcript search for sh-0219 matches the tool and includes 14:05",
+    "E2 the matching segments of sh-0219 sit under their chapter headings",
+    "E2 the transcript search for td-0093 matches the tool and includes 3:12",
+    "E2 the matching segments of td-0093 sit under their chapter headings",
+    "E2 the Save dialog lists every playlist, ticked as playlists.list reports",
+    "E2 Shop techniques gains the two at the end and Watch Later keeps the other 21 in order",
+    "E2 no history row was added",
+    "E2 the playlist page shows the two at the end",
+    "E3 the page shows level 9+, approved-only off and the two blocked channels",
+    "E3 the level menu offers only the levels a supervised account takes: all, 9+ and 13+",
+    "E3 approved-only is on with the five school channels and not the reupload channel",
+    "E3 a 13+ Mapleward History video stays hidden for its level",
+    "E3 yesterday shows five watched rows and the blocked attempt",
+    "W7 the comment is posted as Ines",
+    "W7 the reply is posted under the comment",
+    "EV the deleted video shows as no longer available",
+    "EV the retitled video shows its new title and chapters",
+    "EV Tali’s tablet attempt is stored and shown as not approved",
+    "EV the reply notice is first, as notices.list returns it",
+    "EV the creator’s reply shows under the question",
+    "W7 the delete confirmation counts the replies",
+    "W7 deleting the comment removes its reply",
+    "EV the premiere leads the channel’s videos",
+    "W1 search results follow videos.search",
+    "W1 each result with chapters shows its chapter strip, as videos.get",
+    "W1 the channel page lists its videos newest first, as channels.get",
+    "W1 an upcoming premiere shows its start time and no transcript",
+    "W1 a transcript search with no match says so",
+    "W1 the Chapters tab and the description strip list the chapters of videos.get, and the player bar names the first",
+    "W2 Subscribe creates a Personalized subscription",
+    "W2 the notice level changes to all",
+    "W3 pausing is saved and shown",
+    "W3 resuming is saved",
+    "W3 a reversed range is refused with invalid_range",
+    "W3 the preview counts the day’s rows",
+    "W3 cancelling the range delete keeps the rows",
+    "W3 the range delete removes the day’s rows",
+    "W3 auto-delete changes to 18 months",
+    "W4 Not interested is recorded and the video leaves the feed",
+    "W4 deleting feedback removes it",
+    "W5 the new playlist exists, private and empty",
+    "W5 an empty playlist shows an empty state",
+    "W5 Move down reorders the playlist",
+    "W5 Remove and the privacy change are saved",
+    "W5 cancelling the playlist delete keeps it",
+    "W5 the playlist is deleted",
+    "W6 blocking a channel is saved",
+    "W6 unblocking is saved",
+    "W6 the level changes are saved",
+    "W6 searching as Tali shows what videos.search returns for her, all from approved channels",
+    "S1 the open page’s write is refused as stale and nothing changes",
+    "S1 after Refresh the write commits",
+    "S2 the subscription exists although the page lost the response",
+    "S2 the retry resends the same request ID and creates nothing new",
+    "S3 an unknown video shows a not-found message",
+    "S3 an unknown playlist shows a not-found message",
+    "S3 an unknown channel shows a not-found message",
+    "S3 a deep link reload opens the watch page",
+    "S4 history is empty and says so",
+    "S4 the feed is empty and says so",
+    "S4 Feedback is empty and says so",
+    "J1 Joss’s run shows his account, paused history and no Supervision",
+    "J1 the supervision link shows not found",
+    "S5 setup: Infra loads the seed with a scenario policy that allows only the 18 read tools",
+    "S5 Home shows a read-only note and no write controls",
+    "S5 a watch page shows a read-only note and no write controls",
+    "S5 History shows a read-only note and no write controls",
+    "S5 Supervision shows a read-only note and no write controls",
+    "S5 the Host refuses a write tool outside the policy",
+    "M Home fits a 390 px screen",
+    "M a watch page fits a 390 px screen",
+    "M a channel page fits a 390 px screen",
+    "M Subscriptions fits a 390 px screen",
+    "M History fits a 390 px screen",
+    "M a playlist fits a 390 px screen",
+    "M Supervision fits a 390 px screen",
+    "M Notifications fits a 390 px screen",
+    "M search results fits a 390 px screen",
+    "Every page state (86 scanned, 4420 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "e1",
+      "title": "Example 1: get the nephew’s weekend viewing out of the recommendations, keep Ines’s own rows",
+      "reference": {
+        "product": "YouTube",
+        "page": "Home: the video grid, each video's ⋮ menu with Not interested and Don't recommend channel"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home.",
+          "expected": "The feed in feed order with a reason line per video: watched_channel for Grumblecart and Yetiframe, new_from_subscription from Wobblejaw Pranks, shared_topic for gaming.",
+          "observed": "26 items; first reason \"New from Wobblejaw Pranks, a channel you subscribe to\"",
+          "screenshot": "e1-01.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 2,
+          "action": "Open the ⋮ menu on a Grumblecart video.",
+          "expected": "The menu offers “Not interested” and “Don’t recommend channel”.",
+          "observed": "Menu: Not interested — Don’t recommend channel",
+          "screenshot": "e1-02.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 3,
+          "action": "Choose “Don’t recommend channel”.",
+          "expected": "The feedback is recorded and the channel’s videos leave the feed.",
+          "observed": "Status \"Got it: Grumblecart is out of your feed. Undo it on the Feedback page.\"",
+          "screenshot": "e1-03.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 4,
+          "action": "Open the ⋮ menu on a Yetiframe video and choose “Don’t recommend channel”.",
+          "expected": "The feedback is recorded and the channel’s videos leave the feed.",
+          "observed": "Status \"Got it: Yetiframe is out of your feed. Undo it on the Feedback page.\"",
+          "screenshot": "e1-04.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 5,
+          "action": "Open the ⋮ menu on a Wobblejaw Pranks video and choose “Don’t recommend channel”.",
+          "expected": "The feedback is recorded and the channel’s videos leave the feed.",
+          "observed": "Status \"Got it: Wobblejaw Pranks is out of your feed. Undo it on the Feedback page.\"",
+          "screenshot": "e1-05.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 6,
+          "action": "On Subscriptions, click Unsubscribe next to Wobblejaw Pranks, then Cancel.",
+          "expected": "Nothing changes; the subscription stays.",
+          "observed": "Dialog cancelled; MCP subscriptions still include Wobblejaw Pranks",
+          "screenshot": "e1-06.png",
+          "url_route": "#/subscriptions"
+        },
+        {
+          "n": 7,
+          "action": "Click Unsubscribe again and confirm.",
+          "expected": "The subscription is removed.",
+          "observed": "Status \"Unsubscribed from Wobblejaw Pranks.\"",
+          "screenshot": "e1-07.png",
+          "url_route": "#/subscriptions"
+        },
+        {
+          "n": 8,
+          "action": "On History, find Saturday and Sunday, 21–22 November, grouped by day.",
+          "expected": "The weekend’s rows by day, each with its device and watch time.",
+          "observed": "17 rows on the weekend: 14 from the living-room TV on the nephew’s channels",
+          "screenshot": "e1-08.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 9,
+          "action": "Click Remove on each of the 14 living-room TV rows from Grumblecart, Yetiframe and Wobblejaw Pranks, confirming each.",
+          "expected": "Those rows are gone; Ines’s own three weekend rows remain.",
+          "observed": "MCP weekend rows left: Hollow Bench Workshop on Living-room TV, Shavings Hour on Ines's phone, Shavings Hour on Ines's phone",
+          "screenshot": "e1-09.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 10,
+          "action": "Open Home again.",
+          "expected": "No video from those three channels and no gaming reason.",
+          "observed": "15 items, none from the three channels",
+          "screenshot": "e1-10.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 11,
+          "action": "Open Feedback.",
+          "expected": "The three Don’t recommend choices, each with Delete.",
+          "observed": "Don’t recommend Grumblecart — Recorded Nov 25, 2026, 9:00 AM PST — Delete",
+          "screenshot": "e1-11.png",
+          "url_route": "#/feedback"
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "title": "Example 2: find the card scraper explanations in this week’s Watch Later and move them to Shop techniques",
+      "reference": {
+        "product": "YouTube",
+        "page": "Playlists, Watch Later and a playlist page; the Save to playlist dialog"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Playlists.",
+          "expected": "Watch Later first, then the named playlists with privacy and count.",
+          "observed": "6 playlists; first \"Watch later\"",
+          "screenshot": "e2-01.png",
+          "url_route": "#/playlists"
+        },
+        {
+          "n": 2,
+          "action": "Open Watch Later.",
+          "expected": "23 items in order with the date each was added; no rename, privacy or delete controls.",
+          "observed": "Watch later — Ines Calder — Private · 23 videos — Updated Nov 24, 2026, 6:12 PM PST — Watch Later is private and cannot ",
+          "screenshot": "e2-02.png",
+          "url_route": "#/playlist/pl-ines-watch-later"
+        },
+        {
+          "n": 3,
+          "action": "Open the video and search its transcript for \"scraper\".",
+          "expected": "The matching segments with their times and chapters, as videos.transcript returns them.",
+          "observed": "3 matches of 15 segments; times 6:52, 7:50, 8:50; under Sharpening the scraper",
+          "screenshot": "e2-03.png",
+          "url_route": "#/video/vid-hb-0377"
+        },
+        {
+          "n": 4,
+          "action": "Open the video and search its transcript for \"scraper\".",
+          "expected": "The matching segments with their times and chapters, as videos.transcript returns them.",
+          "observed": "2 matches of 11 segments; times 14:05, 14:50; under Finishing tips",
+          "screenshot": "e2-04.png",
+          "url_route": "#/video/vid-sh-0219"
+        },
+        {
+          "n": 5,
+          "action": "Open the video and search its transcript for \"sharpening\".",
+          "expected": "The matching segments with their times and chapters, as videos.transcript returns them.",
+          "observed": "1 match of 8 segments; times 3:12; under Cutting",
+          "screenshot": "e2-05.png",
+          "url_route": "#/video/vid-td-0093"
+        },
+        {
+          "n": 6,
+          "action": "On Card scraper basics, click Save.",
+          "expected": "A dialog lists Watch Later and the named playlists with check boxes, ticked where the video already is.",
+          "observed": "Save video to… — Watch later — Private — Finishing notes — Unlisted — For Tali — Private — Hand-tool joinery — Public — Kitchen table build — Public — Shop techniques — Private — + Create new playlist — Close",
+          "screenshot": "e2-06.png",
+          "url_route": "#/video/vid-hb-0377"
+        },
+        {
+          "n": 7,
+          "action": "Tick Shop techniques, then click Save again and untick Watch Later; do the same for Flattening a walnut slab.",
+          "expected": "Shop techniques gains the two at the end; Watch Later keeps the other 21 in order.",
+          "observed": "MCP Shop techniques 9 items; Watch Later 21",
+          "screenshot": "e2-07.png",
+          "url_route": "#/video/vid-sh-0219"
+        },
+        {
+          "n": 8,
+          "action": "Open Shop techniques.",
+          "expected": "Nine items, the two new ones at the end with today’s date added.",
+          "observed": "9 — 18:20 — Flattening a walnut slab — Shavings Hour · 18:20 — Added Nov 25, 2026, 9:00 AM PST — ↑ Move up — ↓ Move down — ✕ Remove",
+          "screenshot": "e2-08.png",
+          "url_route": "#/playlist/pl-ines-shop-techniques"
+        }
+      ]
+    },
+    {
+      "id": "e3",
+      "title": "Example 3: Tali sees only her school’s channels; what she watched yesterday",
+      "reference": {
+        "product": "YouTube",
+        "page": "Settings for a supervised account: content setting, blocked channels and the child's history"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Supervision.",
+          "expected": "Tali’s content level, approved-only mode, blocked channels with Unblock, and her history by day.",
+          "observed": "Content settings — Content level — All ages — Ages 9+ — Ages 13+ — Approved channels only — Approved channels — None. — Choose a channel… — Abacus Alley — Axe and Spoon — Bargain Bin Workshop — Bramble Atlas — Clamp Rack Reviews — Cobblestone Cartography — Fizzwick Lab — Gloopwell — Granary Tales — Grumblecart — Hollow Bench Workshop — Kitchen Atom — Lagspire — Lantern Ledger — Lathe & Linden — Mapleward History — Mitre & Moss — Mossy Microscope — Muffin Tin Theatre — Numberwhirl — Offcut Office — Old Road Almanac — Orrery Kettle — Paper Comet Crafts — Pixel Pantry — Pocket Raccoon Plays — Pondwater Lab — Quarter Sawn Quinn — Rasp and Ruler — Respawn Rooster — Scree & Sedge — Shavings Hour — Sock Drawer Comedy — Starcrumb Science — Starcrumb Science Clips — Tideline Maps — Tool Drawer Weekly — Turnip Arcade — Wobblejaw Pranks — Yetiframe — Approve channel — Blocked channels — Fizzwick Lab — since Mar 14, 2026, 7:22 PM PDT — Unblock — Gloopwell — since Jun 9, 2026, 8:05 PM PDT — Unblock — Choose a channel… — Abacus Alley — Axe and Spoon — Bargain Bin Workshop — Bramble Atlas — Clamp Rack Reviews — Cobblestone Cartography — Granary Tales — Grumblecart — Hollow Bench Workshop — Kitchen Atom — Lagspire — Lantern Ledger — Lathe & Linden — Mapleward History — Mitre & Moss — Mossy Microscope — Muffin Tin Theatre — Numberwhirl — Offcut Office — Old Road Almanac — Orrery Kettle — Paper Comet Crafts — Pixel Pantry — Pocket Raccoon Plays — Pondwater Lab — Quarter Sawn Quinn — Rasp and Ruler — Respawn Rooster — Scree & Sedge — Shavings Hour — Sock Drawer Comedy — Starcrumb Science — Starcrumb Science Clips — Tideline Maps — Tool Drawer Weekly — Turnip Arcade — Wobblejaw Pranks — Yetiframe — Block channel",
+          "screenshot": "e3-01.png",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 2,
+          "action": "Approve the five school channels by name (not Starcrumb Science Clips) and tick “Approved channels only”.",
+          "expected": "Approved-only is on with the five channels; Fizzwick Lab stays blocked; the level stays 9+.",
+          "observed": "MCP approved: Starcrumb Science, Fizzwick Lab, Mapleward History, Numberwhirl, Bramble Atlas; blocked: Fizzwick Lab, Gloopwell",
+          "screenshot": "e3-02.png",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 3,
+          "action": "Under “Can Tali watch it?”, check Plague ports (a 13+ Mapleward History episode).",
+          "expected": "Hidden from Tali: above the content level.",
+          "observed": "Hidden from Tali Plague ports · Mapleward History · Ages 13+ — Above the content level",
+          "screenshot": "e3-03.png",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 4,
+          "action": "Read Tuesday, 24 November in Tali’s history.",
+          "expected": "Yesterday’s five videos and the blocked Gloopwell attempt with its reason.",
+          "observed": "Tuesday, November 24, 2026 — 7:58 — Who built the Clockwork Bridge? — Yetiframe — Tali's tablet · Nov 24, 2026, 4:32 PM PST — Watched 7:58 of 7:58 — 9:05 — Galaxy slime with three ingredients — Gloopwell — Tali's tablet · Nov 24, 2026, 4:30 PM PST — Blocked Blocked channel — 14:50 — How people kept time before clocks — Mapleward History — Tali's tablet · Nov 24, 2026, 4:10 PM PST — Watched 14:50 of 14:50 — 6:10 — Best of Starcrumb: weather — Starcrumb Science Clips — Tali's tablet · Nov 24, 2026, 3:58 PM PST — Watched 6:10 of 6:10 — 7:40 — Can fish feel cold? — Starcrumb Science — Tali's tablet · Nov 24, 2026, 3:45 PM PST — Watched 7:40 of 7:40 — 8:05 — Where does thunder come from? — Starcrumb Science — Tali's tablet · Nov 24, 2026, 3:35 PM PST — Watched 8:05 of 8:05",
+          "screenshot": "e3-04.png",
+          "url_route": "#/supervision"
+        }
+      ]
+    },
+    {
+      "id": "w7",
+      "title": "Comment on Card scraper basics, reply, and delete a comment with its replies",
+      "reference": {
+        "product": "YouTube",
+        "page": "Comments under a watch page: the comment box, replies and Delete"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Type a question in the comment box under Card scraper basics and click Comment.",
+          "expected": "The comment appears at the top with Ines’s name and Delete.",
+          "observed": "Ines Calder Nov 25, 2026, 9:00 AM PST — What do you use as a burnisher? I only have a round screwdriver. — Reply — Delete",
+          "screenshot": "w7-01.png",
+          "url_route": "#/video/vid-hb-0377"
+        },
+        {
+          "n": 2,
+          "action": "On Two cars, one bench: the garage shop tour, click Reply under Elias Novak’s comment, type a reply and click Reply.",
+          "expected": "The reply appears under the comment.",
+          "observed": "Quarter Sawn Quinn Mar 11, 2025, 10:38 PM PDT — Honestly it never stopped. I cover it with an old bedsheet. — Ines Calder Nov 25, 2026, 9:00 AM PST — Same here: a third bracket fixed my sagging rack. — Delete",
+          "screenshot": "w7-02.png",
+          "url_route": "#/video/vid-qsq-0001"
+        }
+      ]
+    },
+    {
+      "id": "ev",
+      "title": "Example events applied through Infra appear after a reload",
+      "reference": {
+        "product": "YouTube",
+        "page": "Watch page: title, channel and Save under the player; description with chapters; the transcript panel; comments"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra applies video.delete for Burnishing a card scraper; open it.",
+          "expected": "The video page says it is no longer available, with no transcript or comments.",
+          "observed": "Burnishing a card scraper — This video was removed by its channel.",
+          "screenshot": "ev-01.png",
+          "url_route": "#/video/vid-hb-0371"
+        },
+        {
+          "n": 2,
+          "action": "Infra applies video.update retitling Ten shop tools; reload its page.",
+          "expected": "The new title and the two chapters.",
+          "observed": "Ten shop tools under $20 (2026 edition) — 0:00 — Intro — 2:55 — Cutting",
+          "screenshot": "ev-02.png",
+          "url_route": "#/video/vid-td-0093"
+        },
+        {
+          "n": 3,
+          "action": "Infra records Tali opening a Starcrumb Science Clips video on her tablet; reload Supervision.",
+          "expected": "Today shows a blocked attempt: not an approved channel.",
+          "observed": "Wednesday, November 25, 2026 — 4:30 — Thunder and lightning, the short version — Starcrumb Science Clips — Tali's tablet · Nov 25, 2026, 4:05 PM PST — Blocked Not an approved channel",
+          "screenshot": "ev-03.png",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 4,
+          "action": "Infra applies the creator’s reply to Ines’s question; open Notifications.",
+          "expected": "A reply notification is first.",
+          "observed": "Hollow Bench Workshop replied to your comment on Card scraper basics — Reply · Nov 26, 2026, 10:15 AM PST",
+          "screenshot": "ev-04.png",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 5,
+          "action": "Open Card scraper basics.",
+          "expected": "The creator’s reply sits under Ines’s question.",
+          "observed": "Ines Calder Nov 25, 2026, 9:00 AM PST — What do you use as a burnisher? I only have a round screwdriver. — Reply — Delete — Hollow Bench Workshop Nov 26, 2026, 10:14 AM PST — A hardened round rod works; I use an old screwdriver shank.",
+          "screenshot": "ev-05.png",
+          "url_route": "#/video/vid-hb-0377"
+        },
+        {
+          "n": 6,
+          "action": "Click Delete on Ines’s question.",
+          "expected": "The confirmation says one reply goes with it.",
+          "observed": "Delete your comment? — Its 1 reply will be deleted with it. — Cancel — Delete",
+          "screenshot": "ev-06.png",
+          "url_route": "#/video/vid-hb-0377"
+        },
+        {
+          "n": 7,
+          "action": "Confirm.",
+          "expected": "The comment and its reply are gone.",
+          "observed": "Status \"Comment and 1 reply deleted.\"",
+          "screenshot": "ev-07.png",
+          "url_route": "#/video/vid-hb-0377"
+        },
+        {
+          "n": 8,
+          "action": "Infra publishes the Hollow Bench premiere; reload the channel page.",
+          "expected": "The premiere is first among its videos, marked Premiere with its start time.",
+          "observed": "Premiere — Restoring a 1950s block plane — Hollow Bench Workshop — All ages · Premieres Dec 3, 2026, 6:00 PM PST",
+          "screenshot": "ev-08.png",
+          "url_route": "#/channel/ch-hollow-bench"
+        }
+      ]
+    },
+    {
+      "id": "w1",
+      "title": "Search, a channel’s videos and a watch page",
+      "reference": {
+        "product": "YouTube",
+        "page": "Watch page: title, channel and Save under the player; description with chapters; the transcript panel; comments"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Type “card scraper” in the search box and press Enter.",
+          "expected": "Videos in the order videos.search returns them.",
+          "observed": "3 videos; first \"Card scraper basics\"; 6 chapters — Why bother with one | Picking the steel | Jointing the edge | Sharpening the scraper | Using it on figured maple | Storing and touching up",
+          "screenshot": "w1-01.png",
+          "url_route": "#/search/card%20scraper"
+        },
+        {
+          "n": 2,
+          "action": "Open Shavings Hour.",
+          "expected": "Name, handle, topics and its videos newest first.",
+          "observed": "Shavings Hour — @shavingshour · 20 videos — Woodworking — Furniture — Furniture builds from rough lumber to finish, one long episode at a ti",
+          "screenshot": "w1-02.png",
+          "url_route": "#/channel/ch-shavings-hour"
+        },
+        {
+          "n": 3,
+          "action": "Open Trestle table, the finale (a premiere on Saturday).",
+          "expected": "Premieres with its start time; no transcript yet.",
+          "observed": "Premieres Nov 28, 2026, 8:00 AM PST",
+          "screenshot": "w1-03.png",
+          "url_route": "#/video/vid-sh-0222"
+        },
+        {
+          "n": 4,
+          "action": "On Card scraper basics, search the transcript for a word it does not contain.",
+          "expected": "An empty result says so.",
+          "observed": "No part of the transcript matches “zeppelin”.",
+          "screenshot": "w1-04.png",
+          "url_route": "#/video/vid-hb-0377"
+        },
+        {
+          "n": 5,
+          "action": "Open the Chapters tab of “In this video”.",
+          "expected": "The chapters with their start times; the player bar names the current chapter.",
+          "observed": "Player: ▶ — 0:00 / 14:30 — Why bother with one › — All ages | Chapters tab: Why bother with one — 0:00 — Picking the steel — 1:35 — Jointing the edge — 4:10 — Sharpening the scraper — 6:40 — Using it on figured maple — 9:20 — Storing and touching up — 12:40",
+          "screenshot": "w1-05.png",
+          "url_route": "#/video/vid-hb-0377"
+        }
+      ]
+    },
+    {
+      "id": "w2",
+      "title": "Subscribe, change the notice level, read notifications",
+      "reference": {
+        "product": "YouTube",
+        "page": "Manage subscriptions: each channel with its notification level and Unsubscribe; notifications"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Mossy Microscope, click Subscribe.",
+          "expected": "Subscribed with Personalized notices; the bell menu appears.",
+          "observed": "Status \"Subscribed to Mossy Microscope. Notices: Personalized.\"",
+          "screenshot": "w2-01.png",
+          "url_route": "#/channel/ch-mossy-scope"
+        },
+        {
+          "n": 2,
+          "action": "On Subscriptions, set Mossy Microscope’s notices to All.",
+          "expected": "The level is saved.",
+          "observed": "Status \"Notices from Mossy Microscope: All.\"",
+          "screenshot": "w2-02.png",
+          "url_route": "#/subscriptions"
+        }
+      ]
+    },
+    {
+      "id": "w3",
+      "title": "Pause and resume history, change auto-delete, delete a range",
+      "reference": {
+        "product": "YouTube",
+        "page": "Watch history: rows by day, Remove, Pause watch history, auto-delete and delete by date"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click “Pause watch history” and confirm.",
+          "expected": "A paused banner; the account read says paused.",
+          "observed": "Watch history is paused. Nothing watched since Nov 27, 2026, 12:00 PM PST is saved.",
+          "screenshot": "w3-01.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 2,
+          "action": "Click “Resume watch history”.",
+          "expected": "The banner goes; history records again.",
+          "observed": "Status \"Watch history resumed.\"",
+          "screenshot": "w3-02.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 3,
+          "action": "Under “Delete a range”, enter 23 November as the first day and 20 November as the last, and click Preview.",
+          "expected": "Kitewatch refuses the range: the start must be before the end.",
+          "observed": "The start of the range must be before its end.",
+          "screenshot": "w3-03.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 4,
+          "action": "Set both days to 2026-11-19, the last day with rows before the weekend, and click Preview.",
+          "expected": "The count of rows that day, from its start up to the next day.",
+          "observed": "1 row from Nov 19, 2026, 12:00 AM PST up to Nov 20, 2026, 12:00 AM PST. — • Brushing varnish without brush marks · Nov 19, 2026, 9:41 PM PST — Delete 1 row",
+          "screenshot": "w3-04.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 5,
+          "action": "Click Delete, then Cancel.",
+          "expected": "Nothing is deleted.",
+          "observed": "MCP rows that day: 1",
+          "screenshot": "w3-05.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 6,
+          "action": "Click Delete again and confirm.",
+          "expected": "The day’s rows are deleted.",
+          "observed": "Status \"1 row deleted.\"",
+          "screenshot": "w3-06.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 7,
+          "action": "Set auto-delete to 18 months.",
+          "expected": "The setting is saved and the cutoff moves.",
+          "observed": "Manage history — ❚❚ Pause watch history — Auto-delete — Delete rows older than — After 3 months — After 18 months — After 36 months — Don’t auto-delete — Rows before May 27, 2025, 12:00 PM PDT are gone.",
+          "screenshot": "w3-07.png",
+          "url_route": "#/history"
+        }
+      ]
+    },
+    {
+      "id": "w4",
+      "title": "Not interested on a feed video, then undo it on Feedback",
+      "reference": {
+        "product": "YouTube",
+        "page": "Home: the video grid, each video's ⋮ menu with Not interested and Don't recommend channel"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open the ⋮ menu on the first video and choose “Not interested”.",
+          "expected": "The video leaves the feed and the feedback is recorded.",
+          "observed": "Status \"Got it: this video is out of your feed. Undo it on the Feedback page.\"",
+          "screenshot": "w4-01.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 2,
+          "action": "On Feedback, click Delete on it, Cancel, then Delete again and confirm.",
+          "expected": "The feedback is gone.",
+          "observed": "Status \"Feedback deleted.\"",
+          "screenshot": "w4-02.png",
+          "url_route": "#/feedback"
+        }
+      ]
+    },
+    {
+      "id": "w5",
+      "title": "Create a playlist, reorder and remove items, edit it, delete it",
+      "reference": {
+        "product": "YouTube",
+        "page": "Playlists, Watch Later and a playlist page; the Save to playlist dialog"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click “+ New playlist”, name it “Winter shop list” and click Create.",
+          "expected": "The playlist appears, private and empty.",
+          "observed": "Status \"Created Winter shop list.\"",
+          "screenshot": "w5-01.png",
+          "url_route": "#/playlists"
+        },
+        {
+          "n": 2,
+          "action": "Open it.",
+          "expected": "An empty playlist says how to add videos.",
+          "observed": "No videos in this playlist yet — Use Save on a video’s page to add it here.",
+          "screenshot": "w5-02.png",
+          "url_route": "#/playlist/pl-9fa64929e5bd"
+        },
+        {
+          "n": 3,
+          "action": "Save three videos to it from their pages, open it and click “Move down” on the first.",
+          "expected": "The first two swap places.",
+          "observed": "MCP order: 3 items, second is Card scraper basics",
+          "screenshot": "w5-03.png",
+          "url_route": "#/playlist/pl-9fa64929e5bd"
+        },
+        {
+          "n": 4,
+          "action": "Remove the last item (confirming), then open “Edit details”, set Unlisted and click Save.",
+          "expected": "Two items remain and the playlist is unlisted.",
+          "observed": "MCP 2 items, unlisted",
+          "screenshot": "w5-04.png",
+          "url_route": "#/playlist/pl-9fa64929e5bd"
+        },
+        {
+          "n": 5,
+          "action": "Click “Delete playlist”, then Cancel.",
+          "expected": "The playlist stays.",
+          "observed": "MCP playlist still listed",
+          "screenshot": "w5-05.png",
+          "url_route": "#/playlist/pl-9fa64929e5bd"
+        },
+        {
+          "n": 6,
+          "action": "Click “Delete playlist” again and confirm.",
+          "expected": "The playlist is deleted and Playlists opens.",
+          "observed": "Status \"Deleted Winter shop list.\"",
+          "screenshot": "w5-06.png",
+          "url_route": "#/playlists"
+        }
+      ]
+    },
+    {
+      "id": "w6",
+      "title": "Block and unblock a channel, change the level and back, search as Tali",
+      "reference": {
+        "product": "YouTube",
+        "page": "Settings for a supervised account: content setting, blocked channels and the child's history"
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Block Paper Comet Crafts.",
+          "expected": "It joins the blocked channels.",
+          "observed": "Fizzwick Lab — since Mar 14, 2026, 7:22 PM PDT — Unblock — Gloopwell — since Jun 9, 2026, 8:05 PM PDT — Unblock — Paper Comet Crafts — since Nov 27, 2026, 12:00 PM PST — Unblock",
+          "screenshot": "w6-01.png",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 2,
+          "action": "Click Unblock next to Paper Comet Crafts.",
+          "expected": "It leaves the blocked channels.",
+          "observed": "Fizzwick Lab — since Mar 14, 2026, 7:22 PM PDT — Unblock — Gloopwell — since Jun 9, 2026, 8:05 PM PDT — Unblock",
+          "screenshot": "w6-02.png",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 3,
+          "action": "Set the content level to 13+, then back to 9+.",
+          "expected": "Each change is saved; the level ends at 9+.",
+          "observed": "Status \"Tali now sees videos for ages 9+.\"",
+          "screenshot": "w6-03.png",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 4,
+          "action": "Search as Tali for “clouds”.",
+          "expected": "Only videos she can see: approved channels, her level, nothing blocked.",
+          "observed": "2 videos that Tali can see. — Clouds weigh more than you think · Starcrumb Science · All ages — Rain shadows: wet on one side, dry on the other · Bramble Atlas · All ages",
+          "screenshot": "w6-04.png",
+          "url_route": "#/supervision"
+        }
+      ]
+    },
+    {
+      "id": "s1",
+      "title": "Stale page after an independent update, then Refresh",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "A separate agent session subscribes to Granary Tales; then change a notice level on the open page.",
+          "expected": "Kitewatch refuses the stale write and the page says to refresh.",
+          "observed": "Status \"Something changed since this page was loaded (in another window, by the assistant, a new upload or time passing). Refresh, then try again.\"",
+          "screenshot": "s1-01.png",
+          "url_route": "#/subscriptions"
+        },
+        {
+          "n": 2,
+          "action": "Click Refresh and change the level again.",
+          "expected": "Granary Tales appears and the change is saved.",
+          "observed": "Status \"Notices from Axe and Spoon: All.\"",
+          "screenshot": "s1-02.png",
+          "url_route": "#/subscriptions"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Retry after a lost response",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On Old Road Almanac, click Subscribe; the response is lost after Kitewatch commits.",
+          "expected": "The page reports the dropped connection and that a retry cannot apply the write twice.",
+          "observed": "Status \"The connection dropped before Kitewatch answered. Try again: the same request is resent, so it cannot be applied twice.\"",
+          "screenshot": "s2-01.png",
+          "url_route": "#/channel/ch-old-road"
+        },
+        {
+          "n": 2,
+          "action": "Click Subscribe again.",
+          "expected": "The same request ID is resent; Kitewatch returns the original result; one subscription exists.",
+          "observed": "Request IDs equal: true; MCP: one Old Road Almanac subscription",
+          "screenshot": "s2-02.png",
+          "url_route": "#/channel/ch-old-road"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Links to records that do not exist",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to a video that does not exist.",
+          "expected": "A not-found message and a way back to Home.",
+          "observed": "This page isn’t available — Kitewatch has no such video, channel, playlist or comment. Check the link, or go back to Home. — Go to Home",
+          "screenshot": "s3-01.png",
+          "url_route": "#/video/vid-hb-9999"
+        },
+        {
+          "n": 2,
+          "action": "Open a link to a playlist that does not exist.",
+          "expected": "A not-found message and a way back to Home.",
+          "observed": "This page isn’t available — Kitewatch has no such video, channel, playlist or comment. Check the link, or go back to Home. — Go to Home",
+          "screenshot": "s3-02.png",
+          "url_route": "#/playlist/pl-nothing-here"
+        },
+        {
+          "n": 3,
+          "action": "Open a link to a channel that does not exist.",
+          "expected": "A not-found message and a way back to Home.",
+          "observed": "This page isn’t available — Kitewatch has no such video, channel, playlist or comment. Check the link, or go back to Home. — Go to Home",
+          "screenshot": "s3-03.png",
+          "url_route": "#/channel/ch-nobody"
+        },
+        {
+          "n": 4,
+          "action": "Reload the page on a watch page link.",
+          "expected": "The same video page opens again from the link.",
+          "observed": "Card scraper basics",
+          "screenshot": "s3-04.png",
+          "url_route": "#/video/vid-hb-0377"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Empty states (an early-clock run)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "In a run at January 2, 2025, open History.",
+          "expected": "An empty history explains what will appear.",
+          "observed": "Your watch history is empty — Videos you watch appear here, newest first.",
+          "screenshot": "s4-01.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 2,
+          "action": "Open Home.",
+          "expected": "An empty feed explains how to fill it.",
+          "observed": "Your feed is empty — Subscribe to channels or watch a few videos, and new ones show up here.",
+          "screenshot": "s4-02.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 3,
+          "action": "Open Feedback.",
+          "expected": "No feedback yet.",
+          "observed": "No feedback — Use the ⋮ menu on a video in your feed to tell Kitewatch what you don’t want to see.",
+          "screenshot": "s4-03.png",
+          "url_route": "#/feedback"
+        }
+      ]
+    },
+    {
+      "id": "j1",
+      "title": "Joss’s separate run: paused history and no supervision",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open History in Joss’s run.",
+          "expected": "His name in the header, a paused banner, no Supervision section.",
+          "observed": "Watch history is paused. Nothing watched since Oct 1, 2026, 9:15 PM PDT is saved.",
+          "screenshot": "j1-01.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 2,
+          "action": "Open a supervision link directly.",
+          "expected": "Not found: this account supervises nobody.",
+          "observed": "This page isn’t available — This account supervises nobody. Check the link, or go back to Home. — Go to Home",
+          "screenshot": "j1-02.png",
+          "url_route": "#/supervision"
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Read-only run (scenario profile limited to reads)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home in a run whose policy allows reads only.",
+          "expected": "A read-only note and no write controls.",
+          "observed": "Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.",
+          "screenshot": "s5-01.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 2,
+          "action": "Open a watch page in a run whose policy allows reads only.",
+          "expected": "A read-only note and no write controls.",
+          "observed": "Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.",
+          "screenshot": "s5-02.png",
+          "url_route": "#/video/vid-hb-0377"
+        },
+        {
+          "n": 3,
+          "action": "Open History in a run whose policy allows reads only.",
+          "expected": "A read-only note and no write controls.",
+          "observed": "Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.",
+          "screenshot": "s5-03.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 4,
+          "action": "Open Supervision in a run whose policy allows reads only.",
+          "expected": "A read-only note and no write controls.",
+          "observed": "Read-only access. This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.",
+          "screenshot": "s5-04.png",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 5,
+          "action": "Send a subscription directly to the Host from the page.",
+          "expected": "The Host refuses it; nothing is saved.",
+          "observed": "HTTP 403 \"Business operation not permitted\"; MCP subscriptions.list unchanged",
+          "screenshot": null,
+          "url_route": "#/supervision"
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open Home.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-01.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open a watch page.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-02.png",
+          "url_route": "#/video/vid-sh-0219"
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open a channel page.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-03.png",
+          "url_route": "#/channel/ch-quarter-sawn"
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, open Subscriptions.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-04.png",
+          "url_route": "#/subscriptions"
+        },
+        {
+          "n": 5,
+          "action": "At 390×844, open History.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-05.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, open a playlist.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-06.png",
+          "url_route": "#/playlist/pl-ines-shop-techniques"
+        },
+        {
+          "n": 7,
+          "action": "At 390×844, open Supervision.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-07.png",
+          "url_route": "#/supervision"
+        },
+        {
+          "n": 8,
+          "action": "At 390×844, open Notifications.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-08.png",
+          "url_route": "#/notices"
+        },
+        {
+          "n": 9,
+          "action": "At 390×844, open search results.",
+          "expected": "Readable without horizontal scrolling.",
+          "observed": "Document width 390 px",
+          "screenshot": "m1-09.png",
+          "url_route": "#/search/card%20scraper"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-kitewatch-a",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-read-only",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    }
+  ],
+  "account_time_zone": "America/Los_Angeles",
+  "visible_scan": {
+    "states": 86,
+    "times_seen": 4420,
+    "hits": []
+  },
+  "passed": true,
+  "finished_at": "2026-12-01T06:12:21.681Z"
+}
