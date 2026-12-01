@@ -44,3 +44,7 @@ record is unchanged. It advances the clock exactly to quote expiry: an old page
 cannot approve, refreshed quote/approval actions are unavailable, an explanation
 is shown, and reload retains that state. See
 `evidence/mendline/browser-expiry-verification.json` for the 21-check run.
+
+The browser replay now runs the pinned `mendline.registry.json` assembly after
+verifying dependency hashes. The standalone launch command above remains valid;
+select the root assembly registry to load the personal Apps alongside Mendline.

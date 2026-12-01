@@ -5,11 +5,12 @@ const {start}=require('../../../runtime/web/server.cjs');
 const {Client}=require('../../../runtime/client.cjs');
 const root=path.resolve(__dirname,'../../..');
 async function run(){
+  require('../examples/verify-dependencies.cjs').verify();
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mendline-browser-'));
   let browser,host,infra;
   try{
     browser=await chromium.launch({headless:true,...(process.env.PALE_BROWSER_EXECUTABLE?{executablePath:process.env.PALE_BROWSER_EXECUTABLE}:{})});
-    host=await start({app:'mendline',registry:path.join(root,'apps/mendline/registry.json'),run:'mendline-ui',stateDir:dir});
+    host=await start({app:'mendline',registry:path.join(root,'mendline.registry.json'),run:'mendline-ui',stateDir:dir});
     infra=new Client('mendline','infra',host.run,dir,'ui-inspector',{registry:host.registry});await infra.initialize();
     const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
     await page.goto(host.accessUrl);await page.getByRole('button',{name:'Create repair',exact:true}).waitFor();

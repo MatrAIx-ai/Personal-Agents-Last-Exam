@@ -126,7 +126,8 @@ notice stays pending and exactly one receiver message remains. This is verified
 fail-closed behavior, not automatic recovery. Do not delete the session guard or
 retry in a new run to bypass it: cross-run identity can create another delivery.
 An approved host recovery protocol remains an infrastructure dependency.
-Mail/Notes/Calendar production assembly and GUI evidence remain pending.
+The pinned four-App assembly is documented below; the same-run restart limitation
+remains explicit.
 
 The personal-App example runs two isolated real-MCP scenarios against Notes 1.0.0
 and Calendar 1.3.0. It loads dated synthetic Notes, reads them with `notes.list/get`,
@@ -174,7 +175,7 @@ common verifier exercise those behaviors. There is no duplicate runtime or netwo
 adapter. Only the trusted host example publishes notices; Agent connections cannot
 record delivery or access the router.
 
-Still required for full approved delivery: broader integration failure tests and production dependency assembly;
+Still required for full approved delivery: remaining integration failure coverage;
 complete GUI variants; remaining dataset acceptance,
 provenance review and final evidence.
 
@@ -246,3 +247,37 @@ for a new workshop quote. The server still rejects stale rendered actions. A
 retention when a new intake receives assessment; see
 `evidence/mendline/browser-expiry-verification.json`. This does not establish
 mobile/keyboard coverage or full v1 acceptance.
+
+## Pinned integration assembly
+
+`mendline.registry.json` at the repository root loads Mendline 0.1.0, Mail 1.3.0,
+Notes 1.0.0 and Calendar 1.3.0 at one initial virtual time. The domain-only
+`apps/mendline/registry.json` remains available; its notification queue has no
+automatic publisher. These personal Apps are integration dependencies, not
+undeclared reads from a Mendline handler.
+
+```sh
+node apps/mendline/examples/verify-dependencies.cjs
+node apps/mendline/examples/mail-integration.cjs
+node apps/mendline/examples/personal-apps-integration.cjs
+node runtime/web/server.cjs --app mendline --registry mendline.registry.json --run mendline-integrated-preview
+```
+
+`examples/dependencies.lock.json` pins published source revisions and exact tree
+hashes for Core and the three personal Apps. The demonstrations and browser test
+verify those bytes before loading the shared registry. Updating a dependency
+requires an intentional lock change and renewed integration evidence. The lock
+does not fetch or silently substitute packages. Mendline itself is the source in
+the containing PR commit, not a second downloaded copy.
+
+All four packages load through the unchanged public Core. The integration scripts
+bind fictional Ruth histories before reads and use isolated temporary runs. A
+registry alone does not remap accounts: an actual task must supply its own
+binding, permissions and seed data. Launching the GUI does not start a Mail
+publisher or automatically synchronize Calendar. The trusted host example owns
+Mail publishing; the Agent explicitly performs Calendar updates. No live repair,
+shipping or payment service is connected.
+
+See `evidence/mendline/dependency-assembly.json`, `mail-assembled-integration.json`
+and `personal-apps-assembled-integration.json` for actual combined-registry runs.
+The earlier standalone and separate-registry evidence retains its original scope.

@@ -5,18 +5,19 @@ const root=path.resolve(__dirname,'../../..');
 const {Client}=require(path.join(root,'runtime/client.cjs'));
 const {message}=require('../src/mail-wire.cjs');
 async function run(){
+  require('./verify-dependencies.cjs').verify();
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mendline-mail-')),clients=[];
   async function client(app,role,registry){const c=new Client(app,role,'mendline-mail',dir,'integration',{registry:path.join(root,registry)});clients.push(c);await c.initialize();return c;}
   try{
-    const source=await client('mendline','agent','apps/mendline/registry.json');
-    const infra=await client('mendline','infra','apps/mendline/registry.json');
-    const mailInfra=await client('mail','infra','examples/registry.mail.json');
-    const mail=await client('mail','agent','examples/registry.mail.json');
+    const source=await client('mendline','agent','mendline.registry.json');
+    const infra=await client('mendline','infra','mendline.registry.json');
+    const mailInfra=await client('mail','infra','mendline.registry.json');
+    const mail=await client('mail','agent','mendline.registry.json');
     const snap=await mailInfra.call('env.snapshot');
     const remap=x=>JSON.parse(JSON.stringify(x).replaceAll('person-maya','person-ruth'));
     const loaded=await mailInfra.call('env.load_seed',{expected_version:snap.version,data:remap(snap.snapshot.data),binding:remap(snap.snapshot.binding),virtual_now:'2026-12-03T09:00:00-05:00',request_id:'ruth-mail-binding'});
     assert.equal(loaded.status,'ready',JSON.stringify(loaded));
-    const config={schema_version:2,registry:'examples/registry.mail.json',publishers:[{app_id:'mendline',account_id:'mendline-ruth',owner_person_id:'person-ruth',package_root:'apps/mendline',contribution_ref:'contribution/contribution.json',allowed_recipients:[{app_id:'mail',account_id:'mail-maya',channel:'channel.email'}]}],authentication:{mode:'trusted-stdio'}};
+    const config={schema_version:2,registry:'mendline.registry.json',publishers:[{app_id:'mendline',account_id:'mendline-ruth',owner_person_id:'person-ruth',package_root:'apps/mendline',contribution_ref:'contribution/contribution.json',allowed_recipients:[{app_id:'mail',account_id:'mail-maya',channel:'channel.email'}]}],authentication:{mode:'trusted-stdio'}};
     const configFile=path.join(dir,'config.json');fs.writeFileSync(configFile,JSON.stringify(config));
     async function startRouter(){const c=new Client(null,null,null,null,'trusted-mendline-publisher',{commandArgs:[path.join(root,'runtime/messaging/service.cjs'),'--config',configFile,'--publisher','mendline','--run','mendline-mail','--state-dir',dir]});clients.push(c);await c.initialize();return c;}
     const router=await startRouter();

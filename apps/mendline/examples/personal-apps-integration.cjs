@@ -5,14 +5,15 @@ const root=path.resolve(__dirname,'../../..');
 const {Client}=require(path.join(root,'runtime/client.cjs'));
 const fixture=require('../fixtures/personal-context.json');
 async function run(){
+  require('./verify-dependencies.cjs').verify();
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mendline-personal-')),clients=[],reports=[];
   async function open(app,role,run,registry){const c=new Client(app,role,run,dir,'personal-context-demo',{registry:path.join(root,registry)});clients.push(c);await c.initialize();return c;}
   try{
     for(const context of fixture.contexts){
       const run='personal-'+context.name;
-      const notes=await open('notes','agent',run,'apps.registry.json'),notesInfra=await open('notes','infra',run,'apps.registry.json');
-      const calendar=await open('calendar','agent',run,'examples/registry.calendar.json'),calendarInfra=await open('calendar','infra',run,'examples/registry.calendar.json');
-      const repair=await open('mendline','agent',run,'apps/mendline/registry.json'),repairInfra=await open('mendline','infra',run,'apps/mendline/registry.json');
+      const notes=await open('notes','agent',run,'mendline.registry.json'),notesInfra=await open('notes','infra',run,'mendline.registry.json');
+      const calendar=await open('calendar','agent',run,'mendline.registry.json'),calendarInfra=await open('calendar','infra',run,'mendline.registry.json');
+      const repair=await open('mendline','agent',run,'mendline.registry.json'),repairInfra=await open('mendline','infra',run,'mendline.registry.json');
       // Infra binds synthetic histories before the Agent reads anything.
       for(const [app,infra] of [['notes',notesInfra],['calendar',calendarInfra]]){
         let snapshot=await infra.call('env.snapshot');
