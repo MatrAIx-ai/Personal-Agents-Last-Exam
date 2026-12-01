@@ -128,7 +128,8 @@ function plan(task) {
         catch (error) { problems.push(`task-local App ${app.app_id}: app.json is invalid JSON: ${error.message}`); }
         if (appManifest) {
           need(appManifest.app_id === app.app_id, `task-local App package identity mismatch: meta.json says ${app.app_id}, app.json says ${appManifest.app_id}`);
-          need(typeof appManifest.version === 'string' && /^\\d+\\.\\d+\\.\\d+$/.test(appManifest.version), `task-local App ${app.app_id}: app.json needs a pinned semantic version`);
+          need(app.version === appManifest.version, `task-local App ${app.app_id}: meta.json version must match app.json (${appManifest.version})`);
+          need(typeof appManifest.version === 'string' && /^\d+\.\d+\.\d+$/.test(appManifest.version), `task-local App ${app.app_id}: app.json needs a pinned semantic version`);
           for (const relative of ['LICENSE', 'README.md', appManifest.entrypoint, appManifest.service, appManifest.tools,
             appManifest.schemas?.seed, appManifest.schemas?.state, appManifest.schemas?.events,
             appManifest.fixtures?.seed, appManifest.fixtures?.binding, appManifest.fixtures?.policies,
@@ -259,7 +260,7 @@ function build(task, sessions, opts, integrity) {
       registry.apps.push({ app_id: app.app_id, version: manifest.version, path: relative });
       registered.add(app.app_id);
     }
-    write(registryFile, JSON.stringify(registry, null, 2) + '\\n');
+    write(registryFile, JSON.stringify(registry, null, 2) + '\n');
   }
   const assets = require(path.join(REPO, 'runtime/core/assets.cjs'));
   const { inside } = require(path.join(REPO, 'runtime/core/registry.cjs'));

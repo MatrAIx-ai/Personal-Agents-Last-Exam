@@ -249,5 +249,5 @@ test('task-local App source paths and package identities are checked before buil
 test('CI prints the exact task-adapter source snapshot used by downstream LifePacks', () => {
   const hash = sourceHash(repo, SOURCE_ROOTS['lifepack-harbor-steps']);
   assert.match(hash, /^[a-f0-9]{64}$/);
-  console.log(\`LIFEPACK_ADAPTER_SOURCE_HASH=\${hash}\`);
+  console.log('LIFEPACK_ADAPTER_SOURCE_HASH=' + hash);
 });
