@@ -4,6 +4,7 @@
 const copy = value => structuredClone(value);
 const materials = require('./materials.cjs');
 const billing = require('./billing.cjs');
+const cases = require('./cases.cjs');
 function fail(code, message) { throw Object.assign(new Error(message), {code}); }
 function unique(rows) {
   if (!rows.length) fail('no_match', 'No matching record in this account and episode.');
@@ -122,6 +123,12 @@ function handleTool(ctx, data, name, args) {
   if (name === 'mendline.quote.get') return {data,result:{quote:quoteView(ctx,unique(j.quotes.filter(q=>q.id===args.quote_id)))}};
   if (name === 'mendline.ticket.get') return {data,result:{ticket:copy(j.ticket)}};
   if (name === 'mendline.invoice.get') return {data,result:{obligations:copy(j.obligations || [])}};
+  if (name === 'mendline.case.get') return {data,result:{case:copy(cases.get(j,args.case_id))}};
+  if (name === 'mendline.case.open' || name === 'mendline.case.close') {
+    const c=name.endsWith('.open')?cases.open(ctx,item(data,j.item_id),j,args):cases.close(ctx,item(data,j.item_id),j,args);
+    stamp(ctx,j,name.endsWith('.open')?'case_opened':'case_closed',{case_id:c.id,case_revision:c.revision});
+    return {data,result:{case:copy(c)}};
+  }
   if (name === 'mendline.return.book' || name === 'mendline.return.update') {
     const r=name.endsWith('.book')?materials.book(ctx,item(data,j.item_id),j,args):materials.update(ctx,j,args);
     stamp(ctx,j,name.endsWith('.book')?'return_booked':'return_updated',{return_id:r.id,return_revision:r.revision});
@@ -189,6 +196,11 @@ function resolveJob(data, payload, includeTerminal = false) {
 }
 function applyEvent(ctx, data, event) {
   const ec = {...ctx,virtual_now:event.at};
+  if(event.operation==='case.resolve'){
+    const {job,c,changed}=cases.resolve(data,event);
+    if(changed)stamp(ec,job,'case_resolution_checked',{case_id:c.id,case_revision:c.revision});
+    return data;
+  }
   if(event.operation==='charge.settle'){
     const {job,obligation,changed}=billing.settle(data,event);
     if(changed)stamp(ec,job,'charge_settled',{obligation_id:obligation.id,amount_cents:obligation.amount_cents});

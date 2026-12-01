@@ -34,6 +34,16 @@ match. Settlements are idempotent at the obligation level and prove neither
 delivery nor material correctness. Pre-start cancellation incurs no repair charge
 in this slice; disclosed assessment/after-start fees and refunds remain pending.
 
+Material claims support opening, reading, closing and reopening the same case.
+Only one open case per job is allowed. Prewritten resolution events select the
+unique open case across all retained jobs and apply a seeded resolution spec.
+The current spec verifies material return: it never creates a carrier receipt,
+discards an original or moves material. Until new post-claim material evidence
+shows return, resolution remains pending and close is rejected. Reopening clears
+the prior result and captures a new evidence baseline, so a stale delivery record
+cannot settle a newly reported missing-part claim. Recovery transport and additional
+resolution/refund actions still need implementation.
+
 Implementation decisions addressing the November 30 review:
 
 - Intake accepts only items already in the seed. It creates jobs, not new item
@@ -55,5 +65,5 @@ adapter. Notifications are not yet implemented or published.
 Still required for full approved delivery: schemas/manifest/tool declarations and
 real MCP verification; after-start
 hold/fees; inbound custody and missing-material recovery,
-refunds and cases; host-published Mail and Notes/Calendar demonstrations; six GUI
+refunds and missing-part recovery; host-published Mail and Notes/Calendar demonstrations; six GUI
 workflows; full synthetic dataset, original PNG assets, provenance and evidence.

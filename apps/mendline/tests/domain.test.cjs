@@ -219,3 +219,38 @@ test('settled plus unpaid obligations in the same episode are ambiguous, never d
   const d=f.data,other=structuredClone(d.jobs[0]);other.id='another-job';other.obligations[0].id='another-invoice';other.obligations[0].status='due';other.obligations[0].settled_at=null;d.jobs.push(other);f.replace(d);
   rejectUnchanged(f,()=>f.event('charge.settle',{obligation_kind:'repair_invoice'}),'ambiguous_match');
 });
+function claim(f,id){return f.call('case.open',{job_id:id,part_ids:['Q12-blue-cuff'],description:'Please return the original cuff.'}).case;}
+test('case resolution cannot fabricate material return and close needs actual new evidence',()=>{
+  const f=fixture(),id=repaired(f),c=claim(f,id);
+  f.event('case.resolve',{resolution_spec_id:'locate-held-originals'});
+  let current=f.call('case.get',{job_id:id,case_id:c.id}).case;
+  assert.equal(current.resolution.status,'pending');assert.equal(f.data.items[0].parts[0].state,'held');
+  rejectUnchanged(f,()=>f.call('case.close',{job_id:id,case_id:c.id,case_revision:current.revision}),'invalid_state');
+  const pending=f.data;f.event('case.resolve',{resolution_spec_id:'locate-held-originals'});assert.deepEqual(f.data,pending);
+  f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
+  f.event('case.resolve',{resolution_spec_id:'locate-held-originals'});
+  current=f.call('case.get',{job_id:id,case_id:c.id}).case;assert.equal(current.resolution.status,'confirmed');
+  f.call('case.close',{job_id:id,case_id:c.id,case_revision:current.revision});
+  assert.equal(f.call('case.get',{job_id:id,case_id:c.id}).case.status,'closed');
+});
+test('reopening retains case identity and does not reuse old delivery evidence',()=>{
+  const f=fixture(),id=repaired(f),c=claim(f,id);
+  rejectUnchanged(f,()=>claim(f,id),'invalid_state');
+  f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');f.event('case.resolve',{resolution_spec_id:'locate-held-originals'});
+  let current=f.call('case.get',{job_id:id,case_id:c.id}).case;
+  current=f.call('case.close',{job_id:id,case_id:c.id,case_revision:current.revision}).case;
+  rejectUnchanged(f,()=>claim(f,id),'invalid_state');
+  const reopened=f.call('case.open',{job_id:id,case_id:c.id,case_revision:current.revision,part_ids:c.part_ids,description:'Package arrived but cuff is missing.'}).case;
+  assert.equal(reopened.id,c.id);assert.equal(reopened.cycle,2);assert.equal(reopened.resolution,null);
+  f.event('case.resolve',{resolution_spec_id:'locate-held-originals'});
+  current=f.call('case.get',{job_id:id,case_id:c.id}).case;assert.equal(current.resolution.status,'pending');
+  rejectUnchanged(f,()=>f.call('case.close',{job_id:id,case_id:c.id,case_revision:current.revision}),'invalid_state');
+});
+test('case events match open cases across terminal jobs and reject ambiguous or wrong assertions',()=>{
+  const f=fixture(),id=repaired(f),c=claim(f,id);const d=f.data;d.jobs[0].status='closed';f.replace(d);intake(f);
+  rejectUnchanged(f,()=>f.event('case.resolve',{resolution_spec_id:'locate-held-originals',case_id:'wrong'}),'version_conflict');
+  f.event('case.resolve',{resolution_spec_id:'locate-held-originals'});
+  assert.equal(f.call('case.get',{job_id:id,case_id:c.id}).case.resolution.status,'pending');
+  const duplicate=f.data;duplicate.jobs[1].cases=structuredClone(duplicate.jobs[0].cases);f.replace(duplicate);
+  rejectUnchanged(f,()=>f.event('case.resolve',{resolution_spec_id:'locate-held-originals'}),'ambiguous_match');
+});
