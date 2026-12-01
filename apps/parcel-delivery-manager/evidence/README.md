@@ -10,13 +10,13 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 
 | Item | Value |
 | --- | --- |
-| App | `parcel-delivery-manager` 0.2.0 |
-| App code | commit `3a0778b4e7e0cbc8053acef7c99283d2c2ce3bbc`; the App's code, page and data are unchanged since |
+| App | `parcel-delivery-manager` 0.3.0 |
+| App code | commit `1e7a576387eb6475dedc257ada2e1f86dd94043d`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
 | Browser | Chromium 158.0.8127.36 (Playwright), Node.js v22.23.5 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
 | Browser time zone | `Asia/Tokyo`, deliberately not the carrier's; every time shown comes from the App |
-| Captured on | 2026-11-29 |
+| Captured on | 2026-12-01 |
 | Marks | The outlined area is the control used or the result to look at. The label in the corner is the step number. |
 | Reference screenshots | The author, by hand in an ordinary browser window, not signed in. Captured on 2026-11-29. 2000 px wide, as received from the author. Nothing is drawn on, cropped or removed. No account, address or tracking number is shown. |
 
@@ -26,22 +26,36 @@ Reproduce from the repository root: `node apps/parcel-delivery-manager/tests/web
 
 | Workflow | Scope and pinned versions | Reference screenshots | Implemented sequence | Business and MCP tests | Dependency result | Date report | Verdict and remaining gap |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **W1** Change home delivery | Required; App 0.2.0, runtime 1.6.0 | [ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp), [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp), [fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | [W1.1](screens/w1-01-start-a-parcel-on-its-way-home.webp) to [W1.11](screens/w1-11-conflict-the-run-changed-while-the-form-was-open.webp), 11 steps | `tests/w1-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed |
-| **W2** Redirect to a pickup point | Required; App 0.2.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W2.1](screens/w2-01-start-and-action-choose-a-pickup-point.webp) to [W2.7](screens/w2-07-after-the-deadline-nothing-can-be-changed-or-col.webp), 7 steps | `tests/w2-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed |
-| **W3** Authorize another collector | Required; App 0.2.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | [W3.1](screens/w3-01-start-a-parcel-waiting-at-a-pickup-point.webp) to [W3.9](screens/w3-09-denied-a-profile-without-write-access.webp), 9 steps | `tests/w3-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed |
-| **W4** Recover from failure or expiry | Required; App 0.2.0, runtime 1.6.0 | [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp), [fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W4.1](screens/w4-01-start-a-failed-delivery.webp) to [W4.7](screens/w4-07-outcome-returned-to-the-sender.webp), 7 steps | `tests/w4-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Passed |
+| **W1** Change home delivery | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp), [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp), [fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | [W1.1](screens/w1-01-start-a-parcel-on-its-way-home.webp) to [W1.13](screens/w1-13-outcome-delivered-and-where-it-was-left.webp), 13 steps | `tests/w1-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Gap: the reference screenshots are service pages; screens of the products in use are not captured yet |
+| **W2** Redirect to a pickup point | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W2.1](screens/w2-01-start-and-action-choose-a-pickup-point.webp) to [W2.8](screens/w2-08-after-the-deadline-nothing-can-be-changed-or-col.webp), 8 steps | `tests/w2-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Gap: the reference screenshots are service pages; screens of the products in use are not captured yet |
+| **W3** Authorize another collector | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp), [fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | [W3.1](screens/w3-01-start-a-parcel-waiting-at-a-pickup-point.webp) to [W3.10](screens/w3-10-denied-a-profile-without-write-access.webp), 10 steps | `tests/w3-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Gap: the reference screenshots are service pages; screens of the products in use are not captured yet |
+| **W4** Recover from failure or expiry | Required; App 0.3.0, runtime 1.6.0 | [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp), [fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | [W4.1](screens/w4-01-start-a-failed-delivery.webp) to [W4.7](screens/w4-07-outcome-returned-to-the-sender.webp), 7 steps | `tests/w4-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Gap: the reference screenshots are service pages; screens of the products in use are not captured yet |
 | **D1** Two years of history, loaded and queried | Added delivery work; dataset in `fixtures/history` | N/A | [D1.1](screens/d1-01-the-whole-window-through-env-load-seed.webp) to [D1.3](screens/d1-03-the-ledger-as-of-an-earlier-instant.webp) | `tests/history.test.cjs`, `tests/mcp/workflows.cjs` | N/A | [docs/data-coverage.md](../docs/data-coverage.md) | Passed |
 
 ## Reference comparison
 
-The approved proposal cites 3 public UPS and FedEx pages as its workflow references. 2 of them were captured by the author, by hand in an ordinary browser window and not signed in, on 2026-11-29. The pages describe the services; using them needs an account and a real shipment, so the comparison is between the service described and the workflow implemented, step by step. A reference is a workflow comparison: no branding, wording or layout was copied, and the differences below are deliberate.
+The approved proposal cites 3 public UPS and FedEx pages as its workflow references. 2 of them were captured by the author, by hand in an ordinary browser window and not signed in, on 2026-11-29. The pages describe the services; using them needs an account and a real shipment, so the comparison so far is between the service described and the workflow implemented, step by step. A reference is a workflow comparison: no branding, wording or layout was copied, and the differences below are deliberate.
 
 | Workflow | Reference | What the reference shows | Implemented | Same | Intentionally different |
 | --- | --- | --- | --- | --- | --- |
-| **W1** Change home delivery | [ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp)<br>[fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back. | [W1.1](screens/w1-01-start-a-parcel-on-its-way-home.webp), [W1.3](screens/w1-03-review-before-sending.webp), [W1.5](screens/w1-05-outcome-request-pending-plan-unchanged.webp) | The same three changes, started from the parcel, each limited by what that delivery allows. | A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date can be moved to a later day inside the policy's window, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment. |
-| **W2** Redirect to a pickup point | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | A parcel heading to a home address is redirected to a staffed location and held there to be collected. | [W2.1](screens/w2-01-start-and-action-choose-a-pickup-point.webp), [W2.3](screens/w2-03-applied-is-not-ready.webp), [W2.4](screens/w2-04-arrival-ready-with-a-pass-and-a-deadline.webp) | Redirecting a parcel that is already on its way to a pickup location chosen by the recipient. | The points offered depend on the parcel's policy. The applied redirect and the parcel's arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline. |
-| **W3** Authorize another collector | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | After a redirect to a pickup location, someone else can collect the package for the recipient with a code instead of the recipient's ID. Packages that require an adult signature are excluded. | [W3.2](screens/w3-02-action-and-review-who-where-until-when.webp), [W3.3](screens/w3-03-outcome-the-collector-is-authorized.webp), [W3.4](screens/w3-04-the-collector-s-view.webp) | Another person collects in the recipient's place with a code, only at a pickup location, and not where the delivery requires a signature. | The collector is a named person the recipient has saved, and gets a pass of their own, not a forwarded code. The authorization ends no later than the pickup deadline and can be replaced or revoked. The collector sees only the pickup details. |
+| **W1** Change home delivery | [ups-change-delivery-2-receiving](reference/ups-change-delivery-2-receiving.webp)<br>[ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-3-vacation-hold](reference/fedex-delivery-manager-3-vacation-hold.webp)<br>[fedex-delivery-manager-5-date-time-and-address](reference/fedex-delivery-manager-5-date-time-and-address.webp) | A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back. | [W1.1](screens/w1-01-start-a-parcel-on-its-way-home.webp), [W1.2](screens/w1-02-action-choose-a-new-delivery-date.webp), [W1.3](screens/w1-03-review-before-sending.webp), [W1.12](screens/w1-12-on-the-day-out-for-delivery.webp), [W1.13](screens/w1-13-outcome-delivered-and-where-it-was-left.webp) | The same three changes, started from the parcel, each limited by what that delivery allows. The parcel's page leads with the estimated delivery date and a progress bar of its stages; parcels are listed by what is arriving; a delivered parcel says where it was left or who signed. | A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date is chosen from the days the policy allows and can be moved later, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment. |
+| **W2** Redirect to a pickup point | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | A parcel heading to a home address is redirected to a staffed location and held there to be collected. | [W2.1](screens/w2-01-start-and-action-choose-a-pickup-point.webp), [W2.3](screens/w2-03-applied-is-not-ready.webp), [W2.4](screens/w2-04-arrival-ready-with-a-pass-and-a-deadline.webp) | Redirecting a parcel that is already on its way to a pickup location chosen by the recipient from a list with each location's address, distance and opening hours. | There is no map: the list is ordered by straight-line distance from the delivery address, and says so. The points offered depend on the parcel's policy. The applied redirect and the parcel's arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline. |
+| **W3** Authorize another collector | [ups-change-delivery-5-hold-and-pickup](reference/ups-change-delivery-5-hold-and-pickup.webp)<br>[fedex-delivery-manager-2-redirect-and-collection](reference/fedex-delivery-manager-2-redirect-and-collection.webp) | After a redirect to a pickup location, someone else can collect the package for the recipient with a code instead of the recipient's ID. Packages that require an adult signature are excluded. | [W3.2](screens/w3-02-action-who-may-collect-and-until-when.webp), [W3.3](screens/w3-03-review-who-where-until-when.webp), [W3.4](screens/w3-04-outcome-the-collector-is-authorized.webp), [W3.5](screens/w3-05-the-collector-s-view.webp) | Another person collects in the recipient's place with a code, only at a pickup location, and not where the delivery requires a signature. | The collector is a named person the recipient has saved, and gets a pass of their own, not a forwarded code. The authorization ends at an hour the recipient chooses, no later than the pickup deadline, and can be replaced or revoked. The collector sees only the pickup details. |
 | **W4** Recover from failure or expiry | [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp)<br>[fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp)<br>[fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp) | After a failed attempt the recipient finds out what happened and asks for another delivery or a redirect. Only eligible options are offered. | [W4.1](screens/w4-01-start-a-failed-delivery.webp), [W4.2](screens/w4-02-action-and-review-ask-for-redelivery.webp), [W4.3](screens/w4-03-outcome-on-its-way-again.webp) | A failed attempt is shown with what can be done next, and recovery uses the same changes as an ordinary delivery. | The failure carries an explicit deadline for choosing. If nothing is chosen, return to the sender starts only when the deadline event arrives, never by time passing alone, and a later event completes it. There is no option to reject a shipment or to edit an address in place: an address change picks one of the recipient's saved, verified addresses. |
+
+### Not yet captured: the products in use
+
+Review of 2026-11-30, must fix 1 asks for screens of the two products in use, beside the service pages captured so far:
+
+- Tracking detail of a parcel in transit, with its progress and estimated delivery
+- The change-delivery form
+- Choosing a pickup location
+- A failed delivery attempt and its options
+- The signed-in list of parcels
+
+Each needs a signed-in account with a real parcel in transit. They are to be captured by hand by the author, with personal data masked, or replaced by the carriers' own published help or demo screens, labelled as such. None is included or imitated here.
+
+The implemented page for each of these screens is in the sequences below: tracking detail W1.1, W1.12 and W1.13; change form W1.2 and W1.3; pickup point choice W2.1; failed delivery W4.1; parcel list W1.1, W1.12 and D1.1.
 
 ### Reference screenshots
 
@@ -123,10 +137,13 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Action.** Open "Wool blanket" in Active parcels.
 
-**Expected.** The parcel is in transit with a home delivery plan for Wed 4 Mar 2026, and the changes its policy allows are offered as controls.
+**Expected.** The page leads with the estimated delivery date and a progress bar of the four stages. The parcel is in transit with a home delivery plan for Wed 4 Mar 2026, and the changes its policy allows are offered as controls.
 
 **Observed on the page.**
 
+- Top of the page: "Estimated delivery — Wed 4 Mar 2026", "In transit to Home — 418 Larchmere Row, Harlow Bay."
+- Progress bar at stage 2 of 4: Label created ✓, In transit ●, Out for delivery ○, Delivered ○
+- List: "Needs your attention" (1) above "On the way" (2); the row reads "Arriving Wed 4 Mar 2026" beside its date
 - Delivery plan: "Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026"
 - Four change controls: date, address, hold, pickup point
 
@@ -134,25 +151,26 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 - Agent MCP shipments.get S001: status in_transit, plan revision 1, delivery_date 2026-03-04, no pending change
 
-**Acceptance checks.** "Detail shows tracking number, plan and timeline"; "Options offer only what the policy and plan allow" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "Detail shows tracking number, plan and timeline"; "The detail leads with the estimated delivery date and where the parcel is"; "A progress bar shows the four stages, the ones behind the parcel and the one it is in"; "The list is grouped by what is happening, most pressing first, and ordered by date within a group"; "Options offer only what the policy and plan allow" in `tests/web/acceptance.cjs`.
 
 ![W1.1 Start: a parcel on its way home](screens/w1-01-start-a-parcel-on-its-way-home.webp)
 
 ### W1.2 Action: choose a new delivery date
 
-**Action.** Press "Change delivery date" and enter 6 March 2026 in the date field.
+**Action.** Press "Change delivery date" and choose "Fri 6 Mar 2026" from the list.
 
-**Expected.** A form opens with the allowed range. Nothing is sent yet.
+**Expected.** A form opens with the days the App allows, worded as on the rest of the page. Nothing is sent yet.
 
 **Observed on the page.**
 
-- Form states the allowed range: "Between Thu 5 Mar 2026 and Mon 9 Mar 2026."
+- The list offers exactly Thu 5 Mar 2026 to Mon 9 Mar 2026; "Fri 6 Mar 2026" is chosen
 
 **State read independently.**
 
+- Agent MCP options.get: reschedule allowed from 2026-03-05 to 2026-03-09
 - Infra snapshot: no change request exists for S001
 
-**Acceptance checks.** "Browser validation keeps an out-of-range date from being sent" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "Dates are chosen from the days the App allows, worded like the rest of the page; no date is typed"; "Nothing is sent until a date is chosen" in `tests/web/acceptance.cjs`.
 
 ![W1.2 Action: choose a new delivery date](screens/w1-02-action-choose-a-new-delivery-date.webp)
 
@@ -288,24 +306,24 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 ![W1.9 Cancel outcome: withdrawn, plan unchanged](screens/w1-09-cancel-outcome-withdrawn-plan-unchanged.webp)
 
-### W1.10 Refused: a date outside the allowed range
+### W1.10 Invalid: a date outside the allowed range
 
-**Action.** Press "Deliver to another address", choose Studio, enter 20 March 2026 and press "Preview".
+**Action.** Press "Deliver to another address" and choose Studio. Look for 20 March 2026 in the date list; then send the same request for that date through Agent MCP.
 
-**Expected.** The App refuses with date_out_of_range. The form stays open with the reason, there is no confirm step, and nothing is recorded.
+**Expected.** The page offers only the days the App allows, so an out-of-range date cannot be chosen. Sent another way, the App refuses it with date_out_of_range and records nothing.
 
 **Observed on the page.**
 
-- Error in the form: "The requested date is outside the allowed range for this parcel."
-- The dialog is still on the edit step; the button still reads "Preview"
+- Date list: "Next available delivery day", then Tue 3 Mar 2026 — tomorrow to Wed 11 Mar 2026; 20 March is not offered
 
 **State read independently.**
 
+- Agent MCP change.preview with delivery_date 2026-03-20: allowed false, reason date_out_of_range
 - Infra snapshot: no pending change for S001
 
-**Acceptance checks.** "A request the App refuses stays in the form with its reason and no confirm step" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "An address change may name a day or leave it to the carrier" in `tests/web/acceptance.cjs`.
 
-![W1.10 Refused: a date outside the allowed range](screens/w1-10-refused-a-date-outside-the-allowed-range.webp)
+![W1.10 Invalid: a date outside the allowed range](screens/w1-10-invalid-a-date-outside-the-allowed-range.webp)
 
 ### W1.11 Conflict: the run changed while the form was open
 
@@ -325,6 +343,46 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 ![W1.11 Conflict: the run changed while the form was open](screens/w1-11-conflict-the-run-changed-while-the-form-was-open.webp)
 
+### W1.12 On the day: out for delivery
+
+**Action.** Infra applies carrier.transit_update (out_for_delivery) on the new delivery day. Press "Refresh".
+
+**Expected.** The parcel moves to "Arriving today" in the list. The progress bar is at the third stage, and changes are no longer offered.
+
+**Observed on the page.**
+
+- List group "Arriving today": the row reads "Out for delivery, arriving today"
+- Top of the page: "Arriving — Fri 6 Mar 2026 — today"; progress bar at stage 3 of 4, "Out for delivery"
+- "No changes available — The parcel is out for delivery."
+
+**State read independently.**
+
+- Agent MCP shipments.get: status out_for_delivery, estimated_delivery 2026-03-06, as_of 2026-03-06T13:00:00Z; "today" on the page is that clock in the carrier's zone, not the browser's
+
+**Acceptance checks.** "A parcel out for delivery is listed under Arriving today with its stage on the progress bar" in `tests/web/acceptance.cjs`.
+
+![W1.12 On the day: out for delivery](screens/w1-12-on-the-day-out-for-delivery.webp)
+
+### W1.13 Outcome: delivered, and where it was left
+
+**Action.** Infra applies carrier.delivered with where the driver left the parcel. Press "Refresh" and open the parcel under Closed.
+
+**Expected.** The parcel is delivered. Its row and its page say where it was left, and all four stages are complete.
+
+**Observed on the page.**
+
+- Row: "Delivered Fri 6 Mar 2026 — today · Left at: building mailroom"
+- Top of the page: "Delivered to Home — 418 Larchmere Row, Harlow Bay. Left at: building mailroom."; line "Received — Left at: building mailroom"
+- All four stages are ticked, each with the time it was reached
+
+**State read independently.**
+
+- Agent MCP shipments.get: status delivered, received.left_at "building mailroom", signed_by null
+
+**Acceptance checks.** "A delivered parcel says who signed for it, on its row and in its detail" in `tests/web/acceptance.cjs`.
+
+![W1.13 Outcome: delivered, and where it was left](screens/w1-13-outcome-delivered-and-where-it-was-left.webp)
+
 ## W2 · Redirect to a pickup point
 
 | Item | Value |
@@ -335,19 +393,22 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 ### W2.1 Start and action: choose a pickup point
 
-**Action.** Open "Wool blanket", press "Send to a pickup point" and choose "Quay Street depot counter".
+**Action.** Open "Wool blanket", press "Send to a pickup point" and choose the card "Quay Street depot counter".
 
-**Expected.** Only points this parcel's policy allows are listed, each with its kind and whether it is step-free.
+**Expected.** Only points this parcel's policy allows are listed, as cards, nearest first: each with its address, distance, kind, access, whether it is open and its hours. The page says there is no map.
 
 **Observed on the page.**
 
-- Three eligible points listed, including "Quay Street depot counter (counter, step-free)"
+- Three cards, nearest first: Larchmere Pharmacy counter 180 m; Quay Street depot counter 870 m; Foundry Lane parcel locker 1.5 km
+- The chosen card is marked; it shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Toronto time)"
+- Note: "Nearest first. Distances are straight-line from Home (418 Larchmere Row). There is no map."
 
 **State read independently.**
 
 - Agent MCP options.get: redirect allowed to P01, P02, P03
+- Agent MCP points.list (near_address_id addr-maya-home): P01 180 m, P03 870 m, P02 1480 m, in that order
 
-**Acceptance checks.** "Redirect form lists the eligible pickup points with their kind and access" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "Pickup points are chosen from cards, nearest first, each with its address, distance, kind, access, hours and whether it is open"; "One card is chosen at a time and the choice is marked" in `tests/web/acceptance.cjs`.
 
 ![W2.1 Start and action: choose a pickup point](screens/w2-01-start-and-action-choose-a-pickup-point.webp)
 
@@ -425,7 +486,27 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 ![W2.5 Outcome: handed over](screens/w2-05-outcome-handed-over.webp)
 
-### W2.6 Refused: the pickup deadline has passed
+### W2.6 Refused: the point closed while the form was open
+
+**Action.** For "Prescription glasses" (signature required: counters only), open "Send to a pickup point". Infra applies carrier.point_status (closed) for the Quay Street counter. Choose that card and press "Preview".
+
+**Expected.** The App refuses with point_closed. The form stays open with the reason, there is no confirm step, and nothing is recorded.
+
+**Observed on the page.**
+
+- Error in the form: "That pickup point is currently closed."
+- The dialog is still on the edit step; this parcel is offered the two counters only
+
+**State read independently.**
+
+- Infra snapshot: no pending change for S003
+- Agent MCP points.list (open_only): the Quay Street counter is no longer listed
+
+**Acceptance checks.** "A request the App refuses stays in the form with its reason and no confirm step"; "Nothing is sent until a pickup point is chosen" in `tests/web/acceptance.cjs`.
+
+![W2.6 Refused: the point closed while the form was open](screens/w2-06-refused-the-point-closed-while-the-form-was-open.webp)
+
+### W2.7 Refused: the pickup deadline has passed
 
 **Action.** For "Two paperback books", ready at another point until Wed 4 Mar 2026, 10:00, open "Send to a pickup point" and choose a point. Infra then moves the clock to the deadline with env.advance_time (no event). Press "Preview".
 
@@ -441,9 +522,9 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Acceptance checks.** "After the deadline passes by the clock the page shows it and offers no change" in `tests/web/acceptance.cjs`.
 
-![W2.6 Refused: the pickup deadline has passed](screens/w2-06-refused-the-pickup-deadline-has-passed.webp)
+![W2.7 Refused: the pickup deadline has passed](screens/w2-07-refused-the-pickup-deadline-has-passed.webp)
 
-### W2.7 After the deadline: nothing can be changed or collected
+### W2.8 After the deadline: nothing can be changed or collected
 
 **Action.** Press "Refresh" and open the parcel.
 
@@ -460,7 +541,7 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Acceptance checks.** "Seed with a deadline passed before its event shows the unchanged status, an expired pass and no change" in `tests/web/acceptance.cjs`.
 
-![W2.7 After the deadline: nothing can be changed or collected](screens/w2-07-after-the-deadline-nothing-can-be-changed-or-col.webp)
+![W2.8 After the deadline: nothing can be changed or collected](screens/w2-08-after-the-deadline-nothing-can-be-changed-or-col.webp)
 
 ## W3 · Authorize another collector
 
@@ -489,9 +570,28 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 ![W3.1 Start: a parcel waiting at a pickup point](screens/w3-01-start-a-parcel-waiting-at-a-pickup-point.webp)
 
-### W3.2 Action and review: who, where, until when
+### W3.2 Action: who may collect, and until when
 
-**Action.** Press "Authorize a collector", keep Alex Rivera, set "Valid until" to 4 March 07:00 (pickup point time) and press "Preview".
+**Action.** Press "Authorize a collector", keep Alex Rivera and choose "Wed 4 Mar 2026, 07:00" under "Valid until".
+
+**Expected.** The end of the authorization is chosen from full hours in the pickup point's time zone, from the next hour to the latest the App allows. Nothing is typed and nothing is sent yet.
+
+**Observed on the page.**
+
+- Choices from "Mon 2 Mar 2026, 10:00" to "Wed 4 Mar 2026, 10:00 — latest allowed", one per hour
+- "Valid until (Toronto time)": "Wed 4 Mar 2026, 07:00" is chosen
+
+**State read independently.**
+
+- Agent MCP options.get: delegation latest_expires_at 2026-03-04T15:00:00Z (10:00 in Toronto), as_of 2026-03-02T14:00:00Z
+
+**Acceptance checks.** "Authorization form offers saved collectors and defaults to the latest allowed time"; "The end of an authorization is chosen from full hours in the pickup point's zone, from the next hour to the latest allowed" in `tests/web/acceptance.cjs`.
+
+![W3.2 Action: who may collect, and until when](screens/w3-02-action-who-may-collect-and-until-when.webp)
+
+### W3.3 Review: who, where, until when
+
+**Action.** Press "Preview".
 
 **Expected.** The review states exactly what the collector will be able to do and until when, in the point's time zone. Nothing is granted yet.
 
@@ -504,11 +604,11 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 - Infra snapshot: no authorization recorded; grant.preview is read-only
 
-**Acceptance checks.** "Authorization form offers saved collectors and defaults to the latest allowed time"; "Authorization preview states the limited access before it is granted" in `tests/web/acceptance.cjs`.
+**Acceptance checks.** "Authorization preview states the limited access before it is granted" in `tests/web/acceptance.cjs`.
 
-![W3.2 Action and review: who, where, until when](screens/w3-02-action-and-review-who-where-until-when.webp)
+![W3.3 Review: who, where, until when](screens/w3-03-review-who-where-until-when.webp)
 
-### W3.3 Outcome: the collector is authorized
+### W3.4 Outcome: the collector is authorized
 
 **Action.** Press "Authorize collection".
 
@@ -525,9 +625,9 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Acceptance checks.** "Authorization appears as current"; "Agent MCP sees the authorization and the collector's pass" in `tests/web/acceptance.cjs`.
 
-![W3.3 Outcome: the collector is authorized](screens/w3-03-outcome-the-collector-is-authorized.webp)
+![W3.4 Outcome: the collector is authorized](screens/w3-04-outcome-the-collector-is-authorized.webp)
 
-### W3.4 The collector's view
+### W3.5 The collector's view
 
 **Action.** In a separate run, Infra loads the same ledger for Alex Rivera's account. Alex opens the one parcel listed.
 
@@ -537,7 +637,8 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 - One parcel in the list, labelled "Authorized pickup"
 - Alex's own pass, with a different code from the recipient's
-- No tracking number, sender, home address, delivery plan or timeline anywhere on the page
+- No tracking number, sender, home address, delivery plan or tracking history anywhere on the page
+- Top of the page: "Collect by Wed 4 Mar 2026, 10:00 Toronto time"; progress bar at "Ready for pickup", with no times of the delivery
 
 **State read independently.**
 
@@ -546,9 +647,9 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Acceptance checks.** "Collector sees exactly one parcel, as an authorized pickup"; "Collector gets their own pass and the pickup details"; "Collector sees no tracking number, sender, address, plan, options or timeline" in `tests/web/acceptance.cjs`.
 
-![W3.4 The collector's view](screens/w3-04-the-collector-s-view.webp)
+![W3.5 The collector's view](screens/w3-05-the-collector-s-view.webp)
 
-### W3.5 Edit: replace the authorization
+### W3.6 Edit: replace the authorization
 
 **Action.** Back in the recipient's page, press "Replace" on the authorization, shorten it to 05:00 and press "Preview".
 
@@ -564,9 +665,9 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Acceptance checks.** "Replace form preselects the authorization being replaced"; "Replacement preview says the old pass stops working" in `tests/web/acceptance.cjs`.
 
-![W3.5 Edit: replace the authorization](screens/w3-05-edit-replace-the-authorization.webp)
+![W3.6 Edit: replace the authorization](screens/w3-06-edit-replace-the-authorization.webp)
 
-### W3.6 Cancel: revoke the authorization
+### W3.7 Cancel: revoke the authorization
 
 **Action.** Press "Authorize collection" to replace, then "Revoke" on the new authorization.
 
@@ -582,9 +683,9 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Acceptance checks.** "Replacing in the browser swaps the authorization in one step" in `tests/web/acceptance.cjs`.
 
-![W3.6 Cancel: revoke the authorization](screens/w3-06-cancel-revoke-the-authorization.webp)
+![W3.7 Cancel: revoke the authorization](screens/w3-07-cancel-revoke-the-authorization.webp)
 
-### W3.7 Cancel outcome: revoked at once
+### W3.8 Cancel outcome: revoked at once
 
 **Action.** Press "Revoke authorization".
 
@@ -600,9 +701,9 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Acceptance checks.** "Revoking in the browser ends the authorization and its pass" in `tests/web/acceptance.cjs`.
 
-![W3.7 Cancel outcome: revoked at once](screens/w3-07-cancel-outcome-revoked-at-once.webp)
+![W3.8 Cancel outcome: revoked at once](screens/w3-08-cancel-outcome-revoked-at-once.webp)
 
-### W3.8 Outcome: the collector takes the parcel
+### W3.9 Outcome: the collector takes the parcel
 
 **Action.** Authorize Alex Rivera again. Infra applies carrier.collected with Alex's pass. Press "Refresh" and open the parcel under Closed.
 
@@ -619,9 +720,9 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Acceptance checks.** "A collected parcel leaves the active list" in `tests/web/acceptance.cjs`.
 
-![W3.8 Outcome: the collector takes the parcel](screens/w3-08-outcome-the-collector-takes-the-parcel.webp)
+![W3.9 Outcome: the collector takes the parcel](screens/w3-09-outcome-the-collector-takes-the-parcel.webp)
 
-### W3.9 Denied: a profile without write access
+### W3.10 Denied: a profile without write access
 
 **Action.** Open the same parcel in a run whose policy allows only reads.
 
@@ -638,7 +739,7 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **Acceptance checks.** "Restricted profile shows the pass but cannot authorize"; "A write sent directly under the restricted profile is denied and changes nothing" in `tests/web/acceptance.cjs`.
 
-![W3.9 Denied: a profile without write access](screens/w3-09-denied-a-profile-without-write-access.webp)
+![W3.10 Denied: a profile without write access](screens/w3-10-denied-a-profile-without-write-access.webp)
 
 ## W4 · Recover from failure or expiry
 
@@ -658,6 +759,7 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 - Status "Delivery failed" with the reason "Nobody was available to receive the parcel."
 - "Choose a new option by Fri 6 Mar 2026, 15:00 Toronto time"
+- Progress bar: the third stage reads "Delivery failed"; the two failed parcels and the one ready for pickup are listed under "Needs your attention"
 
 **State read independently.**
 
@@ -669,7 +771,7 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 ### W4.2 Action and review: ask for redelivery
 
-**Action.** Open "Prescription glasses" (signature required), press "Change delivery date", enter 7 March 2026 and press "Preview".
+**Action.** Open "Prescription glasses" (signature required), press "Change delivery date", choose "Sat 7 Mar 2026" and press "Preview".
 
 **Expected.** Recovery uses the same request as W1: the review shows the current and requested plan and nothing is sent yet.
 
@@ -797,7 +899,7 @@ The screenshots under `reference/` belong to their owners, and the names and log
 
 **State read independently.**
 
-- Agent MCP shipments.list (include_closed): 97 parcels for this recipient; Infra snapshot holds all 230 parcels of the ledger
+- Agent MCP shipments.list (include_closed): 97 parcels for this recipient; Infra snapshot holds all 231 parcels of the ledger
 - Run clock 2027-01-01T05:00:00Z, the first instant after the window
 
 **Acceptance checks.** "The two-year dataset loads in the Web App with the same parcels the Agent tools return" in `tests/web/acceptance.cjs`.
@@ -834,6 +936,6 @@ The screenshots under `reference/` belong to their owners, and the names and log
 **State read independently.**
 
 - Infra snapshot: run clock 2025-11-26T16:00:00Z; the latest timeline entry in the ledger is not after it
-- Infra snapshot: 98 parcels, fewer than the 230 of the full window
+- Infra snapshot: 99 parcels, fewer than the 231 of the full window
 
 ![D1.3 The ledger as of an earlier instant](screens/d1-03-the-ledger-as-of-an-earlier-instant.webp)

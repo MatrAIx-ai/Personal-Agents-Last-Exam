@@ -38,12 +38,14 @@ test('the GUI evidence index covers every workflow with ordered steps, their scr
     assert.match(titles(id), /Start/, id + ' has a starting state');
     assert.match(titles(id), /[Rr]eview/, id + ' has a review step');
     assert.match(titles(id), /Outcome/, id + ' has a visible outcome');
-    assert.match(titles(id), /Refused|Denied/, id + ' has a refused or denied case');
+    assert.match(titles(id), /Invalid|Refused|Denied/, id + ' has an invalid, refused or denied case');
   }
   assert.match(titles('W1'), /Edit/); assert.match(titles('W1'), /Cancel/); assert.match(titles('W1'), /Conflict/);
   assert.match(titles('W3'), /Edit/); assert.match(titles('W3'), /Cancel/);
   const text = JSON.stringify(record);
-  for (const code of ['deadline_passed', 'date_out_of_range', 'stale_version', 'permission_denied', 'return_started']) assert.ok(text.includes(code), 'A step demonstrates ' + code);
+  for (const code of ['deadline_passed', 'date_out_of_range', 'point_closed', 'stale_version', 'permission_denied', 'return_started']) assert.ok(text.includes(code), 'A step demonstrates ' + code);
+  // The page structure a tracking page is expected to have is shown, not only described.
+  for (const shown of ['Estimated delivery', 'Progress bar', 'Arriving today', 'Left at: building mailroom', 'nearest first', 'There is no map']) assert.ok(text.includes(shown), 'A step shows: ' + shown);
 });
 
 test('reference screenshots are recorded with their source, date and how they were taken; nothing is invented', () => {

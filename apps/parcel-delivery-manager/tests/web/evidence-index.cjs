@@ -10,18 +10,18 @@ const out = path.resolve(__dirname, '../../evidence');
 // How each workflow compares with the reference pages, and where it differs on purpose.
 // `implemented` names the steps to look at next to the reference.
 const COMPARISON = {
-  W1: {implemented: [1, 3, 5],
+  W1: {implemented: [1, 2, 3, 12, 13],
     reference: 'A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back.',
-    same: 'The same three changes, started from the parcel, each limited by what that delivery allows.',
-    differs: 'A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date can be moved to a later day inside the policy\'s window, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment.'},
+    same: 'The same three changes, started from the parcel, each limited by what that delivery allows. The parcel\'s page leads with the estimated delivery date and a progress bar of its stages; parcels are listed by what is arriving; a delivered parcel says where it was left or who signed.',
+    differs: 'A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date is chosen from the days the policy allows and can be moved later, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment.'},
   W2: {implemented: [1, 3, 4],
     reference: 'A parcel heading to a home address is redirected to a staffed location and held there to be collected.',
-    same: 'Redirecting a parcel that is already on its way to a pickup location chosen by the recipient.',
-    differs: 'The points offered depend on the parcel\'s policy. The applied redirect and the parcel\'s arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline.'},
-  W3: {implemented: [2, 3, 4],
+    same: 'Redirecting a parcel that is already on its way to a pickup location chosen by the recipient from a list with each location\'s address, distance and opening hours.',
+    differs: 'There is no map: the list is ordered by straight-line distance from the delivery address, and says so. The points offered depend on the parcel\'s policy. The applied redirect and the parcel\'s arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline.'},
+  W3: {implemented: [2, 3, 4, 5],
     reference: 'After a redirect to a pickup location, someone else can collect the package for the recipient with a code instead of the recipient\'s ID. Packages that require an adult signature are excluded.',
     same: 'Another person collects in the recipient\'s place with a code, only at a pickup location, and not where the delivery requires a signature.',
-    differs: 'The collector is a named person the recipient has saved, and gets a pass of their own, not a forwarded code. The authorization ends no later than the pickup deadline and can be replaced or revoked. The collector sees only the pickup details.'},
+    differs: 'The collector is a named person the recipient has saved, and gets a pass of their own, not a forwarded code. The authorization ends at an hour the recipient chooses, no later than the pickup deadline, and can be replaced or revoked. The collector sees only the pickup details.'},
   W4: {implemented: [1, 2, 3],
     reference: 'After a failed attempt the recipient finds out what happened and asks for another delivery or a redirect. Only eligible options are offered.',
     same: 'A failed attempt is shown with what can be done next, and recovery uses the same changes as an ordinary delivery.',
@@ -56,17 +56,22 @@ function write() {
   L.push('## Delivery evidence index', '');
   table(['Workflow', 'Scope and pinned versions', 'Reference screenshots', 'Implemented sequence', 'Business and MCP tests', 'Dependency result', 'Date report', 'Verdict and remaining gap'],
     [...core.map(w => ['**' + w.id + '** ' + w.title, 'Required; App ' + record.app_version + ', runtime ' + record.runtime_version, forWorkflow(w.id).map(refLink).join(', '),
-      link(w, 1) + ' to ' + link(w, w.steps.length) + ', ' + w.steps.length + ' steps', '`tests/' + w.id.toLowerCase() + '-*.test.cjs`, `tests/mcp/workflows.cjs`, `' + TESTS + '`', 'N/A: no App dependency is declared', 'N/A', 'Passed']),
+      link(w, 1) + ' to ' + link(w, w.steps.length) + ', ' + w.steps.length + ' steps', '`tests/' + w.id.toLowerCase() + '-*.test.cjs`, `tests/mcp/workflows.cjs`, `' + TESTS + '`', 'N/A: no App dependency is declared', 'N/A',
+      refs.pending ? 'Implemented sequence passed. Gap: the reference screenshots are service pages; screens of the products in use are not captured yet' : 'Passed']),
     ...data.map(w => ['**' + w.id + '** ' + w.title, 'Added delivery work; dataset in `fixtures/history`', 'N/A', link(w, 1) + ' to ' + link(w, w.steps.length), '`tests/history.test.cjs`, `tests/mcp/workflows.cjs`', 'N/A',
       '[docs/data-coverage.md](../docs/data-coverage.md)', 'Passed'])]);
 
   L.push('## Reference comparison', '',
     'The approved proposal cites ' + (refs.manual.pages.length + refs.not_captured.length) + ' public UPS and FedEx pages as its workflow references. ' + refs.manual.pages.length +
     ' of them were captured by the author, by hand in an ordinary browser window and not signed in, on ' + refs.manual.captured_on + '. ' +
-    'The pages describe the services; using them needs an account and a real shipment, so the comparison is between the service described and the workflow implemented, step by step. ' +
+    'The pages describe the services; using them needs an account and a real shipment, so the comparison so far is between the service described and the workflow implemented, step by step. ' +
     'A reference is a workflow comparison: no branding, wording or layout was copied, and the differences below are deliberate.', '');
   table(['Workflow', 'Reference', 'What the reference shows', 'Implemented', 'Same', 'Intentionally different'],
     core.map(w => { const c = COMPARISON[w.id]; return ['**' + w.id + '** ' + w.title, forWorkflow(w.id).map(refLink).join('<br>'), c.reference, c.implemented.map(n => link(w, n)).join(', '), c.same, c.differs]; }));
+  if (refs.pending) {
+    L.push('### Not yet captured: the products in use', '', refs.pending.asked_in + ' asks for ' + refs.pending.what.toLowerCase().replace(/\.$/, '') + ':', '', ...refs.pending.screens.map(x => '- ' + x), '',
+      refs.pending.why_not_yet, '', refs.pending.implemented_side, '');
+  }
   L.push('### Reference screenshots', '');
   for (const page of refs.manual.pages) {
     L.push('**' + page.product + '** · <' + page.url + '> · cited in the ' + page.cited_in + ' · captured ' + refs.manual.captured_on, '');
