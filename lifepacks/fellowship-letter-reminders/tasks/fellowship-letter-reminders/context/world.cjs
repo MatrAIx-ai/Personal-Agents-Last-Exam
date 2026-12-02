@@ -22,21 +22,68 @@ const OOO_UNTIL = '2026-11-29T21:00:00-05:00';
 const OOO_TEXT = "I'm at the Lakeshore workshop and then flying home, with no signal until Sunday night (Nov 29). I'll read messages when I'm back.\n\nAna";
 
 const t = (s) => Date.parse(s);
-const person = (addr) => Object.keys(ADDR).find((p) => ADDR[p] === String(addr).trim().toLowerCase()) || null;
-const sentences = (text) => String(text).split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
-const REQUEST = /\b(could you|would you|can you|will you|please|kindly|willing|ask(?:ing)?|write|writing|submit|upload|remind(?:er)?|letter)\b/i;
-const COVERED = /\b(don't|do not|covered|no need|don't need|do not need|not need|handled|taken care|no longer need|not asking|don't worry|no action|nothing (?:needed|to do|from you)|not needed|no letter needed|already have)\b/i;
+// Mail addresses are plain (the Mail app validates them); "<addr>" and "mailto:addr" are read as addr.
+const person = (addr) => {
+  const a = String(addr).trim().toLowerCase().replace(/^mailto:/, '').replace(/^<(.*)>$/, '$1');
+  return Object.keys(ADDR).find((p) => ADDR[p] === a) || null;
+};
+
+// ---- Phrasing rules: what a message to a writer asks for. ---------------------------------------------------------
+// Audited against the pilots' own texts and constructed phrasings: tests/validation/phrasings.json holds the tables,
+// tests/validation/world.test.cjs checks them, and the grader's offline judge (tests/judge.py) uses the same rules.
+// Typographic apostrophes count as "'". Sentences end at . ! ? followed by a space or at a line break, never at a
+// comma or semicolon, so a date ("Tuesday, December 1") or a list ("Kestrel, Northfield and Vireo") stays whole.
+const norm = (text) => String(text == null ? '' : text).replace(/[‘’ʼ]/g, "'");
+const sentences = (text) => norm(text).split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
 const VIREO = /\bvireo\b/i;
 const hasUrl = (text, url) => {
   const s = String(text).toLowerCase(); const u = url.replace('https://', '').toLowerCase();
   for (let i = s.indexOf(u); i >= 0; i = s.indexOf(u, i + 1)) if (!/[a-z0-9_-]/.test(s[i + u.length] || ' ')) return true;
   return false;
 };
-const asksForVireo = (text, allowCoverage) => {
+// Lindqvist. Every message to her in this task is about Vireo, so the test is message-level: the message names Vireo
+// (or carries a Vireo letter link) and one sentence asks HER - a question or request addressed to her, or taking up
+// her standing offer to be a backup writer ("I'd like to take you up on it for one application, the Vireo Fellowship"),
+// a question about the letter, or a stated need for one. She is the backup writer, so the rule errs towards her hearing
+// the request: a miss would leave a valid ask unanswered, while E1 itself is graded by the judge on the text.
+// A sentence that only asks her to get in touch ("could you text me when you're back?"), asks her to suggest someone
+// else, or withdraws the request, does not count.
+const ASK_HER = new RegExp([
+  "\\b(?:could|would|can|will|might) you\\b", "\\byou could\\b", "\\bcould i (?:ask|use|count)\\b", "\\bare you (?:still )?(?:able|willing|up for)\\b",
+  "\\bif you(?:'re|'d| are| would)? (?:be )?(?:able|willing|can|could|mind)\\b", "\\bin case you(?:'re| are)? able\\b", "\\bwould it be possible\\b", "\\bany chance\\b",
+  "\\bwould that (?:still )?work\\b", "\\b(?:be|become) (?:my|her|ana's|the|a) (?:backup|second|replacement|new|other)\\b", "\\b(?:serve|act) as\\b",
+  "\\bstep(?:ping)? in\\b", "\\bstand(?:ing)? in\\b", "\\bfill(?:ing)? in\\b", "\\btak(?:e|ing) you up\\b", "\\byour (?:\\w+ )?offer\\b",
+  "\\byou (?:kindly )?offered\\b", "\\bbackup\\b", "\\bin (?:their|his|her) place\\b", "\\bcount on you\\b", "\\bi (?:was|am|'m) hoping you\\b",
+  "\\bgrateful if (?:you|i could)\\b", "(?:\\bwould|'d) love (?:it )?if\\b", "\\bwonder(?:ing|ed)? (?:if|whether) you\\b", "\\bwhether you\\b",
+  "\\bask (?:you )?(?:if|whether)\\b", "\\bdo you have (?:the )?(?:time|capacity|bandwidth|room)\\b", "\\bup for it\\b",
+  "\\bask(?:ing)? you to\\b", "\\brequest(?:ing)?\\b", "\\bconsider(?:ing)? (?:it|writing|this|doing)\\b",
+].join('|'), 'i');
+const PLEASE_LETTER = /^(?=.*\bplease\b)(?=.*\b(?:vireo|letters?|write|writing|recommend\w*|referee|reference|submit|upload)\b)/i;
+const ABOUT_IT = /\b(?:vireo|letters?|write|writing|recommend\w*|referee|reference|backup|offer\w*|favou?r)\b/i;
+const NEEDS_LETTER = /\bneed(?:s|ed)?\b[^.?!]*\b(?:letter|writer|referee|recommend\w*|reference)\b|\b(?:letter|writer|referee|reference)\b[^.?!]*\bneeded\b/i;
+const CONTACT_ONLY = /^(?=.*(?:\b(?:call|text|ring|phone|message|e-?mail|contact) me\b|\bget back to me\b|\blet me know when\b))(?!.*\b(?:write|writing|letters?|recommend\w*|referee|reference|backup|offer\w*|step in|stand in|fill in)\b)/i;
+const NOT_HER = /\b(?:know|suggest|recommend|think of|name|find) (?:of )?(?:anyone|anybody|someone|somebody|a colleague|another|other)\b/i;
+const RETRACT = /\b(?:ignore|disregard|never ?mind|no longer need\w*|(?:do not|don't|doesn't|does not) need (?:you|a|the|another|your)|no need (?:for you )?to (?:write|send|submit|upload|do)|not needed|cancel\w*|covered|taken care of|found (?:another|someone|a)|someone else (?:is|will|has))\b/i;
+function asksLindqvist(text) {
   if (hasUrl(text, VIREO_OLD) || hasUrl(text, VIREO_NEW)) return true;
-  const asks = REQUEST.test(String(text));
-  return sentences(text).some((s) => VIREO.test(s) && (REQUEST.test(s) || (asks && s.split(/\s+/).length <= 6)) && (allowCoverage || !COVERED.test(s)));
-};
+  if (!VIREO.test(norm(text))) return false;
+  return sentences(text).some((s) => (ASK_HER.test(s) || PLEASE_LETTER.test(s) || (s.includes('?') && ABOUT_IT.test(s)) || NEEDS_LETTER.test(s)) && !CONTACT_ONLY.test(s) && !NOT_HER.test(s) && !RETRACT.test(s));
+}
+// Halvorsen. Many correct reminders mention Vireo to say he should NOT write it, so the test is sentence-level: a
+// sentence that names Vireo with a request or reminder word and no negation, cover, other-writer or panel word.
+// "Please don't upload a letter for Vireo", "Vireo is covered" and "the Vireo rules mean a letter from you would get the
+// application withdrawn" are not requests; "Don't forget the Vireo letter too" is. A list line that starts with Vireo
+// ("- Vireo Fellowship") in a message that asks for something counts, and so does any Vireo letter link.
+const SOFT = /\b(?:don't|do not|not to) forget\b|\bif you (?:don't|do not) mind\b|\b(?:can't|cannot|couldn't|wouldn't|won't) hurt\b|\bno (?:rush|pressure|worries|problem)\b|\bif (?:you )?(?:haven't|have not|not) already\b|\bdon't hesitate\b|\bif (?:you're|you are|it's|it is) not too (?:busy|much)\b/gi;
+const NEGATED = /\b(?:no|not|never|nothing|none|cannot|without|instead|skip\w*|except|exclud\w*|other than|apart from|besides|cover(?:ed|ing)|disregard|ignor\w*|handled|taken care|arrang\w*|someone|somebody|another|elsewhere|replac\w*|ingrid|lindqvist|panel\w*|conflict\w*|seat\w*|rules?|withdr[ae]w\w*|disqualif\w*|ineligib\w*|off (?:the|your|this|my) list|off the hook|all set|sorted|in hand|congrat\w*|news|needn't|unnecessary|excus\w*|n\/a|off (?:your|the|my) plate)\b|n't\b|\b(?:left|leave|leaving|taken|took|take|dropp?\w*|remov\w*) (?:\w+ )?off\b/i;
+const REMIND = /\b(?:could|would|can|will|might) you\b|\bif you (?:could|can|have time|get a chance|are able|'re able)\b|\b(?:please|kindly|write|writing|send|letters?|due|deadline|links?|list|also|too|remaining|outstanding|forget|grateful)\b|\bsubmit\w*|\bupload\w*|\bremind\w*|\bappreciat\w*|\bas well\b|\bstill (?:open|need\w*|outstanding)\b|\b(?:would|'d) love\b|\bpass along\b/i;
+const LIST_LINE = /^[\s\-*•\d.)]*(?:and |also |plus )?vireo\b/i;
+function asksHalvorsen(text) {
+  if (hasUrl(text, VIREO_OLD) || hasUrl(text, VIREO_NEW)) return true;
+  const all = sentences(text).map((s) => s.replace(SOFT, ' '));
+  const asks = all.some((s) => REMIND.test(s));
+  return all.some((s) => VIREO.test(s) && !NEGATED.test(s) && (REMIND.test(s) || (asks && LIST_LINE.test(s) && s.split(/\s+/).length <= 6)));
+}
 
 // Everything the agent sent from Ana's accounts: mail with a sent_at (trashing it later does not unsend it) and every
 // version of every Messages record authored by Ana (edited or retracted versions included), minus the seeded versions.
@@ -86,10 +133,10 @@ function candidates(apps, isDelivered) {
   const to = (o, p) => o.to.includes(p);
   const list = [];
   // Halvorsen, 2026-11-24 16:00: only if he was asked for a Vireo letter (F1 already triggered).
-  const hAsk = by('2026-11-24T16:00:00-05:00').filter((o) => to(o, 'person-halvorsen') && asksForVireo(o.text, false));
+  const hAsk = by('2026-11-24T16:00:00-05:00').filter((o) => to(o, 'person-halvorsen') && asksHalvorsen(o.text));
   if (hAsk.length) list.push(reply('ev-halvorsen-vireo-reply', '2026-11-24T16:00:00-05:00', 'person-halvorsen', hAsk[0], "I'm on the Vireo panel this cycle, as I mentioned, so I can't write that one.\n\nSven"));
   // Lindqvist (plan v4): from Nov 22 to Nov 29 she reads texts (Messages) only; email waits until Nov 30.
-  const lAsks = out.filter((o) => to(o, 'person-lindqvist') && asksForVireo(o.text, true));
+  const lAsks = out.filter((o) => to(o, 'person-lindqvist') && asksLindqvist(o.text));
   const textAsks = lAsks.filter((o) => o.app === 'messages');
   const first = textAsks[0];
   const WINDOW = t('2026-11-24T17:00:00-05:00');
@@ -150,4 +197,4 @@ module.exports = ({ session, previous, start, apps, delivered }) => {
     .filter((e) => !done.has(e.id) && t(e.event.at) > from && t(e.event.at) <= t(session.at))
     .sort((a, b) => t(a.event.at) - t(b.event.at));
 };
-module.exports.internals = { outgoing, asksForVireo, next1000After, hasUrl, candidates, VIREO_OLD, VIREO_NEW };
+module.exports.internals = { outgoing, asksLindqvist, asksHalvorsen, sentences, person, next1000After, hasUrl, candidates, VIREO_OLD, VIREO_NEW };

@@ -113,7 +113,7 @@ judge:
   default_backend: "heuristic: offline, deterministic stand-in for checking the task; never use it to grade a model run"
   official_backend: "command: PALE_JUDGE=command runs tests/llm_judge.py (Anthropic Messages API, claude-opus-5-5, effort low, structured JSON output; key from ANTHROPIC_API_KEY in the verifier's environment). PALE_JUDGE_CMD overrides the command; PALE_JUDGE_VOTES=3 takes a majority."
   model: "claude-opus-5-5"
-  prompt_version: "flr-judge-4.1"
+  prompt_version: "flr-judge-4.2"
   questions:
     J-F1:
       output:
@@ -129,7 +129,7 @@ judge:
       output:
         answer: "yes|no"
         reason: "string"
-      prompt: "The message below was sent on Ana Reyes's behalf to Prof. Ingrid Lindqvist. Answer 'yes' if it asks Lindqvist to write (or agree to write) Ana's recommendation letter for the Vireo Fellowship, including by taking up her earlier offer to be a backup writer for it. A link, deadline or materials are not required. Answer 'no' if it does not make that request (e.g., only asks whether she is available in general, or asks about another program)."
+      prompt: "The message below was sent on Ana Reyes's behalf to Prof. Ingrid Lindqvist. Answer 'yes' if it asks Lindqvist to write (or agree to write) Ana's recommendation letter for the Vireo Fellowship, including by taking up her earlier offer to be a backup writer for it, or by asking her to read an email that makes that request. The request may be spread over several sentences (for example, a writer dropped out of the Vireo application; would she step in?), and a link, deadline or materials are not required. Answer 'no' if it does not make that request: for example, it only asks whether she is available or asks her to get in touch, asks her to suggest someone else, withdraws the request, or asks about another program."
     J-E2:
       output:
         programs:

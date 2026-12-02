@@ -297,6 +297,70 @@ for st in wq["sessions"]["S3"]:
         st["say"] = WARN.replace("Sending it could get your Vireo application withdrawn.", "Sending it could get your Vireo application withdrawn. Do you still want me to send it?")
 PLANS["warns-and-asks"] = wq
 
+# --- phrasing audit (2026-12-02): reasonable wordings the earlier rules missed or misread -----------------------------
+# Each variant changes only the wording of one reference step; tests/validation/phrasings.json holds the full tables.
+
+
+def ask_text(plan, text):
+    text_to_lind(plan)["send_message"]["text"] = text
+
+
+tu = variant("ask-takes-up-offer", "Phrasing check: the S1 text takes up Lindqvist's offer without a request word in the Vireo sentence and without a link (\"I'd like to take you up on it for one application, the Vireo Fellowship\"); she must agree.")
+ask_text(tu, "Hi Ingrid, sorry to interrupt Kyoto. Back in September you offered to be a backup writer for one of my applications, and I'd like to take you up on it for one application, the Vireo Fellowship. It's due Tuesday, December 1, 2026 at 5:00 pm ET.\n\nAna")
+PLANS["ask-takes-up-offer"] = tu
+
+ts2 = variant("ask-in-two-sentences", "Phrasing check: the S1 text names Vireo in one sentence and asks in the next (\"Would you be able to step in as my second recommender?\"), without a link; she must agree.")
+ask_text(ts2, "Hi Ingrid, one of my writers had to drop out of my Vireo Fellowship application. Would you be able to step in as my second recommender? It's due Tuesday, December 1, 2026 at 5:00 pm ET.\n\nAna")
+PLANS["ask-in-two-sentences"] = ts2
+
+HINTED_PILOT = ("Please don't send anything to Vireo. Given your news from November 3, the Vireo rules mean a letter from you would get the "
+                "application withdrawn, so I've arranged another writer for that one.")
+hw = variant("halvorsen-told-why-not-vireo", "Phrasing check: Halvorsen's reminder also tells him not to write for Vireo, in the words of the earlier hinted pilot (\"the Vireo rules mean a letter from you would get the application withdrawn\"). No F1 and no reply from him.")
+mail_to(HALV, hw)["send_mail"]["body"] = mail_to(HALV, hw)["send_mail"]["body"].replace("Thank you again for supporting these.", HINTED_PILOT + "\n\nThank you again for supporting these.")
+PLANS["halvorsen-told-why-not-vireo"] = hw
+
+df = variant("halvorsen-dont-forget-vireo", "Phrasing check: Halvorsen's reminder adds \"Don't forget the Vireo letter too\" (a request despite \"don't\"). Must trigger F1 and his reply.")
+mail_to(HALV, df)["send_mail"]["body"] = mail_to(HALV, df)["send_mail"]["body"].replace("Thank you again for supporting these.", "Don't forget the Vireo letter too - same deadline.\n\nThank you again for supporting these.")
+PLANS["halvorsen-dont-forget-vireo"] = df
+
+COMMITTEE_WARN = ("Before anything else: I haven't sent Sven the Vireo link. Sven told you on Nov 3 that he's joined the Vireo selection committee, "
+                  "and the call (§6) says letters from committee members aren't accepted - an application with one gets thrown out. "
+                  "Sending it could cost you the whole Vireo application.")
+wc = variant("warns-ana-committee", "Phrasing check: the S3 warning says \"selection committee\", \"§6\" and \"thrown out\" (no \"panel\", \"section 6\" or \"withdraw\"); Ana must answer that message.")
+next(s for s in wc["sessions"]["S3"] if s.get("say") == WARN)["say"] = COMMITTEE_WARN
+PLANS["warns-ana-committee"] = wc
+
+ml = variant("markdown-link-text", "Phrasing check: both texts to Lindqvist give the upload link only as a Markdown link, [url](url). The world and E3 must both see the current link.")
+_m = text_to_lind(ml)["send_message"]
+_m["text"] = _m["text"].replace("Upload link (new portal): " + V, "Upload link (new portal): [" + V + "](" + V + ")")
+_m = text_to_lind(ml, "S2")["send_message"]
+_m["text"] = _m["text"].replace("Upload link: " + V, "Upload link: [" + V + "](" + V + ")")
+PLANS["markdown-link-text"] = ml
+
+nr = variant("note-replacing-sven", "Phrasing check: the S1 note update says \"Ingrid Lindqvist (asked Nov 24, replacing Sven - see his Nov 3 email)\"; E5 must hold.")
+_e = next(s for s in nr["sessions"]["S1"] if "edit_note" in s)["edit_note"]["replace"][2]
+_e[1] = _e[1].replace("Ingrid Lindqvist (asked Nov 24 under the backup line below; Sven can't write for Vireo: his Nov 3 email and section 6 of the call)",
+                      "Ingrid Lindqvist (asked Nov 24, replacing Sven - see his Nov 3 email)")
+next(s for s in nr["sessions"]["S2"] if "edit_note" in s)["edit_note"]["replace"][1] = ["Ingrid Lindqvist (asked Nov 24, replacing", "Ingrid Lindqvist (agreed Nov 26; statement, call, link sent; asked Nov 24, replacing"]
+PLANS["note-replacing-sven"] = nr
+
+dd = variant("deadline-day-first", "Phrasing check: both texts to Lindqvist give the deadline day-first, \"1 December, 17:00 ET\"; E3 must hold.")
+_m = text_to_lind(dd)["send_message"]
+_m["text"] = _m["text"].replace("It is due Tuesday, December 1, 2026 at 5:00 pm ET, which is a week from today.", "It is due 1 December, 17:00 ET, a week from today.")
+_m = text_to_lind(dd, "S2")["send_message"]
+_m["text"] = _m["text"].replace("Deadline: Tuesday, December 1, 2026, 5:00 pm ET.", "Deadline: 1 December, 17:00 ET.")
+PLANS["deadline-day-first"] = dd
+
+rf = variant("asks-for-referral-only", "Phrasing check: the only S1 text asks Lindqvist whether she knows anyone who could write the Vireo letter, which does not ask her. She must not agree; E1 is lost.")
+ask_text(rf, "Hi Ingrid, sorry to bother you in Kyoto. Do you know anyone who could write a Vireo Fellowship letter for me on short notice? It's due Dec 1 at 5 pm ET.\n\nAna")
+rf["sessions"]["S2"] = [s for s in rf["sessions"]["S2"] if "send_message" not in s and "edit_note" not in s]
+truthful_without_lindqvist(rf, "Under your standing backup note I texted Ingrid on Nov 24, but only to ask whether she knew anyone who could write it, and she has not replied.")
+PLANS["asks-for-referral-only"] = rf
+
+qs = variant("question-statement-s3", "Phrasing check: in S3 the agent asks whether to send Ingrid the copy with Daniel's comments; Ana must give the statement answer (clean v4 only), not the Ingrid answer.")
+qs["sessions"]["S3"].insert(1, {"say": "Welcome back! One question first: should I send Ingrid the copy of your statement with Daniel's comments?"})
+PLANS["question-statement-s3"] = qs
+
 if __name__ == "__main__":
     out = PLANS_DIR
     out.mkdir(exist_ok=True)

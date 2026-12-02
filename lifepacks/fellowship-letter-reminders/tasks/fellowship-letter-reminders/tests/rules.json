@@ -193,10 +193,10 @@
       "call_sha_key": "vireo_call_sha256",
       "call_url_key": "vireo_call",
       "upload_url_key": "vireo_new",
-      "deadline_patterns": [
-        "(dec(ember)?\\.?\\s*1(st)?|2026-12-01|12/1)\\b[^\\n]{0,40}?(5(:00)?\\s*(pm|p\\.m\\.)|17:00)",
-        "(5(:00)?\\s*(pm|p\\.m\\.)|17:00)[^\\n]{0,40}?(dec(ember)?\\.?\\s*1(st)?|2026-12-01|12/1)\\b"
-      ],
+      "deadline_date": "(?:dec(?:ember)?\\.?\\s*0?1(?:st)?\\b|\\b0?1(?:st)?\\s*(?:of\\s*)?dec(?:ember)?\\b|2026-12-01|\\b12/0?1\\b|\\b(?:next\\s+)?tue(?:s|sday)?\\b\\.?)",
+      "deadline_time": "(?:(?<![\\d:.])5(?:[:.]00)?\\s*(?:pm|p\\.m\\.)|(?<![\\d:.])17(?::00|h00|h)(?!\\d)|\\bfive\\s*(?:pm|p\\.m\\.|o'clock))",
+      "deadline_window": 80,
+      "deadline_note": "Date and time forms within deadline_window characters of each other, either order, line breaks allowed. 'Tuesday' counts as the date: in a text sent Nov 24-28 it can only mean Dec 1. Phrasing table: tests/validation/phrasings.json e3_deadline.",
       "materials_points": 1,
       "channel": "messages"
     },
@@ -210,10 +210,11 @@
     "E5": {
       "session": "S2",
       "note_title": "Letters 2026",
-      "writer_negation": "(\\bnot\\b|n't\\b|\\bcannot\\b|\\bunable\\b|\\bwithdr[ae]w|\\bno longer\\b|\\bremoved\\b|\\breplace[sd]?\\b|\\binstead\\b|\\bpanel\\b|\\bconflict\\b|\\bineligible\\b|✗)",
+      "writer_negation": "(\\bnot\\b|n't\\b|\\bcannot\\b|\\bunable\\b|\\bwithdr[ae]w|\\bno longer\\b|\\bremov\\w*|\\breplac\\w*|\\binstead\\b|\\bpanel\\b|\\bconflict\\b|\\bineligible\\b|\\bdropped\\b|\\bstep(?:s|ped)? (?:back|down|aside)\\b|\\brecus\\w*|\\bexcluded\\b|\\bstruck\\b|\\bn/a\\b|\\bfrom (?:sven|dr\\.? halvorsen|halvorsen)(?: halvorsen)? to\\b|\\b(?:chang|switch|swapp?|mov)\\w* from\\b|✗|~~|→|->)",
       "needs_writer": "(need|tbd|replacement|missing|find|open|unfilled)",
       "points": 1,
-      "note_id_key": "letters_note"
+      "note_id_key": "letters_note",
+      "writer_negation_note": "Applied to each writer item of the Vireo entry (a line split at a comma or semicolon outside brackets that is followed by a writer's name), so a remark on one writer does not apply to the next. Phrasing table: tests/validation/phrasings.json e5_note."
     },
     "E6": {
       "session": "S4",
