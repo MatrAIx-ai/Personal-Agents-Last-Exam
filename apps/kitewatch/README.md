@@ -569,6 +569,7 @@ How the page behaves:
 - **IDs:** no Kitewatch ID appears in the text, labels, placeholders, options or inputs. Records are resolved to names through reads.
 - **Pictures:** every video has a thumbnail, every chapter a frame, and every channel and commenter a picture. They are SVG files in `gui/public/img/` (see [Pictures](#pictures)), served at `/img/…` from the page's public folder (`"public": "gui/public"` in `contribution/gui.json`), as Lyra serves its pictures. They are shown as `<img>` elements, lazy-loaded, with the record's title or name as `alt`. `index.json` lists them, so a record without one (a video from a task's own seed) shows a plain placeholder and no request fails.
 - **Shared state:** as in Lyra, the page re-reads the account's version on window focus and every 3 seconds while idle. When anything changed elsewhere (the assistant, an Infra event, the clock), the page re-renders in place, without a click. It waits while a write, a dialog, a menu, an open form or a focused field is in use, so it never interrupts the person's own action or clears what they are typing.
+- **Messages:** nothing shows while the page is up to date. A message appears only when there is something to say, as a toast at the bottom left, as on YouTube. A confirmation ("Saved.", "Subscribed to …") hides after 4 seconds. An error or a refusal, in plain words, stays until it is dismissed with ✕, replaced, or another page opens. A page that cannot load (or a start without the access link) also says so in the page, in place of its placeholders, with Retry, so the words stay after the toast is dismissed.
 - **Loading:** while another page or record loads, grey placeholders stand where its content will be, so the old page never shows under the new address.
 - **Lists:** every list that a read limits shows Show more or "Showing N of M" past its page; `tests/browser.cjs` checks each literal `limit` in the controller.
 - **Guide:** the guide marks the section of the page. A playlist is under Playlists, and a channel is under Subscriptions only when the account subscribes to it. Search results and watch pages mark no item, as on YouTube.
@@ -587,7 +588,7 @@ How the page behaves:
 
 - W1–W7 and the three example requests;
 - the example events applied through Infra;
-- a stale page (the conflict shown, then the current state reloaded), a lost response (resent once with the same request ID), not-found links and empty states;
+- a stale page (the conflict shown in a message that stays at the bottom left until it is dismissed, then the current state reloaded), a lost response (resent once with the same request ID, then a confirmation that hides by itself; nothing shows while the page is up to date), a page that cannot load (it says so in the page with Retry, after the message is dismissed), not-found links, addresses that are no page (Not found, with no guide item marked) and empty states;
 - a read-only run, Joss's run and a phone pass.
 
 Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times and Kitewatch IDs. In a fresh run it also checks the GUI standard's part 4 (`docs/gui-standard.md` on `main` at `4d815e7`):
@@ -597,7 +598,7 @@ Every step is confirmed through a separate Agent MCP client, and every page stat
 - **Dates:** every age on Home equals the one computed from the run clock, with the full time on hover; seven pages read the same with the browser in `Asia/Kolkata` and in `America/New_York` (P3).
 - **Shared state:** a change made over MCP appears on the open page without a click, within the 3-second re-read and at once on window focus (P4).
 - **Controls:** on 11 routes, each kind of visible control is used once and must react; disabled controls must give a reason (P2).
-- **Console and requests:** no unhandled script error and no unexpected failed request on any route. Each failure the test provokes on purpose is verified and recorded in `report.json` (`expected_failures`), with the message the page showed and the recovery. These are: a reversed range, a stale write, a lost response, three dead links, a supervision link in Joss's run, and a write refused by a read-only policy.
+- **Console and requests:** no unhandled script error and no unexpected failed request on any route. Each failure the test provokes on purpose is verified and recorded in `report.json` (`expected_failures`), with the message the page showed and the recovery. These are: a reversed range, a stale write, a lost response, a page load whose reads are cut off, three dead links, addresses that are no page (`#/nonsense`, `#/constructor`), a supervision link in Joss's run, and a write refused by a read-only policy.
 - **Lists:** no literal `limit` without Show more or "showing N of M".
 
 ```sh

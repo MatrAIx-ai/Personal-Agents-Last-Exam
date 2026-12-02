@@ -29,13 +29,14 @@ The business page for the public Web Host (`runtime/web/server.cjs`).
 | `#/playlist/<playlist>` | Playlist |
 | `#/supervision[/<child>[/<rows>]]` | Supervision |
 
-A deep link opens the same page and state after a reload, and Back and Forward return them.
+A deep link opens the same page and state after a reload, and Back and Forward return them. Any other address (`#/nonsense`) shows Not found with Go to Home, and no guide item is marked.
 
 **Signals for tests and assistive tools:**
 
 - `#app[data-renders]` counts completed renders;
 - `aria-busy` is true while a read or write is running;
-- `#status[data-code]` carries Kitewatch's error code after a refused write;
+- `#toast` is the message at the bottom left, with its words in `#toast-text`. A confirmation hides after 4 s. After a refused write the toast carries Kitewatch's error code in `data-code` and stays until it is dismissed (`[data-action=dismiss-message]`), replaced, or another page opens;
+- `[data-load-error]` is the in-page message of a page that could not load, with `[data-action=retry]`;
 - `[data-action=bell]` opens the notifications panel (`#notif-panel`), whose rows are `[data-panel-notice]`; the full page's rows are `[data-notice]`;
 - `#app[data-syncs]` counts the quiet re-renders after a change made elsewhere (the 3-second re-read and window focus);
 - `[data-loading]` marks the placeholders shown while another page or record loads;

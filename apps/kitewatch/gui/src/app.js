@@ -62,8 +62,14 @@ a{color:inherit}
 .kw-nav .ico{width:20px;text-align:center;color:var(--kw-brand)}
 .kw-nav hr{border:0;border-top:1px solid var(--kw-line);margin:8px 4px}
 .kw-main{padding:18px 24px 48px;min-width:0}
-#status{margin:0;padding:4px 24px;font-size:12px;color:var(--kw-soft);background:var(--kw-bg)}
-#status[data-error]{color:var(--kw-red);font-weight:600}
+/* Messages: a toast at the bottom left, as on YouTube; nothing shows while the page is up to date. */
+.kw-toasts{position:fixed;left:24px;bottom:24px;z-index:40;max-width:min(520px,calc(100vw - 48px))}
+.kw-toast{display:flex;align-items:center;gap:12px;background:#0f0f0f;color:#fff;border-radius:8px;padding:12px 16px;font-size:14px;line-height:20px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.kw-toast[hidden],.toast-close[hidden]{display:none}
+.kw-toast[data-error]{border-left:4px solid #f28b82;padding-right:8px}
+.toast-text{flex:1;min-width:0}
+.toast-close{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:none;color:#fff;font-size:16px;cursor:pointer}
+.toast-close:hover,.toast-close:focus-visible{background:rgba(255,255,255,.16)}
 h2.title{font-size:22px;margin:4px 0 14px}
 h3{margin:0}
 .muted{color:var(--kw-soft)}
@@ -298,7 +304,7 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
   .kw-nav a{flex:none;padding:6px 10px;white-space:nowrap}
   .kw-nav hr{display:none}
   .kw-main{padding:12px 12px 40px}
-  #status{padding:4px 12px}
+  .kw-toasts{left:8px;right:8px;bottom:8px;max-width:none}
   .grid{grid-template-columns:minmax(0,1fr)}
   .row{grid-template-columns:120px minmax(0,1fr)}
   .srow{grid-template-columns:minmax(0,1fr);gap:8px}
@@ -504,8 +510,15 @@ async function restate(path, {top = false} = {}) {
 // A whole number from the address, inside its bounds, or the fallback.
 const argInt = (text, min, max, fallback) => /^\d{1,7}$/.test(text || '') ? Math.min(max, Math.max(min, Number(text))) : fallback;
 
-// ---------- layout: top bar (menu, wordmark, search, account, Refresh), the guide on the left, then status and the page ----------
-const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
+// ---------- layout: top bar (menu, wordmark, search, account, Refresh), the guide on the left, then the page ----------
+// Messages show only when there is something to say, as a toast at the bottom left, as on YouTube: a confirmation
+// hides after 4 s; an error or a refusal stays until it is dismissed, replaced, or the person opens another page.
+// The live region is always there, so each new message is announced; only the box is hidden.
+const TOAST_MS = 4000;
+const toastText = el('span', {class: 'toast-text', id: 'toast-text'});
+const toastClose = el('button', {type: 'button', class: 'toast-close', 'aria-label': 'Dismiss', 'data-action': 'dismiss-message', hidden: '', onclick: () => hideToast()}, '✕');
+const toast = el('div', {class: 'kw-toast', id: 'toast', hidden: ''}, toastText, toastClose);
+let toastTimer = 0, toastSeq = 0;
 const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search', 'aria-label': 'Search videos and channels'});
 // Searching the same words again runs the search again; with an empty box, the box takes the focus.
 const searchForm = el('form', {class: 'kw-search', role: 'search', onsubmit: e => {
@@ -555,7 +568,7 @@ root.replaceChildren(
   el('header', {class: 'kw-top'}, guideButton,
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
     searchForm, el('div', {class: 'bell-wrap'}, bellButton, bellPanel), who, el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
-  el('div', {class: 'kw-body'}, nav, el('div', {class: 'kw-col'}, status, page)), dialog);
+  el('div', {class: 'kw-body'}, nav, el('div', {class: 'kw-col'}, page)), dialog, el('div', {class: 'kw-toasts', role: 'status', 'aria-live': 'polite'}, toast));
 // The guide item for the page: a playlist is under Playlists; search results, a watch page and a channel (until
 // its page knows whether the account subscribes) mark none, as on YouTube.
 const SECTION_OF = {playlist: 'playlists', search: null, video: null, channel: null};
@@ -563,7 +576,7 @@ function markNav(section) {
   for (const a of nav.querySelectorAll('[data-nav]')) { if (a.dataset.nav === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
 }
 function renderHeader(r) {
-  const current = r.view in SECTION_OF ? SECTION_OF[r.view] : r.view;
+  const current = Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view;
   const item = (view, icon, text) => link([view], {'aria-current': view === current ? 'page' : false, 'data-nav': view}, el('span', {class: 'ico', 'aria-hidden': 'true'}, icon), text);
   nav.replaceChildren(item('home', '⌂', 'Home'), item('subscriptions', '▤', 'Subscriptions'), item('notices', '🔔', 'Notifications'), el('hr'),
     item('history', '↺', 'History'), item('playlists', '☰', 'Playlists'), item('feedback', '⊘', 'Feedback'),
@@ -574,9 +587,17 @@ function renderHeader(r) {
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
 
-function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
+function showToast(text, code) {
+  clearTimeout(toastTimer); toastSeq++;
+  toastText.textContent = text;
+  if (code) { toast.dataset.error = 'true'; toast.dataset.code = code; } else { delete toast.dataset.error; delete toast.dataset.code; }
+  toastClose.hidden = !code; toast.hidden = false;
+  if (!code) toastTimer = setTimeout(hideToast, TOAST_MS);
+}
+function hideToast() { clearTimeout(toastTimer); toast.hidden = true; }
+function say(text) { showToast(text, null); }
 function fail(error, box) {
-  status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
+  showToast(error.message, error.code || 'error');
   if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; }
 }
 function loading(on) {
@@ -1296,10 +1317,14 @@ function rendered(quiet) {
 // While another page or record loads, placeholders stand where its content will be, so the old page never shows
 // under the new address. A change of view state (rows shown, a position, a filter) keeps the page as it is.
 const RECORD_VIEWS = ['video', 'channel', 'playlist', 'search', 'supervision'];
+// A page that could not load says so in the page, in place of its placeholders, with Retry: the message stays there
+// after its toast is dismissed.
+const loadFailed = (error, retry) => el('div', {class: 'empty', 'data-load-error': error.code || 'error'}, el('h3', {}, 'This page couldn’t load'),
+  el('p', {}, error.message), el('button', {type: 'button', class: 'btn primary', 'data-action': 'retry', onclick: retry}, 'Retry'));
 const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: 'status', 'aria-label': 'Loading'},
   ...Array.from({length: 8}, () => el('div', {class: 'sk-card'}, el('i', {class: 'sk-thumb'}), el('i', {class: 'sk-line'}), el('i', {class: 'sk-line short'}))));
 async function refresh({keepStatus = false, quiet = false} = {}) {
-  const mine = ++ticket, r = route(), record = r.view + '/' + (RECORD_VIEWS.includes(r.view) ? r.args[0] || '' : '');
+  const mine = ++ticket, r = route(), record = r.view + '/' + (RECORD_VIEWS.includes(r.view) ? r.args[0] || '' : ''), shown = toastSeq;
   if (!quiet && record !== lastRecord) { lastRecord = record; paint(skeleton()); }
   refreshing++;
   if (!quiet) loading(true);
@@ -1311,19 +1336,34 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     setZone(account.time_zone);
     if (r.view !== lastView) { ui.replyTo = null; ui.comments = null; if (r.view !== 'history') ui.range = null; lastView = r.view; }
     renderHeader(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'home';
+    // An address that is no page (#/nonsense) shows Not found, with no guide item marked, never a real page.
+    const known = Object.hasOwn(VIEWS, r.view);
+    root.dataset.view = known ? r.view : 'not-found';
     if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden, r.view); }
     if (r.view !== 'search') searchBox.value = '';
-    try { await (VIEWS[r.view] || showHome)(r); }
+    try {
+      if (!known) throw Object.assign(Error('Kitewatch has no such page.'), {code: 'not_found'});
+      await VIEWS[r.view](r);
+    }
     catch (error) {
       if (!['not_found', 'video_unavailable'].includes(error.code)) throw error;
       paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('This page isn’t available', error.message + ' Check the link, or go back to Home.',
         link(['home'], {class: 'btn primary'}, 'Go to Home'))));
     }
     if (mine !== ticket) return;
-    if (!keepStatus) say('Up to date.');
+    // Another page, or Refresh, clears an error shown before it; a confirmation hides on its own.
+    if (!keepStatus && toast.dataset.error && toastSeq === shown) hideToast();
     rendered(quiet);
-  } catch (error) { if (mine === ticket && !quiet) fail(error); }
+  } catch (error) {
+    if (mine !== ticket || quiet) return;
+    fail(error);
+    // In place of the placeholders (or of nothing, at the start); Retry shows them again and reads the page anew. The
+    // guide marks the section of the address that failed, not the page before it.
+    if (!page.childElementCount || page.querySelector('[data-loading]')) {
+      lastRecord = null; paint(loadFailed(error, () => refresh()));
+      markNav(Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view);
+    }
+  }
   finally { refreshing--; if (mine === ticket) loading(false); }
 }
 
@@ -1361,5 +1401,5 @@ window.addEventListener('focus', poll);
     } else ({csrf} = await request('/session'));
     await loadPictures();
     await refresh();
-  } catch (error) { fail(error); }
+  } catch (error) { fail(error); paint(loadFailed(error, () => location.reload())); }
 })();

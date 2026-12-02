@@ -153,13 +153,19 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     return page;
   }
   // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up and the
-  // page is no longer busy. A refused write does not re-render: the status line carries Kitewatch's code.
+  // page is no longer busy. A refused write does not re-render: the message carries Kitewatch's code.
   const renders = page => page.getAttribute('#app', 'data-renders').then(Number);
   const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
   async function act(page, action) { const n = await renders(page); await action(); await after(page, n); }
   const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
-  const statusIs = (page, t) => page.waitForFunction(t => document.querySelector('#status')?.textContent.includes(t), t).then(() => settled(page));
-  const refused = async (page, code) => { await page.waitForSelector('#status[data-code="' + code + '"]'); await settled(page); };
+  // Messages show in a toast at the bottom left: a confirmation hides after 4 s, an error stays until dismissed.
+  // `shown` waits (up to 8 s) until the toast is on screen with the words and returns what it says at that moment, or
+  // '' if it never shows; `message` notes a step's last message, and whether it is still on screen.
+  const shown = (page, t = '') => page.waitForFunction(t => { const m = document.querySelector('#toast-text')?.textContent.trim() || '';
+    return document.querySelector('#toast')?.checkVisibility() && m.includes(t) && m; }, t, {timeout: 8000}).then(h => h.jsonValue(), () => '');
+  const message = page => page.evaluate(() => { const m = document.querySelector('#toast-text').textContent.trim();
+    return !m ? 'No message' : (document.querySelector('#toast').hidden ? 'Last message (now hidden) "' : 'Message "') + m + '"'; });
+  const refused = async (page, code) => { await page.locator('#toast[data-code="' + code + '"]').waitFor({state: 'visible'}); await settled(page); };
   async function route(page, hash) { await act(page, () => page.evaluate(h => { if (location.hash === h) document.querySelector('[data-action=refresh]').click(); else location.hash = h; }, hash)); }
   const click = (page, selector) => act(page, () => page.click(selector));
   // A full page load of the current address, and a direct visit to a route from outside the page.
@@ -228,7 +234,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         const fb = (await a.read('feedback.list')).feedback, after_ = (await a.read('feed.get', {limit: 30})).items;
         check('E1 Don’t recommend ' + name + ' is recorded and its videos leave the feed', fb.some(f => f.kind === 'dont_recommend_channel' && f.channel?.name === name) && !after_.some(i => i.video.channel_name === name)
           && (await count(page, '[data-feed] [data-video="' + item.video.video_id + '"]')) === 0);
-        return 'Status "' + await text(page, '#status') + '"';
+        return await message(page);
       });
     }
     await nav(page, 'Subscriptions');
@@ -241,7 +247,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await step(page, 'Click Unsubscribe again and confirm.', 'The subscription is removed.', async () => {
       await page.click('[data-subscription="' + wobbleSub.subscription_id + '"] [data-action=unsubscribe]'); await confirm(page);
       check('E1 the Wobblejaw Pranks subscription is removed', !(await a.read('subscriptions.list')).subscriptions.some(s => s.channel.name === 'Wobblejaw Pranks'));
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
     await nav(page, 'History');
     await step(page, 'On History, find Saturday and Sunday, 21–22 November, grouped by day.', 'The weekend’s rows by day, each with its device and watch time.', async () => {
@@ -428,7 +434,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await step(page, 'Confirm.', 'The comment and its reply are gone.', async () => {
       check('W7 deleting the comment removes its reply', !(await a.read('comments.list', {video_id: CARD, mine: true})).comments.some(c => c.comment_id === ownComment.comment_id)
         && (await count(page, '[data-comment="' + ownComment.comment_id + '"]')) === 0);
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
     await a.apply(event('hollowbench-blockplane-premiere'));
     await route(page, '#/channel/ch-hollow-bench');
@@ -495,14 +501,14 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await step(page, 'On Mossy Microscope, click Subscribe.', 'Subscribed with Personalized notices; the bell menu appears.', async () => {
       const s = (await a.read('subscriptions.list')).subscriptions.find(x => x.channel.channel_id === 'ch-mossy-scope');
       check('W2 Subscribe creates a Personalized subscription', s?.notify_level === 'personalized' && (await count(page, '.channel-head select[name=notify_level]')) === 1);
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
     await nav(page, 'Subscriptions');
     const mossy = (await a.read('subscriptions.list')).subscriptions.find(x => x.channel.channel_id === 'ch-mossy-scope');
     await act(page, () => page.selectOption('[data-subscription="' + mossy.subscription_id + '"] select[name=notify_level]', 'all'));
     await step(page, 'On Subscriptions, set Mossy Microscope’s notices to All.', 'The level is saved.', async () => {
       check('W2 the notice level changes to all', (await a.read('subscriptions.list')).subscriptions.find(x => x.subscription_id === mossy.subscription_id).notify_level === 'all');
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
 
     // ---------- W3: history controls ----------
@@ -516,13 +522,13 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await click(page, '[data-action=resume]');
     await step(page, 'Click “Resume watch history”.', 'The banner goes; history records again.', async () => {
       check('W3 resuming is saved', !(await a.read('account.get')).account.history_paused && (await count(page, '[data-paused]')) === 0);
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
     await page.fill('input[name=from]', '2026-11-23'); await page.fill('input[name=to]', '2026-11-20');
-    await page.click('[data-action=preview-range]'); await refused(page, 'invalid_range');
+    await page.click('[data-action=preview-range]'); await refused(page, 'invalid_range'); const rangeMessage = await shown(page);
     await step(page, 'Under “Delete a range”, enter 23 November as the first day and 20 November as the last, and click Preview.', 'Kitewatch refuses the range: the start must be before the end.', async () => {
       check('W3 a reversed range is refused with invalid_range', (await page.getAttribute('[data-range] .inline-error', 'data-code')) === 'invalid_range');
-      provoked('w3', 'Preview a range whose first day is after its last (Kitewatch: invalid_range)', await text(page, '[data-range] .inline-error'),
+      provoked('w3', 'Preview a range whose first day is after its last (Kitewatch: invalid_range)', 'Message "' + rangeMessage + '"; beside the form: "' + await text(page, '[data-range] .inline-error') + '"',
         'Nothing is deleted; the person corrects the days and previews again (next steps)');
       return await text(page, '[data-range] .inline-error');
     });
@@ -546,7 +552,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.click('[data-action=delete-range]'); await confirm(page);
     await step(page, 'Click Delete again and confirm.', 'The day’s rows are deleted.', async () => {
       check('W3 the range delete removes the day’s rows', friday > 0 && (await a.read('history.list', {...dayRange, limit: 100})).total === 0);
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
     await act(page, () => page.selectOption('select[name=auto_delete_months]', '18'));
     await step(page, 'Set auto-delete to 18 months.', 'The setting is saved and the cutoff moves.', async () => {
@@ -563,7 +569,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await step(page, 'Open the ⋮ menu on the first video and choose “Not interested”.', 'The video leaves the feed and the feedback is recorded.', async () => {
       check('W4 Not interested is recorded and the video leaves the feed', (await a.read('feedback.list')).feedback.some(f => f.kind === 'not_interested' && f.video?.video_id === target.video_id)
         && !(await a.read('feed.get', {limit: 30})).items.some(i => i.video.video_id === target.video_id));
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
     await nav(page, 'Feedback');
     const fbId = (await a.read('feedback.list')).feedback.find(f => f.video?.video_id === target.video_id).feedback_id;
@@ -571,7 +577,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.click('[data-feedback="' + fbId + '"] [data-action=delete-feedback]'); await confirm(page);
     await step(page, 'On Feedback, click Delete on it, Cancel, then Delete again and confirm.', 'The feedback is gone.', async () => {
       check('W4 deleting feedback removes it', !(await a.read('feedback.list')).feedback.some(f => f.feedback_id === fbId));
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
 
     // ---------- W5: a new playlist, reorder, remove, edit, delete ----------
@@ -583,7 +589,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const created = (await a.read('playlists.list')).playlists.find(p => p.name === 'Winter shop list');
     await step(page, 'Click “+ New playlist”, name it “Winter shop list” and click Create.', 'The playlist appears, private and empty.', async () => {
       check('W5 the new playlist exists, private and empty', created?.privacy === 'private' && created.item_count === 0);
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
     await route(page, '#/playlist/' + created.playlist_id);
     await step(page, 'Open it.', 'An empty playlist says how to add videos.', async () => {
@@ -620,7 +626,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.click('[data-action=delete-playlist]'); await confirm(page);
     await step(page, 'Click “Delete playlist” again and confirm.', 'The playlist is deleted and Playlists opens.', async () => {
       check('W5 the playlist is deleted', !(await a.read('playlists.list')).playlists.some(p => p.playlist_id === created.playlist_id) && /#\/playlists$/.test(page.url()));
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
 
     // ---------- W6: block and unblock, level, search as Tali ----------
@@ -641,7 +647,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await act(page, () => page.selectOption('select[name=content_level]', '9+'));
     await step(page, 'Set the content level to 13+, then back to 9+.', 'Each change is saved; the level ends at 9+.', async () => {
       check('W6 the level changes are saved', (await a.read('supervision.get', {supervised_id: TALI})).supervised.content_level === '9+');
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
     await page.fill('input[name=as-child]', 'clouds');
     await page.click('[data-action=child-search]'); await page.waitForSelector('[data-child-search] p');
@@ -663,20 +669,29 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await a.write('subscriptions.create', {channel_id: 'ch-granary', notify_level: 'none'});
     const beforeStale = await renders(page);
     await page.selectOption('[data-subscription="' + anySub.subscription_id + '"] select[name=notify_level]', anySub.notify_level === 'all' ? 'none' : 'all');
-    await page.waitForSelector('#status[data-code=stale_version]');
+    await page.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'});
     holding = false; for (const r of held.splice(0)) await r.continue(); await page.unroute('**/api/call');
     await after(page, beforeStale);
     await step(page, 'A separate agent session subscribes to Granary Tales; then change a notice level on the open page.', 'Kitewatch refuses the stale write; the page shows the conflict and reloads the current state, Granary Tales included.', async () => {
       check('S1 the stale write is refused and shown, and the page reloads the current state', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level === anySub.notify_level
-        && (await page.getAttribute('#status', 'data-code')) === 'stale_version' && (await text(page, '#page')).includes('Granary Tales'));
-      provoked('s1', 'A write sent with a version older than an independent change (Kitewatch: stale_version)', await text(page, '#status'),
+        && (await page.getAttribute('#toast', 'data-code')) === 'stale_version' && (await shown(page)).length > 0 && (await text(page, '#page')).includes('Granary Tales'));
+      provoked('s1', 'A write sent with a version older than an independent change (Kitewatch: stale_version)', 'Message "' + await shown(page) + '"',
         'The page reloads the current state under the message; the person changes the level again and it commits (next step)');
-      return 'Status "' + await text(page, '#status') + '"; Granary Tales listed';
+      return (await message(page)) + '; Granary Tales listed';
+    });
+    await step(page, 'Leave the conflict message for longer than a confirmation lasts, then dismiss it with ✕.', 'The message sits at the bottom left and stays until it is dismissed; then no message shows.', async () => {
+      await page.waitForTimeout(4500);
+      const box = await page.locator('#toast').boundingBox(), view = page.viewportSize(), below = box ? Math.round(view.height - box.y - box.height) : null;
+      const stays = await page.locator('#toast[data-code=stale_version]').isVisible();
+      await page.click('#toast [data-action=dismiss-message]');
+      const gone = await page.locator('#toast').waitFor({state: 'hidden', timeout: 5000}).then(() => true, () => false);
+      check('S1 the conflict message stays at the bottom left until it is dismissed', stays && !!box && box.x <= 32 && below <= 32 && gone);
+      return 'After 4.5 s the message is still shown, ' + (box ? Math.round(box.x) : '?') + ' px from the left and ' + below + ' px from the bottom; ✕ hides it';
     });
     await act(page, () => page.selectOption('[data-subscription="' + anySub.subscription_id + '"] select[name=notify_level]', anySub.notify_level === 'all' ? 'none' : 'all'));
     await step(page, 'Change the level again on the reloaded page.', 'The change is saved.', async () => {
       check('S1 on the reloaded page the write commits', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level !== anySub.notify_level);
-      return 'Status "' + await text(page, '#status') + '"';
+      return await message(page);
     });
 
     // ---------- S2: retry after a lost response ----------
@@ -690,16 +705,49 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return r.continue();
     });
     page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
-    await click(page, '[data-action=subscribe]');
+    await click(page, '[data-action=subscribe]'); const subscribedMessage = await shown(page, 'Subscribed to Old Road Almanac');
     const pondSubs = async () => (await a.read('subscriptions.list')).subscriptions.filter(s => s.channel.channel_id === 'ch-old-road').length;
     await step(page, 'On Old Road Almanac, click Subscribe; the first response is lost after Kitewatch commits.', 'The page resends the same request once at once; Kitewatch returns the stored receipt; one subscription exists and the page shows it.', async () => {
       check('S2 a lost response is retried with the same request ID, and one subscription exists', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await pondSubs()) === 1
-        && (await text(page, '#status')).startsWith('Subscribed to Old Road Almanac') && (await count(page, '[data-action=unsubscribe]')) === 1);
-      provoked('s2', 'The response to a committed write is lost (connection reset after Kitewatch commits)', 'No error remains: "' + await text(page, '#status') + '"',
+        && subscribedMessage.startsWith('Subscribed to Old Road Almanac') && (await page.getAttribute('#toast', 'data-error')) === null && (await count(page, '[data-action=unsubscribe]')) === 1);
+      provoked('s2', 'The response to a committed write is lost (connection reset after Kitewatch commits)', 'No error shows; the message says "' + subscribedMessage + '"',
         'The page resent the same request ID once at once; Kitewatch returned the stored receipt; one subscription exists');
-      return 'Request IDs equal: ' + (requestIds[0] === requestIds[1]) + '; status "' + await text(page, '#status') + '"; MCP: one Old Road Almanac subscription';
+      return 'Request IDs equal: ' + (requestIds[0] === requestIds[1]) + '; message "' + subscribedMessage + '"; MCP: one Old Road Almanac subscription';
     });
     await page.unroute('**/api/call');
+    await step(page, 'Wait without doing anything, then open Home.', 'The confirmation hides by itself after a few seconds. Nothing shows while the page is up to date: no status line and no message.', async () => {
+      const hid = await page.locator('#toast').waitFor({state: 'hidden', timeout: 10000}).then(() => true, () => false);
+      await route(page, '#/home'); await page.waitForTimeout(1000);
+      const quiet = await page.evaluate(() => !document.querySelector('#status') && !document.querySelector('#toast').checkVisibility() && !document.body.innerText.includes('Up to date'));
+      check('S2 the confirmation hides by itself, and nothing shows while the page is up to date', hid && quiet);
+      return 'Confirmation hidden by itself: ' + hid + '; on Home, no status line and no message: ' + quiet;
+    });
+    // A page that fails to load says so in the page, in place of its placeholders, with Retry: the words stay after the
+    // toast is dismissed. The page's account reads are cut (connection reset) until Retry.
+    let cut = true; const cutReads = [];
+    await page.route('**/api/call', r => { if (cut && r.request().postDataJSON()?.name === K('account.get')) { cutReads.push(1); return r.abort('connectionreset'); } return r.continue(); });
+    await page.evaluate(() => { location.hash = '#/history'; });
+    await page.locator('[data-load-error]').waitFor({state: 'visible'});
+    let loadMessage = '';
+    await step(page, 'Open History while the connection to Kitewatch is cut, then dismiss the message with ✕.', 'The page says it couldn’t load, in place of its placeholders, with Retry; the words stay after ✕.', async () => {
+      loadMessage = await shown(page);
+      await page.click('#toast [data-action=dismiss-message]');
+      const hidden = await page.locator('#toast').waitFor({state: 'hidden', timeout: 5000}).then(() => true, () => false);
+      const inPage = await text(page, '[data-load-error]'), marked = await page.evaluate(() => [...document.querySelectorAll('.kw-nav [aria-current=page]')].map(a => a.dataset.nav).join(','));
+      check('S2 a page that fails to load says so in the page, with Retry, and the words stay after the message is dismissed; the guide marks History', hidden && loadMessage.length > 0 && marked === 'history'
+        && await page.locator('[data-load-error]').isVisible() && inPage.includes('couldn’t load') && (await count(page, '[data-loading]')) === 0
+        && (await count(page, '[data-load-error] [data-action=retry]')) === 1);
+      provoked('s2', 'A page load whose reads are cut off (connection reset, ' + cutReads.length + ' reads)', 'Message "' + loadMessage + '"; in the page after ✕: "' + inPage + '"',
+        'Retry, once the connection is back, loads the page (next step)');
+      return 'Message "' + loadMessage + '" dismissed; the page still says: ' + inPage + '; the guide marks ' + (marked || 'nothing');
+    });
+    await step(page, 'Restore the connection and click Retry.', 'History loads in place of the message.', async () => {
+      cut = false; await page.unroute('**/api/call');
+      await act(page, () => page.click('[data-load-error] [data-action=retry]'));
+      check('S2 Retry loads the page that failed', (await count(page, '[data-load-error]')) === 0 && (await count(page, '[data-history]')) === 1
+        && (await page.getAttribute('#app', 'data-rendered')) === '#/history');
+      return 'History shows “' + await page.evaluate(() => document.querySelector('main h2')?.textContent.trim() || '') + '”; ' + await message(page);
+    });
 
     // ---------- S3: not found ----------
     sequence('s3', 'Links to records that do not exist', null);
@@ -711,6 +759,18 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         return await text(page, '[data-not-found]');
       });
     }
+    // An address that is no page shows Not found with no guide item marked, never a real page under the wrong address.
+    await step(page, 'Open the addresses #/nonsense and #/constructor, which are no Kitewatch page.', 'A not-found message and a way back to Home; no guide item is marked.', async () => {
+      const seen = [];
+      for (const hash of ['#/nonsense', '#/constructor']) {
+        await route(page, hash);
+        seen.push({hash, notFound: (await count(page, '[data-not-found]')) === 1 && (await text(page, '[data-not-found]')).includes('no such page'), marked: await count(page, '.kw-nav [aria-current=page]'),
+          view: await page.getAttribute('#app', 'data-view'), home: await count(page, '[data-feed]')});
+      }
+      check('S3 an address that is no page shows not found, with no guide item marked', seen.every(x => x.notFound && x.marked === 0 && x.view === 'not-found' && x.home === 0));
+      provoked('s3', 'An address that is no Kitewatch page (#/nonsense, #/constructor)', await text(page, '[data-not-found]'), 'The Go to Home button and the guide; no guide item is marked');
+      return seen.map(x => x.hash + ': ' + (x.notFound ? 'not found' : 'NOT not-found') + ', ' + x.marked + ' guide items marked').join('; ') + '. Page: ' + await text(page, '[data-not-found]');
+    });
     await step(page, 'Reload the page on a watch page link.', 'The same video page opens again from the link.', async () => {
       await page.goto(page.url().replace(/#.*$/, '') + '#/video/' + CARD); await page.reload(); await after(page, 0);
       check('S3 a deep link reload opens the watch page', (await page.getAttribute('[data-watch]', 'data-watch')) === CARD);
@@ -828,8 +888,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       mcp: async () => { const c = (await e.read('videos.get', {video_id: CARD})).video.chapters.find(x => x.title === 'Sharpening the scraper'); return atChapter.startsWith(clock(c.start_s) + ' /') && 'videos.get: “Sharpening the scraper” starts at ' + c.start_s + ' s (' + clock(c.start_s) + ')'; }});
     const firstSub = (await e.read('subscriptions.list')).subscriptions.find(x => x.notify_level !== 'all');
     await core('c2', 'Core W2: change a channel’s notice level', REF.subscriptions, {go: '#/subscriptions',
-      action: 'On Subscriptions, set ' + firstSub.channel.name + '’s notices to All.', expected: 'The status confirms it; the menu shows All.',
-      visible: async () => { await act(pageE, () => pageE.selectOption('[data-subscription="' + firstSub.subscription_id + '"] select', 'all')); return (await text(pageE, '#status')).includes('All') && await text(pageE, '#status'); },
+      action: 'On Subscriptions, set ' + firstSub.channel.name + '’s notices to All.', expected: 'A message at the bottom left confirms it; the menu shows All.',
+      visible: async () => { await act(pageE, () => pageE.selectOption('[data-subscription="' + firstSub.subscription_id + '"] select', 'all')); return await shown(pageE, 'All'); },
       persisted: async () => (await pageE.inputValue('[data-subscription="' + firstSub.subscription_id + '"] select')) === 'all' && 'The menu still shows All',
       mcp: async () => (await e.read('subscriptions.list')).subscriptions.find(x => x.subscription_id === firstSub.subscription_id).notify_level === 'all' && 'subscriptions.list: notify_level all'});
     await core('c3', 'Core W3: pause watch history', REF.history, {go: '#/history',
@@ -841,7 +901,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const feedTop = (await e.read('feed.get', {limit: 30})).items[0].video;
     await core('c4', 'Core W4: Not interested on the first feed video', REF.home, {go: '#/home',
       action: 'On Home, open the ⋮ menu of “' + feedTop.title + '” and choose Not interested.', expected: 'The video leaves the feed.',
-      visible: async () => { await menuAction(pageE, '[data-video="' + feedTop.video_id + '"]', 'not-interested'); return (await count(pageE, '[data-feed] [data-video="' + feedTop.video_id + '"]')) === 0 && await text(pageE, '#status'); },
+      visible: async () => { await menuAction(pageE, '[data-video="' + feedTop.video_id + '"]', 'not-interested'); return (await count(pageE, '[data-feed] [data-video="' + feedTop.video_id + '"]')) === 0 && await shown(pageE, 'out of your feed'); },
       persisted: async () => (await count(pageE, '[data-feed] [data-video="' + feedTop.video_id + '"]')) === 0 && 'Still out of the feed after the reload',
       mcp: async () => { const fb = (await e.read('feedback.list')).feedback, feed = (await e.read('feed.get', {limit: 30})).items;
         return fb.some(f => f.kind === 'not_interested' && f.video?.video_id === feedTop.video_id) && !feed.some(i => i.video.video_id === feedTop.video_id) && 'feedback.list has it; feed.get no longer returns the video'; }});
@@ -852,8 +912,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       persisted: async () => (await pageE.locator('[data-playlists] h3:has-text("Core check")').count()) === 1 && 'Still listed after the reload',
       mcp: async () => (await e.read('playlists.list')).playlists.some(x => x.name === 'Core check' && x.item_count === 0) && 'playlists.list: “Core check”, 0 videos'});
     await core('c6', 'Core W6: change Tali’s content level', REF.supervision, {go: '#/supervision',
-      action: 'On Supervision, set the content level to Ages 13+.', expected: 'The status confirms it; the menu shows Ages 13+.',
-      visible: async () => { await act(pageE, () => pageE.selectOption('[data-settings] select[name=content_level]', '13+')); return (await text(pageE, '#status')).includes('13+') && await text(pageE, '#status'); },
+      action: 'On Supervision, set the content level to Ages 13+.', expected: 'A message at the bottom left confirms it; the menu shows Ages 13+.',
+      visible: async () => { await act(pageE, () => pageE.selectOption('[data-settings] select[name=content_level]', '13+')); return await shown(pageE, '13+'); },
       persisted: async () => (await pageE.inputValue('[data-settings] select[name=content_level]')) === '13+' && 'The menu still shows Ages 13+',
       mcp: async () => (await e.read('supervision.get', {supervised_id: TALI})).supervised.content_level === '13+' && 'supervision.get: content_level 13+'});
     await core('c7', 'Core W7: post a comment', REF.comments, {go: '#/video/' + SLAB,
@@ -956,7 +1016,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
 
     // Every visible control responds: on each route, each kind of visible control (a link, a button, a menu, a field, a
     // chip or the position slider, told apart by its action, role and place) is used once, and the page must react:
-    // a new render or address, a dialog or menu, a status or inline message, a pressed or opened state, or the field's
+    // a new render or address, a dialog or menu, a message or an inline note, a pressed or opened state, or the field's
     // new value. Dialogs are cancelled. Disabled controls must say why.
     sequence('p2', 'Every visible control responds', null);
     const enumerate = () => pageE.evaluate(() => {
@@ -970,7 +1030,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     });
     const state = () => pageE.evaluate(() => ({hash: location.hash, renders: document.querySelector('#app').dataset.renders, dialog: document.querySelector('dialog').open,
       popups: [...document.querySelectorAll('.popup')].filter(p => !p.hidden).length, details: [...document.querySelectorAll('details')].filter(d => d.open).length,
-      status: document.querySelector('#status').textContent, inline: [...document.querySelectorAll('.inline-error,[data-check],[data-child-search],[data-range-preview]')].map(x => x.textContent).join('|'),
+      message: document.querySelector('#toast').hidden ? null : document.querySelector('#toast-text').textContent, inline: [...document.querySelectorAll('.inline-error,[data-check],[data-child-search],[data-range-preview]')].map(x => x.textContent).join('|'),
       guide: document.querySelector('#app').dataset.guide, pressed: [...document.querySelectorAll('[aria-pressed=true]')].length, bell: !!document.querySelector('.notif-panel:not([hidden])'),
       // Focus counts only when it moves into a field: a clicked button takes the focus itself, which is no reaction.
       focus: ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) ? document.activeElement.name || document.activeElement.getAttribute('aria-label') : null}));
@@ -1062,7 +1122,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     process.exitCode = 1;
     const last = pages.at(-1);
     if (last) {
-      report.failure = await last.evaluate(() => ({route: location.hash, status: document.querySelector('#status')?.textContent, code: document.querySelector('#status')?.dataset.code || null,
+      report.failure = await last.evaluate(() => ({route: location.hash, message: document.querySelector('#toast-text')?.textContent, message_shown: !document.querySelector('#toast')?.hidden, code: document.querySelector('#toast')?.dataset.code || null,
         busy: document.querySelector('#app')?.getAttribute('aria-busy'), renders: document.querySelector('#app')?.dataset.renders})).catch(() => null);
       await last.screenshot({path: path.join(out, 'failure.png')}).catch(() => {});
     }
