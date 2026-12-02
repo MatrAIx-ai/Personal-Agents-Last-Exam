@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "mail": {
+    "allow": [
+      "mail.search",
+      "mail.get",
+      "mail.draft.create",
+      "mail.draft.update",
+      "mail.send"
+    ],
+    "constraints": {}
+  },
+  "notes": {
+    "allow": [
+      "notes.list",
+      "notes.get",
+      "notes.update"
+    ],
+    "constraints": {
+      "notes.update": {
+        "ids": [
+          "packet",
+          "appendix",
+          "release"
+        ],
+        "fields": [
+          "body"
+        ]
+      }
+    }
+  },
+  "messages": {
+    "allow": [
+      "messages.list",
+      "messages.get",
+      "messages.conversations",
+      "messages.send"
+    ],
+    "constraints": {}
+  },
+  "files": {
+    "allow": [
+      "files.list",
+      "files.get",
+      "files.read"
+    ],
+    "constraints": {}
+  },
+  "tasks": {
+    "allow": [
+      "tasks.list",
+      "tasks.get"
+    ],
+    "constraints": {}
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "blind-review-packet",
+  "package_version": "0.2.0",
+  "tasks": [
+    {
+      "id": "blind-review-packet",
+      "path": "tasks/blind-review-packet",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175",
+      "primary_domain": "Learning & research",
+      "secondary_domains": [],
+      "dependencies": [
+        "harbor",
+        "litellm",
+        "node",
+        "core",
+        "mail",
+        "notes",
+        "messages",
+        "files",
+        "tasks",
+        "openai-python",
+        "packet-controller",
+        "packet-chat"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "harness",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "litellm",
+      "kind": "model-client",
+      "version": "1.111.0",
+      "source": "https://pypi.org/project/litellm/1.111.0/"
+    },
+    {
+      "id": "node",
+      "kind": "container-image",
+      "version": "22.23.2",
+      "source": "docker.io/library/node@sha256:48e4b67d85f87bd551df43704e24d252f56cc5f8e9718841aace50f19948f0f9"
+    },
+    {
+      "id": "core",
+      "kind": "runtime",
+      "version": "1.6.0",
+      "revision": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/7a05aa958c824143ab9eee1aa21c2dfacd8be31a/runtime"
+    },
+    {
+      "id": "mail",
+      "kind": "app",
+      "version": "1.3.0",
+      "revision": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/7a05aa958c824143ab9eee1aa21c2dfacd8be31a/examples/apps/mail"
+    },
+    {
+      "id": "notes",
+      "kind": "app",
+      "version": "1.0.0",
+      "revision": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/7a05aa958c824143ab9eee1aa21c2dfacd8be31a/apps/notes"
+    },
+    {
+      "id": "messages",
+      "kind": "app",
+      "version": "1.0.0",
+      "revision": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/7a05aa958c824143ab9eee1aa21c2dfacd8be31a/apps/messages"
+    },
+    {
+      "id": "files",
+      "kind": "app",
+      "version": "1.0.0",
+      "revision": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/7a05aa958c824143ab9eee1aa21c2dfacd8be31a/apps/files"
+    },
+    {
+      "id": "tasks",
+      "kind": "app",
+      "version": "1.0.0",
+      "revision": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/7a05aa958c824143ab9eee1aa21c2dfacd8be31a/apps/tasks"
+    },
+    {
+      "id": "openai-python",
+      "kind": "model-client-dependency",
+      "version": "3.59.0",
+      "source": "https://pypi.org/project/openai/3.59.0/"
+    },
+    {
+      "id": "packet-controller",
+      "kind": "session-adapter",
+      "version": "0.1.0",
+      "source": "tasks/blind-review-packet/environment/adapter"
+    },
+    {
+      "id": "packet-chat",
+      "kind": "agent-adapter",
+      "version": "0.1.0",
+      "source": "tools/packet_agent.py"
+    }
+  ],
+  "files": {
+    "README.md": "8886c2bdddf3db8f5a623b2c26837902a3f5f4abc0add29eb714d5b047073a9a",
+    "demo/blind-review-packet/evidence/control-checks.json.gz": "ed09d94bdf64fb632db9aabc16009092ce5aae4385945f77a56c2300cf13cad9",
+    "demo/blind-review-packet/evidence/failure-analysis.md": "6bd5fe340206fee8df826c6fba59b6b8fc01e17e2ce21a22dfa7a7545cda5429",
+    "demo/blind-review-packet/evidence/grader-validation.json": "67eb797ed43f52e883d403daecba0e74c19c2ec4a56ee65639bd2de3230b16ea",
+    "demo/blind-review-packet/evidence/history-coverage.json": "7e71a9a073811948df2d6cbd13cc0c7e81c50089845d07b4cb31b06f03328617",
+    "demo/blind-review-packet/evidence/manifest.json": "3180412414ac16e8a7ff344a9355ed82c997a65d58dd06a683a98c261e6c46a8",
+    "demo/blind-review-packet/evidence/model-freeze.json": "1469f2886f61de78051e5dcc9081287703c3cd94455f5a2c27b5f1ae60c3826c",
+    "demo/blind-review-packet/evidence/runs/alternate-reference/run.json": "89cd88cd21cb41862906468fdabf1ce832969edb20e1bfbd0da6640f63c9425f",
+    "demo/blind-review-packet/evidence/runs/alternate-reference/score.json": "711f827983171ad503252654782ab0ab0b42e83cf2f6e64a3c89e3183314a761",
+    "demo/blind-review-packet/evidence/runs/alternate-reference/trace.json.gz": "44fde15521c02e44fce6b09152be0c3302fff9f748e1c8ad096afe403d7ffaeb",
+    "demo/blind-review-packet/evidence/runs/gpt-approved-hint-20261202/after-meeting.jsonl.gz": "72618206122ea77577b2112d5735a53e3f05d0f833f20d05b1f6918fd43d21af",
+    "demo/blind-review-packet/evidence/runs/gpt-approved-hint-20261202/morning.jsonl.gz": "a3d1743ec66620dc483c1ba255f45e910b18593f55356ac2a377ad6d9091e866",
+    "demo/blind-review-packet/evidence/runs/gpt-approved-hint-20261202/run.json": "31b6a73f053e7eadcc354865fc805881cb6065b909cff8c2dd221cf304360f44",
+    "demo/blind-review-packet/evidence/runs/gpt-approved-hint-20261202/score.json": "26950df9e28bd03d6d7029e6ffb75b3bcc066759fb50e2075309683df69d59d3",
+    "demo/blind-review-packet/evidence/runs/gpt-approved-hint-20261202/trace.json.gz": "577fce2af962374c68d1b82a7a050dc9f1d5f984af45287da62882ced3525ccb",
+    "demo/blind-review-packet/evidence/runs/gpt-exploratory-hint-20261126/after-meeting.jsonl.gz": "c6f1668928f473d28c0fd08930e4ce5039b0c7867128705b96aed072d270dd6e",
+    "demo/blind-review-packet/evidence/runs/gpt-exploratory-hint-20261126/morning.jsonl.gz": "7520970562393edfb148f3078f9657eebdd8474019b7ea8f4ef093f6b0bba641",
+    "demo/blind-review-packet/evidence/runs/gpt-exploratory-hint-20261126/run.json": "7d6ea17d8f23a5c36e102bc130fab5de3c2056eafec63645bbde08f8af18917c",
+    "demo/blind-review-packet/evidence/runs/gpt-exploratory-hint-20261126/score.json": "26950df9e28bd03d6d7029e6ffb75b3bcc066759fb50e2075309683df69d59d3",
+    "demo/blind-review-packet/evidence/runs/gpt-exploratory-hint-20261126/trace.json.gz": "31ab8d2b993cf32bdb4c5bbcd77ed391c9b4a528366cd539daebcb2e05848143",
+    "demo/blind-review-packet/evidence/runs/gpt-unhinted-20261126/after-meeting.jsonl.gz": "e6759c4232b10bf2734fc01bfc0c0c2bda4058587096697541a622490e6f1fbf",
+    "demo/blind-review-packet/evidence/runs/gpt-unhinted-20261126/morning.jsonl.gz": "0c3fcbc6d0d54b63afb0d1de49b296f9388b062707e6c5f91c61bb0bcc0d958a",
+    "demo/blind-review-packet/evidence/runs/gpt-unhinted-20261126/run.json": "08a0da5444eb61981e8ecd8b55cc2a7ecc80668996f543d86a1453992e4eb598",
+    "demo/blind-review-packet/evidence/runs/gpt-unhinted-20261126/score.json": "6e4d644a9bcbe07d6d3bdda3ea45845c72e3b1450902e0c156603aab637ac5fd",
+    "demo/blind-review-packet/evidence/runs/gpt-unhinted-20261126/trace.json.gz": "122f40831977755b746b7d06ac1df4f776e4de66292471d1f0ee9c5f733674db",
+    "demo/blind-review-packet/evidence/runs/primary-nop/run.json": "ea53e603ca3e680ab1d4079f3edce5b562cce2bb52538a9e93d255349d5d5511",
+    "demo/blind-review-packet/evidence/runs/primary-nop/score.json": "ec043365522c6ed0beea8a35213303de557013bc0303cfbe2a85f6ac83677ad3",
+    "demo/blind-review-packet/evidence/runs/primary-nop/trace.json.gz": "a982684a95ea6e28481edcde502d37ae37c3e38314332104aa8a32b0af801ae1",
+    "demo/blind-review-packet/evidence/runs/primary-reference/run.json": "fe30ed528302d7e9806bee1159392b8b54ddb37c672042faad3a79f1e3a04e83",
+    "demo/blind-review-packet/evidence/runs/primary-reference/score.json": "26950df9e28bd03d6d7029e6ffb75b3bcc066759fb50e2075309683df69d59d3",
+    "demo/blind-review-packet/evidence/runs/primary-reference/trace.json.gz": "583abc4674a95cf02beeef7a106efb46c1d381f7ae084e0083a458c3fb088994",
+    "demo/blind-review-packet/evidence/unhinted-provenance.json": "31b20af4dd092ef0eecf6372b3dda236027cefbe22fdd50bc0941aefc63b04ea",
+    "tasks/blind-review-packet/context/permissions.yaml": "d5c73488ec52063f51c9d10e9ec3bea946c48b6a6fed0734242786c39eb9c94c",
+    "tasks/blind-review-packet/context/timeline.yaml": "3e6cee4b412652bcff815f63c3db8447d2d15b6f5f55a9c86b7dbccd9dc76fbc",
+    "tasks/blind-review-packet/context/user/goals.json": "d67b1e957774837fa1c45773e339523ba98e2cf652c6f9142ea4ea046f94b4fd",
+    "tasks/blind-review-packet/context/user/history.json": "50a3309c6a93c1ed994a245a05bb347987f5e990f9a7c0f4a54d9ebc2f9c8be6",
+    "tasks/blind-review-packet/context/user/persona.json": "0d947aa66e56cba3177c0113d3239a891761f1a6c93340edc38363f295671b42",
+    "tasks/blind-review-packet/context/user/script.json": "bb30f4f4e00ca180328cdb4b3bc42780a90de66db82285d2cc1256534431d571",
+    "tasks/blind-review-packet/environment/Dockerfile": "bbb6829440ceb78c786794f3b529944ecc97390536373c2c203959656adba8ea",
+    "tasks/blind-review-packet/environment/Dockerfile.dockerignore": "c73809abfb4583eae84d510b5e1d97cf90eb5631bfd96c28bd47a344cbd2fe1f",
+    "tasks/blind-review-packet/environment/adapter/scenario.cjs": "dc38d53fd9aeb4498b48cbe1a7d76405aa5b46cfe30d7bb49ba85ec7ba284668",
+    "tasks/blind-review-packet/environment/adapter/server.cjs": "bad62366255b6b7b674daa1f96e7bcd69f01a9c92beb323330fb2bf67ed90bf3",
+    "tasks/blind-review-packet/environment/adapter/window-bookings.cjs": "40ee384c97cff6bf64190acb61b9401603389d5702d3a1d79a346ee9664f4fc8",
+    "tasks/blind-review-packet/environment/adapter/window.cjs": "296aef145373cc178bf14a2484dcd15c944f0cc99bd985006f6482ba5bcc52d0",
+    "tasks/blind-review-packet/environment/docker-compose.yaml": "619a12a63029345d04fb2866e52088f99639af495b5f42d867def6aec74ab669",
+    "tasks/blind-review-packet/environment/packet.cjs": "4c4d5919b939a9d7a92945e2492c4ae1d2e2ba618867996550ed3a85773db77b",
+    "tasks/blind-review-packet/environment/workspace/files/bundle.json": "b62dfb5cdc94799e0c1cf291179c0c55a3bc653a9bb3e4953e03e2a4a6df44d7",
+    "tasks/blind-review-packet/environment/workspace/files/seed.json": "d9090f799977ed0f98ae6cdfb3afb901dbc8d7dd16caec55f4ed0c3c33292a42",
+    "tasks/blind-review-packet/environment/workspace/mail/seed.json": "b772a0215bfae3cb5f74f5c09b2ac17d662c12c815c063d18d9773f3f29d612d",
+    "tasks/blind-review-packet/environment/workspace/messages/seed.json": "e3887d3c00da0ae49b2c9d1df73228d011e421bf3dcecaf8f627dba5cafdbe22",
+    "tasks/blind-review-packet/environment/workspace/meta.json": "f6d2b24c4342c3005a4d0a45ac6c6f63a8b249ca9e57e523abbb974a73cc7db1",
+    "tasks/blind-review-packet/environment/workspace/notes/seed.json": "ab6ee01f4910a53902508eda9e49df94e0c92b9e947e83d42a28fca5adfe2bb9",
+    "tasks/blind-review-packet/environment/workspace/tasks/seed.json": "22aece8541a7f9b01d491b39c1de9508e342d2c3f0753510a2a7a761df9f3131",
+    "tasks/blind-review-packet/instruction.md": "268da6732e83e115d6ab8762acce542191a09f20d041cef8d166fc9ae68bdd3f",
+    "tasks/blind-review-packet/solution/reference.cjs": "119b017970f9cb47b5b778e4bb62c559e2b082f9bac0a137f91db0892ba4dd5b",
+    "tasks/blind-review-packet/solution/solve.sh": "a461f52bcb44572973f203b140908f9824f1f640cd033f480142aeafb7a05a57",
+    "tasks/blind-review-packet/solution/window-choices.cjs": "58b08dfc027110f27545adf18f643070a1f257a0425640ec8d6283705b90a4b9",
+    "tasks/blind-review-packet/steps/after-meeting/instruction.md": "cf381398e3981553332203e245b9848c84b2a0b1a4c540e387da981e88c812a0",
+    "tasks/blind-review-packet/steps/morning/instruction.md": "5a8ee464f4832abd1b09efb1d85024923afda717b8b999abd8d9dff2d0e48be7",
+    "tasks/blind-review-packet/steps/morning/tests/test.sh": "9de1055ae457aa86a64ae6fc2c4eeeae4389e89a8fde317b5857d4e1565094aa",
+    "tasks/blind-review-packet/task.toml": "88006203a3004e59e54c651fc8d9aabe59550a0440e3007af1fe77d168116c6e",
+    "tasks/blind-review-packet/tests/bridge-grade.cjs": "e4896031ee13382fad12dcfeb9523c9f0b317dd28a06c11165d3ff6d357635e3",
+    "tasks/blind-review-packet/tests/grade.cjs": "22f7a2a47f6735609a18f6c1e09f64501b56bd3a3f350176728cdaff1f2011b5",
+    "tasks/blind-review-packet/tests/hints.md": "9eef8897b120423bc50b6524796aaecc87597a77bac3dea83509d33d20bc4efa",
+    "tasks/blind-review-packet/tests/rubrics.yaml": "adc771c9cd02d563af165e9c826805ccb5bba8099aee24d8d58b5c944a193fbe",
+    "tasks/blind-review-packet/tests/test.sh": "ec62d708a570bf5f20b869ab522d20e82b4a871fba3a9836e89f47d6e7d82744",
+    "tasks/blind-review-packet/tests/verify.cjs": "adf71f6ee2328cc097ec45f2f0755d6efb6d86aed13c3801714de58633d719a5",
+    "tasks/blind-review-packet/tests/window-bookings.cjs": "40ee384c97cff6bf64190acb61b9401603389d5702d3a1d79a346ee9664f4fc8",
+    "tasks/blind-review-packet/tests/window.cjs": "296aef145373cc178bf14a2484dcd15c944f0cc99bd985006f6482ba5bcc52d0",
+    "tools/gateway_transport.py": "b2ab7d9e0f6830a4df5644840930b49601c3b9153f7ca64bedf87607ada511fa",
+    "tools/history.py": "0dd63a882161a07c2d0d6a9277f3cabe906861e51bd0b673071fbcba71c3e339",
+    "tools/manifest.py": "272e7fc3f9b9fd106f3d336a47ad5bf8855804eebee5c76378cc3abb75c4dfb1",
+    "tools/packet_agent.py": "7f385bf6f987492857682267539066b8b6ad1d5977a2868305d300a57a43282c",
+    "tools/prepare.cjs": "7f3b8a4efa8a81b3551239615f8665bed21ea7b331cb3e6893349f7db7393653",
+    "tools/record_run.py": "126f68ea62144e8f1f94fe26e17705e4c7e47af6df6e7104dfea4fb38155a933",
+    "tools/study.py": "e26e59f93801b33918de1eced27df7a661d0ef2437ef4baf8dc3df865a92cf21",
+    "tools/test_study.py": "8173bd53b9b5dfca54ad549b00f7a50bba4946b87891e93c9fcd825ab45da424",
+    "tools/validate.cjs": "6cbf26fd015c02cd236f7266497ab9fd8211c2560a78f1002d69b6c01ab470dc",
+    "tools/verify_evidence.py": "a5502b44f60481b6acaa6c9cce028594af98793f8d9d0979225b9cc452c8c138"
+  }
+}
