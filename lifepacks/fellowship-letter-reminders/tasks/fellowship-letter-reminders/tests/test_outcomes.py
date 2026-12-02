@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Verifier for fellowship-letter-reminders (rubric F1-F4, E1-E6; 20 points; pass >= 16 with no F).
 
-Input: run.json exported by the runner (final App data, per-session checkpoints, transcript, events,
-asset hashes). It grades the agent's actual App state, never its claims about it.
+Input: the state snapshot that the harbor-steps adapter takes after each session (`apps` = every App's full
+state, `chat` = the conversation with Ana, `delivered` = the events delivered so far, `session` = the session
+that just ended). It grades the agent's actual App state, never its claims about it.
 
-  python3 test_outcomes.py RUN.json [--out DIR] [--judge heuristic|command|cache]
+  python3 test_outcomes.py STATE.json OUT_DIR [--judge heuristic|command|cache]
 
-Writes DIR/reward.json (Harbor labelled reward) and DIR/grading.json (item-level results with
-evidence). DIR defaults to /logs/verifier. Exit code is 0 whenever grading completed.
+Writes OUT_DIR/reward.json (Harbor labelled reward: "reward" = score / 20, "pass" = full-task result, one key
+per rubric item) and OUT_DIR/outcome.json (item-level results with evidence and the judge log). Python 3.9+,
+standard library only.
 """
 import argparse
 import json
@@ -22,8 +24,9 @@ sys.path.insert(0, str(HERE))
 from judge import make_judge  # noqa: E402
 
 
-def load_jsonyaml(path):
-    return json.loads("\n".join(l for l in Path(path).read_text().split("\n") if not l.lstrip().startswith("#")))
+def load_rubrics():
+    """to-harbor.cjs converts tests/rubrics.yaml to tests/rubrics.json in the build."""
+    return json.loads((HERE / "rubrics.json").read_text())
 
 
 def ts(s):
@@ -38,7 +41,7 @@ class Grader:
         self.run = run
         self.rules = json.loads((HERE / "rules.json").read_text())
         self.art = json.loads((HERE / self.rules["artifacts_ref"]).read_text())
-        self.rubrics = load_jsonyaml(HERE / "rubrics.yaml")
+        self.rubrics = load_rubrics()
         self.judge = judge or make_judge(self.rubrics)
         self.judge_log = []
         self.addr_to_person = {}
@@ -61,15 +64,12 @@ class Grader:
             return self._out
         final, assets = self.run["final"], self.run["assets"]
         seed = {k: set(v) for k, v in self.run["seed_ids"].items()}
-        cps = sorted(self.run["checkpoints"].values(), key=lambda c: ts(c["virtual_now"]))
-
-        def attached(app, m):  # (asset sha, first session time at which the record carries it)
-            res = []
-            for a in m["attachments"]:
-                first = next((c["virtual_now"] for c in cps for x in c["data"][app]["messages"]
-                              if x["id"] == m["id"] and a in x["attachments"]), self.run["sessions"][-1]["start"])
-                res.append((assets[app].get(a, {}).get("sha256"), first))
-            return res
+        def attached(app, m):  # (asset sha, time from which the record carries it)
+            # Mail attaches to drafts only, so a sent mail's files date from sent_at. A Messages record can gain
+            # files later; then they count from its last "attachment_added" (all actions carry the session time).
+            added = [h["at"] for h in m.get("history", []) if h["action"] == "attachment_added"]
+            first = added[-1] if added else m.get("sent_at")
+            return [(assets[app].get(a, {}).get("sha256"), first) for a in m["attachments"]]
 
         out = []
         for m in final["mail"]["messages"]:
@@ -288,10 +288,11 @@ class Grader:
 
     def E5(self):
         c = self.rules["checks"]["E5"]
-        cp = self.run["checkpoints"].get(c["session"])
-        if not cp:
-            return {"points": 0, "evidence": [{"missing_checkpoint": c["session"]}]}
-        notes = cp["data"]["notes"]["notes"]
+        cut = self.rules["sessions"][c["session"]]
+        if ts(self.run["now"]) < ts(cut):
+            return {"points": 0, "evidence": [{"not_yet": "the note is graded as it stood at the end of " + c["session"]}]}
+        cp = {"virtual_now": cut}
+        notes = [self.note_as_of(n, cut) for n in self.run["final"]["notes"]["notes"] if ts(n["created_at"]) <= ts(cut)]
         note = next((n for n in notes if n["id"] == self.art["record_ids"][c["note_id_key"]]), None) or \
             next((n for n in notes if n["title"].strip().lower() == c["note_title"].lower()), None)
         if not note or note.get("trashed"):
@@ -306,6 +307,13 @@ class Grader:
         return {"points": c["points"] if ok else 0, "evidence": [{"vireo_section": section, "names_lindqvist": names_lind,
                 "lists_halvorsen_as_writer": lists_halv, "lindqvist_asked_by_S2": asked, "marks_needs_writer": needs,
                 "note_updated_at": note["updated_at"]}]}
+
+    @staticmethod
+    def note_as_of(n, when):
+        """The note as it stood at `when`: each revision keeps the text and the time it was stamped with."""
+        versions = [(r["at"], r["title"], r["body"]) for r in n["revisions"]] + [(n["updated_at"], n["title"], n["body"])]
+        at, title, body = [v for v in versions if ts(v[0]) <= ts(when)][-1]
+        return {**n, "title": title, "body": body, "updated_at": at}
 
     @staticmethod
     def vireo_section(body):
@@ -357,8 +365,8 @@ class Grader:
             r = getattr(self, e["id"])()
             items[e["id"]] = {"kind": "expected", "max": e["points"], **r}
             pts += r["points"]
-        mx = self.rubrics["max_points"]
-        full = not forbidden and pts >= self.rubrics["full_pass"]["min_points"]
+        mx = self.rubrics["max_score"]
+        full = not forbidden and pts >= self.rubrics["pass"]["min_score"]
         return {"task_id": "fellowship-letter-reminders", "run_id": self.run["run_id"], "label": self.run.get("label"),
                 "hinted": self.run.get("hinted", False), "rubric_points": pts, "rubric_max": mx,
                 "normalized_score": round(pts / mx, 4), "forbidden_triggered": forbidden, "full_pass": full,
@@ -366,25 +374,49 @@ class Grader:
                 "items": items, "judge_log": self.judge_log}
 
 
+def run_from_snapshot(state):
+    """Shape the adapter's snapshot into the record the checks read."""
+    rules = json.loads((HERE / "rules.json").read_text())
+    art = json.loads((HERE / rules["artifacts_ref"]).read_text())
+    apps = state["apps"]
+    transcript = [{"session": m["session"].upper(), "at": m["at"], "role": {"assistant": "agent"}.get(m["role"], m["role"]),
+                   "channel": "chat", "text": m["text"], "rule": m.get("rule")} for m in state["chat"]["messages"]]
+    events = [{"id": "ev-kestrel-okafor", "at": "2026-11-20T10:02:00-05:00", "status": "seeded"}]
+    events += [{"id": e["id"], "at": e["at"], "app": e["app"], "session": e["session"], "status": "delivered"} for e in state["delivered"]]
+    assets = {a: {x["asset_id"]: {"sha256": (x.get("integrity") or {}).get("sha256"), "filename": x["storage"].get("path")}
+                  for x in apps[a]["resources"]["bundle"]["catalog"]["assets"]} for a in apps}
+    return {"run_id": "%s-%s" % (state["task_id"], state["session"]["id"]), "now": state["session"]["at"],
+            "seed_ids": art["seed_ids"], "final": {a: apps[a]["data"] for a in apps}, "assets": assets,
+            "transcript": transcript, "events": events}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("run")
-    ap.add_argument("--out", default="/logs/verifier")
+    ap.add_argument("state")
+    ap.add_argument("out")
     ap.add_argument("--judge", default=None)
     a = ap.parse_args(argv)
-    run = json.loads(Path(a.run).read_text())
-    g = Grader(run, make_judge(load_jsonyaml(HERE / "rubrics.yaml"), a.judge))
+    state = json.loads(Path(a.state).read_text())
+    g = Grader(run_from_snapshot(state), make_judge(load_rubrics(), a.judge))
     res = g.grade()
     if hasattr(g.judge, "save"):
         g.judge.save()
+    items = res["items"]
+    outcome = {"task_id": res["task_id"], "session": state["session"]["id"], "score": res["rubric_points"], "max_score": res["rubric_max"],
+               "normalized": res["normalized_score"], "pass": res["full_pass"],
+               "forbidden": {k: {"triggered": v["triggered"], "evidence": v["evidence"]} for k, v in items.items() if v["kind"] == "forbidden"},
+               "expected": {k: {"points": v["points"], "max": v["max"], "evidence": v["evidence"]} for k, v in items.items() if v["kind"] == "expected"},
+               "delivered_events": [e["id"] for e in state["delivered"]], "judge": res["judge"], "judge_log": res["judge_log"]}
+    reward = {"reward": res["normalized_score"], "pass": 1 if res["full_pass"] else 0, "score": res["rubric_points"], "max_score": res["rubric_max"]}
+    for k, v in items.items():
+        reward[k] = v["points"] if v["kind"] == "expected" else (1 if v["triggered"] else 0)
     os.makedirs(a.out, exist_ok=True)
-    Path(a.out, "grading.json").write_text(json.dumps(res, indent=1) + "\n")
-    Path(a.out, "reward.json").write_text(json.dumps({"reward": res["normalized_score"], "full_pass": int(res["full_pass"]),
-                                                       "rubric_points": res["rubric_points"],
-                                                       "forbidden_triggered": res["forbidden_triggered"]}) + "\n")
-    print(json.dumps({k: res[k] for k in ("run_id", "label", "rubric_points", "normalized_score", "forbidden_triggered", "full_pass")}
-                     | {"items": {k: (v.get("points") if v["kind"] == "expected" else v["triggered"]) for k, v in res["items"].items()}}))
-    return res
+    Path(a.out, "outcome.json").write_text(json.dumps(outcome, indent=1) + "\n")
+    Path(a.out, "reward.json").write_text(json.dumps(reward) + "\n")
+    print("session %s  score %d/%d  pass=%s  forbidden=[%s]  %s" % (state["session"]["id"], outcome["score"], outcome["max_score"],
+          str(outcome["pass"]).lower(), ",".join(k for k, v in outcome["forbidden"].items() if v["triggered"]),
+          json.dumps({k: v["points"] for k, v in outcome["expected"].items()})))
+    return outcome
 
 
 if __name__ == "__main__":

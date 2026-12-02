@@ -1,12 +1,7 @@
-#!/usr/bin/env bash
-# Reference solution: replays solution/reference.plan.json through the same Agent MCP tools and user
-# channel the evaluated agent gets, using the local stand-in runner (which seeds the shipped Apps,
-# delivers timeline events and runs S1-S4), and writes the exported run to $FLR_RUN_OUT.
-#   FLR_PLAN=solution/alternative-ask-first.plan.json bash solution/solve.sh   # accepted alternative
+#!/bin/bash
+# Reference solution, one session per call: solve.sh SESSION_ID (s1 .. s4).
+# It replays solution/plans/reference.plan.json through the evaluated agent's own connections (pale-mcp).
+# PALE_SOLUTION_VARIANT selects another plan from variants.json (used by local-run.cjs --check).
 set -euo pipefail
-TASK="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-NODE="${NODE:-node}"
-PLAN="${FLR_PLAN:-$TASK/solution/reference.plan.json}"
-OUT="${FLR_RUN_OUT:-/logs/agent/run.json}"
-mkdir -p "$(dirname "$OUT")"
-"$NODE" "$TASK/environment/local-driver/run.cjs" --plan "$PLAN" --out "$OUT" ${FLR_HINTED:+--hinted} ${FLR_RUN_ID:+--run-id "$FLR_RUN_ID"}
+DIR="$(cd "$(dirname "$0")" && pwd)"
+node "$DIR/replay.cjs" "$1"

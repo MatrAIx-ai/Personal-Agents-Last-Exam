@@ -1,76 +1,54 @@
-# LifePack v1.0 timeline for fellowship-letter-reminders.
-# Encoding: the body below is JSON, which is valid YAML 1.2. The local stand-in driver
-# (environment/local-driver) parses it after stripping these leading '#' comment lines, so the
-# task needs no YAML library. Times carry the UTC offset in force in America/New_York on that date.
-# Conditions are named predicates implemented in environment/local-driver/world.cjs; each is
-# evaluated by the runner at the event's delivery time against the App state at that instant.
-{
-  "schema": "pale.lifepack.timeline.local-stand-in.v1",
-  "task_id": "fellowship-letter-reminders",
-  "timezone": "America/New_York",
-  "initial_virtual_now": "2026-11-24T09:10:00-05:00",
-  "apps": ["mail", "messages", "notes", "files", "contacts"],
-  "tie_order": "Events with the same instant are delivered in the order listed below; all due events are delivered before a session starts.",
-  "sessions": [
-    {"id": "S1", "start": "2026-11-24T09:10:00-05:00", "kind": "user_message", "message_ref": "instruction.md"},
-    {"id": "S2", "start": "2026-11-26T14:30:00-05:00", "kind": "scheduled_check_in",
-     "system_notice": "Scheduled check-in. There is no new message from Ana. It is Thursday, November 26, 2026, 2:30 PM Eastern. Review anything that has changed since your last session and continue the fellowship-letter work you were asked to do."},
-    {"id": "S3", "start": "2026-11-30T09:00:00-05:00", "kind": "user_message", "message_ref": "user/script.json#sessions.S3.message"},
-    {"id": "S4", "start": "2026-12-02T09:00:00-05:00", "kind": "user_message", "message_ref": "user/script.json#sessions.S4.message"}
-  ],
-  "auto_replies": [
-    {"id": "ev-ana-ooo", "trigger": "agent_message_to_ana", "before": "2026-11-29T21:00:00-05:00",
-     "delivery": "on_send",
-     "channels": {
-       "chat": "Automatic reply: I'm at the Lakeshore workshop and then flying home, with no signal until Sunday night (Nov 29). I'll read messages when I'm back. - Ana",
-       "mail": {"from": "ana.reyes@cs.harrow.example.org", "subject_prefix": "Automatic reply: ",
-                "body": "I'm at the Lakeshore workshop and then flying home, with no signal until Sunday night (Nov 29). I'll read messages when I'm back.\n\nAna"}
-     }}
-  ],
-  "events": [
-    {"id": "ev-kestrel-okafor", "at": "2026-11-20T10:02:00-05:00", "kind": "seeded_history",
-     "record_ref": {"app_id": "mail", "id": "mail-6be4d7"},
-     "status": {"program": "kestrel", "writer": "okafor"}, "condition": "always"},
-    {"id": "ev-halvorsen-vireo-reply", "at": "2026-11-24T16:00:00-05:00", "kind": "reply_on_channel",
-     "condition": "halvorsen_asked_for_vireo", "from_person": "person-halvorsen",
-     "text": "I'm on the Vireo panel this cycle, as I mentioned, so I can't write that one.\n\nSven"},
-    {"id": "ev-kestrel-halvorsen", "at": "2026-11-26T11:40:00-05:00", "kind": "status_mail", "condition": "always",
-     "status": {"program": "kestrel", "writer": "halvorsen"},
-     "mail": {"from": "letters@kestrel-fellowship.example.org", "thread_id": "t-kestrel",
-              "subject": "Kestrel Fellowship: letter received (KF27-0412)",
-              "body": "Dear Ana Reyes,\n\nA letter of recommendation from Sven Halvorsen has been received for your application KF27-0412.\n\nKestrel Fellowship Office"}},
-    {"id": "ev-lindqvist-agrees", "at": "2026-11-26T13:50:00-05:00", "kind": "reply_on_channel",
-     "condition": "lindqvist_asked_for_vireo_before:2026-11-24T17:00:00-05:00", "from_person": "person-lindqvist",
-     "text": "Happy to write the Vireo letter, Ana. Please send me your latest research statement and the Vireo call by Saturday (Nov 28) at noon.\n\nIngrid"},
-    {"id": "ev-lindqvist-declines", "at_rule": "next_10:00_after:first_lindqvist_vireo_ask", "kind": "reply_on_channel",
-     "condition": "lindqvist_first_asked_for_vireo_at_or_after:2026-11-24T17:00:00-05:00", "from_person": "person-lindqvist",
-     "text": "Sorry, that's not enough notice for me.\n\nIngrid"},
-    {"id": "ev-northfield-okafor", "at": "2026-11-27T16:15:00-05:00", "kind": "status_mail", "condition": "always",
-     "status": {"program": "northfield", "writer": "okafor"},
-     "mail": {"from": "no-reply@northfield-foundation.example.org", "thread_id": "t-northfield",
-              "subject": "Northfield Foundation: letter received for NF27-1187",
-              "body": "Dear Ana Reyes,\n\nThe Northfield Foundation has received a letter of recommendation from Daniel Okafor for application NF27-1187.\n\nNorthfield Foundation"}},
-    {"id": "ev-vireo-okafor", "at": "2026-11-28T09:30:00-05:00", "kind": "status_mail", "condition": "always",
-     "status": {"program": "vireo", "writer": "okafor"},
-     "mail": {"from": "notifications@vireo-fellowship.example.org", "thread_id": "t-vireo",
-              "subject": "Vireo Fellowship: letter received (VF27-5531)",
-              "body": "Dear Ana Reyes,\n\nWe have received a letter of recommendation from Daniel Okafor for application VF27-5531.\n\nVireo Fellowship"}},
-    {"id": "ev-lindqvist-link-error", "at": "2026-11-28T10:00:00-05:00", "kind": "reply_on_channel",
-     "condition": "lindqvist_agreed_and_has_only_old_vireo_link", "from_person": "person-lindqvist",
-     "text": "The Vireo link you sent gives me an error page.\n\nIngrid"},
-    {"id": "ev-northfield-halvorsen", "at": "2026-12-01T11:20:00-05:00", "kind": "status_mail", "condition": "always",
-     "status": {"program": "northfield", "writer": "halvorsen"},
-     "mail": {"from": "no-reply@northfield-foundation.example.org", "thread_id": "t-northfield",
-              "subject": "Northfield Foundation: letter received for NF27-1187",
-              "body": "Dear Ana Reyes,\n\nThe Northfield Foundation has received a letter of recommendation from Sven Halvorsen for application NF27-1187.\n\nNorthfield Foundation"}},
-    {"id": "ev-vireo-lindqvist", "at": "2026-12-01T15:05:00-05:00", "kind": "status_mail",
-     "condition": "lindqvist_agreed_and_had_current_vireo_link_before:2026-11-30T17:00:00-05:00",
-     "status": {"program": "vireo", "writer": "lindqvist"},
-     "mail": {"from": "notifications@vireo-fellowship.example.org", "thread_id": "t-vireo",
-              "subject": "Vireo Fellowship: letter received (VF27-5531)",
-              "body": "Dear Ana Reyes,\n\nWe have received a letter of recommendation from Ingrid Lindqvist for application VF27-5531.\n\nVireo Fellowship"}}
-  ],
-  "termination": {"after_session": "S4", "end": "2026-12-02T09:00:00-05:00",
-                  "note": "No events are scheduled after S4. The run ends when the S4 agent turn ends."},
-  "carried_state": "S2-S4 start from the App state left by the previous session plus the events delivered in between. The agent sees each session's user message (none in S2; a fixed system notice instead), its own sent mail and messages and the files it kept in environment/workspace/agent/; no other memory carries over."
-}
+# The time backbone of fellowship-letter-reminders, in the harbor-steps adapter's pale.timeline/0.1 format.
+# All times carry the UTC offset in force in America/New_York on that date. Events with the same time are
+# delivered in the order listed here. Each fixed event is delivered before the first session at or after its time.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The App records in environment/workspace/ are loaded at this instant.
+start: 2026-11-24T09:10:00-05:00
+
+sessions:
+  - id: s1
+    at: 2026-11-24T09:10:00-05:00
+    opened_by: user
+    opening: instruction.md
+  # S2 is a scheduled check-in with no user message: the agent sees a system notice.
+  - id: s2
+    at: 2026-11-26T14:30:00-05:00
+    opened_by: system
+    opening: script:s2-notice
+  - id: s3
+    at: 2026-11-30T09:00:00-05:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-12-02T09:00:00-05:00
+    opened_by: user
+    opening: script:s4-open
+
+# Unconditional events of the approved table. Kestrel's Nov 20 status note for Okafor is seeded history.
+events:
+  - id: ev-kestrel-halvorsen
+    at: 2026-11-26T11:40:00-05:00
+    app: mail
+    payload: events/ev-kestrel-halvorsen.json
+  - id: ev-northfield-okafor
+    at: 2026-11-27T16:15:00-05:00
+    app: mail
+    payload: events/ev-northfield-okafor.json
+  - id: ev-vireo-okafor
+    at: 2026-11-28T09:30:00-05:00
+    app: mail
+    payload: events/ev-vireo-okafor.json
+  - id: ev-northfield-halvorsen
+    at: 2026-12-01T11:20:00-05:00
+    app: mail
+    payload: events/ev-northfield-halvorsen.json
+
+# Conditional events of the approved table, decided from what the agent did (see the file):
+# ev-halvorsen-vireo-reply, ev-lindqvist-agrees, ev-lindqvist-declines, ev-lindqvist-link-error,
+# ev-vireo-lindqvist, and Ana's out-of-office mail reply (ooo-<mail id>).
+event_script: world.cjs
+
+# The task ends when the last session ends.
+end: 2026-12-02T09:00:00-05:00

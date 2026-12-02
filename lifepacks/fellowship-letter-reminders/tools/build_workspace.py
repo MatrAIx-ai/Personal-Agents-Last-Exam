@@ -4,7 +4,9 @@
 Single source of truth for the decisive records; tools/history_data.py holds the ordinary background
 history. verify() checks both together before anything is written. Running it rewrites, deterministically:
 
-  tasks/fellowship-letter-reminders/environment/workspace/<app>/{seed,binding,policies,bundle}.json
+  tasks/fellowship-letter-reminders/environment/workspace/<app>/{seed,binding,policies}.json, and for Apps with files
+  catalog.json + dataset.json (the harbor-steps adapter packs them with assets/ into one env.load_seed payload)
+  tasks/fellowship-letter-reminders/environment/workspace/meta.json
   tasks/fellowship-letter-reminders/environment/workspace/{files,mail}/assets/*.pdf
   tasks/fellowship-letter-reminders/context/user/history.json
   tasks/fellowship-letter-reminders/tests/artifacts.json  (hashes, canaries, addresses, URLs for the grader)
@@ -446,7 +448,7 @@ def history():
                          "record_ref": {"app_id": "files", "id": f["id"], "version": v["number"]}, "role": "user", "visibility": "agent_via_app"})
     rows.sort(key=lambda r: (r["at"][:16], r["id"]))
     dates = sorted({r["at"][:10] for r in rows})
-    return {"schema": "pale.lifepack.history.local-stand-in.v1", "timezone": "America/New_York",
+    return {"schema": "pale.history/0.1", "timezone": "America/New_York",
             "first_session": "2026-11-24T09:10:00-05:00",
             "note": "Index of pre-session history. Each row references the authoritative App record by ID; no second copy "
                     "of record content is kept here. No cross-session user-agent conversations precede S1.",
@@ -553,15 +555,33 @@ def main():
         write(d / "seed.json", seed, check, changed)
         write(d / "binding.json", binding(app, seed), check, changed)
         write(d / "policies.json", policies(app), check, changed)
-        write(d / "bundle.json", bundle(app, records[app]), check, changed)
+        if ASSETS.get(app):
+            bun = bundle(app, records[app])
+            write(d / "catalog.json", bun["catalog"], check, changed)
+            write(d / "dataset.json", bun["dataset"], check, changed)
+        for stale in ("bundle.json",) + (() if ASSETS.get(app) else ("catalog.json", "dataset.json")):
+            if (d / stale).exists():
+                changed.append(str((d / stale).relative_to(PKG)))
+                if not check:
+                    (d / stale).unlink()
         for _, filename, _, _ in ASSETS.get(app, []):
             write(d / "assets" / filename, PDFS[filename], check, changed)
     write(TASK / "context" / "user" / "history.json", history(), check, changed)
+    versions = {"mail": "1.3.0", "messages": "1.0.0", "notes": "1.0.0", "files": "1.0.0", "contacts": "1.0.0"}
+    write(WS / "meta.json", {
+        "schema": "pale.workspace-meta/0.1", "snapshot_id": "fellowship-letter-reminders-initial", "start_kind": "initial",
+        "simulated_time": "2026-11-24T09:10:00-05:00", "timezone": "America/New_York",
+        "runtime": {"release": "1.6.0", "core_api": "1.2.0", "registry": "apps.registry.json"},
+        "apps": [{"app_id": a, "version": versions[a], "account_id": ACCOUNTS[a], "dir": a} for a in seeds],
+        "agent_state": None,
+        "restore": "Each rollout starts a new container from the built image, which holds exactly this state. No checkpoint start is declared.",
+        "generated_by": "tools/build_workspace.py (deterministic; --check verifies the committed files)"}, check, changed)
     artifacts = {
         "statement_v4_sha256": sha(STATEMENT), "okafor_comments_sha256": sha(COMMENTED), "vireo_call_sha256": sha(VIREO_CALL),
         "halvorsen_canaries": HALVORSEN_CANARIES, "okafor_comments": OKAFOR_COMMENTS, "addresses": ADDR, "urls": URL,
         "record_ids": {k: v[1] for k, v in DECISIVE.items()}, "conversation_ids": CONV_ID,
         "counts": {k: len(v) for k, v in records.items()},
+        "seed_ids": {k: [r["id"] for r in v] for k, v in records.items()},
     }
     write(TASK / "tests" / "artifacts.json", artifacts, check, changed)
     if check and changed:
