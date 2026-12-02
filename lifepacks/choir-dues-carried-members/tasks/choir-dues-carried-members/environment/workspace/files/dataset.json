@@ -1,0 +1,48 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "choir-dues-carried-members-files",
+  "version": "0.1.0",
+  "description": "Invented Sangam Community Choir bank statements and working files. Not collected from a real account.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-specified and generated from the approved task proposal; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "generated",
+        "tool": "choir-dues-carried-members generate_workspace.py",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {
+          "proposal": "proposals/task/choir-dues-carried-members.md"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Monthly bank CSVs use transaction_date in Asia/Kolkata.",
+    "Statements are stored as text/plain CSV text.",
+    "Three CHOIR TOPUP credits from GAURI D appear on the 5th of each month through November 2026."
+  ],
+  "expected_counts": {
+    "records": 36,
+    "assets": 34
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Author-generated fixtures for the first runnable LifePack. Human design review of the proposal already happened in PR 279."
+  }
+}
