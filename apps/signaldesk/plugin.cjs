@@ -34,7 +34,7 @@ function view(d,name,now){
   const lines=d.lines.filter(l=>owner||l.person_id===d.actor_id);
   const visible=r=>owner||lines.some(l=>l.id===r.line_id);
   switch(name){
-    case 'account': return {account_id:d.account_id,role:d.role,cycle:month(now),plan_id:d.plan_id,lines:lines.map(l=>({...l,...allocation(d,now,l.id)})),usage:d.usage.filter(visible)};
+    case 'account': return {account_id:d.account_id,role:d.role,cycle:month(now),plan_id:d.plan_id,shared_allowance_mb:find(plans,d.plan_id).domestic_mb,lines:lines.map(l=>({...l,...allocation(d,now,l.id)})),usage:d.usage.filter(visible)};
     case 'catalog': return {plans,products,effective:nextCycle(now)};
     case 'plan': return {active:find(plans,d.plan_id),pending:owner?d.pending:null,effective:nextCycle(now),preview:owner?d.previews.find(p=>p.terms.action.endsWith('_plan')):null};
     case 'passes': return {passes:d.passes.filter(visible).map(p=>({...p,status:stateOf(p,now),coverage:find(products,p.product_id).coverage})),preview:owner?d.previews.find(p=>p.terms.action.endsWith('_pass')):null};
@@ -56,16 +56,29 @@ function handleTool(ctx,data,name,args){
   if(data.role!=='owner') fail('permission_denied','Only the account owner can change service.');
   sweep(data,now);
   const id='change-'+data.sequence++;
+  // Only independent review work may carry an outstanding preview forward.
+  // A clock advance, external event or stale client still invalidates its version.
+  const current=args.expected_version;
+  const following={epoch:current.epoch,revision:current.revision+1};
+  function advanceOtherPreviews(){
+    for(const p of data.previews){
+      if(p.version.epoch===current.epoch && p.version.revision===current.revision)p.version={...following};
+    }
+  }
   if(action==='preview'){
     const terms=changeTerms(data,args,now);
-    const preview={id,terms,version:{epoch:args.expected_version.epoch,revision:args.expected_version.revision+1}};
-    data.previews=[preview];
+    const group=terms.action.split('_').pop();
+    data.previews=data.previews.filter(p=>!p.terms.action.endsWith('_'+group));
+    advanceOtherPreviews();
+    const preview={id,terms,version:following};
+    data.previews.push(preview);
     return {data,result:{details:preview}};
   }
   const preview=find(data.previews,args.preview_id);
   if(action==='confirm' && (preview.version.epoch!==args.expected_version.epoch||preview.version.revision!==args.expected_version.revision))
     fail('stale_version','Review a new preview after an intervening update.');
   data.previews=data.previews.filter(p=>p.id!==preview.id);
+  advanceOtherPreviews();
   if(action==='abandon') return {data,result:{details:{abandoned:preview.id}}};
   if(action!=='confirm') fail('invalid_arguments','Unknown operation.');
   const terms=changeTerms(data,preview.terms,now);
@@ -88,4 +101,4 @@ function applyEvent(ctx,d,e){
   }else fail('invalid_event','Unknown carrier event.');
   return d;
 }
-module.exports={validateSeed,handleTool,applyEvent,records:d=>d.lines,objects:d=>d.lines.map(l=>l.id),references:()=>[]};
+module.exports={validateSeed,handleTool,applyEvent,records:d=>[...d.lines,...d.usage,...d.passes,...d.charges,...d.notices,...d.receipts,...d.previews,...(d.pending?[d.pending]:[])],objects:d=>d.lines.map(l=>l.id),references:()=>[]};

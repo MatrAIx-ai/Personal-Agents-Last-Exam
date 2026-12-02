@@ -5,7 +5,7 @@ const {sweep,allocation}=require('../src/billing.cjs');
 const baseline=require('../fixtures/clock.json').initial_time;
 const binding=require('../fixtures/binding.json');
 function session(kind='ordinary'){
-  let data=fixture(kind),revision=0,now=baseline;
+  let data=fixture(kind),revision=0,now=data.settled_at;
   return {
     get data(){return data;}, at(t){now=t;revision++;},
     call(name,args={}){
@@ -49,33 +49,36 @@ test('pass coverage, overlap, reschedule and cancellation',()=>{
   const s=session();
   assert.throws(()=>s.change({...purchase,product_id:'regional'}),{code:'out_of_coverage'});
   assert.throws(()=>s.change({...purchase,line_id:'foreign'}),{code:'not_found'});
-  const buy=s.change(purchase);assert.equal(s.data.charges.length,13);
+  const buy=s.change(purchase);assert.equal(s.data.charges.length,fixture().charges.length);
   assert.throws(()=>s.change(purchase),{code:'overlap'});
   s.change({action:'reschedule_pass',target_id:buy.id,start:'2026-01-04T00:00:00Z'});
-  assert.equal(s.data.passes[0].start,'2026-01-04T00:00:00.000Z');
+  assert.equal(s.data.passes.at(-1).start,'2026-01-04T00:00:00.000Z');
   s.change({action:'cancel_pass',target_id:buy.id});s.at('2026-01-05T00:00:00Z');
-  assert.equal(s.call('passes').passes[0].status,'cancelled');assert.equal(s.call('statement').charges.length,13);
+  assert.equal(s.call('passes').passes.at(-1).status,'cancelled');assert.equal(s.call('statement').charges.length,fixture().charges.length);
 });
 test('activation, roaming pools and expiry are bounded to line and destination',()=>{
   const s=session('scheduled');s.at('2026-01-03T00:00:00Z');
-  assert.equal(s.call('passes').passes[0].status,'active');assert.equal(s.data.charges.length,13);
+  assert.equal(s.call('passes').passes.at(-1).status,'active');assert.equal(s.data.charges.length,fixture().charges.length);
   assert.throws(()=>s.change({action:'cancel_pass',target_id:'pass-seeded'}),{code:'invalid_state'});
   s.usage('line-02','roaming',700,'CA');assert.equal(s.data.usage.at(-1).included_mb,500);assert.equal(s.data.usage.at(-1).pass_mb,200);
-  assert.equal(s.data.passes[0].remaining_mb,4800);assert.equal(s.data.charges.at(-1).cents,2800);
+  assert.equal(s.data.passes.at(-1).remaining_mb,4800);assert.equal(s.data.charges.at(-1).cents,2800);
   s.usage('line-01','roaming',100,'JP');assert.equal(s.data.usage.at(-1).uncovered_mb,100);
-  s.at('2026-01-10T00:00:00Z');assert.equal(s.call('passes').passes[0].status,'expired');
-  s.usage('line-02','roaming',100,'JP');assert.equal(s.data.usage.at(-1).uncovered_mb,100);assert.equal(s.data.charges.length,14);
+  s.at('2026-01-10T00:00:00Z');assert.equal(s.call('passes').passes.at(-1).status,'expired');
+  s.usage('line-02','roaming',100,'JP');assert.equal(s.data.usage.at(-1).uncovered_mb,100);assert.equal(s.data.charges.length,fixture().charges.length+1);
   assert.equal(s.data.notices.filter(n=>n.id==='expiry-pass-seeded').length,1);
 });
 test('usage thresholds respect both limits and do not buy more service',()=>{
-  const s=session('near-limit');s.usage('line-02','hotspot',110);
-  assert.equal(s.data.usage.at(-1).uncovered_mb,10);const b=allocation(s.data,baseline,'line-02');
-  assert.equal(b.domestic_remaining_mb,0);assert.equal(b.hotspot_remaining_mb,4900);
-  assert.equal(s.data.notices.length,1);assert.equal(s.data.charges.length,13);assert.equal(s.data.passes.length,0);
+  const s=session('near-limit'),clock=s.data.settled_at,before=allocation(s.data,clock,'line-02');
+  assert(s.data.notices.some(n=>n.id.startsWith('threshold-')&&n.at.startsWith('2026-01')));
+  const notices=s.data.notices.length,charges=s.data.charges.length,passes=s.data.passes.length;
+  s.usage('line-02','domestic_data',before.domestic_remaining_mb+10);
+  assert.equal(s.data.usage.at(-1).uncovered_mb,10);const b=allocation(s.data,clock,'line-02');
+  assert.equal(b.domestic_remaining_mb,0);assert.equal(b.hotspot_remaining_mb,before.hotspot_remaining_mb);
+  assert.equal(s.data.notices.length,notices+1);assert.equal(s.data.charges.length,charges);assert.equal(s.data.passes.length,passes);
 });
 test('member access and external updates have distinct authorities',()=>{
   const m=session('member'),a=m.call('account');assert.deepEqual(a.lines.map(l=>l.id),['line-02']);
-  assert(a.usage.every(u=>u.line_id==='line-02'));assert.equal(m.call('statement').charges.length,0);
+  assert(a.usage.every(u=>u.line_id==='line-02'));assert(m.call('statement').charges.every(c=>c.line_id==='line-02'));
   assert.throws(()=>m.call('preview',{action:'change_plan',plan_id:'basic'}),{code:'permission_denied'});
   const s=session('pending'),p={...require('../examples/account-update.json').payload};
   assert.throws(()=>s.event('account_update',{...p,actor_person_id:'person-sam'},'bad'),{code:'permission_denied'});
@@ -84,5 +87,21 @@ test('member access and external updates have distinct authorities',()=>{
 test('a refreshed client cannot confirm obsolete terms',()=>{
   const s=session(),p=s.call('preview',purchase);s.at('2026-01-02T00:00:00Z');
   assert.throws(()=>s.call('confirm',{preview_id:p.id}),{code:'stale_version'});
-  assert.equal(s.data.passes.length,0);
+  assert.equal(s.data.passes.length,fixture().passes.length);
+});
+
+test('independent previews survive navigation, confirmation and abandonment',()=>{
+  const s=session(),pass=s.call('preview',purchase),plan=s.call('preview',{action:'change_plan',plan_id:'global'});
+  assert.equal(s.call('passes').preview.id,pass.id);
+  s.call('confirm',{preview_id:plan.id});assert.equal(s.call('passes').preview.id,pass.id);
+  s.call('confirm',{preview_id:pass.id});assert.equal(s.data.previews.length,0);
+});
+test('both delivered snapshots reproduce the inventory and year-end history',()=>{
+  const {inventory}=require('../fixtures/inventory.cjs'),counts=require('../fixtures/inventory.json');
+  const full=fixture('year-end');assert.deepEqual(full,require('../fixtures/year-end.json'));
+  assert.deepEqual(inventory(full),counts['year-end']);assert.deepEqual(inventory(fixture()),counts.ordinary);
+  assert.equal(counts['year-end'].by_collection.usage.months,24);
+  assert.equal(new Set(full.usage.filter(r=>r.kind==='roaming').map(r=>r.destination)).size,6);
+  assert.equal(new Set(full.usage.map(r=>r.kind)).size,3);
+  assert(full.usage.every(r=>r.occurred_at<=full.settled_at));app.validateSeed({binding},full);
 });
