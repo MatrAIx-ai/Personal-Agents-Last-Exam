@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Turn the skill's raw measurements into the committed layout files: pictures blurred where they show people or the
-contributor's account, and facts with no local path or access link.
+"""Turn the skill's raw measurements into the committed layout files: the skill's own pictures, taken again with X's
+people, third-party pictures and the contributor's account blurred, and facts with no local path or access link.
 
     python3 apps/wirewalk/evidence/layout/capture/publish.py \
         --skill skills/env/skills/gui-layout-compare/scripts --raw RAW_DIR --mhtml MHTML_DIR --hosts HOSTS.json \
@@ -11,17 +11,30 @@ their saved MHTML files), cand-a.json and cand-b.json (Wirewalk, runs A and B of
 before.json (the pushed page, measured the same way). Nothing is measured differently here:
 
 - Each page is opened again in installed Chrome at the evidence viewport with the skill's own load(), the skill's own
-  FACTS is evaluated, and the result must equal the raw measurement; otherwise the script stops. This proves that the
-  picture shows the measured state.
-- The picture is the first screen, 1360 x 900. Chrome paints these saved X pages about one window lower than their
-  layout when it captures beyond the window (the skill's full-page shot shows the timeline from the middle), so both
-  sides get first-screen pictures, at the size the reviewer's side-by-sides use.
-- On X pages, before the picture is taken, the page itself blurs every post (author names, handles, avatars, text and
-  media), every avatar, the account row, the right-hand personalised panels, the profile header and the personal
-  topic tabs on Home. On Bookmarks every saved post is blurred more strongly. Wirewalk's pages show only invented
-  people and are not blurred. The blur is CSS on the page, so it changes no measurement.
+  FACTS is evaluated, and the result must equal the raw measurement; otherwise the script stops.
+- On X pages the blur below is applied to the page as CSS. FACTS is evaluated again and must still equal the raw
+  measurement, so the blur moves nothing. Then the script checks that the blur took, and stops otherwise.
+- The picture is taken by the skill's own shoot() (the first 2400 px at the window's width), as layout_facts.py
+  --shots takes it. On X pages the check runs again after the picture, and the picture is deleted if it fails.
+- Wirewalk's pages show only invented people and original artwork, and are not blurred.
 - The facts keep everything the skill measured except two fields: "url" becomes the public X address or the
   Wirewalk route, and "shot" the committed picture's path. The MHTML files, their paths and the access links stay out.
+
+The blur, one treatment for every X picture:
+- blurred: every post (author name, handle, avatar, text and media); every picture on the page (avatars, photos,
+  video, link-card images, banners); the account row; the people and topics X picks for the account (the right-hand
+  panels' contents, the "Followed by" line on a profile, the personal topic tabs and topic panels on Home); and every
+  saved post on Bookmarks, more strongly;
+- readable: X's interface (navigation, tabs, buttons, X's own panel headings, the search box and its filters) and the
+  profiled public organization's own name and profile text, which its public address in reference.json names anyway.
+
+The checks, before and after each picture:
+- every visible image, video, canvas and background image is under a blur;
+- neither the account's name nor its handle, read from the account row at run time and never stored, is readable;
+- no other handle is readable, except the profiled organization's own;
+- in the right-hand column, no text is readable except X's own headings, the search box, the search filters, X's
+  interface-only boxes and the footer links;
+- the selectors that must find something on a page do, so a renamed X element cannot slip through unblurred.
 
 Then run layout_compare.py on the files this writes.
 """
@@ -41,28 +54,91 @@ PUBLIC = {  # the pages the contributor saved, by pair name
     "search": "https://x.com/search?q=train%20canceled&src=typed_query&f=live",
     "bookmarks": "https://x.com/i/history",
 }
-BLUR = """
-[data-testid="tweet"], [data-testid="cellInnerDiv"], [data-testid^="UserAvatar-Container"],
-[data-testid="SideNav_AccountSwitcher_Button"], [data-testid="sidebarColumn"] section,
-[data-testid="sidebarColumn"] aside, [data-testid="news_sidebar"], [data-testid="trend"], [data-testid="UserCell"],
-[data-testid="UserName"], [data-testid="UserDescription"], [data-testid="UserProfileHeader_Items"],
-a[href$="/header_photo"], a[href$="/photo"], a[href$="/following"], a[href$="/verified_followers"],
-a[href*="followers_you_follow"], [data-testid="primaryColumn"] h2 { filter: blur(9px) !important; }
-[data-testid="tweetPhoto"], [data-testid="videoPlayer"], [data-testid="videoComponent"], [data-testid^="card."] { filter: blur(24px) !important; }
-"""
+OWN = {"profile": "NASA"}  # the public organization whose own profile the page is
+POSTS = '[data-testid="tweet"]'
+PICTURES = ('[data-testid^="UserAvatar-Container"], [data-testid="tweetPhoto"], [data-testid="videoPlayer"], '
+            '[data-testid="videoComponent"], [data-testid^="card."], a[href$="/header_photo"], a[href$="/photo"], '
+            'main img, main video, [data-testid="sidebarColumn"] img')
+PERSONAL = ('[data-testid="SideNav_AccountSwitcher_Button"], a[href*="followers_you_follow"], '
+            '[data-testid="UserCell"], [data-testid="trend"], [data-testid^="news_sidebar_article"]')
+BLUR = (f"{POSTS}, {PERSONAL} {{ filter: blur(9px) !important; }}\n"
+        f"{PICTURES} {{ filter: blur(24px) !important; }}\n")
 EXTRA = {  # per page
-    "home": '[data-testid="primaryColumn"] [data-testid="ScrollSnap-List"] > [role="presentation"]:nth-child(n+3) '
-            '{ filter: blur(7px) !important; }',
-    "bookmarks": '[data-testid="cellInnerDiv"] { filter: blur(26px) !important; }',
+    "home": '[data-testid="primaryColumn"] [data-testid="ScrollSnap-List"] > [role="presentation"]:nth-child(n+3):has([role="tab"]) '
+            '{ filter: blur(9px) !important; }',
+    "bookmarks": '[data-testid="cellInnerDiv"]:has([data-testid="tweet"]) { filter: blur(40px) !important; }',
 }
-KEEP_TITLES = {"Post", "Home", "History", "Bookmarks", "Explore"}  # interface headings left readable
-# What must be blurred before a picture is taken, and selectors that must match on a page (so a renamed X element
-# cannot slip through unblurred).
-MUST_BLUR = ['[data-testid="tweet"]', '[data-testid^="UserAvatar-Container"]', '[data-testid="SideNav_AccountSwitcher_Button"]',
-             '[data-testid="sidebarColumn"] section', '[data-testid="UserName"]', '[data-testid="UserDescription"]']
-MUST_MATCH = {"home": ['[data-testid="tweet"]', '[data-testid="primaryColumn"] [data-testid="ScrollSnap-List"] > [role="presentation"]:nth-child(n+3)'],
-              "post": ['[data-testid="tweet"]'], "search": ['[data-testid="tweet"]'], "bookmarks": ['[data-testid="cellInnerDiv"]'],
-              "profile": ['[data-testid="UserName"]', 'a[href*="followers_you_follow"]', 'a[href$="/header_photo"]']}
+# X's own headings, left readable. Any other heading (a topic panel's title, for example) is blurred.
+HEADINGS = ["Home", "Post", "History", "Bookmarks", "Explore", "Search filters", "Subscribe to Premium",
+            "What’s happening", "What's happening", "Who to follow", "You might like", "Relevant people",
+            "Today’s News", "Today's News", "Trends for you"]
+# X's right-hand boxes that hold only interface text.
+INTERFACE_BOXES = r"^(Search filters|Subscribe to Premium)"
+MUST_MATCH = {"home": ['[data-testid="tweet"]', '[data-testid="primaryColumn"] [data-testid="ScrollSnap-List"] > [role="presentation"]:nth-child(n+3):has([role="tab"])'],
+              "post": ['[data-testid="tweet"]'], "search": ['[data-testid="tweet"]'], "bookmarks": ['[data-testid="tweet"]'],
+              "profile": ['a[href*="followers_you_follow"]', 'a[href$="/header_photo"]', 'a[href$="/photo"]']}
+
+# X's own labels in the right-hand column: the search filters' group names and link.
+LABELS = ["People", "Location", "Advanced search"]
+# Shared by APPLY and CHECK: what in the right-hand column stays readable. X's own headings, the search box, the footer
+# links, the search filters' choices and labels, and X's boxes that hold only interface text ("Subscribe to Premium").
+SIDE = """
+  const labels = """ + repr(LABELS).replace("'", '"') + """;
+  const keepHeading = h => { const t = h.textContent.trim(); return headings.includes(t) || (own && t.startsWith(own)); };
+  const personal = 'img, video, [data-testid="UserCell"], [data-testid="trend"], [data-testid^="news_sidebar_article"], [style*="background-image"]';
+  const interfaceBox = n => new RegExp(boxes).test(n.textContent.trim()) && n.textContent.trim().length < 300 && !n.querySelector(personal);
+  const interfaceText = n => !n.querySelector(personal) && (labels.includes(n.textContent.trim()) || n.matches('[role="radiogroup"]'));
+  const readable = n => n.matches('h2, [role="heading"]') && keepHeading(n) || n.matches('nav, form, [role="search"]')
+    || interfaceBox(n) || interfaceText(n);
+  const holdsReadable = n => [...n.querySelectorAll('h2, [role="heading"]')].some(keepHeading) || !!n.querySelector('nav, form, [role="search"], [role="radiogroup"]')
+    || [...n.querySelectorAll('div, section, aside, span, a')].some(x => interfaceBox(x) || interfaceText(x));
+"""
+# Headings outside X's own list are blurred; in the right-hand column everything else is blurred, down to the readable
+# parts.
+APPLY = """([headings, boxes, own]) => {""" + SIDE + """
+  for (const h of document.querySelectorAll('main h2, main [role="heading"]'))
+    if (!keepHeading(h)) h.style.setProperty('filter', 'blur(9px)', 'important');
+  const side = document.querySelector('[data-testid="sidebarColumn"]');
+  let blurred = 0;
+  const walk = n => { for (const c of n.children) {
+    if (readable(c)) continue;
+    if (holdsReadable(c)) walk(c);
+    else if (c.textContent.trim() || c.querySelector('img, svg, video') || /url\\(/.test(getComputedStyle(c).backgroundImage)) {
+      c.style.setProperty('filter', 'blur(9px)', 'important'); blurred++;
+    }
+  } };
+  if (side) walk(side);
+  // The account row names the account: its name and handle are read here only to check that they are not readable.
+  const row = document.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
+  const lines = row ? row.innerText.split('\\n').map(s => s.trim()).filter(Boolean) : [];
+  return {panels: blurred, account: lines.filter(s => s !== '…' && s.length > 1).slice(0, 2)};
+}"""
+CHECK = """([posts, pictures, personalSel, match, account, headings, boxes, own]) => {""" + SIDE + """
+  const blurred = n => { for (let a = n; a; a = a.parentElement) if (getComputedStyle(a).filter.includes('blur')) return true; return false; };
+  const shown = n => { const r = n.getBoundingClientRect(); const s = getComputedStyle(n);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.opacity !== '0'; };
+  const bare = new Set();
+  for (const sel of [posts, pictures, personalSel]) for (const n of document.querySelectorAll(sel)) if (shown(n) && !blurred(n)) bare.add('not blurred: ' + sel.slice(0, 50));
+  for (const n of document.querySelectorAll('body *'))
+    if ((/^(IMG|VIDEO|CANVAS|PICTURE)$/.test(n.tagName) || /url\\(/.test(getComputedStyle(n).backgroundImage)) && shown(n) && !blurred(n))
+      bare.add('picture not blurred: ' + n.tagName.toLowerCase());
+  const side = document.querySelector('[data-testid="sidebarColumn"]');
+  const lower = account.map(s => s.toLowerCase());
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const text = t.textContent.trim(), el = t.parentElement;
+    if (!text || !shown(el) || blurred(el)) continue;
+    if (lower.some(s => text.toLowerCase().includes(s))) bare.add('the account name or handle is readable');
+    for (const h of text.match(/@\\w{2,}/g) || []) if (!own || h.toLowerCase() !== '@' + own.toLowerCase()) bare.add('a handle is readable');
+    if (side && side.contains(el)) {
+      let ok = false;
+      for (let a = el; a && a !== side && !ok; a = a.parentElement) ok = readable(a);
+      if (!ok) bare.add('right-hand text readable outside X\\'s own headings and boxes');
+    }
+  }
+  if (!account.length) bare.add('no account row found');
+  return {bare: [...bare], missing: match.filter(sel => !document.querySelector(sel))};
+}"""
 
 
 def skill(path):
@@ -77,7 +153,7 @@ def same(raw, now):
     return json.dumps(strip(raw), sort_keys=True) == json.dumps(strip(now), sort_keys=True)
 
 
-async def picture(lf, browser, url, dest, raw, blur=None, first=None, name=None):
+async def picture(lf, browser, url, dest, raw, name, blur=None, first=None):
     ctx = await browser.new_context(viewport={"width": 1360, "height": 900}, device_scale_factor=1)
     page = await ctx.new_page()
     try:
@@ -91,48 +167,23 @@ async def picture(lf, browser, url, dest, raw, blur=None, first=None, name=None)
             # A <style> element added directly: Playwright's add_style_tag waits for a load event that a saved page
             # never fires.
             await page.evaluate("css => { const s = document.createElement('style'); s.textContent = css; document.head.append(s); }", blur)
-            await page.evaluate("""keep => { for (const h of document.querySelectorAll('[data-testid="primaryColumn"] h2'))
-                if (keep.includes(h.textContent.trim())) h.style.setProperty('filter', 'none', 'important'); }""",
-                                sorted(KEEP_TITLES))
-            # The right-hand column holds personalised panels (news, trends, accounts to follow): everything in it is
-            # blurred except the search box and X's own "Search filters" box.
-            await page.evaluate("""() => {
-              const side = document.querySelector('[data-testid="sidebarColumn"]');
-              const personal = '[data-testid="trend"], [data-testid^="news_sidebar"], [data-testid="UserCell"], img';
-              const walk = n => { for (const c of n.children) {
-                if (c.querySelector('[data-testid="SearchBox_Search_Input"]')) walk(c);
-                else if (/^Search filters/.test(c.textContent.trim()) && !c.querySelector(personal)) continue;
-                else if (c.textContent.trim() || c.querySelector('img, svg')) c.style.setProperty('filter', 'blur(9px)', 'important');
-              } };
-              if (side) walk(side);
-            }""")
+            own = OWN.get(name)
+            applied = await page.evaluate(APPLY, [HEADINGS, INTERFACE_BOXES, own])
+            if not applied["panels"]:
+                raise SystemExit(f"{dest}: nothing found to blur in the right-hand column")
             await page.wait_for_timeout(300)
-            check = await page.evaluate("""([blur, match]) => {
-              const bare = [];
-              for (const sel of blur) for (const n of document.querySelectorAll(sel)) {
-                let hidden = false; // inside a blurred ancestor is blurred too
-                for (let a = n; a && !hidden; a = a.parentElement) hidden = getComputedStyle(a).filter.includes('blur');
-                if (!hidden && n.getBoundingClientRect().width) bare.push(sel);
-              }
-              // No readable text may remain in the right-hand column outside the search box and "Search filters".
-              const side = document.querySelector('[data-testid="sidebarColumn"]');
-              if (side) {
-                const walker = document.createTreeWalker(side, NodeFilter.SHOW_TEXT);
-                for (let t = walker.nextNode(); t; t = walker.nextNode()) {
-                  if (!t.textContent.trim() || !t.parentElement.getBoundingClientRect().width) continue;
-                  let ok = false;
-                  for (let a = t.parentElement; a && a !== side && !ok; a = a.parentElement)
-                    ok = getComputedStyle(a).filter.includes('blur') || !!a.querySelector('[data-testid="SearchBox_Search_Input"]') && a.children.length <= 2
-                      || /^Search filters/.test(a.textContent.trim()) && a.parentElement && !/Today|happening|Live|follow|might like/.test(a.textContent);
-                  if (!ok) bare.push('sidebar text: ' + t.textContent.trim().length + ' characters');
-                }
-              }
-              return {bare: [...new Set(bare)], missing: match.filter(sel => !document.querySelector(sel))};
-            }""", [MUST_BLUR, MUST_MATCH.get(name, [])])
+            if not same(raw, await page.evaluate(lf.FACTS)):
+                raise SystemExit(f"{dest}: the blur changes the measured layout")
+            args = [POSTS, PICTURES, PERSONAL, MUST_MATCH.get(name, []), applied["account"], HEADINGS, INTERFACE_BOXES, own]
+            check = await page.evaluate(CHECK, args)
             if check["bare"] or check["missing"]:
-                raise SystemExit(f"{dest}: not blurred {check['bare']}, selectors that found nothing {check['missing']}")
-        await page.evaluate("window.scrollTo(0, 0)")
-        await page.screenshot(path=dest, type="jpeg", quality=70)
+                raise SystemExit(f"{dest}: {check['bare']}, selectors that found nothing {check['missing']}")
+        await lf.shoot(page, dest, now)  # the skill's own picture: the first 2400 px at the window's width
+        if blur:
+            check = await page.evaluate(CHECK, args)
+            if check["bare"] or check["missing"]:
+                os.remove(dest)
+                raise SystemExit(f"{dest}: after the picture, {check['bare']}, selectors that found nothing {check['missing']}")
     finally:
         await ctx.close()
 
@@ -160,20 +211,20 @@ async def main():
         out_ref, out_cand = {}, {}
         for name, facts in ref.items():
             path = os.path.join(a.mhtml, name + ".mhtml")
-            await picture(lf, browser, "file://" + os.path.abspath(path), os.path.join(shots, f"ref-{name}.jpg"), facts,
-                          BLUR + EXTRA.get(name, ""), name=name)
+            await picture(lf, browser, "file://" + os.path.abspath(path), os.path.join(shots, f"ref-{name}.jpg"), facts, name,
+                          blur=BLUR + EXTRA.get(name, ""))
             out_ref[name] = {**facts, "url": PUBLIC[name], "shot": f"shots/ref-{name}.jpg"}
         for name, facts in cand.items():
             run = "b" if name == "bookmarks" else "a"
-            await picture(lf, browser, facts["url"], os.path.join(shots, f"app-{name}.jpg"), facts, first=hosts[run])
+            await picture(lf, browser, facts["url"], os.path.join(shots, f"app-{name}.jpg"), facts, name, first=hosts[run])
             out_cand[name] = {**facts, "url": route(facts["url"]), "shot": f"shots/app-{name}.jpg"}
         await browser.close()
     before = {name: {k: v for k, v in f.items() if k != "shot"} | {"url": route(f["url"])} for name, f in read("before.json").items()}
     os.makedirs(os.path.join(a.out, "before"), exist_ok=True)
+    local = "|".join(re.escape(x) for x in ("/" + "Users/", "/" + "private/", "file" + "://", "access=", "127.0.0.1"))
     for target, data in ((os.path.join(a.out, "reference.json"), out_ref), (os.path.join(a.out, "candidate.json"), out_cand),
                          (os.path.join(a.out, "before", "candidate.json"), before)):
         text = json.dumps(data, indent=1) + "\n"
-        local = "|".join(re.escape(x) for x in ("/" + "Users/", "/" + "private/", "file" + "://", "access=", "127.0.0.1"))
         if re.search(local, text):
             raise SystemExit(target + " still holds a local path or an access link")
         with open(target, "w") as fh:

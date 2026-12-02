@@ -47,6 +47,8 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 
 **Pictures.** Wirewalk's dataset has one post image (the Fennick St departure board). Its other pictures are avatars (40 px), profile banners and link-card pictures (104 px), all original artwork made for Wirewalk; see the App README, Web page. The skill counts pictures of 100 px or more, so 40 px avatars do not count. X's timelines carry large photos and videos.
 
+The board picture near the bottom of Wirewalk's Home loads lazily, as pictures below the window do. When the page is measured, it has not arrived yet, so the picture shows its dark frame with the image description. The skill counts a picture by its box, so it is counted either way.
+
 **Content start.** The skill takes the 5th percentile of the left edges of the page's text. On X that is the left navigation (x = 114). On Wirewalk's profile, Bookmarks and Home it is the timeline (x = 340). Wirewalk's text posts put more lines of text into the first 2400 px than X's media posts do, so the navigation's few labels fall below the 5th percentile.
 
 ## How the X references were taken
@@ -55,24 +57,43 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 - **Not published.** The files hold the contributor's account and other people's posts. They stay on the contributor's machine, outside the repository. `reference.json` names each page by its public address only.
 - **Render check.** Each file was rendered at 1360×900 in installed Google Chrome before it was measured. All five show X's left navigation, the top of the page and the timeline from the top.
 - **Facts checked against a plain render.** The skill's facts for each file equal the facts its `FACTS` function gives for a plain Chrome render of the same file (`goto`, then wait for `load`). `capture/publish.py` repeats this check on every page before it takes a picture.
-- **First-screen pictures.** Chrome paints these saved X pages about one window lower than their layout when it captures beyond the window. The skill's full-page shot therefore shows the timeline from the middle, and Wirewalk's page, with its sticky 100%-tall navigation column, is painted the same way. So both sides' pictures are the first screen, 1360×900, the measured viewport. The facts still cover the first 2400 px, as the skill measures.
+- **The skill's own pictures.** The report's pictures are the skill's own: its `shoot()` takes the first 2400 px of the page at the window's width, as `layout_facts.py --shots` does. `capture/publish.py` takes them again, so that X's pictures can be blurred first. All ten were checked against a 1360×900 render of the same page: each shows the page from the top, with the same navigation, header and timeline as the first screen.
+- **Pictures are not byte-identical between runs.** Each run of `capture/publish.py` takes the pictures again, so the JPEG bytes can differ slightly from run to run. The facts, and therefore `layout-compare.txt`, do not differ.
 
 ## Pictures and personal data
 
-One blur treatment is applied to every X picture. The same five references are used for the before comparison. `capture/publish.py` applies the blur in the page, as CSS, before the picture is taken, so no measurement changes. It then checks that every element below is blurred and that the selectors matched, and stops otherwise.
+**One treatment.** Every X picture gets the same blur, and the before comparison uses the same five references. The treatment follows the blur rule for reference pictures:
+- people, third-party pictures and the contributor's account are blurred;
+- the page's structure and X's interface stay readable.
 
-| Element | Blur |
+**How it is applied.** `capture/publish.py` applies the blur to the page as CSS after the page is measured. It then:
+- measures the page again and stops if any fact changed, so the blur moves nothing;
+- checks the blur before and after the picture, and deletes the picture if a check fails.
+
+| On X's pages | Treatment |
 | --- | --- |
-| Every post (author name, handle, avatar, text) | 9 px |
-| Every photo, video and link card | 24 px |
-| Every avatar | blurred |
-| The account row | blurred |
-| The profile's header ("Followed by" included) | blurred |
-| Home's personal topic tabs | blurred |
-| The whole right-hand column, except the search box | blurred |
-| On Bookmarks, every saved post | 26 px |
+| Every post: author name, handle, avatar, text, media | blurred, 9 px; its photos, video and link cards 24 px |
+| Every other picture: avatars, banners, photos, topic and team logos | 24 px |
+| The account row (the contributor's name, handle and avatar) | blurred |
+| What X picks for the account: the right-hand panels' contents (news, trends, topic panels, people to follow), Home's personal topic tabs, the "Followed by" line on a profile | blurred |
+| On Bookmarks, every saved post (the contributor's own saved items) | 40 px |
+| X's interface: navigation, tabs, buttons, X's own panel headings, the search box, the search filters, the footer links | readable |
+| NASA's own name, handle, profile text and counts on its profile | readable: a public organization, named by the page's public address in `reference.json` |
 
-Readable are only X's own interface: the navigation, the tab names, the search box and the page titles. Wirewalk's pictures show only the evaluation dataset's invented people and are not blurred.
+**What the checks require before and after each picture:**
+- every visible image, video, canvas and background image is under a blur;
+- the account's name and handle are readable nowhere (both are read from the account row at run time and never stored);
+- no other handle is readable, apart from NASA's own on its profile;
+- in the right-hand column, nothing is readable but X's own headings, the search box, the search filters, X's interface-only boxes and the footer;
+- the selectors that must find something on each page do, so a renamed X element cannot slip through unblurred.
+
+**Checked by eye.** All five X pictures were checked whole and in full-size crops:
+- the header, the account row and the right-hand column;
+- the largest lettering in the media: a chart on Home, a poster on the post page and a logo on Bookmarks.
+
+In the crops, only X's interface and NASA's own header are readable.
+
+**Wirewalk's side.** Wirewalk's pictures show only the evaluation dataset's invented people and original artwork, and are not blurred.
 
 **Files.** The committed files hold no local path, access link, account name, handle or post text. `reference.json` and `candidate.json` keep only the skill's measurements, with `url` set to the public X address or the Wirewalk route, and `shot` set to the committed picture.
 
@@ -127,11 +148,11 @@ python3 $S/layout_compare.py $L/reference.json $L/before/candidate.json --no-rep
 ## Files
 
 - `reference.json`, `candidate.json`: the measured facts of the five X pages and of Wirewalk, in pair order. With `shots/`, they are enough to rerun step 3 and rebuild the report.
-- `shots/`: the ten pictures the facts name (X's blurred).
+- `shots/`: the ten pictures the facts name: the skill's own pictures, with X's blurred.
 - `layout-compare.txt`: step 3's output, with every structure table.
 - `report/`: the report page and its copies of the pictures.
 - `before/candidate.json`, `before/layout-compare.txt`: the facts and scores of the pushed page (`aa22794`) against the same references. The facts have no pictures.
 - `capture/`:
   - `wirewalk-hosts.cjs` starts the two runs;
-  - `publish.py` takes the pictures, applies and checks the blur, and writes the published facts.
+  - `publish.py` checks each page against the raw facts, applies and checks the blur, takes the skill's picture and writes the published facts.
 - **Not kept:** the saved X files, the raw measurement folder and `hosts.json`, whose access links open a session.
