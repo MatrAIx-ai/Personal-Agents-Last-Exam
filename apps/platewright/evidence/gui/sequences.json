@@ -2,7 +2,7 @@
   "schema": "platewright.gui-evidence.v1",
   "passed": true,
   "app_version": "1.0.0",
-  "app_code_commit": "96b1f37d27ad",
+  "app_code_commit": "eb02d0865b97",
   "host": "runtime/web/server.cjs",
   "node": "v22.23.1",
   "browser": "Chromium 141.0.7390.37",
@@ -22,7 +22,7 @@
         {
           "file": "w4-01-week.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1261",
+          "captured": "1280x1019",
           "action": "Open the App: Meal plan, the week of 2–8 Nov 2026 (loaded time Sun 8 Nov, 08:00).",
           "expected": "A top bar across the page (name, search, the account and household) with the side rail below it. The week opens with This week as its first block, its sections side by side: today's meals, what is coming up, the list to buy with its stale notice, what expires before use, what was cooked most. Below it the earlier days fold into one line and today's card shows each meal with its picture, meal-type chip, who eats it, servings and state.",
           "observed": "Mon 2 – Sat 7 Nov · 11 meals: 11 cooked Show earlier days / Shopping list for 9 Nov – 15 Nov 33 still to buy · 2 in the basket Open the list The plan, pantry, recipes or profiles changed since this list was made."
@@ -30,7 +30,7 @@
         {
           "file": "w4-02-week-earlier.jpg",
           "viewport": "1280x800",
-          "captured": "1280x2262",
+          "captured": "1280x2020",
           "action": "“Show earlier days”.",
           "expected": "Monday to Saturday open before today as day cards two across, each meal with its picture, each cooked.",
           "observed": "7 days shown"
@@ -38,7 +38,7 @@
         {
           "file": "w4-03-flags.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1386",
+          "captured": "1280x1322",
           "action": "Next week (›), select Saturday 14 Nov dinner.",
           "expected": "The meal opens in a sheet over the week; the check names each guest the dish is wrong for and the ingredient lines behind it.",
           "observed": "Maya: Unsafe; Ines: Unsuitable, with the lines named"
@@ -46,7 +46,7 @@
         {
           "file": "w4-04-plan-picker.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1386",
+          "captured": "1280x1322",
           "action": "“+ Plan a meal” on Tuesday 10 Nov; Meal: breakfast; type “pancakes” in the recipe picker.",
           "expected": "The picker lists the matching recipes with their tile, time and tags.",
           "observed": "1 matching recipe(s)"
@@ -54,7 +54,7 @@
         {
           "file": "w4-05-plan-form.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1386",
+          "captured": "1280x1322",
           "action": "Choose Banana oat pancakes; “+ Add a guest” Priya with an egg allergy.",
           "expected": "The chosen recipe as a card with its allergens and how it checks for the table (Priya unsafe); the members and the guest with her need; nothing is written yet.",
           "observed": "Banana oat pancakes 15 min · serves 2 · breakfast · vegetarian Contains egg Priya: Unsafe Change"
@@ -62,7 +62,7 @@
         {
           "file": "w4-06-planned.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1560",
+          "captured": "1280x1496",
           "action": "Submit “Save meal”.",
           "expected": "The form closes; the meal is on Tuesday and open in its sheet, with its guest; a dish wrong for her is planned and flagged, not refused.",
           "observed": "MCP plan.get: 2026-11-10:breakfast planned, guest Priya, flags Priya: unsafe; App version {\"epoch\":1,\"revision\":0} → {\"epoch\":1,\"revision\":1}"
@@ -78,7 +78,7 @@
         {
           "file": "w4-08-changed.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1560",
+          "captured": "1280x1496",
           "action": "Submit “Save meal”.",
           "expected": "The guests and their needs are kept; Maya is no longer flagged; the history shows the earlier plan and the change.",
           "observed": "MCP: dishes rec-nut-free-green-curry; guests Ines (vegetarian), Kofi, Lea, Maya (strict tree nut); flags Ines: unsuitable; history set, guest_added, replaced"
@@ -102,7 +102,7 @@
         {
           "file": "w4-11-clear-confirm.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1507",
+          "captured": "1280x1443",
           "action": "Refresh, select the breakfast, “Clear”.",
           "expected": "A confirmation naming the meal and saying it stays in the history as cleared.",
           "observed": "Clear Tue 10 Nov breakfast (Banana oat pancakes)?"
@@ -110,7 +110,7 @@
         {
           "file": "w4-12-cleared.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1560",
+          "captured": "1280x1496",
           "action": "“Clear this meal”.",
           "expected": "The meal reads Cleared; its history keeps what was planned.",
           "observed": "MCP: cleared; history set, cleared"
@@ -126,7 +126,7 @@
         {
           "file": "w4-14-cooked.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1334",
+          "captured": "1280x1092",
           "action": "Submit “Mark cooked”.",
           "expected": "Back on the week (the meal's sheet closed): cooked; what the pantry lacked is reported in the status line as a note, not as an error.",
           "observed": "“Cooked. Short in the pantry: Chicken breast 300 g (not in the pantry), Chicken stock 1.5 l (not in the pantry), Celery stalk 2 (not in the pantry), Egg noodles, dry 120 g (not in the pantry), Thyme 2 g (not in the pantry)”; MCP: cooked, deducted true"
@@ -964,7 +964,7 @@
         {
           "file": "restricted-01-no-controls.jpg",
           "viewport": "1280x800",
-          "captured": "1280x1360",
+          "captured": "1280x1296",
           "action": "Host started with --profile scenario; next week, Saturday dinner.",
           "expected": "The same reads, no “Plan a meal”, “Change meal” or other write control; a forged write is refused by the Host.",
           "observed": "0 write controls; forged write HTTP 403"
