@@ -1,0 +1,57 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "version": "1.1.0",
+  "record_source_ids": [
+    "brightpath-generator"
+  ],
+  "sources": [
+    {
+      "source_id": "brightpath-generator",
+      "kind": "synthetic",
+      "description": "Original fictional records generated offline; no borrower data, credentials, forms, screenshots, or media were collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic script",
+        "tool": "scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": "brightpath-v1.1",
+        "parameters": {
+          "coverage_window": [
+            "2025-01-01",
+            "2026-12-31"
+          ],
+          "loans": 8,
+          "servicers": 3,
+          "plans": 6,
+          "borrower_profiles": 4,
+          "income_snapshots": 3,
+          "applications": 7,
+          "notices": 34,
+          "history": 194
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Integer cents and basis points; masked identifiers; ISO timestamps; immutable estimate and submitted snapshots; synthetic monthly repayment cadence."
+  ],
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated invariants and coverage counts do not replace reviewer assessment of workflow realism or fictional policy clarity."
+  },
+  "dataset_id": "brightpath-student-loans-minimal",
+  "description": "Compact deterministic Brightpath baseline for App smoke tests and default runs.",
+  "expected_counts": {
+    "records": 59,
+    "assets": 0
+  }
+}
