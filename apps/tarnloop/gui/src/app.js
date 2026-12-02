@@ -6,8 +6,8 @@ const APP = 'tarnloop';
 const VIEWS = [['log', 'Training log', '☰'], ['people', 'People', '☺'], ['challenges', 'Challenges', '★'], ['privacy', 'Privacy settings', '⚙'], ['notifications', 'Notifications', '•']];
 const keep = (key, fallback = null) => { try { return sessionStorage.getItem(key) ?? fallback; } catch { return fallback; } };
 const remember = (key, value) => { try { if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch { /* the page works without it */ } };
-const state = {csrf: '', tools: new Set(), view: keep('tl-view', 'log'), activity: keep('tl-activity'), sport: keep('tl-sport', ''), month: keep('tl-month'), account: null, places: new Map(), athletes: new Map()};
-// Layout uses the Host's shared stylesheet; the few App-specific touches are set through the CSSOM (the Host's policy forbids inline style text).
+const state = {csrf: '', tools: new Set(), view: keep('tl-view', 'log'), challengeSport: keep('tl-challenge-sport', ''), activity: keep('tl-activity'), sport: keep('tl-sport', ''), month: keep('tl-month'), account: null, places: new Map(), athletes: new Map()};
+// Layout is in gui/style.css, on top of the Host's shared stylesheet; a few one-off touches are set through the CSSOM (the Host's policy forbids inline style text).
 const css = (node, styles) => { Object.assign(node.style, styles); return node; };
 const SPORT = {run: 'Run', ride: 'Ride', swim: 'Swim', hike: 'Hike', strength: 'Strength'};
 const WHO = {everyone: 'Everyone', followers: 'Followers', only_me: 'Only you', nobody: 'Nobody (deleted)'};
@@ -20,6 +20,7 @@ const zone = () => state.account.account.time_zone;
 // Times are shown in the account's own time zone, the same zone the App uses for local dates.
 const when = iso => iso ? new Intl.DateTimeFormat('en-GB', {timeZone: zone(), weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date(iso)) : '—';
 const day = iso => new Intl.DateTimeFormat('en-GB', {timeZone: zone(), weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'}).format(new Date(iso));
+const dayShort = iso => new Intl.DateTimeFormat('en-GB', {timeZone: zone(), day: 'numeric', month: 'short', year: 'numeric'}).format(new Date(iso));
 const offsetAt = date => { const part = new Intl.DateTimeFormat('en-US', {timeZone: zone(), timeZoneName: 'longOffset'}).formatToParts(date).find(p => p.type === 'timeZoneName').value.replace('GMT', ''); return part || '+00:00'; };
 // A local date and time typed in the form ("2026-11-18T06:30") becomes a timestamp with the account zone's offset for that day.
 const stamp = value => { const guess = new Date(value + ':00Z'), offset = offsetAt(guess); return value + ':00' + offset; };
@@ -33,7 +34,7 @@ const amount = (metric, value) => metric === 'distance_m' ? (value / 1000).toFix
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 const nav = el('nav', {'aria-label': 'Tarnloop navigation'}), title = el('h2', {class: 'section-title'}, '');
 const collection = el('section', {class: 'collection', 'aria-label': 'Records'}), detail = el('section', {class: 'detail', 'aria-label': 'Selected record'});
-const workspace = el('div', {class: 'workspace'}, collection, detail), globalActions = el('div', {class: 'actions'});
+const workspace = el('div', {class: 'tl-work'}, collection, detail), globalActions = el('div', {class: 'actions'}), who = el('span', {class: 'tl-who'}, '');
 const dialog = el('dialog', {'aria-label': 'Business operation'});
 const say = (text, error = false) => { status.textContent = text; if (error) status.dataset.error = 'true'; else delete status.dataset.error; };
 const has = name => state.tools.has(APP + '.' + name);
@@ -189,16 +190,27 @@ async function showPeople() {
 }
 
 async function showChallenges() {
-  const challenges = (await call('challenges.list')).challenges.reverse();
-  collection.replaceChildren();
-  put(detail, challenges.map(c => card(el('h3', {'data-challenge-id': c.challenge_id}, c.name, chip(c.x_status), c.joined ? chip('joined') : null, c.completed ? chip('completed') : null),
-    el('p', {class: 'muted'}, c.sports.map(s => SPORT[s]).join(', ') + ' · ' + day(c.starts_at) + ' to ' + day(new Date(Date.parse(c.ends_at) - 1000).toISOString()) + ' · goal ' + amount(c.metric, c.goal)),
-    line('Your progress', amount(c.metric, c.progress) + ' (' + amount(c.metric, c.remaining) + ' to go), from ' + c.qualifying_activities + ' activities'),
-    c.has_leaderboard ? line('On the leaderboard', amount(c.metric, c.leaderboard_total) + (c.joined ? ', shown to other participants' : ', shown only if you join')) : line('Leaderboard', 'this challenge has none'),
-    c.has_leaderboard && c.progress !== c.leaderboard_total ? el('p', {class: 'muted'}, 'Only activities that are visible to everyone and came from the watch count on the leaderboard.') : null,
+  const all = (await call('challenges.list')).challenges.reverse(), challenges = all.filter(c => !state.challengeSport || c.sports.includes(state.challengeSport));
+  const short = c => c.metric === 'distance_m' ? Math.round(c.goal / 1000) + ' km' : c.metric === 'moving_s' ? Math.round(c.goal / 3600) + ' h' : c.metric === 'elevation_gain_m' ? c.goal + ' m' : c.goal + '×';
+  // One card per challenge: badge and state, name, what counts and when, progress against the goal, the leaderboard total, and the one action open to the athlete.
+  const tile = c => el('article', {class: 'tl-card'},
+    el('div', {class: 'tl-card-top'}, el('span', {class: 'tl-badge', 'aria-hidden': 'true', 'data-goal': short(c)}), el('span', {class: 'tl-states'}, chip(c.x_status), c.joined ? chip('joined') : null, c.completed ? chip('completed') : null)),
+    el('h3', {'data-challenge-id': c.challenge_id}, c.name),
+    el('p', {class: 'muted'}, c.sports.map(s => SPORT[s]).join(', ') + ' · goal ' + amount(c.metric, c.goal) + ' · ' + dayShort(c.starts_at) + ' to ' + dayShort(new Date(Date.parse(c.ends_at) - 1000).toISOString())),
+    el('div', {class: 'tl-bar', 'aria-hidden': 'true'}, css(el('span', {}), {width: Math.min(100, Math.round(100 * c.progress / c.goal)) + '%'})),
+    el('p', {}, 'Progress: ' + amount(c.metric, c.progress) + ' (' + amount(c.metric, c.remaining) + ' to go), ' + c.qualifying_activities + ' activities'),
+    el('p', {}, c.has_leaderboard ? 'Leaderboard: ' + amount(c.metric, c.leaderboard_total) + (c.joined ? ', shown to participants' : ', shown only if you join') : 'No leaderboard'),
     buttons(!c.joined && c.x_status !== 'ended' && act('Join', 'challenges.join', () => ({heading: 'Join “' + c.name + '”?', note: c.has_leaderboard ? 'Other participants will see your leaderboard total: ' + amount(c.metric, c.leaderboard_total) + '.' : 'This challenge has no leaderboard.',
         submit: 'Join', build: () => ({name: 'challenges.join', args: {id: c.challenge_id}})}), true),
-      c.joined && c.x_status !== 'ended' && act('Leave', 'challenges.leave', () => ({heading: 'Leave “' + c.name + '”?', submit: 'Leave', build: () => ({name: 'challenges.leave', args: {id: c.challenge_id}})}))))));
+      c.joined && c.x_status !== 'ended' && act('Leave', 'challenges.leave', () => ({heading: 'Leave “' + c.name + '”?', submit: 'Leave', build: () => ({name: 'challenges.leave', args: {id: c.challenge_id}})}))));
+  const group = (label, rows, kind) => rows.length ? [el('h3', {class: 'tl-section-' + kind + ' tl-section'}, label + ' (' + rows.length + ')'), el('div', {class: 'tl-cards'}, rows.map(tile))] : [];
+  const open = challenges.filter(c => c.x_status !== 'ended');
+  collection.replaceChildren();
+  put(detail, el('p', {class: 'tl-note'}, 'Progress counts every activity of yours that qualifies. A leaderboard counts only activities that are visible to everyone and came from the watch, so the two totals can differ.'),
+    el('div', {class: 'tl-chips', role: 'group', 'aria-label': 'Sport'}, [['', 'All sports'], ...Object.entries(SPORT)].map(([value, label]) => el('button', {type: 'button', 'data-sport': value || 'all', 'aria-pressed': String(state.challengeSport === value),
+      onclick: () => { state.challengeSport = value; remember('tl-challenge-sport', value); refresh(); }}, label))),
+    group('Your challenges', open.filter(c => c.joined), 'joined'), group('Open to join', open.filter(c => !c.joined), 'open'), group('Ended', challenges.filter(c => c.x_status === 'ended'), 'ended'),
+    challenges.length ? null : el('p', {class: 'empty'}, 'No challenge for this sport.'));
 }
 
 async function showPrivacy() {
@@ -238,15 +250,17 @@ async function refresh() {
       el('span', {class: 'nav-symbol', 'aria-hidden': 'true'}, symbol), el('span', {}, label))));
     globalActions.replaceChildren();
     const split = current[0] === 'log';
-    workspace.style.gridTemplateColumns = split ? '' : '1fr'; collection.hidden = !split;
+    workspace.classList.toggle('tl-one', !split); collection.hidden = !split; detail.classList.toggle('tl-wide', current[0] === 'challenges');
+    who.textContent = state.account.account.name;
     await ({log: showLog, people: showPeople, challenges: showChallenges, privacy: showPrivacy, notifications: showNotifications})[current[0]]();
     say('Signed in as ' + state.account.account.name + ' · App time ' + when(state.account.now) + ' (' + zone() + ')');
   } catch (e) { say(e.message, true); }
 }
 document.title = 'Tarnloop · PALE'; document.body.dataset.app = APP;
-document.querySelector('#app').replaceChildren(el('div', {class: 'app-shell'},
-  el('aside', {class: 'sidebar'}, el('div', {class: 'brand'}, el('span', {class: 'brand-mark', 'aria-hidden': 'true'}, 'T'), el('h1', {}, 'Tarnloop')), globalActions, nav),
-  el('main', {class: 'app-main'}, el('header', {class: 'toolbar'}, title, el('button', {type: 'button', id: 'refresh', onclick: refresh}, 'Refresh')), status, workspace)), dialog);
+document.querySelector('#app').replaceChildren(el('div', {class: 'tl-page'},
+  el('header', {class: 'tl-top'}, el('div', {class: 'tl-top-in'}, el('div', {class: 'tl-brand'}, el('span', {class: 'tl-mark', 'aria-hidden': 'true'}, 'T'), el('h1', {}, 'Tarnloop')), nav,
+    el('div', {class: 'tl-tools'}, globalActions, el('button', {type: 'button', id: 'refresh', onclick: refresh}, 'Refresh'), who))),
+  el('main', {class: 'tl-main'}, el('div', {class: 'tl-head'}, title, status), workspace)), dialog);
 (async () => {
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
