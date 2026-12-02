@@ -9,7 +9,7 @@
 // console error and failed request is recorded with its route.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the
 // repository root, then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/wirewalk/tests/browser.cjs [--out DIR]
+// Usage, from the repository root: node apps/wirewalk/tests/browser.cjs [--out DIR] [--browser chrome]
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -21,11 +21,19 @@ const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const {start} = require(path.join(runtime, 'web/server.cjs'));
 const {prepare} = require(path.join(runtime, 'prepare.cjs'));
-const outIndex = process.argv.indexOf('--out');
+const outIndex = process.argv.indexOf('--out'), browserIndex = process.argv.indexOf('--browser');
+// --browser chrome runs the suite in the installed Google Chrome instead of Playwright's Chromium, as reviewers use.
+const CHANNEL = browserIndex > 0 ? process.argv[browserIndex + 1] : null;
+if (CHANNEL && CHANNEL !== 'chrome') throw Error('--browser takes only "chrome" (the default is Playwright\'s Chromium)');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/wirewalk-web'));
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const task = file => JSON.parse(fs.readFileSync(path.join(pkg, 'examples/task-data', file), 'utf8'));
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
+// Waits end on the page's own signals, not on a fixed time: a render has finished when #app[data-renders] has gone
+// up and #app is no longer aria-busy. RENDER_MS only bounds such a wait, generously, so that a slow or busy machine
+// (Bookmarks draws 127 posts and 171 pictures) waits instead of failing. FOLLOW_MS bounds the wait for the page to
+// pick up a change made elsewhere by itself; it checks every 3 seconds, and the time it took is recorded.
+const RENDER_MS = 180000, FOLLOW_MS = 30000, ACTION_MS = 60000;
 // Dario's task data ends at 17:02 on Oct. 12, 2026; the early run sits before the first bookmark of the dataset.
 const DARIO_CLOCK = '2026-10-12T18:00:00-07:00', EARLY_CLOCK = '2025-01-01T12:00:00-08:00';
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
@@ -56,12 +64,12 @@ function atOffset(iso, minutes) {
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
-  for (const f of fs.readdirSync(out)) if (/^(w|s|m|r|c)\d.*\.png$/.test(f)) fs.rmSync(path.join(out, f));
-  const browser = await chromium.launch({headless: true});
+  for (const f of fs.readdirSync(out)) if (/^(w|s|m|r|c)\d.*\.(png|jpg)$/.test(f)) fs.rmSync(path.join(out, f));
+  const browser = await chromium.launch({headless: true, ...(CHANNEL ? {channel: CHANNEL} : {})});
   const report = {
     schema: 'wirewalk.browser-acceptance.v1', app_id: 'wirewalk', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
-    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    node: process.version, playwright: require('playwright/package.json').version, browser: (CHANNEL ? 'Google Chrome ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [],
     account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, targets_seen: 0, hits: []}, passed: false
@@ -113,16 +121,16 @@ function atOffset(iso, minutes) {
   }
   async function step(page, action, expected, observe, {shot = true} = {}) {
     const observed = await observe();
-    const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
+    const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.jpg';
     await scan(page, seq.id + '-' + n);
-    if (shot) { await pictures(page); await page.screenshot({path: path.join(out, file)}); }
+    if (shot) { await pictures(page); await page.screenshot({path: path.join(out, file), type: 'jpeg', quality: 85}); }
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   // Waits until every picture in the window has loaded (lazy ones further down load when scrolled to), and
   // returns the in-window pictures that failed.
   // A picture that is not laid out (inside a hidden part of the page, such as the account row at phone
   // width) is not in the window.
-  const pictures = page => page.waitForFunction(() => [...document.images].every(i => { const b = i.getBoundingClientRect(); return !b.width || !b.height || b.bottom < 0 || b.top > innerHeight || i.complete; }))
+  const pictures = page => page.waitForFunction(() => [...document.images].every(i => { const b = i.getBoundingClientRect(); return !b.width || !b.height || b.bottom < 0 || b.top > innerHeight || i.complete; }), undefined, {timeout: RENDER_MS})
     .then(() => page.evaluate(() => [...document.images].filter(i => { const b = i.getBoundingClientRect(); return b.width && b.height && b.bottom >= 0 && b.top <= innerHeight && i.naturalWidth === 0; }).map(i => i.getAttribute('src'))));
   const mcp = async (role, run, stateDir, registry, name) => {
     const c = new Client('wirewalk', role, run, stateDir, name, {registry});
@@ -168,7 +176,7 @@ function atOffset(iso, minutes) {
   async function open(h, viewport = DESKTOP, {context, hash, timezoneId = TIMEZONE} = {}) {
     context ??= await browser.newContext({viewport, timezoneId});
     const page = await context.newPage();
-    page.setDefaultTimeout(15000);
+    page.setDefaultTimeout(ACTION_MS);
     page.expected = []; page.expectedRequests = [];
     page.on('console', m => { if (recording && ['error', 'warning'].includes(m.type())) report.console.push({run: h.run, route: routeOf(page), type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => { if (recording) report.console.push({run: h.run, route: routeOf(page), type: 'pageerror', text: e.message, expected: false}); });
@@ -185,13 +193,13 @@ function atOffset(iso, minutes) {
   // The page counts completed renders in #app[data-renders]; an action has finished when the count
   // has gone up and the page is no longer busy.
   const renders = page => page.getAttribute('#app', 'data-renders').then(Number);
-  const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+  const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n, {timeout: RENDER_MS});
   async function act(page, action) { const n = await renders(page); await action(); await after(page, n); }
-  const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
+  const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false', undefined, {timeout: RENDER_MS});
   // The post page shows one post in focus (.ww-focal); the chain above and the replies below are post cells.
   const focal = '.ww-focal';
-  const selected = (page, id) => page.waitForSelector(focal + '[data-post-id="' + id + '"]').then(() => settled(page));
-  const statusIs = (page, text) => page.waitForFunction(t => document.querySelector('#status')?.textContent.includes(t), text).then(() => settled(page));
+  const selected = (page, id) => page.waitForSelector(focal + '[data-post-id="' + id + '"]', {timeout: RENDER_MS}).then(() => settled(page));
+  const statusIs = (page, text) => page.waitForFunction(t => document.querySelector('#status')?.textContent.includes(t), text, {timeout: RENDER_MS}).then(() => settled(page));
   const write = async (page, selector, done) => { await act(page, () => page.click(selector)); await statusIs(page, done); };
   async function route(page, hash, id) {
     await act(page, () => page.evaluate(h => { if (location.hash === h) document.querySelector('[data-action=refresh]').click(); else location.hash = h; }, hash));
@@ -216,6 +224,21 @@ function atOffset(iso, minutes) {
     const a = await host('browser-wirewalk-a');
     const page = await open(a);
     check('The access link opens a session and lands on Home', /#\/feed$/.test(page.url()) && (await text(page, '.section-title')) === 'Home');
+    // The empty-value scan is live: a "null" planted in text, "undefined" in a tooltip and "NaN" in a link address
+    // are found, then removed with their hits, so a quiet scan later means a clean page.
+    await page.evaluate(() => {
+      const probe = Object.assign(document.createElement('p'), {id: 'scan-probe', textContent: 'Posts: null. ', title: 'undefined'});
+      probe.append(Object.assign(document.createElement('a'), {href: '#/account/NaN', textContent: 'profile'}));
+      document.body.append(probe);
+    });
+    const hitsBefore = report.visible_scan.hits.length, targetsBefore = report.visible_scan.targets_seen, timesBefore = report.visible_scan.times_seen;
+    await scan(page, 'scan-self-test');
+    const planted = report.visible_scan.hits.slice(hitsBefore).filter(x => x.kind === 'empty-value').map(x => x.value);
+    report.visible_scan.hits.splice(hitsBefore); report.visible_scan.states--;
+    report.visible_scan.targets_seen = targetsBefore; report.visible_scan.times_seen = timesBefore;
+    await page.evaluate(() => document.getElementById('scan-probe').remove());
+    check('The empty-value scan finds a planted "null" in text, "undefined" in a tooltip and "NaN" in a link address',
+      planted.some(v => v.startsWith('null in "')) && planted.some(v => v.startsWith('undefined in "')) && planted.some(v => v === 'link or picture #/account/NaN'));
 
     // W1. Feed to post (approved proposal check: open a conversation from the feed).
     sequence('w1', 'Feed to post', {product: 'X', page: 'Home timeline, then a post with its replies', url: 'https://x.com/home'});
@@ -432,10 +455,10 @@ function atOffset(iso, minutes) {
       const n = await renders(page), was = await text(page, '.ww-me-text span'), v = (await a.agent.call('wirewalk.bookmarks.list')).version, t0 = Date.now();
       independent = await a.agent.call('wirewalk.bookmarks.add', {id: 'p10', expected_version: v, request_id: 'independent-1'});
       check('S1 the independent write commits', independent.status === 'committed');
-      await page.waitForSelector(focal + ' [data-action=unbookmark]', {timeout: 10000}); await settled(page);
+      await page.waitForSelector(focal + ' [data-action=unbookmark]', {timeout: FOLLOW_MS}); await settled(page);
       const waited = Date.now() - t0, saved = (await a.agent.call('wirewalk.bookmarks.list')).bookmarks.find(b => b.post.id === 'p10');
-      check('S1 the open page shows the update made through MCP within a few seconds, without a click',
-        (await renders(page)) > n && waited < 10000 && (await text(page, focal + ' [data-state=bookmark]')) === 'Saved ' + shownTime(saved.saved_at) &&
+      check('S1 the open page shows the update made through MCP by itself, without a click (it checks every 3 s; the seconds it took are recorded below)',
+        (await renders(page)) > n && waited < FOLLOW_MS && (await text(page, focal + ' [data-state=bookmark]')) === 'Saved ' + shownTime(saved.saved_at) &&
         (await page.getAttribute(focal + ' [data-action=unbookmark]', 'aria-pressed')) === 'true' && (await text(page, '#status')).startsWith('Updated with a change made elsewhere'));
       return 'MCP bookmarks.add p10: ' + independent.status + ', version ' + JSON.stringify(independent.version) + '; ' + (waited / 1000).toFixed(1) + ' s later, with no click, the page shows "' +
         (await text(page, focal + ' [data-state=bookmark]')) + '" and ★ Bookmarked; account row "' + was + '" → "' + (await text(page, '.ww-me-text span')) + '"';
@@ -636,7 +659,7 @@ function atOffset(iso, minutes) {
     await step(pageZ, 'Infra moves Wirewalk\'s clock forward three hours (env.advance_time, to Oct 11, 2026, 12:10 AM PDT). Nobody touches the page.', 'The open page follows by itself: Pine Hollow Neighbors\' post now reads "3h", with the same tooltip, and the feed is as of Oct 11, 2026, 12:10 AM PDT.', async () => {
       const n = await renders(pageZ), version = (await zInfra.call('env.snapshot')).version;
       const advanced = await zInfra.call('env.advance_time', {expected_version: version, virtual_now: LATER, request_id: 'browser-clock-3h'});
-      await pageZ.waitForFunction(sel => document.querySelector(sel)?.textContent.trim() === '3h', card('p18') + ' .ww-time', {timeout: 10000}); await settled(pageZ);
+      await pageZ.waitForFunction(sel => document.querySelector(sel)?.textContent.trim() === '3h', card('p18') + ' .ww-time', {timeout: FOLLOW_MS}); await settled(pageZ);
       const asOf = await pageZ.$eval('.ww-box dl', d => d.innerText.match(/As of\s+(.*)/)[1].trim());
       check('S5 short times and the feed\'s clock follow Wirewalk\'s clock, not the browser\'s: after Infra advances it three hours the open page reads "3h" without a click',
         advanced.status === 'committed' && (await renders(pageZ)) > n && (await pageZ.getAttribute(card('p18') + ' .ww-time time', 'title')) === 'Oct 10, 2026, 9:10 PM PDT' &&

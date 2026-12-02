@@ -253,7 +253,8 @@ The layout follows X's desktop web page with Wirewalk's own name and colours: tw
 Browser acceptance (needs the repository's pinned Playwright: `npm ci` and `npx playwright install chromium` at the repository root):
 
 ```sh
-node apps/wirewalk/tests/browser.cjs [--out DIR]          # default .artifacts/wirewalk-web/: report.json and screenshots
+node apps/wirewalk/tests/browser.cjs [--out DIR]          # default .artifacts/wirewalk-web/: report.json and JPG screenshots
+node apps/wirewalk/tests/browser.cjs --browser chrome     # the same suite in the installed Google Chrome, as reviewers use
 ```
 
 It drives the real controls in Chromium for each workflow and checks every outcome through a separate Agent MCP client on the same run. Each required workflow records its ordered core interaction: the action, its visible result, a reload that shows it persisted, and the MCP read that matches. Sequence R1 opens every route by its address alone, reloads it and steps Back and Forward, and checks that an address naming no page shows Home, highlighted, under `#/feed`; every page state is scanned for an empty value where a value belongs ("null", "undefined", "NaN" or "[object Object]" in text, labels, tooltips, inputs, link targets or picture sources); C1 operates every visible control on each route and checks its result; console errors and failed requests are recorded with their route, and an unexpected one fails the run. For the two-account check it loads Dario's task data (`examples/task-data`) into a second instance through Infra. The workflow evidence (reference product, ordered steps, screenshots and results) is indexed in [`docs/validation/wirewalk/evidence/README.md`](../../docs/validation/wirewalk/evidence/README.md).

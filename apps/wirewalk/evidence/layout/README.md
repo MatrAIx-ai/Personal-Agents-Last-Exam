@@ -51,6 +51,20 @@ The board picture near the bottom of Wirewalk's Home loads lazily, as pictures b
 
 **Content start.** The skill takes the 5th percentile of the left edges of the page's text. On X that is the left navigation (x = 114). On Wirewalk's profile, Bookmarks and Home it is the timeline (x = 340). Wirewalk's text posts put more lines of text into the first 2400 px than X's media posts do, so the navigation's few labels fall below the 5th percentile.
 
+**Ads.** The saved X pages are measured as they are, ads included.
+- **What is there.** No post labelled "Ad" or "Promoted" falls in the measured first 2400 px of any page. Every page has one promoted trend in the right-hand "What's happening" panel (90 px tall), and Home also has X's "Subscribe to Premium" box (178 px) at the top of that column.
+- **What they enter.** Both sit in the right-hand column, so they enter only its facts. Measured again with them hidden (`capture/ads.py`, with the skill's own `load()` and `FACTS`), these facts and scores move:
+
+  | Pair | Facts with the ads → without | Score |
+  | --- | --- | --- |
+  | home | content width 1,160 → 1,159 px | 0.56 either way |
+  | post | content width 1,105 → 1,062 px | 0.55 either way |
+  | profile | content width 1,105 → 1,062 px | 0.67 → 0.68 |
+  | search | content width 1,118 → 1,113 px; card height 364 → 308 px | 0.88 → 0.89 |
+  | bookmarks | content width 1,118 → 1,113 px | 0.37 either way |
+
+  The average stays 0.61, so the measured facts keep the pages as X shows them.
+
 ## How the X references were taken
 
 - **Saved by hand.** On 2026-12-02 between 06:29:31 and 06:31:41 UTC, the contributor saved the five pages from their own Chrome, signed in to their own X account, with "Save as, Webpage, Single File". The window was 1360 px wide; the viewport was 755 px tall, the most the display allows.
@@ -155,5 +169,6 @@ python3 $S/layout_compare.py $L/reference.json $L/before/candidate.json --no-rep
 - `capture/`:
   - `wirewalk-hosts.cjs` starts the two runs;
   - `publish.py` checks each page against the raw facts, applies and checks the blur, takes the skill's picture and writes the published facts. With `--screens DIR` it writes instead the five X reference screens of the GUI evidence index (`docs/validation/wirewalk/evidence/reference-w1-01.jpg`, `-w1-03`, `-w1-05`, `-w2-01`, `-w3-02`): the first screen, 1360×900, of each saved page, with the same checks and blur;
+  - `ads.py` measures the five saved pages again with their ads hidden, for the **Ads** table above;
   - `reblur.py` blurs the two older X captures the evidence index keeps (the bookmark confirmations of 2026-11-30, `reference-w3-01.jpg` and `-w3-03.jpg`, which no saved page holds) to the same rule: the right-hand panels' contents at 9 px.
 - **Not kept:** the saved X files, the raw measurement folder and `hosts.json`, whose access links open a session.
