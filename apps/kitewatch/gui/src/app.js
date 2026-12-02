@@ -431,8 +431,9 @@ async function request(url, method = 'GET', value) {
   } catch { throw Object.assign(Error('The connection to Kitewatch dropped before it answered.'), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
   // The Host answers through one MCP connection and gives each request a few seconds; when that runs out (a busy
-  // machine), the answer is unknown, exactly as after a dropped connection.
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: /timed out/i.test(out.error || '') ? 'connection_lost' : 'http_' + r.status});
+  // machine), the answer is unknown, exactly as after a dropped connection. Core's "App is locked; retry later" means
+  // the call was not run at all; both are asked again like a lost answer (a write with its same request ID).
+  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: /timed out|App is locked/i.test(out.error || '') ? 'connection_lost' : 'http_' + r.status});
   return out;
 }
 // Every Kitewatch error code in plain words.
@@ -468,11 +469,19 @@ async function slot(task) {
   active++;
   try { return await task(); } finally { active--; waiting.shift()?.(); }
 }
+// A read whose answer was lost (a dropped connection, the Host's MCP call timing out under load, or Core locked) is asked again,
+// twice at most, after 0.4 s and then 1.2 s; a write is resent only by write(), with its own request ID.
+const READ_RETRY_MS = [400, 1200];
 async function call(name, args = {}) {
   const send = () => slot(() => request('/api/call', 'POST', {name, arguments: args}));
   let r;
-  try { r = await send(); }
-  catch (error) { if (error.code !== 'connection_lost' || WRITES.includes(name)) throw error; r = await send(); }
+  for (let attempt = 0; ; attempt++) {
+    try { r = await send(); break; }
+    catch (error) {
+      if (error.code !== 'connection_lost' || WRITES.includes(name) || attempt >= READ_RETRY_MS.length) throw error;
+      await new Promise(resolve => setTimeout(resolve, READ_RETRY_MS[attempt]));
+    }
+  }
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
   return r;
 }

@@ -44,6 +44,8 @@ The three earlier packages are scored against the same reference facts:
 | phone: playlist | `m.youtube.com` public playlist | `#/playlist/pl-ines-joinery` | 0.74 | 0.76 | 0.84 | **0.85** |
 | **phone average** | | | **0.65** | **0.65** | **0.67** | **0.70** |
 
+**Re-checked on the final package; see the evidence index** (`docs/validation/kitewatch/evidence/README.md`). Kitewatch's side was measured again there, after the later page changes, and compared with `candidate.json` and `phone/candidate.json`.
+
 **What changed for `484755f`:**
 - **Messages:** the status line under the top bar ("Up to date.") is gone. A message shows only when something happens, as a toast at the bottom left, as on YouTube.
 - **Phone:** the pinned player now sits directly under the top bar, so the skill measures them together as the top bar, as it does YouTube's: 300 px (the skill's cap; the bar and player are 323 px) against 267. The phone watch pair rose from 0.38 to 0.47.

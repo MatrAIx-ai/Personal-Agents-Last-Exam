@@ -575,7 +575,7 @@ How the page behaves:
 - **Guide:** the guide marks the section of the page. A playlist is under Playlists, and a channel is under Subscriptions only when the account subscribes to it. Search results and watch pages mark no item, as on YouTube.
 - **Writes:**
   - send `expected_version` from the read that rendered the page;
-  - keep a `request_id` only after a lost response, and resend that same request once at once, as Lyra's bridge does; Kitewatch returns the stored receipt, so nothing is applied twice. A Host answer that timed out counts as lost (a read is asked once more);
+  - keep a `request_id` only after a lost response, and resend that same request once at once, as Lyra's bridge does; Kitewatch returns the stored receipt, so nothing is applied twice. A Host answer that timed out (HTTP 400, "MCP request timed out") or Core's "App is locked; retry later" counts as lost: a read is asked again, twice at most, after 0.4 and 1.2 seconds, and a read that still fails ends in the in-page message with Retry; a write is resent with its same request ID;
   - send at most four calls at a time, so that a page with many rows does not queue more on the Host's one MCP connection than it answers in time;
   - on `stale_version`, show the conflict, then reload the current state under the message;
   - destructive actions confirm, with Cancel;
@@ -598,7 +598,7 @@ Every step is confirmed through a separate Agent MCP client, and every page stat
 - **Dates:** every age on Home equals the one computed from the run clock, with the full time on hover; seven pages read the same with the browser in `Asia/Kolkata` and in `America/New_York` (P3).
 - **Shared state:** a change made over MCP appears on the open page without a click, within the 3-second re-read and at once on window focus (P4).
 - **Controls:** on 11 routes, each kind of visible control is used once and must react; disabled controls must give a reason (P2).
-- **Console and requests:** no unhandled script error and no unexpected failed request on any route. Each failure the test provokes on purpose is verified and recorded in `report.json` (`expected_failures`), with the message the page showed and the recovery. These are: a reversed range, a stale write, a lost response, a page load whose reads are cut off, three dead links, addresses that are no page (`#/nonsense`, `#/constructor`), a supervision link in Joss's run, and a write refused by a read-only policy.
+- **Console and requests:** no unhandled script error and no unexpected failed request on any route. Each failure the test provokes on purpose is verified and recorded in `report.json` (`expected_failures`), with the message the page showed and the recovery. Every failed request is recorded with its body; a 400 counts as expected only when its body is Core's lock or the Host's timeout and the page asked the same call again with success, and each such case is listed with its count (`retried_400s`). The test's own MCP calls retry Core's lock answer with a short backoff, five times at most. These are: a reversed range, a stale write, a lost response, a page load whose reads are cut off, three dead links, addresses that are no page (`#/nonsense`, `#/constructor`), a supervision link in Joss's run, and a write refused by a read-only policy.
 - **Lists:** no literal `limit` without Show more or "showing N of M".
 
 ```sh

@@ -73,6 +73,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [], limits: [], controls: {routes: 0, visible: 0, kinds: 0, clicked: [], dead: [], disabled_without_reason: [], look_alikes: []}, account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [], pages = [];
+  const retryable = [];  // 400s whose body is Core's lock or the Host's timeout (lesson 15)
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   // A failure the test provokes on purpose (a refused or interrupted request): what was provoked, the message the page
   // showed, and how the person recovers. Only unhandled errors and unexpected failed requests are defects.
@@ -122,6 +123,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const agent = new Client('kitewatch', 'agent', run, h.stateDir, 'kitewatch-browser-independent-agent', {registry: h.registry});
     const infra = new Client('kitewatch', 'infra', run, h.stateDir, 'kitewatch-browser-infra', {registry: h.registry});
     await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
+    // The test's own MCP calls retry Core's "App is locked; retry later" with a short backoff, five times at most.
+    for (const c of [agent, infra]) {
+      const call = c.call.bind(c);
+      c.call = async (...a) => { for (let i = 0; ; i++) { try { return await call(...a); } catch (e) {
+        if (!/App is locked/i.test(e.message) || i >= 5) throw e; report.test_lock_retries = (report.test_lock_retries || 0) + 1; await new Promise(r => setTimeout(r, 200 * 2 ** i)); } } };
+    }
     report.runs[run] = {account: opts.account || 'ines', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir)};
     const version = async () => (await agent.call(K('account.get'))).version;
     let n = 0;
@@ -139,15 +146,23 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     page.setDefaultTimeout(30000);
     page.expected = [];
     pages.push(page);
-    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
-    page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, page: page.kwId, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
+    page.on('pageerror', e => report.console.push({run: h.run, page: page.kwId, type: 'pageerror', text: e.message, expected: false}));
     // Failed requests: an HTTP error or a network failure. A picture whose load is cancelled because the page re-rendered
     // (net::ERR_ABORTED) is not a failure; S2's dropped response and the read-only run's refused write are expected there.
+    // A 400 is never expected by pattern: only a Core lock or Host timeout answer whose same call the page asked again
+    // with success counts (classified at the end, lesson 15). Other failures are expected only where a sequence provokes them.
+    page.kwId = pages.length; page.calls = [];
     page.on('response', async r => {
-      if (r.status() < 400) return;
-      const sent = (() => { try { return r.request().postDataJSON(); } catch { return null; } })(), why = await r.json().then(x => x.error).catch(() => null);
-      report.requests.push({run: h.run, route: new URL(page.url()).hash, status: r.status(), path: new URL(r.url()).pathname, tool: sent?.name || null, arguments: sent?.arguments || null, error: why,
-        expected: page.expected.some(x => x.test('status of ' + r.status() + ' (' + r.statusText() + ')'))});
+      const t = Date.now(), path = new URL(r.url()).pathname;
+      const sent = (() => { try { return r.request().postDataJSON(); } catch { return null; } })(), sig = sent?.name ? sent.name + ' ' + JSON.stringify(sent.arguments || {}) : null;
+      if (r.status() < 400) { if (sig) page.calls.push({sig, t}); return; }
+      const why = await r.json().then(x => x.error).catch(() => null);
+      const kind = r.status() === 400 && path === '/api/call' ? (/App is locked/i.test(why || '') ? 'lock' : /MCP request timed out/i.test(why || '') ? 'timeout' : null) : null;
+      const entry = {run: h.run, route: new URL(page.url()).hash, status: r.status(), path, tool: sent?.name || null, arguments: sent?.arguments || null, error: why, kind,
+        expected: r.status() === 400 ? false : page.expected.some(x => x.test('status of ' + r.status() + ' (' + r.statusText() + ')'))};
+      report.requests.push(entry);
+      if (kind) retryable.push({entry, page, sig, t});
     });
     page.on('requestfailed', r => { const error = r.failure()?.errorText || ''; report.requests.push({run: h.run, error, path: new URL(r.url()).pathname, expected: error === 'net::ERR_ABORTED' || page.expected.some(x => x.test(error))}); });
     await page.goto(h.accessUrl);
@@ -710,7 +725,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       if (body.name === K('subscriptions.create') && !dropped) { dropped = true; await r.fetch(); return r.abort('connectionreset'); }
       return r.continue();
     });
-    page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
+    page.expected.push(/ERR_CONNECTION_RESET/);
     await click(page, '[data-action=subscribe]'); const subscribedMessage = await shown(page, 'Subscribed to Old Road Almanac');
     const pondSubs = async () => (await a.read('subscriptions.list')).subscriptions.filter(s => s.channel.channel_id === 'ch-old-road').length;
     await step(page, 'On Old Road Almanac, click Subscribe; the first response is lost after Kitewatch commits.', 'The page resends the same request once at once; Kitewatch returns the stored receipt; one subscription exists and the page shows it.', async () => {
@@ -754,6 +769,26 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         && (await page.getAttribute('#app', 'data-rendered')) === '#/history');
       return 'History shows “' + await page.evaluate(() => document.querySelector('main h2')?.textContent.trim() || '') + '”; ' + await message(page);
     });
+    // A slow Host: one read's MCP call times out, and the Host answers 400 ("MCP request timed out"). The page asks again
+    // after a short wait and shows the page, with no message.
+    let timedOut = 0; const feedCalls = [];
+    await page.route('**/api/call', r => { const name = r.request().postDataJSON()?.name;
+      if (name === K('feed.get')) { feedCalls.push(Date.now()); if (!timedOut) { timedOut++; return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})}); } }
+      return r.continue(); });
+    // Wait for Home to render, or for the page to give up and show its in-page message (as it would without the retry).
+    const beforeHome = await renders(page);
+    await page.evaluate(() => { location.hash = '#/home'; });
+    await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n || !!document.querySelector('[data-load-error]'), beforeHome);
+    await settled(page);
+    await step(page, 'Open Home while the Host times out the first read of the feed (HTTP 400, "MCP request timed out").', 'The page asks again after a short wait and shows the feed, with no message.', async () => {
+      const shownFeed = await count(page, '[data-feed] [data-video]'), gap = feedCalls.length > 1 ? feedCalls[1] - feedCalls[0] : 0;
+      check('S2 a read that times out at the Host is asked again after a short wait, and the page shows it with no error', timedOut === 1 && feedCalls.length === 2 && gap >= 350
+        && shownFeed > 0 && (await count(page, '[data-load-error]')) === 0 && !(await page.locator('#toast[data-error]').isVisible()));
+      provoked('s2', 'One read times out at the Host (HTTP 400, "MCP request timed out")', 'Nothing: the page asked again ' + gap + ' ms later and showed ' + plural(shownFeed, 'video'),
+        'Automatic: one retry of the read; a read that keeps failing ends in the in-page message with Retry (previous steps)');
+      return 'The feed read was asked twice, ' + gap + ' ms apart; Home shows ' + plural(shownFeed, 'video') + '; ' + await message(page);
+    });
+    await page.unroute('**/api/call');
 
     // ---------- S3: not found ----------
     sequence('s3', 'Links to records that do not exist', null);
@@ -1117,12 +1152,24 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format', 'age-format']).length === 0);
     check('No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     check('No page state shows a word of code ("null", "undefined", "NaN", "[object Object]") where a value belongs', hits(['placeholder']).length === 0);
+    // Lesson 15: a 400 whose body is Core's lock or the Host's timeout counts as expected only if the page then asked the
+    // same call again and that answered; each such console line is matched to one of them, and they are listed with counts.
+    for (const x of retryable) x.entry.recovered = x.entry.expected = x.page.calls.some(c => c.sig === x.sig && c.t > x.t);
+    for (const p of pages) {
+      let left = retryable.filter(x => x.page === p && x.entry.recovered).length;
+      for (const c of report.console) if (c.page === p.kwId && /status of 400 \(Bad Request\)/.test(c.text)) { c.expected = left > 0; if (left > 0) left--; }
+    }
+    report.retried_400s = Object.values(retryable.reduce((m, x) => { const k = x.entry.kind + ' ' + x.entry.tool + ' ' + x.entry.recovered;
+      (m[k] = m[k] || {kind: x.entry.kind, tool: x.entry.tool, recovered: x.entry.recovered, count: 0}).count++; return m; }, {}));
+    for (const g of report.retried_400s.filter(g => g.recovered))
+      provoked('all', (g.kind === 'lock' ? 'Core answered "App is locked; retry later"' : 'The Host answered "MCP request timed out"') + ' (HTTP 400) to ' + g.tool + ', ' + g.count + ' time' + (g.count === 1 ? '' : 's'),
+        'Nothing: the page asked the same call again', 'Automatic: the same call answered on the next try');
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Each provoked failure is recorded with the message shown and the recovery (' + report.expected_failures.length + ')',
       report.expected_failures.length >= 7 && report.expected_failures.every(f => f.failure && f.shown && f.recovery));
     const failedRequests = report.requests.filter(x => !x.expected);
-    check('No failed requests (HTTP errors or network failures) on any route, apart from the refused write of S5', failedRequests.length === 0);
+    check('No failed requests (HTTP errors or network failures) on any route, apart from those provoked on purpose and lock or timeout answers the page recovered from by asking again', failedRequests.length === 0);
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);
