@@ -30,6 +30,8 @@ sheet.replaceSync(`
 .bt-filters summary{cursor:pointer;font-weight:600;font-size:.9rem}
 .bt-filter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr));gap:.45rem;margin-top:.55rem}
 .bt-filter-grid select{min-width:0;width:100%}
+.bt-facet{display:grid;gap:.2rem;font-size:.86rem;color:#505a5f}
+.bt-facet span{font-weight:700;color:#0b0c0c}
 .bt-group{margin:.8rem 0 .1rem;padding:0 1.35rem;font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
 .bt-row{display:grid;gap:.25rem;width:100%;text-align:left}
 .bt-row-sub{color:var(--muted);font-size:.84rem}
@@ -84,6 +86,11 @@ dialog.bt-dialog{max-width:min(740px,94vw);max-height:90vh;overflow:auto}
 .bt-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .bt-legend{display:flex;flex-wrap:wrap;gap:.35rem .9rem;margin:0 1.35rem;font-size:.78rem;color:var(--muted)}
 .bt-legend span{display:inline-flex;align-items:center;gap:.35rem}
+.bt-tags{display:flex;flex-wrap:wrap;gap:.3rem .4rem;margin:0 0 .3rem}
+.bt-tag{display:inline-block;padding:.08rem .45rem .1rem;font-size:.78rem;font-weight:700;line-height:1.35;border-radius:0;color:#282d30;background:#e5e6e7}
+.bt-tag[data-read=unread]{color:#0c2d4a;background:#bbd4ea}.bt-tag[data-read=updated]{color:#6e3619;background:#fcd6c3}.bt-tag[data-read=read]{color:#383f43;background:#eeefef;font-weight:400}
+.bt-tag[data-rev=original]{color:#383f43;background:#fff;box-shadow:inset 0 0 0 1px #b1b4b6;font-weight:400}.bt-tag[data-rev=update]{color:#005a30;background:#cce2d8}.bt-tag[data-rev=correction]{color:#594d00;background:#fff7bf}.bt-tag[data-rev=retraction]{color:#2a0b06;background:#f4cdc6}
+.bt-legend .bt-tag{font-size:.72rem}
 .bt-dot{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;flex:0 0 auto;border:2px solid transparent}
 .bt-dot[data-state=unread]{background:var(--accent)}
 .bt-dot[data-state=updated]{background:#f79009}
@@ -137,6 +144,99 @@ dialog.bt-dialog{max-width:min(740px,94vw);max-height:90vh;overflow:auto}
   .bt-actions .bt-toolbar button{flex:1 1 auto}
   .bt-actions .bt-toolbar button.primary{flex-basis:100%}
 }
+
+/* GOV.UK-like pages: a blue header with the menu, one centred column, News as a list page and item pages. */
+.bt-side{display:grid;gap:.6rem;align-content:start}
+.bt-results{display:grid;gap:.45rem;min-width:0}
+.bt-count{margin:0;font-size:1rem;color:#0b0c0c}
+@media(min-width:761px){
+  body{background:#fff}
+  .app-shell{display:block;min-height:100vh;color:#0b0c0c}
+  .sidebar{display:flex;flex-direction:row;align-items:center;gap:20px;height:60px;padding:0 max(20px,calc((100% - 960px) / 2));background:#1d70b8;border:0;border-bottom:1px solid #1d70b8}
+  .brand{padding:0;gap:8px;flex:0 0 auto}
+  .brand-mark{background:transparent!important;color:#fff;width:30px;height:30px;font-size:22px;box-shadow:none}
+  .brand h1{color:#fff;font-size:26px;font-weight:700;letter-spacing:-.01em;margin:0}
+  .sidebar>.actions,.sidebar-foot{display:none}
+  .sidebar nav{flex-direction:row;gap:0;margin-left:auto;align-items:stretch;height:60px}
+  .sidebar nav button{color:#fff;padding:0 11px;font-weight:700;font-size:15px;border-radius:0;border-bottom:4px solid transparent;border-top:4px solid transparent;background:transparent}
+  .sidebar nav button:hover{background:#ffffff1f;color:#fff}
+  .sidebar nav button[aria-current=page]{background:transparent;color:#fff;border-bottom-color:#fff}
+  .sidebar nav .nav-symbol{display:none}
+  .sidebar nav button small,.sidebar nav button .nav-count{color:#fff;opacity:.85}
+  .app-main{max-width:960px;margin:0 auto;padding:0 0 48px}
+  .toolbar{height:auto;padding:24px 0 2px;border:0;gap:0;width:fit-content}
+  .toolbar input{max-width:none;flex:0 0 380px;width:380px;border:2px solid #0b0c0c;border-radius:0;background:#fff;padding:7px 10px;font-size:16px;height:40px}
+  .toolbar button{margin-left:0;border:0;border-radius:0;background:#1d70b8;color:#fff;padding:0 14px;height:40px;font-weight:700}
+  #status{margin:4px 0 0;font-size:14px;color:#505a5f;min-height:1.3em}
+  .workspace{min-height:0;grid-template-columns:330px minmax(0,1fr);gap:30px;align-items:start;padding-top:10px}
+  .collection{border:0}
+  .collection-head{padding:10px 0 6px;border-bottom:1px solid #b1b4b6}
+  .section-title{font-size:27px;font-weight:700;color:#0b0c0c}
+  body[data-section=news] .workspace{display:block}
+  body[data-section=news].bt-list-view .detail{display:none}
+  body[data-section=news].bt-detail-view .collection{display:none}
+  body[data-section=news] .detail{position:static;max-height:none;overflow:visible}
+  body[data-section=news] .collection-head{border:0;padding:20px 0 26px}
+  body[data-section=news] .section-title{font-size:48px;line-height:1.05;letter-spacing:-.01em}
+  body[data-section=news] .collection-count{display:none}
+  .bt-news{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 30px;align-items:start}
+  .bt-news .bt-list-head{padding:0 0 12px;border-bottom:1px solid #0b0c0c;display:grid;gap:.3rem}
+  .bt-news .bt-list-head p{font-size:.92rem}
+  .bt-news .bt-filters{margin:0;border:0;border-top:1px solid #b1b4b6;border-radius:0;padding:12px 0}
+  .bt-news .bt-filters summary{font-weight:400;font-size:19px;color:#1d70b8}
+  .bt-news .bt-filter-grid{grid-template-columns:1fr}
+  .bt-news .bt-legend{margin:0;padding:12px 0;border-top:1px solid #b1b4b6}
+  .bt-news .bt-group{padding:14px 0 2px;margin:0;font-size:.8rem;color:#505a5f}
+  .bt-news .record.bt-item{border:0;border-bottom:1px solid #b1b4b6;border-radius:0;padding:16px 0 18px 1.4rem;background:transparent}
+  .bt-news .record.bt-item::before{left:0;top:1.55rem}
+  .bt-news .record.bt-item .record-title{color:#1d70b8;font-size:19px;line-height:1.3;text-decoration:none}
+  .bt-news .record.bt-item:hover .record-title{text-decoration:underline;text-decoration-thickness:2px}
+  .bt-news .record.bt-item[data-read-state=read] .record-title{color:#4c2c92}
+  .bt-news .record.bt-item .record-subtitle{color:#505a5f;font-size:16px}
+  .bt-news .record.bt-item[aria-pressed=true]{background:transparent}
+  .bt-back{display:inline-flex;font-weight:400;color:#0b0c0c;text-decoration:underline;font-size:16px;padding:14px 0 6px}
+  body[data-section=news] .detail article.bt-page{max-width:700px;margin:0;padding:0 0 40px;gap:1.1rem}
+  body[data-section=news] .bt-article .bt-kicker{font-size:24px;letter-spacing:0;text-transform:none;color:#505a5f;font-weight:400}
+  body[data-section=news] .bt-article h2{font-family:inherit;font-size:48px;line-height:1.04;font-weight:700;color:#0b0c0c;margin:.2rem 0 .6rem}
+  body[data-section=news] .bt-byline{font-size:19px;color:#0b0c0c;padding-top:12px;border-top:1px solid #b1b4b6}
+  body[data-section=news] .bt-dateline{font-size:16px;color:#0b0c0c}
+  body[data-section=news] .bt-notice{border:5px solid #1d70b8;border-radius:0;background:#fff;padding:16px 20px}
+  body[data-section=news] .bt-notice h3{font-size:24px;letter-spacing:0;text-transform:none;color:#0b0c0c}
+  body[data-section=news] .bt-notice[data-tone=bad]{border-color:#d4351c;background:#fff}
+  body[data-section=news] .bt-banner{border:0;border-left:10px solid #b1b4b6;border-radius:0;background:#fff;padding:12px 16px}
+  body[data-section=news] .bt-banner[data-tone=warn]{border-left-color:#f47738;background:#fff}
+  body[data-section=news] .bt-card{border:0;border-top:2px solid #1d70b8;border-radius:0;padding:10px 0 2px;gap:.35rem}
+  body[data-section=news] .bt-card h3{font-size:19px}
+  body[data-section=news] .bt-card .bt-muted{font-size:14px}
+  body[data-section=news] .bt-body .body-text{font-family:inherit;font-size:19px;line-height:1.55;color:#0b0c0c}
+  body[data-section=news] .bt-timeline .bt-rev{border:0;border-bottom:1px solid #b1b4b6;border-radius:0;padding:8px 0}
+  body[data-section=news] .bt-revisions{gap:0}
+  body[data-section=news] .bt-timeline .bt-rev[aria-pressed=true]{background:#f3f2f1}
+  .detail button.primary,.bt-actions button.primary{background:#00703c;border-color:#00703c;border-radius:0;box-shadow:0 2px 0 #002d18;font-weight:700}
+}
+@media(max-width:760px){
+  .sidebar{display:flex;flex-direction:row;align-items:center;gap:10px;padding:0 10px;min-height:56px;background:#1d70b8;border:0}
+  .brand{flex:0 0 auto;gap:6px}
+  .brand-mark{background:transparent!important;color:#fff;width:24px;height:24px;font-size:18px;box-shadow:none}
+  .brand h1{color:#fff;font-size:19px;font-weight:700;margin:0}
+  .sidebar>.actions,.sidebar-foot{display:none}
+  .sidebar nav{flex:1 1 auto;flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:none;gap:0!important;align-self:stretch;align-items:stretch}
+  .sidebar nav button{color:#fff!important;background:transparent!important;font-weight:700;border-radius:0;border-bottom:3px solid transparent;padding:0 9px!important;white-space:nowrap}
+  .sidebar nav button[aria-current=page]{border-bottom-color:#fff}
+  .sidebar nav button small,.sidebar nav button .nav-count{color:#fff;opacity:.85}
+  .toolbar{height:auto;margin-top:6px;padding:6px 15px 4px;border:0}
+  .bt-news{display:grid;gap:.5rem}
+  .bt-news .bt-side{padding:0 18px}
+  .bt-news .bt-filters,.bt-news .bt-legend{margin:0}
+  .bt-news .record.bt-item .record-title{color:#1d70b8;font-size:18px}
+  .bt-article h2{font-family:inherit!important;font-weight:700}
+  .bt-notice{border:5px solid #1d70b8!important;border-radius:0!important;background:#fff!important}
+  .bt-notice[data-tone=bad]{border-color:#d4351c!important}
+  .detail .bt-card{padding:.65rem .8rem;gap:.35rem;border-radius:0;border-width:0;border-top:2px solid #1d70b8}
+  .detail .bt-card h3{font-size:1rem}
+  .detail .bt-body .body-text{font-size:1rem;line-height:1.6}
+  .detail .bt-timeline .bt-rev{padding:.4rem .55rem}
+}
 `);
 document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
 
@@ -153,6 +253,9 @@ const zoneLong=(tz,iso)=>formatter(tz,{timeZoneName:'long'}).formatToParts(iso?n
 // Where the reader stands with an item: never marked, marked at its latest revision, or marked before a newer one arrived.
 const readState=item=>item.last_read_revision===null||item.last_read_revision===undefined?'unread':item.changed_since_read?'updated':'read';
 const READ_TEXT={unread:'Unread',updated:'Updated since you read it',read:'Read'};
+// What an item's latest revision is, in words: the original text, or revised and how.
+const revTag=item=>item.revision>1?'Revised · '+({update:'updated',correction:'corrected',retraction:'retracted'}[item.type]||item.type)+', revision '+item.revision:'Original';
+const STATUS_OF={correction:'corrected',retraction:'retracted'};
 
 const TOPICS=['water','power','roads','transit','schools','libraries','health','safety','weather','government','community','business'];
 const PRIORITIES=['routine','important','urgent'];
@@ -181,20 +284,55 @@ const fail=(message,code)=>{throw Object.assign(Error(message),{code});};
 const SINGLE=new Set(['settings']);
 const LIST_NAME={news:'News',following:'Following',clippings:'Clippings',notifications:'Notifications',reading:'Read'};
 let view='list',section='news',listScroll=0;
-function setView(next){
+function setView(next,quiet){
   if(next==='detail'&&view!=='detail')listScroll=window.scrollY;
   view=next;
   const b=document.body.classList;b.remove('bt-list-view','bt-detail-view','bt-single-view');
   b.add(SINGLE.has(section)?'bt-single-view':'bt-'+view+'-view');
+  if(!quiet)syncRoute();
 }
+// ---- the address: #/<section>[/<record>] names the page on view, so a reload, Back and Forward and a link return to it.
+// The record is the item on a news page, or the rule, clipping, notification or read mark open in its section.
+const ROUTE=/^#\/([a-z]+)(?:\/([^/]+))?$/,SEL={following:'follow',clippings:'clipping',notifications:'notification',reading:'mark'};
+const routeOf=()=>{const m=ROUTE.exec(location.hash);return m?{section:m[1],id:m[2]?decodeURIComponent(m[2]):null}:null;};
+let theUi=null,routing=false,routeId=null;
+function routeNow(){
+  const id=view!=='detail'||SINGLE.has(section)?null:section==='news'?routeId||theUi?.selected?.id:state[SEL[section]];
+  return '#/'+section+(id?'/'+encodeURIComponent(id):'');
+}
+function syncRoute(){
+  if(routing||!theUi)return;
+  const want=routeNow();
+  if(location.hash!==want){if(ROUTE.test(location.hash))history.pushState(null,'',want);else history.replaceState(null,'',want);}
+}
+async function applyRoute(r){
+  if(!r||!theUi)return;
+  routing=true;
+  try{
+    const k=SEL[r.section];if(k&&r.id)state[k]=r.id;
+    if(r.section==='news')routeId=r.id;
+    view=r.id?'detail':'list';
+    if(r.section!==theUi.section||k)await theUi.navigate(r.section);
+    if(r.section==='news'&&r.id&&theUi.selected?.id!==r.id)await theUi.select(r.id);
+    setView(view,true);
+  }finally{routing=false;}
+  if(view==='list')requestAnimationFrame(()=>window.scrollTo(0,listScroll));
+}
+addEventListener('popstate',()=>{applyRoute(routeOf()).catch(e=>theUi?.error(e));});
 function back(){setView('list');requestAnimationFrame(()=>window.scrollTo(0,listScroll));}
 const backButton=()=>el('button',{type:'button',class:'bt-back',onclick:back},'‹ '+(LIST_NAME[section]||'Back'));
 // The actions of a page: near its top on a wide screen, held at the bottom of the screen on a phone.
 const actionBar=toolbar=>toolbar.children.length?el('div',{class:'bt-actions'},toolbar):null;
 
 // ---- UI state: what is selected and filtered. Business data is always read again. --------------
-const state={filters:{source_id:'',area_id:'',topic:'',kind:'',status:'',min_priority:'',changed:''},filtersOpen:false,
+const wide=matchMedia('(min-width:761px)');
+const state={filters:{source_id:'',area_id:'',topic:'',kind:'',status:'',min_priority:'',changed:''},filtersOpen:null,
   revision:new Map(),follow:null,clipping:null,clipState:'',notification:null,nKind:'',nState:'',mark:null};
+// What the page holds itself (filters, the revision on view) is kept for a reload of this tab.
+const UI_KEY='belltower-ui';
+try{const saved=JSON.parse(sessionStorage.getItem(UI_KEY)||'null');if(saved){Object.assign(state.filters,saved.filters||{});state.filtersOpen=saved.filtersOpen??null;
+  state.clipState=saved.clipState||'';state.nKind=saved.nKind||'';state.nState=saved.nState||'';state.revision=new Map(saved.revision||[]);}}catch{}
+addEventListener('pagehide',()=>{try{sessionStorage.setItem(UI_KEY,JSON.stringify({filters:state.filters,filtersOpen:state.filtersOpen,clipState:state.clipState,nKind:state.nKind,nState:state.nState,revision:[...state.revision]}));}catch{}});
 const aux=ui=>ui.aux||{};
 const accountZone=ui=>aux(ui).preferences?.timezone||'UTC';
 const sourceName=(ui,id)=>aux(ui).sources?.find(s=>s.id===id)?.name||id;
@@ -278,7 +416,7 @@ async function load(ui){
 // ---- lists (middle column) ------------------------------------------------------------------------
 function renderList(shown,ui){
   const q=searchText();
-  section=ui.section;setView(view);
+  theUi=ui;section=ui.section;document.body.dataset.section=section;setView(view);
   if(ui.section==='following')return followList(ui,q);
   if(ui.section==='clippings')return clippingList(ui,q);
   if(ui.section==='notifications')return notificationList(ui,q);
@@ -291,7 +429,7 @@ function row(attrs,selected,onclick,title,sub,chips){
 }
 function newsList(shown,ui){
   const a=aux(ui),tz=accountZone(ui),f=state.filters;
-  const filter=(name,label,options)=>{const s=select(name,options,f[name]);s.setAttribute('aria-label',label);s.addEventListener('change',()=>{f[name]=s.value;ui.refresh().catch(ui.error);});return s;};
+  const filter=(name,label,options)=>{const s=select(name,options,f[name]);s.setAttribute('aria-label',label);s.addEventListener('change',()=>{f[name]=s.value;ui.refresh().catch(ui.error);});return el('label',{class:'bt-facet'},el('span',{'aria-hidden':'true'},label),s);};
   const on=Object.values(f).filter(Boolean).length;
   const box=el('details',{class:'bt-filters'},el('summary',{},'Filters'+(on?' · '+on+' on':'')),el('div',{class:'bt-filter-grid'},
     filter('source_id','Source',[['','All sources'],...(a.sources||[]).map(s=>[s.id,s.name])]),
@@ -302,22 +440,25 @@ function newsList(shown,ui){
     filter('min_priority','Priority',[['','Any priority'],['important','Important or urgent'],['urgent','Urgent']]),
     filter('changed','Reading',[['','Read or not'],['yes','Changed since I read it'],['no','Not changed since I read it']])),
     on?button('Clear filters',()=>{for(const k of Object.keys(f))f[k]='';ui.refresh().catch(ui.error);}):null);
-  box.open=state.filtersOpen;box.addEventListener('toggle',()=>{state.filtersOpen=box.open;});
-  const list=el('div',{class:'bt-list'},el('div',{class:'bt-list-head'},el('p',{},shown.length?'Newest first, by when each item last changed. Search and filters look at every revision. Times are '+zoneLong(tz,a.preferences?.next_digest_at)+'.':'No items match.')),box);
-  if(shown.length)list.append(el('p',{class:'bt-legend','aria-label':'Reading states'},...['unread','updated','read'].map(k=>el('span',{},el('i',{class:'bt-dot','data-state':k}),READ_TEXT[k]))));
+  box.open=state.filtersOpen??wide.matches;box.addEventListener('toggle',()=>{state.filtersOpen=box.open;});
+  const side=el('div',{class:'bt-side'},box),results=el('div',{class:'bt-results'},el('div',{class:'bt-list-head'},el('p',{class:'bt-count'},el('strong',{},shown.length+(shown.length===100?'+':'')+' item'+(shown.length===1?'':'s'))),el('p',{},shown.length?'Newest first, by when each item last changed. Search and filters look at every revision. Times are '+zoneLong(tz,a.preferences?.next_digest_at)+'.':'No items match.')));
+  const list=el('div',{class:'bt-list bt-news'},side,results);
+  if(shown.length)side.append(el('div',{class:'bt-legend','aria-label':'What the labels say'},
+    el('span',{},...['unread','updated','read'].map(k=>el('strong',{class:'bt-tag','data-read':k},READ_TEXT[k]))),
+    el('span',{},el('span',{class:'bt-tag','data-rev':'original'},'Original'),el('span',{class:'bt-tag','data-rev':'correction'},'Revised · corrected, revision 2'))));
   let day=null;
   for(const item of shown){
     const matched=item.matched_revisions||[],rs=readState(item),d=dayOf(item.received_at,tz);
-    if(d!==day){list.append(el('h3',{class:'bt-group'},d));day=d;}
-    const chips=[effectChip(item),item.status!=='current'?chip(item.status):null,item.priority!=='routine'?chip(item.priority):null,
-      rs==='updated'?chip('Updated since you read it','warn'):null,item.clipping_id?chip('Clipped','quiet'):null,
+    if(d!==day){results.append(el('h3',{class:'bt-group'},d));day=d;}
+    const chips=[effectChip(item),item.status!=='current'&&STATUS_OF[item.type]!==item.status?chip(item.status):null,item.priority!=='routine'?chip(item.priority):null,
+      item.clipping_id?chip('Clipped','quiet'):null,
       matched.length&&!matched.includes(item.revision)?chip('Found in revision '+matched.join(', '),'warn'):null];
-    const b=ui.record(item,el('span',{class:'bt-row'},el('span',{class:'bt-sr'},READ_TEXT[rs]+'. '),el('span',{class:'record-title'},item.headline),
-      el('span',{class:'record-subtitle'},sourceName(ui,item.source_id)+' · '+when(item.received_at,tz)+(item.revision>1?' · '+TYPE[item.type].toLowerCase()+', revision '+item.revision:'')),el('span',{class:'bt-chips'},chips)));
+    const b=ui.record(item,el('span',{class:'bt-row'},el('span',{class:'bt-tags'},el('strong',{class:'bt-tag','data-read':rs},READ_TEXT[rs]),el('span',{class:'bt-tag','data-rev':item.revision>1?item.type:'original'},revTag(item))),
+      el('span',{class:'record-title'},item.headline),el('span',{class:'record-subtitle'},sourceName(ui,item.source_id)+' · '+when(item.received_at,tz)),el('span',{class:'bt-chips'},chips)));
     b.classList.add('bt-item');b.dataset.readState=rs;b.dataset.status=item.status;
-    list.append(b);
+    results.append(b);
   }
-  if(shown.length===100)list.append(el('p',{class:'bt-muted bt-area'},'The newest 100 are shown. Narrow with search or filters.'));
+  if(shown.length===100)results.append(el('p',{class:'bt-muted bt-area'},'The newest 100 are shown. Narrow with search or filters.'));
   return list;
 }
 function ruleText(ui,f){
@@ -412,12 +553,14 @@ function emptyView(ui){
 }
 async function openItem(ui,id,revision){
   if(revision)state.revision.set(id,revision);else state.revision.delete(id);
+  routeId=id;setView('detail',true);
   if(ui.section!=='news')await ui.navigate('news');
   await ui.select(id);
 }
 
 // An item at one revision, with every revision of it, what it copies and who copied it.
 function itemView(item,ui){
+  if(view==='detail'&&routeId!==item.id){routeId=item.id;syncRoute();}
   const page=el('article',{class:'bt-page','data-item-id':item.id},el('p',{class:'bt-muted'},'Loading…'));
   const wanted=state.revision.get(item.id);
   showRevision(page,item.id,wanted,ui).catch(e=>{if(page.isConnected)page.replaceChildren(el('p',{role:'alert',class:'bt-error'},e.message));});
@@ -778,9 +921,13 @@ export const config={
       {id:'settings',label:'Settings',symbol:'⚙',filter:()=>false,count:false}];},
   load,renderList,emptyView,view:itemView
 };
+const startRoute=routeOf();
+if(startRoute){sessionStorage.setItem(config.id+'-section',startRoute.section);const k=SEL[startRoute.section];
+  if(startRoute.section==='news'&&startRoute.id){sessionStorage.setItem(config.id+'-selected',startRoute.id);routeId=startRoute.id;}
+  if(k&&startRoute.id)state[k]=startRoute.id;view=startRoute.id?'detail':'list';}
 mount(config);
 // On a phone: a tap on a row opens the record over the list; a tap on a section shows its list.
 const phone=matchMedia('(max-width:760px)');
-document.querySelector('.sidebar nav')?.addEventListener('click',event=>{if(event.target.closest('button'))setView('list');},true);
-document.querySelector('#records')?.addEventListener('click',event=>{if(event.target.closest('button.record')){setView('detail');if(phone.matches)requestAnimationFrame(()=>document.querySelector('.workspace')?.scrollIntoView({block:'start'}));}});
-setView('list');
+document.querySelector('.sidebar nav')?.addEventListener('click',event=>{if(event.target.closest('button'))setView('list',true);},true);
+document.querySelector('#records')?.addEventListener('click',event=>{const rec=event.target.closest('button.record');if(rec){if(rec.dataset.recordId)routeId=rec.dataset.recordId;setView('detail');if(phone.matches)requestAnimationFrame(()=>document.querySelector('.workspace')?.scrollIntoView({block:'start'}));}});
+setView(view,true);

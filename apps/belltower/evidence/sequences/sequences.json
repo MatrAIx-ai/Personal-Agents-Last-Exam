@@ -1,7 +1,7 @@
 {
   "schema": "belltower.web-evidence.v1",
   "app_version": "1.0.0",
-  "package_sha256_without_evidence": "fc2ff1c3be464e340fbae2f7e3f835baa76cbf61770a83cb5d46ce7ed152f58e",
+  "package_sha256_without_evidence": "7780f08108e0e499290ed6958c1dac9deb15eae382e11157c1fdef687f2575ca",
   "runtime": "1.6.0",
   "node": "v22.23.4",
   "browser": "Chrome 153.0.8010.12, headless",
@@ -15,7 +15,7 @@
     "phone": "sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)"
   },
   "test": "tests/web.browser.cjs",
-  "checks": 103,
+  "checks": 114,
   "steps": [
     {
       "sequence": "read-mark",
@@ -26,7 +26,7 @@
       "viewport": "1360x960",
       "action": "News: open “Kestrel Bridge closed for deck repairs from Wednesday” (it-roads-0031).",
       "expected": "Revision 2 (a correction) with the publisher's note; times in America/Chicago although the browser runs in Asia/Tokyo; the list row says Changed since read.",
-      "observed": "PUBLIC NOTICE · ROADS Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works (official body) · Millbrook, Ferry Hill Published Mon, Nov 16, 9:45 AM · last changed Tue, Nov 17, 4:30 PM (correction) · Corrected Important Upcoming Updated since you read revision 1 · CORRECTION · TUE, NOV 17, 4:30 PM Correction from the publisher: An earlier version gave the wrong start day. The clo · Updated since you read it. Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works · Tue, Nov 17, 4:30 PM · correction, revision 2 Upcoming Corrected Important Updated since you read it",
+      "observed": "Public notice · Roads Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works (official body) · Millbrook, Ferry Hill Published Mon, Nov 16, 9:45 AM · last changed Tue, Nov 17, 4:30 PM (correction) · Corrected Important Upcoming Updated since you read revision 1 · Correction · Tue, Nov 17, 4:30 PM Correction from the publisher: An earlier version gave the wrong start day. The clo · Updated since you read itRevised · corrected, revision 2Kestrel Bridge closed for deck repairs from WednesdayHalden Public Works · Tue, Nov 17, 4:30 PMUpcomingImportant",
       "state": {
         "items.get": "it-roads-0031 latest revision 2 (correction), last read revision 1"
       },
@@ -54,12 +54,12 @@
       "caption": "Marked as read: the App records revision 2 and the list stops saying changed",
       "file": "read-mark-03.jpg",
       "viewport": "1360x960",
-      "action": "Show the latest revision, then Mark revision 2 as read. (Opening three items before marked nothing.)",
+      "action": "Show the latest revision, then Mark revision 2 as read; back to the list with ‹ News. (Opening three items before marked nothing.)",
       "expected": "belltower.reading.mark records revision 2; the list row no longer says Changed since read.",
-      "observed": "Revision 2 marked as read. · Read. Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works · Tue, Nov 17, 4:30 PM · correction, revision 2 Upcoming Corrected Important",
+      "observed": "Revision 2 marked as read. · Read Revised · corrected, revision 2 Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works · Tue, Nov 17, 4:30 PM Upcoming Important",
       "state": {
         "reading.list": "it-roads-0031@2",
-        "receipt": "request web-33d891bd-4a76-46d8-b4d9-7a1f25428de9",
+        "receipt": "request web-6408d8bb-df5a-4d18-8062-b8cfe5d2644a",
         "version": "epoch 1, revision 1"
       },
       "check": "the read mark is the App's record and the list no longer says changed since read"
@@ -89,10 +89,10 @@
       "viewport": "1360x960",
       "action": "Give the object ID evt-web-1 and send again.",
       "expected": "belltower.clippings.add writes one clipping at revision 1 with the note, the link and Watch on; the list row says Clipped.",
-      "observed": "Clipped at revision 1. · Unread. Old Quay Library to stay open later on weekdays Old Quay Ledger · Tue, Nov 17, 8:40 AM Clipped",
+      "observed": "Clipped at revision 1. · UnreadOriginalOld Quay Library to stay open later on weekdaysOld Quay Ledger · Tue, Nov 17, 8:40 AMClipped",
       "state": {
         "clippings.list": "clp-0005 revision 1, note “Check the new hours before Tuesday.”, linked calendar · event · evt-web-1, watch true",
-        "receipt": "request web-268553bc-f7cc-4fb9-9608-54ef2c3a844c",
+        "receipt": "request web-213b37d2-334d-4460-9d8f-8bf4aff9f57e",
         "version": "epoch 1, revision 2"
       },
       "check": "a clipping made in the browser is the App's record at the latest revision"
@@ -124,7 +124,7 @@
       "observed": "Old Quay Library open until 19:00 on weekdays City of Halden · revision 2 (correction) · Current · Earlier versions of this clipping (1) Until Tue, Nov 17, 5:00 PM: revision 1 Note: Study group on Tuesday, 19:30 at Old Quay Library. Not watching · linked to calendar · event · evt-study-group-1117",
       "state": {
         "clippings.list": "clp-0004 revision 2, history: revision 1",
-        "receipt": "request web-50469380-385c-43cb-a45f-e2c2c1129e17",
+        "receipt": "request web-f58bf18c-f344-4618-aac7-6917ab077d15",
         "version": "epoch 1, revision 3"
       },
       "check": "the clipping holds the newer revision and keeps the old one in its history"
@@ -157,7 +157,7 @@
       "observed": "Holds Revision 2 of 2 Note Study group moved to the corrected hours. Relied on by calendar · event · evt-study-group-1117 (stored as given, not opened) Watching No Clipped Mon, Nov 16, 7:45 PM Changed Tue, Nov 17, 5:00 PM",
       "state": {
         "clippings.list": "clp-0004 note “Study group moved to the corrected hours.”",
-        "receipt": "request web-4ebf3bfa-a02b-4410-bc71-95777ad9bb5a",
+        "receipt": "request web-fb64c48d-72d5-4655-94e4-31e31a65ad4c",
         "version": "epoch 1, revision 4"
       },
       "check": "editing a clipping sends only the changed note"
@@ -174,7 +174,7 @@
       "observed": "Old Quay Library open until 19:00 on weekdays City of Halden · revision 2 (correction) · Current Watching",
       "state": {
         "clippings.list": "clp-0004 watch true",
-        "receipt": "request web-dd1842f3-7834-4827-95e6-e5d3024137a2",
+        "receipt": "request web-204c4860-6fcd-4598-bf17-615f00c55734",
         "version": "epoch 1, revision 5"
       },
       "check": "watching sends only the watch flag and the App now watches the clipping"
@@ -206,7 +206,7 @@
       "state": {
         "clippings.list": "clp-0005 absent, 4 clippings",
         "items.get": "it-ledg-0431 still listed",
-        "receipt": "request web-69190f3f-0aa7-48cd-8309-e9e5dac8a8a7",
+        "receipt": "request web-aa48dd0d-2260-4171-a180-6eb04e616187",
         "version": "epoch 1, revision 6"
       },
       "check": "removing a clipping takes it out of the App"
@@ -237,7 +237,7 @@
       "observed": "Transit in Old Quay Active: it matches revisions that arrive from now on. · Active Immediate",
       "state": {
         "follows.list": "fl-0006: topics transit, areas ar-old-quay, important, immediate, active",
-        "receipt": "request web-828f2863-dcec-439b-8294-b076d34e7c2c",
+        "receipt": "request web-aa1969cd-7de3-48dd-9a0a-5b0058c0ed6e",
         "version": "epoch 1, revision 7"
       },
       "check": "a reload keeps the committed rule"
@@ -254,7 +254,7 @@
       "observed": "Transit in Old Quay Active: it matches revisions that arrive from now on. · Active Daily digest",
       "state": {
         "follows.list": "fl-0006 delivery digest",
-        "receipt": "request web-5b4160b3-a255-482d-864d-ad34628e7ed0",
+        "receipt": "request web-c85a9055-76bf-4e3d-84c8-b10ad3c7ca4c",
         "version": "epoch 1, revision 8"
       },
       "check": "an edit sends only the edited field"
@@ -302,7 +302,7 @@
       "observed": "Follow rule created.",
       "state": {
         "follows.list": "weather rules: 1 (fl-0007)",
-        "receipt": "request web-3ebd4abb-0c42-4977-8b2c-d854fcd42b92",
+        "receipt": "request web-79d2d913-993d-4e33-8a88-005179608cd8",
         "version": "epoch 1, revision 10"
       },
       "check": "a retry after a lost response has one effect"
@@ -335,7 +335,7 @@
       "observed": "Transit in Old Quay Paused: it matches nothing until it is resumed. · Paused Daily digest",
       "state": {
         "follows.list": "fl-0006 paused",
-        "receipt": "request web-fc0f857c-a16e-444e-99c5-b19298a12772",
+        "receipt": "request web-320af34c-87b3-4ef4-8748-aeabde98c16f",
         "version": "epoch 1, revision 11"
       },
       "check": "the rule is paused in the App"
@@ -366,7 +366,7 @@
       "observed": "Follow rule removed.",
       "state": {
         "follows.list": "fl-0007 absent, 6 rules",
-        "receipt": "request web-b920aba4-b707-49f3-9041-5c733253abba",
+        "receipt": "request web-8500104d-9e5d-4f88-91bd-e1e270cfc798",
         "version": "epoch 1, revision 12"
       },
       "check": "removing a rule takes it out of the App"
@@ -383,7 +383,7 @@
       "observed": "Settings saved.",
       "state": {
         "preferences.get": "corrections immediate",
-        "receipt": "request web-4707c132-03f9-4fdc-bfd3-767ab9e1fa03",
+        "receipt": "request web-09e84fc6-55b3-4c2c-a4f8-fc72dd1dffc6",
         "version": "epoch 1, revision 13"
       },
       "check": "the App now delivers corrections at once"
@@ -461,10 +461,10 @@
       "viewport": "1360x960",
       "action": "Open revision 2, then Mark revision 2 as read.",
       "expected": "The article at revision 2 under the publisher's correction note; belltower.reading.mark records revision 2.",
-      "observed": "ARTICLE · HEALTH Riverside Clinic to close at the end of January, board papers show The Halden Courier (newsroom) · Millbrook South Published Mon, Nov 16, 8:15 AM · last changed Wed, Nov 18, 8:10 AM (correction) · Corrected Important Read · CORRECTION · WED, NOV 18, 8:00 AM Correction from the publisher: Corrects the closing date: the clinic closes on 31 January, not 18 December. See what changed  · Revision 2 marked as read.",
+      "observed": "Article · Health Riverside Clinic to close at the end of January, board papers show The Halden Courier (newsroom) · Millbrook South Published Mon, Nov 16, 8:15 AM · last changed Wed, Nov 18, 8:10 AM (correction) · Corrected Important Read · Correction · Wed, Nov 18, 8:00 AM Correction from the publisher: Corrects the closing date: the clinic closes on 31 January, not 18 December. See what changed  · Revision 2 marked as read.",
       "state": {
         "reading.list": "it-cour-0907@2",
-        "receipt": "request web-2ed3dec3-8e8f-4801-bce2-60ae42cd9883",
+        "receipt": "request web-2587a4c0-77c6-4651-a29f-32f4723ce4ac",
         "version": "epoch 1, revision 18"
       },
       "check": "the corrected revision is marked as read from the page the notification opened"
@@ -495,7 +495,7 @@
       "observed": "Riverside Clinic to close at the end of January, board papers show The Halden Courier · revision 2 (correction) · Current Watching · Earlier versions of this clipping (1) Until Wed, Nov 18, 8:10 AM: revision 1 Note: Asked Riverside to move Mum's 3 December appointment to Northgate. Watching · linked to tasks · task · task-0412",
       "state": {
         "clippings.list": "clp-0003 revision 2, note “Closing moved to 31 January: Mum's 3 December appointment can stay at Riverside.”, history: revision 1",
-        "receipt": "request web-07e46ae0-9518-4004-b845-aab16b250701",
+        "receipt": "request web-c5e9452e-e445-49a3-ba71-61514fc17f72",
         "version": "epoch 1, revision 19"
       },
       "check": "the clipping holds the corrected revision with the new note and keeps revision 1 and its note in its history"
@@ -556,8 +556,8 @@
       "file": "retraction-03.jpg",
       "viewport": "1360x960",
       "action": "News: open “Saturday market: who is trading this week”.",
-      "expected": "The list row says Retracted; the page shows the publisher's note and no text for revision 2.",
-      "observed": "ARTICLE · COMMUNITY, BUSINESS Saturday market: who is trading this week Old Quay Ledger (newsroom) · Old Quay Published Sat, Nov 14, 7:00 AM · last changed Wed, Nov 18, 8:20 AM (retraction) · Retracted Unread · RETRACTED · WED, NOV 18, 8:15 AM Retracted by the publisher: This list was last month's and was published in error; this week's traders have not been announced yet. A retraction has no text · Unread. Saturday market: who is trading this week Old Quay Ledger · Wed, Nov 18, 8:20 AM · retraction, revision 2 Retracted Clipped",
+      "expected": "The list row says it was revised: retracted; the page shows the publisher's note and no text for revision 2.",
+      "observed": "Article · Community, Business Saturday market: who is trading this week Old Quay Ledger (newsroom) · Old Quay Published Sat, Nov 14, 7:00 AM · last changed Wed, Nov 18, 8:20 AM (retraction) · Retracted Unread · Retracted · Wed, Nov 18, 8:15 AM Retracted by the publisher: This list was last month's and was published in error; this week's traders have not been announced yet. A retraction has no text · UnreadRevised · retracted, revision 2Saturday market: who is trading this weekOld Quay Ledger · Wed, Nov 18, 8:20 AMClipped",
       "state": {
         "items.get": "it-ledg-0427 revision 2 (retraction)"
       },
@@ -605,7 +605,7 @@
       "state": {
         "clippings.list": "clp-0002 absent",
         "items.get": "it-ledg-0427 2 revisions, retracted",
-        "receipt": "request web-2a115828-991d-43b1-ad46-840311f35f2c",
+        "receipt": "request web-7bd79368-83dc-4e67-995a-94d59dfaec1f",
         "version": "epoch 1, revision 21"
       },
       "check": "removing the clipping of a retracted item leaves the item and its revisions"
@@ -649,7 +649,7 @@
       "viewport": "1360x960",
       "action": "A third run: Infra loads datasets/full-window with env.load_seed at its clock (2026-12-31T20:00:00-06:00); open the access link and the first item.",
       "expected": "The news list starts with the newest items, it-cour-26099 first.",
-      "observed": "ARTICLE · SCHOOLS School board debates a new lunch provider The Halden Courier (newsroom) · Halden Published Thu, Dec 31, 2026, 10:42 AM · Current Unread",
+      "observed": "Article · Schools School board debates a new lunch provider The Halden Courier (newsroom) · Halden Published Thu, Dec 31, 2026, 10:42 AM · Current Unread",
       "state": {
         "env.load_seed": "ready, 1209 records",
         "items.list": "first it-cour-26099, it-cour-26098, it-works-26078"
@@ -665,7 +665,7 @@
       "viewport": "1360x960",
       "action": "Search “Mill Road”; open it-city-25001.",
       "expected": "The item received 2025-01-01T18:30:00-06:00; a date outside the clock's year shows its year.",
-      "observed": "ARTICLE · GOVERNMENT Planning application: 38 homes on Mill Road City of Halden (official body) · Millbrook North Published Wed, Jan 1, 2025, 6:05 PM · Current Unread · Revision 1 of 1 · Original (latest) A developer has applied to build 38 homes on the site of a closed supermarket on Mill Road. Plans can be",
+      "observed": "Article · Government Planning application: 38 homes on Mill Road City of Halden (official body) · Millbrook North Published Wed, Jan 1, 2025, 6:05 PM · Current Unread · Revision 1 of 1 · Original (latest) A developer has applied to build 38 homes on the site of a closed supermarket on Mill Road. Plans can be",
       "state": {
         "items.get": "it-city-25001 received 2025-01-01T18:30:00-06:00"
       },
@@ -680,7 +680,7 @@
       "viewport": "1360x960",
       "action": "Search “Riverside Drive”; open it-works-26078.",
       "expected": "The notice is Upcoming: its period starts 2026-12-31T21:00:00-06:00, after the clock. The coverage report counts the date it was received, not the dates it announces.",
-      "observed": "PUBLIC NOTICE · ROADS Overnight lane closure on Riverside Drive Halden Public Works (official body) · Millbrook South Published Mon, Dec 28, 2026, 6:26 PM · Current Upcoming Read",
+      "observed": "Public notice · Roads Overnight lane closure on Riverside Drive Halden Public Works (official body) · Millbrook South Published Mon, Dec 28, 2026, 6:26 PM · Current Upcoming Read",
       "state": {
         "items.get": "it-works-26078 received 2026-12-28T18:30:00-06:00, effective 2026-12-31T21:00:00-06:00 to 2027-01-01T05:00:00-06:00, upcoming",
         "coverage.json": "2 notices start after the clock; effective periods are excluded from every count"
@@ -696,7 +696,7 @@
       "viewport": "390x844",
       "action": "A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link and scroll to the bridge notice.",
       "expected": "The list alone, by day: unread items bold with a blue dot, items changed since they were read with an orange dot and a chip, read items plain.",
-      "observed": "Updated since you read it. Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works · Tue, Nov 17, 4:30 PM · correction, revision 2 Upcoming Corrected Important Updated since you read it",
+      "observed": "Updated since you read it Revised · corrected, revision 2 Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works · Tue, Nov 17, 4:30 PM Upcoming Important",
       "state": {
         "items.list": "it-roads-0031 last read revision 1 of 2, changed_since_read true"
       },
@@ -756,7 +756,7 @@
       "viewport": "390x844",
       "action": "Show the latest revision; Mark revision 2 as read; tap ‹ News.",
       "expected": "belltower.reading.mark records revision 2; the list shows the notice as read.",
-      "observed": "Read. Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works · Tue, Nov 17, 4:30 PM · correction, revision 2 Upcoming Corrected Important",
+      "observed": "Read Revised · corrected, revision 2 Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works · Tue, Nov 17, 4:30 PM Upcoming Important",
       "state": {
         "reading.list": "it-roads-0031 revision 2"
       },
@@ -771,7 +771,7 @@
       "viewport": "390x844",
       "action": "Reload the page.",
       "expected": "The read state is the App's record, not the page's.",
-      "observed": "Read. Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works · Tue, Nov 17, 4:30 PM · correction, revision 2 Upcoming Corrected Important",
+      "observed": "Read Revised · corrected, revision 2 Kestrel Bridge closed for deck repairs from Wednesday Halden Public Works · Tue, Nov 17, 4:30 PM Upcoming Important",
       "state": {
         "items.list": "it-roads-0031 last read revision 2"
       },
@@ -801,7 +801,7 @@
       "viewport": "390x844",
       "action": "Type \"zeppelin\" in the search box.",
       "expected": "The App's search over every revision finds nothing; the page says so.",
-      "observed": "No items match. Filters",
+      "observed": "Filters 0 items No items match.",
       "state": {
         "items.list": "query \"zeppelin\": 0 items"
       },

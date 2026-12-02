@@ -84,7 +84,11 @@ async function main() {
     const ready = () => page.locator('#app[aria-busy=false]').waitFor();
     const nav = async name => { await page.locator('nav').getByRole('button', { name: new RegExp(name) }).click(); await ready(); };
     const itemPage = id => page.locator('.detail article[data-item-id="' + id + '"][data-loaded="true"]');
-    const openItem = async id => { await page.locator('#records [data-record-id="' + id + '"]').click(); await itemPage(id).waitFor(); };
+    // On a wide screen News is a list page and an item is a page of its own, with a way back to the list.
+    const toList = async () => { if (!(await page.locator('.collection').isVisible())) { await page.locator('.detail .bt-back').filter({ visible: true }).first().click(); await ready(); } };
+    // The click replaces the item on the page (the same item may already be selected out of sight): wait for the Host, then for the new page.
+    const openItem = async id => { await toList(); await page.locator('#records [data-record-id="' + id + '"]').click(); await ready(); await itemPage(id).waitFor(); };
+    const openFilters = async () => { await toList(); if (await page.locator('details.bt-filters').getAttribute('open') === null) await page.locator('details.bt-filters summary').click(); };
     const listIds = () => page.locator('#records [data-record-id]').evaluateAll(nodes => nodes.map(n => n.dataset.recordId));
     const dialog = page.locator('dialog.bt-dialog');
     const submit = async () => { await dialog.locator('button[type=submit]').click(); await dialog.waitFor({ state: 'detached' }); await ready(); };
@@ -123,9 +127,18 @@ async function main() {
     // ---- W2 evidence: items, revisions, copies -----------------------------------------------------------------
     equal('the news list is the App\'s list, newest first', await listIds(), (await mcp('items.list', { limit: 100 })).items.map(i => i.id));
     const marksBefore = (await mcp('reading.list', { limit: 100 })).marks;
+    const tagsOf = async id => (await page.locator('#records [data-record-id="' + id + '"] .bt-tag').allTextContents()).join(' ');
+    const fresh = (await mcp('items.list', { limit: 100 })).items.find(i => i.revision === 1 && i.last_read_revision == null);
+    check('the list says in words whether an item is unread, updated since read or read, and whether it is the original or revised',
+      (await tagsOf(BRIDGE)) === 'Updated since you read it Revised · corrected, revision 2' && (await tagsOf(fresh.id)) === 'Unread Original');
+    const bar = await page.locator('.sidebar').boundingBox(), menu = await page.locator('.sidebar nav').boundingBox();
+    check('on a wide screen the page has a banner and a menu across the top, not a side column', bar.width >= 1300 && bar.height <= 80 && menu.y < bar.y + bar.height && menu.x > bar.x + 100);
+    check('on a wide screen News is a list page: the filters beside the results, no item beside them', await page.locator('details.bt-filters[open] select[data-field=status]').isVisible()
+      && !(await page.locator('.detail').isVisible()) && (await page.locator('details.bt-filters').boundingBox()).x + 200 < (await page.locator('#records .bt-results').boundingBox()).x);
     await openItem(BRIDGE);
     const bridge = (await mcp('items.get', { id: BRIDGE })).item;
     const bridgePage = itemPage(BRIDGE);
+    check('on a wide screen an item opens as a page of its own, with a way back to News', !(await page.locator('.collection').isVisible()) && await bridgePage.locator('.bt-back').isVisible());
     check('an item opens at its latest revision with the publisher\'s correction note', (await bridgePage.locator('section[aria-label="Revision text"]').getAttribute('data-revision')) === String(bridge.latest_revision)
       && (await bridgePage.locator('section[aria-label="Correction"]').innerText()).includes(bridge.note));
     check('times are shown in the account\'s zone, not the browser\'s', (await bridgePage.locator('section[aria-label="Revision text"]').innerText()).includes(await inZone(bridge.received_at)));
@@ -147,7 +160,9 @@ async function main() {
     equal('marking sends the revision on the page', args(lastCall('belltower.reading.mark')), { id: BRIDGE, revision: bridge.latest_revision });
     check('the read mark is the App\'s record and the list no longer says changed since read', (await data()).read_marks.some(m => m.item_id === BRIDGE && m.revision === bridge.latest_revision)
       && (await page.locator('#records [data-record-id="' + BRIDGE + '"]').getAttribute('data-read-state')) === 'read' && !(await page.locator('#records [data-record-id="' + BRIDGE + '"]').innerText()).includes('Updated since you read it'));
-    await step(page, 'read-mark', 'Marked as read: the App records revision ' + bridge.latest_revision + ' and the list stops saying changed', { action: 'Show the latest revision, then Mark revision ' + bridge.latest_revision + ' as read. (Opening three items before marked nothing.)', expected: 'belltower.reading.mark records revision ' + bridge.latest_revision + '; the list row no longer says Changed since read.', observed: await said(page.locator('#status')) + ' · ' + await said(page.locator('#records [data-record-id="' + BRIDGE + '"]')), state: { 'reading.list': (await mcp('reading.list', { limit: 1 })).marks.map(m => m.item_id + '@' + m.revision).join(), receipt: receipt('belltower.reading.mark'), version: await version() }, check: 'the read mark is the App\'s record and the list no longer says changed since read' });
+    check('after marking, the row says Read and still says the item was revised', (await tagsOf(BRIDGE)) === 'Read Revised · corrected, revision 2');
+    await toList();
+    await step(page, 'read-mark', 'Marked as read: the App records revision ' + bridge.latest_revision + ' and the list stops saying changed', { action: 'Show the latest revision, then Mark revision ' + bridge.latest_revision + ' as read; back to the list with ‹ News. (Opening three items before marked nothing.)', expected: 'belltower.reading.mark records revision ' + bridge.latest_revision + '; the list row no longer says Changed since read.', observed: await said(page.locator('#status')) + ' · ' + await said(page.locator('#records [data-record-id="' + BRIDGE + '"]')), state: { 'reading.list': (await mcp('reading.list', { limit: 1 })).marks.map(m => m.item_id + '@' + m.revision).join(), receipt: receipt('belltower.reading.mark'), version: await version() }, check: 'the read mark is the App\'s record and the list no longer says changed since read' });
 
     await page.locator('.toolbar input[type=search]').fill('Thursday'); await ready();
     const thursday = (await mcp('items.list', { query: 'Thursday', limit: 100 })).items;
@@ -155,10 +170,10 @@ async function main() {
     check('an item found only in an earlier revision says so', thursday.find(i => i.id === BRIDGE).matched_revisions.join() === '1'
       && (await page.locator('#records [data-record-id="' + BRIDGE + '"]').innerText()).includes('Found in revision 1'));
     await page.locator('.toolbar input[type=search]').fill(''); await ready();
-    await page.locator('details.bt-filters summary').click();
+    await openFilters();
     await page.locator('details.bt-filters select[data-field=status]').selectOption('corrected'); await ready();
     equal('a filter is the App\'s filter', await listIds(), (await mcp('items.list', { status: 'corrected', limit: 100 })).items.map(i => i.id));
-    await page.getByRole('button', { name: 'Clear filters', exact: true }).click(); await ready();
+    await toList(); await page.getByRole('button', { name: 'Clear filters', exact: true }).click(); await ready();
 
     await openItem(BULLETIN);
     const basis = itemPage(BULLETIN).locator('section[aria-label="Based on"][data-loaded="true"]');
@@ -432,8 +447,8 @@ async function main() {
     check('a retraction of an item that no rule matches and no watched clipping holds writes no notification', notesAfter === notesBefore);
     await step(page, 'retraction', 'The publisher retracts it: the clipping keeps the text it held', { action: 'Infra applies belltower.item.retracted (event web-retraction, with the publisher\'s note); Refresh.', expected: 'The clipping still holds revision 1 and its text, and says that revision 2 (a retraction) arrived, quoting the note. No notification is written: no rule matches the item and the clipping is not watched.', observed: await head(clippingPage(MARKET_CLIP)), state: { 'env.event_status': 'web-retraction ' + (await infra.call('env.event_status', { event_id: 'web-retraction' })).receipt.status, 'items.get': MARKET + ' latest revision ' + market2.latest_revision + ', ' + market2.status, 'notifications.list': 'for ' + MARKET + ': ' + notesAfter + ' (before: ' + notesBefore + ')', version: await version() }, check: 'after Refresh the clipping of a retracted item keeps the text it held and quotes the retraction' });
     await nav('News'); await openItem(MARKET);
-    check('the retracted item shows the publisher\'s note and no text of its own', (await itemPage(MARKET).locator('section[aria-label="Retraction"]').innerText()).includes(retraction.payload.revision.note) && (await itemPage(MARKET).locator('section[aria-label="Revision text"]').innerText()).includes('No text in this revision.') && (await page.locator('#records [data-record-id="' + MARKET + '"]').innerText()).includes('Retracted'));
-    await step(page, 'retraction', 'The item: retracted, with the note and no text of its own', { action: 'News: open “' + market1.headline + '”.', expected: 'The list row says Retracted; the page shows the publisher\'s note and no text for revision 2.', observed: await head(itemPage(MARKET)) + ' · ' + await said(page.locator('#records [data-record-id="' + MARKET + '"]')), state: { 'items.get': MARKET + ' revision ' + market2.latest_revision + ' (' + market2.type + ')' }, check: 'the retracted item shows the publisher\'s note and no text of its own' });
+    check('the retracted item shows the publisher\'s note and no text of its own', (await itemPage(MARKET).locator('section[aria-label="Retraction"]').innerText()).includes(retraction.payload.revision.note) && (await itemPage(MARKET).locator('section[aria-label="Revision text"]').innerText()).includes('No text in this revision.') && /Revised · retracted/.test(await page.locator('#records [data-record-id="' + MARKET + '"]').innerText()));
+    await step(page, 'retraction', 'The item: retracted, with the note and no text of its own', { action: 'News: open “' + market1.headline + '”.', expected: 'The list row says it was revised: retracted; the page shows the publisher\'s note and no text for revision 2.', observed: await head(itemPage(MARKET)) + ' · ' + await said(page.locator('#records [data-record-id="' + MARKET + '"]')), state: { 'items.get': MARKET + ' revision ' + market2.latest_revision + ' (' + market2.type + ')' }, check: 'the retracted item shows the publisher\'s note and no text of its own' });
     await itemPage(MARKET).locator('button.bt-rev[data-revision="1"]').click();
     await itemPage(MARKET).locator('section[aria-label="Revision text"][data-revision="1"]').waitFor();
     check('revision 1 of the retracted item stays readable', (await itemPage(MARKET).locator('section[aria-label="Revision text"]').innerText()).includes('cheese stall'));
@@ -462,6 +477,23 @@ async function main() {
     }
     await shot('narrow');
     await page.setViewportSize({ width: 1360, height: 960 });
+
+    // ---- addresses: a reload, Back and Forward and a link return the same page ------------------------------------
+    await nav('News'); await openItem(BRIDGE);
+    equal('an item page has an address of its own', new URL(page.url()).hash, '#/news/' + BRIDGE);
+    await page.reload(); await itemPage(BRIDGE).waitFor(); await ready();
+    check('a reload returns to the same item page', await itemPage(BRIDGE).isVisible() && !(await page.locator('.collection').isVisible()));
+    await page.goBack(); await page.locator('.collection').waitFor();
+    check('Back returns to the news list', await page.locator('.collection').isVisible() && !(await page.locator('.detail').isVisible()) && new URL(page.url()).hash === '#/news');
+    await page.goForward(); await itemPage(BRIDGE).waitFor({ state: 'visible' });
+    check('Forward opens the same item again', await itemPage(BRIDGE).isVisible() && !(await page.locator('.collection').isVisible()));
+    const linkPage = await context.newPage(); linkPage.setDefaultTimeout(10000); pages.push(linkPage); linkPage.on('pageerror', e => errors.push(e.message));
+    await linkPage.goto(host.accessUrl.split('#')[0] + '#/news/' + MARKET);
+    await linkPage.locator('.detail article[data-item-id="' + MARKET + '"][data-loaded="true"]').waitFor();
+    check('a link to an item opens that item page in a new tab', !(await linkPage.locator('.collection').isVisible()) && new URL(linkPage.url()).hash === '#/news/' + MARKET);
+    await linkPage.goto(host.accessUrl.split('#')[0] + '#/notifications'); await linkPage.locator('#app[aria-busy=false]').waitFor();
+    check('a link to a section opens that section', (await linkPage.locator('.sidebar nav button[aria-current=page]').innerText()).includes('Notifications'));
+    await linkPage.close(); pages.splice(pages.indexOf(linkPage), 1);
     equal('no JavaScript errors in the browser', errors, []);
     await context.close();
 
@@ -477,7 +509,7 @@ async function main() {
     await rpage.goto(restricted.accessUrl); await rpage.locator('#records .record').first().waitFor(); await rpage.locator('#app[aria-busy=false]').waitFor();
     const rready = () => rpage.locator('#app[aria-busy=false]').waitFor();
     const ritem = id => rpage.locator('.detail article[data-item-id="' + id + '"][data-loaded="true"]');
-    const ropen = async id => { await rpage.locator('#records [data-record-id="' + id + '"]').click(); await ritem(id).waitFor(); };
+    const ropen = async id => { if (!(await rpage.locator('.collection').isVisible())) { await rpage.locator('.detail .bt-back').filter({ visible: true }).first().click(); await rready(); } await rpage.locator('#records [data-record-id="' + id + '"]').click(); await rready(); await ritem(id).waitFor(); };
     const rnav = async name => { await rpage.locator('nav').getByRole('button', { name: new RegExp(name) }).click(); await rready(); };
     await ropen(BULLETIN);
     await ritem(BULLETIN).getByRole('button', { name: 'Mark revision 1 as read', exact: true }).click();
@@ -529,7 +561,7 @@ async function main() {
     const fready = () => fpage.locator('#app[aria-busy=false]').waitFor();
     const fmcp = async (name, a = {}) => { const r = await full.client.call('belltower.' + name, a); assert.equal(r.status, 'ok', name); return r; };
     const fitem = id => fpage.locator('.detail article[data-item-id="' + id + '"][data-loaded="true"]');
-    const fopen = async id => { await fpage.locator('#records [data-record-id="' + id + '"]').click(); await fitem(id).waitFor(); };
+    const fopen = async id => { if (!(await fpage.locator('.collection').isVisible())) { await fpage.locator('.detail .bt-back').filter({ visible: true }).first().click(); await fpage.locator('#app[aria-busy=false]').waitFor(); } await fpage.locator('#records [data-record-id="' + id + '"]').click(); await fready(); await fitem(id).waitFor(); };
     const fsearch = async words => { await fpage.locator('.toolbar input[type=search]').fill(words); await fready(); };
     await fpage.goto(full.accessUrl); await fpage.locator('#records .record').first().waitFor(); await fready();
     const newest = (await fmcp('items.list', { limit: 5 })).items;
