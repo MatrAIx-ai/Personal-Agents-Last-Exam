@@ -71,6 +71,7 @@ async function phoneSection(p, label) {
   await p.waitForTimeout(50); await settled(p);
 }
 const v = x => x && {epoch: x.epoch, revision: x.revision};
+const nowText = p => p.evaluate(() => document.querySelector('.bn-now')?.innerText.replace(/\s*\n\s*/g, ' | ') || '');
 
 async function run() {
   fs.mkdirSync(out, {recursive: true});
@@ -97,9 +98,12 @@ async function run() {
 
     // ---- W1 attendance: report, refused overlap, cancel.
     await section(p, 'Attendance');
-    await frame(p, 'w1-01-start', {workflow: 'W1 Attendance', step: 'start', action: 'Attendance, Theo', expected: 'Theo\'s month calendar marking only exceptions (late on Nov 12, no school Nov 26–27) with a legend and counts; reports with their state', observed: 'shown',
-      mcp: {tool: 'bellnote.absences.list', args: {child_id: 'child-theo'}, observed: (await mcp.call('bellnote.absences.list', {child_id: 'child-theo'})).reports.length + ' reports'}});
-    await p.click('button:has-text("Report absence or late arrival")');
+    const theo0 = (await mcp.call('bellnote.absences.list', {child_id: 'child-theo'})).reports, coming0 = theo0.filter(r => r.state !== 'cancelled' && r.dates.some(d => d >= '2026-11-17'));
+    const top0 = await nowText(p);
+    check('W1 start: the top says no report is sent for today or the coming days, with the report action', /No report sent for today or the coming days/.test(top0) && /Report absence or late arrival/.test(top0) && coming0.length === 0, top0);
+    await frame(p, 'w1-01-start', {workflow: 'W1 Attendance', step: 'start', action: 'Attendance, Theo', expected: 'At the top, above the calendar: "Not marked yet today", "No report sent for today or the coming days" and the primary action "Report absence or late arrival"; then the month calendar marking only exceptions (late on Nov 12, no school Nov 26–27) and the reports with their state', observed: top0,
+      mcp: {tool: 'bellnote.absences.list', args: {child_id: 'child-theo'}, observed: theo0.length + ' reports, ' + coming0.length + ' for today or a coming day'}, browser_test: ['Attendance opens on the status now, above the calendar and within the first 900 px: today in words, "No report sent for today or the coming days", the report action beside it']});
+    await p.click('.bn-now button:has-text("Report absence or late arrival")');
     await p.selectOption('dialog[open] [data-field=start]', '2026-11-18');
     await p.fill('dialog[open] [data-field=reason]', 'Dentist appointment');
     await frame(p, 'w1-02-report-form', {workflow: 'W1 Attendance', step: 'action', action: 'Report absence or late arrival: absent, Wednesday, November 18, reason "Dentist appointment", then Send report',
@@ -110,9 +114,20 @@ async function run() {
     const row = 'div[data-report-id="' + rep.id + '"]';
     check('W1 report row shown with the status line', (await p.textContent('#status')) === 'Report sent to the school.' && (await p.textContent(row)).includes('Dentist appointment'));
     let snap = await infra.call('env.snapshot');
-    await frame(p, 'w1-03-reported', {workflow: 'W1 Attendance', step: 'outcome', action: 'Send report', expected: 'Banner "Report sent to the school."; the report is listed as sent for Wed, Nov 18 with "You can cancel until Wed 8:30 AM"; Nov 18 is marked as reported in the calendar',
-      observed: 'status "' + (await p.textContent('#status')) + '"; report listed',
-      mcp: {tool: 'bellnote.absences.list', args: {id: rep.id}, record: rep.id, state: rep.state, version: v(snap.version)}}, row);
+    const top1 = await nowText(p);
+    check('W1 sent: the top names the report, its state and its cancel deadline', /Absence · Wed, Nov 18/.test(top1) && /Sent to the school office; you can cancel until Wed 8:30 AM/.test(top1) && /Cancel report/.test(top1), top1);
+    await frame(p, 'w1-03-reported', {workflow: 'W1 Attendance', step: 'submitted: visible result', action: 'Send report', expected: 'Banner "Report sent to the school."; at the top "Next report: Absence · Wed, Nov 18", "Sent to the school office; you can cancel until Wed 8:30 AM" with Cancel report beside it; the report listed below; Nov 18 marked as reported in the calendar',
+      observed: 'status "' + (await p.textContent('#status')) + '"; top: ' + top1,
+      mcp: {tool: 'bellnote.absences.list', args: {id: rep.id}, record: rep.id, state: rep.state, version: v(snap.version)}, browser_test: ['After sending, the status at the top names the report, its state and until when it can be cancelled, with Cancel report beside it']}, '.bn-now');
+    await reload(p);
+    const top2 = await nowText(p), back = (await mcp.call('bellnote.absences.list', {id: rep.id})), br = back.reports[0];
+    check('W1 reload keeps the report at the top, as MCP reads it', top2 === top1 && br.state === 'submitted' && br.dates.join() === '2026-11-18' && br.reason === 'Dentist appointment' && br.days[0].cutoff_at === '2026-11-18T08:30:00-08:00', {top2, br});
+    await frame(p, 'w1-04-reported-after-reload', {workflow: 'W1 Attendance', step: 'saved: after reload', action: 'Reload the page', expected: 'The same report and state at the top and in the list; the MCP read returns the same report',
+      observed: 'top unchanged after reload: ' + top2, reload: 'kept',
+      mcp: {tool: 'bellnote.absences.list', args: {id: rep.id}, record: br.id, state: br.state, version: v(back.version),
+        readback: [['kind', br.kind, 'Absence'], ['dates', br.dates.join(', '), 'Wed, Nov 18'], ['state', br.state, 'Sent to the school office (badge "Sent to the office")'], ['days[0].cutoff_at', br.days[0].cutoff_at, 'you can cancel until Wed 8:30 AM'],
+          ['reason', br.reason, '“Dentist appointment”'], ['submitted_by', br.submitted_by, 'sent by you']]},
+      browser_test: ['After a reload the same report and state are at the top']}, '.bn-now');
     await p.click('button:has-text("Report absence or late arrival")');
     await p.selectOption('dialog[open] [data-field=start]', '2026-11-18');
     await p.fill('dialog[open] [data-field=reason]', 'Dentist appointment');
@@ -121,24 +136,26 @@ async function run() {
     check('W1 overlapping report refused in the form', overlap.code === 'conflict', overlap);
     const afterOverlap = await infra.call('env.snapshot');
     check('W1 refused report wrote nothing', JSON.stringify(afterOverlap.version) === JSON.stringify(snap.version));
-    await frame(p, 'w1-04-overlap-refused', {workflow: 'W1 Attendance', step: 'invalid', action: 'Report the same day again, Send report', expected: 'Refused (conflict); the App\'s message stays in the form; nothing written',
+    await frame(p, 'w1-05-overlap-refused', {workflow: 'W1 Attendance', step: 'invalid', action: 'Report the same day again, Send report', expected: 'Refused (conflict); the App\'s message stays in the form; nothing written',
       observed: '"' + overlap.text + '"; version unchanged', mcp: {tool: 'env.snapshot (Infra)', version: v(afterOverlap.version), observed: 'unchanged'}}, 'dialog[open]');
     await closeDialog(p);
-    await p.click(row + ' button:has-text("Cancel report")');
-    await frame(p, 'w1-05-cancel-confirm', {workflow: 'W1 Attendance', step: 'cancel: confirmation', action: 'Cancel report', expected: 'A confirmation naming the report before anything is sent', observed: 'confirmation shown',
-      browser_test: ['W1 cancel through the confirmation commits; MCP reads cancelled']}, 'dialog[open]');
+    await p.click('.bn-now [data-now-report] button:has-text("Cancel report")');
+    await frame(p, 'w1-06-cancel-confirm', {workflow: 'W1 Attendance', step: 'cancel: confirmation', action: 'Cancel report (at the top)', expected: 'A confirmation naming the report before anything is sent', observed: 'confirmation shown',
+      browser_test: ['W1 cancel through the confirmation commits; MCP reads cancelled', 'Cancel report at the top opens the confirmation for that report']}, 'dialog[open]');
     await submitDialog(p); await closed(p);
     const cancelled = (await mcp.call('bellnote.absences.list', {id: rep.id}));
     check('W1 cancel committed', cancelled.reports[0].state === 'cancelled');
     await reload(p);
     check('W1 reload keeps the cancelled report', (await p.textContent(row)).includes('Wed, Nov 18') && /[Cc]ancelled/.test(await p.textContent(row)));
-    await frame(p, 'w1-06-cancelled-after-reload', {workflow: 'W1 Attendance', step: 'outcome after reload', action: 'Confirm, then reload the page', expected: 'The report reads cancelled and still names its day',
-      observed: 'cancelled, Wed, Nov 18; kept after reload', reload: 'kept', mcp: {tool: 'bellnote.absences.list', args: {id: rep.id}, record: rep.id, state: cancelled.reports[0].state, version: v(cancelled.version)},
+    const top3 = await nowText(p);
+    await frame(p, 'w1-07-cancelled-after-reload', {workflow: 'W1 Attendance', step: 'outcome after reload', action: 'Confirm, then reload the page', expected: 'The top says no report is sent for the coming days again; the report reads cancelled and still names its day',
+      observed: 'cancelled, Wed, Nov 18; kept after reload; top: ' + top3, reload: 'kept', mcp: {tool: 'bellnote.absences.list', args: {id: rep.id}, record: rep.id, state: cancelled.reports[0].state, version: v(cancelled.version)},
       browser_test: ['A fully cancelled report still names its day']}, row);
 
     // ---- W2 forms: sign the changed form again, withdraw, a stale sheet, denied signing.
     await section(p, 'Forms');
-    await frame(p, 'w2-01-start', {workflow: 'W2 Forms', step: 'start', action: 'Forms', expected: 'The first form to do is the changed aquarium trip: Theo\'s answer needs review on version 2', observed: 'aquarium trip open, needs review',
+    await frame(p, 'w2-01-start', {workflow: 'W2 Forms', step: 'start', action: 'Forms', expected: 'The first form to do is the changed aquarium trip: "Review needed" at the top, due Wed, Nov 25, 4:00 PM, for Theo, one primary action "Review and sign again"', observed: 'aquarium trip open: "' + (await p.textContent('[data-form-state]')) + '"; primary "' + (await p.$$eval('.detail button.primary', b => b.map(x => x.textContent).join('", "'))) + '"',
+      browser_test: ['1280px form-aquarium: first view shows "Review needed", who it is for, the due time and one primary action "Review and sign again"'],
       mcp: {tool: 'bellnote.forms.get', args: {id: 'form-aquarium'}, observed: (await mcp.call('bellnote.forms.get', {id: 'form-aquarium'})).form.responses[0].state}}, 'article[data-form-id]');
     await p.click('button:has-text("Review and sign again")');
     await p.selectOption('dialog[open] [data-question=q-lunch]', 'bring_own');
@@ -147,17 +164,28 @@ async function run() {
     await submitDialog(p); await closed(p);
     const aq = await mcp.call('bellnote.forms.get', {id: 'form-aquarium'}), aqr = aq.form.responses[0];
     check('W2 signature on version 2 committed with no second payment', aqr.state === 'signed' && aqr.form_version === 2 && aqr.payment_ids.length === 1, aqr);
-    await frame(p, 'w2-03-signed-v2', {workflow: 'W2 Forms', step: 'outcome', action: 'Send answer', expected: 'Theo\'s answer reads signed on version 2; the fee already paid is not charged again',
-      observed: 'signed', mcp: {tool: 'bellnote.forms.get', args: {id: 'form-aquarium'}, record: aqr.id, state: aqr.state, form_version: aqr.form_version, payments: aqr.payment_ids.length, version: v(aq.version)},
+    await frame(p, 'w2-03-signed-v2', {workflow: 'W2 Forms', step: 'submitted: visible result', action: 'Send answer', expected: 'Banner "Signed for Theo."; the tag reads "Signed" and the top says there is nothing left to do; Theo\'s answer reads signed on version 2; the fee already paid is not charged again',
+      observed: 'status "' + (await p.textContent('#status')) + '"; tag "' + (await p.textContent('[data-form-state]')) + '"; "' + (await p.textContent('[data-form-next]')) + '"', mcp: {tool: 'bellnote.forms.get', args: {id: 'form-aquarium'}, record: aqr.id, state: aqr.state, form_version: aqr.form_version, payments: aqr.payment_ids.length, version: v(aq.version)},
       browser_test: ['W2 browser signature on version 2 commits; MCP reads signed, no second payment']}, 'div.bn-item[data-child-id=child-theo]');
+    const shown = {tag: await p.textContent('[data-form-state]'), next: await p.textContent('[data-form-next]'), theo: await p.textContent('div.bn-item[data-child-id=child-theo]')};
+    await reload(p);
+    const aqb = await mcp.call('bellnote.forms.get', {id: 'form-aquarium'}), aqbr = aqb.form.responses[0];
+    const shownAfter = {tag: await p.textContent('[data-form-state]'), next: await p.textContent('[data-form-next]'), theo: await p.textContent('div.bn-item[data-child-id=child-theo]')};
+    check('W2 reload keeps the signature; the page and MCP agree', JSON.stringify(shownAfter) === JSON.stringify(shown) && aqbr.state === 'signed' && aqbr.form_version === 2 && aqbr.answers['q-lunch'] === 'bring_own' && aqbr.mine && shownAfter.theo.includes('version 2') && shownAfter.theo.includes('Bring own'), {shown, shownAfter, aqbr});
+    await frame(p, 'w2-04-signed-after-reload', {workflow: 'W2 Forms', step: 'saved: after reload', action: 'Reload the page', expected: 'The same form opens with "Signed" and Theo\'s answer signed by you on version 2; the MCP read returns the same answer',
+      observed: 'kept after reload: tag "' + shownAfter.tag + '"; "' + shownAfter.next + '"', reload: 'kept',
+      mcp: {tool: 'bellnote.forms.get', args: {id: 'form-aquarium'}, record: aqbr.id, state: aqbr.state, version: v(aqb.version),
+        readback: [['form.version', String(aqb.form.version), 'Version 2'], ['responses[0].state', aqbr.state, 'tag "Signed", badge "Signed"'], ['responses[0].form_version', String(aqbr.form_version), '"· version 2"'],
+          ['responses[0].mine', String(aqbr.mine), '"Signed by you"'], ['responses[0].answers.q-lunch', aqbr.answers['q-lunch'], '"Lunch: Bring own"'], ['responses[0].payment_ids', String(aqbr.payment_ids.length) + ' payment', '"Paid $18.00" (charged once)']]},
+      browser_test: ['W2 browser signature on version 2 commits; MCP reads signed, no second payment']}, 'article[data-form-id]');
     await p.click('button[data-form-id=form-winter-concert]'); await settled(p);
     await p.click('div.bn-item[data-child-id=child-theo] button:has-text("Withdraw answer")');
-    await frame(p, 'w2-04-withdraw-confirm', {workflow: 'W2 Forms', step: 'cancel: confirmation', action: 'Winter concert evening → Withdraw answer (Theo)', expected: 'A confirmation that the $5.00 fee is refunded', observed: 'confirmation shown'}, 'dialog[open]');
+    await frame(p, 'w2-05-withdraw-confirm', {workflow: 'W2 Forms', step: 'cancel: confirmation', action: 'Winter concert evening → Withdraw answer (Theo)', expected: 'A confirmation that the $5.00 fee is refunded', observed: 'confirmation shown'}, 'dialog[open]');
     await submitDialog(p); await closed(p);
     const wc = (await mcp.call('bellnote.forms.get', {id: 'form-winter-concert'})), wct = wc.form.responses.find(r => r.child_id === 'child-theo');
     const refund = (await mcp.call('bellnote.payments.list', {child_id: 'child-theo'})).payments.find(x => x.object_id === wct.id);
     check('W2 withdrawal committed and the fee refunded', wct.state === 'withdrawn' && refund.status === 'refunded');
-    await frame(p, 'w2-05-withdrawn', {workflow: 'W2 Forms', step: 'outcome', action: 'Withdraw answer', expected: 'Banner says the fee is refunded; Theo\'s answer reads withdrawn and "Sign for Theo" is offered again; the payment reads refunded (MCP here, Account → Payments in frame account-03)', observed: 'withdrawn, Sign for Theo offered',
+    await frame(p, 'w2-06-withdrawn', {workflow: 'W2 Forms', step: 'outcome', action: 'Withdraw answer', expected: 'Banner says the fee is refunded; Theo\'s answer reads withdrawn and "Sign for Theo" is offered again; the payment reads refunded (MCP here, Account → Payments in frame account-03)', observed: 'withdrawn, Sign for Theo offered',
       mcp: {tool: 'bellnote.forms.get + bellnote.payments.list', record: wct.id, state: wct.state, payment: refund.id, payment_status: refund.status, version: v(wc.version)},
       browser_test: ['W2 browser withdrawal commits; MCP reads withdrawn and the fee refunded']}, 'div.bn-item[data-child-id=child-theo]');
     // Ines answers; the school changes the form while the sheet is open.
@@ -170,7 +198,7 @@ async function run() {
     await submitDialog(p);
     const stale = await errorOf(p);
     check('W2 stale sheet refused; nothing written', stale.code === 'stale_version' && (await mcp.call('bellnote.forms.get', {id: 'form-winter-concert'})).form.responses.find(r => r.child_id === 'child-ines').state === 'withdrawn', stale);
-    await frame(p, 'w2-06-stale-sheet', {workflow: 'W2 Forms', step: 'stale', action: 'Sign for Ines, size Youth S; meanwhile the school changes the form (Infra form.changed event); Send answer',
+    await frame(p, 'w2-07-stale-sheet', {workflow: 'W2 Forms', step: 'stale', action: 'Sign for Ines, size Youth S; meanwhile the school changes the form (Infra form.changed event); Send answer',
       expected: 'Refused as stale: the form changed since the page read it; nothing is signed or charged', observed: '"' + stale.text + '"', mcp: {tool: 'env.apply_event (Infra)', event: 'ev-evidence-form-change', version: v(changed.version)}}, 'dialog[open]');
     await closeDialog(p);
     await p.click('.toolbar button:has-text("Refresh")'); await settled(p);
@@ -181,12 +209,12 @@ async function run() {
     check('W2 signature after Refresh commits on version 2 with the fee', wci.state === 'signed' && wci.form_version === 2 && wci.paid_cents === 500, wci);
     await reload(p);
     check('W2 reload keeps Ines\'s signature', /[Ss]igned/.test(await p.textContent('div.bn-item[data-child-id=child-ines]')));
-    await frame(p, 'w2-07-signed-after-refresh', {workflow: 'W2 Forms', step: 'outcome after reload', action: 'Close (the page re-reads the account), Refresh, Sign for Ines again, Send answer; reload the page', expected: 'Ines\'s answer reads signed on version 2, fee $5.00 paid once',
+    await frame(p, 'w2-08-signed-after-refresh', {workflow: 'W2 Forms', step: 'outcome after reload', action: 'Close (the page re-reads the account), Refresh, Sign for Ines again, Send answer; reload the page', expected: 'Ines\'s answer reads signed on version 2, fee $5.00 paid once',
       observed: 'signed; kept after reload', reload: 'kept', mcp: {tool: 'bellnote.forms.get', args: {id: 'form-winter-concert'}, record: wci.id, state: wci.state, form_version: wci.form_version, paid_cents: wci.paid_cents, version: v(wc2.version)}},
     'div.bn-item[data-child-id=child-ines]');
     await p.click('button[data-form-id=form-k-band]'); await settled(p);
     check('W2 no signing control where the right is with another guardian', !(await p.$('.detail button:has-text("Sign for")')) && (await p.textContent('div.bn-item[data-child-id=child-nico]')).includes('Signing for Nico is with Sam Reyes'));
-    await frame(p, 'w2-08-denied-nico', {workflow: 'W2 Forms', step: 'denied', action: 'Open Band festival (Nico)', expected: 'No signing control: Maya cannot sign for Nico; an info panel says Sam Reyes signs and the tag reads "View only"',
+    await frame(p, 'w2-09-denied-nico', {workflow: 'W2 Forms', step: 'denied', action: 'Open Band festival (Nico)', expected: 'No signing control: Maya cannot sign for Nico; an info panel says Sam Reyes signs and the tag reads "View only"',
       observed: '"Signing for Nico is with Sam Reyes"', browser_test: ['Signing is not offered where the right belongs to another guardian']}, 'div.bn-item[data-child-id=child-nico]');
 
     // ---- W3 pickup: a restricted phone, a new person, change and cancel a way home, Nico.
@@ -329,7 +357,7 @@ async function run() {
       await phoneSection(phone, label);
       if (name === 'attendance' || name === 'pickup') await phone.selectOption('select[data-kid-select]', 'child-theo').then(() => settled(phone));
       const fits = await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-      const action = await phone.evaluate(() => { const b = document.querySelector('.bn-head .bn-buttons button.primary, .bn-attention button.primary'); return b ? Math.round(b.getBoundingClientRect().bottom) : null; });
+      const action = await phone.evaluate(() => { const b = document.querySelector('.bn-head .bn-buttons button.primary, .bn-now button.primary, .bn-attention button.primary'); return b ? Math.round(b.getBoundingClientRect().bottom) : null; });
       check('390px ' + name + ' has no horizontal overflow', fits);
       await frame(phone, 'phone-' + name, {workflow: 'Phone width', step: label, action: 'Open ' + label + ' at 390 px' + (name === 'lunch' ? ' (More → Lunch)' : ''), expected: PHONE_EXPECT[name] + '; no horizontal page scroll',
         observed: (fits ? 'no horizontal overflow' : 'OVERFLOW') + (action ? '; primary action ends ' + action + ' px from the top (screen 844 px)' : ''), browser_test: ['390px ' + name + ' has no horizontal overflow']});
@@ -377,12 +405,29 @@ async function optimize(files) {
   } };
   await Promise.all(Array.from({length: Math.max(1, Math.min(6, os.cpus().length - 1))}, work));
 }
+// The two core interactions, start to saved, with the MCP read that returns what the page shows.
+const CORE = [['Report an absence (W1)', ['w1-01-start', 'w1-02-report-form', 'w1-03-reported', 'w1-04-reported-after-reload']], ['Sign a permission form (W2)', ['w2-01-start', 'w2-02-answer-sheet', 'w2-03-signed-v2', 'w2-04-signed-after-reload']]];
+const STEP = ['Start', 'Form filled', 'Submitted: visible result', 'Same page after a browser reload'];
+function core(m) {
+  const L = ['## Core interactions: from the start state to the saved result', ''];
+  for (const [title, files] of CORE) {
+    L.push('### ' + title, '');
+    files.forEach((f, i) => { const fr = m.frames.find(x => x.file === f + '.png'); L.push((i + 1) + '. **' + STEP[i] + '**: [' + fr.file + '](' + fr.file + '): ' + fr.action + '. ' + fr.observed.replace(/\|/g, '·') + (fr.observed.endsWith('.') ? '' : '.')); });
+    const last = m.frames.find(x => x.file === files.at(-1) + '.png').mcp;
+    L.push((files.length + 1) + '. **MCP readback** (separate Agent MCP client on the same run, after the reload): `' + last.tool + '` `' + JSON.stringify(last.args) + '` returns record `' + last.record + '` at version {' + last.version.epoch + ', ' + last.version.revision + '}:', '');
+    L.push('   | Returned field | Value | Shown on the page as |', '   | --- | --- | --- |');
+    for (const [k, val, shown] of last.readback) L.push('   | `' + k + '` | `' + val + '` | ' + shown + ' |');
+    L.push('');
+  }
+  return L;
+}
 function readme(m) {
   const esc = s => String(s).replace(/\|/g, '\\|');
   const mcpText = x => !x ? '–' : esc([x.tool, x.args ? JSON.stringify(x.args) : null, x.record ? 'record `' + x.record + '`' : null, x.state ? 'state ' + x.state : null,
     x.form_version ? 'form version ' + x.form_version : null, x.payments !== undefined ? x.payments + ' payment' : null, x.payment ? 'payment `' + x.payment + '`' + (x.payment_status ? ' ' + x.payment_status : '') : null,
     x.paid_cents !== undefined ? 'paid ' + x.paid_cents + ' cents' : null, x.balance_cents !== undefined ? 'balance ' + x.balance_cents + ' cents' : null, x.threshold_cents !== undefined ? 'alert ' + x.threshold_cents + ' cents' : null,
     x.restricted_item !== undefined ? 'restricted_item ' + x.restricted_item : null, x.event ? 'event `' + x.event + '`' : null, x.observed ? x.observed : null,
+    x.readback ? 'returns ' + x.readback.map(([k, val]) => k + ' `' + val + '`').join(', ') : null,
     x.version ? 'version {' + x.version.epoch + ', ' + x.version.revision + '}' : null].filter(Boolean).join(', '));
   const L = ['# Bellnote GUI workflow sequences', '',
     'Captured by `node tests/web-evidence.cjs --optimize` (`npm run evidence:gui`) on the real shared Web Host. Run `' + m.run + '` (profile `' + m.profile + '`, fresh from `fixtures/reference.json` at Tuesday, November 17, 2026 07:00 America/Los_Angeles), account ' + m.account + '; ' + m.browser + '; ' + m.host + '; Node ' + m.node + '. ' +
@@ -390,6 +435,7 @@ function readme(m) {
     m.checks + ' checks passed during the capture, including one per frame that no record ID, `null`, `undefined` or `NaN` is visible. App files digest (sha256 over ' + m.app_files.length + ' files: page, controller, tools, reference fixture and `src/`): `' + m.app_files_sha256.slice(0, 16) + '…`.', '',
     'Each write is confirmed by a separate Agent MCP client on the same run ("MCP" column: tool, record, state, Core version `{epoch, revision}`), and each workflow\'s outcome is checked again after a page reload. "Browser test" names the check in `tests/web-browser.cjs` that covers the same path. Frames are numbered in the order they were taken.', '',
     'Delivered App commit: `' + (m.checkout_head || 'unknown') + '` (the checkout the frames were captured from; the App files digest above identifies the page, controller, tools, fixture and `src/`).', '',
+    ...core(m),
     '| Frame | Workflow / step | Action | Expected | Observed | MCP confirmation | Reload | Browser test |', '| --- | --- | --- | --- | --- | --- | --- | --- |'];
   for (const f of m.frames) L.push('| [' + f.file + '](' + f.file + ') | ' + esc(f.workflow) + ': ' + esc(f.step) + ' | ' + esc(f.action) + ' | ' + esc(f.expected) + ' | ' + esc(f.observed) + ' | ' + mcpText(f.mcp) + ' | ' + (f.reload || '–') + ' | ' + (f.browser_test ? esc(f.browser_test.map(x => '"' + x + '"').join('; ')) : '–') + ' |');
   L.push('', 'Reproducibility: the run, data, clock, actions, MCP results and versions are the same on every capture (the run starts from the fixture and uses virtual time only); pixels can differ slightly between Chromium builds and font installations, so the images are evidence of this capture rather than byte-reproducible outputs. `sequences.json` holds the same table with exact values.', '');

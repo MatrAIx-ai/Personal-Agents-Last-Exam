@@ -77,7 +77,7 @@ The navigation badges cost up to five reads on views that do not already make th
 ```sh
 cd apps/bellnote
 npm run web:smoke     # real Host, session/CSRF, refused routes, reads, writes confirmed over MCP, conflicts, retries, scenario profile
-npm run web:browser   # 102 checks; Playwright + Chromium from the repository root (npm ci && npx playwright install chromium)
+npm run web:browser   # 132 checks; Playwright + Chromium from the repository root (npm ci && npx playwright install chromium)
 npm run evidence:gui  # full-page workflow screenshot sequences for the delivery evidence, written to ../evidence/gui/ (same requirements)
 ```
 

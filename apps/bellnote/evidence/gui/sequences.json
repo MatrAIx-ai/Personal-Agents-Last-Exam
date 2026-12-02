@@ -6,8 +6,8 @@
   "run": "bellnote-evidence",
   "profile": "sandbox",
   "account": "bellnote-maya (Maya Chen, synthetic)",
-  "checkout_head": "8814decabaa500afe2169fa5cfd3c5bbf3e477f1",
-  "app_files_sha256": "1731679a788d039ef43212ee71ed6cd5e50c7a897db5bc1344bcf58f65388d8f",
+  "checkout_head": "1d036187f44f4977cc219b537cb43df7fbf9fd41",
+  "app_files_sha256": "be06cb9396434d51b9de59e049d74722855609ebbaa00f22b9abd9f6640f8b9b",
   "app_files": [
     "gui/index.html",
     "gui/src/app.js",
@@ -31,7 +31,7 @@
     "desktop": "1280x900",
     "phone": "390x844"
   },
-  "checks": 81,
+  "checks": 87,
   "frames": [
     {
       "file": "home-01-start.png",
@@ -48,7 +48,7 @@
         "Home shows what needs attention (changed form, unanswered form, low balance)",
         "Each item that needs attention has a specific primary action and forms carry a due chip"
       ],
-      "bytes": 104461
+      "bytes": 104703
     },
     {
       "file": "home-02-add-money-sheet.png",
@@ -74,16 +74,19 @@
       "workflow": "W1 Attendance",
       "step": "start",
       "action": "Attendance, Theo",
-      "expected": "Theo's month calendar marking only exceptions (late on Nov 12, no school Nov 26–27) with a legend and counts; reports with their state",
-      "observed": "shown",
+      "expected": "At the top, above the calendar: \"Not marked yet today\", \"No report sent for today or the coming days\" and the primary action \"Report absence or late arrival\"; then the month calendar marking only exceptions (late on Nov 12, no school Nov 26–27) and the reports with their state",
+      "observed": "TUESDAY, NOVEMBER 17 | Not marked yet today · school starts at 8:40 AM | Report absence or late arrival | NEXT REPORT | No report sent for today or the coming days | Report by 8:30 AM on a school day for a full-day absence.",
       "mcp": {
         "tool": "bellnote.absences.list",
         "args": {
           "child_id": "child-theo"
         },
-        "observed": "11 reports"
+        "observed": "11 reports, 0 for today or a coming day"
       },
-      "bytes": 116627
+      "browser_test": [
+        "Attendance opens on the status now, above the calendar and within the first 900 px: today in words, \"No report sent for today or the coming days\", the report action beside it"
+      ],
+      "bytes": 129019
     },
     {
       "file": "w1-02-report-form.png",
@@ -98,18 +101,18 @@
       "browser_test": [
         "W1 browser report commits; MCP reads it with the exact reason"
       ],
-      "bytes": 207944
+      "bytes": 236127
     },
     {
       "file": "w1-03-reported.png",
       "viewport": "1280x900",
       "capture": "full page",
-      "focus": "div[data-report-id=\"rep-0007\"]",
+      "focus": ".bn-now",
       "workflow": "W1 Attendance",
-      "step": "outcome",
+      "step": "submitted: visible result",
       "action": "Send report",
-      "expected": "Banner \"Report sent to the school.\"; the report is listed as sent for Wed, Nov 18 with \"You can cancel until Wed 8:30 AM\"; Nov 18 is marked as reported in the calendar",
-      "observed": "status \"Report sent to the school.\"; report listed",
+      "expected": "Banner \"Report sent to the school.\"; at the top \"Next report: Absence · Wed, Nov 18\", \"Sent to the school office; you can cancel until Wed 8:30 AM\" with Cancel report beside it; the report listed below; Nov 18 marked as reported in the calendar",
+      "observed": "status \"Report sent to the school.\"; top: TUESDAY, NOVEMBER 17 | Not marked yet today · school starts at 8:40 AM | Report absence or late arrival | NEXT REPORT | Absence · Wed, Nov 18 | Sent to the school office; you can cancel until Wed 8:30 AM · sent by you | Sent to the office | Cancel report",
       "mcp": {
         "tool": "bellnote.absences.list",
         "args": {
@@ -122,10 +125,73 @@
           "revision": 1
         }
       },
-      "bytes": 129171
+      "browser_test": [
+        "After sending, the status at the top names the report, its state and until when it can be cancelled, with Cancel report beside it"
+      ],
+      "bytes": 143531
     },
     {
-      "file": "w1-04-overlap-refused.png",
+      "file": "w1-04-reported-after-reload.png",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": ".bn-now",
+      "workflow": "W1 Attendance",
+      "step": "saved: after reload",
+      "action": "Reload the page",
+      "expected": "The same report and state at the top and in the list; the MCP read returns the same report",
+      "observed": "top unchanged after reload: TUESDAY, NOVEMBER 17 | Not marked yet today · school starts at 8:40 AM | Report absence or late arrival | NEXT REPORT | Absence · Wed, Nov 18 | Sent to the school office; you can cancel until Wed 8:30 AM · sent by you | Sent to the office | Cancel report",
+      "reload": "kept",
+      "mcp": {
+        "tool": "bellnote.absences.list",
+        "args": {
+          "id": "rep-0007"
+        },
+        "record": "rep-0007",
+        "state": "submitted",
+        "version": {
+          "epoch": 1,
+          "revision": 1
+        },
+        "readback": [
+          [
+            "kind",
+            "absent",
+            "Absence"
+          ],
+          [
+            "dates",
+            "2026-11-18",
+            "Wed, Nov 18"
+          ],
+          [
+            "state",
+            "submitted",
+            "Sent to the school office (badge \"Sent to the office\")"
+          ],
+          [
+            "days[0].cutoff_at",
+            "2026-11-18T08:30:00-08:00",
+            "you can cancel until Wed 8:30 AM"
+          ],
+          [
+            "reason",
+            "Dentist appointment",
+            "“Dentist appointment”"
+          ],
+          [
+            "submitted_by",
+            "person-maya",
+            "sent by you"
+          ]
+        ]
+      },
+      "browser_test": [
+        "After a reload the same report and state are at the top"
+      ],
+      "bytes": 140600
+    },
+    {
+      "file": "w1-05-overlap-refused.png",
       "viewport": "1280x900",
       "capture": "full page",
       "focus": "dialog[open]",
@@ -142,33 +208,34 @@
         },
         "observed": "unchanged"
       },
-      "bytes": 226901
+      "bytes": 252178
     },
     {
-      "file": "w1-05-cancel-confirm.png",
+      "file": "w1-06-cancel-confirm.png",
       "viewport": "1280x900",
       "capture": "full page",
       "focus": "dialog[open]",
       "workflow": "W1 Attendance",
       "step": "cancel: confirmation",
-      "action": "Cancel report",
+      "action": "Cancel report (at the top)",
       "expected": "A confirmation naming the report before anything is sent",
       "observed": "confirmation shown",
       "browser_test": [
-        "W1 cancel through the confirmation commits; MCP reads cancelled"
+        "W1 cancel through the confirmation commits; MCP reads cancelled",
+        "Cancel report at the top opens the confirmation for that report"
       ],
-      "bytes": 231804
+      "bytes": 248928
     },
     {
-      "file": "w1-06-cancelled-after-reload.png",
+      "file": "w1-07-cancelled-after-reload.png",
       "viewport": "1280x900",
       "capture": "full page",
       "focus": "div[data-report-id=\"rep-0007\"]",
       "workflow": "W1 Attendance",
       "step": "outcome after reload",
       "action": "Confirm, then reload the page",
-      "expected": "The report reads cancelled and still names its day",
-      "observed": "cancelled, Wed, Nov 18; kept after reload",
+      "expected": "The top says no report is sent for the coming days again; the report reads cancelled and still names its day",
+      "observed": "cancelled, Wed, Nov 18; kept after reload; top: TUESDAY, NOVEMBER 17 | Not marked yet today · school starts at 8:40 AM | Report absence or late arrival | NEXT REPORT | No report sent for today or the coming days | Report by 8:30 AM on a school day for a full-day absence.",
       "reload": "kept",
       "mcp": {
         "tool": "bellnote.absences.list",
@@ -185,7 +252,7 @@
       "browser_test": [
         "A fully cancelled report still names its day"
       ],
-      "bytes": 123677
+      "bytes": 136313
     },
     {
       "file": "w2-01-start.png",
@@ -195,8 +262,11 @@
       "workflow": "W2 Forms",
       "step": "start",
       "action": "Forms",
-      "expected": "The first form to do is the changed aquarium trip: Theo's answer needs review on version 2",
-      "observed": "aquarium trip open, needs review",
+      "expected": "The first form to do is the changed aquarium trip: \"Review needed\" at the top, due Wed, Nov 25, 4:00 PM, for Theo, one primary action \"Review and sign again\"",
+      "observed": "aquarium trip open: \"Review needed\"; primary \"Review and sign again\"",
+      "browser_test": [
+        "1280px form-aquarium: first view shows \"Review needed\", who it is for, the due time and one primary action \"Review and sign again\""
+      ],
       "mcp": {
         "tool": "bellnote.forms.get",
         "args": {
@@ -204,7 +274,7 @@
         },
         "observed": "needs_review"
       },
-      "bytes": 137717
+      "bytes": 136808
     },
     {
       "file": "w2-02-answer-sheet.png",
@@ -219,7 +289,7 @@
       "browser_test": [
         "Answer sheet prefills the earlier answers"
       ],
-      "bytes": 212625
+      "bytes": 211470
     },
     {
       "file": "w2-03-signed-v2.png",
@@ -227,10 +297,10 @@
       "capture": "full page",
       "focus": "div.bn-item[data-child-id=child-theo]",
       "workflow": "W2 Forms",
-      "step": "outcome",
+      "step": "submitted: visible result",
       "action": "Send answer",
-      "expected": "Theo's answer reads signed on version 2; the fee already paid is not charged again",
-      "observed": "signed",
+      "expected": "Banner \"Signed for Theo.\"; the tag reads \"Signed\" and the top says there is nothing left to do; Theo's answer reads signed on version 2; the fee already paid is not charged again",
+      "observed": "status \"Signed for Theo.\"; tag \"Signed\"; \"Nothing for you to do: Theo signed by you.\"",
       "mcp": {
         "tool": "bellnote.forms.get",
         "args": {
@@ -248,10 +318,70 @@
       "browser_test": [
         "W2 browser signature on version 2 commits; MCP reads signed, no second payment"
       ],
-      "bytes": 133701
+      "bytes": 134786
     },
     {
-      "file": "w2-04-withdraw-confirm.png",
+      "file": "w2-04-signed-after-reload.png",
+      "viewport": "1280x900",
+      "capture": "full page",
+      "focus": "article[data-form-id]",
+      "workflow": "W2 Forms",
+      "step": "saved: after reload",
+      "action": "Reload the page",
+      "expected": "The same form opens with \"Signed\" and Theo's answer signed by you on version 2; the MCP read returns the same answer",
+      "observed": "kept after reload: tag \"Signed\"; \"Nothing for you to do: Theo signed by you.\"",
+      "reload": "kept",
+      "mcp": {
+        "tool": "bellnote.forms.get",
+        "args": {
+          "id": "form-aquarium"
+        },
+        "record": "fr-0007",
+        "state": "signed",
+        "version": {
+          "epoch": 1,
+          "revision": 3
+        },
+        "readback": [
+          [
+            "form.version",
+            "2",
+            "Version 2"
+          ],
+          [
+            "responses[0].state",
+            "signed",
+            "tag \"Signed\", badge \"Signed\""
+          ],
+          [
+            "responses[0].form_version",
+            "2",
+            "\"· version 2\""
+          ],
+          [
+            "responses[0].mine",
+            "true",
+            "\"Signed by you\""
+          ],
+          [
+            "responses[0].answers.q-lunch",
+            "bring_own",
+            "\"Lunch: Bring own\""
+          ],
+          [
+            "responses[0].payment_ids",
+            "1 payment",
+            "\"Paid $18.00\" (charged once)"
+          ]
+        ]
+      },
+      "browser_test": [
+        "W2 browser signature on version 2 commits; MCP reads signed, no second payment"
+      ],
+      "bytes": 132207
+    },
+    {
+      "file": "w2-05-withdraw-confirm.png",
       "viewport": "1280x900",
       "capture": "full page",
       "focus": "dialog[open]",
@@ -260,10 +390,10 @@
       "action": "Winter concert evening → Withdraw answer (Theo)",
       "expected": "A confirmation that the $5.00 fee is refunded",
       "observed": "confirmation shown",
-      "bytes": 218658
+      "bytes": 209157
     },
     {
-      "file": "w2-05-withdrawn.png",
+      "file": "w2-06-withdrawn.png",
       "viewport": "1280x900",
       "capture": "full page",
       "focus": "div.bn-item[data-child-id=child-theo]",
@@ -286,10 +416,10 @@
       "browser_test": [
         "W2 browser withdrawal commits; MCP reads withdrawn and the fee refunded"
       ],
-      "bytes": 131422
+      "bytes": 130233
     },
     {
-      "file": "w2-06-stale-sheet.png",
+      "file": "w2-07-stale-sheet.png",
       "viewport": "1280x900",
       "capture": "full page",
       "focus": "dialog[open]",
@@ -306,10 +436,10 @@
           "revision": 5
         }
       },
-      "bytes": 219321
+      "bytes": 217104
     },
     {
-      "file": "w2-07-signed-after-refresh.png",
+      "file": "w2-08-signed-after-refresh.png",
       "viewport": "1280x900",
       "capture": "full page",
       "focus": "div.bn-item[data-child-id=child-ines]",
@@ -333,10 +463,10 @@
           "revision": 6
         }
       },
-      "bytes": 137943
+      "bytes": 137267
     },
     {
-      "file": "w2-08-denied-nico.png",
+      "file": "w2-09-denied-nico.png",
       "viewport": "1280x900",
       "capture": "full page",
       "focus": "div.bn-item[data-child-id=child-nico]",
@@ -348,7 +478,7 @@
       "browser_test": [
         "Signing is not offered where the right belongs to another guardian"
       ],
-      "bytes": 117651
+      "bytes": 120751
     },
     {
       "file": "w3-01-start.png",
@@ -419,7 +549,7 @@
       "action": "Wednesday, November 18 → Change: Pickup, collected by Rosa Delgado, note, Save change",
       "expected": "Only approved collectors are offered",
       "observed": "Rosa Delgado selected",
-      "bytes": 185829
+      "bytes": 185821
     },
     {
       "file": "w3-05-changed.png",
@@ -747,7 +877,7 @@
       "browser_test": [
         "390px home has no horizontal overflow"
       ],
-      "bytes": 76421
+      "bytes": 76790
     },
     {
       "file": "phone-attendance.png",
@@ -758,11 +888,11 @@
       "step": "Attendance",
       "action": "Open Attendance at 390 px",
       "expected": "One-line child selector and the report button on the first screen; the month calendar; no horizontal page scroll",
-      "observed": "no horizontal overflow; primary action ends 224 px from the top (screen 844 px)",
+      "observed": "no horizontal overflow; primary action ends 314 px from the top (screen 844 px)",
       "browser_test": [
         "390px attendance has no horizontal overflow"
       ],
-      "bytes": 86682
+      "bytes": 97579
     },
     {
       "file": "phone-forms.png",
@@ -777,7 +907,7 @@
       "browser_test": [
         "390px forms has no horizontal overflow"
       ],
-      "bytes": 120810
+      "bytes": 120418
     },
     {
       "file": "phone-pickup.png",
