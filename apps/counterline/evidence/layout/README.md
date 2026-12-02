@@ -20,7 +20,7 @@ Before this rework the help center sat inside the desk frame with its side rail 
 | 01-help-article-1280 | https://support.zendesk.com/hc/en-us/articles/4408837910426-Help-center-guide-for-end-users at 1280x800 | The Host's page `http://127.0.0.1:PORT/` (no URL of its own per state): Help center, search "fee", open "Questions about your annual fee", at 1280x800 |
 | 02-help-article-390 | the same URL at 390x844 | the same state, viewport resized to 390x844 |
 
-- **Reference source and capture date:** the live page above, measured on 2026-12-02 (00:37 UTC) with `layout_facts.py` (its default browser setting, `--browser chrome`; the Google Chrome for Testing installed in that environment reports 153.0.8010.12), settle time 1200 ms. Not refetched for this run; the same `reference-1280.json` and `reference-390.json` were merged into `reference.json`. No MHTML was saved. In the report's reference pictures the article author's name and avatar are blurred; nothing else on those pages is personal data.
+- **Reference source and capture date:** the live page above, measured on 2026-12-02 (00:37 UTC) with `layout_facts.py --browser chromium` (Playwright for Python 1.63.0, Chromium 157.0.8103.78 headless, the same browser as the candidate), settle time 1200 ms. Not refetched for this run; the same `reference-1280.json` and `reference-390.json` were merged into `reference.json`. No MHTML was saved. In the report's reference pictures the article author's name and avatar are blurred; nothing else on those pages is personal data.
 - **App commit:** `35ebc1e` (Counterline: help center as a customer-facing help site), the App and its GUI are unchanged since (the evidence commit changes only `evidence/` and the evidence index script).
 - **Host:** the shared public Web Host, `runtime/web/server.cjs` in this checkout, with `apps/counterline/registry.json` (Counterline 0.1.0).
 - **Browser (candidate):** Playwright for Python 1.63.0, Chromium 157.0.8103.78 headless, device scale factor 1, time zone America/New_York, locale en-US; settle time 1200 ms after `document.fonts.ready`.
@@ -34,8 +34,8 @@ From the repository root, with Python 3.9+ and `pip install playwright`. `SKILL`
 
 ```sh
 # Reference (done once, 2026-12-02; not repeated)
-python3 SKILL/layout_facts.py reference-1280.json --width 1280 --height 800 --shots shots-ref 01-help-article-1280=https://support.zendesk.com/hc/en-us/articles/4408837910426-Help-center-guide-for-end-users
-python3 SKILL/layout_facts.py reference-390.json --width 390 --height 844 --shots shots-ref 02-help-article-390=https://support.zendesk.com/hc/en-us/articles/4408837910426-Help-center-guide-for-end-users
+python3 SKILL/layout_facts.py reference-1280.json --width 1280 --height 800 --browser chromium --shots shots-ref 01-help-article-1280=https://support.zendesk.com/hc/en-us/articles/4408837910426-Help-center-guide-for-end-users
+python3 SKILL/layout_facts.py reference-390.json --width 390 --height 844 --browser chromium --shots shots-ref 02-help-article-390=https://support.zendesk.com/hc/en-us/articles/4408837910426-Help-center-guide-for-end-users
 
 # Candidate: start the Host with the evidence seed (prints "ACCESS <url>"), then reach the states as sequence 8
 # does and evaluate FACTS there (the states have no URL of their own and need a search typed in, so --click is
