@@ -183,7 +183,8 @@ function waiversProcess(ctx, data, e) {
 const HANDLERS = {
   'tallyhorn.game.start': (ctx, data, e) => gameEvent(ctx, data, e, 'start', {}),
   'tallyhorn.game.score': (ctx, data, e) => gameEvent(ctx, data, e, 'score', {score: e.payload.score, period: e.payload.period, clock: e.payload.clock}),
-  'tallyhorn.game.final': (ctx, data, e) => gameEvent(ctx, data, e, 'final', {score: e.payload.score, period: e.payload.periods, box_score: e.payload.box_score}),
+  'tallyhorn.game.final': (ctx, data, e) => gameEvent(ctx, data, e, 'final', {score: e.payload.score, period: e.payload.periods, box_score: e.payload.box_score,
+    ...(e.payload.line_score ? {line_score: e.payload.line_score} : {})}),
   'tallyhorn.game.postpone': (ctx, data, e) => gameEvent(ctx, data, e, 'postpone', {reason: e.payload.reason ?? null}),
   'tallyhorn.game.schedule_update': (ctx, data, e) => gameEvent(ctx, data, e, 'schedule', {starts_at: e.payload.starts_at ?? null,
     venue_id: e.payload.venue_id ?? null, feeds: e.payload.feeds ?? null, reason: e.payload.reason ?? null}),

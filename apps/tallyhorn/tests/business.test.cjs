@@ -179,6 +179,40 @@ test('W1 reads: standings, team page, player page and games before the current s
 });
 
 // ---- Acceptance table, W2: T03 and T04 ----
+test('W1 line score and starters: a final carries its score by period and five starters a side; reads give them with the box score, and spoiler mode withholds the line score as it does the score', () => {
+  const f = through(fixture(), '2026-12-01T21:17:00-08:00'), sides = ['home', 'away'];
+  const e = event('final-' + HIDDEN_GAME), plain = structuredClone(e);
+  // Herons at Lanterns, 103-97: the Lanterns' quarters 24, 30, 23 and 26, the Herons' 25, 27, 22 and 23.
+  e.payload.line_score = {home: [24, 30, 23, 26], away: [25, 27, 22, 23]};
+  for (const s of sides) e.payload.box_score[s].forEach((l, i) => { l.starter = i < 5; });
+  // A line score that does not add up to the final score, or a side with four starters, is invalid_event and changes nothing.
+  const before = JSON.stringify(f.data);
+  const wrong = structuredClone(e); wrong.event_id = 'final-wrong-line'; wrong.payload.line_score.home[3] += 1;
+  assert.throws(() => f.event(wrong), err => err.code === 'invalid_event');
+  const four = structuredClone(e); four.event_id = 'final-four-starters'; four.payload.box_score.home[4].starter = false;
+  assert.throws(() => f.event(four), err => err.code === 'invalid_event');
+  assert.equal(JSON.stringify(f.data), before);
+  f.event(e);
+  const shown = game(f, HIDDEN_GAME), all = game(f, HIDDEN_GAME, {include_hidden: true});
+  assert.deepEqual([shown.result_withheld, shown.line_score, shown.box_score], [true, null, null]);
+  assert.deepEqual(all.line_score, e.payload.line_score);
+  for (const s of sides) {
+    assert.deepEqual(all.box_score[s].lines.filter(l => l.starter).map(l => l.player_id), e.payload.box_score[s].slice(0, 5).map(l => l.player_id));
+    assert.ok(all.box_score[s].lines.every(l => typeof l.starter === 'boolean'));
+    assert.equal(all.line_score[s].reduce((a, b) => a + b, 0), all.score[s]);
+  }
+  // games.list carries the line score as well, withheld the same way.
+  const listed = args => f.call('tallyhorn.games.list', {date: '2026-12-01', limit: 10, ...args}).games.find(g => g.game_id === HIDDEN_GAME);
+  assert.equal(listed({}).line_score, null);
+  assert.deepEqual(listed({include_hidden: true}).line_score, e.payload.line_score);
+  // A final without them (the fixture's own event) reads line_score null and starter null on every line.
+  const g = through(fixture(), '2026-12-01T21:17:00-08:00');
+  g.event(plain);
+  const bare = game(g, HIDDEN_GAME, {include_hidden: true});
+  assert.equal(bare.line_score, null);
+  assert.ok(sides.every(s => bare.box_score[s].lines.every(l => l.starter === null)));
+});
+
 test('T03: where to watch the Herons this week from Port Alder on Wednesday at 8:00 am', () => {
   const f = through(fixture(), WEDNESDAY_8AM), before = f.data;
   const out = f.call('tallyhorn.watch.options', {team_id: 'tm-herons', from_date: '2026-12-01', to_date: '2026-12-06'});
@@ -453,6 +487,8 @@ test('Seed validation rejects inconsistent records (invalid_seed)', () => {
   check(s => {final(s).box_score.home[0].player_id = 'pl-ezra-kallio';}, 'a box-score line for a player on neither team');
   check(s => {final(s).box_score.home[0].points += 2; final(s).box_score.home[0].fg_made += 1;}, 'box-score points that do not add up to the score');
   check(s => {final(s).score = null;}, 'a final game without a score');
+  check(s => {const {home, away} = final(s).score; final(s).line_score = {home: [home - 30, 10, 10, 11], away: [away - 30, 10, 10, 10]};}, 'a line score that does not add up to the final score');
+  check(s => {final(s).box_score.home.forEach((l, i) => { l.starter = i < 4; });}, 'a side with four starters');
   check(s => {s.games[0].scheduled.starts_at = '2026-04-10T19:00:00';}, 'a timestamp without a UTC offset');
   check(s => {s.injury_updates[0].at = '2026-11-20T11:05:00';}, 'an injury update without a UTC offset');
   check(s => {s.games[1].updates.reverse();}, 'a final before its start');
@@ -466,6 +502,24 @@ test('Seed validation rejects inconsistent records (invalid_seed)', () => {
     assert.ok(seedValid(seed));
     plugin.validateSeed({app_id: 'tallyhorn', binding: b}, seed);
   }
+});
+
+// ---- Pictures ----
+test('Pictures: the committed crests, headshots and portraits match a fresh build of dev/build-art.cjs, one per team, player and person', () => {
+  const path = require('node:path'), fs = require('node:fs'), {execFileSync} = require('node:child_process');
+  const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
+  assert.match(execFileSync(process.execPath, ['dev/build-art.cjs', '--check'], {cwd: pkg, encoding: 'utf8'}), /^Pictures match a fresh build: \d+ files\.$/m);
+  const files = dir => fs.readdirSync(path.join(img, dir)).map(f => f.replace(/\.svg$/, '')).sort();
+  assert.deepEqual(files('teams'), minimal.teams.map(t => t.team_id).sort());
+  const players = require('../data/evaluation/seed.json').players;
+  assert.deepEqual(files('players'), players.map(p => p.player_id).sort());
+  assert.ok(['person-ines', 'person-noa'].every(id => files('people').includes(id)));
+  // The asset catalog names the generator and folder, with the folder's current count and size.
+  const art = require('../contribution/assets.catalog.json').extensions.find(e => e.namespace === 'tallyhorn.gui-artwork').data;
+  const all = fs.readdirSync(img, {recursive: true}).filter(f => f.endsWith('.svg'));
+  assert.deepEqual([art.generator, art.folder, art.files, art.bytes], ['dev/build-art.cjs', 'gui/public/img', all.length, all.reduce((s, f) => s + fs.statSync(path.join(img, f)).size, 0)]);
+  // Each headshot is its own drawing: no two players' files are the same.
+  assert.equal(new Set(players.map(p => fs.readFileSync(path.join(img, 'players', p.player_id + '.svg'), 'utf8'))).size, players.length);
 });
 
 // ---- Contracts ----

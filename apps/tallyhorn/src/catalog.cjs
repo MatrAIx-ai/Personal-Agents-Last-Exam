@@ -27,7 +27,7 @@ function get(map, id, label) {
 // Seed validation and the events use the same rules.
 function initialState(game) {
   return {status: 'scheduled', starts_at: game.scheduled.starts_at, original_starts_at: null, venue_id: game.scheduled.venue_id,
-    feeds: game.scheduled.feeds, score: null, period: null, clock: null, box_score: null, started_at: null, final_at: null,
+    feeds: game.scheduled.feeds, score: null, period: null, clock: null, box_score: null, line_score: null, started_at: null, final_at: null,
     postponement_reason: null};
 }
 const ALLOWED = {start: ['scheduled', 'rescheduled'], score: ['in_progress'], final: ['in_progress'], postpone: ['scheduled', 'rescheduled'],
@@ -41,6 +41,7 @@ function step(state, u) {
   if (['score', 'period', 'clock', 'box_score', 'starts_at', 'venue_id', 'feeds', 'reason'].some(k => !FIELDS[u.kind].includes(k) && u[k] !== null)) {
     return content('a ' + u.kind + ' update carries only ' + (FIELDS[u.kind].join(', ') || 'its time'));
   }
+  if (u.line_score != null && u.kind !== 'final') return content('only a final update carries a line score');
   switch (u.kind) {
     case 'start':
       Object.assign(state, {status: 'in_progress', started_at: u.at, score: {home: 0, away: 0}, period: 1, clock: '12:00'});
@@ -54,7 +55,8 @@ function step(state, u) {
       if (u.score === null || u.period === null || u.period < 4) return content('a final update needs the score and at least four periods');
       if (u.score.home === u.score.away) return content('a final score cannot be tied');
       if (u.score.home < state.score.home || u.score.away < state.score.away || u.period < state.period) return transition('a final score cannot be below the live score');
-      Object.assign(state, {status: 'final', final_at: u.at, score: copy(u.score), period: u.period, clock: '0:00', box_score: copy(u.box_score)});
+      Object.assign(state, {status: 'final', final_at: u.at, score: copy(u.score), period: u.period, clock: '0:00', box_score: copy(u.box_score),
+        line_score: u.line_score ? copy(u.line_score) : null});
       return null;
     case 'postpone':
       Object.assign(state, {status: 'postponed', postponement_reason: u.reason});
@@ -247,6 +249,7 @@ function gameOut(v, gameId, {includeHidden = false, full = false} = {}) {
     postponement_reason: state.postponement_reason, hidden, result_withheld: withheld,
     score: live && !withheld ? copy(state.score) : null, period: live && !withheld ? state.period : null,
     clock: live && !withheld ? state.clock : null, winner_team_id: withheld ? null : winner(game, state),
+    line_score: state.status === 'final' && state.line_score && !withheld ? copy(state.line_score) : null,
   };
   if (full) out.box_score = state.box_score && !withheld ? boxOut(v, game, state.box_score) : null;
   return out;
@@ -257,7 +260,7 @@ function boxOut(v, game, box) {
     return {team_id: teamId, totals, lines: lines.map(l => {
       const p = v.players.get(l.player_id);
       return {player_id: l.player_id, name: p.name, positions: copy(p.positions), ...Object.fromEntries(STAT_KEYS.map(k => [k, l[k]])),
-        fantasy_points: fantasyPoints(v, l)};
+        fantasy_points: fantasyPoints(v, l), starter: typeof l.starter === 'boolean' ? l.starter : null};
     })};
   };
   return {home: side(game.home_team_id, box.home), away: side(game.away_team_id, box.away)};

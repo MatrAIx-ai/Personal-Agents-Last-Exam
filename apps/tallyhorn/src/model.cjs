@@ -51,6 +51,10 @@ function checkBox(idx, game, box, score, code, label) {
         no('has an inconsistent line for ' + p.name + ' (points must be 2 x field goals + threes + free throws).');
       }
     }
+    // Starters are marked on every line of a side or on none, and a marked side has five.
+    const marked = box[side].filter(l => l.starter !== undefined);
+    if (marked.length && marked.length !== box[side].length) no('marks starters on only some of the ' + side + ' lines.');
+    if (marked.length && marked.filter(l => l.starter).length !== 5) no('has ' + marked.filter(l => l.starter).length + ' starters on the ' + side + ' side, not five.');
     const points = box[side].reduce((s, l) => s + l.points, 0);
     if (points !== score[side]) no('box-score points for the ' + side + ' side add up to ' + points + ', not the score ' + score[side] + '.');
   }
@@ -65,6 +69,12 @@ function checkUpdate(idx, game, u, code, label) {
     if (current && u.box_score === null) fail(code, label + ' is a current-season final without a box score.');
     if (!current && u.box_score !== null) fail(code, label + ' has a box score, which only current-season games keep.');
     if (u.box_score) checkBox(idx, game, u.box_score, u.score, code, label);
+    // A line score has one entry per period, and each side's periods add up to its final score.
+    if (u.line_score != null) for (const side of ['home', 'away']) {
+      if (u.line_score[side].length !== u.period) fail(code, label + ' has a line score of ' + u.line_score[side].length + ' periods for a ' + u.period + '-period game.');
+      const sum = u.line_score[side].reduce((s, x) => s + x, 0);
+      if (sum !== u.score[side]) fail(code, label + ' has a ' + side + ' line score adding up to ' + sum + ', not the score ' + u.score[side] + '.');
+    }
   }
 }
 

@@ -822,6 +822,43 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "line_score": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "home": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            },
+                            "maxItems": 10,
+                            "minItems": 4
+                          },
+                          "away": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 99
+                            },
+                            "maxItems": 10,
+                            "minItems": 4
+                          }
+                        },
+                        "required": [
+                          "home",
+                          "away"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -843,7 +880,8 @@
                   "score",
                   "period",
                   "clock",
-                  "winner_team_id"
+                  "winner_team_id",
+                  "line_score"
                 ],
                 "additionalProperties": false
               },
@@ -1793,7 +1831,7 @@
   },
   {
     "name": "tallyhorn.games.list",
-    "description": "List games, earliest start first, filtered by team, status, season or a date range (from_date and to_date inclusive, or one date). Dates are calendar days in the account's time zone. Each game has its start time in UTC and local time, original start time if rescheduled, status (scheduled, in_progress, final, postponed or rescheduled), venue, broadcast feeds, fantasy week, and the score, period and clock as of now. A game whose start time has passed without a start event still reads scheduled. A hidden game is listed with its result withheld (score, period, clock and winner null) unless include_hidden. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen. Up to limit (default 50).",
+    "description": "List games, earliest start first, filtered by team, status, season or a date range (from_date and to_date inclusive, or one date). Dates are calendar days in the account's time zone. Each game has its start time in UTC and local time, original start time if rescheduled, status (scheduled, in_progress, final, postponed or rescheduled), venue, broadcast feeds, fantasy week, the score, period and clock as of now, and a final's score by period (line_score) where recorded. A game whose start time has passed without a start event still reads scheduled. A hidden game is listed with its result withheld (score, period, clock, winner and line score null) unless include_hidden. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen. Up to limit (default 50).",
     "read_only": true,
     "scope": "tallyhorn.games.list",
     "resource_target": "current account",
@@ -2147,6 +2185,43 @@
                     "type": "null"
                   }
                 ]
+              },
+              "line_score": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "home": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 99
+                        },
+                        "maxItems": 10,
+                        "minItems": 4
+                      },
+                      "away": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 99
+                        },
+                        "maxItems": 10,
+                        "minItems": 4
+                      }
+                    },
+                    "required": [
+                      "home",
+                      "away"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -2168,7 +2243,8 @@
               "score",
               "period",
               "clock",
-              "winner_team_id"
+              "winner_team_id",
+              "line_score"
             ],
             "additionalProperties": false
           },
@@ -2187,7 +2263,7 @@
   },
   {
     "name": "tallyhorn.games.get",
-    "description": "Read one game as it stands now, with the box score once final (each player's line and fantasy points). Games before the current season have a final score and box_score null. A hidden game's score, period, clock, winner and box score are withheld unless include_hidden. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen. An unknown game returns not_found.",
+    "description": "Read one game as it stands now, with the box score once final (each player's line, fantasy points and, where recorded, whether he started) and line_score, the score by period, where recorded. Games before the current season have a final score, and line_score and box_score null. A hidden game's score, period, clock, winner, line score and box score are withheld unless include_hidden. A game is hidden when spoiler mode is on for either team, the game started at or after the setting's since, it is in_progress or final, and the account has not marked it seen. An unknown game returns not_found.",
     "read_only": true,
     "scope": "tallyhorn.games.get",
     "resource_target": "current account",
@@ -2501,6 +2577,43 @@
                 }
               ]
             },
+            "line_score": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "home": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 99
+                      },
+                      "maxItems": 10,
+                      "minItems": 4
+                    },
+                    "away": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 99
+                      },
+                      "maxItems": 10,
+                      "minItems": 4
+                    }
+                  },
+                  "required": [
+                    "home",
+                    "away"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "box_score": {
               "anyOf": [
                 {
@@ -2617,6 +2730,16 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "starter": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -2636,7 +2759,8 @@
                               "three_attempted",
                               "ft_made",
                               "ft_attempted",
-                              "fantasy_points"
+                              "fantasy_points",
+                              "starter"
                             ],
                             "additionalProperties": false
                           },
@@ -2847,6 +2971,16 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "starter": {
+                                "anyOf": [
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
@@ -2866,7 +3000,8 @@
                               "three_attempted",
                               "ft_made",
                               "ft_attempted",
-                              "fantasy_points"
+                              "fantasy_points",
+                              "starter"
                             ],
                             "additionalProperties": false
                           },
@@ -2999,6 +3134,7 @@
             "period",
             "clock",
             "winner_team_id",
+            "line_score",
             "box_score"
           ],
           "additionalProperties": false

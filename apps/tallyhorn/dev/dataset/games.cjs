@@ -1,8 +1,8 @@
 'use strict';
 // Game results for the evaluation dataset, as the events that report them: a start a few minutes after tip-off, live
 // scores at the ends of the first three quarters and late in the fourth (current season only), and a final with the box
-// score (current season) or the score alone (earlier seasons). Scores come from team strengths with home advantage and
-// overtime at about the league's usual rate. Box scores share 240 minutes (25 more per overtime) among the players
+// score, its five starters marked, and the score by period (current season) or the score alone (earlier seasons).
+// Scores come from team strengths with home advantage and overtime at about the league's usual rate. Box scores share 240 minutes (25 more per overtime) among the players
 // available that day by role, then points, shooting, rebounds, assists, steals, blocks and turnovers by profile.
 const {rng, clamp, allocate, plus} = require('./util.cjs');
 const {tzOf} = require('./league.cjs');
@@ -71,7 +71,12 @@ function side(r, players, profiles, statusOf, total, otPeriods, margin) {
   const reb = share('reb', r.normal(44 + 4 * otPeriods, 4.5)), ast = share('ast', fgm * clamp(r.normal(0.6, 0.06), 0.45, 0.75)),
     stl = share('stl', r.normal(7.5, 2.2)), blk = share('blk', r.normal(5, 2)), tov = share('tov', r.normal(13.5, 3));
   lines.forEach((l, i) => Object.assign(l, {rebounds: reb[i], assists: ast[i], steals: stl[i], blocks: blk[i], turnovers: tov[i]}));
-  return lines.map(l => Object.fromEntries([['player_id', l.player_id], ...STAT_ORDER.map(k => [k, l[k]])]));
+  // The five starters: the star and the starters who play, then, for one who is out, the rotation players with the most
+  // minutes. Chosen without a random draw, so the rest of the dataset is the same as without them.
+  const rank = {star: 0, starter: 1, rotation: 2, bench: 3};
+  const five = new Set([...lines].sort((a, b) => rank[pr(a).role] - rank[pr(b).role] || b.minutes - a.minutes || (a.player_id < b.player_id ? -1 : 1))
+    .slice(0, 5).map(l => l.player_id));
+  return lines.map(l => Object.fromEntries([['player_id', l.player_id], ...STAT_ORDER.map(k => [k, l[k]]), ['starter', five.has(l.player_id)]]));
 }
 
 // The events of one game. startsAt is its start time as it stands (after any reschedule); live adds quarter scores
@@ -82,11 +87,15 @@ function gameEvents(r, game, startsAt, ctx) {
   const score = scoreGame(r, game.home_team_id, game.away_team_id, ctx.strength[game.season_id]);
   const start = plus(startsAt, r.int(2, 9) + r.next(), tz);
   ev('start-' + id, start, 'tallyhorn.game.start', {game_id: id});
-  let clock = start;
+  let clock = start, lineScore = null;
   if (ctx.live) {
     // Quarter scores: the regulation points split into four quarters.
     const q = s => {const w = [1, 2, 3, 4].map(() => clamp(r.normal(1, 0.12), 0.7, 1.3)); return allocate(s, w);};
     const qh = q(score.regulation.home), qa = q(score.regulation.away), sum = (list, n) => list.slice(0, n).reduce((a, b) => a + b, 0);
+    // The final's line score: the four quarters, then each overtime (the last period takes the point that breaks a
+    // tie after the fourth overtime).
+    lineScore = {home: [...qh, ...score.ot.map(o => o.home)], away: [...qa, ...score.ot.map(o => o.away)]};
+    for (const s of ['home', 'away']) lineScore[s][lineScore[s].length - 1] += score.final[s] - sum(lineScore[s], lineScore[s].length);
     const marks = [[r.int(27, 33), 1], [r.int(58, 66), 2], [r.int(98, 110), 3]];
     for (const [minutes, period] of marks) {
       ev(['q1', 'half', 'q3'][period - 1] + '-' + id, plus(start, minutes + r.next(), tz), 'tallyhorn.game.score',
@@ -100,7 +109,7 @@ function gameEvents(r, game, startsAt, ctx) {
   const finalAt = plus(ctx.live ? clock : start, (ctx.live ? r.int(6, 14) : r.int(128, 152)) + score.ot.length * r.int(12, 17) + r.next(), tz);
   const box = ctx.live ? {home: side(r, ctx.roster(game.home_team_id), ctx.profiles, pid => ctx.statusOf(pid, startsAt), score.final.home, score.ot.length, score.final.home - score.final.away),
     away: side(r, ctx.roster(game.away_team_id), ctx.profiles, pid => ctx.statusOf(pid, startsAt), score.final.away, score.ot.length, score.final.away - score.final.home)} : null;
-  ev('final-' + id, finalAt, 'tallyhorn.game.final', {game_id: id, score: score.final, periods: 4 + score.ot.length, box_score: box});
+  ev('final-' + id, finalAt, 'tallyhorn.game.final', {game_id: id, score: score.final, periods: 4 + score.ot.length, box_score: box, ...(lineScore ? {line_score: lineScore} : {})});
   return out.filter(e => Date.parse(e.at) <= ctx.until);
 }
 

@@ -7,7 +7,8 @@
 // annotated sequence per workflow, screenshots and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
 // `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/tallyhorn/tests/browser.cjs [--out DIR]
+// Usage, from the repository root: node apps/tallyhorn/tests/browser.cjs [--out DIR] [--port-base PORT]
+// --port-base gives the runs' Hosts consecutive ports from PORT (default: any free port).
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -19,6 +20,8 @@ const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/tallyhorn-web'));
+const portIndex = process.argv.indexOf('--port-base');
+let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const EVENTS = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/events.json'), 'utf8'));
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
@@ -92,7 +95,7 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   async function host(run, opts = {}) {
-    const h = await startTallyhorn({run, ...opts});
+    const h = await startTallyhorn({run, port: nextPort ? nextPort++ : 0, ...opts});
     hosts.push(h);
     const agent = new Client('tallyhorn', 'agent', run, h.stateDir, 'tallyhorn-browser-independent-agent', {registry: h.registry});
     const infra = new Client('tallyhorn', 'infra', run, h.stateDir, 'tallyhorn-browser-infra', {registry: h.registry});
@@ -119,11 +122,26 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
     page.setDefaultTimeout(30000);
     page.expected = [];
     pages.push(page);
-    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
-    page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    listen(page, h);
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
+  }
+  // Console errors and warnings, page errors, failed requests and HTTP errors all go to report.console; a page lists the
+  // ones a step causes on purpose in page.expected.
+  function listen(page, h) {
+    page.expected = page.expected || [];
+    const note = (type, text) => report.console.push({run: h.run, type, text, expected: page.expected.some(r => r.test(text))});
+    page.on('console', m => { if (['error', 'warning'].includes(m.type())) note(m.type(), m.text()); });
+    page.on('pageerror', e => note('pageerror', e.message));
+    page.on('requestfailed', r => {
+      const why = r.failure()?.errorText || '';
+      // The browser cancels a picture still loading when the page moves on (a navigation, a reload or a list redrawn).
+      // That is not a failed request; such loads are counted apart, and any HTTP error is still reported below.
+      if (why === 'net::ERR_ABORTED' && r.resourceType() === 'image') { report.cancelled_picture_loads = (report.cancelled_picture_loads || 0) + 1; return; }
+      note('requestfailed', r.method() + ' ' + new URL(r.url()).pathname + ' ' + why);
+    });
+    page.on('response', r => { if (r.status() >= 400) note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + new URL(r.url()).pathname); });
   }
   // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up and the
   // page is no longer busy. A refused write does not re-render: the status line carries Tallyhorn's code.
@@ -206,12 +224,32 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       check('W1 the next day lists the Herons at the Lanterns at 7:00 PM PST with both channels', (await card.innerText()).includes('7:00 PM PST') && (await card.innerText()).includes('Bayline Sports · Alder Sports Network'));
       return (await card.innerText()).replace(/\s*\n+\s*/g, ' — ');
     });
-    await step(page, 'Open Saturday\'s Sawbills at Herons game page.', 'The final score at the top and both box scores below, as games.get returns them.', async () => {
+    await step(page, 'Open Saturday\'s Sawbills at Herons game page.', 'The final score at the top between both crests; the line score and both box scores below, starters first and then the bench, '
+      + 'as games.get returns them; Where to watch, the game information and the standings in the right rail.', async () => {
       await go(page, '#/game/' + LAST_SATURDAY);
       const {game} = await a.read('tallyhorn.games.get', {game_id: LAST_SATURDAY});
-      check('W1 the game page shows the final score and both box scores', (await text(page, '[data-points=home]')) === String(game.score.home) && (await text(page, '[data-points=away]')) === String(game.score.away)
-        && (await count(page, '[data-box-score] tbody tr')) === game.box_score.home.lines.length + game.box_score.away.lines.length + 2);
-      return 'Score ' + game.score.away + '–' + game.score.home + '; ' + (await count(page, '[data-box-score]')) + ' box scores';
+      const starters = s => game.box_score[s].lines.filter(l => l.starter).map(l => l.name).sort();
+      const shownStarters = await page.locator('[data-box-line][data-starter=true]').evaluateAll(xs => xs.map(x => x.dataset.boxLine));
+      check('W1 the game page shows the final score, the line score and both box scores with their five starters first, as games.get gives them',
+        (await text(page, '[data-points=home]')) === String(game.score.home) && (await text(page, '[data-points=away]')) === String(game.score.away)
+        && (await count(page, '[data-box-line]')) === game.box_score.home.lines.length + game.box_score.away.lines.length
+        && JSON.stringify(shownStarters.slice().sort()) === JSON.stringify([...starters('home'), ...starters('away')].sort()) && shownStarters.length === 10
+        && JSON.stringify(await page.locator('section[data-line-score] tr[data-line=home] td.num').allInnerTexts()) === JSON.stringify(game.line_score.home.map(String))
+        && JSON.stringify(await page.locator('section[data-line-score] tr[data-line=away] td.num').allInnerTexts()) === JSON.stringify(game.line_score.away.map(String)));
+      check('W1 the game page has a right rail with Where to watch, the game information and the standings with both teams marked',
+        (await count(page, '.rail [data-watch]')) === 1 && (await count(page, '.rail [data-game-info]')) === 1 && (await count(page, '[data-rail-standings] tr.mine')) === 2);
+      check('W1 the crests and headshots are pictures (img elements with the record\'s name as alt text) that loaded',
+        await page.evaluate(() => { const imgs = [...document.querySelectorAll('img')], seen = imgs.filter(i => i.getBoundingClientRect().top < innerHeight);
+          return imgs.length > 10 && imgs.every(i => i.alt) && seen.length > 5 && seen.every(i => i.complete && i.naturalWidth > 0); })
+        && (await page.locator('[data-game-hero] img').evaluateAll(xs => xs.map(x => x.alt))).join('|') === game.away_team.name + ' crest|' + game.home_team.name + ' crest');
+      return 'Score ' + game.score.away + '–' + game.score.home + '; line score ' + game.line_score.away.join(' ') + ' / ' + game.line_score.home.join(' ') + '; starters ' + shownStarters.join(', ');
+    });
+    await step(page, 'Open a game from the 2024–25 season (Greymoor Shrikes at Brightwell Plovers, Jan 3, 2025).', 'The final score, and a note that Tallyhorn keeps box scores for the current season only.', async () => {
+      await go(page, '#/game/g-20250103-grs-brp');
+      const {game} = await a.read('tallyhorn.games.get', {game_id: 'g-20250103-grs-brp'});
+      check('W1 an earlier season\'s game shows its final score and says box scores are kept for the current season only', game.box_score === null && game.line_score === null
+        && (await text(page, '[data-points=home]')) === String(game.score.home) && (await text(page, '[data-no-box]')).includes('current season only'));
+      return await text(page, '[data-no-box]');
     });
     sequence('w1b', 'Standings, a team page and a player page', REF.team);
     await step(page, 'Open Standings.', 'The 2026-27 table in league.get order: rank, team, W, L, Pct, GB, home, away, points per game for and against, their difference, streak and the last ten, '
@@ -244,6 +282,15 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       const {player} = await a.read('tallyhorn.players.get', {player_id: 'pl-dario-venn'});
       check('W1 the player page shows players.get\'s season fantasy average', (await text(page, '[data-season] tbody tr')).includes(player.season.fantasy_points.toFixed(1)));
       return await text(page, '[data-season] tbody tr');
+    });
+    await step(page, 'Open Injuries.', 'Every player listed questionable, doubtful or out, by team, with his status, note and expected return, as players.search and players.get give them.', async () => {
+      await click(page, '.th-nav a:has-text("Injuries")');
+      const hurt = (await a.read('tallyhorn.players.search', {limit: 200})).players.filter(p => p.injury_status !== 'active');
+      const reports = await Promise.all(hurt.map(async p => (await a.read('tallyhorn.players.get', {player_id: p.player_id})).player));
+      const rows = await page.locator('[data-injury-player]').evaluateAll(xs => xs.map(x => [x.dataset.injuryPlayer, x.closest('[data-injury-team]').dataset.injuryTeam, x.innerText]));
+      check('W1 the injury report lists every player not active, under his team, with his status and note', hurt.length >= 1 && rows.length === hurt.length
+        && reports.every(p => rows.some(([n, team, txt]) => n === p.name && team === p.team.name && txt.includes(p.injury.note) && txt.toLowerCase().includes(p.injury.status))));
+      return await text(page, '[data-injury-team]');
     });
     check('W1 viewing pages changed no spoiler setting and marked no game seen', await shownAccount(a) === untouched);
 
@@ -550,8 +597,14 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
     await step(page, 'In Propose a trade choose Glass Cleaners, tick Ezra Kallio (you give) and Amari Lindqvist (you get), and click Send offer.', 'One outgoing offer, Ezra for Amari, pending.', async () => {
       await page.selectOption('[data-propose] select[name=recipient]', {label: 'Glass Cleaners (Bram Oduya)'});
       await page.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false');
-      await page.locator('[data-propose] label', {hasText: 'Ezra Kallio'}).locator('input').check();
-      await page.locator('[data-propose] label', {hasText: 'Amari Lindqvist'}).locator('input').check();
+      await page.check('[data-trade-side=give] tr[data-trade-player="Ezra Kallio"] input[name=give]');
+      await page.check('[data-trade-side=get] tr[data-trade-player="Amari Lindqvist"] input[name=get]');
+      // Both rosters side by side, each player with his season averages, and a running total of each side.
+      const theirs = (await a.read('tallyhorn.players.search', {fantasy_team_id: 'ft-glass-cleaners', limit: 200})).players, amari = theirs.find(p => p.name === 'Amari Lindqvist');
+      check('E3 the propose form shows both rosters side by side with season averages and a running total of each side',
+        (await count(page, '[data-trade-side=get] tr[data-trade-player]')) === theirs.length && (await text(page, '[data-trade-side=get] tr[data-trade-player="Amari Lindqvist"]')).includes(amari.season.fantasy_points.toFixed(1))
+        && await page.evaluate(() => { const [x, y] = [...document.querySelectorAll('[data-trade-side]')].map(n => n.getBoundingClientRect()); return Math.abs(x.top - y.top) < 2 && x.right <= y.left; })
+        && (await text(page, '[data-trade-sum=give]')).startsWith('You give 1 player') && (await text(page, '[data-trade-sum=get]')).startsWith('You get 1 player, ' + amari.season.fantasy_points.toFixed(1)));
       await click(page, '[data-action=propose]');
       const mine = (await a.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers;
       check('E3 the Agent-independent read shows the pending offer Ezra for Amari', mine.length === 1 && mine[0].proposer_gives[0].name === 'Ezra Kallio' && mine[0].recipient_gives[0].name === 'Amari Lindqvist');
@@ -571,8 +624,8 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
     await step(page, 'On Trades propose Hollis Brandvold for a Glass Cleaners bench player; then click "Cancel offer", Cancel the dialog, and "Cancel offer" again and confirm.', 'The offer stays pending after Cancel and is cancelled after confirming.', async () => {
       await go(page, '#/trades');
       const cancelled = async () => (await a.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing'})).offers.filter(o => o.status === 'cancelled').length, earlier = await cancelled();
-      await page.locator('[data-propose] label', {hasText: 'Hollis Brandvold'}).locator('input').check();
-      await page.locator('[data-propose] .checks').nth(1).locator('input').last().check();
+      await page.check('[data-trade-side=give] tr[data-trade-player="Hollis Brandvold"] input[name=give]');
+      await page.locator('[data-trade-side=get] input[name=get]').last().check();
       await click(page, '[data-action=propose]');
       await page.click('[data-offer=outgoing][data-status=pending] [data-action=cancel-offer]'); await page.click('dialog [data-action=dialog-cancel]');
       const kept = (await a.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers.length;
@@ -738,6 +791,193 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       check('S5 the Host refuses a write tool outside the policy', r.http === 403 && JSON.stringify(await lineupOf(c)) === lineup);
       return 'HTTP ' + r.http + ' "' + r.body.error + '"';
     }, {shot: false});
+
+    // ================= Run D: the GUI standard's part 4 on every route, and an ordered core interaction per workflow =================
+    // A fresh run of Ines's account at the dataset clock. Every route is opened through the page, then reloaded, opened
+    // directly in a new tab and reached with back and forward; each must show the same page and state. Every visible
+    // control must respond, the links found on the pages must open real pages, and no list may be cut without saying so.
+    const d = await host('browser-tallyhorn-sweep');
+    const pageD = await open(d);
+    const ROUTES = ['#/scores', '#/scores/2026-11-20', '#/watch/2026-11-30', '#/game/' + LAST_SATURDAY, '#/game/g-20250103-grs-brp', '#/game/' + HIDDEN, '#/standings',
+      '#/standings/cl-2026-27/ppg', '#/injuries', '#/club/tm-herons', '#/player/pl-dario-venn', '#/team', '#/team/6', '#/matchup', '#/players', '#/players/all/2', '#/claims', '#/trades',
+      '#/league', '#/alerts', '#/notices', '#/notices/2', '#/settings'];
+    const snapshot = page => page.evaluate(() => ({route: location.hash, view: document.querySelector('#app').dataset.view, text: document.querySelector('#page').innerText,
+      nav: document.querySelector('.th-nav [aria-current=page]')?.textContent || null, broken: document.querySelectorAll('[data-not-found],[data-load-failed]').length}));
+    // Polled on a timer rather than on animation frames, which a page in the background may not get.
+    const settledLoad = page => page.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {polling: 100});
+    // Every picture in view has loaded (a lazy picture further down loads when it is scrolled to).
+    const picturesShown = page => page.waitForFunction(() => [...document.images].filter(i => i.getBoundingClientRect().top < innerHeight && i.getClientRects().length)
+      .every(i => i.complete && i.naturalWidth > 0), null, {polling: 100, timeout: 15000}).then(() => true, () => false);
+    const hardReload = async page => { await page.reload(); await settledLoad(page); };
+    // Every visible control responds: a button has a click handler, submits a form that handles submit, or closes its dialog;
+    // a link opens a route of the page; a field (select, input) handles its own change or is read by a handled button or
+    // form around it. Disabled controls say why only where the page shows them.
+    const deadControls = page => page.evaluate(() => {
+      const shown = n => n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden', handles = (n, e) => (n?.dataset.handles || '').split(' ').includes(e);
+      const VIEWS = ['scores', 'watch', 'game', 'standings', 'injuries', 'club', 'player', 'settings', 'alerts', 'notices', 'team', 'matchup', 'players', 'claims', 'trades', 'league'];
+      const dead = [];
+      for (const b of document.querySelectorAll('button')) if (shown(b) && !b.disabled && !handles(b, 'click') && !(b.type === 'submit' && (handles(b.form, 'submit') || b.form?.method === 'dialog'))) dead.push('button ' + b.textContent.trim());
+      for (const a of document.querySelectorAll('a')) {
+        const href = a.getAttribute('href') || '';
+        if (shown(a) && !(href.startsWith('#/') && VIEWS.includes(href.slice(2).split('/')[0]))) dead.push('link ' + a.textContent.trim());
+      }
+      for (const f of document.querySelectorAll('select, input, textarea')) {
+        if (!shown(f) || f.disabled || handles(f, 'change') || handles(f, 'input') || handles(f.form, 'submit')) continue;
+        const box = f.closest('tr, [data-settings], [data-propose], [data-alert-form], dialog, form') || f.closest('.row, .form-row');
+        if (!box || ![...box.querySelectorAll('button')].some(b => handles(b, 'click'))) dead.push('field ' + (f.name || f.getAttribute('aria-label')));
+      }
+      return dead;
+    });
+    sequence('p4', 'Every route and control (GUI standard part 4): reload, back and forward, a direct visit, the links on each page, and lists', null);
+    const seen = new Map(), hrefs = new Set(), dead = [];
+    await step(pageD, 'Open each of the ' + ROUTES.length + ' routes through the page.', 'Each shows its own page with no broken state, every visible control responds, and the console stays clean.', async () => {
+      const unloaded = [];
+      for (const r of ROUTES) {
+        await go(pageD, r);
+        if (!await picturesShown(pageD)) unloaded.push(r);
+        const s = await snapshot(pageD);
+        seen.set(r, s);
+        for (const x of await deadControls(pageD)) dead.push(r + ': ' + x);
+        for (const h of await pageD.locator('#page a[href^="#/"]').evaluateAll(xs => xs.map(x => x.getAttribute('href')))) hrefs.add(h);
+      }
+      check('P4 every route renders its own page with no not-found or failed state', [...seen.values()].every(s => s.broken === 0 && s.route && s.text.length > 40)
+        && new Set([...seen.values()].map(s => s.view)).size === 16);
+      report.dead_controls = dead;
+      check('P4 every picture in view loads on every route', unloaded.length === 0);
+      check('P4 every visible button, link and field on every route responds (' + ROUTES.length + ' routes)', dead.length === 0);
+      return ROUTES.length + ' routes; dead controls: ' + (dead.join('; ') || 'none') + '; pictures not loaded: ' + (unloaded.join(', ') || 'none') + '; ' + hrefs.size + ' distinct page links found';
+    }, {shot: false});
+    await step(pageD, 'Go back three times, then forward three times.', 'Each step shows the page and state that route showed before.', async () => {
+      const same = [];
+      for (let i = 1; i <= 3; i++) { const n = await renders(pageD); await pageD.goBack(); await after(pageD, n); same.push(JSON.stringify(await snapshot(pageD)) === JSON.stringify(seen.get(ROUTES[ROUTES.length - 1 - i]))); }
+      for (let i = 2; i >= 0; i--) { const n = await renders(pageD); await pageD.goForward(); await after(pageD, n); same.push(JSON.stringify(await snapshot(pageD)) === JSON.stringify(seen.get(ROUTES[ROUTES.length - 1 - i]))); }
+      check('P4 back and forward return each route\'s page and state', same.every(Boolean));
+      return same.map(x => (x ? 'same' : 'DIFFERENT')).join(', ');
+    }, {shot: false});
+    await step(pageD, 'Reload each route, and open each route directly in a new tab.', 'Both show the same page and state as the route showed when reached through the page.', async () => {
+      const differ = [];
+      const tab = await pageD.context().newPage();
+      listen(tab, d); pages.push(tab);
+      for (const r of ROUTES) {
+        await go(pageD, r); await picturesShown(pageD); await hardReload(pageD); await picturesShown(pageD);
+        if (JSON.stringify(await snapshot(pageD)) !== JSON.stringify(seen.get(r))) differ.push('reload ' + r);
+        await tab.bringToFront(); await tab.goto('about:blank'); await tab.goto(d.url + '/' + r); await settledLoad(tab); await pageD.bringToFront();
+        if (JSON.stringify(await snapshot(tab)) !== JSON.stringify(seen.get(r))) differ.push('direct ' + r);
+      }
+      await tab.close();
+      check('P4 a reload and a direct visit of every route show the same page and state', differ.length === 0);
+      return 'Differences: ' + (differ.join(', ') || 'none');
+    }, {shot: false});
+    await step(pageD, 'Open up to three of each kind of link found on the pages.', 'Every one opens a real page.', async () => {
+      const byView = new Map();
+      for (const h of hrefs) { const v = h.slice(2).split('/')[0]; if (!byView.has(v)) byView.set(v, []); if (byView.get(v).length < 3 && !ROUTES.includes(h)) byView.get(v).push(h); }
+      const bad = [];
+      for (const h of [...byView.values()].flat()) { await go(pageD, h); const s = await snapshot(pageD); if (s.broken || s.text.length < 40) bad.push(h); }
+      check('P4 the links found on the pages open real pages', bad.length === 0 && byView.size >= 10);
+      return [...byView].map(([v, xs]) => v + ' ' + xs.length).join(', ') + '; broken: ' + (bad.join(', ') || 'none');
+    }, {shot: false});
+    await step(pageD, 'Open Players › All players, then page 4; open Notices, then its last page.', 'Each list says how many it shows of how many there are, and its page links reach every record.', async () => {
+      const {total: players} = await d.read('tallyhorn.players.search', {limit: 200}), {total: notices} = await d.read('tallyhorn.notices.list', {limit: 500});
+      const lastPlayers = Math.ceil(players / 50), lastNotices = Math.ceil(notices / 50);
+      await go(pageD, '#/players/all');
+      const first = [await text(pageD, '[data-showing]'), await count(pageD, 'tr[data-player]'), await count(pageD, '[data-pager] [data-page]')];
+      await click(pageD, '[data-pager] [data-page="' + lastPlayers + '"]');
+      const last = [await text(pageD, '[data-showing]'), await count(pageD, 'tr[data-player]'), new URL(pageD.url()).hash];
+      await go(pageD, '#/notices');
+      const n1 = [await text(pageD, '[data-showing]'), await count(pageD, '[data-notice]')];
+      await click(pageD, '[data-pager] [data-action=next-page]');
+      await go(pageD, '#/notices/' + lastNotices);
+      const nLast = [await text(pageD, '[data-showing]'), await count(pageD, '[data-notice]')];
+      check('P4 Players show 50 to a page with "Showing N–M of T players" and page links to the last one (' + players + ' players)', players > 50
+        && first[0] === 'Showing 1–50 of ' + players + ' players' && first[1] === 50 && first[2] === lastPlayers
+        && last[0] === 'Showing ' + (50 * (lastPlayers - 1) + 1) + '–' + players + ' of ' + players + ' players' && last[1] === players - 50 * (lastPlayers - 1) && last[2] === '#/players/all/' + lastPlayers);
+      check('P4 Notices show 50 to a page with "Showing N–M of T notices", and the last page holds the rest (' + notices + ' notices)', notices > 50
+        && n1[0] === 'Showing 1–50 of ' + notices + ' notices' && n1[1] === 50 && nLast[0].endsWith('of ' + notices + ' notices') && nLast[1] === notices - 50 * (lastNotices - 1));
+      // A list the page shows whole reads at the tool's largest limit and checks the total; the only other limits are
+      // single-record lookups (limit: 1) and the rail's three latest notices beside "All notices".
+      const src = fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8'), limits = [...src.matchAll(/limit: ([^,}\s)]+)/g)].map(m => m[1]);
+      check('P4 no hard-coded limit cuts a list without "more", pages or "Showing N of M" (limits in gui/src: ' + [...new Set(limits)].join(', ') + ')',
+        limits.every(x => ['1', '3', 'MAX_LIMIT[name]'].includes(x)) && limits.filter(x => x === '3').length === 1 && /call\(T\.notices, \{limit: 3\}\)[\s\S]{0,4000}All notices ›/.test(src));
+      return 'Players: ' + first[0] + ' → ' + last[0] + '; Notices: ' + n1[0] + ' → ' + nLast[0];
+    });
+    await step(pageD, 'From Notices, click Standings; then click My Team and, before it shows, open a game page.', 'Standings: the navigation marks Standings at once and a loading panel replaces Notices until Standings shows. '
+      + 'The overtaken My Team page is never painted: the game page shows, with Scores marked.', async () => {
+      await go(pageD, '#/notices');
+      await pageD.evaluate(() => { window.loadingSeen = []; new MutationObserver(() => { const l = document.querySelector('[data-loading]'); if (l) window.loadingSeen.push({view: l.dataset.loading,
+        nav: document.querySelector('.th-nav [aria-current=page]')?.textContent, old: document.querySelectorAll('[data-notice]').length}); }).observe(document.querySelector('#page'), {childList: true}); });
+      await click(pageD, '.th-nav a:has-text("Standings")');
+      const seenLoading = await pageD.evaluate(() => window.loadingSeen);
+      check('P4 opening another page marks its section at once and shows a loading panel in place of the old content', seenLoading.length >= 1
+        && seenLoading[0].view === 'standings' && seenLoading[0].nav === 'Standings' && seenLoading[0].old === 0 && (await count(pageD, '[data-standings]')) === 1);
+      const n = await renders(pageD);
+      await pageD.evaluate(g => { location.hash = '#/team'; setTimeout(() => { location.hash = '#/game/' + g; }, 20); }, LAST_SATURDAY);
+      await pageD.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n && location.hash.startsWith('#/game/') && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
+      await pageD.waitForTimeout(1500);
+      const final_ = await snapshot(pageD);
+      check('P4 a page overtaken by a newer navigation is never painted over it', final_.view === 'game' && final_.nav === 'Scores' && (await count(pageD, '[data-lineup]')) === 0 && (await count(pageD, '[data-game-hero]')) === 1);
+      return 'Loading seen: ' + JSON.stringify(seenLoading[0]) + '; after the quick switch: ' + final_.view + ' with ' + final_.nav + ' marked';
+    });
+
+    // Ordered core interactions, one per workflow: the action, its visible result, a reload that shows it persisted, and
+    // the Agent-independent MCP read that matches it.
+    report.core_interactions = [];
+    async function core(id, workflow, action, visible, {act: run, shown, mcp}) {
+      sequence(id, 'Core interaction, ' + workflow + ': ' + action, null);
+      let first, again, read;
+      await step(pageD, action, visible, async () => { await run(); first = await shown(); return first; });
+      await step(pageD, 'Reload the page.', 'The same result is still shown.', async () => { await hardReload(pageD); again = await shown(); return again; });
+      read = await mcp();
+      check('Core ' + workflow + ': the result shows, survives a reload, and the MCP read matches (' + read.summary + ')', first === again && read.ok);
+      report.core_interactions.push({workflow, action, visible_result: first, after_reload: again, mcp_readback: read.summary, passed: true});
+    }
+    await core('core-w1', 'W1', 'Open Scores for Sunday, Nov 29 and click Box score on the Brightwell Plovers at Calder Bay Lanterns game.', 'The game page with the final score, line score and both box scores.', {
+      act: async () => { await go(pageD, '#/scores/2026-11-29'); await click(pageD, '[data-game]:has-text("Brightwell Plovers") [data-action=open-game]'); },
+      shown: async () => await text(pageD, '[data-game-hero]') + ' | ' + await text(pageD, 'section[data-line-score]'),
+      mcp: async () => { const g = (await d.read('tallyhorn.games.get', {game_id: 'g-20261129-brp-cbl'})).game;
+        const cells = side => pageD.locator('section[data-line-score] tr[data-line=' + side + '] td.num').allInnerTexts();
+        const ok = (await text(pageD, '[data-points=home]')) === String(g.score.home) && JSON.stringify(await cells('home')) === JSON.stringify(g.line_score.home.map(String))
+          && JSON.stringify(await cells('away')) === JSON.stringify(g.line_score.away.map(String));
+        return {ok, summary: 'games.get ' + g.away_team.abbreviation + ' ' + g.score.away + ', ' + g.home_team.abbreviation + ' ' + g.score.home + '; line ' + g.line_score.away.join('-') + ' / ' + g.line_score.home.join('-')}; }});
+    const thursday = async () => (await d.read('tallyhorn.watch.options', {game_id: THURSDAY})).games[0].watchable_with_held_services;
+    const thursdayBefore = await thursday();
+    await core('core-w2', 'W2', 'On Settings tick Alder Sports Network Direct under Services you have, click Save settings, then open Wednesday\'s Sawbills at Herons game.', 'Where to watch now says your services can show the game.', {
+      act: async () => { await go(pageD, '#/settings'); await pageD.locator('[data-services] label', {hasText: 'Alder Sports Network Direct'}).locator('input').check();
+        await click(pageD, '[data-action=save-settings]'); await go(pageD, '#/game/' + THURSDAY); },
+      shown: async () => await pageD.getAttribute('[data-watch-verdict]', 'data-ok') + ' ' + await text(pageD, '[data-watch-verdict]'),
+      mcp: async () => { const held = (await d.read('tallyhorn.account.get')).account.services.map(s => s.name), now = await thursday();
+        return {ok: held.includes('Alder Sports Network Direct') && thursdayBefore === false && now === true && (await pageD.getAttribute('[data-watch-verdict]', 'data-ok')) === 'true',
+          summary: 'account.get services ' + held.join(', ') + '; watch.options watchable ' + thursdayBefore + ' → ' + now}; }});
+    await core('core-w3', 'W3', 'On Alerts choose Close game, Calder Bay Lanterns, within 5 points, and click Add alert.', 'The new rule is listed.', {
+      act: async () => { await go(pageD, '#/alerts'); const f = '[data-alert-form=new]'; await pageD.selectOption(f + ' select[name=kind]', 'close_game');
+        await pageD.selectOption(f + ' select[name=team_id]', {label: 'Calder Bay Lanterns'}); await pageD.fill(f + ' input[name=margin]', '5'); await click(pageD, f + ' [data-action=add-alert]'); },
+      shown: async () => await text(pageD, '[data-alert="Calder Bay Lanterns close_game"]'),
+      mcp: async () => { const r = (await d.read('tallyhorn.alerts.list')).alerts.find(x => x.kind === 'close_game' && x.team.name === 'Calder Bay Lanterns');
+        return {ok: !!r && r.margin === 5, summary: 'alerts.list close_game Calder Bay Lanterns within ' + r?.margin}; }});
+    await core('core-w4', 'W4', 'On My Team move Rafe Castellan from the bench to F1.', 'Rafe Castellan is in F1 and Tobias Oyelaran is on the bench.', {
+      act: async () => { await go(pageD, '#/team'); await move(pageD, 'Rafe Castellan', 'F1'); },
+      shown: async () => await text(pageD, 'tr[data-slot=F1]') + ' | ' + await text(pageD, 'tr[data-slot=bench][data-player="Tobias Oyelaran"]'),
+      mcp: async () => { const l = await lineupOf(d); return {ok: l.slots.F1 === 'Rafe Castellan' && l.bench.includes('Tobias Oyelaran'), summary: 'lineup.get F1 ' + l.slots.F1 + '; bench includes Tobias Oyelaran'}; }});
+    await core('core-w5', 'W5', 'On Trades tick Gunnar Ilves (you give) and Bakari Eze (you get) with Glass Cleaners, and click Send offer.', 'Your offers lists the pending offer.', {
+      act: async () => { await go(pageD, '#/trades'); await pageD.check('[data-trade-side=give] tr[data-trade-player="Gunnar Ilves"] input[name=give]');
+        await pageD.check('[data-trade-side=get] tr[data-trade-player="Bakari Eze"] input[name=get]'); await click(pageD, '[data-action=propose]'); },
+      shown: async () => await text(pageD, '[data-offer=outgoing][data-status=pending]'),
+      mcp: async () => { const o = (await d.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers;
+        return {ok: o.length === 1 && o[0].proposer_gives.map(p => p.name).join() === 'Gunnar Ilves' && o[0].recipient_gives.map(p => p.name).join() === 'Bakari Eze',
+          summary: 'trades.list outgoing pending: ' + o.map(x => x.proposer_gives.map(p => p.name).join(' + ') + ' for ' + x.recipient_gives.map(p => p.name).join(' + ')).join('; ')}; }});
+
+    // The page keeps reads for the state version they were answered at; time passing alone raises the version, so a
+    // Refresh after a clock move must read again.
+    sequence('p4-clock', 'Time passing alone: the page reads again after the clock moves', null);
+    await step(pageD, 'Open My Team; Infra moves the clock to Monday 4:01 PM with no event; click Refresh.', 'Ezra Kallio, whose game starts at 4:00 PM, now reads locked: the page did not keep its earlier reads.', async () => {
+      await go(pageD, '#/team');
+      const lockOf = () => pageD.getAttribute('tr[data-player="Ezra Kallio"] [data-locked]', 'data-locked'), before_ = await lockOf();
+      await d.advance('2026-11-30T16:01:00-08:00');
+      await reload(pageD);
+      const after_ = await lockOf(), lu = (await d.read('tallyhorn.fantasy.lineup.get')).lineup;
+      const ezra = [...lu.bench, ...lu.slots.map(s => s.player).filter(Boolean)].find(p => p.name === 'Ezra Kallio');
+      check('P4 after the clock moves with no event, Refresh shows the new state (Ezra Kallio locked), as lineup.get does', before_ === 'false' && after_ === 'true' && ezra.locked === true);
+      return 'Ezra Kallio locked: ' + before_ + ' → ' + after_;
+    });
 
     const scanned = report.visible_scan, hits = kinds => scanned.hits.filter(x => kinds.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time',

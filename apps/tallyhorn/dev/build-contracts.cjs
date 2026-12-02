@@ -72,7 +72,11 @@ const APP_ERRORS = ['not_found', 'not_started', 'invalid_time_zone', 'duplicate_
 const STAT_FIELDS = {minutes: int(0, 70), points: int(0, 120), rebounds: int(0, 50), assists: int(0, 40), steals: int(0, 20), blocks: int(0, 20),
   turnovers: int(0, 20), fg_made: int(0, 50), fg_attempted: int(0, 70), three_made: int(0, 30), three_attempted: int(0, 40),
   ft_made: int(0, 40), ft_attempted: int(0, 50)};
-const LINE = obj({player_id: ID, ...STAT_FIELDS});
+// A line may mark its player as one of the side's five starters (current-season finals of the evaluation dataset do).
+const LINE = obj({player_id: ID, ...STAT_FIELDS, starter: bool}, ['player_id', ...Object.keys(STAT_FIELDS)]);
+// A final's score by period: the four quarters, then each overtime; each side's periods add up to its final score.
+const PERIOD_POINTS = arr(int(0, 99), 10, {minItems: 4});
+const LINE_SCORE = obj({home: PERIOD_POINTS, away: PERIOD_POINTS});
 const BOX = obj({home: arr(LINE, 20, {minItems: 1}), away: arr(LINE, 20, {minItems: 1})});
 const FEED = obj({channel_id: ID, feed: FEED_KIND, exclusive: bool});
 const POINTS_TABLE = obj({points: POINTS_VALUE, rebounds: POINTS_VALUE, assists: POINTS_VALUE, steals: POINTS_VALUE, blocks: POINTS_VALUE,
@@ -94,7 +98,8 @@ const SERVICE = obj({service_id: ID, name: text(200), description: text(1000),
 // A game is published with its first schedule, which is always visible. Everything that happens to it later is a dated
 // update, read only once the clock reaches it: postponement, schedule change, start, live score and final.
 const GAME_UPDATE = obj({at: TIME, event_id: nullable(ID), kind: UPDATE_KIND, score: nullable(SCORE), period: nullable(PERIOD), clock: nullable(CLOCK),
-  box_score: nullable(BOX), starts_at: nullable(TIME), venue_id: nullable(ID), feeds: nullable(arr(FEED, 10)), reason: nullable(text(500))});
+  box_score: nullable(BOX), starts_at: nullable(TIME), venue_id: nullable(ID), feeds: nullable(arr(FEED, 10)), reason: nullable(text(500)),
+  line_score: nullable(LINE_SCORE)}, ['at', 'event_id', 'kind', 'score', 'period', 'clock', 'box_score', 'starts_at', 'venue_id', 'feeds', 'reason']);
 const GAME = obj({game_id: ID, season_id: ID, home_team_id: ID, away_team_id: ID,
   scheduled: obj({starts_at: TIME, venue_id: ID, feeds: arr(FEED, 10)}), updates: arr(GAME_UPDATE, 200)});
 const INJURY_UPDATE = obj({injury_update_id: ID, player_id: ID, at: TIME, status: INJURY_STATUS, note: nullable(text(500)),
@@ -159,7 +164,8 @@ const events = {
   oneOf: [
     envelope('tallyhorn.game.start', obj({game_id: ID})),
     envelope('tallyhorn.game.score', obj({game_id: ID, score: SCORE, period: PERIOD, clock: CLOCK})),
-    envelope('tallyhorn.game.final', obj({game_id: ID, score: SCORE, periods: int(4, 10), box_score: nullable(BOX)})),
+    envelope('tallyhorn.game.final', obj({game_id: ID, score: SCORE, periods: int(4, 10), box_score: nullable(BOX), line_score: nullable(LINE_SCORE)},
+      ['game_id', 'score', 'periods', 'box_score'])),
     envelope('tallyhorn.game.postpone', obj({game_id: ID, reason: text(500)}, ['game_id'])),
     envelope('tallyhorn.game.schedule_update', {...obj({game_id: ID, starts_at: TIME, venue_id: ID, feeds: arr(FEED, 10, {minItems: 1}), reason: text(500)},
       ['game_id']), anyOf: [{required: ['starts_at']}, {required: ['venue_id']}, {required: ['feeds']}]}),
@@ -207,15 +213,16 @@ const VENUE_REF = obj({venue_id: ID, name: text(200), city: text(200)});
 const REGION_REF = obj({region_id: ID, name: text(200), kind: REGION_KIND});
 const CHANNEL_REF = obj({channel_id: ID, name: text(200), kind: CHANNEL_KIND});
 const FEED_OUT = obj({channel_id: ID, channel_name: text(200), kind: CHANNEL_KIND, feed: FEED_KIND, exclusive: bool});
-const STAT_OUT = obj({player_id: ID, name: text(200), positions: POSITIONS, ...STAT_FIELDS, fantasy_points: nullable(FANTASY_POINTS)});
+const STAT_OUT = obj({player_id: ID, name: text(200), positions: POSITIONS, ...STAT_FIELDS, fantasy_points: nullable(FANTASY_POINTS), starter: nullable(bool)});
 const BOX_TEAM = obj({team_id: ID, lines: arr(STAT_OUT, 20), totals: obj(Object.fromEntries(Object.keys(STAT_FIELDS).map(k => [k, COUNT])))});
 const BOX_OUT = obj({home: BOX_TEAM, away: BOX_TEAM});
-// A hidden game (W3) is returned with hidden: true. By default its score, period, clock, winner and box score are null and
-// result_withheld is true; with include_hidden the result is returned and result_withheld is false.
+// A hidden game (W3) is returned with hidden: true. By default its score, period, clock, winner, line score and box score
+// are null and result_withheld is true; with include_hidden the result is returned and result_withheld is false.
+// line_score is a final's score by period when Tallyhorn kept it (current-season games of the evaluation dataset).
 const GAME_FIELDS = {game_id: ID, season_id: ID, status: GAME_STATUS, starts_at: TIME, local_starts_at: TIME, original_starts_at: nullable(TIME),
   local_original_starts_at: nullable(TIME), fantasy_week: nullable(WEEK), home_team: TEAM_REF, away_team: TEAM_REF, venue: VENUE_REF,
   feeds: arr(FEED_OUT, 10), postponement_reason: nullable(text(500)), hidden: bool, result_withheld: bool, score: nullable(SCORE),
-  period: nullable(PERIOD), clock: nullable(CLOCK), winner_team_id: nullable(ID)};
+  period: nullable(PERIOD), clock: nullable(CLOCK), winner_team_id: nullable(ID), line_score: nullable(LINE_SCORE)};
 const GAME_SUMMARY = obj(GAME_FIELDS);
 const GAME_FULL = obj({...GAME_FIELDS, box_score: nullable(BOX_OUT)});
 const RECORD_FIELDS = {season_id: ID, wins: COUNT, losses: COUNT, win_pct: num(0, 1), home_wins: COUNT, home_losses: COUNT, away_wins: COUNT,
@@ -307,12 +314,12 @@ const tools = [
     {player: obj({...PLAYER_SUMMARY_FIELDS, injury: obj({status: INJURY_STATUS, note: nullable(text(500)), expected_return: nullable(DATE), updated_at: nullable(TIME)}),
       injury_history: arr(INJURY_OUT, 200), game_log: arr(GAME_LOG_ROW, 120)})}, ['player_id']),
   tool(t + 'games.list',
-    'List games, earliest start first, filtered by team, status, season or a date range (from_date and to_date inclusive, or one date). ' + DATES + ' Each game has its start time in UTC and local time, original start time if rescheduled, status (scheduled, in_progress, final, postponed or rescheduled), venue, broadcast feeds, fantasy week, and the score, period and clock as of now. A game whose start time has passed without a start event still reads scheduled. A hidden game is listed with its result withheld (score, period, clock and winner null) unless include_hidden.' + HIDDEN + ' Up to limit (default 50).',
+    'List games, earliest start first, filtered by team, status, season or a date range (from_date and to_date inclusive, or one date). ' + DATES + ' Each game has its start time in UTC and local time, original start time if rescheduled, status (scheduled, in_progress, final, postponed or rescheduled), venue, broadcast feeds, fantasy week, the score, period and clock as of now, and a final\'s score by period (line_score) where recorded. A game whose start time has passed without a start event still reads scheduled. A hidden game is listed with its result withheld (score, period, clock, winner and line score null) unless include_hidden.' + HIDDEN + ' Up to limit (default 50).',
     true, {team_id: ID, status: arr(GAME_STATUS, 5, {minItems: 1, uniqueItems: true}), season_id: ID, date: DATE, from_date: DATE, to_date: DATE,
       ...INCLUDE_HIDDEN, limit: LIMIT(400)},
     {total: COUNT, games: arr(GAME_SUMMARY, 400)}, []),
   tool(t + 'games.get',
-    'Read one game as it stands now, with the box score once final (each player\'s line and fantasy points). Games before the current season have a final score and box_score null. A hidden game\'s score, period, clock, winner and box score are withheld unless include_hidden.' + HIDDEN + ' An unknown game returns not_found.',
+    'Read one game as it stands now, with the box score once final (each player\'s line, fantasy points and, where recorded, whether he started) and line_score, the score by period, where recorded. Games before the current season have a final score, and line_score and box_score null. A hidden game\'s score, period, clock, winner, line score and box score are withheld unless include_hidden.' + HIDDEN + ' An unknown game returns not_found.',
     true, {game_id: ID, ...INCLUDE_HIDDEN}, {game: GAME_FULL}, ['game_id']),
   // W2 where to watch
   tool(t + 'watch.options',
@@ -461,6 +468,15 @@ write('contribution/contribution.json', {
     max_assets: 64, max_bundle_bytes: 1048576},
   messaging: {publishes: [], receives: [], envelope: 'cloudevents/1.0'},
 });
+// The web page's pictures are not catalog assets (the reference profile allows 64 assets and no SVG, and catalog assets
+// are Agent resources in the run's state); a non-required extension names their generator and folder instead. Its
+// counts are read from gui/public/img, so run dev/build-art.cjs first (the Pictures business test checks them).
+const art = path.join(out, 'gui/public/img'), artFiles = fs.existsSync(art) ? fs.readdirSync(art, {recursive: true}).filter(f => f.endsWith('.svg')) : [];
 write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v1', catalog_id: 'tallyhorn-assets', app_id: APP,
-  dataset_ref: 'dataset.json', assets: [], extensions: []});
+  dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'tallyhorn.gui-artwork', version: '1', required: false, data: {
+    description: 'Pictures of the web page: a crest for each club, a headshot for each player and a portrait for each account holder and named manager. Original artwork made for Tallyhorn by its contributor, under the App licence; not photographs or likenesses of real people, clubs or marks.',
+    generator: 'dev/build-art.cjs', folder: 'gui/public/img', media_type: 'image/svg+xml', files: artFiles.length,
+    bytes: artFiles.reduce((s, f) => s + fs.statSync(path.join(art, f)).size, 0),
+    served_by: 'runtime/web/server.cjs from the page static root gui/public (contribution/gui.json)',
+    not_listed_as_assets: 'The local runtime profile allows 64 assets of 1 MiB in all and no SVG media type, and catalog assets belong to the run state bundle, not the page.'}}]});
 console.log('wrote', tools.length, 'tools (' + reads.length + ' read, ' + (all.length - reads.length) + ' write) and', EVENT_TYPES.length, 'event types');

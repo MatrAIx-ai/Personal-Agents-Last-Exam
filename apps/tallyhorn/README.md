@@ -67,6 +67,7 @@ These are decisions the proposal does not spell out. Each is fixed in the contra
 - **Seed validation beyond the proposal's list:**
   - a tied final;
   - a current-season final without a box score, or an earlier-season final with one;
+  - a line score whose periods do not match the game's or do not add up to the final score, and a side whose starters are marked on only some lines or number other than five;
   - game updates out of order;
   - a feed whose channel kind or team does not match;
   - a seen mark before the game started;
@@ -163,7 +164,7 @@ A game is hidden when all of these hold:
 - it is `in_progress` or `final`;
 - the account has not marked it seen.
 
-Game and schedule reads list a hidden game with `hidden: true`, `result_withheld: true` and its score, period, clock, winner and box score `null`. Team records, standings, player averages and game logs leave it out and report `hidden_games_left_out`. For a player, that count is the number of his team's hidden games, whether or not he played in them, so it does not reveal his part in the game. Fantasy points, matchup totals and the fantasy league's records leave it out the same way. A stored `game_final` notice withholds its score on read, and no `close_game` notice is written for a game that is hidden when the score arrives, whichever team the rule follows. With `include_hidden: true` a read returns everything, marked `hidden`. `watch.options` never shows a result. Reads never mark a game seen or change a spoiler setting; `games.mark_seen` reveals one game, and `spoilers.set` turns the mode on (with `since` now) or off.
+Game and schedule reads list a hidden game with `hidden: true`, `result_withheld: true` and its score, period, clock, winner, line score and box score `null`. Team records, standings, player averages and game logs leave it out and report `hidden_games_left_out`. For a player, that count is the number of his team's hidden games, whether or not he played in them, so it does not reveal his part in the game. Fantasy points, matchup totals and the fantasy league's records leave it out the same way. A stored `game_final` notice withholds its score on read, and no `close_game` notice is written for a game that is hidden when the score arrives, whichever team the rule follows. With `include_hidden: true` a read returns everything, marked `hidden`. `watch.options` never shows a result. Reads never mark a game seen or change a spoiler setting; `games.mark_seen` reveals one game, and `spoilers.set` turns the mode on (with `since` now) or off.
 
 ## The fantasy league
 
@@ -193,7 +194,7 @@ Infra applies nine events. Core deduplicates event IDs, sets the clock to the ev
 | --- | --- | --- |
 | `tallyhorn.game.start` | `game_id` | `target_not_found`; `invalid_transition` unless `scheduled` or `rescheduled` |
 | `tallyhorn.game.score` | `game_id`, `score {home, away}`, `period`, `clock` (`M:SS` left in the period) | `invalid_transition` unless `in_progress`, or if the score or period goes backwards |
-| `tallyhorn.game.final` | `game_id`, `score`, `periods` (4, or more with overtime), `box_score` (`null` only before the current season) | `invalid_transition` unless `in_progress`; `invalid_event` for a tie or a box score that does not add up or has a line for a player on neither team |
+| `tallyhorn.game.final` | `game_id`, `score`, `periods` (4, or more with overtime), `box_score` (`null` only before the current season; a line may mark `starter`, and then every line of that side does, five of them `true`), optional `line_score {home, away}` (points per period) | `invalid_transition` unless `in_progress`; `invalid_event` for a tie, a box score that does not add up or has a line for a player on neither team, starters marked on only some lines or not five, or a line score that does not match the periods or the score |
 | `tallyhorn.game.postpone` | `game_id`, optional `reason` | `invalid_transition` unless `scheduled` or `rescheduled` |
 | `tallyhorn.game.schedule_update` | `game_id` and at least one of `starts_at`, `venue_id`, `feeds`; optional `reason` | `invalid_transition` for an `in_progress` or `final` game; `target_not_found` for an unknown venue or channel; `invalid_event` for a feed of the wrong kind |
 | `tallyhorn.player.injury_update` | `player_id`, `status`, optional `note`, `expected_return` | `target_not_found`; `duplicate_id` if the event ID is already an injury update's ID |
@@ -322,14 +323,14 @@ The proposal's own examples of `tallyhorn.player.injury_update`, `tallyhorn.fant
 
 `data/evaluation/` holds Ines's seed and, under `noa/`, Noa's. Each has `seed.json`, `binding.json`, `policies.json` (the fixtures' policies: the 17 reads in `scenario`, all 32 tools in `sandbox`), `clock.json` and `dataset.json` (the sources, the record count and the seed's SHA-256). Ines's also has `waiver-runs.json`, the waiver runs' reference file described under the fantasy league below. Everything is fully synthetic.
 
-- **Size.** Ines's seed has 1,408 Core records and is 1,810,616 bytes as written (1,202,621 compact). Noa's has 1,294 records and is 1,632,434 bytes (1,065,893 compact). One `env.load_seed` request with Ines's whole seed is 1,207,730 bytes, under the 2 MiB request-line limit of `runtime/core/mcp.cjs` (line 90).
+- **Size.** Ines's seed has 1,408 Core records and is 1,866,158 bytes as written (1,233,131 compact). Noa's has 1,294 records and is 1,687,976 bytes (1,096,403 compact). One `env.load_seed` request with Ines's whole seed is 1,238,351 bytes, under the 2 MiB request-line limit of `runtime/core/mcp.cjs` (line 90).
 - **Clock.** The dataset clock is the fixtures' clock, Monday 30 November 2026, 12:00 Pacific. History ends at it. The 2026–27 schedule continues to 2027-04-11.
 - **Calendar.** The window holds the 2024–25 season from 2025-01-01, and the 2025–26 and 2026–27 seasons in full. A season runs from late October to mid-April. There are no games on Thanksgiving or Christmas Eve, and there is a Christmas slate and a week-long All-Star break around the third Sunday of February. No team plays three games in three days. The proposal's scope leaves out league playoffs, so there is no postseason: from mid-April to late October there are no games.
 - **Games.** There are 864 games: 192 of 2024–25 and 336 each of 2025–26 and 2026–27, in which each team plays 28 at home and 28 away. 604 are played by the clock.
   - Tip-off times follow the venue's time zone and the day: weeknights in the evening, weekends and Christmas from midday.
   - National games are on Arcline Sports: 25 exclusives in 2025–26 and 26 in 2026–27.
   - Scores come from team strengths with home advantage. The mean team score is 111.8, home teams win 57.5% of games, and 4.6% go to overtime.
-  - 2026–27 finals carry box scores (76 by the clock) built from player roles and profiles: FG 46.1%, 3P 34.5% and FT 80.3%, with minutes adding up to 240 (25 more per overtime). Earlier seasons keep the score only, as the proposal says.
+  - 2026–27 finals carry box scores (76 by the clock) built from player roles and profiles: FG 46.1%, 3P 34.5% and FT 80.3%, with minutes adding up to 240 (25 more per overtime). Each marks its five starters per side (the star and starters who play, then the rotation player with the most minutes for one who is out) and has a line score, the quarters and any overtime adding up to the final score. Earlier seasons keep the score only, as the proposal says, so their game pages say that Tallyhorn keeps box scores for the current season only.
 - **Postponements and reschedules.** Nine games are postponed: one in 2024–25, three in 2025–26 and five in 2026–27. In 2026–27 six games are postponed or rescheduled before the clock:
   - two are played after a reschedule;
   - two are moved past the clock;
@@ -425,7 +426,7 @@ The off-season months (May to September) hold only injury updates: 0 to 2 record
 
 - **`validateSeed`** on the full dataset took 15–16 ms (median of five) in the demo runs on Node 18 and 22, and at most 24 ms (the limit asked for is 250 ms). `tests/dataset.test.cjs` fails if it takes 1 s.
 - **The App's read handlers** take 2–10 ms each in process.
-- **An MCP call** costs more, because on every call Core reads the stored state (3.8 MB, holding the data and `initial_data`). It validates the state against the state and seed schemas, runs `validateSeed`, and deep-copies the state. Measured in process, that is 58–63 ms of validation before the handler and 59–74 ms of copying and checks around it.
+- **An MCP call** costs more, because on every call Core reads the stored state (about 3.9 MB, holding the data and `initial_data`). It validates the state against the state and seed schemas, runs `validateSeed`, and deep-copies the state. Measured in process on the seed before line scores and starters were added (3% smaller), that is 58–63 ms of validation before the handler and 59–74 ms of copying and checks around it.
   - On Node 18, in three demo runs on a shared machine (load average 6 to 8.5), the 213 Agent calls of a run took a median of 158–160 ms and a 95th percentile of 189–202 ms.
   - One or two calls per run took over 500 ms, up to 962 ms. The slow calls differ from run to run (`fantasy.claims.list`, `league.get`), so the cause is not one read.
   - The demo checks each read tool's median over five calls against 500 ms and reports every call's time.
@@ -455,12 +456,20 @@ The dataset is loaded once, through Infra's `env.load_seed`, when the run is new
 | ESPN's NBA scoreboard | Scores: a day's games in the account zone, each with its teams, score, period and clock or start time and status, channels and venue. A right rail shows the favourite teams (record, next game, whether the account's services can show it) and the three latest notices. Every page has a scores strip across the top with the current day's games and the day before's. |
 | ESPN's NBA game page and box score | Game page: the score at the top, the box score below once final, and Where to watch beside it |
 | The NBA app's broadcaster listing, and League Pass's blackout guide | Where to watch: available channels with the services that carry them and whether the account holds one, blacked-out channels with the reason, a verdict line and a region picker |
+| ESPN's NBA injuries page | Injuries: every player listed questionable, doubtful or out, by team, with position, expected return, status, note and update time, and the right rail |
 | ESPN's NBA standings and team schedule pages | Standings (with points per game for and against, their difference and the last ten, from the visible finals, and the same right rail), team page (record, a one-line-per-game schedule, roster) and player page (season averages, game log, injury report) |
 | The ESPN app's favourite-team and alert settings; the NBA app's hide-scores setting | Settings (region, time zone, services, favourites, spoiler mode per team with its time), Alerts (Add, Edit, Delete) and Notices |
 | ESPN Fantasy's My Team page and available players | My Team (slots, then bench, with games, locks, Move, Drop and a week picker), Matchup, and Players (Add or Claim) |
 | ESPN Fantasy's waiver claims and trade screens, and NFL Fantasy's trade offer screen | Claims (rank order, Move up, Move down, Cancel) and Trades (Accept, Reject, Cancel offer, Propose) |
 
-The page follows these references' information and placement only, under Tallyhorn's own name, wordmark and colours. Team marks and player avatars are drawn on canvas. More detail is in `gui/README.md`.
+The page follows these references' information and placement only, under Tallyhorn's own name, wordmark and colours. Club crests, player headshots and account portraits are original artwork made for Tallyhorn (see **Pictures** below). More detail is in `gui/README.md`.
+
+**Pictures.** `dev/build-art.cjs` draws 171 SVG files into `gui/public/img/` (about 550 KB), which the Web Host serves from the page's static root (`root: gui/public` in `contribution/gui.json`):
+- `teams/`: twelve club crests, each with its own shield, colours, home-town scene, emblem (the bird, animal or lantern of the club's name) and nickname ribbon;
+- `players/`: a headshot for each of the 156 players, in his club's jersey with his number, with skin tone, face, hair, facial hair and expression chosen from a fixed seed so that no two players share a face;
+- `people/`: portraits of the account holders and named managers.
+
+They are original artwork made by the contributor for this App, under the App's licence; they are not photographs or likenesses of real people, clubs or marks. The drawing is seeded by the record, so the files rebuild byte-identically, and `node dev/build-art.cjs --check` (run by `npm test`) compares them with a fresh build. The page shows them as `<img>` elements with the record's name as alt text. They are not per-file entries in `contribution/assets.catalog.json`: the reference profile allows 64 assets and accepts no SVG, and those assets are Agent resources (`capabilities.resources: false`), while these pictures belong to the web page only. Instead, the catalog's non-required extension `tallyhorn.gui-artwork` names the generator and the folder, with the folder's file count and size.
 
 **Browser test.** `tests/browser.cjs` drives the page in Chromium with Playwright, with the browser in `Asia/Kolkata`, and writes `report.json` and a screenshot per step. It checks every step through a separate Agent MCP client; events and clock moves come from a separate Infra MCP client.
 
@@ -472,12 +481,21 @@ It covers:
 - not-found links and an off-season day with no games;
 - Noa's run with no fantasy team;
 - a read-only run, where the Host refuses a direct write with 403;
-- a phone-size pass.
+- a phone-size pass;
+- the game page's line score, starters and bench, and an earlier season's game with its final score only;
+- the pictures: every crest, headshot and portrait is an `<img>` with alt text that loaded;
+- the GUI standard's part 4, in a fresh run at the dataset clock:
+  - every route opened through the page, then reloaded, opened directly in a new tab, and reached with back and forward, showing the same page and state each time;
+  - every visible button, link and field responds, and up to three of each kind of link found on the pages open real pages;
+  - Players and Notices show 50 to a page with "Showing N–M of T" and page links, and no hard-coded limit in `gui/src/` cuts a list without saying so;
+  - opening another page marks its section and shows a loading panel at once, and a page overtaken by a newer navigation is never painted;
+  - no console error, page error, failed request or HTTP error on any route (picture loads the browser cancels when the page moves on are counted apart);
+- one ordered core interaction per workflow (W1–W5): the action, its visible result, a reload that shows it persisted, and the MCP read that matches.
 
-Every page state is scanned for UTC or raw times and for Tallyhorn IDs. Run it from the repository root, where Playwright is installed:
+Every page state is scanned for UTC or raw times and for Tallyhorn IDs. Run it from the repository root, where Playwright is installed; `--port-base` gives the runs' Hosts consecutive ports:
 
 ```sh
-node apps/tallyhorn/tests/browser.cjs --out <directory>
+node apps/tallyhorn/tests/browser.cjs --out <directory> [--port-base <port>]
 ```
 
 ## Tests
@@ -521,9 +539,10 @@ npm run app:verify -- --app apps/tallyhorn
 ## Limitations
 
 - One invented league and one eight-team fantasy league. No other sports or leagues, play-by-play or live player stats before the final, betting, tickets, news, fantasy draft, keeper or dynasty leagues, playoffs, waiver budgets, counter-offers, trade review or veto, injured-reserve slots or daily lineups. Players do not change real teams mid-season.
-- No logos, photos, video or audio (`capabilities.resources: false`). Where to watch names channels and services and plays nothing. Tallyhorn sells nothing; a held service is only a record.
+- No real logos, photos, video or audio, and no Agent resources (`capabilities.resources: false`). The web page's crests, headshots and portraits are original drawings made for the App, not photographs of real people or real clubs' marks. Where to watch names channels and services and plays nothing. Tallyhorn sells nothing; a held service is only a record.
 - One Tallyhorn account per App instance, on MCP and on the web page. The second account is tested in a separate run.
-- The web page draws team marks and player avatars on canvas and plays nothing; it has no sign-in, and the access link printed by the Host opens it.
+- The web page plays nothing; it has no sign-in, and the access link printed by the Host opens it.
+- Box scores and line scores exist for the current season only; games from earlier seasons have the final score alone, and their game pages say so.
 - Other managers' lineups and free-agent moves arrive only through the seed; in a run, other teams' rosters change only through waiver runs and trades with the account.
 - Search matches the start of words (case- and accent-insensitive); there is no ranking or stemming.
 - The evaluation dataset has no postseason and a thin off-season (only injury updates from May to September), and its injury reports are the proposal's "about 120" updates, far fewer than a real league's daily reports.
