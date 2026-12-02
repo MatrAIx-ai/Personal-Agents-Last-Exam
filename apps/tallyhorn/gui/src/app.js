@@ -205,6 +205,23 @@ th a.sort:hover,th a.sort[aria-current=true]{color:var(--th-ink);text-decoration
 .pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
 .pager a[aria-current=page]{background:var(--th-ink);color:#fff;border-color:var(--th-ink)}
 .showing{margin:6px 0 8px;font-size:13px}
+/* Phones, as ESPN's phone pages: compact game rows (teams and score, the status and the game link at the right, the
+   channels on a line below), full-width sections on the game page, and standings that scroll sideways under a fixed rank and team
+   column (team abbreviations). */
+.tabbr{display:none}
+@media (max-width:620px){
+.scoreboard{gap:0}
+.game-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lines status" "lines links" "info info";gap:2px 10px;padding:8px 10px;border-radius:0;border-left:0;border-right:0;border-top:0}
+.game-row .lines{grid-area:lines}.game-row .gstatus{grid-area:status;grid-column:auto;font-size:13px;text-align:right}.game-row .glinks{grid-area:links}
+.game-row .ginfo{grid-area:info;display:block;font-size:12px;color:var(--th-muted)}
+.game-row .ginfo>div:first-child,.game-row .ginfo small,.game-row .lines thead,.game-row .lines td.q{display:none}
+.game-row .lines td{padding:1px 4px}.game-row .lines td.pts{font-size:17px}.game-row .mark{width:20px;height:20px}.game-row .glinks .btn{padding:3px 8px;font-size:13px}
+[data-view=game] .page{padding-left:0;padding-right:0}[data-view=game] .crumbs{padding:0 10px}
+[data-view=game] .page .card{border-radius:0;border-left:0;border-right:0}
+[data-standings] .tname{display:none}[data-standings] .tabbr{display:inline}
+[data-standings] tr>*:nth-child(1){position:sticky;left:0;z-index:1;background:var(--th-card);box-sizing:border-box;width:32px;min-width:32px;max-width:32px}
+[data-standings] tr>*:nth-child(2){position:sticky;left:32px;z-index:1;background:var(--th-card);box-shadow:1px 0 0 var(--th-line)}
+}
 @media (max-width:620px){.th-account small{display:none}.page{padding:10px}.hide-sm{display:none}
 [data-lineup] table,[data-lineup] tbody,[data-lineup] td{display:block}[data-lineup] thead{display:none}
 [data-lineup] tr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 8px;padding:8px;border-bottom:1px solid var(--th-line)}
@@ -687,7 +704,7 @@ async function showGame(r) {
     g.result_withheld ? el('p', {class: 'banner', 'data-spoiler-note': ''}, 'Spoiler mode is on for a team in this game, and you have not seen it. The score, box score and records stay hidden until you choose Show result.') : null,
     el('div', {class: 'with-rail'},
       el('div', {class: 'stack'}, shown && g.status === 'final' && g.line_score ? lineScore(g) : null,
-        shown && g.box_score ? [boxTable(g.away_team, g.box_score.away), boxTable(g.home_team, g.box_score.home)]
+        shown && g.box_score ? el('div', {class: 'boxes stack'}, boxTable(g.away_team, g.box_score.away), boxTable(g.home_team, g.box_score.home))
           : el('section', {class: 'card pad', 'data-no-box': ''}, el('h3', {}, 'Box score'), el('p', {class: 'muted'}, noBox))),
       el('aside', {class: 'rail', 'aria-label': 'Where to watch and game information'}, await watchPanel(g, r.args[1]), info,
         g.result_withheld ? null : railStandings(rec.rows, [g.home_team.team_id, g.away_team.team_id]))));
@@ -742,7 +759,8 @@ async function showStandings(r) {
       el('thead', {}, el('tr', {}, head('rank'), head('team', 'Team'), ...[['w', 'W'], ['l', 'L'], ['pct', 'Pct'], ['gb', 'GB'], ['home', 'Home'], ['away', 'Away'], ['ppg', 'PPG'], ['opp', 'Opp PPG'],
         ['diff', 'Diff'], ['streak', 'Streak'], ['l10', 'L10']].map(([k, x]) => head(k, x, true)))),
       el('tbody', {}, ...rows.map(t => { const p = points.get(t.team.team_id), n = p ? p.n : 0;
-        return el('tr', {'data-team-row': t.team.name}, el('td', {}, String(t.rank)), el('td', {}, teamLine(t.team)),
+        return el('tr', {'data-team-row': t.team.name}, el('td', {}, String(t.rank)), el('td', {class: 'team-cell'}, el('span', {class: 'teamline'}, teamMark(t.team, 24),
+            link(['club', t.team.team_id], {'aria-label': t.team.name}, el('span', {class: 'tname'}, t.team.name), el('span', {class: 'tabbr'}, t.team.abbreviation)))),
           cell('w', String(t.wins)), cell('l', String(t.losses)), cell('pct', pct(t.win_pct)), cell('gb', t.games_behind ? String(t.games_behind) : '–'),
           cell('home', t.home_wins + '-' + t.home_losses), cell('away', t.away_wins + '-' + t.away_losses),
           cell('ppg', perGame(p ? p.pf : 0, n)), cell('opp', perGame(p ? p.pa : 0, n)), cell('diff', signed(p ? p.pf : 0, p ? p.pa : 0, n)),

@@ -725,6 +725,15 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
         const width = await phone.evaluate(() => document.documentElement.scrollWidth);
         const moveRight = await phone.evaluate(() => Math.max(0, ...[...document.querySelectorAll('select[name=move]')].map(x => x.getBoundingClientRect().right)));
         check('M the ' + what + ' fits a 390 px screen', width <= PHONE.width && moveRight <= PHONE.width && (hash !== '#/team/8' || moveRight > 0));
+        // The phone scoreboard keeps each game's channels in its row (W1); the phone standings scroll sideways under a
+        // fixed rank and team column.
+        if (hash.startsWith('#/scores/')) check('M the phone scoreboard shows each game\'s channels in its row', (await count(phone, '[data-game]')) > 0
+          && await phone.evaluate(() => [...document.querySelectorAll('[data-game]')].every(g => { const tv = g.querySelector('.ginfo > div:last-child'); return tv && tv.offsetParent !== null && tv.innerText.trim() !== ''; })));
+        if (hash === '#/standings') check('M the phone standings scroll sideways under a fixed rank and team column', await phone.evaluate(async () => {
+          const box = document.querySelector('[data-standings]'), cells = () => [1, 2, 3].map(i => box.querySelector('tbody tr > :nth-child(' + i + ')').getBoundingClientRect());
+          const before = cells(); box.scrollLeft = box.scrollWidth; await new Promise(r => requestAnimationFrame(r)); const after = cells(); box.scrollLeft = 0;
+          return box.scrollWidth > box.clientWidth && after[0].left === before[0].left && after[1].left === before[1].left && after[2].left < before[2].left && after[0].right <= after[1].left + 0.5;
+        }));
         return 'Document width ' + width + ' px';
       });
     }

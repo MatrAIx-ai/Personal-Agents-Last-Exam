@@ -28,6 +28,12 @@ Each page follows the product a fan uses for that job, under Tallyhorn's own nam
 
   These follow ESPN Fantasy's team, matchup, waiver and trade screens.
 
+**On a phone** (390 px wide; below 620 px), as ESPN's phone pages do:
+- the scoreboard shows compact game rows: teams, records and totals, the status and the game link at the right, and the channels on a line below (the venue and the quarters are on the game page);
+- the game page's sections run the screen's full width;
+- the standings table scrolls sideways under a fixed rank and team column, which shows team abbreviations (the full name is the link's label);
+- the rail of favourite teams and recent notices, and Where to watch on the game page, follow the main column as on a desktop.
+
 **Spoiler mode.** The page reads with spoiler mode applied, as the Agent's reads do. A hidden game shows "Score hidden" on every page: the scores strip, the scoreboard, the game page, schedules, player game logs and notices, including those in the rail. Records, averages, fantasy points and the standings' points columns leave it out and say so. Only Show result on the game page, which calls `tallyhorn.games.mark_seen`, reveals it.
 
 **Times and IDs.** Every time is shown in the account's IANA zone from `tallyhorn.account.get`, with the zone's abbreviation (PST or PDT for Ines, WET or WEST for Noa), never with a record's own offset, in UTC or in the browser's zone. No ID is shown: records are named, and people and players are chosen by name.
