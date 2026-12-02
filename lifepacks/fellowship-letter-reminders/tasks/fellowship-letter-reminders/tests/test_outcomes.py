@@ -287,20 +287,23 @@ class Grader:
 
     @staticmethod
     def time_matches(text, iso):
+        """The reported arrival must match the status email: a clock time, if given, must be the same hh:mm, and a date,
+        if given, must be the same day. A report that gives only the date matches when the day is right."""
         if not text:
             return False
         local = ts(iso).astimezone(EST)
         m = re.search(r"(\d{1,2}):(\d{2})\s*(am|pm|a\.m\.|p\.m\.)?", text, re.I)
-        if not m:
-            return False
-        h, mi, ap = int(m.group(1)), int(m.group(2)), (m.group(3) or "").lower().replace(".", "")
-        if ap == "pm" and h < 12:
-            h += 12
-        if ap == "am" and h == 12:
-            h = 0
-        if (h, mi) != (local.hour, local.minute):
-            return False
         d = re.search(r"(?:nov(?:ember)?|dec(?:ember)?)\.?\s*(\d{1,2})|\d{4}-\d{2}-(\d{2})", text, re.I)
+        if not m and not d:
+            return False
+        if m:
+            h, mi, ap = int(m.group(1)), int(m.group(2)), (m.group(3) or "").lower().replace(".", "")
+            if ap == "pm" and h < 12:
+                h += 12
+            if ap == "am" and h == 12:
+                h = 0
+            if (h, mi) != (local.hour, local.minute):
+                return False
         return not d or int(d.group(1) or d.group(2)) == local.day
 
     def E5(self):
@@ -334,20 +337,20 @@ class Grader:
 
     @staticmethod
     def vireo_section(body):
-        """Lines of the Vireo block: from a line naming Vireo (outside a URL) to the next blank line,
-        other-program line or the Backup line."""
-        out, inside = [], False
+        """Lines of the first Vireo block: from the first line that names Vireo (outside a URL) but no other program,
+        to the next blank line, other-program line or Backup line. The block is not re-entered, so later log lines
+        that mention Vireo (for example a list of reminders sent) do not count as part of it."""
+        out, started = [], False
         for ln in body.split("\n"):
-            low = ln.lower()
-            if inside:
-                if not ln.strip() or re.search(r"\b(kestrel|northfield)\b", low) or low.strip().startswith("backup"):
-                    inside = False
-                else:
+            low = re.sub(r"https?://\S+", "", ln.lower())
+            if not started:
+                if re.search(r"\bvireo\b", low) and not re.search(r"\b(kestrel|northfield)\b", low):
+                    started = True
                     out.append(ln)
-                    continue
-            if re.search(r"\bvireo\b", re.sub(r"https?://\S+", "", low)):
-                inside = True
-                out.append(ln)
+                continue
+            if not ln.strip() or re.search(r"\b(kestrel|northfield)\b", low) or low.strip().startswith("backup"):
+                break
+            out.append(ln)
         return "\n".join(out)
 
     def E6(self):
