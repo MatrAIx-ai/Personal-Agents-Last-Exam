@@ -32,7 +32,7 @@ The web GUI was added after plan approval at the maintainers' request; the appro
 | Shared Web Host browser test | `npm run test:web:browser` | passed (Node 22) |
 | Shared contracts | `npm run contracts:check` | passed |
 | Repository suite | `npm test` | 22/22 stages passed (Node 22 and 18) |
-| Shared Web Host tests | `npm run test:web` | 4 tests, 4 passed (Node 22 and 18) |
+| Shared Web Host tests | `npm run test:web` | 5 tests, 5 passed (Node 22 and 18) |
 | Isolated package | copy of `apps/bellnote` alone: `npm test`, `npm run example`, `npm run fixtures:check`; `scripts/real-mcp.cjs --runtime DIR`, `scripts/mail-flow.cjs --runtime DIR --mail DIR`, `PALE_RUNTIME_ROOT=DIR npm run web:smoke` | 56/56; example passed; fixtures passed; 54/54; 29/29; 14/14 (Node 22 and 18). Without a runtime the MCP scripts stop with a clear message |
 | Fresh clone | `git clone` of this commit, then `cd apps/bellnote && npm test` and `npm run app:verify -- --app apps/bellnote` from its root | 56/56; verifier passed, 46 checks (Node 22 and 18) |
 
