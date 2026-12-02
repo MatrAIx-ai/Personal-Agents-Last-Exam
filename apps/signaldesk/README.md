@@ -49,6 +49,8 @@ node runtime/web/server.cjs --app signaldesk --registry apps/signaldesk/registry
 node apps/signaldesk/examples/load-year-end.cjs .state/signaldesk-demo year-end
 ```
 
-The smoke fixture opens at midnight on January 1, 2026. Its 381 synthetic records include the new monthly charge and only prior traffic. The year-end fixture opens on December 31, 2026 and contains 721 synthetic records. Its 540 usage entries span 423 dates and 24 months. Twelve travel passes cover six destinations, and the 36 charge entries reflect plan changes and pass activations. Both fixtures have zero real subscriber records. The generator replays the same household through the same billing rules up to each cutoff. Reset restores the loaded snapshot and its clock.
+The smoke fixture opens at midnight on January 1, 2026. Its 381 synthetic records include the new monthly charge and only prior traffic. The year-end fixture opens on December 31, 2026 and contains 723 synthetic records. Its 541 usage entries span 424 dates and 24 months. Twelve travel passes cover six destinations, and the 36 charge entries reflect plan changes and pass activations. Both fixtures have zero real subscriber records. The generator replays the same household through the same billing rules up to each cutoff. Reset restores the loaded snapshot and its clock.
 
 [Counts and date coverage by collection](fixtures/inventory.json) · [GUI evidence, reproduction and remaining reference gaps](evidence/README.md)
+
+For the deduplicated UTC date counts and monthly source distribution, run `node apps/signaldesk/fixtures/date-coverage.cjs` against the two delivered JSON seeds. Static line identities have no occurrence date. The report excludes and lists invalid or out-of-window timestamps.

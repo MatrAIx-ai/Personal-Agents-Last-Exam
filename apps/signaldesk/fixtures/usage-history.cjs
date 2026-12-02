@@ -53,6 +53,9 @@ function historicalAccount(cutoff){
     const newPlan=({2:'family',7:'global',10:'family',14:'global',19:'family'})[m];
     if(newPlan)add(day(24,19),{action:'change_plan',plan_id:newPlan});
   }
+  // Sam uses their usual hotspot for the household's year-end video call.
+  const yearEndCall=Date.UTC(2026,11,31,16);
+  add(yearEndCall,{kind:'hotspot',line_id:'line-02',amount_mb:742,occurred_at:iso(yearEndCall)});
   for(const {at,body} of events.sort((a,b)=>a.at-b.at)){
     const time=iso(at);sweep(d,time);
     if(body.action){
