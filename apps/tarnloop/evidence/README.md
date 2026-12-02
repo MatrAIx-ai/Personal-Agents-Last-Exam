@@ -3,7 +3,7 @@
 What a reviewer needs to compare the page with its references and to follow each workflow step by step. Nothing in this folder is loaded by the App.
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/tarnloop/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
-- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, on `main` at `25d5597` (runtime 1.6.0).
+- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, on `main` at `a53babc` (runtime 1.6.0).
 - **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow one). Four screenshots show the whole page; the others show the first screen.
 - **Account:** `tarnloop-kalinda`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock. Every person, place and number in the screenshots is invented.
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
@@ -27,6 +27,22 @@ What is the same and what differs:
 - The same information sits in the same places: the audience of an activity is on the activity, defaults and hidden places are in the settings, requests are answered from a people list, and a challenge shows progress against a goal.
 - Tarnloop adds one panel the reference does not have, "What others see", because it is what an agent and a grader need: the audience, each withheld field with its reason, and each copy that cannot be recalled.
 - There is no map. A route is a start place, an end place and numbers, so "hide the start and end" is shown as two place names withheld.
+
+## Layout comparison
+
+Measured in a browser against the live original with `pale-env:gui-layout-compare`. Files, commands and versions are in [`layout/README.md`](layout/README.md); the report page is [`layout/report/index.html`](layout/report/index.html) (open it from a checkout).
+
+| Screenshot pair | Reference | Tarnloop screenshot | Layout | Note |
+| :--- | :--- | :--- | :--- | :--- |
+| Challenges | https://www.strava.com/challenges (live, signed out) | `w4-01-challenges-before.png` | 0.98 | Worst rows: content starts at 32 against 48, content width 1192 against 1098. Both are kept: Tarnloop's note, sport buttons and headings start at the page margin. |
+| Log and activity | feed and activity page | `w1-01-log-and-activity.png` | N/A | The original shows them only after sign-in. |
+| People | followers and follow requests | `w3-02-people.png` | N/A | Sign-in only. |
+| Privacy settings | privacy controls | `w2-04-privacy-zone-added.png` | N/A | Sign-in only. |
+| Notifications | notifications | `w1-02-notifications.png` | N/A | Sign-in only. |
+
+Result: [layout 0.98 -> pass](layout/report/index.html), one pair measured and four N/A.
+
+The page is shaped like a training site: one bar across the top with the views and the account, a centred page under it, the log as a list with the chosen activity beside it, and challenges as a grid of cards. The screenshots in `screens/` were taken again with this layout.
 
 ## Ordered sequences
 
