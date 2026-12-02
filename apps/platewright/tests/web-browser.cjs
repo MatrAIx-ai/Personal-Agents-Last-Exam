@@ -40,7 +40,7 @@ async function main() {
     const dialog = op => page.locator(`:is(dialog,section)[data-operation="${op}"]`);
     // A meal opens in a sheet over the week; it is closed before the page behind it is used.
     const sheet = page.locator('dialog.pw-sheet[open]');
-    const closeSheet = async () => { if (await sheet.count()) { await sheet.locator('header button:has-text("Close")').click(); await sheet.waitFor({state: 'detached', ...WAIT}); } };
+    const closeSheet = async () => { if (await sheet.count()) { await sheet.locator('header button:has-text("Close")').click(); await page.locator('dialog.pw-sheet').waitFor({state: 'detached', ...WAIT}); } };
     const box = loc => loc.evaluate(e => { const r = e.getBoundingClientRect(); return {x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height)}; });
     const submit = async op => { await dialog(op).locator('button[type=submit]').click(); };
     const closed = op => dialog(op).waitFor({state: 'detached', ...WAIT});

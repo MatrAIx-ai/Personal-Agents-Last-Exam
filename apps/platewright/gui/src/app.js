@@ -550,8 +550,10 @@ function pageOpen(ui){
  if(k==='pantry')return !!a.pantry?.items.some(x=>x.ingredient_id===focus.pantry);
  return !!a.household?.members.some(x=>x.person_id===focus.household);
 }
-// The list and the page keep their own scroll position.
+// Coming to a view from another one shows its list; the list and the page keep their own scroll position.
+let pageSection=null;
 function markPage(ui){
+ if(pageSection!==ui.section){if(pageSection!==null&&PAGE_KEYS[ui.section])focus[PAGE_KEYS[ui.section]]=null;pageSection=ui.section;}
  const was=document.body.dataset.pwDetail==='open',open=pageOpen(ui);
  document.body.dataset.pwDetail=open?'open':'closed';
  if(open&&!was){listScroll=window.scrollY;window.scrollTo(0,0);}
@@ -805,7 +807,10 @@ function markDialog(s,status,ui){
  const rows=recipesCooked.map(d=>{const made=numberInput(d.servings,{min:0,'aria-label':'Portions made'}),eaten=numberInput('',{min:0,placeholder:'everyone at the table','aria-label':'Portions eaten'});
   return {d,made,eaten,node:el('div',{class:'pw-inline'},el('strong',{},d.title),el('label',{},'Made',made),el('label',{},'Eaten',eaten))};});
  const deduct=el('input',{type:'checkbox'});
- const meal=metadata('Meal',dayLabel(s.date,{weekday:'long',day:'numeric',month:'long'})+' '+s.meal+' · '+slotSummary(s));
+ // The cook form names the meal it records: the day, the dishes, the servings planned and who is at the table.
+ const first=s.dishes[0];
+ const meal=el('div',{class:'pw-chosen'},first?thumb(first.recipe_id,first.title):null,el('div',{class:'grow'},el('strong',{},slotSummary(s)),
+  el('small',{},dayLabel(s.date,{weekday:'long',day:'numeric',month:'long'})+' · '+s.meal),el('small',{},'Planned: '+servingsText(s)),el('small',{},'At the table: '+people(s).join(', '))));
  formDialog({title:status==='cooked'?'Mark as cooked':'Mark as skipped',tool:TOOLS.slotMark,submitLabel:status==='cooked'?'Mark cooked':'Mark skipped',page:status==='cooked',
   note:status==='cooked'?'What is left over becomes available to later meals for a few days.':'The meal stays in the history as skipped.',
   fields:status==='cooked'?[meal,...rows.map(r=>r.node),el('label',{class:'pw-checks'},deduct,'Take the ingredients from the pantry')]:[],
@@ -1261,7 +1266,7 @@ const config={
  sort:(a,b)=>a.title.localeCompare(b.title),
  renderList:(shown,ui)=>{
   document.body.dataset.pwView=ui.section;
-  if(!['recipes','archived'].includes(ui.section)){delete document.body.dataset.pwRecipe;markPage(ui);}else delete document.body.dataset.pwDetail;
+  if(!['recipes','archived'].includes(ui.section)){delete document.body.dataset.pwRecipe;markPage(ui);}else{delete document.body.dataset.pwDetail;pageSection=ui.section;}
   for(const f of document.querySelectorAll('.pw-formpage'))if(f.dataset.section!==ui.section){f.dataset.left='1';f.close();}
   phoneNav(ui);frameTop();sheetDone();
   if(!ready(ui))return el('div',{class:'empty'},el('h3',{},'Loading…'));
