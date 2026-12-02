@@ -29,10 +29,18 @@ test('generated contracts and package declarations agree', () => {
   // The Web interface: declared files exist, and the controller calls only tools this App has.
   const gui = read('contribution/gui.json'), web = gui.extensions.find(e => e.namespace === 'pale.web').data;
   assert.equal(read('contribution/contribution.json').gui_ref, 'gui.json');
-  assert.deepEqual([web.page, web.controller, gui.renderer_ref, web.status], ['gui/index.html', 'gui/src/app.js', 'gui/src/view.js', 'implemented']);
+  assert.deepEqual([web.page, web.controller, gui.renderer_ref, web.status], ['gui/site/index.html', 'gui/src/app.js', 'gui/src/view.js', 'implemented']);
+  // The one folder the Host publishes holds the page, its stylesheet, its icon and its pictures, and no code or data.
+  assert.deepEqual([web.root, web.spa, web.public], ['gui/site', true, undefined]);
+  const published = require('node:fs').readdirSync(require('node:path').join(__dirname, '..', web.root), {recursive: true}).map(String).filter(name => /\.[a-z0-9]+$/.test(name));
+  assert.deepEqual(published.filter(name => !/^art[\\/][a-z0-9-]+\.png$/.test(name)).sort(), ['favicon.ico', 'index.html', 'site.css']);
+  assert.deepEqual(gui.routes.map(r => r.path), ['/', '/class', '/schedule', '/waitlists', '/record', '/changes']);
   const controller = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', web.controller), 'utf8');
-  for (const file of [web.page, gui.renderer_ref]) assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname, '..', file)), file);
-  const called = [...controller.matchAll(/(?:T\(|read\(|operation\(ui, [^,]+(?:\+[^,]+)*, )'([a-z]+\.[a-z_]+)'/g)].map(match => match[1]);
+  for (const file of [web.page, gui.renderer_ref, web.root + '/site.css']) assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname, '..', file)), file);
+  // Every picture the controller can ask for is in that folder, and the folder holds no other.
+  const art = controller.match(/const ART = \[([^\]]+)\]/)[1].split(',').map(name => name.trim().replace(/'/g, '') + '.png');
+  assert.deepEqual(published.filter(name => /^art[\\/]/.test(name)).map(name => name.slice(4)).sort(), [...art, 'spare-1.png', 'spare-2.png', 'spare-3.png', 'spare-4.png'].sort());
+  const called = [...controller.matchAll(/(?:T\(|read\(|has\(|operation\([^,()]+(?:\+[^,()]+)*, )'([a-z]+\.[a-z_]+)'/g)].map(match => match[1]);
   assert.ok(called.length >= 12, 'the controller names its tools');
   for (const name of called) assert.ok(tools.some(t => t.name === APP + '.' + name), 'the Web controller calls a tool that does not exist: ' + name);
   assert.equal(typeof require('../gui/src/view.js').render, 'function');

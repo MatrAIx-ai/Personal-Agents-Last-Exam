@@ -116,7 +116,7 @@ async function launch({width = 1280, height = 900, timeout = 10000} = {}) {
       }
     }
     const waitFor = (fn, args = [], what = 'the expected page state') => poll(call(fn, args), what);
-    // The page is settled when the shared client is not loading and no detail is still being read.
+    // The page is settled when it has no read or write under way and no part of a view is still being read.
     const settled = () => waitFor(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false'
       && document.querySelector('#status')?.textContent !== 'Connecting…'
       && ![...document.querySelectorAll('.detail .muted')].some(n => n.textContent === 'Loading…'), [], 'the page to finish loading');
@@ -143,9 +143,9 @@ async function launch({width = 1280, height = 900, timeout = 10000} = {}) {
       }
     }
     const click = (selector, what = selector) => clickElement(s => document.querySelector(s), [selector], 'a clickable ' + what);
-    // A button by its exact visible text, optionally inside the element a selector names.
+    // A button, or a link drawn as one, by its exact visible text, optionally inside the element a selector names.
     const clickButton = (text, within = 'body') => clickElement(
-      (t, w) => [...document.querySelectorAll(w + ' button')].find(b => b.textContent.trim() === t), [text, within], 'the button "' + text + '"');
+      (t, w) => [...document.querySelectorAll(w + ' button, ' + w + ' a.button')].find(b => b.textContent.trim() === t), [text, within], 'the button "' + text + '"');
     async function type(selector, text) {
       await click(selector);
       await cmd('Input.insertText', {text});

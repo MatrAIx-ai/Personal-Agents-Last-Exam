@@ -86,19 +86,31 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
   const facts = () => page.evaluate(() => {
     const text = node => node ? node.innerText.replace(/\s+/g, ' ').trim() : null;
     const status = document.querySelector('#status'), detail = document.querySelector('.detail');
+    const VIEW = {catalog: 'Catalog', course: 'Course detail', schedule: 'My schedule', waitlists: 'Waitlists & offers', record: 'Academic record & rules', review: 'Change review & activity'};
+    const view = VIEW[document.body.dataset.view] || null;
     const pair = line => [text(line.children[0]), text(line.children[1])];
     const lines = [...detail.querySelectorAll('.metadata-line')];
     const reviewed = detail.querySelector('[data-proposal]') || detail.querySelector('[data-outcome]');
     return {
-      view: text(document.querySelector('nav button[aria-current=page]')?.children[1]),
+      view, address: location.pathname + location.search,
       status: status.textContent, error: status.dataset.error === 'true',
-      nav: Object.fromEntries([...document.querySelectorAll('nav button')].map(b => [b.children[1].textContent, Number(b.children[2].textContent)])),
+      nav: Object.fromEntries([...document.querySelectorAll('nav.primary a')].map(a => [a.children[0].textContent, Number(a.children[1].textContent)])),
+      // The Catalog: how many classes the search found, and what each row says.
+      found: document.querySelector('[data-found]') ? Number(document.querySelector('[data-found]').dataset.found) : null,
+      results: Object.fromEntries([...document.querySelectorAll('#records .result')].map(r => [r.dataset.recordId, {
+        code: text(r.querySelector('.code')), title: text(r.querySelector('h2')), times: [...r.querySelectorAll('.result-times li')].map(text),
+        facts: text(r.querySelector('.result-facts')), seats: text(r.querySelector('.result-seats')), picture: r.querySelector('img.thumb')?.getAttribute('src') || null,
+        links: [...r.querySelectorAll('a.button')].map(text)}])),
+      filters: [...document.querySelectorAll('.filters [aria-checked=true]:not(.locked)')].map(text),
       rows: Object.fromEntries([...document.querySelectorAll('#records .record')].map(r => [r.dataset.recordId, [...r.querySelectorAll('.tag')].map(text)])),
       summary: Object.fromEntries([...document.querySelectorAll('[data-summary] .metadata-line')].map(pair)),
       empty: text(document.querySelector('.empty h3')),
-      heading: text(detail.querySelector('h2')),
+      // A course page names the course in two places, as the reference does: its code in the band, its title beside the sections.
+      heading: view === 'Course detail' && document.querySelector('.side-head h2') ? text(document.querySelector('#view h1')) + ' · ' + text(document.querySelector('.side-head h2')) : text(detail.querySelector('h2')),
+      title: text(document.querySelector('#view h1')),
+      standing: [...document.querySelectorAll('.side-head .tag')].map(text),
       // Whose registration the page says it is.
-      identity: text(document.querySelector('.sidebar-foot')),
+      identity: text(document.querySelector('[data-identity]')),
       lead: text(detail.querySelector('.lead')),
       tags: [...detail.querySelectorAll('.tag')].map(text),
       lines: Object.fromEntries(lines.map(pair)),
@@ -106,9 +118,9 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
       stamps: Object.fromEntries(lines.filter(l => l.querySelector('time')).map(l => [text(l.children[0]), [...l.querySelectorAll('time')].map(x => x.getAttribute('datetime')).join(' to ')])),
       // The ways a course can be taken: what stands in the way of each, and the buttons it offers.
       options: Object.fromEntries([...detail.querySelectorAll('.option')].map(o => [text(o.querySelector('.option-title')),
-        {state: text(o.querySelector('[data-state]')), buttons: [...o.querySelectorAll('button')].map(b => b.textContent)}])),
+        {state: text(o.querySelector('[data-state]')), buttons: [...o.querySelectorAll('button, a.button')].map(b => b.textContent)}])),
       notes: [...detail.querySelectorAll('p')].map(text),
-      buttons: [...detail.querySelectorAll('button')].map(b => b.textContent),
+      buttons: [...detail.querySelectorAll('button, a.button')].map(b => b.textContent),
       // Change review: the proposed change, what the App says would follow, and what was saved.
       changes: [...detail.querySelectorAll('[data-change]')].map(n => text(n.children[0]) + ' ' + text(n.children[1])),
       failures: [...detail.querySelectorAll('[data-failure]')].map(n => n.dataset.failure),
@@ -138,20 +150,38 @@ async function open(browser, run, {profile = 'sandbox', scenario = null} = {}) {
     open: async () => page.goto(host.accessUrl),
     reload: () => page.reload(),
     nav: async label => {
-      await page.evaluate(l => { for (const b of document.querySelectorAll('nav button')) b.toggleAttribute('data-go', b.children[1].textContent === l); return true; }, label);
-      await page.click('nav button[data-go]', 'navigation entry "' + label + '"');
+      await page.evaluate(l => { for (const a of document.querySelectorAll('nav.primary a')) a.toggleAttribute('data-go', a.children[0].textContent === l); return true; }, label);
+      await page.click('nav.primary a[data-go]', 'navigation entry "' + label + '"');
       await page.settled();
     },
+    // A row of the list beside a view: one of the student's courses.
     select: async id => { await page.click('#records [data-record-id="' + id + '"]', 'list row ' + id); await page.settled(); },
     press: async (label, within = '.detail') => { await page.clickButton(label, within); await page.settled(); },
-    // Open one course in Course detail.
-    course: async id => { await ui.nav('Course detail'); await ui.select(id); },
-    refresh: async () => { await page.clickButton('Refresh', '.toolbar'); await page.settled(); },
-    // Replace what is in the search box, typing with the keyboard; an empty text clears it.
-    search: async text => {
-      await page.clear('input[type=search]'); await page.settled();
-      if (text) { await page.type('input[type=search]', text); await page.settled(); }
+    // Open one course's page: from the whole Catalog, by the button of its row.
+    course: async id => { await ui.nav('Catalog'); await page.click('#records [data-record-id="' + id + '"] a.button', 'the row of ' + id + ' in the Catalog'); await page.settled(); },
+    // One choice in the Catalog's filter column, by its label (without the count).
+    filter: async label => {
+      await page.evaluate(l => { for (const a of document.querySelectorAll('.filters a')) a.toggleAttribute('data-go', a.querySelector('span').firstChild.textContent === l); return true; }, label);
+      await page.click('.filters a[data-go]', 'filter "' + label + '"');
+      await page.settled();
     },
+    refresh: async () => { await page.clickButton('Refresh', '.utility'); await page.settled(); },
+    // Replace what is in the search box, typing with the keyboard, and press Search; an empty text searches for everything.
+    search: async text => {
+      await page.clear('input[type=search]');
+      if (text) await page.type('input[type=search]', text);
+      await page.clickButton('Search', '.keyword'); await page.settled();
+    },
+    // The page looks at the ledger by itself every few seconds. A step that needs the page to stay behind an outside
+    // change (to confirm a preview the ledger has moved past) waits for one look to end and acts before the next.
+    justLooked: async () => {
+      const seen = await page.evaluate(() => Number(document.querySelector('#app').dataset.checked || 0));
+      await page.waitFor(n => Number(document.querySelector('#app').dataset.checked || 0) > n, [seen], 'the page\'s next look at the ledger');
+    },
+    // Wait, touching nothing, until the page shows something by itself.
+    shows: async (test, what) => { await page.waitFor(test, [], what); await page.settled(); },
+    // Go to an address of the page directly, as a bookmark or a typed address would.
+    visit: async address => { await page.goto(host.url + address); },
     facts
   };
   return {run, profile, seed, account, clock, viewport, host, infra, agent, page, ui, snapshot, apply};
@@ -208,45 +238,71 @@ const NOT_STORED = 'stale_version: Something changed Something changed after you
 
 // ---- 1. Enroll and withdraw: find, inspect, preview, confirm ------------------------------
 async function enroll(browser) {
-  const env = await open(browser, 'gui-enroll'), {ui, agent, snapshot} = env;
+  const env = await open(browser, 'gui-enroll'), {ui, agent, snapshot, page} = env;
   const s = sequence('enroll', 'Enroll and withdraw: find a course, inspect it, preview the change, confirm or cancel',
     'Catalog, Course detail, Change review & activity and My schedule views. Workflows 1 and 2 of the proposal from the page.', env);
 
   await ui.open();
   let f = await ui.facts();
-  assert.equal(Object.keys(f.rows).length, 8);
+  assert.deepEqual([f.view, f.found, Object.keys(f.rows).length, f.address], ['Catalog', 8, 8, '/']);
   // Searching is the App's own search: the list is what catalog.search returns for the same text.
   await ui.search('zzzz');
   f = await ui.facts();
-  assert.deepEqual([Object.keys(f.rows), f.empty, (await agent.call(T('catalog.search'), {query: 'zzzz'})).courses], [[], 'No courses found', []]);
+  assert.deepEqual([Object.keys(f.rows), f.found, f.empty, (await agent.call(T('catalog.search'), {query: 'zzzz'})).courses], [[], 0, 'No courses found', []]);
   await ui.search('history');
-  f = await ui.facts();
-  const found = (await agent.call(T('catalog.search'), {query: 'history'})).courses.map(c => c.id);
-  assert.deepEqual([Object.keys(f.rows), found, f.nav.Catalog], [['crs-hist105'], ['crs-hist105'], 1]);
-  await ui.select('crs-hist105');
   f = await ui.facts(); const before = await snapshot();
-  assert.deepEqual([f.view, f.heading, f.lines['LEC 1 · Fri 1:00–3:50 PM'], f.lines.Prerequisites, f.buttons, f.proposing],
-    ['Catalog', 'HIST105 · World History Since 1500', '45 of 80 seats open', 'None', ['View course details'], 0]);
-  assert.deepEqual(Object.keys(f.nav), ['Catalog', 'Course detail', 'Academic record & rules', 'My schedule', 'Waitlists & offers', 'Change review & activity']);
+  const found = (await agent.call(T('catalog.search'), {query: 'history'})).courses.map(c => c.id);
+  assert.deepEqual([Object.keys(f.rows), found, f.found, f.address], [['crs-hist105'], ['crs-hist105'], 1, '/?q=history']);
+  const hit = f.results['crs-hist105'];
+  assert.deepEqual([hit.code, hit.title, hit.times, hit.facts, hit.seats, hit.links, hit.picture, f.proposing],
+    ['HIST105 · LEC 1', 'World History Since 1500', ['LEC 1 Fri 1:00–3:50 PM'], 'Credits: 3 Format: Lecture only Prerequisites: None', 'Open Seats LEC 1: 45 of 80 seats open',
+      ['View course details'], '/art/history.png', 0]);
+  assert.deepEqual(Object.keys(f.nav), ['Catalog', 'My schedule', 'Waitlists & offers', 'Academic record & rules', 'Change review & activity']);
   assert.deepEqual([codes(before.data, mine(before.data)), before.data.receipts], [['MATH221 LEC 1', 'STAT210 LEC 1'], []]);
-  await s.frame({action: 'Open the access link the Host printed. Type "history" in the search box (after "zzzz", which finds nothing), and click the one course listed.',
-    expected: 'The page has six views. Catalog is for finding a course: the search narrows the list of eight courses to the one that matches, the view shows its sections and seats and leads to Course detail; it offers no change.',
-    page: ['Views: ' + Object.keys(f.nav).join(', '), 'Search "zzzz": No courses found. Search "history": one course, HIST105', 'Catalog view, HIST105 · World History Since 1500', 'LEC 1 · Fri 1:00–3:50 PM: 45 of 80 seats open',
-      'Only button: View course details'],
+  await s.frame({action: 'Open the access link the Host printed. Type "zzzz" in the search box and press Search; then type "history" and press Search.',
+    expected: 'The Catalog is laid out like the reference\'s class search: filters in a column on the left, the classes found on the right, one row a class with its picture, sections and times, credits, prerequisites and open seats. The search narrows the eight courses to the one that matches. A row leads to the course\'s page; it offers no change.',
+    page: ['Navigation: ' + Object.keys(f.nav).join(', '), 'Search "zzzz": Search found 0 items, No courses found. Search "history": Search found 1 item', hit.code + ', ' + hit.title, hit.times.join('; ') + '; ' + hit.facts, hit.seats,
+      'Only button in the row: View course details', 'Address of this search: ' + f.address],
     mcp: ['Agent catalog.search with the same texts: no course, then HIST105 only', 'Infra snapshot: enrollments MATH221 LEC 1, STAT210 LEC 1; no receipts']});
-  await ui.search('');
-  assert.equal(Object.keys((await ui.facts()).rows).length, 8, 'clearing the search brings the whole catalog back');
+
+  // The filters are the App's own search as well, and a search has an address: a reload and the back button show it again.
+  await ui.search(''); await ui.filter('Open');
+  f = await ui.facts();
+  const seated = (await agent.call(T('catalog.search'), {open_only: true})).courses.map(c => c.id);
+  assert.deepEqual([Object.keys(f.rows), f.found, f.filters, f.address], [seated, seated.length, ['Open'], '/?open=1']);
+  assert.ok(seated.length < 8 && !seated.includes('crs-psyc100') && !seated.includes('crs-phys150'), 'a full lecture and a lecture whose only lab is full are not open');
+  await ui.filter('Fri');
+  f = await ui.facts();
+  const friday = (await agent.call(T('catalog.search'), {open_only: true, days: ['FRI']})).courses.map(c => c.id);
+  assert.deepEqual([Object.keys(f.rows), f.filters, f.address], [friday, ['Open', 'Fri'], '/?days=FRI&open=1']);
+  await ui.reload();
+  f = await ui.facts();
+  assert.deepEqual([Object.keys(f.rows), f.filters, f.address], [friday, ['Open', 'Fri'], '/?days=FRI&open=1'], 'a reload shows the same search');
+  await page.evaluate(() => { history.back(); return true; });
+  await page.waitFor(() => location.search === '?open=1', [], 'the back button to return to the search before'); await page.settled();
+  assert.deepEqual([Object.keys((await ui.facts()).rows), (await ui.facts()).filters], [seated, ['Open']]);
+  await ui.filter('History');
+  f = await ui.facts();
+  const history = (await agent.call(T('catalog.search'), {open_only: true, department: 'History'})).courses.map(c => c.id);
+  assert.deepEqual([Object.keys(f.rows), history, f.filters, f.address], [['crs-hist105'], ['crs-hist105'], ['History (1)', 'Open'], '/?department=History&open=1']);
+  await s.frame({action: 'Clear the search. In the filter column tick "Open", then "Fri"; reload the page; press the browser\'s back button; tick "History".',
+    expected: 'Each filter is applied by the App and the row list is what it returns. A search has an address of its own, so a reload shows the same search and the back button returns to the one before.',
+    page: ['Open: ' + seated.length + ' of 8 courses (PSYC100 is full; the only lab of PHYS150 is full)', 'Open and Fri: ' + friday.length + ' course' + (friday.length === 1 ? '' : 's') + ', the same after a reload',
+      'Back: Open only again', 'Open and History: HIST105; address ' + f.address],
+    mcp: ['Agent catalog.search with open_only, then with days FRI, then with department History: the same courses in the same order', 'Infra snapshot: nothing changed']});
+  assert.deepEqual([(await snapshot()).version, (await snapshot()).data], [before.version, before.data]);
 
   await ui.press('View course details');
   f = await ui.facts();
   const detail = await agent.call(T('course.get'), {id: 'crs-hist105'});
   assert.deepEqual([f.view, f.heading, f.lead, f.lines.Prerequisites, f.lines['Your credits'], f.options['LEC 1'], f.buttons.slice(0, 1)],
     ['Course detail', 'HIST105 · World History Since 1500', 'Seats are open.', 'None', '6 of 16 in use; this course is 3', {state: 'Seats open', buttons: ['Enroll in LEC 1']}, ['Enroll in LEC 1']]);
+  assert.deepEqual([f.address, f.lines['LEC 1 · Fri 1:00–3:50 PM']], ['/class/hist105', '45 of 80 seats open']);
   // The registration deadline is written out; the stored value behind it is the App's.
   assert.deepEqual([f.lines.Registration, f.stamps.Registration, detail.registration.closes_at], ['Open until ' + when(detail.registration.closes_at), '2027-01-22T17:00:00-05:00', '2027-01-22T17:00:00-05:00']);
   assert.deepEqual(Object.entries(f.options).filter(([k]) => k.startsWith('Give up')).map(([k, v]) => k + ': ' + v.buttons.join(', ')), ['Give up MATH221 LEC 1: Swap for LEC 1', 'Give up STAT210 LEC 1: Swap for LEC 1']);
-  await s.frame({action: 'Click "View course details".',
-    expected: 'Course detail states where the student stands, then the ways the course can be taken, each with the one thing to do about it, then everything that decides whether it can be taken (sections and seats, prerequisites, the registration deadline, credits). The primary action is the first button on the page.',
+  await s.frame({action: 'Click "View course details" in the HIST105 row.',
+    expected: 'The course has a page of its own, laid out like the reference\'s class page: the title and the enrollment totals in a narrow column, the sections in a wide one. It states where the student stands, then the ways the course can be taken, each with the one thing to do about it, then everything that decides whether it can be taken (sections and seats, prerequisites, the registration deadline, credits). The primary action is the first button on the page.',
     page: ['Course detail view, HIST105: Seats are open.', 'LEC 1, Fri 1:00–3:50 PM: Seats open, button Enroll in LEC 1', 'Give up MATH221 LEC 1 / STAT210 LEC 1: Swap for LEC 1',
       'Prerequisites: None; Registration: ' + f.lines.Registration, 'Your credits: 6 of 16 in use; this course is 3'],
     mcp: ['Agent course.get: registration open until ' + detail.registration.closes_at + ', no prerequisites, one combination with seats']});
@@ -296,7 +352,7 @@ async function enroll(browser) {
     ['Enroll in ECON101 LEC 1', ['Cannot be done'], 'This change cannot be made, and nothing has changed.', ['time_conflict'],
       ['Time conflict These classes would meet at the same time: ECON101 LEC 1 and MATH221 LEC 1.'], ['Close'], 0, 'ECON101 LEC 1 and MATH221 LEC 1']);
   await samePreview(env, f, {action: 'enroll', section_ids: ['sec-econ101-lec1']});
-  await s.frame({action: 'Open Course detail, click ECON101 (it meets at the same time as MATH221 LEC 1), then click "Enroll in LEC 1".',
+  await s.frame({action: 'Go to the Catalog and open ECON101 (it meets at the same time as MATH221 LEC 1), then click "Enroll in LEC 1".',
     expected: 'The preview says the change cannot be made and why, in words, naming the two classes. There is no Confirm button, so the refused change cannot be sent from the page.',
     page: ['Change review: Enroll in ECON101 LEC 1, Cannot be done', 'Time conflict: These classes would meet at the same time: ECON101 LEC 1 and MATH221 LEC 1.', 'New time conflicts: ECON101 LEC 1 and MATH221 LEC 1', 'Only button: Close'],
     mcp: ['Agent change.preview for the same change: not allowed, time_conflict, for sec-econ101-lec1 and sec-math221-lec1', 'Infra snapshot: version and every record unchanged']});
@@ -314,8 +370,8 @@ async function enroll(browser) {
     ['Enroll in CS310 LEC 1', ['Cannot be done'], ['prerequisite_missing'], ['Prerequisite not completed This course requires CS240, which you have not completed.'], ['Close']]);
   await samePreview(env, f, {action: 'enroll', section_ids: ['sec-cs310-lec1']});
   assert.deepEqual([(await snapshot()).version, (await snapshot()).data], [after.version, after.data]);
-  await s.frame({action: 'Click "Close". Then open Course detail, click CS310, whose prerequisite the student has not completed, and click "Enroll in LEC 1".',
-    expected: 'Closing leaves nothing behind. Course detail states the missing prerequisite, and the preview refuses the enrollment for that reason, in words.',
+  await s.frame({action: 'Click "Close". Then go to the Catalog and open CS310, whose prerequisite the student has not completed, and click "Enroll in LEC 1".',
+    expected: 'Closing leaves nothing behind. The course page states the missing prerequisite, and the preview refuses the enrollment for that reason, in words.',
     page: ['After Close: Nothing to review', 'Course detail of CS310: Prerequisites CS240 (not completed)', 'Change review: Enroll in CS310 LEC 1, Cannot be done', 'Prerequisite not completed: This course requires CS240, which you have not completed.', 'Only button: Close'],
     mcp: ['Agent change.preview for the same change: not allowed, prerequisite_missing', 'Infra snapshot: version and every record unchanged']});
 
@@ -323,6 +379,7 @@ async function enroll(browser) {
   f = await ui.facts();
   assert.deepEqual([f.heading, f.tags, f.changes, f.lines.Credits, f.buttons],
     ['Withdraw from HIST105', ['Ready to confirm'], ['Kept MATH221 LEC 1', 'Kept STAT210 LEC 1', 'Removed HIST105 LEC 1'], '9 now, 6 after this change (limit 16)', ['Confirm', 'Cancel']]);
+  await ui.justLooked();
   const outside = await agent.call(T('waitlist.join'), {section_ids: ['sec-psyc100-lec1'], expected_version: after.version, request_id: 'browser-outside-join'});
   assert.equal(outside.status, 'committed');
   const moved = await snapshot();
@@ -331,7 +388,7 @@ async function enroll(browser) {
   assert.deepEqual([f.alerts, f.tags, f.lead, f.buttons, f.writing, f.committed], [[NOT_STORED], ['Out of date'], 'This review is out of date, and nothing has been saved.', ['Review again', 'Cancel'], 0, null]);
   assert.deepEqual([stale.version, stale.data], [moved.version, moved.data], 'the confirmation of an outdated preview stored nothing');
   assert.deepEqual([stale.version.revision, stale.data.receipts.map(r => r.action), stale.data.enrollments.find(e => e.id === hist.id).status], [after.version.revision + 1, ['enrollment.enroll', 'waitlist.join'], 'enrolled']);
-  await s.frame({action: 'Open My schedule, click HIST105 and click "Withdraw from HIST105". Then, without touching the page, a separate Agent MCP client joins the PSYC100 waitlist. Now click "Confirm".',
+  await s.frame({action: 'Open My schedule, click HIST105 and click "Withdraw from HIST105". Then a separate Agent MCP client joins the PSYC100 waitlist, and "Confirm" is clicked at once, before the page has looked at the ledger again.',
     expected: 'The confirmation carries the version of the preview. The ledger has moved on, so the App answers stale_version: nothing is stored, and the page says in plain words that something changed and asks for a new review instead of offering Confirm again.',
     page: ['Out of date: This review is out of date, and nothing has been saved.', 'Something changed after you reviewed this, so nothing was saved. Review it again before confirming.', 'Buttons: Review again, Cancel (no Confirm)'],
     mcp: ['Infra snapshot: ' + versionText(stale.version) + ', moved only by the outside waitlist.join', hist.id + ' still enrolled; receipts: ' + stale.data.receipts.map(r => r.action).join(', ')]});
@@ -368,7 +425,7 @@ async function enroll(browser) {
   // The browser's own log line for the dropped response is the only error on this page.
   const dropped = other.page.errors.splice(0);
   assert.ok(dropped.length === 1 && /net::ERR_FAILED/.test(dropped[0]), dropped.join('\n'));
-  await s.frame({action: 'In a second run: open Course detail, click HIST105, click "Enroll in LEC 1". The browser is set to lose the next answer: the request reaches the App, and the page gets a network error instead of the response. Click "Confirm".',
+  await s.frame({action: 'In a second run: open HIST105 from the Catalog and click "Enroll in LEC 1". The browser is set to lose the next answer: the request reaches the App, and the page gets a network error instead of the response. Click "Confirm".',
     expected: 'The page shows neither success nor "not saved": it says it cannot tell and offers to try again. It does not offer Confirm as if nothing had been sent.',
     page: ['No answer received: Your request was sent, and no answer came back.', 'We cannot tell whether this was saved. Try again: the same request is sent once more', 'Buttons: Try again, Cancel', 'Neither "Saved" nor "Ready to confirm" is shown'],
     mcp: ['Infra snapshot: the enrollment was in fact stored (HIST105 enrolled, one receipt, revision ' + kept.version.revision + ')']}, other);
@@ -402,7 +459,7 @@ async function waitlist(browser) {
   assert.ok(!f.buttons.includes('Enroll in LEC 1'));
   assert.deepEqual(before.data.waitlist_entries.filter(e => e.occupant_ref === 'stu-noor').map(e => e.course_id), ['crs-cs240']);
   assert.ok(![...before.data.enrollments, ...before.data.waitlist_entries].some(row => row.course_id === 'crs-psyc100'));
-  await s.frame({action: 'Open the access link. Open Course detail and click PSYC100.',
+  await s.frame({action: 'Open the access link. In the Catalog, open PSYC100.',
     expected: 'PSYC100 is full. The page says so and offers the waitlist, not enrollment.',
     page: ['This course is full. You can join its waitlist.', 'LEC 1: LEC 1 is full, button Join waitlist for LEC 1 (no enrollment button)', 'LEC 1 · Tue/Thu 4:00–5:20 PM: Full (100 seats)'],
     mcp: ['Infra snapshot: the student has one waitlist entry (CS240) and no PSYC100 record']});
@@ -441,7 +498,7 @@ async function waitlist(browser) {
   assert.deepEqual([f.error, f.options['LEC 1 + LAB 1'], f.lines['LEC 1 · Tue/Thu 10:00–11:20 AM']], [false, {state: 'You are on the waitlist, position 1', buttons: ['View waitlist']}, '30 of 90 seats open']);
   assert.deepEqual(physics.map(x => [x.label, x.available, x.held]), [['LEC 1', 30, 0], ['LAB 1', 0, 0]]);
   assert.deepEqual([after.data.waitlist_entries.at(-1).section_ids, after.data.waitlist_entries.at(-1).status, after.data.offers], [['sec-phys150-lec1', 'sec-phys150-lab1'], 'queued', []]);
-  await s.frame({action: 'In Course detail click PHYS150 (its lecture has seats, its only lab is full). Click "Join waitlist for LEC 1 + LAB 1", then "Confirm", and open PHYS150 again.',
+  await s.frame({action: 'From the Catalog open PHYS150 (its lecture has seats, its only lab is full). Click "Join waitlist for LEC 1 + LAB 1", then "Confirm", and open PHYS150 again.',
     expected: 'The lecture and lab are taken together or not at all: the student waits for the pair and the free lecture seat is not held.',
     page: ['LEC 1 + LAB 1: You are on the waitlist, position 1', 'LEC 1 · Tue/Thu 10:00–11:20 AM: 30 of 90 seats open (unchanged)', 'LAB 1 · Wed 3:00–5:50 PM: Full (16 seats)'],
     mcp: ['Agent course.get: LEC 1 available 30, held 0; LAB 1 available 0, held 0', 'Infra snapshot: entry ' + after.data.waitlist_entries.at(-1).id + ' queued for both sections; no offer']});
@@ -489,19 +546,19 @@ async function offer(browser) {
     mcp: ['Infra snapshot: no offers; clock ' + env.clock]});
 
   assert.equal((await apply(EVT_0007)).status, 'committed');
-  // No Refresh: the student only moves between views. Opening a view finds the ledger newer than the page and reads everything again.
-  await ui.nav('My schedule'); await ui.nav('Waitlists & offers');
+  // Nothing is touched. The page looks at the ledger every few seconds, finds it newer than what it shows and reads everything again.
+  await ui.shows(() => document.querySelector('.detail [data-offer]') !== null, 'the page to show the seat offer by itself');
   f = await ui.facts(); const offered = await snapshot();
   assert.deepEqual([f.tags, f.offerUntil, f.lines['Waiting for'], f.summary['Seat offers open'], f.buttons, f.error],
     [['Seat offered'], DEADLINE, 'Nothing: the seats are ready', '1', ['Accept seat', 'Decline', 'Leave waitlist'], false]);
   assert.ok(f.notes.join(' ').includes('Accept or decline it by ' + when(DEADLINE) + '. It is not an enrollment yet'), f.notes.join(' | '));
-  assert.deepEqual(offered.data.receipts, [], 'moving between views wrote nothing');
+  assert.deepEqual(offered.data.receipts, [], 'looking wrote nothing');
   const live = offered.data.offers[0];
   assert.deepEqual([live.entry_id, live.status, live.held_section_ids, live.expires_at, offered.now], ['wl-noor-cs240', 'live', ['sec-cs240-lec1', 'sec-cs240-lab1'], DEADLINE, EVT_0007.at]);
   let lab = (await agent.call(T('course.get'), {id: 'crs-cs240'})).course.sections.find(x => x.id === 'sec-cs240-lab1');
   assert.deepEqual([lab.available, lab.held, (await agent.call(T('schedule.get'), {})).credits.enrolled], [0, 1, 6]);
-  await s.frame({action: 'Through the Infra MCP connection, apply the proposal\'s event evt-0007 (a competitor withdraws from CS240). On the page, do not press Refresh: open My schedule, then come back to Waitlists & offers.',
-    expected: 'The freed seat is offered to the first eligible entry and held until the deadline; the offer is not an enrollment. The page notices on its own that the ledger is newer than what it shows and reads it again, so the student is never shown the old waitlist entry with a button that would act on it. The offer and its two answers stand at the top of the view.',
+  await s.frame({action: 'Through the Infra MCP connection, apply the proposal\'s event evt-0007 (a competitor withdraws from CS240). On the page, touch nothing and wait a few seconds.',
+    expected: 'The freed seat is offered to the first eligible entry and held until the deadline; the offer is not an enrollment. The page looks at the ledger every few seconds; it finds it newer than what it shows and reads it again by itself, so the student is not left with the old waitlist entry and a button that would act on it. The offer and its two answers stand at the top of the view.',
     page: ['CS240 LEC 1 + LAB 1: Seat offered', 'A seat is being held for you. Accept or decline it by ' + when(DEADLINE), 'Seat offers open 1', 'Buttons: Accept seat, Decline, Leave waitlist'],
     mcp: ['Infra snapshot: offer ' + live.id + ' live for ' + live.entry_id + ', holds a seat in CS240 LEC 1 and LAB 1 until ' + live.expires_at + ', the value behind the time on the page', 'Agent course.get: LAB 1 available 0, held 1',
       'Agent schedule.get: credits still 6 of 16', 'Clock moved to the event\'s time ' + offered.now]});
@@ -575,6 +632,7 @@ async function expiry(browser) {
     page: ['Change review: Accept the seat in CS240 LEC 1 + LAB 1, Ready to confirm', 'Buttons: Confirm, Cancel'],
     mcp: ['Infra snapshot: offer off-6 live, expires_at ' + DEADLINE + '; clock ' + offered.now, 'The preview on the page was computed at ' + versionText(offered.version)]});
 
+  await ui.justLooked();
   const tick = await infra.call('env.advance_time', {request_id: 'browser-clock', expected_version: offered.version, virtual_now: DEADLINE});
   assert.equal(tick.advanced, true);
   const atDeadline = await snapshot();
@@ -737,7 +795,7 @@ async function swap(browser) {
     ['Swap ENGL210 for HIST105 LEC 1', ['Ready to confirm'], 'Your pending swap to ENGL210 LEC 2', pending.id, '10 now, 10 after this change (limit 16)']);
   assert.deepEqual(f.changes.filter(c => /ENGL210|HIST105/.test(c)), ['Removed ENGL210 LEC 1', 'Added HIST105 LEC 1']);
   await samePreview(env, f, {action: 'swap', id: 'enr-tomas-engl210', section_ids: ['sec-hist105-lec1']});
-  await s.frame({action: 'Open Course detail, click HIST105 and, on the line "Give up ENGL210 LEC 1", click "Swap for LEC 1".',
+  await s.frame({action: 'From the Catalog open HIST105 and, on the line "Give up ENGL210 LEC 1", click "Swap for LEC 1".',
     expected: 'A swap can replace an enrollment in another course. The preview shows ENGL210 removed and HIST105 added, and names the pending swap that giving up ENGL210 would cancel.',
     page: ['Change review: Swap ENGL210 for HIST105 LEC 1, Ready to confirm', 'Removed ENGL210 LEC 1; Added HIST105 LEC 1', 'Pending swaps this cancels: Your pending swap to ENGL210 LEC 2', 'Credits: ' + f.lines.Credits],
     mcp: ['Agent change.preview for the same swap: allowed, cancels ' + pending.id + ', the entry the page names', 'Infra snapshot: nothing stored yet; ' + pending.id + ' still queued']});
@@ -794,11 +852,11 @@ async function recordAndRepair(browser) {
     'swaps.max_pending_per_enrollment', 'swaps.original', 'conflicts.rule', 'access.records', 'access.other_students', 'access.academic_record', 'access.rule_exceptions', 'access.management']);
   assert.ok(f.notes.includes('A seat offer is held for 24 hours from the moment it is made.') && f.proposing === 0 && f.buttons.length === 0);
   assert.ok(!f.notes.some(n => /cannot describe/.test(n)), 'every rule of the policy record has its sentence');
-  assert.equal(f.identity, read.student.name.slice(0, 1) + ' ' + read.student.name + ' ' + read.university.name + ' · ' + read.term.name, 'the page names the student whose ledger it shows');
+  assert.equal(f.identity, read.student.name + ' ' + read.university.name + ' · ' + read.term.name, 'the page names the student whose ledger it shows');
   assert.equal(read.enrollment_policy.offer_window_minutes, 1440);
   await s.frame({action: 'Load the packaged scenario seed "timetable" through Infra and open the access link. Open Academic record & rules.',
     expected: 'The view states who the student is, what they have completed, the term\'s calendar and every rule in force, in words. It is read-only: it offers no change.',
-    page: ['Student ' + f.heading + ', ' + f.tags.join(', ') + '; the corner of the page names the same student, ' + read.university.name + ' and ' + read.term.name, 'Completed courses: ' + f.lines['Completed courses'], 'Credits this term: ' + f.lines['Credits this term'],
+    page: ['Student ' + f.heading + ', ' + f.tags.join(', ') + '; the strip at the top of the page names the same student, ' + read.university.name + ' and ' + read.term.name, 'Completed courses: ' + f.lines['Completed courses'], 'Credits this term: ' + f.lines['Credits this term'],
       'Withdrawal deadline: ' + f.lines['Withdrawal deadline'], f.rules.length + ' registration rules stated in words, for example: A seat offer is held for 24 hours from the moment it is made.', 'No button'],
     mcp: ['Agent record.get: the same student, completed courses, calendar and policy record (' + read.enrollment_policy.id + ', version ' + read.enrollment_policy.version + ')', 'offer_window_minutes is 1440 in the policy record',
       'The stored withdrawal deadline is ' + read.withdrawal.deadline + ', the value behind the time on the page']});
@@ -826,7 +884,7 @@ async function recordAndRepair(browser) {
     ['Swap BIOL120 to LEC 2 + LAB 2', ['Ready to confirm'], 'None', 'BIOL120 LAB 1 and STAT210 LEC 1', ['Confirm', 'Cancel']]);
   const preview = await samePreview(env, f, {action: 'swap', id: 'enr-ife-biol120', section_ids: ['sec-biol120-lec2', 'sec-biol120-lab2']});
   assert.deepEqual(preview.conflicts.resolved, [['sec-biol120-lab1', 'sec-stat210-lec1']]);
-  await s.frame({action: 'Open Course detail, click BIOL120 and click "Swap to LEC 2 + LAB 2".',
+  await s.frame({action: 'From the Catalog open BIOL120 and click "Swap to LEC 2 + LAB 2".',
     expected: 'Course detail shows that the lab\'s time was changed. The other lecture and lab pair has seats, and the preview shows that swapping to it removes the conflict.',
     page: ['Course detail: LAB 1 · Tue 1:00–3:50 PM, class time was changed', 'Change review: Swap BIOL120 to LEC 2 + LAB 2, Ready to confirm', 'Time conflicts after: None', 'Conflicts this removes: BIOL120 LAB 1 and STAT210 LEC 1'],
     mcp: ['Agent change.preview for the same swap: allowed, resolves the overlap of sec-biol120-lab1 with sec-stat210-lec1', 'Infra snapshot: nothing stored yet']});
@@ -898,13 +956,13 @@ async function access(browser) {
   const other = await open(browser, 'gui-access-other');
   await other.ui.open(); await other.ui.course('crs-hist105');
   f = await other.ui.facts(); const otherLedger = await other.snapshot();
-  assert.deepEqual([f.rows['crs-hist105'], f.lines['Your credits'], f.buttons[0], mine(otherLedger.data).length, otherLedger.data.receipts.length], [[], '6 of 16 in use; this course is 3', 'Enroll in LEC 1', 2, 0]);
+  assert.deepEqual([f.standing, f.lines['Your credits'], f.buttons[0], mine(otherLedger.data).length, otherLedger.data.receipts.length], [[], '6 of 16 in use; this course is 3', 'Enroll in LEC 1', 2, 0]);
   assert.equal(mine((await snapshot()).data).length, 3);
   // The first run's session is not a session for the second run's Host.
   const crossed = await env.page.evaluate(async url => { try { return (await fetch(url + '/api/tools', {credentials: 'include'})).status; } catch (e) { return 'blocked: ' + e.name; } }, other.host.url);
   assert.equal(crossed, 'blocked: TypeError', 'the page\'s own content security policy stops a request to another origin');
   refusedOnPurpose(env, 12);
-  await s.frame({action: 'Start a second run of the App with its own access link and open it. Open Course detail and click HIST105.',
+  await s.frame({action: 'Start a second run of the App with its own access link and open it. From the Catalog open HIST105.',
     expected: 'The second run starts from the seed and knows nothing of the first run\'s enrollment. The first run\'s page cannot read the second run\'s Host.',
     page: ['HIST105 is not enrolled here; Enroll in LEC 1 is offered', 'Your credits: 6 of 16 in use'],
     mcp: ['Infra snapshot of run gui-access-other: 2 enrollments, no receipts', 'Infra snapshot of run gui-access: 3 enrollments', 'Request from the first run\'s page to the second run\'s Host: blocked by the page\'s content security policy']}, other);
@@ -914,10 +972,10 @@ async function access(browser) {
   await readonly.ui.open();
   const base = await readonly.snapshot(), offered = {};
   for (const view of ['Catalog', 'Course detail', 'Academic record & rules', 'My schedule', 'Waitlists & offers', 'Change review & activity']) {
-    await readonly.ui.nav(view);
+    if (view === 'Course detail') await readonly.ui.course('crs-hist105'); else await readonly.ui.nav(view);
     f = await readonly.ui.facts();
     offered[view] = f.proposing + f.writing;
-    assert.equal(f.error, false, view);
+    assert.deepEqual([f.view, f.error], [view, false]);
   }
   assert.deepEqual(Object.values(offered), [0, 0, 0, 0, 0, 0]);
   await readonly.ui.course('crs-hist105');
@@ -926,7 +984,7 @@ async function access(browser) {
   assert.deepEqual([f.buttons, f.options['LEC 1'], f.lines['LEC 1 · Fri 1:00–3:50 PM'], blocked.http], [[], {state: 'Seats open', buttons: []}, '45 of 80 seats open', 403]);
   assert.deepEqual([(await readonly.snapshot()).version, (await readonly.snapshot()).data], [base.version, base.data]);
   refusedOnPurpose(readonly, 1);
-  await s.frame({action: 'Start a run with the read-only profile ("scenario") and open it. Visit all six views; in Course detail click HIST105. From inside the page, send enrollment.enroll directly.',
+  await s.frame({action: 'Start a run with the read-only profile ("scenario") and open it. Visit all six views (Course detail by opening HIST105 from the Catalog). From inside the page, send enrollment.enroll directly.',
     expected: 'Everything can be read and no change is offered in any view. A write sent directly is refused by the Host because the profile does not allow the tool.',
     page: ['HIST105: LEC 1, Seats open, 45 of 80 seats open, no button', 'Buttons that propose or confirm a change, per view: ' + Object.entries(offered).map(([k, v]) => k + ' ' + v).join(', ')],
     mcp: ['enrollment.enroll sent from the page: HTTP ' + blocked.http, 'Infra snapshot of run gui-access-readonly: unchanged']}, readonly);
@@ -939,23 +997,155 @@ async function access(browser) {
   const loaded = await marked.infra.call('env.load_seed', {data: seed, binding: read('fixtures/binding.json'), policies: read('fixtures/policies.json'), virtual_now: marked.clock,
     expected_version: (await marked.snapshot()).version, request_id: 'browser-markup'});
   assert.equal(loaded.status, 'ready');
-  const inPage = () => marked.page.evaluate(() => ({ran: window.__ucr !== undefined, images: document.querySelectorAll('#app img').length, scripts: document.querySelectorAll('#app script').length}));
+  const inPage = () => marked.page.evaluate(() => ({ran: window.__ucr !== undefined, images: document.querySelectorAll('#app img:not([src^="/art/"])').length, scripts: document.querySelectorAll('#app script').length}));
   await marked.ui.open(); await marked.ui.nav('Academic record & rules');
   f = await marked.ui.facts();
   assert.deepEqual([f.heading, await inPage()], [NAME, {ran: false, images: 0, scripts: 0}]);
-  await marked.ui.nav('Catalog'); await marked.ui.select('crs-hist105');
+  assert.equal(f.identity.startsWith(NAME + ' '), true, 'the strip at the top shows the name as text too');
+  await marked.ui.nav('Catalog');
+  const row = (await marked.ui.facts()).results['crs-hist105'].title;
+  await marked.ui.course('crs-hist105');
   f = await marked.ui.facts();
-  const row = await marked.page.evaluate(() => document.querySelector('#records [data-record-id="crs-hist105"] .record-title').textContent);
-  assert.deepEqual([f.heading, row, await inPage(), marked.page.errors], ['HIST105 · ' + TITLE, 'HIST105 · ' + TITLE, {ran: false, images: 0, scripts: 0}, []]);
+  assert.deepEqual([f.heading, row, await inPage(), marked.page.errors], ['HIST105 · ' + TITLE, TITLE, {ran: false, images: 0, scripts: 0}, []]);
   assert.equal((await marked.agent.call(T('course.get'), {id: 'crs-hist105'})).course.title, TITLE);
-  await s.frame({action: 'Start another run and load, through Infra, a seed in which a course title contains an <img> tag with an onerror handler and the student\'s name contains a <script> tag. Open Academic record & rules, then Catalog, and click that course.',
+  await s.frame({action: 'Start another run and load, through Infra, a seed in which a course title contains an <img> tag with an onerror handler and the student\'s name contains a <script> tag. Open Academic record & rules, then the Catalog, and open that course.',
     expected: 'The page shows the text exactly as stored, tags included. Nothing in it becomes an element and nothing runs.',
     page: ['Course title shown as text: ' + TITLE, 'Student name shown as text: ' + NAME, 'Elements made from it: 0 images, 0 scripts; the handler did not run; no page error'],
     mcp: ['Agent course.get: the title is stored exactly as loaded']}, marked);
   return env;
 }
 
-// ---- 8. The same page on a phone -----------------------------------------------------------
+// ---- 8. Every control and every address; a page that keeps up with the ledger ---------------
+async function controls(browser) {
+  const env = await open(browser, 'gui-controls'), {ui, agent, infra, snapshot, page} = env;
+  const s = sequence('controls', 'Every control and every address, and a page that keeps up with the ledger',
+    'All six views. The controls the other sequences do not use, each worked with the mouse and followed to where it leads; every address visited directly; and two changes made from outside the page, an Agent\'s write and an Infra reset, which the page shows by itself.', env);
+  const all = (await agent.call(T('catalog.search'), {})).courses, before = await snapshot();
+  const ids = keep => all.filter(keep).map(c => c.id);
+  // One control named by its visible text, inside one part of the page, clicked with the mouse.
+  const click = async (scope, text) => {
+    const found = await page.evaluate((scope, text) => {
+      for (const a of document.querySelectorAll(scope)) a.toggleAttribute('data-go', a.textContent.replace(/\s+/g, ' ').trim() === text);
+      return document.querySelectorAll(scope + '[data-go]').length;
+    }, scope, text);
+    assert.equal(found, 1, 'exactly one control named "' + text + '" in ' + scope);
+    await page.click(scope + '[data-go]', '"' + text + '"'); await page.settled();
+  };
+  const trail = [];
+  const leads = async (label, address, rows) => {
+    const f = await ui.facts();
+    assert.deepEqual([f.address, f.error, ...(rows ? [Object.keys(f.rows)] : [])], [address, false, ...(rows ? [rows] : [])], label);
+    trail.push(label + ' → ' + address + (rows ? ' (' + rows.length + ')' : ''));
+    return f;
+  };
+
+  await ui.open();
+  await click('.subjects a', 'History'); await leads('Department bar "History"', '/?department=History', ids(c => c.department === 'History'));
+  await click('.chips a', '(x) History'); await leads('Chip "(x) History"', '/', ids(() => true));
+  await click('.filters a', '4 (2)'); await leads('Filter Credits "4"', '/?credits=4', ids(c => c.credits === 4));
+  await click('.filters a', 'Lecture + lab (2)'); await leads('Filter Class format "Lecture + lab"', '/?credits=4&format=lab', ids(c => c.credits === 4 && c.requires_lab));
+  await click('.filters a', 'On a waitlist (1)'); await leads('Filter My registration "On a waitlist"', '/?credits=4&format=lab&mine=waitlist', ['crs-cs240']);
+  await click('.keyword a', 'Reset'); await leads('Reset', '/', ids(() => true));
+  await click('.filters a', 'Enrolled (2)'); await leads('Filter My registration "Enrolled"', '/?mine=enrolled', ['crs-math221', 'crs-stat210']);
+  await click('.filters a', 'Winter 2027 (8)'); await leads('Filter Term (this portal serves one term; it stays ticked)', '/?mine=enrolled', ['crs-math221', 'crs-stat210']);
+  await click('.filters a', 'Tue');
+  const tuesday = (await agent.call(T('catalog.search'), {days: ['TUE']})).courses.map(c => c.id);
+  await leads('Filter Days "Tue"', '/?days=TUE&mine=enrolled', tuesday.filter(id => ['crs-math221', 'crs-stat210'].includes(id)));
+  await click('.chips a', '(x) Tue'); await click('.chips a', '(x) Enrolled'); await leads('Chips "(x) Tue" and "(x) Enrolled"', '/', ids(() => true));
+  let f = await ui.facts();
+  assert.deepEqual([f.found, f.filters, Object.values(f.results).map(r => r.picture).every(src => /^\/art\/[a-z0-9-]+\.png$/.test(src))], [8, [], true]);
+  await s.frame({action: 'Open the access link. In the Catalog click, in turn: "History" in the department bar; the chip "(x) History"; the filters "4" (credits), "Lecture + lab" and "On a waitlist"; "Reset"; the filters "Enrolled", the term, and "Tue"; then the chips "(x) Tue" and "(x) Enrolled".',
+    expected: 'Every one responds. Each choice shows in the address and as a chip that removes it; the term cannot be unticked, because the portal serves one term; Reset and the last chip bring the whole catalog back.',
+    page: trail.splice(0),
+    mcp: ['Agent catalog.search: the eight courses; credits, format and registration choose among them, and "Tue" is the App\'s own days filter', 'Infra snapshot: nothing changed']});
+  assert.deepEqual([(await snapshot()).version, (await snapshot()).data], [before.version, before.data]);
+
+  // Links: from a row, on a course page, in the lists beside a view, and in the page's frame.
+  await click('#records .result-kicker a', 'Mathematics'); await leads('A row\'s department "Mathematics"', '/?department=Mathematics', ['crs-math221']);
+  await click('#records h2 a', 'Linear Algebra'); f = await leads('A row\'s title "Linear Algebra"', '/class/math221');
+  assert.deepEqual([f.view, f.heading], ['Course detail', 'MATH221 · Linear Algebra']);
+  await click('.anchors a', 'Requirements');
+  assert.ok(await page.evaluate(() => window.scrollY > 0 && document.getElementById('requirements').getBoundingClientRect().top < window.innerHeight), 'the link to a part of the course page scrolls to it');
+  trail.push('Course page "Requirements" → scrolls to that part');
+  await click('.side-head a', 'Mathematics'); await leads('Course page "Offered through Mathematics"', '/?department=Mathematics', ['crs-math221']);
+  await ui.course('crs-cs240');
+  await click('.detail a.button', 'View waitlist'); f = await leads('Course page "View waitlist"', '/waitlists/cs240');
+  assert.deepEqual([f.view, f.heading], ['Waitlists & offers', 'CS240 · Data Structures']);
+  await click('.detail h2 a', 'CS240 · Data Structures'); await leads('The course\'s name in Waitlists & offers', '/class/cs240');
+  await page.click('#records [data-record-id="crs-cs310"]', 'CS310 in the list of the department\'s other classes'); await page.settled();
+  f = await leads('Course page, other classes of the department: CS310', '/class/cs310');
+  assert.equal(f.heading, 'CS310 · Design and Analysis of Algorithms');
+  await page.evaluate(() => { history.back(); return true; });
+  await ui.shows(() => location.pathname === '/class/cs240', 'the back button to return to CS240'); await leads('Back', '/class/cs240');
+  await page.evaluate(() => { history.forward(); return true; });
+  await ui.shows(() => location.pathname === '/class/cs310', 'the forward button to return to CS310'); await leads('Forward', '/class/cs310');
+  await page.click('a.who', 'the student\'s name at the top'); await page.settled(); f = await leads('The student\'s name at the top', '/record');
+  assert.equal(f.view, 'Academic record & rules');
+  await page.click('a.site-name', 'the site\'s name'); await page.settled(); await leads('The site\'s name', '/', ids(() => true));
+  await ui.nav('My schedule');
+  await click('.detail h2 a', 'MATH221 · Linear Algebra'); await leads('The course\'s name in My schedule', '/class/math221');
+  await s.frame({action: 'Click, in turn: a row\'s department and its title; on the course page "Requirements" and "Offered through Mathematics"; from the Catalog open CS240 and click "View waitlist"; the course\'s name there; CS310 in the list of the department\'s other classes; the browser\'s back and forward buttons; the student\'s name at the top; the site\'s name; in My schedule, the course\'s name.',
+    expected: 'Every link leads where it says, and back and forward return to the pages just seen. None is dead and none reports an error.',
+    page: trail.splice(0),
+    mcp: ['Infra snapshot: nothing changed']});
+  assert.deepEqual([(await snapshot()).version, (await snapshot()).data], [before.version, before.data]);
+
+  // Every address, visited directly, as a bookmark or a typed address would be.
+  const visits = [];
+  for (const [address, view, shown] of [['/schedule', 'My schedule', 'MATH221 · Linear Algebra'], ['/schedule/stat210', 'My schedule', 'STAT210 · Probability'],
+    ['/waitlists', 'Waitlists & offers', 'CS240 · Data Structures'], ['/waitlists/cs240', 'Waitlists & offers', 'CS240 · Data Structures'], ['/record', 'Academic record & rules', before.data.student.name],
+    ['/changes', 'Change review & activity', 'Nothing to review'], ['/class/hist105', 'Course detail', 'HIST105 · World History Since 1500']]) {
+    await ui.visit(address);
+    f = await ui.facts();
+    assert.deepEqual([f.address, f.view, f.heading, f.error], [address, view, shown, false], address);
+    visits.push(address + ': ' + view + ', ' + shown);
+  }
+  await ui.visit('/?q=history&open=1');
+  f = await ui.facts();
+  assert.deepEqual([f.address, f.view, Object.keys(f.rows), f.filters], ['/?q=history&open=1', 'Catalog', ['crs-hist105'], ['Open']]);
+  visits.push('/?q=history&open=1: Catalog, HIST105 only');
+  await ui.reload();
+  assert.deepEqual([(await ui.facts()).address, Object.keys((await ui.facts()).rows)], ['/?q=history&open=1', ['crs-hist105']], 'a reload shows the same search');
+  await ui.visit('/class/zzz999');
+  assert.deepEqual([(await ui.facts()).empty, (await ui.facts()).buttons], ['This class is not in the catalog', ['Browse courses']]);
+  await ui.visit('/nonsense');
+  f = await ui.facts();
+  assert.deepEqual([f.empty, f.buttons, f.error], ['Page not found', ['Browse courses'], false]);
+  visits.push('/class/zzz999: This class is not in the catalog', '/nonsense: Page not found; both offer "Browse courses"');
+  // The icon a browser asks for by itself is there, so no request the page causes fails.
+  assert.equal(await page.evaluate(async () => (await fetch('/favicon.ico')).status), 200);
+  assert.deepEqual(page.errors, [], 'no script error and no failed request so far');
+  await s.frame({action: 'Type each address into the browser in turn: /schedule, /schedule/stat210, /waitlists, /waitlists/cs240, /record, /changes, /class/hist105, /?q=history&open=1 (and reload it), then two addresses that name nothing: /class/zzz999 and /nonsense.',
+    expected: 'Each view has an address of its own and opens directly at it, read fresh from the ledger. An address that names nothing says so and offers a way back. The browser reports no script error and no failed request.',
+    page: [...visits, 'Browser console: no error; /favicon.ico answers 200'],
+    mcp: ['Infra snapshot: nothing changed']});
+  assert.deepEqual([(await snapshot()).version, (await snapshot()).data], [before.version, before.data]);
+
+  // Two changes from outside the page, with the page left alone: an Agent's write through MCP, then an Infra reset.
+  await ui.nav('My schedule');
+  f = await ui.facts();
+  assert.deepEqual([f.nav['My schedule'], f.summary.Credits, Object.keys(f.rows)], [2, '6 of 16', ['crs-math221', 'crs-stat210']]);
+  const written = await agent.call(T('enrollment.enroll'), {section_ids: ['sec-hist105-lec1'], expected_version: before.version, request_id: 'browser-outside-enroll'});
+  assert.equal(written.status, 'committed');
+  await ui.shows(() => document.querySelector('#records [data-record-id="crs-hist105"]') !== null, 'the page to show the enrollment an Agent made through MCP');
+  f = await ui.facts(); const grown = await snapshot();
+  assert.deepEqual([f.nav['My schedule'], f.summary.Credits, Object.keys(f.rows), f.error], [3, '9 of 16', ['crs-hist105', 'crs-math221', 'crs-stat210'], false]);
+  assert.deepEqual([codes(grown.data, mine(grown.data)), grown.data.receipts.map(r => r.request_id)], [['MATH221 LEC 1', 'STAT210 LEC 1', 'HIST105 LEC 1'], ['browser-outside-enroll']]);
+  const reset = await infra.call('env.reset', {expected_version: grown.version});
+  assert.equal(reset.status, 'ready');
+  await ui.shows(() => document.querySelector('#records [data-record-id="crs-hist105"]') === null, 'the page to show the ledger after the reset');
+  f = await ui.facts(); const back = await snapshot();
+  assert.deepEqual([f.nav['My schedule'], f.summary.Credits, Object.keys(f.rows), f.error], [2, '6 of 16', ['crs-math221', 'crs-stat210'], false]);
+  assert.deepEqual([back.version.epoch, back.data, back.now], [grown.version.epoch + 1, before.data, before.now]);
+  await s.frame({action: 'Open My schedule and then leave the page alone. A separate Agent MCP client enrolls the student in HIST105; a few seconds later Infra resets the run.',
+    expected: 'The page and the MCP tools share one ledger. Without a click the page shows the enrollment the Agent made (three courses, 9 credits), and after the reset the seed again (two courses, 6 credits).',
+    page: ['After the Agent\'s write, with nothing clicked: My schedule counts 3; credits 9 of 16; HIST105, MATH221, STAT210', 'After the reset, with nothing clicked: My schedule counts 2; credits 6 of 16; MATH221, STAT210'],
+    mcp: ['Agent enrollment.enroll: committed; Infra snapshot: enrollments ' + codes(grown.data, mine(grown.data)).join(', ') + ', one receipt with the Agent\'s request ID',
+      'Infra env.reset: ready; Infra snapshot: ' + versionText(back.version) + ', every record as in the seed, clock ' + back.now]});
+  return env;
+}
+
+// ---- 9. The same page on a phone -----------------------------------------------------------
 async function phone(browser) {
   const env = await open(browser, 'gui-phone'), {ui, agent, snapshot, apply, page} = env;
   const s = sequence('phone', 'On a phone: find a course, enroll, and answer a seat offer',
@@ -963,43 +1153,44 @@ async function phone(browser) {
   // Where things are on the screen right now, before the frame scrolls back to the top for its picture.
   const layout = () => page.evaluate(() => {
     const box = node => { const r = node.getBoundingClientRect(); return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right)}; };
-    const detail = document.querySelector('.detail'), primary = detail.querySelector('button.primary');
+    const detail = document.querySelector('.detail'), primary = detail.querySelector('button.primary, a.button.primary'), list = document.querySelector('.class-side #records');
     return {
       width: window.innerWidth, height: window.innerHeight,
-      nav: [...document.querySelectorAll('nav button')].map(b => ({label: b.children[1].textContent, ...box(b)})),
-      detail: box(detail), list: box(document.querySelector('.collection')),
+      nav: [...document.querySelectorAll('nav.primary a')].map(a => ({label: a.children[0].textContent, ...box(a)})),
+      detail: box(detail), list: list ? box(list) : null,
       primary: primary ? {label: primary.textContent, ...box(primary)} : null,
-      smallest: Math.min(...[...detail.querySelectorAll('p, span, strong, button, time')].filter(n => n.textContent.trim()).map(n => parseFloat(getComputedStyle(n).fontSize)))
+      smallest: Math.min(...[...detail.querySelectorAll('p, span, strong, button, a, time')].filter(n => n.textContent.trim()).map(n => parseFloat(getComputedStyle(n).fontSize)))
     };
   });
   const onScreen = (where, box) => box.left >= 0 && box.right <= where.width && box.top >= 0 && box.bottom <= where.height;
   // The page scrolls to a view it has just opened: to the top of the screen, or as far as a short page can scroll. Wait until it has.
   const atTop = () => page.waitFor(() => {
     const top = document.querySelector('.detail').getBoundingClientRect().top;
-    return (top >= 0 && top < 80) || (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) || document.documentElement.scrollHeight <= window.innerHeight;
+    // A view scrolled to the top of the screen may sit a fraction of a pixel above it.
+    return (top > -2 && top < 80) || (window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1) || document.documentElement.scrollHeight <= window.innerHeight;
   }, [], 'the opened view to be scrolled to');
 
   await ui.open();
   let f = await ui.facts(), where = await layout();
-  assert.deepEqual([where.width, f.overflow <= 0, where.nav.map(b => b.label)], [390, true, ['Catalog', 'Course detail', 'Academic record & rules', 'My schedule', 'Waitlists & offers', 'Change review & activity']]);
-  assert.ok(where.nav.every(b => onScreen(where, b)), 'all six views are on the first screen, none cut off: ' + JSON.stringify(where.nav));
-  await ui.search('history'); await ui.select('crs-hist105'); await atTop();
+  assert.deepEqual([where.width, f.overflow <= 0, where.nav.map(b => b.label)], [390, true, ['Catalog', 'My schedule', 'Waitlists & offers', 'Academic record & rules', 'Change review & activity']]);
+  assert.ok(where.nav.every(b => onScreen(where, b)), 'every navigation entry is on the first screen, none cut off: ' + JSON.stringify(where.nav));
+  await ui.search('history'); await atTop();
   f = await ui.facts(); where = await layout();
-  assert.deepEqual([Object.keys(f.rows), f.heading, f.buttons], [['crs-hist105'], 'HIST105 · World History Since 1500', ['View course details']]);
-  assert.ok(onScreen(where, where.primary), 'after choosing a course in the list, its view\'s button is on the screen: ' + JSON.stringify([where.detail, where.primary]));
-  await s.frame({action: 'Open the access link on a 390 by 844 screen. Type "history" in the search box and tap the course listed.',
-    expected: 'The page is as wide as the screen. All six views are in the navigation, none cut off. The list sits above the view, and tapping a course scrolls to it, with its one button on the screen.',
-    page: ['Screen ' + env.viewport + ', no sideways scrolling', 'Navigation shows: ' + where.nav.map(b => b.label).join(', '), 'Catalog, HIST105 · World History Since 1500; button View course details on the screen'],
+  assert.deepEqual([Object.keys(f.rows), f.results['crs-hist105'].title, f.results['crs-hist105'].links, where.primary.label], [['crs-hist105'], 'World History Since 1500', ['View course details'], 'View course details']);
+  assert.ok(onScreen(where, where.primary), 'after a search the class found and its button are on the screen: ' + JSON.stringify([where.detail, where.primary]));
+  await s.frame({action: 'Open the access link on a 390 by 844 screen. Type "history" in the search box and tap Search.',
+    expected: 'The page is as wide as the screen. Every entry of the navigation is on the first screen, none cut off. The filters fold into one button above the classes found, and a search scrolls to what it found, with the row\'s button on the screen.',
+    page: ['Screen ' + env.viewport + ', no sideways scrolling', 'Navigation shows: ' + where.nav.map(b => b.label).join(', '), 'Catalog: ' + f.results['crs-hist105'].code + ', World History Since 1500; button View course details on the screen'],
     mcp: ['Agent catalog.search "history": HIST105 only']});
   assert.deepEqual((await agent.call(T('catalog.search'), {query: 'history'})).courses.map(c => c.code), ['HIST105']);
 
-  await ui.search(''); await ui.press('View course details'); await atTop();
+  await ui.press('View course details'); await atTop();
   f = await ui.facts(); where = await layout();
   assert.deepEqual([f.view, f.lead, f.options['LEC 1'], where.primary.label], ['Course detail', 'Seats are open.', {state: 'Seats open', buttons: ['Enroll in LEC 1']}, 'Enroll in LEC 1']);
   assert.ok(onScreen(where, where.primary) && where.primary.right - where.primary.left > 300, 'the primary action is a full-width button on the first screen of the view: ' + JSON.stringify(where.primary));
   assert.ok(where.smallest >= 10, 'no text in the view is smaller than 10 px: ' + where.smallest);
   await s.frame({action: 'Tap "View course details".',
-    expected: 'Course detail opens at the top of the screen. The primary action is a full-width button directly under the course\'s standing; the reference details follow below.',
+    expected: 'The course page opens with its options at the top of the screen. The primary action is a full-width button directly under the course\'s standing; the sections, seats and requirements follow below, and the enrollment totals after them.',
     page: ['Course detail, HIST105: Seats are open.', 'LEC 1, Fri 1:00–3:50 PM, Seats open', 'Enroll in LEC 1 spans the screen (' + (where.primary.right - where.primary.left) + ' px wide)'],
     mcp: ['Agent course.get: one combination with seats']});
 
@@ -1079,7 +1270,7 @@ function readme(record) {
   const browser = await launch(), small = await launch({width: 390, height: 844});
   let failed = null;
   try {
-    for (const run of [enroll, waitlist, offer, expiry, swap, recordAndRepair, access]) await run(browser);
+    for (const run of [enroll, waitlist, offer, expiry, swap, recordAndRepair, access, controls]) await run(browser);
     await phone(small);
     for (const s of sequences) delete s.frame;
     const errors = pages.flatMap(p => p.errors);

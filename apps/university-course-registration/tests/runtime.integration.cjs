@@ -570,9 +570,26 @@ test('the business Web Host serves the six views on the same ledger and exposes 
     // The page and its controller are this package's own files.
     const page = await fetch(host.url + '/');
     assert.equal(page.status, 200);
-    assert.equal(await page.text(), fs.readFileSync(path.join(pkg, 'gui/index.html'), 'utf8'));
+    const document = fs.readFileSync(path.join(pkg, 'gui/site/index.html'), 'utf8');
+    assert.equal(await page.text(), document);
     assert.match(page.headers.get('content-security-policy'), /script-src 'self'; style-src 'self'/);
     assert.equal(await (await fetch(host.url + '/app.js')).text(), fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8'));
+    // Its stylesheet and its pictures come from the one folder the package publishes, gui/site.
+    const sheet = await fetch(host.url + '/site.css');
+    assert.deepEqual([sheet.status, sheet.headers.get('content-type')], [200, 'text/css; charset=utf-8']);
+    assert.equal(await sheet.text(), fs.readFileSync(path.join(pkg, 'gui/site/site.css'), 'utf8'));
+    const picture = await fetch(host.url + '/art/computer-science.png');
+    assert.deepEqual([picture.status, picture.headers.get('content-type')], [200, 'image/png']);
+    assert.ok(Buffer.from(await picture.arrayBuffer()).equals(fs.readFileSync(path.join(pkg, 'gui/site/art/computer-science.png'))));
+    // A browser asks for an icon on its own; there is one, so that request does not fail.
+    const icon = await fetch(host.url + '/favicon.ico');
+    assert.deepEqual([icon.status, icon.headers.get('content-type')], [200, 'image/x-icon']);
+    assert.match(document, /<link rel="icon" href="\/favicon\.ico"/);
+    // Each view has an address of its own, and every one of them serves the same page.
+    for (const route of ['/class/cs240', '/schedule', '/schedule/math221', '/waitlists', '/record', '/changes', '/?department=History']) {
+      const direct = await fetch(host.url + route);
+      assert.deepEqual([direct.status, await direct.text()], [200, document], route);
+    }
     // No data without the per-start session.
     assert.equal((await fetch(host.url + '/api/tools')).status, 401);
     const login = await post('/session', {token: new URLSearchParams(host.accessUrl.split('#')[1]).get('access')});
@@ -585,7 +602,8 @@ test('the business Web Host serves the six views on the same ledger and exposes 
     for (const name of ['env.snapshot', 'env.reset', 'env.load_seed', 'env.apply_event', 'env.advance_time']) {
       assert.equal((await post('/api/call', {name, arguments: {}}, headers)).status, 403, name);
     }
-    for (const route of ['/fixtures/minimal.json', '/fixtures/scenarios/offers.json', '/src/operations.cjs', '/dev/contracts.cjs', '/tools.json', '/gui/src/view.js']) {
+    for (const route of ['/fixtures/minimal.json', '/fixtures/scenarios/offers.json', '/src/operations.cjs', '/dev/contracts.cjs', '/tools.json', '/gui/src/view.js',
+      '/src/app.js', '/src/view.js', '/README.md', '/gui/README.md', '/gui/site/site.css', '/app.json', '/contribution/gui.json', '/art/../../src/app.js']) {
       assert.equal((await fetch(host.url + route, {headers: {Cookie: cookie}})).status, 404, route);
     }
     // Every read the six views use answers through the browser route.

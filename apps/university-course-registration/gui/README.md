@@ -1,6 +1,17 @@
-# University Course Registration: Web views
+# University Course Registration: Web pages
 
-`index.html` and `src/app.js` are this App's business interface. The public Web Host (`runtime/web/server.cjs`) serves them on loopback and forwards only the Agent MCP tools the current permission profile allows; `runtime/web/client.js` supplies the connection and the page shell. `src/view.js` is the compatible reviewer renderer and is not used by the business page.
+This App's business interface is a small website: the class schedule of one university for one term, and the signed-in student's registration.
+
+| File | What it is |
+| :--- | :--- |
+| `site/index.html` | The page |
+| `site/site.css` | Its stylesheet |
+| `site/art/*.png` | The picture shown beside each class, one per department; drawn by `dev/generate-artwork.cjs` from nothing but the department's name |
+| `site/favicon.ico` | The site's icon, drawn by the same script. A browser asks for one by itself; with it, no request the page causes fails |
+| `src/app.js` | The controller: it reads and writes through the Agent MCP tools and draws every view |
+| `src/view.js` | The compatible reviewer renderer; the business pages do not use it |
+
+The public Web Host (`runtime/web/server.cjs`) serves them on loopback and forwards only the Agent MCP tools the current permission profile allows. `contribution/gui.json` names `site/` as the one folder the Host publishes and asks it to serve the page at every view's address. Nothing else of the package is served.
 
 From the repository root:
 
@@ -8,49 +19,70 @@ From the repository root:
 node runtime/web/server.cjs --app university-course-registration --registry apps/university-course-registration/registry.local.json --run web-demo --state-dir <state-dir> --profile sandbox
 ```
 
-Open the access link the Host prints. The Host needs Node.js 18 or later and no package installation. A new run starts from the default seed with the chosen profile; starting the Host on an existing run never resets it or changes its profile. Use `--profile scenario` on a fresh run for a read-only page. Seeds, resets, events and the clock stay on the separate Infra MCP connection: the page has no route to them.
+Open the access link the Host prints. The Host needs Node.js 18 or later and no package installation. A new run starts from the default seed with the chosen profile; starting the Host on an existing run never resets it or changes its profile. Use `--profile scenario` on a fresh run for a read-only site. Seeds, resets, events and the clock stay on the separate Infra MCP connection: the pages have no route to them.
+
+`node dev/serve.cjs --scenario capacity` (from the package directory) does the same on a scenario seed with 21 courses, which it first loads through Infra into a new run.
 
 ## Try it by hand
 
 With the default seed (the student is Noor Haddad, enrolled in MATH221 and STAT210, on the waitlist for CS240):
 
-1. **Enroll.** Type `history` in the search box and click HIST105. Click **View course details**, then **Enroll in LEC 1**. Change review shows the schedule and credits after the change. Click **Confirm**. The page says "You are enrolled in HIST105 LEC 1" with a confirmation number; reload the page and HIST105 is still in My schedule.
-2. **A refusal.** In Course detail click ECON101, then **Enroll in LEC 1**. The review says "Time conflict" and names the two classes; there is no Confirm button. Click **Close**.
-3. **A waitlist.** In Course detail click PSYC100 (full), then **Join waitlist for LEC 1**, then **Confirm**. Waitlists & offers now lists it with your position; **Leave waitlist** takes you off again.
-4. **Withdraw.** In My schedule click HIST105, then **Withdraw from HIST105**, then **Confirm**.
+1. **Find and enroll.** In the Catalog type `history` in the search box and press **Search**. In the HIST105 row click **View course details**, then **Enroll in LEC 1**. Change review shows the schedule and credits after the change. Click **Confirm**. The page says "You are enrolled in HIST105 LEC 1" with a confirmation number; reload the page and HIST105 is still in My schedule.
+2. **A refusal.** Back in the Catalog open ECON101, then **Enroll in LEC 1**. The review says "Time conflict" and names the two classes; there is no Confirm button. Click **Close**.
+3. **Filters.** In the Catalog tick **Open** in the filter column: PSYC100 (full) and PHYS150 (its only lab is full) leave the list. The address now ends in `?open=1`; reload, or press back.
+4. **A waitlist.** Open PSYC100, click **Join waitlist for LEC 1**, then **Confirm**. Waitlists & offers now lists it with your position; **Leave waitlist** takes you off again.
+5. **Withdraw.** In My schedule click HIST105, then **Withdraw from HIST105**, then **Confirm**.
 
-A seat offer and a class-time change come from outside the page, through Infra events; `tests/browser.walkthrough.cjs` applies them, and the sequences in [../evidence/gui/README.md](../evidence/gui/README.md) show each step.
+A seat offer and a class-time change come from outside the pages, through Infra events; `tests/browser.walkthrough.cjs` applies them, and the sequences in [../evidence/gui/README.md](../evidence/gui/README.md) show each step.
 
 ## The six views
 
-The page shows the same ledger an MCP client sees, for the same run and state directory. It stores nothing in the browser; Refresh reads the App again.
+The pages show the same ledger an MCP client sees, for the same run and state directory. They store nothing in the browser: the address says which view is open, and Refresh reads the App again.
 
-| View | Reads | What it is for |
-| :--- | :--- | :--- |
-| Catalog | `catalog.search` | Finding a course: search, sections and seats, prerequisites. It offers no change; "View course details" leads on. |
-| Course detail | `course.get`, `record.get` | Where the student stands with the course, in one sentence; then each way of taking it (a lecture, or a lecture with a lab) with its meeting times, what stands in its way and the one button for it: enroll, join the waitlist, swap to it, or wait to swap while keeping the place. Below that: taking the course in place of one held in another course; the sections with their seats (and whether a class time was changed); prerequisites with whether each is completed, the registration deadline and the credits in use. |
-| Academic record & rules | `record.get` | The student, the completed courses with term and grade, credits this term against the limit, the term calendar, and every rule of the policy record in words. Read-only. |
-| My schedule | `schedule.get` | Enrollments and meeting times, credits, a time conflict with the university's change that caused it, pending swaps. Offers swaps to other sections of the same course, and withdrawal. |
-| Waitlists & offers | `waitlist.list` | Own entries with position, what each still waits for and what holds it back; a seat offer with its deadline, at the top, with its two answers. Offers accepting or declining an offer and leaving a waitlist. |
-| Change review & activity | `change.preview`, `activity.list` | The one proposed change, with what the App says would follow, to confirm or cancel; the result of the last confirmed change; and the list of the changes the student made and the notices they were sent, newest first. |
+| View | Address | Reads | What it is for |
+| :--- | :--- | :--- | :--- |
+| Catalog | `/`, with the search in the query, for example `/?q=history&open=1` | `catalog.search` | Finding a course. A column of filters (department, open seats, days, credits, format, the student's own registration) beside the classes found; each row has the course's picture, its sections with days and hours, credits, format, prerequisites and open seats. It offers no change; "View course details" leads on. |
+| Course detail | `/class/<course code>` | `course.get`, `record.get` | One course. A narrow column: the title, the department, credits, the enrollment totals, the other classes of the department. A wide column: where the student stands, in one sentence; each way of taking the course (a lecture, or a lecture with a lab) with its times, what stands in its way and the one button for it (enroll, join the waitlist, swap to it, or wait to swap while keeping the place); taking it in place of a course held elsewhere; the sections with their seats, as lines and as a chart; prerequisites with whether each is completed, the registration deadline and the credits in use. |
+| My schedule | `/schedule`, `/schedule/<course code>` | `schedule.get` | Enrollments and meeting times, credits, a time conflict with the university's change that caused it, pending swaps. Offers swaps to other sections of the same course, and withdrawal. |
+| Waitlists & offers | `/waitlists`, `/waitlists/<course code>` | `waitlist.list` | Own entries with position, what each still waits for and what holds it back; a seat offer with its deadline, at the top, with its two answers. Offers accepting or declining an offer and leaving a waitlist. |
+| Academic record & rules | `/record` | `record.get` | The student, the completed courses with term and grade, credits this term against the limit, the term calendar, and every rule of the policy record in words. Read-only. |
+| Change review & activity | `/changes` | `change.preview`, `activity.list` | The one proposed change, with what the App says would follow, to confirm or cancel; the result of the last confirmed change; and the list of the changes the student made and the notices they were sent, newest first. |
+
+Each view has an address of its own. A reload, the back and forward buttons and a direct visit to an address all show that view again, read fresh from the ledger. A proposed change is the one thing an address does not hold: it lives in the page until it is confirmed or cancelled, and a reload discards it.
+
+## Laid out like the reference
+
+The reference product's public class schedule (`classes.berkeley.edu`) has a class search and a page per class. The Catalog and the Course detail page follow their structure, so that a student who knows the one finds things in the same place in the other:
+
+- **The frame.** A strip at the top with the account's links (here: who is signed in, and Refresh), a banner with the site's name and the term, a navigation bar.
+- **The Catalog.** A row of departments to browse by; a filter column on the left; on the right the number of classes found, the filters in force as removable chips, a keyword box with Search and Reset; then one row per class, with the term and code, the title, the meeting times, credits, open seats and a picture on the right.
+- **The course page.** The term and the code in a band, links to the page's parts, then a narrow column with the title and the current enrollment beside a wide column of headed sections.
+
+What differs on purpose is said in [../evidence/reference-comparison.md](../evidence/reference-comparison.md): the reference pages are public and offer no action, while these are the signed-in student's pages and carry the enrollment buttons; a row here is a course with its sections, not one section; there is no description, instructor or room, because the approved data model has none. Colours, type, wording and pictures are this App's own: no branding of any institution is used.
+
+The four views of the student's own registration correspond to screens of the reference that open only after a student signs in. The university's public documentation shows screenshots of them (review and submit, the success and drop messages, "View My Classes", the waitlist position, the swap steps); the comparison pairs each with the page here that does the same job. They follow the same order of steps, in this App's own two-column layout.
+
+The layout is measured against those two reference pages with the repository's `gui-layout-compare` skill; the result (0.98 and 0.83, average 0.91, pass mark 0.50) and how to repeat it are in [../evidence/layout/README.md](../evidence/layout/README.md).
+
+The pictures are made by `node dev/generate-artwork.cjs`: one per department of the packaged seeds and four spares for a department it does not know, each drawn from the department's name alone. They are not photographs and contain no third-party material. `--check` fails if the committed files differ from what the script draws.
 
 ## Written for the student
 
-The page shows no rule code, record identifier, ledger version, tool name or stored timestamp.
+The pages show no rule code, record identifier, ledger version, tool name or stored timestamp.
 
 - **A refusal is stated in words.** Each rule the App can report has a short name and a sentence, for example "Time conflict: These classes would meet at the same time: ECON101 LEC 1 and MATH221 LEC 1." Where the App sends the facts with the refusal (which sections overlap, which prerequisite is missing, which section is full), the sentence states them. The App's own sentence is used where it reads as plain text once its times are written out; a sentence that carries an identifier or a code is replaced by the page's own.
-- **A section is named** by its course and label ("CS240 LAB 1"), never by its ID.
+- **A section is named** by its course and label ("CS240 LAB 1"), never by its ID. A course's address uses its code.
 - **A time is written out** in the university's own time ("Fri, Jan 22, 2027, 5:00 PM"), and a class time as "Tue/Thu 11:30 AM–12:50 PM". The stored value is kept in the `<time datetime>` element behind each one.
-- **A saved change has a confirmation number** (the App's receipt ID). It is the one identifier the page shows, because a student may need to quote it.
+- **A saved change has a confirmation number** (the App's receipt ID). It is the one identifier the pages show, because a student may need to quote it.
 - **Notices** (a seat offered, an offer expired, a class time changed, a pending swap cancelled) are written by the page from the notice's kind and references.
-- **The page says whose registration it is.** The corner of the page shows the student's name, the university and the term, from the academic record, in place of the shell's own "Personal workspace, Local preview".
+- **The pages say whose registration it is.** The strip at the top shows the student's name, the university and the term, from the academic record.
 - **An empty view says so.** With no enrollment or no waitlist the view says what it would hold and offers "Browse courses"; a search that finds nothing says "No courses found".
 
-What a check needs in order to compare the page with the ledger is in attributes, not in the text: `data-failure` and `data-blocked` carry the rule code, `data-version` the version a review was computed at, `data-event` the event behind a conflict, `data-receipt` and `data-notice` the record IDs.
+What a check needs in order to compare a page with the ledger is in attributes, not in the text: `data-failure` and `data-blocked` carry the rule code, `data-version` the version a review was computed at, `data-event` the event behind a conflict, `data-receipt` and `data-notice` the record IDs.
 
 ## Preview, then confirm
 
-No button writes at once. A button in Course detail, My schedule or Waitlists & offers proposes a change and opens Change review.
+No button writes at once. A button on a course page, in My schedule or in Waitlists & offers proposes a change and opens Change review.
 
 - For enrolling, withdrawing, swapping and accepting an offer, Change review shows the App's own preview (`change.preview`): whether the change can be made and, if not, why; the credits now and after; the schedule after the change, line by line (kept, added, removed); the time conflicts it would leave, create or remove; any pending swap it would cancel.
 - For joining or leaving a waitlist and for declining an offer the App has no preview, because neither the schedule nor the credits change. Change review says in words what confirming will do.
@@ -59,37 +91,42 @@ No button writes at once. A button in Course detail, My schedule or Waitlists & 
 - If no answer to a confirmation arrives (the connection failed after the request was sent), the page does not say whether it was saved, because it does not know. It offers **Try again**: the identical request is sent once more, and the App returns its original result if it was stored. Nothing is stored twice.
 - After a confirmation the view says what was done, with the confirmation number, and the change is in the activity list.
 
-A proposal lives in the page only. Reloading the page discards it. The page keeps one request ID per attempt, which is what makes trying again safe.
+The page keeps one request ID per attempt, which is what makes trying again safe.
 
 ## One version on the page
 
-Everything on the page comes from one read of the ledger, at one version. When a view is opened and the ledger turns out to be newer than the page, the page reads everything again by itself, so a button never stands beside a state the student was not shown. A refused operation says why and changes nothing. A button whose tool the current profile does not allow is not shown: with the read-only profile all six views can be read, none offers a change, and Course detail says the session is read-only.
+Everything on a page comes from one read of the ledger, at one version. When a view is opened and the ledger turns out to be newer than the page, the page reads everything again by itself, so a button never stands beside a state the student was not shown. A filter the App applies itself (text, department, days, open seats) is a read of its own and is checked the same way; the other filters only choose among courses already read. A refused operation says why and changes nothing.
 
-## Layout, and small screens
+The ledger is shared with whoever else works on it: an Agent through MCP, or an Infra event. The page looks at it again every 3 seconds while it is visible, and when its window gets the focus, with one small read, and reads everything again only when the ledger has moved on, keeping the reader where they were. So an outside change shows on the page with nothing clicked. If a change is under review at that moment, the review says it is out of date and offers **Review again**. The page does not look while the student is typing, while a read or a write is under way, or while a confirmation with no answer waits for the student to try again or cancel.
 
-The Host serves one stylesheet, shared by every App, and nothing else from a package; its content security policy allows no inline style. The page uses the shared classes, and `src/app.js` adds a short, constant set of rules of its own through the browser's stylesheet interface (a constructed stylesheet, scoped to this App). They do four things:
+A button whose tool the current profile does not allow is not shown: with the read-only profile all six views can be read, none offers a change, and the course page says the session is read-only.
 
-- give each way of taking a course a row with its button at the end, and make the primary action the first button of a view;
-- draw a refusal, a time conflict, a seat offer and a notice of change as panels;
-- space the headings and the rules list;
-- on a screen up to 760 px wide: show all six views in the navigation as a three-by-two grid (the shared layout scrolls them sideways and cuts them off), stack each option with a full-width button, put the change under review before the activity list, and scroll to a view when it is opened from the list.
+## Small screens
 
-No text from the ledger reaches a style. In a browser without constructed stylesheets the page keeps the shared layout and works the same. The page has no images or other assets.
+Up to 760 px wide the same pages are in one column:
 
-## What the page does not offer
+- the navigation is a grid of two columns, all five entries on the first screen;
+- the Catalog's filters fold into one button above the classes found, and a search scrolls to what it found;
+- on a course page the options and their full-width buttons come directly under the title, before the totals;
+- in Change review the change under review comes before the activity list;
+- opening a view from a list scrolls to it.
 
-- Catalog filters by department, weekday or free seats. `catalog.search` has them through MCP; the page has the text search only.
-- More than one proposed change at a time, and a history of cancelled proposals.
+The Host's content security policy allows scripts, styles and pictures from the same origin only, and no inline style. The pages need nothing else: one stylesheet, the icon, the pictures in `site/art/`, and the seat chart, which the controller draws as an SVG element.
+
+## What the pages do not offer
+
+- A course description, an instructor or a room. The approved data model has none; the pages show what the ledger holds.
+- More than one proposed change at a time (there is no shopping cart), and a history of cancelled proposals.
 - Anything of the Infra side: loading seeds, resetting, applying events, moving the clock.
 
 ## Checked in a real browser
 
-`tests/browser.walkthrough.cjs` works the six views in a real Chromium-family browser with mouse clicks and, after every step, reads the same run through two MCP connections the page does not use. Eight sequences cover: finding a course with the search box, previewing and confirming an enrollment, a reload, two refused previews, closing, a confirmation that has gone stale and its new review, withdrawing, a confirmation whose answer is lost and tried again; joining and leaving a waitlist, a lecture whose lab is full; a seat offer accepted and one declined; a seat offer that reaches its deadline and expires; an immediate swap, a waitlisted swap that keeps the place, an offer on a pending swap, a swap of one course for another that cancels a pending swap, a refused swap; the academic record and the rules, a conflict created by a class-time change and its repair; what the page cannot reach (management operations, package files, another occupant's records, another run, a read-only profile); seed text that contains markup, shown as text; and, on a 390 by 844 screen, finding a course, enrolling and answering a seat offer.
+`tests/browser.walkthrough.cjs` works the pages in a real Chromium-family browser with mouse clicks and, after every step, reads the same run through two MCP connections the pages do not use. Nine sequences cover: the search box, the filters, a reload and the back button; previewing and confirming an enrollment, two refused previews, closing, a confirmation that has gone stale and its new review, withdrawing, a confirmation whose answer is lost and tried again; joining and leaving a waitlist, a lecture whose lab is full; a seat offer accepted and one declined; a seat offer that reaches its deadline and expires; an immediate swap, a waitlisted swap that keeps the place, an offer on a pending swap, a swap of one course for another that cancels a pending swap, a refused swap; the academic record and the rules, a conflict created by a class-time change and its repair; what the pages cannot reach (management operations, package files, another occupant's records, another run, a read-only profile); seed text that contains markup, shown as text; every control the other sequences do not use (the department bar, the chips, each filter, Reset, the links in rows, lists and the frame, back and forward), every address visited directly, and two addresses that name nothing; an Agent's write through MCP and an Infra reset, each shown by the page with nothing clicked; and, on a 390 by 844 screen, finding a course, enrolling and answering a seat offer.
 
-Every frame is also checked for two things: that nothing the student can read is a rule code, a record identifier, a tool name, a ledger version or a stored timestamp, and that the page is not wider than the screen. The recorded run, with a frame for each step, is in [../evidence/gui/README.md](../evidence/gui/README.md).
+The browser's own error list is checked to be empty at the end, apart from the requests the checks make to be refused. Every frame is also checked for two things: that nothing the student can read is a rule code, a record identifier, a tool name, a ledger version or a stored timestamp, and that the page is not wider than the screen. The recorded run, with a frame for each step, is in [../evidence/gui/README.md](../evidence/gui/README.md).
 
 ```sh
 node tests/browser.walkthrough.cjs --check   # run it and compare with the recorded run
 ```
 
-It needs an installed Chrome, Chromium or Edge, or `UCR_BROWSER`. The same access properties are also checked at HTTP level in `tests/runtime.integration.cjs` ("the business Web Host serves the six views on the same ledger and exposes nothing else").
+It needs an installed Chrome, Chromium or Edge, or `UCR_BROWSER`. What the Host serves and what it refuses is also checked at HTTP level in `tests/runtime.integration.cjs` ("the business Web Host serves the six views on the same ledger and exposes nothing else").

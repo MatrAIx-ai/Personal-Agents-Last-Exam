@@ -5,7 +5,7 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
   // Compatible reviewer renderer: lists records as escaped text. The business
-  // interface is gui/index.html with gui/src/app.js, served by the public Web Host.
+  // interface is gui/site/index.html with gui/src/app.js, served by the public Web Host.
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function render(items){
     return '<section aria-label="university course registration records">'+items.map(item=>
