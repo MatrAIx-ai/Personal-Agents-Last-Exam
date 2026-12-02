@@ -241,6 +241,15 @@ async def main():
             f = await p.evaluate(LF.FACTS)
             await LF.shoot(p, os.path.join(a.shots, LF.shot_name(name)), f)
             f['shot'] = os.path.join(rel, LF.shot_name(name))
+            # RosarioSIS answers some pages with only its error line (for example "There are no calendars yet
+            # setup." after a new school year begins). That is not the page: it is kept as a failed capture,
+            # with its picture, and the run is reported incomplete.
+            if a.side.startswith('ref'):
+                err = await p.evaluate("""() => { const b = document.querySelector('#body'); const m = b && b.innerText.match(/^\\s*Error\\s*:\\s*(.+)$/m); return m ? m[1].trim() : null; }""")
+                if err:
+                    got[name] = {'facts_version': 9, 'url': p.url, 'shot': f['shot'], 'measurement_error': f'the demo served its error line instead of the page: "Error: {err}"'[:200]}
+                    print(f'{name}: not measured: {got[name]["measurement_error"]}  title "{(await p.title()).strip()[:60]}"', flush=True)
+                    return
             got[name] = f
             print(f'{LF.summary(name, f)}  title "{(await p.title()).strip()[:60]}"', flush=True)
             if a.debug:
