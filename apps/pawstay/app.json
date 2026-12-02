@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "app_id": "pawstay",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "@QYechang via PR #250"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "pawstay.provider_decision",
+    "pawstay.care_response",
+    "pawstay.provider_cancel",
+    "pawstay.provider_update",
+    "pawstay.check_in",
+    "pawstay.handover",
+    "pawstay.care_update",
+    "pawstay.checkout"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "Four business views through the shared Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Synthetic overnight boarding only; no veterinary service, real payments or external integrations.",
+    "Provider decisions and actual service are scenario events, never Agent actions."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
