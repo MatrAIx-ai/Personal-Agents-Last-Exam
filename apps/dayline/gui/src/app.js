@@ -686,6 +686,8 @@ async function showOutlets() {
     el('button', {type: 'button', 'data-action': 'outlet-latest', onclick: () => go('search', '*', new URLSearchParams({outlet_id: o.outlet_id}).toString())}, 'Latest from ' + o.name)))));
 }
 const VIEWS = {front: showFront, story: showStory, edition: showEdition, search: showSearch, saved: showSaved, history: showHistory, outlets: showOutlets};
+// An address that names no page (#/nonsense) is not found, as an unknown edition or front page is, and no tab is current.
+const noSuchPage = () => { throw Object.assign(Error('Dayline has no page at this address.'), {code: 'not_found'}); };
 
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and
@@ -722,7 +724,7 @@ async function refresh({keepStatus = false} = {}) {
     root.dataset.view = VIEWS[r.view] ? r.view : 'front';
     if (r.view !== 'search') { filters.replaceChildren(); searchBox.value = ''; }
     if (r.view !== 'edition') { detail.removeAttribute('data-selected-id'); detail.replaceChildren(); }
-    try { await (VIEWS[r.view] || showFront)(r); }
+    try { await (VIEWS[r.view] || noSuchPage)(r); }
     catch (error) {
       if (error.code !== 'not_found') throw error;
       head({symbol: '?', title: 'Not found'});

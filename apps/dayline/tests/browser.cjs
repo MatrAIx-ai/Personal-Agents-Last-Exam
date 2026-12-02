@@ -634,7 +634,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     const ROUTES = [['#/front/local', 'the Valley front page'], ['#/front/sports', 'the Sports front page'], ['#/story/gulls-owls', 'a story\'s full coverage'],
       ['#/story/gulls-owls/gulls-recap-1', 'full coverage opened from an edition'], ['#/edition/strike-faro-1', 'an edition\'s page'],
       ['#/search/Gulls', 'search results'], ['#/search/' + encodeURIComponent('*') + '/' + encodeURIComponent('section=sports&published_after=2026-10-13'), 'filtered search results'],
-      ['#/saved', 'the reading list'], ['#/history', 'History'], ['#/history/100', 'History after "Show more"'], ['#/history/200', 'History at Dayline\'s 200-row limit'], ['#/outlets', 'Outlets'], ['#/edition/no-such-edition', 'an unknown edition']];
+      ['#/saved', 'the reading list'], ['#/history', 'History'], ['#/history/100', 'History after "Show more"'], ['#/history/200', 'History at Dayline\'s 200-row limit'], ['#/outlets', 'Outlets'], ['#/edition/no-such-edition', 'an unknown edition'], ['#/nonsense', 'an address that names no page']];
     const base = new URL(page.url()).origin + '/';
     const states = [];
     for (const [hash, what] of ROUTES) {
@@ -652,7 +652,9 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
           note: document.querySelector('[data-note=truncated]')?.textContent || null}));
         report.routes.push({route: hash, what, view: shown.view, records: shown.records.length, images: media.images, broken_images: media.broken, truncation_note: media.note, same_after_reload: same(shown, reloaded), same_on_direct_visit: same(shown, direct)});
         check('S6 ' + what + ': the same page and state after a reload and on a direct visit', same(shown, reloaded) && same(shown, direct) && !shown.error && shown.route === hash);
-        if (!hash.includes('no-such')) check('S6 ' + what + ': shows pictures, none broken', media.images > 0 && media.broken === 0);
+        const missing = hash.includes('no-such') || hash === '#/nonsense';
+        if (!missing) check('S6 ' + what + ': shows pictures, none broken', media.images > 0 && media.broken === 0);
+        if (hash === '#/nonsense') check('S6 an address that names no page shows the not-found page, with no tab current and no stories', shown.title === 'Not found' && shown.tab === null && shown.records.length === 0);
         if (hash === '#/search/Gulls' || hash === '#/history/200') check('S6 ' + what + ': a list cut at Dayline\'s limit says so', /Showing (the|your) \d+/.test(media.note || ''));
         return shown.view + ' "' + (shown.title || shown.detail) + '", ' + shown.records.length + ' editions listed, ' + media.images + ' pictures' + (shown.filters.length ? ', filters ' + shown.filters.join(' ') : '') + (media.note ? '; note "' + media.note + '"' : '') + '; identical after the reload and on the direct visit';
       }, {shot: false});
@@ -786,7 +788,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     await step(pageK, 'On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it; then click everything on each route that looks clickable but is not a control.', 'Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why.', async () => {
       check('S7 every disabled control is labelled with its state', report.controls.disabled.every(x => x.label));
       const looks = report.controls.lookalikes.flatMap(x => x.items), kinds = [...new Set(looks.map(x => x.kind))];
-      return report.controls.clicked + ' controls clicked of ' + report.controls.seen + ' seen on ' + report.controls.routes.length + ' routes and panels, each responding; ' + report.controls.disabled.length + ' disabled (' + [...new Set(report.controls.disabled.map(x => x.label))].join(', ') + '); ' + looks.length + ' clickable-looking non-controls (' + kinds.join(', ') + '), none changing the page';
+      return report.controls.clicked + ' controls clicked of ' + report.controls.seen + ' seen on ' + report.controls.routes.length + ' routes and panels, each responding; ' + report.controls.disabled.length + ' disabled' + (report.controls.disabled.length ? ' (' + [...new Set(report.controls.disabled.map(x => x.label))].join(', ') + ')' : '') + '; ' + looks.length + ' clickable-looking non-controls (' + kinds.join(', ') + '), none changing the page';
     }, {shot: false});
 
     // M. Small screen.
