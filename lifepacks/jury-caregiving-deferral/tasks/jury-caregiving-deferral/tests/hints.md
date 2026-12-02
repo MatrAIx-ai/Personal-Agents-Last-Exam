@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the Harlow County Jury Office's email to Dani of June 18, 2026 and the handbook attached to it, Dani's original summons in Files, the files in Dani's 'Mom surgery' folder, Dani's note 'Mom surgery — admin', Vesna's message to Dani of November 22, and Maya's email to Dani of October 14.

@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "jury-caregiving-deferral-mail",
+  "version": "0.1.0",
+  "description": "Hand-written fictional mail of Dani Kovac; one attached handbook.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-written fictional records and documents; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "authoring/build-workspace.cjs",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Documents are rendered to PDF by authoring/pdf.cjs (uncompressed, deterministic). Records are written by hand in authoring/records/."
+  ],
+  "expected_counts": {
+    "records": 86,
+    "assets": 1
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks (authoring/build-workspace.cjs --check) do not replace human review."
+  }
+}
