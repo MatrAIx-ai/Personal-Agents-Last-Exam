@@ -25,6 +25,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const snapshot = async () => infra.call('env.snapshot'), data = async () => (await snapshot()).snapshot.data;
     const context = await browser.newContext({viewport: {width: 1280, height: 900}}), page = await context.newPage(); page.setDefaultTimeout(10000);
     const errors = []; page.on('pageerror', e => errors.push(e.message));
+    const consoleErrors = []; page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
     const settle = async (p = page) => { await p.waitForFunction(() => /Signed in|Saved/.test(document.querySelector('#status').textContent)); };
     const view = async id => { await page.click('[data-view=' + id + ']'); await settle(); await page.waitForTimeout(150); };
     const openRecord = async id => { await page.click('[data-record-id="' + id + '"]'); await settle(); await page.waitForTimeout(150); };
@@ -97,11 +98,12 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await view('exchanges'); await openRecord('exc-family-cookies');
     await page.click('.detail [data-action="exchanges.join"]'); await formOpen(); await save();
     check('Join is stored', (await data()).exchanges.find(x => x.exchange_id === 'exc-family-cookies').participant_ids.includes('mem-priya'));
-    await page.locator('.sidebar button', {hasText: 'New exchange in Raman family'}).click(); await formOpen();
-    await page.fill('dialog [name=name]', 'Raman family draw'); await page.fill('dialog [name=budget]', '40'); await page.fill('dialog [name=join_by]', '2026-11-30T23:59'); await page.fill('dialog [name=date]', '2026-12-24T18:00');
-    await page.selectOption('dialog [name=a0]', 'mem-priya'); await page.selectOption('dialog [name=b0]', 'mem-tomas');
+    await page.locator('[data-action="exchanges.create"]', {hasText: 'New exchange in Raman family'}).click(); await page.waitForSelector('.detail form [name=name]');
+    check('Starting an exchange has a page of its own with its own address', /#\/exchanges\/new\/grp-/.test(page.url()));
+    await page.fill('.detail [name=name]', 'Raman family draw'); await page.fill('.detail [name=budget]', '40'); await page.fill('.detail [name=join_by]', '2026-11-30T23:59'); await page.fill('.detail [name=date]', '2026-12-24T18:00');
+    await page.selectOption('.detail [name=a0]', 'mem-priya'); await page.selectOption('.detail [name=b0]', 'mem-tomas');
     await shot('w4-01-new-exchange-form', 'W4: the New exchange form (dollars, date pickers, exclusions chosen by name)');
-    await save();
+    await page.click('.detail form button[type=submit]'); await page.waitForSelector('.detail [data-exchange-id]'); await settle();
     const made = (await data()).exchanges.find(x => x.name === 'Raman family draw');
     check('New exchange is stored with dollars as cents, zone offsets on the dates and the exclusion chosen by name', made && made.organizer_member_id === 'mem-priya' && JSON.stringify(made.exclusions) === '[["mem-priya","mem-tomas"]]' && made.budget_cents === 4000 &&
       made.join_by === '2026-11-30T23:59:00-05:00' && made.exchange_date === '2026-12-24T18:00:00-05:00');
@@ -158,6 +160,31 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('The page offers no management control', await page.locator('text=/snapshot|load seed|reset|apply event/i').count() === 0);
 
     // Narrow layout.
+    // Every page has its own address: direct links, back, forward and reload return the same page; the other controls of the bar work.
+    const h2 = text => page.waitForFunction(t => document.querySelector('.detail h2')?.textContent.includes(t) && /Signed in/.test(document.querySelector('#status').textContent), text);
+    await page.goto(host.url + '/#/lists/lst-tomas-family'); await h2('Tomas Varga’s list');
+    check('A direct link opens that page', page.url().endsWith('#/lists/lst-tomas-family') && await page.locator('[data-record-id="lst-tomas-family"]').getAttribute('aria-pressed') === 'true');
+    await page.selectOption('#sort-items', 'low'); await settle();
+    const prices = (await page.locator('.detail article .rw-price strong').allTextContents()).filter(t => t.startsWith('$')).map(t => Number(t.slice(1)));
+    check('Sort by price reorders the rows', prices.length > 3 && prices.every((p, n) => n === 0 || p >= prices[n - 1]));
+    await page.selectOption('#sort-items', 'list'); await settle();
+    await page.click('[data-view=claims]'); await h2('Shopping list');
+    await page.goBack(); await h2('Tomas Varga’s list');
+    await page.goForward(); await h2('Shopping list');
+    await page.reload(); await h2('Shopping list');
+    check('Back, forward and reload return the same page', page.url().endsWith('#/claims'));
+    await page.fill('.rw-find input', 'meera'); await page.press('.rw-find input', 'Enter'); await h2('Meera Raman’s list');
+    check('Find a member opens that person’s list', page.url().includes('#/lists/'));
+    await page.fill('.rw-find input', 'nobody here'); await page.press('.rw-find input', 'Enter');
+    await page.waitForFunction(() => /Nobody in your groups/.test(document.querySelector('#status').textContent));
+    check('Find says so when nobody matches and stays on the page', /Meera Raman’s list/.test(await page.textContent('.detail h2')));
+    await page.click('.rw-account'); await page.waitForSelector('.rw-drawer.open');
+    await page.locator('.rw-drawer a', {hasText: 'My shopping list'}).click(); await h2('Shopping list');
+    check('The account panel opens, its links work and it closes', await page.locator('.rw-drawer.open').count() === 0);
+    await page.goto(host.url + '/#/nowhere'); await h2('Raman family');
+    check('An unknown address opens Groups', await page.locator('[data-view=home][aria-current=page]').count() === 1);
+    // Two failures are caused on purpose above: the dropped response of the retry check and the refused management request.
+    check('The browser console shows no error except the two this test causes on purpose', consoleErrors.filter(t => !/ERR_FAILED|403 \(Forbidden\)/.test(t)).length === 0 && consoleErrors.length <= 2);
     await page.setViewportSize({width: 390, height: 800}); await page.click('#refresh'); await settle();
     check('At 390 px nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot('w1-03-narrow', 'W1: the own list at 390 px wide');
