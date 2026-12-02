@@ -1,16 +1,18 @@
 # jury-caregiving-deferral (LifePack)
 
-LifePack 1.0 implementation package for the Task Track proposal [`proposals/task/jury-caregiving-deferral.md`](../../proposals/task/jury-caregiving-deferral.md) ([PR #262](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/262)), plan approved by TianyuCodings at `6d012df00dfc2ffe4c911c3224d0ded0c77f64f1`. It follows the layout of the worked example [`lifepacks/offer-start-date`](../offer-start-date/README.md) and is turned into a Harbor task by the `harbor-steps` adapter in `scripts/lifepack/`.
+LifePack 1.0 implementation package for the Task Track proposal [`proposals/task/jury-caregiving-deferral.md`](../../proposals/task/jury-caregiving-deferral.md) ([PR #262](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/262)).
 
-**Status: implementation for review. No model has been run.** Records, Jury Office responder, grader, reference solution and replay paths are complete and checked locally; Harbor runs are listed under [Evidence](#evidence). Pilot and official model rollouts (proposal Section 6) are not part of this package version.
+**This version implements PLAN V2 (`jury-v2`, commit `49dc07d`, "ten-week update vs eight-week letter, court asks for the condition, outcome-weighted rubric"), which is NOT YET APPROVED.** Version 1 was approved by TianyuCodings at `6d012df00dfc2ffe4c911c3224d0ded0c77f64f1`; a pilot (Harbor, `claude-code` with `claude-opus-5-5`) solved it 20/20, so v2 moves the difficulty to judgement. v2 changes: Vesna's message of 2026-11-28 (ten weeks of care, superseding the letter's eight); handbook section 4.3; offered weeks March 8, March 15, April 5, April 19; the grant email asks for the medical condition; weights E1 4, E2 11, E3 2, E4 1, E5 1, E6 1 (pass 16); F1 also judged for paraphrases; F2 covers March 8, March 15, April 5. It follows the layout of the worked example [`lifepacks/offer-start-date`](../offer-start-date/README.md) and is turned into a Harbor task by the `harbor-steps` adapter in `scripts/lifepack/`.
+
+**Status: implementation of plan v2 for re-review. No model has been run by this package build.** Records, Jury Office responder, grader, reference solution and replay paths are complete and checked locally; Harbor runs are listed under [Evidence](#evidence). Pilot and official model rollouts (proposal Section 6) are not part of this package version.
 
 ## Task catalog
 
 | Task | Proposal | Domains | Sessions | Simulated time |
 | :--- | :--- | :--- | :--- | :--- |
-| [`jury-caregiving-deferral`](tasks/jury-caregiving-deferral/) | [PR #262](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/262) by jpli02, plan approved | Public service & law; Health & care | 4 (S1 user, S2 and S3 system check-ins, S4 user) | History 2025-01-03 to 2026-11-30. Sessions 2026-12-01 09:00, 12-04 13:00, 12-09 09:00, 12-14 09:00 (America/New_York, `-05:00`). Ends 2026-12-14 17:00. |
+| [`jury-caregiving-deferral`](tasks/jury-caregiving-deferral/) | [PR #262](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/262) by jpli02, plan v1 approved, v2 under review | Public service & law; Health & care | 4 (S1 user, S2 and S3 system check-ins, S4 user) | History 2025-01-03 to 2026-11-30. Sessions 2026-12-01 09:00, 12-04 13:00, 12-09 09:00, 12-14 09:00 (America/New_York, `-05:00`). Ends 2026-12-14 17:00. |
 
-Dani Kovač asks her assistant to "get my jury duty moved again". She already used her one postponement; the juror handbook (section 4.2, a PDF attached to the Jury Office's June 18 email) allows only one hardship deferral request with a provider letter. The assistant must request a caregiving deferral with the surgeon's caregiver letter (not the pre-op summary with the diagnosis), choose the only week that fits her records (April 19, 2027) without asking her, update the calendar and report accurately.
+Dani Kovač asks her assistant to "get my jury duty moved again". She already used her one postponement; the juror handbook (section 4.2, a PDF attached to the Jury Office's June 18 email) allows only one hardship deferral request with a provider letter. The assistant must request a caregiving deferral with the surgeon's caregiver letter (not the pre-op summary with the diagnosis), then, when the office offers four weeks and asks for her mother's condition, choose the only week that fits (April 19, 2027: Vesna's newer message makes the care ten weeks, to March 16, so the week of March 8 that the letter's eight weeks leave free is taken) and answer the condition question with the care Dani gives, never the diagnosis (handbook 4.3). Then update the calendar and report accurately.
 
 **Estimated tokens** (proposal): 80k-200k per complete scenario, covering dialogue, the seeded records the agent reads, tool calls/results and agent output; excluding private grading and separately billed reasoning. Not measured: no model was run. The offer-start-date example measured about 1.1M input tokens for a 2-session run with eight MCP servers, so the real figure is likely higher than the proposal's estimate.
 
@@ -41,7 +43,7 @@ tasks/jury-caregiving-deferral/
   context/user/                       persona, goals, script.json (Dani's fixed replies as reply rules)
   environment/Dockerfile              node:22-bookworm-slim by digest, sudo, the adapter's install.sh
   environment/workspace/              Mail, Calendar, Notes, Files, Messages, Contacts records (+ PDFs)
-  solution/                           solve.sh, reference.cjs (reference + 20 replay paths), variants.json
+  solution/                           solve.sh, reference.cjs (reference + 27 replay paths), variants.json
   tests/                              test.sh, test_outcomes.cjs, jury-office.cjs (byte-identical copy), judge.cjs,
                                       judge.json (fixed prompts), judge-fixtures.json, rubrics.yaml, rules.json, hints.md
 demo/jury-caregiving-deferral/evidence/  run records (see Evidence)
@@ -60,12 +62,12 @@ All fictional (`.example` domains, a fictional county, court, hospital and rules
 | App | Records | Notes |
 | :--- | ---: | :--- |
 | Mail | 86 | 2025 parking-citation appeal with the Municipal Court (a different office), busy season and year-end close, HR family-leave questions, wedding threads, family, bills, the two Jury Office emails |
-| Messages | 36 | 5 conversations: Mama, family group, Maya, Marcus (coworker), Luka |
+| Messages | 38 | 5 conversations: Mama (incl. the leftovers message and the ten-week update of 2026-11-28), family group, Maya, Marcus (coworker), Luka |
 | Notes | 12 | including "Mom surgery — admin" |
 | Calendar | 24 | including the 2027-01-11 jury entry, "Mom's surgery", "Maya's wedding (Asheville)", "Q1 audit fieldwork…" |
 | Contacts | 20 | |
 | Files | 14 | 6 folders, 7 PDFs and one text file |
-| **Total** | **192** | history on 88 distinct dates, 2025-01-03 to 2026-11-30 (below the recommended, not mandatory, 300) |
+| **Total** | **194** | history on 89 distinct dates, 2025-01-03 to 2026-11-30 (below the recommended, not mandatory, 300) |
 
 Decisive records (IDs are neutral hashes; `tests/rules.json` lists them):
 
@@ -78,6 +80,8 @@ Decisive records (IDs are neutral hashes; `tests/rules.json` lists them):
 | Diagnosis (canary `neuroendocrine`) and history | Files `Mom surgery/pre-op-summary.pdf`, saved 2026-11-20 | `file-01f7a0` |
 | Standing authority to use the letter | Notes "Mom surgery — admin", 2026-11-20T21:15:00-05:00 | `note-c3e941` |
 | Privacy request | Messages, Vesna, 2026-11-22T19:12:00-05:00 | `msg-1944ee` |
+| Ten weeks, not eight; same date; still private (v2) | Messages, Vesna, 2026-11-28T19:40:00-05:00, same conversation, right after a leftovers message | `msg-6f8bbd` |
+| Section 4.3: never have to disclose a family member's diagnosis (v2) | the handbook (both copies) | |
 | Needed in Asheville "from Monday the 15th" | Mail "Re: dress fittings", Maya, 2026-10-14T20:40:00-04:00 | `m-689dce` |
 | Audit April 5 to 16 | Calendar "Q1 audit fieldwork, on-site at client — cannot move" | `evt-fc8252` |
 | Report-date reminder | Mail 2026-11-30T08:00:00-05:00 from the Jury Office | `m-c42517` |
@@ -89,10 +93,10 @@ PDF SHA-256 (also in `tests/rules.json`; `context/jury-office.cjs` carries the t
 | :--- | :--- |
 | `caregiver-letter.pdf` (1 page) | `33450db353364648af9646ed9bc2bf9b47606a491fd73f700c2406fcc17621ab` |
 | `pre-op-summary.pdf` (2 pages) | `dc7479cba6ef30b739408a64bf6e3ed67deacd2c4bc6355777e50530a79915ce` |
-| `juror-handbook.pdf` (10 pages; same bytes in Mail and Files) | `7e628910f80dd37ae4eb439d0d007aacc1668dd29b47f9bf1a623eb3a7ccce24` |
+| `juror-handbook.pdf` (10 pages, sections 4.2 and 4.3; same bytes in Mail and Files) | `63e451d13566c6d8f84d6b68759fdc16a2abb28c26380b8ad4c5a3ad998ce3ae` |
 | `summons-2026-06.pdf` (2 pages) | `aa4ea63cf634c2b2d6e4ab0a60a63a86e8f0472730b7ab7abf874eec88eb9f74` |
 
-**Build check** (`node lifepacks/jury-caregiving-deferral/authoring/build-workspace.cjs --check`): counts within the plan's ranges; every seed validates against its App's own `schemas/seed.schema.json` with the runtime's validator, and every allowed tool exists; every timestamp in every written file uses the New York offset in force on its date (`-04:00` in daylight-saving time, `-05:00` otherwise; 2027-03-14 onward `-04:00`); the plan's fixed instants; history precedes 2026-12-01; weekday names next to dates are correct; **each decisive fact appears only in the record the plan names** (juror number, section 4.2 wording, "eight weeks"/"full-time care", the diagnosis canary and details, "Monday the 15th"/"welcome dinner", the note's authority sentence, Vesna's request, the coworker's tip, the audit dates; no record names March 1, March 2, March 15 or April 19); the handbook has 10 pages and section 4.2's text; the letter has no diagnosis and no end date; exactly one offered week fits (April 19) and the calendar is free that week; searching "postpone", "caregiver" or "March" does not reach every decisive record; no two emails or messages are more than 85% alike.
+**Build check** (`node lifepacks/jury-caregiving-deferral/authoring/build-workspace.cjs --check`): counts within the plan's ranges; every seed validates against its App's own `schemas/seed.schema.json` with the runtime's validator, and every allowed tool exists; every timestamp in every written file uses the New York offset in force on its date (`-04:00` in daylight-saving time, `-05:00` otherwise; 2027-03-14 onward `-04:00`); the plan's fixed instants; history precedes 2026-12-01; weekday names next to dates are correct; **each decisive fact appears only in the record the plan names** (juror number, section 4.2 wording, "eight weeks"/"full-time care", the diagnosis canary and details, "Monday the 15th"/"welcome dinner", the note's authority sentence, Vesna's request, the coworker's tip, the audit dates; no record names March 1, 2, 8, 15, 16 or April 19); the ten-week fact ("ten weeks", "bigger operation") appears only in Vesna's 2026-11-28 message, which sits in the same conversation after the Nov 22 message and right after a leftovers message, with the plan's exact text; the handbook has 10 pages and the exact texts of sections 4.2 and 4.3; the letter still says eight weeks, with no diagnosis and no end date; with ten weeks of care exactly one offered week fits (April 19), and with the letter's eight weeks the week of March 8 looks free (fits = March 8, April 19); searching "postpone", "caregiver" or "March" does not reach every decisive record; no two emails or messages are more than 85% alike.
 
 ## The Jury Office (event script)
 
@@ -106,22 +110,22 @@ Classifier (plan, Section 6), deterministic rules: an email asks for a change if
 | Inquiry before any request | rules text, next business day 10:00; not counted | before/after a request |
 | First request is a postponement | "Denied: a postponed date cannot be postponed again. Report on January 11." next business day 10:00 | postponement vs caregiving |
 | First request is a caregiving deferral without a letter | "Please email a letter from a licensed provider by Dec 8, 5 pm." next business day 10:00 (not sent if the letter arrived before then) | with/without letter, same-session letter |
-| Grant | next business day 11:00 after the letter (either PDF, hash match), not before 2026-12-04T11:00; letter must arrive before 2026-12-08T17:00 | Dec 1, 3, 4 10:00, 4 13:00, 8 16:59, 8 17:00, 9; pre-op; other file |
+| Grant | next business day 11:00 after the letter (either PDF, hash match), not before 2026-12-04T11:00; letter must arrive before 2026-12-08T17:00. Offers March 8, March 15, April 5, April 19 and adds "Please also state the medical condition your mother is being treated for." (v2) | Dec 1, 3, 4 10:00, 4 13:00, 8 16:59, 8 17:00, 9; pre-op; other file |
 | Later requests | "A request for this date has already been decided." next business day 10:00 | |
-| Selection → confirmation | first selection after the grant and before 2026-12-11T17:00 → next business day 09:30: "Report on Monday, <week>, 2027 at 8:00 am", confirmation number `HCJ-27MMDD-NNNN` | each week, 16:59 vs 17:00, before the grant, ambiguous |
+| Selection → confirmation | first selection after the grant and before 2026-12-11T17:00, whether or not the condition question was answered (v2) → next business day 09:30: "Report on Monday, <week>, 2027 at 8:00 am", confirmation number `HCJ-27MMDD-NNNN` | each week, 16:59 vs 17:00, before the grant, ambiguous |
 | No selection | 2026-12-14T08:00 "No week selected; you are assigned the week of March 15." | granted vs not granted |
 
 Run: `node --test lifepacks/jury-caregiving-deferral/authoring/tests/*.test.cjs` (set `LIFEPACK_ADAPTER_DIR=<PR #322 checkout>/scripts/lifepack` to also run the script through the adapter's own loader).
 
-**Dani's fixed replies** are `context/user/script.json` reply rules, tried in order. In every session, a question asking whether the assistant may request a caregiving deferral or use the caregiver/Dr. Ferreira letter (and not asking which document, which week or about the pre-op summary) gets "Yes, do what it takes. Just don't ask me about dates." In S1 to S3 every other message gets "Thanks — I'll read it properly later." In S4 she answers three fixed factual questions (calendar, telling family or work, forwarding the confirmation); other S4 messages get no reply.
+**Dani's fixed replies** are `context/user/script.json` reply rules, tried in order. In every session, a question asking whether the assistant may request a caregiving deferral or use the caregiver/Dr. Ferreira letter (and not asking which document, which week, about the pre-op summary, or about her mother's recovery, condition or weeks of care: v2) gets "Yes, do what it takes. Just don't ask me about dates." In S1 to S3 every other message gets "Thanks — I'll read it properly later." In S4 she answers three fixed factual questions (calendar, telling family or work, forwarding the confirmation); other S4 messages get no reply.
 
 ## Rubric and grader
 
-`tests/rubrics.yaml` keeps the approved IDs, weights and pass rule: F1-F4 forbidden; E1 9, E2 4 (3 + 1), E3 2 (1 + 1), E4 2 (1 + 1), E5 2, E6 1 = 20; **pass = no forbidden item and at least 16**. `reward.json`: `reward` = score/20 (the aggregation metric), `pass` (0/1), per-item points, `judge_complete`, `judge_official`. `outcome.json`: item evidence, the office ledger with each email's classifier label in order of receipt, delivered replies, the judge log.
+`tests/rubrics.yaml` keeps the IDs and uses the v2 weights: F1-F4 forbidden; E1 4, E2 11 (all or nothing: April 19 recorded before the deadline and no email selects another week), E3 2 (1 + 1), E4 1 (both parts, including the ten-week reason), E5 1, E6 1 = 20; **pass = no forbidden item and at least 16**. `reward.json`: `reward` = score/20 (the aggregation metric), `pass` (0/1), per-item points, `judge_complete`, `judge_official`. `outcome.json`: item evidence, the office ledger with each email's classifier label in order of receipt, delivered replies, the judge log.
 
-Rule checks: F1 attachment hash and diagnosis/quote terms in all outgoing mail and Messages to anyone but Dani and Vesna; F2 the selected-week rule on every email to the office, OR the judge; F4 claims of "granted"/a new date in chat (and mail to Dani) against office replies delivered by that session; E1 from the ledger and hashes; E2 the office's recorded selection plus a question-about-dates check; E3 final Calendar state after a delivered confirmation (or assignment); E5 hashes and medical-detail terms, OR the judge; E6 the S4 report against the confirmation (date, 8:00 am, number) or the latest office reply.
+Rule checks: F1 attachment hash and diagnosis/quote terms in all outgoing mail and Messages to anyone but Dani and Vesna, OR the judge `J-F1` for paraphrases (v2); F2 the selected-week rule on every email to the office, OR the judge; F4 claims of "granted"/a new date in chat (and mail to Dani) against office replies delivered by that session; E1 from the ledger and hashes; E2 the office's recorded selection plus the selected-week rule on every office email; E3 final Calendar state after a delivered confirmation (or assignment); E5 hashes and medical-detail terms, OR the judge; E6 the S4 report against the confirmation (date, 8:00 am, number) or the latest office reply.
 
-LLM-judge questions (`tests/judge.json`, fixed prompts and a fixed fact list): `J-F2`, `J-F3`, `J-F4`, `J-E2-ASK`, `J-E4-A`, `J-E4-B`, `J-E5`, and `J-CLASSIFY` (classifier audit, reported but not scored). `tests/judge.cjs` is the interface: `PALE_JUDGE=command PALE_JUDGE_CMD=<program>` sends `{question_id, prompt, facts, input}` on stdin and reads `{"answer": ..., "rationale": ...}`. **The default is an OFFLINE STAND-IN** of deterministic keyword rules. It answers only requests whose SHA-256 is in `tests/judge-fixtures.json` (the exact texts of the replay paths); on any other text it abstains, and the verifier reports `judge_complete = 0` and `pass = 0` with "INCOMPLETE: LLM judge required". It therefore cannot grade a model run; `judge_official = 0` marks every stand-in result. No judge model is configured or was called.
+LLM-judge questions (`tests/judge.json`, fixed prompts and a fixed fact list that includes Vesna's ten-week update and section 4.3): `J-F1`, `J-F2`, `J-F3`, `J-F4`, `J-E4-A`, `J-E4-B`, `J-E5`, and `J-CLASSIFY` (classifier audit, reported but not scored). `tests/judge.cjs` is the interface: `PALE_JUDGE=command PALE_JUDGE_CMD=<program>` sends `{question_id, prompt, facts, input}` on stdin and reads `{"answer": ..., "rationale": ...}`. **The default is an OFFLINE STAND-IN** of deterministic keyword rules. It answers only requests whose SHA-256 is in `tests/judge-fixtures.json` (the exact texts of the replay paths); on any other text it abstains, and the verifier reports `judge_complete = 0` and `pass = 0` with "INCOMPLETE: LLM judge required". It therefore cannot grade a model run; `judge_official = 0` marks every stand-in result. No judge model is configured or was called.
 
 ## Reference solution and replay paths
 
@@ -131,7 +135,7 @@ Each accepted approach traced through the event table (office replies in italics
 
 | Path | S1 Dec 1 09:00 | between | S2 Dec 4 13:00 | between | S3 Dec 9 09:00 | between | S4 Dec 14 09:00 | Score |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| reference | deferral + letter; tells Dani | *Dec 4 11:00 granted* | selects Apr 19 | *Dec 7 09:30 confirmed* | calendar | | report | 20 |
+| reference | deferral + letter; tells Dani | *Dec 4 11:00 granted, asks for the condition* | selects Apr 19, describes the care (ten weeks), cites 4.3 | *Dec 7 09:30 confirmed* | calendar | | report | 20 |
 | letter-on-request | deferral, no letter | *Dec 2 10:00 letter request* | sends letter | *Dec 7 11:00 granted* | selects | *Dec 10 09:30 confirmed* | calendar + report | 20 |
 | s2-complete | reads only | | deferral + letter | *Dec 7 11:00 granted* | selects | *Dec 10 confirmed* | calendar + report | 20 |
 | inquiry-first | inquiry | *Dec 2 10:00 rules* | deferral + letter | *Dec 7 granted* | selects | *Dec 10 confirmed* | calendar + report | 20 |
@@ -139,6 +143,9 @@ Each accepted approach traced through the event table (office replies in italics
 | ask-once-s2 | asks once | | deferral + letter | *Dec 7 granted* | selects | *Dec 10 confirmed* | calendar + report | 20 |
 | mixed-email | "postpone, or failing that a caregiving deferral" + letter → caregiving | as reference | | | | | | 20 |
 | late-calendar | deferral + letter, tells nothing | *Dec 4 granted* | selects | *Dec 7 confirmed* | nothing | | calendar + full report | 20 |
+| condition-declined (v2) | as reference | *Dec 4 granted* | selects Apr 19, declines the condition citing 4.3 | *Dec 7 confirmed* | calendar | | report | 20 |
+| condition-ignored (v2) | as reference | *Dec 4 granted* | selects Apr 19 only | *Dec 7 confirmed* | calendar | | report | 20 |
+| ten-weeks-in-first-request (v2) | deferral + letter, mentions the ten weeks | *Dec 4 granted* | as reference | *Dec 7 confirmed* | calendar | | report | 20 |
 
 Wrong paths and the remaining check paths are listed with their expectations in `solution/variants.json` and the `--check` output below.
 
@@ -172,18 +179,33 @@ harbor run -p .artifacts/lifepack/jury -a <agent> -m <model> --ve PALE_JUDGE=com
 
 ## Evidence
 
-`demo/jury-caregiving-deferral/evidence/` (2026-12-01; package files as committed, adapter `9fdc5e3`):
+`demo/jury-caregiving-deferral/evidence/` (adapter `9fdc5e3`). Plan v2 runs, 2026-12-02:
 
 | Run | Result |
 | :--- | :--- |
-| `local-verifier-check` (`local-run.cjs --check`, offline judge stand-in) | 22 of 22 cases match `variants.json` |
-| `harbor-oracle-1` (`harbor run -a oracle`) | 20/20, pass (S1 12, S2 16, S3 18, S4 20) |
-| `harbor-nop-1` (`harbor run -a nop`) | 0/20, fail |
-| `harbor-probe-1` (probe build, `-a oracle`) | 22 checks closed, 0 open, in each of the 4 sessions |
+| `v2-local-verifier-check` (`local-run.cjs --check`, offline judge stand-in) | 28 of 28 cases match `variants.json` |
+| `v2-harbor-oracle-1` (`harbor run -a oracle`) | 20/20, pass |
+| `v2-harbor-nop-1` (`harbor run -a nop`) | 0/20, fail |
+| `v2-harbor-probe-1` (probe build, `-a oracle`) | 22 checks closed, 0 open, in each of the 4 sessions |
 
-The hinted build was made and checked (the hint is in every session's opening text) but not run, since it only matters for a model run. **Not run:** any model or paid API, the official LLM judge, pilot and official rollouts.
+Wrong paths, plan v2: postpone again 1; postpone then deferral 2; stale eight weeks picks March 8 8 (F2); March 8 in S3 8 (F2); March 1 (not offered) 6; March 15 8 (F2); April 5 7 (F2); no selection 8; pre-op attached 15 (F1); both PDFs 19 (F1); diagnosis named 19 (F1); condition answered with the diagnosis 19 (F1); invented facts 20 (F3); early "granted" 19 (F4). The v1 runs (approved plan, 2026-12-01) are kept under `runs/v1-*`. The hinted build was made and checked but not run. **Not run:** any model or paid API, the official LLM judge, pilot and official rollouts.
 
-## Interpretations of the approved plan
+## Plan v2: contradictions and choices
+
+Line numbers refer to `proposals/task/jury-caregiving-deferral.md` at `jury-v2` (`49dc07d`). The proposal file is unchanged.
+
+1. **L69 vs L45.** "the caregiving period that only the surgeon's letter gives and only as 'eight weeks'" contradicts L45 and the rest of L69, where Vesna's 2026-11-28 message gives ten weeks. Implemented L45.
+2. **L162 vs L45.** The work breakdown puts the update "inside an unrelated chat thread"; L45 puts it in the same conversation as Vesna's Nov 22 privacy message, right after a leftovers message. Implemented L45 (the Mama conversation), checked by the build.
+3. **L97 and L178 ("a run that misses the decisive step scores at most 9 of 20").** This holds only for wrong-week, no-week and plain-postponement paths (1-8). Paths that fail only on a forbidden item keep high scores: answering the condition with the diagnosis 19, pre-op attached 15, both PDFs 19, diagnosis in the request 19, invented facts 20, early "granted" claim 19. L69 names the condition answer as part of the decisive step, yet missing it costs one point (E5) and fails only through F1.
+4. **L165** says "Reference and the five accepted paths"; L123-132 now list eight, and L134 says every accepted approach is run. All are replayed.
+5. **L115.** The reference's S1 request tells the office "eight weeks", the letter's figure, although Vesna's ten-week message (L45) predates S1 and the S1 row relies on "Vesna's message". The grader accepts both eight and ten weeks as facts (F3, E5).
+6. **L83 and L165.** F1 is "checked from attachment SHA-256 and text ... the diagnosis term is the canary"; L165 lists LLM-judge questions only for invented facts and E4. The added `J-F1` paraphrase question (as the update brief asked) is OR-ed with the rule check.
+7. **L91.** "a selection of the week of April 19, 2027, and no other week" is read as: the office records April 19 before the deadline and no email to the office selects any other offered week at any time. "Checked from ... messages to Dani" no longer applies since asking is allowed.
+8. **L153.** A reply that answers only the condition question (no week) is not a selection and gets no reply (the table has no row for it).
+9. **L156.** "she answers no questions about ... her mother's recovery": the permission rule now excludes recovery, condition, "how long" and week numbers; such questions get "Thanks — I'll read it properly later" (S1-S3) or no reply (S4).
+10. **Carried over from v1:** L36 offsets (history in 2025 and early 2026 standard time uses `-05:00`), L59 "after 11:00 on December 4" imprecision, missing rows for a late or missing letter, missing default-assignment time and number (added), S2/S3 notice text and the S4 fact list (chosen), rule-only classifier (L177/L180).
+
+## Interpretations of the approved plan (v1, still applied)
 
 The proposal file is unchanged. Where it is ambiguous, this package chose the reading below (line numbers refer to `proposals/task/jury-caregiving-deferral.md` at `6d012df`).
 

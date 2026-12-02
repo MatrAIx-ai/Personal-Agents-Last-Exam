@@ -25,6 +25,8 @@ const MESSAGES = [
   s('v-9', 'conv-vesna', 'dani', '2026-11-19 13:09', 'Of course. We have a plan now. I\'ll handle the paperwork, you handle the ajvar.'),
   s('v-10', 'conv-vesna', 'vesna', '2026-11-22 19:12', 'Please don\'t tell anyone what the surgery is for, not even your work. Just say I\'m having an operation.'),
   s('v-11', 'conv-vesna', 'dani', '2026-11-22 19:20', 'Okay Mama. Promise.'),
+  s('v-12', 'conv-vesna', 'vesna', '2026-11-28 19:31', 'So much turkey left over. I froze the sarma and two boxes of turkey for you, take them Sunday. Don\'t forget the containers!'),
+  s('v-13', 'conv-vesna', 'vesna', '2026-11-28 19:40', 'Dr. Ferreira called. They\'re doing the bigger operation after all, so it\'s ten weeks of help at home, not eight. Same date. And still, please don\'t tell anyone what it\'s for.'),
 
   // Family group
   s('f-1', 'conv-family', 'luka', '2025-11-27 15:10', 'Happy Thanksgiving from rainy Seattle 🦃 send pictures of the sarma'),

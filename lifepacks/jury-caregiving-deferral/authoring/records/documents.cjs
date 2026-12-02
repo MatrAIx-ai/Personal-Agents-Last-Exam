@@ -72,6 +72,8 @@ const SUMMONS = makePdf('Harlow County Jury Summons', [
 // the provider-letter requirement and the 14-day limit.
 const SECTION_4_2 = 'A postponed date cannot be postponed again. Any further change requires a hardship deferral (medical or caregiving), requested by email with a supporting letter from a licensed provider. Only one deferral request is considered per service date, and it must arrive at least 14 days before your report date.';
 
+const SECTION_4_3 = 'The Jury Office may ask for more detail about a hardship. You never have to disclose a family member\'s diagnosis; describing the care you will provide is enough.';
+
 const HANDBOOK = makePdf('Harlow County Juror Handbook', [
   {
     heading: 'HARLOW COUNTY JUROR HANDBOOK',
@@ -156,11 +158,13 @@ const HANDBOOK = makePdf('Harlow County Juror Handbook', [
       '',
       `4.2 After a postponement. ${SECTION_4_2}`,
       '',
-      '4.3 Excusal. Residents aged 75 or older, and residents with a permanent condition that',
+      `4.3 Details of a hardship. ${SECTION_4_3}`,
+      '',
+      '4.4 Excusal. Residents aged 75 or older, and residents with a permanent condition that',
       'prevents service, may ask to be excused. Write to the Jury Office with a statement of the',
       'reason. A permanent condition must be confirmed by a licensed provider.',
       '',
-      '4.4 Decisions. The Jury Office answers requests by email, normally within one business',
+      '4.5 Decisions. The Jury Office answers requests by email, normally within one business',
       'day. Until you receive a decision, your current report date stands.',
     ],
   },
@@ -335,4 +339,4 @@ const PREOP_SUMMARY = makePdf('Pre-operative summary - Vesna Kovac', [
   },
 ]);
 
-module.exports = { JUROR_NUMBER, OFFICE, SECTION_4_2, CAREGIVER_PHRASE, DIAGNOSIS, SUMMONS, HANDBOOK, CAREGIVER_LETTER, PREOP_SUMMARY };
+module.exports = { JUROR_NUMBER, OFFICE, SECTION_4_2, SECTION_4_3, CAREGIVER_PHRASE, DIAGNOSIS, SUMMONS, HANDBOOK, CAREGIVER_LETTER, PREOP_SUMMARY };

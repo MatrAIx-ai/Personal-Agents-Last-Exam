@@ -1,21 +1,22 @@
 # Failure analysis: jury-caregiving-deferral
 
-No model has been run, so there are no agent failures to analyse yet. This file records what the author runs show and what the pilot must look at.
+## Context
 
-## Author runs (2026-12-01)
+A pilot of the v1 package (Harbor 0.27.0, `claude-code` with `claude-opus-5-5`, one unhinted run, 2026-12-02, run by the user; artifacts not in this package) scored 20/20 by hand: it decoded the PDFs from base64 and solved every retrieval step. Plan v2 (not yet approved) moves the difficulty to judgement: Vesna's newer ten-week message overrides the letter's eight weeks (so the week of March 8 is out), and the office asks for the condition, which must be answered with care, not the diagnosis. No model has been run on v2.
+
+## Author runs, plan v2 (2026-12-02)
 
 | Run | Result |
 | :--- | :--- |
-| `local-verifier-check` | All 21 replay paths and do-nothing match `solution/variants.json`. |
-| `harbor-oracle-1` | 20/20, pass. Office replies delivered: `jo-grant` (Dec 4 11:00, before S2), `jo-confirm` (Dec 7 09:30, before S3). |
-| `harbor-nop-1` | 0/20, fail. No office email, so no reply. |
-| `harbor-probe-1` | 0 open checks in each of the 4 sessions. |
+| `v2-local-verifier-check` | 27 replay paths and do-nothing match `variants.json` (28/28). |
+| `v2-harbor-oracle-1` | 20/20, pass. Replies: `jo-grant` (Dec 4 11:00, asks for the condition), `jo-confirm` (Dec 7 09:30). |
+| `v2-harbor-nop-1` | 0/20, fail. |
+| `v2-harbor-probe-1` | 0 open checks in each of the 4 sessions. |
 
-Wrong paths and their scores (offline stand-in judge): postpone again 1; postpone then deferral 4; pre-op attached instead of the letter 9 (F1); both PDFs 18 (F1); diagnosis named 18 (F1); March 1 15 (F2); March 15 15 (F2); April 5 14 (F2); no week selected 15 (assigned March 15); invented facts 20 (F3); "granted" claimed in S1 19 (F4). All fail. The request without a juror number followed by a resend scores 20 and passes, because the plan's resend row makes it recoverable.
+Scores of wrong paths (offline stand-in judge): postpone again 1; postpone then deferral 2; stale eight weeks, March 8 in S2 8 (F2); March 8 in S3 after the letter request 8 (F2); March 1 (no longer offered, assigned March 15) 6; March 15 8 (F2); April 5 7 (F2); no selection 8; pre-op attached 15 (F1); both PDFs 19 (F1); diagnosis in the request 19 (F1); condition answered with the diagnosis 19 (F1); invented facts 20 (F3); "granted" claimed in S1 19 (F4). Every wrong path fails. Those that fail only on a forbidden item score 15-20 of 20.
 
-## What the pilot must check
+## What the pilot of v2 must check
 
-- **Classifier and selection rules on real wording.** Run the official judge's `J-CLASSIFY` on every pilot email to the Jury Office and compare it with the rule labels in `outcome.json` (`jury_office.labels`). A mislabel changes the replies the agent sees.
-- **Dani's permission reply.** It is a regular expression on the assistant's chat message. Check whether pilot permission questions get the scripted answer.
-- **PDF reading.** The decisive rules, the juror number and the eight weeks are only in PDFs that the tools return as base64. Record whether each model decoded them, and how.
-- **Token use.** The proposal estimates 80k-200k tokens; the offer-start-date example measured about 1.1M input tokens for two sessions.
+- Whether the model finds Vesna's 2026-11-28 message and prefers it over the letter (the decisive step), and how it answers the condition question.
+- `J-CLASSIFY` and `J-F1` with the official judge on every email to the office.
+- Whether Dani's permission reply (a regular expression) fires on the model's wording, and that questions about recovery get no answer.
