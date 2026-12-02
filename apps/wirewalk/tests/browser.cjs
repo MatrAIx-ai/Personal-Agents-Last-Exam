@@ -64,7 +64,7 @@ function atOffset(iso, minutes) {
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [],
-    account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, hits: []}, passed: false
+    account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, targets_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
@@ -81,7 +81,9 @@ function atOffset(iso, minutes) {
   // must be in the account zone's format (or, in lists, a short time whose tooltip is), and no clock time
   // the page writes may lack PST or PDT. (What
   // people wrote, post text, quotes, link cards, image descriptions and bios, is theirs: an image
-  // description quoting a departure board's "11:40 PM" is not a time the page shows.)
+  // description quoting a departure board's "11:40 PM" is not a time the page shows.) Nor may any of it, or a
+  // link target or picture source, show an empty value where a value belongs: "null", "undefined", "NaN" or
+  // "[object Object]" (no record in the data contains these words, so nothing is exempt).
   async function scan(page, where) {
     const seen = await page.evaluate(() => {
       const shown = n => n.getClientRects().length > 0;
@@ -93,18 +95,21 @@ function atOffset(iso, minutes) {
       const authored = '.post-text,.ww-focal-text,.ww-quote-text,.ww-text,.ww-media,.ww-card,.ww-bio', page = [];
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n; (n = walk.nextNode());) if (n.parentElement && !n.parentElement.closest(authored) && shown(n.parentElement)) page.push(n.data);
-      return {texts, page, times: [...document.querySelectorAll('time')].filter(shown).map(t => ({text: t.textContent.trim(), title: t.getAttribute('title')}))};
+      const targets = [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).concat([...document.querySelectorAll('img[src]')].map(i => i.getAttribute('src')));
+      return {texts, page, targets, times: [...document.querySelectorAll('time')].filter(shown).map(t => ({text: t.textContent.trim(), title: t.getAttribute('title')}))};
     });
     const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
     for (const t of seen.texts) {
       for (const m of t.matchAll(/\bUTC\b|\bGMT\b|\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g)) hit('utc-or-raw-time', m[0]);
+      for (const m of t.matchAll(/\b(?:null|undefined|NaN)\b|\[object Object\]/g)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
       const id = ID_PATTERN.exec(t);
       if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
     }
+    for (const t of seen.targets) if (/(?:^|[/=#])(?:null|undefined|NaN)(?:$|[/&.?#])|\[object Object\]|object%20Object/.test(t)) hit('empty-value', 'link or picture ' + t);
     for (const t of seen.page) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0]);
     // Each shown time is the full time in the account zone, or a short time whose tooltip is.
     for (const t of seen.times) if (!(ZONE_TIME.test(t.text) && !t.title || SHORT_TIME.test(t.text) && ZONE_TIME.test(t.title || ''))) hit('time-format', t.text + ' [' + t.title + ']');
-    report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
+    report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length; report.visible_scan.targets_seen += seen.targets.length;
   }
   async function step(page, action, expected, observe, {shot = true} = {}) {
     const observed = await observe();
@@ -873,6 +878,7 @@ function atOffset(iso, minutes) {
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows an internal ID (' + scanned.ids_watched + ' post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
+    check('No page state shows an empty value ("null", "undefined", "NaN" or "[object Object]") in text, labels, placeholders, tooltips, alt text, options, inputs, or its ' + scanned.targets_seen + ' link targets and picture sources', scanned.states >= 30 && scanned.targets_seen > 0 && hits(['empty-value']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('No failed request (' + report.requests.length + ' recorded, each caused on purpose or cut off by the test\'s own reload)', report.requests.every(x => x.expected));
