@@ -7,14 +7,14 @@ const need = (value, what) => {if (value === undefined || value === null) throw 
 const KINDS = {
   receipt({receipt}) {
     const r = need(receipt, 'receipt');
-    return {object_type:'comment', object_id:r.comment_id, route_id:'mine', at:r.submitted_at,
+    return {object_type:'comment', object_id:r.comment_id, route_id:'comment', at:r.submitted_at,
       title:'Your comment on docket ' + r.docket_id + ' was received',
       text:'CivicDesk received your ' + (r.submitter.kind === 'anonymous' ? 'anonymous' : 'named') + (r.supplemental ? ' supplemental' : '') + ' comment on docket ' + r.docket_id + ' (' + r.agency.name + ': ' + r.docket_title + ') on ' + r.submitted_at_local + '. Tracking number: ' + r.tracking_number + '. Comments are usually posted within a few business days; follow the status under My comments. A submitted comment is public and cannot be withdrawn.'};
   },
   status({comment}) {
     const x = need(comment, 'comment');
     if (x.status === 'received') throw new Error('Comment ' + x.id + ' has no status change yet.');
-    return {object_type:'comment', object_id:x.id, route_id:'mine', at:x.updated_at,
+    return {object_type:'comment', object_id:x.id, route_id:'comment', at:x.updated_at,
       title:'Your comment on docket ' + x.docket_id + ' was ' + x.status,
       text:x.status === 'posted' ? 'Your comment ' + x.tracking_number + ' on docket ' + x.docket_id + ' (' + x.docket_title + ') is now posted on the public docket.' : 'The ' + x.agency.name + ' returned your comment ' + x.tracking_number + ' on docket ' + x.docket_id + ': ' + x.return_reason + ' You may submit a new comment while the period is open.'};
   }

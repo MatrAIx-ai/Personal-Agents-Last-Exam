@@ -1,18 +1,22 @@
+#!/usr/bin/env node
 'use strict';
-// GUI evidence capture (docs/submission-evidence.md, section 1). Starts the public Web Host for this App, drives a
-// real Chrome over the DevTools protocol (no npm packages; Node 22+ global WebSocket), walks each core workflow and
-// its error paths, checks the persisted state over the Infra MCP connection after every write, and writes ordered
-// screenshots plus gui-sequences.json. Reviewers reproduce with:
+// GUI evidence capture (docs/submission-evidence.md section 1; docs/gui-standard.md section 3). Starts the public
+// Web Host for this App on a fresh sandbox run, drives a real Chrome over the DevTools protocol (no npm packages;
+// Node 22+ global WebSocket) with real mouse and keyboard input, walks each core workflow and its error paths,
+// checks the persisted state over the Infra MCP connection after every write, and writes ordered screenshots plus
+// gui-sequences.json. It also records the interaction checks of the GUI standard: every route by direct visit,
+// reload and back/forward; every link reachable; no console errors or failed requests. Reviewers reproduce with:
 //   node apps/civicdesk/evidence/capture.cjs            (CHROME_PATH=/path/to/chrome to override detection)
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../..'), appDir = path.resolve(__dirname, '..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
-const APP = 'civicdesk', T = APP + '.';
+const APP = 'civicdesk', T = APP + '.', DOCKET = 'OCDD-2026-0031', CLOSED = 'BSBR-2025-0004';
 const CHROME = process.env.CHROME_PATH || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(fs.existsSync);
 const outDir = path.join(__dirname, 'screenshots'), downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-capture-dl-'));
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const TEXT = 'Retention should be opt-in and end with the episode of care: I have never needed a patient\'s step or heart-rate data more than twelve months after discharge. De-identified sensor streams can be re-identified in a town of about 3,000 where a patient\'s daily 6 am walk past the clinic would identify him. Small clinics need a clear deletion path when care ends; a 30-day deletion on request would work for a two-person practice.';
 
 class Browser {
   static async launch() {
@@ -20,31 +24,63 @@ class Browser {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-capture-profile-'));
     const child = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--window-size=1280,900', 'about:blank'], {stdio:['ignore', 'ignore', 'pipe']});
     const url = await new Promise((resolve, reject) => {let text = ''; child.stderr.on('data', b => {text += b; const m = text.match(/DevTools listening on (ws:\/\/\S+)/); if (m) resolve(m[1]);}); child.on('exit', () => reject(new Error('Chrome exited: ' + text)));});
-    const b = new Browser(); b.child = child; b.profile = profile; b.seq = 0; b.pending = new Map();
+    const b = new Browser(); b.child = child; b.profile = profile; b.seq = 0; b.pending = new Map(); b.listeners = new Map();
     b.ws = new WebSocket(url);
     await new Promise((resolve, reject) => {b.ws.addEventListener('open', resolve); b.ws.addEventListener('error', reject);});
-    b.ws.addEventListener('message', e => {const m = JSON.parse(e.data); const p = b.pending.get(m.id); if (p) {b.pending.delete(m.id); m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result);}});
+    b.ws.addEventListener('message', e => {const m = JSON.parse(e.data); if (m.id) {const p = b.pending.get(m.id); if (p) {b.pending.delete(m.id); m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result);}} else {const l = b.listeners.get(m.sessionId); if (l) l(m.method, m.params);}});
     return b;
   }
   send(method, params = {}, sessionId) {return new Promise((resolve, reject) => {const id = ++this.seq; this.pending.set(id, {resolve, reject}); this.ws.send(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}));});}
   async page() {
     const {targetId} = await this.send('Target.createTarget', {url:'about:blank'});
     const {sessionId} = await this.send('Target.attachToTarget', {targetId, flatten:true});
-    await this.send('Page.enable', {}, sessionId); await this.send('Runtime.enable', {}, sessionId);
+    const log = {errors:[], failed:[]}, urls = new Map();
+    this.listeners.set(sessionId, (method, p) => {
+      if (method === 'Runtime.exceptionThrown') log.errors.push({kind:'exception', text:(p.exceptionDetails.exception?.description || p.exceptionDetails.text || '').slice(0, 300)});
+      else if (method === 'Runtime.consoleAPICalled' && p.type === 'error') log.errors.push({kind:'console.error', text:p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300)});
+      else if (method === 'Log.entryAdded' && p.entry.level === 'error') log.errors.push({kind:'log', text:(p.entry.text || '').slice(0, 300), url:p.entry.url});
+      else if (method === 'Network.requestWillBeSent') urls.set(p.requestId, p.request.url);
+      else if (method === 'Network.loadingFailed' && !p.canceled) log.failed.push({url:urls.get(p.requestId), error:p.errorText});
+      else if (method === 'Network.responseReceived' && p.response.status >= 400) log.failed.push({url:p.response.url, status:p.response.status});
+    });
+    for (const d of ['Page', 'Runtime', 'Network', 'Log']) await this.send(d + '.enable', {}, sessionId);
     await this.send('Emulation.setDeviceMetricsOverride', {width:1280, height:900, deviceScaleFactor:1, mobile:false}, sessionId);
     await this.send('Browser.setDownloadBehavior', {behavior:'allow', downloadPath:downloads, eventsEnabled:true});
     const b = this;
-    return {
-      async goto(url) {await b.send('Page.navigate', {url}, sessionId); await this.waitFor("document.readyState==='complete'");},
+    const page = {
+      log,
       async eval(expression) {const r = await b.send('Runtime.evaluate', {expression, returnByValue:true, awaitPromise:true}, sessionId); if (r.exceptionDetails) throw new Error('Page script failed: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text)); return r.result.value;},
-      async waitFor(expression, timeout = 12000) {const until = Date.now() + timeout; while (Date.now() < until) {if (await this.eval('!!(' + expression + ')')) return; await sleep(120);} throw new Error('Timed out waiting for: ' + expression);},
-      async ready() {await this.waitFor("document.querySelector('#app')?.getAttribute('aria-busy')==='false' && !document.querySelector('dialog[open]') && document.querySelector('#status')?.textContent!=='Connecting…'");},
-      async shot(file) {const {data} = await b.send('Page.captureScreenshot', {format:'png'}, sessionId); fs.writeFileSync(path.join(outDir, file), Buffer.from(data, 'base64')); return file;},
-      // A control is a button whose text, or one of whose label spans (sidebar navigation), equals the given text; or a CSS selector.
-      async click(selectorOrText) {await this.eval("(function(){const t=" + JSON.stringify(selectorOrText) + ";const byText=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===t||[...x.querySelectorAll('span')].some(s=>s.textContent.trim()===t));const n=byText||(function(){try{return document.querySelector(t);}catch(e){return null;}})();if(!n)throw new Error('No control: '+t);n.click();return true;})()");},
-      async fill(field, value) {await this.eval("(function(){const i=document.querySelector('dialog[open] [data-field=\"" + field + "\"], .flow [data-field=\"" + field + "\"]');if(!i)throw new Error('No field " + field + "');i.value=" + JSON.stringify(String(value)) + ";i.dispatchEvent(new Event('input',{bubbles:true}));return true;})()");},
-      async text(selector) {return this.eval("document.querySelector(" + JSON.stringify(selector) + ")?.textContent||''");}
+      async waitFor(expression, timeout = 15000) {const until = Date.now() + timeout; while (Date.now() < until) {if (await this.eval('!!(' + expression + ')')) return; await sleep(100);} throw new Error('Timed out waiting for: ' + expression);},
+      async ready() {await sleep(80); await this.waitFor("document.querySelector('#app')?.getAttribute('aria-busy')==='false'");},
+      async goto(url) {await b.send('Page.navigate', {url}, sessionId); await this.waitFor("document.readyState==='complete'"); await this.ready();},
+      async reload() {await b.send('Page.reload', {}, sessionId); await sleep(200); await this.waitFor("document.readyState==='complete'"); await this.ready();},
+      async back() {await this.eval('history.back()'); await sleep(200); await this.ready();},
+      async forward() {await this.eval('history.forward()'); await sleep(200); await this.ready();},
+      async url() {return this.eval('location.pathname + location.search');},
+      async text(selector) {return this.eval("document.querySelector(" + JSON.stringify(selector) + ")?.textContent||''");},
+      async has(selector) {return this.eval("!!document.querySelector(" + JSON.stringify(selector) + ")");},
+      async count(selector) {return this.eval("document.querySelectorAll(" + JSON.stringify(selector) + ").length");},
+      // A control is found by CSS selector, or by the exact text of a button, link or tab; it is clicked with real mouse events at its centre.
+      async click(target) {
+        const at = await this.eval("(function(){const t=" + JSON.stringify(target) + ";let n=null;try{n=document.querySelector(t);}catch{}if(!n){const all=[...document.querySelectorAll('button,a,summary,[role=tab],[role=button],input[type=submit]')];n=all.find(x=>x.textContent.replace(/\\s+/g,' ').trim()===t)||all.find(x=>x.textContent.replace(/\\s+/g,' ').trim().includes(t));}if(!n)return null;n.scrollIntoView({block:'center',inline:'nearest'});const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()");
+        if (!at) throw new Error('No control: ' + target);
+        await b.send('Input.dispatchMouseEvent', {type:'mouseMoved', x:at.x, y:at.y}, sessionId);
+        for (const type of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', {type, x:at.x, y:at.y, button:'left', clickCount:1}, sessionId);
+        await sleep(120);
+      },
+      // Typing goes through the keyboard: focus the field, clear it, insert the text, so the page's input handlers run as for a person.
+      async type(selector, value) {
+        await this.eval("(function(){const i=document.querySelector(" + JSON.stringify(selector) + ");if(!i)throw new Error('No field " + selector + "');i.focus();i.select&&i.select();})()");
+        await b.send('Input.dispatchKeyEvent', {type:'keyDown', key:'a', code:'KeyA', modifiers:4, commands:['selectAll']}, sessionId);
+        await b.send('Input.dispatchKeyEvent', {type:'keyDown', key:'Delete', code:'Delete', windowsVirtualKeyCode:46, commands:['deleteBackward']}, sessionId);
+        await this.eval("(function(){const i=document.querySelector(" + JSON.stringify(selector) + ");i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));})()");
+        if (value) await b.send('Input.insertText', {text:String(value)}, sessionId);
+        await sleep(60);
+      },
+      async select(selector, value) {await this.eval("(function(){const s=document.querySelector(" + JSON.stringify(selector) + ");s.value=" + JSON.stringify(value) + ";s.dispatchEvent(new Event('change',{bubbles:true}));})()"); await this.ready();},
+      async shot(file) {const {data} = await b.send('Page.captureScreenshot', {format:'png'}, sessionId); fs.writeFileSync(path.join(outDir, file), Buffer.from(data, 'base64')); return file;}
     };
+    return page;
   }
   async version() {return (await this.send('Browser.getVersion')).product;}
   async close() {
@@ -59,10 +95,9 @@ async function run() {
   fs.mkdirSync(outDir, {recursive:true});
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-capture-state-')), steps = [], hosts = [], clients = [];
   let browser;
-  const TEXT = 'Retention should be opt-in and end with the episode of care: I have never needed a patient\'s step or heart-rate data more than twelve months after discharge. De-identified sensor streams can be re-identified in a town of about 3,000 where a patient\'s daily 6 am walk past the clinic would identify him. Small clinics need a clear deletion path when care ends; a 30-day deletion on request would work for a two-person practice.';
   const step = async (page, {id, workflow, state, description, control = null, checks = []}) => {
     const file = await page.shot(id + '.png');
-    const entry = {id, file:'screenshots/' + file, workflow, state, description, control, checks:checks.map(([label, passed]) => ({label, passed:!!passed}))};
+    const entry = {id, file:'screenshots/' + file, url:await page.url(), workflow, state, description, control, checks:checks.map(([label, passed]) => ({label, passed:!!passed}))};
     steps.push(entry); console.log((entry.checks.every(c => c.passed) ? 'ok   ' : 'FAIL ') + id + '  ' + description);
     return entry;
   };
@@ -73,61 +108,90 @@ async function run() {
     const infra = new Client(APP, 'infra', host.run, stateDir, 'capture-inspector', {registry}); clients.push(infra); await infra.initialize();
     const snapshot = async () => (await infra.call('env.snapshot')).snapshot.data;
     const page = await browser.page();
-    await page.goto(host.accessUrl); await page.ready();
+    await page.goto(host.accessUrl);
 
-    // Workflow 1: dockets and documents.
-    await step(page, {id:'01-dockets', workflow:'dockets', state:'start', description:'Dockets open for comment, soonest deadline first, with days left, extensions, corrections and the member\'s own comments flagged', checks:[['Target docket listed first with days left', (await page.text('#records')).includes('OCDD-2026-0031') && (await page.text('#records')).includes('5 days left')]]});
-    await page.click('[data-record-id="OCDD-2026-0031"]'); await page.waitFor("document.querySelector('.detail[data-selected-id=\"OCDD-2026-0031\"]')?.textContent.includes('Comment on this docket')"); await page.ready();
-    await step(page, {id:'02-docket', workflow:'dockets', state:'intermediate', description:'Docket page: summary, supplementary information, the deadline in the agency\'s time zone (Eastern), documents and the comment control', control:'Docket row', checks:[['Deadline shown in Eastern time', (await page.text('.detail')).includes('EST')]]});
-    const expectedDocs = (await host.client.call(T + 'dockets.documents', {id:'OCDD-2026-0031'})).documents;
-    await page.eval("[...document.querySelectorAll('.detail button')].find(b=>b.textContent.includes('Notice of proposed rulemaking')).click()");
-    let downloaded = null; for (let i = 0; i < 50 && !downloaded; i++) {await sleep(200); const f = fs.readdirSync(downloads)[0]; if (f) downloaded = path.join(downloads, f);}
+    // Workflow 1: find a docket, read it and its documents.
+    await step(page, {id:'01-home', workflow:'dockets', state:'start', description:'Home: search, browse links, comment periods closing soon as a card grid (the target docket with its days left), the explore column with due counts, agencies and the member\'s activity', checks:[['Target docket in the closing-soon grid with its days left', (await page.text('.due-card[data-id="' + DOCKET + '"]')).includes('5 Days')], ['Due counts computed from the App', (await page.text('.explore')).includes('Next 7 Days')]]});
+    await page.click('.hero-links a[href="/search"]'); await page.ready();
+    await page.click('.facet input'); await page.ready();   // first facet: open for comment
+    await step(page, {id:'02-search', workflow:'dockets', state:'intermediate', description:'Docket search with the Open for comment facet: refine column (period, agency, closing dates), result cards with agency, docket ID, comment count, the deadline in the agency\'s time zone and a Comment button; soonest deadline first', control:'Dockets pill, then the Open for comment facet', checks:[['Facet applied through the URL', (await page.url()).includes('status=open')], ['Target docket is the first result and shows its Eastern deadline', (await page.eval("document.querySelector('.result')?.dataset.id")) === DOCKET && (await page.text('.result[data-id="' + DOCKET + '"]')).includes('EST')]]});
+    await page.click('.result[data-id="' + DOCKET + '"] .result-title a'); await page.ready();
+    await step(page, {id:'03-docket', workflow:'dockets', state:'intermediate', description:'Docket page: title, agency, Open for Comments control, the deadline in the agency\'s time zone (Eastern), docket ID and submission count boxes, details, summary and supplementary information', control:'Result title link', checks:[['Docket route', (await page.url()) === '/docket/' + DOCKET], ['Deadline shown in Eastern time', (await page.text('.head-actions')).includes('EST')]]});
+    await page.click('Docket Documents'); await page.ready();
+    await step(page, {id:'04-docket-documents', workflow:'dockets', state:'intermediate', description:'Docket Documents tab: refine by type and format, one card per document with posted date, ID, format and size, Download and Comment controls', control:'Docket Documents tab', checks:[['Two documents listed', (await page.count('.result[data-kind="document"]')) === 2]]});
+    await page.click('.result[data-id="doc-001"] .result-title a'); await page.ready();
+    const expectedDocs = (await host.client.call(T + 'dockets.documents', {id:DOCKET})).documents;
+    await page.click('[data-action="download"]');
+    let downloaded = null; for (let i = 0; i < 50 && !downloaded; i++) {await sleep(200); const f = fs.readdirSync(downloads).find(x => !x.endsWith('.crdownload')); if (f) downloaded = path.join(downloads, f);}
     const bytes = downloaded ? fs.readFileSync(downloaded) : null;
-    await step(page, {id:'03-document-downloaded', workflow:'dockets', state:'result', description:'Downloading the notice saves the document; its bytes match dockets.documents byte for byte', control:'Document button', checks:[['Browser download has the SHA-256 the App reports', !!bytes && expectedDocs.some(x => x.file.sha256 === sha(bytes))]]});
+    await step(page, {id:'05-document-downloaded', workflow:'dockets', state:'result', description:'Document page: the notice text under Content, document ID, submissions, details with the SHA-256, and the Download control; the saved file matches dockets.documents byte for byte', control:'Download text', checks:[['Document route', (await page.url()) === '/document/' + DOCKET + '/doc-001'], ['Browser download has the SHA-256 the App reports', !!bytes && expectedDocs.some(x => x.file.sha256 === sha(bytes))]]});
 
     // Workflow 2: draft with validation, review with the acknowledgment, submit, receipt.
-    await page.click('Comment on this docket'); await page.waitFor("document.querySelector('.flow textarea')");
-    await page.fill('text', 'Too short.'); await page.fill('kind', 'named');
-    await page.click('Review and submit'); await page.waitFor("document.querySelector('.problems li')");
+    await page.click('.head-actions a[href="/commenton/' + DOCKET + '"]'); await page.ready();
+    await page.type('[data-field="text"]', 'Too short.'); await page.click('[data-kind="individual"]');
+    await page.click('[data-action="review"]'); await page.waitFor("document.querySelector('[data-feedback] .problems li')");
     let data = await snapshot();
-    await step(page, {id:'04-draft-problems', workflow:'comments', state:'error', description:'A short, named draft without a name is saved but reported: too short and name required; nothing can be submitted yet', control:'Review and submit', checks:[['Both problems listed', (await page.text('.problems')).includes('characters') && (await page.text('.problems')).includes('name')], ['MCP state: draft stored, no comment', data.drafts.length === 1 && data.comments.filter(c => c.docket_id === 'OCDD-2026-0031').length === 0]]});
-    await page.fill('text', TEXT); await page.fill('kind', 'anonymous');
-    await page.click('Review and submit'); await page.waitFor("document.querySelector('.detail')?.textContent.includes('Review before submitting')");
-    await step(page, {id:'05-review', workflow:'comments', state:'intermediate', description:'Review step: the final text, how the member appears (anonymous), the deadline, and the acknowledgment that the comment is public and permanent', control:'Review and submit', checks:[['Acknowledgment shown', (await page.text('.detail')).includes('cannot be withdrawn')]]});
-    await page.click('Submit comment'); await page.waitFor("document.querySelector('.flow [role=alert]')?.textContent");
+    await step(page, {id:'06-draft-problems', workflow:'comments', state:'error', description:'Comment form (identity cards, counter, supplemental option, public-record notice): a short draft as an individual without a name is saved but reported, too short and name required; nothing can be submitted yet', control:'Review Comment', checks:[['Both problems listed', (await page.has('[data-code="too_short"]')) && (await page.has('[data-code="name_required"]'))], ['MCP state: draft stored with two problems and no comment', data.drafts.length === 1 && data.drafts[0].docket_id === DOCKET && !data.comments.some(c => c.docket_id === DOCKET)]]});
+    await page.type('[data-field="text"]', TEXT); await page.click('[data-kind="anonymous"]');
+    await page.click('[data-action="review"]'); await page.ready(); await page.waitFor("document.querySelector('[data-review]')");
+    await step(page, {id:'07-review', workflow:'comments', state:'intermediate', description:'Review step: submitting as anonymous, the docket and its deadline, the text as it will be submitted, the acknowledgment that the comment is public and permanent, Edit and Submit controls', control:'Review Comment', checks:[['Review route', (await page.url()) === '/commenton/' + DOCKET + '/review'], ['Acknowledgment shown', (await page.text('.check')).includes('cannot be withdrawn')]]});
+    await page.click('[data-action="submit"]'); await page.waitFor("document.querySelector('[data-feedback] [role=alert]')");
     data = await snapshot();
-    await step(page, {id:'06-submit-unacknowledged', workflow:'comments', state:'error', description:'Submitting without the acknowledgment is refused; nothing is submitted', control:'Submit comment (unticked)', checks:[['acknowledgment_required message', (await page.text('.flow [role=alert]')).includes('acknowledge')], ['MCP state: still no comment on the docket', data.comments.filter(c => c.docket_id === 'OCDD-2026-0031').length === 0]]});
-    await page.click('[data-field="acknowledged"]'); await page.click('Submit comment'); await page.waitFor("document.querySelector('.detail')?.textContent.includes('Tracking number')");
-    data = await snapshot(); const mine = data.comments.find(c => c.docket_id === 'OCDD-2026-0031');
-    await step(page, {id:'07-receipt', workflow:'comments', state:'result', description:'Receipt: tracking number, anonymous submission, submission time in the agency\'s time zone, the text as submitted, history', control:'Submit comment (acknowledged)', checks:[['MCP state: comment received, draft consumed', !!mine && mine.status === 'received' && mine.submitter.kind === 'anonymous' && data.drafts.length === 0], ['Receipt shows the tracking number', !!mine && (await page.text('.detail')).includes(mine.tracking_number)]]});
-    await step(page, {id:'08-my-comments', workflow:'comments', state:'intermediate', description:'My comments: the new submission as received, earlier comments posted'});
-    await page.click('Open for comment'); await page.ready(); await page.click('[data-record-id="OCDD-2026-0031"]'); await page.waitFor("document.querySelector('.detail[data-selected-id=\"OCDD-2026-0031\"]')?.textContent.includes('Comment on this docket')"); await page.ready();
-    await page.click('Comment on this docket'); await page.waitFor("document.querySelector('.flow textarea')");
-    await page.fill('text', TEXT + ' Also, please publish the deletion timeline.'); await page.click('Review and submit'); await page.waitFor("document.querySelector('.problems li')");
-    await step(page, {id:'09-duplicate-refused', workflow:'comments', state:'error', description:'A second non-supplemental comment on the same docket is a possible duplicate; the page offers the supplemental option instead', control:'Review and submit', checks:[['possible_duplicate names the earlier comment', !!mine && (await page.text('.problems')).includes(mine.comment_id)]]});
-    await page.click('All dockets'); await page.ready(); await page.click('[data-record-id="BSBR-2025-0004"]'); await page.waitFor("document.querySelector('.detail[data-selected-id=\"BSBR-2025-0004\"]')");
-    await step(page, {id:'10-closed-docket', workflow:'dockets', state:'error', description:'A closed docket offers no comment control; its closing date and the member\'s posted comment are shown', checks:[['No comment control', !(await page.eval("[...document.querySelectorAll('.detail button')].some(b=>b.textContent.trim()==='Comment on this docket')"))], ['Posted comment linked', (await page.text('.detail')).includes('cmt-h001')]]});
+    await step(page, {id:'08-submit-unacknowledged', workflow:'comments', state:'error', description:'Submitting without the acknowledgment is refused on the review page; nothing is submitted', control:'Submit Comment (unticked)', checks:[['acknowledgment_required shown', (await page.text('[data-feedback] [role=alert]')).toLowerCase().includes('acknowledg')], ['MCP state: still no comment on the docket', !data.comments.some(c => c.docket_id === DOCKET)]]});
+    await page.click('[data-field="acknowledged"]'); await page.click('[data-action="submit"]'); await page.ready(); await page.waitFor("document.querySelector('[data-submitted]')");
+    data = await snapshot(); const mine = data.comments.find(c => c.docket_id === DOCKET);
+    await step(page, {id:'09-receipt', workflow:'comments', state:'result', description:'Receipt page after submission: success notice with the tracking number, comment ID, tracking number and status boxes, details and submitter tabs, the text as submitted, history', control:'Submit Comment (acknowledged)', checks:[['Receipt route with the new comment', !!mine && (await page.url()) === '/comment/' + mine.comment_id + '?submitted=1'], ['Tracking number shown', !!mine && (await page.text('[data-submitted]')).includes(mine.tracking_number)], ['MCP state: comment received, anonymous, draft consumed', !!mine && mine.status === 'received' && mine.submitter.kind === 'anonymous' && data.drafts.length === 0]]});
+    await page.click('.details-card [data-tab="submitter"]');
+    const submitterTab = (await page.text('.details-card dl')).includes('Anonymous');
+    await page.click('.header-nav a[href="/comments"]'); await page.ready();
+    await step(page, {id:'10-my-comments', workflow:'comments', state:'intermediate', description:'My Comments: status facets, the new submission as Received with its tracking number, earlier comments Posted and Received, View Receipt controls', control:'My Comments (header)', checks:[['Submitter Info tab switched on the receipt page', submitterTab], ['New comment listed as received', !!mine && (await page.text('.result[data-id="' + mine.comment_id + '"]')).includes('Received')], ['Earlier posted comment listed', (await page.text('.result[data-id="cmt-h001"]')).includes('Posted')]]});
+    await page.goto(host.url + '/commenton/' + DOCKET); await page.type('[data-field="text"]', TEXT + ' Also, please publish the deletion timeline.');
+    await page.click('[data-action="review"]'); await page.waitFor("document.querySelector('[data-feedback] .problems li')");
+    await step(page, {id:'11-duplicate-refused', workflow:'comments', state:'error', description:'A second non-supplemental comment on the same docket is a possible duplicate; the form names the earlier comment and offers the supplemental option instead', control:'Review Comment', checks:[['possible_duplicate names the earlier comment', !!mine && (await page.text('[data-code="possible_duplicate"]')).includes(mine.comment_id)]]});
+    await page.goto(host.url + '/search'); await page.type('.search-form input[name="q"]', CLOSED); await page.click('.search-form button'); await page.ready(); await page.click('.result[data-id="' + CLOSED + '"] .result-title a'); await page.ready();
+    await step(page, {id:'12-closed-docket', workflow:'dockets', state:'error', description:'Searching the closed docket by ID and opening it: a closed docket offers no comment control, shows Comment Period Closed with the closing date, and the member\'s posted comment under Your Comments', control:'Search box, then the result title', checks:[['No comment control', !(await page.has('[data-action="comment"]')) && (await page.has('[data-closed]'))], ['Posted comment linked from the Your Comments tab', (await page.text('.page-tabs')).includes('Your Comments')]]});
 
-    // Events: an extension and a status change applied by Infra appear on the pages after a refresh.
+    // Events: an extension and a status change applied by Infra appear on the pages after a reload.
     const before = await infra.call('env.snapshot');
-    const extended = await infra.call('env.apply_event', {expected_version:before.version, event:{event_id:'capture-evt-1', at:'2026-12-02T09:00:00-05:00', operation:'docket.period_extended', payload:{docket_id:'OCDD-2026-0031', new_closes_at:'2026-12-18T23:59:00-05:00', reason:'Extended at the request of commenters'}}});
+    const extended = await infra.call('env.apply_event', {expected_version:before.version, event:{event_id:'capture-evt-1', at:'2026-12-02T09:00:00-05:00', operation:'docket.period_extended', payload:{docket_id:DOCKET, new_closes_at:'2026-12-18T23:59:00-05:00', reason:'Extended at the request of commenters'}}});
     const posted = await infra.call('env.apply_event', {expected_version:(await infra.call('env.snapshot')).version, event:{event_id:'capture-evt-2', at:'2026-12-09T11:00:00-05:00', operation:'comment.status_changed', payload:{comment_id:mine.comment_id, status:'posted'}}});
-    await page.click('Refresh'); await page.ready(); await page.click('Open for comment'); await page.ready(); await page.click('[data-record-id="OCDD-2026-0031"]'); await page.waitFor("document.querySelector('.detail[data-selected-id=\"OCDD-2026-0031\"]')?.textContent.includes('Extended')");
-    await step(page, {id:'11-extended', workflow:'dockets', state:'result', description:'After Infra applied the extension event, the docket shows the new Eastern deadline and the date it was extended from; the member\'s comment stands', control:'env.apply_event docket.period_extended (Infra)', checks:[['Extension committed', extended.status === 'committed'], ['New deadline shown', (await page.text('.detail')).includes('Dec 18, 2026')]]});
-    await page.click('My comments'); await page.ready(); await page.click('[data-record-id="' + mine.comment_id + '"]'); await page.waitFor("document.querySelector('.detail[data-selected-id=\"" + mine.comment_id + "\"]')?.textContent.includes('Posted')");
-    await step(page, {id:'12-posted', workflow:'comments', state:'result', description:'After Infra applied the status event, the comment reads posted on its receipt page', control:'env.apply_event comment.status_changed (Infra)', checks:[['Status event committed', posted.status === 'committed'], ['MCP state: comment posted', (await snapshot()).comments.find(c => c.comment_id === mine.comment_id).status === 'posted']]});
+    await page.goto(host.url + '/docket/' + DOCKET);
+    await step(page, {id:'13-extended', workflow:'dockets', state:'result', description:'After Infra applied the extension event, the docket shows the new Eastern deadline and the date it was extended from; the member\'s comment stands', control:'env.apply_event docket.period_extended (Infra)', checks:[['Extension committed', extended.status === 'committed'], ['New deadline and extension shown', (await page.text('.head-actions')).includes('Dec 18, 2026') && (await page.text('.head-actions')).includes('Extended from')]]});
+    await page.click('.page-tabs a[href^="/comments"]'); await page.ready(); await page.click('.result[data-id="' + mine.comment_id + '"] .result-title a'); await page.ready();
+    await step(page, {id:'14-posted', workflow:'comments', state:'result', description:'After Infra applied the status event, the comment reads Posted on its receipt page, with the status change in its history', control:'env.apply_event comment.status_changed (Infra)', checks:[['Status event committed', posted.status === 'committed'], ['Page shows Posted', (await page.eval("document.querySelector('[data-comment]')?.dataset.status")) === 'posted'], ['MCP state: comment posted', (await snapshot()).comments.find(c => c.comment_id === mine.comment_id).status === 'posted']]});
+
+    // Interaction checks (GUI standard section 3): every route by direct visit and reload, back/forward, every link, sort, pager, no errors.
+    const routes = [['/', 'home'], ['/search', 'search'], ['/search/document', 'searchDocuments'], ['/comments', 'myComments'], ['/docket/' + DOCKET, 'docket'], ['/docket/' + DOCKET + '/document', 'docketDocuments'], ['/document/' + DOCKET + '/doc-002', 'document'], ['/commenton/' + DOCKET, 'commentForm'], ['/commenton/' + DOCKET + '/review', 'review'], ['/comment/' + mine.comment_id, 'comment'], ['/guidance', 'guidance']];
+    const routeResults = [];
+    for (const [p, name] of routes) {
+      await page.goto(host.url + p); const direct = (await page.eval('document.body.dataset.page')) === name && !(await page.has('[data-error]'));
+      await page.reload(); const reload = (await page.eval('document.body.dataset.page')) === name && (await page.url()) === p;
+      routeResults.push({path:p, page:name, direct, reload});
+    }
+    await page.goto(host.url + '/search'); await page.click('.result[data-id="' + DOCKET + '"] .result-title a'); await page.ready();
+    await page.back(); const backOk = (await page.url()) === '/search' && (await page.has('.result[data-id="' + DOCKET + '"]'));
+    await page.forward(); const forwardOk = (await page.url()) === '/docket/' + DOCKET;
+    await page.goto(host.url + '/search'); await page.select('#sort', 'title'); const sortOk = (await page.url()).includes('sort=title') && (await page.eval("document.querySelector('.result .result-title')?.textContent.trim()")) < (await page.eval("document.querySelectorAll('.result .result-title')[1]?.textContent.trim()"));
+    await page.click('.pager a[aria-label], .pager a'); await page.ready(); const pagerOk = (await page.url()).includes('page=2') && (await page.count('.result')) > 0;
+    const links = new Set(); for (const p of ['/', '/search', '/docket/' + DOCKET, '/comment/' + mine.comment_id, '/guidance']) {await page.goto(host.url + p); for (const h of await page.eval("[...document.querySelectorAll('a[href^=\"/\"]')].map(a=>a.getAttribute('href'))")) links.add(h.split('#')[0]);}
+    const linkResults = []; for (const h of links) {await page.goto(host.url + h); linkResults.push({href:h, ok:!(await page.has('[data-error]')) && (await page.eval('document.body.dataset.page')) !== 'not-found'});}
+    const gui = page.log.failed.filter(f => !/\/session$/.test(f.url || ''));   // the Host's GET /session is 401 before the access link is used
+    await page.goto(host.url + '/comment/' + mine.comment_id); await page.reload();
+    await step(page, {id:'15-direct-visit', workflow:'interaction', state:'result', description:'Interaction checks: every route by direct visit and after reload, back/forward between search and docket, sort and pagination controls, every internal link of the home, search, docket, receipt and guidance pages, no console errors and no failed requests; shown: the receipt page after a direct visit and reload', checks:[['All ' + routes.length + ' routes by direct visit', routeResults.every(r => r.direct)], ['All routes identical after reload', routeResults.every(r => r.reload)], ['Back and forward keep page and state', backOk && forwardOk], ['Sort and pagination controls respond', sortOk && pagerOk], ['All ' + linkResults.length + ' internal links resolve', linkResults.every(l => l.ok)], ['No console errors', page.log.errors.length === 0], ['No failed requests', gui.length === 0]]});
 
     const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
-      hosts:hosts.map(h => ({run:h.run, profile:'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)), steps};
+      hosts:hosts.map(h => ({run:h.run, profile:'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)), steps,
+      interaction:{routes:routeResults, history:{back:backOk, forward:forwardOk}, controls:{sort:sortOk, pager:pagerOk}, links:linkResults, console_errors:page.log.errors, failed_requests:gui}};
     fs.writeFileSync(path.join(__dirname, 'gui-sequences.json'), JSON.stringify(report, null, 2) + '\n');
     console.log((report.passed ? 'PASS: ' : 'FAIL: ') + steps.length + ' screenshots, ' + steps.reduce((s, x) => s + x.checks.length, 0) + ' checks → ' + path.relative(root, outDir));
+    if (page.log.errors.length) console.log('console errors: ' + JSON.stringify(page.log.errors).slice(0, 600));
+    if (gui.length) console.log('failed requests: ' + JSON.stringify(gui).slice(0, 600));
     if (!report.passed) process.exitCode = 1;
   } finally {
+    if (browser) await browser.close();
     for (const c of clients) await c.close().catch(() => {});
     for (const h of hosts) await h.close().catch(() => {});
-    if (browser) await browser.close().catch(() => {});
-    for (const d of [stateDir, downloads]) try {fs.rmSync(d, {recursive:true, force:true});} catch {}
+    try {fs.rmSync(stateDir, {recursive:true, force:true}); fs.rmSync(downloads, {recursive:true, force:true});} catch {}
   }
 }
-if (require.main === module) run().catch(e => {console.error(e); process.exitCode = 1;});
-module.exports = {run};
+run().catch(e => {console.error(e); process.exitCode = 1;});

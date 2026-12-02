@@ -60,17 +60,17 @@ src/model.cjs                validateSeed and data-relationship hooks
 schemas/                     Generated seed/events/state schemas and copied public media and Mail wire contracts
 contribution/                Capabilities, GUI declaration, media catalog and dataset provenance
 assets/                      Generated notice and analysis documents
-gui/                         Business pages (pale.web) and the compatible reviewer renderer
+gui/                         Business pages (pale.web): session and router, pages, stylesheet, the portal's own pictures with their SVG sources; and the compatible reviewer renderer
 fixtures/                    Generated records, binding, policies and clock
 examples/                    Verifier event, eight-event schedule, standalone runner, editable task data, Messaging config and the connected Mail example
-evidence/                    Review index, data coverage report, Mail trace, GUI capture script, screenshots and sequences
+evidence/                    Review index, data coverage report, Mail trace, GUI capture script, screenshots and sequences, measured layout comparison (layout/)
 tests/                       App-only tests, schema validator and transaction-local harness
 ```
 
 ## Interactive business Web App
 
-See [GUI startup and boundaries](gui/README.md). From the repository root run `node runtime/web/server.cjs --app civicdesk --registry apps/civicdesk/registry.json --run web-demo --profile sandbox`. The App owns its pages in `gui/src/app.js`; the shared Host exposes only the fixed Agent connection and allows no inline styles, so the App's presentation rules are a constructed stylesheet in the controller. Pages: docket search (open, closing soon, all), docket (summary, period with its time zone, extensions and corrections, documents with download, the member's comments), comment form with validation, review with the acknowledgment, receipt, and my comments with status. Deep links travel in the URL fragment next to the Host's access token: `/#docket=<id>`, `/#page=mine&comment=<id>`; the notices' `deep_link` fields use the same route IDs.
+See [GUI startup and boundaries](gui/README.md). From the repository root run `node runtime/web/server.cjs --app civicdesk --registry apps/civicdesk/registry.json --run web-demo --profile sandbox`. The App owns its pages in `gui/src/app.js` (session, versioned writes, router) and `gui/src/pages.js`, with its own stylesheet `gui/style.css` and pictures in `gui/public/`; the shared Host exposes only the fixed Agent connection, serves the package's static files and the page for every route, and allows no inline styles or scripts. The pages are laid out like a public rulemaking portal, to the GUI standard (`docs/gui-standard.md`): home with search and the dockets closing soon, docket search with a refine column, document search, the docket page with its tabs and information boxes, the document page with its content and download, the comment form with identity cards and validation, the review step with the acknowledgment, the receipt, my comments with status facets, and a guidance page; the measured layout comparison with Regulations.gov is in `evidence/layout/` (average 0.97 over 8 page pairs). Deep links are the routes themselves (`/docket/<id>`, `/comment/<id>`, declared in `contribution/gui.json`); the notices' `deep_link` fields name the `comment` route with the comment ID.
 
 ## Evidence
 
-[`evidence/README.md`](evidence/README.md) indexes the delivery evidence: the verifier report, the business tests, the real-MCP Mail trace, the data coverage report, the GUI screenshot sequences with their MCP state checks, the reference-product comparison plan and the remaining work.
+[`evidence/README.md`](evidence/README.md) indexes the delivery evidence: the verifier report, the business tests, the real-MCP Mail trace, the data coverage report, the GUI screenshot sequences with their MCP state checks and interaction checks, the reference-product comparison with the measured layout report, and the remaining work.

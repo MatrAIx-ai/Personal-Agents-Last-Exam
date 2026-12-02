@@ -1,6 +1,6 @@
 {
   "schema_version": "pale.gui.v1",
-  "status": "declared",
+  "status": "implemented",
   "surface_id": "civicdesk-reviewer",
   "audience": [
     "reviewer"
@@ -14,18 +14,58 @@
   },
   "routes": [
     {
-      "route_id": "dockets",
+      "route_id": "home",
       "path": "/",
       "asset_bindings": []
     },
     {
-      "route_id": "docket",
-      "path": "/#docket=<id>",
+      "route_id": "search",
+      "path": "/search",
       "asset_bindings": []
     },
     {
-      "route_id": "mine",
-      "path": "/#page=mine",
+      "route_id": "search-documents",
+      "path": "/search/document",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "docket",
+      "path": "/docket/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "docket-documents",
+      "path": "/docket/<id>/document",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "document",
+      "path": "/document/<docket_id>/<document_id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "comment-form",
+      "path": "/commenton/<docket_id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "review",
+      "path": "/commenton/<docket_id>/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "comment",
+      "path": "/comment/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "my-comments",
+      "path": "/comments",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "guidance",
+      "path": "/guidance",
       "asset_bindings": []
     }
   ],
@@ -48,6 +88,11 @@
       "data": {
         "page": "gui/index.html",
         "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/public/favicon.svg",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true,
         "audience": [
           "agent",
           "user"
@@ -58,5 +103,9 @@
       }
     }
   ],
-  "renderer_ref": "gui/src/view.js"
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
 }
