@@ -2,7 +2,7 @@
 
 First runnable version against the unchanged proposal approved by @Jasonya at `2e8678e52e00e6aa83ee8c5a6b1d5e37885ea9d2`. Review source: [delivery notes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7264915163). This is submitted code/evidence for review, not a claim of independent acceptance or a model-agent benchmark.
 
-The browser report identifies App/Host/browser versions, viewport, synthetic run/account, ordered actions and observations. The source manifest records exact hashes; raw state/audit/transport reports stay under `.artifacts/pawstay/` and are reproducible using the commands below. [Business/event contract](../docs/contract.md) records the M1 defaults and all operation modes/shapes.
+The browser report identifies App/Host/browser versions, viewport, synthetic run/account, ordered actions and observations. The source manifest records exact hashes; [machine-readable validation summary](validation-results.json) correlates the implementation commit and check counts. Raw state/audit/transport reports stay under `.artifacts/pawstay/` and are reproducible using the commands below. [Business/event contract](../docs/contract.md) records the M1 defaults and all operation modes/shapes.
 
 | Workflow / requirement | Scope and versions | Reference comparison | Ordered implementation evidence | Business / real MCP validation | Verdict / remaining gap |
 | --- | --- | --- | --- | --- | --- |

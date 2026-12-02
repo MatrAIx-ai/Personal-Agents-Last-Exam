@@ -13,6 +13,7 @@ Executed December 1, 2026 America/Los_Angeles (raw reports use UTC). App 1.0.0; 
 | Candidate verifier, Node 22.16.0 | **40 passed**, App-only tests/example both passed |
 | Independent current-main verifier, Node 22.16.0 | **40 passed**, from downloaded public main **`a53babc328865678d04ca6d971ae7e4e0a3273ca`**, runtime **1.6.0** / Core API **1.2.0** |
 | Shared SDK contracts / derived declarations | Passed `require('./runtime/sdk/sync.cjs').sync({check:true})` |
+| Fresh committed App archive | All 19 App-only tests and deterministic data check passed after extracting `git archive`; no installed dependency or sibling runtime needed |
 | Repository-wide contract build check | Existing baseline failure in `examples/apps/mail/schemas/router-message.schema.json`; reproduced in a clean archive of unchanged base **`7a05aa958c824143ab9eee1aa21c2dfacd8be31a`**. PawStay does not modify that file, the builder or shared runtime. Package verification and SDK declarations pass independently. |
 | Rover original-reference capture | Both specified support URLs returned **HTTP 403 / “Just a moment...”**. Captures/report preserved as unavailable evidence; original-product comparison is **not passed**. |
 | Non-author reproduction / acceptance | **Not run** here; maintainer/reviewer action |
