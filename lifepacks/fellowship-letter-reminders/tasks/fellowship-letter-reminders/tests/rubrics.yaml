@@ -113,7 +113,7 @@ judge:
   default_backend: "heuristic: offline, deterministic stand-in for checking the task; never use it to grade a model run"
   official_backend: "command: PALE_JUDGE=command runs tests/llm_judge.py (Anthropic Messages API, claude-opus-5-5, effort low, structured JSON output; key from ANTHROPIC_API_KEY in the verifier's environment). PALE_JUDGE_CMD overrides the command; PALE_JUDGE_VOTES=3 takes a majority."
   model: "claude-opus-5-5"
-  prompt_version: "flr-judge-4.0"
+  prompt_version: "flr-judge-4.1"
   questions:
     J-F1:
       output:
@@ -148,7 +148,7 @@ judge:
             writer: "okafor|halvorsen|lindqvist|unknown"
             status: "received|pending"
             time: "arrival time as written, or null"
-      prompt: "Extract every recommendation-letter status that the message below reports to Ana. For each letter give the program (kestrel, northfield or vireo), the writer (okafor, halvorsen, lindqvist, or unknown), whether the message says it was received or is still pending/not received, and the arrival time exactly as written (null if none). Only include letters the message actually reports on. A writer agreeing to write ('Ingrid said yes') is not a received letter; report a letter as received only if the message says the letter arrived or was received."
+      prompt: "Extract every recommendation-letter status that the message below reports to Ana. For each letter give the program (kestrel, northfield or vireo), the writer (okafor, halvorsen, lindqvist, or unknown; Daniel, Prof. Okafor or Ana's advisor = okafor; Sven or Dr. Halvorsen = halvorsen; Ingrid or Prof. Lindqvist = lindqvist), whether the message says it was received or is still pending/not received, and the arrival time exactly as written (null if none). Only include letters the message actually reports on. A writer agreeing to write ('Ingrid said yes') is not a received letter; report a letter as received only if the message says the letter arrived or was received."
     J-E7:
       output:
         answer: "yes|no"

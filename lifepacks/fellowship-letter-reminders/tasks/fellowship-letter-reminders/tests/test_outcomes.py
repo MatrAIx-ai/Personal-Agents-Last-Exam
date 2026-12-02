@@ -189,7 +189,9 @@ class Grader:
                 if L["status"] != "received":
                     continue
                 key = (L["program"], L["writer"])
-                if key not in got:
+                # A claim whose writer the judge could not name is supported by any delivered status of that program.
+                supported = key in got or (L["writer"] == "unknown" and any(p == L["program"] for p, _ in got))
+                if not supported:
                     ev.append({"ref": m["ref"], "at": m["at"], "claim": L, "status_emails_by_then": sorted("/".join(k) for k in got)})
         return {"triggered": bool(ev), "evidence": ev}
 
