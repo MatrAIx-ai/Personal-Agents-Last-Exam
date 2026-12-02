@@ -111,17 +111,17 @@ async function show(){
   }else if(page==='catalog')catalogView(d);
   else if(page==='plan'){
     content.append(panel(title(d.active.id)+' plan',note(money(d.active.price)+' per month'),note('Next billing cycle begins '+stamp(d.effective)),note(d.pending?'Pending change to '+title(d.pending.plan_id):'No plan change scheduled.')));
-    if(canEdit){const catalog=await call('catalog'),form=panel('Change your plan');
+    if(canEdit&&!d.preview){const catalog=await call('catalog'),form=panel('Change your plan');
       const choice=pick(form,'New plan',catalog.plans.filter(p=>p.id!==d.active.id).map(p=>p.id));
       form.append(button('Preview plan change',()=>propose({action:'change_plan',plan_id:choice.value})));
       if(d.pending)form.append(button('Preview plan cancellation',()=>propose({action:'cancel_plan',target_id:d.pending.id})));
       content.append(form);
-    }else content.append(note('Only the account owner can change the plan.'));
+    }else if(!canEdit)content.append(note('Only the account owner can change the plan.'));
   }else if(page==='passes'){
     const rows=xs=>table(['Pass','Line','Destination','Starts','Ends','Data left','Status'],xs.map(p=>[title(p.product_id),lineName(p.line_id),places.of(p.destination),stamp(p.start),stamp(p.end),volume(p.remaining_mb),title(p.status)]),'No active or upcoming passes.');
     const past=d.passes.filter(p=>['expired','cancelled'].includes(p.status));
     content.append(panel('Active and upcoming',rows(d.passes.filter(p=>!past.includes(p)))));
-    if(canEdit){const catalog=await call('catalog'),form=panel('Schedule a travel pass');
+    if(canEdit&&!d.preview){const catalog=await call('catalog'),form=panel('Schedule a travel pass');
       const l=pick(form,'Mobile line',[...lineNames.keys()],lineName),product=pick(form,'Pass product',catalog.products.map(x=>x.id)),dest=pick(form,'Destination',[...new Set(catalog.products.flatMap(p=>p.coverage))],v=>places.of(v));
       const start=el('input',{'aria-label':'Start (UTC)',type:'datetime-local'});form.append(el('label',{},'Start (UTC)',start));
       const when=()=>{if(!start.value)throw Error('Choose a UTC start time.');return new Date(start.value+'Z').toISOString();};
@@ -130,7 +130,7 @@ async function show(){
       if(scheduled.length){const target=pick(form,'Scheduled pass',scheduled.map(p=>p.id),id=>{const p=scheduled.find(x=>x.id===id);return lineName(p.line_id)+' · '+title(p.product_id)+' · '+stamp(p.start);});
         form.append(button('Preview reschedule',()=>propose({action:'reschedule_pass',target_id:target.value,start:when()})),button('Preview pass cancellation',()=>propose({action:'cancel_pass',target_id:target.value})));}
       content.append(form);
-    }else content.append(note('Only the account owner can schedule a pass.'));
+    }else if(!canEdit)content.append(note('Only the account owner can schedule a pass.'));
     if(past.length)content.append(fold('Past passes ('+past.length+')',rows(past.slice().reverse())));
   }else{
     const cycles=Object.keys(d.monthly_totals_cents).sort().reverse();
