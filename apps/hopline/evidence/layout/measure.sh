@@ -3,9 +3,9 @@
 # gui-layout-compare skill. Run from the repository root, with network access, Python 3.9+ and `pip install playwright`:
 #   node apps/hopline/evidence/layout/serve.cjs --events apps/hopline/evidence/layout/disruption.json --port 4317 &
 #   sh apps/hopline/evidence/layout/measure.sh "http://127.0.0.1:4317/#access=…"
-# PYTHON and BROWSER (chrome or chromium) can be set; OUT defaults to this folder.
+# PYTHON and LAYOUT_BROWSER (chrome or chromium) can be set; OUT defaults to this folder.
 set -eu
-ACCESS="$1"; PY="${PYTHON:-python3}"; BROWSER="${BROWSER:-chromium}"
+ACCESS="$1"; PY="${PYTHON:-python3}"; BROWSER="${LAYOUT_BROWSER:-chromium}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="${OUT:-$HERE}"; S="skills/env/skills/gui-layout-compare/scripts"
 O="$(echo "$ACCESS" | sed 's|/#access=.*||')"
 # The MBTA results page is a planner link whose `plan` parameter carries the trip: Wood Island to Government Center,
