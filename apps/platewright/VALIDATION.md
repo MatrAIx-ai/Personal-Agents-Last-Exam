@@ -1,10 +1,10 @@
 # Platewright 1.0.0: validation
 
-Approved scope: [`proposals/environment/platewright.md`](../../proposals/environment/platewright.md) (five workflows; six events; no messaging). The approved plan described an MCP-only first version; the web interface was added after plan approval at the maintainers' request ("Environments now need a GUI/Website"), following the `apps/notes` convention. Runtime: public Core/Messaging runtime 1.6.0, Core API 1.2.0, contribution revision 0.4.0, at repository commit `a4bce02`. Node.js 22.23.1 and 18.20.8. The package installs nothing; the optional browser test uses the repository's pinned Playwright; `dependencies.required_apps` is empty.
+Approved scope: [`proposals/environment/platewright.md`](../../proposals/environment/platewright.md) (five workflows; six events; no messaging). The approved plan described an MCP-only first version; the web interface was added after plan approval at the maintainers' request ("Environments now need a GUI/Website"), following the `apps/notes` convention. Runtime: public Core/Messaging runtime 1.6.0, Core API 1.2.0, contribution revision 0.4.0, at repository commit `a53babc`. Node.js 22.23.1 and 18.20.8. The package installs nothing; the optional browser test uses the repository's pinned Playwright; `dependencies.required_apps` is empty.
 
 ## Commands and results
 
-Every command below was run on Node.js 22.23.1 and 18.20.8 on the final package, at repository commit `a4bce02` (the PR's merge base).
+Every command below was run on Node.js 22.23.1 and 18.20.8 on the final package, at repository commit `a53babc` (upstream `main`, merged into this branch).
 
 | Command (repository root unless noted) | Node 22 | Node 18 |
 | --- | --- | --- |
@@ -24,15 +24,15 @@ Every command below was run on Node.js 22.23.1 and 18.20.8 on the final package,
 | `npm run test:web` in `apps/platewright` (`tests/web-smoke.cjs`, shared Web Host) | passes | passes |
 | `npm run test:web:browser` in `apps/platewright` (`tests/web-browser.cjs`, Chromium 141.0.7390.37 headless) | 100 of 100 checks pass | 100 of 100 |
 | `npm run app:verify -- --app apps/platewright` | passed, 45 checks (declarations, including `contribution/gui.json`, load) | passed, 45 checks |
-| `node runtime/ci/select-apps.cjs . a4bce02` | `{"full":false,"ids":["platewright"]}` | same |
-| `node runtime/ci/verify-submissions.cjs . <out> a4bce02` | `platewright: PASS` | `platewright: PASS` |
+| `node runtime/ci/select-apps.cjs . a53babc` | `{"full":false,"ids":["platewright"]}` | same |
+| `node runtime/ci/verify-submissions.cjs . <out> a53babc` | `platewright: PASS` | `platewright: PASS` |
 | `npm run contracts:check` | shared schemas and derived contribution fields match | match |
 | `npm test` | 22 of 22 stages pass | 22 of 22 |
-| `npm run test:web` (repository Host tests) | 4 of 4 pass | 4 of 4 |
+| `npm run test:web` (repository Host tests) | 5 of 5 pass | 5 of 5 |
 
 The browser test uses the repository's pinned Playwright 1.56.1 (`npm ci` at the repository root; `node_modules` is not committed) with its Chromium build. Every evidence frame (full page, 1280 px and 390 px, every view, with records selected and forms open), every side-by-side composite and every picture of the layout measurement, on both sides, was inspected by eye. The layout measurement used Python Playwright 1.59.0 with Chromium 147.0.7727.15 ([evidence/layout/README.md](evidence/layout/README.md)).
 
-Not run: the verifier against a newer `main` than `a4bce02` (maintainers should re-run `npm run app:verify` on the current base before merging); the Host's own browser suite `npm run test:web:browser` at the repository root (it covers the seven reference Apps, not this one); messaging checks (no messaging is in scope); a model-agent or user-simulator session against the web interface; a timing run on a 2-vCPU machine.
+Not run: the verifier against a newer `main` than `a53babc` (maintainers should re-run `npm run app:verify` on the current base before merging); the Host's own browser suite `npm run test:web:browser` at the repository root (it covers the seven reference Apps, not this one); messaging checks (no messaging is in scope); a model-agent or user-simulator session against the web interface; a timing run on a 2-vCPU machine.
 
 ## Workflow-to-test mapping
 
@@ -151,7 +151,7 @@ Verdicts: passed / failed / not run / not applicable.
 | 3.2 Business callers cannot seed, reset, inject, snapshot | passed | verifier; `real-mcp.cjs` six `permission_denied` checks; policy fence |
 | 3.3 Seed/reset, runs, versions, retries, events, supplied time | passed | `real-mcp.cjs` |
 | 3.4 Declared messaging | not applicable | publishes and receives none |
-| 3.5 Candidate and base validators | passed (candidate at `a4bce02`); base re-run on current `main` not run | `verify-submissions.cjs` at `a4bce02` |
+| 3.5 Candidate and base validators | passed (candidate at `a53babc`); base re-run on current `main` not run | `verify-submissions.cjs` at `a53babc` |
 | GUI: runnable delivery | passed | `gui/index.html`, `gui/src/app.js`, `contribution/gui.json`; the shared Host starts it with `--registry apps/platewright/web.registry.json` (no `runtime/` change); `tests/web-smoke.cjs` |
 | GUI: actual controls | passed | `tests/web-browser.cjs` in Chromium clicks navigation, search, selection, forms, create/edit/clear/mark/tick/exclude flows (see below) |
 | GUI: shared state | passed | every browser and smoke write is read back through an independent Agent MCP connection to the same run; reload; an Infra event and an MCP write are seen after Refresh |
