@@ -49,7 +49,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
     reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], core_interactions: [],
-    console: [], network: [], routes: [], controls: {routes: [], clicked: 0, seen: 0, disabled: []},
+    console: [], network: [], routes: [], controls: {routes: [], clicked: 0, seen: 0, disabled: [], lookalikes: []},
     visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [];
@@ -663,6 +663,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const keyOf = n => [n.tagName, n.dataset.action || '', n.getAttribute('role') || '', n.dataset.action ? '' : String(n.className).split(' ')[0], n.getAttribute('href')?.replace(/^(#\/(edition|story)\/).*$/, '$1') || '', n.type || '', n.name || ''].join('|');
       const labelOf = n => (n.getAttribute('aria-label') || n.innerText || n.value || n.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
       const seen = new Map();
+      for (const old of document.querySelectorAll('[data-sweep]')) old.removeAttribute('data-sweep'); // elements kept across redraws
       return [...document.querySelectorAll(scope + ' :is(a[href], button, summary, select, input, [role=menuitem])')].filter(vis).map(n => {
         const key = keyOf(n), label = labelOf(n), id = key + '|' + label, nth = seen.get(id) || 0;
         seen.set(id, nth + 1); n.setAttribute('data-sweep', id + '#' + nth);
@@ -709,10 +710,45 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         response_ms: times.length ? {median: times[Math.floor(times.length / 2)], max: times.at(-1)} : null});
       report.controls.seen += found.length; report.controls.clicked += clicked.length;
       check('S7 ' + what + ': every visible control responds (' + clicked.length + ' clicked of ' + found.length + ' visible, ' + perKind.size + ' kinds)', dead.length === 0 && gone.length === 0 && clicked.length + found.filter(x => x.disabled).length === found.length);
+      if (scope !== 'body') continue;
+      // What may look clickable but is not a control: anything outside every control with a pointer cursor, a
+      // pill or badge (rounded, filled, short text), a picture, or a button or tab role. Each is listed and
+      // clicked at its centre, and must change nothing: no navigation, redraw, dialog, menu or notice.
+      await route(pageK, hash);
+      const tagLookalikes = () => pageK.evaluate(() => {
+        const control = 'a[href], button, summary, select, input, textarea, label, [role=menuitem], dialog';
+        const vis = n => { const r = n.getBoundingClientRect(); return r.width > 1 && r.height > 1 && n.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}); };
+        for (const old of document.querySelectorAll('[data-lookalike]')) old.removeAttribute('data-lookalike'); // elements kept across redraws
+        const out = [];
+        for (const n of document.querySelectorAll('#app *')) {
+          if (!vis(n) || n.closest(control) || n.querySelector(control)) continue;
+          const st = getComputedStyle(n), box = n.getBoundingClientRect(), filled = st.backgroundColor !== 'rgba(0, 0, 0, 0)' && !/, 0\)$/.test(st.backgroundColor);
+          const pill = parseFloat(st.borderTopLeftRadius) >= 8 && filled && box.height <= 60 && box.width <= 360 && n.innerText.trim() !== '';
+          if (!(st.cursor === 'pointer' || n.tagName === 'IMG' || pill || ['button', 'tab', 'link'].includes(n.getAttribute('role')))) continue;
+          n.scrollIntoView({block: 'center'}); // the hit test below needs it on screen
+          const r = n.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (!hit || !(hit === n || n.contains(hit))) continue; // covered: a click there reaches something else
+          n.setAttribute('data-lookalike', String(out.length));
+          out.push({kind: n.tagName.toLowerCase() + (typeof n.className === 'string' && n.className ? '.' + n.className.split(' ')[0] : ''), text: (n.getAttribute('alt') || n.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 50), cursor: st.cursor, role: n.getAttribute('role')});
+        }
+        return out;
+      });
+      const lookalikes = await tagLookalikes();
+      for (let i = 0; i < lookalikes.length; i++) {
+        if (!(await pageK.locator('[data-lookalike="' + i + '"]').count())) { await route(pageK, hash); await tagLookalikes(); }
+        const b = await pageK.evaluate(probe, null);
+        await pageK.locator('[data-lookalike="' + i + '"]').click({force: true});
+        await pageK.waitForTimeout(400);
+        lookalikes[i].changed = await pageK.evaluate(probe, b);
+        if (lookalikes[i].changed) { await pageK.keyboard.press('Escape'); await route(pageK, hash); await tagLookalikes(); }
+      }
+      report.controls.lookalikes.push({route: hash, what, items: lookalikes});
+      check('S7 ' + what + ': nothing that looks clickable but is not a control changes the page (' + lookalikes.length + ' found)', lookalikes.every(x => !x.changed));
     }
-    await step(pageK, 'On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it.', 'Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why.', async () => {
+    await step(pageK, 'On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it; then click everything on each route that looks clickable but is not a control.', 'Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why.', async () => {
       check('S7 every disabled control is labelled with its state', report.controls.disabled.every(x => x.label));
-      return report.controls.clicked + ' controls clicked of ' + report.controls.seen + ' seen on ' + report.controls.routes.length + ' routes and panels, each responding; ' + report.controls.disabled.length + ' disabled (' + [...new Set(report.controls.disabled.map(x => x.label))].join(', ') + ')';
+      const looks = report.controls.lookalikes.flatMap(x => x.items), kinds = [...new Set(looks.map(x => x.kind))];
+      return report.controls.clicked + ' controls clicked of ' + report.controls.seen + ' seen on ' + report.controls.routes.length + ' routes and panels, each responding; ' + report.controls.disabled.length + ' disabled (' + [...new Set(report.controls.disabled.map(x => x.label))].join(', ') + '); ' + looks.length + ' clickable-looking non-controls (' + kinds.join(', ') + '), none changing the page';
     }, {shot: false});
 
     // M. Small screen.

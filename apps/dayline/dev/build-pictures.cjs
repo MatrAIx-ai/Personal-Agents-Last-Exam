@@ -1247,8 +1247,8 @@ const RULES = {
     [/first day|school year|bell times|dual-language/i, ['schoolBus', 'classroom', 'schoolFront']]
   ],
   world: [
-    [/crucero|cruise|puerto/i, ['cruisePort', 'touristsDock', 'sailboats']],
     [/strike|controllers|airport|paro/i, ['controlTower', 'airportCrowd', 'podium']],
+    [/crucero|cruise/i, ['cruisePort', 'touristsDock', 'sailboats']],
     [/runoff|election|poll|votes|race|candidate|president|mayor|term/i, ['rally', 'ballotBox', 'podium', 'mapDesk']]
   ],
   national: [
@@ -1335,4 +1335,4 @@ function build() {
   return {editions: seed.editions.length, outlets: seed.outlets.length, motifs: Object.keys(used).length, library: Object.keys(M).length};
 }
 if (require.main === module) console.log(JSON.stringify(build()));
-module.exports = {build};
+module.exports = {build, candidates, RULES};
