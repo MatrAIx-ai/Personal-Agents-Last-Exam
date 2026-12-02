@@ -20,14 +20,19 @@ function jpegSize(b) {
   throw new Error('no frame header');
 }
 
-test('gui/src/app.js is generated from gui/src/controller.js and gui/pictures (npm run controller:check)', () => {
+test('gui/src/app.js is generated from gui/src/controller.js and gui/public/pictures (npm run controller:check)', () => {
   assert.equal(fs.readFileSync(path.join(root, TARGET), 'utf8'), build(), TARGET + ' is out of date: run node scripts/build-controller.cjs');
 });
 
 test('the pictures are files under the declared static root, served as /pictures/<id>.jpg', () => {
   const gui = require('../contribution/gui.json');
   const web = gui.extensions.find(e => e.namespace === 'pale.web').data;
-  assert.equal(web.root, 'gui');
+  assert.equal(web.root, 'gui/public');
+  assert.equal(web.public, undefined, 'one published directory');
+  // The published directory holds the pictures and nothing else: no page source, document or script.
+  const walk = d => fs.readdirSync(d, {withFileTypes: true}).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.relative(path.join(root, web.root), path.join(d, e.name))]);
+  const published = walk(path.join(root, web.root));
+  assert.deepEqual(published.filter(f => !/^pictures\/[a-z0-9-]+\.jpg$/.test(f)), [], 'only pictures are published');
   const controller = fs.readFileSync(path.join(root, TARGET), 'utf8');
   assert.ok(controller.includes("'/pictures/'+key+'.jpg'"), 'the controller names pictures by their path under the root');
   assert.ok(!/base64|atob\(|createObjectURL/.test(controller), 'no picture travels inside the controller');

@@ -98,6 +98,8 @@ async function main() {
       topBar.x === 0 && topBar.y === 0 && topBar.w === 1280 && topBar.h >= 48 && topBar.h <= 56 && await page.locator('.toolbar .brand h1').innerText() === 'Platewright' &&
       await page.locator('.toolbar input[type=search]').count() === 1 && rail.x === 0 && rail.y === topBar.h && rail.w === 256, [topBar, rail]);
     check('One content column: This week is above the days, nothing stands beside the list', panelBox.y < firstDayBox.y && panelBox.w > 900 && !(await shown(page.locator('.detail'))), [panelBox, firstDayBox]);
+    const todayCard = await box(page.locator('.pw-day.today')), todaySlots = await page.locator('.pw-day.today .pw-slot').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+    check('Today\'s card, alone on its row, takes the whole row with its meals laid out across', todayCard.w >= 900 && new Set(todaySlots).size === 1 && todaySlots.length === 3, [todayCard, todaySlots]);
     check('This week sets its sections side by side as cards', new Set(await panel.locator('.pw-glance > section:not([data-panel=cooked])').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)))).size === 1);
     await readable('Meal plan with This week');
     await shot('01-week-1280');
@@ -475,7 +477,8 @@ async function main() {
     await page.click('.pw-actions button:has-text("Mark cooked")');
     const mark = dialog(P + 'plan.slot.mark'); await mark.waitFor(WAIT);
     check('Marking a meal cooked is a form page of its own in one column, in place of the week', await mark.evaluate(e => e.tagName === 'SECTION' && !!e.closest('.app-main')) &&
-      !(await shown(page.locator('.workspace'))) && !(await sheet.count()) && (await box(mark)).w <= 700);
+      !(await shown(page.locator('.workspace'))) && !(await sheet.count()) && (await box(mark.locator('form'))).w <= 700 &&
+      (await box(mark.locator('aside.pw-overview'))).x >= (await box(mark.locator('form'))).x + (await box(mark.locator('form'))).w && (await mark.locator('aside.pw-overview').innerText()).includes('Chicken noodle soup'));
     await mark.locator('button:has-text("Cancel")').click(); await closed(P + 'plan.slot.mark'); await idle();
     check('Cancel goes back to the week with the meal open', await shown(page.locator('.workspace')) && await sheet.count() === 1);
     await page.click('.pw-actions button:has-text("Mark cooked")'); await mark.waitFor(WAIT);
@@ -510,6 +513,10 @@ async function main() {
     // The one network error is the response this test dropped on purpose above.
     const unexpected = errors.filter(e => !e.includes('ERR_CONNECTION_RESET'));
     check('No JavaScript errors in the console (apart from the deliberately dropped response)', unexpected.length === 0 && errors.length <= 1, errors);
+    // With the page's session, only the published pictures are served from the App's files, never its sources.
+    const fetchStatus = async route => (await page.context().request.get(host.url + route)).status();
+    const sourceStatus = await Promise.all(['/src/controller.js', '/src/app.js', '/README.md', '/index.html', '/gui/src/controller.js'].map(fetchStatus));
+    check('The page\'s sources are not served; its pictures are', sourceStatus.every(x => x !== 200) && await fetchStatus('/pictures/rec-green-curry.jpg') === 200, sourceStatus);
     errors.length = 0;
     await page.close();
 
