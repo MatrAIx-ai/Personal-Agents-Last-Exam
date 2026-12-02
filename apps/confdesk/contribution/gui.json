@@ -1,7 +1,7 @@
 {
   "schema_version": "pale.gui.v1",
-  "status": "declared",
-  "surface_id": "confdesk-reviewer",
+  "status": "implemented",
+  "surface_id": "confdesk-web",
   "audience": [
     "reviewer"
   ],
@@ -14,8 +14,38 @@
   },
   "routes": [
     {
-      "route_id": "main",
+      "route_id": "overview",
       "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "submission",
+      "path": "/submission",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "register",
+      "path": "/register",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "registration",
+      "path": "/registration",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "letters",
+      "path": "/letters",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "conference",
+      "path": "/conference",
       "asset_bindings": []
     }
   ],
@@ -36,17 +66,24 @@
       "version": "1",
       "required": false,
       "data": {
-        "page": "gui/index.html",
-        "controller": "gui/src/app.js",
+        "page": "gui/site/index.html",
+        "controller": "gui/site/app.js",
         "audience": [
           "agent",
           "user"
         ],
         "host": "runtime/web/server.cjs",
         "transport": "agent-mcp-bridge",
-        "status": "implemented"
+        "status": "implemented",
+        "icon": "gui/site/img/favicon.svg",
+        "root": "gui/site",
+        "spa": true
       }
     }
   ],
-  "renderer_ref": "gui/src/view.js"
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
 }

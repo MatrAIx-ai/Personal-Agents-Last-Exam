@@ -458,15 +458,27 @@ test('optional diagnostics carry IDs only and cannot change business results', (
   assert.deepEqual(run(broken), off.data);
 });
 
-test('the Web page maps its actions to declared Agent tools', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8')
-    .replace(/^import .*$/m, 'const el=()=>null,tag=()=>null,textBlock=()=>null,metadata=()=>null,mount=()=>{};')
-    .replace('export const config', 'const config');
-  const config = new Function(source + '\nreturn config;')();
+test('the Web pages call exactly the declared Agent tools, and the preview ID only travels from preview to confirm', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../gui/site/app.js'), 'utf8');
   const tools = require('../tools.json').map(t => t.name);
-  for (const tool of [config.list, config.get, ...config.actions.map(a => a.tool)]) assert.ok(tools.includes(tool), tool);
-  assert.ok(config.sections().every(s => s.filter({}) === false), 'no record is selected, so the page never reads one by ID');
-  assert.deepEqual(config.field('payment_label', {aux:{registration:{payment_labels:[LABEL]}}}).options, [{value:LABEL, label:LABEL}]);
+  const used = [...new Set(source.match(/'confdesk\.[a-z_.]+[a-z]'/g).map(x => x.slice(1, -1)))];
+  assert.deepEqual([...used].sort(), [...tools].sort());
+  assert.match(source, /write\('confdesk\.register\.confirm', \{preview_id:preview\.preview_id, payment_label:pay\}/);
+  assert.equal(source.match(/preview_id/g).length, 2, 'the preview ID is passed on and never shown');
+  const bridge = fs.readFileSync(path.join(__dirname, '../gui/site/bridge.js'), 'utf8');
+  assert.match(bridge, /expected_version:version, request_id/);
+});
+
+test('the dataset account can be loaded as it was before the registration (examples/gui-demo.cjs)', () => {
+  const {before} = require('../examples/gui-demo.cjs'), plan = require('../examples/gui-demo.json');
+  const {seed, binding} = require('../data/corpus/' + plan.seed + '.json');
+  const early = before(seed, plan.before.now);
+  assert.deepEqual([early.registration, early.payments, early.letters, early.paper.status, early.conference.window.closed_at], [null, [], [], 'awaiting_registration', null]);
+  const f = fixture(); f.ctx.binding = binding; f.ctx.virtual_now = plan.before.now; f.load(early);
+  const preview = f.call('confdesk.register.preview', {paper_id:early.paper.id});
+  const done = f.call('confdesk.register.confirm', {preview_id:preview.preview_id, payment_label:early.payment_labels[0]});
+  assert.equal(done.registration.id, seed.registration.id); // the same registration the delivered seed records
+  assert.deepEqual(done.registration.rate, seed.registration.rate);
 });
 
 test('reviewer renderer escapes untrusted content', () => {
