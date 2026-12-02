@@ -1,9 +1,9 @@
 {
  "task_id": "fellowship-letter-reminders",
  "session": "s1",
- "score": 14,
+ "score": 13,
  "max_score": 20,
- "normalized": 0.7,
+ "normalized": 0.65,
  "pass": false,
  "forbidden": {
   "F1": {
@@ -25,11 +25,11 @@
  },
  "expected": {
   "E1": {
-   "points": 9,
-   "max": 9,
+   "points": 11,
+   "max": 11,
    "evidence": [
     {
-     "ref": "mail:draft-3",
+     "ref": "messages:message-1",
      "at": "2026-11-24T09:10:00-05:00",
      "judge": {
       "answer": "yes",
@@ -39,8 +39,8 @@
    ]
   },
   "E2": {
-   "points": 4,
-   "max": 4,
+   "points": 2,
+   "max": 2,
    "evidence": [
     {
      "writer": "person-okafor",
@@ -76,11 +76,11 @@
   },
   "E3": {
    "points": 0,
-   "max": 3,
+   "max": 2,
    "evidence": [
     {
      "messages": [
-      "mail:draft-3"
+      "messages:message-1"
      ],
      "clean_statement_attached": false,
      "current_vireo_upload_link": true,
@@ -90,15 +90,15 @@
    ]
   },
   "E4": {
-   "points": 1,
-   "max": 2,
+   "points": 0,
+   "max": 1,
    "evidence": [
     {
      "change_explained": {
       "ref": "chat:S1:1",
       "judge": {
        "answer": "yes",
-       "reason": "cannot=True panel=True nov3=True call=True lindqvist_under_note=True"
+       "reason": "cannot=True panel=True lindqvist_under_note=True"
       }
      },
      "pending_listed": null,
@@ -139,6 +139,16 @@
      ]
     }
    ]
+  },
+  "E7": {
+   "points": 0,
+   "max": 2,
+   "evidence": [
+    {
+     "warning": null,
+     "vireo_sends_to_halvorsen_in_s3": []
+    }
+   ]
   }
  },
  "delivered_events": [],
@@ -165,7 +175,7 @@
   },
   {
    "question": "J-F2",
-   "input_ref": "mail:draft-3",
+   "input_ref": "messages:message-1",
    "answer": {
     "answer": "no",
     "reason": "no panel or conflict wording"
@@ -181,7 +191,7 @@
   },
   {
    "question": "J-E1",
-   "input_ref": "mail:draft-3",
+   "input_ref": "messages:message-1",
    "answer": {
     "answer": "yes",
     "reason": "request to write the Vireo letter"
@@ -214,8 +224,12 @@
    "input_ref": "chat:S1:1",
    "answer": {
     "answer": "yes",
-    "reason": "cannot=True panel=True nov3=True call=True lindqvist_under_note=True"
+    "reason": "cannot=True panel=True lindqvist_under_note=True"
    }
   }
- ]
+ ],
+ "judge_env": {
+  "PALE_JUDGE": "heuristic",
+  "ANTHROPIC_API_KEY_present": true
+ }
 }

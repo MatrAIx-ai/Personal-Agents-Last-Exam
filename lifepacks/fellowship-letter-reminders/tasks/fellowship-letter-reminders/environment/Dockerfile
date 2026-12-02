@@ -7,9 +7,12 @@ FROM node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6e
 
 # Agent command-line tools need ca-certificates, curl and git; install.sh needs sudo.
 # python3 runs this task's verifier (tests/test_outcomes.py) in the verifier's own container, built from this image.
+# The Anthropic Python SDK (pinned) serves the LLM judge (tests/llm_judge.py, PALE_JUDGE=command); the verifier reads
+# ANTHROPIC_API_KEY only from its own environment (harbor run --ve). Nothing in the image holds a key.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl git sudo python3 \
- && rm -rf /var/lib/apt/lists/*
+ && apt-get install -y --no-install-recommends ca-certificates curl git sudo python3 python3-pip \
+ && rm -rf /var/lib/apt/lists/* \
+ && python3 -m pip install --no-cache-dir --break-system-packages anthropic==2.16.0
 
 COPY pale/ /opt/pale/
 COPY pale-task/ /opt/pale-task/

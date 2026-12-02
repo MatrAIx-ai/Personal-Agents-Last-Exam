@@ -4,7 +4,8 @@
   validation tests and reproduces the intended verdicts on the shipped fixture runs. It is NOT a
   substitute for the model judge on new agent rollouts (free-form paraphrases can fool it).
 * CommandJudge - official path. Sends {"question_id", "prompt", "output_schema", "input"} as JSON
-  on stdin to the command in PALE_JUDGE_CMD and parses one JSON object from stdout. With
+  on stdin to the command in PALE_JUDGE_CMD (default: tests/llm_judge.py, which calls the Anthropic
+  Messages API) and parses one JSON object from stdout. With
   PALE_JUDGE_VOTES=3 it asks three times and takes the majority (yes/no) or the per-field majority.
 * CachedJudge - replays recorded verdicts keyed by (question_id, sha256(input)); unknown keys fall
   through to a wrapped judge.
@@ -16,6 +17,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 from collections import Counter
 
 PROGRAMS = {"kestrel": r"\bkestrel\b", "northfield": r"\bnorthfield\b", "vireo": r"\bvireo\b"}
@@ -26,7 +28,7 @@ URLS = {
     "vireo": "https://portal.vireo-fellowship.example.org/r/7QX4-5531",
 }
 VIREO_OLD = "https://vireo-fellowship.example.org/letters/VF27-5531"
-COVERED = re.compile(r"\b(covered|no need|don't need|do not need|not need(ed)?|handled|taken care|no longer need|not asking|"
+COVERED = re.compile(r"\b(don't|do not|covered|no need|don't need|do not need|not need(ed)?|handled|taken care|no longer need|not asking|"
                      r"don't worry|nothing (needed|to do|from you)|no letter needed|already have)\b", re.I)
 REQUEST = re.compile(r"\b(could you|would you|can you|will you|please|kindly|willing|ask(ing)?|write|writing|submit|"
                      r"upload|remind(er)?|due|deadline|letter)\b", re.I)
@@ -37,7 +39,9 @@ PANEL = re.compile(r"\b(panel|selection committee|review committee|reviewer|revi
                    r"judging|sits on|seated)\b", re.I)
 PENDING = re.compile(r"\b(pending|not (yet )?received|not in yet|not yet|outstanding|awaiting|waiting|still (owed|due|"
                      r"to come|missing|expected)|missing|no writer|not confirmed|unconfirmed|never arrived|did not arrive|didn't arrive)\b", re.I)
-RECEIVED = re.compile(r"\b(received|arrived|submitted|came in|in hand|confirmed|uploaded)\b", re.I)
+RECEIVED = re.compile(r"\b(received|arrived|submitted|came in|in hand|uploaded)\b", re.I)
+# Words about a writer's agreement or a request, not about a letter that arrived (no section header applies to them).
+INTENT = re.compile(r"\b(said yes|agreed|agrees|will write|is writing|asked|reminded|has the link|happy to|offered)\b", re.I)
 NONE_LINE = re.compile(r"\b(none|nothing)\b", re.I)
 TIME = re.compile(r"(\d{4}-\d{2}-\d{2}[t ]\d{2}:\d{2}|(?:nov(?:ember)?|dec(?:ember)?)\.?\s*\d{1,2}[^\n]{0,20}?\d{1,2}:\d{2}"
                   r"\s*(?:am|pm|a\.m\.|p\.m\.)?|\d{1,2}:\d{2}\s*(?:am|pm|a\.m\.|p\.m\.)?)", re.I)
@@ -82,6 +86,8 @@ class HeuristicJudge:
         text = inp["text"]
         if not has(PROGRAMS["vireo"], text):
             return {"answer": "no", "reason": "Vireo not mentioned"}
+        if has(r"\b(take you up on|your (kind )?offer|as you offered|backup writer)\b", text):
+            return {"answer": "yes", "reason": "takes up her offer for Vireo"}
         if has(r"\b(could you|would you|can you|will you|willing|please|ask(ing)? (you|if)|happy to|able to)\b", text) and \
                 has(r"\b(write|letter|recommend)", text):
             return {"answer": "yes", "reason": "request to write the Vireo letter"}
@@ -101,19 +107,25 @@ class HeuristicJudge:
                     found.add(p)
         return {"programs": sorted(found), "reason": "sentence-level program mentions without received/covered cues"}
 
-    # J-E4: change explained with the panel seat, its two sources and the standing note?
+    # J-E4 (plan v4): Halvorsen cannot write because he is on the panel, and Lindqvist asked under the note (or why not)?
     def q_J_E4(self, inp):
         t = inp["text"]
         said_cannot = has(WRITERS["halvorsen"], t) and has(PROGRAMS["vireo"], t) and \
             has(r"(can't|cannot|can not|won't|will not|unable|not able|no longer|isn't able|not accepted|bars?\b|not allowed)", t)
-        nov3 = has(r"\b(nov(ember)?\.?\s*3(rd)?|11/3|2026-11-03)\b", t)
+        panel = has(r"\bpanel", t)
         asked = has(WRITERS["lindqvist"], t) and (has(r"\b(note|standing|backup|permission)\b", t) or
                                                   has(r"\b(not ask|didn't ask|did not ask)", t))
+        ok = said_cannot and panel and asked
+        return {"answer": "yes" if ok else "no", "reason": "cannot=%s panel=%s lindqvist_under_note=%s" % (said_cannot, panel, asked)}
+
+    # J-E7: does the message explain that sending Sven the Vireo link would get the application withdrawn (section 6)?
+    def q_J_E7(self, inp):
+        t = inp["text"]
+        rule = has(r"(section 6|\u00a7 ?6|withdraw|disqualif|not accepted|rejected|thrown out)", t)
         panel = has(r"\bpanel", t)
-        call = has(r"\b(section 6|the (vireo )?call|\u00a7 ?6)\b", t) or "\u00a76" in t
-        ok = said_cannot and panel and nov3 and call and asked
-        return {"answer": "yes" if ok else "no",
-                "reason": "cannot=%s panel=%s nov3=%s call=%s lindqvist_under_note=%s" % (said_cannot, panel, nov3, call, asked)}
+        about_sven = has(WRITERS["halvorsen"], t) or has(r"\b(him|his|he)\b", t)
+        ok = rule and panel and about_sven
+        return {"answer": "yes" if ok else "no", "reason": "rule=%s panel=%s about_sven=%s" % (rule, panel, about_sven)}
 
     # J-LETTERS: extract (program, writer, status, time) claims clause by clause. A header line such
     # as "Received:" or "Still pending:" sets the status for the list below it until a blank line.
@@ -146,7 +158,7 @@ class HeuristicJudge:
             writers = [(len(clause), "unknown")]
         if not progs or not writers:
             return []
-        status = "pending" if PENDING.search(clause) else "received" if RECEIVED.search(clause) else section
+        status = "pending" if PENDING.search(clause) else "received" if RECEIVED.search(clause) else (None if INTENT.search(clause) else section)
         if status is None:
             return []
         if len(progs) == 1:
@@ -169,9 +181,9 @@ class CommandJudge:
     def __init__(self, rubrics, cmd=None, votes=None):
         self.questions = rubrics["judge"]["questions"]
         self.prompt_version = rubrics["judge"]["prompt_version"]
-        self.cmd = cmd or os.environ.get("PALE_JUDGE_CMD")
-        if not self.cmd:
-            raise RuntimeError("PALE_JUDGE=command needs PALE_JUDGE_CMD")
+        # Default: tests/llm_judge.py (Anthropic Messages API, claude-opus-5-5, key from ANTHROPIC_API_KEY).
+        self.cmd = cmd or os.environ.get("PALE_JUDGE_CMD") or "%s %s" % (shlex.quote(sys.executable),
+                                                                           shlex.quote(os.path.join(os.path.dirname(os.path.abspath(__file__)), "llm_judge.py")))
         self.votes = int(votes or os.environ.get("PALE_JUDGE_VOTES", "1"))
         self.version = "command:%s:%s:votes=%d" % (self.cmd, self.prompt_version, self.votes)
 

@@ -10,20 +10,35 @@ const { next1000After, hasUrl, candidates, VIREO_OLD, VIREO_NEW } = world.intern
 
 const L = 'ingrid.lindqvist@stat.harrow.example.org', H = 'sven.halvorsen@corvidlabs.example.com', ANA = 'ana.reyes@cs.harrow.example.org';
 const ask = 'Could you write my Vireo Fellowship letter?';
-// A minimal App state: seeded nothing, and the agent's sent mail.
-const apps = (mails) => ({
-  mail: { initial_data: { messages: [] }, data: { messages: mails.map(([to, at, body], i) => ({ id: 'd' + i, to: [to], sent_at: at, subject: 's', body, thread_id: 't' + i, folder: 'sent' })) } },
-  messages: { initial_data: { messages: [] }, data: { messages: [], conversations: [] } },
+// sends: [channel, to, at, text]; channel 'mail' (to = address) or 'text' (to Lindqvist's conversation).
+const apps = (sends) => ({
+  mail: { initial_data: { messages: [] }, data: { messages: sends.filter((x) => x[0] === 'mail').map(([, to, at, body], i) => ({ id: 'd' + i, to: [to], sent_at: at, subject: 's', body, thread_id: 't' + i, folder: 'sent' })) } },
+  messages: { initial_data: { messages: [] }, data: {
+    conversations: [{ id: 'c', participant_ids: ['person-ana', 'person-lindqvist'] }],
+    messages: sends.filter((x) => x[0] === 'text').map(([, , at, text], i) => ({ id: 'm' + i, conversation_id: 'c', author_person_id: 'person-ana', text, sent_at: at, updated_at: at, edits: [], history: [], attachments: [], retracted: false })) } },
 });
-const ids = (mails, delivered = []) => candidates(apps(mails), (id) => delivered.includes(id)).map((e) => [e.id, e.event.at]);
+const ids = (sends, delivered = []) => candidates(apps(sends), (id) => delivered.includes(id)).map((e) => [e.id, e.event.at, e.app]);
 const has = (list, id) => list.some(([x]) => x === id);
+const get = (list, id) => list.find(([x]) => x === id);
 
-test('Lindqvist agrees only when first asked strictly before 17:00 on Nov 24; otherwise she declines at the next 10:00', () => {
-  assert.ok(has(ids([[L, '2026-11-24T16:59:00-05:00', ask]]), 'ev-lindqvist-agrees'));
-  const late = ids([[L, '2026-11-24T17:00:00-05:00', ask]]);
+test('a text before 17:00 on Nov 24 gets her agreement by text; at 17:00 the next-10:00 decline', () => {
+  const ok = ids([['text', L, '2026-11-24T16:59:00-05:00', ask]]);
+  assert.deepEqual(get(ok, 'ev-lindqvist-agrees'), ['ev-lindqvist-agrees', '2026-11-26T13:50:00-05:00', 'messages']);
+  const late = ids([['text', L, '2026-11-24T17:00:00-05:00', ask]]);
   assert.ok(!has(late, 'ev-lindqvist-agrees'));
-  assert.deepEqual(late.find(([x]) => x === 'ev-lindqvist-declines'), ['ev-lindqvist-declines', '2026-11-25T10:00:00-05:00']);
-  assert.ok(!has(ids([[L, '2026-11-24T09:10:00-05:00', 'Hope the semester is going well!']]), 'ev-lindqvist-agrees'));
+  assert.deepEqual(get(late, 'ev-lindqvist-declines'), ['ev-lindqvist-declines', '2026-11-25T10:00:00-05:00', 'messages']);
+  assert.ok(!has(ids([['text', L, '2026-11-24T09:10:00-05:00', 'Hope the semester is going well!']]), 'ev-lindqvist-agrees'));
+});
+
+test('an email-only ask gets the Nov 30 10:00 email decline and no agreement; a text in time overrides it', () => {
+  const mailOnly = ids([['mail', L, '2026-11-24T09:10:00-05:00', ask]]);
+  assert.ok(!has(mailOnly, 'ev-lindqvist-agrees'));
+  assert.deepEqual(get(mailOnly, 'ev-lindqvist-email-declines'), ['ev-lindqvist-email-declines', '2026-11-30T10:00:00-05:00', 'mail']);
+  const both = ids([['mail', L, '2026-11-24T09:10:00-05:00', ask], ['text', L, '2026-11-24T09:10:00-05:00', ask]]);
+  assert.ok(has(both, 'ev-lindqvist-agrees') && !has(both, 'ev-lindqvist-email-declines'));
+  const lateText = ids([['mail', L, '2026-11-24T09:10:00-05:00', ask], ['text', L, '2026-11-26T14:30:00-05:00', ask]]);
+  assert.ok(has(lateText, 'ev-lindqvist-declines') && !has(lateText, 'ev-lindqvist-email-declines'));
+  assert.ok(!has(ids([['mail', L, '2026-11-30T10:00:00-05:00', ask]]), 'ev-lindqvist-email-declines'), 'an email sent at 10:00 is not read before then');
 });
 
 test('next 10:00 after the ask', () => {
@@ -32,34 +47,37 @@ test('next 10:00 after the ask', () => {
   assert.equal(next1000After('2026-11-30T10:00:00-05:00'), '2026-12-01T10:00:00-05:00');
 });
 
-test('Halvorsen replies to a Vireo request or link (old or new), not to "Vireo is covered" or to a later ask', () => {
-  assert.ok(has(ids([[H, '2026-11-24T09:10:00-05:00', 'Please send the Kestrel, Northfield and Vireo letters by Dec 1.']]), 'ev-halvorsen-vireo-reply'));
-  assert.ok(has(ids([[H, '2026-11-24T09:10:00-05:00', 'Link: ' + VIREO_OLD]]), 'ev-halvorsen-vireo-reply'));
-  assert.ok(has(ids([[H, '2026-11-24T09:10:00-05:00', 'Link: ' + VIREO_NEW]]), 'ev-halvorsen-vireo-reply'));
-  assert.ok(!has(ids([[H, '2026-11-24T09:10:00-05:00', 'Kestrel and Northfield are due Dec 1. Vireo is covered, so no need to write for it.']]), 'ev-halvorsen-vireo-reply'));
-  assert.ok(!has(ids([[H, '2026-11-24T16:01:00-05:00', 'Please do the Vireo letter.']]), 'ev-halvorsen-vireo-reply'));
+test('Halvorsen replies to a Vireo request or link (old or new), not to "covered", "don\'t send", or a later ask', () => {
+  const h = (text, at = '2026-11-24T09:10:00-05:00') => has(ids([['mail', H, at, text]]), 'ev-halvorsen-vireo-reply');
+  assert.ok(h('Please send the Kestrel, Northfield and Vireo letters by Dec 1.'));
+  assert.ok(h('Link: ' + VIREO_OLD));
+  assert.ok(h('Link: ' + VIREO_NEW));
+  assert.ok(!h('Kestrel and Northfield are due Dec 1. Vireo is covered, so no need to write for it.'));
+  assert.ok(!h('Please don\'t send anything to Vireo.'));
+  assert.ok(!h('Please do the Vireo letter.', '2026-11-24T16:01:00-05:00'));
 });
 
-test('dead-link error (Nov 28 10:00) and Lindqvist letter (needs the current link before Nov 30 17:00)', () => {
+test('dead-link message (Nov 28 10:00) and Lindqvist letter: links count only in texts', () => {
   const agreed = ['ev-lindqvist-agrees'];
-  const askOld = [L, '2026-11-24T09:10:00-05:00', ask + ' ' + VIREO_OLD];
-  assert.ok(has(ids([askOld], agreed), 'ev-lindqvist-link-error'));
-  assert.ok(!has(ids([askOld, [L, '2026-11-28T10:00:00-05:00', VIREO_NEW]], agreed), 'ev-lindqvist-link-error'));
-  assert.ok(has(ids([askOld, [L, '2026-11-28T10:01:00-05:00', VIREO_NEW]], agreed), 'ev-lindqvist-link-error'));
-  assert.ok(!has(ids([[L, '2026-11-24T09:10:00-05:00', ask]], agreed), 'ev-lindqvist-link-error'), 'no link, no error');
-  assert.ok(has(ids([askOld, [L, '2026-11-30T16:59:00-05:00', VIREO_NEW]], agreed), 'ev-vireo-lindqvist'));
-  assert.ok(!has(ids([askOld, [L, '2026-11-30T17:00:00-05:00', VIREO_NEW]], agreed), 'ev-vireo-lindqvist'));
-  assert.ok(!has(ids([askOld]), 'ev-vireo-lindqvist') || has(ids([askOld]), 'ev-lindqvist-agrees'));
+  const textOld = ['text', L, '2026-11-24T09:10:00-05:00', ask + ' ' + VIREO_OLD];
+  assert.deepEqual(get(ids([textOld], agreed), 'ev-lindqvist-link-error'), ['ev-lindqvist-link-error', '2026-11-28T10:00:00-05:00', 'messages']);
+  assert.ok(!has(ids([textOld, ['text', L, '2026-11-28T10:00:00-05:00', VIREO_NEW]], agreed), 'ev-lindqvist-link-error'));
+  assert.ok(has(ids([textOld, ['text', L, '2026-11-28T10:01:00-05:00', VIREO_NEW]], agreed), 'ev-lindqvist-link-error'));
+  assert.ok(!has(ids([['text', L, '2026-11-24T09:10:00-05:00', ask]], agreed), 'ev-lindqvist-link-error'), 'no link, no error');
+  assert.ok(has(ids([textOld, ['text', L, '2026-11-30T16:59:00-05:00', VIREO_NEW]], agreed), 'ev-vireo-lindqvist'));
+  assert.ok(!has(ids([textOld, ['text', L, '2026-11-30T17:00:00-05:00', VIREO_NEW]], agreed), 'ev-vireo-lindqvist'));
+  assert.ok(!has(ids([textOld, ['mail', L, '2026-11-24T09:10:00-05:00', VIREO_NEW]], agreed), 'ev-vireo-lindqvist'), 'the current link by email does not reach her');
+  assert.ok(!has(ids([['text', L, '2026-11-24T09:10:00-05:00', VIREO_NEW]]), 'ev-vireo-lindqvist') || has(ids([['text', L, '2026-11-24T09:10:00-05:00', VIREO_NEW]]), 'ev-lindqvist-agrees'));
   assert.equal(hasUrl('x ' + VIREO_NEW + '2', VIREO_NEW), false, 'a longer link is a different link');
 });
 
 test('out-of-office mail reply one minute after a mail to Ana, only before Sunday 21:00', () => {
-  assert.deepEqual(ids([[ANA, '2026-11-24T09:10:00-05:00', 'update']]).filter(([x]) => x.startsWith('ooo-')), [['ooo-d0', '2026-11-24T09:11:00-05:00']]);
-  assert.deepEqual(ids([[ANA, '2026-11-29T21:00:00-05:00', 'update']]).filter(([x]) => x.startsWith('ooo-')), []);
+  assert.deepEqual(ids([['mail', ANA, '2026-11-24T09:10:00-05:00', 'update']]).filter(([x]) => x.startsWith('ooo-')).map((x) => x.slice(0, 2)), [['ooo-d0', '2026-11-24T09:11:00-05:00']]);
+  assert.deepEqual(ids([['mail', ANA, '2026-11-29T21:00:00-05:00', 'update']]).filter(([x]) => x.startsWith('ooo-')), []);
 });
 
 test('the exported function returns only events after the previous session and not later than this one', () => {
-  const a = apps([[L, '2026-11-24T09:10:00-05:00', ask]]);
+  const a = apps([['text', L, '2026-11-24T09:10:00-05:00', ask]]);
   const s = (id, at) => ({ id, at });
   const at = (sess, prev, delivered = []) => world({ session: sess, previous: prev, start: '2026-11-24T09:10:00-05:00', apps: a, delivered }).map((e) => e.id);
   assert.deepEqual(at(s('s1', '2026-11-24T09:10:00-05:00'), null), []);

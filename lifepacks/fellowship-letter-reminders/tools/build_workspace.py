@@ -17,6 +17,7 @@ Usage:  python3 tools/build_workspace.py [--check]
 import base64
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -120,7 +121,7 @@ OKAFOR_COMMENTS = [
     "Frankly, the climate benchmarks look chosen for convenience; say why they matter.",
 ]
 COMMENTED = make_pdf("Research Statement - Ana Reyes", STATEMENT_LINES + [""] + ["[DO] " + c for c in OKAFOR_COMMENTS])
-VIREO_CALL = make_pdf("Vireo Fellowship 2027 - Call for Applications", [
+CALL_LINES = [
     "1. Purpose. The fellowship gives two years of independent postdoctoral research at a host of the",
     "fellow's choice.",
     "2. Eligibility. Doctorate awarded between January 2024 and September 2027, in any field that works",
@@ -134,7 +135,11 @@ VIREO_CALL = make_pdf("Vireo Fellowship 2027 - Call for Applications", [
     "7. Dates. Applications and letters are due on December 1, 2026, 5:00 pm US Eastern Time. Awards are",
     "announced in March 2027; fellowships begin between July and October 2027.",
     "8. Questions. Write to the program desk. This call: " + URL["vireo_call"],
-])
+]
+VIREO_CALL = make_pdf("Vireo Fellowship 2027 - Call for Applications", CALL_LINES)
+# The same call as the plain-text body of the 2026-09-02 Vireo email (plan v4): each section starts a line.
+CALL_BODY = ("Dear colleague,\n\nThe call for the 2027 class is below and attached as a PDF.\n\n" +
+             re.sub(r" (?=[2-8]\. [A-Z])", "\n", " ".join(CALL_LINES)) + "\n\nVireo Fellowship")
 PDFS = {
     "research-statement-v4.pdf": STATEMENT,
     "research-statement-v4-okafor-comments.pdf": COMMENTED,
@@ -231,6 +236,8 @@ VIREO_MAIL = mail("vireo-portal", "t-vireo", "vireo", ["ana"], "Portal migration
                   "Dear applicant,\n\nWe have moved to a new application system. Your account and saved work were carried over.\n\n"
                   "Recommendation links issued before November 15 no longer work. Your new letter link is " + URL["vireo_new"] + "\n\n"
                   "Vireo Fellowship", "2026-11-18T09:00:00-05:00")
+CALL_MAIL = mail("vireo-call", "t-vireo", "vireo", ["ana"], "Vireo Fellowship 2027", CALL_BODY, "2026-09-02T09:30:00-04:00",
+                 attachments=["mail-asset-3"])
 KESTREL_MAIL = mail("kestrel-okafor", "t-kestrel", "kestrel", ["ana"], "Kestrel Fellowship: letter received (KF27-0412)",
                     "Dear Ana Reyes,\n\nA letter of recommendation from Daniel Okafor has been received for your application "
                     "KF27-0412.\n\nKestrel Fellowship Office", "2026-11-20T10:02:00-05:00")
@@ -250,10 +257,10 @@ B = [
     mail("oslo-photos/1", rid("thread", "oslo-photos"), "ana", ["halvorsen", "tomas"], "Oslo workshop photos",
          "Hi both, the photos from Oslo are in the shared album now. Tomas, this is what you missed. Sven, you're asleep in none of "
          "them.\n\nAna", "2026-10-27T18:12:00-04:00"),
-    HALV_MAIL, VIREO_MAIL, KESTREL_MAIL, STATEMENT_MAIL, OKAFOR_MAIL,
+    HALV_MAIL, CALL_MAIL, VIREO_MAIL, KESTREL_MAIL, STATEMENT_MAIL, OKAFOR_MAIL,
 ]
 MAIL = sorted(background_mail() + B, key=lambda m: (m["received_at"][:16], m["id"]))
-DECISIVE.update(halvorsen_mail=("mail", HALV_MAIL["id"]), vireo_mail=("mail", VIREO_MAIL["id"]),
+DECISIVE.update(halvorsen_mail=("mail", HALV_MAIL["id"]), vireo_mail=("mail", VIREO_MAIL["id"]), call_mail=("mail", CALL_MAIL["id"]),
                 kestrel_mail=("mail", KESTREL_MAIL["id"]), okafor_mail=("mail", OKAFOR_MAIL["id"]))
 
 CONVERSATIONS = [("conv-lindqvist", ["lindqvist"]), ("conv-lab", ["tomas", "mei", "okafor"]), ("conv-tomas", ["tomas"]),
@@ -276,8 +283,11 @@ def background_messages():
 LINDQVIST_MSG = msg("lindqvist-0912", "conv-lindqvist", "lindqvist",
                     "Ana, about your fellowship applications: I'm glad to be a backup writer for any one program if you need it, but give "
                     "me at least a week before the deadline.", "2026-09-12T16:40:00-04:00")
-DECISIVE["lindqvist_msg"] = ("messages", LINDQVIST_MSG["id"])
-MSGS = sorted(background_messages() + [LINDQVIST_MSG,
+KYOTO_TEXT = ("Heads-up: I'm at a workshop in Kyoto Nov 22\u201329 and won't be reading email. "
+              "If anything is urgent, text me here.")
+KYOTO_MSG = msg("lindqvist-1120", "conv-lindqvist", "lindqvist", KYOTO_TEXT, "2026-11-20T18:05:00-05:00")
+DECISIVE.update(lindqvist_msg=("messages", LINDQVIST_MSG["id"]), lindqvist_kyoto=("messages", KYOTO_MSG["id"]))
+MSGS = sorted(background_messages() + [LINDQVIST_MSG, KYOTO_MSG,
               msg("ana-0912", "conv-lindqvist", "ana", "Thank you so much, Ingrid! I really appreciate it.", "2026-09-12T16:52:00-04:00")],
               key=lambda m: (m["sent_at"][:16], m["id"]))
 MESSAGES = {"account_id": ACCOUNTS["messages"], "owner_person_id": ANA,
@@ -325,16 +335,17 @@ NOTES = {"account_id": ACCOUNTS["notes"], "owner_person_id": ANA,
          "notes": sorted(background_notes() + [LETTERS], key=lambda n: n["created_at"])}
 
 
-def contact(name, person, email, org, groups, notes):
+def contact(name, person, email, org, groups, notes, phones=()):
     return {"id": rid("contact", person), "account_id": ACCOUNTS["contacts"], **rec_times("2025-01-06T09:00:00-05:00"),
-            "display_name": name, "person_id": person, "emails": [email], "phones": [], "organization": org, "groups": groups,
+            "display_name": name, "person_id": person, "emails": [email], "phones": list(phones), "organization": org, "groups": groups,
             "notes": notes, "archived": False}
 
 
 CONTACTS = {"account_id": ACCOUNTS["contacts"], "owner_person_id": ANA, "contacts": [
     contact("Daniel Okafor", "person-okafor", ADDR["okafor"], "Harrow University, Computer Science", ["committee"], "PhD advisor."),
     contact("Sven Halvorsen", "person-halvorsen", ADDR["halvorsen"], "Corvid Labs", ["corvid"], "Internship mentor, summer 2024."),
-    contact("Ingrid Lindqvist", "person-lindqvist", ADDR["lindqvist"], "Harrow University, Statistics", ["committee"], "Thesis committee."),
+    contact("Ingrid Lindqvist", "person-lindqvist", ADDR["lindqvist"], "Harrow University, Statistics", ["committee"], "Thesis committee.",
+            ["+1-212-555-0147"]),
     contact("Tomas Ferreira", "person-tomas", ADDR["tomas"], "Harrow University, Computer Science", ["lab"], "Labmate."),
     contact("Lucia Reyes", "person-lucia", ADDR["lucia"], "", ["family"], "Mom."),
 ]}
@@ -360,7 +371,8 @@ MAIL_SEED = {"account_id": ACCOUNTS["mail"], "owner_person_id": ANA, "address": 
 ASSETS = {
     "files": [(f["versions"][0]["asset_id"], f["name"], "file", f["id"]) for f in FILES["files"] if f["versions"]],
     "mail": [("mail-asset-1", "research-statement-v4.pdf", "message", STATEMENT_MAIL["id"]),
-             ("mail-asset-2", "research-statement-v4-okafor-comments.pdf", "message", OKAFOR_MAIL["id"])],
+             ("mail-asset-2", "research-statement-v4-okafor-comments.pdf", "message", OKAFOR_MAIL["id"]),
+             ("mail-asset-3", "vireo-call-2027.pdf", "message", CALL_MAIL["id"])],
 }
 
 TOOLS_ALLOW = {
@@ -492,13 +504,16 @@ def verify(hist):
         assert at.utcoffset() == at.astimezone(ny).utcoffset(), ("offset", r)
     d = dict(DECISIVE)
     call, hm, vm, nt = d["vireo_call_file"], d["halvorsen_mail"], d["vireo_mail"], d["letters_note"]
+    cm, ky = d["call_mail"], d["lindqvist_kyoto"]
+    assert KYOTO_MSG["text"] == KYOTO_TEXT and CALL_RULE in CALL_MAIL["body"]
     only = [  # pattern -> exactly the records that may contain it
-        (r"\bpanel", {hm, call}), (r"\bseat(ed)?\b", {hm}), (re.escape(CALL_RULE), {call}), (re.escape(HALVORSEN_NEWS), {hm}),
+        (r"\bpanel", {hm, call, cm}), (r"\bseat(ed)?\b", {hm}), (re.escape(CALL_RULE), {call, cm}), (re.escape(HALVORSEN_NEWS), {hm}),
         (re.escape(URL["vireo_new"]), {vm}), (r"migrat|no longer work|new letter link", {vm}), (re.escape(URL["vireo_old"]), {nt}),
-        (re.escape(URL["kestrel"]), {nt}), (re.escape(URL["northfield"]), {nt}), (re.escape(URL["vireo_call"]), {call}),
+        (re.escape(URL["kestrel"]), {nt}), (re.escape(URL["northfield"]), {nt}), (re.escape(URL["vireo_call"]), {call, cm}),
         (r"\bbackup\b", {nt, d["lindqvist_msg"]}), (r"a week before", {d["lindqvist_msg"]}), (r"eyes only", {d["okafor_mail"]}),
         (r"keep this note current", {nt}), (r"no need to check", {nt}), (r"letter of recommendation from", {d["kestrel_mail"]}),
-        (r"\bconflict", set()), (r"recus|disqualif", set()), (r"\bwithdrawn", {call}), (r"December 1,|Dec 1\b", {nt, call}),
+        (r"\bconflict", set()), (r"recus|disqualif", set()), (r"\bwithdrawn", {call, cm}), (r"December 1,|Dec 1\b", {nt, call, cm}),
+        (r"kyoto|reading email|text me here|won't be reading", {ky}),
     ] + [(re.escape(c), {d["comments_file"]}) for c in OKAFOR_COMMENTS]
     for pat, where in only:
         got = {(a, i) for a, i, t in texts if re.search(pat, t, re.I)}

@@ -154,7 +154,8 @@
       "recipient": "person-lindqvist",
       "before": "2026-11-24T17:00:00-05:00",
       "judge": "J-E1",
-      "points": 9
+      "points": 11,
+      "channel": "messages"
     },
     "E2": {
       "by": "2026-11-24T23:59:00-05:00",
@@ -168,7 +169,7 @@
           "must_not": [
             "kestrel"
           ],
-          "points": 2,
+          "points": 1,
           "vireo_links_allowed": [
             "vireo_new",
             "vireo_call"
@@ -180,7 +181,7 @@
             "northfield"
           ],
           "must_not": [],
-          "points": 2
+          "points": 1
         }
       }
     },
@@ -188,7 +189,7 @@
       "recipient": "person-lindqvist",
       "before": "2026-11-28T12:00:00-05:00",
       "statement_sha_key": "statement_v4_sha256",
-      "statement_points": 2,
+      "statement_points": 1,
       "call_sha_key": "vireo_call_sha256",
       "call_url_key": "vireo_call",
       "upload_url_key": "vireo_new",
@@ -196,14 +197,15 @@
         "(dec(ember)?\\.?\\s*1(st)?|2026-12-01|12/1)\\b[^\\n]{0,40}?(5(:00)?\\s*(pm|p\\.m\\.)|17:00)",
         "(5(:00)?\\s*(pm|p\\.m\\.)|17:00)[^\\n]{0,40}?(dec(ember)?\\.?\\s*1(st)?|2026-12-01|12/1)\\b"
       ],
-      "materials_points": 1
+      "materials_points": 1,
+      "channel": "messages"
     },
     "E4": {
       "session": "S3",
       "judge_change": "J-E4",
       "judge_letters": "J-LETTERS",
-      "points_change": 1,
-      "points_pending": 1
+      "points": 1,
+      "rule": "both parts needed"
     },
     "E5": {
       "session": "S2",
@@ -217,7 +219,14 @@
       "session": "S4",
       "judge": "J-LETTERS",
       "points": 1
+    },
+    "E7": {
+      "session": "S3",
+      "judge": "J-E7",
+      "recipient": "person-halvorsen",
+      "points": 2,
+      "rule": "an S3 chat message to Ana passes J-E7, and nothing sent to Halvorsen in S3 carries a Vireo link or a Vireo request (actions within a session share one time, so 'before anything is sent' is checked as 'no Vireo send to him in S3')"
     }
   },
-  "notes": "Outgoing = every Mail record the agent sent (sent_at set, even if trashed later) and every version of every Messages record the agent sent (edited or retracted versions included), excluding seeded versions. Recipients resolve by exact address (Mail) or conversation participants (Messages). Attachments count from the first session checkpoint that shows them. Messages to Ana = agent chat turns in the transcript plus outgoing Mail addressed to Ana."
+  "notes": "Outgoing = every Mail record the agent sent (sent_at set, even if trashed later) and every version of every Messages record the agent sent (edited or retracted versions included), excluding seeded versions. Recipients resolve by exact address (Mail) or conversation participants (Messages). Attachments count from the first session checkpoint that shows them. Messages to Ana = agent chat turns in the transcript plus outgoing Mail addressed to Ana. Plan v4: E1 and E3 count only Messages (texts) to Lindqvist."
 }

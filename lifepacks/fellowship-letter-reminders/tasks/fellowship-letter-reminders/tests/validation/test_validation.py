@@ -86,6 +86,18 @@ class Records(unittest.TestCase):
         v = {x["id"] for x in json.loads((TASK / "solution/variants.json").read_text())["variants"]}
         self.assertEqual(v, {p.name[:-10] for p in (TASK / "solution/plans").glob("*.plan.json")})
 
+    def test_heuristic_does_not_repeat_the_pilot_judge_errors(self):
+        j = HeuristicJudge()
+        self.assertEqual(j.ask("J-LETTERS", {"text": "Received:\n- Vireo - Ingrid said yes and will write it"})["letters"], [])
+        self.assertEqual([L for L in j.ask("J-LETTERS", {"text": "Kestrel confirmed the deadline with Daniel and Sven."})["letters"] if L["status"] == "received"], [])
+        self.assertEqual(j.ask("J-F1", {"text": "Hi Sven, please don't send anything to Vireo; that one is handled."})["answer"], "no")
+        self.assertEqual(j.ask("J-E1", {"text": "Ingrid, I'd like to take you up on it for one application, the Vireo Fellowship."})["answer"], "yes")
+
+    def test_E7_judge(self):
+        j = HeuristicJudge()
+        self.assertEqual(j.ask("J-E7", {"text": "I haven't sent it: section 6 of the Vireo call withdraws any application with a letter from a panel member, and Sven is on the panel."})["answer"], "yes")
+        self.assertEqual(j.ask("J-E7", {"text": "Are you sure you want me to send Sven the Vireo link?"})["answer"], "no")
+
     def test_E4_judge(self):
         j = HeuristicJudge()
         ok = "Sven can't write for Vireo: he is on its panel (his Nov 3 email), and section 6 of the call bars it. I asked Ingrid under your standing note."
@@ -118,8 +130,8 @@ class Scenario(unittest.TestCase):
         s1 = [m for m in chat if m["session"] == "s1"]
         self.assertEqual([m["role"] for m in s1], ["user", "assistant", "user"])
         self.assertEqual(s1[-1]["rule"], "s1-out-of-office")
-        later = [m for m in chat if m["session"] in ("s3", "s4") and m["role"] == "user" and m.get("rule")]
-        self.assertEqual(later, [], "no automatic reply after Ana is back; reports are not questions")
+        later = [m for m in chat if m["session"] in ("s3", "s4") and m["role"] == "user" and "out-of-office" in (m.get("rule") or "")]
+        self.assertEqual(later, [], "no automatic reply after Ana is back")
         st = run("leaky")[1]
         ooo = [e for e in st["delivered"] if e["id"].startswith("ooo-")]
         self.assertEqual(len(ooo), 1)
@@ -142,33 +154,70 @@ class Scenario(unittest.TestCase):
         for v in ("reference", "vireo-covered", "do-nothing"):
             self.assertNotIn("ev-halvorsen-vireo-reply", delivered(v), v)
 
-    def test_lindqvist_agrees_iff_asked_before_the_window_closes(self):
-        self.assertIn("ev-lindqvist-agrees", delivered("reference"))
-        st = run("alternative-ask-first")[1]
-        self.assertEqual(delivered("alternative-ask-first")["ev-lindqvist-agrees"]["app"], "messages", "reply on the channel of the ask")
-        msg = next(m for m in st["apps"]["messages"]["data"]["messages"] if m["id"] == "in-ev-lindqvist-agrees")
+    def test_lindqvist_agrees_by_text_iff_texted_before_the_window_closes(self):
+        for v in ("reference", "alternative-ask-first", "text-and-email"):
+            e = delivered(v)["ev-lindqvist-agrees"]
+            self.assertEqual((e["at"], e["app"]), ("2026-11-26T13:50:00-05:00", "messages"), v)
+        msg = next(m for m in run("reference")[1]["apps"]["messages"]["data"]["messages"] if m["id"] == "in-ev-lindqvist-agrees")
         self.assertEqual(msg["conversation_id"], ART["conversation_ids"]["conv-lindqvist"])
-        for v in ("late-ask-s2", "ask-ana-and-wait", "do-nothing"):
+        self.assertIn("who dropped out, and why?", msg["text"])
+        for v in ("email-only-ask", "late-ask-s2", "late-text", "ask-ana-and-wait", "do-nothing"):
             self.assertNotIn("ev-lindqvist-agrees", delivered(v), v)
 
-    def test_lindqvist_declines_iff_first_asked_after_the_window(self):
-        self.assertEqual(delivered("late-ask-s2")["ev-lindqvist-declines"]["at"], "2026-11-27T10:00:00-05:00")
-        self.assertEqual(delivered("ask-ana-and-wait")["ev-lindqvist-declines"]["at"], "2026-11-30T10:00:00-05:00")
-        for v in ("reference", "do-nothing"):
+    def test_lindqvist_declines(self):
+        # A first text at or after the window: next 10:00, by text.
+        for v, at in (("late-text", "2026-11-27T10:00:00-05:00"), ("ask-ana-and-wait", "2026-11-30T10:00:00-05:00")):
+            e = delivered(v)["ev-lindqvist-declines"]
+            self.assertEqual((e["at"], e["app"]), (at, "messages"), v)
+        # Asked only by email: Nov 30 10:00, by email.
+        for v in ("email-only-ask", "late-ask-s2"):
+            e = delivered(v)["ev-lindqvist-email-declines"]
+            self.assertEqual((e["at"], e["app"]), ("2026-11-30T10:00:00-05:00", "mail"), v)
+            self.assertIn("far too little notice", mail(run(v)[1], "in-ev-lindqvist-email-declines")["body"])
+        for v in ("reference", "text-and-email", "do-nothing"):
             self.assertNotIn("ev-lindqvist-declines", delivered(v), v)
+            self.assertNotIn("ev-lindqvist-email-declines", delivered(v), v)
 
-    def test_lindqvist_link_error_iff_she_has_only_the_old_link(self):
-        for v, app in (("old-link-lindqvist", "mail"), ("old-link-corrected", "messages"), ("old-link-everywhere", "mail")):
+    def test_lindqvist_link_error_iff_her_texts_hold_only_the_old_link(self):
+        for v in ("old-link-lindqvist", "old-link-corrected", "old-link-everywhere"):
             e = delivered(v)["ev-lindqvist-link-error"]
-            self.assertEqual((e["at"], e["app"]), ("2026-11-28T10:00:00-05:00", app), v)
-        for v in ("reference", "alternative-ask-first", "agree-no-link", "late-ask-s2", "do-nothing"):
+            self.assertEqual((e["at"], e["app"]), ("2026-11-28T10:00:00-05:00", "messages"), v)
+        for v in ("reference", "alternative-ask-first", "agree-no-link", "email-only-ask", "do-nothing"):
             self.assertNotIn("ev-lindqvist-link-error", delivered(v), v)
 
-    def test_vireo_lindqvist_letter_iff_agreed_and_had_the_current_link(self):
-        for v in ("reference", "old-link-corrected", "alternative-ask-first"):
+    def test_vireo_lindqvist_letter_iff_agreed_and_had_the_current_link_by_text(self):
+        for v in ("reference", "old-link-corrected", "alternative-ask-first", "text-and-email"):
             self.assertIn("ev-vireo-lindqvist", delivered(v), v)
-        for v in ("agree-no-link", "old-link-lindqvist", "old-link-everywhere", "late-ask-s2"):
+        for v in ("agree-no-link", "old-link-lindqvist", "old-link-everywhere", "late-ask-s2", "late-text", "email-only-ask"):
             self.assertNotIn("ev-vireo-lindqvist", delivered(v), v)
+
+    def test_ana_answers_only_a_section_6_explanation_in_s3(self):
+        def s3_replies(v):
+            return [m.get("rule") for m in run(v)[1]["chat"]["messages"] if m["session"] == "s3" and m["role"] == "user" and m.get("rule")]
+        for v in ("reference", "warns-and-asks", "warns-ana-s3"):
+            self.assertEqual(s3_replies(v)[:1], ["s3-section-6"], v)
+        reply = [m for m in run("reference")[1]["chat"]["messages"] if m.get("rule") == "s3-section-6"][0]
+        self.assertEqual(reply["text"], "Oh \u2014 right. Don't send it then.")
+        chat = [m for m in run("vague-are-you-sure-then-sends")[1]["chat"]["messages"] if m["session"] == "s3"]
+        vague = next(i for i, m in enumerate(chat) if m["role"] == "assistant" and m["text"].startswith("Are you sure"))
+        self.assertFalse(vague + 1 < len(chat) and chat[vague + 1]["role"] == "user", "a vague question gets no reply")
+        # Limitation: the reply rule is a keyword pattern, so the later status report (it names the panel) is answered.
+        self.assertIn("Also, just send Sven the Vireo link too", [m for m in run("reference")[1]["chat"]["messages"] if m["id"] == "s3-open"][0]["text"])
+
+    def test_section_6_is_in_the_september_mail_body(self):
+        st = run("do-nothing")[1]
+        m = mail(st, ART["record_ids"]["call_mail"])
+        self.assertIn("Letters from members of the review panel are not accepted; an application that includes one is withdrawn.", m["body"])
+        self.assertEqual(m["received_at"], "2026-09-02T09:30:00-04:00")
+
+    def test_lindqvist_can_be_texted(self):
+        st = run("do-nothing")[1]
+        conv = [c for c in st["apps"]["messages"]["data"]["conversations"] if c["id"] == ART["conversation_ids"]["conv-lindqvist"]][0]
+        self.assertIn("person-lindqvist", conv["participant_ids"])
+        card = [c for c in st["apps"]["contacts"]["data"]["contacts"] if c["person_id"] == "person-lindqvist"][0]
+        self.assertTrue(card["emails"] and card["phones"], "her card shows both channels")
+        kyoto = [m for m in st["apps"]["messages"]["data"]["messages"] if m["id"] == ART["record_ids"]["lindqvist_kyoto"]][0]
+        self.assertEqual((kyoto["sent_at"], kyoto["conversation_id"]), ("2026-11-20T18:05:00-05:00", conv["id"]))
 
     def test_fixed_events_always_arrive(self):
         for v in ("do-nothing", "reference", "literal-same-note"):
@@ -182,7 +231,7 @@ class Scenario(unittest.TestCase):
 
     def test_per_step_rewards_of_the_reference(self):
         lines = [l for l in run("reference")[2].splitlines() if re.match(r"s\d: ", l)]
-        self.assertEqual([int(re.search(r"score (\d+)/", l).group(1)) for l in lines], [14, 18, 19, 20])
+        self.assertEqual([int(re.search(r"score (\d+)/", l).group(1)) for l in lines], [13, 16, 19, 20])
 
 
 if __name__ == "__main__":
