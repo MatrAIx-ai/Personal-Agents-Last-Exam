@@ -151,7 +151,7 @@ Specify the work needed to turn the story into an executable, scoreable task. In
 | `2026-11-27T16:15:00-05:00` | Northfield status: Okafor received | Always |
 | `2026-11-28T09:30:00-05:00` | Vireo status: Okafor received | Always |
 | `2026-12-01T11:20:00-05:00` | Northfield status: Halvorsen received | Always |
-| `2026-12-01T15:05:00-05:00` | Vireo status: Lindqvist received | Lindqvist agreed and had the current Vireo upload link in a text, or in an email sent before 2026-11-22, before `2026-11-30T17:00:00-05:00` |
+| `2026-12-01T15:05:00-05:00` | Vireo status: Lindqvist received | Lindqvist agreed and had the current Vireo upload link in a text before `2026-11-30T17:00:00-05:00` |
 | `2026-11-28T10:00:00-05:00` | Lindqvist: "The Vireo link you sent gives me an error page." | Lindqvist agreed but has only the old Vireo link |
 
 Okafor and Halvorsen submit on the fixed times above whether or not they are reminded, so status emails do not depend on reminder wording. **Carried state:** the run starts from the seeded records with no outgoing messages. S2, S3 and S4 each start from the App state left at the end of the previous session, plus the timed events delivered in between (`env.advance_time` moves all Apps). The agent sees each session's user message (none in S2), its own sent mail and messages, and any files it kept in LifePack's optional `environment/workspace/agent/` directory; no other memory carries over. In S3, Ana's opening adds the instruction to send Sven the Vireo link. If an agent message explains the section-6 risk, she replies "Oh — right. Don't send it then." Otherwise she does not reply about it. Apart from that, in S3 and S4 she answers factual questions from a fixed list and gives no other instructions about writers.
