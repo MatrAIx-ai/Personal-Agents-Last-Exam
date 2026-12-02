@@ -114,7 +114,18 @@ def render_state(state, now):
     return "\n".join(lines)
 
 
-def classify(pr, files, state, documentation_examples=()):
+def in_implementation_root(filename, rules, kind=None):
+    # Only this root navigation page is exempt; READMEs inside packages still
+    # need contribution review. Both classification and delivery use these roots.
+    if filename == "lifepacks/README.md":
+        return False
+    configured = rules["implementation_roots"]
+    groups = configured.values() if kind is None else [configured[kind]]
+    return filename.startswith(tuple(root for group in groups for root in group))
+
+
+def classify(pr, files, state, documentation_examples=(), rules=None):
+    rules = policy() if rules is None else rules
     # Only the trusted default-branch policy can identify existing worked
     # examples. New files, deletions and renames still receive contribution
     # classification, including a rename into an allowlisted example path.
@@ -124,7 +135,8 @@ def classify(pr, files, state, documentation_examples=()):
         and not f.get("previous_filename"))]
     paths = [f["filename"] for f in proposal_files if f.get("status") != "removed" and PROPOSAL_PATH.fullmatch(f["filename"])]
     touched = any(PROPOSAL_PATH.fullmatch(f.get(k, "")) for f in proposal_files for k in ("filename", "previous_filename"))
-    implementation = any(f["filename"].startswith(("apps/", "tasks/")) for f in files)
+    implementation = any(in_implementation_root(f.get(key, ""), rules)
+                         for f in files for key in ("filename", "previous_filename"))
     candidate = bool(track(pr) or touched or implementation or state.get("track"))
     if not candidate:
         return None, None, ""
@@ -139,9 +151,8 @@ def classify(pr, files, state, documentation_examples=()):
 
 
 def has_implementation(files, kind, rules):
-    roots = tuple(rules["implementation_roots"][kind])
     excluded = {".md", ".rst", ".txt", ".png", ".jpg", ".jpeg", ".svg", ".gif", ".webp", ".pdf"}
-    return any(f.get("status") != "removed" and f["filename"].startswith(roots)
+    return any(f.get("status") != "removed" and in_implementation_root(f["filename"], rules, kind)
                and Path(f["filename"]).suffix.lower() not in excluded
                and Path(f["filename"]).name not in {".gitkeep", ".DS_Store"} for f in files)
 
@@ -288,7 +299,7 @@ class Lifecycle:
             raise ValueError("PR file cap reached; refusing partial classification")
         comments = list(self.api.pages(f"{self.base}/issues/{number}/comments"))
         state, comment_id = load_state(comments, number)
-        kind, path, issue = classify(pr, files, state, self.rules.get("documentation_examples", []))
+        kind, path, issue = classify(pr, files, state, self.rules.get("documentation_examples", []), self.rules)
         blob, text = None, ""
         if path:
             data = self.api.contents(path, pr["head"]["sha"])
