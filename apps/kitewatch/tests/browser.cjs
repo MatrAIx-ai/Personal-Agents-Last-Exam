@@ -219,6 +219,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         return {left: n.left, top: Math.round(n.top - h.bottom), width: n.width, height: n.height, window: innerHeight}; });
       check('Layout: on Home the guide is a rail on the left from the top bar down, 240 px wide and the window\'s height below the bar',
         rail.left === 0 && Math.abs(rail.top) <= 1 && rail.width === 240 && rail.height >= rail.window - 60);
+      // Installed Chrome asks for /favicon.ico when a page declares no icon (Playwright's Chromium does not): the page declares one, and the Host serves it.
+      const icon = await page.evaluate(async () => { const href = document.querySelector('link[rel=icon]')?.getAttribute('href'); const r = href ? await fetch(href) : null;
+        return {href, status: r?.status, type: r?.headers.get('content-type') || ''}; });
+      check('The page declares its icon and the Host serves it', icon.href === '/favicon.svg' && icon.status === 200 && icon.type.startsWith('image/svg+xml'));
       return plural(feed.length, 'item') + '; first reason "' + await text(page, '[data-feed] [data-reason]') + '"';
     });
     const grumble = (await a.read('feed.get', {limit: 30})).items.find(i => i.video.channel_name === 'Grumblecart');
