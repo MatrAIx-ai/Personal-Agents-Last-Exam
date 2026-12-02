@@ -269,7 +269,18 @@ async function main() {
     await page.click('.case-row:has-text("Talking to the right team")'); await idle();
     await page.getByText('also called the retention team').waitFor();
     record('Help search and article read work', await page.getByText('also called the retention team').count() === 1);
+    record('The help center is a site of its own: no side rail, a header with the page links, and breadcrumbs ending at the article', await page.locator('.sidebar').isHidden()
+      && await page.locator('.site-head nav button:has-text("Cases")').isVisible() && await page.locator('.site-crumbs [aria-current=page]').innerText() === 'Talking to the right team');
     await shot('help');
+    const related = page.locator('.related-row').first(), relatedTitle = await related.locator('strong').innerText();
+    await related.click(); await idle();
+    record('A related article opens in place', await page.locator('#article-h').innerText() === relatedTitle);
+    await page.click('.site-crumbs button:has-text("Search results")');
+    record('The breadcrumb returns to the search results', await page.locator('.results .case-row:has-text("Talking to the right team")').count() === 1);
+    await page.click('.results .case-row:has-text("Talking to the right team")'); await idle();
+    await page.setViewportSize({width: 390, height: 844});
+    record('At 390 px the help article stacks with no horizontal scroll', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1) && await page.locator('.site-head nav').isVisible());
+    await page.setViewportSize({width: 1280, height: 900});
 
     // Settings.
     await page.click('nav button:has-text("Settings")'); await idle();

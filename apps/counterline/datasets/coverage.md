@@ -6,7 +6,7 @@ Each timestamp is converted to the provider's declared IANA time zone before its
 
 ## card-issuer
 
-Seed `datasets/card-issuer/seed.json` (sha256 `5ed5bf6e7901dc0a…`), counted in America/New_York. 129 distinct dates; months without a case: none; records outside the window: 0.
+Seed `datasets/card-issuer/seed.json` (sha256 `e8a009f5aefd84f8…`), counted in America/New_York. 129 distinct dates; months without a case: none; records outside the window: 0.
 
 | Field | Records | Distinct dates | Earliest | Latest |
 | :--- | ---: | ---: | :--- | :--- |

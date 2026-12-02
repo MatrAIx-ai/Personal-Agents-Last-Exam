@@ -264,10 +264,9 @@ async function main() {
     await step('help-search', 'Search the help center for "fee" (1280x800)', 'Matching articles by title and tags', d => ({cases: d.cases.length}));
     await page.click('.case-row:has-text("Questions about your annual fee")'); await idle();
     await page.getByText('Account Review team handles fee reviews').waitFor(); await top();
-    await step('help-article', 'Open "Questions about your annual fee" (1280x800)', 'The article beside the search results', d => ({cases: d.cases.length}));
-    await resize(390, 844);
-    await page.evaluate(() => document.querySelector('.article').scrollIntoView({block: 'start'}));
-    await step('help-article-phone', 'The same article at phone width (390x844), scrolled to the article', 'The article reads at phone width with no sideways scrolling', d => ({cases: d.cases.length}));
+    await step('help-article', 'Open "Questions about your annual fee" (1280x800)', 'The help site: header with the page links, search band and breadcrumbs, then the article in a centred column with its sections, steps and related articles', d => ({cases: d.cases.length}));
+    await resize(390, 844); await top();
+    await step('help-article-phone', 'The same article at phone width (390x844), first screen', 'Header, search and a breadcrumb back link stacked above the article; no sideways scrolling', d => ({cases: d.cases.length}));
     await resize(1280, 800);
     await page.click('nav button:has-text("Cases")'); await idle();
     await page.click('.toolbar button:has-text("New case")'); await page.selectOption('select[aria-label=Topic]', 'annual_fee');

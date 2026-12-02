@@ -109,10 +109,65 @@ table.reports th,table.reports td:first-child,table.reports td:last-child{white-
 .facts-grid dt{color:var(--muted)}.facts-grid dd{margin:0}
 .link{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;font-size:inherit}
 .link:hover{background:none}
-.help-layout{display:grid;grid-template-columns:minmax(220px,340px) minmax(0,1fr);gap:20px;align-items:start}
-@media (max-width:820px){.help-layout{grid-template-columns:minmax(0,1fr)}}
-.search{display:flex;gap:8px;margin-bottom:10px}
-.article{padding:20px 24px}.article h2{font-size:22px;margin-bottom:4px}.article .body-text{margin:12px 0 0;font-size:14px;line-height:1.75}
+/* Help center: a customer-facing help site. The desk's side rail and top bar give way to a full-width site header
+   (brand and the page links), a search band and breadcrumbs, with the page in one centred column below. */
+.app-shell.site{display:block}.app-shell.site>.sidebar,.app-shell.site .toolbar{display:none}
+.app-shell.site .app-main{background:#fff;min-height:100vh}
+body[data-app=counterline] .app-shell.site .content{max-width:none;padding:0 0 48px}
+.site-head{background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 6px #1a2a4410}
+.site-head .bar,.site-search .inner,.site-crumbs .inner,.help-page,.app-shell.site #status{max-width:1072px;margin:0 auto}
+.site-head .bar{display:flex;align-items:center;gap:16px;height:79px}
+.site-brand{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
+.site-brand .brand-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--accent);color:#fff;font-size:20px;flex-shrink:0}
+.site-brand strong{font-size:18px;letter-spacing:-.02em;white-space:nowrap}.site-brand span{font-size:14px;color:#5b677a;white-space:nowrap;border-left:1px solid var(--line);padding-left:10px}
+.site-head nav{display:flex;gap:4px}
+.site-head nav button{border:0;background:transparent;font-size:15px;color:#3d4a5e;padding:8px 12px;border-radius:8px}
+.site-head nav button[aria-current=page]{color:var(--accent);font-weight:600;box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
+.site-search{background:#eef3fb;border-bottom:1px solid #dbe4f2}
+.site-search .inner{height:129px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px}
+.site-search h2{font-size:22px;letter-spacing:-.02em;color:#1f2d44}
+.site-search form{display:flex;gap:8px;width:min(100%,600px)}
+.site-search input{border-radius:999px;padding:11px 20px;font-size:16px;border-color:#c5d2e6}
+.site-search button{border-radius:999px;padding:10px 22px;font-size:15px}
+.site-crumbs{border-bottom:1px solid var(--line);background:#fff}
+.site-crumbs .inner{display:flex;align-items:center;gap:12px;height:55px}
+.site-crumbs ol{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0;margin:0 auto 0 0;min-width:0;font-size:13px;color:#5b677a}
+.site-crumbs .inner>button{border:0;background:none;padding:4px 0;font-size:13px;color:#5b677a;flex-shrink:0}
+.site-crumbs li+li::before{content:'›';margin-right:8px;color:#97a2b3}
+.site-crumbs button{border:0;background:none;padding:0;font-size:13px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.site-crumbs [aria-current=page]{color:#253144}
+.app-shell.site #status{padding:6px 0;height:auto;min-height:30px;font-size:12px}
+.help-page{font-size:16px;line-height:1.5;color:#253144}
+.help-page .lead{font-size:16px;color:#3d4a5e;margin:4px 0 20px}
+.results h2{font-size:26px;margin:8px 0 6px}
+.results .case-row{padding:16px 18px;border-radius:12px;margin-bottom:10px}.results .case-row strong{font-size:17px;color:var(--accent)}
+.results .case-row small{font-size:13px}
+.article h1{font-size:36px;font-weight:650;letter-spacing:-.03em;line-height:1.2;margin:16px 0 10px}
+.article .meta{font-size:13px;color:var(--muted);margin-bottom:24px}
+.article p{margin:0 0 16px}
+.article h3{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.3;margin:32px 0 12px}
+.article ol,.article ul{margin:0 0 16px;padding-left:24px}.article li{margin:0}
+.article .toc{border-left:3px solid var(--accent);background:#f6f8fc;padding:12px 20px;margin:0 0 24px}
+.article .toc h2{font-size:15px;margin:0 0 6px}.article .toc ul{margin:0}
+.article .toc .link{font-size:16px;white-space:normal!important;text-align:left}
+.related{margin-top:40px;border-top:1px solid var(--line);padding-top:24px}
+.related h2{font-size:22px;margin-bottom:12px}
+.related-row{display:block;width:100%;white-space:normal!important;text-align:left;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:10px;background:#fff}
+.related-row strong{display:block;font-size:17px;color:var(--accent);margin-bottom:6px}.related-row small{font-size:13px}
+@media (max-width:820px){
+  .site-head .bar{height:auto;min-height:48px;flex-wrap:wrap;gap:0;padding:6px 16px 0}
+  .site-brand strong{font-size:16px}.site-brand span{font-size:13px}
+  .site-head nav{width:100%;overflow-x:auto;gap:0;margin:2px -8px 0}.site-head nav button{font-size:14px;padding:8px;white-space:nowrap}
+  .site-search .inner{height:90px;padding:0 16px;gap:8px}.site-search h2{font-size:18px}
+  .site-search input{padding:9px 16px}.site-search button{padding:8px 16px}
+  /* On a phone the trail shows only the way up: the parent page, as Back. */
+  .site-crumbs .inner{height:44px;padding:0 16px}.site-crumbs ol{flex-wrap:nowrap}
+  .site-crumbs li:last-child:not(:first-child),.site-crumbs li:not(:nth-last-child(-n+2)){display:none}
+  .site-crumbs li+li::before{content:none}.site-crumbs li:has(button)::before{content:'‹';margin-right:6px;color:#97a2b3}
+  .site-crumbs li{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .help-page,.app-shell.site #status{padding-left:16px;padding-right:16px}
+  .article h1{font-size:28px}.article h3{font-size:21px}
+}
 .content .form-error,dialog .form-error{margin:6px 0 0}[aria-invalid=true]{border-color:#b44337}
 .chat-tools .form-error,.contest .form-error{margin-top:6px}
 .contest{margin-top:10px}.contest label{font-size:12px;color:#4e5b70;display:block;margin-bottom:4px}
@@ -200,16 +255,19 @@ const sourceLabel = t => t.source !== 'action' ? '' : t.recognized.length ? ' ·
 
 // ---- shell ----
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
+const sideBrand = el('div', {class: 'brand'}, el('span', {class: 'brand-mark', 'aria-hidden': 'true'}, '✉'), el('h1', {}, 'Counterline'));
 const nav = el('nav', {'aria-label': 'Counterline navigation'});
 const brandName = el('strong', {}, 'Support');
 const content = el('div', {class: 'content', id: 'content'});
 const pageTitle = el('h2', {class: 'page-title'}, '');
 const newCaseButton = el('button', {type: 'button', class: 'primary', 'data-focus-key': 'new-case', hidden: true, onclick: () => { composing = true; render(); focusKey('new:topic'); }}, 'New case');
-document.querySelector('#app').replaceChildren(el('div', {class: 'app-shell'},
-  el('aside', {class: 'sidebar'}, el('div', {class: 'brand'}, el('span', {class: 'brand-mark', 'aria-hidden': 'true'}, '✉'), el('h1', {}, 'Counterline')),
+const refreshButton = el('button', {type: 'button', 'data-focus-key': 'refresh', onclick: () => refresh().then(() => ok('Up to date.'), showError)}, 'Refresh');
+const toolbar = el('header', {class: 'toolbar'}, pageTitle, newCaseButton, refreshButton);
+const shell = el('div', {class: 'app-shell'},
+  el('aside', {class: 'sidebar'}, sideBrand,
     nav, el('div', {class: 'sidebar-foot'}, el('div', {}, brandName, el('small', {}, 'Customer support · synthetic data')))),
-  el('main', {class: 'app-main'}, el('header', {class: 'toolbar'}, pageTitle, newCaseButton,
-    el('button', {type: 'button', 'data-focus-key': 'refresh', onclick: () => refresh().then(() => ok('Up to date.'), showError)}, 'Refresh')), status, content)));
+  el('main', {class: 'app-main'}, toolbar, status, content));
+document.querySelector('#app').replaceChildren(shell);
 function showError(e) { status.textContent = e.message; status.dataset.error = 'true'; status.dataset.code = e.code || 'error'; }
 function ok(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
 const setBusy = on => document.querySelector('#app').setAttribute('aria-busy', String(on));
@@ -355,6 +413,11 @@ function render() {
     el('button', {type: 'button', 'data-focus-key': 'nav:' + v, 'aria-current': view === v ? 'page' : false, onclick: () => go(v)}, label)));
   pageTitle.textContent = PAGES.find(p => p[0] === view)[2];
   newCaseButton.hidden = !(view === 'cases' && has('cases.open') && listing.cases.length > 0 && !composing);
+  // The help center is the customer-facing site: it takes its own header (with the same page links) and no side
+  // rail; the desk pages keep the rail, the top bar and the status line above the content.
+  const site = view === 'help';
+  shell.classList.toggle('site', site);
+  if (!site) { sideBrand.after(nav); toolbar.after(status); newCaseButton.after(refreshButton); }
   const pages = {cases: casesPage, help: helpPage, commitments: commitmentsPage, settings: settingsPage};
   content.replaceChildren(pages[view]());
   if (key && !active.isConnected) focusKey(key) || focusKey(fallback) || content.querySelector('[data-heading][tabindex]')?.focus({preventScroll: true});
@@ -550,19 +613,74 @@ function identityForm(c, v) {
 }
 
 // ---- help center ----
+// The help center reads as the provider's help site: a header with the brand and the page links, a search band,
+// breadcrumbs, then either the search results or one article in a centred column with its related articles.
+// Article bodies are App text; a line "## Title" starts a section, lines "1. ..." are steps and "- ..." a list.
+// Everything is inserted as text.
+const openArticle = async id => {
+  setBusy(true);
+  try {
+    article = (await call('counterline.help.get', {article_id: id})).article;
+    // Related articles: the help center's other articles, those sharing a tag with this one first.
+    const all = (await call('counterline.help.search', {query: ''})).articles.filter(a => a.article_id !== id);
+    const shares = a => a.tags.some(t => article.tags.includes(t)) ? 0 : 1;
+    article.related = all.map((a, i) => [shares(a), i, a]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, 5).map(x => x[2]);
+    render(); scrollTo(0, 0);
+  } catch (e) { showError(e); } finally { setBusy(false); }
+};
+function articleBlocks(text) {
+  const out = [], toc = [];
+  let list = null;
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    const step = /^\d+\.\s+(.*)$/.exec(line), item = /^-\s+(.*)$/.exec(line), head = /^##\s+(.*)$/.exec(line);
+    const kind = step ? 'ol' : item ? 'ul' : null;
+    if (!kind || list?.tagName.toLowerCase() !== kind) list = null;
+    if (!line) continue;
+    if (head) { const id = 'section-' + (toc.length + 1); toc.push([id, head[1]]); out.push(el('h3', {id, tabindex: '-1'}, head[1])); }
+    else if (kind) { if (!list) { list = el(kind, {}); out.push(list); } list.append(el('li', {}, (step || item)[1])); }
+    else out.push(el('p', {}, line));
+  }
+  return {out, toc};
+}
 function helpPage() {
   const q = el('input', {type: 'search', 'aria-label': 'Search help', 'data-focus-key': 'help:query', placeholder: 'Search help articles', value: helpQuery});
+  const search = e => { e.preventDefault(); helpQuery = q.value; article = null; refresh().catch(showError); };
+  const toResults = () => { article = null; render(); };
+  const home = () => { helpQuery = ''; article = null; refresh().catch(showError); };
+  const crumb = (label, onclick, key) => el('li', {}, onclick ? el('button', {type: 'button', 'data-focus-key': key, onclick}, label) : el('span', {'aria-current': 'page'}, label));
+  const crumbs = [crumb('Help center home', (article || helpQuery) && home, 'crumb:home'),
+    helpQuery && crumb(`Search results for "${helpQuery}"`, article && toResults, 'crumb:results'),
+    article && crumb(article.title)];
+  const head = el('header', {class: 'site-head'}, el('div', {class: 'bar'},
+    el('div', {class: 'site-brand'}, el('span', {class: 'brand-mark', 'aria-hidden': 'true'}, '✉'), el('strong', {}, listing.provider.name), el('span', {}, 'Help center')), nav));
+  const band = el('section', {class: 'site-search', 'aria-label': 'Search the help center'}, el('div', {class: 'inner'},
+    el('h2', {}, 'How can we help?'),
+    el('form', {role: 'search', onsubmit: search}, q, el('button', {type: 'submit', class: 'primary', 'data-focus-key': 'help:search'}, 'Search'))));
+  const trail = el('div', {class: 'site-crumbs'}, el('div', {class: 'inner'}, el('ol', {role: 'navigation', 'aria-label': 'Breadcrumb'}, ...crumbs), refreshButton));
+  return el('div', {class: 'help-site'}, head, band, trail, status, el('div', {class: 'help-page'}, article ? articleView() : resultsView()));
+}
+function resultsView() {
   const hits = helpHits || [];
-  return el('div', {class: 'help-layout'},
-    el('section', {'aria-label': 'Search results'}, el('form', {class: 'search', role: 'search', onsubmit: e => { e.preventDefault(); helpQuery = q.value; article = null; refresh().catch(showError); }}, q,
-      el('button', {type: 'submit', class: 'primary', 'data-focus-key': 'help:search'}, 'Search')),
-      hits.length > 0 && el('p', {class: 'intro'}, `${hits.length} article${hits.length === 1 ? '' : 's'}${helpQuery ? ` for "${helpQuery}"` : ''}`),
-      helpHits && !hits.length && el('p', {class: 'empty-note', 'data-empty': 'help'}, helpQuery ? `No articles match "${helpQuery}". Try other words.` : 'The help center has no articles.'),
-      ...hits.map(a => el('button', {type: 'button', class: 'case-row', 'data-focus-key': 'article:' + a.article_id, 'aria-current': String(article?.article_id === a.article_id),
-        onclick: async () => { setBusy(true); try { article = (await call('counterline.help.get', {article_id: a.article_id})).article; render(); } catch (e) { showError(e); } finally { setBusy(false); } }},
-      el('strong', {}, a.title), el('small', {}, a.tags.join(' · '))))),
-    article ? el('article', {class: 'panel article', 'aria-labelledby': 'article-h'}, el('h2', {id: 'article-h', tabindex: '-1', 'data-heading': ''}, article.title), textBlock(article.body))
-      : el('p', {class: 'empty-note'}, 'Pick an article from the list to read it here.'));
+  return el('section', {class: 'results', 'aria-label': 'Search results'},
+    el('h2', {}, helpQuery ? `Search results for "${helpQuery}"` : 'All articles'),
+    hits.length > 0 && el('p', {class: 'lead'}, `${hits.length} article${hits.length === 1 ? '' : 's'}${helpQuery ? ` match "${helpQuery}"` : ' in the help center'}. Choose one to read it.`),
+    helpHits && !hits.length && el('p', {class: 'empty-note lead', 'data-empty': 'help'}, helpQuery ? `No articles match "${helpQuery}". Try other words.` : 'The help center has no articles.'),
+    ...hits.map(a => el('button', {type: 'button', class: 'case-row', 'data-focus-key': 'article:' + a.article_id, onclick: () => openArticle(a.article_id)},
+      el('strong', {}, a.title), el('small', {}, a.tags.join(' · ')))));
+}
+function articleView() {
+  const {out, toc} = articleBlocks(article.body);
+  return el('div', {},
+    el('article', {class: 'article', 'aria-labelledby': 'article-h'},
+      el('h1', {id: 'article-h', tabindex: '-1', 'data-heading': ''}, article.title),
+      el('p', {class: 'meta'}, `Updated ${day(article.updated_at)}`, article.tags.length ? ` · ${article.tags.join(', ')}` : ''),
+      toc.length > 1 && el('section', {class: 'toc', 'aria-labelledby': 'toc-h'}, el('h2', {id: 'toc-h'}, 'In this article'),
+        el('ul', {}, ...toc.map(([id, title]) => el('li', {}, el('button', {type: 'button', class: 'link', onclick: () => { const h = document.getElementById(id); h.scrollIntoView({block: 'start'}); h.focus({preventScroll: true}); }}, title))))),
+      ...out),
+    article.related?.length > 0 && el('section', {class: 'related', 'aria-labelledby': 'related-h'}, el('h2', {id: 'related-h'}, 'Related articles'),
+      ...article.related.map(a => el('button', {type: 'button', class: 'related-row', 'data-focus-key': 'article:' + a.article_id, onclick: () => openArticle(a.article_id)},
+        el('strong', {}, a.title), el('small', {}, a.tags.join(' · '))))));
 }
 
 // ---- commitments ----

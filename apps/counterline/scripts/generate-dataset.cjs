@@ -94,7 +94,8 @@ function ispBase() {
 // Help-article revisions across the window: [date, note, new body]. The first revision is the article's
 // publication; an article's title, body and updated_at are those of its latest revision.
 const REVISIONS = {
-  'kb-annual-fee': [['2025-09-22T10:00:00-04:00', 'Added how to reach Account Review in chat.', 'The annual fee posts on your card anniversary. If you have questions about the fee or the value of your card, our Account Review team handles fee reviews. In chat, ask to be transferred to Account Review; you can also call the number on the back of your card.']],
+  'kb-annual-fee': [['2025-09-22T10:00:00-04:00', 'Added how to reach Account Review in chat.', require('../fixtures/minimal.json').help_articles.find(a => a.article_id === 'kb-annual-fee').body
+    .replace('In chat, ask to be transferred to Account Review.', 'In chat, ask to be transferred to Account Review; you can also call the number on the back of your card.')]],
   'kb-identity': [['2025-11-03T09:00:00-05:00', 'Clarified that we never ask for a full card number.', 'We verify you with the last four digits of your card and your billing ZIP code. We never need your full card number or Social Security number in chat, and a representative will never ask for them.']],
   'kb-credits': [['2026-04-06T09:00:00-04:00', 'Changed the usual posting time from 7 to 5 business days.', 'A statement credit you accept in chat usually posts within 5 business days. Check your card account to confirm it posted; a message saying it was processed is not the same as a posted credit.']],
   'kb-late-fees': [['2026-05-18T10:00:00-04:00', 'Late fee amount updated for 2026.', 'A late fee of up to 40.00 posts if the minimum payment arrives after the due date. Customer Care can review a first late fee.']],
