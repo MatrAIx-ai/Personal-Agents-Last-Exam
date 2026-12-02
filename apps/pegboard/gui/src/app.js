@@ -40,6 +40,11 @@ sheet.replaceSync(`
 .pb-day:disabled{opacity:.5}
 .pb-mycard{margin:0 1.35rem;border:1px solid #cfdcf5;background:#f7faff;border-radius:14px;padding:.7rem .8rem;display:grid;gap:.55rem}
 .pb-next{display:flex;gap:.75rem;align-items:center;width:100%;text-align:left;border:0;background:transparent;padding:0}
+.pb-handover{display:grid;gap:.4rem;margin:.55rem 0 .2rem;padding-top:.55rem;border-top:1px solid var(--line)}
+.pb-handover p{margin:0;font-size:.86rem;font-weight:600}
+.pb-handover .pb-toolbar{display:flex;flex-wrap:wrap;gap:.4rem}
+.pb-late{margin:.35rem 0 0;font-size:.8rem}
+.pb-actions[data-cutoff=passed]>p{display:block!important;color:#b42318}
 .pb-next:hover{background:transparent}
 .pb-next:hover strong{text-decoration:underline}
 .pb-next span{display:grid;gap:.05rem;min-width:0}
@@ -153,6 +158,85 @@ dialog.pb-dialog{max-width:min(720px,94vw);max-height:90vh;overflow:auto}
   .pb-actions .pb-toolbar button.primary{flex-basis:100%}
   .pb-steps li{font-size:.72rem}
 }
+
+/* When I Work-like pages: a dark menu bar across the top on a computer, white cards on grey; on a phone a green
+   header and the sections as a tab bar at the bottom of the screen, as in its Android app. */
+.pb-shiftrow{display:flex;gap:.75rem;align-items:center;width:100%}
+.pb-shiftrow>.pb-row{min-width:0;flex:1 1 auto}
+.pb-list{grid-template-columns:minmax(0,1fr)}
+.pb-shiftrow>.pb-tile{order:-1;min-width:2.9rem;padding:.3rem .35rem;border-radius:3px}
+.pb-shiftrow>.pb-tile strong{font-size:1.15rem}
+@media(min-width:761px){
+  body{background:#e9eaeb}
+  .app-shell{display:block;min-height:100vh}
+  .sidebar{display:flex;flex-direction:row;align-items:stretch;gap:0;height:52px;padding:0 max(20px,calc((100% - 1240px) / 2 + 20px));background:#2d2f31;border:0}
+  .brand{padding:0 22px 0 0;gap:9px;align-items:center;flex:0 0 auto}
+  .brand-mark{background:#51a033!important;color:#fff;width:30px;height:30px;border-radius:50%;font-size:15px;box-shadow:none}
+  .brand h1{color:#fff;font-size:18px;font-weight:600;margin:0}
+  .sidebar>.actions{display:none}
+  .sidebar nav{flex-direction:row;gap:0;align-items:stretch}
+  .sidebar nav button{color:#c9cccf;background:transparent;border-radius:0;padding:0 10px;font-size:13px;font-weight:700;font-variant-caps:all-small-caps;letter-spacing:.03em;gap:6px;border-bottom:3px solid transparent;border-top:3px solid transparent;white-space:nowrap;flex:0 0 auto}
+  .sidebar nav button:hover{color:#fff;background:#ffffff14}
+  .sidebar nav button[aria-current=page]{color:#fff;border-bottom-color:#51a033;background:transparent}
+  .sidebar nav .nav-symbol{color:inherit;font-size:14px}
+  .sidebar-foot{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;padding:0;border:0;color:#fff;font-size:12px}
+  .sidebar-foot small{color:#c9cccf}
+  .app-main{max-width:1240px;margin:0 auto;padding:0 20px 40px;background:transparent}
+  .toolbar{height:auto;padding:16px 0 4px;border:0;background:transparent;width:fit-content;gap:8px}
+  .toolbar input{background:#fff;border:1px solid #cfd2d4;border-radius:3px;width:380px;max-width:none;flex:0 0 380px}
+  .toolbar button{background:#fff;border:1px solid #cfd2d4;border-radius:3px;font-variant-caps:all-small-caps;font-size:13px;font-weight:700;color:#555;letter-spacing:.04em}
+  #status{margin:2px 0 0;font-size:12px;color:#6a6f73;min-height:1.3em;background:transparent}
+  .workspace{grid-template-columns:420px minmax(0,1fr);gap:20px;min-height:0;align-items:start;padding-top:6px}
+  .collection,.detail{background:#fff;border:0;border-radius:3px;box-shadow:0 1px 3px #00000024}
+  .collection{overflow:hidden}
+  .collection-head{padding:18px 22px 12px;border-bottom:1px solid #e6e7e8}
+  .section-title{font-weight:300;font-size:24px;color:#333}
+  .detail article{padding:22px 26px 26px}
+  .pb-days{gap:0;border:1px solid #e3e4e5;border-radius:0;margin:0 18px}
+  .pb-day{border-radius:0;border:0;border-right:1px solid #e3e4e5;background:#fff;padding:.45rem 0 .5rem;justify-items:start;padding-left:.45rem}
+  .pb-day:last-child{border-right:0}
+  .pb-day span{font-variant-caps:all-small-caps;font-size:.74rem;letter-spacing:.06em;font-weight:700;color:#777}
+  .pb-day strong{font-size:1.05rem;font-weight:300;color:#555}
+  .pb-day[data-mine]{background:#eaf5e4}
+  .pb-day[data-mine] strong,.pb-day[data-mine] small{color:#3d7f24}
+  .pb-mycard{border:1px solid #e3e4e5;border-left:4px solid #51a033;background:#fff;border-radius:3px}
+  .pb-next small{color:#51a033}
+  .pb-group{font-size:.68rem;color:#777;background:#f6f6f6;margin:.6rem 0 0;padding:.45rem 22px;border-top:1px solid #e6e7e8;border-bottom:1px solid #e6e7e8}
+  .record{border-bottom:1px solid #eeeeef}
+  .record.pb-shift{border-left:0;padding-left:18px}
+  .record.pb-shift[data-mine]{background:#fbfdf9}
+  .record.pb-shift[aria-pressed=true]{background:#eef7ea;box-shadow:inset 4px 0 0 #51a033}
+  .record-title{font-weight:600;color:#333}
+  .pb-chip{border-radius:0;border:0;border-left:3px solid currentColor;background:transparent!important;padding:0 .45rem;font-size:.8rem;font-weight:700;font-variant-caps:all-small-caps;letter-spacing:.05em;color:#555;white-space:normal;max-width:100%}
+  .pb-chip[data-tone=good]{color:#3d7f24}
+  .pb-chip[data-tone=warn]{color:#c08a00}
+  .pb-chip[data-tone=bad]{color:#c0392b}
+  .pb-chip[data-tone=quiet]{color:#888}
+  .pb-tile{border-radius:3px}
+  .pb-card{border:1px solid #e6e7e8;border-radius:3px}
+  .pb-banner{border-radius:3px}
+  .detail button,.pb-toolbar button{border-radius:3px;font-variant-caps:all-small-caps;font-size:13.5px;font-weight:700;letter-spacing:.04em}
+  .detail button.primary,.pb-toolbar button.primary,dialog button.primary{background:#51a033;border-color:#51a033;color:#fff}
+  .pb-shifthead h2{font-weight:400;font-size:2rem;color:#333}
+}
+@media(max-width:760px){
+  body{padding-bottom:60px}
+  .sidebar{display:flex;flex-direction:row;align-items:center;min-height:52px;padding:0 14px;background:#51a033;border:0;gap:10px}
+  .brand{gap:8px}
+  .brand-mark{background:transparent!important;color:#fff;box-shadow:none}
+  .brand h1{color:#fff;font-size:18px;font-weight:600;margin:0}
+  .sidebar-foot,.sidebar>.actions{display:none}
+  .sidebar nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-wrap:nowrap!important;overflow-x:auto!important;gap:0!important;background:#2d2f31;height:60px;border-top:1px solid #1d1f20;scrollbar-width:none;padding:0 4px}
+  .sidebar nav button{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#c9cccf!important;background:transparent!important;font-size:10.5px!important;padding:4px 9px!important;border-radius:0;white-space:nowrap}
+  .sidebar nav .nav-symbol{display:block!important;font-size:18px;line-height:1}
+  .sidebar nav button[aria-current=page]{color:#8fd16f!important}
+  .toolbar{margin-top:6px}
+  .pb-actions{bottom:60px!important}
+  .record.pb-shift{border-left:0}
+  .pb-chip{border-radius:0;border:0;border-left:3px solid currentColor;background:transparent!important;padding:0 .4rem;font-size:.78rem;font-weight:700;font-variant-caps:all-small-caps;letter-spacing:.05em;white-space:normal;max-width:100%}
+  .pb-chip[data-tone=good]{color:#3d7f24}.pb-chip[data-tone=warn]{color:#c08a00}.pb-chip[data-tone=bad]{color:#c0392b}
+  .detail button.primary,.pb-toolbar button.primary{background:#51a033;border-color:#51a033;color:#fff}
+}
 `);
 document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];
 
@@ -205,6 +289,10 @@ const meter=(value,cap)=>el('progress',{class:'pb-meter',max:String(cap||1),valu
 
 // ---- UI state: what is selected and filtered. Business data is always read again. --------------
 const state={week:null,firstWeek:null,focus:null,scope:'team',handoff:null,timeOff:null,notification:null,nKind:'',nState:''};
+// What the page holds itself (the week on view in the workplace's zone, the scope, the notification filters) is kept for a reload of this tab.
+const UI_KEY='pegboard-ui';
+try{const saved=JSON.parse(sessionStorage.getItem(UI_KEY)||'null');if(saved&&saved.week&&saved.zone){wpZone=saved.zone;Object.assign(state,{week:saved.week,firstWeek:saved.firstWeek||saved.week,scope:saved.scope||'team',nKind:saved.nKind||'',nState:saved.nState||''});}}catch{}
+addEventListener('pagehide',()=>{try{sessionStorage.setItem(UI_KEY,JSON.stringify({zone:wpZone,week:state.week,firstWeek:state.firstWeek,scope:state.scope,nKind:state.nKind,nState:state.nState}));}catch{}});
 const aux=ui=>ui.aux||{};
 const accountZone=ui=>aux(ui).preferences?.timezone||wpZone;
 const person=(ui,id)=>aux(ui).team?.find(p=>p.id===id);
@@ -224,12 +312,41 @@ const tile=(ui,iso,positionId,large=false)=>el('div',{class:'pb-tile'+(large?' l
 const SINGLE=new Set(['availability','hours','settings']);
 const LIST_NAME={schedule:'Schedule',requests:'Handoffs',timeoff:'Time off',notifications:'Notifications'};
 let view='list',section='schedule',listScroll=0;
-function setView(next){
+function setView(next,quiet){
   if(next==='detail'&&view!=='detail')listScroll=window.scrollY;
   view=next;
   const b=document.body.classList;b.remove('pb-list-view','pb-detail-view','pb-single-view');
   b.add(SINGLE.has(section)?'pb-single-view':'pb-'+view+'-view');
+  if(!quiet)syncRoute();
 }
+// ---- the address: #/<section>[/<record>] names the page on view, so a reload, Back and Forward and a link return to it.
+// The record is the shift on a schedule page, or the handoff, time off or notification open in its section.
+const ROUTE=/^#\/([a-z]+)(?:\/([^/]+))?$/,SEL={requests:'handoff',timeoff:'timeOff',notifications:'notification'};
+const routeOf=()=>{const m=ROUTE.exec(location.hash);return m?{section:m[1],id:m[2]?decodeURIComponent(m[2]):null}:null;};
+let theUi=null,routing=false,routeId=null,startShift=null;
+function routeNow(){
+  const id=view!=='detail'||SINGLE.has(section)?null:section==='schedule'?routeId||theUi?.selected?.id:state[SEL[section]];
+  return '#/'+section+(id?'/'+encodeURIComponent(id):'');
+}
+function syncRoute(){
+  if(routing||!theUi)return;
+  const want=routeNow();
+  if(location.hash!==want){if(ROUTE.test(location.hash))history.pushState(null,'',want);else history.replaceState(null,'',want);}
+}
+async function applyRoute(r){
+  if(!r||!theUi)return;
+  routing=true;
+  try{
+    const k=SEL[r.section];if(k&&r.id)state[k]=r.id;
+    if(r.section==='schedule')routeId=r.id;
+    view=r.id?'detail':'list';
+    if(r.section==='schedule'&&r.id){if(theUi.selected?.id!==r.id||theUi.section!=='schedule')await openShift(theUi,r.id);}
+    else if(r.section!==theUi.section||k)await theUi.navigate(r.section);
+    setView(view,true);
+  }finally{routing=false;}
+  if(view==='list')requestAnimationFrame(()=>window.scrollTo(0,listScroll));
+}
+addEventListener('popstate',()=>{applyRoute(routeOf()).catch(e=>theUi?.error(e));});
 function back(){
   setView('list');
   requestAnimationFrame(()=>window.scrollTo(0,listScroll));
@@ -289,6 +406,10 @@ async function load(ui){
     if(next&&!ui.records.some(s=>s.id===next.id)){await ui.refresh(next.id);return ui.aux;}
     if(state.week)out.week=(await ui.call(TOOL.shifts,{...weekWindow(),limit:200})).shifts;
   }
+  if(startShift&&ui.has(TOOL.shift)){
+    const id=startShift;startShift=null;const r=await ui.call(TOOL.shift,{id}).catch(()=>null);
+    if(r&&(r.shift.week_start!==state.week||!ui.records.some(x=>x.id===id))){state.week=r.shift.week_start;state.scope='team';state.focus=id;await ui.refresh(id);return ui.aux;}
+  }
   if(ui.has(TOOL.team))out.team=(await ui.call(TOOL.team,{})).people;
   if(ui.has(TOOL.preferences))out.preferences=(await ui.call(TOOL.preferences,{})).preferences;
   if(ui.has(TOOL.availability))out.availability=(await ui.call(TOOL.availability,{})).blocks;
@@ -296,6 +417,18 @@ async function load(ui){
   if(ui.has(TOOL.handoffs))out.handoffs=(await ui.call(TOOL.handoffs,{include_closed:true,limit:100})).handoffs;
   if(ui.has(TOOL.notifications)){const r=await ui.call(TOOL.notifications,notificationArgs());out.notifications=r.notifications;out.notificationCursor=r.next_cursor;}
   if(state.week&&ui.has(TOOL.hours))out.hours=(await ui.call(TOOL.hours,weekWindow())).weeks[0]||null;
+  // The first screen offers the cover or trade of my next shift that can still be handed over: the App's eligibility
+  // check says whether a shift's cut-off has passed (the page never judges time by the browser's clock).
+  out.handover=null;out.late=null;
+  if(state.firstWeek&&ui.has(TOOL.eligibility)&&ui.has(TOOL.shifts)&&(ui.has(TOOL.cover)||ui.has(TOOL.trade))){
+    const mine=(await ui.call(TOOL.shifts,{...weekWindow(state.firstWeek,28),mine:true,limit:200})).shifts.filter(s=>s.phase==='upcoming'&&s.state==='assigned');
+    for(const s of mine.slice(0,4)){
+      if(s.pending_handoff_id)continue;
+      const e=await ui.call(TOOL.eligibility,{id:s.id});
+      if(!e.cutoff_passed){out.handover=s;break;}
+      if(!out.late)out.late={id:s.id,cutoff_at:e.cutoff_at||s.cutoff_at};
+    }
+  }
   // The account this page acts for, in place of the Host's generic footer.
   const foot=document.querySelector('.sidebar-foot');
   if(foot&&out.me)foot.replaceChildren(el('span',{class:'avatar small','aria-hidden':'true'},initials(out.me.name)),el('div',{},el('strong',{},out.me.name),el('small',{},out.workplace?.name||'')));
@@ -305,7 +438,7 @@ async function load(ui){
 // ---- lists (middle column) ------------------------------------------------------------------------
 function renderList(shown,ui){
   const q=searchText();
-  section=ui.section;setView(view);
+  theUi=ui;section=ui.section;setView(view);
   if(ui.section==='requests')return handoffList(ui,q);
   if(ui.section==='timeoff')return timeOffList(ui,q);
   if(ui.section==='availability')return availabilityList(ui);
@@ -334,9 +467,14 @@ function scheduleList(shown,ui,q){
   const h=a.hours,mine=all.filter(s=>s.is_mine&&s.state!=='cancelled'),next=mine.find(s=>s.phase==='upcoming');
   if(h||mine.length){
     const card=el('section',{class:'pb-mycard','aria-label':'My hours this week'});
-    if(next)card.append(el('button',{type:'button',class:'pb-next','data-pos':positionIndex(ui,next.position_id),onclick:()=>openShift(ui,next.id).catch(ui.error)},tile(ui,next.start,next.position_id),
+    if(next)card.append(el('button',{type:'button',class:'pb-next','data-shift-id':next.id,'data-pos':positionIndex(ui,next.position_id),onclick:()=>openShift(ui,next.id).catch(ui.error)},tile(ui,next.start,next.position_id),
       el('span',{},el('small',{},'Your next shift'),el('strong',{},clock(next.start,wpZone)+' – '+clock(next.end,wpZone)+' · '+positionName(ui,next.position_id)),el('span',{class:'pb-muted'},dayOf(next.start,wpZone)+' · '+locationName(ui,next.location_id)))));
     else if(mine.length)card.append(el('p',{class:'pb-muted'},'No more shifts of yours start this week.'));
+    if(next&&a.late?.id===next.id&&!next.pending_handoff_id)card.append(el('p',{class:'pb-muted pb-late'},'Too late to hand this one over: the cut-off was '+when(a.late.cutoff_at,wpZone)+'.'));
+    const hv=a.handover;
+    if(hv)card.append(el('div',{class:'pb-handover','aria-label':'Get a shift covered','data-shift-id':hv.id},
+      el('p',{},hv.id===next?.id?'Can’t make it?':'Can’t make '+shiftTime(hv,wpZone)+'?'),
+      el('div',{class:'pb-toolbar'},ui.has(TOOL.cover)?button('Ask for cover',()=>coverDialog(ui,hv).catch(ui.error),true):null,ui.has(TOOL.trade)?button('Offer a trade',()=>tradeDialog(ui,hv).catch(ui.error)):null)));
     if(h)card.append(el('div',{class:'pb-hours'},el('strong',{},'You: '+h.scheduled_hours+' of '+h.cap+' hours'+(h.over_cap?' (over your cap)':' ('+h.hours_left+' left)')),meter(h.scheduled_hours,h.cap),
       el('span',{class:'pb-muted'},h.days_worked+' day'+(h.days_worked===1?'':'s')+' · estimated pay '+money(h.estimated_pay.amount,h.estimated_pay.currency)+' (an estimate, not payroll)'+(h.posted_at?'':' · not posted yet'))));
     list.append(card);
@@ -356,8 +494,8 @@ function scheduleList(shown,ui,q){
   for(const s of items){
     const d=dayKey(s.start,wpZone);
     if(d!==day){list.append(el('h3',{class:'pb-group','data-day':d},dayOf(s.start,wpZone)));day=d;}
-    const b=ui.record(s,el('span',{class:'pb-row'},el('span',{class:'record-title'},clock(s.start,wpZone)+' – '+clock(s.end,wpZone)+' · '+positionName(ui,s.position_id)),
-      el('span',{class:'record-subtitle'},(s.is_mine?'You':s.assignee_name||'Open shift')+' · '+locationName(ui,s.location_id)+' · '+s.hours+' h'),el('span',{class:'pb-chips'},shiftChips(s))));
+    const b=ui.record(s,el('span',{class:'pb-shiftrow'},el('span',{class:'pb-row'},el('span',{class:'record-title'},clock(s.start,wpZone)+' – '+clock(s.end,wpZone)+' · '+positionName(ui,s.position_id)),
+      el('span',{class:'record-subtitle'},(s.is_mine?'You':s.assignee_name||'Open shift')+' · at '+locationName(ui,s.location_id)+' · '+s.hours+' h'),el('span',{class:'pb-chips'},shiftChips(s))),tile(ui,s.start,s.position_id)));
     b.classList.add('pb-shift');b.dataset.pos=positionIndex(ui,s.position_id);if(s.is_mine)b.dataset.mine='';
     list.append(b);
   }
@@ -460,6 +598,7 @@ async function openShift(ui,id){
 
 // One shift: when, where, whose, what blocks it, and what I can do with it.
 function shiftView(s,ui){
+  if(view==='detail'&&routeId!==s.id){routeId=s.id;syncRoute();}
   const tz=wpZone,mine=s.is_mine,upcoming=s.phase==='upcoming';
   const page=el('article',{class:'pb-page','data-shift-id':s.id});
   const actions=el('div',{class:'pb-toolbar'});let hint=null;
@@ -478,6 +617,14 @@ function shiftView(s,ui){
   else if(s.pending_handoff_id)page.append(el('section',{class:'pb-banner','data-tone':'warn'},el('p',{},el('strong',{},'A handoff is pending.'),' Nothing changes hands until it is approved; until then the shift stays '+(mine?'yours':'with '+(s.assignee_name||'the open shifts'))+'.')));
   for(const f of s.flags||[])page.append(el('section',{class:'pb-banner','data-tone':toneOf[f],'data-flag':f,'aria-label':FLAG[f]||words(f)},el('p',{},el('strong',{},FLAG[f]||words(f)),'. The manager’s schedule stands; this only says where it breaks the policy or your own records.')));
   const bar=actionBar(actions,hint);if(bar)page.append(bar);
+  if(bar&&mine&&!s.pending_handoff_id&&ui.has(TOOL.eligibility)&&[...actions.children].some(b=>/cover|trade|Release/.test(b.textContent)))
+    ui.call(TOOL.eligibility,{id:s.id}).then(r=>{
+      if(!r.cutoff_passed||!bar.isConnected)return;
+      for(const b of actions.querySelectorAll('button'))b.disabled=true;
+      const why='Too late to hand over: the cut-off was '+when(r.cutoff_at||s.cutoff_at,wpZone)+'. Only the manager can change the schedule now.';
+      const p=bar.querySelector(':scope > p');if(p)p.textContent=why;else bar.prepend(el('p',{},why));
+      bar.dataset.cutoff='passed';
+    }).catch(()=>{});
   page.append(el('section',{class:'pb-card','aria-label':'Details'},definition([['Assigned to',mine?'You':s.assignee_name||'Nobody yet: an open shift'],['Position',s.position_name+' · '+money(s.hourly_rate,aux(ui).workplace?.currency)+' an hour'],['Location',s.location_name],
     ['Hand over by',when(s.cutoff_at,tz)+' (a cover, trade or release must be settled by then)'],s.cancelled_at?['Cancelled',when(s.cancelled_at,tz)]:null])));
   if(!mine&&s.state!=='cancelled'&&ui.has(TOOL.eligibility)){
@@ -822,9 +969,13 @@ export const config={
       {id:'settings',label:'Settings',symbol:'⚙',filter:()=>false,count:false}];},
   load,renderList,emptyView,view:shiftView
 };
+const startRoute=routeOf();
+if(startRoute){sessionStorage.setItem(config.id+'-section',startRoute.section);const k=SEL[startRoute.section];
+  if(startRoute.section==='schedule'&&startRoute.id){sessionStorage.setItem(config.id+'-selected',startRoute.id);routeId=startShift=startRoute.id;}
+  if(k&&startRoute.id)state[k]=startRoute.id;view=startRoute.id?'detail':'list';}
 mount(config);
 // On a phone: a tap on a row opens the record over the list; a tap on a section shows its list.
-document.querySelector('.sidebar nav')?.addEventListener('click',event=>{if(event.target.closest('button'))setView('list');},true);
+document.querySelector('.sidebar nav')?.addEventListener('click',event=>{if(event.target.closest('button'))setView('list',true);},true);
 const phone=matchMedia('(max-width:760px)');
-document.querySelector('#records')?.addEventListener('click',event=>{if(event.target.closest('button.record,.pb-next')){setView('detail');if(phone.matches)requestAnimationFrame(()=>document.querySelector('.workspace')?.scrollIntoView({block:'start'}));}});
-setView('list');
+document.querySelector('#records')?.addEventListener('click',event=>{const rec=event.target.closest('button.record,.pb-next');if(rec){const id=rec.dataset.recordId||rec.dataset.shiftId;if(id&&section==='schedule')routeId=id;setView('detail');if(phone.matches)requestAnimationFrame(()=>document.querySelector('.workspace')?.scrollIntoView({block:'start'}));}});
+setView(view,true);

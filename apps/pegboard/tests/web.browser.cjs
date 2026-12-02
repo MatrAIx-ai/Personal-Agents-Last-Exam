@@ -133,6 +133,21 @@ async function main() {
     equal('the schedule opens on the week of my next shift that has not ended, by the App\'s clock', await shownWeek(), next.week_start);
     await shiftPage(next.id).waitFor();
     checks.push('that shift is the one selected');
+    const nextCheck = await mcp('eligibility.check', { id: next.id });
+    await shiftPage(next.id).locator('.pb-actions[data-cutoff=passed]').waitFor();
+    check('a shift past its cut-off shows its handover buttons disabled, with the reason', nextCheck.cutoff_passed && await shiftPage(next.id).getByRole('button', { name: 'Ask for cover', exact: true }).isDisabled()
+      && (await shiftPage(next.id).locator('.pb-actions').innerText()).includes('Too late to hand over'));
+    const plusDays = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+    let firstOpen = null;
+    for (const s of (await mcp('shifts.list', { start: at(next.week_start, '00:00'), end: at(plusDays(next.week_start, 28), '00:00'), mine: true, limit: 200 })).shifts.filter(s => s.phase === 'upcoming' && s.state === 'assigned' && !s.pending_handoff_id))
+      if (!(await mcp('eligibility.check', { id: s.id })).cutoff_passed) { firstOpen = s; break; }
+    const offer = page.locator('[aria-label="Get a shift covered"]');
+    check('the first screen offers to get covered my next shift that can still be handed over', !!firstOpen && (await offer.getAttribute('data-shift-id')) === firstOpen.id
+      && await offer.getByRole('button', { name: 'Ask for cover', exact: true }).isVisible() && await offer.getByRole('button', { name: 'Offer a trade', exact: true }).isVisible());
+    const bar = await page.locator('.sidebar').boundingBox(), menu = await page.locator('.sidebar nav').boundingBox();
+    check('on a wide screen the page has a menu bar across the top, not a side column', bar.width >= 1300 && bar.height <= 80 && menu.y < bar.y + bar.height && menu.x > bar.x + 100);
+    const listBox = await page.locator('.collection').boundingBox(), shiftBox = await page.locator('.detail').boundingBox();
+    check('on a wide screen the week\'s shifts sit beside the selected shift', listBox.x + listBox.width <= shiftBox.x + 1 && shiftBox.y < listBox.y + listBox.height);
     const sortByStart = list => [...list].sort((a, b) => Date.parse(a.start) - Date.parse(b.start)).map(s => s.id);
     equal('the week\'s list is the App\'s list of the whole team, in time order', await listIds(), sortByStart((await mcp('shifts.list', { ...week(next.week_start), limit: 200 })).shifts));
     const first = (await mcp('shifts.list', { ...week(next.week_start), limit: 200 })).shifts[0];
@@ -415,6 +430,27 @@ async function main() {
     }
     await shot('narrow');
     await page.setViewportSize({ width: 1360, height: 960 });
+
+    // ---- addresses: a reload, Back and Forward and a link return the same page ------------------------------------
+    await nav('Schedule'); await gotoWeek('2026-11-23');
+    await page.locator('#records [data-record-id="' + COVERED + '"]').click(); await shiftPage(COVERED).waitFor();
+    equal('a shift page has an address of its own', new URL(page.url()).hash, '#/schedule/' + COVERED);
+    await page.reload(); await shiftPage(COVERED).waitFor(); await ready();
+    check('a reload returns to the same shift, in its week', await shiftPage(COVERED).isVisible() && (await shownWeek()) === '2026-11-23');
+    equal('after a reload the week is the App\'s week, in the workplace\'s zone', await listIds(), sortByStart((await mcp('shifts.list', { ...week('2026-11-23'), limit: 200 })).shifts));
+    await nav('Handoffs'); await page.locator('.detail [data-loaded="true"]').first().waitFor();
+    await page.goBack(); await shiftPage(COVERED).waitFor({ state: 'visible' });
+    check('Back returns to the shift page', new URL(page.url()).hash === '#/schedule/' + COVERED);
+    await page.goForward(); await page.locator('.sidebar nav button[aria-current=page]').filter({ hasText: 'Handoffs' }).waitFor();
+    check('Forward returns to the handoffs', new URL(page.url()).hash.startsWith('#/requests'));
+    const someHandoff = (await mcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.at(-1);
+    const linkPage = await context.newPage(); linkPage.setDefaultTimeout(10000); pages.push(linkPage); linkPage.on('pageerror', e => errors.push(e.message));
+    await linkPage.goto(host.accessUrl.split('#')[0] + '#/requests/' + someHandoff.id);
+    await linkPage.locator('.detail article[data-handoff-id="' + someHandoff.id + '"][data-loaded="true"]').waitFor();
+    check('a link to a handoff opens it in a new tab', await linkPage.locator('.detail article[data-handoff-id="' + someHandoff.id + '"]').isVisible());
+    await linkPage.goto(host.accessUrl.split('#')[0] + '#/schedule/' + COVERED); await linkPage.locator('.detail article[data-shift-id="' + COVERED + '"][data-loaded="true"]').waitFor();
+    check('a link to a shift in another week opens it in its week', (await linkPage.locator('[data-week]').first().getAttribute('data-week')) === '2026-11-23');
+    await linkPage.close(); pages.splice(pages.indexOf(linkPage), 1);
     equal('no JavaScript errors in the browser', errors, []);
     await context.close();
 
@@ -508,9 +544,18 @@ async function main() {
     const pweek = async monday => { for (let i = 0; i < 8 && await ppage.locator('[data-week]').first().getAttribute('data-week') !== monday; i++) { await ppage.getByRole('button', { name: 'Next week' }).click(); await pready(); } assert.equal(await ppage.locator('[data-week]').first().getAttribute('data-week'), monday); };
     const onScreen = async locator => { const b = await locator.boundingBox(); return !!b && b.y >= 0 && b.y + b.height <= 844; };
     await ppage.goto(phone.accessUrl); await ppage.locator('#records .record').first().waitFor(); await pready();
+    const tabs = await ppage.locator('.sidebar nav').boundingBox();
+    check('on a phone the sections are a tab bar along the bottom of the screen', Math.abs(tabs.y + tabs.height - 844) <= 1 && tabs.height <= 64 && tabs.width >= 389);
     const phours = (await pmcp('hours.summary', week(next.week_start))).weeks[0];
     check('on a phone the schedule opens on its list alone, my next shift and my hours first', await ppage.locator('.collection').isVisible() && !(await ppage.locator('.detail').isVisible()) && await ppage.locator('[aria-label="My hours this week"] .pb-next').isVisible());
-    await step(ppage, 'phone', 'The schedule on a phone: my next shift and my hours come first', { action: 'A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.', expected: 'The list alone: the week, my next shift, my hours against my cap (' + phours.scheduled_hours + ' of ' + phours.cap + '), the seven days, then the shifts by day.', observed: await said(ppage.locator('[aria-label="My hours this week"]')), state: { 'hours.summary': phours.scheduled_hours + ' of ' + phours.cap + ' hours, week of ' + phours.week_start }, check: 'on a phone the schedule opens on its list alone, my next shift and my hours first' });
+    await step(ppage, 'phone', 'The schedule on a phone: my next shift, my hours and how to get a shift covered come first', { action: 'A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.', expected: 'The list alone: the week, my next shift, my hours against my cap (' + phours.scheduled_hours + ' of ' + phours.cap + '), the seven days, then the shifts by day.', observed: await said(ppage.locator('[aria-label="My hours this week"]')), state: { 'hours.summary': phours.scheduled_hours + ' of ' + phours.cap + ' hours, week of ' + phours.week_start }, check: 'on a phone the schedule opens on its list alone, my next shift and my hours first' });
+    const poffer = ppage.locator('[aria-label="Get a shift covered"]');
+    check('on a phone the first screen shows my next shift and how to get a shift covered', await onScreen(ppage.locator('[aria-label="My hours this week"] .pb-next')) && await onScreen(poffer.getByRole('button', { name: 'Ask for cover', exact: true })));
+    const offered = (await pmcp('shifts.get', { id: await poffer.getAttribute('data-shift-id') })).shift;
+    await poffer.getByRole('button', { name: 'Ask for cover', exact: true }).click(); await pdialog.waitFor();
+    const offeredAt = await ppage.evaluate(([value, zone]) => new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(value)), [offered.start, ZONE]);
+    check('Ask for cover on the first screen opens the form for that shift', (await pdialog.innerText()).includes(offeredAt) && offered.assignee === 'person-noor');
+    await pdialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await pdialog.waitFor({ state: 'detached' });
     await pweek('2026-11-23');
     await ppage.locator('#records [data-record-id="' + COVERED + '"]').click(); await pshift(COVERED).waitFor();
     const askCover = pshift(COVERED).getByRole('button', { name: 'Ask for cover', exact: true });
@@ -527,11 +572,10 @@ async function main() {
     check('a cover sent from a phone is the App\'s record and the shift stays mine', !!pcover && pcover.counterpart_id === KAI && (await pmcp('shifts.get', { id: COVERED })).shift.assignee === 'person-noor');
     await pshift(COVERED).waitFor();
     await step(ppage, 'phone', 'Sent: the shift says a handoff is pending and stays Noor\'s', { action: 'Send request.', expected: 'One cover request waits for Kai; the shift keeps its assignee and says a handoff is pending.', observed: await head(pshift(COVERED)), state: { 'handoffs.get': pcover.id + ' ' + pcover.state, 'shifts.get': 'sh-1126-02 person-noor' }, check: 'a cover sent from a phone is the App\'s record and the shift stays mine' });
-    await ppage.reload(); await ppage.locator('#records .record').first().waitFor(); await pready();
-    await pweek('2026-11-23');
-    await ppage.locator('#records [data-record-id="' + COVERED + '"]').click(); await pshift(COVERED).waitFor();
-    check('after a reload on a phone the shift still shows its pending handoff', (await head(pshift(COVERED))).includes('Handoff pending'));
-    await step(ppage, 'phone', 'After a reload: the request is still there', { action: 'Reload the page; next week; tap the shift again.', expected: 'The shift still shows the pending handoff: it is the App\'s record, not the page\'s.', observed: await head(pshift(COVERED)), state: { 'handoffs.get': pcover.id + ' ' + (await pmcp('handoffs.get', { id: pcover.id })).handoff.state }, check: 'after a reload on a phone the shift still shows its pending handoff' });
+    equal('on a phone the shift page has an address of its own', new URL(ppage.url()).hash, '#/schedule/' + COVERED);
+    await ppage.reload(); await pshift(COVERED).waitFor(); await pready();
+    check('after a reload on a phone the same shift page opens and still shows its pending handoff', (await head(pshift(COVERED))).includes('Handoff pending') && !(await ppage.locator('.collection').isVisible()));
+    await step(ppage, 'phone', 'After a reload: the request is still there', { action: 'Reload the page: its address names the shift.', expected: 'The same shift page opens and still shows the pending handoff: it is the App\'s record, not the page\'s.', observed: await head(pshift(COVERED)), state: { 'handoffs.get': pcover.id + ' ' + (await pmcp('handoffs.get', { id: pcover.id })).handoff.state }, check: 'after a reload on a phone the same shift page opens and still shows its pending handoff' });
     await pshift(COVERED).getByRole('button', { name: 'Open the pending handoff', exact: true }).click(); await phand(pcover.id).waitFor();
     check('on a phone the request shows where it stands: asked, then waiting for Kai', (await phand(pcover.id).locator('.pb-steps [data-step=now]').innerText()).includes('Kai Moreno'));
     await step(ppage, 'phone', 'The request: asked, now waiting for Kai, then the manager', { action: 'Open the pending handoff.', expected: 'Its steps: asked (done), Kai answers (now), the manager decides, changed hands; it can be cancelled.', observed: await head(phand(pcover.id)) + ' · ' + await said(phand(pcover.id).locator('.pb-steps')), state: { 'handoffs.get': pcover.id + ' awaiting_coworker, cut-off ' + pcover.cutoff_at }, check: 'on a phone the request shows where it stands: asked, then waiting for Kai' });

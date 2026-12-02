@@ -1,7 +1,7 @@
 {
   "schema": "pegboard.web-evidence.v1",
   "app_version": "1.0.0",
-  "package_sha256_without_evidence": "180315d5cc023530cd6f28fa8eff4233be66de108564514fc0046cdfe39db00f",
+  "package_sha256_without_evidence": "3152af13b4efdd168eb3023de7c1f7677e0a3c46f11657671d398e197b80d645",
   "runtime": "1.6.0",
   "node": "v22.23.4",
   "browser": "Chrome 153.0.8010.12, headless",
@@ -15,7 +15,7 @@
     "phone": "sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)"
   },
   "test": "tests/web.browser.cjs",
-  "checks": 86,
+  "checks": 101,
   "steps": [
     {
       "sequence": "cover-refused",
@@ -89,7 +89,7 @@
       "state": {
         "handoffs.get": "ho-0015 awaiting_coworker, cut-off 2026-11-25T08:00:00-08:00",
         "shifts.get": "person-noor, pending ho-0015",
-        "receipt": "request web-7ad1678f-34ac-4d73-a3e7-6e2156448388",
+        "receipt": "request web-fc1bca95-3e3d-402d-a375-14b54b08f5fa",
         "version": "epoch 1, revision 1"
       },
       "check": "the cover is the App's record and the shift stays mine until it is approved"
@@ -182,7 +182,7 @@
       "state": {
         "handoffs.get": "ho-0018 awaiting_coworker",
         "shifts.get": "sh-1201-03 person-noor, sh-1130-03 person-kai",
-        "receipt": "request web-7152e74e-d4a2-4c2a-84d3-de80387c16bd",
+        "receipt": "request web-c8cea692-93c4-42ee-9eda-cfbe2a2443d3",
         "version": "epoch 1, revision 4"
       }
     },
@@ -386,7 +386,7 @@
       "observed": "Mon, Dec 28 – Tue, Dec 29 (2 days) Family visit · Pending · Waiting for the manager. If nobody decides before the first day begins (Mon, Dec 28, 12:00 AM), the request expires.",
       "state": {
         "time_off.list": "to-0006 pending, 2 days",
-        "receipt": "request web-28ee27eb-874a-4879-8f1e-eedb86e85865",
+        "receipt": "request web-44e035ea-56ab-47dc-9fdb-eb64d95813a2",
         "version": "epoch 1, revision 10"
       },
       "check": "the time off is the App's pending entry"
@@ -583,12 +583,12 @@
       "sequence": "phone",
       "title": "On a phone: the list, one record at a time, the actions at hand",
       "step": 1,
-      "caption": "The schedule on a phone: my next shift and my hours come first",
+      "caption": "The schedule on a phone: my next shift, my hours and how to get a shift covered come first",
       "file": "phone-01.jpg",
       "viewport": "390x844",
       "action": "A fourth run (sandbox profile, the same fixture) in a 390x844 phone window; open the access link.",
       "expected": "The list alone: the week, my next shift, my hours against my cap (20 of 24), the seven days, then the shifts by day.",
-      "observed": "SUN 22 NOV YOUR NEXT SHIFT 4:00 PM – 8:00 PM · Cashier Sunday, Nov 22 · Finch Street You: 20 of 24 hours (4 left) 4 days · estimated pay $336.00 (an estimate, not payroll)",
+      "observed": "SUN 22 NOV YOUR NEXT SHIFT 4:00 PM – 8:00 PM · Cashier Sunday, Nov 22 · Finch Street Too late to hand this one over: the cut-off was Sat, Nov 21, 4:00 PM. Can’t make Mon, Nov 23, 6:00 AM – 12:00 PM? Ask for cover Offer a trade You: 20 of 24 hours (4 left) 4 days · estimated pay $336.00 (an estimate,",
       "state": {
         "hours.summary": "20 of 24 hours, week of 2026-11-16"
       },
@@ -646,13 +646,13 @@
       "caption": "After a reload: the request is still there",
       "file": "phone-05.jpg",
       "viewport": "390x844",
-      "action": "Reload the page; next week; tap the shift again.",
-      "expected": "The shift still shows the pending handoff: it is the App's record, not the page's.",
+      "action": "Reload the page: its address names the shift.",
+      "expected": "The same shift page opens and still shows the pending handoff: it is the App's record, not the page's.",
       "observed": "THU 26 NOV 8:00 AM – 2:00 PM Cashier at Quay kiosk · 6 hours Thursday, Nov 26 · Yours Handoff pending · A handoff is pending. Nothing changes hands until it is approved; until then the shift stays yours.",
       "state": {
         "handoffs.get": "ho-0015 awaiting_coworker"
       },
-      "check": "after a reload on a phone the shift still shows its pending handoff"
+      "check": "after a reload on a phone the same shift page opens and still shows its pending handoff"
     },
     {
       "sequence": "phone",
