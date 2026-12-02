@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the Google News reference facts and pictures publishable, after layout_facts.py has measured them.
 
-    python3 prepare_reference.py REFERENCE.json MHTML_DIR REGIONS.json
+    python3 prepare_reference.py MHTML_DIR REGIONS.json REFERENCE.json [REFERENCE.json ...]
 
 The reference pages are MHTML files the contributor saved, signed in, from their own Chrome. They are never
 published. This script does three things, and nothing else, so the facts stay exactly as layout_facts.py measured:
@@ -11,10 +11,13 @@ published. This script does three things, and nothing else, so the facts stay ex
    - the Google account button and avatar in the header, on every page;
    - on Full Coverage, the "Posts on X" block: other people's names, handles, avatars and post text;
    - every journalist's byline ("By ..."), and the open menu's items that name a byline's journalist ("Go to ...");
-   - every news photo: each picture at least 80 px wide and high (outlet marks and icons are smaller), since the
-     publishers' photos are not ours to republish.
-   Headlines, outlet names and the page structure stay readable, and a rectangle under an open menu stops at the
-   menu's edge. It writes the rectangles, in page pixels, to REGIONS.json.
+   - every news photo: each article picture Google News serves (from news.google.com) at least 80 px wide and high
+     (outlet marks and icons are smaller), since the publishers' photos are not ours to republish;
+   - on Saved stories, the contributor's own saved stories: the whole block that holds them (photos, outlets,
+     headlines, times and bylines).
+   Headlines elsewhere, outlet names, Google News's own interface (its empty Saved stories illustration included)
+   and the page structure stay readable, and a rectangle under an open menu stops at the menu's edge. It writes the
+   rectangles, in page pixels, to REGIONS.json.
 2. It blurs those rectangles in each page's picture (the shot that layout_facts.py saved), with one treatment for
    every rectangle of every picture, through a Chrome canvas: the rectangle is shrunk 16 times and scaled back up,
    then given a 24 px Gaussian blur, so no face, name or word can be read; the picture is re-encoded as JPEG at
@@ -23,7 +26,8 @@ published. This script does three things, and nothing else, so the facts stay ex
    so no local path is published.
 
 Run it with the same Python and Playwright as layout_facts.py (Playwright 1.56, Google Chrome). It needs the MHTML
-files, which stay on the contributor's machine; the committed REGIONS.json records what was blurred.
+files, which stay on the contributor's machine; the committed REGIONS.json records what was blurred, page by page,
+with the facts file each page belongs to.
 """
 import asyncio, base64, json, os, sys
 from playwright.async_api import async_playwright
@@ -33,6 +37,8 @@ SOURCES = {
     "section.mhtml": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen",
     "save-menu.mhtml": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen",
     "full-coverage.mhtml": "https://news.google.com/stories/CAAqNggKIjBDQklTSGpvSmMzUnZjbmt0TXpZd1NoRUtEd2o5eU5mQ0VoRXVfd1FNbWdadXJ5Z0FQAQ?hl=en-US&gl=US&ceid=US%3Aen",
+    "saved.mhtml": "https://news.google.com/my/bookmarks?hl=en-US&gl=US&ceid=US%3Aen",
+    "saved-empty.mhtml": "https://news.google.com/my/bookmarks?hl=en-US&gl=US&ceid=US%3Aen",
 }
 BLUR_PX, SHRINK, QUALITY, PAD = 24, 16, 0.8, 6
 
@@ -67,10 +73,18 @@ FIND = r"""() => {
     const t = (n.textContent || '').trim();
     if (t.startsWith('Go to ') && names.has(t.slice(6))) out.push({what: 'menu item naming a journalist', ...box(n)});
   }
-  // News photos: every picture at least 80 px each way.
-  for (const n of document.querySelectorAll('img')) {
-    const b = box(n);
-    if (b.w >= 80 && b.h >= 80) out.push({what: 'news photo', ...b});
+  // News photos: every article picture Google News serves, at least 80 px each way.
+  const host = n => { try { return new URL(n.currentSrc || n.src).host; } catch (e) { return ''; } };
+  const photos = [...document.querySelectorAll('img')].filter(n => { const b = box(n); return b.w >= 80 && b.h >= 80 && /(^|\.)news\.google\.com$/.test(host(n)); });
+  for (const n of photos) out.push({what: 'news photo', ...box(n)});
+  // Saved stories: the contributor's own saved items, the smallest block holding every saved story's photo and link.
+  const savedTab = leaves.find(n => (n.textContent || '').trim() === 'Saved stories');
+  if (savedTab) {
+    const below = savedTab.getBoundingClientRect().bottom;
+    const items = [...photos, ...[...document.querySelectorAll('a[href]')].filter(a => shown(a) && a.getBoundingClientRect().top > below && (a.textContent || '').trim().length > 20)];
+    let block = items[0] || null;
+    while (block && !items.every(n => block.contains(n))) block = block.parentElement;
+    if (block) out.push({what: 'saved stories (the contributor\'s saved items)', ...box(block)});
   }
   // An open menu covers what lies under it; the blur must not reach into the menu.
   const menus = [...document.querySelectorAll('[role="menu"]')].filter(shown).map(box);
@@ -96,43 +110,48 @@ BLUR = r"""async ([src, rects, blur, shrink, quality]) => {
 }"""
 
 
-async def main(ref_path, mhtml_dir, regions_path):
-    facts = json.load(open(ref_path))
-    base = os.path.dirname(os.path.abspath(ref_path))
+async def main(mhtml_dir, regions_path, *ref_paths):
     regions = {}
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(channel="chrome", headless=True)
-        for name, f in facts.items():
-            fname = os.path.basename(f["url"].split("?")[0]) if f["url"].startswith("file://") else f["url"].split(" ")[0]
-            page = await browser.new_page(viewport={"width": f["viewport"], "height": 900}, device_scale_factor=1)
-            await page.goto("file://" + os.path.join(mhtml_dir, fname), wait_until="load", timeout=90000)
-            await page.wait_for_timeout(1500)
-            found = await page.evaluate(FIND)
-            rects = []
-            for r in found["rects"]:
-                x, y, w, h = max(0, round(r["x"] - PAD)), max(0, round(r["y"] - PAD)), round(r["w"] + 2 * PAD), round(r["h"] + 2 * PAD)
-                if r["what"] != "menu item naming a journalist":
-                    for m in found["menus"]:
-                        if x < m["x"] + m["w"] and m["x"] < x + w and y < m["y"] + m["h"] and m["y"] < y + h:
-                            w = max(0, min(x + w, round(m["x"])) - x)  # keep the part left of the menu
-                if w > 0:
-                    rects.append({"what": r["what"], "x": x, "y": y, "w": w, "h": h})
-            regions[name] = {"file": fname, "rectangles": rects}
-            shot = os.path.join(base, f["shot"])
-            data = "data:image/jpeg;base64," + base64.b64encode(open(shot, "rb").read()).decode()
-            blank = await browser.new_page()
-            out = await blank.evaluate(BLUR, [data, rects, BLUR_PX, SHRINK, QUALITY])
-            open(shot, "wb").write(base64.b64decode(out.split(",", 1)[1]))
-            await blank.close(); await page.close()
-            f["url"] = fname + " (saved from " + SOURCES[fname] + ")"
-            kinds = {}
-            for r in rects: kinds[r["what"]] = kinds.get(r["what"], 0) + 1
-            print(name, fname, kinds)
+        for ref_path in ref_paths:
+            await prepare(browser, ref_path, mhtml_dir, ref_path, regions)
         await browser.close()
-    json.dump(facts, open(ref_path, "w"), indent=1)
     json.dump({"blur": {"kind": "shrunk 16 times and scaled back up, then a Gaussian blur, through a Chrome canvas", "shrink": SHRINK,
                         "radius_px": BLUR_PX, "jpeg_quality": QUALITY, "padding_px": PAD},
                "pages": regions}, open(regions_path, "w"), indent=1)
+
+
+async def prepare(browser, ref_path, mhtml_dir, facts_name, regions):
+    facts = json.load(open(ref_path))
+    base = os.path.dirname(os.path.abspath(ref_path))
+    for name, f in facts.items():
+        fname = os.path.basename(f["url"].split("?")[0]) if f["url"].startswith("file://") else f["url"].split(" ")[0]
+        page = await browser.new_page(viewport={"width": f["viewport"], "height": 900}, device_scale_factor=1)
+        await page.goto("file://" + os.path.join(mhtml_dir, fname), wait_until="load", timeout=90000)
+        await page.wait_for_timeout(1500)
+        found = await page.evaluate(FIND)
+        rects = []
+        for r in found["rects"]:
+            x, y, w, h = max(0, round(r["x"] - PAD)), max(0, round(r["y"] - PAD)), round(r["w"] + 2 * PAD), round(r["h"] + 2 * PAD)
+            if r["what"] != "menu item naming a journalist":
+                for m in found["menus"]:
+                    if x < m["x"] + m["w"] and m["x"] < x + w and y < m["y"] + m["h"] and m["y"] < y + h:
+                        w = max(0, min(x + w, round(m["x"])) - x)  # keep the part left of the menu
+            if w > 0:
+                rects.append({"what": r["what"], "x": x, "y": y, "w": w, "h": h})
+        regions[name] = {"facts": facts_name, "file": fname, "rectangles": rects}
+        shot = os.path.join(base, f["shot"])
+        data = "data:image/jpeg;base64," + base64.b64encode(open(shot, "rb").read()).decode()
+        blank = await browser.new_page()
+        out = await blank.evaluate(BLUR, [data, rects, BLUR_PX, SHRINK, QUALITY])
+        open(shot, "wb").write(base64.b64decode(out.split(",", 1)[1]))
+        await blank.close(); await page.close()
+        f["url"] = fname + " (saved from " + SOURCES[fname] + ")"
+        kinds = {}
+        for r in rects: kinds[r["what"]] = kinds.get(r["what"], 0) + 1
+        print(name, fname, kinds)
+    json.dump(facts, open(ref_path, "w"), indent=1)
 
 
 if __name__ == "__main__":
