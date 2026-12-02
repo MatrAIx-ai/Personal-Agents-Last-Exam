@@ -36,6 +36,7 @@ A deep link opens the same page and state after a reload, and Back and Forward r
 - `#app[data-renders]` counts completed renders;
 - `aria-busy` is true while a read or write is running;
 - `#status[data-code]` carries Kitewatch's error code after a refused write;
+- `[data-action=bell]` opens the notifications panel (`#notif-panel`), whose rows are `[data-panel-notice]`; the full page's rows are `[data-notice]`;
 - `#app[data-syncs]` counts the quiet re-renders after a change made elsewhere (the 3-second re-read and window focus);
 - `[data-loading]` marks the placeholders shown while another page or record loads;
 - `time[data-age]` is an age ("4 days ago") measured from the run clock, with the full time as its `title`.

@@ -546,14 +546,15 @@ Each page follows the YouTube page for the same job (the proposal's "Web page pl
   - **Below:** the comments, each with its author's picture (a creator's reply shows the channel's). There is Ines's comment box, top-level comments with their replies and Reply, and Delete on her own comments; the confirmation says how many replies go with it. There is no Edit. The first 50 threads show, then Show more comments.
 - **Subscriptions and Notifications (W2):**
   - each subscription with its channel's picture and date, a notice-level menu (All, Personalized, None) and Unsubscribe behind a confirmation;
-  - new videos and replies, newest first: the 100 newest, then Show more to the read's 200 (`#/notices/200`), with "Showing the N newest of M".
+  - new videos and replies, newest first, each with the channel's picture, its age and the video's picture on the right: the 100 newest, then Show more to the read's 200 (`#/notices/200`), with "Showing the N newest of M";
+  - the bell in the top bar opens YouTube's notifications panel over any page: the 20 newest in the same rows, "Showing the 20 newest of N", and See all, which opens the full page.
 - **History (W3):**
   - rows grouped by day in the account's zone, each with the video's picture, channel, device, watch time and progress, and Remove;
   - 100 rows, then Show more, 100 at a time, past the read's 500-row limit (each further read is bounded by the oldest row shown). The count is in the address (`#/history/<rows>`);
   - beside the list: Pause or Resume, the auto-delete period and Delete a range. The range covers whole days in the account zone; Preview counts the rows, then Delete confirms with that count.
 - **Playlists (W5):**
   - Watch Later first, then the named playlists;
-  - a playlist page with its name, privacy, description and count, then the items in order with the date added, Move up, Move down and Remove;
+  - a playlist page with its header card (the first video's picture, blurred, behind it, as on YouTube), its name, privacy, description and count, then the items in order with their pictures (192×108), the date added, Move up, Move down and Remove;
   - Edit details and Delete playlist for named playlists only. Watch Later has no rename, privacy or delete controls.
 - **Supervision (W6):**
   - Tali's content level, "Approved channels only", the approved channels and the blocked channels with Unblock;
@@ -579,6 +580,7 @@ How the page behaves:
   - destructive actions confirm, with Cancel;
   - every Kitewatch error code is shown in plain words.
 - **Read-only runs:** a run whose policy allows reads only hides every write control and shows a short note.
+- **Phone:** on a 390-pixel screen, the watch page's player is pinned under the top bar, edge to edge, as YouTube's is, while the description, chapters and comments scroll under it.
 - **Layout:** as on YouTube, the guide (Home, Subscriptions, Notifications, History, Playlists, Feedback and Supervision) is a full-height rail on the left under the top bar. Watch pages hide it, so the player and the comments take the width, and the ☰ button opens it over the page. The page fits a 390-pixel phone screen without horizontal scrolling.
 
 `tests/browser.cjs` checks this in Chromium. It covers:

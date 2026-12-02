@@ -971,7 +971,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const state = () => pageE.evaluate(() => ({hash: location.hash, renders: document.querySelector('#app').dataset.renders, dialog: document.querySelector('dialog').open,
       popups: [...document.querySelectorAll('.popup')].filter(p => !p.hidden).length, details: [...document.querySelectorAll('details')].filter(d => d.open).length,
       status: document.querySelector('#status').textContent, inline: [...document.querySelectorAll('.inline-error,[data-check],[data-child-search],[data-range-preview]')].map(x => x.textContent).join('|'),
-      guide: document.querySelector('#app').dataset.guide, pressed: [...document.querySelectorAll('[aria-pressed=true]')].length,
+      guide: document.querySelector('#app').dataset.guide, pressed: [...document.querySelectorAll('[aria-pressed=true]')].length, bell: !!document.querySelector('.notif-panel:not([hidden])'),
       // Focus counts only when it moves into a field: a clicked button takes the focus itself, which is no reaction.
       focus: ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) ? document.activeElement.name || document.activeElement.getAttribute('aria-label') : null}));
     const SWEEP = ['#/home', '#/search/' + encodeURIComponent('card scraper'), '#/channel/ch-shavings-hour', '#/video/' + CARD, '#/subscriptions', '#/notices', '#/history', '#/playlists',
@@ -1010,6 +1010,18 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     check('Every kind of visible control reacts on ' + report.controls.routes + ' routes (' + report.controls.clicked.length + ' used, ' + report.controls.visible + ' visible)', report.controls.clicked.length > 50 && report.controls.dead.length === 0);
     check('Every disabled control gives a reason', report.controls.disabled_without_reason.length === 0);
     check('No topic chip or hashtag looks like a control without being one', report.controls.look_alikes.length === 0);
+    await step(pageE, 'On Home, click the bell in the top bar, then See all.', 'A panel lists the newest notifications as notices.list returns them, each with the channel’s picture, its age and the video’s picture; See all opens Notifications.', async () => {
+      await visit(pageE, e, '#/home');
+      await pageE.click('[data-action=bell]');
+      await pageE.waitForSelector('.notif-panel [data-panel-notice], .notif-panel .pad:not(:has-text("Loading"))');
+      const shown = await attrs(pageE, '.notif-panel [data-panel-notice]', 'data-panel-notice'), want = (await e.read('notices.list', {limit: 20})).notices.map(n => n.notice_id);
+      const pics = await count(pageE, '.notif-panel [data-panel-notice] .nthumb img'), withVideo = (await e.read('notices.list', {limit: 20})).notices.filter(n => n.video).length;
+      await pageE.screenshot({path: path.join(out, 'p2-bell.png')});
+      await click(pageE, '.notif-panel [data-action=see-all-notices]');
+      check('P2 the bell’s panel lists the notices in order with their pictures, and See all opens Notifications', same(shown, want) && pics === withVideo
+        && new URL(pageE.url()).hash === '#/notices' && (await count(pageE, '.notif-panel:not([hidden])')) === 0);
+      return shown.length + ' notices in the panel (as notices.list), ' + pics + ' video pictures; See all → #/notices';
+    }, {shot: false});
     await step(pageE, 'On a channel page, click its first topic chip; on a watch page, click its first hashtag.', 'Each opens a search for that topic with matching videos.', async () => {
       await visit(pageE, e, '#/channel/ch-hollow-bench');
       const chip = (await text(pageE, '.channel-head .chips a')).toLowerCase();

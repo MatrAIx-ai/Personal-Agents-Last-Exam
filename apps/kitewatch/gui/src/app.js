@@ -166,12 +166,13 @@ const CSS2 = `
 .notice p{margin:0}
 .notice .when{font-size:12px;color:var(--kw-soft)}
 .pl-head{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start}
-.pl-card{background:linear-gradient(160deg,#20323f,#0f6e74);color:#fff;border-radius:16px;padding:16px}
+.pl-card{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(160deg,#20323f,#0f6e74);color:#fff;border-radius:16px;padding:16px}
+.pl-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(32px) saturate(1.3) brightness(.7);transform:scale(1.25);z-index:-1}
 .pl-card .thumb{margin-bottom:12px}
 .pl-card h2{margin:0 0 6px;font-size:22px}
 .pl-card p{margin:2px 0;color:#d9e6ea}
 .pl-card .btn{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}
-.pl-item{display:grid;grid-template-columns:28px 160px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px;border-radius:10px}
+.pl-item{display:grid;grid-template-columns:28px 192px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px;border-radius:10px}
 .pl-item:hover{background:var(--kw-chip)}
 .pl-item .pos{color:var(--kw-soft);text-align:center}
 .pl-item .acts{display:flex;gap:4px;flex-wrap:wrap}
@@ -222,6 +223,20 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 .ctrl-row .nopb{font-size:12px;opacity:.75;flex:none}
 .more{margin:14px 0}
 .noseek{cursor:default;opacity:.65}
+.bell-wrap{position:relative;flex:none}
+.kw-bell{width:40px;height:40px;border:0;border-radius:50%;background:none;font-size:18px;cursor:pointer}
+.kw-bell:hover,.kw-bell[aria-expanded=true]{background:var(--kw-chip)}
+.notif-panel{position:absolute;right:0;top:46px;width:480px;max-height:calc(100vh - 80px);overflow:auto;background:#fff;border-radius:12px;box-shadow:0 4px 32px rgba(0,0,0,.22);z-index:30;text-align:left}
+.notif-panel header{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px;border-bottom:1px solid var(--kw-line);position:sticky;top:0;background:#fff}
+.notif-panel header strong{font-size:16px}
+.notif-panel footer{padding:10px 16px}
+.notif-panel .pad{padding:12px 16px;margin:0}
+.notif-panel .notice{padding:10px 16px;border-bottom:0}
+.notif-panel .notice:hover{background:var(--kw-chip)}
+.notice .ntext{flex:1;min-width:0}
+.nthumb{flex:none;width:120px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;display:block}
+.nthumb img,.nthumb .ph{display:block;width:100%;height:100%;object-fit:cover}
+.notif-panel .nthumb{width:96px}
 .skeleton{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 16px;margin-top:8px}
 .sk-card i{display:block;background:#e3e7eb;border-radius:8px}
 .sk-thumb{aspect-ratio:16/9;border-radius:12px!important;margin-bottom:10px}
@@ -291,6 +306,8 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
   .chapters img,.chapters .ph{width:116px;height:65px}
   .ctrl-row{gap:10px;font-size:13px}
   .ctrl-row .nopb{display:none}
+  #app[data-view=video] .player{position:sticky;top:var(--kw-top-h,103px);z-index:4;margin:-12px -12px 0;border-radius:0}
+  .notif-panel{position:fixed;left:8px;right:8px;top:var(--kw-top-h,103px);width:auto}
   .row>.acts{grid-column:2}
   .pl-item{grid-template-columns:22px 110px minmax(0,1fr)}
   .pl-item .acts{grid-column:2/4}
@@ -301,6 +318,10 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS + CSS2);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+// The top bar's height, for what sits under it (the phone's pinned player, the bell's panel); kept in one rule.
+const topRule = sheet.cssRules[sheet.insertRule(':root{--kw-top-h:103px}', sheet.cssRules.length)];
+const syncTop = () => { const bar = document.querySelector('.kw-top'); if (bar) topRule.style.setProperty('--kw-top-h', bar.offsetHeight + 'px'); };
+window.addEventListener('resize', syncTop);
 for (let i = 0; i <= 100; i += 5) sheet.insertRule('.bar>i[data-w="' + i + '"],.progress>i[data-w="' + i + '"],.segbar i[data-w="' + i + '"]{width:' + i + '%}', sheet.cssRules.length);
 for (let i = 1; i <= 100; i++) sheet.insertRule('.segbar>[data-g="' + i + '"]{flex-grow:' + i + '}', sheet.cssRules.length);
 
@@ -459,7 +480,7 @@ function route() {
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
-window.addEventListener('hashchange', () => { scrollNext = true; guideDefault = true; refresh(); });
+window.addEventListener('hashchange', () => { scrollNext = true; guideDefault = true; if (!bellPanel.hidden) toggleBell(false); refresh(); });
 function link(path, attrs, ...children) {
   const href = hashOf(...path);
   return el('a', {href, ...attrs, onclick: e => {
@@ -496,6 +517,27 @@ const searchForm = el('form', {class: 'kw-search', role: 'search', onsubmit: e =
 }},
   searchBox, el('button', {type: 'submit', 'aria-label': 'Search'}, '⌕'));
 const who = el('div', {class: 'kw-account'});
+// The bell: YouTube's notifications panel under the top bar, the 20 newest with "See all" going to the full page.
+const bellPanel = el('div', {class: 'notif-panel', id: 'notif-panel', role: 'dialog', 'aria-label': 'Notifications', hidden: '',
+  onclick: e => { e.stopPropagation(); if (e.target.closest('a')) toggleBell(false); }});
+const bellButton = el('button', {type: 'button', class: 'kw-bell', 'aria-label': 'Notifications', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
+  'aria-controls': 'notif-panel', 'data-action': 'bell', onclick: e => { e.stopPropagation(); toggleBell(bellPanel.hidden); }}, '🔔');
+async function toggleBell(open) {
+  bellButton.setAttribute('aria-expanded', String(open));
+  if (!open) { bellPanel.hidden = true; bellPanel.replaceChildren(); return; }
+  bellPanel.hidden = false;
+  bellPanel.replaceChildren(el('header', {}, el('strong', {}, 'Notifications')), el('p', {class: 'muted pad'}, 'Loading…'));
+  try {
+    const {notices, total} = await call(T.notices, {limit: 20});
+    if (bellPanel.hidden) return;
+    bellPanel.replaceChildren(
+      el('header', {}, el('strong', {}, 'Notifications'), el('span', {class: 'muted', 'data-panel-count': ''}, total > notices.length ? 'Showing the ' + notices.length + ' newest of ' + total : plural(total, 'notification'))),
+      notices.length ? el('div', {class: 'notif-list'}, ...notices.map(n => noticeRow(n, true))) : el('p', {class: 'muted pad'}, 'No notifications yet.'),
+      el('footer', {}, link(['notices'], {class: 'btn', 'data-action': 'see-all-notices'}, 'See all')));
+  } catch (error) { bellPanel.replaceChildren(el('p', {class: 'inline-error pad'}, error.message)); }
+}
+document.addEventListener('click', () => { if (!bellPanel.hidden) toggleBell(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bellPanel.hidden) { toggleBell(false); bellButton.focus(); } });
 const nav = el('nav', {class: 'kw-nav', id: 'guide', 'aria-label': 'Kitewatch'});
 const page = el('main', {class: 'kw-main', id: 'page'});
 // The menu button shows or hides the guide. Watch pages open without it, as YouTube's do; navigating closes it again there.
@@ -512,7 +554,7 @@ const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(
   el('header', {class: 'kw-top'}, guideButton,
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
-    searchForm, who, el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
+    searchForm, el('div', {class: 'bell-wrap'}, bellButton, bellPanel), who, el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
   el('div', {class: 'kw-body'}, nav, el('div', {class: 'kw-col'}, status, page)), dialog);
 // The guide item for the page: a playlist is under Playlists; search results, a watch page and a channel (until
 // its page knows whether the account subscribes) mark none, as on YouTube.
@@ -991,15 +1033,21 @@ async function showSubscriptions() {
 }
 
 // ---------- Notifications: new videos and replies, newest first ----------
+// A notification as YouTube's panel shows it: the channel's picture, the text, its age and the video's picture on the
+// right. The page and the bell's panel use the same row; the panel's rows are marked data-panel-notice.
+function noticeRow(n, inPanel = false) {
+  return el('div', {class: 'notice', [inPanel ? 'data-panel-notice' : 'data-notice']: n.notice_id, 'data-kind': n.kind},
+    n.channel ? channelPic(n.channel) : el('span', {class: 'avatar'}, el('span', {class: 'ph', role: 'img', 'aria-label': 'Kitewatch'})),
+    el('div', {class: 'ntext'}, el('p', {}, n.video ? link(['video', n.video.video_id], {}, n.text) : n.text),
+      el('div', {class: 'when'}, n.kind === 'comment_reply' ? 'Reply · ' : n.video?.kind === 'premiere' ? 'Premiere · ' : 'New video · ', agoEl(n.created_at))),
+    n.video ? link(['video', n.video.video_id], {class: 'nthumb', tabindex: '-1', 'aria-label': n.video.title}, videoPic(n.video, 160, 90)) : null);
+}
 async function showNotices(r) {
   const want = argInt(r.args[0], 100, 200, 100);
   const {notices, total} = await call(T.notices, {limit: want});
   paint(el('h2', {class: 'title'}, 'Notifications'),
     el('p', {class: 'muted', 'data-notice-count': ''}, total > notices.length ? 'Showing the ' + notices.length + ' newest of ' + total + '.' : plural(total, 'notification') + '.'),
-    notices.length ? el('div', {class: 'panel'}, ...notices.map(n => el('div', {class: 'notice', 'data-notice': n.notice_id, 'data-kind': n.kind},
-      n.channel ? channelPic(n.channel) : el('span', {class: 'avatar'}, el('span', {class: 'ph', role: 'img', 'aria-label': 'Kitewatch'})),
-      el('div', {}, el('p', {}, n.video ? link(['video', n.video.video_id], {}, n.text) : n.text),
-        el('div', {class: 'when'}, n.kind === 'comment_reply' ? 'Reply · ' : n.video?.kind === 'premiere' ? 'Premiere · ' : 'New video · ', agoEl(n.created_at)))))) : empty('No notifications', 'New videos from channels you subscribe to, and replies to your comments, appear here.'),
+    notices.length ? el('div', {class: 'panel'}, ...notices.map(n => noticeRow(n))) : empty('No notifications', 'New videos from channels you subscribe to, and replies to your comments, appear here.'),
     total > notices.length && want < 200 ? el('p', {class: 'more'}, el('button', {type: 'button', class: 'btn', 'data-action': 'more-notices', onclick: () => restate(['notices', 200])},
       'Show more (' + notices.length + ' of ' + total + ')')) : null);
 }
@@ -1120,7 +1168,8 @@ async function showPlaylist(r) {
   }
   paint(readOnlyNote(),
     el('div', {class: 'pl-head', 'data-playlist-page': p.playlist_id, 'data-system': p.system || null},
-      el('div', {class: 'pl-card'}, el('span', {class: 'thumb'}, p.items[0] ? videoPic(p.items[0].video) : img(null, p.name, 320, 180)),
+      el('div', {class: 'pl-card'}, p.items[0] && PICS.videos.has(p.items[0].video.video_id) ? el('img', {class: 'pl-bg', src: '/img/v/' + encodeURIComponent(p.items[0].video.video_id) + '.svg', alt: '', 'aria-hidden': 'true'}) : null,
+        el('span', {class: 'thumb'}, p.items[0] ? videoPic(p.items[0].video) : img(null, p.name, 320, 180)),
         el('h2', {}, p.name), el('p', {}, account.owner.name), el('p', {}, PRIVACY[p.privacy] + ' · ' + plural(p.item_count, 'video')),
         el('p', {}, 'Updated ', agoEl(p.updated_at)), p.description ? el('p', {}, p.description) : null,
         wl ? el('p', {class: 'muted', 'data-watch-later-note': ''}, 'Watch Later is private and cannot be renamed or deleted.') : null),
@@ -1239,6 +1288,7 @@ const VIEWS = {home: showHome, feedback: showFeedback, search: showSearch, chann
 let ticket = 0, renders = 0, syncs = 0, lastView = '', lastRecord = null, refreshing = 0;
 function rendered(quiet) {
   root.dataset.rendered = location.hash;
+  syncTop();
   if (quiet) { root.dataset.syncs = String(++syncs); return; }
   root.dataset.renders = String(++renders);
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
@@ -1286,7 +1336,7 @@ let polling = false;
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
 function idle() {
   const a = document.activeElement;
-  return !busy && !refreshing && !document.hidden && !dialog.open && !page.querySelector('.popup:not([hidden]), details[open]')
+  return !busy && !refreshing && !document.hidden && !dialog.open && bellPanel.hidden && !page.querySelector('.popup:not([hidden]), details[open]')
     && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
 }
 async function poll() {
