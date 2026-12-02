@@ -71,7 +71,7 @@ So: which lists, items or exchanges the Agent read comes from the trace only. A 
 
 ## The page
 
-`gui/index.html` and `gui/src/app.js` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. Five views: Home (by group, with what is coming up), Wish lists, My shopping, Gift exchanges, Notifications. [`evidence/README.md`](evidence/README.md) indexes the screenshots and the ordered sequences of each workflow. See [`gui/README.md`](gui/README.md).
+`gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. Six pages, each with its own address: Groups (with what is coming up), a wish list, My shopping, a gift exchange, starting an exchange, and Notifications. The page follows the layout of the original platform; the measured comparison is [layout 0.89 -> pass](evidence/layout/report/index.html), five pairs, with files and commands in [`evidence/layout/README.md`](evidence/layout/README.md). [`evidence/README.md`](evidence/README.md) indexes the screenshots and the ordered sequences of each workflow. See [`gui/README.md`](gui/README.md).
 
 ## Plan and implementation
 
@@ -90,7 +90,7 @@ Implementation review, as handled:
 
 Second implementation review, as handled:
 
-1. **GUI evidence.** `evidence/README.md` with 17 screenshots of this page (commit, browser, viewport, account), the reference pages, a pairing per workflow, and ordered sequences with empty, refused, confirmation and stale states.
+1. **GUI evidence.** `evidence/README.md` with 17 screenshots of this page (commit, browser, viewport, account), the original page paired with each workflow and its layout score, and ordered sequences with empty, refused, confirmation and stale states. `evidence/layout/` has the measured comparison and the report page with both pictures of each pair.
 2. **The page.** Items are gift cards with the variant, price and shop in fixed places and a badge (Reserved, Purchased, N left to give, or "Claims are hidden from you"). Reserve is not offered when nothing is left. Dates, exchange names, changed fields and notification types are in words, and every time is shown in one zone. Forms take dollars, date pickers and exclusions chosen by name. Home is organised by group with what is coming up; My shopping shows the recipient, price and shop and separates lapsed and released claims.
 3. **Generator patterns.** Lists were opened at irregular times from January to September 2025 and hold 3 to 16 items. 117 item names for 130 items, none on more than two lists and never twice in the same variant. Prices end in .00, .99, .95, .50 and .49. 42 items carry one of 22 notes. Claims are made between 07:00 and 23:00 with no half-hour step, 8 are for more than one, 2 are gifts for an exchange, and there is a peak before the December 2025 exchange. A test guards each of these. Only the bound member's claims can carry a note, because a note is private to its claimer and events do not carry one.
 4. **Branch.** Not updated here; the minimum runtime revision is stated under Run it, and the reply on the PR asks the maintainers how they want the update done.
