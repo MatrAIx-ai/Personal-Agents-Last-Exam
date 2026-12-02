@@ -236,6 +236,80 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(life.classify(pr(title="Fix tooling"), rows, initial()), (None, None, ""))
         self.assertEqual(gate(initial(), kind=None)[0], "success")
 
+    def test_lifepack_and_legacy_task_code_require_a_proposal_and_count_as_implementation(self):
+        task_path = "proposals/task/example.md"
+        for filename in ["lifepacks/example/tasks/example/tests/test_outcomes.cjs", "tasks/example/tests/test_outcomes.py"]:
+            with self.subTest(filename=filename):
+                rows = [{"filename": filename, "status": "added"}]
+                self.assertEqual(life.classify(pr(title="Add task"), rows, initial())[0], "unknown")
+                rows.append({"filename": task_path, "status": "added"})
+                self.assertEqual(life.classify(pr(title="Add task"), rows, initial()), ("task", task_path, ""))
+                self.assertTrue(life.has_implementation(rows, "task", RULES))
+                self.assertFalse(life.has_implementation(rows, "environment", RULES))
+
+    def test_lifepack_submission_and_acceptance_use_the_current_commit(self):
+        task_path = "proposals/task/example.md"
+        task_pr = pr(title="[Task Proposal] [Work & business] Example")
+        rows = [{"filename": task_path, "status": "added"},
+                {"filename": "lifepacks/example/tasks/example/tests/test_outcomes.cjs", "status": "added"}]
+        context = dict(pr=task_pr, kind="task", path=task_path, files=rows)
+        state, _ = apply(initial(), **context)
+        self.assertEqual(gate(state, **context)[0], "pending")
+        state, _ = apply(state, "submit-implementation", HEAD + " https://example.org/run", comment_id=2,
+                         author=True, assigned=False, **context)
+        self.assertEqual(gate(state, **context)[0], "pending")
+        state, _ = apply(state, "accept-implementation", HEAD + " https://example.org/run", comment_id=3,
+                         maintainer=True, assigned=False, **context)
+        self.assertEqual(gate(state, checks=[], **context)[0], "success")
+        context["pr"] = {**task_pr, "head": {"sha": NEXT}}
+        self.assertEqual(gate(state, **context)[0], "pending")
+
+    def test_only_root_lifepack_readme_is_navigation(self):
+        for status in ["added", "modified", "removed"]:
+            with self.subTest(status=status):
+                rows = [{"filename": "lifepacks/README.md", "status": status}]
+                self.assertEqual(life.classify(pr(title="Improve navigation"), rows, initial()), (None, None, ""))
+                self.assertFalse(life.has_implementation(rows, "task", RULES))
+        rows = [{"filename": "lifepacks/example/README.md", "status": "modified"}]
+        self.assertEqual(life.classify(pr(title="Improve package docs"), rows, initial())[0], "unknown")
+        self.assertFalse(life.has_implementation(rows, "task", RULES))
+
+    def test_removing_or_moving_implementation_cannot_become_example_maintenance(self):
+        for source in ["lifepacks/example/tasks/example/test.py", "tasks/example/test.py", "apps/example/plugin.cjs"]:
+            for destination in [None, "examples/lifepacks/example/test.py", "lifepacks/README.md"]:
+                with self.subTest(source=source, destination=destination):
+                    row = ({"filename": destination, "previous_filename": source, "status": "renamed"}
+                           if destination else {"filename": source, "status": "removed"})
+                    self.assertEqual(life.classify(pr(title="Move example"), [row], initial())[0], "unknown")
+                    self.assertFalse(life.has_implementation([row], "task", RULES))
+                    self.assertFalse(life.has_implementation([row], "environment", RULES))
+
+    def test_experimental_lifepacks_are_maintenance_but_not_formal_task_implementation(self):
+        rows = [{"filename": "examples/lifepacks/offer-start-date/tasks/offer-start-date/test.cjs", "status": "modified"}]
+        self.assertEqual(life.classify(pr(title="Fix experimental example"), rows, initial()), (None, None, ""))
+        self.assertFalse(life.has_implementation(rows, "task", RULES))
+        for p, state in [(pr(title="[Task Proposal] [Work & business] Example"), initial()),
+                         (pr(title="Example", labels=[{"name": "track:task"}]), initial()),
+                         (pr(title="Example"), {**initial(), "track": "task"})]:
+            with self.subTest(pr=p, state=state):
+                self.assertEqual(life.classify(p, rows, state)[0], "unknown")
+        rows.append({"filename": "proposals/task/example.md", "status": "modified"})
+        self.assertEqual(life.classify(pr(title="Example"), rows, initial())[0], "task")
+        self.assertFalse(life.has_implementation(rows, "task", RULES))
+
+    def test_classification_and_delivery_use_the_same_trusted_roots(self):
+        rules = {**RULES, "implementation_roots": {"environment": ["apps/"], "task": ["trusted-task-packages/"]}}
+        rows = [{"filename": "trusted-task-packages/example/task.toml", "status": "added"},
+                {"filename": ".github/review-policy.json", "status": "modified"}]
+        api = Mock(repository="example/repo")
+        api.pages.side_effect = lambda path, **kwargs: rows if path.endswith("/files") else []
+        context = life.Lifecycle(api, rules, NOW).context(pr(title="Update tooling"))
+        self.assertEqual(context["kind"], "unknown")
+        self.assertTrue(life.has_implementation(rows, "task", rules))
+        api.contents.assert_not_called()
+        self.assertEqual(life.classify(pr(title="Update tooling"), rows, initial(), rules=RULES), (None, None, ""))
+        self.assertFalse(life.has_implementation(rows, "task", RULES))
+
     def test_allowlisted_existing_example_is_documentation_maintenance(self):
         example = "proposals/task/lena-spring-gathering.md"
         rows = [{"filename": example, "status": "modified"},
@@ -342,6 +416,8 @@ class LifecycleTests(unittest.TestCase):
         maintenance = pr(number=124, title="Fix documentation")
         api.pages.return_value = [maintenance, pr()]
         def request(path, method="GET", data=None):
+            if path.endswith("/pulls/123"):return pr()
+            if path.endswith("/pulls/124"):return maintenance
             if path.endswith("/status"):return {"statuses": []}
             if "/check-runs?" in path:return {"check_runs": []}
             return {}
@@ -363,6 +439,7 @@ class LifecycleTests(unittest.TestCase):
         draft = pr(title="Fix documentation", draft=True)
         api.pages.return_value = [draft]
         def request(path, method="GET", data=None):
+            if path.endswith("/pulls/123"):return draft
             if path.endswith("/status"):return {"statuses": []}
             if "/check-runs?" in path:
                 return {"check_runs": [{"id": 999, "external_id": "pale-contribution-ready:" + HEAD,
