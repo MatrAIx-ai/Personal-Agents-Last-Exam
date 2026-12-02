@@ -2,9 +2,11 @@
 // private bookmarks. The layout follows a microblog's desktop web page: navigation on the left, one
 // timeline column in the centre, search and facts about the feed on the right; on phones a single
 // column with a bottom navigation bar. Every record comes from Wirewalk's Agent tools through the
-// shared Web Host (runtime/web/server.cjs); nothing from the dataset is embedded here. The page's
-// styles are one constructed stylesheet (see the end of this file), which the Host's content policy
-// allows; style attributes and <style> elements are refused.
+// shared Web Host (runtime/web/server.cjs); nothing from the dataset is embedded here. Pictures are
+// original artwork files in gui/public (made by dev/build-pictures.cjs), served by the Host from the
+// package as same-origin files and shown as <img> elements. The open page follows changes made elsewhere (another window, the assistant) by itself, as the Lyra
+// reference App does. The page's styles are one constructed stylesheet (see the end of this file),
+// which the Host's content policy allows; style attributes and <style> elements are refused.
 import {el} from '/shared/client.js';
 
 const T = {
@@ -25,6 +27,7 @@ let viewVersion = null;
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
 const authors = new Map(); // handles seen so far, offered in the author filter
 let more = {key: '', pages: 1}; // pages shown on the current list, kept when the list is read again
+let filtersOpen = null; // {route, open}: the reader's own opening or closing of the search filters
 
 // ---------- formatting: every time in the reader's account zone ----------
 // Wirewalk's tools return no time zone for the reader (account.get reads public accounts); the
@@ -45,6 +48,22 @@ function when(iso) {
 // A date without a time (an account's join date): its calendar date in the account zone, "Oct 1, 2019".
 function day(iso) { const t = Date.parse(iso || ''); return Number.isNaN(t) ? '' : dated.format(t); }
 const timeEl = iso => el('time', {datetime: iso}, when(iso));
+// A time as X writes it in lists, measured from Wirewalk's clock (the as_of of the last read), never the
+// browser's: "now", "12m" or "3h" within a day, then the calendar date in the account zone ("Oct 5", or
+// "Mar 25, 2025" in an earlier year). The full time in the account zone is the tooltip; the post page
+// and Bookmarks show it in full.
+const monthDay = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, month: 'short', day: 'numeric'});
+function ago(iso) {
+  const t = Date.parse(iso || ''), now = Date.parse(clock || '');
+  if (Number.isNaN(t)) return '';
+  if (Number.isNaN(now) || t > now) return when(iso);
+  const seconds = Math.floor((now - t) / 1000);
+  if (seconds < 60) return 'now';
+  if (seconds < 3600) return Math.floor(seconds / 60) + 'm';
+  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h';
+  return fields(dated, t).year === fields(dated, now).year ? monthDay.format(t) : dated.format(t);
+}
+const agoEl = iso => el('time', {datetime: iso, title: when(iso)}, ago(iso));
 // A wall-clock time on a calendar day in the account zone, with the zone's offset on that day: the
 // search filters' day bounds ("2026-10-10", "23:59:59" -> "2026-10-10T23:59:59-07:00").
 function zonedTime(date, time) {
@@ -72,7 +91,7 @@ async function request(url, method = 'GET', value) {
   return out;
 }
 const MESSAGES = {
-  stale_version: 'Something changed since this page was loaded (for example in another window or by the assistant). Refresh, then try again.',
+  stale_version: 'Something changed since this page last read Wirewalk (for example in another window or by the assistant), so nothing was saved. The page now shows the latest; try again.',
   permission_denied: 'This account can read Wirewalk but cannot add or remove bookmarks.'
 };
 async function call(name, args = {}) {
@@ -121,6 +140,12 @@ window.addEventListener('hashchange', () => {
   if (history.state) depth = history.state.depth || 0;
   else history.replaceState({depth: ++depth}, '');
   refresh();
+});
+// A link to the page already open (a profile's own posts, the post page's time) reads it again, as a
+// browser does for a link to the current address, instead of doing nothing.
+root.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#/"]');
+  if (a && !e.defaultPrevented && new URL(a.href).hash === location.hash) { e.preventDefault(); refresh(); }
 });
 // Search terms and filters travel in the route, so a reload or a shared link reopens the same search.
 function searchParams(arg) { const p = new URLSearchParams(arg); return Object.fromEntries(FILTERS.filter(k => p.get(k)).map(k => [k, p.get(k)])); }
@@ -181,13 +206,27 @@ function header({title, sub, back: onBack, search}) {
 const subtitle = (...content) => el('p', {class: 'ww-sub'}, ...content);
 
 // ---------- frame: navigation, your account, the read-only note and the feed facts ----------
-function frame(r, saved) {
+function navigation(r) {
   const item = (view, arg, text, icon) => el('a', {href: hashOf(view, arg), class: 'ww-nav-item', 'aria-current': r.view === view && !r.sel ? 'page' : false,
     onclick: e => { e.preventDefault(); go(view, arg); }}, el('span', {class: 'ww-ico ' + icon, 'aria-hidden': 'true'}, icon === 'star' ? '★' : ''),
   el('span', {class: 'ww-nav-label'}, text));
   nav.replaceChildren(item('feed', '', 'Home', 'home'), item('search', lastSearch, 'Search', 'search'), item('bookmarks', '', 'Bookmarks', 'star'));
+}
+// A navigation shows the new place at once (its navigation item, its header and a loading note) while
+// the reads run, so no list stays under a navigation item it does not belong to. A fresh read of the same
+// place keeps the page as it is.
+const ARRIVING = {feed: 'Home', bookmarks: 'Bookmarks', account: 'Profile', post: 'Post'};
+function arriving(r) {
+  if (r.view === 'search') lastSearch = r.arg;
+  navigation(r);
+  if (r.view === 'search' && !r.sel) { headSearch.value = searchParams(r.arg).q || ''; header({search: true}); }
+  else header({title: ARRIVING[onPost(r) ? 'post' : r.view], back: onPost(r) || r.view === 'account' ? back(r) : null});
+  list.replaceChildren(el('div', {class: 'ww-loading'}, el('span', {class: 'ww-spinner', 'aria-hidden': 'true'}), 'Loading…'));
+}
+function frame(r, saved) {
+  navigation(r);
   // Wirewalk's tools do not return the reader's own name or handle, so the account row shows what they do return.
-  me.replaceChildren(el('span', {class: 'ww-avatar ww-you', 'aria-hidden': 'true'}),
+  me.replaceChildren(picture('/img/default-avatar.svg', {class: 'ww-avatar', alt: 'Your account', width: 40, height: 40}),
     el('span', {class: 'ww-me-text'}, el('strong', {}, 'Your account'), el('span', {}, plural(saved, 'private bookmark', 'private bookmarks'))));
   notes.replaceChildren(...readOnly() ? [el('p', {class: 'ww-note', 'data-state': 'read-only'}, 'Read-only access: this account can read Wirewalk but cannot add or remove bookmarks.')] : []);
   const fact = (term, value) => [el('dt', {}, term), el('dd', {}, value)];
@@ -200,20 +239,28 @@ function frame(r, saved) {
 
 // ---------- post cells ----------
 function empty(title, ...text) { return el('div', {class: 'ww-empty'}, el('h3', {}, title), ...text.map(t => el('p', {}, t))); }
-// Avatars: no profile photo is readable over the Agent connection, so each account gets a small drawn
-// picture instead: a portrait, a landscape or an emblem, its kind and colours picked from a hash of the
-// handle, so an account looks the same in every cell, card and page.
-function hash(text) { let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; }
-function face(id, size = '', tag = 'span', attrs = {}) {
-  const h = hash(id), hue = h % 360, other = (hue + 40 + (h >>> 9) % 140) % 360;
-  const node = el(tag, {class: ['ww-avatar', 'art-' + (h >>> 3) % 4, size].filter(Boolean).join(' '), 'aria-hidden': 'true', ...attrs});
-  node.style.setProperty('--art-a', 'hsl(' + hue + ' 52% 62%)');
-  node.style.setProperty('--art-b', 'hsl(' + other + ' 42% 32%)');
-  node.style.setProperty('--art-c', 'hsl(' + (hue + 180) % 360 + ' 60% 88%)');
+// Pictures: no profile photo is readable over the Agent connection, so the page shows original artwork
+// made for Wirewalk (dev/build-pictures.cjs writes gui/public): a portrait or emblem per account, a banner
+// per profile and a picture per link card. A post image is the post's own catalogued file (assets/).
+// img/index.json says which pictures exist, so the page never asks for a missing file; the reader's own
+// row, and an account without a picture, show the default avatar, as X does for an account with no photo.
+let art = {avatars: {}, banners: {}, media: {}, links: {}};
+const SIZES = {'': 40, mini: 20, large: 134};
+const file = (kind, id) => '/img/' + kind + '/' + encodeURIComponent(id) + '.svg';
+// When the open view is drawn again (a change made elsewhere, a write, Refresh), its pictures are reused
+// rather than fetched again (the Host serves files without caching), so they do not flash.
+let reuse = null;
+function picture(src, attrs) {
+  const node = reuse?.get(src)?.pop() || el('img', {src, loading: 'lazy', decoding: 'async'});
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
   return node;
 }
+function face(id, name, size = '') {
+  const px = SIZES[size];
+  return picture(art.avatars[id] ? file('avatars', id) : '/img/default-avatar.svg', {class: ['ww-avatar', size].filter(Boolean).join(' '), alt: name, width: px, height: px});
+}
 // A round avatar; it links to the profile.
-const avatar = (name, id, size = '') => size === 'large' ? face(id, size) : face(id, size, 'a', {href: hashOf('account', id), tabindex: '-1'});
+const avatar = (name, id, size = '') => size === 'large' ? face(id, name, size) : el('a', {class: 'ww-avatar-link', href: hashOf('account', id), tabindex: '-1'}, face(id, name, size));
 const profileLink = (id, name) => el('a', {class: 'ww-name post-name', href: hashOf('account', id), 'data-action': 'profile'}, name);
 // Name and handle on one line; when the line is short, the handle gives way before the name.
 const who = (name, handle) => el('span', {class: 'ww-who'}, name, el('span', {class: 'ww-handle'}, '@' + handle));
@@ -223,21 +270,28 @@ const context = (symbol, text, state) => el('p', {class: 'ww-context', ...(state
 // A quoted or reposted post, as a bordered card. In a cell the card is a link to the post; on the post
 // page it carries an explicit button.
 function quoteCard(s, open) {
-  const body = [el('span', {class: 'ww-quote-head'}, face(s.author_id, 'mini'),
-    who(el('strong', {}, s.author_name), s.author_id), el('span', {'aria-hidden': 'true'}, '·'), timeEl(s.published_at)),
+  const body = [el('span', {class: 'ww-quote-head'}, face(s.author_id, s.author_name, 'mini'),
+    who(el('strong', {}, s.author_name), s.author_id), el('span', {'aria-hidden': 'true'}, '·'), agoEl(s.published_at)),
   s.text ? el('span', {class: 'ww-quote-text'}, s.text) : el('span', {class: 'ww-quote-text ww-muted'}, KINDS[s.kind])];
   if (!open) return el('a', {class: 'ww-quote', href: hashOf('post', s.id), 'data-embed': s.id}, ...body);
   return el('div', {class: 'ww-quote', 'data-embed': s.id}, ...body,
     el('button', {type: 'button', class: 'ww-open', 'data-open': s.id, onclick: () => go('post', s.id)}, open));
 }
-// Link cards and images. Image files are not readable over the Agent connection; their alt text is.
+// Link cards and images. A link card shows its picture (see Pictures above). Wirewalk's links are on the
+// reserved .example domain and lead nowhere, so a click on a card copies its address and says why it is
+// not opened, instead of opening an empty page. A post image is its catalogued file, with its description
+// as the alt text and a caption.
+const NOT_OPENED = ' Wirewalk’s links are on the reserved .example domain, so they are not opened.';
 function attachments(p) {
-  return [...p.links.map(l => el('div', {class: 'ww-card', 'data-link': l.url},
-      el('span', {class: 'ww-card-thumb', 'aria-hidden': 'true'}, '↗'),
+  return [...p.links.map(l => el('button', {type: 'button', class: 'ww-card', 'data-link': l.url, 'data-action': 'copy-card', title: 'Copy the link address',
+      onclick: () => copyAddress(l.url, 'Link address copied.' + NOT_OPENED)},
+      art.links[l.url] ? el('span', {class: 'ww-card-thumb'}, picture('/img/links/' + encodeURIComponent(art.links[l.url].file), {class: 'ww-card-art', alt: art.links[l.url].describe, width: 240, height: 240}))
+        : el('span', {class: 'ww-card-thumb', 'aria-hidden': 'true'}, '⎘'),
       el('span', {class: 'ww-card-body'}, el('span', {class: 'ww-card-site'}, l.url.replace(/^https:\/\//, '').split('/')[0]),
         el('strong', {}, l.title), el('span', {class: 'ww-card-text'}, l.description)))),
-    ...p.media.map(m => el('div', {class: 'ww-media', 'data-media': m.asset_id},
-      el('span', {class: 'ww-media-label'}, el('span', {'aria-hidden': 'true'}, '▧ '), 'Image description'), el('span', {}, m.alt_text)))];
+    ...p.media.map(m => el('figure', {class: 'ww-media', 'data-media': m.asset_id}, art.media[m.asset_id]
+      ? picture(art.media[m.asset_id].src, {class: 'ww-media-art', alt: m.alt_text, width: art.media[m.asset_id].width, height: art.media[m.asset_id].height}) : null,
+      el('figcaption', {}, el('span', {class: 'ww-media-label'}, 'Image description'), ' ', m.alt_text)))];
 }
 function toggle(p) {
   if (!(p.bookmarked ? can(T.remove) : can(T.add))) return null;
@@ -266,12 +320,12 @@ function cell(p, r, {note, chain} = {}) {
     if (location.hash === href) refresh(); else location.hash = href;
   }},
     note ? context('★', note, 'saved') : null,
-    src ? context('↻', [p.author.display_name + ' reposted · ', timeEl(p.published_at)], 'reposted') : null,
+    src ? context('↻', [p.author.display_name + ' reposted · ', agoEl(p.published_at)], 'reposted') : null,
     el('div', {class: 'ww-row'},
       el('div', {class: 'ww-gutter'}, avatar(name, handle)),
       el('div', {class: 'ww-content'},
         el('div', {class: 'ww-line'}, who(profileLink(handle, name), handle),
-          el('span', {class: 'ww-dot', 'aria-hidden': 'true'}, '·'), el('a', {class: 'ww-time', href}, timeEl(src ? src.published_at : p.published_at))),
+          el('span', {class: 'ww-dot', 'aria-hidden': 'true'}, '·'), el('a', {class: 'ww-time', href}, agoEl(src ? src.published_at : p.published_at))),
         p.parent ? replying(p.parent) : null,
         src ? el('div', {class: 'ww-text post-text'}, src.text || KINDS[src.kind]) : p.text ? el('div', {class: 'ww-text post-text'}, p.text) : null,
         p.quoted ? quoteCard(p.quoted) : null,
@@ -284,12 +338,12 @@ function related(label, title, items, render) {
   return items.length ? el('section', {class: 'ww-related', 'aria-label': label}, el('h3', {}, title + ' (' + items.length + ')'), ...items.map(render)) : null;
 }
 const quoteRef = s => el('a', {class: 'ww-ref', href: hashOf('post', s.id), 'data-ref': s.id},
-  face(s.author_id),
+  face(s.author_id, s.author_name),
   el('span', {class: 'ww-content'}, el('span', {class: 'ww-line'}, who(el('strong', {}, s.author_name), s.author_id),
-    el('span', {'aria-hidden': 'true'}, '·'), timeEl(s.published_at)), el('span', {class: 'ww-text'}, s.text || KINDS[s.kind])));
+    el('span', {'aria-hidden': 'true'}, '·'), agoEl(s.published_at)), el('span', {class: 'ww-text'}, s.text || KINDS[s.kind])));
 const reposter = x => el('a', {class: 'ww-ref', href: hashOf('account', x.account_id), 'data-account': x.account_id},
-  face(x.account_id),
-  el('span', {class: 'ww-content'}, el('strong', {}, x.display_name), el('span', {class: 'ww-handle'}, '@' + x.account_id + ' · reposted ', timeEl(x.published_at))));
+  face(x.account_id, x.display_name),
+  el('span', {class: 'ww-content'}, el('strong', {}, x.display_name), el('span', {class: 'ww-handle'}, '@' + x.account_id + ' · reposted ', agoEl(x.published_at))));
 // The focal post: larger text, the full time line, counts and the bookmark control.
 function focal(p, sections, chained) {
   const src = p.kind === 'repost' ? p.source : null;
@@ -353,9 +407,11 @@ async function write(tool, p, done, unchanged) {
     if (await refresh({keepStatus: true}) !== false) say(result.changed === false ? unchanged : done);
   } catch (error) {
     // A lost response keeps its request ID: the retry is the same request, so Wirewalk cannot apply it
-    // twice. An answered failure needs a fresh read and a new request.
+    // twice, and the page waits for that retry instead of following other changes. An answered failure
+    // (a change made elsewhere meanwhile) is read again at once, as Lyra does, keeping the message; the
+    // next try is a new request on the version shown.
     if (error.code === 'connection_lost') fail(Object.assign(Error('The connection dropped before Wirewalk answered. Try again: the same request is resent, so it cannot be applied twice.'), {code: error.code}));
-    else { pending.delete(signature); fail(error); }
+    else { pending.delete(signature); fail(error); await refresh({keepStatus: true, quiet: true}); }
   } finally { busy = false; loading(false); }
 }
 function confirmRemove(p) {
@@ -375,6 +431,9 @@ function confirmRemove(p) {
   dialog.showModal();
 }
 
+function copyAddress(address, done) {
+  navigator.clipboard.writeText(address).then(() => say(done), () => fail(Object.assign(Error('The address could not be copied: ' + address.replace(/^https:\/\//, '')), {code: 'copy_failed'})));
+}
 function copyLink(link) {
   navigator.clipboard.writeText(link).then(() => say('Link copied.'), () => fail(Object.assign(Error('The link could not be copied. Open the post’s menu in your browser to copy the link address.'), {code: 'copy_failed'})));
 }
@@ -438,7 +497,11 @@ function filterForm(f) {
       el('button', {type: 'button', class: 'ww-pill', 'data-action': 'clear-filters', onclick: () => submitSearch({q: headSearch.value})}, 'Clear filters'),
       el('button', {type: 'submit', class: 'ww-pill solid'}, 'Apply filters')));
   const active = FILTERS.filter(k => k !== 'q' && f[k]).length;
-  return el('details', {class: 'ww-filters', open: active || !f.q ? '' : false}, el('summary', {}, active ? 'Filters (' + active + ')' : 'Filter by author, type or date'), form);
+  // Open when filters are set or there are no words; a reader's own opening or closing is kept while
+  // the page follows changes made elsewhere.
+  const open = filtersOpen?.route === location.hash ? filtersOpen.open : active || !f.q;
+  return el('details', {class: 'ww-filters', open: open ? '' : false},
+    el('summary', {onclick: e => { filtersOpen = {route: location.hash, open: !e.currentTarget.parentElement.open}; }}, active ? 'Filters (' + active + ')' : 'Filter by author, type or date'), form);
 }
 const resultsHead = (title, total) => el('div', {class: 'ww-results'}, el('h2', {class: 'section-title'}, title),
   total == null ? null : el('span', {class: 'collection-count'}, plural(total, 'post', 'posts')));
@@ -447,9 +510,8 @@ async function showSearch(ctx, r) {
   headSearch.value = f.q || '';
   header({search: true});
   const title = f.q ? 'Results for “' + f.q + '”' : 'Search';
-  list.replaceChildren(filterForm(f), resultsHead(title));
   if (!FILTERS.some(k => f[k])) {
-    list.append(empty('Search Wirewalk', 'Find posts by their words, link titles and image descriptions, or filter by author, type and date.'));
+    list.replaceChildren(filterForm(f), resultsHead(title), empty('Search Wirewalk', 'Find posts by their words, link titles and image descriptions, or filter by author, type and date.'));
     return;
   }
   const invalid = text => Object.assign(Error(text), {code: 'invalid_arguments'});
@@ -483,17 +545,18 @@ async function showAccount(ctx, r) {
   const fact = (field, symbol, ...value) => el('span', {class: 'ww-fact', 'data-field': field}, el('span', {'aria-hidden': 'true'}, symbol), ...value);
   list.replaceChildren(
     el('section', {class: 'ww-profile', 'data-account-id': a.id, 'aria-label': 'Profile'},
-      el('div', {class: 'ww-banner', 'aria-hidden': 'true'}),
+      art.banners[a.id] ? picture(file('banners', a.id), {class: 'ww-banner', alt: 'Banner: ' + art.banners[a.id], width: 1500, height: 500}) : el('div', {class: 'ww-banner', 'aria-hidden': 'true'}),
       avatar(a.display_name, a.id, 'large'),
       el('p', {class: 'ww-profile-name'}, a.display_name),
       el('p', {class: 'ww-profile-handle'}, el('span', {class: 'ww-handle'}, '@' + a.id), el('span', {class: 'ww-kind'}, a.kind === 'organization' ? 'Organization' : 'Person')),
       a.bio ? el('p', {class: 'ww-bio'}, a.bio) : null,
       el('p', {class: 'ww-facts'},
         a.location ? fact('location', '⌖', el('span', {class: 'ww-value'}, a.location)) : null,
-        fact('link', '↗', el('span', {class: 'ww-value'}, a.link.replace(/^https:\/\//, ''))),
+        fact('link', '⎘', el('button', {type: 'button', class: 'ww-value ww-linklike', 'data-action': 'copy-profile-link', title: 'Copy the profile link',
+          onclick: () => copyAddress(a.link, 'Profile link copied.' + NOT_OPENED)}, a.link.replace(/^https:\/\//, ''))),
         fact('joined', '▦', 'Joined ', el('span', {class: 'ww-value'}, day(a.joined_at)))),
       el('p', {class: 'ww-profile-count'}, el('strong', {}, count(a.post_count)), ' ', a.post_count === 1 ? 'post' : 'posts')),
-    el('div', {class: 'ww-tabs'}, el('h3', {class: 'ww-tab'}, 'Posts')),
+    el('h3', {class: 'ww-section-title'}, 'Posts'),
     ...posts.map(p => cell(p, r)));
   if (!posts.length) list.append(empty('No posts yet', a.display_name + ' has not posted yet.'));
   else if (a.post_count > posts.length) list.append(el('div', {class: 'ww-more'},
@@ -506,20 +569,25 @@ const MISSING = {post: 'Post not found', account: 'Account not found', search: '
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and
 // assistive tools can tell when a navigation, "Show more" or write has finished.
-let ticket = 0, renders = 0, lastKey = '';
+// quiet (a re-read after a change made elsewhere) keeps the message shown and reports no failure.
+let ticket = 0, renders = 0, lastKey = '', reading = 0;
 function rendered() { root.dataset.rendered = location.hash; root.dataset.renders = String(++renders); }
-async function refresh({keepStatus = false} = {}) {
-  const mine = ++ticket, r = route(), ctx = {version: null};
-  loading(true);
+async function refresh({keepStatus = false, quiet = false} = {}) {
+  const mine = ++ticket, r = route(), ctx = {version: null}, key = [r.view, r.arg, r.sel].join('/'), moved = key !== lastKey;
+  loading(true); reading++;
+  if (moved && !quiet) arriving(r);
   try {
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     feedTotal = (await read(ctx, T.feed, {limit: 1})).total; // Wirewalk's clock, for times and day filters
     ctx.saved = await read(ctx, T.bookmarks);
     if (mine !== ticket) return;
-    const key = [r.view, r.arg, r.sel].join('/'), moved = key !== lastKey;
     lastKey = key;
     if (r.view === 'search') lastSearch = r.arg;
-    if (moved) sideSearch.value = '';
+    if (moved) { sideSearch.value = ''; filtersOpen = null; }
+    else { // the same view drawn again: its pictures are reused (see picture())
+      reuse = new Map();
+      for (const i of root.querySelectorAll('img')) { const src = i.getAttribute('src'); reuse.set(src, [...(reuse.get(src) || []), i]); }
+    }
     frame(r, ctx.saved.bookmarks.length);
     try { await (onPost(r) ? showPost : VIEWS[r.view])(ctx, r); }
     catch (error) {
@@ -529,19 +597,56 @@ async function refresh({keepStatus = false} = {}) {
       if (r.view === 'search' && !r.sel) { header({search: true}); list.replaceChildren(filterForm(searchParams(r.arg)), resultsHead(title), state); }
       else { header({title, back: back(r)}); list.replaceChildren(state); }
       if (moved) window.scrollTo(0, 0);
-      fail(error);
+      if (!quiet) fail(error);
       rendered();
       return false;
     }
     if (mine !== ticket) return;
     viewVersion = ctx.version;
+    // The page has read Wirewalk again: a write whose response was lost either shows as done or can be
+    // sent anew, so its kept request ID is no longer needed.
+    if (!quiet) pending.clear();
     if (moved) window.scrollTo(0, history.state?.scroll || 0);
     if (!keepStatus) say('Up to date as of ' + when(clock) + '.', 'quiet');
     rendered();
     return true;
-  } catch (error) { if (mine === ticket) fail(error); return false; }
-  finally { if (mine === ticket && !busy) loading(false); }
+  } catch (error) {
+    if (mine !== ticket || quiet) return false;
+    fail(error);
+    if (moved) list.replaceChildren(empty('Wirewalk did not answer', error.message, 'Try Refresh in a moment.'));
+    return false;
+  } finally { reuse = null; reading--; if (mine === ticket && !busy) loading(false); }
 }
+
+// ---------- following changes made elsewhere ----------
+// Like the Lyra reference App, the open page reads Wirewalk again every 3 seconds and when the window
+// regains focus, so a bookmark added by the assistant or in another window shows without a click. The
+// check is one small read; the view is drawn again only when the state version has moved, keeping the
+// list's length, the scroll position and any message shown. It waits while a read, a write or "Show
+// more" is under way, a write whose response was lost awaits its retry, the remove dialog is open, the
+// tab is hidden, or the reader has typed a search or filter that is not submitted yet.
+const FOLLOW_MS = 3000;
+function typing() {
+  const r = route(), f = r.view === 'search' && !r.sel ? searchParams(r.arg) : {};
+  if (sideSearch.value.trim() || (headForm.isConnected && headSearch.value !== (f.q || ''))) return true;
+  const form = list.querySelector('.ww-filter-form');
+  return !!form && FILTERS.filter(k => k !== 'q').some(k => String(new FormData(form).get(k) || '') !== (f[k] || ''));
+}
+const idle = () => !busy && !reading && !pending.size && !dialog.open && !document.hidden && viewVersion !== null && !typing();
+let checking = false;
+async function follow() {
+  if (checking || !idle()) return;
+  checking = true;
+  try {
+    const now = await call(T.feed, {limit: 1});
+    if (!idle() || JSON.stringify(now.version) === JSON.stringify(viewVersion)) return;
+    if (await refresh({keepStatus: true, quiet: true}) && status.dataset.tone === 'quiet') say('Updated with a change made elsewhere. Up to date as of ' + when(clock) + '.', 'quiet');
+  } catch { /* the connection dropped: the next check tries again, and the page keeps its message */ }
+  finally { checking = false; }
+}
+setInterval(follow, FOLLOW_MS);
+window.addEventListener('focus', follow);
+document.addEventListener('visibilitychange', follow);
 
 // ---------- styles: Wirewalk's colours on a three-column timeline layout ----------
 const CSS = `
@@ -573,9 +678,6 @@ a{color:inherit}
 .ww-me{margin-top:auto;display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:999px}
 .ww-me-text{display:flex;flex-direction:column;min-width:0;line-height:1.3}
 .ww-me-text span{color:var(--ww-muted);font-size:14px}
-.ww-you{position:relative;overflow:hidden;background:#dbe4f3}
-.ww-you::before{content:"";position:absolute;left:13px;top:8px;width:14px;height:14px;border-radius:50%;background:#8197bf}
-.ww-you::after{content:"";position:absolute;left:6px;top:25px;width:28px;height:24px;border-radius:50% 50% 0 0;background:#8197bf}
 
 /* centre: the timeline column */
 .ww-main{min-width:0;min-height:100vh;background:#fff;border-left:1px solid var(--ww-line);border-right:1px solid var(--ww-line);padding-bottom:96px}
@@ -620,22 +722,9 @@ a{color:inherit}
 .ww-replying a{color:var(--ww-accent);text-decoration:none}
 .ww-text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
 .ww-muted{color:var(--ww-muted)}
-.ww-avatar{position:relative;overflow:hidden;display:block;width:40px;height:40px;border-radius:50%;flex:none;background:var(--art-a);text-decoration:none}
+.ww-avatar{position:relative;overflow:hidden;display:block;width:40px;height:40px;border-radius:50%;flex:none;object-fit:cover;background:#dbe4f3}
+.ww-avatar-link{display:block;width:40px;height:40px;border-radius:50%;flex:none}
 .ww-avatar.mini{width:20px;height:20px}
-.ww-avatar.ww-you{background:#dbe4f3}
-.ww-avatar[class*=art-]::before,.ww-avatar[class*=art-]::after{content:"";position:absolute}
-.art-0{background:linear-gradient(165deg,var(--art-c),var(--art-a))}
-.art-0::before{left:34%;top:19%;width:32%;height:32%;border-radius:50%;background:var(--art-b)}
-.art-0::after{left:14%;top:58%;width:72%;height:62%;border-radius:50% 50% 0 0;background:var(--art-b)}
-.art-1{background:linear-gradient(var(--art-a),var(--art-c))}
-.art-1::before{right:17%;top:15%;width:27%;height:27%;border-radius:50%;background:#fff8e6}
-.art-1::after{left:-25%;top:58%;width:150%;height:90%;border-radius:50%;background:var(--art-b)}
-.art-2{background:var(--art-b)}
-.art-2::before{left:18%;top:18%;width:64%;height:64%;border-radius:50%;background:radial-gradient(circle,transparent 0 50%,var(--art-c) 52% 70%,transparent 72%)}
-.art-2::after{left:44%;top:44%;width:12%;height:12%;border-radius:50%;background:var(--art-a)}
-.art-3{background:radial-gradient(circle at 22% 18%,var(--art-c),var(--art-a) 72%)}
-.art-3::before{left:42%;top:21%;width:30%;height:30%;border-radius:50%;background:var(--art-b)}
-.art-3::after{left:24%;top:60%;width:68%;height:58%;border-radius:46% 54% 0 0;background:var(--art-b)}
 .ww-quote{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:12px;border:1px solid var(--ww-frame);border-radius:16px;color:var(--ww-text);text-decoration:none;background:#fff}
 a.ww-quote:hover{background:#f3f6fb}
 .ww-quote-head{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap;color:var(--ww-muted)}
@@ -644,13 +733,19 @@ a.ww-quote:hover{background:#f3f6fb}
 .ww-quote-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .ww-open{align-self:flex-start;margin-top:6px;border:1px solid var(--ww-frame);border-radius:999px;background:#fff;padding:5px 14px;font-weight:700;font-size:14px;color:var(--ww-accent)}
 .ww-open:hover{background:var(--ww-soft);border-color:var(--ww-frame)}
-.ww-card{display:flex;margin-top:12px;border:1px solid var(--ww-frame);border-radius:16px;overflow:hidden;background:#fff}
-.ww-card-thumb{display:grid;place-items:center;width:104px;flex:none;background:#edf1f7;color:#8291a8;font-size:28px;border-right:1px solid var(--ww-frame)}
+.ww-card{display:flex;width:100%;margin-top:12px;padding:0;border:1px solid var(--ww-frame);border-radius:16px;overflow:hidden;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ww-card:hover{background:#f3f6fb;border-color:var(--ww-frame)}
+.ww-linklike{padding:0;border:0;background:none;color:var(--ww-accent);font:inherit;cursor:pointer}
+.ww-linklike:hover{background:none;text-decoration:underline}
+.ww-card-thumb{display:grid;place-items:center;width:104px;flex:none;align-self:stretch;background:#edf1f7;color:#8291a8;font-size:28px;border-right:1px solid var(--ww-frame)}
+.ww-card-art{display:block;width:100%;height:100%;min-height:104px;object-fit:cover}
 .ww-card-body{display:flex;flex-direction:column;gap:2px;padding:10px 12px;min-width:0}
 .ww-card-site{color:var(--ww-muted);font-size:13px}
 .ww-card-text{color:var(--ww-muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.ww-media{display:flex;flex-direction:column;justify-content:center;gap:6px;margin-top:12px;min-height:112px;padding:16px 18px;border:1px solid #d9e0ea;border-radius:16px;background:#e9edf3;color:#33425a}
-.ww-media-label{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#56647b}
+.ww-media{margin:12px 0 0;border:1px solid var(--ww-frame);border-radius:16px;overflow:hidden;background:#fff}
+.ww-media-art{display:block;width:100%;height:auto;background:#1c1f24}
+.ww-media figcaption{padding:8px 12px 10px;border-top:1px solid var(--ww-line);color:var(--ww-muted);font-size:13px}
+.ww-media-label{font-weight:800;color:#56647b}
 .ww-actions{display:flex;align-items:center;margin:4px -8px -6px 0;color:var(--ww-muted);font-size:13px}
 .ww-stat{display:inline-flex;align-items:center;gap:6px;min-width:76px;padding:6px 0}
 .ww-stat .ww-ico{width:18px;height:18px;font-size:16px}
@@ -692,7 +787,7 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
 
 /* profile */
 .ww-profile{padding:0 16px 14px;border-bottom:1px solid var(--ww-line)}
-.ww-banner{height:190px;margin:0 -16px;background:#cbd9f1}
+.ww-banner{display:block;width:calc(100% + 32px);height:auto;aspect-ratio:3/1;margin:0 -16px;background:#cbd9f1;object-fit:cover}
 .ww-avatar.large{width:134px;height:134px;margin-top:-67px;border:4px solid #fff;font-size:44px}
 .ww-profile-name{margin-top:12px;font-size:20px;font-weight:800;line-height:24px}
 .ww-profile-handle{display:flex;align-items:center;gap:8px}
@@ -702,11 +797,12 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
 .ww-fact{display:inline-flex;gap:5px}
 .ww-profile-count{margin-top:12px;color:var(--ww-muted)}
 .ww-profile-count strong{color:var(--ww-text)}
-.ww-tabs{display:flex;border-bottom:1px solid var(--ww-line)}
-.ww-tab{position:relative;padding:16px 28px;font-size:15px;font-weight:700}
-.ww-tab::after{content:"";position:absolute;left:24px;right:24px;bottom:0;height:4px;border-radius:2px;background:var(--ww-accent)}
+.ww-section-title{padding:14px 16px;font-size:17px;font-weight:800;border-bottom:1px solid var(--ww-line)}
 
-/* lists: Show more, ends, empty and not-found states */
+/* lists: loading, Show more, ends, empty and not-found states */
+.ww-loading{display:flex;align-items:center;gap:12px;padding:32px 16px;color:var(--ww-muted)}
+.ww-spinner{width:22px;height:22px;border-radius:50%;border:3px solid var(--ww-soft);border-top-color:var(--ww-accent);animation:ww-spin .8s linear infinite}
+@keyframes ww-spin{to{transform:rotate(360deg)}}
 .ww-more{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ww-line)}
 .ww-more button{flex:1;padding:16px;border:0;border-radius:0;background:transparent;text-align:left;color:var(--ww-accent);font-size:15px}
 .ww-more button:hover{background:var(--ww-hover)}
@@ -785,11 +881,12 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
   .ww-focal{padding:12px 12px 0}
   .ww-focal.chained::before{left:31px}
   .ww-profile{padding:0 12px 14px}
-  .ww-banner{height:120px;margin:0 -12px}
+  .ww-banner{width:calc(100% + 24px);margin:0 -12px}
   .ww-avatar.large{width:80px;height:80px;margin-top:-40px;font-size:28px;border-width:3px}
   .ww-filter-form{grid-template-columns:1fr}
   .ww-stat{min-width:60px}
   .ww-card-thumb{width:64px;font-size:22px}
+  .ww-card-art{min-height:64px}
   /* the full date and time take their own line under the name and handle */
   .ww-line,.ww-quote-head{flex-wrap:wrap;row-gap:0}
   .ww-line>span[aria-hidden=true],.ww-quote-head>span[aria-hidden=true]:not(.ww-avatar){display:none}
@@ -811,6 +908,7 @@ document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
       history.replaceState({depth: 0}, '', location.pathname + '#/feed');
     } else ({csrf} = await request('/session'));
     depth = history.state?.depth || 0;
+    try { art = await request('/img/index.json'); } catch { /* no picture list: avatars show the plain silhouette */ }
     await refresh();
   } catch (error) { fail(error); loading(false); }
 })();

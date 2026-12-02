@@ -3,9 +3,10 @@
 // Starts Wirewalk's business page on the public Web Host (runtime/web/server.cjs) with the
 // evaluation dataset loaded, and prints the access link. The Host only serves the page and forwards
 // Wirewalk's Agent tools; the dataset is loaded once, through Infra's env.load_seed, when the run is new.
+// --data fixture leaves a new run on the package's small smoke fixture (fixtures/minimal.json) instead.
 // Usage, from the repository root:
 //   node apps/wirewalk/examples/web.cjs [--run web-demo] [--state-dir DIR] [--profile sandbox|scenario]
-//                                        [--clock ISO-8601] [--port PORT]
+//                                        [--clock ISO-8601] [--port PORT] [--data evaluation|fixture]
 // A restarted Host on an existing run keeps that run's state; use a new --run for a fresh reader.
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 
@@ -45,27 +46,28 @@ async function loadDataset({registry, stateDir, run, clock}) {
 }
 
 // Starts the Host for one run with the dataset loaded. Used by this script and by tests/browser.cjs.
-async function startWirewalk({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0} = {}) {
+async function startWirewalk({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0, data = 'evaluation'} = {}) {
+  if (!['evaluation', 'fixture'].includes(data)) throw Error('--data is evaluation or fixture');
   const prepared = prepare(pkg);
   stateDir = path.resolve(stateDir || fs.mkdtempSync(path.join(os.tmpdir(), 'wirewalk-web-')));
   let host;
   try {
     host = await start({app: 'wirewalk', registry: prepared.registry, run, stateDir, profile, port});
-    const loaded = await loadDataset({registry: prepared.registry, stateDir, run, clock});
+    const loaded = data === 'evaluation' && await loadDataset({registry: prepared.registry, stateDir, run, clock});
     return {...host, loaded, close: async () => { await host.close(); prepared.cleanup(); }};
   } catch (e) { if (host) await host.close(); prepared.cleanup(); throw e; }
 }
 
 if (require.main === module) {
-  const args = {}, names = {'--run': 'run', '--state-dir': 'stateDir', '--profile': 'profile', '--clock': 'clock', '--port': 'port'};
+  const args = {}, names = {'--run': 'run', '--state-dir': 'stateDir', '--profile': 'profile', '--clock': 'clock', '--port': 'port', '--data': 'data'};
   for (let i = 2; i < process.argv.length; i += 2) {
     const k = names[process.argv[i]], v = process.argv[i + 1];
-    if (!k || !v) throw Error('Usage: node apps/wirewalk/examples/web.cjs [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT]');
+    if (!k || !v) throw Error('Usage: node apps/wirewalk/examples/web.cjs [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT] [--data evaluation|fixture]');
     args[k] = k === 'port' ? Number(v) : v;
   }
   startWirewalk(args).then(host => {
     console.log('Open ' + host.accessUrl);
-    console.log('Run ' + host.run + ' in ' + host.stateDir + (host.loaded ? ' (evaluation dataset loaded)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
+    console.log('Run ' + host.run + ' in ' + host.stateDir + (host.loaded ? ' (evaluation dataset loaded)' : args.data === 'fixture' ? ' (smoke fixture, or the run\'s existing state)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => host.close().then(() => process.exit(0)));
   }).catch(e => { console.error(e.message); process.exitCode = 1; });
 }

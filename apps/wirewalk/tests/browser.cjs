@@ -2,7 +2,11 @@
 'use strict';
 // Browser acceptance for Wirewalk's business page on the public Web Host, with the evaluation dataset.
 // Drives the real controls in Chromium and checks each outcome through a separate Agent MCP client on
-// the same run. Writes an ordered, annotated sequence per workflow, screenshots and report.json.
+// the same run. Writes an ordered, annotated sequence per workflow, screenshots and report.json. Each
+// required workflow records its ordered core interaction (action, visible result, reload, MCP readback).
+// Sequence S1 shows the open page following a change made through MCP by itself; R1 visits every route
+// directly, reloads it and steps Back and Forward; C1 clicks every visible control on each route; every
+// console error and failed request is recorded with its route.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the
 // repository root, then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
 // Usage, from the repository root: node apps/wirewalk/tests/browser.cjs [--out DIR]
@@ -32,6 +36,9 @@ const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'n
 const shownTime = iso => { const p = Object.fromEntries(zoned.formatToParts(new Date(iso)).map(x => [x.type, x.value])); return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName; };
 const shownDate = iso => new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric'}).format(new Date(iso));
 const ZONE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) (PST|PDT)$/;
+// Lists show a time as X does ("now", "12m", "3h", "Oct 5", "Mar 25, 2025"), with the full time as the tooltip.
+const SHORT_TIME = /^(now|\d{1,2}[mh]|[A-Z][a-z]{2} \d{1,2}(, \d{4})?)$/;
+const KIND = {original: 'Original post', reply: 'Reply', quote: 'Quote', repost: 'Repost'}; // as the page names post types
 // Internal IDs the page must never show: post and image asset IDs, and the readers' account and person
 // IDs, from the evaluation dataset and Dario's task data. Account handles (accounts[].id) are not among
 // them: Wirewalk's handle is the account's public name, shown as "@handle" as on the reference site.
@@ -49,23 +56,27 @@ function atOffset(iso, minutes) {
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
-  for (const f of fs.readdirSync(out)) if (/^(w|s|m)\d.*\.png$/.test(f)) fs.rmSync(path.join(out, f));
+  for (const f of fs.readdirSync(out)) if (/^(w|s|m|r|c)\d.*\.png$/.test(f)) fs.rmSync(path.join(out, f));
   const browser = await chromium.launch({headless: true});
   const report = {
     schema: 'wirewalk.browser-acceptance.v1', app_id: 'wirewalk', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
-    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [],
+    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [],
     account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
-  let seq;
+  let seq, recording = true;
   const sequence = (id, title, reference, note) => { seq = {id, title, reference, ...(note ? {note} : {}), steps: []}; report.sequences.push(seq); };
+  // The ordered core interaction of a required workflow, by step number: the action, its visible result,
+  // a reload that shows it persisted, and the MCP read that matches what the page shows.
+  const core = (...parts) => { seq.core_interaction = parts.map(([part, step, what]) => ({part, step, what})); };
   // Each step's page state is scanned: its visible text, labels, placeholders, tooltips, options and
   // input values must hold no UTC or Z-suffixed or raw ISO time and no internal ID; every shown <time>
-  // must be in the account zone's format, and no clock time the page writes may lack PST or PDT. (What
+  // must be in the account zone's format (or, in lists, a short time whose tooltip is), and no clock time
+  // the page writes may lack PST or PDT. (What
   // people wrote, post text, quotes, link cards, image descriptions and bios, is theirs: an image
   // description quoting a departure board's "11:40 PM" is not a time the page shows.)
   async function scan(page, where) {
@@ -79,7 +90,7 @@ function atOffset(iso, minutes) {
       const authored = '.post-text,.ww-focal-text,.ww-quote-text,.ww-text,.ww-media,.ww-card,.ww-bio', page = [];
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n; (n = walk.nextNode());) if (n.parentElement && !n.parentElement.closest(authored) && shown(n.parentElement)) page.push(n.data);
-      return {texts, page, times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim())};
+      return {texts, page, times: [...document.querySelectorAll('time')].filter(shown).map(t => ({text: t.textContent.trim(), title: t.getAttribute('title')}))};
     });
     const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
     for (const t of seen.texts) {
@@ -88,16 +99,23 @@ function atOffset(iso, minutes) {
       if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
     }
     for (const t of seen.page) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0]);
-    for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
+    // Each shown time is the full time in the account zone, or a short time whose tooltip is.
+    for (const t of seen.times) if (!(ZONE_TIME.test(t.text) && !t.title || SHORT_TIME.test(t.text) && ZONE_TIME.test(t.title || ''))) hit('time-format', t.text + ' [' + t.title + ']');
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
   }
   async function step(page, action, expected, observe, {shot = true} = {}) {
     const observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     await scan(page, seq.id + '-' + n);
-    if (shot) await page.screenshot({path: path.join(out, file)});
+    if (shot) { await pictures(page); await page.screenshot({path: path.join(out, file)}); }
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
+  // Waits until every picture in the window has loaded (lazy ones further down load when scrolled to), and
+  // returns the in-window pictures that failed.
+  // A picture that is not laid out (inside a hidden part of the page, such as the account row at phone
+  // width) is not in the window.
+  const pictures = page => page.waitForFunction(() => [...document.images].every(i => { const b = i.getBoundingClientRect(); return !b.width || !b.height || b.bottom < 0 || b.top > innerHeight || i.complete; }))
+    .then(() => page.evaluate(() => [...document.images].filter(i => { const b = i.getBoundingClientRect(); return b.width && b.height && b.bottom >= 0 && b.top <= innerHeight && i.naturalWidth === 0; }).map(i => i.getAttribute('src'))));
   const mcp = async (role, run, stateDir, registry, name) => {
     const c = new Client('wirewalk', role, run, stateDir, name, {registry});
     await c.initialize(); clients.push(c); return c;
@@ -126,17 +144,35 @@ function atOffset(iso, minutes) {
     report.runs[run] = {profile: 'sandbox', account: task('seed.json').account_id, clock: DARIO_CLOCK, state_dir: path.basename(stateDir)};
     return {...h, agent, infra};
   }
-  async function open(h, viewport = DESKTOP) {
-    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
+  const routeOf = page => { try { return new URL(page.url()).hash || '#/'; } catch { return ''; } };
+  // A failed request is expected only when a step causes it on purpose (page.expectedRequests), or when it
+  // is one of the page's own reads cut off by the test's own reload or visit (net::ERR_ABORTED while the
+  // test is navigating the tab, see navigate()).
+  function failed(page, h, url, method, why) {
+    if (!recording) return;
+    const u = new URL(url), cut = page.navigating && why === 'net::ERR_ABORTED' && /^\/(api|img)\//.test(u.pathname);
+    report.requests.push({run: h.run, route: routeOf(page), method, path: u.pathname, failure: why,
+      expected: cut ? 'a read or picture cut off by the test\'s own reload' : page.expectedRequests.some(r => r.test(why)) ? 'caused on purpose by this step' : false});
+  }
+  // Opens the page in a new browser context with the access link, or, with {context, hash}, a new tab of
+  // that context (its session) directly at a route.
+  async function open(h, viewport = DESKTOP, {context, hash, timezoneId = TIMEZONE} = {}) {
+    context ??= await browser.newContext({viewport, timezoneId});
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
-    page.expected = [];
-    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
-    page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
-    await page.goto(h.accessUrl);
+    page.expected = []; page.expectedRequests = [];
+    page.on('console', m => { if (recording && ['error', 'warning'].includes(m.type())) report.console.push({run: h.run, route: routeOf(page), type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
+    page.on('pageerror', e => { if (recording) report.console.push({run: h.run, route: routeOf(page), type: 'pageerror', text: e.message, expected: false}); });
+    page.on('requestfailed', r => failed(page, h, r.url(), r.method(), r.failure()?.errorText || 'failed'));
+    page.on('response', r => { if (r.status() >= 400) failed(page, h, r.url(), r.request().method(), 'HTTP ' + r.status()); });
+    await navigate(page, () => page.goto(hash ? h.url + '/' + hash : h.accessUrl));
     await after(page, 0);
     return page;
   }
+  // A reload or a visit of a new address ends the document, cutting off any read in flight (the page reads
+  // again every few seconds); such a cut is expected only while the test itself navigates the tab.
+  async function navigate(page, how) { page.navigating = true; try { return await how(); } finally { page.navigating = false; } }
+  const reload = async page => { await navigate(page, () => page.reload()); await after(page, 0); };
   // The page counts completed renders in #app[data-renders]; an action has finished when the count
   // has gone up and the page is no longer busy.
   const renders = page => page.getAttribute('#app', 'data-renders').then(Number);
@@ -179,10 +215,12 @@ function atOffset(iso, minutes) {
       await click(page, 'nav a:has-text("Home")');
       feed = await a.agent.call('wirewalk.feed.list', {limit: 20});
       check('W1 Home shows the first feed page in feed.list order, newest first', same(await shown(page), ids(feed.posts)));
-      check('W1 card times are shown in the account zone in a non-Pacific browser', (await text(page, card('p18') + ' .ww-time')) === 'Oct 10, 2026, 9:10 PM PDT');
+      check('W1 card times are short, from Wirewalk\'s clock, with the full time in the account zone as the tooltip, in a non-Pacific browser',
+        (await text(page, card('p18') + ' .ww-time')) === 'now' && (await page.getAttribute(card('p18') + ' .ww-time time', 'title')) === 'Oct 10, 2026, 9:10 PM PDT' &&
+        (await text(page, card('p10') + ' .ww-time')) === '3m');
       check('W1 the Home header is the first thing in the timeline column and stays at the top while scrolling',
         (await page.$eval('.ww-main > .ww-head', h => getComputedStyle(h).position)) === 'sticky' && (await text(page, '.ww-head .section-title')) === 'Home');
-      return (await text(page, '.collection-count')) + '; first ' + (await shown(page)).length + ' shown, newest ' + (await who(page, 'p18')) + ' at ' + (await text(page, card('p18') + ' .ww-time'));
+      return (await text(page, '.collection-count')) + '; first ' + (await shown(page)).length + ' shown, newest ' + (await who(page, 'p18')) + ' at "' + (await text(page, card('p18') + ' .ww-time')) + '" (' + (await page.getAttribute(card('p18') + ' .ww-time time', 'title')) + ')';
     });
     await step(page, 'Click "Show more" at the end of the timeline.', 'The next 20 posts are added below, from the feed cursor.', async () => {
       await click(page, '[data-action=more]');
@@ -198,7 +236,7 @@ function atOffset(iso, minutes) {
       return (await text(page, '.ww-head .section-title')) + ' page, ' + new URL(page.url()).hash + ': ' + (await text(page, focal + ' [data-field=kind]')) + ', ' + replyTo + '; posted ' + posted;
     });
     await step(page, 'Reload the browser tab on the post page.', 'The same page opens from its link alone: Mika Sorensen\'s post it replies to above (root first, joined by a thread line), Tessa Lu\'s reply, then Mika Sorensen\'s later reply.', async () => {
-      await page.reload(); await after(page, 0); await selected(page, 'p10');
+      await reload(page); await selected(page, 'p10');
       const thread = await a.agent.call('wirewalk.thread.get', {id: 'p10'}), list = await shown(page);
       check('W1 the conversation shows thread.get\'s posts in its order: ancestor, the post, the later reply',
         same(list, ids(thread.posts)) && same(thread.posts.map(p => p.relation), ['ancestor', 'focus', 'reply']));
@@ -225,6 +263,9 @@ function atOffset(iso, minutes) {
       return name + ' (' + (await text(page, box + ' .ww-profile-handle .ww-handle')) + ') — ' + (await text(page, box + ' .ww-kind')) + ' — "' + (await text(page, box + ' .ww-bio')) + '" — Location ' + fields.Location +
         ' — Joined ' + fields.Joined + ' — ' + (await text(page, '.collection-count')) + '; ' + list.length + ' recent posts, newest ' + (await who(page, list[0]));
     });
+
+    core(['action', 3, 'click the time on a reply in the feed'], ['visible result', 3, 'its post page, in the account zone'],
+      ['reload', 4, 'the same post page opens from its link alone'], ['MCP readback', 4, 'the conversation equals wirewalk.thread.get']);
 
     // W2. Search to quote source (approved proposal check: trace a quote back to its source).
     sequence('w2', 'Search to quote source', {product: 'X', page: 'Search results, then the quoted post', url: 'https://x.com/explore'});
@@ -258,6 +299,16 @@ function atOffset(iso, minutes) {
       check('W2 the later reply answers Tessa Lu\'s question', (await a.agent.call('wirewalk.post.get', {id: 'p11'})).post.parent.id === 'p10');
       return (await text(page, focal + ' [data-field=kind]')) + ', ' + (await text(page, focal + ' .ww-replying')) + ': "' + (await text(page, focal + ' .post-text')) + '"';
     });
+    await step(page, 'Reload the browser tab on the reply\'s page.', 'The same reply and conversation open from the link alone, as wirewalk.post.get and wirewalk.thread.get return them.', async () => {
+      await reload(page); await selected(page, 'p11');
+      const {post} = await a.agent.call('wirewalk.post.get', {id: 'p11'}), thread = await a.agent.call('wirewalk.thread.get', {id: 'p11'});
+      check('W2 core interaction: after a reload the reply\'s page still shows it, and its text, type, parent and conversation equal the MCP reads',
+        new URL(page.url()).hash === '#/post/p11' && (await text(page, focal + ' .post-text')) === post.text && (await text(page, focal + ' [data-field=kind]')) === KIND[post.kind] &&
+        (await text(page, focal + ' .ww-replying')) === 'Replying to @' + post.parent.author_id && same(await shown(page), ids(thread.posts)));
+      return 'Route ' + new URL(page.url()).hash + ' after the reload; MCP post.get: ' + post.kind + ' replying to @' + post.parent.author_id + '; thread.get: ' + thread.posts.length + ' posts, as shown';
+    });
+    core(['action', 4, 'click the time on the later reply'], ['visible result', 4, 'the reply\'s page'],
+      ['reload', 5, 'the same page opens from its link alone'], ['MCP readback', 5, 'post.get and thread.get equal what the page shows']);
 
     // W3. Bookmark and remove (approved proposal check: add and remove a private bookmark).
     sequence('w3', 'Bookmark and remove', {product: 'X', page: 'Bookmark a post, then Bookmarks', url: 'https://x.com/i/bookmarks'});
@@ -277,10 +328,15 @@ function atOffset(iso, minutes) {
       return 'Status "' + (await text(page, '#status')) + '"; MCP bookmarks.list: ' + after.bookmarks.length + ' bookmarks, first ' + entry.post.id + ' saved_at ' + entry.saved_at + ', version ' + JSON.stringify(after.version);
     });
     await step(page, 'Reload the browser tab, then open "Bookmarks" in the left navigation.', 'The post is first on Bookmarks after the reload, with the time it was saved.', async () => {
-      await page.reload(); await after(page, 0);
+      await reload(page);
+      const kept = await page.getAttribute(card('p18') + ' [data-action=unbookmark]', 'aria-pressed');
       await click(page, 'nav a:has-text("Bookmarks")');
       check('W3 the bookmark persists across a reload, most recent first', (await shown(page))[0] === 'p18');
-      return 'Bookmarks: ' + (await text(page, '.collection-count')) + ', first ' + (await who(page, 'p18')) + ' — ' + (await text(page, card('p18') + ' [data-state=saved]'));
+      const list = (await a.agent.call('wirewalk.bookmarks.list')).bookmarks;
+      check('W3 core interaction: after the reload Home still shows ★ on the post, and Bookmarks equals bookmarks.list, saved times included',
+        kept === 'true' && same(await shown(page), list.map(b => b.post.id)) && (await text(page, card('p18') + ' [data-state=saved] > span:last-child')) === 'Saved ' + shownTime(list[0].saved_at));
+      return 'After the reload Home shows ★ on the post; Bookmarks: ' + (await text(page, '.collection-count')) + ', first ' + (await who(page, 'p18')) + ' — ' + (await text(page, card('p18') + ' [data-state=saved]')) +
+        '; MCP bookmarks.list: the same ' + list.length + ' posts in the same order, first saved_at ' + list[0].saved_at;
     });
     await step(page, 'Click ★ on its action row.', 'A confirmation dialog quotes the post and says the post itself stays.', async () => {
       await page.click(card('p18') + ' [data-action=unbookmark]'); await page.waitForSelector('dialog[open]');
@@ -298,6 +354,16 @@ function atOffset(iso, minutes) {
       check('W3 remove deletes the bookmark', !now.includes('p18') && now.length === before.bookmarks.length && !(await shown(page)).includes('p18'));
       return 'Status "' + (await text(page, '#status')) + '"; MCP bookmarks.list ' + now.length + ' bookmarks, without p18';
     });
+    await step(page, 'Reload the browser tab on Bookmarks.', 'The post stays off Bookmarks; the list equals wirewalk.bookmarks.list.', async () => {
+      await reload(page);
+      const list = await shown(page), now = await marks(a.agent);
+      check('W3 core interaction: after a reload the removed post stays off Bookmarks, and the page equals bookmarks.list', !list.includes('p18') && same(list, now));
+      return 'Bookmarks after the reload: ' + (await text(page, '.collection-count')) + ', without the post; MCP bookmarks.list: the same ' + now.length + ' posts in the same order';
+    });
+    core(['action', 2, 'click ☆ on the post\'s action row'], ['visible result', 2, '★ on the post and the confirmation'],
+      ['reload', 3, 'after a reload Home shows ★ and Bookmarks lists the post first'], ['MCP readback', 3, 'Bookmarks equals wirewalk.bookmarks.list'],
+      ['action', 6, 'click ★, then Remove'], ['visible result', 6, 'the post leaves Bookmarks; the confirmation'],
+      ['reload', 7, 'after a reload the post stays off Bookmarks'], ['MCP readback', 7, 'Bookmarks equals wirewalk.bookmarks.list']);
 
     // W4. Private bookmarks in two account instances (approved proposal check: account isolation).
     sequence('w4', 'Private bookmarks in two accounts', {product: 'X', page: 'No matching page; Wirewalk-only sequence', url: null},
@@ -328,41 +394,64 @@ function atOffset(iso, minutes) {
     await step(page, 'Dario bookmarks Pine Hollow Neighbors\' "Smoke over the ridge north of Pine Hollow tonight…"; Priya reloads her Bookmarks.', 'Dario\'s bookmark does not appear for Priya.', async () => {
       await route(pageD, '#/post/p18', 'p18');
       await write(pageD, focal + ' [data-action=bookmark]', 'Bookmarked.');
-      await page.reload(); await after(page, 0);
+      await reload(page);
       await route(page, '#/bookmarks');
       const list = await shown(page);
       check('W4 a bookmark in one account is absent from the other', (await marks(d.agent))[0] === 'p18' && !(await marks(a.agent)).includes('p18') && !list.includes('p18') && list[0] === 'p05');
+      check('W4 core interaction: after the reload Priya\'s Bookmarks page equals her bookmarks.list', same(list, await marks(a.agent)));
       return 'Priya\'s Bookmarks: ' + (await text(page, '.collection-count')) + ', first ' + (await who(page, 'p05')) + ', no p18; MCP: Dario has p18, Priya does not';
     });
+    core(['action', 1, 'Priya clicks Bookmark on the post page'], ['visible result', 1, 'the confirmation and "Saved …" on the post'],
+      ['reload', 4, 'Priya reloads; her Bookmarks lists the post first, without Dario\'s'], ['MCP readback', 4, 'Priya\'s Bookmarks page equals her bookmarks.list']);
 
-    // S1. Stale page after an independent update through the public interface, then Refresh.
-    sequence('s1', 'Stale page after an independent update', null);
+    // S1. Shared state: the open page follows an update made through MCP by itself; an update that lands
+    // while the page's own write is on its way is refused as stale, not overwritten.
+    sequence('s1', 'Shared state: an update made elsewhere, and a stale write', null,
+      'The page reads Wirewalk again every 3 seconds while idle and when the window regains focus (like the Lyra reference App), so an update made through MCP shows without a click. A write is still stale when the other update lands after the page last read Wirewalk: in the seconds before its next check, while it waits (a dialog open, a search being typed), or while the page\'s own write is on its way. Step 3 shows the last case deterministically: it holds the page\'s request until a separate Agent MCP session has committed its bookmark, then lets it through.');
     await step(page, 'Open Tessa Lu\'s reply "Which direction? The photo cuts off the destination column."', 'Not bookmarked.', async () => {
       await route(page, '#/post/p10', 'p10');
       return await text(page, focal + ' [data-state=bookmark]');
     });
     let independent;
-    await step(page, 'A separate Agent MCP session bookmarks Tessa Lu\'s "@green-line-ops Is the last Green Line train canceled tonight?…"', 'The open page is not changed by itself.', async () => {
-      const v = (await a.agent.call('wirewalk.bookmarks.list')).version;
-      independent = await a.agent.call('wirewalk.bookmarks.add', {id: 'p12', expected_version: v, request_id: 'independent-1'});
+    await step(page, 'A separate Agent MCP session bookmarks this reply. Nobody touches the page.', 'Within a few seconds the open page shows the reply bookmarked by itself: ★ Bookmarked and the time it was saved; the bookmark count goes up by one.', async () => {
+      const n = await renders(page), was = await text(page, '.ww-me-text span'), v = (await a.agent.call('wirewalk.bookmarks.list')).version, t0 = Date.now();
+      independent = await a.agent.call('wirewalk.bookmarks.add', {id: 'p10', expected_version: v, request_id: 'independent-1'});
       check('S1 the independent write commits', independent.status === 'committed');
-      return 'MCP bookmarks.add p12: ' + independent.status + ', version ' + JSON.stringify(independent.version);
-    }, {shot: false});
-    await step(page, 'On the open page, click "Bookmark".', 'Wirewalk refuses the stale version; a message at the bottom of the page says so and nothing is bookmarked.', async () => {
-      const count = (await marks(a.agent)).length;
-      await page.click(focal + ' [data-action=bookmark]'); await page.waitForSelector('#status[data-code=stale_version]'); await settled(page);
-      const now = await marks(a.agent);
-      check('S1 a stale bookmark is refused and nothing changes', !now.includes('p10') && now.length === count);
-      return 'Status "' + (await text(page, '#status')) + '"; MCP bookmarks.list unchanged (' + now.length + ')';
+      await page.waitForSelector(focal + ' [data-action=unbookmark]', {timeout: 10000}); await settled(page);
+      const waited = Date.now() - t0, saved = (await a.agent.call('wirewalk.bookmarks.list')).bookmarks.find(b => b.post.id === 'p10');
+      check('S1 the open page shows the update made through MCP within a few seconds, without a click',
+        (await renders(page)) > n && waited < 10000 && (await text(page, focal + ' [data-state=bookmark]')) === 'Saved ' + shownTime(saved.saved_at) &&
+        (await page.getAttribute(focal + ' [data-action=unbookmark]', 'aria-pressed')) === 'true' && (await text(page, '#status')).startsWith('Updated with a change made elsewhere'));
+      return 'MCP bookmarks.add p10: ' + independent.status + ', version ' + JSON.stringify(independent.version) + '; ' + (waited / 1000).toFixed(1) + ' s later, with no click, the page shows "' +
+        (await text(page, focal + ' [data-state=bookmark]')) + '" and ★ Bookmarked; account row "' + was + '" → "' + (await text(page, '.ww-me-text span')) + '"';
     });
-    await step(page, 'Click "Refresh" in the header, then "Bookmark".', 'The bookmark succeeds on the current version; Bookmarks now also shows the independent bookmark.', async () => {
-      await click(page, '[data-action=refresh]');
-      await write(page, focal + ' [data-action=bookmark]', 'Bookmarked.');
-      check('S1 after Refresh the bookmark commits', (await marks(a.agent))[0] === 'p10');
+    let held = false, count;
+    await page.route('**/api/call', async r => {
+      const body = r.request().postDataJSON();
+      if (!held && body.name === 'wirewalk.bookmarks.add' && body.arguments.id === 'p11') {
+        held = true; // the separate session's bookmark lands while the page's request is on its way
+        const v = (await a.agent.call('wirewalk.bookmarks.list')).version;
+        await a.agent.call('wirewalk.bookmarks.add', {id: 'p12', expected_version: v, request_id: 'independent-2'});
+      }
+      return r.continue();
+    });
+    await step(page, 'Click ☆ on Mika Sorensen\'s later reply below it, "No idea, I only caught the bottom of the board." While the click is on its way, the separate session bookmarks Tessa Lu\'s "@green-line-ops Is the last Green Line train canceled tonight?…"', 'Wirewalk refuses the stale version: a message at the bottom of the page says nothing was saved, and the page now shows the latest.', async () => {
+      count = (await marks(a.agent)).length;
+      await page.click(card('p11') + ' [data-action=bookmark]'); await page.waitForSelector('#status[data-code=stale_version]'); await settled(page);
+      const now = await marks(a.agent);
+      check('S1 a stale bookmark is refused and nothing changes', held && !now.includes('p11') && now[0] === 'p12' && now.length === count + 1);
+      check('S1 after the refusal the page shows the latest without a click: the other session\'s bookmark is counted and ☆ is offered again',
+        (await text(page, '.ww-me-text span')) === now.length + ' private bookmarks' && !!(await page.$(card('p11') + ' [data-action=bookmark]')));
+      return 'Status "' + (await text(page, '#status')) + '"; MCP bookmarks.list: ' + now.length + ' (only the other session\'s p12 added); account row "' + (await text(page, '.ww-me-text span')) + '"';
+    });
+    await page.unroute('**/api/call');
+    await step(page, 'Click ☆ on the later reply again.', 'The bookmark commits on the version the page now shows; Bookmarks lists it first, then the separate session\'s two.', async () => {
+      await write(page, card('p11') + ' [data-action=bookmark]', 'Bookmarked.');
+      check('S1 the retry commits on the version the page now shows', (await marks(a.agent))[0] === 'p11');
       await route(page, '#/bookmarks');
       const list = await shown(page);
-      check('S1 the independent bookmark is visible after Refresh', list[0] === 'p10' && list[1] === 'p12');
-      return 'Bookmarks: first ' + (await who(page, 'p10')) + ' (this page), then ' + (await who(page, 'p12')) + ' (the other session)';
+      check('S1 Bookmarks lists the page\'s bookmark and both of the other session\'s, newest first, as bookmarks.list does', same(list.slice(0, 3), ['p11', 'p12', 'p10']) && same(list, await marks(a.agent)));
+      return 'Bookmarks: first ' + (await who(page, 'p11')) + ' (this page), then ' + (await who(page, 'p12')) + ' and ' + (await who(page, 'p10')) + ' (the other session)';
     });
 
     // S2. Lost response: the retry reuses the request, so the bookmark is applied once.
@@ -381,11 +470,16 @@ function atOffset(iso, minutes) {
       return r.continue();
     });
     const aborted = /net::ERR_CONNECTION_RESET/; // only the deliberately dropped response
-    page.expected.push(aborted);
-    await step(page, 'Click "Bookmark" (the response is lost).', 'The page reports the dropped connection and that a retry cannot apply the bookmark twice.', async () => {
+    page.expected.push(aborted); page.expectedRequests.push(aborted);
+    await step(page, 'Click "Bookmark" (the response is lost).', 'The page reports the dropped connection and that a retry cannot apply the bookmark twice; it waits for that retry instead of redrawing by itself.', async () => {
       await page.click(focal + ' [data-action=bookmark]'); await page.waitForSelector('#status[data-code=connection_lost]'); await settled(page);
       check('S2 the bookmark committed although the page lost the response', (await marks(a.agent)).includes('p16'));
-      return 'Status "' + (await text(page, '#status')) + '"; MCP shows the bookmark committed';
+      // The commit moved the state version, so a page that kept following would redraw within 3 seconds.
+      const n = await renders(page);
+      await page.waitForTimeout(3500);
+      check('S2 while the lost write awaits its retry the page does not redraw by itself, and Bookmark is still offered',
+        (await renders(page)) === n && !!(await page.$(focal + ' [data-action=bookmark]')) && (await page.getAttribute('#status', 'data-code')) === 'connection_lost');
+      return 'Status "' + (await text(page, '#status')) + '"; MCP shows the bookmark committed; 3.5 s later the page has not redrawn and still offers Bookmark';
     });
     await step(page, 'Click "Bookmark" again.', 'The same request ID is resent; Wirewalk returns the original result; one bookmark exists.', async () => {
       const count = (await marks(a.agent)).length;
@@ -396,7 +490,7 @@ function atOffset(iso, minutes) {
       return 'Request IDs ' + requestIds.join(' = ') + '; MCP bookmarks.list still ' + count + ' bookmarks, p16 once';
     });
     await page.unroute('**/api/call');
-    page.expected.splice(page.expected.indexOf(aborted), 1);
+    page.expected.splice(page.expected.indexOf(aborted), 1); page.expectedRequests.splice(page.expectedRequests.indexOf(aborted), 1);
 
     // S3. Unknown post, no results and empty lists.
     sequence('s3', 'Unknown post, no results, no bookmarks and the end of the feed', null,
@@ -437,7 +531,7 @@ function atOffset(iso, minutes) {
       check('S4 the page shows the read-only note', (await text(pageR, '.ww-main [data-state=read-only]')).startsWith('Read-only access'));
       return (await text(pageR, '.ww-main [data-state=read-only]')) + ' (' + tools.length + ' read tools discovered; 0 toggles)';
     });
-    pageR.expected.push(/status of 403 \(Forbidden\)/); // only the deliberate direct write
+    pageR.expected.push(/status of 403 \(Forbidden\)/); pageR.expectedRequests.push(/^HTTP 403$/); // only the deliberate direct write
     await step(pageR, 'Send a bookmark directly to the Host from the page.', 'The Host refuses it; nothing is bookmarked.', async () => {
       const before = await marks(r.agent);
       const res = await pageR.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'wirewalk.bookmarks.add', arguments: {id: 'p18', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
@@ -448,7 +542,7 @@ function atOffset(iso, minutes) {
     // M. Small screen.
     // S5. Times in the account zone, whatever offset a record carries; names, not IDs.
     sequence('s5', 'Times in the account zone; names, not IDs', null,
-      'A run of the evaluation dataset in which three records carry their instants at other offsets: post p18 in UTC (Z), reply p10 at +05:30 and the bookmark of p01 saved in UTC. The page must show the same Pacific times as for the shipped data.');
+      'A run of the evaluation dataset in which three records carry their instants at other offsets: post p18 in UTC (Z), reply p10 at +05:30 and the bookmark of p01 saved in UTC. The page must show the same Pacific times as for the shipped data. Lists show short times as X does ("now", "3m", "Oct 5"), measured from Wirewalk\'s clock, with the full time as the tooltip. Step 6 compares the page in a browser at UTC+14; step 7 moves Wirewalk\'s clock with Infra, in this run only.');
     const z = await host('browser-wirewalk-zones');
     const zInfra = await mcp('infra', z.run, z.stateDir, z.registry, 'wirewalk-browser-zones');
     const zSnap = await zInfra.call('env.snapshot'), zData = zSnap.snapshot.data;
@@ -461,11 +555,12 @@ function atOffset(iso, minutes) {
     check('S5 setup: a run holds p18 published in UTC, p10 at +05:30 and the p01 bookmark saved in UTC', zLoad.status === 'ready' && zp18.published_at === moved.p18 &&
       (await z.agent.call('wirewalk.post.get', {id: 'p10'})).post.published_at === moved.p10);
     const pageZ = await open(z);
-    await step(pageZ, 'Open Home in that run.', 'Pine Hollow Neighbors\' post, stored in UTC, shows the same Pacific time as before: Oct 10, 2026, 9:10 PM PDT.', async () => {
+    await step(pageZ, 'Open Home in that run.', 'Pine Hollow Neighbors\' post, stored in UTC, reads "now" with the same Pacific time as before as its tooltip: Oct 10, 2026, 9:10 PM PDT; Tessa Lu\'s reply, stored at +05:30, reads "3m".', async () => {
       await click(pageZ, 'nav a:has-text("Home")');
-      const t = await text(pageZ, card('p18') + ' .ww-time');
-      check('S5 a post stored in UTC is shown in the account zone', t === shownTime(orig.p18) && t === 'Oct 10, 2026, 9:10 PM PDT');
-      return 'p18 published_at ' + moved.p18 + ', shown "' + t + '"';
+      const t = await text(pageZ, card('p18') + ' .ww-time'), title = await pageZ.getAttribute(card('p18') + ' .ww-time time', 'title');
+      check('S5 a post stored in UTC is shown in the account zone', t === 'now' && title === shownTime(orig.p18) && title === 'Oct 10, 2026, 9:10 PM PDT' &&
+        (await text(pageZ, card('p10') + ' .ww-time')) === '3m' && (await pageZ.getAttribute(card('p10') + ' .ww-time time', 'title')) === 'Oct 10, 2026, 9:07 PM PDT');
+      return 'p18 published_at ' + moved.p18 + ', shown "' + t + '" (' + title + '); p10 published_at ' + moved.p10 + ', shown "' + (await text(pageZ, card('p10') + ' .ww-time')) + '"';
     });
     await step(pageZ, 'Open Tessa Lu\'s reply, stored at +05:30.', 'Its time line reads Oct 10, 2026, 9:07 PM PDT, not the stored offset.', async () => {
       await route(pageZ, '#/post/p10', 'p10');
@@ -498,6 +593,221 @@ function atOffset(iso, minutes) {
       check('S5 the post link is copied, not printed', href === zp18.link && copied === zp18.link && !(await text(pageZ, focal)).includes('p18'));
       return 'Link text "' + (await text(pageZ, focal + ' [data-action=copy-link]')) + '"; copied ' + copied.replace(/[^/]+$/, '…');
     });
+    const FAR_ZONE = 'Pacific/Kiritimati'; // UTC+14, so a time taken from the browser would differ by a day
+    await step(pageZ, 'Open Home and Tessa Lu\'s reply in a second browser whose zone is ' + FAR_ZONE + ' (UTC+14), beside the ' + TIMEZONE + ' one.', 'Both browsers show the same text, times included: the page never reads the browser\'s zone.', async () => {
+      const far = await open(z, DESKTOP, {timezoneId: FAR_ZONE}), seen = {};
+      for (const [what, hash, id] of [['Home', '#/feed'], ['the reply\'s page', '#/post/p10', 'p10']]) {
+        for (const [zone, pg] of [[TIMEZONE, pageZ], [FAR_ZONE, far]]) {
+          await route(pg, hash, id);
+          seen[what + ' ' + zone] = await pg.evaluate(() => [document.querySelector('#records').innerText, document.querySelector('.ww-box dl').innerText,
+            [...document.querySelectorAll('#records time')].map(t => t.title).join('|')].join('\n'));
+        }
+      }
+      await navigate(far, () => far.context().close());
+      await route(pageZ, '#/feed');
+      check('S5 the page reads the same in a browser at UTC+14 as in one at UTC+5:30: Home and the post page, times and tooltips included',
+        seen['Home ' + TIMEZONE] === seen['Home ' + FAR_ZONE] && seen['the reply\'s page ' + TIMEZONE] === seen['the reply\'s page ' + FAR_ZONE] && seen['Home ' + TIMEZONE].includes('Oct 10, 2026, 9:10 PM PDT'));
+      return 'Home and the reply\'s page: identical text in ' + TIMEZONE + ' and ' + FAR_ZONE + ' (' + seen['Home ' + TIMEZONE].length + ' and ' + seen['the reply\'s page ' + TIMEZONE].length + ' characters)';
+    });
+    const LATER = '2026-10-11T00:10:00-07:00';
+    await step(pageZ, 'Infra moves Wirewalk\'s clock forward three hours (env.advance_time, to Oct 11, 2026, 12:10 AM PDT). Nobody touches the page.', 'The open page follows by itself: Pine Hollow Neighbors\' post now reads "3h", with the same tooltip, and the feed is as of Oct 11, 2026, 12:10 AM PDT.', async () => {
+      const n = await renders(pageZ), version = (await zInfra.call('env.snapshot')).version;
+      const advanced = await zInfra.call('env.advance_time', {expected_version: version, virtual_now: LATER, request_id: 'browser-clock-3h'});
+      await pageZ.waitForFunction(sel => document.querySelector(sel)?.textContent.trim() === '3h', card('p18') + ' .ww-time', {timeout: 10000}); await settled(pageZ);
+      const asOf = await pageZ.$eval('.ww-box dl', d => d.innerText.match(/As of\s+(.*)/)[1].trim());
+      check('S5 short times and the feed\'s clock follow Wirewalk\'s clock, not the browser\'s: after Infra advances it three hours the open page reads "3h" without a click',
+        advanced.status === 'committed' && (await renders(pageZ)) > n && (await pageZ.getAttribute(card('p18') + ' .ww-time time', 'title')) === 'Oct 10, 2026, 9:10 PM PDT' &&
+        asOf === 'Oct 11, 2026, 12:10 AM PDT' && (await text(pageZ, card('p10') + ' .ww-time')) === '3h');
+      return 'env.advance_time to ' + LATER + ': ' + advanced.status + '; the page now reads "' + (await text(pageZ, card('p18') + ' .ww-time')) + '" for Pine Hollow Neighbors\' post (tooltip ' +
+        (await pageZ.getAttribute(card('p18') + ' .ww-time time', 'title')) + '); As of ' + asOf;
+    });
+
+    // R1. Every route: a direct visit, a reload, Back and Forward return the same page and state, with no
+    // console error or failed request (docs/gui-standard.md part 4, "Check that every control works", proposed in #348). A fresh run.
+    sequence('r1', 'Every route: direct visit, reload, Back and Forward', null,
+      'A fresh run of the evaluation dataset (browser-wirewalk-routes). Each route is opened in a new tab of the signed-in browser by its address alone. What it shows (the route, the header, the posts in order, the post in focus, the bookmark toggles, the search filters and the feed facts) is compared after a reload, after leaving it for another page and stepping Back, and after Forward and Back again. Console errors and failed requests are recorded with the route they happened on.');
+    const q = await host('browser-wirewalk-routes');
+    check('R1 setup: a new run starts from the dataset alone; the bookmarks made in the other runs are not in it',
+      same((await marks(q.agent)).sort(), data('seed.json').bookmarks.map(b => b.post_id).sort()) && !same((await marks(q.agent)).sort(), (await marks(a.agent)).sort()));
+    const pageQ = await open(q);
+    await pageQ.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    const ROUTES = [['Home', '#/feed'], ['a post page opened from Home', '#/feed//p10'], ['a post page', '#/post/p05'], ['a profile', '#/account/tessa-lu'],
+      ['search results', '#/search/' + encodeURIComponent('q=Quillfeather')], ['a filtered search', '#/search/' + encodeURIComponent('author=tessa-lu&kind=reply')],
+      ['the search page before a search', '#/search'], ['Bookmarks', '#/bookmarks']];
+    const stateOf = page => page.evaluate(() => {
+      const one = s => document.querySelector(s), form = one('.ww-filter-form');
+      return {route: one('#app').dataset.rendered, header: one('.ww-head .section-title')?.textContent ?? one('.ww-head input')?.value ?? null,
+        posts: [...document.querySelectorAll('#records [data-post-id]')].map(x => x.dataset.postId), focal: one('.ww-focal')?.dataset.postId || null,
+        toggles: [...document.querySelectorAll('#records [aria-pressed]')].map(x => x.getAttribute('aria-pressed')).join(''),
+        filters: form ? [...new FormData(form)].map(([k, v]) => k + '=' + v).join('&') : null, about: one('.ww-box dl')?.innerText.replace(/\s+/g, ' ') || null};
+    });
+    const unclean = (run, hash) => [...report.console, ...report.requests].filter(x => x.run === run && x.route === hash && !x.expected);
+    for (const [what, hash] of ROUTES) {
+      await step(pageQ, 'Open ' + what + ' (' + hash + ') in a new tab by its address alone; reload it; open another page from the navigation and step Back, then Forward and Back again.', 'The same page and state each time; no console error and no failed request.', async () => {
+        const tab = await open(q, DESKTOP, {context: pageQ.context(), hash}), away = hash === '#/feed' ? '#/bookmarks' : '#/feed';
+        const first = await stateOf(tab), broken = await pictures(tab);
+        const imgs = await tab.evaluate(() => [...document.images].map(i => ({src: i.getAttribute('src'), alt: i.alt})));
+        await reload(tab); const reloaded = await stateOf(tab);
+        await act(tab, () => tab.click('nav a[href="' + away + '"]')); const other = await stateOf(tab);
+        await act(tab, () => navigate(tab, () => tab.goBack())); const back = await stateOf(tab);
+        await act(tab, () => navigate(tab, () => tab.goForward())); const forward = await stateOf(tab);
+        await act(tab, () => navigate(tab, () => tab.goBack())); const again = await stateOf(tab);
+        await scan(tab, seq.id + '-' + (seq.steps.length + 1));
+        await navigate(tab, () => tab.close());
+        check('R1 ' + what + ': a direct visit, a reload, Back and Forward show the same page and state',
+          first.route === hash && first.header !== null && [reloaded, back, again].every(x => same(x, first)) && same(forward, other) && other.route === away);
+        check('R1 ' + what + ': no console error and no failed request', unclean(q.run, hash).length === 0);
+        // Wherever X shows pictures (avatars, banners, link cards, post media) the page shows image files from
+        // the package: the artwork in gui/public/img, and a post image's catalogued file from assets/.
+        check('R1 ' + what + ': its pictures are image files from the package with alt text, and every one in view loaded',
+          (hash === '#/search' || imgs.length > 0) && broken.length === 0 && imgs.every(i => /^\/(img\/(avatars|banners|links)\/[^/]+\.svg|img\/default-avatar\.svg|[^/]+\.png)$/.test(i.src) && i.alt.trim()));
+        return 'Route ' + first.route + ': header "' + first.header + '", ' + first.posts.length + ' posts' + (first.focal ? ' with one in focus' : '') + (first.filters ? ', filters "' + first.filters + '"' : '') +
+          ', ' + imgs.length + ' pictures (' + new Set(imgs.map(i => i.src)).size + ' different files)' +
+          '; the same after a direct visit, a reload, Back from ' + away + ', and Back after Forward; ' + unclean(q.run, hash).length + ' console errors or failed requests';
+      }, {shot: false});
+    }
+
+    // C1. Every visible control responds (docs/gui-standard.md part 4, proposed in #348).
+    sequence('c1', 'Every visible control responds', null,
+      'The same run as R1. On each route the test lists every visible link, button, disclosure, field and clickable post cell; a control it cannot classify fails the check. It then operates one control per distinct effect (every distinct link target, and each kind of button, disclosure and field) and checks the named result: the route and page it opens, a fresh read, the confirmation, the dialog, the pressed state, the scroll position or the copied link. It returns to the route after each, and removes the bookmark it adds through the page.');
+    const controlsOf = page => page.evaluate(() => {
+      // checkVisibility, not the box alone: a closed <details> still lays out its contents, unseen.
+      const seen = n => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && n.checkVisibility({visibilityProperty: true}); };
+      return [...document.querySelectorAll('#app a[href], #app button, #app summary, #app input, #app select, #app textarea, #app [role=button], #app [tabindex]:not([tabindex="-1"]), #records article.ww-post')]
+        .filter(seen).map(n => ({tag: n.tagName.toLowerCase(), href: n.getAttribute('href'), action: n.dataset.action || null, stat: n.dataset.stat || null, open: n.dataset.open || null,
+          type: n.getAttribute('type'), name: n.getAttribute('name'), form: n.closest('form')?.className || null}));
+    });
+    function classify(c) {
+      if (c.tag === 'article') return ['cell', 'a post cell'];
+      if (c.tag === 'a' && c.action === 'copy-link') return ['copy-link', 'Copy link to post'];
+      if (c.tag === 'button' && c.action === 'copy-card') return ['copy-card', 'a link card (copies its address)'];
+      if (c.tag === 'button' && c.action === 'copy-profile-link') return ['copy-profile-link', 'the profile link (copies it)'];
+      if (c.tag === 'a' && c.href?.startsWith('#/')) return ['link', 'link ' + c.href];
+      if (c.tag === 'button' && ['refresh', 'back', 'more', 'bookmark', 'unbookmark', 'all-posts', 'clear-filters'].includes(c.action)) return [c.action, c.action];
+      if (c.tag === 'button' && c.stat) return ['count', 'count ' + c.stat];
+      if (c.tag === 'button' && c.open) return ['open', 'open ' + c.open];
+      if (c.tag === 'button' && c.type === 'submit' && c.form === 'ww-filter-form') return ['apply', 'Apply filters'];
+      if (c.tag === 'summary') return ['summary', 'filters disclosure'];
+      if (c.tag === 'input' && c.type === 'search') return ['search', 'search box (' + c.form + ')'];
+      if (['input', 'select'].includes(c.tag) && c.form === 'ww-filter-form') return ['field', 'filter ' + c.name];
+      return null;
+    }
+    const FIELD = {author: 'june-okoro', kind: 'quote', since: '2026-10-01', until: '2026-10-10'};
+    const SECTION = {replies: '#records [aria-label=Replies]', quotes: '#records [aria-label="Quoted by"]', reposts: '#records [aria-label="Reposted by"]'};
+    const searchArgs = page => new URLSearchParams(decodeURIComponent(routeOf(page).replace(/^#\/search\/?/, '')));
+    // Operates one control and says whether the expected result followed.
+    async function operate(page, hash, kind, c, fields) {
+      const first = sel => page.locator(sel).first(), drawn = () => page.getAttribute('#app', 'data-rendered');
+      const moved = async target => routeOf(page) === target && (await drawn()) === target;
+      switch (kind) {
+        case 'link': {
+          const target = new URL(c.href, page.url()).hash;
+          await act(page, () => first('#app a[href="' + c.href + '"]:visible').click());
+          return target === hash ? (await drawn()) === hash : moved(target); // a link to the open page reads it again
+        }
+        case 'cell': {
+          const cell = first('#records article.ww-post:has(.post-text):visible'), target = new URL(await cell.locator('.ww-time').getAttribute('href'), page.url()).hash;
+          await act(page, () => cell.locator('.post-text').click());
+          return moved(target);
+        }
+        case 'refresh': { await act(page, () => first('#app [data-action=refresh]').click()); return (await drawn()) === hash; }
+        case 'back': { await act(page, () => first('#app [data-action=back]').click()); return routeOf(page) !== hash && (await drawn()) === routeOf(page); }
+        case 'more': {
+          const before = (await shown(page)).length;
+          await act(page, () => first('#app [data-action=more]').click());
+          const grew = (await shown(page)).length > before && (await text(page, '#status')).startsWith('Showing ');
+          await reload(page); return grew;
+        }
+        case 'bookmark': {
+          const button = first('#app [data-action=bookmark]:visible'), id = await button.evaluate(n => n.closest('[data-post-id]').dataset.postId), on = '[data-post-id="' + id + '"] [data-action=unbookmark]';
+          await act(page, () => button.click()); await statusIs(page, 'Bookmarked');
+          const added = (await marks(q.agent)).includes(id) && (await page.getAttribute(on, 'aria-pressed')) === 'true';
+          await first(on).click(); await page.waitForSelector('dialog[open]');
+          await act(page, () => page.click('dialog button[value=remove]')); await statusIs(page, 'Bookmark removed.');
+          return added && !(await marks(q.agent)).includes(id); // ☆, then ★ and Remove in the dialog
+        }
+        case 'unbookmark': {
+          const button = first('#app [data-action=unbookmark]:visible'), id = await button.evaluate(n => n.closest('[data-post-id]').dataset.postId);
+          await button.click(); await page.waitForSelector('dialog[open]');
+          await page.click('dialog button[value=cancel]'); await statusIs(page, 'Bookmark kept.');
+          return (await marks(q.agent)).includes(id); // the dialog's Cancel
+        }
+        case 'count': {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await first('#app button[data-stat="' + c.stat + '"]').click();
+          return page.$eval(SECTION[c.stat], n => Math.abs(n.getBoundingClientRect().top - document.querySelector('.ww-head').getBoundingClientRect().height) <= 2 ||
+            Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 1);
+        }
+        case 'open': { await act(page, () => first('#app [data-open="' + c.open + '"]').click()); return moved('#/post/' + encodeURIComponent(c.open)); }
+        case 'all-posts': {
+          const id = await page.getAttribute('[data-account-id]', 'data-account-id');
+          await act(page, () => first('#app [data-action=all-posts]').click()); return moved('#/search/' + encodeURIComponent('author=' + id));
+        }
+        case 'clear-filters': {
+          const words = searchArgs(page).get('q');
+          await act(page, () => first('#app [data-action=clear-filters]').click()); return moved(words ? '#/search/' + encodeURIComponent('q=' + words) : '#/search');
+        }
+        case 'apply': {
+          for (const name of fields) { if (name === 'kind') await page.selectOption('.ww-filter-form select[name=kind]', FIELD.kind); else await page.fill('.ww-filter-form input[name=' + name + ']', FIELD[name]); }
+          await act(page, () => first('.ww-filter-form button[type=submit]').click());
+          const got = searchArgs(page);
+          return fields.every(name => got.get(name) === FIELD[name]); // the fields hold what was typed, and Apply carries it into the route
+        }
+        case 'summary': {
+          const open = () => page.$eval('#records details.ww-filters', d => d.open), was = await open();
+          await first('#records details.ww-filters > summary').click(); const flipped = await open();
+          await first('#records details.ww-filters > summary').click();
+          return flipped !== was && (await open()) === was;
+        }
+        case 'search': {
+          const input = first((c.form.includes('side') ? '.ww-side' : '.ww-head') + ' [role=search] input');
+          await input.fill('Fennick'); await act(page, () => input.press('Enter'));
+          return routeOf(page).startsWith('#/search/') && searchArgs(page).get('q') === 'Fennick';
+        }
+        case 'copy-card': {
+          const card = first('#app [data-action=copy-card]:visible'), address = await card.getAttribute('data-link'), before = routeOf(page);
+          await card.click(); await statusIs(page, 'Link address copied.');
+          return (await page.evaluate(() => navigator.clipboard.readText())) === address && routeOf(page) === before && (await text(page, '#status')).includes('not opened');
+        }
+        case 'copy-profile-link': {
+          const id = await page.getAttribute('[data-account-id]', 'data-account-id'), {account} = await q.agent.call('wirewalk.account.get', {id});
+          await first('#app [data-action=copy-profile-link]').click(); await statusIs(page, 'Profile link copied.');
+          return (await page.evaluate(() => navigator.clipboard.readText())) === account.link;
+        }
+        case 'copy-link': {
+          const link = first('#app [data-action=copy-link]'), href = await link.getAttribute('href');
+          await link.click(); await statusIs(page, 'Link copied.');
+          return (await page.evaluate(() => navigator.clipboard.readText())) === href;
+        }
+      }
+      return false;
+    }
+    const SWEEP = ['#/feed', '#/feed//p10', '#/post/p05', '#/post/p09', '#/account/tessa-lu', '#/account/corvale-transit', '#/search/' + encodeURIComponent('q=Quillfeather'), '#/search/' + encodeURIComponent('author=tessa-lu&kind=reply'), '#/bookmarks'];
+    report.control_sweep = [];
+    for (const hash of SWEEP) {
+      await step(pageQ, 'On ' + hash + ', operate every visible control.', 'Every visible control is a known kind, and each responds with its expected result.', async () => {
+        await route(pageQ, hash);
+        const all = await controlsOf(pageQ), distinct = new Map(), unknown = [], results = [];
+        for (const c of all) { const k = classify(c); if (!k) unknown.push(c); else if (!distinct.has(k[1])) distinct.set(k[1], {kind: k[0], c}); }
+        const fields = [...distinct.values()].filter(x => x.kind === 'field').map(x => x.c.name);
+        for (const [key, {kind, c}] of distinct) {
+          if (kind === 'field') continue; // filled, then carried into the route by Apply filters
+          if (routeOf(pageQ) !== hash) await route(pageQ, hash);
+          let ok = false, error;
+          try { ok = await operate(pageQ, hash, kind, c, fields); } catch (e) { error = e.message.split('\n')[0]; }
+          results.push({control: key, responded: !!ok, ...(error ? {error} : {})});
+          if (kind === 'apply') for (const name of fields) results.push({control: 'filter ' + name, responded: !!ok});
+        }
+        if (routeOf(pageQ) !== hash) await route(pageQ, hash);
+        report.control_sweep.push({route: hash, visible: all.length, unknown, operated: results});
+        const kinds = {};
+        for (const {kind} of distinct.values()) kinds[kind] = (kinds[kind] || 0) + 1;
+        check('C1 ' + hash + ': every visible control is of a kind the test checks', unknown.length === 0);
+        check('C1 ' + hash + ': every distinct control responded with its expected result', results.length > 0 && results.every(x => x.responded));
+        return all.length + ' visible controls, ' + distinct.size + ' distinct (' + Object.entries(kinds).map(([k, n]) => n + ' ' + k).join(', ') + '); ' +
+          results.filter(x => x.responded).length + ' of ' + results.length + ' operated responded as expected';
+      }, {shot: false});
+    }
 
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -518,11 +828,14 @@ function atOffset(iso, minutes) {
     check('No page state shows an internal ID (' + scanned.ids_watched + ' post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    check('No failed request (' + report.requests.length + ' recorded, each caused on purpose or cut off by the test\'s own reload)', report.requests.every(x => x.expected));
+    recording = false;
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);
     process.exitCode = 1;
   } finally {
+    recording = false;
     report.finished_at = new Date().toISOString();
     for (const c of clients) await c.close().catch(() => {});
     await browser.close();

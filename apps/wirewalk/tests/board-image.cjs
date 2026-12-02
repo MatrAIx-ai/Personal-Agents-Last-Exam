@@ -113,4 +113,4 @@ function decode(png) {
 // The board lines are the double-quoted strings in the alt text.
 const linesFromAltText = alt => [...alt.matchAll(/"([^"]+)"/g)].map(m => m[1]);
 
-module.exports = {render, encode, decode, linesFromAltText};
+module.exports = {render, encode, decode, linesFromAltText, FONT};
