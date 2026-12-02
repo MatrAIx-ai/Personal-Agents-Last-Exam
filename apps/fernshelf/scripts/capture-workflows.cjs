@@ -56,13 +56,18 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     // The full-screen viewer is a dialog of its own; the forms and confirmations are the others.
     const viewerOpen = (p = page) => p.locator('dialog.fs-viewer[open]');
     const closeViewer = async (p = page) => { if (await viewerOpen(p).count()) { await viewerOpen(p).locator('.fs-back').click(); await viewerOpen(p).waitFor({state: 'detached'}); } };
-    // At phone width the navigation is a drawer opened from the top bar's menu button.
-    const nav = async (label, p = page) => { await closeViewer(p); if (await p.locator('.fs-menu-button').isVisible()) await p.locator('.fs-menu-button').click();
+    // At phone width the navigation is a drawer opened from the top bar's menu button. An album page
+    // takes the whole window; its back button returns to the views.
+    const nav = async (label, p = page) => { await closeViewer(p); if (await p.locator('.fs-album-back').isVisible()) { await p.locator('.fs-album-back').click(); await idle(p); }
+      if (await p.locator('.fs-menu-button').isVisible()) await p.locator('.fs-menu-button').click();
       await p.waitForTimeout(250); await p.locator('nav button').filter({hasText: label}).first().click(); await idle(p); };
     const dialog = page.locator('dialog[open]:not(.fs-viewer)');
     const submit = async () => { await dialog.locator('button[type=submit]').click(); };
     // Clicking a tile opens the viewer; its info column is the photo panel.
     const select = async (id, p = page) => { await closeViewer(p); await p.locator('#records [data-record-id="' + id + '"]').first().click(); await viewerOpen(p).waitFor(); await p.locator('.detail[data-selected-id="' + id + '"]').waitFor(); await idle(p); };
+    // The album's Share dialog holds its members and links; its buttons open their form over the album page.
+    const share = async () => { await page.locator('.fs-album-tools').getByRole('button', {name: 'Share', exact: true}).click(); await page.locator('dialog.fs-share[open]').waitFor(); };
+    const closeShare = async () => { await page.locator('dialog.fs-share[open]').getByRole('button', {name: 'Close'}).click(); await page.locator('dialog.fs-share').waitFor({state: 'detached'}); };
     const albumMenu = async name => { await page.locator('.fs-album-head .fs-more summary').click(); await page.locator('.fs-album-head .fs-menu').getByRole('button', {name, exact: true}).click(); };
     const moreButton = async name => { await page.locator('.detail .fs-more summary').click(); await page.locator('.detail .fs-menu').getByRole('button', {name, exact: true}).click(); };
     const detailButton = name => page.locator('.detail').getByRole('button', {name, exact: true});
@@ -108,14 +113,13 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
 
     // W1: library, search, a photo with who can see it, storage (read-only).
     let r = await mcp.call('fernshelf.items.search', {archived: false});
-    // The page opens on the newest item that has an image file: the first such row of the same
-    // newest-first search.
+    // The newest row that has an image file, opened later at phone width.
     const featured = r.rows.find(x => x.has_file);
-    await page.locator('.detail[data-selected-id="' + featured.id + '"] .fs-media.large img').waitFor(); await idle();
-    await frame('W1', 'photos-grid', {union: {label: 'grid and panel', selectors: ['section.collection h2', '.detail .fs-media', '.detail h2 + *']}, stage: 'start', action: 'Open the access link printed by the Host.', expected: 'Photos grid by day, newest first, each day headed by its date and place, tiles in their own aspect ratio; the photo panel beside the grid opens on the newest item that has an image file and shows the image and its caption.',
-      observed: (await page.locator('#records .fs-tile').count()) + ' tiles shown; page title ' + JSON.stringify(await page.title()) + '; panel ' + JSON.stringify(await page.locator('.detail h2').innerText()) + ' with ' + (await page.locator('.detail .fs-media.loaded img').count() ? 'its image' : 'no image') + '.',
-      mcp: {call: 'fernshelf.items.search {"archived":false}', result: r.total + ' rows (stacks collapsed; archived items are under Archive); the first row with an image file is ' + JSON.stringify(featured.caption), version: ver(r)},
-      test: 'web-browser.cjs "The page opens on the newest item with an image file and shows its image, the grid starting with the newest item"'});
+    await idle();
+    await frame('W1', 'photos-grid', {stage: 'start', action: 'Open the access link printed by the Host.', expected: 'One top bar across the window (name, search, account) with the sidebar below it; the Photos grid by day in one column, newest first, each day headed by its date and place, tiles in their own aspect ratio; no photo panel beside the grid.',
+      observed: (await page.locator('#records .fs-tile').count()) + ' tiles shown; first tile ' + JSON.stringify(await page.locator('#records .fs-tile').first().getAttribute('aria-label')) + '; photo panel shown: ' + (await page.locator('.workspace > .detail').isVisible()) + '; page title ' + JSON.stringify(await page.title()) + '.',
+      mcp: {call: 'fernshelf.items.search {"archived":false}', result: r.total + ' rows (stacks collapsed; archived items are under Archive); the first is ' + JSON.stringify(r.rows[0].caption || 'a photo without a caption'), version: ver(r)},
+      test: 'web-browser.cjs "Photos is one column: the grid starts with the newest item, fills the main area and no photo panel is shown beside it"'});
     await page.locator('.toolbar input[type=search]').fill('hall');
     await page.waitForTimeout(700); await idle(); await until('filtered', async () => (await page.locator('#records .fs-tile').count()) < 20);
     const filtered = await page.locator('#records .fs-tile').count();
@@ -177,6 +181,16 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       observed: JSON.stringify(await dialog.locator('[data-code=invalid_arguments]').first().innerText()) + '.', mcp: {call: 'fernshelf.items.get {"id":"it-2611-0943"}', result: 'taken_at ' + r.item.taken_at + ' (unchanged)', version: ver(r) + ' (unchanged)'},
       test: 'w2-organising.test.cjs (corrected taken_at later than added_at is invalid_arguments); web-browser.cjs "Asia/Tokyo browser: a capture time later than when the photo was added is refused with that rule and the added time, and nothing changes"'});
     await dialog.getByRole('button', {name: 'Cancel'}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
+    // Add to album from a selection in the grid: the chooser, closed again without choosing.
+    await nav('Photos');
+    const pickTile = page.locator('#records .fs-tile').nth(2), pickId = await pickTile.getAttribute('data-record-id');
+    await closeViewer(); await pickTile.hover(); await pickTile.locator('.fs-check').click();
+    await page.locator('.fs-bulk').getByRole('button', {name: 'Add to album', exact: true}).click(); await dialog.waitFor();
+    r = await item(pickId);
+    await frame('W2', 'add-to-album-chooser', {region: 'dialog', stage: 'action', action: 'In Photos, tick the circle of one photo and click Add to album.', expected: '"Add 1 item to an album": a search box, New album…, the three most recent albums, then all albums, each with its cover, item count and Shared or Private.',
+      observed: JSON.stringify((await dialog.innerText()).split('\n').filter(Boolean).slice(0, 3).join(' / ')) + '.', mcp: {call: 'fernshelf.items.get', result: 'in ' + r.item.albums.length + ' album(s)', version: ver(r)}, test: 'web-browser.cjs "Add to album drawn before the album changed elsewhere: confirming shows the conflict and nothing is written"'});
+    await dialog.getByRole('button', {name: 'Close'}).click(); await dialog.waitFor({state: 'hidden'});
+    await page.locator('.fs-bulk .fs-close').click(); await idle();
     await nav('Albums');
     await page.getByRole('button', {name: 'New album', exact: true}).click();
     await dialog.locator('[data-field=title]').fill('Coast weekend');
@@ -189,11 +203,10 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await frame('W2', 'new-album-created', {region: 'list', stage: 'outcome', action: 'Click Save.', expected: 'The new, empty, private album opens.', observed: 'Album page "Coast weekend", no items.',
       mcp: {call: 'fernshelf.albums.get {"id":"<new album>"}', result: 'state ' + r.album.state + ', ' + r.album.entries.length + ' items', version: ver(r)}, test: 'web-browser.cjs "After creating, the page opens the new album"'});
     await page.getByRole('button', {name: 'Add items', exact: true}).click();
-    await dialog.locator('input[aria-label="Filter photos"]').fill('Wrenfield'); await page.waitForTimeout(400);
-    const picks = dialog.locator('[data-pick-id]');
+    const picks = dialog.locator('[data-pick-id]'); await picks.nth(4).waitFor();
     const chosen = [await picks.nth(1).getAttribute('data-pick-id'), await picks.nth(3).getAttribute('data-pick-id'), await picks.nth(4).getAttribute('data-pick-id')];
     await picks.nth(1).click(); await picks.nth(3).click(); await picks.nth(4).click();
-    await frame('W2', 'add-items-picker', {region: 'dialog', stage: 'action', action: 'Click Add items, filter the picker by "Wrenfield" and pick three photos.', expected: 'A picker of the library narrowed to that place; picked photos are marked.', observed: '3 photos marked.',
+    await frame('W2', 'add-items-picker', {region: 'dialog', stage: 'action', action: 'Click Add items and pick three photos.', expected: 'A picker over the whole window: the library\'s photos by day, newest first, with a filter box; picked photos are marked and counted.', observed: '3 photos marked.',
       mcp: {call: 'fernshelf.albums.get {"id":"<new album>"}', result: '0 items (not yet saved)', version: ver(r)}, test: 'web-browser.cjs "Add items: albums.update add_ids committed in order"'});
     await submit(); await dialog.waitFor({state: 'hidden'});
     r = await until('added', async () => { const x = await album(coast); return x.album.entries.length === 3 && x; }); await idle();
@@ -231,51 +244,59 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       test: 'web-smoke.cjs W2; w2-organising.test.cjs T07 (remove_ids)'});
 
     // W3: invite, a join from Infra, create and revoke a link, change a role, save a contribution, a refused delete, a delete that ends access.
-    await page.getByRole('button', {name: 'Invite', exact: true}).click();
+    await share(); await dialog.getByRole('button', {name: 'Invite', exact: true}).click();
     await dialog.locator('select[data-field=person_id]').selectOption('person-iris');
     await dialog.locator('select[data-field=role]').selectOption('contributor');
-    await frame('W3', 'invite-form', {region: 'dialog', stage: 'action', action: 'On the album, click Invite; choose Iris and Contributor.', expected: 'A form with person and role only.', observed: 'Iris, Contributor chosen.',
+    await frame('W3', 'invite-form', {region: 'dialog', stage: 'action', action: 'On the album, click Share, then Invite; choose Iris and Contributor.', expected: 'A form with person and role only.', observed: 'Iris, Contributor chosen.',
       mcp: {call: 'fernshelf.albums.get', result: r.album.members.length + ' members', version: ver(r)}, test: 'web-browser.cjs "Invite: the dialog shows exactly person_id, role"'});
     await submit(); await dialog.waitFor({state: 'hidden'});
     r = await until('invited', async () => { const x = await album(coast); return x.album.members.some(m => m.person_id === 'person-iris' && m.status === 'invited') && x; }); await idle();
-    await frame('W3', 'invited', {region: 'list', stage: 'outcome', action: 'Click Invite.', expected: 'Iris is listed as invited; the album is shared.', observed: JSON.stringify((await page.locator('.fs-sharing').innerText()).split('\n').slice(0, 4).join(' / ')) + '.',
+    await share();
+    await frame('W3', 'invited', {region: 'list', stage: 'outcome', action: 'Click Send invitation, then Share.', expected: 'Iris is listed as invited; the album is shared.', observed: JSON.stringify((await page.locator('.fs-sharing').innerText()).split('\n').slice(0, 4).join(' / ')) + '.',
       mcp: {call: 'fernshelf.albums.get', result: 'state ' + r.album.state + '; Iris ' + r.album.members.find(m => m.person_id === 'person-iris').status + ' as ' + r.album.members.find(m => m.person_id === 'person-iris').role, version: ver(r)},
       test: 'web-browser.cjs "Invite: Iris invited as contributor"'});
+    await closeShare();
     const join = await infra.call('env.apply_event', {expected_version: (await infra.call('env.snapshot')).version, event: {event_id: 'ev-capture-join', at: '2026-11-20T09:20:00-08:00',
       operation: 'fernshelf.member.changed', payload: {album_id: coast, person_id: 'person-iris', change: 'join'}}});
     assert.equal(join.status, 'committed');
     await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
-    await until('joined shown', async () => /Iris[\s\S]*Joined/.test(await page.locator('.fs-sharing').innerText()));
+    await until('joined shown', async () => /Iris[^;]*, Joined/.test(await page.locator('.fs-face-list').getAttribute('aria-label')));
     r = await album(coast);
-    await frame('W3', 'joined-after-refresh', {region: 'list', stage: 'outcome', action: 'Infra applies a member.changed join for Iris (env.apply_event on the separate Infra connection); click Refresh.', expected: 'Iris is listed as joined.',
+    await share();
+    await frame('W3', 'joined-after-refresh', {region: 'list', stage: 'outcome', action: 'Infra applies a member.changed join for Iris (env.apply_event on the separate Infra connection); click Refresh, then Share.', expected: 'Iris is listed as joined.',
       observed: 'Iris shown as Joined.', mcp: {call: 'env.apply_event ev-capture-join, then fernshelf.albums.get', result: 'Iris ' + r.album.members.find(m => m.person_id === 'person-iris').status, version: ver(r)},
       test: 'web-browser.cjs "Refresh shows a removal request that arrived as an event" (same mechanism)'});
-    await page.getByRole('button', {name: 'Create link', exact: true}).click();
-    await frame('W3', 'create-link-form', {region: 'dialog', stage: 'action', action: 'Click Create link.', expected: 'A form with an optional expiry only.', observed: 'Form open, expiry empty.',
+    await dialog.getByRole('button', {name: 'Create link', exact: true}).click();
+    await frame('W3', 'create-link-form', {region: 'dialog', stage: 'action', action: 'In the Share dialog, click Create link.', expected: 'A form with an optional expiry only.', observed: 'Form open, expiry empty.',
       mcp: {call: 'fernshelf.albums.get', result: r.album.links.length + ' links', version: ver(r)}, test: 'web-browser.cjs "Create link: the dialog shows exactly expires_at"'});
     await submit(); await dialog.waitFor({state: 'hidden'});
     r = await until('link', async () => { const x = await album(coast); return x.album.links.some(l => l.state === 'active') && x; }); await idle();
-    await frame('W3', 'link-active', {region: 'list', stage: 'outcome', action: 'Click Create link with no expiry.', expected: 'An active link is listed by state and creation date, never by ID.', observed: 'Active link listed.',
+    await share();
+    await frame('W3', 'link-active', {region: 'list', stage: 'outcome', action: 'Click Create link with no expiry, then Share.', expected: 'An active link is listed by state and creation date, never by ID.', observed: 'Active link listed.',
       mcp: {call: 'fernshelf.albums.get', result: 'link state active, expires_at none', version: ver(r)}, test: 'web-browser.cjs "Create link: an active link without expiry"'});
     await page.locator('.fs-sharing').getByRole('button', {name: 'Revoke', exact: true}).click();
     await frame('W3', 'revoke-confirm', {region: 'dialog', stage: 'intermediate', action: 'Click Revoke on the link.', expected: 'A confirmation; nothing is revoked yet.', observed: 'Confirmation open.',
       mcp: {call: 'fernshelf.albums.get', result: 'link still active', version: ver(r)}, test: 'web-browser.cjs "Revoke link: link revoked"'});
     await dialog.getByRole('button', {name: 'Revoke link'}).click(); await dialog.waitFor({state: 'hidden'});
     r = await until('revoked', async () => { const x = await album(coast); return x.album.links.every(l => l.state === 'revoked') && x; }); await idle();
-    await frame('W3', 'link-revoked', {region: 'list', stage: 'outcome', action: 'Click Revoke link.', expected: 'The link is listed as revoked.', observed: 'Link shown as revoked.',
+    await share();
+    await frame('W3', 'link-revoked', {region: 'list', stage: 'outcome', action: 'Click Revoke link, then Share.', expected: 'The link is listed as revoked.', observed: 'Link shown as revoked.',
       mcp: {call: 'fernshelf.albums.get', result: 'link state revoked', version: ver(r)}, test: 'web-browser.cjs "Revoke link: link revoked"'});
+    await closeShare();
     await nav('Sharing');
     await frame('W3', 'sharing-overview', {stage: 'outcome', action: 'Open Sharing.', expected: 'Shared albums as cards, then who sees what: members by state and active links.', observed: (await page.locator('[data-shared-album]').count()) + ' shared albums.',
       mcp: {call: 'fernshelf.albums.list', result: (r = await mcp.call('fernshelf.albums.list', {})).albums.filter(a => a.state === 'shared').length + ' shared albums', version: ver(r)}, test: 'web-smoke.cjs reads for Sharing'});
     await nav('Albums'); await page.locator('[data-album-id="al-reunion-2026"]').click(); await idle();
-    await page.locator('.fs-person', {hasText: 'Kofi Darrow'}).getByRole('button', {name: 'Change role'}).click();
+    await share(); await page.locator('.fs-person', {hasText: 'Kofi Darrow'}).getByRole('button', {name: 'Change role'}).click();
     await dialog.locator('select[data-field=role]').selectOption('contributor');
-    await frame('W3', 'change-role-form', {region: 'dialog', stage: 'action', action: 'On Reunion 2026, click Change role for Kofi and choose Contributor.', expected: 'A form with the role only.', observed: 'Contributor chosen.',
+    await frame('W3', 'change-role-form', {region: 'dialog', stage: 'action', action: 'On Reunion 2026, click Share, then Change role for Kofi, and choose Contributor.', expected: 'A form with the role only.', observed: 'Contributor chosen.',
       mcp: {call: 'fernshelf.albums.get {"id":"al-reunion-2026"}', result: 'Kofi viewer', version: ver(await album('al-reunion-2026'))}, test: 'web-browser.cjs "Change role: the dialog shows exactly role"'});
     await submit(); await dialog.waitFor({state: 'hidden'});
     r = await until('role', async () => { const x = await album('al-reunion-2026'); return x.album.members.find(m => m.person_id === 'person-kofi').role === 'contributor' && x; }); await idle();
-    await frame('W3', 'role-changed', {region: 'list', stage: 'outcome', action: 'Click Save.', expected: 'Kofi is listed as a contributor.', observed: JSON.stringify((await page.locator('.fs-person', {hasText: 'Kofi Darrow'}).first().innerText()).split('\n').join(' / ')) + '.',
+    await share();
+    await frame('W3', 'role-changed', {region: 'list', stage: 'outcome', action: 'Click Save role, then Share.', expected: 'Kofi is listed as a contributor.', observed: JSON.stringify((await page.locator('.fs-person', {hasText: 'Kofi Darrow'}).first().innerText()).split('\n').join(' / ')) + '.',
       mcp: {call: 'fernshelf.albums.get {"id":"al-reunion-2026"}', result: 'Kofi contributor', version: ver(r)}, test: 'web-browser.cjs "Change role: Kofi is a contributor"'});
+    await closeShare();
     const saved = (await mcp.call('fernshelf.items.search', {source: 'saved_from_share'})), savedBefore = saved.total, savedIds = new Set(saved.rows.map(x => x.id));
     // A photo a member added that has a caption. Members' photos carry no image file in this library, so
     // the dialog and the saved copy show the placeholder.
@@ -370,7 +391,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await nav('Photos'); await select('it-2611-0942');
     r = await item('it-2611-0942');
     const stackBefore = r.item.stack;
-    await frame('W5', 'stack-versions', {focus: '.detail .fs-versions', stage: 'start', action: 'Open a photo that has edited versions.', expected: 'The panel lists every version with its time and size and marks the cover.',
+    await frame('W5', 'stack-versions', {focus: '.detail .fs-versions', stage: 'start', action: 'Open a photo that has edited versions.', expected: 'The viewer shows the versions as a strip of small thumbnails under the picture; the panel lists every version with its time and size and marks the cover.',
       observed: JSON.stringify((await page.locator('.detail .fs-versions').innerText()).split('\n').filter(Boolean).slice(0, 4).join(' / ')) + '.',
       mcp: {call: 'fernshelf.items.get {"id":"it-2611-0942"}', result: 'stack of ' + stackBefore.versions.length + ', cover is version ' + (stackBefore.versions.findIndex(v => v.id === stackBefore.cover_id) + 1), version: ver(r)}, test: 'web-browser.cjs "Make cover: the stack cover changes"'});
     await page.locator('.detail .fs-versions').getByRole('button', {name: 'Make cover'}).first().click();
@@ -431,13 +452,15 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       observed: JSON.stringify(await dialog.locator('[data-code=stale_version]').first().innerText()) + '.', mcp: {call: 'fernshelf.items.restore (separate connection), then fernshelf.items.get', result: 'state ' + r.item.state, version: ver(r)},
       test: 'web-browser.cjs "Delete forever drawn before the item was restored elsewhere: confirming shows the conflict and nothing is written"'});
     await dialog.getByRole('button', {name: /^(Cancel|Close)$/}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
+    // The page reads the view again (it would on its next read anyway, since the item was restored elsewhere).
+    await closeViewer(); await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
     await nav('Storage');
     const dup = page.locator('#records .fs-day-tiles').last().locator('.fs-tile').first(), dupId = await dup.getAttribute('data-record-id');
-    await dup.click(); await dialog.locator('.fs-compare').waitFor();
+    await dup.click(); await idle(); await page.locator('#records .fs-compare-copy').nth(1).waitFor();
     r = await item(dupId);
-    await frame('W5', 'compare-copies', {stage: 'intermediate', action: 'In Storage, click a photo under Duplicate copies.', expected: 'The items with the same content side by side with time, size, pixel size, source and state, each with Move to trash.', observed: (await dialog.locator('.fs-compare-copy').count()) + ' copies compared.',
+    await frame('W5', 'compare-copies', {stage: 'intermediate', action: 'In Storage, click a photo under Duplicate copies.', expected: 'The Duplicates page shows that group: the items with the same content side by side with time, size, pixel size, source and state, each with Move to trash, and previous and next through the groups.', observed: (await page.locator('#records .fs-compare-copy').count()) + ' copies compared; ' + JSON.stringify(await page.locator('.fs-pager span').innerText()) + ' groups.',
       mcp: {call: 'fernshelf.items.get', result: 'content_hash shared by the copies; source ' + r.item.source, version: ver(r)}, test: 'web-browser.cjs "Compare copies: Move to trash on one copy trashes it (items.trash)"'});
-    await dialog.getByRole('button', {name: 'Close'}).click(); await dialog.waitFor({state: 'hidden'});
+    await nav('Storage');
     r = await mcp.call('fernshelf.storage.summary', {});
     await frame('W5', 'storage-after', {region: 'list', stage: 'outcome', action: 'Open Storage.', expected: 'Used space is lower by the bytes deleted for good.', observed: JSON.stringify((await page.locator('#app').innerText()).match(/[\d.]+ GB of [\d.]+ GB[^\n]*/)?.[0] || 'meter shown') + '.',
       mcp: {call: 'fernshelf.storage.summary', result: 'used_bytes ' + r.storage.used_bytes + ' (' + (r.storage.used_bytes - usedBefore) + ' since the start)', version: ver(r)}, test: 'w5-storage.test.cjs T13 (only a purge frees bytes)'});
@@ -471,7 +494,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await frame('Phone', 'photo-info', {stage: 'outcome', action: 'Tap Info.', expected: 'The photo panel opens as a full-screen sheet.',
       observed: 'Panel title visible: ' + (await p.locator('.detail .fs-photo h2').isVisible()) + '.', mcp: null, test: 'web-browser.cjs "390 px: Info opens the photo panel as a full-screen sheet"'}, p);
     await nav('Albums', p); await p.locator('[data-album-id="al-reunion-2026"]').click(); await idle(p);
-    await frame('Phone', 'album', {stage: 'outcome', action: 'Open Albums, then Reunion 2026.', expected: 'The album page fits the width.', observed: 'No horizontal overflow: ' + (await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)) + '.',
+    await frame('Phone', 'album', {stage: 'outcome', action: 'Open Albums, then Reunion 2026.', expected: 'The album page takes the whole screen: no top bar, its own back button, the title, date range and count, and the grid by day; it fits the width.', observed: 'No horizontal overflow: ' + (await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)) + '.',
       mcp: null, test: 'web-browser.cjs "390 px: album page has no horizontal page overflow"'}, p);
     await nav('Requests', p); await p.locator('[data-request-id]').first().waitFor();
     await frame('Phone', 'requests', {stage: 'outcome', action: 'Open Requests.', expected: 'Request cards with their answer buttons fit the width.', observed: (await p.locator('[data-request-id]').count()) + ' request cards.',
@@ -481,7 +504,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     // Read-only profile: a fresh run where the Agent may only read.
     const restricted = await start({app: 'fernshelf', registry, run: 'capture-readonly', stateDir, profile: 'scenario'}); hosts.push(restricted);
     const rc = await browser.newContext({viewport: DESKTOP, timezoneId: 'America/Los_Angeles', locale: 'en-GB'}), rp = await rc.newPage(); rp.setDefaultTimeout(45000); watch(rp, 'read-only');
-    await rp.goto(restricted.accessUrl); await idle(rp); await rp.locator('.detail[data-selected-id]').waitFor();
+    await rp.goto(restricted.accessUrl); await idle(rp); await rp.locator('.detail[data-selected-id]').waitFor({state: 'attached'});
     await nav('Requests', rp);
     const rmcp = patient(await open('agent', 'capture-readonly')), before = await rmcp.call('fernshelf.removals.list', {state: 'pending'});
     const denied = await rp.evaluate(async () => { const s = await (await fetch('/session')).json(); const res = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': s.csrf}, body: JSON.stringify({name: 'fernshelf.removals.respond', arguments: {id: 'rr-0005', decision: 'decline', request_id: 'forced', expected_version: {epoch: 1, revision: 0}}})}); return res.status; });

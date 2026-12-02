@@ -388,18 +388,21 @@ function chooseAlbum(ids,{after=null}={}){
  filter.addEventListener('input',draw);draw();
 }
 const recentAlbums=()=>A.albums.filter(a=>!a.deleted_at).slice().sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).slice(0,3);
+// The Add items picker takes the whole window, as the album page does: the library's photos grouped by
+// day (those already in the album left out), a filter box, the number picked and Add to album.
 function pickItems(album){
  const version=seen,inAlbum=new Set(A.details[album.id]?.entries.map(e=>e.id));
  const pool=ui.records.filter(r=>r.state==='active'&&!inAlbum.has(r.id));
- const picked=new Set(),grid=el('div',{class:'fs-grid compact'}),count=el('small',{},'0 selected');
+ const picked=new Set(),body=el('div',{class:'fs-picker-grid'}),count=el('small',{class:'fs-picker-count'},'0 selected');
  const filter=el('input',{type:'search',placeholder:'Filter by caption, place or date','aria-label':'Filter photos'});
- const draw=()=>{grid.replaceChildren();const q=filter.value.toLowerCase();
-  for(const r of pool.filter(r=>!q||[r.caption,r.place,day(r.taken_at)].join(' ').toLowerCase().includes(q)).slice(0,120)){
-   const b=el('button',{type:'button',class:'fs-tile'+(picked.has(r.id)?' chosen':''),'data-pick-id':r.id,'aria-label':titleOf(r),title:titleOf(r),onclick:()=>{picked.has(r.id)?picked.delete(r.id):picked.add(r.id);b.classList.toggle('chosen');count.textContent=picked.size+' selected';}},media(r),el('span',{class:'fs-check','aria-hidden':'true'},'✓'));
-   grid.append(b);}};
+ const pickTile=r=>{const b=el('button',{type:'button',class:'fs-tile'+(picked.has(r.id)?' chosen':''),'data-pick-id':r.id,'aria-pressed':String(picked.has(r.id)),'aria-label':titleOf(r),title:titleOf(r),
+   onclick:()=>{picked.has(r.id)?picked.delete(r.id):picked.add(r.id);b.classList.toggle('chosen',picked.has(r.id));b.setAttribute('aria-pressed',String(picked.has(r.id)));count.textContent=picked.size+' selected';}},media(r),el('span',{class:'fs-check','aria-hidden':'true'},'✓'));
+  b.style.setProperty('--a',String(aspect(r)));return b;};
+ const draw=()=>{const q=filter.value.toLowerCase(),list=pool.filter(r=>!q||[r.caption,placeOf(r),day(r.taken_at)].join(' ').toLowerCase().includes(q));
+  body.replaceChildren(list.length?grid(list,{make:pickTile}):el('p',{class:'muted fs-pad'},'No photos match “'+filter.value+'”.'));};
  filter.addEventListener('input',draw);draw();
- dialog('Add to “'+album.title+'”',[filter,count,grid],{confirm:'Add to album',run:async()=>{if(!picked.size)throw Error('Choose at least one item.');await write(T.edit,{id:album.id,add_ids:[...picked]},{version,wait:false});}})
-  .classList.add('wide');
+ const d=dialog('Add to “'+album.title+'”',[el('div',{class:'fs-picker-tools'},filter,count),body],{confirm:'Add to album',run:async()=>{if(!picked.size)throw Error('Choose at least one item.');await write(T.edit,{id:album.id,add_ids:[...picked]},{version,wait:false});}});
+ d.classList.add('fs-picker');
 }
 
 // ---------- selection and bulk actions ----------
@@ -449,14 +452,15 @@ function confirmPurge(ids,{all=false}={}){
 // Items grouped by the day they were taken (newest first), each day headed by its date and, muted,
 // its most common place. Tiles keep their aspect ratio in justified rows; a day with few items sits
 // beside the previous one. A slim rail on the right lists the months and jumps to them.
-function grid(items,{group='day',rail=false}={}){
+// `make` draws one item's tile (the album page draws members' photos its own way).
+function grid(items,{group='day',rail=false,make=tile}={}){
  const wrap=el('div',{class:'fs-days'+(group==='none'?' flat':'')}),months=[];
- if(group==='none'){const g=el('div',{class:'fs-day-tiles'});for(const i of items)g.append(tile(i));wrap.append(el('section',{class:'fs-day wide'},g));return wrap;}
+ if(group==='none'){const g=el('div',{class:'fs-day-tiles'});for(const i of items)g.append(make(i));wrap.append(el('section',{class:'fs-day wide'},g));return wrap;}
  const keyOf=group==='trash'?i=>localDay(i.trashed_at):i=>localDay(i.taken_at);
  const groups=[];for(const i of items){const k=keyOf(i);if(!groups.length||groups.at(-1).key!==k)groups.push({key:k,items:[]});groups.at(-1).items.push(i);}
  for(const g of groups){
   const first=g.items[0],at=group==='trash'?first.trashed_at:first.taken_at,width=g.items.reduce((n,i)=>n+aspect(i),0),place=group==='trash'?null:commonPlace(g.items);
-  const tiles=el('div',{class:'fs-day-tiles'});for(const i of g.items)tiles.append(tile(i));
+  const tiles=el('div',{class:'fs-day-tiles'});for(const i of g.items)tiles.append(make(i));
   const sec=el('section',{class:'fs-day','data-day':g.key},el('h3',{class:'fs-day-head'},el('span',{},(group==='trash'?'Moved to trash ':'')+(at?dayHead(at):'Date unknown')),place?el('small',{},place):null),tiles);
   sec.style.setProperty('--w',String(width));sec.style.setProperty('--n',String(g.items.length));
   const m=at?monthShort(at):'';if(m&&(!months.length||months.at(-1).label!==m)){months.push({label:m,section:sec});sec.dataset.month=m;}
@@ -561,55 +565,84 @@ function cover(a,{small=false,range=null}={}){
  return box;
 }
 const openAlbum=id=>{picking=false;chosen.clear();closeViewer();return ui.navigate('album:'+id);};
-function memberRow(album,m){
+// A member or link row. On the Sharing page its buttons belong to the view (they are drawn again
+// with it); in the Share dialog `version` is the view's version when the dialog opened and `leave`
+// closes the dialog, so the form or confirmation a button opens sits over the album page.
+function memberRow(album,m,{version:drawn,leave=null}={}){
  const active=['invited','joined'].includes(m.status);
  return el('li',{class:'fs-person'},el('span',{class:'avatar small','aria-hidden':'true'},initials(m.display_name)),
   el('div',{},el('strong',{},m.display_name||personName(m.person_id)),el('small',{},stateName(m.role)+' · '+stateName(m.status)+(m.status==='joined'?' '+day(m.joined_at):m.status==='invited'?' '+day(m.invited_at):m.ended_at?' '+day(m.ended_at):''))),
   active&&can(T.member)?el('span',{class:'fs-row-actions'},
-   roleButton(album,m),
-   button('Remove',()=>{const version=seen;dialog('Remove '+(m.display_name||m.person_id)+'?',[el('p',{},'They will stop seeing “'+album.title+'”. Anything they contributed leaves the album. Views and saves they already made stay recorded.')],
+   roleButton(album,m,leave),
+   button('Remove',()=>{const version=drawn||seen;leave?.();dialog('Remove '+(m.display_name||m.person_id)+'?',[el('p',{},'They will stop seeing “'+album.title+'”. Anything they contributed leaves the album. Views and saves they already made stay recorded.')],
     {confirm:'Remove member',danger:true,run:()=>write(T.member,{id:album.id,person_id:m.person_id,remove:true},{version,wait:false})});},'quiet danger')):null);
 }
 // The member's role, shown on the row; choosing it opens the Change role form.
-function roleButton(album,m){const b=button(stateName(m.role)+' ▾',()=>changeRole(album.id,m.person_id),'quiet fs-role');b.setAttribute('aria-label','Change role ('+stateName(m.role)+')');b.title='Change role';return b;}
-function linkRow(l,{album=null}={}){
+function roleButton(album,m,leave=null){const b=button(stateName(m.role)+' ▾',()=>{leave?.();return changeRole(album.id,m.person_id);},'quiet fs-role');b.setAttribute('aria-label','Change role ('+stateName(m.role)+')');b.title='Change role';return b;}
+function linkRow(l,{album=null,version:drawn,leave=null}={}){
  return el('li',{class:'fs-person'},el('span',{class:'avatar small fs-link-icon','aria-hidden':'true'},'↗'),
   el('div',{},el('strong',{},(album?album.title+' · ':'')+'Link · '+stateName(l.state)),el('small',{},'Created '+day(l.created_at)+(l.expires_at?' · expires '+when(l.expires_at):' · no expiry')+(l.revoked_at?' · revoked '+day(l.revoked_at):'')+' · '+plural(l.views.length,'view')+', '+plural(l.views.reduce((n,v)=>n+v.saved_item_ids.length,0),'save'))),
-  l.state==='active'&&can(T.revoke)?el('span',{class:'fs-row-actions'},button('Revoke',()=>{const version=seen;dialog('Revoke this link?',[el('p',{},'Nobody will be able to open the album with this link any more. Views and saves already recorded stay recorded.')],{confirm:'Revoke link',danger:true,run:()=>write(T.revoke,{id:l.id},{version,wait:false})});},'quiet danger')):null);
+  l.state==='active'&&can(T.revoke)?el('span',{class:'fs-row-actions'},button('Revoke',()=>{const version=drawn||seen;leave?.();dialog('Revoke this link?',[el('p',{},'Nobody will be able to open the album with this link any more. Views and saves already recorded stay recorded.')],{confirm:'Revoke link',danger:true,run:()=>write(T.revoke,{id:l.id},{version,wait:false})});},'quiet danger')):null);
+}
+// The Share dialog of an album: its members (role, remove, invite, former members) and its links
+// (create, revoke). It is drawn from the album as the view read it and keeps that version: Remove and
+// Revoke send it, and the forms (Invite, Change role, Create link) read the album again when they open.
+// Each button closes this dialog first, so the form or confirmation opens over the album page.
+function shareAlbum(id){
+ const a=A.details[id];if(!a)return;
+ const version=seen,leave=()=>d.close();
+ const members=a.members.filter(m=>['invited','joined'].includes(m.status)),past=a.members.filter(m=>!['invited','joined'].includes(m.status));
+ const body=el('div',{class:'fs-sharing'},
+  el('section',{},el('h3',{},'Members'),members.length?el('ul',{class:'fs-people'},members.map(m=>memberRow(a,m,{version,leave}))):el('p',{class:'muted'},'Not shared with anyone.'),
+   can(T.invite)?button('Invite',()=>{leave();return invite(id);},'quiet'):null,
+   past.length?el('details',{},el('summary',{},plural(past.length,'former member')),el('ul',{class:'fs-people'},past.map(m=>memberRow(a,m,{version,leave})))):null),
+  el('section',{},el('h3',{},'Links'),a.links.length?el('ul',{class:'fs-people'},a.links.map(l=>linkRow(l,{version,leave}))):el('p',{class:'muted'},'No links.'),
+   can(T.link)?button('Create link',()=>{leave();return createLink(id);},'quiet'):null));
+ const d=dialog('Share “'+a.title+'”',[body]);d.classList.add('fs-share');
+ return d;
+}
+// The page an album's back button returns to: the last view that was not an album.
+let lastView='albums';
+// Album page: a full-window page with an action bar (back, Add items, Share, more), the title, the date
+// range and count, the members' avatars and the album's items grouped by day in the album's order.
+function albumBar(tools){
+ return el('div',{class:'fs-album-bar'},el('button',{type:'button',class:'fs-album-back','aria-label':'Back',title:'Back',onclick:()=>{picking=false;chosen.clear();return ui.navigate(lastView).catch(fail);}},'←'),el('span',{class:'fs-bar-gap'}),tools,
+  // The top bar is not shown on an album page, so Refresh sits in the album's own bar.
+  el('button',{type:'button',class:'fs-icon-button fs-album-refresh','aria-label':'Refresh',title:'Refresh',onclick:()=>ui.refresh().catch(fail)},'↻'));
 }
 function albumView(id){
- const a=A.details[id];if(!a)return el('div',{class:'empty'},el('h3',{},'Album not found'));
+ const a=A.details[id];if(!a)return el('div',{class:'fs-pane'},el('div',{class:'fs-album-head'},albumBar(null)),el('div',{class:'empty'},el('h3',{},'Album not found')));
  const summary=A.albums.find(x=>x.id===id);
- const tools=el('div',{class:'fs-toolbar'});
+ const tools=el('div',{class:'fs-toolbar fs-album-tools'});
  if(can(T.edit))tools.append(button('Add items',()=>pickItems(a),'primary'));
- if(can(T.link))tools.append(button('Create link',()=>createLink(id)));
+ tools.append(button('Share',()=>shareAlbum(id)));
  const more=el('details',{class:'fs-more'},el('summary',{'aria-label':'More album actions',title:'More'},'⋮'),el('div',{class:'fs-menu'},
   can(T.edit)?button('Rename',()=>{more.open=false;return renameAlbum(id);}):null,can(T.remove)?button('Delete album',()=>{more.open=false;deleteAlbum(a,summary);},'danger quiet'):null));
  if(more.querySelector('.fs-menu').children.length)tools.append(more);
- const members=a.members.filter(m=>['invited','joined'].includes(m.status)),past=a.members.filter(m=>!['invited','joined'].includes(m.status));
- const faces=el('div',{class:'fs-faces'},...members.map(m=>el('span',{class:'avatar small'+(m.status==='invited'?' invited':''),title:(m.display_name||'')+' · '+stateName(m.status)},initials(m.display_name))),
+ const members=a.members.filter(m=>['invited','joined'].includes(m.status));
+ const faces=el('div',{class:'fs-faces'},
+  el('button',{type:'button',class:'fs-face-list','aria-label':'Members: '+(members.length?members.map(m=>(m.display_name||personName(m.person_id))+', '+stateName(m.role)+', '+stateName(m.status)).join('; '):'not shared with anyone'),title:'Members',onclick:()=>shareAlbum(id)},
+   el('span',{class:'avatar small fs-owner',title:(A.account?.display_name||'')+' · Owner'},initials(A.account?.display_name)),
+   ...members.map(m=>el('span',{class:'avatar small'+(m.status==='invited'?' invited':''),title:(m.display_name||personName(m.person_id))+' · '+stateName(m.role)+' · '+stateName(m.status)},initials(m.display_name)))),
   can(T.invite)?el('button',{type:'button',class:'avatar small fs-invite',title:'Invite someone','aria-label':'Invite someone',onclick:()=>invite(id).catch(fail)},'+'):null);
- const sharing=el('div',{class:'fs-sharing'},
-  el('section',{},el('h3',{},'Members'),members.length?el('ul',{class:'fs-people'},members.map(m=>memberRow(a,m))):el('p',{class:'muted'},'Not shared with anyone.'),
-   can(T.invite)?button('Invite',()=>invite(id),'quiet'):null,
-   past.length?el('details',{},el('summary',{},plural(past.length,'former member')),el('ul',{class:'fs-people'},past.map(m=>memberRow(a,m)))):null),
-  el('section',{},el('h3',{},'Links'),a.links.length?el('ul',{class:'fs-people'},a.links.map(l=>linkRow(l))):el('p',{class:'muted'},'No links.')));
- const entries=[];
- for(const e of a.entries){
-  if(e.mine){entries.push(record(e.id)?tile(record(e.id)):tile({...e,state:'active'},{known:false}));continue;}
+ // The album's own order, a heading wherever the day changes (as the Photos grid groups by day).
+ const entries=a.entries.map(e=>{
+  if(e.mine){const r=record(e.id)||{...e,state:'active'};return {...r,taken_at:r.taken_at||e.taken_at,make:()=>record(e.id)?tile(record(e.id)):tile({...e,state:'active'},{known:false})};}
   const c=a.contributions.find(x=>x.id===e.id)||e;
-  const b=el('button',{type:'button',class:'fs-tile contribution','data-contribution-id':e.id,'aria-label':'From '+personName(c.person_id)+': '+(c.caption||'untitled'),title:'From '+personName(c.person_id),onclick:()=>contribution(a,c)},
-   media({...c,has_file:false}),el('span',{class:'fs-marks'},badge('From '+personName(c.person_id).split(' ')[0],'member')));
-  b.style.setProperty('--a',String(aspect(c)));entries.push(b);
- }
- const g=el('div',{class:'fs-days flat'},el('section',{class:'fs-day wide'},el('div',{class:'fs-day-tiles'},...entries)));
+  return {...c,taken_at:c.taken_at||e.taken_at,make:()=>{
+   const b=el('button',{type:'button',class:'fs-tile contribution','data-contribution-id':e.id,'aria-label':'From '+personName(c.person_id)+': '+(c.caption||'untitled'),title:'From '+personName(c.person_id),onclick:()=>contribution(a,c)},
+    media({...c,has_file:false}),el('span',{class:'fs-marks'},badge('From '+personName(c.person_id).split(' ')[0],'member')));
+   b.style.setProperty('--a',String(aspect(c)));return b;}};
+ });
+ const g=grid(entries,{make:e=>e.make()});
  const hidden=a.hidden_item_ids.length?el('p',{class:'muted fs-pad'},plural(a.hidden_item_ids.length,'item')+' of this album '+(a.hidden_item_ids.length===1?'is':'are')+' in the trash and hidden until restored.'):null;
  const range=rangeText(a.entries);
- const head=el('div',{class:'fs-album-head'},el('div',{},el('h2',{class:'fs-album-title'},a.title),
-   el('p',{class:'fs-album-meta','data-album-title':a.title},[range,plural(a.entries.length,'item'),(a.state==='shared'?'Shared':'Private')+' · created '+day(a.created_at)].filter(Boolean).join(' · ')),faces),tools);
+ const head=el('div',{class:'fs-album-head'},albumBar(tools),el('h2',{class:'fs-album-title'},a.title),
+  el('p',{class:'fs-album-meta','data-album-title':a.title},[range,plural(a.entries.length,'item')].filter(Boolean).join(' · ')),
+  el('p',{class:'fs-album-sub'},(a.state==='shared'?'Shared':'Private')+' · created '+day(a.created_at)+(a.links.some(l=>l.state==='active')?' · link on':'')),faces);
  if(bulkWrites()&&a.entries.length){updateBulk();head.append(bulkBar);}
  const emptyCard=el('div',{class:'empty fs-empty-card'},el('div',{class:'fs-empty-art','aria-hidden':'true'},'+'),el('h3',{},'Add photos'),el('p',{},'This album is empty.'),can(T.edit)?button('Select photos',()=>pickItems(a),'primary'):null);
- return el('div',{class:'fs-pane'+(picking?' picking':'')},head,sharing,a.entries.length?g:emptyCard,hidden);
+ return el('div',{class:'fs-pane fs-album-page'+(picking?' picking':'')},head,a.entries.length?g:emptyCard,hidden);
 }
 function deleteAlbum(a,summary){
  const version=seen,exposed=a.members.some(m=>m.status==='joined')||a.links.some(l=>l.state==='active');
@@ -692,7 +725,7 @@ function storageView(){
  const active=ui.records.filter(r=>r.state==='active');
  const table=el('table',{class:'fs-usage'},el('thead',{},el('tr',{},el('th',{},'Area'),el('th',{},'Photos'),el('th',{},'Videos'),el('th',{},'Total'),el('th',{},'Size'))),
   el('tbody',{},area('Photos view',active.filter(i=>!i.archived)),area('Favourites',active.filter(i=>i.favorite)),area('Archive',active.filter(i=>i.archived)),area('Trash',ui.records.filter(r=>r.state==='trashed'))));
- return el('div',{class:'fs-pane'+(picking?' picking':'')},
+ return el('div',{class:'fs-pane fs-storage-page'+(picking?' picking':'')},
   el('article',{class:'fs-card storage'},el('div',{class:'fs-card-head'},el('h3',{},(A.account?.plan||'Storage')),el('strong',{},s.used_percent+'% used')),bar,
    el('p',{},size(s.used_bytes)+' of '+size(s.quota_bytes)+' used · '+size(s.free_bytes)+' free'),
    el('div',{class:'fs-stats'},
@@ -705,14 +738,32 @@ function storageView(){
   el('article',{class:'fs-card'},el('h3',{},'Items by area'),table,el('p',{class:'muted'},'Counts as shown in each view; stacks count once, by their cover.')),
   el('div',{class:'fs-head'},bulkWrites()?(updateBulk(),bulkBar):null),
   el('h3',{class:'fs-month'},'Largest items'),largest.length?grid(largest,{group:'none'}):el('p',{class:'muted fs-pad'},'None.'),
-  el('h3',{class:'fs-month'},'Duplicate copies'),el('p',{class:'muted fs-pad'},'Open a copy to compare it with the others of its group.'),
-  dups.length?(()=>{const g=el('div',{class:'fs-days flat'}),t=el('div',{class:'fs-day-tiles'});for(const i of dups)t.append(tile(i,{open:compareCopies}));g.append(el('section',{class:'fs-day wide'},t));return g;})():el('p',{class:'muted fs-pad'},'No duplicates found.'));
+  el('h3',{class:'fs-month'},'Duplicate copies'),el('p',{class:'muted fs-pad'},'Open a copy to compare it with the others of its group on the Duplicates page.'),
+  dups.length?el('div',{class:'fs-pad'},button('Review duplicates',()=>openDuplicates(dups[0].id))):null,
+  dups.length?(()=>{const g=el('div',{class:'fs-days flat'}),t=el('div',{class:'fs-day-tiles'});for(const i of dups)t.append(tile(i,{open:openDuplicates}));g.append(el('section',{class:'fs-day wide'},t));return g;})():el('p',{class:'muted fs-pad'},'No duplicates found.'));
+}
+// Duplicates: a page of its own (Storage links to it) that shows one duplicate group at a time, its
+// copies side by side, with previous and next through the groups. The groups are the duplicate copies
+// the storage summary names that the library lists; each is compared with the items it duplicates.
+let dupAt=0;
+const duplicates=()=>(A.storage?.duplicate_item_ids||[]).map(record).filter(r=>r&&r.state==='active');
+function openDuplicates(id){const k=duplicates().findIndex(r=>r.id===id);dupAt=Math.max(0,k);closeViewer();return ui.navigate('duplicates');}
+function duplicatesView(){
+ const list=duplicates();if(!A.storage)return el('div',{class:'empty'},el('h3',{},'Storage is not available'));
+ if(!list.length)return el('div',{class:'fs-pane'},el('div',{class:'empty fs-empty-card'},el('div',{class:'fs-empty-art','aria-hidden':'true'},'⧉'),el('h3',{},'No duplicates'),el('p',{},'Copies with the same content would be listed here.')));
+ dupAt=Math.min(dupAt,list.length-1);
+ const go=k=>()=>{dupAt=k;return ui.navigate('duplicates');};
+ const pager=el('div',{class:'fs-pager'},button('‹ Previous',go(dupAt-1),'quiet'),el('span',{},(dupAt+1)+' / '+list.length),button('Next ›',go(dupAt+1),'quiet'));
+ pager.firstChild.disabled=dupAt===0;pager.lastChild.disabled=dupAt>=list.length-1;
+ const area=el('div',{class:'fs-compare-page'},el('p',{class:'muted fs-pad'},'Reading the copies…'));
+ compareCopies(list[dupAt].id,{into:area}).catch(e=>{if(area.isConnected)area.replaceChildren(el('p',{class:'muted fs-pad'},say(e)));});
+ return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},el('p',{class:'muted'},'Resolve each group by keeping the copy you want and moving the others to the trash. Only deleting them for good frees their space ('+size(A.storage.duplicate_bytes)+' in duplicates now).')),pager,area);
 }
 // The copies of one duplicate group side by side, read when the comparison opens: the versions of its
 // stack, or the items with the same content (an exact copy has the same capture time and size, and
 // each candidate's content hash is read to confirm it). Its buttons send the oldest version among those
 // reads, so a change made elsewhere since any of them is refused.
-async function compareCopies(id){
+async function compareCopies(id,{into}){
  const r=await look(T.get,{id}),item=r.item;let version=r.version,versions;
  if(item.stack)versions=item.stack.versions;
  else{
@@ -723,13 +774,12 @@ async function compareCopies(id){
  }
  const rowFor=v=>{const rec=record(v.id)||{id:v.id,state:v.state,kind:v.kind,width:v.width,height:v.height};
   const tools=el('div',{class:'fs-toolbar'});
-  if(!v.is_cover&&v.state==='active'&&item.stack&&can(T.update))tools.append(button('Make cover',()=>write(T.update,{id:v.id,patch:{make_cover:true}},{version,wait:false}).then(()=>d.close()),'quiet'));
-  if(v.state==='active'&&can(T.trash))tools.append(button('Move to trash',()=>write(T.trash,{ids:[v.id]},{version,wait:false}).then(()=>d.close()),'quiet danger'));
+  if(!v.is_cover&&v.state==='active'&&item.stack&&can(T.update))tools.append(button('Make cover',()=>write(T.update,{id:v.id,patch:{make_cover:true}},{version}),'quiet'));
+  if(v.state==='active'&&can(T.trash))tools.append(button('Move to trash',()=>write(T.trash,{ids:[v.id]},{version}),'quiet danger'));
   return el('div',{class:'fs-compare-copy'},media(rec,{known:!!record(v.id)}),v.is_cover?badge('Cover','shared'):null,
    row('Taken',seconds(v.taken_at)),row('Size',size(v.declared_bytes)),row('Pixels',v.width&&v.height?v.width+' × '+v.height:'—'),
    v.source?row('Source',(SOURCES[v.source]?.[0]||human(v.source))+' · added '+day(v.added_at)):null,row('State',v.state==='active'?'In the library':stateName(v.state)),tools);};
- const d=dialog('Compare copies',[el('p',{class:'muted'},(versions.length===1?'1 copy':versions.length+' copies')+' of '+(item.caption?'“'+item.caption+'”':'this photo')+'. '+(item.stack?'Keep one as the cover and move the others to the trash.':'They have the same content; move the copies you do not need to the trash.')),el('div',{class:'fs-compare'},...versions.map(rowFor))]);
- d.classList.add('wide');
+ if(into.isConnected)into.replaceChildren(el('p',{class:'fs-compare-intro'},(versions.length===1?'1 copy':versions.length+' copies')+' of '+(item.caption?'“'+item.caption+'”':'this photo')+'. '+(item.stack?'Keep one as the cover and move the others to the trash.':'They have the same content; move the copies you do not need to the trash.')),el('div',{class:'fs-compare'},...versions.map(rowFor)));
 }
 // Notices from the last 90 days (counted back from the newest) are listed; older ones, which go
 // back to when the account was opened, sit under one collapsed "Earlier" entry.
@@ -778,6 +828,9 @@ function peopleEditor(item){
 // requests and history. In the viewer this panel is the right-hand info column.
 const coords=p=>p&&typeof p==='object'&&p.lat!=null&&p.lon!=null?Math.abs(p.lat).toFixed(3)+'° '+(p.lat>=0?'N':'S')+', '+Math.abs(p.lon).toFixed(3)+'° '+(p.lon>=0?'E':'W'):null;
 function photoView(item){
+ // The panel is shown only in the viewer; outside it the shared frame still selects an item, which
+ // is drawn as its title alone (no image or "who can see this" read for a panel nobody sees).
+ if(!viewer)return el('article',{class:'fs-photo fs-idle'},el('h2',{},item.caption||el('span',{class:'muted'},'No caption')));
  const active=item.state==='active',bar=el('div',{class:'fs-toolbar fs-actions'}),version=seen;
  if(active&&can(T.update)){
   bar.append(button(item.favorite?'♥ Favourite':'♡ Favourite',()=>write(T.update,{id:item.id,patch:{favorite:!item.favorite}},{version,keepId:item.id}),item.favorite?'on':''));
@@ -816,6 +869,7 @@ function photoView(item){
    v.id!==item.id?button('Open',()=>{picked=v.id;return ui.select(v.id);},'quiet'):null));});
   art.append(el('section',{},el('h3',{},({edit:'Edited versions',burst:'Burst',duplicate:'Near-duplicates'}[item.stack.kind]||human(item.stack.kind))+' · '+plural(item.stack.versions.length,'version')),list));
  }
+ viewerStrip(item);
  const albums=el('ul',{class:'fs-appears'});
  for(const a of item.albums){const s=A.albums.find(x=>x.id===a.album_id);
   albums.append(el('li',{},el('button',{type:'button',class:'fs-link fs-album-row',onclick:()=>openAlbum(a.album_id).catch(fail)},s?cover(s,{small:true}):el('span',{class:'fs-media none empty-album small'}),
@@ -856,7 +910,8 @@ function openViewer(id){
   const stage=el('div',{class:'fs-stage'}),info=el('button',{type:'button',class:'fs-vbtn fs-info-toggle','aria-label':'Info',title:'Info','aria-pressed':'true',onclick:()=>{viewer.d.classList.toggle('no-info');info.setAttribute('aria-pressed',String(!viewer.d.classList.contains('no-info')));}},'i');
   const prev=el('button',{type:'button',class:'fs-vbtn fs-prev','aria-label':'Previous',title:'Previous',onclick:()=>step(-1)},'‹'),next=el('button',{type:'button',class:'fs-vbtn fs-next','aria-label':'Next',title:'Next',onclick:()=>step(1)},'›');
   const top=el('div',{class:'fs-vtop'},el('button',{type:'button',class:'fs-vbtn fs-back','aria-label':'Close',title:'Close (Esc)',onclick:()=>closeViewer()},'←'),el('span',{class:'fs-vtitle'}),info);
-  const d=el('dialog',{class:'fs-viewer','aria-label':'Photo viewer'},el('div',{class:'fs-vmain'},top,stage,prev,next));
+  const strip=el('div',{class:'fs-strip',role:'group','aria-label':'Versions in this stack'});
+  const d=el('dialog',{class:'fs-viewer','aria-label':'Photo viewer'},el('div',{class:'fs-vmain'},top,stage,prev,next,strip));
   if(narrow())d.classList.add('no-info');
   d.addEventListener('cancel',e=>{e.preventDefault();closeViewer();});
   d.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable]')||document.querySelector('dialog.fs-dialog[open]'))return;
@@ -864,7 +919,11 @@ function openViewer(id){
   document.body.append(d);d.showModal();document.documentElement.classList.add('fs-locked');
   const detail=document.querySelector('.detail'),home=detail.parentNode,after=detail.nextSibling;
   d.append(detail);
-  viewer={d,stage,prev,next,title:top.querySelector('.fs-vtitle'),detail,home,after,id:null};
+  // The page behind the viewer is not drawn, so its status banner (confirmations and refusals) moves
+  // into the viewer while it is open, over the picture.
+  const status=document.querySelector('#status'),statusHome=status?.parentNode,statusAfter=status?.nextSibling;
+  if(status)d.querySelector('.fs-vmain').append(status);
+  viewer={d,stage,prev,next,strip,title:top.querySelector('.fs-vtitle'),detail,home,after,status,statusHome,statusAfter,id:null};
  }
  viewer.id=id;viewerStage(id);
  return ui.select(id).catch(fail);
@@ -880,9 +939,22 @@ function viewerStage(id){
 // Called whenever the panel draws an item: in the viewer the stage follows it (after a write the
 // view is read again and the panel may move to another item).
 function viewerShow(item){if(viewer&&viewer.id!==item.id){viewer.id=item.id;viewerStage(item.id);}}
+// The versions of a stack as a strip of small thumbnails along the bottom of the picture, the one
+// shown framed; choosing one opens it (as Open in the panel's version list does).
+function viewerStrip(item){
+ if(!viewer)return;
+ const versions=item.stack?.versions||[];
+ viewer.d.classList.toggle('has-strip',versions.length>1);
+ viewer.strip.replaceChildren(...(versions.length>1?versions.map((v,k)=>{
+  const rec=record(v.id)||{id:v.id,state:v.state,kind:v.kind,width:v.width,height:v.height};
+  return el('button',{type:'button',class:'fs-strip-thumb','data-version-id':v.id,'aria-pressed':String(v.id===item.id),'aria-label':'Version '+(k+1)+(v.is_cover?', cover':'')+(v.state==='trashed'?', in the trash':''),title:'Version '+(k+1)+' · '+seconds(v.taken_at),
+   onclick:()=>{if(v.id===item.id)return;picked=v.id;ui.select(v.id).catch(fail);}},media(rec,{known:!!record(v.id)}),v.is_cover?el('span',{class:'fs-strip-cover','aria-hidden':'true'},'Cover'):null);
+ }):[]));
+}
 function closeViewer(){
  if(!viewer)return;const v=viewer;viewer=null;
  v.home.insertBefore(v.detail,v.after&&v.after.parentNode===v.home?v.after:null);
+ if(v.status)v.statusHome.insertBefore(v.status,v.statusAfter&&v.statusAfter.parentNode===v.statusHome?v.statusAfter:null);
  v.d.close();v.d.remove();document.documentElement.classList.remove('fs-locked');
 }
 
@@ -957,21 +1029,13 @@ async function loadView(u){
  }
 }
 
-// ---------- first view ----------
-// The shared mount opens the first item of the view unless this tab already opened one. Fernshelf
-// opens the newest item that has an image file instead (items arrive newest first; with no such item
-// it opens the newest item): until the first item is shown, `sort` moves that item to the front of the
-// list the mount picks from, while the grid keeps the library's own order.
-let opening=null;
-try{if(!sessionStorage.getItem('fernshelf-selected'))opening=true;}catch{}
-const opened=()=>{opening=null;delete config.sort;};
-
 // ---------- the page frame ----------
 // The shared Host draws the sidebar, the search box and a Refresh button. Fernshelf arranges them as
-// the reference products do: a wide search pill with a Filters button, Refresh as an icon, the
-// Activity bell and the account's initials at the top right; in the sidebar a "Library" label, the
-// three most recent albums under Albums and the storage meter at the bottom of every page; on a
-// phone one top bar with a menu button that opens the navigation as a drawer.
+// the reference products do: one top bar across the whole window with the name, a wide search pill
+// with a Filters button, Refresh as an icon, the Activity bell and the account's initials; below it
+// the sidebar with a "Library" label, the three most recent albums under Albums and the storage meter
+// at the bottom of every page; on a phone one top bar with a menu button that opens the navigation as
+// a drawer. An album page and the viewer take the whole window.
 let shellReady=false;
 function decorateShell(){
  const bar=document.querySelector('.toolbar'),search=searchBox();
@@ -983,8 +1047,10 @@ function decorateShell(){
   const pill=el('div',{class:'fs-search'},el('span',{class:'fs-search-icon','aria-hidden':'true'},'⌕'));
   search.replaceWith(pill);pill.append(search,el('button',{type:'button',class:'fs-filter-button',title:'Search filters','aria-label':'Search filters',onclick:()=>filterPanel()},'⚲ Filters'));
   const menu=el('button',{type:'button',class:'fs-icon-button fs-menu-button','aria-label':'Menu',title:'Menu',onclick:()=>document.body.classList.toggle('fs-drawer')},'☰');
-  const brand=el('span',{class:'fs-bar-brand','aria-hidden':'true'},'❦');
-  bar.prepend(menu,brand);
+  // The top bar moves out of the main column to span the window above the sidebar, and takes the name.
+  const brand=document.querySelector('.sidebar .brand');
+  bar.prepend(menu,...(brand?[brand]:[]));
+  document.querySelector('.app-shell')?.prepend(bar);
   bar.append(el('button',{type:'button',class:'fs-icon-button fs-bell','aria-label':'Activity',title:'Activity',onclick:()=>{closeViewer();return ui.navigate('activity').catch(fail);}},'✉'),el('span',{class:'avatar small fs-me','aria-hidden':'true'}));
   document.querySelector('.sidebar')?.addEventListener('click',e=>{if(e.target.closest('nav button'))document.body.classList.remove('fs-drawer');});
   document.querySelector('.app-shell')?.append(el('div',{class:'fs-scrim',onclick:()=>document.body.classList.remove('fs-drawer')}));
@@ -1023,13 +1089,12 @@ export const config={
   debounceSearch();
   loadingView=true;seen=null;queue.length=0;covers.clear();
   try{await loadView(u);}finally{loadingView=false;}
-  if(opening===true){opening=u.records.find(r=>r.state==='active'&&!r.archived&&r.has_file)?.id||null;if(!opening)opened();}
   decorateShell();watchStatus();
   return A;
  },
  sections:u=>{
   const pending=new Set(A.removals?.filter(r=>r.state==='pending').flatMap(r=>r.item_ids)),s=A.storage;
-  const big=new Set(s?[...s.largest_items.map(x=>x.id),...s.duplicate_item_ids]:[]);
+  const big=new Set(s?[...s.largest_items.map(x=>x.id),...s.duplicate_item_ids]:[]),dupSet=new Set(s?s.duplicate_item_ids:[]);
   const open=u.section.startsWith('album:')&&A.albums?.find(a=>a.id===u.section.slice(6)&&!a.deleted_at),openDetails=open&&A.details[open.id];
   const pendingCount=A.removals?.filter(r=>r.state==='pending').length||0;
   return [
@@ -1041,6 +1106,7 @@ export const config={
    {id:'sharing',label:'Sharing',symbol:'⇄',filter:()=>false,count:false},
    {id:'requests',label:pendingCount?'Requests · '+pendingCount+' new':'Requests',symbol:'⚑',filter:i=>pending.has(i.id),count:false},
    {id:'storage',label:'Storage',symbol:'☁',filter:i=>big.has(i.id)&&i.state==='active',count:false},
+   {id:'duplicates',label:'Duplicates',symbol:'⧉',filter:i=>dupSet.has(i.id)&&i.state==='active'},
    {id:'activity',label:'Activity',symbol:'✉',filter:()=>false,count:false},
    {id:'archive',label:'Archive',symbol:'▤',filter:i=>i.state==='active'&&i.archived},
    {id:'trash',label:'Trash',symbol:'⌫',filter:i=>i.state==='trashed'}
@@ -1048,24 +1114,26 @@ export const config={
  },
  renderList:(shown,u)=>{
   const s=u.section;
+  // An album opens as a page of its own over the whole window; its back button returns to the last other view.
+  document.body.classList.toggle('fs-full',s.startsWith('album:'));
+  if(!s.startsWith('album:'))lastView=s;
   if(missing(s).length){
    // Reached through navigation, not a load: read what this view needs, then draw it again.
    if(!loadingView)ensure(s).catch(fail);
    return el('div',{class:'empty'},el('p',{},'Loading…'));
   }
-  document.body.dataset.view=['albums','sharing','requests','storage','activity'].includes(s)?'overview':'items';
+  document.body.dataset.view=['albums','sharing','requests','storage','duplicates','activity'].includes(s)?'overview':'items';
   decorateNav(u);document.body.classList.remove('fs-drawer');
   if(s==='albums')return albumsView();
   if(s.startsWith('album:'))return albumView(s.slice(6));
   if(s==='sharing')return sharingView();
   if(s==='requests')return requestsView();
   if(s==='storage')return storageView();
+  if(s==='duplicates')return duplicatesView();
   if(s==='activity')return activityView();
-  if(config.sort){const keep=new Set(shown);shown=u.records.filter(r=>keep.has(r));}
   return libraryView(shown,u);
  },
- sort:(a,b)=>(b.id===opening)-(a.id===opening),
- view:item=>{opened();return photoView(item);},
+ view:photoView,
  emptyView:u=>el('div',{class:'empty'},el('h3',{},{albums:'Choose an album',sharing:'Who sees what',activity:'Activity',requests:'Removal requests'}[u.section]||'Nothing selected'),
   el('p',{},{albums:'Open an album to see its items, members and links.',sharing:'Open an album to change its members or links.',activity:'Open a notice to go to the album or request it is about.',requests:'Select a photo in a request to see where it is visible.'}[u.section]||'Select an item to see its details.')),
  sectionAfter:(tool,args,result)=>{report(tool,args,result);return tool===T.create?'album:'+result.id:null;}
@@ -1076,19 +1144,28 @@ export const config={
 const RULES=`
 body[data-app=fernshelf]{--accent:#2f6f8f;--soft:#e7f1f6;--row:160px}
 html.fs-locked,html.fs-locked body{overflow:hidden;height:100vh}
-html.fs-locked .app-shell{height:100vh;overflow:hidden}
-body[data-app=fernshelf] .sidebar{background:#fff;gap:18px}
+html.fs-locked .app-shell{height:100vh;overflow:hidden;visibility:hidden}
+body[data-app=fernshelf] .app-shell{grid-template-columns:256px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+body[data-app=fernshelf] .app-shell>.toolbar{grid-column:1/-1;grid-row:1;position:sticky;top:0;z-index:10;background:#fff;height:72px;padding:0 24px 0 12px;border-bottom:1px solid var(--line)}
+body[data-app=fernshelf] .toolbar .brand{flex:0 0 232px;padding:0 0 0 12px;gap:10px}
+body[data-app=fernshelf] .toolbar .brand h1{font-size:21px}
+body[data-app=fernshelf] .sidebar{background:#fff;gap:18px;grid-row:2;position:sticky;top:72px;align-self:start;height:calc(100vh - 72px);overflow:auto;padding:14px 16px 16px}
+body[data-app=fernshelf] .app-main{grid-row:2}
+body.fs-full[data-app=fernshelf] .app-shell{display:block}
+body.fs-full[data-app=fernshelf] .app-shell>.toolbar,body.fs-full[data-app=fernshelf] .sidebar,body.fs-full[data-app=fernshelf] .collection-head{display:none}
 body[data-app=fernshelf] .sidebar nav{gap:2px}
 body[data-app=fernshelf] .sidebar nav button{border-radius:0 22px 22px 0;margin-left:-16px;padding-left:29px}
 body[data-app=fernshelf] .sidebar nav button[aria-current=page]{background:var(--soft)}
-body[data-app=fernshelf] .workspace{grid-template-columns:minmax(0,1fr) 380px}
+body[data-app=fernshelf] .workspace{grid-template-columns:minmax(0,1fr);min-height:calc(100vh - 72px)}
+body[data-app=fernshelf] .workspace>.detail{display:none}
+body[data-app=fernshelf] .collection{border-right:0}
 body[data-app=fernshelf] .detail-actions{display:none}
 body[data-app=fernshelf][data-view=overview] .collection-count{display:none}
-body[data-app=fernshelf] #records{padding-bottom:30px}
+body[data-app=fernshelf] #records{padding-bottom:30px;max-height:none;overflow:visible}
 body[data-app=fernshelf] [hidden]{display:none!important}
-body[data-app=fernshelf] .toolbar{gap:12px;height:72px}
+body[data-app=fernshelf] .toolbar{gap:12px}
 body[data-app=fernshelf] .toolbar button{margin-left:0}
-.fs-menu-button,.fs-bar-brand{display:none}
+.fs-menu-button{display:none}
 .fs-search{flex:1;display:flex;align-items:center;gap:6px;max-width:760px;background:#eef1f5;border-radius:24px;padding:0 6px 0 16px}
 .fs-search input{flex:1;background:transparent!important;max-width:none!important;padding:12px 4px!important}
 .fs-search-icon{color:#5d6b7e;font-size:18px}
@@ -1166,8 +1243,6 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0
 .fs-tile.chosen .fs-check{background:var(--accent);color:#fff;opacity:1}
 .fs-tile.chosen .fs-media{transform:scale(.88);border-radius:6px}
 .fs-tile.contribution .fs-marks{left:6px;bottom:6px}
-.fs-grid.compact{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px;padding:0;max-height:52vh;overflow:auto;margin-top:10px}
-.fs-grid.compact .fs-tile{height:auto;aspect-ratio:1/1}
 .fs-grid.small{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0;--row:72px}
 .fs-albums{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px;padding:6px 22px 24px}
 .fs-albums.compact{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
@@ -1179,10 +1254,25 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0
 .fs-seg{display:inline-flex;border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .fs-seg button{border:0;border-radius:0;padding:6px 14px;font-size:12px;background:#fff}
 .fs-seg button[aria-pressed=true]{background:var(--soft);color:var(--accent);font-weight:600}
-.fs-album-head{display:flex;justify-content:space-between;gap:14px;padding:4px 22px 10px;flex-wrap:wrap;align-items:flex-start}
-.fs-album-title{font-size:40px;font-weight:500;color:var(--accent);line-height:1.15;margin:4px 0 6px}
-.fs-album-meta{font-size:13px;color:#5d6b7e;margin:0 0 8px}
-.fs-faces{display:flex;gap:4px;align-items:center}
+.fs-album-head{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0 24px 14px}
+.fs-album-bar{align-self:stretch;display:flex;align-items:center;gap:8px;height:64px;margin:0 -12px 18px;padding:0 6px}
+.fs-bar-gap{flex:1}
+.fs-album-back{border:0;background:transparent;color:#1f2b3a;font-size:22px;width:42px;height:42px;border-radius:50%;padding:0;line-height:1}.fs-album-back:hover{background:#eef1f5}
+body.fs-full[data-app=fernshelf] .app-main{min-height:100vh}
+.fs-album-tools{gap:4px}
+.fs-album-refresh{margin-left:0}
+.fs-album-tools>button{border-radius:20px;padding:8px 16px;font-size:13px}
+.fs-album-tools>button:not(.primary){border-color:transparent;background:transparent;color:#3f4d60}
+.fs-album-tools>button:not(.primary):hover{background:#eef1f5}
+.fs-album-title{font-size:48px;font-weight:500;color:var(--accent);line-height:1.15;margin:0 0 10px}
+.fs-album-meta{font-size:14px;font-weight:600;color:#38475a;margin:0}
+.fs-album-sub{font-size:13px;color:#5d6b7e;margin:0 0 10px}
+.fs-faces{display:flex;gap:6px;align-items:center}
+.fs-face-list{display:flex;gap:4px;border:0;background:transparent;padding:0;border-radius:20px}
+.fs-face-list:hover{background:transparent;filter:brightness(.95)}
+.fs-owner{background:#f0b429;color:#fff}
+.fs-album-page .fs-days{padding:0 24px}
+.fs-album-page>.fs-head{padding:0 24px}
 .fs-faces .avatar.invited{opacity:.55}
 .fs-invite{border:1px dashed #9aa6b5;background:#fff;color:#4a5668;cursor:pointer}
 .fs-more{position:relative}
@@ -1193,7 +1283,8 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0
 .fs-menu button{text-align:left;border:0;background:transparent}
 .fs-menu button:hover{background:#f2f5f8}
 .fs-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.fs-sharing{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 22px 14px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fbfcfc}
+.fs-sharing{display:grid;gap:20px}
+.fs-sharing section>button{margin-top:8px}
 .fs-sharing h3,.fs-photo section>h3,.fs-dialog h3{font-size:12px;color:#5f6d80;margin:0 0 8px;text-transform:uppercase;letter-spacing:.05em}
 .fs-people{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .fs-person{display:flex;align-items:center;gap:10px;font-size:12px}
@@ -1222,9 +1313,12 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0
 .fs-usage{border-collapse:collapse;font-size:12px;width:100%;max-width:560px}
 .fs-usage th,.fs-usage td{text-align:right;padding:5px 10px;border-bottom:1px solid var(--line)}
 .fs-usage th:first-child{text-align:left}
-.fs-compare{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
-.fs-compare-copy{display:flex;flex-direction:column;gap:4px;font-size:12px}
-.fs-compare-copy .fs-media{position:relative;aspect-ratio:4/3;border-radius:8px}
+.fs-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,320px));justify-content:center;gap:16px;padding:0 22px 24px}
+.fs-compare-copy{display:flex;flex-direction:column;gap:4px;font-size:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px}
+.fs-compare-copy .fs-media{position:relative;aspect-ratio:4/3;border-radius:8px;margin-bottom:4px}
+.fs-compare-copy .metadata-line{padding:6px 0;grid-template-columns:70px minmax(0,1fr)}
+.fs-compare-intro{max-width:980px;margin:0 auto 10px;padding:0 22px;font-size:13px;color:#38475a}
+.fs-pager{display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 22px 14px;font-size:13px}
 .fs-photo{padding:18px 22px 40px!important}
 .fs-photo h2{font-size:19px;margin-top:4px}
 .fs-photo section{margin-top:20px}
@@ -1263,6 +1357,15 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0
 .fs-choice-text{display:flex;flex-direction:column}.fs-choice small{font-size:11px;color:#5d6b7e}
 .fs-plus{font-size:20px;color:var(--accent)!important}
 .fs-dialog.wide{max-width:820px}
+dialog.fs-picker{max-width:none;max-height:none;width:100vw;height:100vh;margin:0;border:0;border-radius:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+dialog.fs-picker>h2{font-size:20px;margin:0;padding:0 220px 0 24px;height:64px;display:flex;align-items:center;flex:0 0 auto}
+dialog.fs-picker>.form-actions{position:absolute;top:12px;right:20px;margin:0}
+dialog.fs-picker>.form-error{padding:0 24px}
+dialog.fs-picker>.fs-dialog-body{flex:1;min-height:0;overflow:auto;gap:10px}
+.fs-picker-tools{display:flex;align-items:center;gap:14px;padding:0 24px}
+.fs-picker-tools input{max-width:420px;border-radius:20px;background:#eef1f5;border:0}
+.fs-picker-count{white-space:nowrap}
+.fs-picker-grid .fs-days{padding:4px 24px 24px}
 .fs-dialog-body{display:flex;flex-direction:column;gap:6px}
 .fs-dialog .fs-media.large{max-height:260px}
 .fs-check-line{display:flex;gap:8px;align-items:flex-start;font-size:13px}
@@ -1274,10 +1377,13 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0
 .fs-empty-card{margin:20px auto;max-width:480px;background:#f7f8fa;border-radius:20px;padding:34px 24px!important;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
 .fs-empty-art{font-size:46px;color:#a3adb9;line-height:1}
 body[data-app=fernshelf] #status{display:none}
+body[data-app=fernshelf] .fs-storage-page{max-width:820px;margin:0 auto;width:100%}
+body.fs-full[data-app=fernshelf] .app-main{display:flow-root}
 body[data-app=fernshelf] #status.fs-show,body[data-app=fernshelf] #status[data-error=true]{display:flex;align-items:center;gap:8px;margin:12px 28px 0;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;background:#e3f4ea;color:#1f6b3f;border:1px solid #bfe3cc}
 body[data-app=fernshelf] #status.fs-show::before{content:"✓"}
 body[data-app=fernshelf] #status[data-error=true]{background:#fde8e6;color:#a2392d;border-color:#f4c7c1}
 body[data-app=fernshelf] #status[data-error=true]::before{content:"!";font-weight:800}
+body[data-app=fernshelf] dialog.fs-viewer #status{position:absolute;top:60px;left:50%;transform:translateX(-50%);z-index:5;margin:0;max-width:min(560px,calc(100% - 32px));box-shadow:0 6px 24px #0006}
 .fs-glyph{width:22px;height:22px;opacity:.75}
 .fs-media.small .fs-glyph{width:12px;height:12px}
 dialog.fs-viewer{max-width:none;max-height:none;width:100vw;height:100vh;margin:0;padding:0;border:0;border-radius:0;background:#000;display:flex;overflow:hidden}
@@ -1294,14 +1400,21 @@ dialog.fs-viewer::backdrop{background:#000}
 .fs-back{border:2px solid #fff}
 .fs-prev,.fs-next{position:absolute;top:50%;transform:translateY(-50%);font-size:36px;z-index:2}
 .fs-prev{left:8px}.fs-next{right:8px}
+dialog.fs-viewer.has-strip .fs-stage{bottom:88px}
+.fs-strip{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;z-index:2;max-width:calc(100% - 24px);overflow-x:auto}
+.fs-strip:empty{display:none}
+.fs-strip-thumb{position:relative;width:64px;height:64px;flex:0 0 64px;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;background:#1b2229}
+.fs-strip-thumb:hover{background:#1b2229;border-color:#ffffff88}
+.fs-strip-thumb[aria-pressed=true]{border-color:#fff}
+.fs-strip-thumb .fs-media{background:#1b2229}
+.fs-strip-cover{position:absolute;left:3px;bottom:2px;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 dialog.fs-viewer .detail{width:380px;flex:0 0 380px;background:#fff;overflow:auto;height:100vh}
 dialog.fs-viewer.no-info .detail{display:none}
 dialog.fs-viewer .fs-photo>.fs-media.large{display:none}
-@media(max-width:1150px){body[data-app=fernshelf] .workspace{grid-template-columns:minmax(0,1fr) 330px}.fs-sharing{grid-template-columns:1fr}}
-@media(max-width:900px){body[data-app=fernshelf] .workspace{grid-template-columns:minmax(0,1fr)}body[data-app=fernshelf] .workspace>.detail{display:none}}
+@media(max-width:1150px){body[data-app=fernshelf] .app-shell{grid-template-columns:220px minmax(0,1fr)}body[data-app=fernshelf] .toolbar .brand{flex-basis:196px}}
 @media(max-width:760px){
 body[data-app=fernshelf]{--row:118px}
-body[data-app=fernshelf] .sidebar{position:fixed;left:0;top:0;bottom:0;width:270px;z-index:20;transform:translateX(-105%);transition:transform .18s;overflow:auto;padding:16px 14px;border-right:1px solid var(--line);box-shadow:0 0 40px #0003}
+body[data-app=fernshelf] .sidebar{position:fixed;left:0;top:0;bottom:0;width:270px;height:auto;z-index:20;transform:translateX(-105%);transition:transform .18s;overflow:auto;padding:16px 14px;border-right:1px solid var(--line);box-shadow:0 0 40px #0003}
 body.fs-drawer[data-app=fernshelf] .sidebar{transform:none}
 body[data-app=fernshelf] .sidebar nav{flex-direction:column;overflow:visible}
 body[data-app=fernshelf] .sidebar nav button{white-space:normal;font-size:13px;padding:9px 13px;margin-left:0;border-radius:22px}
@@ -1310,10 +1423,12 @@ body[data-app=fernshelf] .sidebar>.actions{flex-direction:column}
 body[data-app=fernshelf] .sidebar-foot{display:flex}
 .fs-scrim{display:none}
 body.fs-drawer .fs-scrim{display:block;position:fixed;inset:0;background:#20314d55;z-index:19}
-body[data-app=fernshelf] .toolbar{height:58px;padding:8px 10px;gap:6px;position:sticky;top:0;background:#fff;z-index:10}
-.fs-menu-button,.fs-bar-brand{display:inline-grid;place-items:center}
-.fs-menu-button{margin-left:0}
-.fs-bar-brand{font-size:20px;color:var(--accent)}
+body[data-app=fernshelf] .app-shell>.toolbar{height:58px;padding:8px 10px;gap:6px}
+body[data-app=fernshelf] .workspace{min-height:0}
+.fs-menu-button{display:inline-grid;place-items:center;margin-left:0}
+body[data-app=fernshelf] .toolbar .brand{flex:0 0 auto;padding:0}
+body[data-app=fernshelf] .toolbar .brand h1{display:none}
+body[data-app=fernshelf] .toolbar .brand-mark{width:28px;height:28px;font-size:18px}
 .fs-search{padding:0 4px 0 10px}
 .fs-search input{font-size:13px;padding:9px 2px!important;min-width:0}
 .fs-filter-button{padding:6px 8px;font-size:0!important}.fs-filter-button::before{content:'⚲';font-size:15px}
@@ -1325,17 +1440,23 @@ body[data-app=fernshelf] .collection{border-bottom:0}
 .fs-days{padding:0 4px;gap:10px 4px}.fs-day-tiles{gap:2px}
 .fs-grid-rail{grid-template-columns:minmax(0,1fr)}.fs-rail{display:none}
 .fs-head,.fs-album-head,.fs-cards,.fs-albums{padding-left:12px;padding-right:12px}
-.fs-sharing{margin:0 12px 12px}.fs-pane>.fs-card{margin:0 12px}
+.fs-album-page .fs-days,.fs-album-page>.fs-head{padding:0 4px}
+.fs-album-bar{margin:0 -8px 8px;height:56px}
+.fs-album-tools>button{padding:7px 12px}
+.fs-pane>.fs-card{margin:0 12px}
 .fs-albums{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.fs-album-title{font-size:30px}
+.fs-album-title{font-size:32px}
 .fs-month{padding:12px 12px 6px}
 .fs-photo{padding:16px 16px 30px!important}
 .fs-stage{inset:56px 0 10px}
 .fs-prev,.fs-next{font-size:30px}
 dialog.fs-viewer .detail{position:absolute;inset:0;width:auto;height:auto;z-index:3}
+.fs-strip-thumb{width:52px;height:52px;flex-basis:52px}
+dialog.fs-viewer.has-strip .fs-stage{bottom:74px}
 dialog.fs-viewer:not(.no-info) .fs-vtop{z-index:4;background:#fff;color:#1f2b3a}
 dialog.fs-viewer:not(.no-info) .fs-vtop .fs-vbtn{color:#1f2b3a;border-color:#1f2b3a}
 dialog.fs-viewer:not(.no-info) .detail{top:56px}
+dialog.fs-viewer:not(.no-info) .fs-stage,dialog.fs-viewer:not(.no-info) .fs-prev,dialog.fs-viewer:not(.no-info) .fs-next,dialog.fs-viewer:not(.no-info) .fs-strip{visibility:hidden}
 }
 `;
 function addStyles(){
