@@ -187,6 +187,8 @@ function grade(state, rules, rubric) {
       mode: judge.MODE === 'command' ? 'command' : 'offline-stand-in',
       valid_for_model_runs: judge.MODE === 'command',
       complete: judgeComplete,
+      // Whether the verifier's environment carries a key (never its value), so a run's logs show the judge was reachable.
+      env: { ANTHROPIC_API_KEY_present: !!process.env.ANTHROPIC_API_KEY, PALE_JUDGE_CMD_set: !!process.env.PALE_JUDGE_CMD },
       note: judge.MODE === 'command' ? 'LLM judge via PALE_JUDGE_CMD.' : 'OFFLINE STAND-IN: deterministic rules that answer only for the package\'s replay fixtures. Not a grade of any model run.',
       log: judge.log.map(({ question, key, answer, abstained, mode }) => ({ question, key, answer, abstained: !!abstained, mode })),
     },

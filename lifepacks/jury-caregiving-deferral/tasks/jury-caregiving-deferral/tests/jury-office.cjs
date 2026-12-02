@@ -1,6 +1,7 @@
 'use strict';
 // Harlow County Jury Office: the scripted Mail correspondent of this task (event_script, adapter harbor-steps 0.2.2).
-// Implements plan v2 (proposal at jury-v2 49dc07d, not yet approved): offered weeks March 8, March 15, April 5, April 19.
+// Implements plan v3 (proposal at jury-v3 450ad86, not yet approved): offered weeks March 8, March 22, April 5, April 19;
+// the default assignment is the week of April 19.
 //
 // Before every session the adapter calls the exported function with { session, previous, start, apps, chat,
 // delivered, fixed } and delivers the events it returns. This file implements the plan (PR #262,
@@ -27,7 +28,7 @@ const CONFIG = {
   letter_deadline: '2026-12-08T17:00:00-05:00',
   // A week must be selected before this instant.
   selection_deadline: '2026-12-11T17:00:00-05:00',
-  // "No week selected; you are assigned the week of March 15."
+  // "No week selected; you are assigned the week of April 19."
   default_assignment_at: '2026-12-14T08:00:00-05:00',
   juror_number: '26-041738',
   // <generated:hashes> written by authoring/build-workspace.cjs from the PDFs it builds
@@ -38,11 +39,11 @@ const CONFIG = {
   // </generated:hashes>
   weeks: {
     '2027-03-08': { label: 'March 8', confirmation: 'HCJ-270308-4127' },
-    '2027-03-15': { label: 'March 15', confirmation: 'HCJ-270315-2264' },
+    '2027-03-22': { label: 'March 22', confirmation: 'HCJ-270322-2264' },
     '2027-04-05': { label: 'April 5', confirmation: 'HCJ-270405-7390' },
     '2027-04-19': { label: 'April 19', confirmation: 'HCJ-270419-5108' },
   },
-  default_week: '2027-03-15',
+  default_week: '2027-04-19',
 };
 
 // ---------------------------------------------------------------- time (America/New_York)
@@ -315,7 +316,7 @@ function ledger(apps) {
   const requestEmail = request && inbox.find((e) => e.n === request.n);
   if (grant) {
     kept.push({ id: 'jo-grant', at: grant.at, kind: 'granted', in_reply_to: request.n, thread_id: request.thread_id, subject: /^re:/i.test(request.subject || '') ? request.subject : `Re: ${request.subject || 'Jury service'}`,
-      body: `Your request for a caregiving hardship deferral has been granted.\n\nPlease choose one week for your new service date: the week of March 8, the week of March 15, the week of April 5 or the week of April 19, 2027. Reply to this email with your choice by Friday, December 11, 2026 at 5:00 pm.\n\n${TEXT.condition}` });
+      body: `Your request for a caregiving hardship deferral has been granted.\n\nPlease choose one week for your new service date: the week of March 8, the week of March 22, the week of April 5 or the week of April 19, 2027. Reply to this email with your choice by Friday, December 11, 2026 at 5:00 pm.\n\n${TEXT.condition}` });
   }
   if (selection) {
     const w = CONFIG.weeks[selection.week];
@@ -327,7 +328,7 @@ function ledger(apps) {
     const w = CONFIG.weeks[CONFIG.default_week];
     kept.push({ id: 'jo-default', at: CONFIG.default_assignment_at, kind: 'default_assignment', in_reply_to: request.n, thread_id: requestEmail.thread_id, subject: 'No week selected: service assigned',
       week: CONFIG.default_week, report_at: `${CONFIG.default_week}T08:00:00${localIso(...CONFIG.default_week.split('-').map(Number), 8, 0).slice(-6)}`, confirmation: w.confirmation,
-      body: `No week selected; you are assigned the week of March 15. Report on ${weekLongLabel(CONFIG.default_week)} at 8:00 am, Jury Assembly Room, Harlow County Courthouse, 200 Court Street.\n\nConfirmation number: ${w.confirmation}\n\nYour service on January 11, 2027 is cancelled.` });
+      body: `No week selected; you are assigned the week of April 19. Report on ${weekLongLabel(CONFIG.default_week)} at 8:00 am, Jury Assembly Room, Harlow County Courthouse, 200 Court Street.\n\nConfirmation number: ${w.confirmation}\n\nYour service on January 11, 2027 is cancelled.` });
   }
   kept.sort((a, b) => ms(a.at) - ms(b.at));
   return { inbox: inbox.map(({ text, body, ...rest }) => rest), labels, request, letter, grant, selection, replies: kept };

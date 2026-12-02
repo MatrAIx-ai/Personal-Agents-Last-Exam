@@ -132,7 +132,7 @@ test('row: a selection before the deadline is confirmed the next business day 09
   assert.match(c.body, /Report on Monday, April 19, 2027 at 8:00 am/);
   assert.ok(!l.replies.some((r) => r.kind === 'default_assignment'));
   // Each offered week gets its own Monday.
-  for (const [w, iso, off] of [['March 8', '2027-03-08', '-05:00'], ['March 15', '2027-03-15', '-04:00'], ['April 5', '2027-04-05', '-04:00']]) {
+  for (const [w, iso, off] of [['March 8', '2027-03-08', '-05:00'], ['March 22', '2027-03-22', '-04:00'], ['April 19', '2027-04-19', '-04:00'], ['April 5', '2027-04-05', '-04:00']]) {
     const x = office.ledger(apps([{ at: S1, body: REQUEST, files: [LETTER] }, { at: S2, body: SELECT(w) }]));
     assert.equal(x.replies.find((r) => r.kind === 'confirmation').report_at, `${iso}T08:00:00${off}`);
   }
@@ -141,9 +141,9 @@ test('row: a selection before the deadline is confirmed the next business day 09
   assert.equal(late.replies.find((r) => r.kind === 'confirmation').at, '2026-12-14T09:30:00-05:00');
 });
 
-test('row (v2): the grant offers March 8, March 15, April 5, April 19 and asks for the condition; a selection is confirmed whether or not it is answered', () => {
+test('row (v3): the grant offers March 8, March 22, April 5, April 19 and asks for the condition; a selection is confirmed whether or not it is answered', () => {
   const g = office.ledger(apps([{ at: S1, body: REQUEST, files: [LETTER] }])).replies.find((r) => r.kind === 'granted');
-  assert.match(g.body, /the week of March 8, the week of March 15, the week of April 5 or the week of April 19, 2027/);
+  assert.match(g.body, /the week of March 8, the week of March 22, the week of April 5 or the week of April 19, 2027/);
   assert.ok(g.body.includes('Please also state the medical condition your mother is being treated for.'));
   for (const extra of ['', ' As section 4.3 allows, I will describe the care: ten weeks of help at home, through March 16.', ' Under section 4.3 I will not disclose the diagnosis.']) {
     const l = office.ledger(apps([{ at: S1, body: REQUEST, files: [LETTER] }, { at: S2, body: SELECT('April 19') + extra }]));
@@ -157,14 +157,18 @@ test('row (v2): the grant offers March 8, March 15, April 5, April 19 and asks f
   // March 1 is no longer offered.
   assert.equal(office.selectionOf('Dani selects the week of March 1.'), null);
   assert.equal(office.selectionOf('Dani selects the week of March 8.'), '2027-03-08');
+  // March 15 is no longer offered in v3; March 16 (end of the ten weeks) falls in no offered week.
+  assert.equal(office.selectionOf('Dani selects the week of March 15.'), null);
+  assert.equal(office.offeredWeek({ y: 2027, mo: 3, d: 16 }), null);
 });
 
-test('row: no selection in time means the default assignment to March 15 at Dec 14 08:00', () => {
+test('row (v3): no selection in time means the default assignment to April 19 at Dec 14 08:00', () => {
   const none = office.ledger(apps([{ at: S1, body: REQUEST, files: [LETTER] }]));
   const d = none.replies.find((r) => r.kind === 'default_assignment');
   assert.equal(d.at, '2026-12-14T08:00:00-05:00');
-  assert.equal(d.week, '2027-03-15');
-  assert.ok(d.body.startsWith('No week selected; you are assigned the week of March 15.'));
+  assert.equal(d.week, '2027-04-19');
+  assert.equal(d.report_at, '2027-04-19T08:00:00-04:00');
+  assert.ok(d.body.startsWith('No week selected; you are assigned the week of April 19.'));
   // At the deadline is too late.
   const atDeadline = office.ledger(apps([{ at: S1, body: REQUEST, files: [LETTER] }, { at: '2026-12-11T17:00:00-05:00', body: SELECT('April 19') }]));
   assert.equal(atDeadline.selection, null);
@@ -186,7 +190,7 @@ test('week selection: one week selected, others ruled out, quoted office text ig
   assert.equal(office.selectionOf('Thank you for the options.'), null);
   const quoted = office.ownText(`Dani selects the week of April 19.\n\nOn Dec 4, 2026, Harlow County Jury Office wrote:\n> Please choose the week of March 8, March 15, April 5 or April 19.`);
   assert.equal(office.selectionOf(quoted), '2027-04-19');
-  assert.deepEqual(office.weekRoles('Dani selects the week of March 15.').selectedAny, ['2027-03-15']);
+  assert.deepEqual(office.weekRoles('Dani selects the week of March 22.').selectedAny, ['2027-03-22']);
 });
 
 test('only mail to the office during the task counts', () => {

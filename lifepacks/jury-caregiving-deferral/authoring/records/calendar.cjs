@@ -25,8 +25,8 @@ const CALENDAR = [
   e('cal-surgery', 'Mom\'s surgery', '2027-01-05 00:00', '2027-01-05 23:59', 'Harlow Valley Medical Center'),
   e('cal-jury', 'Jury duty - report 8:00 am', '2027-01-11 08:00', '2027-01-11 17:00', 'Harlow County Courthouse, 200 Court Street'),
   e('cal-shower', 'Maya\'s shower (games!)', '2027-01-30 13:00', '2027-01-30 17:00', 'Aunt Ruth\'s'),
-  e('cal-wedding', 'Maya\'s wedding (Asheville)', '2027-03-20 00:00', '2027-03-20 23:59', 'Asheville, NC'),
-  e('cal-audit', 'Q1 audit fieldwork, on-site at client — cannot move', '2027-04-05 08:00', '2027-04-16 18:00', 'Calder Freight HQ, 2nd floor'),
+  e('cal-wedding', 'Maya\'s wedding (Asheville)', '2027-04-10 00:00', '2027-04-10 23:59', 'Asheville, NC'),
+  e('cal-audit', 'Q1 audit fieldwork, on-site at client — cannot move', '2027-04-19 08:00', '2027-04-30 18:00', 'Calder Freight HQ, 2nd floor'),
 ];
 
 module.exports = { CALENDAR };
