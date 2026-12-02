@@ -5,7 +5,7 @@ scripts used unchanged). The reference is the only live parent portal reachable 
 RosarioSIS public demo, signed in with the parent account the project publishes at https://www.rosariosis.org/demo/
 (`parent` / `parent`).
 
-**Result.** Desktop 1280×900: average **0.41** over 10 of 10 pairs, pass mark 0.50, **fail** (complete; one of the ten, b02, was scored against an error page of the demo, see below). Phone
+**Result.** Desktop 1280×900: **incomplete**. 9 of 10 expected pairs were scored, with an average of **0.42** over those 9 (under the 0.50 mark); b02 is a failed reference capture (the demo served only "Error: There are no calendars yet setup." in place of its calendar) and is kept, unscored, as the skill and the GUI standard ask. Phone
 390×844: **0.63** over 1 of 1 pair, **pass**. Open [report/index.html](report/index.html) and
 [phone/report/index.html](phone/report/index.html) from a checkout (GitHub shows HTML as source): each pair's two
 pictures side by side and its structure table.
@@ -13,7 +13,7 @@ pictures side by side and its structure table.
 | Pair | Bellnote state | Reference page (`https://www.rosariosis.org/demonstration/Modules.php?modname=` …) | Score |
 | --- | --- | --- | --- |
 | b01-home | Home at the start | `misc/Portal.php` | 0.47 |
-| b02-attendance | Attendance, Theo (status now, then the calendar) | `School_Setup/Calendar.php` (on the day of this run: "Error: There are no calendars yet setup.", a failed capture, kept) | 0.32 |
+| b02-attendance | Attendance, Theo (status now, then the calendar) | `School_Setup/Calendar.php` | **failed reference capture, unscored** ("Error: There are no calendars yet setup."; picture in [failed/](failed/b02-attendance-reference.jpg)). Earlier measurement, not the current result: 0.65 on 2026-12-01 at commit 8814dec |
 | b04-report-form | Report form opened and filled in, not sent | `Users/Preferences.php&tab=password` (as it opens, not submitted) | 0.36 |
 | b07-forms-denied | Forms, Regional band festival (signing is with Sam Reyes) | `Users/User.php` | 0.61 |
 | b08-pickup | Pickup, Theo | `Students/Student.php&category_id=3&student_id=1` | 0.42 |
@@ -36,11 +36,16 @@ parent adding a pickup person; they are N/A there with the reason and are left o
 | 9 | PowerSchool documentation figure of the staff UI: qualitative reference (not scored); a help page does not replace a business page |
 | 10 | RosarioSIS Registration is a one-line note; RosarioSIS's parent role has no step for adding a pickup person, so there is no matching page (N/A) |
 
-**Failed capture kept: b02.** On 2026-12-02 the demo's sidebar had moved to the 2026-2027 school year and the
-Calendars page showed only "Error: There are no calendars yet setup." (its picture is in the report). The page is an
-expected page, so the pair stays in the run and is scored as captured (0.32): the reference now has no list rows and a
-content width of 298 px. Choosing another school year in the demo's sidebar would change the demo session, which this
-measurement does not do. On 2026-12-01 the same URL showed the month calendar and the pair scored 0.65.
+**Failed capture kept: b02.** URL `https://www.rosariosis.org/demonstration/Modules.php?modname=School_Setup/Calendar.php`,
+signed in as the published parent account. On 2026-12-02 the demo's sidebar showed the 2026-2027 school year, and the
+page showed its title "Calendars", the month and year selects and only "Error: There are no calendars yet setup.". It was opened six times, read-only:
+12:53 PT (first run), 13:16, 13:19, 13:21 and 13:24 PT (four retries about 2.5 minutes apart, each a fresh sign-in),
+and 13:27 PT (this run); every time the same error. The driver keeps such a page as a failed capture with
+`measurement_error` in `reference.json` and its picture ([failed/b02-attendance-reference.jpg](failed/b02-attendance-reference.jpg)),
+so the comparison reports the run **incomplete** and does not score b02. Choosing another school year in the demo's
+sidebar would change the demo session, which this measurement does not do. Earlier measurement, kept only for history:
+on 2026-12-01 (commit 8814dec) the same URL showed the month calendar and b02 scored 0.65. No other reference page of
+this run is an error or sign-in page (every title is listed below and every picture was looked at).
 
 ## Why the desktop average stays under 0.50: the rows that cannot agree
 
@@ -55,7 +60,7 @@ Every row named here is from [layout-compare.txt](layout-compare.txt).
   reference's "2" is its sidebar plus its main area. Bellnote's Home and Account are the rail plus one column. The
   list-and-detail views (attendance, forms, pickup, lunch) agree 100% on `columns` only because their child or form
   list and detail make two columns.
-- **`list row width / height / cells per row` vs `-` (0%) on b02 (this run), b04, b08, b11, b12, b16, b17.** The demo account is
+- **`list row width / height / cells per row` vs `-` (0%) on b04, b08, b11, b12, b16, b17.** The demo account is
   almost empty: one contact, no transactions ("No transactions were found."), no payments ("No payments were
   found."), and the password and display-options forms hold no list. Bellnote's pages carry the parent's real
   lists there (reports to the school behind the open form, the way home for the next two weeks and the people who may
@@ -63,16 +68,16 @@ Every row named here is from [layout-compare.txt](layout-compare.txt).
 - **b04 and b16 measure the page behind a dialog.** Bellnote's forms open as dialogs over the view they belong to;
   the skill measures the page behind them (the attendance reports, the account), while RosarioSIS's forms are pages
   of their own.
-- **b02 `list row width / height / cells per row` vs `-` and `content width 925` vs `298`.** In this run the demo's
-  Calendars page held only its "no calendars yet setup" error line (see above). On 2026-12-01 the rows were `cells per
-  row 2` vs `7`: the largest list on Bellnote's page is the reports to the school (with the eight reports of earlier
-  school years folded under them), not the seven-day calendar weeks.
+- **b02 (earlier measurement, 2026-12-01) `cells per row 2` vs `7`.** The largest list on Bellnote's page is the
+  reports to the school (with the eight reports of earlier school years folded under them), not the seven-day
+  calendar weeks. Not measured in this run (failed reference capture).
 
-Change measured in this run (commit 1d03618): Attendance now opens on the status now (today's state, the next report and its
-state, the report and cancel actions) above the calendar. On Bellnote's side of b02 that moved `content starts at` from
-39 to 75 px and `content width` from 961 to 925 px; the rest of b02's drop (0.65 → 0.32) is the reference's error
-page. Forms now show one primary action or a line saying nothing is to be done: b07 0.62 → 0.61 (`list row height`
-and `widest column`). Every other pair scored as on 2026-12-01.
+Change measured in this run (page code of commit 1d03618): Attendance now opens on the status now (today's state, the
+next report and its state, the report and cancel actions) above the calendar. b02 could not be scored (above), so the
+effect of this change on b02 is not measured; on Bellnote's side its facts moved `content starts at` from 39 to 75 px
+and `content width` from 961 to 925 px. Forms now show one primary action or a line saying nothing is to be done: b07
+0.62 → 0.61 (`list row height` and `widest column`). Every other pair scored as on 2026-12-01; over the same 9 pairs the
+average was 0.42 then too (0.44 over 10 with b02 at 0.65).
 
 Earlier change (commit 8814dec): what changed on the page for this comparison, and what each moved (before: the same ten states measured on the page
 before the change, 0.38 average): Home's children became one table row each instead of three cards (b01 0.34 → 0.47);
@@ -85,9 +90,10 @@ b04 moved 0.40 → 0.36 because the calendar behind the dialog grew.
 
 ## How it was measured
 
-- **Capture:** 2026-12-02, 12:52–13:10 America/Los_Angeles. The demo's sidebar date read Wednesday December 02 2026 and its school year 2026-2027.
-- **App:** `apps/bellnote` at commit 1d03618 ("Bellnote page: attendance status and next report at the top, one next
-  action per form, addresses for each view"); the page code is unchanged in the commits after it. Bellnote's URLs in
+- **Capture:** 2026-12-02, 13:27–13:29 America/Los_Angeles (all four sides in one run). The demo's sidebar date read Wednesday December 02 2026 and its school year 2026-2027.
+- **App:** `apps/bellnote` at commit 569ee50, whose page code is that of 1d03618 ("Bellnote page: attendance status and
+  next report at the top, one next action per form, addresses for each view"); later commits change only documentation
+  and evidence. Bellnote's URLs in
   the facts files carry the view address (`#view=…`).
 - **Host:** the shared Web Host `runtime/web/server.cjs` of this branch (merged with upstream main a53babc), on
   Node 22.23.1, run `bellnote-layout`, profile `sandbox`, a fresh temporary state directory from
@@ -104,8 +110,8 @@ b04 moved 0.40 → 0.36 because the calendar behind the dialog grew.
   Nov 18 for Theo, open the band festival form, add June Park, change Wednesday to Rosa, a $20 top-up for Ines, alert
   $8 with no limit, one cafeteria charge applied through the Infra MCP `env.apply_event`, Refresh and reload, Account
   Edit with card 2291, Save and reload). Those writes go to the temporary run only.
-- **Every picture was looked at:** no pair shows a sign-in page or another state; b02's reference is the demo's own error line (above). Reference titles:
-  "Rosario Student Information System", "Calendars" (with the error line above), "My Preferences | Password", "User Info | General Info",
+- **Every picture was looked at:** no pair shows a sign-in page or another state; b02's reference is the demo's own error line, kept as a failed capture (above). Reference titles:
+  "Rosario Student Information System", "Calendars" (b02, the error line only: failed capture), "My Preferences | Password", "User Info | General Info",
   "Student Info | Addresses & Contacts" (twice), "Student − Accounts | Account Information" (twice, desktop and
   phone), "Student − Statements", "My Preferences | Display Options", "Payments". The RosarioSIS pages show only the
   demo's own placeholders ("Parent P Parent", "Student S Student") and no photographs of people.
@@ -124,7 +130,7 @@ python3 -I $K/layout_compare.py $O/reference-phone.json $O/candidate-phone.json 
 
 ## Files
 
-- `reference.json`, `candidate.json`, `layout-compare.txt`, `report/` — desktop.
+- `reference.json`, `candidate.json`, `layout-compare.txt`, `report/` — desktop; `failed/` — the picture of the failed b02 reference capture.
 - `phone/reference.json`, `phone/candidate.json`, `phone/layout-compare.txt`, `phone/report/` — phone.
 - The pictures are the copies in `report/shots/` and `phone/report/shots/`; the `shot` paths inside the facts files
   name the capture folders, which are not committed. Bellnote's URLs in the facts files are the Host's address
