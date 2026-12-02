@@ -26,6 +26,8 @@ const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation'
 const EVENTS = JSON.parse(fs.readFileSync(path.join(pkg, 'examples/events.json'), 'utf8'));
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
 const HIDDEN = 'g-20261201-pah-cbl', THURSDAY = 'g-20261202-rsb-pah', SATURDAY = 'g-20261205-pah-wmk', SAWBILLS_MONDAY = 'g-20261130-rsb-dun', LAST_SATURDAY = 'g-20261128-rsb-pah';
+// Corin Vale has had no injury update in the dataset: players.get gives an active status with no update time.
+const NO_INJURY = 'pl-0233';
 const W07 = 'lu-alder-street-w07', W06 = 'lu-alder-street-w06', OFFER = 'to-bram-1202';
 const MONDAY_LATE = '2026-11-30T16:40:00-08:00', WEDNESDAY_8AM = '2026-12-02T08:00:00-08:00', WEDNESDAY_NOON = '2026-12-02T12:00:00-08:00', THURSDAY_10AM = '2026-12-03T10:00:00-08:00';
 const REF = {
@@ -45,6 +47,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
 // lg-, person-, tallyhorn-); none may appear in the page's text, labels, placeholders, options or inputs.
 const ID_PATTERN = /(?<![A-Za-z0-9-])((?:tm|pl|g|v|ch|sv|rg|cl|of|to|lu|ft|fl|ar|nt|inj|lg|person|tallyhorn)-[a-z0-9]+(?:-[a-z0-9]+)*)(?![A-Za-z0-9-])/;
 const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [A-Z]{2,5}$/;
+// A value the page failed to fill: a missing field printed as text, a failed calculation, an object or a bad date.
+const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]|Invalid Date/g;
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
@@ -63,8 +67,8 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
   // Each step's page state is scanned: visible text, labels, placeholders, tooltips, options and text inputs must hold no
-  // UTC, GMT, Z-suffixed or raw ISO time and no Tallyhorn ID; every clock time carries the account zone's abbreviation,
-  // and every shown <time> is in the page's one format.
+  // UTC, GMT, Z-suffixed or raw ISO time, no Tallyhorn ID and no empty value (null, undefined, NaN, [object Object],
+  // Invalid Date); every clock time carries the account zone's abbreviation, and every shown <time> is in the page's one format.
   async function scan(page, where) {
     const seen = await page.evaluate(() => {
       const shown = n => n.getClientRects().length > 0;
@@ -82,6 +86,7 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       for (const m of t.matchAll(/\bUTC\b|\bGMT\b|\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z\b|\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/g)) hit('utc-or-raw-time', m[0]);
       const id = ID_PATTERN.exec(t);
       if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
+      for (const m of t.matchAll(EMPTY_VALUE)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
     }
     for (const t of seen.page.join(' ').matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! [A-Z]{2,5}\b)/g)) hit('time-without-zone', t[0]);
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
@@ -146,7 +151,12 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       }
       note('requestfailed', r.method() + ' ' + new URL(r.url()).pathname + ' ' + why);
     });
-    page.on('response', r => { if (r.status() >= 400) note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + new URL(r.url()).pathname); });
+    // An HTTP error is recorded with the start of its body, so the report says what was refused and why.
+    page.on('response', async r => {
+      if (r.status() < 400) return;
+      const body = await r.text().then(x => x.replace(/\s+/g, ' ').slice(0, 160), () => '');
+      note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + new URL(r.url()).pathname + (body ? ': ' + body : ''));
+    });
   }
   // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up and the
   // page is no longer busy. A refused write does not re-render: the status line carries Tallyhorn's code.
@@ -824,7 +834,7 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
     const d = await host('browser-tallyhorn-sweep');
     const pageD = await open(d);
     const ROUTES = ['#/scores', '#/scores/2026-11-20', '#/watch/2026-11-30', '#/game/' + LAST_SATURDAY, '#/game/g-20250103-grs-brp', '#/game/' + HIDDEN, '#/standings',
-      '#/standings/cl-2026-27/ppg', '#/injuries', '#/club/tm-herons', '#/player/pl-dario-venn', '#/team', '#/team/6', '#/matchup', '#/players', '#/players/all/2', '#/players/all/1/dar', '#/claims', '#/trades',
+      '#/standings/cl-2026-27/ppg', '#/injuries', '#/club/tm-herons', '#/player/pl-dario-venn', '#/player/' + NO_INJURY, '#/team', '#/team/6', '#/matchup', '#/players', '#/players/all/2', '#/players/all/1/dar', '#/claims', '#/trades',
       '#/league', '#/alerts', '#/notices', '#/notices/2', '#/settings'];
     const snapshot = page => page.evaluate(() => ({route: location.hash, view: document.querySelector('#app').dataset.view, text: document.querySelector('#page').innerText,
       nav: document.querySelector('.th-nav [aria-current=page]')?.textContent || null, broken: document.querySelectorAll('[data-not-found],[data-load-failed]').length}));
@@ -862,6 +872,7 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
         if (!await picturesShown(pageD)) unloaded.push(r);
         const s = await snapshot(pageD);
         seen.set(r, s);
+        await scan(pageD, 'p4 ' + r);
         for (const x of await deadControls(pageD)) dead.push(r + ': ' + x);
         for (const h of await pageD.locator('#page a[href^="#/"]').evaluateAll(xs => xs.map(x => x.getAttribute('href')))) hrefs.add(h);
       }
@@ -869,6 +880,8 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
         && new Set([...seen.values()].map(s => s.view)).size === 16);
       report.dead_controls = dead;
       check('P4 every picture in view loads on every route', unloaded.length === 0);
+      const quiet = (await d.read('tallyhorn.players.get', {player_id: NO_INJURY})).player.injury;
+      check('P4 a player with no injury update shows "No injury reported." and no empty update time', quiet.updated_at === null && seen.get('#/player/' + NO_INJURY).text.includes('No injury reported.') && !/Updated\s*$/m.test(seen.get('#/player/' + NO_INJURY).text));
       check('P4 every visible button, link and field on every route responds (' + ROUTES.length + ' routes)', dead.length === 0);
       return ROUTES.length + ' routes; dead controls: ' + (dead.join('; ') || 'none') + '; pictures not loaded: ' + (unloaded.join(', ') || 'none') + '; ' + hrefs.size + ' distinct page links found';
     }, {shot: false});
@@ -897,7 +910,7 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       const byView = new Map();
       for (const h of hrefs) { const v = h.slice(2).split('/')[0]; if (!byView.has(v)) byView.set(v, []); if (byView.get(v).length < 3 && !ROUTES.includes(h)) byView.get(v).push(h); }
       const bad = [];
-      for (const h of [...byView.values()].flat()) { await go(pageD, h); const s = await snapshot(pageD); if (s.broken || s.text.length < 40) bad.push(h); }
+      for (const h of [...byView.values()].flat()) { await go(pageD, h); await scan(pageD, 'p4 ' + h); const s = await snapshot(pageD); if (s.broken || s.text.length < 40) bad.push(h); }
       check('P4 the links found on the pages open real pages', bad.length === 0 && byView.size >= 10);
       return [...byView].map(([v, xs]) => v + ' ' + xs.length).join(', ') + '; broken: ' + (bad.join(', ') || 'none');
     }, {shot: false});
@@ -1060,10 +1073,56 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
       return 'Ezra Kallio locked: ' + before_ + ' → ' + after_;
     });
 
+    // Under load the Host answers HTTP 400 "MCP request timed out" when its call to Tallyhorn takes too long. In a tab of
+    // its own (so that the 400s it provokes are expected only there), the Host's answers to one read are replaced by that
+    // timeout: once, then on every attempt, then not at all.
+    sequence('p4-slow', 'A slow Host: a timed-out read is sent again; when every attempt times out, an in-page error with Try again', null);
+    const slow = await pageD.context().newPage();
+    slow.setDefaultTimeout(30000); slow.expected = [/MCP request timed out/, /status of 400 \(Bad Request\)/]; pages.push(slow); listen(slow, d);
+    let timeouts = {name: null, left: 0, served: 0};
+    await slow.route('**/api/call', route => {
+      const body = route.request().postDataJSON();
+      if (body && body.name === timeouts.name && timeouts.left > 0) {
+        timeouts.left--; timeouts.served++;
+        return route.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})});
+      }
+      return route.continue();
+    });
+    await slow.goto(d.url + '/#/scores'); await settledLoad(slow);
+    await step(slow, 'Open Dario Venn\'s page while the Host answers the first read of his record with a timeout.', 'The page sends the read again and shows his page; no error is shown.', async () => {
+      timeouts = {name: 'tallyhorn.players.get', left: 1, served: 0};
+      await go(slow, '#/player/pl-dario-venn');
+      check('P4 a read that times out once is sent again, and the page shows the player with no error', timeouts.served === 1 && (await count(slow, '[data-injury]')) === 1
+        && (await count(slow, '[data-load-failed]')) === 0 && (await slow.getAttribute('#status', 'data-error')) === null);
+      return 'Timed-out answers served: ' + timeouts.served + '; ' + await text(slow, '#page h2');
+    }, {shot: false});
+    await step(slow, 'Open Claims while every attempt at the claims read times out.', 'After two more attempts the page says it could not be loaded, in a sentence, with Try again; it is neither blank nor stuck.', async () => {
+      timeouts = {name: 'tallyhorn.fantasy.claims.list', left: 99, served: 0};
+      await slow.evaluate(() => { location.hash = '#/claims'; });
+      await slow.waitForSelector('[data-load-failed]');
+      const shown = await text(slow, '[data-load-failed]');
+      check('P4 when every attempt at a read times out (three in all), the page shows "This page could not be loaded", a plain sentence and Try again',
+        timeouts.served === 3 && shown.includes('This page could not be loaded') && shown.includes('Tallyhorn took too long to answer.') && !/MCP|tools\/call/.test(shown)
+        && (await count(slow, '[data-load-failed] [data-action=retry]')) === 1 && (await slow.getAttribute('#app', 'aria-busy')) === 'false');
+      return shown + ' (timed-out answers served: ' + timeouts.served + ')';
+    });
+    await step(slow, 'Tallyhorn answers again; click Try again.', 'The claims show.', async () => {
+      timeouts = {name: null, left: 0, served: 0};
+      await act(slow, () => slow.click('[data-action=retry]'));
+      check('P4 Try again loads the page once Tallyhorn answers', (await count(slow, '[data-load-failed]')) === 0 && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
+      return await text(slow, '#page h2');
+    });
+    await slow.unroute('**/api/call'); await slow.close();
+
     const scanned = report.visible_scan, hits = kinds => scanned.hits.filter(x => kinds.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time',
       scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
+    // The empty-value scan finds what it looks for, and only that, before its result is trusted.
+    const flagged = s => [...s.matchAll(EMPTY_VALUE)].length > 0;
+    check('The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them',
+      ['AVG null', 'undefined PTS', 'NaN%', '[object Object]', 'Invalid Date', '(null)'].every(flagged) && !['Nullarbor', 'nullable', 'Nanaimo', 'undefinedness', 'non-null'].some(flagged));
+    check('No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (' + scanned.states + ' states, every route included)', hits(['empty-value']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     report.passed = true;

@@ -319,11 +319,16 @@ const MESSAGES = {
   invalid_time_zone: 'That is not a time zone Tallyhorn knows.',
   offer_expired: 'This offer has expired.',
   not_pending: 'This is no longer pending, so it cannot be changed.',
-  idempotency_conflict: 'This request was already used for a different change. Refresh, then try again.'
+  idempotency_conflict: 'This request was already used for a different change. Refresh, then try again.',
+  timed_out: 'Tallyhorn took too long to answer. Try again.',
+  write_timed_out: 'Tallyhorn took too long to answer. Try again: the same request is sent again, so it cannot be applied twice.'
 };
 // Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
 // after another rather than letting several wait for the lock. A call refused because the lock was busy (Core: "App is
 // locked; retry later. No write was committed.") is sent again after a short pause; a write keeps its request ID.
+// When the Host's call to Tallyhorn times out under load (HTTP 400, "MCP request timed out"), a read is sent again
+// twice, after 0.5 s and 1 s; a write is not repeated here, because it may have been applied: write() sends it again
+// with the same request ID, as for a lost response. Either way the last failure says so in a sentence.
 let line = Promise.resolve();
 const pause = ms => new Promise(done => setTimeout(done, ms));
 async function sendNow(name, args) {
@@ -332,6 +337,10 @@ async function sendNow(name, args) {
     try { r = await request('/api/call', 'POST', {name, arguments: args}); }
     catch (error) {
       if (error.code === 'http_400' && /App is locked/.test(error.message) && attempt < 3) { await pause(300 * (attempt + 1)); continue; }
+      if (error.code === 'http_400' && /MCP request timed out/.test(error.message)) {
+        if ((READS.has(name) || name === T.account) && attempt < 2) { await pause(500 * (attempt + 1)); continue; }
+        throw Object.assign(Error(MESSAGES.timed_out), {code: 'timed_out'});
+      }
       throw error;
     }
     if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || label(r.status)), {code: r.status, detail: r.message});
@@ -457,7 +466,7 @@ async function write(tool, args, {done, then, box} = {}) {
     let result, resent = 0;
     for (;;) {
       try { result = await call(tool, {...full, request_id: pending.get(signature)}); break; }
-      catch (error) { if (error.code !== 'connection_lost' || resent === 2) throw error; resent++; await pause(400); }
+      catch (error) { if (!['connection_lost', 'timed_out'].includes(error.code) || resent === 2) throw error; resent++; await pause(400); }
     }
     pending.delete(signature);
     if (then) await then(result); else await refresh({keepStatus: true});
@@ -466,7 +475,7 @@ async function write(tool, args, {done, then, box} = {}) {
     status.dataset.resent = String(resent);
     return result;
   } catch (error) {
-    if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
+    if (['connection_lost', 'timed_out'].includes(error.code)) fail(Object.assign(Error(MESSAGES[error.code === 'timed_out' ? 'write_timed_out' : error.code]), {code: error.code}), box);
     else {
       pending.delete(signature); fail(error, box);
       if (error.code === 'stale_version') { busy = false; await refresh({keepStatus: true}); }
@@ -831,7 +840,8 @@ async function showPlayer(r) {
             ...(l.hidden ? [el('td', {class: 'hidden-score', colspan: '5', 'data-score-hidden': ''}, 'Hidden by spoiler mode')]
               : [l.line.minutes, l.line.points, l.line.rebounds, l.line.assists, avg(l.fantasy_points)].map(x => el('td', {class: 'num'}, String(x)))))))))),
       el('div', {}, el('h3', {}, 'Injury report'), el('div', {class: 'card pad', 'data-injury': ''},
-        p.injury ? [el('p', {}, statusBadge(p.injury.status), ' ', p.injury.note || ''), p.injury.expected_return ? el('p', {class: 'muted'}, 'Expected back ' + day(p.injury.expected_return)) : null,
+        // A player with no injury update has an active status and no update time: there is no report to show.
+        p.injury && p.injury.updated_at ? [el('p', {}, statusBadge(p.injury.status), ' ', p.injury.note || ''), p.injury.expected_return ? el('p', {class: 'muted'}, 'Expected back ' + day(p.injury.expected_return)) : null,
           el('p', {class: 'muted'}, 'Updated ', timeEl(p.injury.updated_at))] : el('p', {class: 'muted'}, 'No injury reported.'),
         // Every earlier update, newest first (the latest is the report above).
         ...p.injury_history.slice(0, -1).reverse().map(u => el('p', {class: 'muted', 'data-injury-update': ''}, timeEl(u.at), ' · ', label(u.status), u.note ? ': ' + u.note : ''))))));
