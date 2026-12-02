@@ -710,6 +710,16 @@ const ZONE_TIME = /^(?:[A-Z][a-z]{2} \d{1,2}, \d{4}, )?\d{1,2}:\d{2} (?:AM|PM) [
         return await text(page, '[data-not-found]');
       }, {shot: what === 'game'});
     }
+    await step(page, 'Open addresses Tallyhorn has no page for: #/nonsense, #/constructor and #/%E0.', 'A not-found message and a way back to Scores, with no section highlighted.', async () => {
+      const seen = [];
+      for (const hash of ['#/nonsense', '#/constructor', '#/%E0']) {
+        await go(page, hash);
+        seen.push((await count(page, '[data-not-found]')) === 1 && (await count(page, '.th-nav [aria-current=page]')) === 0
+          && (await count(page, '[data-game], [data-standings], [data-rail]')) === 0 && (await count(page, '#page a[href="#/scores"]')) === 1);
+      }
+      check('S3 an unknown address shows a not-found message, not another page', seen.every(Boolean));
+      return await text(page, '[data-not-found]');
+    });
     await step(page, 'Open Scores for Wednesday, July 15, 2026 (the off-season).', 'An empty state: no games that day.', async () => {
       await go(page, '#/scores/2026-07-15');
       check('S3 an off-season day shows the empty state', (await count(page, '[data-empty]')) === 1 && (await count(page, '[data-game]')) === 0);

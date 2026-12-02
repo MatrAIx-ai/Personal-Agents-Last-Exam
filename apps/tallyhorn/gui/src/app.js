@@ -382,8 +382,11 @@ const writable = () => [T.setLineup, T.createAlert, T.spoilers, T.markSeen].some
 
 // ---------- routing: #/<view>/<arg>/<arg> (the Host refuses query strings) ----------
 function route() {
-  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  return {view: view || 'scores', args};
+  const decode = x => { try { return decodeURIComponent(x); } catch { return x; } };  // a malformed escape stays as typed
+  const [view, ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decode);
+  // An address with no page of its own (inherited names such as "constructor" included) is the not-found page.
+  const known = Object.prototype.hasOwnProperty.call(VIEWS, view || 'scores');
+  return {view: known ? view || 'scores' : 'not-found', args};
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(x => encodeURIComponent(String(x))).join('/');
 let scrollNext = true;
@@ -1174,7 +1177,7 @@ const LOADING = {scores: 'scores', watch: 'where to watch', game: 'the game', st
 function showLoading(r) {
   if (root.dataset.rendered === location.hash || !account) return;
   renderHeader(r);
-  page.replaceChildren(el('div', {class: 'loading', 'data-loading': r.view, role: 'status'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading ' + (LOADING[r.view] || 'scores') + '…',
+  page.replaceChildren(el('div', {class: 'loading', 'data-loading': r.view, role: 'status'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading ' + (LOADING[r.view] || 'the page') + '…',
     el('div', {class: 'skeleton', 'aria-hidden': 'true'}, el('i'), el('i'), el('i'), el('i'))));
 }
 async function refresh({keepStatus = false} = {}) {
@@ -1189,17 +1192,24 @@ async function refresh({keepStatus = false} = {}) {
     account = acc.account; pageVersion = acc.version;
     if (ZONE !== account.time_zone) { ZONE = account.time_zone; formats.clear(); }
     renderHeader(r);
-    root.dataset.view = VIEWS[r.view] ? r.view : 'scores';
+    root.dataset.view = VIEWS[r.view] ? r.view : 'not-found';
     const current = await currentDay();
     if (mine !== ticket) return;
     today = current;
     // The strip's games are read alongside the page; a strip that cannot be read keeps its last content.
     const stripGames = list(T.games, {from_date: addDays(current, -1), to_date: current}, 'games').then(x => x.items, () => null);
-    let content;
-    try { content = await (VIEWS[r.view] || showScores)(r); }
-    catch (error) {
-      if (error.code !== 'not_found') throw error;
-      content = paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', 'Tallyhorn has no such game, team or player. Check the link, or start from Scores.')),
+    // An address Tallyhorn has no page for shows the not-found state, never another page under no section.
+    let content, missing = !VIEWS[r.view];
+    if (!missing) {
+      try { content = await VIEWS[r.view](r); }
+      catch (error) {
+        if (error.code !== 'not_found') throw error;
+        missing = true;
+      }
+    }
+    if (missing) {
+      content = paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', VIEWS[r.view]
+        ? 'Tallyhorn has no such game, team or player. Check the link, or start from Scores.' : 'Tallyhorn has no page at this address. Check the link, or start from Scores.')),
         el('p', {}, link(['scores'], {class: 'btn primary'}, 'Go to Scores')));
     }
     const shown = await stripGames;
