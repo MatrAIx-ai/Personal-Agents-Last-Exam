@@ -72,7 +72,9 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
   // Each step's page state is scanned: its visible text, labels, placeholders, tooltips, options and
   // input values must hold no UTC or Z-suffixed or raw ISO time, no clock time without PST or PDT, and no
-  // Dayline ID; every shown <time> must be in the account zone's format.
+  // Dayline ID; every shown <time> must be in the account zone's format. No text, attribute, link or picture
+  // address may show "null", "undefined", "NaN" or "[object Object]" where a value belongs.
+  const EMPTY_VALUE = /\b(?:null|undefined|NaN)\b|\[object Object\]/g;
   async function scan(page, where) {
     const seen = await page.evaluate(() => {
       const shown = n => n.getClientRects().length > 0;
@@ -81,7 +83,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         for (const a of ['placeholder', 'aria-label', 'title', 'alt']) if (n.hasAttribute(a)) texts.push(n.getAttribute(a));
       for (const n of document.querySelectorAll('input,textarea')) texts.push(n.value);
       for (const n of document.querySelectorAll('option')) texts.push(n.textContent);
-      return {texts, times: [...document.querySelectorAll('time')].filter(shown).map(t => ({text: t.textContent.trim(), title: t.getAttribute('title')}))};
+      const addresses = [...document.querySelectorAll('a[href],img[src]')].map(n => n.getAttribute('href') ?? n.getAttribute('src'));
+      return {texts, addresses, times: [...document.querySelectorAll('time')].filter(shown).map(t => ({text: t.textContent.trim(), title: t.getAttribute('title')}))};
     });
     const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
     for (const t of seen.texts) {
@@ -90,6 +93,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const id = ID_PATTERN.exec(t);
       if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
     }
+    for (const t of [...seen.texts, ...seen.addresses])
+      for (const m of t.matchAll(EMPTY_VALUE)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
     // Every shown time is the full account-zone time, or a card's relative time whose tooltip is the full time.
     for (const t of seen.times) if (!(ZONE_TIME.test(t.text) || (RELATIVE.test(t.text) && ZONE_TIME.test(t.title || '')))) hit('time-format', t.text + (t.title ? ' [' + t.title + ']' : ''));
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
@@ -205,6 +210,19 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     const page = await open(a);
     const firstFront = (await a.agent.call('dayline.front_pages.list')).front_pages[0];
     check('The access link opens a session and lands on the first front page', /#\/front$/.test(page.url()) && (await text(page, '.section-title')) === firstFront.title && (await text(page, '.dl-tabs [aria-current=page]')) === firstFront.title);
+    // The empty-value scan is live: a planted "null" in text, "undefined" in a tooltip and "NaN" in a link are found,
+    // then removed with their hits.
+    await page.evaluate(() => {
+      const probe = Object.assign(document.createElement('p'), {id: 'scan-probe', textContent: 'Score: null. ', title: 'undefined'});
+      probe.append(Object.assign(document.createElement('a'), {href: '#/edition/NaN', textContent: 'link'}));
+      document.body.append(probe);
+    });
+    const hitsBefore = report.visible_scan.hits.length;
+    await scan(page, 'scan-self-test');
+    const planted = report.visible_scan.hits.slice(hitsBefore).filter(x => x.kind === 'empty-value').map(x => x.value.split(' ')[0]);
+    report.visible_scan.hits.splice(hitsBefore); report.visible_scan.states--;
+    await page.evaluate(() => document.getElementById('scan-probe').remove());
+    check('The empty-value scan finds a planted "null" in text, "undefined" in a tooltip and "NaN" in a link address', ['null', 'undefined', 'NaN'].every(v => planted.includes(v)));
 
     // W1. One story reached from two sections (approved proposal check: "open one story from two sections").
     sequence('w1', 'Story discovery from two sections', {product: 'Google News', page: 'Section page, then Full Coverage', url: 'https://news.google.com/'});
@@ -813,6 +831,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows a Dayline ID (' + scanned.ids_watched + ' IDs watched) in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
+    check('No page state shows "null", "undefined", "NaN" or "[object Object]" where a value belongs, in text, labels, placeholders, tooltips, alt text, options, inputs, or link and picture addresses', hits(['empty-value']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     const failures = report.network.filter(x => !x.cancelled_by);
