@@ -1,6 +1,6 @@
 {
   "schema_version": "pale.gui.v1",
-  "status": "declared",
+  "status": "implemented",
   "surface_id": "hopline-reviewer",
   "audience": [
     "reviewer"
@@ -14,8 +14,93 @@
   },
   "routes": [
     {
-      "route_id": "main",
+      "route_id": "home",
       "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-planner",
+      "path": "/trip-planner",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "schedules",
+      "path": "/schedules",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "line",
+      "path": "/schedules/{route_id}/line",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "line-alerts",
+      "path": "/schedules/{route_id}/alerts",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "stations",
+      "path": "/stops",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "station",
+      "path": "/stops/{stop_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "alerts",
+      "path": "/alerts/{subway|bus|access}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "fares",
+      "path": "/fares",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "cards",
+      "path": "/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "card",
+      "path": "/account/cards/{card_id}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "card-task",
+      "path": "/account/cards/{card_id}/{add-value|pass|autoreload|report-lost|reduced-fare|history}",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "saved",
+      "path": "/account/trips",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "saved-new",
+      "path": "/account/trips/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "subscriptions",
+      "path": "/account/alerts",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "subscription-form",
+      "path": "/account/alerts/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notices",
+      "path": "/account/notices",
       "asset_bindings": []
     }
   ],
@@ -38,6 +123,10 @@
       "data": {
         "page": "gui/index.html",
         "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/assets/favicon.svg",
+        "root": "gui",
+        "spa": true,
         "audience": [
           "agent",
           "user"
@@ -48,5 +137,9 @@
       }
     }
   ],
-  "renderer_ref": "gui/src/view.js"
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
 }

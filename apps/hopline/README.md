@@ -53,24 +53,34 @@ The second covers four delivery cases:
 
 ## Web page
 
-Hopline has a business web page served by the shared Web Host (`runtime/web/server.cjs`), following the `apps/notes` convention: `contribution/gui.json` declares the `pale.web` extension, `gui/index.html` is the page and `gui/src/app.js` the controller. From the repository root:
+Hopline has rider web pages served by the shared Web Host (`runtime/web/server.cjs`). `contribution/gui.json` declares the `pale.web` extension: `gui/index.html` is the page, `gui/src/app.js` the controller, `gui/style.css` the stylesheet, and `gui/` is served as a single-page App (`root`, `spa`), so every page has its own address. From the repository root:
 
 ```sh
 node runtime/web/server.cjs --app hopline --registry <registry listing apps/hopline> --run web-demo --profile sandbox
+# or, with the disruption used for the layout evidence applied:
+node apps/hopline/evidence/layout/serve.cjs --events apps/hopline/evidence/layout/disruption.json
 ```
 
-The page has seven sections:
-- **saved trips:** places and commutes, each with a plan action;
-- **stations and elevators:** each facility's status, estimate and whether the estimate has passed;
-- **alerts:** with their version chains;
-- **routes:** patterns, frequencies and the trip-ID rule;
-- **cards:** balance, pending loads, passes, weekly cap, reduced fare and autoreload;
-- **subscriptions:** with their revisions;
-- **notices.**
+The pages follow the layout of the MBTA rider site, with Hopline's own name, pictures and the fictional Ashford network:
 
-Record actions open forms built from the live tool schemas with the record's IDs filled in. They plan a trip, show departures, subscribe, add value, buy or cancel a pass, set autoreload, apply for a reduced fare, report a card lost and show history. Pause, resume, delete and mark-as-read run in one click. Global actions plan a trip, list departures, save a place or commute, and create a subscription. Read results, such as a plan or departures, show in the detail pane.
+| Page | Address | What it shows and does |
+| :--- | :--- | :--- |
+| Home | `/` | Routes, Trip Planner and Alerts tabs over a picture, line status, quick links, two features |
+| Trip Planner | `/trip-planner?from=…&to=…` | From/To, Now / Leave at / Arrive by, modes, step-free; itinerary cards with legs, fare and walking beside a map; what was avoided and why |
+| Schedules & Maps | `/schedules`, `/schedules/<route>/line` | Lines and routes; a line diagram per direction with connections, step-free and outage marks, departures per station, service hours, fares, alerts by message |
+| Line alerts | `/schedules/<route>/alerts` | Service and Elevator & Escalator alerts, each with its versions |
+| Stations | `/stops`, `/stops/<stop>` | Departures by line beside a map, station information cards, each elevator, escalator and ramp with its status and estimated return |
+| Alerts | `/alerts/subway`, `/alerts/bus`, `/alerts/access` | Alerts by mode; outages by station |
+| Fares | `/fares` | Fares, the monthly pass, the weekly cap, transfers, reduced fares |
+| My cards | `/account`, `/account/cards/<card>` | Card pictures, balance, pending loads, weekly cap, passes, reduced fare, autoreload, recent activity |
+| Card tasks | `/account/cards/<card>/add-value`, `pass`, `autoreload`, `reduced-fare`, `report-lost`, `history` | One page per task, with a receipt page for a load or a pass |
+| Saved trips | `/account/trips`, `/account/trips/new` | Regular trips and places; plan, get alerts, remove (confirmed) |
+| Alert subscriptions | `/account/alerts`, `/account/alerts/new`, `/account/alerts/<id>/edit` | Edit, Pause or Resume, Delete (confirmed) |
+| Notices | `/account/notices` | Notices from subscriptions; mark as read |
 
-All data comes from the Agent MCP tools through the Host, and times are shown in the network's time zone. `npm run gui` (`tests/gui.browser.cjs`, which needs Playwright at the repository root) drives the page in Chromium. It checks every effect in MCP state, including an outage applied through Infra and then seen after Refresh, and writes screenshots to `.artifacts/web/`. `npm run gui:evidence` runs the same checks and writes the ordered review sequence to `evidence/gui/`. [`evidence/README.md`](evidence/README.md) pairs each step with the MBTA reference page it follows and indexes the delivery evidence.
+Every page reads the App through the Agent MCP tools when it opens, and every change is a business tool call carrying the version the page read, so a page that is out of date is refused rather than overwriting. Nothing is kept in browser storage. Times are shown in the network's time zone. The pictures in `gui/assets/` are Hopline's own drawings; maps are drawn from the network's routes.
+
+`npm run gui` (`tests/gui.browser.cjs`, which needs Playwright at the repository root) drives the pages in Chromium. It checks every effect in MCP state, including an outage applied through Infra and then seen after Refresh, a stale second tab, an Agent write seen after Refresh, reload, back and forward. It also visits every page directly, reloads it, opens every link on it, checks that every button has a handler, and fails on any console error or failed request. Screenshots go to `.artifacts/web/`. `npm run gui:evidence` runs the same checks and writes the ordered review sequence to `evidence/gui/`. [`evidence/README.md`](evidence/README.md) pairs each step with the MBTA page it follows, and [`evidence/layout/`](evidence/layout/) holds the measured layout comparison.
 
 ## Package boundary
 
