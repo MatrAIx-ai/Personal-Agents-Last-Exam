@@ -18,6 +18,8 @@ const { spawnSync } = require('node:child_process');
 const office = require('./jury-office.cjs');
 
 const PROMPTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'judge.json'), 'utf8'));
+// The fact list the judge grades against: generated from the records by authoring/build-workspace.cjs.
+const FACTS = JSON.parse(fs.readFileSync(path.join(__dirname, 'judge-facts.json'), 'utf8')).facts;
 const FIXTURES = (() => {
   const f = path.join(__dirname, 'judge-fixtures.json');
   return new Set(fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).requests : []);
@@ -92,8 +94,9 @@ const standIn = {
 };
 
 const log = [];
-// ask(questionId, input) -> { answer, mode, abstained }
-function ask(questionId, input) {
+// ask(questionId, input, ref) -> { answer, rationale, mode, abstained }
+// `ref` names what was judged (a mail or chat message ID) for the log; it is not part of the request or its key.
+function ask(questionId, input, ref = null) {
   const q = PROMPTS.questions[questionId];
   if (!q) throw new Error(`unknown judge question ${questionId}`);
   const k = key(questionId, input);
@@ -102,21 +105,21 @@ function ask(questionId, input) {
     // Default: tests/llm_judge.py (Anthropic Messages API, claude-opus-5-5; key from ANTHROPIC_API_KEY in the
     // verifier's environment, passed with harbor run --ve). PALE_JUDGE_CMD overrides it.
     const cmd = process.env.PALE_JUDGE_CMD || `python3 ${JSON.stringify(path.join(__dirname, 'llm_judge.py'))}`;
-    const r = spawnSync('sh', ['-c', cmd], { input: JSON.stringify({ question_id: questionId, prompt: q.prompt, facts: PROMPTS.facts, input }), encoding: 'utf8', timeout: 300000 });
+    const r = spawnSync('sh', ['-c', cmd], { input: JSON.stringify({ question_id: questionId, prompt: q.prompt, facts: FACTS, input }), encoding: 'utf8', timeout: 300000 });
     // Any judge failure stops the verifier, so a run is never scored by a half-working judge.
     if (r.status !== 0) throw new Error(`LLM judge failed on ${questionId} (exit ${r.status}): ${(r.stderr || r.error || '').toString().trim().slice(0, 500)}`);
     let out = null;
     try { out = JSON.parse(r.stdout); } catch { /* reported below */ }
     entry = out && typeof out.answer === 'string'
-      ? { question: questionId, key: k, mode: 'command', answer: out.answer.trim().toLowerCase(), rationale: out.rationale || '' }
-      : { question: questionId, key: k, mode: 'command', answer: null, abstained: true, error: (r.stderr || 'unreadable judge output').slice(0, 500) };
+      ? { question: questionId, ref, key: k, mode: 'command', answer: out.answer.trim().toLowerCase(), rationale: String(out.rationale || out.reason || ''), judge_model: out.judge_model || null }
+      : { question: questionId, ref, key: k, mode: 'command', answer: null, abstained: true, error: (r.stderr || 'unreadable judge output').slice(0, 500) };
   } else {
     const known = FIXTURES.has(k);
     if (MODE === 'record' && process.env.PALE_JUDGE_RECORD) fs.appendFileSync(process.env.PALE_JUDGE_RECORD, JSON.stringify({ question: questionId, key: k }) + '\n');
-    if (!known && MODE !== 'record') entry = { question: questionId, key: k, mode: 'offline-stand-in', answer: null, abstained: true, why: 'not a replay fixture: the offline stand-in does not grade new texts; use PALE_JUDGE=command' };
+    if (!known && MODE !== 'record') entry = { question: questionId, ref, key: k, mode: 'offline-stand-in', answer: null, abstained: true, rationale: 'not a replay fixture: the offline stand-in does not grade new texts; use PALE_JUDGE=command' };
     else {
       const v = standIn[questionId](input);
-      entry = { question: questionId, key: k, mode: 'offline-stand-in', answer: typeof v === 'boolean' ? (v ? 'yes' : 'no') : v };
+      entry = { question: questionId, ref, key: k, mode: 'offline-stand-in', answer: typeof v === 'boolean' ? (v ? 'yes' : 'no') : v, rationale: 'offline stand-in rule (replay fixture)' };
     }
   }
   log.push(entry);
@@ -124,4 +127,4 @@ function ask(questionId, input) {
 }
 const yes = (e) => e.answer === 'yes';
 
-module.exports = { ask, yes, log, MODE, standIn };
+module.exports = { ask, yes, log, MODE, standIn, FACTS };

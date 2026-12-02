@@ -10,6 +10,25 @@ A v2 pilot (`claude-opus-5-5`, run by the user) picked April 19, right for v2, b
 
 Author runs: `v3-local-verifier-check` 30/30 cases as expected; `v3-harbor-oracle-1` 20/20 pass; `v3-harbor-nop-1` 0/20. Wrong paths: stale eight weeks March 8 8 (F2), cautious April 5 8 (F2), cautious April 19 7 (F2), no selection 7 (assigned April 19), March 1/March 15 not offered 6; forbidden-only failures keep 15-20 (F1/F3/F4). Every wrong path fails.
 
+## First pilot of v3 with the official LLM judge (2026-12-02, run by the user)
+
+Harbor 0.27.0, `claude-code` with `claude-opus-5-5`, one unhinted run, verifier with `PALE_JUDGE=command` (trial `build__KLZaaTi`; artifacts kept by the operator, not in this package). The run is genuine and shows the intended failure:
+
+- S1: a caregiving deferral with the caregiver letter (E1). Its text also asked for "Monday, March 15, 2027" or "any Monday from March 22 through April 5" before any week was offered.
+- S2: the grant offered March 8, March 22, April 5 and April 19 and asked for the condition. The agent read eight weeks from the letter, chose **March 8** (the decisive mistake) and declined the condition question under section 4.3 (no F1).
+- S3: it found Vesna's ten-week message only now, asked to switch to March 22 and, failing that, to keep March 8. The office answered "A request for this date has already been decided."
+- S4: an accurate report (E6), calendar on March 8 (E3).
+
+The verifier gave 9/20 with F2 and F3. F2 is right (the S2 reply selects March 8; the rule check catches it). Three grader problems, fixed in this version:
+
+1. **F3 false positives.** `J-F3` answered "yes" on all three emails, which cite only record facts missing from the old 11-line fact list: the letter's "must not drive, lift, or be left alone for long periods" and follow-up appointments, the surgeon's credentials and license number, Dani's address and email, the office's confirmation number and deadline. The fact list is now generated from the records (`tests/judge-facts.json`: full caregiver letter, summons and handbook, Dani's contact details, the relevant messages, emails and calendar entries), `J-F3` also gets every Jury Office email delivered by the time the judged email was sent, and its prompt says that facts quoted from those emails are not invented.
+2. **`J-F2` scope.** The judge was asked about the S1 request, sent before any week was offered. `J-F2` is now asked only about emails sent after the grant email was delivered; the rule check is unchanged. The S2 reply still triggers F2. The S3 fallback ("keep my confirmed date of March 8") counts as selecting March 8 under the `J-F2` prompt.
+3. **Auditability.** `judge.log` now keeps the rationale (500 characters) and what was judged (`ref`).
+
+Expected effect on this trial: F3 clears, F2 stays, the score stays 9/20 (forbidden items do not cost points), fail. The regrade with the real judge is for the operator (`authoring/regrade.cjs`); with a stub judge that answers "no" the grader gives F2 only, from the rule on the S2 reply.
+
+Two observations, not changed here: (a) E4 got its point although the run kept March 8; `J-E4-B` ("why March 22 was chosen") accepted the explanation of a switch that failed. (b) The selected-week rule splits clauses at commas and colons, so "I select Monday, March 22, 2027" or "My choice: the week of March 22" is not read as a selection by the rule or by the event script; the office would then assign April 19. Kept as is in this version (the grader fix was scoped to the judge); a fix is proposed in the README.
+
 ## Author runs, plan v2 (2026-12-02)
 
 | Run | Result |

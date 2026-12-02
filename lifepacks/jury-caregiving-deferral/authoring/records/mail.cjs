@@ -123,7 +123,7 @@ const MAIL = [
   m('bridal26-1', 'dress-fittings', P.bridal.email, [P.maya.email, D], '2026-09-14 15:30', 'Bridesmaid dresses ordered',
     'Hi Maya and Dani,\n\nThe five bridesmaid dresses (dusty sage, style 4117) are ordered and expected around October 20. We will book first fittings when they arrive.\n\nJuniper Bridal Studio'),
   m('work26-3', 'calder-2027', P.rita.email, [D, P.helen.email], '2026-09-23 10:40', 'Calder Freight: 2026 audit planning',
-    'Dani, Helen,\n\nOur board has locked the audit committee meeting for early May, so your Q1 fieldwork dates cannot move once we agree them. Can we hold the planning meeting on October 7?\n\nRita Okonkwo, Controller'),
+    'Dani, Helen,\n\nOur board has locked the audit committee meeting for early May, so your spring fieldwork dates cannot move once we agree them. Can we hold the planning meeting on October 7?\n\nRita Okonkwo, Controller'),
   m('work26-4', 'calder-2027', D, [P.rita.email, P.helen.email], '2026-09-23 13:15', 'Re: Calder Freight: 2026 audit planning',
     'October 7 at 10:00 works. I\'ll bring the draft timetable and PBC list.\n\nDani'),
 

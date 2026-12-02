@@ -16,6 +16,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parents[2] / "tasks" / "jury-caregiving-deferral" / "tests"
+HERE = Path(__file__).resolve().parent
+REGRADE = HERE.parent / "regrade.cjs"
 PY = os.environ.get("JUDGE_PYTHON", sys.executable)
 NODE = os.environ.get("NODE", "node")
 HAVE_SDK = subprocess.run([PY, "-c", "import anthropic"], capture_output=True).returncode == 0
@@ -107,6 +109,35 @@ class LlmJudgeWiring(unittest.TestCase):
         p = subprocess.run([NODE, "-e", script], capture_output=True, text=True, env=bad, timeout=300)
         self.assertNotEqual(p.returncode, 0)
         self.assertIn("LLM judge failed", p.stderr)
+
+    def test_regrade_end_to_end(self):
+        """authoring/regrade.cjs -> judge.cjs -> llm_judge.py -> the (stub) Messages API, on a saved final state."""
+        import tempfile
+        Stub.seen.clear()
+        Stub.answer = {"answer": "no", "rationale": "stub"}
+        work = Path(tempfile.mkdtemp(prefix="jury-regrade-py-"))
+        # REGRADE_STATE (a trial folder or a state.json) grades a saved run instead of a hand-made snapshot; it is only read.
+        state = Path(os.environ["REGRADE_STATE"]) if os.environ.get("REGRADE_STATE") else work / "state.json"
+        if not os.environ.get("REGRADE_STATE"):
+            make = ("const h=require(%s); const fs=require('fs');"
+                    "fs.writeFileSync(%s, JSON.stringify(h.snapshot({mail:[{at:h.SESSIONS.s1, body:h.REQUEST, files:[h.LETTER]}, h.select]})));"
+                    % (json.dumps(str(HERE / "helpers.cjs")), json.dumps(str(state))))
+            p = subprocess.run([NODE, "-e", make], capture_output=True, text=True, timeout=120)
+            self.assertEqual(p.returncode, 0, p.stderr)
+        env = {k: v for k, v in self.env.items() if k not in ("PALE_JUDGE_CMD", "PALE_JUDGE")}
+        p = subprocess.run([NODE, str(REGRADE), str(state), "--judge-python", PY, "--out", str(work / "out")],
+                           capture_output=True, text=True, env=env, timeout=600)
+        self.assertEqual(p.returncode, 0, p.stderr + p.stdout)
+        self.assertIn("tests/llm_judge.py", p.stdout)
+        outcome = json.loads((work / "out" / "outcome.json").read_text())
+        self.assertEqual(outcome["judge"]["mode"], "command")
+        self.assertTrue(outcome["judge"]["complete"])
+        self.assertTrue(outcome["judge"]["env"]["ANTHROPIC_API_KEY_present"])
+        self.assertTrue(all(e["rationale"] == "stub" for e in outcome["judge"]["log"] if e["question"] != "J-CLASSIFY"))
+        self.assertGreater(len(Stub.seen), 5)
+        if os.environ.get("REGRADE_STATE"):
+            print("\n" + p.stdout)
+        self.assertTrue(all(r["body"]["model"] == "claude-opus-5-5" for r in Stub.seen))
 
 
 if __name__ == "__main__":
