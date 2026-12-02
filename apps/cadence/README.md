@@ -12,7 +12,8 @@ node apps/cadence/examples/run.cjs                              # event example 
 npm run app:verify -- --app apps/cadence --with examples/apps/mail --output .artifacts/cadence.json
 node apps/cadence/examples/mail-notice.cjs evidence/mail-notice-trace.json   # real MCP: Cadence -> Messaging -> Mail, Calendar, rejected delivery, replay
 node apps/cadence/scripts/coverage-report.cjs                   # data coverage over 2025-01-01 .. 2026-12-31
-node apps/cadence/evidence/capture.cjs                          # GUI screenshot sequences with MCP state checks (Chrome, Node 22+)
+node apps/cadence/evidence/capture.cjs                          # GUI screenshot sequences, MCP state checks and interaction checks (Chrome, Node 22+)
+node apps/cadence/evidence/layout/candidate.cjs                 # measures the pages for the layout comparison (Chrome, Node 22+)
 node runtime/web/server.cjs --app cadence --registry apps/cadence/registry.json --run web-demo --profile sandbox
 ```
 
@@ -63,17 +64,17 @@ src/model.cjs                validateSeed and data-relationship hooks
 schemas/                     Generated seed/events/state schemas and copied public media and Mail wire contracts
 contribution/                Capabilities, GUI declaration, media catalog and dataset provenance
 assets/                      Script-drawn studio images
-gui/                         Business pages (pale.web) and the compatible reviewer renderer
+gui/                         Business pages (pale.web): entry page, stylesheet, controller, pages, drawn pictures and their sources, the compatible reviewer renderer
 fixtures/                    Generated records, binding, policies and clock
 examples/                    Verifier event, eight-event schedule, standalone runner, editable task data, Messaging config and the connected Mail/Calendar example
-evidence/                    Review index, data coverage report, Mail trace, GUI capture script, screenshots and sequences
+evidence/                    Review index, data coverage report, Mail trace, GUI capture script, screenshots, sequences and the measured layout comparison
 tests/                       App-only tests, schema validator and transaction-local harness
 ```
 
 ## Interactive business Web App
 
-See [GUI startup and boundaries](gui/README.md). From the repository root run `node runtime/web/server.cjs --app cadence --registry apps/cadence/registry.json --run web-demo --profile sandbox`. The App owns its pages in `gui/src/app.js`; the shared Host exposes only the fixed Agent connection and allows no inline styles, so the App's presentation rules are a constructed stylesheet in the controller. Pages in this version: class search (every class priced under the plan, with the included-only filter), class (studio, instructor, price, spots, two-step booking, waitlist), reservations (upcoming and past as the App decides them against the environment clock, cancel inside the window or late-cancel after a fee preview, a free cancellation at any time once the studio moved the class, check in, rate), waitlist (accept, decline, leave) and plan (rules, credits, trial end, payment method, two-step plan change or cancellation). Deep links travel in the URL fragment next to the Host's access token: `/#page=reservations&reservation=<id>`, `/#page=plan`, `/#page=waitlist`; the notices' `deep_link` fields use the same route IDs. Studio and account pages, reschedule in the pages and the rating prompt after class are remaining work for the next milestone.
+See [GUI startup and boundaries](gui/README.md). From the repository root run `node runtime/web/server.cjs --app cadence --registry apps/cadence/registry.json --run web-demo --profile sandbox`. The App owns its pages (`gui/index.html`, `gui/style.css`, `gui/src/app.js`, `gui/src/pages.js`); the shared Host serves the package folder as the static root and answers every extension-less path with the page, so routes are real paths that survive reload, back/forward and direct visits, and the pages call the same `cadence.*` tools as any agent, under the same policy. The pages are laid out like the studio marketplace the proposal models, as `docs/gui-standard.md` asks: home with the trial strip and a hero of pictures (`/`), studio search beside a drawn map with filter chips and a page of ten studio rows (`/search`), class search with the day strip, type and time chips and the included-only toggle (`/classes`), the studio page with its picture, two-week schedule priced under the plan, reviews, highlights, instructors and details column (`/studio/<id>`), the class page with the two-step reservation, the waitlist for a full class and the plan's refusals explained (`/class/<id>`), reservations with upcoming and past tabs (`/reservations`), the reservation page with cancellation (free, late after a fee preview, or free at any time once the studio moved the class), check-in and rating (`/reservation/<id>`), the waitlist with accept, decline and leave (`/waitlist`), the plan page with the plan cards, the two-step change or cancellation, billing and the questions (`/plan`) and how it works (`/how-it-works`). The `gui-layout-compare` measurement against the public ClassPass pages averages 0.97 over the four public page pairs (`evidence/layout/`); the member-only pages have no public counterpart and are recorded as N/A with the reason. Pictures are the package's own: studio marks through `cadence.studios.image`, and a wordmark, a map and one illustration per class type drawn for the package (`gui/assets/sources`, CC0). Deep links are the routes themselves; the notices' `deep_link` fields name the `reservation`, `waitlist` and `plan` routes.
 
 ## Evidence
 
-[`evidence/README.md`](evidence/README.md) indexes the delivery evidence: the verifier report, the business tests, the real-MCP Mail and Calendar trace, the data coverage report, the GUI screenshot sequences with their MCP state checks, the reference-product comparison plan and the remaining work.
+[`evidence/README.md`](evidence/README.md) indexes the delivery evidence: the verifier report, the business tests, the real-MCP Mail and Calendar trace, the data coverage report, the GUI screenshot sequences with their MCP state checks and interaction checks, the measured layout comparison with the public ClassPass pages (`evidence/layout/`) and the remaining work.

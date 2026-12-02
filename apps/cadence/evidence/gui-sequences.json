@@ -1,14 +1,14 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "cadence",
-  "captured_at": "2026-11-30T04:41:32.634Z",
+  "captured_at": "2026-12-02T09:39:28.621Z",
   "commit": {
-    "base": "ecdcdae9edc747feb98a79626973473f61aa8db6",
+    "base": "e643ea7043091869e55a438ea7ebd7e5ef9a5d7e",
     "app_tree_modified": true,
     "note": "base is HEAD when the capture ran; the commit that adds this file is its child."
   },
   "node": "v24.16.0",
-  "browser": "Chrome/158.0.8127.37",
+  "browser": "Chrome/158.0.8127.89",
   "viewport": {
     "width": 1280,
     "height": 900
@@ -17,63 +17,153 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:58063"
+      "url": "http://127.0.0.1:61455"
     },
     {
       "run": "capture-scenario",
       "profile": "scenario",
-      "url": "http://127.0.0.1:58067"
+      "url": "http://127.0.0.1:61467"
     }
   ],
   "passed": true,
   "steps": [
     {
-      "id": "01-classes",
-      "file": "screenshots/01-classes.png",
-      "workflow": "booking",
+      "id": "01-home",
+      "file": "screenshots/01-home.png",
+      "url": "/",
+      "workflow": "browse",
       "state": "start",
-      "description": "Two weeks of classes priced under the trial: included, credit cost or not on the plan; spots left and ratings",
+      "description": "Home: header with the search box and navigation, the trial strip with the days left, the hero of studio pictures around the headline, Find a class and See your plan",
       "control": null,
       "checks": [
         {
-          "label": "Trial banner and included tags shown",
+          "label": "Trial strip names the plan and its days left",
+          "passed": true
+        },
+        {
+          "label": "Home route",
           "passed": true
         }
       ]
     },
     {
-      "id": "02-class",
-      "file": "screenshots/02-class.png",
-      "workflow": "booking",
+      "id": "02-search",
+      "file": "screenshots/02-search.png",
+      "url": "/search?neighborhood=Harbor+Point",
+      "workflow": "browse",
       "state": "intermediate",
-      "description": "Class page: studio, instructor, price under the plan, spots, cancellation deadline, whether the studio was visited",
-      "control": "Class row",
-      "checks": []
-    },
-    {
-      "id": "03-book-preview",
-      "file": "screenshots/03-book-preview.png",
-      "workflow": "booking",
-      "state": "intermediate",
-      "description": "Booking preview: included in the trial, free cancellation deadline, expiry; nothing booked yet",
-      "control": "Book this class",
+      "description": "Studio search filtered to Harbor Point with the Neighborhood chip: filter chips, one row per studio (picture, class types, name, address, rating, description, distance), the map with a pin per studio, the trial strip",
+      "control": "Studios, then the Neighborhood chip",
       "checks": [
         {
-          "label": "MCP state: one live booking preview, no new reservation",
+          "label": "Four Harbor Point studios listed",
+          "passed": true
+        },
+        {
+          "label": "Filter in the address bar",
+          "passed": true
+        },
+        {
+          "label": "A map pin per studio",
           "passed": true
         }
       ]
     },
     {
-      "id": "04-booked",
-      "file": "screenshots/04-booked.png",
+      "id": "03-studio",
+      "file": "screenshots/03-studio.png",
+      "url": "/studio/studio-ironworks",
+      "workflow": "browse",
+      "state": "intermediate",
+      "description": "Studio page: picture, Info tab, name and rating, what it offers, highlights, instructors, the two-week schedule with each class priced under the plan and the booked Monday class marked, reviews, amenities, the map and details column",
+      "control": "Studio name link",
+      "checks": [
+        {
+          "label": "Studio route",
+          "passed": true
+        },
+        {
+          "label": "Schedule rows with Reserve controls",
+          "passed": true
+        },
+        {
+          "label": "The booked Monday class is marked Booked",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "04-classes",
+      "file": "screenshots/04-classes.png",
+      "url": "/classes?date=2026-12-11",
+      "workflow": "booking",
+      "state": "start",
+      "description": "Class search on Friday, December 11: filter chips, the day strip, one row per class with time, title, studio, instructor, price under the trial, spots left and a Reserve control; the map shows the studios of the day",
+      "control": "Classes, then the Dec 11 day",
+      "checks": [
+        {
+          "label": "Friday selected in the day strip",
+          "passed": true
+        },
+        {
+          "label": "Target class listed as included",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "05-class",
+      "file": "screenshots/05-class.png",
+      "url": "/class/ci-7752",
+      "workflow": "booking",
+      "state": "intermediate",
+      "description": "Class page: picture, type and room, title, date and time, studio and instructor, facts (price under the plan, spots, cancellation deadline, rating), about the studio, the cancellation policy, and the reserve card",
+      "control": "Reserve on the row",
+      "checks": [
+        {
+          "label": "Class route",
+          "passed": true
+        },
+        {
+          "label": "Included in the trial",
+          "passed": true
+        },
+        {
+          "label": "Reserve control offered",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "06-reserve-preview",
+      "file": "screenshots/06-reserve-preview.png",
+      "url": "/class/ci-7752",
+      "workflow": "booking",
+      "state": "intermediate",
+      "description": "Reservation preview: included in the trial, the free cancellation deadline, spots and the preview expiry; Confirm and Not now; nothing is booked yet",
+      "control": "Reserve",
+      "checks": [
+        {
+          "label": "MCP state: one live preview, no new reservation",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "07-booked",
+      "file": "screenshots/07-booked.png",
+      "url": "/reservation/rsv-1?booked=1",
       "workflow": "booking",
       "state": "result",
-      "description": "Reservation page after the confirm: included, cancel-free deadline, history",
-      "control": "Confirm booking",
+      "description": "Reservation page after the confirm: Booked notice, picture, class and studio, facts, history, and the manage card with Cancel reservation",
+      "control": "Confirm reservation",
       "checks": [
         {
-          "label": "MCP state: reservation booked on ci-7752 at no cost",
+          "label": "Reservation route",
+          "passed": true
+        },
+        {
+          "label": "MCP state: booked on ci-7752 at no cost",
           "passed": true
         },
         {
@@ -83,15 +173,16 @@
       ]
     },
     {
-      "id": "05-premium-not-included",
-      "file": "screenshots/05-premium-not-included.png",
+      "id": "08-premium-not-included",
+      "file": "screenshots/08-premium-not-included.png",
+      "url": "/class/ci-7745",
       "workflow": "booking",
       "state": "error",
-      "description": "A premium class is not available on the trial; the page says why and offers no booking control",
+      "description": "A premium class is not available on the trial: the reserve card says why and offers Change your plan instead of Reserve",
       "control": null,
       "checks": [
         {
-          "label": "No Book control",
+          "label": "No Reserve control",
           "passed": true
         },
         {
@@ -101,11 +192,12 @@
       ]
     },
     {
-      "id": "06-repeat-visit",
-      "file": "screenshots/06-repeat-visit.png",
+      "id": "09-repeat-visit",
+      "file": "screenshots/09-repeat-visit.png",
+      "url": "/class/ci-7722",
       "workflow": "booking",
       "state": "error",
-      "description": "A second class at a studio already booked this trial is not included (first visit at each studio only)",
+      "description": "A second class at a studio already booked this trial is not included: first visit at each studio only",
       "control": null,
       "checks": [
         {
@@ -115,15 +207,16 @@
       ]
     },
     {
-      "id": "07-overlap-refused",
-      "file": "screenshots/07-overlap-refused.png",
+      "id": "10-overlap-refused",
+      "file": "screenshots/10-overlap-refused.png",
+      "url": "/class/ci-7751",
       "workflow": "booking",
       "state": "error",
-      "description": "After booking Wednesday HIIT 45, a boxing class that overlaps it is refused with both times and the conflicting reservation; nothing is stored",
-      "control": "Book this class",
+      "description": "After reserving Wednesday HIIT 45, a boxing class that overlaps it is refused with both times and the conflicting reservation; nothing is stored",
+      "control": "Reserve",
       "checks": [
         {
-          "label": "overlap message names the reservation",
+          "label": "Overlap message names the reservation",
           "passed": true
         },
         {
@@ -133,35 +226,47 @@
       ]
     },
     {
-      "id": "08-full-class-waitlisted",
-      "file": "screenshots/08-full-class-waitlisted.png",
+      "id": "11-full-class-waitlisted",
+      "file": "screenshots/11-full-class-waitlisted.png",
+      "url": "/class/ci-7740",
       "workflow": "booking",
       "state": "intermediate",
-      "description": "A full class: the member already holds a waitlist place on it",
+      "description": "A full class: the member already holds a waitlist place on it, so the card says so and links to the waitlist",
       "control": null,
       "checks": [
         {
           "label": "Waitlist place shown",
           "passed": true
+        },
+        {
+          "label": "Link to the waitlist",
+          "passed": true
         }
       ]
     },
     {
-      "id": "09-reservations",
-      "file": "screenshots/09-reservations.png",
+      "id": "12-reservations",
+      "file": "screenshots/12-reservations.png",
+      "url": "/reservations",
       "workflow": "reservations",
       "state": "start",
-      "description": "Upcoming reservations with status, price and overlap flags; past and cancelled below",
-      "control": null,
-      "checks": []
+      "description": "Upcoming reservations: picture, date and time, class, studio, status, price and a Manage control per row; Past and cancelled on the other tab",
+      "control": "Reservations",
+      "checks": [
+        {
+          "label": "Every booked reservation listed under Upcoming",
+          "passed": true
+        }
+      ]
     },
     {
-      "id": "10-cancelled-free",
-      "file": "screenshots/10-cancelled-free.png",
+      "id": "13-cancelled-free",
+      "file": "screenshots/13-cancelled-free.png",
+      "url": "/reservation/rsv-1?cancelled=1",
       "workflow": "reservations",
       "state": "result",
-      "description": "Cancellation inside the free window: no charge, status cancelled",
-      "control": "Cancel → Confirm cancellation",
+      "description": "Cancellation inside the free window from the manage card: Cancelled notice, nothing charged, status Cancelled",
+      "control": "Manage → Cancel reservation → Confirm cancellation",
       "checks": [
         {
           "label": "MCP state: reservation cancelled",
@@ -170,33 +275,35 @@
       ]
     },
     {
-      "id": "11-late-cancel-preview",
-      "file": "screenshots/11-late-cancel-preview.png",
+      "id": "14-late-cancel-preview",
+      "file": "screenshots/14-late-cancel-preview.png",
+      "url": "/reservation/rsv-2041",
       "workflow": "reservations",
       "state": "intermediate",
-      "description": "Infra advanced the clock to Thursday morning: the free window for Strength 60 has closed, so the cancellation shows the $15.00 late fee before anything happens",
-      "control": "Cancel (late) → Prepare late cancellation",
+      "description": "Infra advanced the clock to Thursday morning: the free window for Strength 60 has closed, so Cancel (late fee applies) shows the $15.00 fee and the preview expiry before anything happens",
+      "control": "Cancel (late fee applies)",
       "checks": [
         {
           "label": "Clock advanced through Infra",
           "passed": true
         },
         {
-          "label": "Fee shown",
+          "label": "Fee shown in the preview",
           "passed": true
         },
         {
-          "label": "Upcoming lists exactly the booked reservations not yet ended at the Thursday clock (rsv-2041), none from Monday or Tuesday",
+          "label": "Upcoming listed exactly the booked reservations not yet ended at the Thursday clock (rsv-2041)",
           "passed": true
         }
       ]
     },
     {
-      "id": "12-late-cancelled",
-      "file": "screenshots/12-late-cancelled.png",
+      "id": "15-late-cancelled",
+      "file": "screenshots/15-late-cancelled.png",
+      "url": "/reservation/rsv-2041?cancelled=1",
       "workflow": "reservations",
       "state": "result",
-      "description": "Late cancellation recorded with the fee on a receipt",
+      "description": "Late cancellation recorded with the fee on a receipt; the notice names the fee charged to the card on file",
       "control": "Confirm late cancellation",
       "checks": [
         {
@@ -210,12 +317,13 @@
       ]
     },
     {
-      "id": "13-time-changed-reservation",
-      "file": "screenshots/13-time-changed-reservation.png",
+      "id": "16-time-changed-reservation",
+      "file": "screenshots/16-time-changed-reservation.png",
+      "url": "/reservation/rsv-3",
       "workflow": "reservations",
       "state": "intermediate",
-      "description": "Infra applied classes.schedule_changed to the River room Mat Pilates booked at Riverside Yoga Collective (12:15 moved to 14:15): the reservation is marked time changed and, although the Thursday clock is already past the new 12-hour deadline, the page offers a plain Cancel with no fee",
-      "control": "Refresh → reservation row",
+      "description": "Infra applied classes.schedule_changed to the Mat Pilates reserved at Riverside Yoga Collective (12:15 moved to 14:15): the page shows Time changed by the studio and, although the Thursday clock is already past the new 12-hour deadline, offers a plain Cancel reservation with no fee",
+      "control": "Direct visit after the event",
       "checks": [
         {
           "label": "Event applied through Infra",
@@ -226,18 +334,19 @@
           "passed": true
         },
         {
-          "label": "Plain Cancel offered, not Cancel (late)",
+          "label": "Plain Cancel reservation offered, no late fee",
           "passed": true
         }
       ]
     },
     {
-      "id": "14-time-changed-cancelled-free",
-      "file": "screenshots/14-time-changed-cancelled-free.png",
+      "id": "17-time-changed-cancelled-free",
+      "file": "screenshots/17-time-changed-cancelled-free.png",
+      "url": "/reservation/rsv-3?cancelled=1",
       "workflow": "reservations",
       "state": "result",
       "description": "Cancelled after the free window closed with no fee and no receipt, because the studio moved the class; the history records the waiver",
-      "control": "Cancel → Confirm cancellation",
+      "control": "Cancel reservation → Confirm cancellation",
       "checks": [
         {
           "label": "MCP state: cancelled with fee 0",
@@ -254,34 +363,50 @@
       ]
     },
     {
-      "id": "15-waitlist",
-      "file": "screenshots/15-waitlist.png",
+      "id": "18-waitlist",
+      "file": "screenshots/18-waitlist.png",
+      "url": "/waitlist",
       "workflow": "waitlist",
       "state": "start",
-      "description": "Waitlist entry on the full Saturday class: waiting, with the leave control; accept and decline appear once an offer arrives",
-      "control": null,
+      "description": "Waitlist: the entry on the full Saturday class, waiting at its position, with Leave waitlist; Accept and Decline appear once an offer arrives",
+      "control": "Waitlist (footer link)",
       "checks": [
         {
-          "label": "Leave control present",
+          "label": "Waitlist route",
+          "passed": true
+        },
+        {
+          "label": "Entry listed with the Leave control",
           "passed": true
         }
       ]
     },
     {
-      "id": "16-plan",
-      "file": "screenshots/16-plan.png",
+      "id": "19-plan",
+      "file": "screenshots/19-plan.png",
+      "url": "/plan",
       "workflow": "plan",
       "state": "start",
-      "description": "Plan page: trial status and end date, what renews, payment method on file, rules",
-      "control": null,
-      "checks": []
+      "description": "Plan page: the plan banner with the trial end and what renews, the three plan cards with the current one marked, the switch controls, the rules, the payment method on file and the next charge, the questions",
+      "control": "Plan",
+      "checks": [
+        {
+          "label": "Three plan cards, the trial current",
+          "passed": true
+        },
+        {
+          "label": "Payment method shown masked",
+          "passed": true
+        }
+      ]
     },
     {
-      "id": "17-plan-change-preview",
-      "file": "screenshots/17-plan-change-preview.png",
+      "id": "20-plan-change-preview",
+      "file": "screenshots/20-plan-change-preview.png",
+      "url": "/plan",
       "workflow": "plan",
       "state": "intermediate",
-      "description": "Plan change preview: 8 Credits from the trial end, the charge and credit difference; nothing changed yet",
+      "description": "Plan change preview: 8 Credits from the trial end, the charge and credit difference, the expiry; Confirm plan change and Keep my plan; nothing changed yet",
       "control": "Preview plan change",
       "checks": [
         {
@@ -291,22 +416,28 @@
       ]
     },
     {
-      "id": "18-plan-change-scheduled",
-      "file": "screenshots/18-plan-change-scheduled.png",
+      "id": "21-plan-change-scheduled",
+      "file": "screenshots/21-plan-change-scheduled.png",
+      "url": "/plan?changed=1",
       "workflow": "plan",
       "state": "result",
-      "description": "The change is scheduled for the renewal date and shown on the plan page",
+      "description": "The change is scheduled for the renewal date: the notice, the 8 Credits card marked Scheduled, and the switch controls replaced by the scheduled change",
       "control": "Confirm plan change",
       "checks": [
         {
           "label": "MCP state: pending change to 8 Credits",
           "passed": true
+        },
+        {
+          "label": "Card marked Scheduled",
+          "passed": true
         }
       ]
     },
     {
-      "id": "19-scenario-plan-withheld",
-      "file": "screenshots/19-scenario-plan-withheld.png",
+      "id": "22-scenario-plan-withheld",
+      "file": "screenshots/22-scenario-plan-withheld.png",
+      "url": "/plan",
       "workflow": "plan",
       "state": "error",
       "description": "Under the scenario policy the plan preview is prepared but the change is withheld: the tool is absent from discovery, not hidden by the page",
@@ -321,6 +452,165 @@
           "passed": true
         }
       ]
+    },
+    {
+      "id": "23-how-it-works",
+      "file": "screenshots/23-how-it-works.png",
+      "url": "/how-it-works",
+      "workflow": "browse",
+      "state": "start",
+      "description": "How it works: the hero, four member steps (trial, credits, cancellation window, waitlist) and four studio events (schedule change, cancellation, waitlist offer, renewal), each with a picture",
+      "control": "How it works",
+      "checks": [
+        {
+          "label": "Eight step cards",
+          "passed": true
+        }
+      ]
     }
-  ]
+  ],
+  "interaction": {
+    "routes": [
+      {
+        "path": "/",
+        "page": "home",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/search",
+        "page": "search",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/classes",
+        "page": "classes",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/studio/studio-haven",
+        "page": "studio",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/class/ci-7752",
+        "page": "classPage",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/reservations",
+        "page": "reservations",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/reservation/rsv-2041",
+        "page": "reservation",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/waitlist",
+        "page": "waitlist",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/plan",
+        "page": "plan",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/how-it-works",
+        "page": "howItWorks",
+        "direct": true,
+        "reload": true
+      }
+    ],
+    "history": {
+      "back": true,
+      "forward": true
+    },
+    "controls": [
+      {
+        "control": "header search box: typing yoga and Enter opens the class search for yoga with what classes.search returns for that query and day",
+        "ok": true
+      },
+      {
+        "control": "class type chip filters the class search to what classes.search returns for that type and day",
+        "ok": true
+      },
+      {
+        "control": "Included in your plan toggle keeps only included classes",
+        "ok": true
+      },
+      {
+        "control": "day strip switches the day",
+        "ok": true
+      },
+      {
+        "control": "studio search sort chip reorders by rating",
+        "ok": true
+      },
+      {
+        "control": "studio search pager shows the second page",
+        "ok": true
+      },
+      {
+        "control": "promotion overlay closes",
+        "ok": true
+      },
+      {
+        "control": "map pin opens the studio page",
+        "ok": true
+      },
+      {
+        "control": "studio page next picture control",
+        "ok": true
+      },
+      {
+        "control": "studio page Schedule tab scrolls to the schedule",
+        "ok": true
+      },
+      {
+        "control": "reservations Past and cancelled tab",
+        "ok": true
+      },
+      {
+        "control": "plan questions open and close",
+        "ok": true
+      },
+      {
+        "control": "plan Manage your plan button scrolls to the plans",
+        "ok": true
+      },
+      {
+        "control": "Keep my plan closes the plan preview",
+        "ok": true
+      },
+      {
+        "control": "Not now closes the reservation preview",
+        "ok": true
+      },
+      {
+        "control": "Leave waitlist removes the entry",
+        "ok": true
+      },
+      {
+        "control": "Join the waitlist from a full class",
+        "ok": true
+      }
+    ],
+    "links": {
+      "checked": 62,
+      "broken": []
+    },
+    "console_errors": [],
+    "failed_requests": []
+  }
 }
