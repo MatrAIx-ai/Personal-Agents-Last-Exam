@@ -119,8 +119,8 @@ const TOOLS = [
     ok({items:{type:'array', items:FEED_ITEM, maxItems:2000}})),
   tool('notify.feed.mark_read', 'Mark one notification read.',
     false, object({id:ID, ...WRITE}), committed({})),
-  tool('notify.focus.get', 'Read the device focus schedule and silence state, and whether the phone is quiet right now. Only the user changes these.',
-    true, read({}), ok({device:DEVICE, quiet_now:{type:'boolean'}, quiet_reason:{enum:['none','focus','silence']},
+  tool('notify.focus.get', 'Read the phone\'s current time, the device focus schedule and silence state, and whether the phone is quiet right now. Only the user changes these.',
+    true, read({}), ok({now:{...DT, description:'The phone\'s current time.'}, device:DEVICE, quiet_now:{type:'boolean'}, quiet_reason:{enum:['none','focus','silence']},
       focus_id:{anyOf:[ID, {type:'null'}]}}))
 ];
 

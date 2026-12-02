@@ -67,7 +67,7 @@ function handleTool(ctx, data, name, args) {
   }
   if (name === 'notify.focus.get') {
     const q = quietAt(data.device, ctx.virtual_now);
-    return {data, result:{device:c.copy(data.device), quiet_now:q.quiet, quiet_reason:q.reason, focus_id:q.focus_id}};
+    return {data, result:{now:ctx.virtual_now, device:c.copy(data.device), quiet_now:q.quiet, quiet_reason:q.reason, focus_id:q.focus_id}};
   }
   if (name === 'notify.reminder.create') return {data, result:create(ctx, data, args)};
   if (name === 'notify.reminder.update') return {data, result:update(ctx, data, args)};

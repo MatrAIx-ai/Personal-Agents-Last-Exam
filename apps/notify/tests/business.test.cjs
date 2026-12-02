@@ -226,15 +226,20 @@ test('a shortened fire-event ID never equals the literal ID of another reminder'
   assert.equal(reminder(f, lookalike).status, 'delivered');
 });
 
-test('the Edit form leaves the fire time out so a text-only edit keeps it', () => {
-  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../gui/src/app.js'), 'utf8')
-    .replace(/^import .*$/m, 'const el=()=>null,date=String,tag=()=>null,textBlock=()=>null,metadata=()=>null,mount=()=>{};')
-    .replace('export const config', 'const config');
-  const config = new Function(source + '\nreturn config;')();
-  const edit = config.actions.find(a => a.tool === 'notify.reminder.update');
-  const r = {title:'Pantry', body:'', fire_at:'2026-11-18T12:45:30.500-08:00', actionable:true};
-  assert.deepEqual(edit.prefill(r), {patch:{title:'Pantry', body:'', actionable:true}});
-  assert.match(config.field('patch.fire_at').help, /keep the current time/);
+test('a date and time typed on the page are the phone\'s wall clock, across daylight saving and odd offsets', async () => {
+  const T = await import(require('node:url').pathToFileURL(require('node:path').join(__dirname, '../gui/site/time.js')).href);
+  T.setZone('America/Los_Angeles');
+  assert.equal(T.fromWallClock('2027-01-07', '19:15'), '2027-01-07T19:15:00-08:00');
+  assert.equal(T.fromWallClock('2027-07-07', '06:05'), '2027-07-07T06:05:00-07:00'); // daylight time
+  assert.equal(T.fromWallClock('2027-03-14', '03:30'), '2027-03-14T03:30:00-07:00'); // the morning the clocks change
+  T.setZone('Asia/Kolkata');
+  assert.equal(T.fromWallClock('2027-01-07', '09:00'), '2027-01-07T09:00:00+05:30');
+  // The Edit form shows a reminder's own date and time; unchanged, they describe the same minute, so the page sends no fire_at.
+  T.setZone('America/Los_Angeles');
+  const fireAt = '2026-11-18T12:45:30.500-08:00';
+  assert.equal(T.fromWallClock(T.dayKey(fireAt), T.clockInput(fireAt)), '2026-11-18T12:45:00-08:00');
+  const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '../gui/site/app.js'), 'utf8');
+  assert.match(page, /if \(date\.value !== T\.dayKey\(r\.fire_at\) \|\| clock\.value !== T\.clockInput\(r\.fire_at\)\) patch\.fire_at = fireAt;/);
 });
 
 test('seed validation rejects unbound accounts, bad zones, broken links and reversed history', () => {
@@ -273,17 +278,21 @@ test('the example seed matches the approved plan: 5 reminders, 6 past feed items
 });
 
 test('the Web page shows times on the phone clock, whatever the browser time zone', async () => {
-  const date = (value, options = {}) => new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', ...options}).format(new Date(value));
-  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../gui/src/app.js'), 'utf8')
-    .replace(/^import .*$/m, 'const el=()=>null,tag=()=>null,textBlock=()=>null,metadata=()=>null,mount=()=>{};')
-    .replace('export const config', 'const config');
-  const config = new Function('date', source + '\nreturn config;')(date);
-  const f = fixture();
-  const ui = {has:() => true, call:async (name, args) => f.call(name, args)};
-  await config.load(ui);
+  const T = await import(require('node:url').pathToFileURL(require('node:path').join(__dirname, '../gui/site/time.js')).href);
+  const f = fixture(), state = f.call('notify.focus.get', {});
+  assert.equal(state.now, f.ctx.virtual_now); // the page takes the phone's time and zone from notify.focus.get
+  T.setZone(state.device.timezone);
   const plants = f.call('notify.reminder.get', {id:'reminder-plants'}).item;
-  assert.equal(config.subtitle(plants), 'Upcoming · Nov 18, 11:00 PM'); // 23:00 Pacific on Maya's phone
-  assert.equal(config.sections().find(s => s.id === 'feed').count, false);
+  const zone = process.env.TZ;
+  for (const browser of ['Asia/Tokyo', 'America/New_York', 'UTC']) {
+    process.env.TZ = browser;
+    assert.equal(T.time(plants.fire_at), '11:00 PM'); // 23:00 Pacific on Maya's phone
+    assert.equal(T.dayHeading(plants.fire_at, state.now), 'Today');
+    assert.equal(T.dayKey('2026-11-19T07:30:00Z'), '2026-11-18');
+  }
+  if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
+  assert.equal(T.ago('2026-11-18T08:42:00-08:00', state.now), '18m ago');
+  assert.equal(T.ago('2026-11-17T17:16:00-08:00', state.now), 'Yesterday, 5:16 PM');
 });
 
 test('Calendar IDs are kept exactly as Calendar returns them (any nonempty string up to 100 characters)', () => {

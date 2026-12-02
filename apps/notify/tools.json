@@ -1128,7 +1128,7 @@
   },
   {
     "name": "notify.focus.get",
-    "description": "Read the device focus schedule and silence state, and whether the phone is quiet right now. Only the user changes these.",
+    "description": "Read the phone's current time, the device focus schedule and silence state, and whether the phone is quiet right now. Only the user changes these.",
     "read_only": true,
     "scope": "notify.focus.get",
     "resource_target": "current account",
@@ -1164,6 +1164,11 @@
             "revision"
           ],
           "additionalProperties": false
+        },
+        "now": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The phone's current time."
         },
         "device": {
           "type": "object",
@@ -1302,6 +1307,7 @@
         "status",
         "app_id",
         "version",
+        "now",
         "device",
         "quiet_now",
         "quiet_reason",
