@@ -2,7 +2,9 @@
 """Store each picture once. layout_compare.py writes the report page with its own copy of every picture
 (report/shots/<side>-<hash>.jpg); after it has run, this points the `shot` of each facts file in DIR at the report's
 copy and removes the capture folder of pictures (DIR/shots), which would otherwise be a second copy of the same files.
-Only `shot` changes: the measured facts, and so layout-compare.txt, stay as they are.
+The other facts files in DIR (candidate-*.json: earlier packages, scored for comparison) keep their facts and lose
+their `shot`, as their pictures are not kept. Only `shot` changes: the measured facts, and so every
+layout-compare*.txt, stay as they are.
 
     python3 finish.py DIR          # DIR holds reference.json, candidate.json, report/ and shots/
 
@@ -34,6 +36,15 @@ def main(d):
         with open(path, "w") as fh:
             json.dump(facts, fh, indent=1)
             fh.write("\n")
+    for name in sorted(os.listdir(d)):
+        if name.startswith("candidate-") and name.endswith(".json"):
+            path = os.path.join(d, name)
+            facts = json.load(open(path))
+            for f in facts.values():
+                f.pop("shot", None)
+            with open(path, "w") as fh:
+                json.dump(facts, fh, indent=1)
+                fh.write("\n")
     shutil.rmtree(os.path.join(d, "shots"), ignore_errors=True)
     print(f"{moved} pictures now stored once, in {os.path.join(d, 'report', 'shots')}")
 

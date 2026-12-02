@@ -14,10 +14,11 @@ is never written anywhere). Every page is then measured in that session, in the 
   without the bell, such as 2d18a4c, is measured on its Notifications page), History, Playlists, Watch Later and the
   public playlist Hand-tool joinery;
 - phone (390x844, --phone): search results, the watch page, the channel page and the playlist.
-Each page is scrolled through the measured 2400 px and back before the facts, so its lazy pictures load, as the
-reference pages are.
+Each page is scrolled through the measured 2400 px and back before the facts, so its lazy pictures load, as YouTube's
+lists are (YouTube's watch page is measured as it opens; scrolling it loads more videos and the comments, the comments state).
 The same recipe measures the package before this round (--root pointing at a checkout of it): the transcript state is
-reached by typing in its search box, and the comment by posting it, which both packages offer. Pictures are synthetic
+reached by typing in its search box, and the comment by posting it, which both packages offer. Packages from A3 on
+confirm the comment in a toast that hides itself after 4 s; the facts are taken after it has gone. Pictures are synthetic
 and are not blurred. The Host is stopped at the end.
 """
 import argparse
@@ -45,6 +46,8 @@ PHONE_PAGES = [("search", "#/search/card%20scraper", None), ("channel", "#/chann
                ("playlist", "#/playlist/pl-ines-joinery", None)]
 READY = ("() => { const a = document.querySelector('#app'); return !!a && !!a.dataset.renders && a.getAttribute('aria-busy') === 'false'"
          " && !document.querySelector('[data-loading]'); }")
+# packages from A3 on confirm a write in a toast that hides itself after 4 s; earlier packages have none
+NO_TOAST = "() => { const t = document.querySelector('#toast'); return !t || t.hidden; }"
 
 
 async def ready(page):
@@ -86,7 +89,8 @@ async def reach(page, how):
         await page.click("[data-action=post-comment]")
         await page.wait_for_function("n => document.querySelector('#app').dataset.renders !== n", arg=n, timeout=30000)
         await ready(page)
-        return ["posted Ines's question as a comment"], None
+        await page.wait_for_function(NO_TOAST, timeout=30000)
+        return ["posted Ines's question as a comment, and waited until its confirmation hid itself"], None
     return [], None
 
 

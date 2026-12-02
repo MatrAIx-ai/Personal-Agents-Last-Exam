@@ -18,9 +18,11 @@ and only for the picture, the page is blurred:
 - signed-in pages: everything the account shows (the whole page area, the guide with its subscriptions, the account
   menu, the notifications and any popup), so that no history, subscription, playlist, notification, name or picture
   of the account can be read; the logo and the search box stay sharp;
-- public pages: other people's pictures and names (every picture but the watched video's own thumbnail and chapter
-  frames, channel names, handles and avatars, other results' titles, the related column, comment authors and text),
-  the country code under the logo, and the player, which is covered by a plain box because it may be showing an ad.
+- public pages, by the one rule for every published reference picture: every third-party picture (every thumbnail,
+  the watched video's and its chapter frames included, every avatar, channel picture and banner), every person's
+  name (channel names and handles wherever they appear, comment authors with their comments, and the names, handles
+  and links in a description) and the country code under the logo. The player is covered by a plain box, because it
+  may be showing an ad. The page structure, YouTube's interface text, and titles and headlines stay readable.
 The blur changes the picture only, never the facts. Each page prints a line with its facts, title and what was done.
 """
 import argparse
@@ -71,7 +73,7 @@ BLUR_ACCOUNT = r"""() => {
   const st = document.createElement('style');
   st.textContent = 'ytd-page-manager, #guide, tp-yt-app-drawer, ytd-mini-guide-renderer, #masthead #end, ytd-popup-container,'
     + ' iron-dropdown, tp-yt-iron-dropdown, #country-code, ytd-notification-topbar-button-renderer, #avatar-btn, ytd-topbar-logo-renderer, #masthead #logo'
-    + '{filter: blur(14px) !important}';
+    + '{filter: blur(20px) !important}';
   document.head.appendChild(st);
   return document.querySelectorAll('ytd-page-manager, #guide, ytd-popup-container').length;
 }"""
@@ -80,27 +82,33 @@ BLUR_ACCOUNT = r"""() => {
 # YouTube adds while the picture is taken is blurred too.
 BLUR_PUBLIC = r"""vid => {
   const mark = n => n && n.setAttribute('data-kw-blur', '');
-  const own = n => !!n.closest('a[href*="' + vid + '"]');
   document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch (e) {} });
   const st = document.createElement('style');
-  // Every picture but the watched video's own (YouTube replaces pictures as they load, so a rule, not a mark), the
-  // player's video, page headers' titles and avatars, and each item's channel line.
-  st.textContent = 'video{opacity: 0 !important} img:not(a[href*="' + vid + '"] img):not(#masthead-container img):not(ytd-masthead img), #movie_player .ytp-ad-module,'
+  // Every picture (YouTube replaces pictures as they load, so a rule, not a mark), the player's video, page headers'
+  // avatars, and each item's channel line.
+  // Pictures get a strong blur (20 px), names and text a lighter one (8 px) that still hides every letter.
+  st.textContent = 'video{opacity: 0 !important} img:not(#masthead-container img):not(ytd-masthead img), yt-image-banner-view-model{filter: blur(20px) !important}'
+    + ' #movie_player .ytp-ad-module,'
     + ' #movie_player .ytp-ad-player-overlay-layout, #movie_player .ytp-cued-thumbnail-overlay, .video-ads, .ytp-ad-overlay-container,'
-    + ' .ytPageHeaderViewModelTitle, yt-page-header-view-model yt-content-metadata-view-model, yt-page-header-view-model yt-avatar-shape, yt-avatar-stack-view-model,'
-    + ' yt-lockup-view-model .ytContentMetadataViewModelMetadataRow:first-child, ytd-playlist-video-renderer #channel-name, yt-image-banner-view-model,'
+    + ' yt-page-header-view-model yt-content-metadata-view-model, yt-page-header-view-model yt-avatar-shape, yt-avatar-stack-view-model,'
+    + ' yt-lockup-view-model .ytContentMetadataViewModelMetadataRow:first-child, ytd-playlist-video-renderer #channel-name,'
     + ' [data-kw-blur], #country-code, ytd-comment-thread-renderer, ytd-comment-view-model, ytm-comment-section-renderer, ytm-comments-entry-point-header-renderer,'
-    + ' #secondary img, #secondary yt-lockup-view-model, #secondary ytd-compact-video-renderer, ytm-shorts-lockup-view-model, ytd-reel-shelf-renderer img,'
+    + ' ytm-shorts-lockup-view-model img, ytd-reel-shelf-renderer img,'
     + ' ytd-video-renderer ytd-channel-name, ytd-video-renderer #channel-info, ytd-video-owner-renderer #channel-name, ytd-video-owner-renderer #avatar, #owner-sub-count,'
     + ' ytd-video-description-infocards-section-renderer, ytd-channel-name, #channel-header yt-avatar-shape, yt-page-header-renderer yt-avatar-shape,'
-    + ' yt-page-header-renderer h1, yt-page-header-renderer yt-content-metadata-view-model, ytd-playlist-header-renderer yt-avatar-shape,'
+    + ' yt-page-header-renderer yt-content-metadata-view-model, ytd-playlist-header-renderer yt-avatar-shape,'
     + ' ytm-slim-owner-renderer, ytm-channel-thumbnail-with-link-renderer, ytm-badge-and-byline-renderer, .ytm-badge-and-byline-item-byline,'
     + ' ytm-profile-icon, ytm-c4-tabbed-header-renderer, ytm-playlist-header-renderer .ytm-playlist-header-renderer-owner'
     + '{filter: blur(8px) !important}';
   document.head.appendChild(st);
-  // search results: every result but the watched video's own keeps only its shape
-  for (const r of document.querySelectorAll('ytd-video-renderer, ytm-video-with-context-renderer, ytm-compact-video-renderer'))
-    if (!r.querySelector('a[href*="' + vid + '"]')) r.querySelectorAll('#video-title, .metadata-snippet-container, #expandable-metadata, h3, .media-item-headline').forEach(mark);
+  // search results: the description snippets, which often name people (titles stay readable)
+  document.querySelectorAll('ytd-video-renderer .metadata-snippet-container, ytd-video-renderer .metadata-snippet-text, ytd-video-renderer #description-text,'
+    + ' ytd-video-renderer yt-formatted-string[class*=metadata-snippet], #expandable-metadata').forEach(mark);
+  // Shorts on a phone: where the title sits inside the picture, the line under it is the channel's name
+  for (const s of document.querySelectorAll('ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2'))
+    if (s.querySelector('.shortsLockupViewModelHostInlineMetadata')) s.querySelectorAll('.shortsLockupViewModelHostOutsideMetadata').forEach(mark);
+  // a channel page's header title is the channel's name
+  if (/^\/@[^/]+/.test(location.pathname)) document.querySelectorAll('.ytPageHeaderViewModelTitle, yt-page-header-renderer h1').forEach(mark);
   // the player: covered by a plain box (it may be showing an ad, whose frames no filter reliably reaches)
   for (const p of document.querySelectorAll('#movie_player, #player-container-id, .player-container, ytm-player')) {
     const r = p.getBoundingClientRect();
