@@ -32,14 +32,14 @@
       "region": "full page, top 2400 px",
       "stage": "start",
       "action": "Open the access link printed by the Host.",
-      "expected": "Photos grid by day, newest first, each day headed by its date and place, tiles in their own aspect ratio; the photo panel beside the grid opens on the newest item that has an image file and shows the image and its caption.",
-      "observed": "357 tiles shown; page title \"Fernshelf · PALE\"; panel \"No caption\" with its image.",
+      "expected": "One top bar across the window (name, search, account) with the sidebar below it; the Photos grid by day in one column, newest first, each day headed by its date and place, tiles in their own aspect ratio; no photo panel beside the grid.",
+      "observed": "357 tiles shown; first tile \"Photo · Nov 19, 2026\"; photo panel shown: false; page title \"Fernshelf · PALE\".",
       "mcp": {
         "call": "fernshelf.items.search {\"archived\":false}",
-        "result": "357 rows (stacks collapsed; archived items are under Archive); the first row with an image file is null",
+        "result": "357 rows (stacks collapsed; archived items are under Archive); the first is \"a photo without a caption\"",
         "version": "1.0"
       },
-      "test": "web-browser.cjs \"The page opens on the newest item with an image file and shows its image, the grid starting with the newest item\""
+      "test": "web-browser.cjs \"Photos is one column: the grid starts with the newest item, fills the main area and no photo panel is shown beside it\""
     },
     {
       "workflow": "W1",
@@ -193,7 +193,24 @@
     {
       "workflow": "W2",
       "n": 5,
-      "file": "w2-05-new-album-form.jpg",
+      "file": "w2-05-add-to-album-chooser.jpg",
+      "viewport": "desktop",
+      "region": "whole window (dialog open)",
+      "stage": "action",
+      "action": "In Photos, tick the circle of one photo and click Add to album.",
+      "expected": "\"Add 1 item to an album\": a search box, New album…, the three most recent albums, then all albums, each with its cover, item count and Shared or Private.",
+      "observed": "\"Add 1 item to an album / + / New album…\".",
+      "mcp": {
+        "call": "fernshelf.items.get",
+        "result": "in 2 album(s)",
+        "version": "1.1"
+      },
+      "test": "web-browser.cjs \"Add to album drawn before the album changed elsewhere: confirming shows the conflict and nothing is written\""
+    },
+    {
+      "workflow": "W2",
+      "n": 6,
+      "file": "w2-06-new-album-form.jpg",
       "viewport": "desktop",
       "region": "whole window (dialog open)",
       "stage": "action",
@@ -209,8 +226,8 @@
     },
     {
       "workflow": "W2",
-      "n": 6,
-      "file": "w2-06-new-album-created.jpg",
+      "n": 7,
+      "file": "w2-07-new-album-created.jpg",
       "viewport": "desktop",
       "region": "full page",
       "stage": "outcome",
@@ -226,13 +243,13 @@
     },
     {
       "workflow": "W2",
-      "n": 7,
-      "file": "w2-07-add-items-picker.jpg",
+      "n": 8,
+      "file": "w2-08-add-items-picker.jpg",
       "viewport": "desktop",
       "region": "whole window (dialog open)",
       "stage": "action",
-      "action": "Click Add items, filter the picker by \"Wrenfield\" and pick three photos.",
-      "expected": "A picker of the library narrowed to that place; picked photos are marked.",
+      "action": "Click Add items and pick three photos.",
+      "expected": "A picker over the whole window: the library's photos by day, newest first, with a filter box; picked photos are marked and counted.",
       "observed": "3 photos marked.",
       "mcp": {
         "call": "fernshelf.albums.get {\"id\":\"<new album>\"}",
@@ -243,8 +260,8 @@
     },
     {
       "workflow": "W2",
-      "n": 8,
-      "file": "w2-08-add-items-done.jpg",
+      "n": 9,
+      "file": "w2-09-add-items-done.jpg",
       "viewport": "desktop",
       "region": "full page",
       "stage": "outcome",
@@ -260,8 +277,8 @@
     },
     {
       "workflow": "W2",
-      "n": 9,
-      "file": "w2-09-rename-form.jpg",
+      "n": 10,
+      "file": "w2-10-rename-form.jpg",
       "viewport": "desktop",
       "region": "whole window (dialog open)",
       "stage": "action",
@@ -277,8 +294,8 @@
     },
     {
       "workflow": "W2",
-      "n": 10,
-      "file": "w2-10-rename-saved.jpg",
+      "n": 11,
+      "file": "w2-11-rename-saved.jpg",
       "viewport": "desktop",
       "region": "full page",
       "stage": "outcome",
@@ -294,8 +311,8 @@
     },
     {
       "workflow": "W2",
-      "n": 11,
-      "file": "w2-11-rename-stale.jpg",
+      "n": 12,
+      "file": "w2-12-rename-stale.jpg",
       "viewport": "desktop",
       "region": "whole window (dialog open)",
       "stage": "outcome",
@@ -311,8 +328,8 @@
     },
     {
       "workflow": "W2",
-      "n": 12,
-      "file": "w2-12-refresh-shows-other-change.jpg",
+      "n": 13,
+      "file": "w2-13-refresh-shows-other-change.jpg",
       "viewport": "desktop",
       "region": "full page",
       "stage": "outcome",
@@ -328,8 +345,8 @@
     },
     {
       "workflow": "W2",
-      "n": 13,
-      "file": "w2-13-remove-from-album.jpg",
+      "n": 14,
+      "file": "w2-14-remove-from-album.jpg",
       "viewport": "desktop",
       "region": "full page",
       "stage": "outcome",
@@ -350,7 +367,7 @@
       "viewport": "desktop",
       "region": "whole window (dialog open)",
       "stage": "action",
-      "action": "On the album, click Invite; choose Iris and Contributor.",
+      "action": "On the album, click Share, then Invite; choose Iris and Contributor.",
       "expected": "A form with person and role only.",
       "observed": "Iris, Contributor chosen.",
       "mcp": {
@@ -365,9 +382,9 @@
       "n": 2,
       "file": "w3-02-invited.jpg",
       "viewport": "desktop",
-      "region": "full page",
+      "region": "whole window (dialog open)",
       "stage": "outcome",
-      "action": "Click Invite.",
+      "action": "Click Send invitation, then Share.",
       "expected": "Iris is listed as invited; the album is shared.",
       "observed": "\"MEMBERS / IV / Iris Valcourt / Contributor · Invited Nov 20, 2026\".",
       "mcp": {
@@ -382,9 +399,9 @@
       "n": 3,
       "file": "w3-03-joined-after-refresh.jpg",
       "viewport": "desktop",
-      "region": "full page",
+      "region": "whole window (dialog open)",
       "stage": "outcome",
-      "action": "Infra applies a member.changed join for Iris (env.apply_event on the separate Infra connection); click Refresh.",
+      "action": "Infra applies a member.changed join for Iris (env.apply_event on the separate Infra connection); click Refresh, then Share.",
       "expected": "Iris is listed as joined.",
       "observed": "Iris shown as Joined.",
       "mcp": {
@@ -401,7 +418,7 @@
       "viewport": "desktop",
       "region": "whole window (dialog open)",
       "stage": "action",
-      "action": "Click Create link.",
+      "action": "In the Share dialog, click Create link.",
       "expected": "A form with an optional expiry only.",
       "observed": "Form open, expiry empty.",
       "mcp": {
@@ -416,9 +433,9 @@
       "n": 5,
       "file": "w3-05-link-active.jpg",
       "viewport": "desktop",
-      "region": "full page",
+      "region": "whole window (dialog open)",
       "stage": "outcome",
-      "action": "Click Create link with no expiry.",
+      "action": "Click Create link with no expiry, then Share.",
       "expected": "An active link is listed by state and creation date, never by ID.",
       "observed": "Active link listed.",
       "mcp": {
@@ -450,9 +467,9 @@
       "n": 7,
       "file": "w3-07-link-revoked.jpg",
       "viewport": "desktop",
-      "region": "full page",
+      "region": "whole window (dialog open)",
       "stage": "outcome",
-      "action": "Click Revoke link.",
+      "action": "Click Revoke link, then Share.",
       "expected": "The link is listed as revoked.",
       "observed": "Link shown as revoked.",
       "mcp": {
@@ -486,7 +503,7 @@
       "viewport": "desktop",
       "region": "whole window (dialog open)",
       "stage": "action",
-      "action": "On Reunion 2026, click Change role for Kofi and choose Contributor.",
+      "action": "On Reunion 2026, click Share, then Change role for Kofi, and choose Contributor.",
       "expected": "A form with the role only.",
       "observed": "Contributor chosen.",
       "mcp": {
@@ -501,9 +518,9 @@
       "n": 10,
       "file": "w3-10-role-changed.jpg",
       "viewport": "desktop",
-      "region": "full page",
+      "region": "whole window (dialog open)",
       "stage": "outcome",
-      "action": "Click Save.",
+      "action": "Click Save role, then Share.",
       "expected": "Kofi is listed as a contributor.",
       "observed": "\"KD / Kofi Darrow / Contributor · Joined Nov 14, 2026 / Contributor ▾ / Remove\".",
       "mcp": {
@@ -593,7 +610,7 @@
       "observed": "Albums view; the deleted album is not listed.",
       "mcp": {
         "call": "fernshelf.albums.get; fernshelf.exposure.get",
-        "result": "deleted_at 2026-11-20T09:20:00-08:00; it-2611-0942 visible_to []",
+        "result": "deleted_at 2026-11-20T09:20:00-08:00; it-2611-0955 visible_to []",
         "version": "1.13"
       },
       "test": "w2-organising.test.cjs T07; edge-cases.test.cjs \"albums.delete revokes only the links active at that time\""
@@ -776,7 +793,7 @@
       "region": "whole window (viewer open)",
       "stage": "start",
       "action": "Open a photo that has edited versions.",
-      "expected": "The panel lists every version with its time and size and marks the cover.",
+      "expected": "The viewer shows the versions as a strip of small thumbnails under the picture; the panel lists every version with its time and size and marks the cover.",
       "observed": "\"Version 1 · Nov 14, 2026, 5:45:47 PM · 5.2 MB / Make cover / Open / Version 2 · Nov 14, 2026, 5:45:47 PM · 5.3 MB\".",
       "mcp": {
         "call": "fernshelf.items.get {\"id\":\"it-2611-0942\"}",
@@ -811,7 +828,7 @@
       "stage": "start",
       "action": "Open a photo.",
       "expected": "The panel offers Move to trash.",
-      "observed": "Panel for \"Dana's birthday dinner\".",
+      "observed": "Panel for \"Coffee before work\".",
       "mcp": {
         "call": "fernshelf.items.get",
         "result": "state active",
@@ -926,11 +943,11 @@
       "n": 10,
       "file": "w5-10-compare-copies.jpg",
       "viewport": "desktop",
-      "region": "whole window (dialog open)",
+      "region": "full page",
       "stage": "intermediate",
       "action": "In Storage, click a photo under Duplicate copies.",
-      "expected": "The items with the same content side by side with time, size, pixel size, source and state, each with Move to trash.",
-      "observed": "2 copies compared.",
+      "expected": "The Duplicates page shows that group: the items with the same content side by side with time, size, pixel size, source and state, each with Move to trash, and previous and next through the groups.",
+      "observed": "2 copies compared; \"1 / 6\" groups.",
       "mcp": {
         "call": "fernshelf.items.get",
         "result": "content_hash shared by the copies; source download",
@@ -1011,7 +1028,7 @@
       "stage": "intermediate",
       "action": "Tap the menu button.",
       "expected": "The navigation opens as a drawer with every entry whole, the storage meter at its foot.",
-      "observed": "47 entries in the drawer.",
+      "observed": "48 entries in the drawer.",
       "mcp": null,
       "test": "web-browser.cjs \"390 px: the menu drawer shows every navigation entry whole\""
     },
@@ -1049,7 +1066,7 @@
       "region": "full page",
       "stage": "outcome",
       "action": "Open Albums, then Reunion 2026.",
-      "expected": "The album page fits the width.",
+      "expected": "The album page takes the whole screen: no top bar, its own back button, the title, date range and count, and the grid by day; it fits the width.",
       "observed": "No horizontal overflow: true.",
       "mcp": null,
       "test": "web-browser.cjs \"390 px: album page has no horizontal page overflow\""

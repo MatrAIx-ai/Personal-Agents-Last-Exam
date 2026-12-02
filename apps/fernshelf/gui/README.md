@@ -78,24 +78,24 @@ All 13 Agent writes are reachable from the page. Not in the page, by design:
 
 Each call costs what Core does around it: Core reads the run's whole state, validates it, runs the App, validates the result and writes the state back, and the Agent process answers one call at a time. The stored state of a fresh run of the reference library is about 4.1 MB: the library (about 641 KB compact, mostly the two-year history and its 1,246-row activity log) twice, as the current and the initial data, and the 64 image files (923,050 bytes) twice, base64-encoded. On the real runtime the median of five calls, measured back to back at load average 2.6–2.8 (Linux, 20 cores), was 0.19 s for a read and 0.16 s for a write on Node 22, and 0.21–0.24 s and 0.17 s on Node 18; an image read takes the same as any other read. In a CPU profile of the Agent process (taken with the previous revision's state), most of a call is Core validating the library against the seed schema six times, then Core's check of the image bundle (a hash of every file), copying, parsing and writing the state; the App's own code is under 10 ms. The Host also lists the tools before each call, which reads and validates the state once more.
 
-Correctness comes first, so the page reads the whole view again after every write (see above) instead of keeping lists that could have changed. A load of the Photos view is about 11 calls before the grid is drawn: the Host's list read, both pages of the items (359 rows, 200 to a page), the trash, the account, the albums, the requests and the storage summary (for the sidebar meter on every page), then the selected item and "who can see this"; thumbnails and the covers of the sidebar's recent albums follow. What keeps it from being slower:
+Correctness comes first, so the page reads the whole view again after every write (see above) instead of keeping lists that could have changed. A load of the Photos view is about 11 calls before the grid is drawn: the Host's list read, both pages of the items (359 rows, 200 to a page), the trash, the account, the albums, the requests and the storage summary (for the sidebar meter on every page), then the item the shared frame selects (outside the viewer its panel is not shown and reads neither an image nor "who can see this"); thumbnails and the covers of the sidebar's recent albums follow. What keeps it from being slower:
 
 - the reads of one view are sent together;
 - a dialog closes as soon as its write commits, and the view is read behind it;
-- image bytes are read once per page load and reused; the viewer's and the panel's image go ahead of queued thumbnails, and thumbnails load two at a time as they scroll into view;
+- image bytes are read once per page load and reused; the viewer's image goes ahead of queued thumbnails, and thumbnails load two at a time as they scroll into view;
 - album covers are read only for cards and rows on screen;
 - the search box refreshes after a pause in typing.
 
-Measured in Chromium 141 against the shared Host on a fresh `sandbox` run of the reference library, three runs on each Node version (the Host on that version), load average 2.6–3.0:
+Measured on 1 December 2026 in Chromium 147 (headless shell, through Python Playwright 1.59) against the shared Host on a fresh `sandbox` run of the reference library, two runs on each Node version (the Host on that version), with the same script before and after the current layout (one-column views with the photo panel only in the viewer); the runs before were at load average 0.9–1.3, the runs after at 2.4–2.7:
 
-| Action | Node 18 | Node 22 | Calls |
+| Action | Before (Node 18 / 22) | After (Node 18 / 22) | Calls after |
 | --- | --- | --- | --- |
-| First load: grid drawn | 3.6–4.3 s | 3.6–4.2 s | 11 |
-| First load: first thumbnail shown | 5.9–6.1 s | 5.4–5.5 s | 17–18 in all by then |
-| Open a photo in the viewer (image already read for the grid) | 0.3–0.4 s | 0.3–0.9 s | 1–2 |
-| Refresh button, until the view is drawn again | 5.0 s | 4.5–5.1 s | 14–16, with covers and the panel's reads |
+| First load: grid drawn | 3.8–3.9 s / 3.0–3.9 s | 3.2–3.7 s / 3.1–3.2 s | 11–13 |
+| First load: first thumbnail shown | 5.6–5.7 s / 4.8–5.2 s | 4.5 s / 4.0–4.4 s | 15 in all by then |
+| Open a photo in the viewer (image already read for the grid) | 0.4 s / 0.4 s | 0.9 s / 0.9 s | 3–4 |
+| Refresh button, until the view is drawn again | 3.5 s / 3.0–3.5 s | 3.5 s / 3.0–3.5 s | 12, with covers |
 
-These grew from the previous revision (first load 2.7–3.7 s, Refresh 2.4–2.9 s) because the state now carries 64 larger image files, each load also reads the storage summary for the sidebar meter, and the sidebar's recent albums and the panel's album rows read their covers. Under more load they grow in proportion to the per-call time. No single call came near the Host's request timeout or the runtime client's 6 s limit. The browser test (`npm run test:browser`, 180 checks) takes about 12 minutes at load average 2–3.
+The first thumbnail comes sooner because the panel outside the viewer no longer reads an image and "who can see this" ahead of the thumbnails; opening the viewer takes longer because those two reads now happen there, when the panel is shown. Under more load the times grow in proportion to the per-call time. No single call came near the Host's request timeout or the runtime client's 6 s limit. The browser test (`npm run test:browser`, 191 checks) takes about 15 minutes at load average 2–5.
 
 ## Checks
 
