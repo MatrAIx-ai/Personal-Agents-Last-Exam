@@ -1,6 +1,6 @@
 {
   "schema": "dayline.v1-evidence-index",
-  "recorded_at": "2026-12-01T05:50:13Z",
+  "recorded_at": "2026-12-02T12:33:05Z",
   "app_id": "dayline",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -9,10 +9,10 @@
   "proposal_commit": "7d2c59d544f86d1afaca4bd83e3dc5f409450547",
   "proposal_blob_sha": "3d8e6c04a099a460b7864fd6759af78b54f54edd",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit); the proposal file is unchanged since",
-  "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "69c0e26ebf1831eae914c3d849175ba4c4fc80bd",
-  "app_package_sha256": "b229129cbd99472476eeef9ec074714f1fe6a8ec2d8b7d6cd77c1767f7f401fc",
-  "app_package_git_tree": "daaacac61cb0264dd42a59ada62f30ca0461a728",
+  "public_runtime_base_commit": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+  "app_package_commit": "e13dc749e529a46b7c32714a8fd4463492359cfc",
+  "app_package_sha256": "da4d86a6b284e924ac317fd05bdb5b30b2b1958c692c72f5cbba1c04dfb18428",
+  "app_package_git_tree": "31f3d887625f7c085738baa8c8148a6602520e98",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -37,34 +37,35 @@
       "page": "gui/index.html",
       "controller": "gui/src/app.js",
       "declaration": "contribution/gui.json",
-      "host": "runtime/web/server.cjs (public, unchanged)",
-      "tools": "Agent tools only, filtered by the run policy"
+      "host": "runtime/web/server.cjs (public, unchanged; main a53babc merged into the branch)",
+      "tools": "Agent tools only, filtered by the run policy; every read returns as_of, the run clock",
+      "pictures": "gui/public (web.public): 940 edition scenes, 6 outlet marks and the favicon, original SVG files from dev/build-pictures.cjs"
     }
   },
   "checks": {
     "standalone_business": {
       "node22": {
-        "tests": 24,
-        "pass": 24,
+        "tests": 25,
+        "pass": 25,
         "fail": 0,
         "skipped": 0
       },
       "node18": {
-        "tests": 24,
-        "pass": 24,
+        "tests": 25,
+        "pass": 25,
         "fail": 0,
         "skipped": 0
       }
     },
     "standalone_event_example": "examples/run.cjs passed from a copy of apps/dayline alone, with only PATH and LANG set, on both Node versions",
-    "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs, run in a copy, left every committed file byte-identical on both Node versions",
+    "generators_reproduce_committed_files": "Every dev/build-*.cjs generator, including dev/build-dataset.cjs and dev/build-pictures.cjs, run in a copy, left every committed file byte-identical on both Node versions",
     "public_app_verifier": {
       "node22": 42,
       "node18": 42,
       "passed": true
     },
     "ci_submission_verifier": {
-      "command": "node runtime/ci/verify-submissions.cjs . <out> a4bce023953061483c41de5a287ba5e43f4a5648",
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca",
       "selection": {
         "full": false,
         "ids": [
@@ -115,7 +116,8 @@
         "ids": [
           "dayline"
         ]
-      }
+      },
+      "base_export": "a53babc328865678d04ca6d971ae7e4e0a3273ca"
     },
     "evaluation_dataset": {
       "path": "apps/dayline/data/evaluation/seed.json",
@@ -156,11 +158,11 @@
       "real_mcp_demo": {
         "node22": {
           "checks": 24,
-          "load_request_bytes": 595695
+          "load_request_bytes": 596735
         },
         "node18": {
           "checks": 24,
-          "load_request_bytes": 595695
+          "load_request_bytes": 596735
         }
       }
     },
@@ -179,35 +181,133 @@
         }
       },
       "browser_timezone": "Asia/Kolkata",
+      "account_time_zone": "America/Los_Angeles",
       "node22": {
-        "checks": 46,
-        "steps": 38,
-        "sequences": 10,
+        "checks": 121,
+        "steps": 61,
+        "sequences": 12,
         "passed": true
       },
       "node18": {
-        "checks": 46,
-        "steps": 38,
-        "sequences": 10,
+        "checks": 121,
+        "steps": 61,
+        "sequences": 12,
         "passed": true
       },
       "report": "evidence/report.json",
       "index": "evidence/README.md",
-      "account_time_zone": "America/Los_Angeles",
       "visible_scan": {
         "node22": {
-          "states": 38,
+          "states": 62,
           "ids_watched": 1353,
-          "times_seen": 650,
+          "times_seen": 1547,
           "hits": []
         },
         "node18": {
-          "states": 38,
+          "states": 62,
           "ids_watched": 1353,
-          "times_seen": 650,
+          "times_seen": 1547,
           "hits": []
         }
-      }
+      },
+      "controls": {
+        "node22": {
+          "seen": 456,
+          "clicked": 456,
+          "disabled": 0,
+          "lookalikes": 13
+        },
+        "node18": {
+          "seen": 456,
+          "clicked": 456,
+          "disabled": 0,
+          "lookalikes": 13
+        }
+      },
+      "routes": {
+        "node22": 13,
+        "node18": 13
+      },
+      "pictures": {
+        "scene_files": 940,
+        "distinct_scenes": 940,
+        "editions_in_dataset": 940,
+        "outlet_marks": 6
+      },
+      "core_interactions": [
+        "w1",
+        "w2",
+        "w3",
+        "w4"
+      ],
+      "expected_failures": [
+        "s1",
+        "s2",
+        "s4"
+      ]
+    },
+    "layout_comparison": {
+      "folder": "apps/dayline/evidence/layout/",
+      "readme": "apps/dayline/evidence/layout/README.md",
+      "report": "apps/dayline/evidence/layout/report/index.html",
+      "skill": "skills/env/skills/gui-layout-compare/ (main 4d815e7, scripts unmodified)",
+      "facts_version": 9,
+      "browser": "Google Chrome 158.0.8127.107 (installed)",
+      "playwright": "1.56.0",
+      "viewport": "1360x900",
+      "reference": "Google News pages saved signed in on 2026-12-02 (MHTML, not published); pictures blurred by capture/prepare_reference.py",
+      "pairs": {
+        "section": {
+          "google_news": "Sports section",
+          "dayline": "#/front/local (Valley front)"
+        },
+        "full-coverage": {
+          "google_news": "Full Coverage of the lead story",
+          "dayline": "#/story/gulls-owls"
+        },
+        "save-menu": {
+          "google_news": "Sports section with an article menu open",
+          "dayline": "#/front/local with the lead edition's More actions menu open"
+        },
+        "saved": {
+          "google_news": "Following > Saved stories",
+          "dayline": "#/saved",
+          "status": "pending re-capture: the saved page held one saved story"
+        }
+      },
+      "after": {
+        "package": "e13dc749e529a46b7c32714a8fd4463492359cfc",
+        "scores": {
+          "full-coverage": 0.9551,
+          "save-menu": 0.6533,
+          "section": 0.6676
+        },
+        "average": 0.7587,
+        "average_per_distinct_page": 0.8078,
+        "status": "pass",
+        "complete": true,
+        "expected_pairs": 3
+      },
+      "before": {
+        "package": "69c0e26ebf1831eae914c3d849175ba4c4fc80bd",
+        "scores": {
+          "full-coverage": 0.5067,
+          "save-menu": 0.3648,
+          "section": 0.3648
+        },
+        "average": 0.4121,
+        "average_per_distinct_page": 0.4358,
+        "status": "fail"
+      },
+      "sports_front_context": {
+        "scores": {
+          "full-coverage": 0.9551,
+          "save-menu": 0.3854,
+          "section": 0.3895
+        },
+        "note": "the Sports front in the section and save-menu pairs: two stories are below the skill's three-block minimum"
+      },
+      "acceptance": "scores support layout review; they are not acceptance"
     }
   },
   "reports": [
@@ -234,14 +334,18 @@
     "maintainer record of the added GUI scope"
   ],
   "added_scope_after_plan_approval": {
-    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; GUI follow-up of 2026-11-29 asking for an interactive GUI in addition to the approved MCP delivery",
+    "reason": "#260 (docs/submission-evidence.md section 3) merged 2026-11-25, after plan approval; v1 review round of 2026-11-26; GUI follow-up of 2026-11-29 asking for an interactive GUI in addition to the approved MCP delivery; GUI iteration asked on 2026-12-02 (#213 comment 7336829046) under docs/gui-standard.md",
     "items": [
       "evaluation dataset in apps/dayline/data/evaluation/ with dev/build-dataset.cjs, dev/coverage-report.cjs and examples/dataset-demo.cjs",
       "clock cutoff: tools show only records dated at or before the run clock",
-      "package size 1,092,294 bytes of tracked files (was 1,080,417)",
+      "package size 11,238,272 bytes of tracked files (was 1,092,294)",
       "replacement of seeded later reads or saves by an Agent write at an earlier clock (2026-11-28 revision): since the re-review of 00b5b67 it stays out of the Agent's receipts; the runtime diagnostics log counts it (later_reading_history_count, later_reading_list_count) and Core's snapshot keeps the loaded seed in initial_data",
-      "dataset realism check of 2026-11-28: fixed clock times of El Faro and Capitol Courier editions moved up to 20 minutes within their day (202 editions, no date changed); varied story-group lead, save delay and seconds on reads and saves; tests/time-spread.cjs and B24",
-      "business web page (GUI follow-up of 2026-11-29 on #213; scope posted for the maintainer to record): gui/ (page and controller, laid out like Google News), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/dayline/evidence/"
+      "dataset realism check of 2026-11-28: fixed clock times of El Faro and Capitol Courier editions moved up to 20 minutes within their day (202 editions, no date changed); varied story-group lead, save delay and seconds on reads and saves; tests/time-spread.cjs and B25",
+      "business web page (GUI follow-up of 2026-11-29 on #213; scope posted for the maintainer to record): gui/ (page and controller, laid out like Google News), contribution/gui.json, examples/web.cjs (Host with the evaluation dataset) and tests/browser.cjs (browser acceptance, not part of npm test); workflow evidence in docs/validation/dayline/evidence/",
+      "GUI iteration of 2026-12-02 (#213 comment 7336829046, docs/gui-standard.md on main 4d815e7), packages 5df8b36, 64dae0c and 4c51787: one-column Google News layout with a Save button and a More actions menu on every edition, an edition page per edition, Full coverage from each cluster, edition and menu; the page re-reads shared state every 3 s while idle and on window focus; tests/browser.cjs checks every route (S6) and every visible control (S7), the core interactions and the provoked failures",
+      "pictures as files: 940 edition scenes, 6 outlet marks and a favicon (original SVG artwork) in gui/public with img/pictures.json, generated by dev/build-pictures.cjs, declared as web.public and icon in contribution/gui.json and listed in contribution/assets.catalog.json (extension dayline.web_pictures)",
+      "as_of on the 8 read tools (package 4c51787): each read returns the run clock (ctx.virtual_now) as a required, additive output field; the page measures relative times from it; business test B1 and browser sequence S5",
+      "layout comparison with Google News (package e13dc74): apps/dayline/evidence/layout/ (gui-layout-compare facts, scores, report and capture scripts)"
     ]
   },
   "first_submission": {
@@ -287,13 +391,18 @@
       "note": "package dd7107c: GUI follow-up of 2026-11-29: business web page for the public Web Host, laid out like Google News (section tabs, story cards grouping each story's editions, Full coverage grid, reading pane, reading list), using only the Agent tools; launcher with the evaluation dataset; browser acceptance of the four approved workflow checks plus stale, lost-response, not-found, empty, read-only and small-screen cases; no tool, schema, rule or data change"
     },
     {
+      "head": "4c4cbba2f4612a5f231a83bf33e91423cbd2219c",
       "package": "69c0e26ebf1831eae914c3d849175ba4c4fc80bd",
       "note": "package 69c0e26: web-page update of 2026-12-01, following the 2026-11-30 review of sibling Apps (no reviewer asked): every time in the reader's account zone (America/Los_Angeles, declared by the evaluation dataset) instead of each edition's own offset, search dates as Pacific days, no internal ID on the page (each browser step scanned for UTC, raw ISO times, times without PST or PDT, and Dayline IDs), drawn outlet marks, contribution/gui.json top level implemented / dayline-web / reviewer audience / #example entrypoint as runtime/core/contribution.cjs requires; browser sequence S5; no tool, schema, rule or data change"
+    },
+    {
+      "package": "e13dc749e529a46b7c32714a8fd4463492359cfc",
+      "note": "packages 5df8b36, 64dae0c, 4c51787 and e13dc74, with main a53babc merged (db11a25): GUI iteration of 2026-12-02 (#213 comment 7336829046) under docs/gui-standard.md: Google News layout (one column, Save and a More actions menu on every edition, edition pages, Full coverage from each cluster), original pictures as files from dev/build-pictures.cjs, relative card times from as_of (added to the 8 reads, B1), shared state re-read every 3 s and on focus, every route and control checked (S6, S7), core interactions and provoked failures recorded, layout comparison with Google News in apps/dayline/evidence/layout/"
     }
   ],
   "previous_submission": {
-    "head": "75c6c24a60437d0dc1d525e6184d51ecef144390",
-    "app_package_commit": "dd7107c4fda19fab1c8cc4c9d37d2c541908bb3d",
-    "app_package_sha256": "c9eee7f72f84b1eb2a24cc526e7e23b67e4c8b0d570c0e3ea4c4d5ccc521bc72"
+    "head": "4c4cbba2f4612a5f231a83bf33e91423cbd2219c",
+    "app_package_commit": "69c0e26ebf1831eae914c3d849175ba4c4fc80bd",
+    "app_package_sha256": "b229129cbd99472476eeef9ec074714f1fe6a8ec2d8b7d6cd77c1767f7f401fc"
   }
 }
