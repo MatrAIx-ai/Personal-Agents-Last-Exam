@@ -1,7 +1,7 @@
 'use strict';
 // Maintainer script (not run by the verifier; tests/business.test.cjs runs it with --check). Writes the web page's
 // pictures, original artwork made for Tallyhorn, as SVG files under gui/public/img/ (served by the Web Host from the
-// page's static root, gui/public):
+// page's public folder, gui/public):
 // - teams/<team>.svg: each club's crest (dev/art/crests.cjs);
 // - players/<player>.svg: each player's headshot in his club's jersey (dev/art/portraits.cjs);
 // - people/<person>.svg: the account holders' and fantasy managers' portraits (dev/art/portraits.cjs).

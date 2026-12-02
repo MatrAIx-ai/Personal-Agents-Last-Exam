@@ -4,8 +4,8 @@
 
 Each page follows the product a fan uses for that job, under Tallyhorn's own name, mark and colours:
 - **Scores strip:** across the top of every page, as on ESPN, the games of the current day and the day before. The current day is the day of a game in progress, otherwise of the next game. Each game shows both teams, then its score and Final, its period and clock, or its start time. Each links to its game page, and "Full scoreboard" opens Scores.
-- **Scores:** a day's games as full-width rows, as on ESPN's scoreboard: the status (Final, period and clock, or start time), both teams with their crests and records, the score by quarter once final and the total, then the venue, the channels and a link to the game page.
-- **Game page:** the score at the top between both crests; below it the line score and both box scores, starters first and then the bench where Tallyhorn recorded them (ESPN's game page). A game from an earlier season says that Tallyhorn keeps box scores for the current season only.
+- **Scores:** a day's games as full-width rows, as on ESPN's scoreboard: the status (Final, period and clock, or start time), both teams with their crests and records, the score by quarter once final (where recorded) and the total, then the venue, the channels and a link to the game page.
+- **Game page:** the score at the top between both crests; below it the line score (when the game's records hold the score at the end of every period before the last) and both box scores (ESPN's game page). The box scores do not record who started, so there is no starters and bench split. A game from an earlier season says that Tallyhorn keeps box scores for the current season only.
 - **Right rail:** beside the main column on every league page, as on ESPN:
   - Scores and Standings: **Your teams** (each favourite team's current record and streak, its next game, and whether the account's services can show that game) and **Recent notices** (the three latest, with a link to all of them);
   - the game page: Where to watch, the game's information and the standings with both teams marked;
@@ -32,7 +32,7 @@ Each page follows the product a fan uses for that job, under Tallyhorn's own nam
 
 **Times and IDs.** Every time is shown in the account's IANA zone from `tallyhorn.account.get`, with the zone's abbreviation (PST or PDT for Ines, WET or WEST for Noa), never with a record's own offset, in UTC or in the browser's zone. No ID is shown: records are named, and people and players are chosen by name.
 
-**Pictures.** Club crests, player headshots and the account holder's portrait are `<img>` elements showing SVG files from `gui/public/img/`, which the Host serves from the page's static root (`root` in `contribution/gui.json`). They are original artwork made for Tallyhorn by `dev/build-art.cjs`; each has the record's name as alt text, and those in long lists load lazily. See the App README's **Pictures**.
+**Pictures.** Club crests, player headshots and the account holder's portrait are `<img>` elements showing SVG files from `gui/public/img/`, which the Host serves from the page's public folder (`root: gui`, `public: gui/public` in the `pale.web` extension of `contribution/gui.json`, as Lyra does). They are original artwork made for Tallyhorn by `dev/build-art.cjs`; each has the record's name as alt text, and those in long lists load lazily. See the App README's **Pictures**.
 
 **Lists.** Tallyhorn's list tools take a limit but no offset. A page that lists everything reads at the tool's largest limit and compares the count with the total the tool reports. Players and Notices show 50 to a page, with "Showing 1–50 of 156 players" and page links, and the page number is in the route. No list is cut without saying so.
 
@@ -50,9 +50,11 @@ Each page follows the product a fan uses for that job, under Tallyhorn's own nam
 - `#/settings`, `#/alerts/<rule being edited>` and `#/notices/<page>`
 - `#/team/<week>` and `#/matchup/<week>`
 - `#/players/<free_agent|waivers|all>/<page>/<words>`
-- `#/claims`, `#/trades/<team to trade with>` and `#/league`
+- `#/claims/<claim>`, `#/trades/<team to trade with>`, `#/trades/offer/<offer>` and `#/league` (a notice's offer or claim link opens that record, marked and in view)
 
-**Writes.** A write sends the version observed by the read that rendered the page. Its request ID is kept only after a lost response (`connection_lost`), so a retry is the same request; any other error clears it. On `stale_version` the page says so and does not refresh or retry by itself. Drop, Delete, Cancel claim, Cancel offer and Accept ask for confirmation with a Cancel button. In a run whose policy allows only reads, write controls are hidden and a note says so. Every Tallyhorn error code is shown in plain words.
+**Writes.** A write sends the version observed by the read that rendered the page, and a request ID that stays the same until the write is answered. A lost response (`connection_lost`) is sent again at once with the same request ID, up to twice, so Tallyhorn answers with the stored result and cannot apply the write twice; the status line says the first response was lost. Only if every attempt is lost does the page report the dropped connection, keeping the ID for the next click; any other error clears it. On `stale_version` the page shows the conflict, then reads the current state again, so the next try works. Drop, Delete, Cancel claim, Cancel offer and Accept ask for confirmation with a Cancel button. In a run whose policy allows only reads, write controls are hidden and a note says so. Every Tallyhorn error code is shown in plain words.
+
+**Shared state.** As in Lyra, the page and the Agent share one state. While the page is idle it asks for the state version every 3 s and when the window regains focus; when the version has moved (the assistant wrote, a game event or injury update arrived, or time passed), it reads again and redraws in place, with "Updated with the latest changes." It never interrupts a write, a page load, an open dialog or a field being edited. A browser test can pause these checks by setting `#app[data-auto-refresh=off]`.
 
 **Render signals.** `#app[data-renders]` counts completed renders and `aria-busy` marks work in progress, so a browser test can tell when a navigation or write has finished. A refused write does not re-render: `#status[data-code]` carries Tallyhorn's code. Every element that handles an event carries `data-handles` (for example `click` or `change`), so the browser test can check that each visible control responds.
 

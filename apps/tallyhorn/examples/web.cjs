@@ -4,9 +4,11 @@
 // dataset loaded, and prints the access link. The Host only serves the page and forwards Tallyhorn's Agent
 // tools; the dataset is loaded once, through Infra's env.load_seed, when the run is new. One App instance
 // holds one account: --account noa starts a run bound to Noa Petrakis's account (data/evaluation/noa/, no
-// fantasy team) instead of Ines Albarran's (data/evaluation/).
+// fantasy team) instead of Ines Albarran's (data/evaluation/). --fixture serves the smoke fixture instead
+// (fixtures/minimal.json, Ines's account at the fixture's own clock): the run starts from the package fixture and no
+// dataset is loaded.
 // Usage, from the repository root:
-//   node apps/tallyhorn/examples/web.cjs [--account ines|noa] [--run web-demo] [--state-dir DIR]
+//   node apps/tallyhorn/examples/web.cjs [--account ines|noa | --fixture] [--run web-demo] [--state-dir DIR]
 //                                        [--profile sandbox|scenario] [--clock ISO-8601] [--port PORT]
 // A restarted Host on an existing run keeps that run's state; use a new --run for a fresh account.
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
@@ -50,14 +52,14 @@ async function loadDataset({registry, stateDir, run, clock, account}) {
 }
 
 // Starts the Host for one run with the dataset loaded. Used by this script and by tests/browser.cjs.
-async function startTallyhorn({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0, account = 'ines'} = {}) {
+async function startTallyhorn({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0, account = 'ines', fixture = false} = {}) {
   reader(account);
   const prepared = prepare(pkg);
   stateDir = path.resolve(stateDir || fs.mkdtempSync(path.join(os.tmpdir(), 'tallyhorn-web-')));
   let host;
   try {
     host = await start({app: 'tallyhorn', registry: prepared.registry, run, stateDir, profile, port});
-    const loaded = await loadDataset({registry: prepared.registry, stateDir, run, clock, account});
+    const loaded = fixture ? false : await loadDataset({registry: prepared.registry, stateDir, run, clock, account});
     return {...host, account, loaded, close: async () => { await host.close(); prepared.cleanup(); }};
   } catch (e) { if (host) await host.close(); prepared.cleanup(); throw e; }
 }
@@ -65,13 +67,14 @@ async function startTallyhorn({run = 'web-demo', stateDir, profile = 'sandbox', 
 if (require.main === module) {
   const args = {}, names = {'--account': 'account', '--run': 'run', '--state-dir': 'stateDir', '--profile': 'profile', '--clock': 'clock', '--port': 'port'};
   for (let i = 2; i < process.argv.length; i += 2) {
+    if (process.argv[i] === '--fixture') { args.fixture = true; i--; continue; }
     const k = names[process.argv[i]], v = process.argv[i + 1];
-    if (!k || !v) throw Error('Usage: node apps/tallyhorn/examples/web.cjs [--account ines|noa] [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT]');
+    if (!k || !v) throw Error('Usage: node apps/tallyhorn/examples/web.cjs [--account ines|noa | --fixture] [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT]');
     args[k] = k === 'port' ? Number(v) : v;
   }
   startTallyhorn(args).then(host => {
     console.log('Open ' + host.accessUrl);
-    console.log('Run ' + host.run + ' (' + host.account + ') in ' + host.stateDir + (host.loaded ? ' (evaluation dataset loaded)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
+    console.log('Run ' + host.run + ' (' + host.account + ') in ' + host.stateDir + (args.fixture ? ' (smoke fixture)' : host.loaded ? ' (evaluation dataset loaded)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => host.close().then(() => process.exit(0)));
   }).catch(e => { console.error(e.message); process.exitCode = 1; });
 }

@@ -178,6 +178,7 @@ dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12
 .rail-watch{font-weight:700;color:var(--th-good)}
 .rail-watch[data-rail-watch=false]{color:var(--th-bad)}
 .sched td{white-space:nowrap}
+[data-focus]{outline:3px solid var(--th-brand-2);outline-offset:2px;border-radius:8px;background:#fff8f0}
 [data-injury-team] td.note{white-space:normal;min-width:260px}
 [data-lineup] td:last-child .row{flex-wrap:nowrap}
 .trade-sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:10px 0}
@@ -185,7 +186,7 @@ dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12
 .trade-side h4{margin:10px 12px 4px}
 .trade-side table{min-width:0}
 .trade-sum{margin:8px 12px;font-weight:600;font-size:14px}
-.sched tr.part th,table.box tr.part th,[data-lineup] tr.part th{background:#eef2f4;color:var(--th-ink)}
+.sched tr.part th,[data-lineup] tr.part th{background:#eef2f4;color:var(--th-ink)}
 .stack{display:flex;flex-direction:column;gap:12px;min-width:0}
 table.mini{font-size:13px}
 table.mini th,table.mini td{padding:4px 4px}
@@ -282,7 +283,7 @@ async function request(url, method = 'GET', value) {
 }
 // Plain wording for every refusal Tallyhorn can give.
 const MESSAGES = {
-  stale_version: 'Something changed since this page was loaded (a game update, the assistant, another window or time passing). Refresh, then try again.',
+  stale_version: 'Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved. The page now shows the current state; try again.',
   connection_lost: 'The connection dropped before Tallyhorn answered. Try again: the same request is resent, so it cannot be applied twice.',
   not_found: 'Tallyhorn has no such record.',
   forbidden: 'Only the team’s own manager can change this.',
@@ -353,9 +354,9 @@ function pager(pathOf, current, total) {
   const pages = Math.ceil(total / PAGE_SIZE);
   if (pages <= 1) return null;
   return el('nav', {class: 'pager', 'aria-label': 'Pages', 'data-pager': String(pages)},
-    current > 1 ? link(pathOf(current - 1), {class: 'btn', 'data-action': 'prev-page'}, '‹ Previous') : el('button', {type: 'button', disabled: true}, '‹ Previous'),
+    current > 1 ? link(pathOf(current - 1), {class: 'btn', 'data-action': 'prev-page'}, '‹ Previous') : el('button', {type: 'button', disabled: true, title: 'This is the first page'}, '‹ Previous'),
     ...Array.from({length: pages}, (_, i) => link(pathOf(i + 1), {class: 'btn', 'data-page': String(i + 1), 'aria-current': i + 1 === current ? 'page' : false, 'aria-label': 'Page ' + (i + 1)}, String(i + 1))),
-    current < pages ? link(pathOf(current + 1), {class: 'btn', 'data-action': 'next-page'}, 'Next ›') : el('button', {type: 'button', disabled: true}, 'Next ›'));
+    current < pages ? link(pathOf(current + 1), {class: 'btn', 'data-action': 'next-page'}, 'Next ›') : el('button', {type: 'button', disabled: true, title: 'This is the last page'}, 'Next ›'));
 }
 const showing = (from, to, total, what) => el('p', {class: 'muted showing', 'data-showing': from + '-' + to + '/' + total},
   total ? 'Showing ' + (to > from ? from + '–' + to : String(from)) + ' of ' + plural(total, what) : 'No ' + what + 's');
@@ -412,7 +413,7 @@ function renderHeader(r) {
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
-function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
+function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; delete status.dataset.resent; }
 function fail(error, box) {
   status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
   if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; }
@@ -422,6 +423,10 @@ function loading(on) {
   for (const b of page.querySelectorAll('[data-write]')) b.disabled = on;
 }
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
+// One write: the version from the read that rendered the page, and a request ID that stays the same until the write is
+// answered. A lost response is sent again at once with the same request ID (up to twice), so Tallyhorn answers with
+// the stored result and cannot apply it twice; only if every attempt is lost does the page say so, keeping the ID for
+// the next click. A version conflict is shown, then the page reads the current state again.
 async function write(tool, args, {done, then, box} = {}) {
   if (busy) return null;
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
@@ -429,15 +434,23 @@ async function write(tool, args, {done, then, box} = {}) {
   busy = true; loading(true);
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
-    const result = await call(tool, {...full, request_id: pending.get(signature)});
+    let result, resent = 0;
+    for (;;) {
+      try { result = await call(tool, {...full, request_id: pending.get(signature)}); break; }
+      catch (error) { if (error.code !== 'connection_lost' || resent === 2) throw error; resent++; await pause(400); }
+    }
     pending.delete(signature);
     if (then) await then(result); else await refresh({keepStatus: true});
-    say(typeof done === 'function' ? done(result) : done || 'Saved.');
+    const text = typeof done === 'function' ? done(result) : done || 'Saved.';
+    say(resent ? text + ' (The first response was lost; the same request was sent again, so it was applied once.)' : text);
+    status.dataset.resent = String(resent);
     return result;
   } catch (error) {
-    // A lost response keeps its request ID: the retry is the same request, so Tallyhorn cannot apply it twice.
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
-    else { pending.delete(signature); fail(error, box); }
+    else {
+      pending.delete(signature); fail(error, box);
+      if (error.code === 'stale_version') { busy = false; await refresh({keepStatus: true}); }
+    }
     return null;
   } finally { busy = false; loading(false); }
 }
@@ -501,7 +514,7 @@ function gameStatus(g) {
 // The period names of a line score: 1 to 4, then OT, 2OT and so on.
 const periodName = n => (n <= 4 ? String(n) : n === 5 ? 'OT' : (n - 4) + 'OT');
 // One game as a full-width row, as on ESPN's scoreboard: the status, both teams with their marks and records, the
-// score by period once the game is final (when Tallyhorn kept it) and the total, then the venue, the channels and the
+// score by period once the game is final (when its records hold the end of every period) and the total, then the venue, the channels and the
 // link to the game page.
 function gameCard(g, rec) {
   const shown = g.score && !g.result_withheld, final = shown && g.status === 'final', live = g.status === 'in_progress' || g.status === 'final';
@@ -612,24 +625,18 @@ async function showWatch(r) {
 
 // ---------- Game page: score, box score and where to watch ----------
 const BOX_COLS = [['minutes', 'MIN'], ['points', 'PTS'], ['rebounds', 'REB'], ['assists', 'AST'], ['steals', 'STL'], ['blocks', 'BLK'], ['turnovers', 'TO']];
-// One side's box score. When the box score marks the starters, they come first (guards, forwards, then centers, as ESPN
-// lists them) under Starters, and the others follow under Bench, most minutes first.
-const POSITION_ORDER = {G: 0, F: 1, C: 2};
+// One side's box score: each player who played, in the order Tallyhorn recorded the lines, then the team's totals. The
+// box score does not record who started, so there is no starters and bench split.
 function boxTable(team, side) {
-  const shoot = (l, m, a) => l[m] + '-' + l[a], cols = BOX_COLS.length + 4;
-  const row = l => el('tr', {'data-box-line': l.name, 'data-starter': l.starter === null ? '' : String(l.starter)},
-    el('td', {}, link(['player', l.player_id], {class: 'plink'}, l.name), ' ', el('span', {class: 'muted'}, l.positions.join('/'))),
-    ...BOX_COLS.map(([k]) => el('td', {class: 'num'}, String(l[k]))), el('td', {class: 'num'}, shoot(l, 'fg_made', 'fg_attempted')),
-    el('td', {class: 'num'}, shoot(l, 'three_made', 'three_attempted')), el('td', {class: 'num'}, shoot(l, 'ft_made', 'ft_attempted')));
-  const marked = side.lines.every(l => typeof l.starter === 'boolean');
-  const starters = side.lines.filter(l => l.starter).sort((a, b) => POSITION_ORDER[a.positions[0]] - POSITION_ORDER[b.positions[0]] || b.minutes - a.minutes);
-  const bench = side.lines.filter(l => !l.starter).sort((a, b) => b.minutes - a.minutes);
-  const part = text => el('tr', {class: 'part'}, el('th', {colspan: String(cols)}, text));
+  const shoot = (l, m, a) => l[m] + '-' + l[a];
   return el('section', {class: 'card pad', 'data-box-score': team.name},
     el('h3', {class: 'row'}, teamMark(team, 28), team.name),
     el('div', {class: 'scroll'}, el('table', {class: 'box'},
-      el('thead', {}, el('tr', {}, el('th', {}, marked ? 'Starters' : 'Player'), ...BOX_COLS.map(([, t]) => el('th', {class: 'num'}, t)), el('th', {class: 'num'}, 'FG'), el('th', {class: 'num'}, '3PT'), el('th', {class: 'num'}, 'FT'))),
-      el('tbody', {}, ...(marked ? [...starters.map(row), part('Bench'), ...bench.map(row)] : side.lines.map(row)),
+      el('thead', {}, el('tr', {}, el('th', {}, 'Player'), ...BOX_COLS.map(([, t]) => el('th', {class: 'num'}, t)), el('th', {class: 'num'}, 'FG'), el('th', {class: 'num'}, '3PT'), el('th', {class: 'num'}, 'FT'))),
+      el('tbody', {}, ...side.lines.map(l => el('tr', {'data-box-line': l.name},
+        el('td', {}, link(['player', l.player_id], {class: 'plink'}, l.name), ' ', el('span', {class: 'muted'}, l.positions.join('/'))),
+        ...BOX_COLS.map(([k]) => el('td', {class: 'num'}, String(l[k]))), el('td', {class: 'num'}, shoot(l, 'fg_made', 'fg_attempted')),
+        el('td', {class: 'num'}, shoot(l, 'three_made', 'three_attempted')), el('td', {class: 'num'}, shoot(l, 'ft_made', 'ft_attempted')))),
         el('tr', {class: 'totals'}, el('th', {}, 'Team'), ...BOX_COLS.map(([k]) => el('th', {class: 'num'}, String(side.totals[k]))), el('th', {class: 'num'}, shoot(side.totals, 'fg_made', 'fg_attempted')),
           el('th', {class: 'num'}, shoot(side.totals, 'three_made', 'three_attempted')), el('th', {class: 'num'}, shoot(side.totals, 'ft_made', 'ft_attempted')))))));
 }
@@ -805,7 +812,8 @@ async function showPlayer(r) {
       el('div', {}, el('h3', {}, 'Injury report'), el('div', {class: 'card pad', 'data-injury': ''},
         p.injury ? [el('p', {}, statusBadge(p.injury.status), ' ', p.injury.note || ''), p.injury.expected_return ? el('p', {class: 'muted'}, 'Expected back ' + day(p.injury.expected_return)) : null,
           el('p', {class: 'muted'}, 'Updated ', timeEl(p.injury.updated_at))] : el('p', {class: 'muted'}, 'No injury reported.'),
-        ...p.injury_history.slice(-4).reverse().slice(1).map(u => el('p', {class: 'muted'}, timeEl(u.at), ' · ', label(u.status), u.note ? ': ' + u.note : ''))))));
+        // Every earlier update, newest first (the latest is the report above).
+        ...p.injury_history.slice(0, -1).reverse().map(u => el('p', {class: 'muted', 'data-injury-update': ''}, timeEl(u.at), ' · ', label(u.status), u.note ? ': ' + u.note : ''))))));
 }
 
 // ---------- Injuries: the league's current injury report, by team (ESPN's NBA injuries page) ----------
@@ -918,7 +926,7 @@ async function showNotices(r) {
       el('div', {class: 'spread'}, statusBadge(n.result_withheld ? 'cancelled' : 'final', KIND_LABEL[n.kind] || label(n.kind)), timeEl(n.created_at)),
       el('p', {}, noticeText(n.summary)),
       el('small', {}, n.game_id ? link(['game', n.game_id], {}, n.result_withheld ? 'Open the game (score hidden)' : 'Game page') : null,
-        n.player_id && !n.claim_id ? link(['player', n.player_id], {}, 'Player') : null, n.offer_id ? link(['trades'], {}, 'Trades') : null, n.claim_id ? link(['claims'], {}, 'Claims') : null)))), pages]
+        n.player_id && !n.claim_id ? link(['player', n.player_id], {}, 'Player') : null, n.offer_id ? link(['trades', 'offer', n.offer_id], {'data-action': 'open-offer'}, 'The offer') : null, n.claim_id ? link(['claims', n.claim_id], {'data-action': 'open-claim'}, 'The claim') : null)))), pages]
       : empty('No notices', 'Nothing has happened that your alerts and teams follow.'));
 }
 
@@ -954,7 +962,7 @@ async function showTeam(r) {
     const targets = [...(from ? [['bench', 'Bench']] : []), ...SLOTS.filter(s => s !== from && fits(s, p.positions)).map(s => [s, s])];
     const pick = select('move', [['', 'Move to…'], ...targets], '', {'aria-label': 'Move ' + p.name});
     return el('span', {class: 'row'}, pick, button('Move', {'data-action': 'move'}, () => {
-      if (!pick.value) return;
+      if (!pick.value) { box.textContent = 'Choose where to move ' + p.name + ' first.'; box.dataset.code = 'choose_target'; pick.focus(); return; }
       const patch = pick.value === 'bench' ? {[from]: null} : {[pick.value]: p.player_id};
       write(T.setLineup, {id: lineup.lineup_id, patch}, {box, done: res => 'Lineup saved.' + (res.moved_to_bench?.length ? ' ' + res.moved_to_bench.map(id => names.get(id) || 'A player').join(', ') + ' moved to the bench.' : '')});
     }));
@@ -1034,11 +1042,13 @@ async function showPlayers(r) {
 }
 
 // ---------- Fantasy: waiver claims ----------
-async function showClaims() {
+async function showClaims(r) {
   if (!account.fantasy_team) return noTeam();
   const {claims} = await call(T.claims, {}), box = errorBox();
   const open = claims.filter(c => c.status === 'pending').sort((a, b) => a.run_at.localeCompare(b.run_at) || a.rank - b.rank), past = claims.filter(c => c.status !== 'pending');
-  const card = (c, i, list) => el('div', {class: 'notice spread', 'data-claim': c.add_player.name, 'data-rank': c.rank},
+  // #/claims/<claim> opens the page on that claim (from a notice): it is marked and scrolled into view.
+  const focus = r.args[0] || null, focused = c => (c.claim_id === focus ? {'data-focus': '', tabindex: '-1'} : {});
+  const card = (c, i, list) => el('div', {class: 'notice spread', 'data-claim': c.add_player.name, 'data-rank': c.rank, ...focused(c)},
     el('div', {}, el('strong', {}, '#' + c.rank + ' '), link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null,
       el('div', {class: 'muted'}, 'Runs ', timeEl(c.run_at))),
     el('div', {class: 'row'}, can(T.updateClaim) && i > 0 ? button('Move up', {'data-action': 'claim-up'}, () => write(T.updateClaim, {id: c.claim_id, patch: {rank: c.rank - 1}}, {box, done: 'Claim moved up.'})) : null,
@@ -1048,7 +1058,7 @@ async function showClaims() {
       }) : null));
   return paint(el('h2', {class: 'title'}, 'Waiver claims'), readOnlyNote(), box,
     el('section', {class: 'card pad', 'data-pending-claims': ''}, el('h3', {}, 'Pending, in rank order'), open.length ? open.map(card) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending claims. Claim a player on waivers from Players.')),
-    el('section', {class: 'card pad'}, el('h3', {}, 'Past claims'), past.length ? past.map(c => el('div', {class: 'notice spread', 'data-past-claim': c.add_player.name},
+    el('section', {class: 'card pad'}, el('h3', {}, 'Past claims'), past.length ? past.map(c => el('div', {class: 'notice spread', 'data-past-claim': c.add_player.name, ...focused(c)},
       el('span', {}, link(['player', c.add_player.player_id], {class: 'plink'}, c.add_player.name), c.drop_player ? el('span', {class: 'muted'}, ' · drop ' + c.drop_player.name) : null),
       el('span', {class: 'row'}, statusBadge(c.status), c.reason ? el('small', {class: 'muted'}, REASON[c.reason] || label(c.reason)) : null, c.decided_at ? timeEl(c.decided_at) : null))) : el('p', {class: 'muted'}, 'None yet.')));
 }
@@ -1062,7 +1072,10 @@ async function showTrades(r) {
   const [{offers}, {fantasy_league: fl}] = await Promise.all([call(T.trades, {}), call(T.fantasy)]), box = errorBox();
   const incoming = offers.filter(o => o.direction === 'incoming' && o.status === 'pending'), outgoing = offers.filter(o => o.direction === 'outgoing' && o.status === 'pending');
   const past = offers.filter(o => o.status !== 'pending');
-  const offerCard = o => el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status},
+  // #/trades/offer/<offer> opens the page on that offer (from a notice): it is marked, its section opened and scrolled to.
+  const focus = r.args[0] === 'offer' ? r.args[1] : null;
+  const offerCard = o => el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status,
+    ...(o.offer_id === focus ? {'data-focus': '', tabindex: '-1'} : {})},
     el('div', {class: 'spread'}, el('strong', {}, o.direction === 'incoming' ? o.proposer.name + ' offers' : 'Your offer to ' + o.recipient.name), el('span', {class: 'row'}, statusBadge(o.status), el('small', {class: 'muted'}, 'Expires ', timeEl(o.expires_at)))),
     o.note ? el('p', {class: 'muted'}, '“' + o.note + '”') : null,
     el('div', {class: 'sides'}, gives(o.direction === 'incoming' ? o.proposer_gives : o.recipient_gives, 'You get'), gives(o.direction === 'incoming' ? o.recipient_gives : o.proposer_gives, 'You give')),
@@ -1075,7 +1088,7 @@ async function showTrades(r) {
       }) : null) : null);
   let proposeForm = null;
   if (can(T.propose)) {
-    const others = fl.teams.filter(t => !t.own), to = r.args[0] && others.some(t => t.fantasy_team_id === r.args[0]) ? r.args[0] : others[0].fantasy_team_id;
+    const others = fl.teams.filter(t => !t.own), to = r.args[0] !== 'offer' && others.some(t => t.fantasy_team_id === r.args[0]) ? r.args[0] : others[0].fantasy_team_id;
     const [mine, theirs] = await Promise.all([list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), list(T.search, {fantasy_team_id: to}, 'players')]);
     const pickTeam = select('recipient', others.map(t => [t.fantasy_team_id, t.name + ' (' + t.manager_name + ')']), to, {'aria-label': 'Trade with'});
     handle(pickTeam, 'change', () => navigate(['trades', pickTeam.value]));
@@ -1108,7 +1121,7 @@ async function showTrades(r) {
     el('h3', {}, 'Offers to you'), incoming.length ? incoming.map(offerCard) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending offers.'),
     el('h3', {}, 'Your offers'), outgoing.length ? outgoing.map(offerCard) : el('p', {class: 'muted'}, 'No pending offers of yours.'),
     proposeForm,
-    el('details', {class: 'card pad'}, el('summary', {}, 'Past offers (' + past.length + ')'), ...past.map(offerCard)));
+    el('details', {class: 'card pad', open: past.some(o => o.offer_id === focus) ? '' : false}, el('summary', {}, 'Past offers (' + past.length + ')'), ...past.map(offerCard)));
 }
 
 // ---------- Fantasy: league standings and waiver order ----------
@@ -1174,7 +1187,10 @@ async function refresh({keepStatus = false} = {}) {
     const shown = await stripGames;
     if (mine !== ticket) return;
     page.replaceChildren(...content);
+    unsent = false;
     paintStrip(shown);
+    const focusTarget = page.querySelector('[data-focus]');
+    if (focusTarget && scrollNext) { scrollNext = false; focusTarget.scrollIntoView({block: 'center'}); focusTarget.focus({preventScroll: true}); }
     if (!keepStatus) say('Up to date.');
     rendered();
   } catch (error) {
@@ -1184,6 +1200,33 @@ async function refresh({keepStatus = false} = {}) {
       el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => refresh()}, 'Try again')));
   } finally { if (mine === ticket) loading(false); }
 }
+
+// ---------- shared state, as Lyra keeps it ----------
+// While the page is idle it asks Tallyhorn for the state version every 3 s and when the window regains focus. When the
+// version has moved (the assistant wrote, a game event or injury update arrived, or time passed), it reads again and
+// redraws the page in place. It never interrupts a write, a page load, an open dialog or a field being edited. A browser
+// test can pause it by setting #app[data-auto-refresh=off].
+const IDLE_CHECK_MS = 3000;
+let checking = false, unsent = false;
+// A choice made on the page but not sent yet (a ticked box, a picked option, typed words) pauses the idle redraws until
+// the page next renders, so they never discard it.
+page.addEventListener('input', () => { unsent = true; });
+page.addEventListener('change', () => { unsent = true; });
+async function checkForChanges() {
+  if (checking || busy || unsent || !account || root.getAttribute('aria-busy') === 'true' || dialog.open || document.hidden || root.dataset.autoRefresh === 'off') return;
+  const active = document.activeElement;
+  if (active && page.contains(active) && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName)) return;
+  checking = true;
+  try {
+    const r = await send(T.account, {});
+    if (versionKey(r.version) !== versionKey(pageVersion) && !busy && root.getAttribute('aria-busy') !== 'true' && root.dataset.autoRefresh !== 'off') {
+      await refresh({keepStatus: true});
+      if (!status.dataset.error) say('Updated with the latest changes.');
+    }
+  } catch { /* the next check tries again */ } finally { checking = false; }
+}
+setInterval(checkForChanges, IDLE_CHECK_MS);
+window.addEventListener('focus', checkForChanges);
 
 // ---------- start ----------
 (async () => {

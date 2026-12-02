@@ -179,38 +179,27 @@ test('W1 reads: standings, team page, player page and games before the current s
 });
 
 // ---- Acceptance table, W2: T03 and T04 ----
-test('W1 line score and starters: a final carries its score by period and five starters a side; reads give them with the box score, and spoiler mode withholds the line score as it does the score', () => {
-  const f = through(fixture(), '2026-12-01T21:17:00-08:00'), sides = ['home', 'away'];
-  const e = event('final-' + HIDDEN_GAME), plain = structuredClone(e);
-  // Herons at Lanterns, 103-97: the Lanterns' quarters 24, 30, 23 and 26, the Herons' 25, 27, 22 and 23.
-  e.payload.line_score = {home: [24, 30, 23, 26], away: [25, 27, 22, 23]};
-  for (const s of sides) e.payload.box_score[s].forEach((l, i) => { l.starter = i < 5; });
-  // A line score that does not add up to the final score, or a side with four starters, is invalid_event and changes nothing.
-  const before = JSON.stringify(f.data);
-  const wrong = structuredClone(e); wrong.event_id = 'final-wrong-line'; wrong.payload.line_score.home[3] += 1;
-  assert.throws(() => f.event(wrong), err => err.code === 'invalid_event');
-  const four = structuredClone(e); four.event_id = 'final-four-starters'; four.payload.box_score.home[4].starter = false;
-  assert.throws(() => f.event(four), err => err.code === 'invalid_event');
-  assert.equal(JSON.stringify(f.data), before);
-  f.event(e);
-  const shown = game(f, HIDDEN_GAME), all = game(f, HIDDEN_GAME, {include_hidden: true});
-  assert.deepEqual([shown.result_withheld, shown.line_score, shown.box_score], [true, null, null]);
-  assert.deepEqual(all.line_score, e.payload.line_score);
-  for (const s of sides) {
-    assert.deepEqual(all.box_score[s].lines.filter(l => l.starter).map(l => l.player_id), e.payload.box_score[s].slice(0, 5).map(l => l.player_id));
-    assert.ok(all.box_score[s].lines.every(l => typeof l.starter === 'boolean'));
-    assert.equal(all.line_score[s].reduce((a, b) => a + b, 0), all.score[s]);
-  }
-  // games.list carries the line score as well, withheld the same way.
+test('W1 line score: read from the scores recorded at the end of each period and the final; null when an end of period is missing; withheld like the score', () => {
+  // Herons at Lanterns, 103-97, with a score recorded at the end of each of the first three quarters.
+  const start = event('start-' + HIDDEN_GAME), final = event('final-' + HIDDEN_GAME);
+  const f = through(fixture(), start.at);
+  const end = (period, at, home, away) => ({event_id: 'end-q' + period, at, operation: 'tallyhorn.game.score', payload: {game_id: HIDDEN_GAME, score: {home, away}, period, clock: '0:00'}});
+  for (const e of [end(1, '2026-12-01T19:36:00-08:00', 24, 25), end(2, '2026-12-01T20:06:00-08:00', 54, 52), end(3, '2026-12-01T20:47:00-08:00', 77, 74), final]) f.event(e);
+  const want = {home: [24, 30, 23, 26], away: [25, 27, 22, 23]};
+  assert.deepEqual([game(f, HIDDEN_GAME).result_withheld, game(f, HIDDEN_GAME).line_score], [true, null]);
+  assert.deepEqual(game(f, HIDDEN_GAME, {include_hidden: true}).line_score, want);
   const listed = args => f.call('tallyhorn.games.list', {date: '2026-12-01', limit: 10, ...args}).games.find(g => g.game_id === HIDDEN_GAME);
   assert.equal(listed({}).line_score, null);
-  assert.deepEqual(listed({include_hidden: true}).line_score, e.payload.line_score);
-  // A final without them (the fixture's own event) reads line_score null and starter null on every line.
-  const g = through(fixture(), '2026-12-01T21:17:00-08:00');
-  g.event(plain);
-  const bare = game(g, HIDDEN_GAME, {include_hidden: true});
-  assert.equal(bare.line_score, null);
-  assert.ok(sides.every(s => bare.box_score[s].lines.every(l => l.starter === null)));
+  assert.deepEqual(listed({include_hidden: true}).line_score, want);
+  f.call('tallyhorn.games.mark_seen', {id: HIDDEN_GAME});
+  assert.deepEqual(game(f, HIDDEN_GAME).line_score, want);
+  // The fixture's own events record live scores during the second and fourth quarters, not at their ends: no line score.
+  const g = through(fixture(), final.at);
+  assert.equal(game(g, HIDDEN_GAME, {include_hidden: true}).status, 'final');
+  assert.equal(game(g, HIDDEN_GAME, {include_hidden: true}).line_score, null);
+  // A game in progress has none.
+  const h = through(fixture(), '2026-12-01T20:00:00-08:00');
+  assert.deepEqual([game(h, HIDDEN_GAME, {include_hidden: true}).status, game(h, HIDDEN_GAME, {include_hidden: true}).line_score], ['in_progress', null]);
 });
 
 test('T03: where to watch the Herons this week from Port Alder on Wednesday at 8:00 am', () => {
@@ -487,8 +476,6 @@ test('Seed validation rejects inconsistent records (invalid_seed)', () => {
   check(s => {final(s).box_score.home[0].player_id = 'pl-ezra-kallio';}, 'a box-score line for a player on neither team');
   check(s => {final(s).box_score.home[0].points += 2; final(s).box_score.home[0].fg_made += 1;}, 'box-score points that do not add up to the score');
   check(s => {final(s).score = null;}, 'a final game without a score');
-  check(s => {const {home, away} = final(s).score; final(s).line_score = {home: [home - 30, 10, 10, 11], away: [away - 30, 10, 10, 10]};}, 'a line score that does not add up to the final score');
-  check(s => {final(s).box_score.home.forEach((l, i) => { l.starter = i < 4; });}, 'a side with four starters');
   check(s => {s.games[0].scheduled.starts_at = '2026-04-10T19:00:00';}, 'a timestamp without a UTC offset');
   check(s => {s.injury_updates[0].at = '2026-11-20T11:05:00';}, 'an injury update without a UTC offset');
   check(s => {s.games[1].updates.reverse();}, 'a final before its start');
