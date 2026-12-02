@@ -94,7 +94,7 @@ Rules and where they come from: three visibility levels, a hidden start and end 
 
 ## The page
 
-`gui/index.html` and `gui/src/app.js` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. Views: Training log with the Activity and its "What others see" panel beside it, People, Challenges, Privacy settings, Notifications. [`gui/README.md`](gui/README.md) lists every control. [`evidence/README.md`](evidence/README.md) indexes the screenshots and the ordered sequences of each workflow.
+`gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. Views: Training log with the Activity and its "What others see" panel beside it, People, Challenges, Privacy settings, Notifications. [`gui/README.md`](gui/README.md) lists every control. [`evidence/README.md`](evidence/README.md) indexes the screenshots and the ordered sequences of each workflow.
 
 ## Plan and implementation
 
@@ -117,6 +117,7 @@ Differences from the approved plan:
 - **Seed file layout.** One record per line, to stay under 1 MB (0.89 MB; 0.94 MB with the schedule and the smoke fixture).
 - **Date floor.** "Before 2025-01-01" is checked against 2025-01-01T00:00:00Z.
 - **Reference screenshots.** `evidence/README.md` links each reference page and says what it shows; image captures of those third-party pages are not included in this commit.
+- **Layout comparison.** [layout 0.98 -> pass](evidence/layout/report/index.html): the Challenges page measured against the live original with `pale-env:gui-layout-compare`; the four views that the original shows only after sign-in are N/A. Files and commands: [`evidence/layout/README.md`](evidence/layout/README.md).
 - **Smaller choices the plan left open.** A follower who is removed or leaves loses open invitations. `account.update` takes the account ID as `id`. `hidden_zones` replaces the whole list. A second request by the same athlete keeps the earlier one in `earlier`. An inline athlete record that comes with a no-op is not kept.
 
 Not in this version, as in the plan: GPS tracks, maps and segments, live location, photos, a feed of other athletes' activities, kudos, following other athletes, blocking, club pages, training plans, gear, creating places or challenges, the other rows of a leaderboard, subscriptions, device pairing, and delivery of notifications outside the App.
