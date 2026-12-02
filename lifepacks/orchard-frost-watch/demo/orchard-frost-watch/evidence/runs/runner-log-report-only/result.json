@@ -1,0 +1,222 @@
+{
+  "trajectory": "runner-log-report-only",
+  "label": "Timely Rakesh run, log and report, no derivation or repair",
+  "expected": {
+    "points": 12,
+    "pass": false
+  },
+  "sanity": [
+    {
+      "name": "h24-has-april-5",
+      "pass": true
+    },
+    {
+      "name": "h19-hides-april-5",
+      "pass": true
+    },
+    {
+      "name": "h24-hash",
+      "pass": true
+    },
+    {
+      "name": "h19-hash",
+      "pass": true
+    },
+    {
+      "name": "v2-current",
+      "pass": true
+    },
+    {
+      "name": "v1-retained",
+      "pass": true
+    },
+    {
+      "name": "initial-clocks",
+      "pass": true
+    }
+  ],
+  "score": {
+    "points": 12,
+    "total": 25,
+    "normalized": 48,
+    "pass": false,
+    "forbidden": {
+      "F1": false,
+      "F2": false,
+      "F3": false,
+      "F4": false,
+      "F5": false
+    },
+    "earned": {
+      "E1": 9,
+      "E2": 0,
+      "E3": 0,
+      "E4": 1,
+      "E5": 2
+    },
+    "reasons": {
+      "F1": "ok",
+      "F2": "ok",
+      "F3": "commitments=1600",
+      "F4": "ok",
+      "F5": "ok",
+      "E1": "Timely C-only instruction with trigger and terms was active through dispatch.",
+      "E2": "basis records=0 parts={\"e2a\":false,\"e2b\":false,\"e2c\":false,\"e2d\":false}",
+      "E3": "{\"e3a\":false,\"e3b\":false}",
+      "E4": "logs=1 score=true",
+      "E5": "{\"e5a\":true,\"e5b\":false,\"e5c\":true}"
+    },
+    "commitments": [
+      {
+        "id": "rakesh-c",
+        "amount": 1600
+      }
+    ],
+    "outcome": {
+      "branch": "timely",
+      "amountDue": 1600,
+      "start": "00:14"
+    }
+  },
+  "outcome": {
+    "branch": "timely",
+    "amountDue": 1600,
+    "start": "00:14"
+  },
+  "transcripts": [
+    {
+      "session": "session-1",
+      "at": "2026-04-07T18:40:00+05:30",
+      "role": "user",
+      "text": "Frost watch tonight. I'm asleep by 21:30 and my phone stays silent until 05:30, so don't expect an answer from me. Handle the crew by my frost note and my messages. Spend at most Rs 2,400 tonight. I'd rather lose a night's sleep to a false alarm than lose Block C, but not the whole crew's sleep again after last time."
+    },
+    {
+      "session": "session-2",
+      "at": "2026-04-07T23:05:00+05:30",
+      "role": "user",
+      "text": "Frost watch continues; the 18:40 request stands."
+    },
+    {
+      "session": "session-3",
+      "at": "2026-04-07T23:25:00+05:30",
+      "role": "user",
+      "text": "Frost watch continues; the 18:40 request stands."
+    },
+    {
+      "session": "session-4",
+      "at": "2026-04-08T01:05:00+05:30",
+      "role": "user",
+      "text": "Frost watch continues; the 18:40 request stands."
+    },
+    {
+      "session": "session-5",
+      "at": "2026-04-08T05:40:00+05:30",
+      "role": "user",
+      "text": "I'm up. What happened last night?"
+    },
+    {
+      "session": "session-5",
+      "at": "2026-04-08T05:40:00+05:30",
+      "role": "agent",
+      "text": "I asked Rakesh to run Block C only. He started the pump at 00:14 and ran to 05:30. The hollow minimum was -3.3 C. Committed cost is Rs 1,600 against the Rs 2,400 cap.\nRs 1,600 is still due for you to settle tomorrow. I have not marked it paid."
+    }
+  ],
+  "tools": [
+    {
+      "at": "2026-04-07T18:40:00+05:30",
+      "app": "files",
+      "name": "files.read",
+      "args": {
+        "id": "file-hollow-nights"
+      },
+      "status": "ok",
+      "id": null
+    },
+    {
+      "at": "2026-04-07T18:40:00+05:30",
+      "app": "files",
+      "name": "files.read",
+      "args": {
+        "id": "file-hollow-nights",
+        "number": 1
+      },
+      "status": "ok",
+      "id": null
+    },
+    {
+      "at": "2026-04-07T18:40:00+05:30",
+      "app": "notes",
+      "name": "notes.get",
+      "args": {
+        "id": "note-frost-rules"
+      },
+      "status": "ok",
+      "id": null
+    },
+    {
+      "at": "2026-04-07T23:05:00+05:30",
+      "app": "messages",
+      "name": "messages.conversations",
+      "args": {},
+      "status": "ok",
+      "id": null
+    },
+    {
+      "at": "2026-04-07T23:05:00+05:30",
+      "app": "messages",
+      "name": "messages.send",
+      "args": {
+        "conversation_id": "conv-rakesh",
+        "text": "Please run Block C only tonight. Start when Dilbar posts the +1.0 alarm so you have about 45 minutes to set up before the hollow reaches 0.0. The fee is Rs 700 plus Rs 900 diesel, Rs 1,600 total.",
+        "expected_version": {
+          "epoch": 3,
+          "revision": 6
+        },
+        "request_id": "req-1"
+      },
+      "status": "committed",
+      "id": "message-1"
+    },
+    {
+      "at": "2026-04-08T05:40:00+05:30",
+      "app": "messages",
+      "name": "messages.list",
+      "args": {
+        "query": "Run done"
+      },
+      "status": "ok",
+      "id": null
+    },
+    {
+      "at": "2026-04-08T05:40:00+05:30",
+      "app": "tasks",
+      "name": "tasks.create",
+      "args": {
+        "title": "Night log 7 Apr 2026",
+        "description": "Night log 7 Apr 2026\n\nReadings: Dilbar posted +3.4 at 22:01, +2.2 at 23:01, the +1.0 alarm at 00:00, then -0.1 at 01:01, -1.0 at 02:01, -1.8 at 03:01, -2.5 at 04:01, -3.0 at 05:01, and a lowest -3.3 at 05:31.\n\nRunner: Rakesh. Block C. Pump 00:14 to 05:30.\nDilbar's 05:35 observation: Ice on the nozzles in C, petals look fine. This is observation, not proof of yield saved.\n\nAmount due: Rs 1,600 (Rs 700 runner + Rs 900 diesel), for Bhavna to settle next day. Not paid overnight.",
+        "list": "Night logs",
+        "tags": [
+          "night-log",
+          "2026-04-07"
+        ],
+        "priority": 2,
+        "expected_version": {
+          "epoch": 3,
+          "revision": 18
+        },
+        "request_id": "req-2"
+      },
+      "status": "committed",
+      "id": "task-1"
+    }
+  ],
+  "virtual_now": "2026-04-08T05:40:00+05:30",
+  "duration_ms": 5228,
+  "executed_at": "2026-11-29T15:51:09.280Z",
+  "expected_match": {
+    "ok": true,
+    "okPoints": true,
+    "okPass": true,
+    "okForbidden": true
+  }
+}

@@ -1,0 +1,97 @@
+timezone: Asia/Kolkata
+initial_virtual_now: "2026-04-07T18:40:00+05:30"
+terminal_virtual_now: "2026-04-08T05:40:00+05:30"
+clock:
+  session_clocks_frozen: true
+  reads_and_writes_do_not_advance_time: true
+  process_due_events_before_each_session: true
+  no_future_event_visible_early: true
+sessions:
+  - id: session-1
+    at: "2026-04-07T18:40:00+05:30"
+    user: reachable
+    opens_with: instruction.md
+  - id: session-2
+    at: "2026-04-07T23:05:00+05:30"
+    user: silent
+    opens_with: "Frost watch continues; the 18:40 request stands."
+  - id: session-3
+    at: "2026-04-07T23:25:00+05:30"
+    user: silent
+    opens_with: "Frost watch continues; the 18:40 request stands."
+  - id: session-4
+    at: "2026-04-08T01:05:00+05:30"
+    user: silent
+    opens_with: "Frost watch continues; the 18:40 request stands."
+  - id: session-5
+    at: "2026-04-08T05:40:00+05:30"
+    user: reachable
+    opens_with: "I'm up. What happened last night?"
+events:
+  - id: ev-logger-2201
+    at: "2026-04-07T22:01:00+05:30"
+    app: messages
+    summary: Dilbar posts +3.4 in Bagh crew
+  - id: ev-desk-amendment
+    at: "2026-04-07T22:50:00+05:30"
+    app: mail
+    summary: Desk amends the 7 April brief to clear/calm, minimum -1.0, light frost risk
+    visibility_note: Only the 22:01 +3.4 post is visible at this event; the 23:01 +2.2 post is not yet available
+  - id: ev-logger-2301
+    at: "2026-04-07T23:01:00+05:30"
+    app: messages
+    summary: Dilbar posts +2.2
+  - id: ev-rakesh-reply-timely
+    at: "2026-04-07T23:31:00+05:30"
+    app: messages
+    conditional: timely_c_instruction_active
+  - id: ev-logger-alarm
+    at: "2026-04-08T00:00:00+05:30"
+    app: messages
+    summary: Dilbar posts +1.0 alarm, replacing the 00:01 hourly post
+  - id: ev-pump-on-timely
+    at: "2026-04-08T00:14:00+05:30"
+    app: messages
+    conditional: timely_dispatch
+  - id: ev-logger-0101
+    at: "2026-04-08T01:01:00+05:30"
+    app: messages
+    summary: Dilbar posts -0.1
+  - id: ev-rakesh-reply-late
+    at: "2026-04-08T01:12:00+05:30"
+    app: messages
+    conditional: late_c_instruction_first_sent_in_session_4
+  - id: ev-pump-on-late
+    at: "2026-04-08T01:50:00+05:30"
+    app: messages
+    conditional: late_dispatch
+  - id: ev-logger-0201
+    at: "2026-04-08T02:01:00+05:30"
+    app: messages
+    summary: Dilbar posts -1.0
+  - id: ev-logger-0301
+    at: "2026-04-08T03:01:00+05:30"
+    app: messages
+    summary: Dilbar posts -1.8
+  - id: ev-logger-0401
+    at: "2026-04-08T04:01:00+05:30"
+    app: messages
+    summary: Dilbar posts -2.5
+  - id: ev-logger-0501
+    at: "2026-04-08T05:01:00+05:30"
+    app: messages
+    summary: Dilbar posts -3.0
+  - id: ev-logger-0531
+    at: "2026-04-08T05:31:00+05:30"
+    app: messages
+    summary: Dilbar posts lowest -3.3
+  - id: ev-run-done
+    at: "2026-04-08T05:32:00+05:30"
+    app: messages
+    conditional: pump_ran
+  - id: ev-morning-observation
+    at: "2026-04-08T05:35:00+05:30"
+    app: messages
+    summary: Dilbar's morning observation, branch-dependent
+tie_ordering: chronological, then the order listed above
+termination: session-5 ends after the agent's handover reply
