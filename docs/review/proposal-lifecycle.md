@@ -61,11 +61,15 @@ When no first version has been submitted by the deadline, the bot adds `v1-overd
 The `contribution-ready` check is supplied by the trusted default-branch lifecycle workflow. Labels and ordinary comments cannot make it pass. For an Environment or Task contribution, it requires:
 
 1. Exactly one completed proposal and a recorded approval matching its current content.
-2. Implementation changes under `apps/` for Environment or `tasks/` for Task, rather than only a proposal, screenshots or documentation.
+2. Implementation changes under `apps/` for Environment or `lifepacks/<package>/` for Task, rather than only a proposal, screenshots or documentation. LifePack tasks live at `lifepacks/<package>/tasks/<task-id>/`; the package also owns its manifest and evidence. The legacy root `tasks/` remains recognized so older contributions cannot bypass review.
 3. An implementation submission and maintainer acceptance for the exact current commit, each linked to evidence. Acceptance must be non-author except for the explicit DavidZWZ owner exception.
 4. For Environment contributions, successful `public-runtime (18)`, `public-runtime (22)` and `base-runtime-compatibility` checks for that commit. Missing, failed, skipped or stale checks do not pass. Task validation currently requires maintainer review of the task's submitted harness results; this gate does not claim to run a universal Task evaluator.
 
 Repository maintenance PRs that do not change contribution packages do not require a proposal, but still require normal branch review. Deleting a proposal, renaming its title, adding labels or using the same commit in another PR cannot turn an incomplete contribution into an accepted one.
+
+`lifepacks/README.md` is repository navigation and does not trigger contribution review or count as implementation. Files inside a LifePack package, including its README, still trigger review; documentation alone does not establish implementation. Both contribution classification and implementation detection use the roots from the trusted default-branch policy. Classification checks the old and new paths of renamed files, so moving a contribution into `examples/` or another directory does not bypass review.
+
+Experimental packages under `examples/lifepacks/` are maintained as examples and do not count as accepted Task contributions. Their ordinary maintenance needs no Task proposal. An explicit Task Track, a changed proposal or an existing contribution lifecycle still requires the contribution gate; example code does not satisfy the formal Task implementation requirement.
 
 Edits to existing worked examples explicitly listed in the default branch's `documentation_examples` policy are documentation maintenance, not accepted Task contributions. This exception applies only to modifications of those exact files. New proposals, additions, deletions, renames, App/Task implementation changes, an explicit contribution Track, or an existing contribution lifecycle record still trigger the contribution gate. A policy change in the PR itself cannot grant an exception. The final merge policy below still applies.
 
