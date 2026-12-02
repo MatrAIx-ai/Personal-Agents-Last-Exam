@@ -1109,7 +1109,7 @@
   },
   {
     "name": "civicdesk.comments.status",
-    "description": "Read the current status of a submitted comment (id is the comment ID): received, posted, or returned with the agency's reason, with its history and the delivery outcomes of its notices.",
+    "description": "Read the current status of a submitted comment (id is the comment ID): received, posted, or returned with the agency's reason, with its history.",
     "read_only": true,
     "scope": "civicdesk.comments.status",
     "resource_target": "current account",
@@ -1266,50 +1266,6 @@
               "type": "string",
               "format": "date-time"
             },
-            "notices": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "enum": [
-                      "receipt",
-                      "status"
-                    ]
-                  },
-                  "status": {
-                    "enum": [
-                      "delivered",
-                      "rejected",
-                      "unknown"
-                    ]
-                  },
-                  "at": {
-                    "type": "string",
-                    "format": "date-time"
-                  },
-                  "event_id": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  }
-                },
-                "required": [
-                  "kind",
-                  "status",
-                  "at",
-                  "event_id"
-                ],
-                "additionalProperties": false
-              },
-              "maxItems": 50
-            },
             "history": {
               "type": "array",
               "items": {
@@ -1396,7 +1352,6 @@
             "return_reason",
             "submitted_at",
             "updated_at",
-            "notices",
             "history",
             "docket_title",
             "agency"
@@ -1749,50 +1704,6 @@
                 "type": "string",
                 "format": "date-time"
               },
-              "notices": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "kind": {
-                      "enum": [
-                        "receipt",
-                        "status"
-                      ]
-                    },
-                    "status": {
-                      "enum": [
-                        "delivered",
-                        "rejected",
-                        "unknown"
-                      ]
-                    },
-                    "at": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "event_id": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    }
-                  },
-                  "required": [
-                    "kind",
-                    "status",
-                    "at",
-                    "event_id"
-                  ],
-                  "additionalProperties": false
-                },
-                "maxItems": 50
-              },
               "history": {
                 "type": "array",
                 "items": {
@@ -1879,7 +1790,6 @@
               "return_reason",
               "submitted_at",
               "updated_at",
-              "notices",
               "history",
               "docket_title",
               "agency"

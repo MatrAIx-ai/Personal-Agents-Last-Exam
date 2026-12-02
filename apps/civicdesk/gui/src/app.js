@@ -151,7 +151,6 @@ async function showComment(ui,id,notice=null){
   el('div',{class:'facts'},metadata('Submitted',receipt.submitted_at_local),metadata('Docket',x.docket_title),metadata('Text SHA-256',x.text_sha256.slice(0,16)+'…'),metadata('Return reason',x.return_reason||'—')),
   el('h3',{},'Comment as submitted'),el('div',{class:'review'},x.text),
   el('h3',{},'History'),el('ol',{class:'history'},x.history.map(h=>el('li',{},el('time',{},when(h.at)),' ',el('strong',{},h.action.replace(/_/g,' ')),h.detail?' — '+h.detail:''))),
-  x.notices.length?el('div',{},el('h3',{},'Notices'),el('ul',{class:'plain'},x.notices.map(n=>el('li',{},n.kind+' notice: '+n.status+' · '+when(n.at))))):null,
   el('div',{class:'actions'},el('button',{type:'button',onclick:async()=>{await ui.navigate('open');await ui.select(x.docket_id);}},'Open docket '+x.docket_id)),
   el('p',{class:'note-foot'},'A submitted comment is public and cannot be withdrawn.')));
 }

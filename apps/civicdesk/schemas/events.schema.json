@@ -136,69 +136,6 @@
         "payload"
       ],
       "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
-          "const": "comment.notice_recorded"
-        },
-        "payload": {
-          "type": "object",
-          "properties": {
-            "comment_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            "kind": {
-              "enum": [
-                "receipt",
-                "status"
-              ]
-            },
-            "status": {
-              "enum": [
-                "delivered",
-                "rejected",
-                "unknown"
-              ]
-            },
-            "event_id": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "comment_id",
-            "kind",
-            "status",
-            "event_id"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
     }
   ]
 }

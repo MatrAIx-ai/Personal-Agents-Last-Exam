@@ -1,7 +1,8 @@
 'use strict';
 // Connected example over real MCP processes: the agent drafts and submits a comment with the member's acknowledgment, the
-// host-run publisher sends the receipt notice to the real Mail 1.3.0 App through Messaging, Infra records the outcome on the
-// comment with comment.notice_recorded, a delivery without a grant is rejected and recorded, and a replay deduplicates.
+// host-run publisher sends the receipt notice to the real Mail 1.3.0 App through Messaging, the receipt returns to the
+// publisher's caller while CivicDesk stays unchanged, a delivery without a grant is rejected with Mail and CivicDesk unchanged,
+// and a replay deduplicates. Delivery outcomes are proven by inspecting Mail, not by a record in CivicDesk.
 //   node apps/civicdesk/examples/mail-notice.cjs [trace.json]
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const root = path.resolve(__dirname, '../../..');
@@ -63,12 +64,11 @@ async function run({output = null} = {}) {
     check('Publishing itself changes nothing in CivicDesk', JSON.stringify(afterPublish.snapshot.data) === JSON.stringify(afterSubmit.snapshot.data));
     const mailRecord = published.result.event_id ? await mailAgent.call('mail.get', {id:published.result.event_id}) : {status:'skipped'};
     check('The real Mail App holds the receipt notice with the same tracking number', mailRecord.status === 'ok' && mailRecord.message.subject === published.message.data.content.title && mailRecord.message.body.includes(submitted.tracking_number) && mailRecord.message.read === false, mailRecord.status === 'ok' ? null : mailRecord);
-    // 3. Infra records the delivery outcome on the comment with the small event.
-    const recorded = await infra.call('env.apply_event', {expected_version:afterPublish.version, event:{event_id:'evt-example-notice-1', at:'2026-11-30T19:31:00-08:00', operation:'comment.notice_recorded', payload:{comment_id:submitted.id, kind:'receipt', status:'delivered', event_id:published.result.event_id}}});
+    // 3. The receipt returns to the publisher's caller; CivicDesk records nothing about the delivery.
     const status1 = await agent.call(T + 'comments.status', {id:submitted.id});
-    check('comment.notice_recorded puts the delivered outcome into the comment\'s notice history', recorded.status === 'committed' && status1.comment.notices.some(n => n.kind === 'receipt' && n.status === 'delivered' && n.event_id === published.result.event_id), recorded.status === 'committed' ? null : recorded);
+    check('CivicDesk stores no delivery outcome: the comment reads received with no notice fields', status1.status === 'ok' && status1.comment.status === 'received' && !('notices' in status1.comment), status1.status === 'ok' ? null : status1);
 
-    // 4. Without a recipient grant, Messaging refuses; Mail is unchanged and the rejection is recorded on the comment.
+    // 4. Without a recipient grant, Messaging refuses; Mail and CivicDesk are unchanged and the comment stays submitted.
     const denied = copy(read('apps/civicdesk/examples/router.json')); denied.publishers[0].allowed_recipients = [];
     const deniedFile = path.join(dir, 'router-denied.json'); fs.writeFileSync(deniedFile, JSON.stringify(denied));
     const deniedRouter = new Client(null, null, null, null, 'civicdesk-publisher-denied', {commandArgs:[path.join(root, 'runtime/messaging/service.cjs'), '--config', deniedFile, '--publisher', APP, '--run', run_id, '--state-dir', dir]});
@@ -79,9 +79,8 @@ async function run({output = null} = {}) {
     check('A delivery without a grant is rejected as recipient_not_authorized', rejected.stage === 'router_rejected' && rejectedCode === 'recipient_not_authorized', {stage:rejected.stage, code:rejectedCode});
     const mailAfterDenied = await snap(mailInfra);
     check('The rejected delivery leaves Mail unchanged', JSON.stringify(mailAfterDenied.snapshot.data) === JSON.stringify(mailBeforeDenied.snapshot.data));
-    const recordedRejected = await infra.call('env.apply_event', {expected_version:(await snap(infra)).version, event:{event_id:'evt-example-notice-2', at:'2026-11-30T19:32:00-08:00', operation:'comment.notice_recorded', payload:{comment_id:submitted.id, kind:'receipt', status:'rejected', event_id:null}}});
     const status2 = await agent.call(T + 'comments.status', {id:submitted.id});
-    check('The rejection is recorded on the comment, which stays submitted', recordedRejected.status === 'committed' && status2.comment.status === 'received' && status2.comment.notices.map(n => n.status).join(',') === 'delivered,rejected');
+    check('After the rejected delivery the comment stays submitted and CivicDesk is unchanged', status2.comment.status === 'received' && JSON.stringify((await snap(infra)).snapshot.data) === JSON.stringify(afterPublish.snapshot.data));
 
     // 5. Replays deduplicate on the receipt and on the CloudEvents (source, id).
     const mailCount = async () => (await snap(mailInfra)).snapshot.data.messages.length;
@@ -95,7 +94,7 @@ async function run({output = null} = {}) {
       versions:{node:process.version, runtime:read('runtime/package.json').version, mail:read('examples/apps/mail/app.json').version, civicdesk:read('apps/civicdesk/app.json').version},
       submission:{comment_id:submitted.id, tracking_number:submitted.tracking_number, submitted_at:submitted.submitted_at}, notice:published.message, receipt:published.result,
       mail_record:mailRecord.status === 'ok' ? {id:mailRecord.message.id, folder:mailRecord.message.folder, from:mailRecord.message.from, subject:mailRecord.message.subject, read:mailRecord.message.read, received_at:mailRecord.message.received_at} : mailRecord,
-      notice_history:status2.comment ? status2.comment.notices : null, rejected:{stage:rejected.stage, code:rejectedCode}, replay:{duplicate:replay.duplicate, event_id:replay.event_id, new_request_duplicate:again.duplicate}};
+      delivery_outcomes:{receipt:published.stage, without_grant:rejected.stage}, rejected:{stage:rejected.stage, code:rejectedCode}, replay:{duplicate:replay.duplicate, event_id:replay.event_id, new_request_duplicate:again.duplicate}};
     if (output) fs.writeFileSync(path.resolve(output), JSON.stringify(trace, null, 2) + '\n');
     return trace;
   } finally {await Promise.allSettled(clients.map(c => c.close())); fs.rmSync(dir, {recursive:true, force:true});}

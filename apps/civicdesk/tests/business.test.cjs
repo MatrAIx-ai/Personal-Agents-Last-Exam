@@ -99,7 +99,7 @@ test('submit: the acknowledgment gate, the receipt, idempotent resubmission, and
   assert.ok(code(() => g.call(T + 'comments.submit', {id:bad.id, acknowledged:true}), 'invalid_draft').includes('characters'));
 });
 
-test('events: an extension moves the closing, a correction leaves comments unchanged, status and notice records', () => {
+test('events: an extension moves the closing, a correction leaves comments unchanged, status records', () => {
   const f = fixture();
   const d = f.call(T + 'comments.draft', {docket_id:'OCDD-2026-0031', text:TEXT, submitter:ANON});
   const s = f.call(T + 'comments.submit', {id:d.id, acknowledged:true});
@@ -117,10 +117,8 @@ test('events: an extension moves the closing, a correction leaves comments uncha
   unchanged(f, () => f.event(ev('evt-6006', '2026-12-10T11:02:00-05:00', 'comment.status_changed', {comment_id:'cmt-h003', status:'returned'})), /needs the agency/);
   f.event(ev('evt-6007', '2026-12-10T11:03:00-05:00', 'comment.status_changed', {comment_id:'cmt-h003', status:'returned', reason:'The comment addresses a different docket.'}));
   assert.equal(f.call(T + 'comments.status', {id:'cmt-h003'}).comment.return_reason, 'The comment addresses a different docket.');
-  f.event(ev('evt-6008', '2026-12-10T11:04:00-05:00', 'comment.notice_recorded', {comment_id:s.id, kind:'receipt', status:'rejected', event_id:null}));
-  f.event(ev('evt-6009', '2026-12-10T11:05:00-05:00', 'comment.notice_recorded', {comment_id:s.id, kind:'status', status:'delivered', event_id:'router-abc'}));
-  const notices = f.call(T + 'comments.status', {id:s.id}).comment.notices;
-  assert.deepEqual(notices.map(n => [n.kind, n.status]), [['receipt', 'rejected'], ['status', 'delivered']]);
+  unchanged(f, () => f.event(ev('evt-6008', '2026-12-10T11:04:00-05:00', 'comment.notice_recorded', {comment_id:s.id, kind:'receipt', status:'rejected', event_id:null})), /Event schema/);
+  assert.equal('notices' in f.call(T + 'comments.status', {id:s.id}).comment, false, 'CivicDesk stores no delivery outcome on a comment');
   unchanged(f, () => f.event(ev('evt-6010', '2026-12-10T12:00:00-05:00', 'nope.operation', {})), /Event schema/);
 });
 

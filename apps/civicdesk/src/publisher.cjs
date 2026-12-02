@@ -1,8 +1,8 @@
 'use strict';
 // Host-run publisher. After CivicDesk has committed a comment, Infra runs this with a trusted Agent connection to CivicDesk
 // and a trusted publishing connection to Messaging; it reads the committed record through the public tools, builds the
-// notice and calls router.publish. The receipt returns to this caller; Infra may then record the outcome on the comment
-// with the comment.notice_recorded event (examples/mail-notice.cjs shows both).
+// notice and calls router.publish. The receipt returns to this caller, and CivicDesk stores no delivery outcome;
+// a delivery is checked in Mail's own records (examples/mail-notice.cjs shows the flow).
 const notices = require('./notices.cjs');
 const APP = require('../app.json').app_id, T = APP + '.';
 const ok = (result, what) => {if (result.status !== 'ok') throw Object.assign(new Error('Could not read the ' + what + ': ' + (result.message || result.status)), {result}); return result;};

@@ -16,7 +16,7 @@ const SOURCES = [
   {source:'dockets', records:data.dockets, primary:d => d.opened_at, dates:d => [d.opened_at, d.closes_at, d.extended_from, d.created_at, d.updated_at, ...d.corrections.map(x => x.at), ...d.history.map(h => h.at)].filter(Boolean)},
   {source:'comment_periods_closing', records:data.dockets, primary:d => d.closes_at, dates:d => [d.closes_at]},
   {source:'documents', records:data.documents, primary:x => x.published_at, dates:x => [x.published_at]},
-  {source:'comments', records:data.comments, primary:x => x.submitted_at, dates:x => [x.submitted_at, x.updated_at, ...x.notices.map(n => n.at), ...x.history.map(h => h.at)]},
+  {source:'comments', records:data.comments, primary:x => x.submitted_at, dates:x => [x.submitted_at, x.updated_at, ...x.history.map(h => h.at)]},
   {source:'drafts', records:data.drafts, primary:r => r.created_at, dates:r => [r.created_at, r.updated_at]}
 ];
 const months = [];

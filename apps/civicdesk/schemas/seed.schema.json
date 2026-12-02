@@ -552,50 +552,6 @@
             "type": "string",
             "format": "date-time"
           },
-          "notices": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "enum": [
-                    "receipt",
-                    "status"
-                  ]
-                },
-                "status": {
-                  "enum": [
-                    "delivered",
-                    "rejected",
-                    "unknown"
-                  ]
-                },
-                "at": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "event_id": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "kind",
-                "status",
-                "at",
-                "event_id"
-              ],
-              "additionalProperties": false
-            },
-            "maxItems": 50
-          },
           "history": {
             "type": "array",
             "items": {
@@ -645,7 +601,6 @@
           "return_reason",
           "submitted_at",
           "updated_at",
-          "notices",
           "history"
         ],
         "additionalProperties": false

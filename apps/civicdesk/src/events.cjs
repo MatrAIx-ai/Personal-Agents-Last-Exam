@@ -21,11 +21,6 @@ const HANDLERS = {
     if (p.status === 'returned' && !p.reason) fail('invalid_event', 'A returned comment needs the agency\'s reason.');
     x.status = p.status; x.return_reason = p.status === 'returned' ? p.reason : null;
     c.stamp(ctx, x, 'comment_id', p.status, p.reason || null);
-  },
-  'comment.notice_recorded'(ctx, data, p) {
-    const x = c.comment(data, p.comment_id);
-    x.notices.push({kind:p.kind, status:p.status, at:ctx.virtual_now, event_id:p.event_id});
-    c.stamp(ctx, x, 'comment_id', 'notice_' + p.status, p.kind + ' notice' + (p.event_id ? ' ' + p.event_id : ''));
   }
 };
 function applyEvent(ctx, data, event) {

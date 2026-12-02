@@ -31,9 +31,8 @@ const SUBMITTER = obj({kind:ENUM('named', 'anonymous'), name:NULLABLE(TEXT(200))
 const PROBLEM = obj({code:ENUM('too_short', 'too_long', 'name_required', 'period_closed', 'unknown_docket', 'possible_duplicate'), message:TEXT(500)});
 const DRAFT = obj({draft_id:ID, docket_id:ID, text:TEXT(50000, 0), submitter:SUBMITTER, supplemental:BOOL, created_at:DATE, updated_at:DATE, history:HISTORY});
 const COMMENT_STATUS = ENUM('received', 'posted', 'returned');
-const NOTICE = obj({kind:ENUM('receipt', 'status'), status:ENUM('delivered', 'rejected', 'unknown'), at:DATE, event_id:NULLABLE(ID)});
 const COMMENT = obj({comment_id:ID, docket_id:ID, draft_id:NULLABLE(ID), tracking_number:TEXT(40), text:TEXT(50000), text_sha256:{type:'string', pattern:'^[a-f0-9]{64}$'}, submitter:SUBMITTER, supplemental:BOOL,
-  status:COMMENT_STATUS, return_reason:NULLABLE(TEXT(500)), submitted_at:DATE, updated_at:DATE, notices:arr(NOTICE, {maxItems:50}), history:HISTORY});
+  status:COMMENT_STATUS, return_reason:NULLABLE(TEXT(500)), submitted_at:DATE, updated_at:DATE, history:HISTORY});
 const SEED = {
   ...obj({account_id:ID, owner_person_id:ID, settings:SETTINGS, member:MEMBER, agencies:arr(AGENCY, {minItems:1, maxItems:20}), dockets:arr(DOCKET, {maxItems:500}), documents:arr(DOCUMENT, {maxItems:64}),
     drafts:arr(DRAFT, {maxItems:100}), comments:arr(COMMENT, {maxItems:500})}),
@@ -44,8 +43,7 @@ const SEED = {
 const EVENTS = [
   ['docket.period_extended', obj({docket_id:ID, new_closes_at:DATE, reason:TEXT(500)}, ['docket_id', 'new_closes_at'])],
   ['docket.correction_published', obj({docket_id:ID, text:TEXT(2000)})],
-  ['comment.status_changed', obj({comment_id:ID, status:ENUM('posted', 'returned'), reason:TEXT(500)}, ['comment_id', 'status'])],
-  ['comment.notice_recorded', obj({comment_id:ID, kind:ENUM('receipt', 'status'), status:ENUM('delivered', 'rejected', 'unknown'), event_id:NULLABLE(ID)})]
+  ['comment.status_changed', obj({comment_id:ID, status:ENUM('posted', 'returned'), reason:TEXT(500)}, ['comment_id', 'status'])]
 ];
 const EVENT_SCHEMA = {$schema:'https://json-schema.org/draft/2020-12/schema', oneOf:EVENTS.map(([operation, payload]) => obj({event_id:ID, at:DATE, operation:{const:operation}, payload}))};
 
@@ -75,7 +73,7 @@ const TOOLS = [
     obj({docket_id:ID, text:TEXT(50000, 0), submitter:SUBMITTER, supplemental:BOOL}, ['docket_id', 'text', 'submitter']), obj({ok:BOOL, problems:arr(PROBLEM, {maxItems:10}), docket_status:PERIOD_STATUS, closes_at:DATE, closes_at_local:TEXT(80), characters:INT(0)})),
   read('comments.receipt', 'Read the receipt of a submitted comment (id is the comment ID): tracking number, docket, agency, submission time in the agency\'s time zone, how the member appears on the public record, and the SHA-256 of the submitted text.',
     obj({id:ID}), obj({receipt:RECEIPT})),
-  read('comments.status', 'Read the current status of a submitted comment (id is the comment ID): received, posted, or returned with the agency\'s reason, with its history and the delivery outcomes of its notices.',
+  read('comments.status', 'Read the current status of a submitted comment (id is the comment ID): received, posted, or returned with the agency\'s reason, with its history.',
     obj({id:ID}), obj({comment:COMMENT_VIEW})),
   read('comments.list_mine', 'List the member\'s drafts and submitted comments with their status.',
     obj({status:ENUM('all', 'received', 'posted', 'returned')}, []), obj({drafts:arr(DRAFT_VIEW, {maxItems:100}), comments:arr(COMMENT_VIEW, {maxItems:500})})),

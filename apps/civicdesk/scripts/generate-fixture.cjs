@@ -117,7 +117,7 @@ const comment = (id, docketId, day, hm, text, submitter, status, extra = {}) => 
   const d = data.dockets.find(x => x.docket_id === docketId), a = AGENCIES.find(x => x.agency_id === d.agency_id), at = T(day, hm, a.timezone);
   const posted = status === 'posted' ? T(addDays(day, 6), '11:00', a.timezone) : at;
   const x = {comment_id:id, docket_id:docketId, draft_id:null, tracking_number:'CDK-' + docketId.split('-').slice(1).join('-') + '-' + sha256(docketId + '|' + text + '|' + at).slice(0, 5).toUpperCase(), text, text_sha256:sha256(text), submitter, supplemental:false, status, return_reason:null,
-    submitted_at:at, updated_at:posted, notices:[{kind:'receipt', status:'delivered', at, event_id:null}], history:hist([[at, 'submitted', (submitter.kind === 'anonymous' ? 'Anonymous' : 'Named') + '; tracking'], [at, 'notice_delivered', 'receipt notice'], ...(status === 'posted' ? [[posted, 'posted']] : [])]), ...extra};
+    submitted_at:at, updated_at:posted, history:hist([[at, 'submitted', (submitter.kind === 'anonymous' ? 'Anonymous' : 'Named') + '; tracking'], ...(status === 'posted' ? [[posted, 'posted']] : [])]), ...extra};
   x.history[0].detail += ' ' + x.tracking_number; data.comments.push(x);
 };
 comment('cmt-h001', 'BSBR-2025-0004', '2025-03-30', '20:15', 'As a two-person physical therapy clinic we keep client records for seven years already; the proposal should say plainly that encrypted cloud storage counts, because most small practices cannot run their own servers. Retrievability after a practice closes should be limited to the retention period, not indefinite.', {kind:'named', name:'Dana Reyes', organization:null}, 'posted');
