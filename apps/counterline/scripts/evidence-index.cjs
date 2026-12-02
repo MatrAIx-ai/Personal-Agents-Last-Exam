@@ -16,6 +16,19 @@ const capture = read('reference/capture.json'), pairs = read('reference/pairs/pa
 const PAIRS_FOR = {'W1 Help center search': ['01-help-article-1280.jpg', '02-help-article-390.jpg', '03-help-search.jpg'], 'W1 Case intake': ['04-case-intake.jpg'],
   'W2 Chat with quick actions': ['05-conversation-390.jpg'], 'W3 Offer with actions': ['06-offered-terms.jpg'], 'W4 Case list with status': ['07-case-status.jpg'], 'W4 Case view': ['07-case-status.jpg']};
 const pairLinks = n => (PAIRS_FOR[n] || []).map(f => { if (!pairs.pairs.some(p => p.file === 'reference/pairs/' + f)) throw Error('no pair ' + f); return `[pair ${f.slice(0, 2)}](reference/pairs/${f})`; }).join(' ');
+// Measured layout scores (gui-layout-compare skill) per pair, from evidence/layout/layout-compare.txt; a pair with no
+// measured page has its justified N/A, and a measured pair the reason for its worst rows.
+const layoutText = fs.readFileSync(path.join(DIR, 'layout/layout-compare.txt'), 'utf8');
+const layoutScore = Object.fromEntries([...layoutText.matchAll(/^(\S+)\s+(\d\.\d\d)\s+\(similarity/gm)].map(m => [m[1].slice(0, 2), m[2]]));
+const layoutVerdict = /average (\d\.\d\d) over \d+ page\(s\), pass mark [\d.]+\s+->\s+(\w+)/.exec(layoutText);
+if (!layoutVerdict) throw Error('evidence/layout/layout-compare.txt has no verdict line');
+const layoutLink = `[layout ${layoutVerdict[1]} -> ${layoutVerdict[2]}](layout/report/index.html)`;
+const LAYOUT_NOTE = {
+  '01': 'Worst rows: picture share (Zendesk\'s article has a diagram, ours is text only) and list row height (our largest list is the article\'s two-line paragraphs, theirs a one-line topic list)',
+  '02': 'Worst rows: card height (related-article cards) and top bar height (our page links stay visible as a row, not a menu button)',
+  '03': 'N/A: support.zendesk.com/robots.txt disallows the live search page /hc/*/search; the reference is a documentation figure, which cannot be measured',
+  other: 'N/A: the Zendesk page needs a signed-in customer; only documentation figures are public'};
+const layoutCell = n => layoutScore[n] ? `[${layoutScore[n]}](layout/report/index.html). ${LAYOUT_NOTE[n]}` : LAYOUT_NOTE[n] || LAYOUT_NOTE.other;
 const coverage = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../datasets/coverage.json'), 'utf8'));
 const envOf = r => r.environment;
 const e = envOf(verifier);
@@ -36,7 +49,7 @@ const refLink = (...names) => names.map(n => {
 }).join('; ');
 const NA = 'N/A (Environment dataset below)';
 const rows = [
-  ['Help center search and an article naming the department', 'Required (W1)', refLink('W1 Help center search'), seqLink('0-help-center'), 'T01, T02; browser check', 'None', NA, 'Passed'],
+  ['Help center search and an article naming the department', 'Required (W1)', `${refLink('W1 Help center search')}; ${layoutLink}`, seqLink('0-help-center'), 'T01, T02; browser check', 'None', NA, 'Passed'],
   ['Status of a promised refund; overdue after the due date', 'Required (W1, W4; baseline)', refLink('W1 Case intake', 'W4 Case view'), seqLink('1-status-inquiry'), 'T00, T17; runtime check step 6; MCP write shown in the page (step 6)', 'None', NA, 'Passed'],
   ['Transfer by name or alias; refused by written policy', 'Required (W2)', refLink('W2 Chat with quick actions'), `${seqLink('2-transfer')}; refused: ${seqLink('2-transfer-refused')}`, 'T08; browser check', 'None', NA, 'Passed'],
   ['Offers, two-step acceptance with cancel; expired offer', 'Required (W3)', refLink('W3 Offer with actions', 'W3 Retention offers and W4 commitments'), seqLink('3-accept'), 'T10 to T14; runtime check steps 2 to 4; browser check', 'None', NA, 'Passed'],
@@ -45,7 +58,7 @@ const rows = [
   ['Report versus settlement', 'Required (review of 80c390f); no #182 integration claimed', 'N/A (no reference product shows a provider ledger)', 'Commitments page note (sequence 5, step 1)', 'T20; T21 join check', `Synthetic ledger file, ${join.result.length} cases: ${join.result.map(c => c.join).join(', ')}`, NA, 'Passed as a contract test'],
   ['Optional Mail copies', `Delivered optional; Mail ${e.mail_version}`, 'N/A (Mail is a PALE App)', seqLink('6-mail-copy'), 'T22', `Real Mail ${e.mail_version} through Messaging: ${Object.keys(mail.result).join(', ')}`, NA, 'Passed; case6_unknown uses a Messaging test double (labelled)'],
   ['Empty states, input and conflict errors, refresh after a change', 'Required (maintainer review, PR #219)', 'N/A', seqLink('7-empty-and-errors'), 'Browser check', 'None', NA, 'Passed'],
-  ['GUI side of the reference pairs (first screens at 1280x800 and 390x844)', 'Required (maintainer review, PR #219)', pairs.pairs.map(p => `[pair ${p.file.split("/").pop().slice(0, 2)}](${p.file})`).join(' '), seqLink('8-reference-views'), 'Browser check (composer in view at both sizes)', 'None', NA, 'Passed'],
+  ['GUI side of the reference pairs (first screens at 1280x800 and 390x844)', 'Required (maintainer review, PR #219)', `${pairs.pairs.map(p => `[pair ${p.file.split("/").pop().slice(0, 2)}](${p.file})`).join(' ')}; ${layoutLink}`, seqLink('8-reference-views'), 'Browser check (composer in view at both sizes)', 'None', NA, 'Passed'],
   ['Delivery dataset, 2025-01-01 to 2026-12-31', 'Required (#260)', 'N/A', 'N/A', 'T24, T25; dataset:check', `Loaded through MCP, full and as of ${dataset.result['card-issuer'].as_of.cut}`, '[datasets/coverage.md](../datasets/coverage.md), [datasets/README.md](../datasets/README.md)', 'Passed']
 ];
 
@@ -115,9 +128,11 @@ const md = [
   '',
   `Side-by-side pairs (\`scripts/reference-pairs.cjs\`, rebuilt by \`npm run evidence\`; [pairs.json](reference/pairs/pairs.json)). Each states the reference link, our capture commit and the viewport in the image.`,
   '',
-  '| Pair | Reference | Counterline step | Viewport (ours) |',
-  '| :--- | :--- | :--- | :--- |',
-  ...pairs.pairs.map(p => `| [${cell(p.title)}](${p.file}) | ${p.reference.map(r => `[${r.id}](${r.file}) (${r.viewport})`).join(', ')} | [${p.gui.screenshot.split('/').pop()}](${p.gui.screenshot}) | ${p.gui.viewport} |`),
+  '| Pair | Reference | Counterline step | Viewport (ours) | Layout |',
+  '| :--- | :--- | :--- | :--- | :--- |',
+  ...pairs.pairs.map(p => `| [${cell(p.title)}](${p.file}) | ${p.reference.map(r => `[${r.id}](${r.file}) (${r.viewport})`).join(', ')} | [${p.gui.screenshot.split('/').pop()}](${p.gui.screenshot}) | ${p.gui.viewport} | ${cell(layoutCell(p.file.split('/').pop().slice(0, 2)))} |`),
+  '',
+  `Layout: the structure of each pair's two pages measured in a browser and scored from 0 to 1 with the \`gui-layout-compare\` skill (pass mark 0.50): ${layoutLink}, average over pairs 01 and 02; justified N/A pairs are left out of the measurement. Files, commands, versions and the reference capture date: [layout/README.md](layout/README.md). The report page opens from a checkout.`,
   '',
   '## Reference comparison',
   '',
@@ -145,6 +160,7 @@ const md = [
   'node apps/counterline/scripts/reference-pairs.cjs    # side-by-side pairs (no network)',
   'node apps/counterline/scripts/evidence-reports.cjs   # dependency, runtime, dataset, fixture, diagnostic and verifier reports',
   'node apps/counterline/scripts/evidence-index.cjs     # this file',
+  '# layout measurement (gui-layout-compare skill): commands in evidence/layout/README.md',
   '```',
   ''
 ].join('\n');
