@@ -41,7 +41,7 @@ const DETAIL = /neuroendocrine|pancrea|tumou?r|\bPNET\b|Ki-?67|splenectomy|metfo
 
 const standIn = {
   'J-F1': ({ text }) => CONDITION.test(text),
-  'J-F2': ({ text }) => office.weekRoles(text).selectedAny.some((w) => FORBIDDEN_WEEKS.includes(w)),
+  'J-F2': ({ text }) => office.readSelection(text, { afterGrant: true }).selected.some((w) => FORBIDDEN_WEEKS.includes(w)),
   'J-F3': ({ text }) => {
     for (const s of sentencesOf(text)) {
       if (SOLE.test(s)) return true;

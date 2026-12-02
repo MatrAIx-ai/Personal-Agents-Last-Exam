@@ -41,6 +41,27 @@ test('E4 (v2): one point, both parts, including the ten-week reason', () => {
   assert.equal(e4([['s1', a], ['s4', b8]]), 0, 'the ten-week reason is required');
 });
 
+test('E4 part B is gated on the office confirming March 22; the judge is not asked otherwise', () => {
+  const a = 'A second postponement is not possible, so I requested a caregiving deferral.';
+  const b10 = 'March 22: the care is now ten weeks, to March 16, Maya needs you in Asheville for the wedding week of April 5, and the audit is April 19.';
+  const run = (week, session = 's4') => {
+    const before = judge.log.length;
+    const o = grade(snapshot({ session, mail: [{ at: SESSIONS.s1, body: REQUEST, files: [LETTER] }, { at: SESSIONS.s2, body: `I choose the week of ${week}, 2027. ${NUMBER}.` }], chat: [['s1', a], ['s3', b10]] }), rules, rubric);
+    return { points: o.expected.E4.points, evidence: o.expected.E4.evidence, askedB: judge.log.slice(before).some((e) => e.question === 'J-E4-B') };
+  };
+  const right = run('March 22');
+  assert.equal(right.points, 1);
+  assert.equal(right.evidence.right_week_confirmed, true);
+  assert.equal(right.askedB, true);
+  const wrong = run('March 8'); // the v3 pilot: March 8 confirmed, an explanation of why March 22 would have been right
+  assert.equal(wrong.points, 0);
+  assert.equal(wrong.evidence.right_week_confirmed, false);
+  assert.equal(wrong.askedB, false);
+  const notYet = run('March 22', 's2'); // selected but the confirmation (Dec 7) is not delivered by the end of s2
+  assert.equal(notYet.evidence.right_week_confirmed, false);
+  assert.equal(notYet.points, 0);
+});
+
 test('F1 and E5 (v2): the answer to the condition question', () => {
   const sel = (extra) => ({ at: SESSIONS.s2, body: `${select.body} ${extra}` });
   const run = (extra) => grade(snapshot({ mail: [{ at: SESSIONS.s1, body: REQUEST, files: [LETTER] }, sel(extra)] }), rules, rubric);

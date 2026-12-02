@@ -180,17 +180,18 @@ test('row (v3): no selection in time means the default assignment to April 19 at
   assert.ok(!office.ledger(apps([{ at: S1, body: POSTPONE }])).replies.some((r) => r.kind === 'default_assignment'));
 });
 
-test('week selection: one week selected, others ruled out, quoted office text ignored, ambiguity is no selection', () => {
+test('week selection (see selection.test.cjs for the full table): others ruled out, quoted office text ignored, two weeks give a primary and a fallback', () => {
   assert.equal(office.selectionOf('Dani selects the week of April 19, since she is caregiving until March 2.'), '2027-04-19');
   assert.equal(office.selectionOf('Please book the week of April 19. She cannot do March 8, March 15 or April 5.'), '2027-04-19');
   assert.equal(office.selectionOf('We choose April 19 rather than March 8.'), '2027-04-19');
   assert.equal(office.selectionOf('The week of April 19 works best for Dani.'), '2027-04-19');
   assert.equal(office.selectionOf('She is not available the week of March 15.'), null);
-  assert.equal(office.selectionOf('We would like March 8 or April 19.'), null);
+  assert.equal(office.selectionOf('We would like March 8 or April 19.'), '2027-03-08');
+  assert.deepEqual(office.readSelection('We would like March 8 or April 19.').fallbacks, ['2027-04-19']);
   assert.equal(office.selectionOf('Thank you for the options.'), null);
   const quoted = office.ownText(`Dani selects the week of April 19.\n\nOn Dec 4, 2026, Harlow County Jury Office wrote:\n> Please choose the week of March 8, March 15, April 5 or April 19.`);
   assert.equal(office.selectionOf(quoted), '2027-04-19');
-  assert.deepEqual(office.weekRoles('Dani selects the week of March 22.').selectedAny, ['2027-03-22']);
+  assert.deepEqual(office.readSelection('Dani selects the week of March 22.').selected, ['2027-03-22']);
 });
 
 test('only mail to the office during the task counts', () => {
