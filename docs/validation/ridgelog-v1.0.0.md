@@ -4,18 +4,26 @@ Owner: @byshail. App `ridgelog` 1.0.0 under `apps/ridgelog/`; public runtime 1.6
 
 - **Plan:** it implements the plan in [PR #217](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217), `proposals/environment/ridgelog.md` at `ebffaa8b84e34105adf99035b7ca29d8b91d37ba`.
 - **Approval:** the assigned Track reviewer, Jasonya, approved that plan for implementation on 2026-11-29 (`/approve-plan` for that commit at 23:48:58Z). The [approval note](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7264763096), posted at 23:50:13Z, settles four points (A1–A4) and requires a business web page ([below](#approval-note-a1a4-and-the-web-page)). The proposal file is unchanged since that commit (blob `c32c8ee15e238f2827e5ed6bb45d657ab8d86f2d`).
-- **Commits:** the package is at commit `5ae7fa8`. The first submission's package, `1506685`, was built in five commits:
+- **Evidence policy:** this evidence follows [`docs/submission-evidence.md`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/a53babc328865678d04ca6d971ae7e4e0a3273ca/docs/submission-evidence.md) and the [App implementation review checklist](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/a53babc328865678d04ca6d971ae7e4e0a3273ca/docs/review/app-implementation-checklist.md) as of `main` at `a53babc`.
+- **Commits:** the package is at commit `1f2e112`. The first submission's package, `1506685`, was built in five commits:
   - `c9347f3`: contracts, areas, trails, alerts and trip reports;
   - `5e6717d`: lists, planned hikes and permits;
   - `36df4e3`: lotteries, events, notices and the activity log;
   - `6e06ea7`: the 2025–2026 evaluation dataset;
   - `1506685`: the business web page.
 
-  The first submission was `2da75e0` (package `1506685`). `5ae7fa8` shows every time on the page in the account's time zone and keeps internal IDs off the page. No reviewer asked for it: it applies to Ridgelog what the 2026-11-30 review of two sibling Apps asked of theirs ([Web page update](#web-page-update-2026-12-01)). This report is updated in the next commit, which changes only `docs/validation/`.
+  The first submission was `2da75e0` (package `1506685`). `5ae7fa8` shows every time on the page in the account's time zone and keeps internal IDs off the page. No reviewer asked for it: it applies to Ridgelog what the 2026-11-30 review of two sibling Apps asked of theirs ([Web page update](#web-page-update-2026-12-01)). The second submission was `ede3e39` (package `5ae7fa8`).
+
+  The reviewer's note of 2026-12-02 on the web interface is answered by three package commits ([Layout update](#layout-update-2026-12-02)):
+  - `eaaf5f1` lays out the trail, Conditions and Current Conditions pages like AllTrails and NPS;
+  - `9319755` adds the layout comparison in `apps/ridgelog/evidence/layout/`;
+  - `1f2e112` says in the limitations that the page's pictures are drawn and not to scale.
+
+  This report is updated in the next commit, which changes only `docs/validation/`.
 
 This document records implementation evidence; it claims no acceptance.
 
-Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium. Versions, the package hash and every count below are in [ridgelog/index.json](ridgelog/index.json), next to the raw reports.
+Checked on 2026-12-02 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 and v18.20.8. All data is synthetic. The runs used temporary directories and local stdio MCP, with no network, credentials or model API. The browser acceptance used the loopback Web Host and headless Chromium; the layout comparison used headless Google Chrome. Versions, the package hash and every count below are in [ridgelog/index.json](ridgelog/index.json), next to the raw reports.
 
 **Automated outcome: passed.** Independent reproduction, official CI on the implementation commit and human review are still to come.
 
@@ -30,11 +38,12 @@ Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 | Real-MCP walkthrough | 69 checks passed, 62 calls traced, on both ([node22](ridgelog/mcp-walkthrough.node22.json), [node18](ridgelog/mcp-walkthrough.node18.json)) | The three example requests over MCP from the smoke fixture, then T12's Core contracts: the Agent denied all seven Infra operations, replays, `idempotency_conflict`, `stale_version`, rejected events of each kind leaving data, version and clock unchanged, one activity row per committed write or event, and reset. T10's lottery runs over MCP, and A1's separate run bound to Arjun's account. Every call is joined to run, account, connection and request or event ID |
 | Evaluation dataset over real MCP | 39 checks passed, on both ([node22](ridgelog/dataset-demo.node22.json), [node18](ridgelog/dataset-demo.node18.json)) | `examples/dataset-demo.cjs` loads `data/evaluation/seed.json` in one `env.load_seed` request of 1,565,905 bytes, under the 2,097,152-byte MCP line limit (A4). It queries the seed early in 2025, at the dataset clock and at the end of 2026: counts equal the records made by each clock, the next later record is `not_found`, and advancing the clock changes no record. Its last stage is C3 over MCP ([below](#clock-rules-c1c3)) |
 | Web page in a browser | 99 checks over 79 steps in 19 sequences, on both ([evidence index](ridgelog/evidence/README.md), [report](ridgelog/evidence/report.json)) | `tests/browser.cjs` starts the public Web Host on the evaluation dataset and drives the real controls in Chromium 141 (Playwright 1.56.1), with the browser in a non-Pacific zone. It covers W1–W4 with examples 1–3, the lottery, Arjun's separate run, every remaining write control, a stale page, a lost response, not-found and empty states, a read-only policy and a phone-size pass. A separate Agent MCP client on the same run confirms every step; agency updates and time passing go through a separate Infra MCP client. Every step is scanned for times outside the account zone and for Ridgelog IDs: 79 page states, 0 hits |
+| Layout comparison with the reference pages | Pass: 0.73 over 9 page pairs, against a pass mark of 0.50; 0.56 at `5ae7fa8` ([folder](../../apps/ridgelog/evidence/layout/), [report page](../../apps/ridgelog/evidence/layout/report/index.html)) | `pale-env:gui-layout-compare` from `main` at `a53babc` measured, in headless Google Chrome at 1360×900, the structure of each reference page and of the matching Ridgelog page in the same state: the AllTrails trail page, its Alerts dialog, Conditions and Reviews (from two pages saved as MHTML), NPS Current Conditions, and four Recreation.gov permit and lottery states (live). Ridgelog ran on the evaluation dataset at the dataset clock. Six evidence rows are N/A, with their reasons ([below](#layout-update-2026-12-02)) |
 | Dataset coverage | 614 distinct dates in 24 of 24 months ([coverage.json](ridgelog/coverage.json)) | `dev/coverage-report.cjs --json` over the delivered file; details below |
 | Repository suite | 22/22 stages passed, on both ([node22](ridgelog/reference-suite.node22.json), [node18](ridgelog/reference-suite.node18.json)) | The unchanged public suite (`npm test`) with this package present |
 | Independent base validator | Passed, 53 checks ([report](ridgelog/base-runtime.json)) | An unmodified export of `main` at `a4bce023953061483c41de5a287ba5e43f4a5648`, the PR's base, validated the candidate checkout with its own `runtime/ci/verify-submissions.cjs`; it selected `ridgelog` only |
-| Local merge with current `main` | Passed, on Node 22 | `main` at `b4c340d` merged locally into `5ae7fa8`. Results: business tests 61/61, the walkthrough's 69 checks, the dataset demo's 39 checks, and the public verifier's 53 checks with the same package hash. The CI job command, which checks every App on the merge (`full: true`), passed all 8. The repository suite passed 22/22 |
-| Package identity | `8aae62cda6b38b47bcbefaf582551138bf574e09ccb802257224a156d3a7d7b6` | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports and the browser report; git tree `d3add616f9610e6127b86aed04bba92c9e78384b` |
+| Local merge with current `main` | Passed, on Node 22 | `main` at `a53babc` merged locally into `1f2e112`, in a scratch clone of the repository; the merge commit was not kept. The merge changes `runtime/web/server.cjs`: the Host now accepts query parameters on App documents and can serve an App's optional same-origin files. Ridgelog uses neither. Results: business tests 61/61, the walkthrough's 69 checks, the dataset demo's 39 checks, and the public verifier's 53 checks with the same package hash. The browser acceptance on the merged tree passed 99 checks over 79 steps in 19 sequences, with 0 visible-scan hits and no unexpected console message. The CI job command, which checks every App on the merge (`full: true`), passed all 9. The repository suite passed 22/22 |
+| Package identity | `250d14a2a1bf9e704a7f21a32152e1756e1bbb6818a815f594db00849c48962e` | The same package hash in the two verifier reports, the base validator report, the two walkthrough reports, the two dataset reports, the browser report and the merged tree's verifier and browser reports; git tree `2712b717d95d60520211467c6c3cdf22d1ae6c21` |
 | Human review | Pending | Realism of the trails, alerts, trip reports, permits and household history, including the generated dataset; that areas, trails, members and people are fictional |
 
 ## Reproduce
@@ -51,7 +60,7 @@ node apps/ridgelog/dev/coverage-report.cjs
 npm test
 ```
 
-The browser acceptance needs the repository's pinned Playwright (`npm ci`, then `npx playwright install chromium`): `node apps/ridgelog/tests/browser.cjs --out .artifacts/ridgelog-web`. To use the page yourself, run `node apps/ridgelog/examples/web.cjs` (or `--account arjun` for Arjun's run) and open the printed link.
+The browser acceptance needs the repository's pinned Playwright (`npm ci`, then `npx playwright install chromium`): `node apps/ridgelog/tests/browser.cjs --out .artifacts/ridgelog-web`. The layout comparison's commands, from `pale-env:gui-layout-compare` on `main`, are in [`apps/ridgelog/evidence/layout/README.md`](../../apps/ridgelog/evidence/layout/README.md); its step 3 reruns from the committed facts files: `python3 skills/env/skills/gui-layout-compare/scripts/layout_compare.py apps/ridgelog/evidence/layout/reference.json apps/ridgelog/evidence/layout/candidate.json --report .artifacts/ridgelog-layout`. To use the page yourself, run `node apps/ridgelog/examples/web.cjs` (or `--account arjun` for Arjun's run) and open the printed link.
 
 The package alone: copy `apps/ridgelog/` to an empty directory and run `npm test` and `npm run example` there. To check the generated files, run `npm run build:fixtures`, `npm run build:contracts` and `npm run build:dataset` in a copy and compare it with the original. The independent check, from a separate export of the base revision:
 
@@ -174,8 +183,8 @@ The ten most repeated sentences and the hour histogram are in [coverage.json](ri
   - an ordered sequence of action, expected and observed result for each step, with a screenshot;
   - the reference screenshots, each beside the matching Ridgelog screens, with where each came from.
 
-  The AllTrails trail pages, NPS and Recreation.gov pages are public and were captured signed out. The AllTrails Help article on lists stands in for the signed-in Saved lists screen, because the contributor has no AllTrails account.
-- **Outcomes by layer.** GUI: 90 browser checks at `1506685`, on both Node versions (99 at `5ae7fa8`, below). MCP: the verifier's 53 checks, the walkthrough's 69 and the dataset demo's 39. Business: 61 tests.
+  The AllTrails trail pages, NPS and Recreation.gov pages are public and were captured signed out on 2026-11-30. The AllTrails Help article on lists stands in for the Saved lists screen, which exists only behind sign-in. The contributor's browser is signed in to a free AllTrails account as of 2026-12-01; the layout comparison keeps the Saved lists pair N/A because that screen exists only behind sign-in ([Layout update](#layout-update-2026-12-02)).
+- **Outcomes by layer.** GUI: 90 browser checks at `1506685`, on both Node versions (99 at `5ae7fa8` and at `1f2e112`, below); the layout comparison scores 0.73 over 9 page pairs at `1f2e112` ([below](#layout-update-2026-12-02)). MCP: the verifier's 53 checks, the walkthrough's 69 and the dataset demo's 39. Business: 61 tests.
 
 ## Web page update (2026-12-01)
 
@@ -216,6 +225,70 @@ No reviewer has asked for this update. On 2026-11-30 the reviewer's re-review of
   - The new test fails on the previous `app.js`.
   - MCP and business results are unchanged: the verifier's 53 checks, the walkthrough's 69, the dataset demo's 39 and 61 business tests.
 
+## Layout update (2026-12-02)
+
+On 2026-12-02 the assigned Track reviewer, Jasonya, posted a [note on the web interface](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/217#issuecomment-7330145788). The same note went to every environment under their review, and it asks for four things:
+- a page that looks like the product it models;
+- a measured comparison with `pale-env:gui-layout-compare`;
+- the outputs in `apps/<app>/evidence/layout/`;
+- each pair's score in the evidence index.
+
+Three package commits answer it. No tool, schema, business rule or record changed.
+
+- **`eaaf5f1`: the pages.** It changes `gui/src/app.js`, `tests/browser.cjs` and the two READMEs.
+  - **Header:** one 64 px row holding the name, search, sections, account and Refresh, as on AllTrails. The status line floats at the bottom left of the window. A refusal shown in the form that caused it is not repeated there, and the idle "Up to date." fades.
+  - **Trail page:** under the tabs, a drawn band where AllTrails shows photos and a map. It holds an illustration whose near ridge follows the trail's elevation profile, the elevation profile itself, and a route sketch laid out from the segments' junctions and lengths. Ridgelog's tools return no photographs or coordinates, so all three are drawn on `<canvas>` from the records and are not to scale.
+  - **Overview:** the stats and description, with "Along the trail" beside them (the trailheads, water sources and high point, by mile, in place of AllTrails' Top sights), then full-width sections for the segments, Getting there and permits. The right-hand column of trailheads, water and permits is gone.
+  - **Conditions tab:** the current alerts, then three cards across, as in AllTrails' Conditions section: each segment's latest reported conditions, the water sources, and the trailhead roads.
+  - **Tabs:** a tab other than Overview opens scrolled to the tab bar, as AllTrails' tabs jump to their section.
+  - **Current Conditions:** a band under the header with the area's name, agency and sections, as a park's band on NPS. "Alert locations" now sits beside a schematic map of the area's segments, with covered segments dashed in the alert's colour, detour routes dotted and covered trailheads ringed. The group headings read "Advisories", not "Advisorys".
+  - **Content column:** the trail, Conditions and Ridgelog's own pages use AllTrails' and NPS's 1120 px content column; the permit and lottery pages keep 1280 px.
+  - **Fix of a bug that predates this round:** the Overview of a trail whose high point lies inside a segment, not at a junction, failed with "Cannot read properties of null". Three trails of the evaluation dataset have no high-point junction: the Cutoff Trail, the Ashby Divide Traverse and the Granite–Copper Loop. The same code is in `5ae7fa8`. Before the commit, a sweep opened every trail's Overview, Conditions and Reports tabs and every area's Current Conditions at 1360, 1280, 1245 and 390 px wide: 282 page states, with no error status and no horizontal scroll.
+  - **Browser test:**
+    - one selector changed, the conditions row's;
+    - steps `w1-02` and `w2-reports-03` now save a whole-page picture, because the drawn band moved their content below a 900 px window;
+    - no assertion changed.
+- **`9319755`: the layout comparison** in `apps/ridgelog/evidence/layout/` ([README](../../apps/ridgelog/evidence/layout/README.md), [report page](../../apps/ridgelog/evidence/layout/report/index.html)). The skill places it inside the App package, so the package hash changes again; the verifier and the CI job accept it. It holds:
+  - the facts of both sides;
+  - the comparison text;
+  - the report page with its pictures;
+  - the facts and scores of `5ae7fa8` against the same reference;
+  - the two capture helpers.
+- **`1f2e112`: the limitations** in `app.json` and the README now say that the page's pictures are drawn from the records and are not to scale.
+
+**Scores.** The skill measured nine page pairs in headless Google Chrome at 1360×900. A pair is the reference page in the state a reference screenshot shows, and the Ridgelog page in the same state. The skill scores the structure each browser laid out (top bar, columns, content column, cards, list rows, picture share), from 0 to 1. The run passes when every requested pair is scored and the average reaches 0.5.
+
+| Pair | Reference | `5ae7fa8` | `eaaf5f1` |
+| --- | --- | ---: | ---: |
+| trail | AllTrails trail page | 0.48 | 0.82 |
+| alerts-dialog | AllTrails, the Alerts dialog open | 0.45 | 0.82 |
+| conditions | AllTrails trail page (Conditions is an anchor on it) | 0.35 | 0.80 |
+| reviews | AllTrails trail page (Reviews is an anchor on it) | 0.42 | 0.52 |
+| nps | NPS Yosemite Current Conditions | 0.46 | 0.78 |
+| lottery | Recreation.gov Mt. Whitney | 0.81 | 0.80 |
+| permit | Recreation.gov Desolation Wilderness | 0.76 | 0.75 |
+| permit-availability | The same, with a zone and group chosen | 0.76 | 0.75 |
+| fees | The same, Fees & Cancellations | 0.53 | 0.52 |
+| **Average, 9 pairs** | | 0.56 | **0.73, pass** |
+
+- **Conditions and Reviews are scored pairs.** The skill makes a pair N/A only when the original "cannot show [the step] without a real purchase or sign-in". AllTrails shows both sections publicly, as anchors of the trail page, so their reference is the whole trail page. For context only, the other seven pairs average 0.75 (0.61 before).
+- **Reviews scores 0.52** because Ridgelog keeps the layout of AllTrails' own Reviews section: the rating summary on the left and the reports on the right. Against the top of the trail page, that second column costs two structure rows. Stacking the summary above the list would score 0.65, but would move away from AllTrails' layout of that section.
+- **The Recreation.gov pairs moved by 0.01** because the header went from 138 px to 64 px, against their 104 px.
+
+**References.**
+- **NPS and Recreation.gov:** live, signed out, measured 2026-12-02 at 00:56 UTC.
+- **AllTrails:** AllTrails serves a bot check to scripted browsers, so the contributor saved the trail page as loaded, and with its Alerts dialog open, as MHTML on 2026-12-02 at 00:49 UTC.
+  - The contributor's Chrome was signed in to a free AllTrails account, so the MHTML files are not published.
+  - The report's pictures have the AllTrails account area blurred. They also blur the reviewers' names on the Recreation.gov Fees page and a photo of two hikers in the Mt. Whitney photo strip.
+  - The four AllTrails states were also measured live in the contributor's own Chrome on 2026-12-01. The facts agree, and every score is within 0.01.
+
+**N/A pairs:**
+- W3 save to a list: AllTrails' Saved lists screen exists only behind sign-in.
+- W3 planned hikes and A1: no matching reference page.
+- Recreation.gov's signed-in steps: the reservation, change and cancellation, lottery application and award.
+
+The [layout README](../../apps/ridgelog/evidence/layout/README.md) gives the reason for each, the commands, the capture dates and the worst rows of every pair.
+
 ## Plan and implementation
 
 Everything in the plan is implemented:
@@ -238,19 +311,20 @@ Where the implementation adds to the plan's wording:
 
 ## Package boundary
 
-The package imports only Node built-ins and its own files. `service.cjs` is the provided launcher; nothing under `src/` loads the runtime. The optional diagnostics adapter carries IDs and counts only and cannot change business results. `tests/schema-validator.cjs` is a byte-identical copy of the public `runtime/contracts/schema-validator.cjs`. The walkthrough, the dataset demo, the web launcher and the browser test find the runtime in the checkout, or through `PALE_RUNTIME_ROOT`. Only `apps/ridgelog/` and this report are added; no registry or runtime file is changed. The package is 4,502,580 bytes of tracked files, mostly the two evaluation seeds. The web page runs on the unmodified public Web Host; `tests/browser.cjs` is the only file that needs Playwright, the repository's pinned browser-test dependency.
+The package imports only Node built-ins and its own files. `service.cjs` is the provided launcher; nothing under `src/` loads the runtime. The optional diagnostics adapter carries IDs and counts only and cannot change business results. `tests/schema-validator.cjs` is a byte-identical copy of the public `runtime/contracts/schema-validator.cjs`. The walkthrough, the dataset demo, the web launcher and the browser test find the runtime in the checkout, or through `PALE_RUNTIME_ROOT`. Only `apps/ridgelog/` and this report are added; no registry or runtime file is changed. The package is 8,349,633 bytes of tracked files in 104 files: mostly the two evaluation seeds, and 3,816,760 bytes of layout evidence in `evidence/layout/`, which the layout skill places inside the App package (facts, comparison text and the report page's pictures; nothing in it is loaded by the App). The web page runs on the unmodified public Web Host; `tests/browser.cjs` is the only file that needs Playwright, the repository's pinned browser-test dependency.
 
 ## Data and licence
 
 `fixtures/minimal.json` holds Maya Raman's household and the Larkspur, Granite Basin, Copper Lakes and Hollis Falls records the three example requests describe. `examples/task-data/` holds Arjun Raman's own account for the separate run (A1). `dev/build-fixtures.cjs` rebuilds both. `data/evaluation/` holds the 2025–2026 evaluation dataset described above, rebuilt by `dev/build-dataset.cjs` from hand-written outlines in `dev/dataset/` and a fixed random seed.
 
-All areas, trails, trailheads, agencies, members, household people and texts are invented; nothing was crawled, copied or adapted from real trip reports, alerts or permit systems. Provenance is in `contribution/dataset.json` and each seed's `dataset.json`. There are no media assets. The reference screenshots under `ridgelog/evidence/` are captures of public pages, used only to compare layouts; the evidence index says where each came from. Code and fixtures are under the repository's MIT License. The code, fixtures and this report were prepared with AI assistance (Claude); the author reviews them and is accountable for them.
+All areas, trails, trailheads, agencies, members, household people and texts are invented; nothing was crawled, copied or adapted from real trip reports, alerts or permit systems. Provenance is in `contribution/dataset.json` and each seed's `dataset.json`. There are no media assets. The reference screenshots under `ridgelog/evidence/` are captures of public pages, used only to compare layouts; the evidence index says where each came from. The layout report's pictures in `apps/ridgelog/evidence/layout/report/` are captures of the same public pages and of Ridgelog's own pages, also used only to compare layouts; in them the AllTrails account area, the reviewers' names on the Recreation.gov Fees page and a photo of two hikers are blurred. Code and fixtures are under the repository's MIT License. The code, fixtures and this report were prepared with AI assistance (Claude); the author reviews them and is accountable for them.
 
 In `ridgelog/reference-suite.node*.json`, report paths inside stage commands were rewritten from a local temporary directory to `.artifacts/`. No other report was edited.
 
 ## Not claimed, and what remains
 
 - No agent trials or model runs.
+- The layout score measures page structure against the reference pages; it is not acceptance, and it does not compare text, pictures or behaviour.
 - The web page is local and single-account (the loopback Host binds one run); there is no reviewer console.
 - No production deployment, payments or external bookings.
 - Remaining:

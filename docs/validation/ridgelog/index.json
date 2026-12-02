@@ -1,6 +1,6 @@
 {
   "schema": "ridgelog.v1-evidence-index",
-  "recorded_at": "2026-12-01T06:18:42Z",
+  "recorded_at": "2026-12-02T04:17:49Z",
   "app_id": "ridgelog",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -26,10 +26,10 @@
     "gui": "required: the original product's page for each workflow beside the implemented view, \"the same information in the same places, read the way a real user of that product would read it; pixel-matching and copied branding are explicitly not wanted\""
   },
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "5ae7fa89a00b5b1dafdc125439c3e9f6a225005d",
-  "app_package_sha256": "8aae62cda6b38b47bcbefaf582551138bf574e09ccb802257224a156d3a7d7b6",
-  "app_package_git_tree": "d3add616f9610e6127b86aed04bba92c9e78384b",
-  "app_package_bytes": 4502580,
+  "app_package_commit": "1f2e11258f3aa291f9b4d89cf43b574191a7016a",
+  "app_package_sha256": "250d14a2a1bf9e704a7f21a32152e1756e1bbb6818a815f594db00849c48962e",
+  "app_package_git_tree": "2712b717d95d60520211467c6c3cdf22d1ae6c21",
+  "app_package_bytes": 8349633,
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -54,7 +54,7 @@
       "page": "gui/index.html",
       "controller": "gui/src/app.js",
       "declaration": "contribution/gui.json",
-      "host": "runtime/web/server.cjs (public, unchanged)",
+      "host": "runtime/web/server.cjs (public, unchanged by this submission; main at a53babc changes it, and the browser test passes on the merged tree)",
       "tools": "Agent tools only, filtered by the run policy"
     }
   },
@@ -258,10 +258,10 @@
       }
     },
     "local_merge_with_main": {
-      "main": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
-      "package_commit": "5ae7fa89a00b5b1dafdc125439c3e9f6a225005d",
+      "main": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "package_commit": "1f2e11258f3aa291f9b4d89cf43b574191a7016a",
       "node": "v22.23.2",
-      "note": "merged locally in a temporary worktree; the merge commit was not kept",
+      "note": "merged locally in a scratch clone of the repository; the merge commit was not kept",
       "business_tests": {
         "pass": 61,
         "fail": 0
@@ -269,13 +269,76 @@
       "walkthrough_checks": 69,
       "dataset_demo_checks": 39,
       "public_verifier_checks": 53,
-      "package_sha256": "8aae62cda6b38b47bcbefaf582551138bf574e09ccb802257224a156d3a7d7b6",
+      "package_sha256": "250d14a2a1bf9e704a7f21a32152e1756e1bbb6818a815f594db00849c48962e",
       "ci_job": {
         "full": true,
-        "apps": 8,
-        "passed": 8
+        "apps": 9,
+        "passed": 9
       },
-      "reference_suite": "22/22 stages passed."
+      "reference_suite": "22/22 stages passed.",
+      "runtime_web_server_changed": true,
+      "browser_acceptance": {
+        "checks": 99,
+        "steps": 79,
+        "sequences": 19,
+        "passed": true,
+        "unexpected_console": 0,
+        "node": "v22.23.2",
+        "package_sha256": "250d14a2a1bf9e704a7f21a32152e1756e1bbb6818a815f594db00849c48962e"
+      }
+    },
+    "gui_layout_comparison": {
+      "skill": "skills/env/skills/gui-layout-compare at main a53babc",
+      "folder": "apps/ridgelog/evidence/layout/",
+      "report": "apps/ridgelog/evidence/layout/report/index.html",
+      "viewport": "1360x900",
+      "settle_ms": 1200,
+      "browser": "Google Chrome 158.0.8127.107, headless, Playwright 1.65.2 (Python 3.13.7)",
+      "result": {
+        "average": 0.73,
+        "pairs": 9,
+        "pass_mark": 0.5,
+        "status": "pass"
+      },
+      "scores": {
+        "alerts-dialog": 0.82,
+        "conditions": 0.8,
+        "fees": 0.52,
+        "lottery": 0.8,
+        "nps": 0.78,
+        "permit": 0.75,
+        "permit-availability": 0.75,
+        "reviews": 0.52,
+        "trail": 0.82
+      },
+      "before": {
+        "package_commit": "5ae7fa89a00b5b1dafdc125439c3e9f6a225005d",
+        "average": 0.56,
+        "pairs": 9,
+        "pass_mark": 0.5,
+        "status": "pass",
+        "scores": {
+          "alerts-dialog": 0.45,
+          "conditions": 0.35,
+          "fees": 0.53,
+          "lottery": 0.81,
+          "nps": 0.46,
+          "permit": 0.76,
+          "permit-availability": 0.76,
+          "reviews": 0.42,
+          "trail": 0.48
+        }
+      },
+      "conditions_and_reviews": "scored pairs: AllTrails shows both publicly as anchors of the trail page, so the skill's N/A rule (no real purchase or sign-in) does not apply; without them the other seven pairs average 0.75 (0.61 before)",
+      "alltrails_reference": "two pages saved as MHTML from the contributor's Chrome, signed in to a free AllTrails account, on 2026-12-02 at 00:49 UTC; not published; the account area and any person's name or photo are blurred in the report pictures",
+      "not_applicable": {
+        "w3_lists": "AllTrails' Saved lists screen exists only behind sign-in",
+        "w3_plans": "no matching reference page",
+        "w4_reservation": "needs a signed-in account and a real booking",
+        "w4_change_cancel": "needs a signed-in account and an existing reservation; its policy text is measured as fees",
+        "w4_lottery_application": "needs a signed-in account and an application",
+        "a1": "no matching reference page"
+      }
     }
   },
   "reports": [
@@ -292,9 +355,10 @@
     "reference-suite.node18.json",
     "reference-suite.node22.json"
   ],
-  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. In apps/ridgelog/evidence/layout/, reference.json names the two AllTrails MHTML pages by file name instead of their local path, and the report page's pictures have the AllTrails account area, the reviewers' names on the Recreation.gov Fees page and a photo of two hikers blurred; no measured fact was changed. No other report was edited.",
   "not_claimed": [
     "agent or model trials",
+    "layout acceptance: the layout score measures page structure only",
     "reviewer console",
     "production deployment",
     "maintainer acceptance",
@@ -314,11 +378,15 @@
     {
       "package": "5ae7fa89a00b5b1dafdc125439c3e9f6a225005d",
       "note": "package 5ae7fa8: web-page update of 2026-12-01, following the 2026-11-30 review of sibling Apps (no reviewer asked): every time in the account's zone (America/Los_Angeles, declared by the evaluation dataset and every area) in one format, wall-clock entry and plan times with the zone's abbreviation on their date; notice texts shown without their alert and application IDs, with stored dates and times rendered; no account, permit or alert ID elsewhere on the page and no raw refusal detail; each browser step scanned for UTC, raw ISO times, times without PST or PDT, and Ridgelog IDs; drawn avatars instead of initials; contribution/gui.json top level implemented / ridgelog-web / reviewer audience / #example entrypoint as runtime/core/contribution.cjs requires; browser sequence N1; no tool, schema, rule or data change"
+    },
+    {
+      "package": "1f2e11258f3aa291f9b4d89cf43b574191a7016a",
+      "note": "packages eaaf5f1, 9319755 and 1f2e112, after the assigned Track reviewer's note of 2026-12-02 on the web interface: eaaf5f1 lays out the trail, Conditions and Current Conditions pages like AllTrails and NPS (one-row header, a drawn band of an illustration, the elevation profile and a route sketch, Along the trail, three Conditions cards, the area band and a schematic alert map) and fixes an Overview crash on trails with no high-point junction that predates this round; 9319755 adds the layout comparison in apps/ridgelog/evidence/layout/ (pale-env:gui-layout-compare: 0.73 over 9 pairs, pass; 0.56 at 5ae7fa8); 1f2e112 says in the limitations that the page's pictures are drawn and not to scale. The merge test against main a53babc, which changes runtime/web/server.cjs, adds the browser test on the merged tree. The AllTrails sign-in wording is corrected: the contributor's browser is signed in to a free AllTrails account as of 2026-12-01, and W3's Saved lists pair is N/A because that screen exists only behind sign-in"
     }
   ],
   "previous_submission": {
-    "head": "2da75e01bbc22e5d098c729e855d217bdee04e63",
-    "app_package_commit": "1506685c3de4cf6bdb5edf9b7f58bb2643e1516c",
-    "app_package_sha256": "0472c92e7af76cb2b9839764fd4a57b494d7bb1a91b2e956322a082fbffbc3f7"
+    "head": "ede3e39750ff38cd488fc354582909fe700c53d0",
+    "app_package_commit": "5ae7fa89a00b5b1dafdc125439c3e9f6a225005d",
+    "app_package_sha256": "8aae62cda6b38b47bcbefaf582551138bf574e09ccb802257224a156d3a7d7b6"
   }
 }
