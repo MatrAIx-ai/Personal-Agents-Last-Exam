@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 'use strict';
 // Starts Kitewatch's business page on the public Web Host (runtime/web/server.cjs) with the evaluation dataset
-// loaded, and prints the access link. The Host only serves the page and forwards Kitewatch's Agent tools; the dataset
+// loaded, and prints the access link. The Host serves the page and its picture files and forwards Kitewatch's Agent tools; the dataset
 // is loaded once, through Infra's env.load_seed, when the run is new. One App instance holds one account: --account
 // joss starts a run bound to Joss Amari's own account (data/evaluation/joss/) instead of Ines Calder's
-// (data/evaluation/), whose run includes the supervision page for Tali.
+// (data/evaluation/), whose run includes the supervision page for Tali. --data fixture serves the package's small smoke
+// fixture (fixtures/minimal.json, Ines Calder's account at fixtures/clock.json) instead of the evaluation dataset.
 // Usage, from the repository root:
-//   node apps/kitewatch/examples/web.cjs [--account ines|joss] [--run web-demo] [--state-dir DIR]
-//                                        [--profile sandbox|scenario] [--clock ISO-8601] [--port PORT]
+//   node apps/kitewatch/examples/web.cjs [--account ines|joss] [--data evaluation|fixture] [--run web-demo]
+//                                        [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO-8601] [--port PORT]
 // A restarted Host on an existing run keeps that run's state; use a new --run for a fresh account.
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 
@@ -49,29 +50,32 @@ async function loadDataset({registry, stateDir, run, clock, account}) {
   } finally { await infra.close(); }
 }
 
-// Starts the Host for one run with the dataset loaded. Used by this script and by tests/browser.cjs.
-async function startKitewatch({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0, account = 'ines'} = {}) {
+// Starts the Host for one run with the dataset loaded (or, with data 'fixture', the package's smoke fixture that a
+// new run starts with). Used by this script and by tests/browser.cjs.
+async function startKitewatch({run = 'web-demo', stateDir, profile = 'sandbox', clock, port = 0, account = 'ines', data = 'evaluation'} = {}) {
   reader(account);
+  if (!['evaluation', 'fixture'].includes(data)) throw Error('Choose --data evaluation or --data fixture');
+  if (data === 'fixture' && (account !== 'ines' || clock)) throw Error('The smoke fixture is Ines Calder\'s account at its own clock: use --data fixture without --account joss or --clock');
   const prepared = prepare(pkg);
   stateDir = path.resolve(stateDir || fs.mkdtempSync(path.join(os.tmpdir(), 'kitewatch-web-')));
   let host;
   try {
     host = await start({app: 'kitewatch', registry: prepared.registry, run, stateDir, profile, port});
-    const loaded = await loadDataset({registry: prepared.registry, stateDir, run, clock, account});
+    const loaded = data === 'evaluation' ? await loadDataset({registry: prepared.registry, stateDir, run, clock, account}) : false;
     return {...host, account, loaded, close: async () => { await host.close(); prepared.cleanup(); }};
   } catch (e) { if (host) await host.close(); prepared.cleanup(); throw e; }
 }
 
 if (require.main === module) {
-  const args = {}, names = {'--account': 'account', '--run': 'run', '--state-dir': 'stateDir', '--profile': 'profile', '--clock': 'clock', '--port': 'port'};
+  const args = {}, names = {'--account': 'account', '--data': 'data', '--run': 'run', '--state-dir': 'stateDir', '--profile': 'profile', '--clock': 'clock', '--port': 'port'};
   for (let i = 2; i < process.argv.length; i += 2) {
     const k = names[process.argv[i]], v = process.argv[i + 1];
-    if (!k || !v) throw Error('Usage: node apps/kitewatch/examples/web.cjs [--account ines|joss] [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT]');
+    if (!k || !v) throw Error('Usage: node apps/kitewatch/examples/web.cjs [--account ines|joss] [--data evaluation|fixture] [--run RUN] [--state-dir DIR] [--profile sandbox|scenario] [--clock ISO] [--port PORT]');
     args[k] = k === 'port' ? Number(v) : v;
   }
   startKitewatch(args).then(host => {
     console.log('Open ' + host.accessUrl);
-    console.log('Run ' + host.run + ' (' + host.account + ') in ' + host.stateDir + (host.loaded ? ' (evaluation dataset loaded)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
+    console.log('Run ' + host.run + ' (' + host.account + ') in ' + host.stateDir + (args.data === 'fixture' ? ' (the smoke fixture)' : host.loaded ? ' (evaluation dataset loaded)' : ' (existing state kept)') + '. Business interface only; management stays on Infra MCP.');
     for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => host.close().then(() => process.exit(0)));
   }).catch(e => { console.error(e.message); process.exitCode = 1; });
 }

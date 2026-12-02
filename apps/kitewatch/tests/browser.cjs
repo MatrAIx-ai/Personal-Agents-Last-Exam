@@ -7,7 +7,8 @@
 // annotated sequence per workflow, screenshots and report.json.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the repository root, then
 // `npx playwright install chromium`). Not part of `npm test`, which needs no install.
-// Usage, from the repository root: node apps/kitewatch/tests/browser.cjs [--out DIR]
+// Usage, from the repository root: node apps/kitewatch/tests/browser.cjs [--out DIR] [--port FIRST]
+// --port gives the first loopback port; each run's Host takes the next one (default: any free port).
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -19,6 +20,8 @@ const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const outIndex = process.argv.indexOf('--out');
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/kitewatch-web'));
+const portIndex = process.argv.indexOf('--port');
+let nextPort = portIndex > 0 ? Number(process.argv[portIndex + 1]) : 0;
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const EVENTS = (x => x.events || x)(JSON.parse(fs.readFileSync(path.join(pkg, 'examples/events.json'), 'utf8')));
 const event = id => EVENTS.find(e => e.event_id === id);
@@ -48,6 +51,10 @@ const ACCOUNT_ZONE = data('seed.json').account.time_zone;
 const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'});
 const shownTime = iso => { const p = Object.fromEntries(zoned.formatToParts(new Date(iso)).map(x => [x.type, x.value])); return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName; };
 const ZONE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) (PST|PDT)$/;
+const AGE_TEXT = /^(Just now|\d+ (minute|hour|day|week|month|year)s? ago)$/;
+// The page's ages, computed here from the run clock the same way (YouTube's units).
+const AGE_UNITS = [[31536000, 'year'], [2592000, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'minute']];
+const ageOf = (iso, now) => { const s = Math.floor((Date.parse(now) - Date.parse(iso)) / 1000); for (const [n, u] of AGE_UNITS) if (s >= n) { const k = Math.floor(s / n); return k + ' ' + u + (k === 1 ? '' : 's') + ' ago'; } return 'Just now'; };
 // Kitewatch's IDs start with their record kind (as in the seed and the IDs Kitewatch creates); none may appear in the
 // page's text, labels, placeholders, options or inputs.
 const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|pl|sup|cm|dev|web)-[a-z0-9]+(?:-[a-z0-9]+)*)(?![A-Za-z0-9-])/;
@@ -63,10 +70,13 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time, example_clock: EXAMPLE_CLOCK,
     accounts: {ines: data('seed.json').account_id, joss: data('joss/seed.json').account_id}, started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
+    runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [], limits: [], controls: {routes: 0, visible: 0, kinds: 0, clicked: [], dead: [], disabled_without_reason: [], look_alikes: []}, account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [], pages = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
+  // A failure the test provokes on purpose (a refused or interrupted request): what was provoked, the message the page
+  // showed, and how the person recovers. Only unhandled errors and unexpected failed requests are defects.
+  const provoked = (sequence, failure, shown, recovery) => report.expected_failures.push({sequence, failure, shown, recovery});
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
   // Each step's page state is scanned: its visible text, labels, placeholders, tooltips, options and text input values
@@ -82,7 +92,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       for (const n of document.querySelectorAll('option')) texts.push(n.textContent);
       const pageText = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n; (n = walk.nextNode());) if (n.parentElement && shown(n.parentElement)) pageText.push(n.data);
-      return {texts, page: pageText, times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim()).filter(t => /\d:\d\d/.test(t))};
+      return {texts, page: pageText, times: [...document.querySelectorAll('time:not([data-age])')].filter(shown).map(t => t.textContent.trim()).filter(t => /\d:\d\d/.test(t)),
+        ages: [...document.querySelectorAll('time[data-age]')].filter(shown).map(t => [t.textContent.trim(), t.title])};
     });
     const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
     for (const t of seen.texts) {
@@ -92,7 +103,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     }
     for (const t of seen.page) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
-    report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
+    // An age ("3 days ago") carries the full time in the account zone as its tooltip.
+    for (const [t, title] of seen.ages) if (!AGE_TEXT.test(t) || !ZONE_TIME.test(title)) hit('age-format', t + ' / ' + title);
+    report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length; report.visible_scan.ages_seen = (report.visible_scan.ages_seen || 0) + seen.ages.length;
   }
   async function step(page, action, expected, observe, {shot = true} = {}) {
     const observed = await observe();
@@ -102,7 +115,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   async function host(run, opts = {}) {
-    const h = await startKitewatch({run, ...opts});
+    const h = await startKitewatch({run, port: nextPort ? nextPort++ : 0, ...opts});
     hosts.push(h);
     const agent = new Client('kitewatch', 'agent', run, h.stateDir, 'kitewatch-browser-independent-agent', {registry: h.registry});
     const infra = new Client('kitewatch', 'infra', run, h.stateDir, 'kitewatch-browser-infra', {registry: h.registry});
@@ -118,14 +131,23 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       },
       write: async (name, args) => agent.call(K(name), {...args, expected_version: await version(), request_id: run + '-agent-' + (++n)})};
   }
-  async function open(h, viewport = DESKTOP) {
-    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
+  async function open(h, viewport = DESKTOP, timezoneId = TIMEZONE) {
+    const context = await browser.newContext({viewport, timezoneId});
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
     page.expected = [];
     pages.push(page);
     page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    // Failed requests: an HTTP error or a network failure. A picture whose load is cancelled because the page re-rendered
+    // (net::ERR_ABORTED) is not a failure; S2's dropped response and the read-only run's refused write are expected there.
+    page.on('response', async r => {
+      if (r.status() < 400) return;
+      const sent = (() => { try { return r.request().postDataJSON(); } catch { return null; } })(), why = await r.json().then(x => x.error).catch(() => null);
+      report.requests.push({run: h.run, route: new URL(page.url()).hash, status: r.status(), path: new URL(r.url()).pathname, tool: sent?.name || null, arguments: sent?.arguments || null, error: why,
+        expected: page.expected.some(x => x.test('status of ' + r.status() + ' (' + r.statusText() + ')'))});
+    });
+    page.on('requestfailed', r => { const error = r.failure()?.errorText || ''; report.requests.push({run: h.run, error, path: new URL(r.url()).pathname, expected: error === 'net::ERR_ABORTED' || page.expected.some(x => x.test(error))}); });
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -140,6 +162,15 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
   const refused = async (page, code) => { await page.waitForSelector('#status[data-code="' + code + '"]'); await settled(page); };
   async function route(page, hash) { await act(page, () => page.evaluate(h => { if (location.hash === h) document.querySelector('[data-action=refresh]').click(); else location.hash = h; }, hash)); }
   const click = (page, selector) => act(page, () => page.click(selector));
+  // A full page load of the current address, and a direct visit to a route from outside the page.
+  const reload = async page => { await page.reload(); await after(page, 0); };
+  const visit = async (page, h, hash) => { await page.goto('about:blank'); await page.goto(h.url + '/' + hash); await after(page, 0); };
+  // What identifies a page state: the route, the view, its heading, the records listed, the position and the pressed chips.
+  const fingerprint = page => page.evaluate(() => ({route: location.hash, view: document.querySelector('#app').dataset.view, title: document.querySelector('main h2')?.textContent.trim() || '',
+    records: ['[data-video]', '[data-row]', '[data-child-row]', '[data-notice]', '[data-subscription]', '[data-playlist]', '[data-item]', '[data-feedback]', '[data-comment]', '.chapters li', '[data-segment]']
+      .map(x => document.querySelectorAll('main ' + x).length).join(','), at: document.querySelector('[data-time]')?.textContent || null,
+    pressed: [...document.querySelectorAll('main [aria-pressed=true]')].map(b => b.textContent).join('|'), guide: document.querySelector('.kw-nav [aria-current=page]')?.dataset.nav || null}));
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   // A guide link, opening the guide first with the menu button when the page hides it (watch pages do).
   const nav = async (page, name) => {
     const target = '.kw-nav a:has-text("' + name + '")';
@@ -491,6 +522,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.click('[data-action=preview-range]'); await refused(page, 'invalid_range');
     await step(page, 'Under “Delete a range”, enter 23 November as the first day and 20 November as the last, and click Preview.', 'Kitewatch refuses the range: the start must be before the end.', async () => {
       check('W3 a reversed range is refused with invalid_range', (await page.getAttribute('[data-range] .inline-error', 'data-code')) === 'invalid_range');
+      provoked('w3', 'Preview a range whose first day is after its last (Kitewatch: invalid_range)', await text(page, '[data-range] .inline-error'),
+        'Nothing is deleted; the person corrects the days and previews again (next steps)');
       return await text(page, '[data-range] .inline-error');
     });
     // The most recent day before the weekend with rows on it, as whole days in the account zone.
@@ -620,21 +653,29 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     });
 
     // ---------- S1: stale page after an independent update, then Refresh ----------
-    sequence('s1', 'Stale page after an independent update, then Refresh', null);
+    sequence('s1', 'Stale page after an independent update: the conflict is shown and the page reloads', null);
     await nav(page, 'Subscriptions');
     const anySub = (await a.read('subscriptions.list')).subscriptions[0];
+    // The page re-reads the account every 3 s; its reads are held from the independent write until the conflict shows,
+    // so the poll cannot pick the change up before the page's own write is sent.
+    let holding = true; const held = [];
+    await page.route('**/api/call', r => { if (holding && r.request().postDataJSON()?.name === K('account.get')) held.push(r); else r.continue(); });
     await a.write('subscriptions.create', {channel_id: 'ch-granary', notify_level: 'none'});
+    const beforeStale = await renders(page);
     await page.selectOption('[data-subscription="' + anySub.subscription_id + '"] select[name=notify_level]', anySub.notify_level === 'all' ? 'none' : 'all');
-    await refused(page, 'stale_version');
-    await step(page, 'A separate agent session subscribes to Granary Tales; then change a notice level on the open page.', 'Kitewatch refuses the stale write and the page says to refresh.', async () => {
-      check('S1 the open page’s write is refused as stale and nothing changes', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level === anySub.notify_level);
-      return 'Status "' + await text(page, '#status') + '"';
+    await page.waitForSelector('#status[data-code=stale_version]');
+    holding = false; for (const r of held.splice(0)) await r.continue(); await page.unroute('**/api/call');
+    await after(page, beforeStale);
+    await step(page, 'A separate agent session subscribes to Granary Tales; then change a notice level on the open page.', 'Kitewatch refuses the stale write; the page shows the conflict and reloads the current state, Granary Tales included.', async () => {
+      check('S1 the stale write is refused and shown, and the page reloads the current state', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level === anySub.notify_level
+        && (await page.getAttribute('#status', 'data-code')) === 'stale_version' && (await text(page, '#page')).includes('Granary Tales'));
+      provoked('s1', 'A write sent with a version older than an independent change (Kitewatch: stale_version)', await text(page, '#status'),
+        'The page reloads the current state under the message; the person changes the level again and it commits (next step)');
+      return 'Status "' + await text(page, '#status') + '"; Granary Tales listed';
     });
-    await click(page, '[data-action=refresh]');
     await act(page, () => page.selectOption('[data-subscription="' + anySub.subscription_id + '"] select[name=notify_level]', anySub.notify_level === 'all' ? 'none' : 'all'));
-    await step(page, 'Click Refresh and change the level again.', 'Granary Tales appears and the change is saved.', async () => {
-      check('S1 after Refresh the write commits', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level !== anySub.notify_level
-        && (await text(page, '#page')).includes('Granary Tales'));
+    await step(page, 'Change the level again on the reloaded page.', 'The change is saved.', async () => {
+      check('S1 on the reloaded page the write commits', (await a.read('subscriptions.list')).subscriptions.find(s => s.subscription_id === anySub.subscription_id).notify_level !== anySub.notify_level);
       return 'Status "' + await text(page, '#status') + '"';
     });
 
@@ -649,16 +690,14 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return r.continue();
     });
     page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
-    await page.click('[data-action=subscribe]'); await refused(page, 'connection_lost');
-    const pondSubs = async () => (await a.read('subscriptions.list')).subscriptions.filter(s => s.channel.channel_id === 'ch-old-road').length;
-    await step(page, 'On Old Road Almanac, click Subscribe; the response is lost after Kitewatch commits.', 'The page reports the dropped connection and that a retry cannot apply the write twice.', async () => {
-      check('S2 the subscription exists although the page lost the response', (await pondSubs()) === 1);
-      return 'Status "' + await text(page, '#status') + '"';
-    });
     await click(page, '[data-action=subscribe]');
-    await step(page, 'Click Subscribe again.', 'The same request ID is resent; Kitewatch returns the original result; one subscription exists.', async () => {
-      check('S2 the retry resends the same request ID and creates nothing new', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await pondSubs()) === 1);
-      return 'Request IDs equal: ' + (requestIds[0] === requestIds[1]) + '; MCP: one Old Road Almanac subscription';
+    const pondSubs = async () => (await a.read('subscriptions.list')).subscriptions.filter(s => s.channel.channel_id === 'ch-old-road').length;
+    await step(page, 'On Old Road Almanac, click Subscribe; the first response is lost after Kitewatch commits.', 'The page resends the same request once at once; Kitewatch returns the stored receipt; one subscription exists and the page shows it.', async () => {
+      check('S2 a lost response is retried with the same request ID, and one subscription exists', requestIds.length === 2 && requestIds[0] === requestIds[1] && (await pondSubs()) === 1
+        && (await text(page, '#status')).startsWith('Subscribed to Old Road Almanac') && (await count(page, '[data-action=unsubscribe]')) === 1);
+      provoked('s2', 'The response to a committed write is lost (connection reset after Kitewatch commits)', 'No error remains: "' + await text(page, '#status') + '"',
+        'The page resent the same request ID once at once; Kitewatch returned the stored receipt; one subscription exists');
+      return 'Request IDs equal: ' + (requestIds[0] === requestIds[1]) + '; status "' + await text(page, '#status') + '"; MCP: one Old Road Almanac subscription';
     });
     await page.unroute('**/api/call');
 
@@ -668,6 +707,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await step(page, 'Open a link to a ' + what + ' that does not exist.', 'A not-found message and a way back to Home.', async () => {
         await route(page, hash);
         check('S3 an unknown ' + what + ' shows a not-found message', (await count(page, '[data-not-found]')) === 1 && (await text(page, '[data-not-found]')).includes('no such'));
+        provoked('s3', 'A link to a ' + what + ' that does not exist (Kitewatch: not_found)', await text(page, '[data-not-found]'), 'The Go to Home button and the guide');
         return await text(page, '[data-not-found]');
       });
     }
@@ -711,6 +751,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await step(pageC, 'Open a supervision link directly.', 'Not found: this account supervises nobody.', async () => {
       await route(pageC, '#/supervision');
       check('J1 the supervision link shows not found', (await count(pageC, '[data-not-found]')) === 1);
+      provoked('j1', 'A supervision link in an account that supervises nobody (not_found)', await text(pageC, '[data-not-found]'), 'The Go to Home button; the guide has no Supervision item in this run');
       return await text(pageC, '[data-not-found]');
     });
 
@@ -739,7 +780,246 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       const before_ = (await d.read('subscriptions.list')).subscriptions.length;
       const r = await pageD.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'kitewatch.subscriptions.create', arguments: {channel_id: 'ch-granary', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
       check('S5 the Host refuses a write tool outside the policy', r.status === 403 && (await d.read('subscriptions.list')).subscriptions.length === before_);
+      provoked('s5', 'A write tool outside the run\'s read-only policy, sent straight to the Host', 'HTTP ' + r.status + ' "' + r.body.error + '" (the page itself offers no write control in this run)',
+        'Nothing is saved: MCP subscriptions.list is unchanged');
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP subscriptions.list unchanged';
+    }, {shot: false});
+
+
+    // ================= Run E: the GUI standard's part 4 checks (docs/gui-standard.md) on a fresh run =================
+    // No hard-coded limit without "more", pagination or "showing N of M": every literal `limit:` in the controller sits
+    // in a view that offers one, or reads a whole list by rule.
+    const SRC = fs.readFileSync(path.join(pkg, 'gui/src/app.js'), 'utf8'), lines = SRC.split('\n');
+    const WHOLE = [[/T\.feed\b/, 'the feed rule returns at most 30 items: limit 30 is the whole feed'], [/limit: 1\b/, 'a lookup of one channel\'s video count, not a list']];
+    for (const [i, l] of lines.entries()) {
+      const m = /\blimit: (?!Math)([^,})]*\d[^,})]*)/.exec(l);
+      if (!m) continue;
+      let a = i; while (a > 0 && !/^(async function|function|const \w+ = (async )?\(|async function)/.test(lines[a])) a--;
+      let b = i + 1; while (b < lines.length && !/^(async function|function|const |\/\/ -{5})/.test(lines[b])) b++;
+      const scope = lines.slice(a, b).join('\n'), whole = WHOLE.find(([re]) => re.test(l));
+      const handled = whole ? whole[1] : (scope.match(/Show more[^']*|Showing [^']*|'The first '|data-all-shown|… and /) || [])[0] || null;
+      report.limits.push({line: i + 1, limit: m[1].trim(), in: lines[a].replace(/\s*\{?$/, '').slice(0, 60), handled});
+    }
+    check('No hard-coded list limit without "more", pagination or "showing N of M" (' + report.limits.length + ' limits in gui/src/app.js)', report.limits.length > 0 && report.limits.every(x => x.handled));
+
+    const e = await host('browser-kitewatch-gui-checks', {clock: EXAMPLE_CLOCK});
+    const pageE = await open(e);
+    // Ordered core interactions: per workflow one action, its visible result, a reload that shows it persisted, and the
+    // MCP read-back on a separate Agent client.
+    async function core(id, title, reference, {go, action, expected, visible, persisted, mcp}) {
+      sequence(id, title, reference);
+      await route(pageE, go);
+      await step(pageE, action, expected, async () => { const shown = await visible(); check(id.toUpperCase() + ' the action shows its result', !!shown); return shown; });
+      await step(pageE, 'Reload the page.', 'The same page, with the change still there.', async () => { await reload(pageE); const shown = await persisted(); check(id.toUpperCase() + ' a reload shows it persisted', !!shown); return shown; });
+      await step(pageE, 'Read it back over MCP on a separate Agent client.', 'The record matches what the page shows.', async () => { const r = await mcp(); check(id.toUpperCase() + ' the MCP read-back matches', !!r); return r; }, {shot: false});
+    }
+    let atChapter;
+    const sharpen = (await e.read('videos.get', {video_id: CARD})).video.chapters.find(x => x.title === 'Sharpening the scraper');
+    const clock = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+    await core('c1', 'Core W1: jump to a chapter of Card scraper basics', REF.watch, {go: '#/video/' + CARD,
+      action: 'On Card scraper basics, click the chapter card “Sharpening the scraper”.', expected: 'The player shows that chapter’s picture at its start time; the chapter and its transcript line are marked.',
+      visible: async () => {
+        await act(pageE, () => pageE.click('.chapters li:has-text("Sharpening the scraper") a'));
+        atChapter = await text(pageE, '[data-time]');
+        return (await text(pageE, '[data-current-chapter]')).startsWith('Sharpening the scraper') && atChapter.startsWith(clock(sharpen.start_s) + ' /') && (await count(pageE, '.chapters li[aria-current]')) === 1
+          && new URL(pageE.url()).hash.endsWith('/' + sharpen.start_s) && 'Position ' + atChapter + ', current chapter “Sharpening the scraper”, address #/video/…/' + sharpen.start_s;
+      },
+      persisted: async () => (await text(pageE, '[data-time]')) === atChapter && (await text(pageE, '.chapters li[aria-current] .t')) === 'Sharpening the scraper' && 'After the reload: ' + atChapter + ', chapter 4 marked',
+      mcp: async () => { const c = (await e.read('videos.get', {video_id: CARD})).video.chapters.find(x => x.title === 'Sharpening the scraper'); return atChapter.startsWith(clock(c.start_s) + ' /') && 'videos.get: “Sharpening the scraper” starts at ' + c.start_s + ' s (' + clock(c.start_s) + ')'; }});
+    const firstSub = (await e.read('subscriptions.list')).subscriptions.find(x => x.notify_level !== 'all');
+    await core('c2', 'Core W2: change a channel’s notice level', REF.subscriptions, {go: '#/subscriptions',
+      action: 'On Subscriptions, set ' + firstSub.channel.name + '’s notices to All.', expected: 'The status confirms it; the menu shows All.',
+      visible: async () => { await act(pageE, () => pageE.selectOption('[data-subscription="' + firstSub.subscription_id + '"] select', 'all')); return (await text(pageE, '#status')).includes('All') && await text(pageE, '#status'); },
+      persisted: async () => (await pageE.inputValue('[data-subscription="' + firstSub.subscription_id + '"] select')) === 'all' && 'The menu still shows All',
+      mcp: async () => (await e.read('subscriptions.list')).subscriptions.find(x => x.subscription_id === firstSub.subscription_id).notify_level === 'all' && 'subscriptions.list: notify_level all'});
+    await core('c3', 'Core W3: pause watch history', REF.history, {go: '#/history',
+      action: 'On History, click Pause watch history and confirm.', expected: 'A banner says history is paused; the button reads Resume.',
+      visible: async () => { await pageE.click('[data-action=pause]'); await confirm(pageE); return (await count(pageE, '[data-paused]')) === 1 && await text(pageE, '[data-paused]'); },
+      persisted: async () => (await count(pageE, '[data-paused]')) === 1 && (await count(pageE, '[data-action=resume]')) === 1 && 'Still paused after the reload',
+      mcp: async () => { const ac = (await e.read('account.get')).account; return ac.history_paused && 'account.get: history_paused true'; }});
+    await click(pageE, '[data-action=resume]');
+    const feedTop = (await e.read('feed.get', {limit: 30})).items[0].video;
+    await core('c4', 'Core W4: Not interested on the first feed video', REF.home, {go: '#/home',
+      action: 'On Home, open the ⋮ menu of “' + feedTop.title + '” and choose Not interested.', expected: 'The video leaves the feed.',
+      visible: async () => { await menuAction(pageE, '[data-video="' + feedTop.video_id + '"]', 'not-interested'); return (await count(pageE, '[data-feed] [data-video="' + feedTop.video_id + '"]')) === 0 && await text(pageE, '#status'); },
+      persisted: async () => (await count(pageE, '[data-feed] [data-video="' + feedTop.video_id + '"]')) === 0 && 'Still out of the feed after the reload',
+      mcp: async () => { const fb = (await e.read('feedback.list')).feedback, feed = (await e.read('feed.get', {limit: 30})).items;
+        return fb.some(f => f.kind === 'not_interested' && f.video?.video_id === feedTop.video_id) && !feed.some(i => i.video.video_id === feedTop.video_id) && 'feedback.list has it; feed.get no longer returns the video'; }});
+    await core('c5', 'Core W5: create a playlist', REF.playlists, {go: '#/playlists',
+      action: 'On Playlists, open New playlist, name it “Core check” and click Create.', expected: 'The playlist card appears.',
+      visible: async () => { await pageE.click('[data-new-playlist] summary'); await pageE.fill('[data-new-playlist] input[name=name]', 'Core check'); await click(pageE, '[data-new-playlist] [data-action=create-playlist]');
+        return (await pageE.locator('[data-playlists] h3:has-text("Core check")').count()) === 1 && 'A “Core check” card'; },
+      persisted: async () => (await pageE.locator('[data-playlists] h3:has-text("Core check")').count()) === 1 && 'Still listed after the reload',
+      mcp: async () => (await e.read('playlists.list')).playlists.some(x => x.name === 'Core check' && x.item_count === 0) && 'playlists.list: “Core check”, 0 videos'});
+    await core('c6', 'Core W6: change Tali’s content level', REF.supervision, {go: '#/supervision',
+      action: 'On Supervision, set the content level to Ages 13+.', expected: 'The status confirms it; the menu shows Ages 13+.',
+      visible: async () => { await act(pageE, () => pageE.selectOption('[data-settings] select[name=content_level]', '13+')); return (await text(pageE, '#status')).includes('13+') && await text(pageE, '#status'); },
+      persisted: async () => (await pageE.inputValue('[data-settings] select[name=content_level]')) === '13+' && 'The menu still shows Ages 13+',
+      mcp: async () => (await e.read('supervision.get', {supervised_id: TALI})).supervised.content_level === '13+' && 'supervision.get: content_level 13+'});
+    await core('c7', 'Core W7: post a comment', REF.comments, {go: '#/video/' + SLAB,
+      action: 'Under Flattening a walnut slab, type a comment and click Comment.', expected: 'The comment appears, marked as Ines’s.',
+      visible: async () => { await pageE.fill('textarea[name=comment]', 'Did you flatten both faces before the finish?'); await click(pageE, '[data-action=post-comment]');
+        return (await pageE.locator('[data-own] p:has-text("Did you flatten both faces")').count()) === 1 && 'Ines’s comment under the video'; },
+      persisted: async () => (await pageE.locator('[data-own] p:has-text("Did you flatten both faces")').count()) === 1 && 'Still there after the reload',
+      mcp: async () => (await e.read('comments.list', {video_id: SLAB, mine: true})).comments.some(c => c.text === 'Did you flatten both faces before the finish?' && c.own) && 'comments.list (mine): the comment, own: true'});
+
+
+    // Dates from the run clock: the ages on Home equal those computed from the run's virtual_now (2026-11-25 09:00
+    // Pacific), not from the browser's clock; the same pages read the same in another browser zone.
+    sequence('p3', 'Dates from the run clock, the same in two browser zones', null);
+    const runNow = (await e.read('account.get')).virtual_now;
+    await step(pageE, 'Open Home; read each card’s age and its tooltip.', 'Each age is measured from the run clock; the tooltip is the full time in the account zone.', async () => {
+      await visit(pageE, e, '#/home');
+      const ages = await pageE.locator('[data-feed] time[data-age]').evaluateAll(xs => xs.map(x => [x.getAttribute('datetime'), x.textContent.trim(), x.title]));
+      check('P3 every card age is measured from the run clock (' + runNow + ') with the full time on hover', ages.length > 10 && ages.every(([iso, t, title]) => t === ageOf(iso, runNow) && title === shownTime(iso)));
+      return ages.length + ' ages, e.g. "' + ages[0][1] + '" (' + ages[0][2] + ')';
+    });
+    const OTHER_ZONE = 'America/New_York';
+    const pageZ = await open(e, DESKTOP, OTHER_ZONE);
+    const mainText = pg => pg.evaluate(() => document.querySelector('main').innerText);
+    for (const hash of ['#/home', '#/video/' + CARD, '#/history', '#/notices', '#/playlists', '#/playlist/' + WATCH_LATER, '#/supervision']) {
+      await step(pageE, 'Open ' + hash.replace(/\/(vid|pl)-[^/]+/, '/…') + ' with the browser in ' + TIMEZONE + ' and in ' + OTHER_ZONE + '.', 'The same text in both zones.', async () => {
+        await visit(pageE, e, hash); await visit(pageZ, e, hash);
+        const [x, y] = [await mainText(pageE), await mainText(pageZ)];
+        check('P3 ' + hash.replace(/\/(vid|pl)-[^/]+/, '/…') + ' reads the same in ' + TIMEZONE + ' and ' + OTHER_ZONE, x === y && x.length > 100);
+        return x.length + ' characters, identical';
+      }, {shot: false});
+    }
+    await pageZ.context().close();
+
+    // Shared state, as Lyra keeps it: a change made over MCP appears on the open page without a click, within the
+    // 3-second re-read, and at once when the window takes the focus.
+    sequence('p4', 'A change made elsewhere appears on the open page without a click', REF.subscriptions);
+    const subs = (await e.read('subscriptions.list')).subscriptions, s1 = subs[0], s2 = subs[1];
+    const levelOf = id => pageE.inputValue('[data-subscription="' + id + '"] select[name=notify_level]');
+    await visit(pageE, e, '#/subscriptions');
+    const syncs = () => pageE.getAttribute('#app', 'data-syncs').then(Number);
+    await step(pageE, 'With Subscriptions open, a separate agent session sets ' + s1.channel.name + '’s notices to None.', 'Within a few seconds the open page shows None, with no click.', async () => {
+      const n = await renders(pageE), y = await syncs(), t0 = Date.now();
+      await e.write('subscriptions.update', {id: s1.subscription_id, patch: {notify_level: s1.notify_level === 'none' ? 'all' : 'none'}});
+      const want = s1.notify_level === 'none' ? 'all' : 'none';
+      await pageE.waitForFunction(([id, v]) => document.querySelector('[data-subscription="' + id + '"] select[name=notify_level]')?.value === v, [s1.subscription_id, want], {timeout: 10000});
+      const waited = Date.now() - t0;
+      check('P4 an MCP write appears on the open page by itself, within the 3-second re-read', (await levelOf(s1.subscription_id)) === want && (await renders(pageE)) === n && (await syncs()) > y && waited < 8000);
+      return 'Shown after ' + (waited / 1000).toFixed(1) + ' s without a click';
+    });
+    await step(pageE, 'A separate agent session changes ' + s2.channel.name + '’s notices; the window then takes the focus.', 'The page shows it at once.', async () => {
+      const want = s2.notify_level === 'none' ? 'all' : 'none';
+      await e.write('subscriptions.update', {id: s2.subscription_id, patch: {notify_level: want}});
+      const t0 = Date.now();
+      await pageE.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await pageE.waitForFunction(([id, v]) => document.querySelector('[data-subscription="' + id + '"] select[name=notify_level]')?.value === v, [s2.subscription_id, want], {timeout: 10000});
+      check('P4 on focus the page re-reads and shows the MCP write', (await levelOf(s2.subscription_id)) === want);
+      return 'Shown ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s after the focus';
+    });
+
+    // Every route: a direct visit, a reload and back and forward return the same page and state.
+    sequence('p1', 'Every route: a direct visit, a reload, back and forward', null);
+    const ROUTES = [['#/home', 'Home'], ['#/search/' + encodeURIComponent('card scraper'), 'search results'], ['#/search/' + encodeURIComponent('card scraper') + '/videos/40', 'search results, videos only, 40 shown'],
+      ['#/channel/ch-hollow-bench', 'a channel'], ['#/channel/ch-hollow-bench/oldest', 'a channel, oldest first'], ['#/video/' + CARD, 'a watch page'], ['#/video/' + CARD + '/412', 'a watch page at 6:52'], ['#/video/' + CARD + '/400/chapters', 'a watch page at 6:40 with the Chapters tab'],
+      ['#/video/' + CARD + '/0/transcript/scraper', 'a watch page with its transcript searched for “scraper”'],
+      ['#/subscriptions', 'Subscriptions'], ['#/notices', 'Notifications'], ['#/history', 'History'], ['#/history/200', 'History, 200 rows'], ['#/history/600', 'History, 600 rows (past the read’s 500-row limit)'], ['#/playlists', 'Playlists'],
+      ['#/playlist/' + WATCH_LATER, 'Watch Later'], ['#/supervision', 'Supervision'], ['#/supervision/0/215', 'Supervision, all of Tali’s rows'], ['#/feedback', 'Feedback']];
+    const prints = [];
+    // Long lists: every row the address asks for, each once, up to the total over MCP (Tali's 215 rows; Ines's rows
+    // past the 500-row limit of one read).
+    const distinctRows = attr => pageE.locator('main [' + attr + ']').evaluateAll((xs, a) => [xs.length, new Set(xs.map(x => x.getAttribute(a))).size], attr);
+    const FULL = {
+      ['#/supervision/0/215']: async () => ['Tali’s rows', await distinctRows('data-child-row'), Math.min(215, (await e.read('supervision.history', {supervised_id: TALI, limit: 1})).total)],
+      ['#/history/600']: async () => ['Ines’s rows', await distinctRows('data-row'), Math.min(600, (await e.read('history.list', {limit: 1})).total)]};
+    for (const [hash, what] of ROUTES) {
+      await step(pageE, 'Visit ' + what + ' directly (' + hash.replace(/\/(vid|pl|ch)-[^/]+/, '/…') + '), then reload.', 'The same page and state both times.', async () => {
+        await visit(pageE, e, hash);
+        const first = await fingerprint(pageE);
+        await reload(pageE);
+        const again = await fingerprint(pageE);
+        prints.push([hash, first]);
+        check('P1 ' + what + ': a direct visit and a reload show the same page', first.route === hash && same(first, again));
+        let rows = '';
+        if (FULL[hash]) {
+          const [name, [shown, unique], want] = await FULL[hash]();
+          check('P1 ' + what + ': all ' + want + ' of ' + name + ' show, each once', shown === want && unique === want && want > (hash.startsWith('#/history') ? 500 : 200));
+          rows = ' · ' + name + ': ' + shown + ' shown, ' + unique + ' distinct, MCP total ' + want;
+        }
+        return first.view + ' · ' + (first.title || 'no heading') + ' · records ' + first.records + (first.at ? ' · ' + first.at : '') + rows;
+      }, {shot: false});
+    }
+    await step(pageE, 'Go through the routes in the page, then Back through all of them and Forward again.', 'Each Back and Forward shows the page that was there.', async () => {
+      await visit(pageE, e, ROUTES[0][0]);
+      for (const [hash] of ROUTES.slice(1)) await route(pageE, hash);
+      let ok = true;
+      for (let i = ROUTES.length - 2; i >= 0; i--) { await act(pageE, () => pageE.goBack()); ok = ok && same(await fingerprint(pageE), prints[i][1]); }
+      for (let i = 1; i < ROUTES.length; i++) { await act(pageE, () => pageE.goForward()); ok = ok && same(await fingerprint(pageE), prints[i][1]); }
+      check('P1 Back and Forward return each route with the same page and state', ok);
+      return (ROUTES.length - 1) + ' steps back and ' + (ROUTES.length - 1) + ' forward, each matching its direct visit';
+    }, {shot: false});
+
+    // Every visible control responds: on each route, each kind of visible control (a link, a button, a menu, a field, a
+    // chip or the position slider, told apart by its action, role and place) is used once, and the page must react:
+    // a new render or address, a dialog or menu, a status or inline message, a pressed or opened state, or the field's
+    // new value. Dialogs are cancelled. Disabled controls must say why.
+    sequence('p2', 'Every visible control responds', null);
+    const enumerate = () => pageE.evaluate(() => {
+      const seen = n => n.checkVisibility({visibilityProperty: true}) && n.getClientRects().length && !n.closest('[hidden]') && !n.closest('dialog:not([open])');
+      return [...document.querySelectorAll('a[href], button, select, input:not([type=hidden]), textarea, summary, [role=slider]')].filter(seen).map((n, i) => {
+        n.dataset.sweep = String(i);
+        const where = n.closest('.kw-top') ? 'top' : n.closest('.kw-nav') ? 'guide' : n.closest('dialog') ? 'dialog' : (n.closest('[data-feed],[data-history],[data-items],[data-playlists],[data-channel-videos],.transcript,.chapters,.comments,.player,.channel-head,.owner,.controls,[data-settings],.results,.panel,.desc') || {}).className || 'main';
+        return {i, sig: n.tagName + '|' + (n.dataset.action || n.dataset.nav || n.dataset.filter || n.dataset.sort || n.getAttribute('role') || n.type || '') + '|' + where.split(' ')[0],
+          disabled: !!n.disabled, reason: n.title || (n.hasAttribute('data-off') ? 'positional' : ''), label: (n.getAttribute('aria-label') || n.textContent || n.name || '').trim().slice(0, 50)};
+      });
+    });
+    const state = () => pageE.evaluate(() => ({hash: location.hash, renders: document.querySelector('#app').dataset.renders, dialog: document.querySelector('dialog').open,
+      popups: [...document.querySelectorAll('.popup')].filter(p => !p.hidden).length, details: [...document.querySelectorAll('details')].filter(d => d.open).length,
+      status: document.querySelector('#status').textContent, inline: [...document.querySelectorAll('.inline-error,[data-check],[data-child-search],[data-range-preview]')].map(x => x.textContent).join('|'),
+      guide: document.querySelector('#app').dataset.guide, pressed: [...document.querySelectorAll('[aria-pressed=true]')].length,
+      // Focus counts only when it moves into a field: a clicked button takes the focus itself, which is no reaction.
+      focus: ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) ? document.activeElement.name || document.activeElement.getAttribute('aria-label') : null}));
+    const SWEEP = ['#/home', '#/search/' + encodeURIComponent('card scraper'), '#/channel/ch-shavings-hour', '#/video/' + CARD, '#/subscriptions', '#/notices', '#/history', '#/playlists',
+      '#/playlist/' + SHOP, '#/supervision', '#/feedback'];
+    for (const hash of SWEEP) {
+      await step(pageE, 'On ' + hash.replace(/\/(vid|pl|ch)-[^/]+/, '/…') + ', use each kind of visible control once.', 'Each one reacts; disabled ones give a reason.', async () => {
+        await visit(pageE, e, hash);
+        const all = await enumerate(), kinds = [...new Map(all.map(c => [c.sig, c])).keys()];
+        // Chips and hashtags look like controls, as on YouTube: each must be a link.
+        for (const t of await pageE.locator('main .channel-head .chips > :not(a), main .desc .tags > :not(a)').allInnerTexts()) report.controls.look_alikes.push({route: hash, text: t});
+        report.controls.routes++; report.controls.visible += all.length; report.controls.kinds += kinds.length;
+        for (const c of all.filter(x => x.disabled && !x.reason)) report.controls.disabled_without_reason.push({route: hash, label: c.label});
+        let used = 0;
+        for (const sig of kinds) {
+          await visit(pageE, e, hash);
+          const c = (await enumerate()).find(x => x.sig === sig && !x.disabled);
+          if (!c) continue;
+          const sel = '[data-sweep="' + c.i + '"]', before = await state(), tag = sig.split('|')[0], type = sig.split('|')[1];
+          // A field reacts when it takes the value; what a menu or a field then does is checked by the sequences above.
+          const field = tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && !['checkbox', 'radio'].includes(type)), was = field ? await pageE.inputValue(sel) : null;
+          if (tag === 'SELECT') await pageE.locator(sel).evaluate(n => { n.selectedIndex = (n.selectedIndex + 1) % n.options.length; n.dispatchEvent(new Event('change', {bubbles: true})); });
+          else if (field) await pageE.fill(sel, type === 'date' ? '2026-11-20' : 'scraper');
+          else await pageE.locator(sel).click({timeout: 8000});
+          let reacted = field ? (await pageE.inputValue(sel).catch(() => was)) !== was || !same(await state(), before) : false;
+          // Up to 15 s: on a busy machine a refresh of a long page takes a few seconds before it renders.
+          for (let t = 0; t < 150 && !reacted; t++) { await pageE.waitForTimeout(100); reacted = !same(await state(), before); }
+          await settled(pageE);
+          if (await pageE.evaluate(() => document.querySelector('dialog').open)) await cancel(pageE);
+          used++;
+          report.controls.clicked.push({route: hash, kind: sig, label: c.label, reacted});
+          if (!reacted) report.controls.dead.push({route: hash, kind: sig, label: c.label});
+        }
+        return all.length + ' visible controls of ' + kinds.length + ' kinds; ' + used + ' used, ' + report.controls.dead.filter(x => x.route === hash).length + ' without a reaction';
+      }, {shot: false});
+    }
+    check('Every kind of visible control reacts on ' + report.controls.routes + ' routes (' + report.controls.clicked.length + ' used, ' + report.controls.visible + ' visible)', report.controls.clicked.length > 50 && report.controls.dead.length === 0);
+    check('Every disabled control gives a reason', report.controls.disabled_without_reason.length === 0);
+    check('No topic chip or hashtag looks like a control without being one', report.controls.look_alikes.length === 0);
+    await step(pageE, 'On a channel page, click its first topic chip; on a watch page, click its first hashtag.', 'Each opens a search for that topic with matching videos.', async () => {
+      await visit(pageE, e, '#/channel/ch-hollow-bench');
+      const chip = (await text(pageE, '.channel-head .chips a')).toLowerCase();
+      await click(pageE, '.channel-head .chips a');
+      const fromChip = await count(pageE, '.srow');
+      await visit(pageE, e, '#/video/' + CARD);
+      await click(pageE, '.desc .tags a');
+      const fromTag = await count(pageE, '.srow'), route = decodeURIComponent(new URL(pageE.url()).hash);
+      check('P2 a topic chip and a hashtag open a search with matching videos', fromChip > 0 && fromTag > 0 && route.startsWith('#/search/'));
+      return 'Chip “' + chip + '”: ' + fromChip + ' results; hashtag: ' + route + ', ' + fromTag + ' results';
     }, {shot: false});
 
     // ================= M: small screen =================
@@ -756,10 +1036,14 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     }
 
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
-    check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
+    check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format', 'age-format']).length === 0);
     check('No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    check('Each provoked failure is recorded with the message shown and the recovery (' + report.expected_failures.length + ')',
+      report.expected_failures.length >= 7 && report.expected_failures.every(f => f.failure && f.shown && f.recovery));
+    const failedRequests = report.requests.filter(x => !x.expected);
+    check('No failed requests (HTTP errors or network failures) on any route, apart from the refused write of S5', failedRequests.length === 0);
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

@@ -194,7 +194,7 @@ Each write returns a `receipt` `{action, object_type, object_id}`. Core adds the
 
 | Tool | Effect | Purpose |
 | --- | --- | --- |
-| `kitewatch.account.get` | read | Owner, time zone, paused history, auto-delete period and cutoff, devices, supervised accounts |
+| `kitewatch.account.get` | read | Owner, time zone, paused history, auto-delete period and cutoff, devices, supervised accounts, and the run's clock (`virtual_now`) |
 | `kitewatch.channels.search`, `.get` | read | Channels by words, handle, topic or subscription; one channel with its subscription, feedback and videos newest first |
 | `kitewatch.videos.search`, `.get` | read | Videos by words, channel, topic, kind, publication range or as a supervised child; one video with status, chapters and transcript availability |
 | `kitewatch.videos.transcript` | read | Timed segments with their chapter; whole-word `query` and a time window |
@@ -297,7 +297,7 @@ The reply joins the parent's thread. A reply to the owner's comment writes one `
 
 ## State and time
 
-**The clock cut.** Records dated after the run clock (`ctx.virtual_now`) do not exist yet for any tool:
+**The clock cut.** Records dated after the run clock (`ctx.virtual_now`, which `kitewatch.account.get` returns as `virtual_now`) do not exist yet for any tool:
 
 - a video before `published_at`; a premiere's `premiere_at` is a scheduled time and stays visible;
 - a subscription before `subscribed_at`, and a notice or feedback row before `created_at`;
@@ -500,13 +500,14 @@ The builder is deterministic, and a rebuild on Node 18 or 22 gives the same byte
 
 ## Web page
 
-`gui/` is Kitewatch's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows. The page holds no data of its own and never calls Infra.
+`gui/` is Kitewatch's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and its picture files, and forwards only the Agent tools the run's policy allows. The page holds no data of its own and never calls Infra.
 
 Start it with the evaluation dataset, from the repository root:
 
 ```sh
 node apps/kitewatch/examples/web.cjs                     # Ines Calder's account, with Tali's supervision page; prints an access link
 node apps/kitewatch/examples/web.cjs --account joss      # Joss Amari's own account, a separate run
+node apps/kitewatch/examples/web.cjs --data fixture      # the small smoke fixture (fixtures/minimal.json) instead of the evaluation dataset
 ```
 
 Options:
@@ -516,6 +517,7 @@ Options:
 - `--state-dir`.
 - `--profile sandbox|scenario`.
 - `--clock` (default: the dataset clock, 2026-11-24 19:00 Pacific). The example requests are set at 2026-11-25 09:00 Pacific.
+- `--data evaluation|fixture` (default `evaluation`): the evaluation dataset, or the package's smoke fixture (Ines Calder's account at the fixture clock; not with `--account joss` or `--clock`).
 - `--port`.
 
 The dataset is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state.
@@ -523,28 +525,31 @@ The dataset is loaded once, through Infra's `env.load_seed`, when the run is new
 Each page follows the YouTube page for the same job (the proposal's "Web page plan": the same information in the same places), under Kitewatch's own name, kite mark and colours:
 
 - **Home (W4):**
-  - the feed as a grid in feed order (up to 30 videos), each with drawn artwork, the duration, title, channel, content level, publication time and a reason line built from `reason` and `reason_detail`;
+  - the feed as a grid in feed order (the whole feed: the rule returns at most 30 videos), each with its picture, the duration, title, channel and its picture, content level, publication time and a reason line built from `reason` and `reason_detail`;
   - each video's ⋮ menu: Not interested and Don't recommend channel.
 - **Feedback (W4):** the recorded choices, with Delete behind a confirmation.
 - **Search (W1):**
   - filter chips (All, Videos, Channels);
-  - matching channels;
-  - a row per video: artwork with the duration, title, content level and publication time, channel, a description snippet and the chapter strip ("6 chapters", then the chapter titles).
+  - matching channels (six, then "All N channels");
+  - a row per video: its picture with the duration, title, content level and publication time, channel, a description snippet and the chapter strip (the first chapter's picture, "6 chapters", then the chapter titles);
+  - 20 videos, then Show more, 20 at a time up to the search's 100, with "Showing N of M". The filter and the count are in the address (`#/search/<words>/<filter>/<count>`).
 - **Channel page (W1, W2):**
-  - name, handle, topics and description;
+  - name, handle, topics (each a link to a search for it) and description;
   - Subscribe, or the notice-level bell menu and Unsubscribe;
-  - the channel's videos, newest first, with duration, publication time and content level.
+  - its Videos, with Latest and Oldest chips (`#/channel/<id>/oldest`), each with its picture, duration, publication time and content level; past the read's 200 videos, "Showing the newest 200 of N".
 - **Watch page (W1, W5, W7):**
-  - **Where YouTube has the player:** drawn artwork, with a control bar showing the chapter segments, "0:00 / duration", the current chapter and the content level. It also shows a premiere's start time, or "No longer available" for a deleted video.
+  - **Where YouTube has the player:** the video's picture, or, after a jump, the current chapter's picture. The control bar has the progress bar in chapter segments, Play, the position and duration ("6:40 / 14:30"), the current chapter and the content level. Kitewatch has no video file, so Play is disabled, with the reason on hover and "No playback" beside it. The progress bar is a slider: a click or the arrow keys, Home and End move the position. The player also shows a premiere's start time, or "No longer available" for a deleted video.
+  - **Jumping to a time:** a chapter card, a chapter in the panel or a transcript line moves the position to its start, as on YouTube. Before a premiere starts, or after a video is removed, the chapters show as disabled, with the reason on hover. The current chapter is marked, and the transcript scrolls to the current line. The position is in the address (`#/video/<id>/<seconds>`, like YouTube's `t=`), and so are the "In this video" tab and the transcript search (`#/video/<id>/<seconds>/transcript/<words>`), so a reload or a shared link opens the same way. There is no playback: the position moves only when a control moves it.
   - **Below it:** the title, then the channel row: the channel, Subscribe (or the notice-level menu and Unsubscribe) and Save. Save opens a dialog listing the playlists with check boxes, plus "Create new playlist".
-  - **The description box:** publication time, duration, level and topics as hashtags, then the description. Below that, the Chapters strip (a card per chapter with its start time and title, and View all) and "Show transcript".
+  - **The description box:** publication time, duration, level and topics as hashtags (each a link to a search for the topic, as YouTube's hashtags link to their page), then the description. Below that, the Chapters strip (a card per chapter with its start time and title, and View all) and "Show transcript".
   - **Beside it:** "In this video", with Chapters and Transcript tabs. The Transcript tab has a search box, and its segments sit under chapter headings ("Chapter 4: Sharpening the scraper").
-  - **Below:** the comments. There is Ines's comment box, top-level comments with their replies and Reply, and Delete on her own comments; the confirmation says how many replies go with it. There is no Edit.
+  - **Below:** the comments, each with its author's picture (a creator's reply shows the channel's). There is Ines's comment box, top-level comments with their replies and Reply, and Delete on her own comments; the confirmation says how many replies go with it. There is no Edit. The first 50 threads show, then Show more comments.
 - **Subscriptions and Notifications (W2):**
-  - each subscription with its date, a notice-level menu (All, Personalized, None) and Unsubscribe behind a confirmation;
-  - new videos and replies, newest first.
+  - each subscription with its channel's picture and date, a notice-level menu (All, Personalized, None) and Unsubscribe behind a confirmation;
+  - new videos and replies, newest first: the 100 newest, then Show more to the read's 200 (`#/notices/200`), with "Showing the N newest of M".
 - **History (W3):**
-  - rows grouped by day in the account's zone, each with the video, channel, device, watch time and progress, and Remove;
+  - rows grouped by day in the account's zone, each with the video's picture, channel, device, watch time and progress, and Remove;
+  - 100 rows, then Show more, 100 at a time, past the read's 500-row limit (each further read is bounded by the oldest row shown). The count is in the address (`#/history/<rows>`);
   - beside the list: Pause or Resume, the auto-delete period and Delete a range. The range covers whole days in the account zone; Preview counts the rows, then Delete confirms with that count.
 - **Playlists (W5):**
   - Watch Later first, then the named playlists;
@@ -554,27 +559,69 @@ Each page follows the YouTube page for the same job (the proposal's "Web page pl
   - Tali's content level, "Approved channels only", the approved channels and the blocked channels with Unblock;
   - "Can Tali watch it?", which checks a video and gives the reason it is hidden;
   - "Search as Tali";
-  - her rows by day, each blocked attempt with its reason.
+  - her rows by day, each blocked attempt with its reason: 100, then Show more, as on History (`#/supervision/0/<rows>`). Her 215 rows can all be shown.
 
 How the page behaves:
 
 - **Times:** every time is shown in the account's IANA zone (from `kitewatch.account.get`), with its abbreviation, in one format ("Nov 24, 2026, 7:00 PM PST"). The browser's own zone is never used.
+- **Ages:** cards, results, comments, notifications, playlists and feedback show ages as YouTube does ("16 hours ago", "4 days ago"), with the full time on hover. Ages are measured from the run's clock (`virtual_now` from `kitewatch.account.get`), never the browser's clock, so a run set at 2025-01-02 reads as of that day. A premiere's start, history rows and the watch page's description keep the full time.
 - **IDs:** no Kitewatch ID appears in the text, labels, placeholders, options or inputs. Records are resolved to names through reads.
-- **Artwork:** thumbnails and channel pictures are drawn on a `<canvas>`, seeded by the record's ID, with a motif from its topic. No image is fetched.
+- **Pictures:** every video has a thumbnail, every chapter a frame, and every channel and commenter a picture. They are SVG files in `gui/public/img/` (see [Pictures](#pictures)), served at `/img/…` from the page's public folder (`"public": "gui/public"` in `contribution/gui.json`), as Lyra serves its pictures. They are shown as `<img>` elements, lazy-loaded, with the record's title or name as `alt`. `index.json` lists them, so a record without one (a video from a task's own seed) shows a plain placeholder and no request fails.
+- **Shared state:** as in Lyra, the page re-reads the account's version on window focus and every 3 seconds while idle. When anything changed elsewhere (the assistant, an Infra event, the clock), the page re-renders in place, without a click. It waits while a write, a dialog, a menu, an open form or a focused field is in use, so it never interrupts the person's own action or clears what they are typing.
+- **Loading:** while another page or record loads, grey placeholders stand where its content will be, so the old page never shows under the new address.
+- **Lists:** every list that a read limits shows Show more or "Showing N of M" past its page; `tests/browser.cjs` checks each literal `limit` in the controller.
+- **Guide:** the guide marks the section of the page. A playlist is under Playlists, and a channel is under Subscriptions only when the account subscribes to it. Search results and watch pages mark no item, as on YouTube.
 - **Writes:**
   - send `expected_version` from the read that rendered the page;
-  - keep a `request_id` only after a lost response;
-  - on `stale_version`, show the conflict and wait for Refresh;
+  - keep a `request_id` only after a lost response, and resend that same request once at once, as Lyra's bridge does; Kitewatch returns the stored receipt, so nothing is applied twice. A Host answer that timed out counts as lost (a read is asked once more);
+  - send at most four calls at a time, so that a page with many rows does not queue more on the Host's one MCP connection than it answers in time;
+  - on `stale_version`, show the conflict, then reload the current state under the message;
   - destructive actions confirm, with Cancel;
   - every Kitewatch error code is shown in plain words.
 - **Read-only runs:** a run whose policy allows reads only hides every write control and shows a short note.
 - **Layout:** as on YouTube, the guide (Home, Subscriptions, Notifications, History, Playlists, Feedback and Supervision) is a full-height rail on the left under the top bar. Watch pages hide it, so the player and the comments take the width, and the ☰ button opens it over the page. The page fits a 390-pixel phone screen without horizontal scrolling.
 
-`tests/browser.cjs` checks this in Chromium. It covers W1–W7 and the three example requests, the example events applied through Infra, a stale page, a lost response, not-found links, empty states, a read-only run, Joss's run and a phone pass. Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times and Kitewatch IDs:
+`tests/browser.cjs` checks this in Chromium. It covers:
+
+- W1–W7 and the three example requests;
+- the example events applied through Infra;
+- a stale page (the conflict shown, then the current state reloaded), a lost response (resent once with the same request ID), not-found links and empty states;
+- a read-only run, Joss's run and a phone pass.
+
+Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times and Kitewatch IDs. In a fresh run it also checks the GUI standard's part 4 (`docs/gui-standard.md` on `main` at `4d815e7`):
+
+- **Core interactions:** for each workflow, one action, its visible result, a reload that shows it persisted, and the MCP read-back (sequences C1–C7).
+- **Routes:** 17 routes, each by a direct visit and a reload, then Back and Forward through all of them, return the same page and state. Tali's 215 rows and Ines's rows past the 500-row read limit all show, each once, as many as the MCP total (P1).
+- **Dates:** every age on Home equals the one computed from the run clock, with the full time on hover; seven pages read the same with the browser in `Asia/Kolkata` and in `America/New_York` (P3).
+- **Shared state:** a change made over MCP appears on the open page without a click, within the 3-second re-read and at once on window focus (P4).
+- **Controls:** on 11 routes, each kind of visible control is used once and must react; disabled controls must give a reason (P2).
+- **Console and requests:** no unhandled script error and no unexpected failed request on any route. Each failure the test provokes on purpose is verified and recorded in `report.json` (`expected_failures`), with the message the page showed and the recovery. These are: a reversed range, a stale write, a lost response, three dead links, a supervision link in Joss's run, and a write refused by a read-only policy.
+- **Lists:** no literal `limit` without Show more or "showing N of M".
 
 ```sh
-node apps/kitewatch/tests/browser.cjs --out .artifacts/kitewatch-web    # needs Playwright and Chromium
+node apps/kitewatch/tests/browser.cjs --out .artifacts/kitewatch-web [--port 4500]   # needs Playwright and Chromium
 ```
+
+The pictures need the Web Host on `main` (since `a53babc`), which serves an App's `root` and `public` folders; an older Host serves only the page and the controller, and there the page shows placeholders.
+
+### Pictures
+
+`gui/public/img/` holds Kitewatch's pictures: original artwork made for this App, not photographs of real subjects and not frames of real videos. Nothing is copied from YouTube or anywhere else. `dev/build-pictures.cjs` writes them from every delivered seed and the example events, with the library in `dev/pictures/`:
+
+- `kit.cjs`: SVG helpers and a seeded generator;
+- `motifs.cjs`: 236 drawings made by hand, such as shop tools, furniture, karts and game screens, pranks, lab and nature subjects, history trades, maths, landscapes, slime and crafts, and kitchen science;
+- `scenes.cjs`: settings, such as a workshop wall and bench, a garage, a lab, a kitchen, hills, a coast, space, an arcade, a block-built world, a stage, parchment, an old town, a chalkboard and a microscope's view;
+- `people.cjs`: faces;
+- `compose.cjs`: the layouts.
+
+Each picture is chosen from its record:
+
+- **A thumbnail** (16:9) shows the object its title names, in the setting of the channel's subject, often with the channel's presenter, and one or two big words from the title. It uses one of several layouts: hero, presenter, before and after, versus, ranked, question and banner. The object comes from a keyword table per subject, so "sand" is sandpaper in the shop and a dune on the coast. Every one of the 657 titles of the evaluation dataset matches a keyword, and their thumbnails use 206 different objects. No two thumbnails share both their object and their big word: when a title would repeat another video's pair, its big word becomes the first word that tells the titles apart ("BURNISH", "CABINET", "BUTTER" slime) and its layout changes.
+- **A chapter frame** is a still from inside the video: the object its chapter title names, framed differently per chapter, with no title text.
+- **A channel picture** is a round emblem, an animal or the presenter's face.
+- **A commenter's picture** is a face (skin, hair, glasses, beard, expression), or a pet, landscape or object, as people use; never initials.
+
+The output is 1,732 files (658 thumbnails, 986 chapter frames, 40 channels, 48 people), 5,054,139 bytes, plus `index.json`. The files are SVG with presentation attributes only, because the Host's content policy refuses style attributes and `<style>`. They hold no script or external reference, and the page shows them only through `<img>`, where an SVG cannot run anything. They are generated with a fixed seed, so a re-run writes byte-identical files. They are web page files, not Agent assets: `capabilities.resources` is false, and the local profile allows at most 64 PNG or JPEG assets, 1 MiB in all. So `contribution/assets.catalog.json` names the folder and its generator in a `kitewatch.pictures` extension instead of listing each file.
 
 ## Commands
 
@@ -591,6 +638,7 @@ npm run test:browser              # browser acceptance of the web page (needs Pl
 node dev/build-contracts.cjs      # regenerate tools.json, schemas, policies and the contribution declaration
 node dev/build-fixtures.cjs       # regenerate the smoke fixtures, task data, scenario and example events
 node dev/build-dataset.cjs        # regenerate data/evaluation/ (run after build-fixtures)
+node dev/build-pictures.cjs       # regenerate gui/public/img/ (run after build-dataset)
 node dev/slice-seed.cjs --from 2026-01-01 --out seed.json   # a smaller seed for a task's own dates
 ```
 
@@ -608,16 +656,16 @@ npm run app:verify -- --app apps/kitewatch
 | `tools.json`, `schemas/` | The 32 Agent tools, and the seed, state, event, dataset and asset schemas (generated by `dev/build-contracts.cjs`) |
 | `src/` | Seed validation (`model.cjs`), the clock cut and read shapes (`catalog.cjs`), tool handlers (`operations.cjs`, `playlists.cjs`, `supervision.cjs`, `comments.cjs`), the feed and notice rules (`feed.cjs`, `notices.cjs`), events (`events.cjs`) and activity rows (`activity.cjs`) |
 | `fixtures/`, `examples/task-data/` | Smoke fixtures for Ines's account, and Joss's account for a separate run |
-| `gui/` | The business web page: `index.html`, the controller `src/app.js` and the reviewer renderer `src/view.js` |
+| `gui/` | The business web page: `index.html`, the controller `src/app.js`, the reviewer renderer `src/view.js` and the pictures in `public/img/` (generated by `dev/build-pictures.cjs`) |
 | `examples/` | The example events, the App-only example (`run.cjs`, `scenario.json`), the real-MCP walkthrough, the dataset demo and the web page launcher (`web.cjs`) |
 | `data/evaluation/` | The evaluation dataset for Ines's account and, under `joss/`, for Joss's account |
-| `dev/` | Generators for the contracts, the fixtures and the dataset (with its hand-written entries, people, fact sheets and viewing model in `dev/dataset/`), the coverage report and the seed slicer |
+| `dev/` | Generators for the contracts, the fixtures, the dataset (with its hand-written entries, people, fact sheets and viewing model in `dev/dataset/`) and the pictures (with its library in `dev/pictures/`), the coverage report and the seed slicer |
 | `tests/` | Business tests and their cases, the App-only harness, the schema validator, the dataset's consistency and realism checks, and the browser acceptance test (`browser.cjs`) |
-| `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance and the (empty) asset catalog |
+| `contribution/` | Contribution declaration, the web page declaration (`gui.json`), dataset provenance and the asset catalog (no Agent assets; its `kitewatch.pictures` extension names the picture folder) |
 
 ## Limitations
 
-- No video files, audio, thumbnails or playback; a video is metadata with a duration, chapters and a transcript (`capabilities.resources: false`). The web page draws synthetic artwork where a thumbnail or channel picture would be.
+- No video files, audio or playback; a video is metadata with a duration, chapters and a transcript (`capabilities.resources: false`). The web page's pictures are original artwork made for Kitewatch, not photographs of the real subjects or frames of real videos.
 - The web page is a local, single-account page for the loopback Web Host. It has no sign-in, player, uploads, likes or reviewer console, and its range delete works in whole days.
 - One Kitewatch account per App instance, with the supervised accounts it manages; a second account is tested in a separate run.
 - No uploads, creator tools, likes, live chat, ads, comment editing, or email and push delivery; every record is synthetic.

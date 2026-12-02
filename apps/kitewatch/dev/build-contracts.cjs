@@ -193,8 +193,8 @@ const ACTOR = 'The acting person is always the bound account owner; it is never 
 const tools = [
   // Account
   tool(k + 'account.get',
-    'Read the bound Kitewatch account: its owner, time zone, whether watch history is paused (and since when), the auto-delete period in months (3, 18, 36 or null for off) and the cutoff it implies now, the viewing devices, and the supervised child accounts the owner manages.',
-    true, {}, {account: ACCOUNT_OUT}),
+    'Read the bound Kitewatch account: its owner, time zone, whether watch history is paused (and since when), the auto-delete period in months (3, 18, 36 or null for off) and the cutoff it implies now, the viewing devices, and the supervised child accounts the owner manages. Also returns the run\'s current time (virtual_now), against which ages such as "3 days ago" are measured.',
+    true, {}, {virtual_now: {type: 'string', format: 'date-time'}, account: ACCOUNT_OUT}),
   // W1 channels, videos and transcripts
   tool(k + 'channels.search',
     'Search channels by words in the name, handle, description or topics (word starts, case- and accent-insensitive), optionally by topic or subscription. Returns up to limit (default 20) channels sorted by name, each with its number of published videos and whether the account is subscribed.',
@@ -344,6 +344,13 @@ write('contribution/contribution.json', {
     max_assets: 64, max_bundle_bytes: 1048576},
   messaging: {publishes: [], receives: [], envelope: 'cloudevents/1.0'},
 });
+// The web page's pictures are page files, not Agent assets: they are listed here as one folder with its generator, not
+// one asset each (capabilities.resources is false, and the local profile allows at most 64 PNG or JPEG assets, 1 MiB).
 write('contribution/assets.catalog.json', {schema_version: 'pale.asset-catalog.v1', catalog_id: 'kitewatch-assets', app_id: APP,
-  dataset_ref: 'dataset.json', assets: [], extensions: []});
+  dataset_ref: 'dataset.json', assets: [], extensions: [{namespace: 'kitewatch.pictures', version: '1', required: false, data: {
+    folder: 'gui/public/img', index: 'gui/public/img/index.json', generator: 'dev/build-pictures.cjs', library: 'dev/pictures', media_type: 'image/svg+xml',
+    served: 'from the page\'s public folder (contribution/gui.json pale.web public "gui/public") at /img/ on the Web Host',
+    kinds: ['video thumbnail (v/)', 'chapter frame (k/)', 'channel picture (c/)', 'person picture (p/)'],
+    provenance: 'original artwork authored for Kitewatch by the contributor; nothing copied from YouTube or elsewhere', license: 'MIT, the App licence',
+    not_assets: 'web page files: capabilities.resources is false and the local profile allows at most 64 assets, 1 MiB, PNG or JPEG'}}]});
 console.log('wrote', tools.length, 'tools (' + reads.length + ' read, ' + (all.length - reads.length) + ' write)');

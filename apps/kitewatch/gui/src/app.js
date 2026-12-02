@@ -3,8 +3,8 @@
 // and the supervision page for a child's account. Every record comes from Kitewatch's Agent tools through the shared
 // Web Host (runtime/web/server.cjs); nothing from the fixtures or the dataset is embedded here. Each page follows the
 // YouTube page for the same job (proposal "Web page plan") in where information sits, under Kitewatch's own name,
-// colours and type. There is no player: where YouTube shows the video, the page shows drawn artwork, the title,
-// duration, chapters and transcript.
+// colours and type. There is no video file and no playback: where YouTube shows the video, the page shows the
+// video's picture, or the current chapter's, with the position, chapters and transcript.
 import {el} from '/shared/client.js';
 
 const T = {
@@ -72,7 +72,8 @@ h3{margin:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 16px}
 .card{position:relative;min-width:0}
 .thumb{position:relative;display:block;border-radius:12px;overflow:hidden;background:#d9dee3;aspect-ratio:16/9}
-.thumb canvas,.player canvas{display:block;width:100%;height:100%}
+.thumb img,.player img,.thumb .ph,.player .ph{display:block;width:100%;height:100%;object-fit:cover}
+.ph{display:block;background:linear-gradient(135deg,#d9dee3,#aab4bd)}
 .dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.8);color:#fff;font-size:12px;font-weight:600;padding:1px 5px;border-radius:4px}
 .progress{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.5)}
 .progress>i{display:block;height:100%;background:var(--kw-brand-2)}
@@ -84,7 +85,7 @@ h3{margin:0}
 .reason{margin-top:3px!important;font-size:12px!important;color:var(--kw-brand)!important}
 .avatar{flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;display:block}
 .avatar.big{width:80px;height:80px}
-.avatar canvas{display:block;width:100%;height:100%}
+.avatar img,.avatar .ph{display:block;width:100%;height:100%}
 .menu-btn{flex:none;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;border-radius:50%;width:32px;height:32px;color:var(--kw-ink)}
 .menu-btn:hover{background:var(--kw-chip)}
 .popup{position:absolute;right:0;top:100%;z-index:4;background:#fff;border:1px solid var(--kw-line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.12);padding:6px 0;min-width:230px}
@@ -112,8 +113,7 @@ const CSS2 = `
 .channel-head{display:flex;gap:18px;align-items:center;margin:4px 0 18px}
 .channel-head h2{margin:0;font-size:26px}
 .channel-head .sub{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tabs{display:flex;gap:20px;border-bottom:1px solid var(--kw-line);margin-bottom:16px}
-.tabs span{padding:8px 0;border-bottom:3px solid var(--kw-ink);font-weight:600}
+.section-head{font-size:18px;margin:6px 0 10px;padding-bottom:8px;border-bottom:1px solid var(--kw-line)}
 .watch{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px}
 .player{position:relative;border-radius:12px;overflow:hidden;background:#111;aspect-ratio:16/9}
 .player .cap{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.75))}
@@ -130,8 +130,9 @@ const CSS2 = `
 .transcript{background:#fff;border:1px solid var(--kw-line);border-radius:12px;max-height:540px;display:flex;flex-direction:column}
 .transcript header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--kw-line)}
 .segments{overflow:auto;padding:0 6px 10px}
-.seg{display:flex;gap:10px;padding:7px 8px;border-radius:8px}
+.seg{display:flex;gap:10px;padding:7px 8px;border-radius:8px;text-decoration:none;color:inherit}
 .seg:hover{background:var(--kw-chip)}
+.seg[aria-current]{background:#e2f0f1}
 .comments{margin-top:22px}
 .comments h3{font-size:18px;margin-bottom:12px}
 .comment{display:flex;gap:12px;margin:14px 0}
@@ -204,16 +205,28 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 .srow p{margin:0}
 .srow .meta{font-size:12px;color:var(--kw-soft)}
 .srow .by{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12px;color:var(--kw-soft)}
-.srow .by canvas{width:24px;height:24px;border-radius:50%}
+.srow .by .avatar{width:24px;height:24px}
 .srow .by a{color:var(--kw-soft);text-decoration:none}
 .srow .snip{font-size:12px;color:var(--kw-soft);margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .chapstrip{display:flex;align-items:center;gap:10px;background:var(--kw-chip);border-radius:8px;padding:6px 10px;font-size:12px;min-width:0}
-.chapstrip canvas{width:52px;height:29px;border-radius:4px;flex:none}
+.chapstrip img,.chapstrip .ph{width:52px;height:29px;border-radius:4px;flex:none}
 .chapstrip strong{flex:none}
 .chapstrip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .player .ctrl{position:absolute;left:0;right:0;bottom:0;padding:28px 14px 8px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.72))}
-.segbar{display:flex;gap:3px;height:4px;margin-bottom:8px}
-.segbar>i{display:block;height:100%;flex:1 1 0;background:rgba(255,255,255,.45);border-radius:1px}
+.segbar{display:flex;gap:3px;height:4px;padding:6px 0;margin-bottom:2px}
+.segbar[role=slider]{cursor:pointer}
+.segbar:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.segbar>span{display:block;height:100%;flex:1 1 0;background:rgba(255,255,255,.45);border-radius:1px;overflow:hidden}
+.segbar>span>i{display:block;height:100%;background:var(--kw-brand-2)}
+.ctrl-row .play{border:0;background:none;color:#fff;font:inherit;font-size:16px;padding:0;opacity:.5;cursor:not-allowed}
+.ctrl-row .nopb{font-size:12px;opacity:.75;flex:none}
+.more{margin:14px 0}
+.noseek{cursor:default;opacity:.65}
+.skeleton{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 16px;margin-top:8px}
+.sk-card i{display:block;background:#e3e7eb;border-radius:8px}
+.sk-thumb{aspect-ratio:16/9;border-radius:12px!important;margin-bottom:10px}
+.sk-line{height:12px;margin:8px 0;width:85%}
+.sk-line.short{width:55%}
 .ctrl-row{display:flex;align-items:center;gap:16px;font-size:14px}
 .ctrl-row .time{font-variant-numeric:tabular-nums}
 .curchap{border:0;background:none;color:#fff;font:inherit;cursor:pointer;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -223,14 +236,18 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 .subctl .chip select,.sub .chip select{width:auto;padding:5px 8px}
 .desc .first{margin:0}
 .desc .tags{color:var(--kw-brand);font-weight:500}
+.desc .tags a,.channel-head a.chip{text-decoration:none}
+.desc .tags a:hover,.channel-head a.chip:hover{text-decoration:underline}
 .dsec{margin-top:18px}
 .dsec h4{font-size:16px;margin:0 0 8px}
 .dsec-head{display:flex;justify-content:space-between;align-items:center}
 .btn.outline{color:var(--kw-brand);border-color:#b9d6d8;background:#fff}
 .chapters{display:flex;gap:6px;overflow-x:auto;margin:0;padding:0 0 6px;list-style:none}
-.chapters li{flex:none;width:150px;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:8px}
-.chapters li:first-child{background:rgba(0,0,0,.06)}
-.chapters canvas{width:138px;height:78px;border-radius:6px}
+.chapters li{flex:none;width:150px;padding:6px;border-radius:8px}
+.chapters li>*{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit}
+.chapters li[aria-current]{background:rgba(0,0,0,.08)}
+.chapters li:hover{background:rgba(0,0,0,.05)}
+.chapters img,.chapters .ph{width:138px;height:78px;border-radius:6px}
 .chapters .at{color:var(--kw-brand);font-size:12px;font-variant-numeric:tabular-nums}
 .chapters .t{font-size:13px;font-weight:500}
 .transcript header strong{font-size:18px}
@@ -244,9 +261,10 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 .chead{font-size:16px;font-weight:700;margin:12px 8px 4px}
 .seg .at{flex:none;align-self:flex-start;background:var(--kw-chip);border-radius:4px;padding:1px 5px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--kw-ink)}
 .pchap{list-style:none;margin:0;padding:10px;overflow:auto;display:flex;flex-direction:column;gap:6px}
-.pchap li{display:flex;gap:10px;align-items:center;padding:4px;border-radius:8px}
-.pchap li:hover{background:var(--kw-chip)}
-.pchap canvas{width:100px;height:56px;border-radius:6px;flex:none}
+.pchap li{padding:4px;border-radius:8px}
+.pchap li>*{display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit}
+.pchap li:hover,.pchap li[aria-current]{background:var(--kw-chip)}
+.pchap img,.pchap .ph{width:100px;height:56px;border-radius:6px;flex:none}
 .pchap strong{display:block;font-size:14px;font-weight:500}
 .pill{display:inline-block;background:var(--kw-chip);border-radius:4px;padding:1px 6px;font-size:12px;margin-top:4px;color:var(--kw-brand)}
 .transcript .note{padding:12px 16px}
@@ -270,8 +288,9 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
   .row{grid-template-columns:120px minmax(0,1fr)}
   .srow{grid-template-columns:minmax(0,1fr);gap:8px}
   .chapters li{width:128px}
-  .chapters canvas{width:116px;height:65px}
+  .chapters img,.chapters .ph{width:116px;height:65px}
   .ctrl-row{gap:10px;font-size:13px}
+  .ctrl-row .nopb{display:none}
   .row>.acts{grid-column:2}
   .pl-item{grid-template-columns:22px 110px minmax(0,1fr)}
   .pl-item .acts{grid-column:2/4}
@@ -282,8 +301,8 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(CSS + CSS2);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-for (let i = 0; i <= 100; i += 5) sheet.insertRule('.bar>i[data-w="' + i + '"],.progress>i[data-w="' + i + '"]{width:' + i + '%}', sheet.cssRules.length);
-for (let i = 1; i <= 100; i++) sheet.insertRule('.segbar>i[data-g="' + i + '"]{flex-grow:' + i + '}', sheet.cssRules.length);
+for (let i = 0; i <= 100; i += 5) sheet.insertRule('.bar>i[data-w="' + i + '"],.progress>i[data-w="' + i + '"],.segbar i[data-w="' + i + '"]{width:' + i + '%}', sheet.cssRules.length);
+for (let i = 1; i <= 100; i++) sheet.insertRule('.segbar>[data-g="' + i + '"]{flex-grow:' + i + '}', sheet.cssRules.length);
 
 // ---------- formatting: every time in the account's IANA zone, with its abbreviation ----------
 let ZONE = 'America/Los_Angeles', zoned, wall, dayFmt;
@@ -302,6 +321,20 @@ function when(iso) {
   return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName;
 }
 const timeEl = iso => el('time', {datetime: iso}, when(iso));
+// The run's clock, from kitewatch.account.get: ages ("3 days ago") are measured against it, never against the browser's
+// clock or zone. A card shows the age, as YouTube's do, with the full time in the account zone on hover.
+let clockNow = null;
+const AGE = [[31536000, 'year'], [2592000, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'minute']];
+function ageText(t) {
+  const s = Math.floor((clockNow - t) / 1000);
+  for (const [n, unit] of AGE) if (s >= n) { const k = Math.floor(s / n); return k + ' ' + unit + (k === 1 ? '' : 's') + ' ago'; }
+  return 'Just now';
+}
+function agoEl(iso) {
+  const t = Date.parse(iso || '');
+  if (Number.isNaN(t) || clockNow == null || t > clockNow) return timeEl(iso);
+  return el('time', {datetime: iso, title: when(iso), 'data-age': ''}, ageText(t));
+}
 // The calendar date (YYYY-MM-DD) of an instant in the account zone, and a heading for it.
 function zdate(iso) { const p = fields(wall, Date.parse(iso)); return p.year + '-' + p.month + '-' + p.day; }
 const dayHeading = d => dayFmt.format(new Date(d + 'T12:00:00Z'));
@@ -334,67 +367,33 @@ const DEVICE_ICON = {tv: '📺', phone: '📱', computer: '💻', tablet: '▭'}
 const pct = x => Math.round((x || 0) * 100);
 const barWidth = x => String(Math.min(100, Math.max(0, Math.round(pct(x) / 5) * 5)));
 
-// ---------- drawn artwork ----------
-// No thumbnail, poster or channel picture is readable over the Agent connection, so each video and channel gets a
-// picture drawn on a canvas: colours, layout and motif picked from a hash of its ID and its first topic, so it looks
-// the same on every page. The motifs follow the topic (wood grain, pixels, orbits, maps, ridges, bubbles).
-function hash(text) { let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; }
-function rng(seed) { let s = seed >>> 0 || 1; return () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6D2B79F5 >>> 0; s ^= s >>> 13; return (s >>> 0) / 4294967296; }; }
-const MOTIF = {woodworking: 'grain', tools: 'grain', 'hand-tools': 'grain', furniture: 'grain', finishing: 'grain', carving: 'grain', turning: 'rings',
-  gaming: 'pixels', 'lets-play': 'pixels', strategy: 'pixels', retro: 'pixels', building: 'pixels', pranks: 'confetti', comedy: 'confetti',
-  science: 'orbits', space: 'orbits', cooking: 'bubbles', nature: 'ridges', history: 'map', geography: 'ridges', oceans: 'waves', math: 'dots',
-  kids: 'bubbles', slime: 'bubbles', crafts: 'confetti', animation: 'pixels', clips: 'orbits', reviews: 'grain', 'small-projects': 'grain'};
-function paintArt(canvas, id, topics) {
-  const ctx = canvas.getContext('2d'), w = canvas.width, h = canvas.height, r = rng(hash(id)), hue = hash(id) % 360;
-  const motif = MOTIF[(topics || []).find(t => MOTIF[t])] || 'dots';
-  const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, 'hsl(' + hue + ' 45% 38%)'); g.addColorStop(1, 'hsl(' + (hue + 50) % 360 + ' 55% 22%)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  const light = a => 'hsla(' + (hue + 180) % 360 + ' 70% 80% / ' + a + ')', warm = a => 'hsla(' + (hue + 30) % 360 + ' 80% 65% / ' + a + ')';
-  ctx.lineWidth = Math.max(1, w / 160);
-  if (motif === 'grain' || motif === 'rings') {
-    if (motif === 'rings') { const cx = w * (0.3 + r() * 0.4), cy = h * (0.3 + r() * 0.4); for (let i = 1; i < 14; i++) { ctx.strokeStyle = light(0.08 + i * 0.012); ctx.beginPath(); ctx.ellipse(cx, cy, i * w / 26, i * h / 22, r(), 0, Math.PI * 2); ctx.stroke(); } }
-    else for (let y = -h; y < h * 2; y += h / 14) { ctx.strokeStyle = light(0.12 + r() * 0.15); ctx.beginPath(); const a = r() * h / 10, f = 2 + r() * 3; for (let x = 0; x <= w; x += w / 40) ctx.lineTo(x, y + Math.sin(x / w * f * Math.PI) * a); ctx.stroke(); }
-  } else if (motif === 'pixels') {
-    const s = w / 20; for (let i = 0; i < 70; i++) { ctx.fillStyle = r() < 0.5 ? light(0.25 + r() * 0.4) : warm(0.3 + r() * 0.4); ctx.fillRect(Math.floor(r() * 20) * s, Math.floor(r() * 12) * s, s, s); }
-  } else if (motif === 'confetti') {
-    for (let i = 0; i < 60; i++) { ctx.fillStyle = 'hsl(' + Math.floor(r() * 360) + ' 80% 65%)'; ctx.save(); ctx.translate(r() * w, r() * h); ctx.rotate(r() * 3); ctx.fillRect(0, 0, w / 40, w / 100); ctx.restore(); }
-  } else if (motif === 'orbits') {
-    const cx = w * (0.35 + r() * 0.3), cy = h * (0.4 + r() * 0.2);
-    ctx.fillStyle = warm(0.9); ctx.beginPath(); ctx.arc(cx, cy, h / 9, 0, Math.PI * 2); ctx.fill();
-    for (let i = 1; i < 5; i++) { ctx.strokeStyle = light(0.35); ctx.beginPath(); ctx.ellipse(cx, cy, i * w / 10, i * h / 14, -0.3, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = light(0.9); const a = r() * 6.28; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * i * w / 10, cy + Math.sin(a) * i * h / 14, h / 40, 0, 7); ctx.fill(); }
-  } else if (motif === 'map') {
-    ctx.fillStyle = 'hsla(40 50% 85% / 0.85)'; ctx.fillRect(w * 0.08, h * 0.1, w * 0.84, h * 0.8);
-    ctx.strokeStyle = 'hsla(20 40% 35% / 0.6)'; for (let i = 0; i < 6; i++) { ctx.beginPath(); let x = w * 0.1, y = h * (0.2 + r() * 0.6); ctx.moveTo(x, y); while (x < w * 0.9) { x += w / 20; y += (r() - 0.5) * h / 8; ctx.lineTo(x, y); } ctx.stroke(); }
-    ctx.fillStyle = 'hsla(0 70% 45% / 0.8)'; ctx.beginPath(); ctx.arc(w * (0.2 + r() * 0.6), h * (0.3 + r() * 0.4), h / 30, 0, 7); ctx.fill();
-  } else if (motif === 'ridges' || motif === 'waves') {
-    for (let k = 0; k < 4; k++) { ctx.fillStyle = (motif === 'waves' ? light : warm)(0.15 + k * 0.12); ctx.beginPath(); ctx.moveTo(0, h); let y = h * (0.45 + k * 0.12);
-      for (let x = 0; x <= w; x += w / 24) { y += motif === 'waves' ? Math.sin(x / w * 12 + k) * h / 60 : (r() - 0.5) * h / 10; ctx.lineTo(x, y); } ctx.lineTo(w, h); ctx.fill(); }
-  } else if (motif === 'bubbles') {
-    for (let i = 0; i < 18; i++) { ctx.fillStyle = 'hsla(' + (hue + r() * 120) % 360 + ' 75% 70% / ' + (0.3 + r() * 0.5) + ')'; ctx.beginPath(); ctx.arc(r() * w, r() * h, h / 18 + r() * h / 6, 0, 7); ctx.fill(); }
-  } else {
-    for (let x = w / 16; x < w; x += w / 8) for (let y = h / 10; y < h; y += h / 5) { ctx.fillStyle = light(0.2 + r() * 0.5); ctx.beginPath(); ctx.arc(x, y, h / 30 + r() * h / 20, 0, 7); ctx.fill(); }
-  }
+// ---------- pictures ----------
+// Every video, chapter, channel and commenter has a picture file in gui/public/img/, original artwork made for
+// Kitewatch by dev/build-pictures.cjs from the delivered datasets. Its index.json lists them, so a record without one (a
+// video from a task's own seed) gets a plain placeholder and the page never requests a file that is not there. The Host
+// serves gui/public/ at the site's root (contribution/gui.json, pale.web "public"), as Lyra serves its pictures.
+let PICS = {videos: new Set(), chapters: {}, channels: new Set(), people: {}};
+async function loadPictures() {
+  try {
+    const r = await fetch('/img/index.json');
+    if (!r.ok) return;
+    const x = await r.json();
+    PICS = {videos: new Set(x.videos), chapters: x.chapters, channels: new Set(x.channels), people: x.people};
+  } catch { /* no pictures: placeholders */ }
 }
-function art(id, topics, w = 320, h = 180) {
-  const canvas = el('canvas', {width: w, height: h, 'aria-hidden': 'true'});
-  paintArt(canvas, id, topics);
-  return canvas;
+const img = (src, alt, w, h, extra = {}) => src ? el('img', {src, alt, width: String(w), height: String(h), loading: 'lazy', decoding: 'async', ...extra})
+  : el('span', {class: 'ph', role: 'img', 'aria-label': alt});
+const videoPic = (v, w = 320, h = 180) => img(PICS.videos.has(v.video_id) ? '/img/v/' + encodeURIComponent(v.video_id) + '.svg' : null, v.title, w, h);
+// Chapter n (0-based) of a video; a chapter without its own frame shows the video's thumbnail.
+function chapterPic(v, i, size) {
+  const [w, h] = {small: [100, 56], strip: [52, 29], player: [960, 540]}[size] || [138, 78], c = v.chapters[i];
+  return i < (PICS.chapters[v.video_id] || 0) ? img('/img/k/' + encodeURIComponent(v.video_id) + '-' + (i + 1) + '.svg', 'Chapter ' + (i + 1) + ': ' + c.title, w, h) : videoPic(v, w, h);
 }
-function avatar(id, topics, big = false) {
-  const canvas = el('canvas', {width: big ? 160 : 72, height: big ? 160 : 72, 'aria-hidden': 'true'});
-  const ctx = canvas.getContext('2d'), w = canvas.width, hue = hash(id) % 360, r = rng(hash(id + '/avatar'));
-  ctx.fillStyle = 'hsl(' + hue + ' 50% 42%)'; ctx.fillRect(0, 0, w, w);
-  ctx.fillStyle = 'hsl(' + (hue + 160) % 360 + ' 65% 72%)';
-  const kind = hash(id) % 3;
-  if (kind === 0) { ctx.beginPath(); ctx.moveTo(w / 2, w * 0.18); ctx.lineTo(w * 0.82, w / 2); ctx.lineTo(w / 2, w * 0.82); ctx.lineTo(w * 0.18, w / 2); ctx.fill(); }
-  else if (kind === 1) { ctx.beginPath(); ctx.arc(w / 2, w / 2, w * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = 'hsl(' + hue + ' 50% 30%)'; ctx.beginPath(); ctx.arc(w * (0.4 + r() * 0.2), w * 0.45, w * 0.12, 0, 7); ctx.fill(); }
-  else { for (let i = 0; i < 3; i++) { ctx.fillRect(w * 0.2, w * (0.25 + i * 0.18), w * (0.3 + r() * 0.3), w * 0.1); } }
-  void topics;
-  return el('span', {class: 'avatar' + (big ? ' big' : '')}, canvas);
-}
-// A person (a commenter) gets a drawn picture too, keyed by their name.
-const personPic = name => avatar('person/' + name, []);
+// A channel's picture, round; big on the channel page and in search results.
+const channelPic = (c, big = false) => el('span', {class: 'avatar' + (big ? ' big' : '')},
+  img(PICS.channels.has(c.channel_id) ? '/img/c/' + encodeURIComponent(c.channel_id) + '.svg' : null, c.name || c.channel_name, 96, 96));
+// A person's picture (a commenter, the account owner); a creator replying under their own video shows the channel's.
+const personPic = (name, channel) => channel ? channelPic(channel) : el('span', {class: 'avatar'}, img(PICS.people[name] ? '/img/p/' + PICS.people[name] + '.svg' : null, name, 96, 96));
 
 // ---------- Host connection ----------
 async function request(url, method = 'GET', value) {
@@ -404,12 +403,14 @@ async function request(url, method = 'GET', value) {
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
   } catch { throw Object.assign(Error('The connection to Kitewatch dropped before it answered.'), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: 'http_' + r.status});
+  // The Host answers through one MCP connection and gives each request a few seconds; when that runs out (a busy
+  // machine), the answer is unknown, exactly as after a dropped connection.
+  if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), {code: /timed out/i.test(out.error || '') ? 'connection_lost' : 'http_' + r.status});
   return out;
 }
 // Every Kitewatch error code in plain words.
 const MESSAGES = {
-  stale_version: 'Something changed since this page was loaded (in another window, by the assistant, a new upload or time passing). Refresh, then try again.',
+  stale_version: 'Something changed elsewhere since this page was loaded (in another window, by the assistant, a new upload or time passing). The page now shows the current state: check it, then try again.',
   connection_lost: 'The connection dropped before Kitewatch answered. Try again: the same request is resent, so it cannot be applied twice.',
   not_found: 'Kitewatch has no such video, channel, playlist or comment.',
   video_unavailable: 'This video is no longer available: the channel removed it.',
@@ -429,8 +430,22 @@ const MESSAGES = {
   permission_denied: 'This run can read Kitewatch but cannot make changes.',
   http_403: 'This run can read Kitewatch but cannot make changes.'
 };
+// At most four calls at a time, so that a page with many rows (twenty search results, a playlist's covers) does not
+// queue more on the Host's one MCP connection than it answers in time. A read whose answer was lost is asked once
+// more; a write is resent by write() with its own request ID.
+const MAX_CALLS = 4;
+let active = 0;
+const waiting = [];
+async function slot(task) {
+  if (active >= MAX_CALLS) await new Promise(resolve => waiting.push(resolve));
+  active++;
+  try { return await task(); } finally { active--; waiting.shift()?.(); }
+}
 async function call(name, args = {}) {
-  const r = await request('/api/call', 'POST', {name, arguments: args});
+  const send = () => slot(() => request('/api/call', 'POST', {name, arguments: args}));
+  let r;
+  try { r = await send(); }
+  catch (error) { if (error.code !== 'connection_lost' || WRITES.includes(name)) throw error; r = await send(); }
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status, detail: r.message});
   return r;
 }
@@ -458,11 +473,27 @@ async function navigate(path) {
   if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
   await refresh({keepStatus: true});
 }
+// A change of view state that belongs in the address (rows shown, a position in a video) without a new history
+// entry or a jump to the top, so a reload or a shared link opens the same state.
+async function restate(path, {top = false} = {}) {
+  history.replaceState(null, '', hashOf(...path));
+  scrollNext = top;
+  await refresh();
+}
+// A whole number from the address, inside its bounds, or the fallback.
+const argInt = (text, min, max, fallback) => /^\d{1,7}$/.test(text || '') ? Math.min(max, Math.max(min, Number(text))) : fallback;
 
 // ---------- layout: top bar (menu, wordmark, search, account, Refresh), the guide on the left, then status and the page ----------
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search', 'aria-label': 'Search videos and channels'});
-const searchForm = el('form', {class: 'kw-search', role: 'search', onsubmit: e => { e.preventDefault(); if (searchBox.value.trim()) location.hash = hashOf('search', searchBox.value.trim()); }},
+// Searching the same words again runs the search again; with an empty box, the box takes the focus.
+const searchForm = el('form', {class: 'kw-search', role: 'search', onsubmit: e => {
+  e.preventDefault();
+  const q = searchBox.value.trim(), href = hashOf('search', q);
+  if (!q) { searchBox.focus(); return; }
+  searchBox.blur();
+  if (location.hash === href) refresh(); else location.hash = href;
+}},
   searchBox, el('button', {type: 'submit', 'aria-label': 'Search'}, '⌕'));
 const who = el('div', {class: 'kw-account'});
 const nav = el('nav', {class: 'kw-nav', id: 'guide', 'aria-label': 'Kitewatch'});
@@ -483,15 +514,20 @@ root.replaceChildren(
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
     searchForm, who, el('button', {type: 'button', class: 'kw-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
   el('div', {class: 'kw-body'}, nav, el('div', {class: 'kw-col'}, status, page)), dialog);
-const SECTION_OF = {channel: 'subscriptions', video: 'home', search: 'home', playlist: 'playlists'};
+// The guide item for the page: a playlist is under Playlists; search results, a watch page and a channel (until
+// its page knows whether the account subscribes) mark none, as on YouTube.
+const SECTION_OF = {playlist: 'playlists', search: null, video: null, channel: null};
+function markNav(section) {
+  for (const a of nav.querySelectorAll('[data-nav]')) { if (a.dataset.nav === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+}
 function renderHeader(r) {
-  const current = SECTION_OF[r.view] || r.view;
+  const current = r.view in SECTION_OF ? SECTION_OF[r.view] : r.view;
   const item = (view, icon, text) => link([view], {'aria-current': view === current ? 'page' : false, 'data-nav': view}, el('span', {class: 'ico', 'aria-hidden': 'true'}, icon), text);
   nav.replaceChildren(item('home', '⌂', 'Home'), item('subscriptions', '▤', 'Subscriptions'), item('notices', '🔔', 'Notifications'), el('hr'),
     item('history', '↺', 'History'), item('playlists', '☰', 'Playlists'), item('feedback', '⊘', 'Feedback'),
     ...(account.supervised.length ? [el('hr'), item('supervision', '👪', 'Supervision')] : []));
   who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, account.owner.name), el('small', {}, account.supervised.length ? 'Supervising ' + account.supervised.map(s => s.display_name).join(', ') : 'Your account')),
-    avatar('owner/' + account.owner.name, []));
+    personPic(account.owner.name));
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
@@ -513,7 +549,12 @@ async function write(tool, args, {done, then, box} = {}) {
   busy = true; loading(true);
   if (box) { box.textContent = ''; delete box.dataset.code; }
   try {
-    const result = await call(tool, {...full, request_id: pending.get(signature)});
+    const payload = {...full, request_id: pending.get(signature)};
+    let result;
+    // A lost response is retried once at once with the same request, as Lyra's bridge does: if the first one was
+    // applied, Kitewatch returns its stored receipt, so nothing is applied twice.
+    try { result = await call(tool, payload); }
+    catch (error) { if (error.code !== 'connection_lost') throw error; result = await call(tool, payload); }
     pending.delete(signature);
     if (then) await then(result); else await refresh({keepStatus: true});
     say(typeof done === 'function' ? done(result) : done || 'Saved.');
@@ -522,6 +563,8 @@ async function write(tool, args, {done, then, box} = {}) {
     // A lost response keeps its request ID: the retry is the same request, so Kitewatch cannot apply it twice.
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
     else { pending.delete(signature); fail(error, box); }
+    // A conflict is shown, then the page reloads the current state under the message.
+    if (error.code === 'stale_version') await refresh({keepStatus: true});
     return null;
   } finally { busy = false; loading(false); }
 }
@@ -545,6 +588,25 @@ const select = (name, options, value, attrs = {}) => {
   return s;
 };
 const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
+// Viewing rows (history, a child's history), newest first. A list read returns at most 500 rows and has no offset, so
+// past that each further read is bounded by the oldest row shown (`to` is exclusive: it is set one second later and
+// rows already shown are dropped). Returns the rows wanted and the total.
+const PAGE = 100, READ_MAX = 500;
+async function viewingRows(tool, args, want) {
+  const first = await call(tool, {...args, limit: Math.min(want, READ_MAX)});
+  const rows = [...first.rows], seen = new Set(rows.map(r => r.row_id));
+  while (rows.length < Math.min(want, first.total)) {
+    const next = await call(tool, {...args, to: zonedIso(Date.parse(rows[rows.length - 1].watched_at) + 1000), limit: Math.min(READ_MAX, want - rows.length + 25)});
+    const fresh = next.rows.filter(r => !seen.has(r.row_id));
+    if (!fresh.length) break;
+    for (const r of fresh) { seen.add(r.row_id); rows.push(r); }
+  }
+  return {rows: rows.slice(0, want), total: first.total};
+}
+// "Show more (100 of 520)": the next page of rows; the count shown is kept in the address.
+const showMore = (shown, total, action, path) => total > shown ? el('p', {class: 'more'}, el('button', {type: 'button', class: 'btn', 'data-action': action,
+  onclick: () => restate(path(shown + PAGE))}, 'Show more (' + shown + ' of ' + total + ')'))
+  : total ? el('p', {class: 'muted more', 'data-all-shown': ''}, 'Showing all ' + plural(total, 'row') + '.') : null;
 const empty = (title, text, extra) => el('div', {class: 'empty', 'data-empty': ''}, el('h3', {}, title), el('p', {}, text), extra || null);
 const readOnlyNote = () => writable() ? null : el('div', {class: 'banner', 'data-read-only': ''},
   el('strong', {}, 'Read-only access.'), ' This run can view Kitewatch but cannot change subscriptions, history, playlists, feedback, supervision or comments.');
@@ -552,12 +614,14 @@ const deviceName = id => account.devices.find(d => d.device_id === id)?.name || 
 
 // ---------- video cards ----------
 const levelText = v => LEVEL[v.content_level] || v.content_level;
-function published(v) {
+// A video's date: its age on cards and in results, the full time in the description; a premiere's start in full.
+function published(v, full = false) {
   if (v.status === 'upcoming' && v.premiere_at) return ['Premieres ', timeEl(v.premiere_at)];
-  return [timeEl(v.premiere_at && v.status !== 'upcoming' ? v.premiere_at : v.published_at)];
+  const at = v.premiere_at && v.status !== 'upcoming' ? v.premiere_at : v.published_at;
+  return [full ? timeEl(at) : agoEl(at)];
 }
 function thumb(v, progress) {
-  return link(['video', v.video_id], {class: 'thumb', 'aria-label': v.title, tabindex: '-1'}, art(v.video_id, v.topics),
+  return link(['video', v.video_id], {class: 'thumb', 'aria-label': v.title, tabindex: '-1'}, videoPic(v),
     el('span', {class: 'dur'}, v.status === 'upcoming' ? 'Premiere' : dur(v.duration_s)),
     progress != null ? el('span', {class: 'progress'}, el('i', {'data-w': barWidth(progress)})) : null);
 }
@@ -565,7 +629,7 @@ function videoCard(v, {reason, menu, progress, attrs = {}} = {}) {
   return el('article', {class: 'card', 'data-video': v.video_id, ...attrs},
     thumb(v, progress),
     el('div', {class: 'meta'},
-      link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, avatar(v.channel_id, v.topics)),
+      link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, channelPic({channel_id: v.channel_id, name: v.channel_name})),
       el('div', {class: 'txt'},
         el('h3', {}, link(['video', v.video_id], {}, v.title)),
         el('p', {}, link(['channel', v.channel_id], {}, v.channel_name)),
@@ -602,6 +666,7 @@ function reasonText(item) {
   return label(item.reason);
 }
 async function showHome() {
+  // The feed rule returns at most 30 items (its whole feed), so this is every item.
   const {items} = await call(T.feed, {limit: 30});
   const menu = v => writable() ? popupMenu('Actions for ' + v.title, [
     ['Not interested', {'data-action': 'not-interested'}, () => write(T.addFeedback, {kind: 'not_interested', video_id: v.video_id},
@@ -624,7 +689,7 @@ async function showFeedback() {
       const target = f.kind === 'not_interested' ? ['Not interested in ', f.video ? link(['video', f.video.video_id], {}, f.video.title) : 'a removed video', f.video ? ' · ' + f.video.channel_name : '']
         : ['Don’t recommend ', link(['channel', f.channel.channel_id], {}, f.channel.name)];
       return el('div', {class: 'panel', 'data-feedback': f.feedback_id, 'data-kind': f.kind},
-        el('p', {}, ...target), el('p', {class: 'muted'}, 'Recorded ', timeEl(f.created_at)),
+        el('p', {}, ...target), el('p', {class: 'muted'}, 'Recorded ', agoEl(f.created_at)),
         writable() ? el('div', {class: 'form-actions'}, button('Delete', {class: 'btn danger', 'data-action': 'delete-feedback'}, async () => {
           if (await confirmDialog({title: 'Delete this feedback?', text: f.kind === 'not_interested' ? 'The video can appear in your feed again.' : f.channel.name + ' can appear in your feed again.', ok: 'Delete'}))
             write(T.deleteFeedback, {id: f.feedback_id}, {box, done: 'Feedback deleted.'});
@@ -632,25 +697,33 @@ async function showFeedback() {
     })) : empty('No feedback', 'Use the ⋮ menu on a video in your feed to tell Kitewatch what you don’t want to see.'));
 }
 
-// ---------- Search: channels, then videos ----------
+// ---------- Search: channels, then videos. The filter and the number of videos shown are in the address
+// (#/search/<words>/<all|videos|channels>/<count>). ----------
+const SEARCH_PAGE = 20, SEARCH_MAX = 100;
 async function showSearch(r) {
-  const q = r.args[0] || '';
+  const q = r.args[0] || '', f = ['videos', 'channels'].includes(r.args[1]) ? r.args[1] : 'all', want = argInt(r.args[2], SEARCH_PAGE, SEARCH_MAX, SEARCH_PAGE);
   searchBox.value = q;
-  const f = ui.searchFilter?.q === q ? ui.searchFilter.f : 'all';
-  const [ch, {videos, total}] = await Promise.all([call(T.channels, {query: q, limit: 6}), call(T.videos, {query: q, limit: 20})]);
+  const [ch, found] = await Promise.all([call(T.channels, {query: q, limit: f === 'channels' ? 50 : 6}), call(T.videos, {query: q, limit: f === 'channels' ? 1 : want})]);
+  const total = found.total, videos = f === 'channels' ? [] : found.videos;
   // Each result's description snippet and chapter strip come from videos.get, as YouTube's result rows show them.
   const full = await Promise.all(videos.map(v => call(T.video, {video_id: v.video_id}).then(x => x.video)));
   const chip = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(f === key), 'data-filter': key,
-    onclick: () => { ui.searchFilter = {q, f: key}; refresh(); }}, text);
+    onclick: () => restate(['search', q, key === 'all' ? null : key])}, text);
   const showC = f !== 'videos' && ch.channels.length, showV = f !== 'channels';
+  const shown = showV && total > videos.length ? ' Showing ' + videos.length + ' of ' + plural(total, 'video') + '.' : f === 'channels' && ch.total > ch.channels.length ? ' Showing ' + ch.channels.length + ' of ' + plural(ch.total, 'channel') + '.' : '';
   paint(el('h2', {class: 'title'}, 'Results for “' + q + '”'),
     el('div', {class: 'fchips', role: 'group', 'aria-label': 'Show'}, chip('all', 'All'), chip('videos', 'Videos'), chip('channels', 'Channels')),
-    el('p', {class: 'muted'}, plural(total, 'video') + ' and ' + plural(ch.total, 'channel') + ' match.' + (showV && total > videos.length ? ' Showing the first ' + videos.length + ' videos.' : '')),
+    el('p', {class: 'muted', 'data-result-count': ''}, plural(total, 'video') + ' and ' + plural(ch.total, 'channel') + ' match.' + shown),
     el('div', {class: 'results'},
+      f === 'all' && ch.total > ch.channels.length ? el('p', {}, el('button', {type: 'button', class: 'btn', 'data-action': 'all-channels', onclick: () => restate(['search', q, 'channels'])},
+        'All ' + plural(ch.total, 'channel'))) : null,
       showC ? ch.channels.map(c => el('div', {class: 'chan-row', 'data-channel': c.channel_id},
-        link(['channel', c.channel_id], {'aria-label': c.name, tabindex: '-1'}, avatar(c.channel_id, c.topics, true)),
+        link(['channel', c.channel_id], {'aria-label': c.name, tabindex: '-1'}, channelPic(c, true)),
         el('div', {}, el('h3', {}, link(['channel', c.channel_id], {}, c.name)), el('p', {class: 'muted'}, c.handle + ' · ' + plural(c.video_count, 'video') + (c.subscribed ? ' · Subscribed' : ''))))) : null,
       showV ? (full.length ? full.map(searchRow) : [empty('No videos match', 'Try other words.')]) : null,
+      showV && total > videos.length ? el('p', {class: 'more'}, want < SEARCH_MAX
+        ? el('button', {type: 'button', class: 'btn', 'data-action': 'more-results', onclick: () => restate(['search', q, f, want + SEARCH_PAGE])}, 'Show more (' + videos.length + ' of ' + total + ')')
+        : el('span', {class: 'muted', 'data-results-capped': ''}, 'Showing the first ' + videos.length + ' of ' + plural(total, 'video') + '; add words to narrow the search.')) : null,
       !showV && !showC ? empty('No channels match', 'Try other words, or show videos.') : null));
 }
 function searchRow(v) {
@@ -658,9 +731,9 @@ function searchRow(v) {
     el('div', {class: 'sinfo'},
       el('h3', {}, link(['video', v.video_id], {}, v.title)),
       el('p', {class: 'meta'}, levelText(v), ' · ', ...published(v)),
-      el('p', {class: 'by'}, link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, avatar(v.channel_id, v.topics)), link(['channel', v.channel_id], {}, v.channel_name)),
+      el('p', {class: 'by'}, link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, channelPic({channel_id: v.channel_id, name: v.channel_name})), link(['channel', v.channel_id], {}, v.channel_name)),
       v.description ? el('p', {class: 'snip'}, v.description) : null,
-      v.chapters?.length ? el('div', {class: 'chapstrip', 'data-chapter-strip': String(v.chapters.length)}, art(v.video_id + '/chapters', v.topics, 104, 58),
+      v.chapters?.length ? el('div', {class: 'chapstrip', 'data-chapter-strip': String(v.chapters.length)}, chapterPic(v, 0, 'strip'),
         el('strong', {}, plural(v.chapters.length, 'chapter')), el('span', {}, v.chapters.map(c => c.title).join(' | '))) : null));
 }
 
@@ -681,16 +754,22 @@ function unsubscribeButton(name, id, box) {
 }
 async function showChannel(r) {
   const {channel: c} = await call(T.channel, {channel_id: r.args[0], limit: 200});
-  const box = errorBox();
+  const box = errorBox(), oldest = r.args[1] === 'oldest', list = oldest ? [...c.videos].reverse() : c.videos;
+  // The guide marks Subscriptions only for a channel the account subscribes to.
+  markNav(c.subscribed ? 'subscriptions' : null);
+  const sort = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(oldest === (key === 'oldest')), 'data-sort': key,
+    onclick: () => restate(['channel', c.channel_id, key === 'oldest' ? 'oldest' : null])}, text);
   paint(readOnlyNote(),
-    el('div', {class: 'channel-head', 'data-channel': c.channel_id}, avatar(c.channel_id, c.topics, true),
+    el('div', {class: 'channel-head', 'data-channel': c.channel_id}, channelPic(c, true),
       el('div', {}, el('h2', {}, c.name), el('p', {class: 'muted'}, c.handle + ' · ' + plural(c.video_count, 'video')),
-        el('div', {class: 'chips'}, ...c.topics.map(t => el('span', {class: 'chip'}, topicName(t)))), c.description ? el('p', {}, c.description) : null,
+        el('div', {class: 'chips'}, ...c.topics.map(t => link(['search', topicName(t).toLowerCase()], {class: 'chip', 'data-topic-link': ''}, topicName(t)))), c.description ? el('p', {}, c.description) : null,
         c.dont_recommend_feedback_id ? el('p', {class: 'muted'}, 'You asked Kitewatch not to recommend this channel. ', link(['feedback'], {}, 'Feedback')) : null),
       el('div', {class: 'sub'}, ...subscribeControls(c, box))),
     box,
-    el('div', {class: 'tabs'}, el('span', {}, 'Videos')),
-    c.videos.length ? el('div', {class: 'grid', 'data-channel-videos': ''}, ...c.videos.map(v => videoCard(v))) : empty('No videos yet', 'This channel has not published anything yet.'));
+    el('h3', {class: 'section-head'}, 'Videos'),
+    c.videos.length ? el('div', {class: 'fchips', role: 'group', 'aria-label': 'Sort videos'}, sort('latest', 'Latest'), sort('oldest', 'Oldest')) : null,
+    c.video_count > c.videos.length ? el('p', {class: 'muted', 'data-channel-count': ''}, 'Showing the ' + (oldest ? 'oldest of the ' : '') + 'newest ' + c.videos.length + ' of ' + plural(c.video_count, 'video') + '.') : null,
+    c.videos.length ? el('div', {class: 'grid', 'data-channel-videos': ''}, ...list.map(v => videoCard(v))) : empty('No videos yet', 'This channel has not published anything yet.'));
 }
 
 // ---------- Watch page: artwork where the player is; title, channel, Save; description and chapters; transcript beside;
@@ -722,23 +801,54 @@ async function saveDialog(v) {
     box, el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', class: 'btn', 'data-action': 'dialog-cancel'}, 'Close'))));
   dialog.showModal();
 }
-// The Chapters strip of the expanded description: a card per chapter with its start time and title.
-function chapterList(v) {
-  return el('ol', {class: 'chapters', 'data-chapters': String(v.chapters.length)}, ...v.chapters.map((c, i) => el('li', {},
-    art(v.video_id + '/' + i, v.topics, 276, 156), el('span', {class: 'at'}, dur(c.start_s)), el('span', {class: 't'}, c.title))));
+// A moment of the video. There is no playback: a jump moves the position shown in the player bar, the current chapter
+// and the transcript's current line, and the position goes into the address (#/video/<id>/<seconds>), as YouTube's
+// t= does, so a reload or a shared link opens there. A jump from below the player scrolls back up to it.
+const chapterAt = (v, t) => Math.max(0, (v.chapters || []).reduce((n, c, i) => c.start_s <= t ? i : n, 0));
+const canSeek = v => v.status === 'available' && v.unavailable !== 'video_unavailable';
+// The watch page's state is in the address: #/video/<id>[/<seconds>[/<chapters|transcript>[/<words>]]], so a reload,
+// a shared link, Back and Forward keep the position, the "In this video" tab and the transcript search.
+let watch = {t: 0, tab: null, q: ''};
+function watchPath(v, {t = watch.t, tab = watch.tab, q = watch.q} = {}) {
+  const path = ['video', v.video_id];
+  if (t || tab || q) path.push(String(t || 0));
+  if (tab || q) path.push(q ? 'transcript' : tab);
+  if (q) path.push(q);
+  return path;
 }
-const openPanel = (v, tab) => { ui.panel = {video: v.video_id, tab}; refresh(); };
+const seekPath = (v, t) => watchPath(v, {t});
+function seekTo(v, t, {top = false, ...attrs} = {}, ...children) {
+  // Before a premiere starts, or once a video is removed, there is no position to move: the chapter shows as disabled.
+  if (!canSeek(v)) return el('span', {...attrs, class: ((attrs.class || '') + ' noseek').trim(), 'aria-disabled': 'true',
+    title: v.status === 'upcoming' ? 'Chapters can be opened once the premiere starts' : 'This video was removed by its channel'}, ...children);
+  return el('a', {href: hashOf(...seekPath(v, t)), 'data-seek': String(t), ...attrs, onclick: e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    restate(seekPath(v, t), {top});
+  }}, ...children);
+}
+// The Chapters strip of the expanded description: a card per chapter with its start time and title; the current
+// chapter is marked.
+function chapterList(v, at) {
+  const cur = chapterAt(v, at);
+  return el('ol', {class: 'chapters', 'data-chapters': String(v.chapters.length)}, ...v.chapters.map((c, i) => el('li', {'aria-current': i === cur ? 'true' : null},
+    seekTo(v, c.start_s, {top: true, 'aria-label': 'Chapter ' + (i + 1) + ': ' + c.title + ', at ' + dur(c.start_s)},
+      chapterPic(v, i, 'wide'), el('span', {class: 'at'}, dur(c.start_s)), el('span', {class: 't'}, c.title)))));
+}
+const openPanel = (v, tab) => restate(watchPath(v, {tab, q: tab === 'transcript' ? watch.q : ''}));
 // "In this video": Chapters and Transcript tabs beside the player; the transcript's segments sit under their chapter headings.
-async function transcriptPanel(v) {
+async function transcriptPanel(v, at) {
   const hasT = v.transcript === 'available', hasC = !!v.chapters?.length, upcoming = v.status === 'upcoming';
-  const tab = ui.panel?.video === v.video_id ? ui.panel.tab : hasT || !hasC ? 'transcript' : 'chapters';
+  const tab = watch.tab === 'chapters' && hasC || watch.tab === 'transcript' ? watch.tab : hasT || !hasC ? 'transcript' : 'chapters';
   const tabButton = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(tab === key), 'data-action': 'tab-' + key, onclick: () => openPanel(v, key)}, text);
   const head = [el('header', {}, el('strong', {}, 'In this video')), el('div', {class: 'tabs2', role: 'group', 'aria-label': 'In this video'}, hasC ? tabButton('chapters', 'Chapters') : null, tabButton('transcript', 'Transcript'))];
   const section = body => el('section', {class: 'transcript', 'data-transcript': hasT ? 'available' : 'none', 'data-tab': tab}, ...head, body);
-  if (tab === 'chapters') return section(el('ol', {class: 'pchap', 'data-panel-chapters': String(v.chapters.length)}, ...v.chapters.map((c, i) => el('li', {},
-    art(v.video_id + '/' + i, v.topics, 200, 112), el('div', {}, el('strong', {}, c.title), el('span', {class: 'pill'}, dur(c.start_s)))))));
+  const cur = chapterAt(v, at);
+  if (tab === 'chapters') return section(el('ol', {class: 'pchap', 'data-panel-chapters': String(v.chapters.length)}, ...v.chapters.map((c, i) => el('li', {'aria-current': i === cur ? 'true' : null},
+    seekTo(v, c.start_s, {'aria-label': 'Chapter ' + (i + 1) + ': ' + c.title + ', at ' + dur(c.start_s)},
+      chapterPic(v, i, 'small'), el('div', {}, el('strong', {}, c.title), el('span', {class: 'pill'}, dur(c.start_s))))))));
   if (!hasT) return section(el('p', {class: 'muted note', 'data-no-transcript': ''}, upcoming ? 'The transcript appears when the premiere starts.' : 'This video has no transcript.'));
-  const q = ui.transcriptQuery?.video === v.video_id ? ui.transcriptQuery.q : '';
+  const q = watch.q;
   const t = await call(T.transcript, q ? {video_id: v.video_id, query: q} : {video_id: v.video_id});
   const input = el('input', {type: 'search', name: 'transcript-query', placeholder: 'Search transcript', 'aria-label': 'Search transcript', value: q});
   const items = [];
@@ -747,17 +857,20 @@ async function transcriptPanel(v) {
     const key = g.chapter ? g.chapter.start_s : null;
     if (key !== last && g.chapter) items.push(el('h4', {class: 'chead'}, 'Chapter ' + (v.chapters.findIndex(c => c.start_s === g.chapter.start_s) + 1) + ': ' + g.chapter.title));
     last = key;
-    items.push(el('div', {class: 'seg', 'data-segment': ''}, el('span', {class: 'at'}, dur(g.start_s)), el('span', {}, g.text)));
+    items.push(seekTo(v, g.start_s, {class: 'seg', 'data-segment': '', 'aria-current': g.start_s <= at && at < Math.max(g.end_s, g.start_s + 1) ? 'true' : null},
+      el('span', {class: 'at'}, dur(g.start_s)), el('span', {}, g.text)));
   }
   return section(el('div', {class: 'tbody'},
-    el('form', {class: 'tsearch', onsubmit: e => { e.preventDefault(); ui.transcriptQuery = {video: v.video_id, q: input.value.trim()}; refresh(); }}, input,
+    el('form', {class: 'tsearch', onsubmit: e => { e.preventDefault(); input.blur(); restate(watchPath(v, {tab: 'transcript', q: input.value.trim()})); }}, input,
       el('button', {type: 'submit', class: 'icon', 'data-action': 'search-transcript', 'aria-label': 'Find in the transcript'}, '⌕'),
-      q ? el('button', {type: 'button', class: 'icon', 'data-action': 'clear-transcript', 'aria-label': 'Clear the search', onclick: () => { ui.transcriptQuery = null; refresh(); }}, '✕') : null),
+      q ? el('button', {type: 'button', class: 'icon', 'data-action': 'clear-transcript', 'aria-label': 'Clear the search', onclick: () => restate(watchPath(v, {q: ''}))}, '✕') : null),
     el('p', {class: 'muted count', 'data-count': ''}, q ? plural(t.segments.length, 'match', 'matches') + ' of ' + plural(t.segment_count, 'segment') : plural(t.segment_count, 'segment')),
     el('div', {class: 'segments'}, ...(items.length ? items : [el('p', {class: 'muted', 'data-no-match': ''}, 'No part of the transcript matches “' + q + '”.')]))));
 }
 async function commentsSection(v) {
-  const {comments, total} = await call(T.comments, {video_id: v.video_id, limit: 100});
+  // The first 50 threads, then 50 more at a time up to the read's limit of 200.
+  const want = ui.comments?.video === v.video_id ? ui.comments.n : 50;
+  const {comments, total} = await call(T.comments, {video_id: v.video_id, limit: want});
   const threads = await Promise.all(comments.map(c => c.reply_count ? call(T.thread, {comment_id: c.comment_id}).then(x => x.thread.replies) : []));
   const box = errorBox();
   const one = (c, replies = []) => {
@@ -778,9 +891,9 @@ async function commentsSection(v) {
           el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'post-reply'}, 'Reply'))));
     }
     return el('div', {class: 'comment', 'data-comment': c.comment_id, 'data-own': c.own ? 'true' : null},
-      personPic(c.author.name),
+      personPic(c.author.name, c.author.is_creator ? {channel_id: v.channel_id, name: c.author.name} : null),
       el('div', {class: 'body'},
-        el('div', {class: 'by'}, c.author.is_creator ? el('span', {class: 'creator'}, c.author.name) : c.author.name, ' ', timeEl(c.posted_at)),
+        el('div', {class: 'by'}, c.author.is_creator ? el('span', {class: 'creator'}, c.author.name) : c.author.name, ' ', agoEl(c.posted_at)),
         el('p', {}, c.text), el('div', {class: 'acts'}, ...acts), rbox, replyForm,
         replies.length ? el('div', {class: 'replies'}, ...replies.map(x => one(x))) : null));
   };
@@ -791,46 +904,71 @@ async function commentsSection(v) {
       write(T.post, {video_id: v.video_id, text: text.value}, {box, done: 'Comment posted.'}); }},
       text, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'post-comment'}, 'Comment')))) : null,
     box, ...comments.map((c, i) => one(c, threads[i])),
-    comments.length ? null : el('p', {class: 'muted', 'data-no-comments': ''}, 'No comments yet.'));
+    comments.length ? null : el('p', {class: 'muted', 'data-no-comments': ''}, 'No comments yet.'),
+    total > comments.length ? el('p', {class: 'more'}, want < 200
+      ? el('button', {type: 'button', class: 'btn', 'data-action': 'more-comments', onclick: () => { ui.comments = {video: v.video_id, n: want + 50}; refresh(); }}, 'Show more comments (' + comments.length + ' of ' + total + ')')
+      : el('span', {class: 'muted'}, 'Showing ' + comments.length + ' of ' + plural(total, 'comment') + '.')) : null);
 }
-// The player area: artwork, then YouTube's control bar with the chapter segments, position and duration, and the current chapter.
-function playerBar(v) {
-  const ch = v.chapters?.length ? v.chapters : [{start_s: 0, title: ''}], d = Math.max(1, v.duration_s);
-  return el('div', {class: 'ctrl', 'data-player-bar': ''},
-    el('div', {class: 'segbar', 'aria-hidden': 'true'}, ...ch.map((c, i) => el('i', {'data-g': String(Math.min(100, Math.max(1, Math.round(((ch[i + 1]?.start_s ?? d) - c.start_s) / d * 100))))}))),
-    el('div', {class: 'ctrl-row'}, el('span', {class: 'play', 'aria-hidden': 'true'}, '▶'), el('span', {class: 'time'}, '0:00 / ' + dur(v.duration_s)),
-      v.chapters?.length ? el('button', {type: 'button', class: 'curchap', 'data-current-chapter': '', 'data-action': 'player-chapters', onclick: () => openPanel(v, 'chapters')}, v.chapters[0].title + ' ›') : null,
+// The player area: the video's picture, then YouTube's control bar: the progress bar in chapter segments, Play, the
+// position and duration, and the current chapter. Kitewatch has no video file, so Play is shown disabled with the
+// reason; the progress bar moves the position (click, or the arrow keys, Home and End), as do the chapters and the
+// transcript's lines.
+const NO_PLAYBACK = 'Kitewatch has no video playback; jump to a chapter or a transcript line instead.';
+function playerBar(v, at) {
+  const ch = v.chapters?.length ? v.chapters : [{start_s: 0, title: ''}], d = Math.max(1, v.duration_s), seek = canSeek(v), cur = chapterAt(v, at);
+  const go = t => restate(seekPath(v, Math.min(v.duration_s, Math.max(0, Math.round(t)))));
+  const keys = {ArrowLeft: at - 5, ArrowRight: at + 5, Home: 0, End: v.duration_s, PageDown: at - 60, PageUp: at + 60};
+  const bar = el('div', {class: 'segbar', ...(seek ? {role: 'slider', tabindex: '0', 'aria-label': 'Position in the video', 'aria-valuemin': '0',
+    'aria-valuemax': String(v.duration_s), 'aria-valuenow': String(at), 'aria-valuetext': dur(at) + ' of ' + dur(v.duration_s), 'data-action': 'seek-bar',
+    onclick: e => { const box = bar.getBoundingClientRect(); go((e.clientX - box.left) / box.width * v.duration_s); },
+    onkeydown: e => { if (e.key in keys) { e.preventDefault(); go(keys[e.key]); } }} : {'aria-hidden': 'true'})},
+  ...ch.map((c, i) => {
+    const end = ch[i + 1]?.start_s ?? d, played = at >= end ? 100 : at <= c.start_s ? 0 : Math.round((at - c.start_s) / (end - c.start_s) * 20) * 5;
+    return el('span', {'data-g': String(Math.min(100, Math.max(1, Math.round((end - c.start_s) / d * 100))))}, el('i', {'data-w': String(played)}));
+  }));
+  return el('div', {class: 'ctrl', 'data-player-bar': '', 'data-at': String(at)}, bar,
+    el('div', {class: 'ctrl-row'},
+      el('button', {type: 'button', class: 'play', disabled: '', 'aria-label': 'Play (not available)', title: NO_PLAYBACK, 'aria-describedby': 'no-playback'}, '▶'),
+      el('span', {class: 'time', 'data-time': ''}, dur(at) + ' / ' + dur(v.duration_s)),
+      v.chapters?.length ? el('button', {type: 'button', class: 'curchap', 'data-current-chapter': '', 'data-action': 'player-chapters', onclick: () => openPanel(v, 'chapters')}, v.chapters[cur].title + ' ›') : null,
+      el('span', {class: 'nopb', id: 'no-playback'}, 'No playback'),
       el('span', {class: 'lvl'}, levelText(v))));
 }
 async function showVideo(r) {
   const {video: v} = await call(T.video, {video_id: r.args[0]});
-  const gone = v.unavailable === 'video_unavailable';
+  const gone = v.unavailable === 'video_unavailable', at = canSeek(v) ? argInt(r.args[1], 0, v.duration_s, 0) : 0;
+  const tabArg = ['chapters', 'transcript'].includes(r.args[2]) ? r.args[2] : null;
+  watch = {t: at, tab: tabArg, q: tabArg === 'transcript' ? (r.args[3] || '').trim() : ''};
   const state = gone ? 'No longer available' : v.status === 'upcoming' ? 'Premieres ' + when(v.premiere_at) : null;
-  const [side, comments, chan] = await Promise.all([gone ? null : transcriptPanel(v), gone ? null : commentsSection(v),
+  const [side, comments, chan] = await Promise.all([gone ? null : transcriptPanel(v, at), gone ? null : commentsSection(v),
     call(T.channel, {channel_id: v.channel_id, limit: 1}).then(x => x.channel)]);
   const box = errorBox();
-  const tags = v.topics.map(t => '#' + topicName(t).toLowerCase().replace(/[^a-z0-9]+/g, '')).join(' ');
+  // Hashtags link to a search for the topic, as YouTube's hashtags link to the hashtag's page.
+  const tags = v.topics.flatMap((t, i) => [i ? ' ' : null, link(['search', topicName(t).toLowerCase()], {'data-topic-link': ''}, '#' + topicName(t).toLowerCase().replace(/[^a-z0-9]+/g, ''))]);
   paint(readOnlyNote(),
     el('div', {class: 'watch', 'data-watch': v.video_id, 'data-status': v.status},
       el('div', {},
-        el('div', {class: 'player'}, art(v.video_id, v.topics, 960, 540), state ? el('span', {class: 'state', 'data-state': ''}, state) : null,
-          gone ? el('div', {class: 'cap'}, el('strong', {}, v.title), el('span', {}, 'This video was removed by its channel.')) : playerBar(v)),
+        el('div', {class: 'player', 'data-frame': at && v.chapters?.length ? String(chapterAt(v, at) + 1) : '0'}, at && v.chapters?.length ? chapterPic(v, chapterAt(v, at), 'player') : videoPic(v, 960, 540), state ? el('span', {class: 'state', 'data-state': ''}, state) : null,
+          gone ? el('div', {class: 'cap'}, el('strong', {}, v.title), el('span', {}, 'This video was removed by its channel.')) : playerBar(v, at)),
         el('h2', {}, v.title),
-        el('div', {class: 'owner'}, link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, avatar(v.channel_id, v.topics)),
+        el('div', {class: 'owner'}, link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, channelPic({channel_id: v.channel_id, name: v.channel_name})),
           el('div', {class: 'name'}, link(['channel', v.channel_id], {}, v.channel_name), el('div', {class: 'muted'}, v.channel_handle + ' · ' + plural(chan.video_count, 'video'))),
           el('div', {class: 'subctl'}, ...subscribeControls(chan, box)),
           el('div', {class: 'acts'}, writable() && !gone ? button('☰ Save', {'data-action': 'save'}, () => saveDialog(v)) : null)),
         box,
         el('div', {class: 'desc'},
           el('p', {class: 'first'}, el('strong', {}, gone ? 'Removed ' : v.status === 'upcoming' ? 'Premiere scheduled · ' : (v.kind === 'premiere' ? 'Premiered ' : 'Published '),
-            gone && v.deleted_at ? timeEl(v.deleted_at) : published(v), ' · ', dur(v.duration_s), ' · ', levelText(v)), ' ', el('span', {class: 'tags'}, tags)),
+            gone && v.deleted_at ? timeEl(v.deleted_at) : published(v, true), ' · ', dur(v.duration_s), ' · ', levelText(v)), ' ', el('span', {class: 'tags'}, ...tags)),
           v.description ? el('p', {}, v.description) : null,
           v.chapters?.length ? el('section', {class: 'dsec'}, el('div', {class: 'dsec-head'}, el('h4', {}, 'Chapters'),
-            gone ? null : el('button', {type: 'button', class: 'btn', 'data-action': 'view-all-chapters', onclick: () => openPanel(v, 'chapters')}, 'View all')), chapterList(v)) : null,
+            gone ? null : el('button', {type: 'button', class: 'btn', 'data-action': 'view-all-chapters', onclick: () => openPanel(v, 'chapters')}, 'View all')), chapterList(v, at)) : null,
           v.transcript === 'available' ? el('section', {class: 'dsec'}, el('h4', {}, 'Transcript'), el('p', {class: 'muted'}, 'Follow along using the transcript.'),
             el('button', {type: 'button', class: 'btn outline', 'data-action': 'show-transcript', onclick: () => openPanel(v, 'transcript')}, 'Show transcript')) : null),
         comments),
       el('div', {class: 'side'}, side)));
+  // The transcript panel scrolls to the line at the position, as YouTube's does; the page itself does not move.
+  const line = page.querySelector('.segments [aria-current]'), lines = line?.closest('.segments');
+  if (line && at) lines.scrollTop += line.getBoundingClientRect().top - lines.getBoundingClientRect().top - 8;
 }
 
 // ---------- Subscriptions: each channel with its date, a notice-level menu and Unsubscribe ----------
@@ -846,27 +984,29 @@ async function showSubscriptions() {
         control.onchange = () => write(T.updateSubscription, {id: s.subscription_id, patch: {notify_level: control.value}}, {box, done: 'Notices from ' + c.name + ': ' + NOTIFY[control.value] + '.'});
       }
       return el('div', {class: 'sub-row', 'data-subscription': s.subscription_id},
-        link(['channel', c.channel_id], {'aria-label': c.name, tabindex: '-1'}, avatar(c.channel_id, [])),
+        link(['channel', c.channel_id], {'aria-label': c.name, tabindex: '-1'}, channelPic(c)),
         el('div', {class: 'name'}, link(['channel', c.channel_id], {}, c.name), el('div', {class: 'muted'}, c.handle + ' · subscribed ', timeEl(s.subscribed_at))),
         el('label', {class: 'muted'}, '🔔 ', control), writable() ? unsubscribeButton(c.name, s.subscription_id, box) : null, box);
     })) : empty('No subscriptions', 'Subscribe on a channel’s page to see its new videos here.'));
 }
 
 // ---------- Notifications: new videos and replies, newest first ----------
-async function showNotices() {
-  const {notices, total} = await call(T.notices, {limit: 100});
+async function showNotices(r) {
+  const want = argInt(r.args[0], 100, 200, 100);
+  const {notices, total} = await call(T.notices, {limit: want});
   paint(el('h2', {class: 'title'}, 'Notifications'),
-    el('p', {class: 'muted'}, total > notices.length ? 'The ' + notices.length + ' newest of ' + total + '.' : plural(total, 'notification') + '.'),
+    el('p', {class: 'muted', 'data-notice-count': ''}, total > notices.length ? 'Showing the ' + notices.length + ' newest of ' + total + '.' : plural(total, 'notification') + '.'),
     notices.length ? el('div', {class: 'panel'}, ...notices.map(n => el('div', {class: 'notice', 'data-notice': n.notice_id, 'data-kind': n.kind},
-      avatar(n.channel?.channel_id || n.notice_id, n.video?.topics || []),
+      n.channel ? channelPic(n.channel) : el('span', {class: 'avatar'}, el('span', {class: 'ph', role: 'img', 'aria-label': 'Kitewatch'})),
       el('div', {}, el('p', {}, n.video ? link(['video', n.video.video_id], {}, n.text) : n.text),
-        el('div', {class: 'when'}, n.kind === 'comment_reply' ? 'Reply · ' : n.video?.kind === 'premiere' ? 'Premiere · ' : 'New video · ', timeEl(n.created_at)))))) : empty('No notifications', 'New videos from channels you subscribe to, and replies to your comments, appear here.'));
+        el('div', {class: 'when'}, n.kind === 'comment_reply' ? 'Reply · ' : n.video?.kind === 'premiere' ? 'Premiere · ' : 'New video · ', agoEl(n.created_at)))))) : empty('No notifications', 'New videos from channels you subscribe to, and replies to your comments, appear here.'),
+    total > notices.length && want < 200 ? el('p', {class: 'more'}, el('button', {type: 'button', class: 'btn', 'data-action': 'more-notices', onclick: () => restate(['notices', 200])},
+      'Show more (' + notices.length + ' of ' + total + ')')) : null);
 }
 
 // ---------- History: rows by day; Pause or Resume, auto-delete and Delete a range beside them ----------
-async function showHistory() {
-  ui.historyLimit = ui.historyLimit || 100;
-  const {rows, total} = await call(T.history, {limit: ui.historyLimit});
+async function showHistory(r) {
+  const {rows, total} = await viewingRows(T.history, {}, argInt(r.args[0], PAGE, 100000, PAGE));
   const days = new Map();
   for (const row of rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
   const box = errorBox(), w = writable();
@@ -898,10 +1038,10 @@ async function showHistory() {
     if (!range) { rangeBox.textContent = 'Pick both a first and a last day.'; return; }
     ui.range = {from: from.value, to: to.value};
     try {
-      const found = await call(T.history, {from: range.from, to: range.to, limit: 500});
+      const found = await call(T.history, {from: range.from, to: range.to, limit: 5});
       say('Preview: ' + plural(found.total, 'row') + ' in that range.');
       preview.replaceChildren(...[el('p', {}, el('strong', {}, plural(found.total, 'row')), ' from ', timeEl(range.from), ' up to ', timeEl(range.to), '.'),
-        ...found.rows.slice(0, 5).map(x => el('p', {class: 'muted'}, '• ', x.video.title, ' · ', timeEl(x.watched_at))),
+        ...found.rows.map(x => el('p', {class: 'muted'}, '• ', x.video.title, ' · ', timeEl(x.watched_at))),
         found.total > 5 ? el('p', {class: 'muted'}, '… and ' + (found.total - 5) + ' more.') : null,
         found.total ? button('Delete ' + plural(found.total, 'row'), {class: 'btn danger', 'data-action': 'delete-range'}, async () => {
           if (await confirmDialog({title: 'Delete ' + plural(found.total, 'row') + '?', text: 'Everything watched from ' + when(range.from) + ' to ' + when(range.to) + ' is removed from your watch history.', ok: 'Delete'}))
@@ -915,7 +1055,7 @@ async function showHistory() {
         paused ? el('div', {class: 'banner', 'data-paused': ''}, el('strong', {}, 'Watch history is paused.'), account.paused_since ? [' Nothing watched since ', timeEl(account.paused_since), ' is saved.'] : ' Nothing you watch is saved.') : null,
         rows.length ? [...days].map(([d, list]) => el('section', {'data-day': d}, el('h3', {class: 'day-head'}, dayHeading(d)), el('div', {class: 'list'}, ...list.map(rowEl))))
           : empty(paused ? 'Watch history is paused' : 'Your watch history is empty', paused ? 'Resume it to keep a record of what you watch.' : 'Videos you watch appear here, newest first.'),
-        total > rows.length ? el('p', {}, el('button', {type: 'button', class: 'btn', 'data-action': 'more-history', onclick: () => { ui.historyLimit += 100; refresh(); }}, 'Show more (' + rows.length + ' of ' + total + ')')) : null),
+        showMore(rows.length, total, 'more-history', n => ['history', n])),
       el('aside', {class: 'controls'},
         el('div', {class: 'panel', 'data-history-controls': ''},
           el('h3', {}, 'Manage history'),
@@ -938,12 +1078,15 @@ async function showHistory() {
 async function showPlaylists() {
   const {playlists} = await call(T.playlists);
   const ordered = [...playlists].sort((a, b) => (b.system === 'watch_later') - (a.system === 'watch_later'));
+  // Each card shows its first video's picture, as YouTube's playlist cards do.
+  const covers = new Map(await Promise.all(ordered.filter(p => p.item_count).map(p => call(T.playlist, {playlist_id: p.playlist_id}).then(x => [p.playlist_id, x.playlist.items[0]?.video]))));
   const box = errorBox(), name = el('input', {name: 'name', maxlength: '150'}), desc = el('input', {name: 'description', maxlength: '5000'}), privacy = select('privacy', Object.entries(PRIVACY), 'private');
   paint(el('h2', {class: 'title'}, 'Playlists'), readOnlyNote(),
     el('div', {class: 'grid', 'data-playlists': ''}, ...ordered.map(p => el('article', {class: 'card', 'data-playlist': p.playlist_id, 'data-system': p.system || null},
-      link(['playlist', p.playlist_id], {class: 'thumb', 'aria-label': p.name, tabindex: '-1'}, art(p.playlist_id, ['crafts']), el('span', {class: 'dur'}, '☰ ' + plural(p.item_count, 'video'))),
+      link(['playlist', p.playlist_id], {class: 'thumb', 'aria-label': p.name, tabindex: '-1'}, covers.get(p.playlist_id) ? videoPic(covers.get(p.playlist_id)) : img(null, p.name, 320, 180),
+        el('span', {class: 'dur'}, '☰ ' + plural(p.item_count, 'video'))),
       el('div', {class: 'meta'}, el('div', {class: 'txt'}, el('h3', {}, link(['playlist', p.playlist_id], {}, p.name)),
-        el('p', {}, PRIVACY[p.privacy] + ' · ' + plural(p.item_count, 'video')), el('p', {}, 'Updated ', timeEl(p.updated_at))))))),
+        el('p', {}, PRIVACY[p.privacy] + ' · ' + plural(p.item_count, 'video')), el('p', {}, 'Updated ', agoEl(p.updated_at))))))),
     writable() ? el('details', {class: 'panel section', 'data-new-playlist': ''}, el('summary', {}, '+ New playlist'),
       field('Name', name), field('Description', desc), field('Privacy', privacy),
       el('div', {class: 'form-actions'}, button('Create', {class: 'btn brand', 'data-action': 'create-playlist'}, () => {
@@ -977,9 +1120,9 @@ async function showPlaylist(r) {
   }
   paint(readOnlyNote(),
     el('div', {class: 'pl-head', 'data-playlist-page': p.playlist_id, 'data-system': p.system || null},
-      el('div', {class: 'pl-card'}, el('span', {class: 'thumb'}, art(p.items[0]?.video.video_id || p.playlist_id, p.items[0]?.video.topics || ['crafts'])),
+      el('div', {class: 'pl-card'}, el('span', {class: 'thumb'}, p.items[0] ? videoPic(p.items[0].video) : img(null, p.name, 320, 180)),
         el('h2', {}, p.name), el('p', {}, account.owner.name), el('p', {}, PRIVACY[p.privacy] + ' · ' + plural(p.item_count, 'video')),
-        el('p', {}, 'Updated ', timeEl(p.updated_at)), p.description ? el('p', {}, p.description) : null,
+        el('p', {}, 'Updated ', agoEl(p.updated_at)), p.description ? el('p', {}, p.description) : null,
         wl ? el('p', {class: 'muted', 'data-watch-later-note': ''}, 'Watch Later is private and cannot be renamed or deleted.') : null),
       el('div', {}, edit, box,
         p.items.length ? el('div', {class: 'list', 'data-items': String(p.items.length)}, ...p.items.map((it, i) => {
@@ -987,10 +1130,10 @@ async function showPlaylist(r) {
           return el('div', {class: 'pl-item', 'data-item': v.video_id},
             el('span', {class: 'pos'}, String(it.position)), thumb(v),
             el('div', {}, el('h3', {}, link(['video', v.video_id], {}, v.title)), el('p', {class: 'muted'}, v.channel_name + ' · ' + dur(v.duration_s)),
-              el('p', {class: 'muted'}, 'Added ', timeEl(it.added_at))),
+              el('p', {class: 'muted'}, 'Added ', agoEl(it.added_at))),
             w ? el('div', {class: 'acts'},
-              el('button', {type: 'button', 'data-write': '', 'data-action': 'move-up', ...(i === 0 ? {'data-off': '', disabled: ''} : {}), onclick: () => move(i, -1)}, '↑ Move up'),
-              el('button', {type: 'button', 'data-write': '', 'data-action': 'move-down', ...(i === ids.length - 1 ? {'data-off': '', disabled: ''} : {}), onclick: () => move(i, 1)}, '↓ Move down'),
+              el('button', {type: 'button', 'data-write': '', 'data-action': 'move-up', ...(i === 0 ? {'data-off': '', disabled: '', title: 'Already first'} : {}), onclick: () => move(i, -1)}, '↑ Move up'),
+              el('button', {type: 'button', 'data-write': '', 'data-action': 'move-down', ...(i === ids.length - 1 ? {'data-off': '', disabled: '', title: 'Already last'} : {}), onclick: () => move(i, 1)}, '↓ Move down'),
               el('button', {type: 'button', 'data-write': '', 'data-action': 'remove-item', onclick: async () => {
                 if (await confirmDialog({title: 'Remove from ' + p.name + '?', text: v.title + ' leaves this playlist.', ok: 'Remove'})) reorder(ids.filter(x => x !== v.video_id));
               }}, '✕ Remove')) : null);
@@ -1000,10 +1143,11 @@ async function showPlaylist(r) {
 // ---------- Supervision: a child's content setting, approved and blocked channels, a visibility check and their rows ----------
 const REASON = {blocked_channel: 'Blocked channel', above_level: 'Above the content level', not_approved: 'Not an approved channel'};
 async function showSupervision(r) {
-  const supervisedId = account.supervised[Number(r.args[0] || 0)]?.supervised_id || account.supervised[0]?.supervised_id;
+  const index = argInt(r.args[0], 0, Math.max(0, account.supervised.length - 1), 0), supervisedId = account.supervised[index]?.supervised_id;
   if (!supervisedId) throw Object.assign(Error('This account supervises nobody.'), {code: 'not_found'});
-  const [{supervised: s}, hist, {channels}] = await Promise.all([call(T.supervision, {supervised_id: supervisedId}),
-    call(T.childHistory, {supervised_id: supervisedId, limit: 200}), call(T.channels, {limit: 50})]);
+  const [{supervised: s}, hist, {channels, total: channelTotal}] = await Promise.all([call(T.supervision, {supervised_id: supervisedId}),
+    // The approve and block menus list the channels one search returns (at most 50); past that they say how many.
+    viewingRows(T.childHistory, {supervised_id: supervisedId}, argInt(r.args[1], PAGE, 100000, PAGE)), call(T.channels, {limit: 50})]);
   const box = errorBox(), w = writable(), name = s.display_name;
   const update = (patch, done) => write(T.updateSupervision, {id: s.supervised_id, patch}, {box, done});
   // A supervised account takes all, 9+ or 13+; Kitewatch refuses 18+ with invalid_level, so the menu does not offer it.
@@ -1015,8 +1159,11 @@ async function showSupervision(r) {
   const chanName = id => channels.find(c => c.channel_id === id)?.name || 'A channel';
   const others = ids => channels.filter(c => !ids.includes(c.channel_id)).map(c => [c.channel_id, c.name]);
   const adder = (text, ids, key, done) => {
-    const pick = select(key, [['', 'Choose a channel…'], ...others(ids)], '', {'aria-label': text});
-    return el('div', {class: 'form-actions'}, pick, button(text, {'data-action': key}, () => { if (pick.value) update({[key]: [...ids, pick.value]}, done(chanName(pick.value))); }));
+    const pick = select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...others(ids)], '', {'aria-label': text});
+    return el('div', {class: 'form-actions'}, pick, button(text, {'data-action': key}, () => {
+      if (pick.value) update({[key]: [...ids, pick.value]}, done(chanName(pick.value)));
+      else { box.textContent = 'Choose a channel in the menu first.'; box.dataset.code = 'choose_channel'; }
+    }));
   };
   const tagList = (list, key, ids, verb, done) => el('div', {class: 'tag-list', ['data-' + key]: String(list.length)}, ...list.map(c => el('span', {class: 'chip'}, c.name,
     c.since ? el('small', {class: 'muted'}, ' since ', timeEl(c.since)) : null,
@@ -1028,10 +1175,11 @@ async function showSupervision(r) {
   const runCheck = async () => {
     ui.checkQuery = checkInput.value.trim();
     checkOut.replaceChildren();
-    if (!ui.checkQuery) return;
-    const {videos} = await call(T.videos, {query: ui.checkQuery, limit: 5});
+    if (!ui.checkQuery) { checkOut.replaceChildren(el('p', {class: 'muted', 'data-check-empty': ''}, 'Type a few words of a video’s title, then Check.')); return; }
+    const {videos, total} = await call(T.videos, {query: ui.checkQuery, limit: 5});
     const results = await Promise.all(videos.map(v => call(T.check, {supervised_id: s.supervised_id, video_id: v.video_id}).then(x => [v, x.check])));
-    checkOut.replaceChildren(...(results.length ? results.map(([v, c]) => el('p', {'data-check-video': v.video_id, 'data-visible': String(c.visible)},
+    checkOut.replaceChildren(...(total > videos.length ? [el('p', {class: 'muted', 'data-check-count': ''}, 'The first ' + videos.length + ' of ' + plural(total, 'matching video') + '; add words to narrow it.')] : []),
+      ...(results.length ? results.map(([v, c]) => el('p', {'data-check-video': v.video_id, 'data-visible': String(c.visible)},
       el('span', {class: 'badge', 'data-kind': c.visible ? 'ok' : 'blocked'}, c.visible ? 'Visible to ' + name : 'Hidden from ' + name), ' ', v.title, ' · ', v.channel_name, ' · ', levelText(v),
       c.visible ? null : el('span', {class: 'muted'}, ' — ' + (REASON[c.reason] || label(c.reason)))))
       : [el('p', {class: 'muted'}, 'No video matches “' + ui.checkQuery + '”.')]));
@@ -1039,12 +1187,15 @@ async function showSupervision(r) {
   const asChild = el('input', {type: 'search', name: 'as-child', placeholder: 'Search as ' + name, 'aria-label': 'Search as ' + name, value: ui.childQuery || ''});
   const childOut = el('div', {'data-child-search': ''});
   const runChildSearch = async () => {
+    if (ui.childQuery !== asChild.value.trim()) ui.childLimit = 10;
     ui.childQuery = asChild.value.trim();
     childOut.replaceChildren();
-    if (!ui.childQuery) return;
-    const {videos, total} = await call(T.videos, {query: ui.childQuery, as_supervised_id: s.supervised_id, limit: 10});
-    childOut.replaceChildren(el('p', {class: 'muted'}, plural(total, 'video') + ' that ' + name + ' can see.'),
-      ...videos.map(v => el('p', {'data-child-result': v.video_id}, link(['video', v.video_id], {}, v.title), ' · ', v.channel_name, ' · ', levelText(v))));
+    if (!ui.childQuery) { childOut.replaceChildren(el('p', {class: 'muted', 'data-child-empty': ''}, 'Type a few words to search as ' + name + '.')); return; }
+    const want = ui.childLimit || 10;
+    const {videos, total} = await call(T.videos, {query: ui.childQuery, as_supervised_id: s.supervised_id, limit: want});
+    childOut.replaceChildren(el('p', {class: 'muted', 'data-child-count': ''}, plural(total, 'video') + ' that ' + name + ' can see' + (total > videos.length ? '; showing ' + videos.length + '.' : '.')),
+      ...videos.map(v => el('p', {'data-child-result': v.video_id}, link(['video', v.video_id], {}, v.title), ' · ', v.channel_name, ' · ', levelText(v))),
+      total > videos.length && want < 100 ? el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = Math.min(100, want + 10); runChildSearch().catch(error => fail(error)); }}, 'Show more') : null);
   };
   const days = new Map();
   for (const row of hist.rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
@@ -1064,7 +1215,8 @@ async function showSupervision(r) {
           el('div', {class: 'list'}, ...list.map(row => el('div', {'data-child-row': row.row_id, 'data-outcome': row.outcome}, videoRow(row.video, [
             [row.device.name, ' · ', timeEl(row.watched_at)],
             row.outcome === 'blocked' ? [el('span', {class: 'badge', 'data-kind': 'blocked'}, 'Blocked'), ' ' + (REASON[row.reason] || label(row.reason))] : ['Watched ' + dur(row.watched_s) + ' of ' + dur(row.video.duration_s)]]))))))
-          : empty('No history yet', name + '’s views and blocked attempts appear here.')),
+          : empty('No history yet', name + '’s views and blocked attempts appear here.'),
+        showMore(hist.rows.length, hist.total, 'more-child-history', n => ['supervision', index, n])),
       el('aside', {class: 'controls'},
         el('div', {class: 'panel'}, el('h3', {}, 'Can ' + name + ' watch it?'),
           el('form', {onsubmit: e => { e.preventDefault(); runCheck().catch(error => fail(error)); }}, checkInput, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'check'}, 'Check'))),
@@ -1082,21 +1234,32 @@ const VIEWS = {home: showHome, feedback: showFeedback, search: showSearch, chann
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools can tell
 // when a navigation or write has finished.
-let ticket = 0, renders = 0, lastView = '';
-function rendered() {
-  root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
+// A quiet render (from the shared-state poll) re-renders in place: it does not count as a render, scroll or show
+// the loading state; #app[data-syncs] counts them.
+let ticket = 0, renders = 0, syncs = 0, lastView = '', lastRecord = null, refreshing = 0;
+function rendered(quiet) {
+  root.dataset.rendered = location.hash;
+  if (quiet) { root.dataset.syncs = String(++syncs); return; }
+  root.dataset.renders = String(++renders);
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
 }
-async function refresh({keepStatus = false} = {}) {
-  const mine = ++ticket, r = route();
-  loading(true);
+// While another page or record loads, placeholders stand where its content will be, so the old page never shows
+// under the new address. A change of view state (rows shown, a position, a filter) keeps the page as it is.
+const RECORD_VIEWS = ['video', 'channel', 'playlist', 'search', 'supervision'];
+const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: 'status', 'aria-label': 'Loading'},
+  ...Array.from({length: 8}, () => el('div', {class: 'sk-card'}, el('i', {class: 'sk-thumb'}), el('i', {class: 'sk-line'}), el('i', {class: 'sk-line short'}))));
+async function refresh({keepStatus = false, quiet = false} = {}) {
+  const mine = ++ticket, r = route(), record = r.view + '/' + (RECORD_VIEWS.includes(r.view) ? r.args[0] || '' : '');
+  if (!quiet && record !== lastRecord) { lastRecord = record; paint(skeleton()); }
+  refreshing++;
+  if (!quiet) loading(true);
   try {
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     const acc = await call(T.account);
     if (mine !== ticket) return;
-    account = acc.account; pageVersion = acc.version;
+    account = acc.account; pageVersion = acc.version; clockNow = Date.parse(acc.virtual_now);
     setZone(account.time_zone);
-    if (r.view !== lastView) { ui.transcriptQuery = r.view === 'video' ? ui.transcriptQuery : null; ui.replyTo = null; if (r.view !== 'history') ui.range = null; lastView = r.view; }
+    if (r.view !== lastView) { ui.replyTo = null; ui.comments = null; if (r.view !== 'history') ui.range = null; lastView = r.view; }
     renderHeader(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'home';
     if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden, r.view); }
@@ -1109,10 +1272,34 @@ async function refresh({keepStatus = false} = {}) {
     }
     if (mine !== ticket) return;
     if (!keepStatus) say('Up to date.');
-    rendered();
-  } catch (error) { if (mine === ticket) fail(error); }
-  finally { if (mine === ticket) loading(false); }
+    rendered(quiet);
+  } catch (error) { if (mine === ticket && !quiet) fail(error); }
+  finally { refreshing--; if (mine === ticket) loading(false); }
 }
+
+// ---------- shared state, kept as Lyra keeps it ----------
+// On window focus and every 3 s while idle, the page re-reads the account's version; when anything changed elsewhere
+// (the assistant, an event, the clock), it re-renders in place. It waits while a write, a dialog, a menu, an open form
+// or a focused field is in use, so it never fights the person's own action or wipes what they are typing.
+const POLL_MS = 3000;
+let polling = false;
+const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
+function idle() {
+  const a = document.activeElement;
+  return !busy && !refreshing && !document.hidden && !dialog.open && !page.querySelector('.popup:not([hidden]), details[open]')
+    && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+async function poll() {
+  if (polling || !pageVersion || !idle()) return;
+  polling = true;
+  try {
+    const {version} = await call(T.account);
+    if (!sameVersion(version, pageVersion) && idle()) await refresh({keepStatus: true, quiet: true});
+  } catch { /* the next poll, or the person's next action, reports a lost connection */ }
+  finally { polling = false; }
+}
+setInterval(poll, POLL_MS);
+window.addEventListener('focus', poll);
 
 // ---------- start ----------
 (async () => {
@@ -1122,6 +1309,7 @@ async function refresh({keepStatus = false} = {}) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/home');
     } else ({csrf} = await request('/session'));
+    await loadPictures();
     await refresh();
   } catch (error) { fail(error); }
 })();

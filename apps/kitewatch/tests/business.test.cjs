@@ -132,7 +132,8 @@ test('Seed validation: the fixture and the second account load; broken records r
 test('Seed validation: rows already past the auto-delete cutoff load and are hidden by the clock (second account at the end of 2026)', () => {
   // Joss Amari's 18-month period at 2026-12-31 20:00 Pacific cuts at 2025-06-30 20:00; his two June 2025 rows are hidden.
   const f = joss({virtual_now: '2026-12-31T20:00:00-08:00'});
-  const account = f.call('kitewatch.account.get').account;
+  const read = f.call('kitewatch.account.get'), account = read.account;
+  assert.equal(read.virtual_now, '2026-12-31T20:00:00-08:00', 'The account read carries the run clock');
   assert.equal(account.auto_delete_cutoff, '2025-06-30T20:00:00-07:00');
   const rows = f.call('kitewatch.history.list', {limit: 500});
   assert.equal(rows.total, jossSeed.history.length - 2);

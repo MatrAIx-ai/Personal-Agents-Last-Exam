@@ -5,12 +5,13 @@ The business page for the public Web Host (`runtime/web/server.cjs`).
 **Files:**
 
 - `index.html` is the page shell.
-- `src/app.js` is the controller. It holds the pages, the routing, the drawn artwork and the write rules.
+- `src/app.js` is the controller. It holds the pages, the routing, the picture layer and the write rules.
+- `public/img/` holds the pictures (thumbnails, chapter frames, channel and people pictures) and `index.json`, written by `dev/build-pictures.cjs`.
 - `src/view.js` is the plain record renderer that `contribution/gui.json` names as `renderer_ref`.
 
-**What the Host allows:** it serves only these files and `/shared/client.js` and `/shared/style.css`. It forwards only the Agent tools the run's policy allows.
+**What the Host allows:** it serves the page, the controller, `/shared/client.js` and `/shared/style.css`, and the files of the page's `root` (`gui`) and `public` folder (`gui/public`), declared in `contribution/gui.json` as Lyra declares them, so the pictures are at `/img/…`. The Host on `main` serves them since `a53babc`; an older Host does not, and there the page shows placeholders. It forwards only the Agent tools the run's policy allows.
 
-**Content policy:** it allows `style-src 'self'`. So the page's CSS is one constructed stylesheet adopted at start-up, and widths come from classes. The page uses no style attributes, `<style>` elements, external fonts, images or SVG. Thumbnails and channel pictures are drawn on `<canvas>`.
+**Content policy:** it allows `style-src 'self'` and `img-src 'self'`. So the page's CSS is one constructed stylesheet adopted at start-up, and widths come from classes. The page uses no style attributes, `<style>` elements or external fonts. Its pictures are its own SVG files, shown only as `<img>`; they use presentation attributes, not styles.
 
 **Routes** are hash routes, because the Host refuses query strings:
 
@@ -18,24 +19,27 @@ The business page for the public Web Host (`runtime/web/server.cjs`).
 | --- | --- |
 | `#/home` | Home feed |
 | `#/feedback` | Feedback |
-| `#/search/<words>` | Search |
-| `#/channel/<channel>` | Channel |
-| `#/video/<video>` | Watch page |
+| `#/search/<words>[/<all\|videos\|channels>[/<count>]]` | Search, with its filter and the number of videos shown |
+| `#/channel/<channel>[/oldest]` | Channel, newest or oldest first |
+| `#/video/<video>[/<seconds>[/<chapters\|transcript>[/<words>]]]` | Watch page, at a position, with the "In this video" tab and the transcript search |
 | `#/subscriptions` | Subscriptions |
-| `#/notices` | Notifications |
-| `#/history` | History |
+| `#/notices[/200]` | Notifications |
+| `#/history[/<rows>]` | History, with the number of rows shown |
 | `#/playlists` | Playlists |
 | `#/playlist/<playlist>` | Playlist |
-| `#/supervision` | Supervision |
+| `#/supervision[/<child>[/<rows>]]` | Supervision |
 
-A deep link opens the same page after a reload.
+A deep link opens the same page and state after a reload, and Back and Forward return them.
 
 **Signals for tests and assistive tools:**
 
 - `#app[data-renders]` counts completed renders;
 - `aria-busy` is true while a read or write is running;
-- `#status[data-code]` carries Kitewatch's error code after a refused write.
+- `#status[data-code]` carries Kitewatch's error code after a refused write;
+- `#app[data-syncs]` counts the quiet re-renders after a change made elsewhere (the 3-second re-read and window focus);
+- `[data-loading]` marks the placeholders shown while another page or record loads;
+- `time[data-age]` is an age ("4 days ago") measured from the run clock, with the full time as its `title`.
 
-**Times** are shown in the account's IANA zone, from `kitewatch.account.get`, with the zone abbreviation. No Kitewatch ID is shown.
+**Times** are shown in the account's IANA zone, from `kitewatch.account.get`, with the zone abbreviation; ages are measured from the run clock that the same read returns (`virtual_now`). No Kitewatch ID is shown.
 
 **To start the page:** `node apps/kitewatch/examples/web.cjs [--account ines|joss]`. To test it: `node apps/kitewatch/tests/browser.cjs`. See the package README, "Web page".

@@ -21,9 +21,11 @@ function range(args) {
 }
 
 // ---- Account ----
+// The read also returns the run's clock (virtual_now), as Lyra's state read does, so a page can show "3 days ago"
+// against the App's time, not the browser's.
 function accountGet(ctx, vis, args, idx, now) {
   const a = vis.account;
-  return {account: {account_id: vis.account_id, owner: person(ctx, vis.owner_person_id), time_zone: a.time_zone, history_paused: a.history_paused,
+  return {virtual_now: now, account: {account_id: vis.account_id, owner: person(ctx, vis.owner_person_id), time_zone: a.time_zone, history_paused: a.history_paused,
     paused_since: a.paused_since, auto_delete_months: a.auto_delete_months, auto_delete_cutoff: c.cutoffTime(a, now), devices: copy(vis.devices),
     supervised: vis.supervised.map(s => ({supervised_id: s.supervised_id, person: person(ctx, s.person_id), display_name: s.display_name}))}};
 }

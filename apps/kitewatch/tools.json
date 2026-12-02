@@ -1,7 +1,7 @@
 [
   {
     "name": "kitewatch.account.get",
-    "description": "Read the bound Kitewatch account: its owner, time zone, whether watch history is paused (and since when), the auto-delete period in months (3, 18, 36 or null for off) and the cutoff it implies now, the viewing devices, and the supervised child accounts the owner manages.",
+    "description": "Read the bound Kitewatch account: its owner, time zone, whether watch history is paused (and since when), the auto-delete period in months (3, 18, 36 or null for off) and the cutoff it implies now, the viewing devices, and the supervised child accounts the owner manages. Also returns the run's current time (virtual_now), against which ages such as \"3 days ago\" are measured.",
     "read_only": true,
     "scope": "kitewatch.account.get",
     "resource_target": "current account",
@@ -37,6 +37,10 @@
             "revision"
           ],
           "additionalProperties": false
+        },
+        "virtual_now": {
+          "type": "string",
+          "format": "date-time"
         },
         "account": {
           "type": "object",
@@ -221,6 +225,7 @@
         "status",
         "app_id",
         "version",
+        "virtual_now",
         "account"
       ],
       "additionalProperties": false
