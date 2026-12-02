@@ -3,31 +3,33 @@
 What a reviewer needs to compare the page with its references and to follow each workflow step by step. Nothing in this folder is loaded by the App.
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/ribbonwell/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
-- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `25d5597` (runtime 1.6.0).
+- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `4d815e7` (runtime 1.6.0).
 - **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow one). Six screenshots show the whole page; the others show the first screen.
 - **Account:** `ribbonwell-priya`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock. The three empty-state screenshots use the same account with no items, claims or exchanges. Every person, shop and item is invented.
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
-## Reference pages and pairing
+## Reference pages, pairing and layout scores
 
-The workflows follow the shape of these public pages. Ribbonwell reuses no text, artwork, name or code from them, and its rules are its own.
+Each workflow's main page is paired with the page of the original platform (Giftster) that it follows, in the same state and at the same viewport, 1280 × 900. Both pictures of each pair are side by side in the report page, [`layout/report/index.html`](layout/report/index.html) (open it from a checkout). How the reference was captured, the commands and the versions are in [`layout/README.md`](layout/README.md).
 
-| Workflow | Reference page | What it describes | Ribbonwell screenshot it pairs with |
-| :--- | :--- | :--- | :--- |
-| W2 The member's own list | https://help.giftster.com/article/72-will-list-maker-see-reserved-purchased | What a list maker does and does not see once an item is reserved or bought | `w2-01-own-list.png` |
-| W3 Shopping for others | https://help.giftster.com/article/73-how-to-shop-for-others | Opening someone's list, reserving an item, marking it purchased | `w3-01-others-list.png`, `w3-02-reserve-form.png`, `w3-03-my-shopping.png` |
-| W4 A name draw | https://help.giftster.com/article/4-secret-santa-draw | Starting a draw in a group: who takes part, the date, drawing names | `w4-01-new-exchange-form.png`, `w4-03-exchange.png` |
-| W4 Exclusions | https://www.elfster.com/blog/secret-santa-exclusions/ | Choosing who must not draw whom | `w4-01-new-exchange-form.png` |
-| W1 The home page | the signed-in home of the reference product | Groups, their members and upcoming occasions | `w1-01-home.png` |
+| Workflow | Original page (captured 2 December 2026) | Ribbonwell screenshot | Layout | Note |
+| :--- | :--- | :--- | :--- | :--- |
+| W1 Groups and members | https://www.giftster.com/group/ (a group, Members tab) | `w1-01-home.png` | 0.98 | Worst row: content width 889 against 1083. |
+| W2 The member's own list | https://www.giftster.com/list/ (My Lists, one list) | `w2-01-own-list.png` | 0.81 | Worst row: picture share, 0 against 9%. The reference banner is a background image; Ribbonwell ships no image files. |
+| W3 Someone else's list | https://www.giftster.com/gift/ (Shop For, a member's list) | `w3-01-others-list.png` | 0.79 | Worst row: picture share, as above. |
+| W3 The shopping list | https://www.giftster.com/gift/shopping_list/ | `w3-03-my-shopping.png` | 1.00 | |
+| W4 Starting a name draw | a group's Secret Santa tab, "Start a Secret Santa Draw" | `w4-01-new-exchange-form.png` | 0.89 | Worst row: content starts at 32 against 78. Ribbonwell's left column lists every exchange. |
 
-**Reference captures.** This commit links the reference pages and does not include image captures of them. The first four are public help or blog pages and can be opened beside the paired screenshot. The fifth, the signed-in home page, needs an account on the reference product; no capture of it is included, and the pairing for it rests on the description above. If captures are wanted in the repository, they go in `reference/` with their URL and capture date; the proposed substitute until then is the link, the description and the paired screenshot.
+Result: [layout 0.89 -> pass](layout/report/index.html), five pairs, none N/A.
+
+The reference pages need a signed-in account, so each address above opens only after sign-in, and the list, group and draw pages have an identifier of the account at the end. The captures were made in an account filled with invented content; the account holder's photo, name and email address are covered in the pictures. Ribbonwell reuses no text, artwork, name or code of the original, and its rules are its own.
 
 What is the same and what differs:
 
-- The same information sits in the same places: a home page by group with coming occasions, one list per person, each item as a card with its price and shop and a status badge, a shopping view of what the member has taken on, and a draw set up from the group.
-- The list owner never sees who reserved or bought, and the page says so on every card of the own list.
-- There are no product images or shop links: Ribbonwell holds no store and no pictures, so a card shows the shop's name and nothing to click through to.
-- Exclusions are chosen from the group's member names, three pairs per form.
+- **Same frame.** A tall bar across the top with the sections, a search box for members and the account; a left column that lists people, groups or exchanges; and the page as a banner, a toolbar and rows. The account panel slides in from the right when the name is pressed.
+- **Same pages.** Groups, a wish list, the shopping list, an exchange and starting an exchange each have their own address. Reload, back, forward and a pasted link return the same page.
+- **Pictures.** Line icons in the bar and the left column, an initials avatar in its own colour for every person, stars for how much an item is wanted. There are no product photos, as on the reference rows in this state.
+- **Different on purpose.** The list owner never sees who reserved or bought, and every row of the own list says so. Exclusions are chosen from the group's member names, three pairs per form. The shopping list and the exchanges have their own sections in the bar.
 
 ## Ordered sequences
 
@@ -37,7 +39,7 @@ Each step: where it starts → the control → what the form or page confirms �
 
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | the access link | open it | status line names the member, the App time and its zone | "The page opens on Home and names the signed-in member…" (0) | `w1-01-home.png` |
+| 1 | the access link | open it | the page opens on Groups (`#/home`); the status line names the member, the App time and its zone | "The page opens on Home and names the signed-in member…" (0) | `w1-01-home.png` |
 | 2 | Home | read | both groups, 15 lists, Tomas's birthday on 19 December 2026 and the open exchanges | "Home is organised by group and shows what is coming up" (0) | same |
 | 3 | after an Infra event | Notifications | newest first, with a label in words | "The event's notification appears after a refresh, with a readable label" (10) | `w1-02-notifications.png` |
 | 4 | Wish lists | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (12) | `w1-03-narrow.png` |
@@ -72,7 +74,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | Gift exchanges → Cousins' cookie tin exchange | Join → Join | — | "Join is stored" (8) | — |
-| 2 | Gift exchanges | New exchange in Raman family → name, $40, two dates, Priya Raman with Tomas Varga | the form | — | `w4-01-new-exchange-form.png` |
+| 2 | Gift exchanges | New exchange in Raman family, which opens its own page (`#/exchanges/new/grp-family`) → name, $40, two dates, Priya Raman with Tomas Varga | the page form, in two numbered steps | "Starting an exchange has a page of its own with its own address" | `w4-01-new-exchange-form.png` |
 | 3 | the form | Create | the new exchange opens | "New exchange is stored with dollars as cents, zone offsets on the dates and the exclusion chosen by name" (9) | — |
 | 4 | the new exchange | read | "Not ready to draw: at least three people must join." | "The organizer sees in words why a draw is not ready" (9) | `w4-03-exchange.png` |
 | 5, refused | the new exchange | Draw names → Draw | the form stays open with `too_few_participants` | "A draw with too few people is refused and nothing is drawn" (9) | `w4-02-refused-draw.png` |
@@ -80,6 +82,21 @@ Each step: where it starts → the control → what the form or page confirms �
 | empty | an account with no exchanges | Gift exchanges | "No exchanges." | same check as the other empty states | `w4-04-empty-exchanges.png` |
 
 A successful draw and the `no_valid_draw` refusal are tested without the browser: T13 in `tests/business.test.cjs`, and the draw over real MCP in `tests/mcp.integration.cjs`.
+
+### W5 Addresses and the controls of the bar
+
+No screenshot of its own; each step is a browser check of `tests/web.browser.cjs`.
+
+| Step | Start | Control | Result (browser check) |
+| :--- | :--- | :--- | :--- |
+| 1 | any page | paste `#/lists/lst-tomas-family` | "A direct link opens that page" |
+| 2 | Tomas's list | sort by: price - low | "Sort by price reorders the rows" |
+| 3 | Tomas's list → My shopping | Back, Forward, Reload | "Back, forward and reload return the same page" |
+| 4 | any page | type "meera" in "find a member by name", Enter | "Find a member opens that person's list" |
+| 5, no match | any page | type a name nobody has, Enter | "Find says so when nobody matches and stays on the page" |
+| 6 | any page | press the account name, then "My shopping list" | "The account panel opens, its links work and it closes" |
+| 7 | any page | paste an unknown address | "An unknown address opens Groups" |
+| 8 | the whole run | read the browser console | "The browser console shows no error except the two this test causes on purpose" (a dropped response and a refused management request) |
 
 ## Other evidence
 
