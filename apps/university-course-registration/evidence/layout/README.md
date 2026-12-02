@@ -8,7 +8,7 @@ The Catalog and the Course detail page of this App, measured against the two pub
 | `course` | Class page, COMPSCI 61B Data Structures, lecture 001: [classes.berkeley.edu/content/2027-spring-compsci-61b-001-lec-001](https://classes.berkeley.edu/content/2027-spring-compsci-61b-001-lec-001) | Course detail, CS240 Data Structures: `/class/cs240` | **0.83** |
 | | | Average, both pairs scored | **0.91**, pass (pass mark 0.50) |
 
-The same subject is on both sides (computer science classes of one term; the data structures class), and the search shows a comparable number of classes in the first 2,400 px that are measured: about five rows on the reference, five here.
+The same subject is on both sides (computer science classes of one term; the data structures class), and the search shows a comparable number of classes in the first 2,400 px that are measured: about five rows on the reference, five here. The totals differ: the reference search finds 59 classes, and the seed measured here holds five computer science courses, all on one page; the page has no pager.
 
 ## Files
 
@@ -62,7 +62,7 @@ The approved proposal says public university pages are cited as interaction refe
 
 `catalog`, 0.98. The frame, the two columns, the filter blocks and the row width agree almost exactly. Two differences remain:
 
-- **List row height, 340 px against 407 px.** A reference row carries a paragraph of catalog description and a room; this App's data model has neither, so a row is shorter.
+- **List row height, 340 px against 407 px.** A reference row carries a paragraph of catalog description and a room; this App's data model has neither, so a row is shorter. The 340 px is a minimum the stylesheet sets on wide screens (`.result{min-height:340px}` in `gui/site/site.css`): the height of a course with three sections, so that every row is as tall as the tallest. Left to their content, the five measured rows are 340, 290, 290, 290 and 315 px, and a course with one section has empty space under its button, where the reference prints its description. The pass does not rest on this: at 290 px this fact would agree 71% instead of 84%, and the page would score 0.97 (worked out from the table in `layout-compare.txt`, not measured again).
 - **Cells per row, 9 against 7.** A row here lists every section of the course with its days and hours, where the reference has one row per section.
 
 `course`, 0.83. The frame, the two columns (380 px and 660 px) and the content width agree. The differences:
