@@ -149,31 +149,41 @@ npm run app:verify -- --app apps/dayline --output .artifacts/dayline.json
 
 ## Web page
 
-`gui/` is Dayline's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and forwards only the Agent tools the run's policy allows; the page holds no data of its own. Start it with the evaluation dataset, from the repository root:
+`gui/` is Dayline's business page for the public Web Host (`runtime/web/server.cjs`). The Host serves the page and its picture files and forwards only the Agent tools the run's policy allows; the page holds no data of its own. Start it from the repository root of a clone, with nothing else to install:
 
 ```sh
-node apps/dayline/examples/web.cjs                       # prints an access link; sandbox policy (reads and writes)
-node apps/dayline/examples/web.cjs --profile scenario    # a fresh run with the read-only Task policy
+node apps/dayline/examples/web.cjs                                 # the evaluation dataset; prints an access link; sandbox policy (reads and writes)
+node apps/dayline/examples/web.cjs --profile scenario --run ro     # the evaluation dataset in a fresh run with the read-only Task policy
+node apps/dayline/examples/web.cjs --data fixture --run smoke      # the smoke fixture (fixtures/minimal.json) instead of the dataset
 ```
 
-Options: `--run` (default `web-demo`), `--state-dir`, `--clock` (default: the dataset clock, 2026-10-14 07:00 Pacific) and `--port`. The dataset is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state.
+Open the printed link in a browser. Options: `--run` (default `web-demo`), `--state-dir`, `--clock` (default: the dataset clock, 2026-10-14 07:00 Pacific), `--port` and `--data evaluation|fixture` (default `evaluation`). The dataset is loaded once, through Infra's `env.load_seed`, when the run is new; a restarted Host keeps that run's state, so use a new `--run` for a fresh reader.
 
-- **Front pages:** the five regional and section front pages, one tab each. Entries are grouped into story cards in editorial order, lead story first. Each card shows the story's first edition on the page and the other outlets' editions beside it.
-- **Story groups:** every edition filed under a story, oldest first (“Full coverage of this story”). Publisher-disclosed credits link to the credited edition, which opens inside its own story.
-- **Reader:** text, byline, publication time, outlet, and this reader's read and saved status, with **Mark as read**, **Save to reading list** and **Remove from reading list** (with a confirmation that can be cancelled).
-- **Search:** words plus optional outlet, section, place, language and date filters; the first 50 matches. Section and place are typed as the page shows them ("Local government"); date filters are days in Pacific Time.
-- **Times:** every time on the page (publication, read and saved) is shown in the reader's account time zone, America/Los_Angeles as declared in `data/evaluation/dataset.json`, whatever offset the record carries and whatever zone the browser uses: an El Faro edition published at 21:30 −03:00 reads `Oct 13, 2026, 5:30 PM PDT`. Dayline's reads carry no time zone of their own. No ID appears in the page's text, labels or inputs; outlets are shown by name with a small drawn mark.
-- **Reading list, History, Outlets:** the reader's private lists, most recent first, and the outlets with their kind, language and home geography. Each reading-list card has a **Remove** control with the same confirmation.
-- **Writes** send the version read for the current page and a request ID. A change made elsewhere in the meantime is reported, not overwritten; **Refresh** reloads. After a lost response, a retry resends the same request, so a save or read is applied once.
-- **Read-only runs:** under the `scenario` policy the write buttons are hidden and the Host refuses write tools.
+The layout follows Google News's section, Full Coverage and Saved stories pages: a header with the search box and section tabs, then one column per page. Each page has its own hash route (`#/front/<id>`, `#/story/<id>`, `#/edition/<id>`, `#/search/<words>/<filters>`, `#/saved`, `#/history/<rows>`, `#/outlets`), so a reload, Back and Forward, or a link opened in a new tab show the same page in the same state.
 
-Browser acceptance (needs the repository's pinned Playwright: `npm ci` and `npx playwright install chromium` at the repository root):
+- **Front pages:** the five regional and section front pages, one tab each. Entries are grouped into story clusters in editorial order, lead story first. Each cluster shows the story's first edition on the page with its picture, the other outlets' editions beside it, and **Full coverage of this story**.
+- **Full coverage:** every edition filed under a story, oldest first, each with its picture. It opens from a cluster's heading or button, from an edition's menu, and from an edition's page.
+- **Edition page:** each edition has a page of its own with its picture, text, byline, publication time, outlet and this reader's read and saved status, with **Mark as read**, **Save to reading list** and **Remove from reading list** (with a confirmation that can be cancelled). Publisher-disclosed credits link to the credited edition's page. Below the text, the story's other coverage is listed, with a button to its full coverage.
+- **Save and More actions:** every edition listed on a front page, in full coverage, in search results or in History has a visible **Save** (it reads **Saved** once the edition is on the reading list; removing asks first) and a **More actions** menu: Save or Remove, Mark as read, Full coverage of this story, and Latest from the outlet.
+- **Pictures:** every edition of the evaluation dataset has a picture of its own, and every outlet a mark, as image files in `gui/public/img/` (940 scenes, 6 marks, and the tab icon `gui/public/favicon.svg`; about 7.6 MB of SVG). The Host serves them from `gui/public` (`root` and `public` in the `pale.web` entry of `contribution/gui.json`), and the page shows them as `<img>` elements whose alt text is the scene's caption and the edition's headline. `dev/build-pictures.cjs` draws them from a library of 97 hand-written motifs: the scene follows the subject the headline names (a homer, a pitching start, a road trip, a council vote, a cruise ship, a wind alert, a rate decision, a bakery opening, a wildfire, fog on the bridge...) or else the section; the sky follows the hour of publication in the account's time zone; team colours follow the teams the headline names; and the framing and details are placed with a fixed seed from the edition's ID. Editions on one subject take its motifs in turn in order of publication, so neighbours in a list differ. `gui/public/img/pictures.json` maps each edition and outlet to its file and caption; an edition added later by an `edition.publish` event shows its story's first picture. Source: original artwork made for Dayline by its contributor; no photographs, downloads or third-party artwork. Licence: the package's MIT licence. The files are page files, not runtime assets: the runtime's assets are capped at 64 files and 1 MiB, have no SVG type, and Dayline declares no resources capability, so `contribution/assets.catalog.json` records the folder and its generator in a `dayline.web_pictures` extension instead. Rebuild with `node dev/build-pictures.cjs`; a re-run writes the same bytes.
+- **Search:** words plus optional outlet, section, place, language and date filters; the 50 newest matches, the most `dayline.search` returns at once. When there are more, the page says how many ("Showing the 50 newest of 317 matching editions") and suggests narrowing the search. Section and place are typed as the page shows them ("Local government"); date filters are days in Pacific Time. The filters are part of the address.
+- **Times:** every time on the page (publication, read and saved) is shown in full in the reader's account time zone, America/Los_Angeles as declared in `data/evaluation/dataset.json`, whatever offset the record carries and whatever zone the browser uses: an El Faro edition published at 21:30 −03:00 reads `Oct 13, 2026, 5:30 PM PDT`. Dayline's reads carry no time zone of their own. Times are not shown as "6 hours ago": no Dayline read returns the App's clock, and the browser's clock must not stand in for it. Read and saved times are the App's clock at the write, so after Infra moves the clock (`env.advance_time`) new saves carry the new time. No ID appears in the page's text, labels, alt text or inputs; outlets are shown by name with their mark.
+- **Reading list, History, Outlets:** the reader's private lists, most recent first, with a row of tabs between the two lists, and the outlets with their kind, language and home geography. Each reading-list card has a **Remove** control with the same confirmation. History shows 50 rows; **Show more** adds 50, up to 200, the most `dayline.history.list` returns; at 200 the page says that older reads are not shown.
+- **Loading:** a new page shows its tab and a loading notice at once, so the page before never sits under the new tab while Dayline answers.
+- **Shared state:** like the repository's Lyra reference App, the open page re-reads Dayline every 3 seconds while it is idle and when the window regains focus. It redraws only when the run's version has moved, so a change made by the assistant or in another window appears without a click, with a notice. It does not re-read during a write, while a dialog or menu is open, while a field has focus, or after a write whose answer was lost.
+- **Writes** send the version read for the current page and a request ID. A write that crosses a change made elsewhere before the page has re-read is refused as stale: the page says so and re-reads at once, and the reader tries again. After a lost response, a retry resends the same request, so a save or read is applied once. **Refresh** re-reads at any time.
+- **Notices:** results show at the bottom of the window for a few seconds; errors stay until the next action.
+- **Read-only runs:** under the `scenario` policy no Save or write button is shown, the menu offers only Full coverage and the outlet's latest editions, and the Host refuses write tools.
+- **No placeholder controls:** the page has no sign-in, Follow, Share or settings buttons, because Dayline has none of these features. Every control on the page does something.
+
+Browser acceptance, from the repository root of a clean clone (it needs the repository's pinned Playwright, so install it first):
 
 ```sh
+npm ci && npx playwright install chromium               # once: Playwright 1.56.1 as pinned in package.json, and its Chromium
 node apps/dayline/tests/browser.cjs [--out DIR]          # default .artifacts/dayline-web/: report.json and screenshots
 ```
 
-It drives the real controls in Chromium for each workflow and checks every outcome through a separate Agent MCP client on the same run. The workflow evidence (reference product, ordered steps, screenshots and results) is indexed in [`docs/validation/dayline/evidence/README.md`](../../docs/validation/dayline/evidence/README.md).
+It drives the real controls in Chromium for each workflow and checks every outcome through a separate Agent MCP client on the same run. For each required workflow it records an ordered core interaction: the action, its visible result, the same result after a reload, and the matching MCP readback. It also checks that every route gives the same page and state after a reload, through Back and Forward and on a direct visit; that every route shows its pictures and none is broken; that a page in a second browser time zone shows the same text; that a save after Infra advances the clock carries the new time; that a page being loaded shows its tab over a loading notice; that every visible control on every route responds; and that no console error or failed request occurs other than the two a sequence provokes. The workflow evidence (reference product, ordered steps, screenshots and results) is indexed in [`docs/validation/dayline/evidence/README.md`](../../docs/validation/dayline/evidence/README.md).
 
 ## Proposal checks and evidence
 
@@ -211,18 +221,18 @@ These replies are reference evidence for the data and tools, not model-agent tri
 | `src/domain-utils.cjs`, `src/diagnostics.cjs` | Shared helpers and the optional diagnostics adapter (IDs and counts only) |
 | `schemas/` | Seed, event and state schemas plus the shared dataset/catalog contracts |
 | `contribution/` | Contribution declaration, GUI declaration (`gui.json`), dataset provenance, empty asset catalog |
-| `gui/` | Business web page: `index.html` and its controller `src/app.js`; `src/view.js` is the legacy reviewer renderer |
+| `gui/` | Business web page: `index.html` and its controller `src/app.js`; `public/` holds its pictures (`public/img/`, with `pictures.json`) and tab icon; `src/view.js` is the legacy reviewer renderer |
 | `fixtures/` | Minimal seed (Ana), binding, policies, clock |
 | `data/evaluation/` | The 2025-2026 evaluation dataset: seed, binding, policies, clock and its own `dataset.json` |
 | `examples/` | App-only example, approved event, task-data for Ben, real-MCP walkthrough, real-MCP dataset demo, web-page launcher (`web.cjs`) |
 | `tests/` | Business tests, App-only harness, verifier cases, schema validator, the time-spread check (`time-spread.cjs`), browser acceptance (`browser.cjs`, not part of `npm test`) |
-| `dev/` | Maintainer scripts that regenerate the schemas, `tools.json`, fixtures, task data and dataset counts (`npm run build:contracts`, `npm run build:fixtures`), build the evaluation dataset (`npm run build:dataset`) and report its coverage (`npm run dataset:coverage`). Not run by the verifier; the business tests check the dataset's counts and hash. |
+| `dev/` | Maintainer scripts that regenerate the schemas, `tools.json`, fixtures, task data and dataset counts (`npm run build:contracts`, `npm run build:fixtures`), build the evaluation dataset (`npm run build:dataset`), draw the web page's pictures (`npm run build:pictures`) and report the dataset's coverage (`npm run dataset:coverage`). Not run by the verifier; the business tests check the dataset's counts and hash. |
 
 ## Limitations
 
-- Text editions only: no images, video, audio or paywalls. No attachments or media: resources are not used.
+- Text editions only: no photographs, video, audio or paywalls. No attachments or media: resources are not used. The web page's pictures are original artwork made for Dayline, chosen by each edition's subject, outlet and hour of publication: they illustrate the subject and are not photographs of the events, places or people.
 - Story groups are assigned by the fixture or event author; there is no automatic clustering.
 - No live ingestion or external links; every edition is a synthetic record inside the App.
 - One reader account per App instance; the public catalog is copied into each instance, so Infra applies every event to every reader instance.
 - Search matches the start of words; there is no ranking or stemming.
-- The web page is a local, single-reader page for the loopback Web Host: no sign-in, notifications or following, and no reviewer console. Search shows the first 50 matches.
+- The web page is a local, single-reader page for the loopback Web Host: no sign-in, notifications or following, and no reviewer console. Search shows the first 50 matches. The open page re-reads every 3 seconds: a write made in the moment between a change elsewhere and that re-read is refused as stale, and the reader repeats it.

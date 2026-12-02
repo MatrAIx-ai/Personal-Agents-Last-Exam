@@ -4,5 +4,27 @@
   "app_id": "dayline",
   "dataset_ref": "dataset.json",
   "assets": [],
-  "extensions": []
+  "extensions": [
+    {
+      "namespace": "dayline.web_pictures",
+      "version": "1",
+      "required": false,
+      "data": {
+        "description": "The web page's pictures: original SVG artwork drawn for Dayline, one scene for each edition of the evaluation dataset, one mark for each outlet, and the tab icon. The Web Host serves them from gui/public (pale.web root and public in gui.json); the page finds them through gui/public/img/pictures.json.",
+        "folder": "gui/public/img",
+        "index": "gui/public/img/pictures.json",
+        "icon": "gui/public/favicon.svg",
+        "generator": "dev/build-pictures.cjs",
+        "mime_type": "image/svg+xml",
+        "files": {
+          "editions": 940,
+          "outlets": 6,
+          "icon": 1
+        },
+        "provenance": "Authored by the contributor for this App: hand-written SVG motifs composed by the generator with a fixed seed. No photographs, downloads or third-party artwork.",
+        "licence": "MIT, as the package",
+        "why_not_assets": "Runtime assets are capped at 64 files and 1 MiB per bundle, image/svg+xml is not among the runtime's MIME types, and Dayline declares no resources capability, so the pictures are page files, not catalog assets."
+      }
+    }
+  ]
 }

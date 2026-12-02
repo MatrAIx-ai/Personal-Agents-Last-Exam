@@ -2,12 +2,14 @@
 'use strict';
 // Browser acceptance for Dayline's business page on the public Web Host, with the evaluation dataset.
 // Drives the real controls in Chromium and checks each outcome through a separate Agent MCP client on
-// the same run. Writes an ordered, annotated sequence per workflow, screenshots and report.json.
+// the same run. Writes an ordered, annotated sequence per workflow, screenshots and report.json, with
+// the ordered core interaction of each required workflow (action, visible result, the result after a
+// reload, the matching MCP readback), every console message and failed request, and the control sweep.
 // Needs Playwright (the repository pins playwright 1.56.1 for browser tests; `npm ci` at the
 // repository root, then `npx playwright install chromium`). Not part of `npm test`, which needs no install.
 // Usage, from the repository root: node apps/dayline/tests/browser.cjs [--out DIR]
 const assert = require('node:assert/strict');
-const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
 const {startDayline} = require('../examples/web.cjs');
 
@@ -46,7 +48,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
-    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [],
+    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], core_interactions: [],
+    console: [], network: [], routes: [], controls: {routes: [], clicked: 0, seen: 0, disabled: []},
     visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [];
@@ -82,7 +85,12 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     await scan(page, seq.id + '-' + n);
     if (shot) await page.screenshot({path: path.join(out, file)});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
+    return observed;
   }
+  // The ordered core interaction of a required workflow: the action, its visible result, the same result
+  // after a reload, and the MCP readback that matches it, each pointing at its step.
+  const core = (workflow, parts) => report.core_interactions.push({workflow, sequence: seq.id, ...parts});
+  const stepRef = n => seq.id + ' step ' + n;
   async function host(run, opts = {}) {
     const h = await startDayline({run, ...opts});
     hosts.push(h);
@@ -91,13 +99,27 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     report.runs[run] = {profile: opts.profile || 'sandbox', state_dir: path.basename(h.stateDir)};
     return {...h, agent};
   }
-  async function open(h, viewport = DESKTOP) {
-    const context = await browser.newContext({viewport, timezoneId: TIMEZONE});
-    const page = await context.newPage();
+  // Every console message of type error or warning, every page error, every failed request and every
+  // HTTP error response is recorded; only those a sequence provokes on purpose are marked expected. A
+  // request the browser cancels because the test itself reloads or closes the tab (net::ERR_ABORTED while
+  // page.leaving is set) is recorded as cancelled, not as a failure.
+  function watch(page, run) {
     page.setDefaultTimeout(15000);
-    page.expected = [];
-    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run: h.run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
-    page.on('pageerror', e => report.console.push({run: h.run, type: 'pageerror', text: e.message, expected: false}));
+    page.expected = []; page.expectedNet = [];
+    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
+    page.on('pageerror', e => report.console.push({run, type: 'pageerror', text: e.message, expected: false}));
+    const net = (entry, url) => report.network.push({run, sequence: seq?.id || null, path: new URL(url).pathname, ...entry, expected: page.expectedNet.some(r => r.test(new URL(url).pathname))});
+    page.on('requestfailed', r => {
+      const failure = r.failure()?.errorText || 'failed';
+      if (page.leaving && failure === 'net::ERR_ABORTED') report.network.push({run, sequence: seq?.id || null, path: new URL(r.url()).pathname, failure, cancelled_by: 'the test\'s own reload or tab close', expected: true});
+      else net({failure}, r.url());
+    });
+    page.on('response', r => { if (r.status() >= 400) net({status: r.status()}, r.url()); });
+    return page;
+  }
+  async function open(h, viewport = DESKTOP, timezoneId = TIMEZONE) {
+    const context = await browser.newContext({viewport, timezoneId});
+    const page = watch(await context.newPage(), h.run);
     await page.goto(h.accessUrl);
     await after(page, 0);
     return page;
@@ -108,6 +130,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
   async function act(page, action) { const n = await renders(page); await action(); await after(page, n); }
   const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
+  // An edition's own page is open, showing that edition.
   const selected = (page, id) => page.waitForSelector('.detail[data-selected-id="' + id + '"]').then(() => settled(page));
   const statusIs = (page, text) => page.waitForFunction(t => document.querySelector('#status')?.textContent.includes(t), text).then(() => settled(page));
   const write = async (page, selector, done) => { await act(page, () => page.click(selector)); await statusIs(page, done); };
@@ -116,12 +139,13 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     if (id) await selected(page, id);
   }
   const click = (page, selector) => act(page, () => page.click(selector));
+  async function reload(page) { page.leaving = true; try { await page.reload(); } finally { page.leaving = false; } await after(page, 0); }
   // A section tab in the header (the front pages, then Reading list, History and Outlets).
   async function tab(page, name, id) {
     await click(page, '.dl-tabs a:has-text("' + name + '")');
     if (id) await selected(page, id);
   }
-  // The story cards on a front page as shown, and as grouped from dayline.front_page.get: one card per
+  // The story clusters on a front page as shown, and as grouped from dayline.front_page.get: one cluster per
   // story where its first entry stands, headed by that entry's headline, with its editions in editorial order.
   const cardsShown = page => page.locator('#records .story-card').evaluateAll(cards => cards.map(c => ({story: c.dataset.storyId,
     heading: c.querySelector('.story-heading').innerText.replace(/\s*›\s*$/, '').trim(), editions: [...c.querySelectorAll('[data-record-id]')].map(x => x.dataset.recordId)})));
@@ -133,9 +157,31 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     }
     return [...cards.values()];
   }
+  // The drawn pictures matching a selector: a digest of each canvas's pixels, so that "one picture per
+  // edition, no picture repeated" can be checked.
+  // The pictures matching a selector, once loaded: each image file, whether it decoded, its alt text and a
+  // digest of the bytes the page received, so "a picture of its own for every edition, none broken, none
+  // repeated" is checked on the pictures' content, not only their file names.
+  const pictures = (page, sel) => page.locator(sel).evaluateAll(imgs => Promise.all(imgs.map(async i => {
+    if (!i.complete) await new Promise(done => { i.addEventListener('load', done, {once: true}); i.addEventListener('error', done, {once: true}); });
+    const bytes = await (await fetch(i.currentSrc || i.src)).arrayBuffer(), digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    return {src: i.getAttribute('src'), ok: i.naturalWidth > 0, alt: i.alt, sha256: [...digest].map(b => b.toString(16).padStart(2, '0')).join('')};
+  })));
+  const distinctLoaded = pics => pics.length > 0 && pics.every(x => x.ok && x.alt) && new Set(pics.map(x => x.sha256)).size === pics.length;
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
   const savedIds = async agent => (await agent.call('dayline.saved.list')).entries.map(x => x.edition.edition_id);
+  // What a route shows: the view, its title and count, the editions listed (with the highlighted one), the
+  // edition page's headline, the current tab and any error. Reload, Back/Forward and a direct visit must
+  // give the same.
+  const pageState = page => page.evaluate(() => ({
+    route: location.hash, view: document.querySelector('#app').dataset.view, title: document.querySelector('#page-title').textContent,
+    count: document.querySelector('.collection-count').textContent, tab: document.querySelector('.dl-tabs [aria-current=page]')?.textContent || null,
+    records: [...document.querySelectorAll('#records [data-record-id], .detail [data-record-id]')].map(x => x.dataset.recordId + (x.getAttribute('aria-current') === 'true' ? '*' : '')),
+    edition: document.querySelector('.detail')?.dataset.selectedId || null,
+    detail: document.querySelector('.detail h2, .detail .empty h3')?.textContent || null,
+    filters: [...document.querySelectorAll('.filter-bar input, .filter-bar select')].map(x => x.name + '=' + x.value).filter(x => !x.endsWith('=')),
+    error: document.querySelector('#status').dataset.error || null}));
 
   try {
     const a = await host('browser-dayline-a');
@@ -145,87 +191,141 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
 
     // W1. One story reached from two sections (approved proposal check: "open one story from two sections").
     sequence('w1', 'Story discovery from two sections', {product: 'Google News', page: 'Section page, then Full Coverage', url: 'https://news.google.com/'});
-    await step(page, 'Click the Valley tab.', 'One story card per story in editorial order, lead story first; each card groups the outlets\' editions of its story; the lead opens in the reader.', async () => {
-      await tab(page, 'Valley', 'library-1');
+    await step(page, 'Click the Valley tab.', 'One story cluster per story in editorial order, lead story first; each cluster groups the outlets\' editions of its story; each lead has a drawn picture of its own.', async () => {
+      await tab(page, 'Valley');
       const front = await a.agent.call('dayline.front_page.get', {front_page_id: 'local'});
       const cards = await cardsShown(page), expected = cardsExpected(front);
-      check('W1 the Valley front page shows its five entries as story cards, in editorial order', front.entries.length === 5 && same(cards, expected));
+      check('W1 the Valley front page shows its five entries as story clusters, in editorial order', front.entries.length === 5 && same(cards, expected));
       const gulls = cards.find(c => c.story === 'gulls-owls');
-      check('W1 the gulls-owls story card on the Valley page groups the editions front_page.get returns for that story', gulls && same(gulls.editions, front.entries.filter(e => e.story_id === 'gulls-owls').map(e => e.edition_id)));
+      check('W1 the gulls-owls cluster on the Valley page groups the editions front_page.get returns for that story', gulls && same(gulls.editions, front.entries.filter(e => e.story_id === 'gulls-owls').map(e => e.edition_id)));
       const rail = cards.find(c => c.story === 'rail-funding');
       const railEntries = front.entries.filter(e => e.story_id === 'rail-funding').map(e => e.edition_id);
-      check('W1 the two Valley Line editions on the Valley page share one card, the earlier entry leading', railEntries.length === 2 && rail && same(rail.editions, railEntries));
-      return cards.length + ' story cards for ' + front.entries.length + ' entries: ' + cards.map(c => c.story + ' (' + c.editions.join(', ') + ')').join('; ') + '; lead "' + (await text(page, '.detail h2')) + '" open in the reader';
+      check('W1 the two Valley Line editions on the Valley page share one cluster, the earlier entry leading', railEntries.length === 2 && rail && same(rail.editions, railEntries));
+      const pics = await pictures(page, '#records .story-card img.pic-lead');
+      check('W1 every cluster\'s lead shows a picture of its own (distinct bytes), loaded, with alt text', pics.length === cards.length && distinctLoaded(pics));
+      // Every scene the package ships is a different picture: one per edition, no two with the same bytes.
+      const index = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/pictures.json'), 'utf8')), files = Object.values(index.editions).map(([f]) => f);
+      const digests = new Set(files.map(f => crypto.createHash('sha256').update(fs.readFileSync(path.join(pkg, 'gui/public/img', f))).digest('hex')));
+      report.pictures = {scene_files: files.length, distinct_scenes: digests.size, editions_in_dataset: data('seed.json').editions.length, outlet_marks: Object.keys(index.outlets).length};
+      check('W1 the package ships one distinct scene per edition of the dataset', files.length === report.pictures.editions_in_dataset && digests.size === files.length);
+      return cards.length + ' story clusters for ' + front.entries.length + ' entries: ' + cards.map(c => c.story + ' (' + c.editions.join(', ') + ')').join('; ') + '; ' + pics.length + ' lead pictures, all different files, e.g. "' + pics[0].alt + '"';
     });
-    await step(page, 'Click "Eastbank\'s Ortega comes through in extra innings".', 'The Valley Daily edition opens with its byline and publication time in the account\'s time zone.', async () => {
+    await step(page, 'Click "Eastbank\'s Ortega comes through in extra innings".', 'The Valley Daily edition opens on its own page with its picture, byline and publication time in the account\'s time zone.', async () => {
       await click(page, '#records [data-record-id="gulls-valley-1"]'); await selected(page, 'gulls-valley-1');
       const published = await page.locator('.detail time').first().innerText();
       const e = (await a.agent.call('dayline.edition.get', {edition_id: 'gulls-valley-1'})).edition;
+      check('W1 the edition opens on its own route', new URL(page.url()).hash === '#/edition/gulls-valley-1' && (await pictures(page, '.detail img.pic-hero')).every(x => x.ok) && (await page.locator('.detail img.pic-hero').count()) === 1);
       check('W1 the publication time is shown in the account zone, not the browser\'s', published === shownTime(e.published_at) && /PDT$/.test(published));
-      return '"' + (await text(page, '.detail h2')) + '", published ' + published;
+      return '"' + (await text(page, '.detail h2')) + '", published ' + published + '; route ' + new URL(page.url()).hash;
     });
-    await step(page, 'Click "Full coverage of this story".', 'The story group lists every edition, oldest first, with the same edition selected.', async () => {
-      await click(page, '[data-action=coverage]'); await selected(page, 'gulls-valley-1');
+    await step(page, 'Click "Full coverage" on the edition\'s page.', 'The story group lists every edition, oldest first, with the edition it was opened from highlighted.', async () => {
+      await click(page, '[data-action=coverage]');
       const story = await a.agent.call('dayline.story.get', {story_id: 'gulls-owls'});
-      const shown = await page.locator('#records .record').evaluateAll(rows => rows.map(r => r.dataset.recordId));
-      check('W1 the story page shows exactly the editions story.get returns, in its order', JSON.stringify(shown) === JSON.stringify(story.editions.map(e => e.edition_id)));
-      return story.story.title + ': ' + shown.length + ' editions, oldest first';
+      const shown = await page.locator('#records [data-record-id]').evaluateAll(rows => rows.map(r => r.dataset.recordId));
+      const current = await page.locator('#records [data-record-id][aria-current=true]').evaluateAll(rows => rows.map(r => r.dataset.recordId));
+      check('W1 the story page shows exactly the editions story.get returns, in its order', same(shown, story.editions.map(e => e.edition_id)));
+      check('W1 the edition it was opened from is highlighted', same(current, ['gulls-valley-1']));
+      return story.story.title + ': ' + shown.length + ' editions, oldest first; highlighted ' + current.join(', ');
     });
-    await step(page, 'Click the Sports tab; its lead, "Ortega\'s double in the 11th sends Gulls past Owls 5-4", opens in the reader.', 'A different outlet\'s edition of the same story opens; the story\'s card groups its three editions on this page.', async () => {
-      await tab(page, 'Sports', 'gulls-recap-1');
+    await step(page, 'Click the Sports tab.', 'The Sports front page: the lead cluster, "Ortega\'s double in the 11th sends Gulls past Owls 5-4", with its picture, groups the story\'s three editions on this page; each edition has Save and More actions.', async () => {
+      await tab(page, 'Sports');
       const front = await a.agent.call('dayline.front_page.get', {front_page_id: 'sports'});
       const cards = await cardsShown(page), gulls = cards.find(c => c.story === 'gulls-owls');
-      check('W1 the Sports page shows its entries as story cards, the three gulls-owls editions in one card', same(cards, cardsExpected(front)) && gulls?.editions.length === 3);
-      return 'Sports lead "' + (await text(page, '.detail h2')) + '" (' + (await text(page, '.detail .kicker')) + '); its card also lists ' + gulls.editions.slice(1).join(', ');
+      check('W1 the Sports page shows its entries as story clusters, the three gulls-owls editions in one cluster', same(cards, cardsExpected(front)) && gulls?.editions.length === 3);
+      const controls = await page.locator('#records .story-card .item').evaluateAll(xs => xs.map(x => [x.querySelector('[data-action=card-save]')?.innerText, x.querySelector('[data-action=menu]')?.getAttribute('aria-label')]));
+      check('W1 every edition on the Sports page has a visible Save and a More actions menu', controls.length === front.entries.length && controls.every(([s, m]) => s === 'Save' && /^More actions for /.test(m)));
+      return 'Sports lead cluster "' + cards[0].heading + '" with ' + gulls.editions.length + ' editions (' + gulls.editions.join(', ') + '); ' + cards.length + ' clusters; Save and More actions on all ' + controls.length + ' editions';
     });
-    await step(page, 'Click "Full coverage of this story" again.', 'The same story group as from the Valley page.', async () => {
-      await click(page, '[data-action=coverage]'); await selected(page, 'gulls-recap-1');
-      check('W1 both sections lead to the same story group', (await text(page, '.section-title')) === (await a.agent.call('dayline.story.get', {story_id: 'gulls-owls'})).story.title);
-      return 'Story "' + (await text(page, '.section-title')) + '" again, now with the Sports lead selected';
+    let story;
+    await step(page, 'Click "Full coverage of this story" under the Gulls cluster.', 'The same story group as from the Valley page, each edition with its own picture.', async () => {
+      await click(page, '.story-card[data-story-id="gulls-owls"] [data-action=story-coverage]');
+      story = await a.agent.call('dayline.story.get', {story_id: 'gulls-owls'});
+      const shown = await page.locator('#records [data-record-id]').evaluateAll(rows => rows.map(r => r.dataset.recordId));
+      const pics = await pictures(page, '#records .coverage-grid img.pic-thumb');
+      check('W1 both sections lead to the same story group', (await text(page, '.section-title')) === story.story.title && same(shown, story.editions.map(e => e.edition_id)));
+      check('W1 every edition in the story group shows a picture file of its own', pics.length === shown.length && distinctLoaded(pics));
+      return 'Story "' + (await text(page, '.section-title')) + '" again: ' + shown.length + ' editions, ' + pics.length + ' pictures, all different; route ' + new URL(page.url()).hash;
     });
+    await step(page, 'Reload the browser tab.', 'The same story group comes back after the reload, as dayline.story.get returns it.', async () => {
+      await reload(page);
+      const shown = await page.locator('#records [data-record-id]').evaluateAll(rows => rows.map(r => r.dataset.recordId));
+      const again = await a.agent.call('dayline.story.get', {story_id: 'gulls-owls'});
+      check('W1 after a reload the story group is unchanged and matches MCP story.get', new URL(page.url()).hash === '#/story/gulls-owls' && (await text(page, '.section-title')) === again.story.title && same(shown, again.editions.map(e => e.edition_id)));
+      return 'Route ' + new URL(page.url()).hash + ': "' + again.story.title + '", ' + shown.join(', ') + '; MCP story.get lists the same editions in the same order';
+    });
+    core('Story discovery from two sections', {action: stepRef(5) + ': click "Full coverage of this story" under the Gulls cluster on the Sports page (the story was first reached from the Valley page, ' + stepRef(3) + ')',
+      visible_result: stepRef(5) + ': the story group "' + story.story.title + '", every edition with its picture', after_reload: stepRef(6) + ': the same group at #/story/gulls-owls',
+      mcp_readback: 'dayline.story.get {story_id: "gulls-owls"}: the same ' + story.editions.length + ' editions in the same order', writes: 'none: a read-only workflow'});
 
     // W2. Trace a credited edition (approved proposal check).
     sequence('w2', 'Trace a credited edition', {product: 'Google News', page: 'No matching page; Dayline-only sequence', url: null});
-    await step(page, 'Click the World tab, then "Valdora controllers\' strike to hit two airports Friday".', 'The Tallywire edition shows a "Credited reporting" section naming its source.', async () => {
-      await tab(page, 'World', 'election-standard-1');
+    await step(page, 'Click the World tab, then "Valdora controllers\' strike to hit two airports Friday".', 'The Tallywire edition\'s page shows a "Credited reporting" section naming its source.', async () => {
+      await tab(page, 'World');
       await click(page, '#records [data-record-id="strike-wire-1"]'); await selected(page, 'strike-wire-1');
       await page.locator('[data-credit]').scrollIntoViewIfNeeded();
       const credit = await text(page, '[data-credit]');
       check('W2 the credit matches the edition\'s publisher-disclosed credit', credit === (await a.agent.call('dayline.edition.get', {edition_id: 'strike-wire-1'})).edition.credits[0].credit);
       return 'Credit: "' + credit + '"';
     });
-    await step(page, 'Click the credit.', 'The credited El Faro edition opens inside its own story group, in Spanish; its −03:00 publication time is shown in the account\'s time zone.', async () => {
+    let faro;
+    await step(page, 'Click the credit.', 'The credited El Faro edition opens on its own page, in Spanish, with the story\'s other coverage listed; its −03:00 publication time is shown in the account\'s time zone.', async () => {
       await click(page, '[data-credit="strike-faro-1"]'); await selected(page, 'strike-faro-1');
-      const e = (await a.agent.call('dayline.edition.get', {edition_id: 'strike-faro-1'})).edition;
+      faro = (await a.agent.call('dayline.edition.get', {edition_id: 'strike-faro-1'})).edition;
       const published = await page.locator('.detail time').first().innerText();
-      check('W2 the credited edition opens with the headline Dayline returns', (await text(page, '.detail h2')) === e.headline);
-      check('W2 a −03:00 edition is shown in the account zone, not its own offset', e.published_at.endsWith('-03:00') && published === shownTime(e.published_at) && published.endsWith(' PDT'));
-      return '"' + e.headline + '" (' + e.outlet_name + '), published ' + e.published_at + ', shown ' + published;
+      check('W2 the credited edition opens with the headline Dayline returns', (await text(page, '.detail h2')) === faro.headline);
+      check('W2 a −03:00 edition is shown in the account zone, not its own offset', faro.published_at.endsWith('-03:00') && published === shownTime(faro.published_at) && published.endsWith(' PDT'));
+      const others = await page.locator('.more-coverage [data-record-id]').evaluateAll(xs => xs.map(x => x.dataset.recordId));
+      const story = await a.agent.call('dayline.story.get', {story_id: faro.story_id});
+      check('W2 the edition page lists the story\'s other coverage', same(others, story.editions.map(e => e.edition_id).filter(id => id !== 'strike-faro-1')));
+      return '"' + faro.headline + '" (' + faro.outlet_name + '), published ' + faro.published_at + ', shown ' + published + '; other coverage: ' + others.length + ' editions';
     });
+    await step(page, 'Reload the browser tab.', 'The credited edition\'s page comes back after the reload, as dayline.edition.get returns it.', async () => {
+      await reload(page); await selected(page, 'strike-faro-1');
+      const again = (await a.agent.call('dayline.edition.get', {edition_id: 'strike-faro-1'})).edition;
+      check('W2 after a reload the credited edition is shown again and matches MCP edition.get', new URL(page.url()).hash === '#/edition/strike-faro-1' && (await text(page, '.detail h2')) === again.headline && (await page.locator('.detail time').first().innerText()) === shownTime(again.published_at));
+      return 'Route ' + new URL(page.url()).hash + ': "' + again.headline + '"; MCP edition.get returns the same headline and time';
+    });
+    core('Trace a credited edition', {action: stepRef(2) + ': click the credit "' + (await a.agent.call('dayline.edition.get', {edition_id: 'strike-wire-1'})).edition.credits[0].credit + '"',
+      visible_result: stepRef(2) + ': the El Faro edition "' + faro.headline + '" on its own page', after_reload: stepRef(3) + ': the same edition at #/edition/strike-faro-1',
+      mcp_readback: 'dayline.edition.get {edition_id: "strike-faro-1"}: the same headline and publication time', writes: 'none: a read-only workflow'});
 
     // W3. Save and remove a recap; mark it read (approved proposal check: "save and remove a recap").
     sequence('w3', 'Save, keep and remove a recap', {product: 'Google News', page: 'Save a story, then Saved stories', url: 'https://news.google.com/'});
-    let before;
-    await step(page, 'Click the Sports tab; its lead is the recap.', 'The recap is not saved or read; "Mark as read" and "Save to reading list" are offered.', async () => {
-      await tab(page, 'Sports', 'gulls-recap-1');
+    let before, savedEntry;
+    await step(page, 'Click the Sports tab, then "More actions" (⋮) on its lead, the recap.', 'The recap is not saved or read; its menu offers "Save to reading list", "Mark as read", "Full coverage of this story" and "Latest from Harbor Ledger".', async () => {
+      await tab(page, 'Sports');
       before = await a.agent.call('dayline.saved.list');
       check('W3 the recap starts unsaved', !before.entries.some(x => x.edition.edition_id === 'gulls-recap-1'));
-      return (await text(page, '[data-state=reader]')) + '; buttons: ' + (await page.locator('.detail-actions button').allInnerTexts()).join(', ');
+      await page.click('.item:has([data-record-id="gulls-recap-1"]) [data-action=menu]'); await page.waitForSelector('.menu:not([hidden])');
+      const items = await page.locator('.menu [role=menuitem]').allInnerTexts();
+      check('W3 the recap\'s menu offers Save, Mark as read, Full coverage and the outlet\'s latest', same(items, ['Save to reading list', 'Mark as read', 'Full coverage of this story', 'Latest from Harbor Ledger']));
+      return 'Menu: ' + items.join(', ') + '; MCP saved.list: ' + before.entries.length + ' entries, without the recap';
     });
-    await step(page, 'Click "Save to reading list".', 'A confirmation in the status line; the button becomes "Remove from reading list"; Dayline commits one save at the clock.', async () => {
-      await write(page, '[data-action=save]', 'Saved to your reading list.');
+    await step(page, 'Click "Save to reading list" in the menu.', 'A notice confirms the save; the recap\'s Save reads "Saved"; Dayline commits one save at the clock.', async () => {
+      await write(page, '.menu [data-action=menu-save]', 'Saved to your reading list.');
       const after = await a.agent.call('dayline.saved.list'), entry = after.entries.find(x => x.edition.edition_id === 'gulls-recap-1');
       check('W3 the save is committed once, dated at the clock, and the version advances', entry && entry.saved_at === report.dataset_clock && after.entries.length === before.entries.length + 1 && after.version.revision === before.version.revision + 1);
-      return 'Status "' + (await text(page, '#status')) + '"; MCP saved.list: ' + after.entries.length + ' entries, recap saved_at ' + entry.saved_at + ', version ' + JSON.stringify(after.version);
+      const bookmark = await text(page, '.item:has([data-record-id="gulls-recap-1"]) [data-action=card-unsave]');
+      check('W3 the recap shows as saved on the Sports page', bookmark === 'Saved');
+      return 'Notice "' + (await text(page, '#status')) + '"; the recap\'s Save now reads "' + bookmark + '"; MCP saved.list: ' + after.entries.length + ' entries, recap saved_at ' + entry.saved_at + ', version ' + JSON.stringify(after.version);
     });
-    await step(page, 'Reload the browser tab, then click the Reading list tab.', 'The recap is the first saved card after the reload, with its saved time and a Remove control.', async () => {
-      await page.reload(); await after(page, 0);
-      await tab(page, 'Reading list', 'gulls-recap-1');
+    await step(page, 'Reload the browser tab, then click the Reading list tab.', 'The recap is the first saved card after the reload, with its picture and saved time, as dayline.saved.list returns it.', async () => {
+      await reload(page);
+      await tab(page, 'Reading list');
       const first = await page.locator('#records .record').first().getAttribute('data-record-id');
+      const list = await a.agent.call('dayline.saved.list');
+      savedEntry = list.entries[0];
+      const shownSaved = await text(page, '#records .saved-card .card-foot small');
       check('W3 the save persists across a reload', first === 'gulls-recap-1');
-      return 'Reading list: ' + (await text(page, '.collection-count')) + ', first card "' + (await text(page, '#records .saved-card .record-title')) + '", ' + (await text(page, '#records .saved-card .card-foot small'));
+      check('W3 the reading list matches MCP saved.list: the same editions in the same order, the recap\'s saved time as recorded', same(await page.locator('#records [data-record-id]').evaluateAll(xs => xs.map(x => x.dataset.recordId)), list.entries.map(x => x.edition.edition_id))
+        && savedEntry.edition.edition_id === 'gulls-recap-1' && shownSaved === 'Saved ' + shownTime(savedEntry.saved_at));
+      return 'Reading list: ' + (await text(page, '.collection-count')) + ', first card "' + (await text(page, '#records .saved-card .record-title')) + '", ' + shownSaved + '; MCP saved.list first: ' + savedEntry.edition.edition_id + ' saved_at ' + savedEntry.saved_at;
     });
-    await step(page, 'Click "Mark as read".', 'The edition shows as read and is first in History.', async () => {
+    core('Save, keep and remove a recap', {action: 'w3 step 2: click "Save to reading list" in the recap\'s menu on the Sports page', visible_result: 'w3 step 2: the notice "Saved to your reading list." and the recap\'s Save reading "Saved"',
+      after_reload: 'w3 step 3: after a reload the recap is the first card of the reading list, "Saved ' + shownTime(savedEntry.saved_at) + '"',
+      mcp_readback: 'dayline.saved.list: the recap first, saved_at ' + savedEntry.saved_at + ' (the dataset clock); the page lists the same editions in the same order', writes: 'dayline.saved.add, once'});
+    await step(page, 'Open the recap from its card, then click "Mark as read".', 'The edition\'s page shows it read; it is first in History.', async () => {
+      await click(page, '#records [data-record-id="gulls-recap-1"]'); await selected(page, 'gulls-recap-1');
       await write(page, '[data-action=read]', 'Marked as read.');
       const h = await a.agent.call('dayline.history.list', {limit: 1});
       check('W3 mark as read records the edition first in the private history', h.entries[0].edition.edition_id === 'gulls-recap-1' && h.entries[0].read_at === report.dataset_clock);
@@ -238,26 +338,26 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     await step(page, 'Click "Cancel".', 'Nothing is removed.', async () => {
       await page.click('dialog button[value=cancel]'); await statusIs(page, 'Nothing was removed.');
       check('W3 cancel leaves the recap saved', (await savedIds(a.agent)).includes('gulls-recap-1'));
-      return 'Status "' + (await text(page, '#status')) + '"; MCP still lists the recap';
+      return 'Notice "' + (await text(page, '#status')) + '"; MCP still lists the recap';
     });
-    await step(page, 'Click "Remove" on the recap\'s reading-list card, then "Remove" in the dialog.', 'The recap leaves the reading list; its history entry stays.', async () => {
+    await step(page, 'Click the Reading list tab, "Remove" on the recap\'s card, then "Remove" in the dialog.', 'The recap leaves the reading list; its history entry stays.', async () => {
+      await tab(page, 'Reading list');
       await page.click('.saved-card:has([data-record-id="gulls-recap-1"]) [data-action=remove-saved]'); await page.waitForSelector('dialog[open]');
       await write(page, 'dialog button[value=remove]', 'Removed from your reading list.');
       const ids = await savedIds(a.agent), h = await a.agent.call('dayline.history.list', {limit: 1});
       check('W3 remove deletes the save and keeps the history entry', !ids.includes('gulls-recap-1') && h.entries[0].edition.edition_id === 'gulls-recap-1');
       check('W3 the recap\'s card leaves the reading list page', (await page.locator('#records [data-record-id="gulls-recap-1"]').count()) === 0);
-      return 'Status "' + (await text(page, '#status')) + '"; MCP saved.list ' + ids.length + ' entries; history still starts with the recap';
+      return 'Notice "' + (await text(page, '#status')) + '"; MCP saved.list ' + ids.length + ' entries; history still starts with the recap';
     });
 
     // W4. Private state across two account instances (approved proposal check).
     sequence('w4', 'Private reading lists in two account instances', {product: 'Google News', page: 'No matching page; Dayline-only sequence', url: null});
     const b = await host('browser-dayline-b');
     const pageB = await open(b);
-    await step(page, 'Reader A: click the Calder tab and save "Calder budget heads to governor after late Senate vote", then click the Reading list tab.', 'Saved in A.', async () => {
-      await tab(page, 'Calder', 'budget-courier-1');
-      await click(page, '#records [data-record-id="budget-wire-1"]'); await selected(page, 'budget-wire-1');
-      await write(page, '[data-action=save]', 'Saved to your reading list.');
-      await tab(page, 'Reading list', 'budget-wire-1');
+    await step(page, 'Reader A: click the Calder tab, "Save" on "Calder budget heads to governor after late Senate vote", then the Reading list tab.', 'Saved in A.', async () => {
+      await tab(page, 'Calder');
+      await write(page, '.item:has([data-record-id="budget-wire-1"]) [data-action=card-save]', 'Saved to your reading list.');
+      await tab(page, 'Reading list');
       return 'Reader A reading list: ' + (await text(page, '.collection-count')) + ', first "' + (await text(page, '#records .record .record-title')) + '"';
     });
     await step(pageB, 'Reader B (a second run with the same catalog): click the Reading list tab.', 'B\'s list does not contain A\'s save.', async () => {
@@ -265,42 +365,76 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const shown = await pageB.locator('#records .record').evaluateAll(r => r.map(x => x.dataset.recordId));
       const [ida, idb] = [await savedIds(a.agent), await savedIds(b.agent)];
       check('W4 a save in one account instance is absent from the other', ida.includes('budget-wire-1') && !idb.includes('budget-wire-1') && !shown.includes('budget-wire-1'));
-      return 'Reader B reading list: ' + shown.length + ' editions, without "budget-wire-1"; MCP A has it, B does not';
+      return 'Reader B reading list: ' + shown.length + ' editions, without the Calder budget edition; MCP A has it, B does not';
+    });
+    await step(page, 'Reload reader A\'s tab.', 'A\'s save is still first on A\'s reading list; B\'s list still lacks it.', async () => {
+      await reload(page);
+      const shown = await page.locator('#records [data-record-id]').evaluateAll(xs => xs.map(x => x.dataset.recordId));
+      const [la, idb] = [await a.agent.call('dayline.saved.list'), await savedIds(b.agent)];
+      check('W4 after a reload A\'s reading list matches MCP A, and B\'s still lacks the save', shown[0] === 'budget-wire-1' && same(shown, la.entries.map(x => x.edition.edition_id)) && !idb.includes('budget-wire-1'));
+      core('Private reading lists in two account instances', {action: 'w4 step 1: reader A clicks "Save" on the Calder budget edition', visible_result: 'w4 step 1: it is first on A\'s reading list; w4 step 2: absent from B\'s',
+        after_reload: 'w4 step 3: after a reload it is still first on A\'s reading list', mcp_readback: 'dayline.saved.list in run A lists it first (saved_at ' + la.entries[0].saved_at + '); in run B it is absent', writes: 'dayline.saved.add in run A only'});
+      return 'Reader A after the reload: ' + shown.length + ' editions, first the Calder budget edition; MCP A first: ' + la.entries[0].edition.edition_id + '; MCP B: ' + idb.length + ' editions, without it';
     });
 
-    // S1. Stale page after an independent update through the public interface, then Refresh.
-    sequence('s1', 'Stale page after an independent update', null);
+    // S1. Changes made elsewhere: the open page shows them by itself; a write that crosses one is refused.
+    sequence('s1', 'Changes made elsewhere while the page is open', null);
     await step(page, 'Click the National tab; "Stamp price to rise to 78 cents in January" is already saved, so open "First-class stamps going up 5 cents".', 'Unsaved and unread.', async () => {
-      await tab(page, 'National', 'postal-standard-1');
+      await tab(page, 'National');
       await click(page, '#records [data-record-id="postal-wire-1"]'); await selected(page, 'postal-wire-1');
       return await text(page, '[data-state=reader]');
     });
-    let independent;
-    await step(page, 'A separate Agent MCP session marks "Valley Line repairs get green light" read.', 'The open page is not changed by itself.', async () => {
-      const v = (await a.agent.call('dayline.saved.list')).version;
-      independent = await a.agent.call('dayline.history.mark_read', {edition_id: 'rail-local-1', expected_version: v, request_id: 'independent-1'});
-      check('S1 the independent write commits', independent.status === 'committed');
-      return 'MCP history.mark_read: ' + independent.status + ', version ' + JSON.stringify(independent.version);
-    }, {shot: false});
-    await step(page, 'On the open page, click "Save to reading list".', 'Dayline refuses the stale version; the page says so and saves nothing.', async () => {
-      await page.click('[data-action=save]'); await page.waitForSelector('#status[data-code=stale_version]'); await settled(page);
-      check('S1 a stale save is refused and nothing is saved', !(await savedIds(a.agent)).includes('postal-wire-1'));
-      return 'Status "' + (await text(page, '#status')) + '"; MCP saved.list unchanged';
+    await step(page, 'A separate Agent MCP session marks the open edition, "First-class stamps going up 5 cents", read. Nothing is clicked.', 'Within a few seconds the open page shows the edition read, with the time Dayline recorded, and says it was updated.', async () => {
+      const n = await renders(page), v = (await a.agent.call('dayline.saved.list')).version;
+      const marked = await a.agent.call('dayline.history.mark_read', {edition_id: 'postal-wire-1', expected_version: v, request_id: 'independent-1'});
+      check('S1 the independent write commits', marked.status === 'committed');
+      await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n && document.querySelector('[data-state=reader]')?.textContent.includes('Read '), n, {timeout: 10000});
+      await statusIs(page, 'Updated with a change made elsewhere.');
+      const h = await a.agent.call('dayline.history.list', {limit: 1});
+      const shown = await text(page, '[data-state=reader]');
+      check('S1 the open page shows the MCP write without a click, as MCP reads it back', h.entries[0].edition.edition_id === 'postal-wire-1' && shown.includes(shownTime(h.entries[0].read_at)) && (await page.locator('.detail [data-action=read][data-done]').count()) === 1);
+      return 'MCP history.mark_read: ' + marked.status + ', version ' + JSON.stringify(marked.version) + '; page "' + shown + '", notice "' + (await text(page, '#status')) + '"';
     });
-    await step(page, 'Click "Refresh", then "Save to reading list"; then click the Valley tab.', 'The save succeeds on the current version; the Valley front page now shows the independent read.', async () => {
-      await click(page, '[data-action=refresh]');
+    let crossing = null;
+    await page.route('**/api/call', async r => {
+      const body = r.request().postDataJSON();
+      if (body.name === 'dayline.saved.add' && !crossing) {
+        const v = (await a.agent.call('dayline.saved.list')).version;
+        crossing = {sent: body.arguments.expected_version, before: v, result: await a.agent.call('dayline.history.mark_read', {edition_id: 'rail-local-1', expected_version: v, request_id: 'independent-2'})};
+      }
+      return r.continue();
+    });
+    await step(page, 'Click "Save to reading list"; while the click is on its way, a separate Agent MCP session marks "Valley Line repairs get green light" read.', 'Dayline refuses the save as stale: the page says so, saves nothing and re-reads, so it shows the current state.', async () => {
+      await page.click('[data-action=save]'); await page.waitForSelector('#status[data-code=stale_version]'); await settled(page);
+      check('S1 the crossing write commits, and the page\'s save carried the version it showed before it', crossing?.result.status === 'committed' && same(crossing.sent, crossing.before));
+      check('S1 a save that crosses a change elsewhere is refused and nothing is saved', !(await savedIds(a.agent)).includes('postal-wire-1'));
+      return 'Notice "' + (await text(page, '#status')) + '"; the save carried version ' + JSON.stringify(crossing.sent) + ', the crossing write made it ' + JSON.stringify(crossing.result.version) + '; MCP saved.list unchanged';
+    });
+    await page.unroute('**/api/call');
+    await step(page, 'Click "Save to reading list" again; then click the Valley tab.', 'The save succeeds on the current version; the Valley front page shows the crossing read.', async () => {
       await write(page, '[data-action=save]', 'Saved to your reading list.');
-      check('S1 after Refresh the save commits', (await savedIds(a.agent)).includes('postal-wire-1'));
-      await tab(page, 'Valley', 'library-1');
+      check('S1 the second save commits', (await savedIds(a.agent)).includes('postal-wire-1'));
+      await tab(page, 'Valley');
       const tags = await page.locator('#records [data-record-id="rail-local-1"] .tag').allInnerTexts();
-      check('S1 the independent read is visible after Refresh', tags.includes('Read'));
-      return 'Saved after Refresh; "Valley Line repairs get green light" now tagged ' + tags.join(', ');
+      check('S1 the crossing read is visible on the Valley page', tags.includes('Read'));
+      return 'Saved on the second click; "Valley Line repairs get green light" now tagged ' + tags.join(', ');
+    });
+
+    await step(page, 'Type "budget" in the search box and press Enter; then a separate Agent MCP session marks the first unread result read. Nothing is clicked.', 'The results page shows that edition read within a few seconds, as MCP reads it back.', async () => {
+      await page.fill('.searchbar input', 'budget'); await act(page, () => page.press('.searchbar input', 'Enter'));
+      const target = await page.locator('#records .item').evaluateAll(xs => xs.map(x => x.querySelector('[data-record-id]')).find(r => !r.querySelector('[data-tag=read]'))?.dataset.recordId);
+      const n = await renders(page), v = (await a.agent.call('dayline.saved.list')).version;
+      const marked = await a.agent.call('dayline.history.mark_read', {edition_id: target, expected_version: v, request_id: 'independent-3'});
+      await page.waitForFunction(([n, id]) => Number(document.querySelector('#app').dataset.renders) > n && document.querySelector('#records [data-record-id="' + id + '"] [data-tag=read]'), [n, target], {timeout: 10000});
+      const h = await a.agent.call('dayline.history.list', {limit: 1});
+      check('S1 a search page reached by typing shows an MCP write without a click', marked.status === 'committed' && h.entries[0].edition.edition_id === target && new URL(page.url()).hash === '#/search/budget');
+      return 'Results for "budget": "' + (await text(page, '#records [data-record-id="' + target + '"] .record-title')) + '" now tagged Read; MCP history.list first is the same edition; notice "' + (await text(page, '#status')) + '"';
     });
 
     // S2. Lost response: the retry reuses the request, so the save is applied once.
     sequence('s2', 'Retry after a lost response', null);
     await step(page, 'Open "Valley libraries add Sunday hours starting Nov. 1"; the next response to a save is dropped after Dayline commits it.', 'Unsaved.', async () => {
-      await route(page, '#/front/local/library-1', 'library-1');
+      await route(page, '#/edition/library-1', 'library-1');
       return await text(page, '[data-state=reader]');
     }, {shot: false});
     let dropped = false, requestIds = [];
@@ -310,11 +444,11 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       if (body.name === 'dayline.saved.add' && !dropped) { dropped = true; await r.fetch(); return r.abort('connectionreset'); }
       return r.continue();
     });
-    page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
+    page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/); page.expectedNet.push(/^\/api\/call$/);
     await step(page, 'Click "Save to reading list" (the response is lost).', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
       await page.click('[data-action=save]'); await page.waitForSelector('#status[data-code=connection_lost]'); await settled(page);
       check('S2 the save committed although the page lost the response', (await savedIds(a.agent)).includes('library-1'));
-      return 'Status "' + (await text(page, '#status')) + '"; MCP shows the save committed';
+      return 'Notice "' + (await text(page, '#status')) + '"; MCP shows the save committed';
     });
     await step(page, 'Click "Save to reading list" again.', 'The same request ID is resent; Dayline returns the original result; one save exists.', async () => {
       const count = (await savedIds(a.agent)).length;
@@ -324,10 +458,11 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       return 'Request IDs ' + requestIds.join(' = ') + '; MCP saved.list still ' + count + ' entries';
     });
     await page.unroute('**/api/call');
+    page.expected.pop(); page.expectedNet.pop();
 
     // S3. Unknown edition and empty states.
     sequence('s3', 'Unknown edition, no results and empty lists', null);
-    await step(page, 'Open a link to an edition that does not exist (#/edition/no-such-edition).', 'A not-found message, no reader.', async () => {
+    await step(page, 'Open a link to an edition that does not exist (#/edition/no-such-edition).', 'A not-found message.', async () => {
       await route(page, '#/edition/no-such-edition'); await page.waitForSelector('.detail .empty');
       check('S3 an unknown edition shows a not-found message', (await text(page, '.detail')).includes('Edition not found'));
       return (await text(page, '.detail')).replace(/\n+/g, ' — ');
@@ -340,8 +475,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     const c = await host('browser-dayline-new-reader');
     const snap = await (async () => { const i = new Client('dayline', 'infra', c.run, c.stateDir, 'dayline-browser-setup', {registry: c.registry}); await i.initialize(); clients.push(i); return {i, s: await i.call('env.snapshot')}; })();
     const fresh = {...snap.s.snapshot.data, reading_history: [], reading_list: []};
-    const reload = await snap.i.call('env.load_seed', {expected_version: snap.s.version, request_id: 'new-reader', data: fresh, binding: data('binding.json'), policies: data('policies.json'), bundle: snap.s.snapshot.resources.bundle, virtual_now: report.dataset_clock});
-    check('S3 setup: a third run holds a reader with no history and no saves', reload.status === 'ready');
+    const loaded = await snap.i.call('env.load_seed', {expected_version: snap.s.version, request_id: 'new-reader', data: fresh, binding: data('binding.json'), policies: data('policies.json'), bundle: snap.s.snapshot.resources.bundle, virtual_now: report.dataset_clock});
+    check('S3 setup: a third run holds a reader with no history and no saves', loaded.status === 'ready');
     const pageC = await open(c);
     await step(pageC, 'A reader with nothing saved opens "Reading list".', 'An empty-state message explains how to save.', async () => {
       await route(pageC, '#/saved'); await pageC.waitForSelector('#records .empty');
@@ -357,25 +492,36 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     sequence('s4', 'Read-only account (scenario profile)', null);
     const d = await host('browser-dayline-read-only', {profile: 'scenario'});
     const pageD = await open(d);
-    const writeControls = '.detail-actions button, [data-action=read], [data-action=save], [data-action=unsave], [data-action=remove-saved]';
-    await step(pageD, 'Open the first front page in a run whose policy allows reads only.', 'The reader shows the edition with a read-only note and no write buttons.', async () => {
+    const writeControls = '.detail-actions button, [data-action=read], [data-action=save], [data-action=unsave], [data-action=remove-saved], [data-action^=card-], [data-action=menu-save], [data-action=menu-unsave], [data-action=menu-read]';
+    await step(pageD, 'Open the first front page in a run whose policy allows reads only, then "More actions" on its lead.', 'No Save on any edition; the menu offers only Full coverage and the outlet\'s latest editions.', async () => {
       const buttons = await pageD.locator(writeControls).count();
       const tools = await pageD.evaluate(() => fetch('/api/tools').then(r => r.json()).then(x => x.tools.map(t => t.name)));
-      check('S4 the read-only run exposes no write tools and shows no write buttons', buttons === 0 && !tools.some(t => /mark_read|saved\.(add|remove)/.test(t)));
-      return (await text(pageD, '.detail-actions')) + ' (' + tools.length + ' read tools discovered)';
+      check('S4 the read-only run exposes no write tools and shows no write controls on the front page', buttons === 0 && !tools.some(t => /mark_read|saved\.(add|remove)/.test(t)));
+      await pageD.click('#records .lead-item [data-action=menu]'); await pageD.waitForSelector('.menu:not([hidden])');
+      const items = await pageD.locator('.menu [role=menuitem]').evaluateAll(xs => xs.map(x => x.dataset.action));
+      check('S4 the read-only menu holds no write actions', same(items, ['menu-coverage', 'menu-outlet']));
+      return buttons + ' write controls; menu: ' + (await pageD.locator('.menu [role=menuitem]').allInnerTexts()).join(', ') + ' (' + tools.length + ' read tools discovered)';
+    });
+    await step(pageD, 'Press Escape, then open the lead edition.', 'The edition\'s page shows a read-only note and no write buttons.', async () => {
+      await pageD.keyboard.press('Escape');
+      const lead = await pageD.locator('#records .lead-item [data-record-id]').first().getAttribute('data-record-id');
+      await click(pageD, '#records .lead-item [data-record-id]'); await selected(pageD, lead);
+      check('S4 the read-only edition page shows its note and no write buttons', (await pageD.locator(writeControls).count()) === 0 && (await text(pageD, '.detail-actions')).includes('Read-only access'));
+      return await text(pageD, '.detail-actions');
     });
     await step(pageD, 'Click the Reading list tab in the same run.', 'The saved editions are listed without Remove controls.', async () => {
       await tab(pageD, 'Reading list');
       const cards = await pageD.locator('#records .saved-card').count(), controls = await pageD.locator(writeControls).count();
       check('S4 the read-only reading list shows its saved editions without write controls', cards === (await d.agent.call('dayline.saved.list')).entries.length && cards > 0 && controls === 0);
-      return cards + ' saved cards, ' + controls + ' write controls; ' + (await text(pageD, '.detail-actions'));
+      return cards + ' saved cards, ' + controls + ' write controls';
     });
-    pageD.expected.push(/status of 403 \(Forbidden\)/);
+    pageD.expected.push(/status of 403 \(Forbidden\)/); pageD.expectedNet.push(/^\/api\/call$/);
     await step(pageD, 'Send a save directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
       const r = await pageD.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'dayline.saved.add', arguments: {edition_id: 'library-1', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
       check('S4 the Host refuses a write tool outside the policy', r.status === 403 && !(await savedIds(d.agent)).includes('library-1'));
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP saved.list unchanged';
     }, {shot: false});
+    pageD.expected.pop(); pageD.expectedNet.pop();
 
     // S5. Account time zone and names, not IDs, on the reader's own pages and in the search filters.
     sequence('s5', 'Times in the account zone; names, not IDs', null);
@@ -414,29 +560,177 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('S5 a place typed as shown finds its editions', shown.length > 0 && same(shown, expected.editions.map(e => e.edition_id)));
       return (await text(page, '.collection-count')) + '; Place field "' + (await page.inputValue('input[name=geography]')) + '"';
     });
-    await step(page, 'Click the Outlets tab.', 'Each outlet is shown by name with its own drawn mark; no IDs.', async () => {
+    await step(page, 'Click the Outlets tab.', 'Each outlet is shown by name with its own mark; no IDs.', async () => {
       await tab(page, 'Outlets');
-      const marks = await page.locator('.outlet-card .outlet-badge').evaluateAll(xs => xs.map(x => x.className));
-      check('S5 every outlet card has a drawn mark', marks.length === (await a.agent.call('dayline.outlets.list')).outlets.length && new Set(marks).size === marks.length);
+      const marks = await pictures(page, '.outlet-card img.outlet-mark');
+      check('S5 every outlet card shows a mark file of its own', marks.length === (await a.agent.call('dayline.outlets.list')).outlets.length && distinctLoaded(marks));
       return marks.length + ' outlets: ' + (await page.locator('.outlet-card h3').allInnerTexts()).join(', ');
     });
+    await step(page, 'Open the Sports front page, an edition, History, the reading list and a search in a second browser whose time zone is Asia/Tokyo; this one runs in ' + TIMEZONE + '.', 'Both browsers show the same text, every time in the account zone: the browser\'s zone is never used.', async () => {
+      const tokyo = await open(a, DESKTOP, 'Asia/Tokyo'), routes = ['#/front/sports', '#/edition/strike-faro-1', '#/history', '#/saved', '#/search/Gulls'], diff = [];
+      for (const hash of routes) {
+        await route(page, hash); await route(tokyo, hash);
+        const [x, y] = [await page.locator('main').innerText(), await tokyo.locator('main').innerText()];
+        if (x !== y) diff.push(hash);
+      }
+      await scan(tokyo, 's5-tokyo'); tokyo.leaving = true; await tokyo.context().close();
+      check('S5 two browser time zones render the same text on five pages', diff.length === 0);
+      return routes.length + ' pages identical in ' + TIMEZONE + ' and Asia/Tokyo' + (diff.length ? '; differ: ' + diff.join(', ') : '');
+    }, {shot: false});
+    await step(page, 'Infra moves Dayline\'s clock two days ahead (env.advance_time); then open an unsaved Valley edition, click "Save to reading list" and open the Reading list.', 'The new save is dated at the new clock time, shown in the account zone.', async () => {
+      const infra = new Client('dayline', 'infra', a.run, a.stateDir, 'dayline-browser-clock', {registry: a.registry});
+      await infra.initialize(); clients.push(infra);
+      const later = '2026-10-16T09:30:00-07:00';
+      const moved = await infra.call('env.advance_time', {expected_version: (await a.agent.call('dayline.saved.list')).version, virtual_now: later, request_id: 'browser-clock-1'});
+      const target = (await a.agent.call('dayline.front_page.get', {front_page_id: 'local'})).entries.find(e => !e.saved);
+      await route(page, '#/edition/' + target.edition_id, target.edition_id);
+      await write(page, '[data-action=save]', 'Saved to your reading list.');
+      await tab(page, 'Reading list');
+      const entry = (await a.agent.call('dayline.saved.list')).entries[0], shown = await text(page, '#records .saved-card .card-foot small');
+      check('S5 a save after Infra advances the clock is dated at the new clock, as MCP reads it back', ['ready', 'committed', 'ok'].includes(moved.status) && entry.edition.edition_id === target.edition_id && Date.parse(entry.saved_at) === Date.parse(later) && shown === 'Saved ' + shownTime(entry.saved_at));
+      return 'env.advance_time: ' + moved.status + ' to ' + later + '; "' + target.headline + '" ' + shown + '; MCP saved_at ' + entry.saved_at;
+    });
+
+    // S6. Every route: a reload, Back and Forward, and a direct visit in a new tab give the same page and state.
+    sequence('s6', 'Every route survives a reload, Back/Forward and a direct visit', null);
+    const ROUTES = [['#/front/local', 'the Valley front page'], ['#/front/sports', 'the Sports front page'], ['#/story/gulls-owls', 'a story\'s full coverage'],
+      ['#/story/gulls-owls/gulls-recap-1', 'full coverage opened from an edition'], ['#/edition/strike-faro-1', 'an edition\'s page'],
+      ['#/search/Gulls', 'search results'], ['#/search/' + encodeURIComponent('*') + '/' + encodeURIComponent('section=sports&published_after=2026-10-13'), 'filtered search results'],
+      ['#/saved', 'the reading list'], ['#/history', 'History'], ['#/history/100', 'History after "Show more"'], ['#/history/200', 'History at Dayline\'s 200-row limit'], ['#/outlets', 'Outlets'], ['#/edition/no-such-edition', 'an unknown edition']];
+    const base = new URL(page.url()).origin + '/';
+    const states = [];
+    for (const [hash, what] of ROUTES) {
+      await step(page, 'Open ' + what + ' (' + hash + '), reload it, then visit the same address directly in a new tab of the same session.', 'The same page in the same state each time, with no error.', async () => {
+        await route(page, hash);
+        const shown = await pageState(page);
+        await reload(page);
+        const reloaded = await pageState(page);
+        const tab2 = watch(await page.context().newPage(), a.run);
+        await tab2.goto(base + hash); await after(tab2, 0);
+        const direct = await pageState(tab2);
+        tab2.leaving = true; await tab2.close();
+        states.push(shown);
+        const media = await page.evaluate(() => ({images: document.querySelectorAll('main img').length, broken: [...document.querySelectorAll('main img')].filter(i => i.complete && i.naturalWidth === 0).length,
+          note: document.querySelector('[data-note=truncated]')?.textContent || null}));
+        report.routes.push({route: hash, what, view: shown.view, records: shown.records.length, images: media.images, broken_images: media.broken, truncation_note: media.note, same_after_reload: same(shown, reloaded), same_on_direct_visit: same(shown, direct)});
+        check('S6 ' + what + ': the same page and state after a reload and on a direct visit', same(shown, reloaded) && same(shown, direct) && !shown.error && shown.route === hash);
+        if (!hash.includes('no-such')) check('S6 ' + what + ': shows pictures, none broken', media.images > 0 && media.broken === 0);
+        if (hash === '#/search/Gulls' || hash === '#/history/200') check('S6 ' + what + ': a list cut at Dayline\'s limit says so', /Showing (the|your) \d+/.test(media.note || ''));
+        return shown.view + ' "' + (shown.title || shown.detail) + '", ' + shown.records.length + ' editions listed, ' + media.images + ' pictures' + (shown.filters.length ? ', filters ' + shown.filters.join(' ') : '') + (media.note ? '; note "' + media.note + '"' : '') + '; identical after the reload and on the direct visit';
+      }, {shot: false});
+    }
+    await step(page, 'Go Back through every route opened above, then Forward again to the last.', 'Each Back and each Forward shows the page and state that route showed.', async () => {
+      // Each route above was opened once and reloaded; the history holds them in order.
+      let ok = true;
+      for (let i = states.length - 2; i >= 0; i--) { await act(page, () => page.goBack()); ok = ok && same(await pageState(page), states[i]); }
+      for (let i = 1; i < states.length; i++) { await act(page, () => page.goForward()); ok = ok && same(await pageState(page), states[i]); }
+      check('S6 Back and Forward return each route\'s page and state', ok);
+      return (states.length - 1) + ' steps back and ' + (states.length - 1) + ' forward, each matching the state recorded when the route was opened';
+    }, {shot: false});
+    await step(page, 'From the Sports front page, click the Calder tab while Dayline is slow to answer (its front-page read is held for a second).', 'At once the Calder tab is highlighted over a loading notice, and no story of the Sports page stays on screen; then Calder\'s stories appear.', async () => {
+      await route(page, '#/front/sports');
+      let release; const held = new Promise(done => { release = done; });
+      await page.route('**/api/call', async r => { if (r.request().postDataJSON().name === 'dayline.front_page.get') await held; return r.continue(); });
+      const n = await renders(page);
+      await page.click('.dl-tabs a:has-text("Calder")'); await page.waitForSelector('#records .loading');
+      const during = await page.evaluate(() => ({tab: document.querySelector('.dl-tabs [aria-current=page]')?.textContent, cards: document.querySelectorAll('#records .story-card').length, busy: document.querySelector('#app').getAttribute('aria-busy')}));
+      await page.waitForTimeout(1000); release(); await after(page, n); await page.unroute('**/api/call');
+      const cards = await cardsShown(page), expected = cardsExpected(await a.agent.call('dayline.front_page.get', {front_page_id: 'state'}));
+      check('S6 while a page loads, its tab is highlighted over a loading notice and no story of the old page remains', during.tab === 'Calder' && during.cards === 0 && during.busy === 'true');
+      check('S6 after loading, the Calder page shows its stories', same(cards, expected));
+      return 'While loading: tab "' + during.tab + '", ' + during.cards + ' stories on screen, page busy; then ' + cards.length + ' Calder stories';
+    }, {shot: false});
+
+    // S7. Every visible control responds, on every route, in a run of its own (its writes change nothing above).
+    sequence('s7', 'Every visible control responds', null);
+    const k = await host('browser-dayline-controls');
+    const pageK = await open(k), baseK = new URL(pageK.url()).origin + '/';
+    // What a click can change: the route, a render, a dialog, a menu, an open/closed section, a notice, a
+    // pressed state or a field's value. A control that changes none of them within 20 seconds is dead; the
+    // time each control took is recorded.
+    const probe = b => {
+      const app = document.querySelector('#app'), menu = document.querySelector('.menu');
+      const now = JSON.stringify({hash: location.hash, renders: app.dataset.renders, dialog: Boolean(document.querySelector('dialog[open]')), menu: Boolean(menu && !menu.hidden),
+        open: [...document.querySelectorAll('details')].map(x => x.open), status: document.querySelector('#status').textContent,
+        values: [...document.querySelectorAll('input, select')].map(x => x.value), pressed: [...document.querySelectorAll('[aria-pressed]')].map(x => x.getAttribute('aria-pressed'))});
+      return b === null ? now : now !== b && app.getAttribute('aria-busy') === 'false';
+    };
+    // Every visible control in a scope, marked with its kind and label, so it can be found again after the
+    // route is reopened (a control a click changed, such as Save turning into "Saved", is found by its new
+    // label only if it is clicked again). Every one is clicked.
+    const inventory = (pg, scope) => pg.evaluate(scope => {
+      const vis = n => { const r = n.getBoundingClientRect(); return r.width > 1 && r.height > 1 && n.checkVisibility({checkOpacity: true, checkVisibilityCSS: true}); };
+      const keyOf = n => [n.tagName, n.dataset.action || '', n.getAttribute('role') || '', n.dataset.action ? '' : String(n.className).split(' ')[0], n.getAttribute('href')?.replace(/^(#\/(edition|story)\/).*$/, '$1') || '', n.type || '', n.name || ''].join('|');
+      const labelOf = n => (n.getAttribute('aria-label') || n.innerText || n.value || n.name || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const seen = new Map();
+      return [...document.querySelectorAll(scope + ' :is(a[href], button, summary, select, input, [role=menuitem])')].filter(vis).map(n => {
+        const key = keyOf(n), label = labelOf(n), id = key + '|' + label, nth = seen.get(id) || 0;
+        seen.set(id, nth + 1); n.setAttribute('data-sweep', id + '#' + nth);
+        return {key, sweep: id + '#' + nth, label, disabled: n.disabled === true, tag: n.tagName.toLowerCase(), type: n.type || ''};
+      });
+    }, scope);
+    const SWEEP = [
+      ['#/front/local', 'body', null, 'the Valley front page'], ['#/front/sports', 'body', null, 'the Sports front page'],
+      ['#/front/sports', '.menu', pg => pg.click('#records .lead-item [data-action=menu]').then(() => pg.waitForSelector('.menu:not([hidden])')), 'the lead\'s More actions menu'],
+      ['#/story/gulls-owls', 'body', null, 'a story\'s full coverage'], ['#/edition/strike-wire-1', 'body', null, 'an edition\'s page'],
+      ['#/search/Valdora', 'body', null, 'search results'], ['#/search/Valdora', '.filter-bar', pg => pg.click('.filter-bar summary'), 'the search filters'],
+      ['#/saved', 'body', null, 'the reading list'], ['#/saved', 'dialog', pg => pg.click('[data-action=remove-saved]').then(() => pg.waitForSelector('dialog[open]')), 'the remove dialog'],
+      ['#/history', 'body', null, 'History'], ['#/outlets', 'body', null, 'Outlets']];
+    for (const [hash, scope, prep, what] of SWEEP) {
+      // The route is reopened (and redrawn) before a click unless the page is still on it with no dialog or
+      // menu open: a click that only redrew the same route, or opened something now closed, leaves it as is.
+      const reopen = async ({force = false} = {}) => {
+        if (await pageK.locator('dialog[open]').count()) await pageK.keyboard.press('Escape');
+        const still = !force && !prep && await pageK.evaluate(h => location.hash === h && !document.querySelector('dialog[open]') && (document.querySelector('.menu')?.hidden ?? true), hash);
+        if (!still) { await route(pageK, hash); if (prep) await prep(pageK); } else await settled(pageK);
+        return inventory(pageK, scope);
+      };
+      const found = await reopen({force: true});
+      const perKind = new Map(), clicked = [], dead = [], gone = [], times = [];
+      for (const ctl of found) {
+        if (ctl.disabled) { report.controls.disabled.push({route: hash, label: ctl.label}); continue; }
+        perKind.set(ctl.key, (perKind.get(ctl.key) || 0) + 1);
+        await reopen();
+        const target = pageK.locator('[data-sweep="' + ctl.sweep.replace(/["\\]/g, '\\$&') + '"]');
+        if ((await target.count()) !== 1) { gone.push(ctl.label); continue; }
+        const b = await pageK.evaluate(probe, null), t0 = Date.now();
+        if (ctl.tag === 'select') await target.selectOption({index: 1});
+        else if (ctl.tag === 'input' && ctl.type === 'date') await target.fill('2026-10-13');
+        else if (ctl.tag === 'input') await target.fill('harbor');
+        else await target.click();
+        if (!(await pageK.waitForFunction(probe, b, {timeout: 20000}).then(() => true, () => false))) dead.push(ctl.label);
+        times.push(Date.now() - t0);
+        clicked.push(ctl.label);
+        await pageK.keyboard.press('Escape');
+        await settled(pageK);
+      }
+      times.sort((x, y) => x - y);
+      report.controls.routes.push({route: hash, scope, what, seen: found.length, kinds: perKind.size, clicked: clicked.length, dead, gone,
+        response_ms: times.length ? {median: times[Math.floor(times.length / 2)], max: times.at(-1)} : null});
+      report.controls.seen += found.length; report.controls.clicked += clicked.length;
+      check('S7 ' + what + ': every visible control responds (' + clicked.length + ' clicked of ' + found.length + ' visible, ' + perKind.size + ' kinds)', dead.length === 0 && gone.length === 0 && clicked.length + found.filter(x => x.disabled).length === found.length);
+    }
+    await step(pageK, 'On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it.', 'Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why.', async () => {
+      check('S7 every disabled control is labelled with its state', report.controls.disabled.every(x => x.label));
+      return report.controls.clicked + ' controls clicked of ' + report.controls.seen + ' seen on ' + report.controls.routes.length + ' routes and panels, each responding; ' + report.controls.disabled.length + ' disabled (' + [...new Set(report.controls.disabled.map(x => x.label))].join(', ') + ')';
+    }, {shot: false});
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
-    for (const [hash, id, what] of [['#/front/sports', 'gulls-recap-1', 'Sports front page'], ['#/saved', null, 'Reading list'], ['#/edition/strike-faro-1', 'strike-faro-1', 'Credited El Faro edition']]) {
+    for (const [hash, id, what] of [['#/front/sports', null, 'Sports front page'], ['#/saved', null, 'Reading list'], ['#/edition/strike-faro-1', 'strike-faro-1', 'Credited El Faro edition']]) {
       await step(phone, 'At 390×844, open the ' + what + '.', 'Readable without horizontal scrolling.', async () => {
         await route(phone, hash, id);
         const width = await phone.evaluate(() => document.documentElement.scrollWidth);
         check('M ' + what + ' fits a 390 px screen', width <= PHONE.width);
         const layout = await phone.evaluate(() => {
-          const top = sel => document.querySelector(sel).getBoundingClientRect().top;
-          const body = document.querySelector('.story-body');
-          return {readerFirst: top('.detail') < top('#records'), cardColumns: body ? getComputedStyle(body).gridTemplateColumns.split(' ').length : 0};
+          const body = document.querySelector('.story-body'), h2 = document.querySelector('.detail h2');
+          return {cardColumns: body ? getComputedStyle(body).gridTemplateColumns.split(' ').length : 0, headlineTop: h2 && h2.getClientRects().length ? Math.round(h2.getBoundingClientRect().top) : null,
+            listShown: document.querySelector('.dl-content').getClientRects().length > 0};
         });
-        if (hash === '#/front/sports') check('M the Sports front page is one column of story cards, ahead of the reader', layout.cardColumns === 1 && !layout.readerFirst);
-        if (id === 'strike-faro-1') check('M an opened edition comes first on a phone, above its story', layout.readerFirst);
-        return 'Page width ' + width + ' px; ' + (layout.readerFirst ? 'reader first' : 'list first');
+        if (hash === '#/front/sports') check('M the Sports front page is one column of story clusters', layout.cardColumns === 1);
+        if (id === 'strike-faro-1') check('M an opened edition is its own page on a phone: its headline is in the first screen, with no list above it', !layout.listShown && layout.headlineTop !== null && layout.headlineTop < PHONE.height / 2);
+        return 'Page width ' + width + ' px' + (layout.headlineTop !== null ? '; headline at ' + layout.headlineTop + ' px' : '');
       });
     }
 
@@ -445,6 +739,9 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     check('No page state shows a Dayline ID (' + scanned.ids_watched + ' IDs watched) in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    const failures = report.network.filter(x => !x.cancelled_by);
+    check('No failed request and no HTTP error response, other than the lost response of S2 and the refused write of S4 (' + failures.length + ' recorded; ' + (report.network.length - failures.length) + ' cancelled by the test\'s own reloads)', failures.every(x => x.expected) && failures.length === failures.filter(x => ['s2', 's4'].includes(x.sequence)).length);
+    check('Every required workflow has an ordered core interaction: action, visible result, the result after a reload, and the matching MCP readback', report.core_interactions.length === 4 && report.core_interactions.every(x => x.action && x.visible_result && x.after_reload && x.mcp_readback));
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

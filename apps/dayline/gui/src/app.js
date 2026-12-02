@@ -1,8 +1,9 @@
-// Dayline business page: editors' front pages as story cards, story groups ("Full coverage"), search,
-// the edition reader and this reader's private reading list and history. Every record comes from
-// Dayline's Agent tools through the shared Web Host (runtime/web/server.cjs); nothing from the fixtures
-// is embedded here. The layout follows a news reader's (a header with search and section tabs, story
-// cards, full coverage), with Dayline's own name and colours.
+// Dayline business page: editors' front pages as story clusters, each story's full coverage, the edition
+// page, search, and this reader's private reading list and history. Every record comes from Dayline's
+// Agent tools through the shared Web Host (runtime/web/server.cjs); nothing from the fixtures is embedded
+// here. The layout follows Google News's section, Full Coverage and Saved stories pages (a header with
+// search and section tabs, one column of story clusters, each lead with its picture), with Dayline's own
+// name and colours. The pictures are Dayline's own artwork, served as image files (see "pictures" below).
 import {el} from '/shared/client.js';
 
 const T = {
@@ -15,19 +16,19 @@ const root = document.querySelector('#app');
 let csrf = '', tools = new Set(), fronts = [], outlets = [], savedIds = new Set();
 // The version observed by the read that rendered the current page. Writes send it unchanged, so a
 // change made elsewhere in the meantime is reported as a conflict instead of being overwritten.
-let pageVersion = null, busy = false, historyLimit = 50, lastQuery = {};
+let pageVersion = null, busy = false, lastQuery = {};
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
 
 // ---------- styling ----------
 // The Host's content policy refuses style attributes and <style> elements; a constructed stylesheet is
 // how an App adds CSS. It is adopted after /shared/style.css, so its rules win over the shared ones.
 const CSS = `
-:root{--accent:#3269c9;--ink:#23509f;--soft:#e8effc;--line:#e3e7ee;--muted:#667185;--page:#f4f6fa;--text:#1f2a3a;--header-h:136px}
+:root{--accent:#3269c9;--ink:#1f4f9e;--soft:#e8effc;--line:#e3e7ee;--muted:#5f6b7d;--page:#f6f8fc;--text:#1f2a3a}
 body{background:var(--page);color:var(--text)}
 #app{min-height:100vh}
 a{color:var(--ink)}
 .dl-header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
-.dl-topbar{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,720px) minmax(150px,1fr);align-items:center;gap:16px;padding:8px 20px;min-height:64px}
+.dl-topbar{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,720px) minmax(150px,1fr);align-items:center;gap:16px;padding:8px 20px;height:64px}
 .dl-brand{justify-self:start;display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;border-radius:8px;padding:2px 4px}
 .dl-brand .brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--accent);color:#fff;font-size:20px;font-weight:600}
 .dl-brand h1{font-size:22px;font-weight:650;letter-spacing:-.04em}
@@ -40,81 +41,111 @@ a{color:var(--ink)}
 .searchbar input:focus-visible{outline:none}
 .dl-refresh{justify-self:end;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:8px 18px;background:#fff;color:#33415a;font-weight:500}
 .dl-refresh span{font-size:16px;line-height:1}
-.dl-tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 16px;max-width:100%;border-bottom:1px solid #eef0f4}
+.dl-tabs{display:flex;align-items:stretch;gap:2px;height:48px;overflow-x:auto;scrollbar-width:none;padding:0 16px;max-width:100%}
 .dl-tabs::-webkit-scrollbar{display:none}
 .dl-tabs>:first-child{margin-left:auto}.dl-tabs>:last-child{margin-right:auto}
-.tab{position:relative;flex-shrink:0;display:flex;align-items:center;gap:6px;padding:11px 15px 13px;color:#4a5568;font-weight:500;text-decoration:none;white-space:nowrap;border-radius:6px 6px 0 0}
+.tab{position:relative;flex-shrink:0;display:flex;align-items:center;gap:6px;padding:0 15px;color:#4a5568;font-weight:500;text-decoration:none;white-space:nowrap}
 .tab:hover{color:var(--ink);background:#f3f6fb}
 .tab[aria-current=page]{color:var(--accent)}
 .tab[aria-current=page]::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
 .tab-count{font-size:11px;color:var(--muted);font-weight:400}
-.tab-divider{flex-shrink:0;width:1px;margin:11px 10px;background:#d5dbe5}
-#status{height:auto;max-width:1320px;margin:0 auto;padding:4px 24px 5px;font-size:12px;color:var(--muted);background:transparent}
-#status[data-error=true]{height:auto;min-height:0;color:#9b2f25;background:#fdf0ee;max-width:none;padding:8px 24px;font-weight:500}
-.dl-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,440px);gap:24px;align-items:start;max-width:1320px;margin:0 auto;padding:22px 24px 56px}
-[data-view=outlets] .dl-page{grid-template-columns:minmax(0,1fr)}
-[data-view=outlets] .detail{display:none}
+.tab-divider{flex-shrink:0;width:1px;margin:13px 10px;background:#d5dbe5}
+#status{position:fixed;left:24px;bottom:24px;z-index:20;height:auto;max-width:min(560px,calc(100vw - 48px));margin:0;padding:12px 18px;border-radius:8px;background:#2f3a4b;color:#fff;font-size:13px;line-height:1.45;box-shadow:0 4px 18px #1d2a4040;opacity:0;pointer-events:none;transition:opacity .2s}
+#status.show{opacity:1;animation:toast 8s forwards}
+#status[data-error=true]{opacity:1;animation:none;background:#8f2a20;color:#fff;font-weight:500;pointer-events:auto}
+@keyframes toast{0%,88%{opacity:1}100%{opacity:0}}
+.dl-page{max-width:840px;margin:0 auto;padding:16px 0 64px}
+[data-view=story] .dl-page,[data-view=saved] .dl-page,[data-view=outlets] .dl-page{max-width:1112px}
+[data-view=edition] .dl-page{max-width:760px}
+[data-view=edition] .dl-content{display:none}
+.detail{display:none}
+[data-view=edition] .detail{display:block}
 .dl-content{min-width:0}
-.page-head{display:flex;align-items:center;gap:14px;padding:4px 4px 18px;min-width:0}
+.page-head{display:flex;align-items:center;gap:16px;padding:12px 0 20px;min-width:0}
 .page-heading{min-width:0}
 .page-head [hidden]{display:none}
-.section-symbol{display:grid;place-items:center;flex-shrink:0;width:48px;height:48px;border-radius:50%;background:var(--accent);color:#fff;font-size:22px;font-weight:600}
+.section-symbol{display:grid;place-items:center;flex-shrink:0;width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;font-size:24px;font-weight:600}
 .section-symbol .magnifier{width:17px;height:17px;margin:0 4px 4px 0}
-.page-kicker{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:14px;font-weight:500;color:#475266}
+.page-kicker{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:15px;font-weight:500;color:#475266}
 .page-kicker span{color:var(--accent);font-size:16px}
 .page-head .section-title{font-size:30px;font-weight:500;letter-spacing:-.02em;line-height:1.2}
 .page-head .collection-count{margin-left:auto;flex-shrink:0;padding:0;border-radius:0;background:transparent;font-size:13px;color:var(--muted)}
 #records{max-height:none;overflow:visible}
-.panel,.story-card,.coverage-panel,.saved-card,.outlet-card{background:#fff;border:1px solid #e6e9ef;border-radius:16px}
-.story-card{padding:18px 20px 16px;margin-bottom:16px}
-.story-heading{margin:0 0 12px;font-size:21px;font-weight:500;line-height:1.3;letter-spacing:-.01em}
+.story-list,.coverage-panel,.panel,.saved-panel,.outlet-card,.detail{background:#fff;border-radius:16px}
+.story-list{padding:0 16px}
+.story-card{padding:18px 0 16px}
+.story-card+.story-card{border-top:1px solid var(--line)}
+.story-heading{margin:0 0 14px;font-size:22px;font-weight:400;line-height:1.3}
 .story-heading a{color:var(--ink);text-decoration:none;border-radius:4px}
 .story-heading a:hover{text-decoration:underline}
 .chev{margin-left:8px;color:var(--muted);font-size:20px}
-.story-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 22px}
+.story-body{display:grid;grid-template-columns:280px minmax(0,1fr);gap:0 24px}
 .story-body.single{grid-template-columns:minmax(0,1fr)}
-.story-more{display:flex;flex-direction:column;gap:2px;min-width:0}
-#records .record{display:block;width:auto;min-width:0;margin:0 -10px;padding:10px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;text-decoration:none;box-shadow:none}
-#records .record:hover{background:#f5f7fb}
-#records .record:hover .record-title{text-decoration:underline}
-#records .record[aria-current=true]{background:var(--soft);box-shadow:inset 3px 0 var(--accent)}
+.story-body.single .lead-item{flex-direction:row;align-items:flex-start;gap:4px}
+#records .story-body.single .record.lead{display:grid;grid-template-columns:280px minmax(0,1fr);gap:0 24px}
+.story-body.single .pic-lead{margin-bottom:0}
+.story-body.single .record.lead .record-title{margin-top:6px}
+.story-body.single .lead-item>.row-actions{margin:0}
+.story-body.single .lead-item .menu{left:auto;right:0}
+.record-text{display:block;min-width:0}
+.story-more{display:flex;flex-direction:column;gap:4px;min-width:0}
+.item{position:relative;display:flex;align-items:flex-start;gap:4px;min-width:0}
+.item>.record{flex:1}
+.item.lead-item{flex-direction:column;align-items:stretch;gap:0}
+.item.lead-item>.row-actions{margin:2px 0 0 -6px}
+#records .record,.detail .record{display:block;width:auto;min-width:0;padding:8px 0;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left;text-decoration:none;box-shadow:none}
+#records .record:hover .record-title,.detail .record:hover .record-title{text-decoration:underline}
+#records .record[aria-current=true]{background:var(--soft);box-shadow:-10px 0 0 var(--soft),10px 0 0 var(--soft),inset 3px 0 var(--accent)}
+.pic{display:block;flex-shrink:0;border-radius:12px;background:#dfe6f1;object-fit:cover}
+.pic-lead{width:280px;height:168px;margin-bottom:10px}
+.pic-thumb{width:104px;height:104px}
+.pic-hero{width:100%;height:auto;aspect-ratio:400/240;margin:20px 0 6px}
+.with-thumb{display:grid!important;grid-template-columns:minmax(0,1fr) 104px;gap:0 16px;align-items:start}
 .outlet-line{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#2f3a4b}
-.outlet-badge{display:inline-grid;place-items:center;flex-shrink:0;width:18px;height:18px;border-radius:5px;color:#fff;font-size:10px;font-weight:700;line-height:1;background:var(--mark-a);text-shadow:0 1px 1px #0003}
-.outlet-badge.large{width:44px;height:44px;border-radius:12px;font-size:21px;box-shadow:inset 0 0 0 1px #ffffff26}
-.tone-0{--mark-a:#2c5fb8;--mark-b:#5d8fe0}.tone-1{--mark-a:#276b5d;--mark-b:#4fa38e}.tone-2{--mark-a:#93472f;--mark-b:#d07a52}.tone-3{--mark-a:#5b4797;--mark-b:#8f7ad0}.tone-4{--mark-a:#33405a;--mark-b:#6f809f}.tone-5{--mark-a:#8a5d10;--mark-b:#cf9a35}
-.mark-shape-1{border-radius:50%}.outlet-badge.large.mark-shape-1{border-radius:50%}
-.mark-shape-2{border-radius:3px 9px}.outlet-badge.large.mark-shape-2{border-radius:8px 22px}
-.mark-split-0{background:linear-gradient(135deg,var(--mark-a) 0 56%,var(--mark-b) 56%)}
-.mark-split-1{background:linear-gradient(var(--mark-a) 0 64%,var(--mark-b) 64%)}
-.mark-split-2{background:radial-gradient(circle at 100% 0,var(--mark-b) 0 40%,var(--mark-a) 40%)}
-.mark-face-1{font-family:Georgia,"Times New Roman",serif;font-style:italic}
-.record-title{display:block;margin-top:5px;font-size:15px;font-weight:500;line-height:1.38;color:var(--text)}
-.record.lead .record-title{font-size:20px;line-height:1.3;margin-top:8px}
-.record-meta{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
+.outlet-mark{display:inline-block;flex-shrink:0;width:18px;height:18px;border-radius:4px;object-fit:cover}
+.outlet-mark.large{width:44px;height:44px;border-radius:12px;box-shadow:0 0 0 1px #0000000f}
+.outlet-initial{display:inline-grid;place-items:center;background:#8792a2;color:#fff;font-size:10px;font-weight:700}
+.outlet-initial.large{font-size:21px}
+.record-title{display:block;margin-top:6px;font-size:15px;font-weight:400;line-height:1.4;color:var(--text)}
+.record.lead .record-title{font-size:21px;line-height:1.3;margin-top:8px}
+.record-meta{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
 .record-meta time{font-size:12px;color:inherit}
 .record-note{display:block;margin-top:4px;font-size:12px;color:#475266}
 .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tag{border-radius:999px;padding:2px 9px;font-size:11px;font-weight:500;background:var(--soft);color:var(--ink)}
 .tag[data-tag=read]{background:#e7f3ee;color:#24684f}
 .tag[data-tag=lead]{background:#fdf1dc;color:#7c5410}
-.coverage-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:12px;padding:10px 16px;border:0;border-radius:999px;background:#eef1f6;color:#2f3a4b;font-weight:500;text-decoration:none}
+.row-actions{position:relative;display:flex;align-items:center;gap:2px;flex-shrink:0;padding-top:4px}
+.row-actions button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:#475266;font-size:12px;font-weight:500}
+.row-actions button:hover{background:#eef1f6;color:var(--ink)}
+.bookmark::before{content:"";width:10px;height:13px;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);opacity:.35}
+.bookmark[aria-pressed=true]{color:var(--accent)}
+.bookmark[aria-pressed=true]::before{opacity:1}
+.row-actions .more-button{width:30px;padding:0;justify-content:center;font-size:18px;line-height:1}
+.more-button::before{content:"⋮"}
+.menu{position:absolute;top:34px;right:0;z-index:10;display:flex;flex-direction:column;min-width:250px;padding:8px 0;border-radius:8px;background:#fff;box-shadow:0 2px 6px #3c40434d,0 6px 20px #3c404326}
+.menu[hidden]{display:none}
+.lead-item .menu{left:0;right:auto}
+.menu button{display:block;width:100%;height:auto;padding:10px 20px;border:0;border-radius:0;background:transparent;color:var(--text);font-size:14px;font-weight:400;text-align:left}
+.menu button:hover,.menu button:focus-visible{background:#f1f3f6;outline:none}
+.coverage-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:14px;padding:9px 16px;border:0;border-radius:999px;background:#eef1f6;color:#2f3a4b;font-weight:500;text-decoration:none}
 .coverage-button:hover{background:#e3e9f3;color:var(--ink)}
 .coverage-button span{color:var(--accent);font-size:16px;line-height:1}
-.coverage-panel,.panel{padding:18px 24px 14px}
-.coverage-panel>h3,.panel>h3{margin-bottom:6px;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:20px;font-weight:400}
-.coverage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 34px}
-#records .coverage-grid .record{padding:12px 10px}
-.result-list{display:flex;flex-direction:column;padding:0;overflow:hidden}
-#records .result-list>.record:focus-visible{outline-offset:-3px}
-#records .result-list>.record{margin:0;padding:14px 24px;border-radius:0}
-#records .result-list>.record+.record{border-top:1px solid #eef0f4}
-.panel .more{display:block;margin:10px auto;border-radius:999px;padding:8px 20px}
-.saved-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
-.saved-card{display:flex;flex-direction:column;padding:12px 14px 10px;min-width:0}
-.saved-card>.record{flex:1}
-.card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;padding-top:10px;border-top:1px solid #eef0f4}
+.coverage-panel,.panel,.saved-panel{padding:20px 24px 24px}
+.coverage-panel>h3,.panel>h3{margin-bottom:8px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:20px;font-weight:400}
+.coverage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px;padding-top:14px}
+#records .coverage-grid .record{padding:0}
+.result-list{display:flex;flex-direction:column;padding:4px 24px}
+.result-list>.item{padding:14px 0}
+.result-list>.item+.item{border-top:1px solid #eef0f4}
+#records .result-list .record{padding:0}
+.panel .more{display:block;margin:12px auto 4px;border-radius:999px;padding:8px 20px}
+.saved-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 28px}
+.saved-card{display:flex;flex-direction:column;min-width:0;padding:4px 0 0}
+#records .saved-card .record{flex:1;padding:0}
+.card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:10px;padding-top:10px;border-top:1px solid #eef0f4}
 .card-foot small{font-size:11.5px;white-space:nowrap}
-.card-remove{margin-left:auto;flex-shrink:0;padding:3px 10px;border-radius:999px;font-size:11.5px;color:#8a2f25;border-color:#ecd3cf}
+.card-remove{margin-left:auto;flex-shrink:0;padding:3px 12px;border-radius:999px;font-size:11.5px;color:#8a2f25;border-color:#ecd3cf}
 .card-remove:hover{background:#fdf0ee;border-color:#e2b8b1}
 .outlet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
 .outlet-card{display:flex;flex-direction:column;gap:10px;padding:18px 20px}
@@ -123,6 +154,17 @@ a{color:var(--ink)}
 .outlet-card small{font-size:12px;margin-top:2px}
 .outlet-card p{font-size:13px;color:#475266;line-height:1.55;flex:1}
 .outlet-card button{align-self:flex-start;border-radius:999px;padding:7px 16px;color:var(--ink);font-weight:500}
+.sub-tabs{display:flex;gap:8px;margin:0 0 6px;border-bottom:1px solid var(--line)}
+.sub-tabs[hidden]{display:none}
+.sub-tab{position:relative;padding:12px 16px;color:#4a5568;font-weight:500;text-decoration:none}
+.sub-tab:hover{background:#eef1f6}
+.sub-tab[aria-current=page]{color:var(--accent)}
+.sub-tab[aria-current=page]::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--accent)}
+.loading{display:flex;align-items:center;justify-content:center;gap:12px;padding:56px 24px;color:var(--muted);background:#fff;border-radius:16px}
+.spinner{width:20px;height:20px;border:3px solid #d6deea;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+[data-view=edition] .detail .loading{border-radius:16px}
+.list-note{margin:10px 0 4px;padding:10px 14px;border-radius:10px;background:#f4f6fa;font-size:12.5px;color:#475266}
 .search-filters:empty{display:none}
 .filter-bar{margin:0 0 16px}
 .filter-bar>summary{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border:1px solid #cfd7e4;border-radius:999px;background:#fff;color:#33415a;font-weight:500;cursor:pointer;list-style:none}
@@ -136,15 +178,14 @@ a{color:var(--ink)}
 .filter-bar small,.filter-bar .form-actions{grid-column:1/-1}
 .filter-bar .form-actions{margin-top:0;justify-content:flex-start}
 .filter-bar input,.filter-bar select{border-radius:10px;padding:8px 10px}
-.empty{padding:44px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #d8dee8;border-radius:16px}
+.empty{padding:44px 24px;text-align:center;color:var(--muted);background:#fff;border-radius:16px}
 .empty h3{margin-bottom:8px;color:#475266;font-size:17px;font-weight:500}
 .empty p{font-size:13px}
-.detail{position:sticky;top:calc(var(--header-h) + 16px);max-height:calc(100vh - var(--header-h) - 32px);overflow:auto;min-width:0;background:#fff;border:1px solid #e6e9ef;border-radius:16px}
-.detail>.empty{border:0}
-.detail article{max-width:none;margin:0;padding:24px 28px 26px}
+.detail{min-width:0}
+.detail article{max-width:none;margin:0;padding:28px 36px 30px}
 .reader-outlet{display:flex;align-items:center;gap:9px}
 .detail .kicker{margin:0;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:#2f3a4b}
-.detail h2{margin:12px 0 10px;font-size:26px;font-weight:500;line-height:1.25;letter-spacing:-.015em}
+.detail h2{margin:12px 0 10px;font-size:30px;font-weight:500;line-height:1.25;letter-spacing:-.015em}
 .byline{font-size:13px;color:var(--muted)}
 .byline strong{color:#2f3a4b;font-weight:600}
 .byline time{font-size:13px;color:inherit}
@@ -159,37 +200,43 @@ a{color:var(--ink)}
 .detail .detail-actions button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
 .detail .detail-actions button[data-done]{background:#e7f3ee;border-color:#e7f3ee;color:#24684f;opacity:1}
 .detail .detail-actions small{font-size:12px;color:#5d6778;background:#fff8e6;border:1px solid #f1e2b8;border-radius:10px;padding:8px 12px}
-.detail .body-text{margin:18px 0 22px;font-size:15px;line-height:1.75;color:#334155}
+.detail .body-text{margin:18px 0 22px;font-size:16px;line-height:1.75;color:#334155}
 .credits{padding-top:14px;border-top:1px solid var(--line)}
-.credits h3{margin-bottom:8px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.credits h3,.more-coverage h3{margin-bottom:8px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .credits p{font-size:13px;line-height:1.5;margin-top:6px}
-.detail .reader-footer{margin-top:18px;padding-top:0;border-top:0}
-.detail .reader-footer .coverage-button{padding:10px 16px;font-size:14px}
+.more-coverage{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.more-coverage .story-title{font-size:18px;font-weight:500;margin-bottom:6px}
+.more-coverage .item{padding:6px 0}
+.more-coverage .item+.item{border-top:1px solid #eef0f4}
 dialog{border-radius:18px;padding:26px 28px}
 dialog h2{font-size:20px;font-weight:500;margin-bottom:14px}
 dialog p{color:#475266}
 dialog .form-actions button{border-radius:999px;padding:8px 18px}
-@media(max-width:1100px){.dl-page{grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:18px;padding:18px 16px 48px}.story-body,.coverage-grid{grid-template-columns:minmax(0,1fr)}.dl-topbar{grid-template-columns:auto minmax(0,1fr) auto}}
+@media(max-width:1180px){.dl-page,[data-view=story] .dl-page,[data-view=saved] .dl-page,[data-view=outlets] .dl-page{padding-left:16px;padding-right:16px}.saved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dl-topbar{grid-template-columns:auto minmax(0,1fr) auto}}
 @media(max-width:760px){
 .dl-header{position:static}
-.dl-topbar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand refresh" "search search";gap:10px;padding:10px 12px 8px}
+.dl-topbar{height:auto;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand refresh" "search search";gap:10px;padding:10px 12px 8px}
 .dl-brand{grid-area:brand}.dl-refresh{grid-area:refresh;padding:7px 14px}.searchbar{grid-area:search;height:44px;padding:0 14px}
-.dl-tabs{padding:0 6px}.tab{padding:10px 12px 12px}
-#status{padding:4px 14px 5px}
-.dl-page{display:flex;flex-direction:column;gap:14px;padding:12px 12px 40px}
-[data-reading=true] .detail{order:-1}
-.detail{position:static;max-height:none;overflow:visible}
+.dl-tabs{padding:0 6px;height:44px}.tab{padding:0 12px}
+#status{left:12px;bottom:12px;max-width:calc(100vw - 24px)}
+.dl-page,[data-view=story] .dl-page,[data-view=saved] .dl-page,[data-view=outlets] .dl-page,[data-view=edition] .dl-page{padding:10px 12px 40px}
 .detail article{padding:20px 18px 22px}
-.detail h2{font-size:23px}
-.page-head{flex-wrap:wrap;gap:10px 12px;padding:4px 2px 12px}
+.detail h2{font-size:24px}
+.page-head{flex-wrap:wrap;gap:10px 12px;padding:6px 2px 14px}
 .page-head .section-title{font-size:24px}
 .page-head .collection-count{margin-left:0;flex-basis:100%}
-.section-symbol{width:40px;height:40px;font-size:19px}
-.story-card{padding:14px 14px 12px}
-.story-heading{font-size:18px}
-.record.lead .record-title{font-size:18px}
-.coverage-panel,.panel{padding:14px 14px 10px}
-.saved-grid,.outlet-grid{grid-template-columns:minmax(0,1fr)}
+.section-symbol{width:44px;height:44px;font-size:20px}
+.story-list{padding:0 14px}
+.story-heading{font-size:19px}
+.story-body,.story-body.single,.coverage-grid,.saved-grid,.outlet-grid,#records .story-body.single .record.lead{grid-template-columns:minmax(0,1fr)}
+.story-body.single .lead-item{flex-direction:column;align-items:stretch}
+.story-body.single .pic-lead{margin-bottom:10px}
+.pic-lead{width:100%;height:auto;aspect-ratio:5/3}
+.record.lead .record-title{font-size:19px}
+.coverage-panel,.panel,.saved-panel{padding:14px 14px 16px}
+.result-list{padding:2px 14px}
+.with-thumb{grid-template-columns:minmax(0,1fr) 88px}
+.with-thumb .pic-thumb{width:88px;height:88px}
 .filter-bar form{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px}
 }
 `;
@@ -225,16 +272,32 @@ function dayStart(date) {
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
 const language = code => code === 'en' ? 'English' : code === 'es' ? 'Spanish' : String(code).toUpperCase();
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
-// Outlets have no logo images (the content policy allows none), so each gets a small drawn mark: its
-// initial on a two-tone field. The colours follow the outlet's place in the outlet list; the shape, the
-// split of the field and the letterform follow a hash of the outlet ID, so a mark never changes.
 const initial = name => String(name || '?').replace(/^(the|el|la)\s+/i, '').charAt(0).toUpperCase();
-function hash(text) { let h = 2166136261; for (const c of String(text)) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h; }
-const badge = (id, name, size = '') => {
-  const h = hash(id), tone = Math.max(0, outlets.findIndex(o => o.outlet_id === id)) % 6;
-  return el('span', {class: ['outlet-badge', 'tone-' + tone, 'mark-shape-' + h % 3, 'mark-split-' + (h >>> 4) % 3, 'mark-face-' + (h >>> 8) % 2, size].filter(Boolean).join(' '), 'aria-hidden': 'true'}, initial(name));
-};
 const glyph = symbol => el('span', {'aria-hidden': 'true'}, symbol);
+
+// ---------- pictures ----------
+// Original artwork made for Dayline by dev/build-pictures.cjs and served by the Host from gui/public: a
+// scene for every edition of the evaluation dataset, chosen by its headline's subject, and a mark for
+// every outlet. gui/public/img/pictures.json maps each edition and outlet to its file and gives each
+// scene's caption. An edition published later by an event shows its story's first picture.
+let pictures = {editions: {}, stories: {}, outlets: {}};
+async function loadPictures() {
+  try { const r = await fetch('/img/pictures.json'); if (r.ok) pictures = await r.json(); } catch { /* the page works without pictures */ }
+}
+const SIZES = {lead: [280, 168], thumb: [104, 104], hero: [688, 300]};
+function picture(e, kind, {lazy = false} = {}) {
+  const own = pictures.editions[e.edition_id], file = own?.[0] || pictures.stories[e.story_id];
+  if (!file) return null;
+  const [width, height] = SIZES[kind];
+  return el('img', {class: 'pic pic-' + kind, src: '/img/' + file, width, height, loading: lazy ? 'lazy' : false, decoding: 'async',
+    alt: (own?.[1] || 'Illustration') + ' (illustration for “' + e.headline + '”)'});
+}
+// The outlet's mark, or its initial when the outlet has none.
+function badge(id, name, size = '') {
+  const file = pictures.outlets[id], px = size ? 44 : 18;
+  return file ? el('img', {class: 'outlet-mark' + (size ? ' large' : ''), src: '/img/' + file, width: px, height: px, alt: name + ' logo'})
+    : el('span', {class: 'outlet-mark outlet-initial' + (size ? ' large' : ''), 'aria-hidden': 'true'}, initial(name));
+}
 
 // ---------- Host connection ----------
 async function request(url, method = 'GET', value) {
@@ -248,7 +311,7 @@ async function request(url, method = 'GET', value) {
   return out;
 }
 const MESSAGES = {
-  stale_version: 'Something changed since this page was loaded (for example in another window or by the assistant). Refresh, then try again.',
+  stale_version: 'Something changed in Dayline just before your click (in another window or by the assistant). The page now shows the current state; try again.',
   permission_denied: 'This account can read Dayline but cannot change its reading list or history.',
   not_found: 'Dayline has no such edition, story or front page.'
 };
@@ -260,70 +323,79 @@ async function call(name, args = {}) {
 const can = name => tools.has(name);
 
 // ---------- routing: #/<view>/<argument>/<edition> (the Host refuses query strings) ----------
+// Each page has its own route, so a reload, Back and Forward or a shared link show the same page in the
+// same state: #/front/<id>, #/story/<id> (with the edition it was opened from, if any), #/edition/<id>,
+// #/search/<words>/<filters> (the filters as name=value pairs), #/saved, #/history/<rows> and #/outlets.
 function route() {
   const [view, arg, edition] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   return {view: view || 'front', arg: arg || '', edition: edition || ''};
 }
 const hashOf = (view, arg = '', edition = '') => '#/' + [view, arg, edition].map(encodeURIComponent).join('/').replace(/\/+$/, '');
-// On phones the page is one column: when a route names an edition the reader comes first, except
-// after "Full coverage", which leads with the story's editions. Desktop keeps the reader on the right.
-let reading = false, listFirstNext = false, scrollNext = false, shownPage = '';
-function navigated(listFirst) {
-  const r = route(), pageKey = r.view + '/' + r.arg, phone = matchMedia('(max-width: 760px)').matches;
-  reading = !listFirst && Boolean(r.edition || r.view === 'edition');
-  scrollNext = pageKey !== shownPage || (phone && reading);
+let scrollNext = false, shownPage = '';
+function navigated() {
+  const r = route(), pageKey = r.view + '/' + r.arg;
+  scrollNext = pageKey !== shownPage;
   shownPage = pageKey;
 }
-function go(view, arg = '', edition = '', {listFirst = false} = {}) {
+function go(view, arg = '', edition = '') {
   const hash = hashOf(view, arg, edition);
-  if (location.hash === hash) { navigated(listFirst); refresh(); } else { listFirstNext = listFirst; location.hash = hash; }
+  if (location.hash === hash) { navigated(); unresolved = false; refresh(); } else location.hash = hash;
 }
-window.addEventListener('hashchange', () => { navigated(listFirstNext); listFirstNext = false; refresh(); });
+window.addEventListener('hashchange', () => { navigated(); unresolved = false; refresh(); });
 // A real link (it can be opened in a new tab); a plain click navigates in place, refreshing an unchanged route.
-function link([view, arg, edition, opts], attrs, ...children) {
+function link([view, arg, edition], attrs, ...children) {
   return el('a', {href: hashOf(view, arg, edition), ...attrs, onclick: e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    e.preventDefault(); go(view, arg, edition, opts);
+    e.preventDefault(); go(view, arg, edition);
   }}, ...children);
 }
 
-// ---------- layout: header (name, search, Refresh), section tabs, then the page and the reading pane ----------
-const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
+// ---------- layout: header (name, search, Refresh) and section tabs, then one page column ----------
+const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status', class: 'show'}, 'Connecting…');
 const tabs = el('nav', {class: 'dl-tabs', 'aria-label': 'Dayline sections'});
 const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search headlines, text, bylines and outlets', 'aria-label': 'Search Dayline'});
-const searchForm = el('form', {class: 'searchbar', role: 'search', onsubmit: e => { e.preventDefault(); go('search', searchBox.value.trim()); }},
+// Submitting leaves the box, so the results page is idle and keeps picking up changes made elsewhere.
+const searchForm = el('form', {class: 'searchbar', role: 'search', onsubmit: e => { e.preventDefault(); searchBox.blur(); go('search', searchBox.value.trim()); }},
   el('span', {class: 'search-icon magnifier', 'aria-hidden': 'true'}), searchBox);
 const headSymbol = el('span', {class: 'section-symbol', 'aria-hidden': 'true'}), headKicker = el('p', {class: 'page-kicker'});
 const listTitle = el('h2', {class: 'section-title', id: 'page-title'}), listCount = el('span', {class: 'collection-count'});
 const filters = el('div', {class: 'search-filters'});
+// Reading list and History share a row of tabs, as a news reader's saved-items pages do.
+const subTabs = el('nav', {class: 'sub-tabs', 'aria-label': 'Your lists', hidden: ''});
+const loadingBlock = () => el('div', {class: 'loading'}, el('span', {class: 'spinner', 'aria-hidden': 'true'}), 'Loading…');
 const list = el('div', {class: 'records', id: 'records'});
 const detail = el('section', {class: 'detail', 'aria-label': 'Edition'});
 const dialog = el('dialog', {'aria-label': 'Confirm'});
+const menu = el('div', {class: 'menu', role: 'menu', hidden: ''});
 const header = el('header', {class: 'dl-header'},
   el('div', {class: 'dl-topbar'},
     link(['front'], {class: 'dl-brand'}, el('span', {class: 'brand-mark', 'aria-hidden': 'true'}, 'D'), el('h1', {}, 'Dayline')),
     searchForm,
-    el('button', {type: 'button', class: 'dl-refresh', 'data-action': 'refresh', onclick: () => refresh()}, glyph('↻'), 'Refresh')),
-  tabs, status);
+    el('button', {type: 'button', class: 'dl-refresh', 'data-action': 'refresh', onclick: () => { unresolved = false; refresh(); }}, glyph('↻'), 'Refresh')),
+  tabs);
 root.replaceChildren(header,
   el('main', {class: 'dl-page'},
     el('section', {class: 'dl-content', 'aria-labelledby': 'page-title'},
-      el('div', {class: 'page-head'}, headSymbol, el('div', {class: 'page-heading'}, headKicker, listTitle), listCount), filters, list),
+      subTabs, el('div', {class: 'page-head'}, headSymbol, el('div', {class: 'page-heading'}, headKicker, listTitle), listCount), filters, list),
     detail),
-  dialog);
-// The reading pane sticks below the header, whose height changes with the status line.
-new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px')).observe(header);
+  status, dialog);
 function head({symbol = '', kicker = null, title, count = ''}) {
   headSymbol.replaceChildren(symbol); headSymbol.hidden = !symbol;
   headKicker.replaceChildren(...(kicker || [])); headKicker.hidden = !kicker;
   listTitle.textContent = title; listCount.textContent = count;
 }
 
-function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
-function fail(error) { status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error'; }
+// The status line is a notice at the bottom of the window: a result shows for a few seconds, an error
+// stays until the next action, and the routine "Up to date." is kept for assistive tools but not shown.
+function say(text, {quiet = false} = {}) {
+  status.textContent = text; delete status.dataset.error; delete status.dataset.code;
+  status.classList.remove('show');
+  if (!quiet) { void status.offsetWidth; status.classList.add('show'); }
+}
+function fail(error) { status.textContent = error.message; status.classList.remove('show'); status.dataset.error = 'true'; status.dataset.code = error.code || 'error'; }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
-  for (const b of root.querySelectorAll('.detail-actions button, [data-action=remove-saved]')) b.disabled = on || b.hasAttribute('data-done');
+  for (const b of root.querySelectorAll('.detail-actions button, .row-actions button, [data-action=remove-saved]')) b.disabled = on || b.hasAttribute('data-done');
 }
 
 // ---------- section tabs ----------
@@ -336,42 +408,89 @@ function renderTabs(r) {
     tab('saved', '', 'Reading list', r.view === 'saved', savedIds.size),
     tab('history', '', 'History', r.view === 'history'),
     tab('outlets', '', 'Outlets', r.view === 'outlets'));
+  subTabs.hidden = !['saved', 'history'].includes(r.view);
+  subTabs.replaceChildren(link(['saved'], {class: 'sub-tab', 'aria-current': r.view === 'saved' ? 'page' : false}, 'Reading list'),
+    link(['history'], {class: 'sub-tab', 'aria-current': r.view === 'history' ? 'page' : false}, 'History'));
   // On a narrow screen the tabs scroll sideways; keep the current one in sight.
   const current = tabs.querySelector('[aria-current=page]');
   if (current && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft += current.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - current.offsetWidth) / 2;
 }
 
-// ---------- editions in lists, story cards and the edition reader ----------
-// Exactly one element per edition in a view carries data-record-id; selecting it opens the edition.
-// A list that only holds saved (or read) editions omits that tag.
-function edition(e, r, {kind = 'row', note = null, lead = false, omit = ''} = {}) {
+// ---------- an edition's actions: Save, and a menu with the others ----------
+// Each edition in a list has a visible Save (a bookmark that reads "Saved" once it is on the reading
+// list) and a "More actions" menu, as a news reader's story menu: Save or Remove, Mark as read, the
+// story's full coverage, and the outlet's latest editions. A read-only account sees no write actions.
+let menuFor = null;
+function closeMenu(focus = false) {
+  if (menu.hidden) return;
+  menu.hidden = true; menuFor?.setAttribute('aria-expanded', 'false');
+  if (focus) menuFor?.focus();
+  menuFor = null;
+}
+function openMenu(button, e) {
+  if (menuFor === button) { closeMenu(); return; }
+  closeMenu();
+  const item = (text, action, run) => el('button', {type: 'button', role: 'menuitem', 'data-action': action, onclick: () => { closeMenu(); run(); }}, text);
+  const items = [
+    !e.saved && can(T.save) ? item('Save to reading list', 'menu-save', () => write(T.save, e, 'Saved to your reading list.', 'Already on your reading list.')) : null,
+    e.saved && can(T.unsave) ? item('Remove from reading list', 'menu-unsave', () => confirmRemove(e)) : null,
+    !e.read && can(T.markRead) ? item('Mark as read', 'menu-read', () => write(T.markRead, e, 'Marked as read.', 'Already in your history.')) : null,
+    item('Full coverage of this story', 'menu-coverage', () => go('story', e.story_id, e.edition_id)),
+    item('Latest from ' + e.outlet_name, 'menu-outlet', () => go('search', '*', new URLSearchParams({outlet_id: e.outlet_id}).toString()))
+  ].filter(Boolean);
+  menu.replaceChildren(...items);
+  button.after(menu); menu.hidden = false; menuFor = button; button.setAttribute('aria-expanded', 'true');
+  items[0].focus();
+}
+document.addEventListener('click', ev => { if (!menu.hidden && !menu.contains(ev.target) && !menuFor?.contains(ev.target)) closeMenu(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeMenu(true); });
+function rowActions(e) {
+  const box = el('div', {class: 'row-actions'});
+  if (!e.saved && can(T.save)) box.append(el('button', {type: 'button', class: 'bookmark', 'data-action': 'card-save', 'aria-pressed': 'false', title: 'Save to reading list',
+    'aria-label': 'Save “' + e.headline + '” to reading list', onclick: () => write(T.save, e, 'Saved to your reading list.', 'Already on your reading list.')}, 'Save'));
+  if (e.saved && can(T.unsave)) box.append(el('button', {type: 'button', class: 'bookmark', 'data-action': 'card-unsave', 'aria-pressed': 'true', title: 'Remove from reading list',
+    'aria-label': 'Remove “' + e.headline + '” from reading list', onclick: () => confirmRemove(e)}, 'Saved'));
+  box.append(el('button', {type: 'button', class: 'more-button', 'data-action': 'menu', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'More actions',
+    'aria-label': 'More actions for “' + e.headline + '”', onclick: ev => openMenu(ev.currentTarget, e)}));
+  return box;
+}
+
+// ---------- editions in lists ----------
+// Exactly one element per edition in a view carries data-record-id; selecting it opens the edition's
+// page. A list that only holds saved (or read) editions omits that tag.
+function edition(e, r, {kind = 'row', note = null, lead = false, omit = '', thumb = false, current = false, lazy = false} = {}) {
   const tags = [lead ? el('span', {class: 'tag', 'data-tag': 'lead'}, 'Lead') : null,
     e.read && omit !== 'read' ? el('span', {class: 'tag', 'data-tag': 'read'}, 'Read') : null,
     e.saved && omit !== 'saved' ? el('span', {class: 'tag', 'data-tag': 'saved'}, 'Saved') : null].filter(Boolean);
-  return link([r.view, r.arg, e.edition_id], {class: 'record ' + kind, 'data-record-id': e.edition_id, 'aria-current': e.edition_id === r.edition ? 'true' : false},
-    el('span', {class: 'outlet-line'}, badge(e.outlet_id, e.outlet_name), el('span', {}, e.outlet_name)),
+  const text = [el('span', {class: 'outlet-line'}, badge(e.outlet_id, e.outlet_name), el('span', {}, e.outlet_name)),
     el('span', {class: 'record-title'}, e.headline),
     el('span', {class: 'record-meta'}, timeEl(e.published_at), [e.byline ? 'By ' + e.byline : null, label(e.section)].filter(Boolean).map(t => ' · ' + t).join('')),
     note ? el('span', {class: 'record-note'}, note) : null,
-    tags.length ? el('span', {class: 'tag-row'}, ...tags) : null);
+    tags.length ? el('span', {class: 'tag-row'}, ...tags) : null];
+  const body = kind === 'lead' ? [picture(e, 'lead'), el('span', {class: 'record-text'}, ...text)] : thumb ? [el('span', {class: 'record-text'}, ...text), picture(e, 'thumb', {lazy})] : text;
+  return link(['edition', e.edition_id], {class: 'record ' + kind + (thumb ? ' with-thumb' : ''), 'data-record-id': e.edition_id, 'aria-current': current ? 'true' : false}, ...body);
 }
-// One card per story: its first entry on the page leads, the other outlets' editions sit beside it.
+const item = (e, r, opts = {}) => el('div', {class: 'item' + (opts.kind === 'lead' ? ' lead-item' : '')}, edition(e, r, opts), rowActions(e));
+// One cluster per story: its first entry on the page leads with its picture; the other outlets' editions
+// sit beside it; "Full coverage" opens every edition of the story.
 function storyCard(storyId, entries, r) {
-  const [lead, ...more] = entries, coverage = ['story', storyId, lead.edition_id, {listFirst: true}];
+  const [lead, ...more] = entries, coverage = ['story', storyId];
   return el('article', {class: 'story-card', 'data-story-id': storyId},
     el('h3', {class: 'story-heading'}, link(coverage, {class: 'story-link', title: 'Full coverage of this story'}, lead.headline, el('span', {class: 'chev', 'aria-hidden': 'true'}, '›'))),
     el('div', {class: 'story-body' + (more.length ? '' : ' single')},
-      edition(lead, r, {kind: 'lead', lead: lead.position === 1}),
-      more.length ? el('div', {class: 'story-more'}, ...more.map(e => edition(e, r, {kind: 'compact'}))) : null),
+      item(lead, r, {kind: 'lead', lead: lead.position === 1}),
+      more.length ? el('div', {class: 'story-more'}, ...more.map(e => item(e, r, {kind: 'compact'}))) : null),
     link(coverage, {class: 'coverage-button', 'data-action': 'story-coverage'}, glyph('▤'), 'Full coverage of this story'));
 }
 function empty(title, text) { return el('div', {class: 'empty'}, el('h3', {}, title), el('p', {}, text)); }
 
-async function renderEdition(id, r) {
-  if (!id) { detail.removeAttribute('data-selected-id'); detail.replaceChildren(empty('Choose an edition', 'Pick a headline to read it here.')); return; }
+// ---------- the edition page ----------
+async function renderEdition(id) {
   const result = await call(T.edition, {edition_id: id});
   pageVersion = result.version;
   const e = result.edition;
+  const story = await call(T.story, {story_id: e.story_id});
+  const others = story.editions.filter(x => x.edition_id !== e.edition_id);
   detail.dataset.selectedId = e.edition_id;
   const actions = el('div', {class: 'detail-actions', role: 'group', 'aria-label': 'Edition actions'});
   if (can(T.markRead)) actions.append(e.read
@@ -382,7 +501,8 @@ async function renderEdition(id, r) {
   if (!can(T.markRead) && !can(T.save)) actions.append(el('small', {}, 'Read-only access: this account cannot mark editions read or save them.'));
   const outlet = outlets.find(o => o.outlet_id === e.outlet_id);
   const credits = e.credits.length ? el('section', {class: 'credits', 'aria-label': 'Credits'}, el('h3', {}, 'Credited reporting'),
-    ...e.credits.map(c => el('p', {}, el('a', {href: '#/edition/' + encodeURIComponent(c.edition_id), 'data-credit': c.edition_id}, c.credit)))) : null;
+    ...e.credits.map(c => el('p', {}, link(['edition', c.edition_id], {'data-credit': c.edition_id}, c.credit)))) : null;
+  const r = {view: 'edition', arg: e.edition_id};
   detail.replaceChildren(
     el('article', {'data-edition-id': e.edition_id},
       el('div', {class: 'reader-outlet'}, badge(e.outlet_id, e.outlet_name),
@@ -390,15 +510,19 @@ async function renderEdition(id, r) {
       el('h2', {}, e.headline),
       el('p', {class: 'byline'}, 'By ', el('strong', {}, e.byline || 'Staff'), ' · ', timeEl(e.published_at)),
       outlet ? el('p', {class: 'outlet-about'}, outlet.name + ' — ' + label(outlet.kind) + ', ' + label(outlet.geography)) : null,
+      picture(e, 'hero'),
       el('p', {class: 'reader-state', 'data-state': 'reader'}, el('span', {}, 'You'),
         el('strong', {}, e.read ? ['Read ', timeEl(e.read_at)] : 'Not read yet', e.saved ? [' · saved ', timeEl(e.saved_at)] : null)),
       actions,
       el('div', {class: 'body-text'}, e.text),
       credits,
-      el('div', {class: 'reader-footer'}, el('button', {type: 'button', class: 'coverage-button', 'data-action': 'coverage', onclick: () => go('story', e.story_id, e.edition_id, {listFirst: true})}, glyph('▤'), 'Full coverage of this story'))));
-  for (const a of list.querySelectorAll('[data-record-id]')) {
-    if (a.dataset.recordId === e.edition_id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-  }
+      el('section', {class: 'more-coverage', 'aria-label': 'Full coverage of this story'},
+        el('h3', {}, 'Full coverage of this story'),
+        el('p', {class: 'story-title'}, story.story.title),
+        others.length ? el('div', {}, ...others.map(x => item(x, r, {kind: 'compact'})))
+          : el('p', {class: 'outlet-about'}, 'No other outlet has covered this story yet.'),
+        el('button', {type: 'button', class: 'coverage-button', 'data-action': 'coverage', onclick: () => go('story', e.story_id, e.edition_id)},
+          glyph('▤'), 'Full coverage · ' + plural(story.editions.length, 'edition')))));
 }
 
 // ---------- writes ----------
@@ -407,7 +531,7 @@ async function write(tool, e, done, unchanged) {
   const args = {edition_id: e.edition_id, expected_version: pageVersion};
   const signature = tool + JSON.stringify(args);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; loading(true);
+  busy = true; unresolved = false; loading(true);
   try {
     const result = await call(tool, {...args, request_id: pending.get(signature)});
     pending.delete(signature);
@@ -415,9 +539,17 @@ async function write(tool, e, done, unchanged) {
     say(result.changed === false ? unchanged : done);
   } catch (error) {
     // A lost response keeps its request ID: the retry is the same request, so Dayline cannot apply it
-    // twice. An answered failure needs a fresh read and a new request.
-    if (error.code === 'connection_lost') fail(Object.assign(Error('The connection dropped before Dayline answered. Try again: the same request is resent, so it cannot be applied twice.'), {code: error.code}));
-    else { pending.delete(signature); fail(error); }
+    // twice. An answered failure needs a fresh read and a new request: a refused stale write re-reads at
+    // once, so the next click writes against what the page now shows.
+    if (error.code === 'connection_lost') {
+      unresolved = true; // its outcome is unknown until the retry: no tick redraws the page underneath it
+      fail(Object.assign(Error('The connection dropped before Dayline answered. Try again: the same request is resent, so it cannot be applied twice.'), {code: error.code}));
+    }
+    else {
+      pending.delete(signature);
+      if (error.code === 'stale_version') await refresh({keepStatus: true});
+      fail(error);
+    }
   } finally { busy = false; loading(false); }
 }
 function confirmRemove(e) {
@@ -436,25 +568,27 @@ function confirmRemove(e) {
 async function showFront(r) {
   const id = r.arg || fronts[0]?.front_page_id;
   const result = await call(T.front, {front_page_id: id});
-  // Entries come in editorial order; a story's card sits where its first entry does.
+  pageVersion = result.version;
+  // Entries come in editorial order; a story's cluster sits where its first entry does.
   const stories = new Map();
   for (const e of result.entries) stories.set(e.story_id, [...(stories.get(e.story_id) || []), e]);
   head({symbol: initial(result.front_page.title), title: result.front_page.title,
     count: plural(stories.size, 'story', 'stories') + ' · ' + plural(result.entries.length, 'edition')});
-  list.replaceChildren(...[...stories].map(([storyId, entries]) => storyCard(storyId, entries, {...r, arg: id})));
-  return r.edition || result.entries[0]?.edition_id;
+  list.replaceChildren(el('div', {class: 'story-list'}, ...[...stories].map(([storyId, entries]) => storyCard(storyId, entries, {...r, arg: id}))));
 }
 async function showStory(r) {
   const result = await call(T.story, {story_id: r.arg});
-  head({kicker: [glyph('▤'), 'Full coverage'], title: result.story.title, count: result.editions.length + ' editions, oldest first'});
+  pageVersion = result.version;
+  const outletCount = new Set(result.editions.map(e => e.outlet_id)).size;
+  head({kicker: [glyph('▤'), 'Full coverage'], title: result.story.title,
+    count: plural(result.editions.length, 'edition') + ' from ' + plural(outletCount, 'outlet') + ', oldest first'});
   list.replaceChildren(el('section', {class: 'coverage-panel', 'aria-labelledby': 'coverage-title'}, el('h3', {id: 'coverage-title'}, 'Coverage'),
-    el('div', {class: 'coverage-grid'}, ...result.editions.map(e => edition(e, r, {kind: 'tile'})))));
-  return r.edition || result.editions.at(-1)?.edition_id;
+    el('div', {class: 'coverage-grid'}, ...result.editions.map(e => item(e, r, {kind: 'tile', thumb: true, current: e.edition_id === r.edition})))));
 }
-// A single edition (for example a credit) opens inside its own story group.
 async function showEdition(r) {
-  const {edition} = await call(T.edition, {edition_id: r.arg});
-  return showStory({view: 'story', arg: edition.story_id, edition: edition.edition_id});
+  head({title: ''});
+  list.replaceChildren();
+  await renderEdition(r.arg);
 }
 function filterForm() {
   const values = lastQuery;
@@ -466,9 +600,8 @@ function filterForm() {
   languageSelect.value = values.language || '';
   const form = el('form', {class: 'fields', 'aria-label': 'Search filters', onsubmit: ev => {
     ev.preventDefault();
-    const data = Object.fromEntries(new FormData(form));
-    lastQuery = {...data, query: searchBox.value.trim()};
-    go('search', lastQuery.query || '*');
+    const chosen = [...new FormData(form)].filter(([, v]) => String(v).trim());
+    go('search', searchBox.value.trim() || '*', new URLSearchParams(chosen).toString());
   }},
     el('label', {class: 'field'}, el('span', {}, 'Outlet'), outletSelect),
     input('section', 'Section', {placeholder: 'e.g. Transport'}),
@@ -484,7 +617,7 @@ function filterForm() {
 async function showSearch(r) {
   const query = r.arg === '*' ? '' : r.arg;
   searchBox.value = query;
-  if (lastQuery.query !== query) lastQuery = {query};
+  lastQuery = {...Object.fromEntries(new URLSearchParams(r.edition)), query};
   const args = {query, limit: 50};
   for (const k of ['outlet_id', 'language']) if (lastQuery[k]) args[k] = lastQuery[k];
   // Section and place are typed as the page shows them ("Local government", "Costa norte"); Dayline files them as
@@ -493,32 +626,34 @@ async function showSearch(r) {
   for (const k of ['published_after', 'published_before']) if (lastQuery[k]) args[k] = dayStart(lastQuery[k]);
   filters.replaceChildren(filterForm());
   const result = await call(T.search, args);
+  pageVersion = result.version;
   head({symbol: el('span', {class: 'magnifier'}), title: query ? 'Results for “' + query + '”' : 'Filtered editions',
     count: result.total > result.editions.length ? result.editions.length + ' of ' + result.total + ' editions' : plural(result.total, 'edition')});
   list.replaceChildren(result.editions.length
-    ? el('div', {class: 'panel result-list'}, ...result.editions.map(e => edition(e, {...r, arg: r.arg || '*'}, {kind: 'result'})))
+    ? el('div', {class: 'panel result-list'}, ...result.editions.map(e => item(e, {...r, arg: r.arg || '*'}, {kind: 'result', thumb: true, lazy: true})),
+      result.total > result.editions.length ? el('p', {class: 'list-note', 'data-note': 'truncated'}, 'Showing the ' + result.editions.length + ' newest of ' + result.total + ' matching editions. Add words or a filter to narrow the search.') : null)
     : empty('No editions found', 'Try other words or remove a filter.'));
-  return r.edition || result.editions[0]?.edition_id;
 }
-async function showSaved(r) {
+async function showSaved() {
   const result = await call(T.saved), {entries} = result;
-  pageVersion = result.version; // the card controls write against this read until the reader's read replaces it
+  pageVersion = result.version;
   head({symbol: '★', title: 'Reading list', count: plural(entries.length, 'edition')});
   list.replaceChildren(entries.length
-    ? el('div', {class: 'saved-grid'}, ...entries.map(x => el('article', {class: 'saved-card'},
-      edition(x.edition, r, {kind: 'card', omit: 'saved'}),
+    ? el('div', {class: 'saved-panel'}, el('div', {class: 'saved-grid'}, ...entries.map(x => el('article', {class: 'saved-card'},
+      edition(x.edition, {view: 'saved'}, {kind: 'card', omit: 'saved', thumb: true}),
       el('div', {class: 'card-foot'}, el('small', {}, 'Saved ', timeEl(x.saved_at)),
-        can(T.unsave) ? el('button', {type: 'button', class: 'card-remove', 'data-action': 'remove-saved', 'aria-label': 'Remove “' + x.edition.headline + '” from reading list', onclick: () => confirmRemove(x.edition)}, 'Remove') : null))))
-    : empty('Your reading list is empty', 'Use “Save to reading list” on any edition to keep it here.'));
-  return r.edition || entries[0]?.edition.edition_id;
+        can(T.unsave) ? el('button', {type: 'button', class: 'card-remove', 'data-action': 'remove-saved', 'aria-label': 'Remove “' + x.edition.headline + '” from reading list', onclick: () => confirmRemove(x.edition)}, 'Remove') : null)))))
+    : empty('Your reading list is empty', 'Use “Save” on any edition to keep it here.'));
 }
 async function showHistory(r) {
-  const result = await call(T.history, {limit: historyLimit});
+  const limit = Math.min(200, Math.max(50, Number(r.arg) || 50));
+  const result = await call(T.history, {limit});
+  pageVersion = result.version;
   head({symbol: '◷', title: 'Reading history', count: plural(result.entries.length, 'edition') + ', most recent first'});
   if (!result.entries.length) list.replaceChildren(empty('No reading history yet', 'Editions you mark as read appear here, most recent first.'));
-  else list.replaceChildren(el('div', {class: 'panel result-list'}, ...result.entries.map(x => edition(x.edition, r, {kind: 'result', note: ['Read ', timeEl(x.read_at)], omit: 'read'})),
-    result.entries.length === historyLimit && historyLimit < 200 ? el('button', {type: 'button', class: 'more', onclick: () => { historyLimit = Math.min(200, historyLimit + 50); refresh(); }}, 'Show more') : null));
-  return r.edition || result.entries[0]?.edition.edition_id;
+  else list.replaceChildren(el('div', {class: 'panel result-list'}, ...result.entries.map(x => item(x.edition, r, {kind: 'result', thumb: true, lazy: true, note: ['Read ', timeEl(x.read_at)], omit: 'read'})),
+    result.entries.length === limit && limit < 200 ? el('button', {type: 'button', class: 'more', 'data-action': 'more-history', onclick: () => go('history', String(limit + 50))}, 'Show more') : null,
+    result.entries.length === 200 ? el('p', {class: 'list-note', 'data-note': 'truncated'}, 'Showing your 200 most recent reads, the most Dayline lists at once. Older reads are kept but not shown here.') : null));
 }
 async function showOutlets() {
   head({symbol: '▦', title: 'Outlets', count: plural(outlets.length, 'outlet')});
@@ -526,8 +661,7 @@ async function showOutlets() {
     el('div', {class: 'outlet-card-head'}, badge(o.outlet_id, o.name, 'large'),
       el('div', {}, el('h3', {}, o.name), el('small', {}, label(o.kind) + ' · ' + label(o.geography) + ' · ' + language(o.language)))),
     el('p', {}, o.description),
-    el('button', {type: 'button', onclick: () => { lastQuery = {query: '', outlet_id: o.outlet_id}; go('search', '*'); }}, 'Latest from ' + o.name)))));
-  return '';
+    el('button', {type: 'button', 'data-action': 'outlet-latest', onclick: () => go('search', '*', new URLSearchParams({outlet_id: o.outlet_id}).toString())}, 'Latest from ' + o.name)))));
 }
 const VIEWS = {front: showFront, story: showStory, edition: showEdition, search: showSearch, saved: showSaved, history: showHistory, outlets: showOutlets};
 
@@ -539,44 +673,73 @@ function rendered() {
   root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
   if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
 }
+// The page shown, by its route; a refresh for another route is a navigation.
+let drawnPage = null;
+const pageOf = r => r.view + '/' + r.arg + '/' + r.edition;
 async function refresh({keepStatus = false} = {}) {
   const mine = ++ticket, r = route();
-  loading(true);
+  loading(true); refreshing = true;
+  // A navigation clears the old page at once and shows the new tab with a loading notice, so the old
+  // page never sits under the new tab while Dayline answers.
+  if (drawnPage !== null && pageOf(r) !== drawnPage) {
+    closeMenu(); renderTabs(r);
+    root.dataset.view = VIEWS[r.view] ? r.view : 'front'; root.dataset.loading = 'true';
+    head({title: ''}); filters.replaceChildren(); list.replaceChildren(loadingBlock());
+    detail.removeAttribute('data-selected-id'); detail.replaceChildren(loadingBlock());
+  }
   try {
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     [fronts, outlets] = await Promise.all([call(T.fronts).then(x => x.front_pages), call(T.outlets).then(x => x.outlets)]);
     const saved = await call(T.saved);
     savedIds = new Set(saved.entries.map(x => x.edition.edition_id));
     if (mine !== ticket) return;
+    pageVersion = saved.version;
+    const shown = () => { shownVersion = newer(pageVersion, saved.version) ? pageVersion : saved.version; };
+    closeMenu();
     renderTabs(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'front';
-    root.dataset.reading = String(reading);
     if (r.view !== 'search') { filters.replaceChildren(); searchBox.value = ''; }
-    const show = VIEWS[r.view] || showFront;
-    let selected;
-    try { selected = await show(r); }
+    if (r.view !== 'edition') { detail.removeAttribute('data-selected-id'); detail.replaceChildren(); }
+    try { await (VIEWS[r.view] || showFront)(r); }
     catch (error) {
       if (error.code !== 'not_found') throw error;
       head({symbol: '?', title: 'Not found'});
       list.replaceChildren(empty('Nothing here', 'Choose a front page, search, or open your reading list.'));
       detail.removeAttribute('data-selected-id');
       detail.replaceChildren(empty(r.view === 'edition' ? 'Edition not found' : 'Not found', error.message));
-      if (!keepStatus) say('Up to date.');
-      rendered();
-      return;
     }
     if (mine !== ticket) return;
-    try { await renderEdition(selected, r); }
-    catch (error) {
-      if (error.code !== 'not_found') throw error;
-      detail.removeAttribute('data-selected-id');
-      detail.replaceChildren(empty('Edition not found', error.message));
-    }
-    if (!keepStatus) say('Up to date.');
-    rendered();
+    if (!keepStatus) say('Up to date.', {quiet: true});
+    drawnPage = pageOf(r); delete root.dataset.loading;
+    shown(); rendered();
   } catch (error) { if (mine === ticket) fail(error); }
-  finally { if (mine === ticket) loading(false); }
+  finally { if (mine === ticket) { loading(false); refreshing = false; } }
 }
+
+// ---------- shared state: changes made elsewhere show up by themselves ----------
+// As in the reference App, the open page re-reads Dayline every 3 seconds while idle and when the window
+// regains focus, so a change made by the assistant or in another window appears without a click. A tick
+// is one small read; the page is redrawn only when the run's version has moved past the one it shows. No
+// tick runs during a write, a redraw, an open dialog or menu or while a field has focus, so it cannot
+// cancel a write's own redraw or wipe what is being typed, nor after a write whose answer was lost, until
+// the reader retries it, moves on or clicks Refresh. A write still carries the version the page shows: one
+// that lands between a change elsewhere and the next tick is refused as stale (see write()).
+const POLL_MS = 3000;
+let shownVersion = null, refreshing = false, polling = false, unresolved = false;
+function newer(v, than) { return Boolean(v) && (!than || v.epoch !== than.epoch || v.revision > than.revision); }
+const idle = () => !busy && !unresolved && !refreshing && !dialog.open && menu.hidden && !document.activeElement?.matches('input, select, textarea') && Boolean(shownVersion);
+async function poll() {
+  if (polling || !idle()) return;
+  polling = true;
+  try {
+    const mark = ticket, {version} = await call(T.fronts);
+    if (mark !== ticket || !idle() || !newer(version, shownVersion)) return;
+    await refresh({keepStatus: true});
+    if (ticket === mark + 1 && !status.dataset.error) say('Updated with a change made elsewhere.');
+  } catch { /* a failed tick is retried at the next one */ } finally { polling = false; }
+}
+setInterval(poll, POLL_MS);
+window.addEventListener('focus', poll);
 
 // ---------- start ----------
 (async () => {
@@ -586,7 +749,8 @@ async function refresh({keepStatus = false} = {}) {
       ({csrf} = await request('/session', 'POST', {token}));
       history.replaceState(null, '', location.pathname + '#/front');
     } else ({csrf} = await request('/session'));
-    navigated(false);
+    navigated();
+    await loadPictures();
     await refresh();
   } catch (error) { fail(error); }
 })();
