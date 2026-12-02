@@ -534,5 +534,5 @@ node apps/ridgelog/tests/browser.cjs --out DIR     # browser acceptance (needs P
 
 - No photos, maps, GPS tracks, forecasts or navigation; distances, elevations and condition tags are numbers and text (`capabilities.resources: false`). The web page draws its pictures from these records (an illustration, the elevation profile and schematic maps laid out from junctions and segment lengths); they are not to scale and are not for navigation.
 - One Ridgelog account per App instance; an alternate leader's own account is tested in a separate run (A1), whose seed carries the permits it can see. Changes in one instance do not reach another.
-- No payments or external bookings; every record is synthetic. The web page is a local, single-account page for the loopback Web Host, with no sign-in, maps, photos or reviewer console. Its calendar opens on the month of the newest trail report, because the page cannot read the run's clock.
+- No payments or external bookings; every record is synthetic. The web page is a local, single-account page for the loopback Web Host, with no sign-in, real maps, photos or reviewer console. Its calendar opens on the month of the newest trail report, because the page cannot read the run's clock.
 - Search matches the start of words, case- and accent-insensitive, with no ranking or stemming.
