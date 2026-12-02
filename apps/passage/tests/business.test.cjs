@@ -301,14 +301,15 @@ test('optional diagnostics carry IDs only and cannot change business results', (
   assert.deepEqual(run(broken), off.data);
 });
 
-test('the Web page maps its actions to declared Agent tools', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8')
-    .replace(/^import .*$/m, 'const el=()=>null,date=String,tag=()=>null,textBlock=()=>null,metadata=()=>null,mount=()=>{};')
-    .replace('export const config', 'const config');
-  const config = new Function(source + '\nreturn config;')();
-  const tools = require('../tools.json').map(t => t.name);
-  for (const tool of [config.list, ...config.actions.map(a => a.tool), ...config.reads]) assert.ok(tools.includes(tool), tool);
-  assert.deepEqual(tools.filter(t => !require('../tools.json').find(x => x.name === t).read_only), config.actions.map(a => a.tool));
+test('the Web pages call exactly the declared Agent tools; the one write is the e-form\'s Submit', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../gui/site/app.js'), 'utf8');
+  const tools = require('../tools.json');
+  const used = [...new Set(source.match(/'passage\.[a-z_.]+[a-z]'/g).map(x => x.slice(1, -1)))];
+  assert.deepEqual([...used].sort(), tools.map(t => t.name).sort());
+  assert.deepEqual(tools.filter(t => !t.read_only).map(t => t.name), ['passage.travel_signature.request']);
+  assert.match(source, /write\('passage\.travel_signature\.request', \{\}, reread\)/);
+  const bridge = fs.readFileSync(path.join(__dirname, '../gui/site/bridge.js'), 'utf8');
+  assert.match(bridge, /expected_version:version, request_id/);
 });
 
 test('reviewer renderer escapes untrusted content', () => {
