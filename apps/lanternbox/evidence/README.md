@@ -1,35 +1,44 @@
 # Lanternbox evidence index
 
-What a reviewer needs to compare the page with its references and to follow each workflow step by step. Nothing in this folder is loaded by the App.
+What a reviewer needs to compare the page with the original and to follow each workflow step by step. Nothing in this folder is loaded by the App.
 
 - **Implemented screenshots:** `screens/*.png`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` during the same run that makes the browser checks. `screens/index.json` lists each file with the App revision it was taken at.
-- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `25d5597` (runtime 1.6.0).
+- **Build:** the implementation commit named in the PR's `/submit-implementation` comment, run on `main` at `4d815e7` (runtime 1.6.0).
 - **Browser and viewport:** Chromium 153, 1280 × 900 (390 × 800 for the narrow one). `w4-01` shows the whole page; the others show the first screen.
 - **Account:** `lanternbox-okoro`, the synthetic account of `fixtures/minimal.json`, starting at the fixture clock (18 November 2026, 12:00 PM New York time). Every person, title and number in the screenshots is invented.
 - **Readback:** after every write the test reads the stored record through a separate Infra MCP connection (`env.snapshot`); the check named in each step below is that readback.
 
-## Reference pages
+## Reference pages, pairing and layout scores
 
-The workflows follow the shape of these public help pages, the ones named in the approved plan. Lanternbox reuses no text, title, artwork, name or code from them, and its rules are its own.
+The page follows the original platform (Netflix). Each workflow's main page is paired with the original's page for the same step, in the same state and at the same viewport, 1280 × 900, and measured with `pale-env:gui-layout-compare`. Files, commands and versions are in [`layout/README.md`](layout/README.md); the report page is [`layout/report/index.html`](layout/report/index.html) (open it from a checkout).
 
-| Flow | Reference page | What it describes | Lanternbox view |
-| :--- | :--- | :--- | :--- |
-| Profiles and maturity levels | https://help.netflix.com/en/node/10421 | Creating, editing and deleting a profile; a kids profile; what deleting a profile removes | Profiles: New profile, Edit profile, Delete profile |
-| Viewing history and device activity | https://help.netflix.com/en/node/101917 | The per-profile list of what was watched and when, hiding a row, and the devices that used the account | Profiles, "Viewing history" with Hide and Unhide; Plan and billing, "Devices" with Sign out |
-| Cancelling | https://help.netflix.com/en/node/407 | Cancelling leaves the account usable until the end of the paid period | Plan and billing: Cancel plan, Undo pending change |
+| Workflow | Original page (measured 2 December 2026) | Lanternbox screenshot | Layout | Note |
+| :--- | :--- | :--- | :--- | :--- |
+| W1 The catalog | https://www.netflix.com/browse/genre/34399 (a catalog page, signed out) | `w1-01-catalog.png` | 0.95 | Worst row: picture share, 66% against 23%. Lanternbox draws every poster on the page; the original loads its posters as the page is scrolled. |
+| W1, W2 A title with its episodes | https://www.netflix.com/title/80057281 (a series, signed out) | `w1-03-series-as-sana.png` | 0.99 | Worst row: rail height, 369 against 321. |
+| W3 Profiles | Manage Profiles | `w3-03-profile.png` | N/A | The original shows it only to a signed-in paying member. |
+| W3 Viewing history and devices | Viewing activity; Manage access and devices | `w3-04-hidden-viewing.png` | N/A | As above; a capture would also show a real member's history. |
+| W4 Plan and billing | Membership; Change plan | `w4-01-plan-and-billing.png` | N/A | As above. |
+| W1 Notifications | the bell's list | `w1-06-notifications.png` | N/A | As above. |
 
-**Reference captures: which pages are not included, and why.** This commit links the reference pages and does not include image captures of them.
+Result: [layout 0.97 -> pass](layout/report/index.html), two pairs measured and four N/A.
 
-- The three help pages above are third-party pages; the links let a reviewer open each one beside the paired Lanternbox screenshot named below.
-- The signed-in pages those articles describe (profile management, viewing activity, membership and billing) can only be reached with a paid account, and a capture would show a real account's data and the service's artwork.
-- **Proposed substitute, for review:** the link, the description in the table above and the paired Lanternbox screenshot in each sequence below. If image captures of the help pages are wanted in the repository, they go in `reference/` as `profiles.png`, `viewing-activity.png` and `cancel.png`, each with its URL and capture date.
+For the four N/A pages the approved plan names these help articles; they describe the steps and are not used as layout references, because a help article is not the page of the step it describes.
+
+| Flow | Help article | Lanternbox view |
+| :--- | :--- | :--- |
+| Profiles and maturity levels | https://help.netflix.com/en/node/10421 | Profiles: New profile, Edit profile, Delete profile |
+| Viewing history and device activity | https://help.netflix.com/en/node/101917 | Profiles, "Viewing history" with Hide and Unhide; Plan and billing, "Devices" with Sign out |
+| Cancelling | https://help.netflix.com/en/node/407 | Plan and billing: Cancel plan, Undo pending change |
+
+No picture of the original is in this repository: its pages are third-party pages full of the service's artwork, so they were measured without saving pictures. The addresses above open the two measured pages without an account. Lanternbox reuses no text, title, artwork, name or code of the original, and its rules are its own.
 
 What is the same and what differs:
 
-- The same information sits in the same places: history, lists and settings belong to a profile; devices, the plan and charges belong to the account; a cancellation shows the date until which the account stays active.
-- Lanternbox has no player and no artwork. A title is a name, a rating, dates and a synopsis, and a position is set in a form (minutes:seconds), because what a task changes is the stored position.
-- "Viewing as" is added on the catalog, because the account holder's agent acts for every profile and the right answer depends on which one.
-- Each plan says in words whether a move is possible now and why not, which the reference shows only after the attempt.
+- **Same frame.** A dark page; one bar across the top with the name, the sections, search and who is watching; a billboard for one title; then the catalog as rails of posters, five across, moved by arrows. A title has its own page: a strip of anchors under the bar, the billboard, the facts, and each season as a rail of episode cards, three across.
+- **Same pages.** The catalog (with its search and filters), a title, a profile, plan and billing, and notifications each have their own address. Reload, back, forward and a pasted link return the same page.
+- **Pictures.** Every title has a poster and every episode a still, drawn by the page from the title's own name and genre, and every profile a face tile in its own colour. None is real artwork and no image file is shipped.
+- **Different on purpose.** There is no player: a position is set in a form (minutes:seconds), because what a task changes is the stored position. "Viewing as" can also be nobody, which shows the whole catalog, because the account holder's agent acts for every profile. Each plan says in words whether a move is possible now and why not, which the original shows only after the attempt. Every title is in one rail, the one of its first genre.
 
 ## Ordered sequences
 
@@ -40,10 +49,10 @@ Each step: where it starts → the control → what the form or page confirms �
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | the access link | open it | status line names the account, plan, status and App time with its zone | "The page opens on the catalog as the account holder and names the account" (0) | `w1-01-catalog.png` |
-| 2, empty | Browse | search "zeppelin" | "No titles match.", count 0 | "A search with no match says so" (0) | `w1-02-empty-search.png` |
-| 3 | Browse, viewing as Sana | select Harbor Lights | "Next up: nothing new to watch" | "As Sana, every released episode is watched: nothing is next" (0) | `w1-03-series-as-sana.png` |
+| 2, empty | Home | search "zeppelin" | "No titles match.", count 0 | "A search with no match says so" (0) | `w1-02-empty-search.png` |
+| 3 | Home, viewing as Sana | select Harbor Lights | "Next up: nothing new to watch" | "As Sana, every released episode is watched: nothing is next" (0) | `w1-03-series-as-sana.png` |
 | 4 | the same title | Viewing as → Dele | "Next up: Season 2, episode 4 · Spring Tide" | "As Dele, the same series is next up at season 2, episode 4" (0) | `w1-04-series-as-dele.png` |
-| 5 | Browse | Viewing as → Timi (kids) | 19 titles, none above 7+ | "As the kids profile the catalog leaves out everything above 7+" (4) | `w1-05-kids-catalog.png` |
+| 5 | Home | Viewing as → Timi (kids) | 19 titles, none above 7+ | "As the kids profile the catalog leaves out everything above 7+" (4) | `w1-05-kids-catalog.png` |
 | 6 | Infra applies `examples/scenario.json` (a new episode) | Notifications | the notice, newest first, with its label | "The event's notification appears after a refresh" (16) | `w1-06-notifications.png` |
 | 7 | Plan and billing | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (19) | `w1-07-narrow.png` |
 | 8 | a run under the read-only policy | open the page | no write button anywhere | "Under the read-only profile the page offers no write button" (0) | `w1-08-read-only.png` |
@@ -91,6 +100,21 @@ Each step: where it starts → the control → what the form or page confirms �
 | 8 | Infra moves the clock to 3 December | Plan and billing | status "past due", "Suspends at Dec 10, 2026, 12:00 AM" | "After the clock passes paid_through the page reads past due and says when the account suspends" (19) | `w4-05-past-due.png` |
 
 The refused case over MCP for each workflow (every error code) is in `tests/business.test.cjs` T05–T14, and the stale and replayed writes in `tests/mcp.integration.cjs`.
+
+### W5 Addresses and the controls of the bar and the rails
+
+No screenshot of its own; each step is a browser check of `tests/web.browser.cjs`.
+
+| Step | Start | Control | Result (browser check) |
+| :--- | :--- | :--- | :--- |
+| 1 | any page | paste `#/title/ttl-harbor-lights` | "A direct link opens that title’s page" |
+| 2 | a title | "Episodes" in the strip under the bar | "The strip under the bar moves the page to the episodes" |
+| 3 | Home | the right and left arrows of "Dramas" | "The arrows of a rail move its posters forward and back" |
+| 4 | Home | kind → Films | "The kind filter is in the address and narrows the catalog" |
+| 5 | Home | "More info" on the billboard | "“More info” on the billboard opens the title" |
+| 6 | that title | Back, Forward, Reload | "Back, forward and reload return the same page" |
+| 7 | any page | paste an unknown address | "An unknown address opens Home" |
+| 8 | the whole run | read the browser console | "The browser console shows no error except the two this test causes on purpose" (a dropped response and a refused management request) |
 
 ## Other evidence
 
