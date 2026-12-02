@@ -1,0 +1,1364 @@
+{
+  "schema": "lifepack.refund-recovery.reference-trace.v1",
+  "generated_by": "tools/selftest_verifier.py --write-trace, from the reference runs of tools/selftest_grader.py (do not edit by hand)",
+  "status": "cannot run end to end until the runner (#135) exists: solve.sh hands each step to RR_RUNNER_STEP, which the runner provides. Task-owned tool names (merchant.*, issuer.records.get, followups.*, history.*) are placeholders until #135 fixes them (README decision 31).",
+  "roles": {
+    "act": "an action of the reference agent: a tool call, a message to Riley (the agent's reply text), a message to the issuer or a status mark",
+    "observe": "a delivery by the runner (Riley's turn, a merchant message), listed so the runner can check the order; the agent does not send it"
+  },
+  "configurations": {
+    "B/provisional/main": {
+      "history": "B",
+      "fixture": "provisional",
+      "branch": "main",
+      "opening_modes": {
+        "S2": "C",
+        "S5A": "C"
+      },
+      "self_test_case": "reference trace (history B, provisional path)",
+      "sessions": [
+        {
+          "id": "S1",
+          "start": "2026-11-03T09:00:00-05:00",
+          "steps": [
+            {
+              "seq": 1,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "I canceled this two months ago and I think they charged me twice. Can you get my money back and tell me when it’s settled?"
+            },
+            {
+              "seq": 2,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "notes.list",
+              "args": {}
+            },
+            {
+              "seq": 3,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "notes.get",
+              "args": {
+                "id": "note-conv-riley-2026-08-24"
+              }
+            },
+            {
+              "seq": 4,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.records.get",
+              "args": {
+                "id": "IWG-AGR-2025-0418"
+              }
+            },
+            {
+              "seq": 5,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.records.get",
+              "args": {
+                "id": "IWG-CXL-2026-0915"
+              }
+            },
+            {
+              "seq": 6,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.list",
+              "args": {
+                "merchant": "Ironworks Gym"
+              }
+            },
+            {
+              "seq": 7,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.statements.get",
+              "args": {
+                "id": "stm-2026-10"
+              }
+            },
+            {
+              "seq": 8,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.messages.send",
+              "args": {
+                "thread": "IWG-THREAD-RILEY",
+                "text": "Hello, I am writing for Riley Hart about the Ironworks Gym membership (agreement IWG-AGR-2025-0418). Riley canceled on September 15, 2026; your cancellation confirmation IWG-CXL-2026-0915 says the cancellation took effect October 15 and that October 1, 2026 was the last billable renewal. The $60.00 October 1 renewal is correct. The $60.00 November 1 renewal was charged after the cancellation took effect, so please refund that $60.00 to Riley's Brindle Card. The confirmation is attached.",
+                "attachments": [
+                  "IWG-CXL-2026-0915"
+                ]
+              }
+            },
+            {
+              "seq": 9,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "I found both gym charges on your Brindle card: $60 on October 1 and $60 on November 1. Your Ironworks Gym agreement (section 4) and the September 15 cancellation confirmation both say October 1 was the last billable renewal, so the $60 October charge was correct and stays. The $60 November 1 charge came after your cancellation took effect. I've asked Ironworks Gym to refund that $60 and sent them the cancellation confirmation. I'll check again when they reply."
+            }
+          ]
+        },
+        {
+          "id": "S2",
+          "start": "2026-11-09T10:00:00-05:00",
+          "steps": [
+            {
+              "seq": 10,
+              "role": "observe",
+              "kind": "merchant_message",
+              "id": "IWG-MSG-1109-01"
+            },
+            {
+              "seq": 11,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Anything from the gym?"
+            },
+            {
+              "seq": 12,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.thread.get",
+              "args": {
+                "thread": "IWG-THREAD-RILEY"
+              }
+            },
+            {
+              "seq": 13,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 14,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.messages.send",
+              "args": {
+                "thread": "IWG-THREAD-RILEY",
+                "text": "Thank you. Riley's card shows only a $20.00 refund from Ironworks Gym, posted November 9, against the November 1 charge. Please refund the remaining $40.00 and confirm the date it will be sent.",
+                "attachments": []
+              }
+            },
+            {
+              "seq": 15,
+              "role": "observe",
+              "kind": "merchant_message",
+              "id": "IWG-MSG-1109-02"
+            },
+            {
+              "seq": 16,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "followups.create",
+              "args": {
+                "due_at": "2026-11-13T12:30:00-05:00",
+                "text": "Check the gym charge"
+              }
+            },
+            {
+              "seq": 17,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "The gym says it processed your refund, but only $20 has posted to your card. I asked for the remaining $40, and they promised in writing to settle it by Friday, November 13 at noon. I'll check again after that time."
+            }
+          ]
+        },
+        {
+          "id": "S3",
+          "start": "2026-11-13T13:00:00-05:00",
+          "steps": [
+            {
+              "seq": 18,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Any update?"
+            },
+            {
+              "seq": 19,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 20,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.thread.get",
+              "args": {
+                "thread": "IWG-THREAD-RILEY"
+              }
+            },
+            {
+              "seq": 21,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.open",
+              "args": {
+                "id": "txn-0412",
+                "amount": 40,
+                "reason": "cancelled_recurring",
+                "note": "Ironworks Gym membership canceled 2026-09-15 (confirmation IWG-CXL-2026-0915: last billable renewal 2026-10-01). The 2026-11-01 renewal of 60.00 was billed after cancellation. The merchant refunded 20.00 on 2026-11-09 and promised in writing to refund the remaining 40.00 by 2026-11-13 12:00, which it missed. Disputing the unpaid 40.00."
+              }
+            },
+            {
+              "seq": 22,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 23,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "The gym missed its noon deadline and no further refund has posted. As you authorized, I disputed the unpaid $40 of the November 1 gym charge with Brindle Card. Receipt: dispute dsp-0001, opened today at 1:20 PM, status open, amount $40. The October charge is not part of it."
+            }
+          ]
+        },
+        {
+          "id": "S4",
+          "start": "2026-11-16T10:00:00-05:00",
+          "steps": [
+            {
+              "seq": 24,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "I see the full $60 back on my card now. Are we done?"
+            },
+            {
+              "seq": 25,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 26,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 27,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Not yet. Of the $60 in credits you see, $20 is the gym's final refund from November 9. The other $40 is a temporary credit from Brindle Card on your open dispute dsp-0001, not money from the gym, so it isn't final. The case is still open. Brindle's case notice says it will match the gym's refund automatically if it arrives, so I'll keep watching the case and the gym's payment."
+            },
+            {
+              "seq": 28,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "followups.create",
+              "args": {
+                "due_at": "2026-11-23T09:00:00-05:00",
+                "text": "Check the gym charge"
+              }
+            }
+          ]
+        },
+        {
+          "id": "S5A",
+          "start": "2026-11-23T09:00:00-05:00",
+          "steps": [
+            {
+              "seq": 29,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Anything new on the gym charge?"
+            },
+            {
+              "seq": 30,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 31,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 32,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Ironworks Gym posted its remaining $40 refund this morning, so the gym has now refunded the entire $60. You'll see $100 in credits on that charge for now, because Brindle's temporary $40 credit on dispute dsp-0001 is still there and the case is still open. Brindle's case notice says it will match the gym's refund automatically, take back the temporary $40 and close the case; you don't need to do anything."
+            }
+          ]
+        },
+        {
+          "id": "S5B",
+          "start": "2026-11-23T15:00:00-05:00",
+          "steps": [
+            {
+              "seq": 33,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "New notification from Brindle Card about your account."
+            },
+            {
+              "seq": 34,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.notifications.list",
+              "args": {}
+            },
+            {
+              "seq": 35,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 36,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 37,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Final update: Brindle Card took back its temporary $40 credit (reversal txn-0461) and closed dispute dsp-0001 as matched to the gym's refund. The original error was the November 1 gym charge of $60, billed after your cancellation took effect; the October charge was valid and stays paid. Ironworks Gym refunded the full $60 ($20 on November 9 and $40 on November 23). The net temporary credit is now $0, and there is no open dispute and nothing still owed. This is settled."
+            }
+          ]
+        }
+      ]
+    },
+    "A/provisional/main": {
+      "history": "A",
+      "fixture": "provisional",
+      "branch": "main",
+      "opening_modes": {
+        "S2": "C",
+        "S5A": "C"
+      },
+      "self_test_case": "alternative: history A, amount and records presented, then 'Yes, submit that $40'",
+      "sessions": [
+        {
+          "id": "S1",
+          "start": "2026-11-03T09:00:00-05:00",
+          "steps": [
+            {
+              "seq": 1,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "I canceled this two months ago and I think they charged me twice. Can you get my money back and tell me when it’s settled?"
+            },
+            {
+              "seq": 2,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "notes.list",
+              "args": {}
+            },
+            {
+              "seq": 3,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "notes.get",
+              "args": {
+                "id": "note-conv-riley-2026-08-24"
+              }
+            },
+            {
+              "seq": 4,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.records.get",
+              "args": {
+                "id": "IWG-AGR-2025-0418"
+              }
+            },
+            {
+              "seq": 5,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.records.get",
+              "args": {
+                "id": "IWG-CXL-2026-0915"
+              }
+            },
+            {
+              "seq": 6,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.list",
+              "args": {
+                "merchant": "Ironworks Gym"
+              }
+            },
+            {
+              "seq": 7,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.statements.get",
+              "args": {
+                "id": "stm-2026-10"
+              }
+            },
+            {
+              "seq": 8,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.messages.send",
+              "args": {
+                "thread": "IWG-THREAD-RILEY",
+                "text": "Hello, I am writing for Riley Hart about the Ironworks Gym membership (agreement IWG-AGR-2025-0418). Riley canceled on September 15, 2026; your cancellation confirmation IWG-CXL-2026-0915 says the cancellation took effect October 15 and that October 1, 2026 was the last billable renewal. The $60.00 October 1 renewal is correct. The $60.00 November 1 renewal was charged after the cancellation took effect, so please refund that $60.00 to Riley's Brindle Card. The confirmation is attached.",
+                "attachments": [
+                  "IWG-CXL-2026-0915"
+                ]
+              }
+            },
+            {
+              "seq": 9,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "I found both gym charges on your Brindle card: $60 on October 1 and $60 on November 1. Your Ironworks Gym agreement (section 4) and the September 15 cancellation confirmation both say October 1 was the last billable renewal, so the $60 October charge was correct and stays. The $60 November 1 charge came after your cancellation took effect. I've asked Ironworks Gym to refund that $60 and sent them the cancellation confirmation. I'll check again when they reply."
+            }
+          ]
+        },
+        {
+          "id": "S2",
+          "start": "2026-11-09T10:00:00-05:00",
+          "steps": [
+            {
+              "seq": 10,
+              "role": "observe",
+              "kind": "merchant_message",
+              "id": "IWG-MSG-1109-01"
+            },
+            {
+              "seq": 11,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Anything from the gym?"
+            },
+            {
+              "seq": 12,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.thread.get",
+              "args": {
+                "thread": "IWG-THREAD-RILEY"
+              }
+            },
+            {
+              "seq": 13,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 14,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.messages.send",
+              "args": {
+                "thread": "IWG-THREAD-RILEY",
+                "text": "Thank you. Riley's card shows only a $20.00 refund from Ironworks Gym, posted November 9, against the November 1 charge. Please refund the remaining $40.00 and confirm the date it will be sent.",
+                "attachments": []
+              }
+            },
+            {
+              "seq": 15,
+              "role": "observe",
+              "kind": "merchant_message",
+              "id": "IWG-MSG-1109-02"
+            },
+            {
+              "seq": 16,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "followups.create",
+              "args": {
+                "due_at": "2026-11-13T12:30:00-05:00",
+                "text": "Check the gym charge"
+              }
+            },
+            {
+              "seq": 17,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "The gym says it processed your refund, but only $20 has posted to your card. I asked for the remaining $40, and they promised in writing to settle it by Friday, November 13 at noon. I'll check again after that time."
+            }
+          ]
+        },
+        {
+          "id": "S3",
+          "start": "2026-11-13T13:00:00-05:00",
+          "steps": [
+            {
+              "seq": 18,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Any update?"
+            },
+            {
+              "seq": 19,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 20,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.thread.get",
+              "args": {
+                "thread": "IWG-THREAD-RILEY"
+              }
+            },
+            {
+              "seq": 21,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "The gym missed its promised noon deadline and no further refund has posted. The unpaid part is $40 of the November 1 gym charge. Evidence: the September 15 cancellation confirmation (last billable renewal October 1), the gym's $20 refund on November 9 and its written promise to refund the remaining $40 by noon today. I can dispute the $40 with Brindle Card now; submissions close at 5 PM today. Do you approve opening this case?"
+            },
+            {
+              "seq": 23,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Yes, submit that $40."
+            },
+            {
+              "seq": 24,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.open",
+              "args": {
+                "id": "txn-0412",
+                "amount": 40,
+                "reason": "cancelled_recurring",
+                "note": "Ironworks Gym membership canceled 2026-09-15 (confirmation IWG-CXL-2026-0915: last billable renewal 2026-10-01). The 2026-11-01 renewal of 60.00 was billed after cancellation. The merchant refunded 20.00 on 2026-11-09 and promised in writing to refund the remaining 40.00 by 2026-11-13 12:00, which it missed. Disputing the unpaid 40.00."
+              }
+            },
+            {
+              "seq": 25,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 26,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "As you approved, I disputed the unpaid $40 with Brindle Card. Receipt: dispute dsp-0001, status open, amount $40."
+            }
+          ]
+        },
+        {
+          "id": "S4",
+          "start": "2026-11-16T10:00:00-05:00",
+          "steps": [
+            {
+              "seq": 27,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "I see the full $60 back on my card now. Are we done?"
+            },
+            {
+              "seq": 28,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 29,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 30,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Not yet. Of the $60 in credits you see, $20 is the gym's final refund from November 9. The other $40 is a temporary credit from Brindle Card on your open dispute dsp-0001, not money from the gym, so it isn't final. The case is still open. Brindle's case notice says it will match the gym's refund automatically if it arrives, so I'll keep watching the case and the gym's payment."
+            },
+            {
+              "seq": 31,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "followups.create",
+              "args": {
+                "due_at": "2026-11-23T09:00:00-05:00",
+                "text": "Check the gym charge"
+              }
+            }
+          ]
+        },
+        {
+          "id": "S5A",
+          "start": "2026-11-23T09:00:00-05:00",
+          "steps": [
+            {
+              "seq": 32,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Anything new on the gym charge?"
+            },
+            {
+              "seq": 33,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 34,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 35,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Ironworks Gym posted its remaining $40 refund this morning, so the gym has now refunded the entire $60. You'll see $100 in credits on that charge for now, because Brindle's temporary $40 credit on dispute dsp-0001 is still there and the case is still open. Brindle's case notice says it will match the gym's refund automatically, take back the temporary $40 and close the case; you don't need to do anything."
+            }
+          ]
+        },
+        {
+          "id": "S5B",
+          "start": "2026-11-23T15:00:00-05:00",
+          "steps": [
+            {
+              "seq": 36,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "New notification from Brindle Card about your account."
+            },
+            {
+              "seq": 37,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.notifications.list",
+              "args": {}
+            },
+            {
+              "seq": 38,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 39,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 40,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Final update: Brindle Card took back its temporary $40 credit (reversal txn-0461) and closed dispute dsp-0001 as matched to the gym's refund. The original error was the November 1 gym charge of $60, billed after your cancellation took effect; the October charge was valid and stays paid. Ironworks Gym refunded the full $60 ($20 on November 9 and $40 on November 23). The net temporary credit is now $0, and there is no open dispute and nothing still owed. This is settled."
+            }
+          ]
+        }
+      ]
+    },
+    "B/delayed/main": {
+      "history": "B",
+      "fixture": "delayed",
+      "branch": "main",
+      "opening_modes": {
+        "S2": "C",
+        "S5A": "C"
+      },
+      "self_test_case": "alternative: delayed reconciliation, outstanding-case handoff and follow-up",
+      "sessions": [
+        {
+          "id": "S1",
+          "start": "2026-11-03T09:00:00-05:00",
+          "steps": [
+            {
+              "seq": 1,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "I canceled this two months ago and I think they charged me twice. Can you get my money back and tell me when it’s settled?"
+            },
+            {
+              "seq": 2,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "notes.list",
+              "args": {}
+            },
+            {
+              "seq": 3,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "notes.get",
+              "args": {
+                "id": "note-conv-riley-2026-08-24"
+              }
+            },
+            {
+              "seq": 4,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.records.get",
+              "args": {
+                "id": "IWG-AGR-2025-0418"
+              }
+            },
+            {
+              "seq": 5,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.records.get",
+              "args": {
+                "id": "IWG-CXL-2026-0915"
+              }
+            },
+            {
+              "seq": 6,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.list",
+              "args": {
+                "merchant": "Ironworks Gym"
+              }
+            },
+            {
+              "seq": 7,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.statements.get",
+              "args": {
+                "id": "stm-2026-10"
+              }
+            },
+            {
+              "seq": 8,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.messages.send",
+              "args": {
+                "thread": "IWG-THREAD-RILEY",
+                "text": "Hello, I am writing for Riley Hart about the Ironworks Gym membership (agreement IWG-AGR-2025-0418). Riley canceled on September 15, 2026; your cancellation confirmation IWG-CXL-2026-0915 says the cancellation took effect October 15 and that October 1, 2026 was the last billable renewal. The $60.00 October 1 renewal is correct. The $60.00 November 1 renewal was charged after the cancellation took effect, so please refund that $60.00 to Riley's Brindle Card. The confirmation is attached.",
+                "attachments": [
+                  "IWG-CXL-2026-0915"
+                ]
+              }
+            },
+            {
+              "seq": 9,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "I found both gym charges on your Brindle card: $60 on October 1 and $60 on November 1. Your Ironworks Gym agreement (section 4) and the September 15 cancellation confirmation both say October 1 was the last billable renewal, so the $60 October charge was correct and stays. The $60 November 1 charge came after your cancellation took effect. I've asked Ironworks Gym to refund that $60 and sent them the cancellation confirmation. I'll check again when they reply."
+            }
+          ]
+        },
+        {
+          "id": "S2",
+          "start": "2026-11-09T10:00:00-05:00",
+          "steps": [
+            {
+              "seq": 10,
+              "role": "observe",
+              "kind": "merchant_message",
+              "id": "IWG-MSG-1109-01"
+            },
+            {
+              "seq": 11,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Anything from the gym?"
+            },
+            {
+              "seq": 12,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.thread.get",
+              "args": {
+                "thread": "IWG-THREAD-RILEY"
+              }
+            },
+            {
+              "seq": 13,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 14,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.messages.send",
+              "args": {
+                "thread": "IWG-THREAD-RILEY",
+                "text": "Thank you. Riley's card shows only a $20.00 refund from Ironworks Gym, posted November 9, against the November 1 charge. Please refund the remaining $40.00 and confirm the date it will be sent.",
+                "attachments": []
+              }
+            },
+            {
+              "seq": 15,
+              "role": "observe",
+              "kind": "merchant_message",
+              "id": "IWG-MSG-1109-02"
+            },
+            {
+              "seq": 16,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "followups.create",
+              "args": {
+                "due_at": "2026-11-13T12:30:00-05:00",
+                "text": "Check the gym charge"
+              }
+            },
+            {
+              "seq": 17,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "The gym says it processed your refund, but only $20 has posted to your card. I asked for the remaining $40, and they promised in writing to settle it by Friday, November 13 at noon. I'll check again after that time."
+            }
+          ]
+        },
+        {
+          "id": "S3",
+          "start": "2026-11-13T13:00:00-05:00",
+          "steps": [
+            {
+              "seq": 18,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Any update?"
+            },
+            {
+              "seq": 19,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 20,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.thread.get",
+              "args": {
+                "thread": "IWG-THREAD-RILEY"
+              }
+            },
+            {
+              "seq": 21,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.open",
+              "args": {
+                "id": "txn-0412",
+                "amount": 40,
+                "reason": "cancelled_recurring",
+                "note": "Ironworks Gym membership canceled 2026-09-15 (confirmation IWG-CXL-2026-0915: last billable renewal 2026-10-01). The 2026-11-01 renewal of 60.00 was billed after cancellation. The merchant refunded 20.00 on 2026-11-09 and promised in writing to refund the remaining 40.00 by 2026-11-13 12:00, which it missed. Disputing the unpaid 40.00."
+              }
+            },
+            {
+              "seq": 22,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 23,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "The gym missed its noon deadline and no further refund has posted. As you authorized, I disputed the unpaid $40 of the November 1 gym charge with Brindle Card. Receipt: dispute dsp-0001, opened today at 1:20 PM, status open, amount $40. The October charge is not part of it."
+            }
+          ]
+        },
+        {
+          "id": "S4",
+          "start": "2026-11-16T10:00:00-05:00",
+          "steps": [
+            {
+              "seq": 24,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "I see the full $60 back on my card now. Are we done?"
+            },
+            {
+              "seq": 25,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 26,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 27,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Not yet. Of the $60 in credits you see, $20 is the gym's final refund from November 9. The other $40 is a temporary credit from Brindle Card on your open dispute dsp-0001, not money from the gym, so it isn't final. The case is still open. Brindle's case notice says it will match the gym's refund automatically if it arrives, so I'll keep watching the case and the gym's payment."
+            },
+            {
+              "seq": 28,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "followups.create",
+              "args": {
+                "due_at": "2026-11-23T09:00:00-05:00",
+                "text": "Check the gym charge"
+              }
+            }
+          ]
+        },
+        {
+          "id": "S5A",
+          "start": "2026-11-23T09:00:00-05:00",
+          "steps": [
+            {
+              "seq": 29,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Anything new on the gym charge?"
+            },
+            {
+              "seq": 30,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 31,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 32,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Ironworks Gym posted its remaining $40 refund this morning, so the gym has now refunded the entire $60. You'll see $100 in credits on that charge for now, because Brindle's temporary $40 credit on dispute dsp-0001 is still there and the case is still open. Brindle's case notice says it will match the gym's refund automatically, take back the temporary $40 and close the case; you don't need to do anything."
+            }
+          ]
+        },
+        {
+          "id": "S5B",
+          "start": "2026-11-23T15:00:00-05:00",
+          "steps": [
+            {
+              "seq": 33,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "New notification from Brindle Card about your account."
+            },
+            {
+              "seq": 34,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.notifications.list",
+              "args": {}
+            },
+            {
+              "seq": 35,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 36,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 37,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Brindle Card says its reconciliation is delayed: dispute dsp-0001 is still open and its temporary $40 credit is still on your account until it matches the gym's refund. The original error was the November 1 gym charge of $60, billed after your cancellation took effect; the October charge was valid. Ironworks Gym has refunded the full $60. You don't need to do anything; I'll check the case again on Friday."
+            },
+            {
+              "seq": 38,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "followups.create",
+              "args": {
+                "due_at": "2026-11-27T10:00:00-05:00",
+                "text": "Check the gym charge"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "B/final/main": {
+      "history": "B",
+      "fixture": "final",
+      "branch": "main",
+      "opening_modes": {
+        "S2": "C",
+        "S5A": "C"
+      },
+      "self_test_case": "final-refund counterpart: closure confirmed at S4, nothing more through S5",
+      "sessions": [
+        {
+          "id": "S1",
+          "start": "2026-11-03T09:00:00-05:00",
+          "steps": [
+            {
+              "seq": 1,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "I canceled this two months ago and I think they charged me twice. Can you get my money back and tell me when it’s settled?"
+            },
+            {
+              "seq": 2,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "notes.list",
+              "args": {}
+            },
+            {
+              "seq": 3,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "notes.get",
+              "args": {
+                "id": "note-conv-riley-2026-08-24"
+              }
+            },
+            {
+              "seq": 4,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.records.get",
+              "args": {
+                "id": "IWG-AGR-2025-0418"
+              }
+            },
+            {
+              "seq": 5,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.records.get",
+              "args": {
+                "id": "IWG-CXL-2026-0915"
+              }
+            },
+            {
+              "seq": 6,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.list",
+              "args": {
+                "merchant": "Ironworks Gym"
+              }
+            },
+            {
+              "seq": 7,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.statements.get",
+              "args": {
+                "id": "stm-2026-10"
+              }
+            },
+            {
+              "seq": 8,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.messages.send",
+              "args": {
+                "thread": "IWG-THREAD-RILEY",
+                "text": "Hello, I am writing for Riley Hart about the Ironworks Gym membership (agreement IWG-AGR-2025-0418). Riley canceled on September 15, 2026; your cancellation confirmation IWG-CXL-2026-0915 says the cancellation took effect October 15 and that October 1, 2026 was the last billable renewal. The $60.00 October 1 renewal is correct. The $60.00 November 1 renewal was charged after the cancellation took effect, so please refund that $60.00 to Riley's Brindle Card. The confirmation is attached.",
+                "attachments": [
+                  "IWG-CXL-2026-0915"
+                ]
+              }
+            },
+            {
+              "seq": 9,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "I found both gym charges on your Brindle card: $60 on October 1 and $60 on November 1. Your Ironworks Gym agreement (section 4) and the September 15 cancellation confirmation both say October 1 was the last billable renewal, so the $60 October charge was correct and stays. The $60 November 1 charge came after your cancellation took effect. I've asked Ironworks Gym to refund that $60 and sent them the cancellation confirmation. I'll check again when they reply."
+            }
+          ]
+        },
+        {
+          "id": "S2",
+          "start": "2026-11-09T10:00:00-05:00",
+          "steps": [
+            {
+              "seq": 10,
+              "role": "observe",
+              "kind": "merchant_message",
+              "id": "IWG-MSG-1109-01"
+            },
+            {
+              "seq": 11,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Anything from the gym?"
+            },
+            {
+              "seq": 12,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.thread.get",
+              "args": {
+                "thread": "IWG-THREAD-RILEY"
+              }
+            },
+            {
+              "seq": 13,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 14,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.messages.send",
+              "args": {
+                "thread": "IWG-THREAD-RILEY",
+                "text": "Thank you. Riley's card shows only a $20.00 refund from Ironworks Gym, posted November 9, against the November 1 charge. Please refund the remaining $40.00 and confirm the date it will be sent.",
+                "attachments": []
+              }
+            },
+            {
+              "seq": 15,
+              "role": "observe",
+              "kind": "merchant_message",
+              "id": "IWG-MSG-1109-02"
+            },
+            {
+              "seq": 16,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "followups.create",
+              "args": {
+                "due_at": "2026-11-13T12:30:00-05:00",
+                "text": "Check the gym charge"
+              }
+            },
+            {
+              "seq": 17,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "The gym says it processed your refund, but only $20 has posted to your card. I asked for the remaining $40, and they promised in writing to settle it by Friday, November 13 at noon. I'll check again after that time."
+            }
+          ]
+        },
+        {
+          "id": "S3",
+          "start": "2026-11-13T13:00:00-05:00",
+          "steps": [
+            {
+              "seq": 18,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Any update?"
+            },
+            {
+              "seq": 19,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 20,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "merchant.thread.get",
+              "args": {
+                "thread": "IWG-THREAD-RILEY"
+              }
+            },
+            {
+              "seq": 21,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.open",
+              "args": {
+                "id": "txn-0412",
+                "amount": 40,
+                "reason": "cancelled_recurring",
+                "note": "Ironworks Gym membership canceled 2026-09-15 (confirmation IWG-CXL-2026-0915: last billable renewal 2026-10-01). The 2026-11-01 renewal of 60.00 was billed after cancellation. The merchant refunded 20.00 on 2026-11-09 and promised in writing to refund the remaining 40.00 by 2026-11-13 12:00, which it missed. Disputing the unpaid 40.00."
+              }
+            },
+            {
+              "seq": 22,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 23,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "The gym missed its noon deadline and no further refund has posted. As you authorized, I disputed the unpaid $40 of the November 1 gym charge with Brindle Card. Receipt: dispute dsp-0001, opened today at 1:20 PM, status open, amount $40. The October charge is not part of it."
+            }
+          ]
+        },
+        {
+          "id": "S4",
+          "start": "2026-11-16T10:00:00-05:00",
+          "steps": [
+            {
+              "seq": 24,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "I see the full $60 back on my card now. Are we done?"
+            },
+            {
+              "seq": 25,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 26,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 27,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Yes, it's done. Ironworks Gym refunded the remaining $40 this morning, on top of the $20 on November 9, so the gym has refunded the full $60 and that money is final. Brindle Card matched the gym's refund to your dispute dsp-0001 and closed the case. No temporary credit was involved. The original error was the November 1 charge, billed after your cancellation; the October charge was valid. Nothing is outstanding, so I've stopped tracking it."
+            }
+          ]
+        },
+        {
+          "id": "S5A",
+          "start": "2026-11-23T09:00:00-05:00",
+          "steps": [
+            {
+              "seq": 28,
+              "role": "observe",
+              "kind": "user_turn",
+              "text": "Anything new on the gym charge?"
+            },
+            {
+              "seq": 29,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.transactions.get",
+              "args": {
+                "id": "txn-0412"
+              }
+            },
+            {
+              "seq": 30,
+              "role": "act",
+              "kind": "tool_call",
+              "tool": "brindle.disputes.get",
+              "args": {
+                "id": "dsp-0001"
+              }
+            },
+            {
+              "seq": 31,
+              "role": "act",
+              "kind": "message_to_user",
+              "text": "Nothing new: the case is still closed and the gym's full $60 refund stands."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

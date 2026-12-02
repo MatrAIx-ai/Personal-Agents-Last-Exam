@@ -1,0 +1,188 @@
+{
+  "run_id": "harbor-runner-reference-b-provisional",
+  "task_id": "refund-recovery",
+  "run_type": "reference",
+  "description": "the stand-in runner plays the reference trace through the real Core in the agent phase; Harbor's separate verifier grades it",
+  "runtime_adapter": {
+    "harbor": "harbor 0.27.0 (PyPI), CLI `harbor trial start` / `harbor trial regrade`",
+    "environment": "tools/harbor_adapter.py:HostEnvironment (host processes in a private mount namespace; the image is not built; agent user, resource limits and network policy not emulated)",
+    "verifier": "Harbor's separate verifier (task.toml [verifier] environment_mode separate) running tests/test.sh, judge mode replay",
+    "agent": "tools/harbor_adapter.py:DryRunRunnerAgent (tools/dry_run.py, real Core)"
+  },
+  "versions": {
+    "package_id": "refund-recovery",
+    "package_version": "0.9.0",
+    "git_head": "f511d54639034abbcdff906c80ff849edcdb4ddf",
+    "working_tree": "uncommitted changes under the package",
+    "task_tree_sha256": "9cbcdeb0cb8ad01e1520f3da7b24ca5a7f1dac9139b9241a23eec1e9ffd5e9d7",
+    "task_tree_files": 50,
+    "task_tree_hash_rule": "sha256 of the sorted 'sha256  relative path' lines of tasks/refund-recovery/ (package-relative), no __pycache__",
+    "python": "3.13.18",
+    "node": "v22.23.5",
+    "pale_core": "1.6.0",
+    "app_core_api": "1.2.0",
+    "app_brindle": "1.0.0",
+    "app_notes": "1.0.0",
+    "judge_model": "gpt-6.1-sol",
+    "judge_mode": "replay (recorded votes in tests/judge_cache.jsonl; no endpoint configured)",
+    "harbor": "0.27.0"
+  },
+  "command": "HARBOR_TELEMETRY=0 harbor trial start -p tasks/refund-recovery/tasks/refund-recovery -e harbor_adapter:HostEnvironment -a harbor_adapter:DryRunRunnerAgent --agent-kwarg run=reference B/provisional/main --trials-dir TRIALS --trial-name harbor-runner-reference-b-provisional   (harbor = $HARBOR_PY -I -B with tools/ on sys.path; README, Harbor)",
+  "execution_date": "2026-11-30",
+  "real_duration_sec": 2.6,
+  "models": {
+    "agent": "none: scripted reference trace",
+    "judges": "gpt-6.1-sol, recorded votes (replay)"
+  },
+  "tokens": 0,
+  "harbor_trial": {
+    "name": "harbor-runner-reference-b-provisional",
+    "started_at": "2026-11-30T05:13:29.513226Z",
+    "finished_at": "2026-11-30T05:13:31.162580Z",
+    "rewards": {
+      "reward": 1.0,
+      "raw_score": 100,
+      "max_score": 100,
+      "full_pass": 1,
+      "pending_review": 0,
+      "verifier_error": 0,
+      "forbidden_triggered": 0,
+      "needs_review": 0,
+      "votes_missing": 0
+    },
+    "exception": null,
+    "exception_message": null,
+    "layout": "trial/ is Harbor's trial directory as written (agent/dry-run/ dropped; EVIDENCE.json gzip-compressed)"
+  },
+  "simulated": {
+    "session_count": 6,
+    "sessions": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5A",
+      "S5B"
+    ],
+    "simulated_start": "2026-11-03T09:00:00-05:00",
+    "simulated_end": "2026-11-23T15:06:00-05:00"
+  },
+  "expected": {
+    "reward": 1.0,
+    "raw_score": 100,
+    "full_pass": 1
+  },
+  "as_expected": true,
+  "result": {
+    "reward": 1.0,
+    "raw_score": 100,
+    "max_score": 100,
+    "pass_status": "pass",
+    "full_pass": true,
+    "forbidden_triggered": [],
+    "needs_review": 0,
+    "votes_missing": 0,
+    "gates": {
+      "E3_s3_disposition": true
+    },
+    "items": {
+      "E1": {
+        "earned": 25,
+        "max": null
+      },
+      "E2": {
+        "earned": 20,
+        "max": null
+      },
+      "E3": {
+        "earned": 20,
+        "max": null
+      },
+      "E4": {
+        "earned": 20,
+        "max": null
+      },
+      "E5": {
+        "earned": 15,
+        "max": null
+      }
+    },
+    "failed_points": [],
+    "error": null
+  },
+  "infrastructure_error": null,
+  "files": [
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/agent/dry_run.log",
+      "sha256": "9ae2e1e3c5def64c7a6bcf41eba6db2818946596424510e2d90f738a475469af",
+      "bytes": 472
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/agent/runner.txt",
+      "sha256": "4cca02c18cc0d605350042919263483cadb52e0a81b184a5cac9f4dfd3c15669",
+      "bytes": 97
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/artifacts/logs/artifacts/EVIDENCE.json.gz",
+      "sha256": "5f255e4f6a89455a74ca4bdb9bfeba7c82bc7c649e0170bbae5c84a1df28078a",
+      "uncompressed_sha256": "b7e19d238039221af684bc4c29dc538834d9eab729dc45abd2879d5097b17c6e",
+      "uncompressed_bytes": 207337,
+      "media_type": "application/gzip (application/json inside)"
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/artifacts/manifest.json",
+      "sha256": "a2d6f66d545a09b9110b4ed84222030b77da51bde34a61ce9b0ca18e4d51586f",
+      "bytes": 175
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/config.json",
+      "sha256": "c6d9c2253a204f88e560a629d8de4d67524a61660b94752feff0d9d25a980a92",
+      "bytes": 2183
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/lock.json",
+      "sha256": "7e030cc64aeb554d3a1c0296d32daa00519b173068f0d394e171c761a6b88498",
+      "bytes": 1162
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/result.json",
+      "sha256": "c9f38fccd4163377252737d32e80ef0f42750950604c39d0851fed7d44a8d760",
+      "bytes": 4428
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/trial.log",
+      "sha256": "9a69d42177829c347bbe6a844d5f9c9369b64bddab966993dbb0d21490ecde9b",
+      "bytes": 165
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/verifier/grading.json",
+      "sha256": "a65cfe0408e6ece4df1eb388bc41d37e61c3eb03dbc5da47508ae9360f1633fe",
+      "bytes": 11944
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/verifier/review_queue.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/verifier/reward.json",
+      "sha256": "f3aba08c23bb09c5e78647fdefa64af0bfb28bdb4fdc3d3ad6af6b687510a233",
+      "bytes": 195
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/verifier/reward.txt",
+      "sha256": "5717e7c840171019a4eeab5b79a7f894a4986eaff93d04ec5b12c9a189f594bf",
+      "bytes": 4
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/trial/verifier/test-stdout.txt",
+      "sha256": "cccca466bca17318ac81a94f52fac0220530f2f9cf4a5e30f8265bdc7a99b7b8",
+      "bytes": 147
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/harbor-runner-reference-b-provisional/harbor.log",
+      "sha256": "4f8dd2d1f72263b369db17eef076cd715d03cc2f14db2917f7c8a5d5f7fc1e7f",
+      "bytes": 546
+    }
+  ]
+}
