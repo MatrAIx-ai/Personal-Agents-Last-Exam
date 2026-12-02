@@ -50,6 +50,105 @@ async function phoneSection(p, label) {
   await p.waitForTimeout(50); await settled(p);
 }
 
+// The status at the top of Attendance: its text, where it ends, whether it is above the calendar, its actions.
+const nowCard = p => p.evaluate(() => { window.scrollTo(0, 0); const n = document.querySelector('.bn-now'), cal = document.querySelector('.bn-cal'); if (!n) return {text: ''};
+  return {text: n.innerText.replace(/\s*\n\s*/g, ' | '), bottom: Math.round(n.getBoundingClientRect().bottom), aboveCalendar: Boolean(cal && n.compareDocumentPosition(cal) & Node.DOCUMENT_POSITION_FOLLOWING),
+    primary: [...n.querySelectorAll('button.primary')].map(b => b.textContent), report: n.querySelector('[data-now-report]')?.dataset.nowReport || null, cancel: Boolean(n.querySelector('[data-now-report] button:not(.primary)'))}; });
+async function visit(p, hash) { await p.evaluate(x => { location.hash = x; }, hash); await p.waitForTimeout(150); await settled(p); await p.waitForTimeout(100); }
+// Forms: every state opens with the state in words, who it is for, the due time and one primary next
+// action, or says that nothing is to be done; at 1280x900 and 390x844, each form opened by its address.
+const FORM_STATES = [['form-aquarium', 'Review needed', ['Review and sign again'], null], ['form-winter-concert', 'Signature required', ['Sign for Ines'], null],
+  ['form-inhaler', 'Signed', [], 'Nothing for you to do: Ines signed by you.'], ['form-fluclinic', 'Answered', [], 'Nothing for you to do: Theo signed by Dana Okafor and Ines declined by you.'],
+  ['form-library', 'Closed', [], 'Nothing to do: this form is closed.'], ['form-k-band', 'View only', [], 'Nothing for you to do: signing for Nico is with Sam Reyes.']];
+async function formStates(browser, h) {
+  for (const width of [1280, 390]) {
+    const p = await page(browser, h, width);
+    for (const [id, tag, primary, nothing] of FORM_STATES) {
+      await visit(p, 'view=forms&form=' + id);
+      const m = await p.evaluate(() => { const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight; };
+        const t = document.querySelector('[data-form-state]'), f = document.querySelector('.bn-facts-row'), nx = document.querySelector('[data-form-next], .bn-actionbar');
+        return {id: document.querySelector('article[data-form-id]')?.dataset.formId, tag: t?.textContent, tagVisible: t && vis(t), facts: f?.innerText.replace(/\s*\n\s*/g, ' '), factsVisible: f && vis(f),
+          primary: [...document.querySelectorAll('.detail button.primary')].filter(vis).map(b => b.textContent), next: document.querySelector('[data-form-next]')?.textContent || null, nextVisible: nx && vis(nx)}; });
+      check(width + 'px ' + id + ': first view shows "' + tag + '", who it is for, the due time and ' + (primary.length ? 'one primary action "' + primary[0] + '"' : 'that nothing is to be done'),
+        m.id === id && m.tag === tag && m.tagVisible && m.factsVisible && /^(Due|Closed) \w{3}, \w{3} \d+, \d+:\d\d [AP]M/.test(m.facts) && / For \S/.test(m.facts) && m.nextVisible &&
+        JSON.stringify(m.primary) === JSON.stringify(primary) && m.next === nothing, m);
+    }
+    await p.context().close();
+  }
+}
+
+// Every control of every view, once, at one width: each visible button, tab, row, chip and folded
+// group must respond (an address change, a dialog, a request or a changed page); a dialog is closed
+// without sending. Then back/forward, reload and a direct visit return the same view, child and form.
+const VIEW_IDS = ['home', 'attendance', 'forms', 'pickup', 'lunch', 'notices', 'account'];
+async function clickThrough(browser, h, width) {
+  const p = await page(browser, h, width);
+  let calls = 0; p.on('request', r => { if (/\/api\//.test(r.url())) calls++; });
+  const state = () => p.evaluate(() => ({hash: location.hash, dialog: Boolean(document.querySelector('dialog[open]')),
+    page: [...document.querySelectorAll('.detail, .collection')].map(x => x.innerText).join('|') + [...document.querySelectorAll('details[open]')].length + [...document.querySelectorAll('[aria-pressed=true]')].map(x => x.textContent).join()}));
+  const controls = () => p.evaluate(() => {
+    const vis = e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && !e.disabled && !e.closest('dialog'); };
+    const sig = e => e.tagName + '.' + (e.className || '') + ':' + e.textContent.replace(/[0-9]+/g, '#').trim().slice(0, 40);
+    const out = [], per = {};
+    for (const e of document.querySelectorAll('nav button, .toolbar button, .sidebar-foot button, .detail button, .collection button, .detail summary, .collection summary')) {
+      if (!vis(e)) continue; const s = sig(e), cls = e.tagName + '.' + e.className; per[cls] = (per[cls] || 0) + 1;
+      if (/bn-row/.test(cls) && per[cls] > 3) continue; if (!out.includes(s)) out.push(s);
+    }
+    return out; });
+  const find = s => p.evaluateHandle(s => [...document.querySelectorAll('nav button, .toolbar button, .sidebar-foot button, .detail button, .collection button, .detail summary, .collection summary')]
+    .find(e => { const r = e.getBoundingClientRect(); return r.width > 0 && !e.closest('dialog') && (e.tagName + '.' + (e.className || '') + ':' + e.textContent.replace(/[0-9]+/g, '#').trim().slice(0, 40)) === s; }) || null, s);
+  const dead = [];
+  let total = 0, current = 0;
+  for (const view of VIEW_IDS) {
+    await visit(p, 'view=' + view);
+    const route = await p.evaluate(() => location.hash);
+    for (const s of await controls()) {
+      let handle = await find(s);
+      if (!(await handle.evaluate(x => Boolean(x)))) { await visit(p, route.slice(1) === 'view=home' ? 'view=account' : 'view=home'); await visit(p, route.slice(1)); handle = await find(s); }
+      if (!(await handle.evaluate(x => Boolean(x)))) continue;
+      // The tab or chip of what is already shown keeps it shown; that is its expected result.
+      if (await handle.evaluate(x => x.getAttribute('aria-current') === 'page' || x.getAttribute('aria-pressed') === 'true')) { current++; continue; }
+      const before = await state(), c0 = calls; total++;
+      await handle.evaluate(x => { x.scrollIntoView({block: 'center'}); x.click(); });
+      await p.waitForTimeout(250); await settled(p).catch(() => {});
+      const after = await state();
+      if (!(after.hash !== before.hash || after.dialog || calls > c0 || after.page !== before.page)) dead.push(view + ' ' + s);
+      if (after.dialog) { await p.evaluate(() => { const d = document.querySelector('dialog[open]'); (d.querySelector('.form-actions button:not(.primary)') || d.querySelector('.form-actions button'))?.click(); if (d.open) d.close(); }); await p.waitForTimeout(100); await settled(p).catch(() => {}); }
+      if ((await p.evaluate(() => location.hash)) !== route) await visit(p, route.slice(1));
+    }
+  }
+  check(width + 'px: every navigation item, button, row, chip, tab and folded group of the seven views responds (' + total + ' controls clicked; the current tab or chip, ' + current + ' times, keeps its view)', dead.length === 0 && total > 30, {dead, total, current});
+  // Back/forward, reload and a direct visit.
+  await visit(p, 'view=home');
+  await (width < 500 ? phoneSection(p, 'Attendance') : section(p, 'Attendance'));
+  if (width < 500) { await p.selectOption('select[data-kid-select]', 'child-ines'); await settled(p); } else { await p.click('button.bn-row[data-child-id=child-ines]'); await settled(p); }
+  await (width < 500 ? phoneSection(p, 'Forms') : section(p, 'Forms'));
+  const firstForm = await p.getAttribute('article[data-form-id]', 'data-form-id');
+  await p.click('button[data-form-id=form-inhaler]'); await settled(p);
+  const where = () => p.evaluate(() => ({hash: location.hash, view: document.body.dataset.bnView, form: document.querySelector('article[data-form-id]')?.dataset.formId || null, kid: document.querySelector('.bn-kidpick')?.value || null}));
+  const atForm = await where();
+  await p.goBack(); await settled(p); const back1 = await where();
+  await p.goBack(); await settled(p); const back2 = await where();
+  await p.goBack(); await settled(p); const back3 = await where();
+  await p.goForward(); await settled(p); const fwd1 = await where();
+  check(width + 'px: back and forward step through the views, children and forms that were shown', atForm.form === 'form-inhaler' && back1.view === 'forms' && back1.form === firstForm && firstForm !== 'form-inhaler' &&
+    back2.view === 'attendance' && back2.kid === 'child-ines' && back3.view === 'attendance' && back3.kid === 'child-theo' && fwd1.view === 'attendance' && fwd1.kid === 'child-ines', {atForm, back1, back2, back3, fwd1});
+  await p.goForward(); await settled(p); await p.goForward(); await settled(p);
+  await p.reload(); await settled(p); const reloaded = await where();
+  check(width + 'px: a reload opens the same form', reloaded.view === 'forms' && reloaded.form === 'form-inhaler' && reloaded.hash === atForm.hash, reloaded);
+  const p2 = await p.context().newPage();
+  p2.on('pageerror', e => consoleErrors.push(width + ': ' + e.message));
+  const base = new URL(h.accessUrl).origin + '/';
+  const direct = [];
+  for (const [hash, view, kid, form] of [['view=pickup&child=child-ines', 'pickup', 'child-ines', null], ['view=forms&form=form-k-band', 'forms', null, 'form-k-band'], ['view=lunch&child=child-theo', 'lunch', 'child-theo', null], ['view=notices', 'notices', null, null], ['view=account', 'account', null, null]]) {
+    await p2.goto(base + '#' + hash); await settled(p2);
+    const w = await p2.evaluate(() => ({hash: location.hash, view: document.body.dataset.bnView, form: document.querySelector('article[data-form-id]')?.dataset.formId || null, kid: document.querySelector('.bn-kidpick')?.value || null}));
+    direct.push(w.view === view && (!kid || w.kid === kid) && (!form || w.form === form) && w.hash === '#' + hash);
+  }
+  check(width + 'px: a direct visit to a view\'s address (pickup and lunch for a child, a form, notifications, account) opens that view', direct.every(Boolean), direct);
+  await p.context().close();
+}
+
 async function run() {
   fs.mkdirSync(out, {recursive: true});
   const browser = await chromium.launch();
@@ -58,6 +157,8 @@ async function run() {
   const infra = new Client('bellnote', 'infra', 'bellnote-browser', h.stateDir, 'bellnote-browser-infra', {registry});
   try {
     await mcp.initialize(); await infra.initialize();
+    await formStates(browser, h);
+    for (const width of [1280, 390]) await clickThrough(browser, h, width);
     const p = await page(browser, h, 1280);
     check('Host serves the App-owned page and Home lists three children', (await p.$$('.bn-kid')).length === 3);
     check('Home lists the children as one table row each (child, grade and school, today, way home, lunch balance), not a card grid', (await p.$$('table.bn-kids tbody tr.bn-kid')).length === 3 &&
@@ -67,7 +168,7 @@ async function run() {
     check('No status line is shown before any write', !(await p.isVisible('#status')));
     check('Navigation badges: 2 forms to answer, notifications of the week, low lunch balance', (await navCount(p, 'forms')) === '2' && Number(await navCount(p, 'notices')) > 0 && (await navCount(p, 'lunch')) === 'Low');
     const attention = await p.$$eval('.bn-attention .bn-item button.primary', b => b.map(x => x.textContent));
-    check('Each item that needs attention has a specific primary action and forms carry a due chip', JSON.stringify(attention) === JSON.stringify(['Review and sign', 'Sign form', 'Add money']) && (await p.$$('.bn-attention .bn-due')).length === 2, attention);
+    check('Each item that needs attention has a specific primary action and forms carry a due chip', JSON.stringify(attention) === JSON.stringify(['Review and sign again', 'Sign for Ines', 'Add money']) && (await p.$$('.bn-attention .bn-due')).length === 2, attention);
     check('Home puts what needs attention before the children', await p.evaluate(() => document.querySelector('.bn-attention').compareDocumentPosition(document.querySelector('.bn-kid')) & Node.DOCUMENT_POSITION_FOLLOWING));
     // Home -> Add money opens the Lunch sheet for Ines directly; a change made elsewhere makes it stale.
     await p.click('.bn-attention .bn-item button:has-text("Add money")');
@@ -92,7 +193,10 @@ async function run() {
     check('Attendance calendar is a month table with one row per week, Sunday to Saturday, weekends greyed', JSON.stringify(cal.heads) === JSON.stringify(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) && cal.cells.length >= 6 && cal.cells.every(n => n === 7) && /weekend/.test(cal.weekend), cal);
     check('Attendance shows a month calendar marking only exceptions, with a legend and counts, not a card per day', !(await p.$('.bn-day.marked')) && (await p.getAttribute('.bn-cell[data-date="2026-11-12"]', 'class')).includes('late') &&
       (await p.getAttribute('.bn-cell[data-date="2026-11-13"]', 'class')).trim() === 'bn-cell' && (await p.getAttribute('.bn-cell[data-date="2026-11-26"]', 'class')).includes('off') && (await p.$$('.bn-legend span')).length === 6 && (await p.textContent('.bn-summary')).includes('not fully present'));
-    await p.click('button:has-text("Report absence or late arrival")');
+    const now0 = await nowCard(p);
+    check('Attendance opens on the status now, above the calendar and within the first 900 px: today in words, "No report sent for today or the coming days", the report action beside it', now0.aboveCalendar && now0.bottom <= 900 &&
+      /Not marked yet today/.test(now0.text) && /No report sent for today or the coming days/.test(now0.text) && JSON.stringify(now0.primary) === JSON.stringify(['Report absence or late arrival']), now0);
+    await p.click('.bn-now button:has-text("Report absence or late arrival")');
     await p.selectOption('dialog[open] [data-field=start]', '2026-11-18');
     await p.fill('dialog[open] [data-field=reason]', HOSTILE);
     await shot(p, 'desktop-report-form');
@@ -103,6 +207,12 @@ async function run() {
     const row = 'div[data-report-id="' + report.id + '"]';
     check('Hostile text is shown as text and never executed', (await p.textContent(row)).includes('<img src=x') && !(await p.$(row + ' img, ' + row + ' b')) && !(await p.evaluate(() => window.__bellnoteXss)));
     check('Success is announced in a visible banner', (await p.textContent('#status')) === 'Report sent to the school.' && await p.isVisible('#status'));
+    const now1 = await nowCard(p);
+    check('After sending, the status at the top names the report, its state and until when it can be cancelled, with Cancel report beside it', now1.report === report.id && /Absence · Wed, Nov 18/.test(now1.text) &&
+      /Sent to the school office; you can cancel until Wed 8:30 AM/.test(now1.text) && now1.cancel && now1.bottom <= 900, now1);
+    await p.reload(); await settled(p);
+    const now2 = await nowCard(p);
+    check('After a reload the same report and state are at the top', now2.report === report.id && now2.text === now1.text, now2);
     check('The calendar marks the reported day ahead and the report says until when it can be cancelled', (await p.getAttribute('.bn-cell[data-date="2026-11-18"]', 'class')).includes('reported') && (await p.textContent(row)).includes('You can cancel until Wed 8:30 AM'));
     await p.click('button:has-text("Report absence or late arrival")');
     await p.selectOption('dialog[open] [data-field=start]', '2026-11-18');
@@ -111,11 +221,21 @@ async function run() {
     const overlapText = await errorOf(p);
     check('An overlapping report is refused in parent wording: 12-hour time and nothing sent', overlapText.code === 'conflict' && /at 7:00 AM/.test(overlapText.text) && !/07:00/.test(overlapText.text) && /Nothing was sent\./.test(overlapText.text), overlapText);
     await p.click('dialog[open] .form-actions button:not(.primary)'); await p.waitForTimeout(100);
-    await p.click(row + ' button:has-text("Cancel report")');
+    await p.click('.bn-now [data-now-report] button:has-text("Cancel report")');
+    check('Cancel report at the top opens the confirmation for that report', (await p.getAttribute('dialog[open]', 'data-operation')) === 'bellnote.absences.cancel' && (await p.textContent('dialog[open]')).includes('Wed, Nov 18'));
     await submitDialog(p); await closed(p);
+    check('After cancelling, the top says no report is sent for the coming days', /No report sent for today or the coming days/.test((await nowCard(p)).text));
     check('W1 cancel through the confirmation commits; MCP reads cancelled', (await mcp.call('bellnote.absences.list', {id: report.id})).reports[0].state === 'cancelled');
     check('The cancellation is confirmed in the banner', /Report cancelled/.test(await p.textContent('#status')));
     check('A fully cancelled report still names its day', (await p.textContent(row + ' strong')).includes('Wed, Nov 18'));
+    await p.click('button.bn-row[data-child-id=child-ines]'); await settled(p);
+    const nowInes = await nowCard(p), inesRep = (await mcp.call('bellnote.absences.list', {child_id: 'child-ines', state: 'submitted'})).reports[0];
+    check('Ines: the next report (Mon–Wed, Nov 23–25, sent to the office) is at the top with its cancel action, as MCP reads it', nowInes.report === inesRep.id && inesRep.dates.join() === '2026-11-23,2026-11-24,2026-11-25' &&
+      /Absence · Mon, Nov 23, Tue, Nov 24, Wed, Nov 25/.test(nowInes.text) && nowInes.cancel, {nowInes, inesRep});
+    await p.click('button.bn-row[data-child-id=child-nico]'); await settled(p);
+    const nowNico = await nowCard(p);
+    check('Nico (not custodial): the top says who sends reports and offers no report action', nowNico.primary.length === 0 && /Reports are sent by Sam Reyes/.test(nowNico.text), nowNico);
+    await p.click('button.bn-row[data-child-id=child-theo]'); await settled(p);
     await shot(p, 'desktop-attendance');
 
     // W2: sign the changed form again; withdraw another answer.
@@ -376,6 +496,18 @@ async function run() {
     check('The report form no longer offers the past day or the closed day', offered[0] === '2026-11-18' && !offered.includes('2026-11-17') && !offered.includes('2026-11-20'), offered);
     await p.click('dialog[open] .form-actions button:not(.primary)');
     check('The coming days name the closed day', (await p.textContent('.detail')).includes('No school: Fri, Nov 20 (Water main repair)'));
+    iv = (await infra.call('env.snapshot')).version;
+    const mark = await infra.call('env.apply_event', {expected_version: iv, event: {event_id: 'ev-browser-mark', at: '2026-11-18T07:00:00-08:00', operation: 'bellnote.attendance.marked',
+      payload: {child_id: 'child-ines', date: '2026-11-18', status: 'absent', marked_by: 'staff-office-alder'}}});
+    check('Infra marks Ines absent today without a report', ['committed', 'ready'].includes(mark.status), mark);
+    await section(p, 'Home');
+    const homeAbs = await p.$$eval('.bn-attention .bn-item', xs => xs.map(x => x.innerText).filter(t => /marked absent today/.test(t)));
+    check('Home lists the unexplained absence with "Report absence"', homeAbs.length === 1 && /Report absence/.test(homeAbs[0]), homeAbs);
+    await p.click('.bn-attention .bn-item button:has-text("Report absence")');
+    await p.waitForSelector('dialog[open][data-operation="bellnote.absences.report"]', {timeout: 20000});
+    await p.click('dialog[open] .form-actions button:not(.primary)'); await settled(p);
+    const nowMark = await nowCard(p);
+    check('Attendance for Ines says the same at the top: absent today with no report, and the action reads "Report absence"', /Absent today · the school has no report from a guardian/.test(nowMark.text) && JSON.stringify(nowMark.primary) === JSON.stringify(['Report absence']), nowMark);
     await p.context().close();
 
     // Phone width: every view, no horizontal page scroll.
@@ -388,7 +520,7 @@ async function run() {
       check('390px ' + name + ' has no horizontal overflow', await noOverflow(phone));
       if (['attendance', 'pickup', 'lunch'].includes(name)) {
         const fold = await phone.evaluate(() => ({list: getComputedStyle(document.querySelector('.collection')).display, pick: getComputedStyle(document.querySelector('.bn-kidpick')).display,
-          action: document.querySelector('.bn-head .bn-buttons button.primary')?.getBoundingClientRect().bottom, bar: document.querySelector('nav').getBoundingClientRect().top}));
+          action: document.querySelector('.bn-head .bn-buttons button.primary, .bn-now button.primary')?.getBoundingClientRect().bottom, bar: document.querySelector('nav').getBoundingClientRect().top}));
         check('390px ' + name + ': one-line child selector instead of the child list, primary action on the first screen', fold.list === 'none' && fold.pick === 'block' && fold.action > 0 && fold.action < fold.bar, fold);
       }
       if (name === 'lunch') {

@@ -83,6 +83,7 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 .bn-total{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px;font-size:15px;font-weight:700}
 .bn-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.bn-table th,.bn-table td{overflow-wrap:normal;word-break:normal}.bn-table th{font-size:11px;text-align:left;color:var(--muted);font-weight:600;background:#f6f7fa;padding:8px 10px}.bn-table td{padding:9px 10px;border-bottom:1px solid #f0f2f6}
 .bn-actionbar{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 18px}.bn-actionbar button{font-weight:600;padding:10px 16px}
+.bn-nextline{font-size:13px;color:#344257;background:#f6f8fa;border-radius:10px;padding:10px 14px;margin:-6px 0 18px}
 .bn-cal{display:grid;gap:14px}.bn-month h4{font-size:13px;margin:0 0 6px}
 .bn-month{width:100%;border-collapse:collapse;table-layout:fixed}.bn-month caption{text-align:left;font-size:13px;font-weight:650;padding:0 0 6px}
 .bn-month th.bn-wd{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#3b4656;text-align:center;padding:5px 0;border:1px solid #3b4656}
@@ -94,6 +95,8 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 .bn-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:#5b687b;margin-top:8px}.bn-legend span{display:inline-flex;align-items:center;gap:5px}
 .bn-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #dfe3ea;background:#fff}.bn-legend i.absent{background:#fbe1de;border-color:#f2b9b2}.bn-legend i.late{background:#fff0cf;border-color:#f1d48e}.bn-legend i.off{background:#f1f3f6}.bn-legend i.reported{border:2px dashed #7d9fd6}.bn-legend i.today{box-shadow:0 0 0 2px var(--accent)}
 .bn-summary{font-size:13px;margin:0 0 12px;color:#344257}.bn-summary strong{font-weight:700}
+.bn-now{display:grid;gap:0;padding:0}.bn-now>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 20px}.bn-now>div+div{border-top:1px solid #f0f2f6}.bn-now .kicker{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+.bn-now strong{display:block;font-size:15px}.bn-now-next strong{font-size:14px}.bn-now small{font-size:12px;color:#5b687b}.bn-now .bn-buttons{justify-content:flex-end}.bn-now .bn-buttons button.primary{font-size:13px;padding:10px 16px;font-weight:600}.bn-now>.bn-note{margin:0 20px 14px}
 .bn-ngroup{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 4px 2px;position:sticky;top:0;background:#fff;padding:4px 4px;z-index:1}
 .bn-nrow{display:grid;gap:6px}.bn-nrow>button.bn-row{grid-template-columns:auto minmax(0,1fr)}.bn-nrow .bn-row small.src{font-size:11px;color:#5b687b}
 .bn-nrow .bn-act{justify-self:start;margin-left:62px;font-size:12px;padding:5px 12px}
@@ -123,6 +126,7 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
  .bn-table{font-size:12px}.bn-table th,.bn-table td{padding:7px 6px}
  .bn-today small{display:none}.bn-month td.bn-cell{height:44px;padding:3px 4px}.bn-cell span{font-size:9px}.bn-nrow .bn-act{margin-left:0}
  .bn-actionbar button{flex:1 1 100%}
+ .bn-now>div{grid-template-columns:minmax(0,1fr);padding:12px 0}.bn-now .bn-buttons{justify-content:flex-start}.bn-now .bn-buttons button{flex:1 1 auto}.bn-now>.bn-note{margin:0 0 10px}
  .bn-kids thead{display:none}.bn-kids,.bn-kids tbody,.bn-kids tr,.bn-kids td,.bn-kids th[scope=row]{display:block;border:0;padding:0}.bn-kids tr{padding:10px 0;border-bottom:1px solid var(--line)}.bn-kids td{padding:2px 0 0 40px}.bn-kids td.bn-links{text-align:left;padding-left:34px}.bn-kids td[data-label]::before{content:attr(data-label) ": ";color:var(--muted)}
  .bn-payments thead{display:none}.bn-payments,.bn-payments tbody{display:block}.bn-payments tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid #f0f2f6}.bn-payments td{display:block;border:0;padding:0;font-size:12px}.bn-payments td:nth-child(1){grid-column:2;grid-row:1}.bn-payments td:nth-child(2){grid-column:1;grid-row:2;color:var(--muted)}.bn-payments td:nth-child(3){grid-column:1;grid-row:1}.bn-payments td:nth-child(4){grid-column:1;grid-row:3;color:var(--muted)}.bn-payments td:nth-child(5){grid-column:2;grid-row:2/4;text-align:right}.bn-payments td .bn-badge{margin:0}
  .bn-account{grid-template-columns:minmax(0,1fr)}.bn-account .bn-facts{grid-template-columns:max-content minmax(0,1fr)}
@@ -178,7 +182,14 @@ const NOTICE_ICON={attendance:['clock','k-warn'],forms:['form','k-info'],pickup:
 const store={get:k=>{try{return sessionStorage.getItem('bellnote-'+k);}catch{return null;}},set:(k,v)=>{try{if(v==null)sessionStorage.removeItem('bellnote-'+k);else sessionStorage.setItem('bellnote-'+k,v);}catch{/* navigation is not persisted */}}};
 
 // ---------- navigation state (not business data) ----------
-const nav={child:store.get('child'),form:store.get('form'),notice:null,formFilter:'',noticeGroup:'',noticeKid:'',noticeAll:false,intent:null};
+// Each view has its own address in the URL fragment (#view=forms&form=…, #view=attendance&child=…), so
+// reload, back/forward and a link to a view open the same view, child and form. The fragment is read
+// before the shared client starts (it may also carry the access token, which the client removes).
+const SECTIONS=['home','attendance','forms','pickup','lunch','notices','account'],CHILD_VIEWS=['attendance','pickup','lunch'];
+function routeOf(hash){const q=new URLSearchParams(hash.replace(/^#/,''));const view=q.get('view');return SECTIONS.includes(view)?{view,child:q.get('child'),form:q.get('form')}:null;}
+const startRoute=routeOf(location.hash);
+if(startRoute){try{sessionStorage.setItem('bellnote-section',startRoute.view);}catch{/* the route still opens below */}if(startRoute.child)store.set('child',startRoute.child);if(startRoute.form)store.set('form',startRoute.form);}
+const nav={child:store.get('child'),form:store.get('form'),notice:null,formFilter:'',noticeGroup:'',noticeKid:'',noticeAll:false,intent:null,scroll:Boolean(startRoute?.form)};
 const keyOf=ui=>[ui.section,nav.child||'',ui.section==='forms'?nav.form||'':''].join('|');
 const mine=k=>k.guardians.find(g=>g.is_me)||{};
 const can=(k,right)=>Boolean(mine(k)[right]);
@@ -482,7 +493,7 @@ function attentionItems(ui){
  const item=(name,tone,title,sub,chip,action)=>el('div',{class:'bn-item'},el('span',{class:'bn-avatar sq '+tone,'aria-hidden':'true'},icon(name)),el('div',{},el('strong',{},title),el('small',{},sub,chip||'')),el('div',{class:'bn-buttons'},action));
  for(const {f,k,r} of todoPairs(a,a.forms).sort((x,y)=>Date.parse(x.f.due_at)-Date.parse(y.f.due_at)))
   items.push(item(FORM_ICON[f.kind]||'form','k-info',f.title+' · '+first(k.display_name),r?'Changed after you signed: review version '+f.version:'Not answered yet'+(f.fee_cents?' · '+money(f.fee_cents)+' fee':''),dueChip(a,f.due_at),
-   button(r?'Review and sign':'Sign form',()=>go(ui,'forms',{form:f.id,intent:{view:'forms',kind:'answer',form:f.id,child:k.id}}),true)));
+   button(r?'Review and sign again':'Sign for '+first(k.display_name),()=>go(ui,'forms',{form:f.id,intent:{view:'forms',kind:'answer',form:f.id,child:k.id}}),true)));
  a.kids.forEach((k,i)=>{const acct=a.lunch[i];if(!acct?.below_threshold)return;
   const need=acct.low_balance_threshold_cents-acct.balance_cents,pol=k.school_id===a.school.school.id?a.school.school.policy:null;
   items.push(item('lunch','k-warn',first(k.display_name)+'’s lunch balance is '+money(acct.balance_cents),'Under your '+money(acct.low_balance_threshold_cents)+' alert by '+money(need)+(pol?' · top-ups from '+money(pol.topup_min_cents)+' to '+money(pol.topup_max_cents):''),null,
@@ -553,9 +564,52 @@ function attendanceCalendar(a){
   return el('table',{class:'bn-month'},el('caption',{},monthText(m)),el('thead',{},el('tr',{},['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>el('th',{scope:'col',class:'bn-wd'},x)))),el('tbody',{},weeks));
  }),el('div',{class:'bn-legend'},el('span',{},el('i',{class:'absent'}),'Absent'),el('span',{},el('i',{class:'late'}),'Late or left early'),el('span',{},el('i',{class:'reported'}),'Reported ahead'),el('span',{},el('i',{class:'off'}),'No school or not marked'),el('span',{},el('i',{class:'today'}),'Today'),el('span',{},el('i',{}),'Present or coming school day')));
 }
+// Cancelling a report: one confirmation, used by the report row and by the status at the top.
+function cancelReport(ui,k,r){
+ confirmWrite(ui,{title:'Cancel this report?',lead:REPORT[r.kind]+' for '+k.display_name+' on '+r.dates.map(d=>day(d)).join(', ')+'. Days already past their cut-off stay reported.',
+  tool:'bellnote.absences.cancel',args:{id:r.id},submit:'Cancel report',operation:'bellnote.absences.cancel',done:'Report cancelled. The school no longer expects '+first(k.display_name)+' to be away.'});
+}
+// What a report means to the parent now: its state in words and, while some day is before its cut-off, until when it can be cancelled.
+function reportNow(r){
+ const openDays=r.days.filter(d=>d.state==='reported'&&!d.cutoff_passed),open=r.state==='submitted'&&openDays.length>0;
+ const lastCut=openDays.map(d=>d.cutoff_at).filter(Boolean).sort().at(-1);
+ const text=r.state==='submitted'?(open?'Sent to the school office; you can cancel until '+when(lastCut,{weekday:'short',month:undefined,day:undefined}):'Sent to the school office; the cut-off has passed, so the office has it')
+  :r.state==='excused'?'Excused by the school office'+(r.review_note?': '+r.review_note:''):r.state==='unexcused'?'Not excused by the school office'+(r.review_note?': '+r.review_note:''):r.state==='moot'?'No school that day':words(r.state);
+ return {open,text};
+}
+// The top of a child's attendance: today's state, the next report sent for today or a coming day with
+// its state, and the actions that go with them. Computed from the view's own reads (attendance up to
+// today, the child's reports, the school's coming days).
+function attendanceNow(ui,a,k,canReport){
+ const today=a.today,mark=a.attendance.find(r=>r.date===today),sched=a.school.days.find(d=>d.date===today);
+ const coming=a.reports.filter(r=>r.state!=='cancelled'&&r.dates.some(d=>d>=today)).sort((x,y)=>x.dates.find(d=>d>=today).localeCompare(y.dates.find(d=>d>=today)));
+ const covering=coming.find(r=>r.dates.includes(today));
+ const name=first(k.display_name);
+ const todayText=mark?(mark.status==='present'?'Marked present today':ATT[mark.status][0]+(mark.time_local?' at '+clock(mark.time_local):'')+' today · '+(mark.explanation==='unexplained'?'the school has no report from a guardian':mark.explanation==='explained'?'covered by a report':'marked by the school'))
+  :sched&&!sched.school_day?'No school today'+(sched.reason?' ('+sched.reason+')':'')
+  :covering?REPORT[covering.kind]+' reported for today':'Not marked yet today · school starts at '+clock(a.school.school.bell.start_local);
+ const unexplained=mark&&mark.status!=='present'&&mark.explanation==='unexplained';
+ const label=unexplained?(mark.status==='absent'?'Report absence':'Report late arrival'):'Report absence or late arrival';
+ const kind=unexplained?(mark.status==='absent'?'absent':mark.status==='left_early'?'early_leave':'late'):'absent';
+ const primary=canReport?button(label,()=>act(ui,a,'bellnote.absences.report',{id:k.id,kind}),true):null;
+ const next=coming[0];
+ let nextRow;
+ if(next){
+  const now=reportNow(next),days=next.dates.filter(d=>d>=today);
+  nextRow=el('div',{class:'bn-now-next','data-now-report':next.id},
+   el('div',{},el('small',{class:'kicker'},'Next report'),el('strong',{},REPORT[next.kind]+' · '+days.map(d=>day(d)).join(', ')+(next.time_local?' at '+clock(next.time_local):'')),
+    el('small',{},now.text+' · sent by '+personName(a,next.submitted_by))),
+   el('div',{class:'bn-buttons'},badge(...(REPORT_STATE[next.state]||[words(next.state),''])),
+    now.open&&ui.has('bellnote.absences.cancel')&&can(k,'custodial')?button('Cancel report',()=>cancelReport(ui,k,next)):null));
+ }else nextRow=el('div',{class:'bn-now-next'},el('div',{},el('small',{class:'kicker'},'Next report'),el('strong',{},'No report sent for today or the coming days'),
+  el('small',{},canReport?'Report by '+list([...new Set(a.school.days.filter(d=>d.school_day&&d.date>=today).slice(0,1).map(d=>when(d.absence_cutoff_at,{month:undefined,day:undefined})))])+' on a school day for a full-day absence.':'Reports are sent by '+list(k.guardians.filter(g=>g.custodial).map(g=>g.display_name))+'.')));
+ return el('section',{class:'bn-card bn-now','aria-label':'Attendance now for '+name},
+  el('div',{class:'bn-now-today'},el('div',{},el('small',{class:'kicker'},longDay(today)),el('strong',{'data-now-today':''},todayText)),el('div',{class:'bn-buttons'},primary)),
+  nextRow,coming.length>1?el('p',{class:'bn-note'},plural(coming.length-1,'more report','more reports')+' for coming days below.'):null);
+}
 function attendanceView(ui){
  const a=ui.aux,k=a.child,canReport=can(k,'custodial')&&ui.has('bellnote.absences.report');
- const head=childHead(ui,'Attendance',canReport?button('Report absence or late arrival',()=>act(ui,a,'bellnote.absences.report',{id:k.id,kind:'absent'}),true):null);
+ const head=childHead(ui,'Attendance');
  const recent=a.attendance.filter(r=>r.date>=addDays(a.today,-27)),missed=recent.filter(r=>r.status!=='present');
  const year=a.attendance.filter(r=>r.status!=='present'),count=s=>year.filter(r=>r.status===s).length;
  const days=a.school.days.filter(d=>d.school_day),cut=[...new Set(days.map(d=>when(d.absence_cutoff_at,{month:undefined,day:undefined})))];
@@ -571,19 +625,18 @@ function attendanceView(ui){
  const since=a.school.school.term.start_date,past=r=>[...r.dates,...r.cancelled_dates].every(d=>d<since);
  const sorted=[...a.reports].sort((x,y)=>Date.parse(y.submitted_at)-Date.parse(x.submitted_at)),reports=sorted.filter(r=>!past(r)),earlier=sorted.filter(past);
  const reportRow=r=>{
-  const openDays=r.days.filter(d=>d.state==='reported'&&!d.cutoff_passed),open=r.state==='submitted'&&openDays.length>0,dd=d=>d<since?day(d,{year:'numeric',month:'short',day:'numeric'}):day(d);
-  const lastCut=openDays.map(d=>d.cutoff_at).filter(Boolean).sort().at(-1);
+  const {open}=reportNow(r),dd=d=>d<since?day(d,{year:'numeric',month:'short',day:'numeric'}):day(d);
+  const openDays=r.days.filter(d=>d.state==='reported'&&!d.cutoff_passed),lastCut=openDays.map(d=>d.cutoff_at).filter(Boolean).sort().at(-1);
   const cutText=r.state!=='submitted'?null:open?(lastCut?'You can cancel until '+when(lastCut,{weekday:'short',month:undefined,day:undefined}):'You can cancel it'):'Cut-off passed: the office has it';
   const state=REPORT_STATE[r.state]||[words(r.state),''];
   return el('div',{class:'bn-item','data-report-id':r.id},el('div',{},el('strong',{},REPORT[r.kind]+' · '+(r.dates.length?r.dates:r.cancelled_dates).map(dd).join(', ')+(r.time_local?' at '+clock(r.time_local):'')),
    el('small',{},'Sent by '+personName(a,r.submitted_by)+' · '+when(r.submitted_at)+(cutText?' · '+cutText:''))),
-   el('div',{class:'bn-buttons'},badge(state[0],state[1]),open&&ui.has('bellnote.absences.cancel')&&can(k,'custodial')?button('Cancel report',()=>confirmWrite(ui,{title:'Cancel this report?',
-    lead:REPORT[r.kind]+' for '+k.display_name+' on '+r.dates.map(d=>day(d)).join(', ')+'. Days already past their cut-off stay reported.',tool:'bellnote.absences.cancel',args:{id:r.id},submit:'Cancel report',done:'Report cancelled. The school no longer expects '+first(k.display_name)+' to be away.'})):null),
+   el('div',{class:'bn-buttons'},badge(state[0],state[1]),open&&ui.has('bellnote.absences.cancel')&&can(k,'custodial')?button('Cancel report',()=>cancelReport(ui,k,r)):null),
    el('div',{class:'bn-sub'},'“'+r.reason+'”'+(r.review_note?' · Office: '+r.review_note:'')+(r.cancelled_dates.length?' · Cancelled: '+r.cancelled_dates.map(d=>day(d)).join(', '):'')+(r.moot_dates?.length?' · No school on '+r.moot_dates.map(d=>day(d)).join(', '):'')));
  };
- const reportCard=el('section',{class:'bn-card'},el('h3',{},'Reports to the school'),reports.length?el('div',{class:'bn-items'},reports.map(reportRow)):el('p',{class:'bn-note'},'No reports for '+first(k.display_name)+' this school year.'),
+ const reportCard=el('section',{class:'bn-card','data-group':'reports'},el('h3',{},'Reports to the school'),reports.length?el('div',{class:'bn-items'},reports.map(reportRow)):el('p',{class:'bn-note'},'No reports for '+first(k.display_name)+' this school year.'),
   earlier.length?el('details',{class:'bn-earlier','data-group':'earlier-reports'},el('summary',{},'Earlier school years · '+earlier.length),el('div',{class:'bn-items'},earlier.map(reportRow))):null);
- return el('article',{class:'bn-page'},head,can(k,'custodial')?null:panel('','lock','You can see '+first(k.display_name)+'’s attendance. Reporting an absence is with the custodial guardians ('+list(k.guardians.filter(g=>g.custodial).map(g=>g.display_name))+').'),calendar,reportCard);
+ return el('article',{class:'bn-page'},head,can(k,'custodial')?null:panel('','lock','You can see '+first(k.display_name)+'’s attendance. Reporting an absence is with the custodial guardians ('+list(k.guardians.filter(g=>g.custodial).map(g=>g.display_name))+').'),attendanceNow(ui,a,k,canReport),calendar,reportCard);
 }
 
 // ---------- Forms ----------
@@ -626,7 +679,13 @@ function formView(ui){
   const canAnswer=f.accepting_answers&&can(k,'can_sign')&&ui.has('bellnote.forms.respond')&&(!r||state==='withdrawn'||state==='needs_review'&&r.mine);
   return {k,r,state,canAnswer,label:canAnswer?(state==='needs_review'?'Review and sign again':'Sign for '+first(k.display_name)):null};});
  const mineToDo=rows.filter(x=>x.canAnswer),signable=rows.filter(x=>can(x.k,'can_sign'));
- const tag=!f.accepting_answers?['Closed','']:mineToDo.some(x=>x.state==='needs_review')?['Review needed','warn']:mineToDo.length?['Signature required','bad bn-tag']:signable.length?['Signed','good']:['View only',''];
+ const answered=signable.map(x=>x.state);
+ const tag=!f.accepting_answers?['Closed','']:mineToDo.some(x=>x.state==='needs_review')?['Review needed','warn']:mineToDo.length?['Signature required','bad bn-tag']:!signable.length?['View only','']
+  :answered.every(x=>x==='signed')?['Signed','good']:answered.every(x=>x==='declined')?['Declined','']:['Answered','good'];
+ // When nothing is waiting for this guardian, the top of the form says so in words, child by child.
+ const who=x=>first(x.k.display_name)+(x.r?(x.state==='signed'?' signed':x.state==='declined'?' declined':' '+words(x.state).toLowerCase())+' by '+(x.r.mine?'you':x.r.by_display_name):' not answered yet');
+ const nothing=mineToDo.length?null:!f.accepting_answers?'Nothing to do: this form is closed.':!signable.length?'Nothing for you to do: signing for '+list(kids.map(k=>first(k.display_name)))+' is with '+list([...new Set(kids.flatMap(k=>holders(k,'can_sign')))])+'.'
+  :'Nothing for you to do: '+list(rows.filter(x=>can(x.k,'can_sign')).map(who))+'.';
  const stateText=(r,state)=>!r?'Not answered yet':state==='signed'?'Signed by '+(r.mine?'you':r.by_display_name)+' on '+when(r.answered_at)+' · version '+r.form_version:
   state==='declined'?'Declined by '+(r.mine?'you':r.by_display_name)+' on '+when(r.answered_at):state==='withdrawn'?'Withdrawn on '+when(r.answered_at)+(f.accepting_answers?'; you can answer again while the form is open':''):
   state==='needs_review'?'Signed on version '+r.form_version+'; the school changed the form, so that signature no longer counts':words(state);
@@ -636,7 +695,7 @@ function formView(ui){
   const note=!can(k,'can_sign')?panel('','lock','Signing for '+first(k.display_name)+' is with '+list(holders(k,'can_sign'))+'. You can read this form but not answer it.'):r&&!r.mine&&state!=='withdrawn'?panel('','info','Answered by '+r.by_display_name+'; only they can withdraw it.'):null;
   const shown=r&&Object.keys(r.answers).length?f.questions.filter(q=>r.answers[q.id]!==undefined).map(q=>q.label+': '+(typeof r.answers[q.id]==='boolean'?(r.answers[q.id]?'Yes':'No'):words(r.answers[q.id]))).join(' · '):'';
   return el('div',{class:'bn-item lead','data-child-id':k.id},avatarFor(a,k),el('div',{},el('strong',{},k.display_name),el('small',{},stateText(r,state))),
-   el('div',{class:'bn-buttons'},badge(tone[0],tone[1]),canAnswer?button(label,()=>answerSheet(ui,a,f,k,r),true):null,
+   el('div',{class:'bn-buttons'},badge(tone[0],tone[1]),canAnswer?button(label,()=>answerSheet(ui,a,f,k,r)):null,
     canWithdraw?button('Withdraw answer',()=>confirmWrite(ui,{title:'Withdraw your answer?',lead:'Your answer for '+k.display_name+' on “'+f.title+'” will no longer count'+(r.paid_cents?' and the '+money(r.paid_cents)+' fee is refunded':'')+'. You can answer again while the form is open.',tool:'bellnote.forms.withdraw',args:{id:r.id},submit:'Withdraw answer',done:'Answer withdrawn'+(r.paid_cents?'; the '+money(r.paid_cents)+' fee is refunded.':'.')})):null),
    shown||r?.paid_cents?el('div',{class:'bn-sub'},[shown,r?.paid_cents&&state!=='withdrawn'?'Paid '+money(r.paid_cents):null].filter(Boolean).join(' · ')):null,note);
  }));
@@ -647,7 +706,7 @@ function formView(ui){
    ),el('span',{class:'bn-badge '+tag[1],'data-form-state':''},tag[0])),
   el('dl',{class:'bn-facts bn-facts-row'},el('dt',{},f.accepting_answers?'Due':'Closed'),el('dd',{},when(f.due_at,{weekday:'short'})),f.event_date?el('dt',{},'Event'):null,f.event_date?el('dd',{},longDay(f.event_date)):null,
    el('dt',{},'Version'),el('dd',{},String(f.version)),el('dt',{},'Fee'),el('dd',{},f.fee_cents?money(f.fee_cents):'None'),el('dt',{},'For'),el('dd',{},list(kids.map(k=>first(k.display_name))))),
-  mineToDo.length?el('div',{class:'bn-actionbar'},mineToDo.map(x=>button(x.label,()=>answerSheet(ui,a,f,x.k,x.r),true))):null,
+  mineToDo.length?el('div',{class:'bn-actionbar'},mineToDo.map((x,i)=>button(x.label,()=>answerSheet(ui,a,f,x.k,x.r),i===0))):el('p',{class:'bn-nextline','data-form-next':''},nothing),
   !f.accepting_answers?panel('','lock','This form closed on '+when(f.due_at,{weekday:'long',month:'long'})+'. Answers can no longer be given or withdrawn.'):null,
   f.versions.length>1?panel('warn','alert','Changed by the school on '+when(last.at)+(last.reason?': '+last.reason:'')+'. A signature on an earlier version no longer counts.'):null,
   fee,
@@ -829,6 +888,20 @@ function frameContext(ui){
   el('span',{class:'bn-avatar','aria-hidden':'true'},initials(a.me.display_name)),el('span',{},el('strong',{},a.me.display_name),el('small',{},'Guardian · '+plural(a.kids.length,'child','children')))));
  watchStatus();
 }
+// The address of what is shown; a new view, child or form adds a history entry, the same one replaces it.
+let routing=false;
+function routeFor(ui){const q=new URLSearchParams({view:ui.section});if(CHILD_VIEWS.includes(ui.section)&&ui.aux.child)q.set('child',ui.aux.child.id);if(ui.section==='forms'&&ui.aux.form)q.set('form',ui.aux.form.id);return '#'+q.toString();}
+function syncRoute(ui){
+ const want=routeFor(ui);if(location.hash===want){routing=false;return;}
+ if(routing||!routeOf(location.hash))history.replaceState(null,'',location.pathname+want);else history.pushState(null,'',location.pathname+want);
+ routing=false;
+}
+window.addEventListener('popstate',()=>{
+ const r=routeOf(location.hash),ui=currentUi;if(!r||!ui)return;
+ document.querySelector('dialog[open]')?.close();
+ routing=true;const patch={};if(r.child)patch.child=r.child;if(r.form)patch.form=r.form;
+ go(ui,r.view,patch);
+});
 // A primary action chosen elsewhere (Home, a notification) opens once its view has been read.
 function runIntent(ui,it){
  const a=ui.aux;if(!a.key||stale(ui))return;
@@ -870,6 +943,7 @@ export const config={
   if(nav.scroll&&matchMedia('(max-width:760px)').matches&&(ui.section==='forms'||ui.section==='notices'))requestAnimationFrame(()=>document.querySelector('.detail')?.scrollIntoView({block:'start'}));
   nav.scroll=false;
   const view=VIEWS[ui.section][1](ui);
+  syncRoute(ui);
   if(nav.intent&&nav.intent.view===ui.section){const it=nav.intent;nav.intent=null;setTimeout(()=>runIntent(ui,it),0);}
   return view;
  }
