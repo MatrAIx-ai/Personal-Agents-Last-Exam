@@ -684,6 +684,35 @@ function atOffset(iso, minutes) {
           '; the same after a direct visit, a reload, Back from ' + away + ', and Back after Forward; ' + unclean(q.run, hash).length + ' console errors or failed requests';
       }, {shot: false});
     }
+    // An address that names no page never shows a page with nothing highlighted: Home is shown under its own
+    // address, highlighted, with a note, and Back skips the stray address.
+    await step(pageQ, 'Open addresses that name no Wirewalk page in a new tab: #/nonsense/x/p10, #/constructor and one that cannot be decoded (#/%E0). Then, on Bookmarks, change the address to #/elsewhere and step Back.',
+      'Home each time, highlighted in the navigation, under the address #/feed, with the note "' + 'That address is not a Wirewalk page, so Home is shown.' + '"; Back returns to Bookmarks.', async () => {
+      const NOTE = 'That address is not a Wirewalk page, so Home is shown.', STRAY = ['#/nonsense/x/p10', '#/constructor', '#/%E0'];
+      const look = tab => tab.evaluate(() => ({hash: location.hash, current: [...document.querySelectorAll('nav [aria-current="page"]')].map(a => a.getAttribute('href')),
+        status: document.querySelector('#status').textContent}));
+      const homeTab = await open(q, DESKTOP, {context: pageQ.context(), hash: '#/feed'}), home = await stateOf(homeTab);
+      await navigate(homeTab, () => homeTab.close());
+      const seen = [];
+      for (const hash of STRAY) {
+        const tab = await open(q, DESKTOP, {context: pageQ.context(), hash});
+        seen.push({hash, state: await stateOf(tab), look: await look(tab)});
+        if (seen.length === 1) await scan(tab, seq.id + '-' + (seq.steps.length + 1));
+        await navigate(tab, () => tab.close());
+      }
+      const tab = await open(q, DESKTOP, {context: pageQ.context(), hash: '#/bookmarks'});
+      await act(tab, () => tab.evaluate(() => { location.hash = '#/elsewhere'; }));
+      const typed = {hash: '#/elsewhere', state: await stateOf(tab), look: await look(tab)};
+      await act(tab, () => navigate(tab, () => tab.goBack()));
+      const backTo = await look(tab);
+      await navigate(tab, () => tab.close());
+      const homeLike = x => x.look.hash === '#/feed' && same(x.look.current, ['#/feed']) && x.look.status === NOTE && x.state.route === '#/feed' && same(x.state.posts, home.posts);
+      check('R1 an address that names no page (' + STRAY.join(', ') + ', and #/elsewhere typed on Bookmarks) shows Home under #/feed, highlighted, with a note; Back from it returns to Bookmarks',
+        [...seen, typed].every(homeLike) && backTo.hash === '#/bookmarks' && same(backTo.current, ['#/bookmarks']));
+      check('R1 addresses that name no page: no console error and no failed request', [...STRAY, '#/elsewhere', '#/feed'].every(h => unclean(q.run, h).length === 0));
+      return [...seen, typed].map(x => x.hash + ' showed ' + x.look.hash + ' (' + x.state.posts.length + ' posts, highlighted ' + (x.look.current.join(', ') || 'nothing') + ', note "' + x.look.status + '")').join('; ') +
+        '; Back from it returned to ' + backTo.hash + ' with ' + (backTo.current.join(', ') || 'nothing') + ' highlighted';
+    }, {shot: false});
 
     // C1. Every visible control responds (docs/gui-standard.md on main, part 4).
     sequence('c1', 'Every visible control responds', null,

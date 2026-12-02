@@ -115,11 +115,14 @@ function learn(p) {
 
 // ---------- routing: #/<view>/<argument>/<post> (the Host refuses query strings) ----------
 // A third segment opens that post's page over the list it was opened from; the back arrow returns there.
+// An address that names no Wirewalk page (#/nonsense, or one that cannot be decoded) is "stray": the page
+// replaces it with Home's address, so Home is shown with Home highlighted, and says so.
 function route() {
-  let segments = [];
-  try { segments = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); } catch { /* malformed: open the feed */ }
+  let segments = [], stray = false;
+  try { segments = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent); } catch { stray = true; }
   const [view, arg, sel] = segments;
-  return {view: VIEWS[view] ? view : 'feed', arg: arg || '', sel: sel || ''};
+  if (view && !Object.hasOwn(VIEWS, view)) stray = true; // own names only: not #/constructor
+  return stray ? {view: 'feed', arg: '', sel: '', stray: true} : {view: view || 'feed', arg: arg || '', sel: sel || ''};
 }
 const hashOf = (view, arg = '', sel = '') => '#/' + [view, arg, sel].map(encodeURIComponent).join('/').replace(/\/+$/, '');
 function go(view, arg = '', sel = '') {
@@ -604,6 +607,7 @@ let ticket = 0, renders = 0, lastKey = '', reading = 0;
 function rendered() { root.dataset.rendered = location.hash; root.dataset.renders = String(++renders); }
 async function refresh({keepStatus = false, quiet = false} = {}) {
   const mine = ++ticket, r = route(), ctx = {version: null}, key = [r.view, r.arg, r.sel].join('/'), moved = key !== lastKey;
+  if (r.stray) history.replaceState(history.state, '', hashOf('feed')); // Back then skips the stray address
   loading(true); reading++;
   if (moved && !quiet) arriving(r);
   try {
@@ -637,7 +641,8 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     // sent anew, so its kept request ID is no longer needed.
     if (!quiet) pending.clear();
     if (moved) window.scrollTo(0, history.state?.scroll || 0);
-    if (!keepStatus) say('Up to date as of ' + when(clock) + '.', 'quiet');
+    if (r.stray) say('That address is not a Wirewalk page, so Home is shown.', 'quiet');
+    else if (!keepStatus) say('Up to date as of ' + when(clock) + '.', 'quiet');
     rendered();
     return true;
   } catch (error) {

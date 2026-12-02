@@ -154,5 +154,6 @@ python3 $S/layout_compare.py $L/reference.json $L/before/candidate.json --no-rep
 - `before/candidate.json`, `before/layout-compare.txt`: the facts and scores of the pushed page (`aa22794`) against the same references. The facts have no pictures.
 - `capture/`:
   - `wirewalk-hosts.cjs` starts the two runs;
-  - `publish.py` checks each page against the raw facts, applies and checks the blur, takes the skill's picture and writes the published facts.
+  - `publish.py` checks each page against the raw facts, applies and checks the blur, takes the skill's picture and writes the published facts. With `--screens DIR` it writes instead the five X reference screens of the GUI evidence index (`docs/validation/wirewalk/evidence/reference-w1-01.jpg`, `-w1-03`, `-w1-05`, `-w2-01`, `-w3-02`): the first screen, 1360×900, of each saved page, with the same checks and blur;
+  - `reblur.py` blurs the two older X captures the evidence index keeps (the bookmark confirmations of 2026-11-30, `reference-w3-01.jpg` and `-w3-03.jpg`, which no saved page holds) to the same rule: the right-hand panels' contents at 9 px.
 - **Not kept:** the saved X files, the raw measurement folder and `hosts.json`, whose access links open a session.

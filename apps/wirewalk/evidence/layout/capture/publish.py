@@ -37,6 +37,14 @@ The checks, before and after each picture:
 - the selectors that must find something on a page do, so a renamed X element cannot slip through unblurred.
 
 Then run layout_compare.py on the files this writes.
+
+With --screens DIR it writes only the X reference screens of the GUI evidence index instead: the first screen
+(1360 x 900) of each saved page, checked against the raw facts and blurred and checked exactly as above, under the
+evidence index's names (SCREENS). Nothing in the layout folder changes.
+
+    python3 apps/wirewalk/evidence/layout/capture/publish.py \
+        --skill skills/env/skills/gui-layout-compare/scripts --raw RAW_DIR --mhtml MHTML_DIR \
+        --screens docs/validation/wirewalk/evidence
 """
 import argparse
 import asyncio
@@ -55,6 +63,13 @@ PUBLIC = {  # the pages the contributor saved, by pair name
     "bookmarks": "https://x.com/i/history",
 }
 OWN = {"profile": "NASA"}  # the public organization whose own profile the page is
+SCREENS = {  # the GUI evidence index's reference screens, by pair name
+    "home": "reference-w1-01.jpg",
+    "post": "reference-w1-03.jpg",
+    "profile": "reference-w1-05.jpg",
+    "search": "reference-w2-01.jpg",
+    "bookmarks": "reference-w3-02.jpg",
+}
 POSTS = '[data-testid="tweet"]'
 PICTURES = ('[data-testid^="UserAvatar-Container"], [data-testid="tweetPhoto"], [data-testid="videoPlayer"], '
             '[data-testid="videoComponent"], [data-testid^="card."], a[href$="/header_photo"], a[href$="/photo"], '
@@ -153,7 +168,7 @@ def same(raw, now):
     return json.dumps(strip(raw), sort_keys=True) == json.dumps(strip(now), sort_keys=True)
 
 
-async def picture(lf, browser, url, dest, raw, name, blur=None, first=None):
+async def picture(lf, browser, url, dest, raw, name, blur=None, first=None, screen=False):
     ctx = await browser.new_context(viewport={"width": 1360, "height": 900}, device_scale_factor=1)
     page = await ctx.new_page()
     try:
@@ -178,7 +193,11 @@ async def picture(lf, browser, url, dest, raw, name, blur=None, first=None):
             check = await page.evaluate(CHECK, args)
             if check["bare"] or check["missing"]:
                 raise SystemExit(f"{dest}: {check['bare']}, selectors that found nothing {check['missing']}")
-        await lf.shoot(page, dest, now)  # the skill's own picture: the first 2400 px at the window's width
+        if screen:  # the first screen, as the evidence index pairs it with Wirewalk's 1360 x 900 screenshots
+            await page.evaluate("window.scrollTo(0, 0)")
+            await page.screenshot(path=dest, type="jpeg", quality=80)
+        else:
+            await lf.shoot(page, dest, now)  # the skill's own picture: the first 2400 px at the window's width
         if blur:
             check = await page.evaluate(CHECK, args)
             if check["bare"] or check["missing"]:
@@ -194,11 +213,27 @@ def route(url):
 
 async def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    for name in ("--skill", "--raw", "--mhtml", "--hosts", "--out"):
+    for name in ("--skill", "--raw", "--mhtml"):
         ap.add_argument(name, required=True)
+    ap.add_argument("--hosts")
+    ap.add_argument("--out")
+    ap.add_argument("--screens", metavar="DIR", help="write only the evidence index's X reference screens to DIR")
     a = ap.parse_args()
+    if not a.screens and not (a.hosts and a.out):
+        ap.error("--hosts and --out are required unless --screens is given")
     lf = skill(a.skill)
     read = lambda name: json.load(open(os.path.join(a.raw, name)))
+    if a.screens:
+        ref = read("reference.json")
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(channel="chrome", headless=True)
+            for name, file in SCREENS.items():
+                path = os.path.join(a.mhtml, name + ".mhtml")
+                await picture(lf, browser, "file://" + os.path.abspath(path), os.path.join(a.screens, file), ref[name], name,
+                              blur=BLUR + EXTRA.get(name, ""), screen=True)
+            await browser.close()
+        print("wrote", len(SCREENS), "reference screens:", ", ".join(SCREENS.values()))
+        return
     hosts = json.load(open(a.hosts))
     shots = os.path.join(a.out, "shots")
     os.makedirs(shots, exist_ok=True)
@@ -232,4 +267,5 @@ async def main():
     print("wrote reference.json, candidate.json, before/candidate.json and", len(os.listdir(shots)), "pictures")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
