@@ -60,9 +60,43 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: {ines: data('seed.json').account_id, noa: data('noa/seed.json').account_id}, started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
+    runs: {}, checks: [], sequences: [], console: [], visible_scan: {states: 0, times_seen: 0, hits: []}, harness_lock_retries: 0, expected_failures: {provoked: 0, recovered: []}, passed: false
   };
-  const hosts = [], clients = [], pages = [];
+  const hosts = [], clients = [], pages = [], pendingChecks = [];
+  // A refused business call is matched with the page's later call of the same request. When that call is answered, the
+  // refused one counts as retried; it has recovered once the page is idle again with no failed-page state.
+  function settleRetry(page, answered) {
+    for (const f of page.apiCalls) if (f !== answered && f.status === 400 && f.key === answered.key && !f.retried) {
+      f.retried = true;
+      pendingChecks.push(Promise.resolve(f.ready).then(() => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false'
+        && !document.querySelector('[data-load-failed]'), null, {timeout: 20000})).then(() => { f.recovered = true; }, () => { f.recovered = false; }));
+    }
+  }
+  // The Host turns every MCP error into HTTP 400. A 400 counts as expected only if its body is Core's lock answer or the
+  // Host's timeout, the page sent the same call again, and that call was answered and the page recovered. Each such
+  // refusal, and the browser's console line for it, is then marked expected and listed with its count; every other
+  // failed request stays unexpected and fails the run. Failures a step provokes on purpose are counted apart.
+  const RETRIABLE = /App is locked; retry later|MCP request timed out/;
+  async function classifyFailures() {
+    for (let n = -1; n !== pendingChecks.length;) { n = pendingChecks.length; await Promise.all(pendingChecks); }
+    const ef = report.expected_failures, byKind = new Map();
+    ef.provoked = report.console.filter(e => e.expected && ['http', 'requestfailed'].includes(e.type)).length;
+    for (const page of pages) {
+      let consoleLines = 0;
+      for (const f of page.apiCalls || []) {
+        if (f.status !== 400 || !f.entry || f.entry.expected || !RETRIABLE.test(f.body || '') || !f.recovered) continue;
+        const kind = /App is locked/.test(f.body) ? 'lock' : 'timeout', call = (() => { try { return JSON.parse(f.key).name; } catch { return '?'; } })();
+        f.entry.expected = true; f.entry.expected_as = kind + ' answer; the page retried the same call and recovered';
+        const k = f.entry.run + ' ' + kind + ' ' + call;
+        byKind.set(k, {run: f.entry.run, kind, call, count: (byKind.get(k)?.count || 0) + 1});
+        consoleLines++;
+      }
+      for (const e of report.console) if (consoleLines > 0 && e.page === page && !e.expected && e.type === 'error' && /Failed to load resource: the server responded with a status of 400/.test(e.text)) {
+        e.expected = true; e.expected_as = 'the browser\'s console line for a recovered call'; consoleLines--;
+      }
+    }
+    ef.recovered = [...byKind.values()];
+  }
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
@@ -99,20 +133,32 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     if (shot) await page.screenshot({path: path.join(out, file)});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
+  // Core answers a call that finds the App's state lock busy (the page may be reading at that moment) with "App is
+  // locked; retry later. No write was committed." The test's own Agent and Infra calls retry that answer, up to five
+  // times, after 0.3, 0.6, 0.9 and 1.2 s; any other error is thrown at once.
+  const LOCKED = /App is locked/;
+  async function retryLocked(call) {
+    for (let i = 0; ; i++) {
+      try { return await call(); }
+      catch (e) { if (!LOCKED.test(String(e && e.message)) || i === 4) throw e; report.harness_lock_retries++; await new Promise(r => setTimeout(r, 300 * (i + 1))); }
+    }
+  }
+  const guarded = c => ({call: (name, args) => retryLocked(() => c.call(name, args))});
   async function host(run, opts = {}) {
     const h = await startTallyhorn({run, port: nextPort ? nextPort++ : 0, ...opts});
     hosts.push(h);
     const agent = new Client('tallyhorn', 'agent', run, h.stateDir, 'tallyhorn-browser-independent-agent', {registry: h.registry});
     const infra = new Client('tallyhorn', 'infra', run, h.stateDir, 'tallyhorn-browser-infra', {registry: h.registry});
     await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
+    const gAgent = guarded(agent), gInfra = guarded(infra);
     report.runs[run] = {account: opts.account || 'ines', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir)};
-    const version = async () => (await infra.call('env.snapshot')).version;
+    const version = async () => (await gInfra.call('env.snapshot')).version;
     let n = 0;
-    const self = {...h, agent, infra, version,
-      read: async (name, args = {}) => agent.call(name, args),
-      apply: async e => { const r = await infra.call('env.apply_event', {expected_version: await version(), event: e}); assert.equal(r.status, 'committed', 'event ' + e.event_id + ': ' + JSON.stringify(r)); return r; },
-      advance: async to => infra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}),
-      now: async () => (await infra.call('env.snapshot')).snapshot.virtual_now,
+    const self = {...h, agent: gAgent, infra: gInfra, version,
+      read: async (name, args = {}) => gAgent.call(name, args),
+      apply: async e => { const r = await gInfra.call('env.apply_event', {expected_version: await version(), event: e}); assert.equal(r.status, 'committed', 'event ' + e.event_id + ': ' + JSON.stringify(r)); return r; },
+      advance: async to => gInfra.call('env.advance_time', {expected_version: await version(), virtual_now: to, request_id: run + '-clock-' + (++n)}),
+      now: async () => (await gInfra.call('env.snapshot')).snapshot.virtual_now,
       // The week's events up to a time (those not applied yet), then the clock moves there.
       async until(to, list = EVENTS) {
         const now = Date.parse(await self.now());
@@ -136,7 +182,8 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
   // ones a step causes on purpose in page.expected.
   function listen(page, h) {
     page.expected = page.expected || [];
-    const note = (type, text) => report.console.push({run: h.run, type, text, expected: page.expected.some(r => r.test(text))});
+    const note = (type, text) => { const entry = {run: h.run, type, text, expected: page.expected.some(r => r.test(text))}; Object.defineProperty(entry, 'page', {value: page}); report.console.push(entry); return entry; };
+    page.apiCalls = [];
     page.on('console', m => { if (['error', 'warning'].includes(m.type())) note(m.type(), m.text()); });
     page.on('pageerror', e => note('pageerror', e.message));
     page.on('requestfailed', r => {
@@ -152,10 +199,19 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       note('requestfailed', r.method() + ' ' + new URL(r.url()).pathname + ' ' + why);
     });
     // An HTTP error is recorded with the start of its body, so the report says what was refused and why.
-    page.on('response', async r => {
-      if (r.status() < 400) return;
-      const body = await r.text().then(x => x.replace(/\s+/g, ' ').slice(0, 160), () => '');
-      note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + new URL(r.url()).pathname + (body ? ': ' + body : ''));
+    // Every business call is recorded (its request, status and, for an error, its body), so that a refused call can be
+    // matched with the page's retry of the same call; see classifyFailures().
+    page.on('response', r => {
+      const isCall = new URL(r.url()).pathname === '/api/call' && r.request().method() === 'POST';
+      const call = isCall ? {key: r.request().postData() || '', status: r.status()} : null;
+      if (call) page.apiCalls.push(call);
+      if (r.status() < 400) { if (call) settleRetry(page, call); return; }
+      const done = r.text().then(x => x.replace(/\s+/g, ' ').slice(0, 160), () => '').then(body => {
+        const entry = note('http', 'the server responded with a status of ' + r.status() + ' (' + r.statusText() + ') at ' + r.request().method() + ' ' + new URL(r.url()).pathname + (body ? ': ' + body : ''));
+        if (call) { call.body = body; call.entry = entry; call.renders = page.evaluate(() => Number(document.querySelector('#app')?.dataset.renders)).catch(() => null); }
+      });
+      if (call) call.ready = done;
+      pendingChecks.push(done);
     });
   }
   // The page counts completed renders in #app[data-renders]; an action has finished when the count has gone up and the
@@ -1112,6 +1168,21 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
       check('P4 Try again loads the page once Tallyhorn answers', (await count(slow, '[data-load-failed]')) === 0 && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
       return await text(slow, '#page h2');
     });
+    await step(slow, 'Tallyhorn stops answering the page\'s background check for changes for a moment, then answers again.', 'While the checks fail, the status line says the page may be out of date and never "Up to date."; the next good check says "Up to date." again.', async () => {
+      await slow.bringToFront();
+      timeouts = {name: 'tallyhorn.account.get', left: 999, served: 0};
+      await slow.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'check_failed', null, {timeout: 30000});
+      const failedText = (await slow.textContent('#status')).trim();
+      // For four more seconds of failing checks, the status line never claims the page is up to date.
+      const honest = await slow.evaluate(() => new Promise(done => { const t0 = Date.now(); let ok = true;
+        const look = () => { if (/up to date/i.test(document.querySelector('#status').textContent)) ok = false; if (Date.now() - t0 > 4000) return done(ok); setTimeout(look, 100); }; look(); }));
+      const served = timeouts.served;
+      timeouts = {name: null, left: 0, served: 0};
+      await slow.waitForFunction(() => { const s = document.querySelector('#status'); return /^Up to date\./.test(s.textContent) && !s.dataset.error; }, null, {timeout: 30000});
+      check('P4 after background checks fail (with their retries), the status line says the page may be out of date and never "Up to date.", until a good check',
+        served >= 3 && honest && /may be out of date/.test(failedText) && (await count(slow, '[data-load-failed]')) === 0 && (await count(slow, '[data-pending-claims], [data-past-claim], [data-empty]')) > 0);
+      return failedText + ' (' + served + ' timed-out answers) → ' + (await slow.textContent('#status')).trim();
+    });
     await slow.unroute('**/api/call'); await slow.close();
 
     const scanned = report.visible_scan, hits = kinds => scanned.hits.filter(x => kinds.includes(x.kind));
@@ -1123,8 +1194,9 @@ const EMPTY_VALUE = /(?<![\w-])(?:null|undefined|NaN)(?![\w-])|\[object Object\]
     check('The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them',
       ['AVG null', 'undefined PTS', 'NaN%', '[object Object]', 'Invalid Date', '(null)'].every(flagged) && !['Nullarbor', 'nullable', 'Nanaimo', 'undefinedness', 'non-null'].some(flagged));
     check('No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (' + scanned.states + ' states, every route included)', hits(['empty-value']).length === 0);
-    const unexpected = report.console.filter(x => !x.expected);
-    check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
+    await classifyFailures();
+    const unexpected = report.console.filter(x => !x.expected), rec = kind => report.expected_failures.recovered.filter(x => x.kind === kind).reduce((s, x) => s + x.count, 0);
+    check('No unexpected console errors, CSP warnings, page errors or failed requests (expected: ' + report.expected_failures.provoked + ' provoked by a step; ' + rec('lock') + ' lock and ' + rec('timeout') + ' timeout answers that the page retried and recovered from)', unexpected.length === 0);
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

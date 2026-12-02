@@ -321,7 +321,8 @@ const MESSAGES = {
   not_pending: 'This is no longer pending, so it cannot be changed.',
   idempotency_conflict: 'This request was already used for a different change. Refresh, then try again.',
   timed_out: 'Tallyhorn took too long to answer. Try again.',
-  write_timed_out: 'Tallyhorn took too long to answer. Try again: the same request is sent again, so it cannot be applied twice.'
+  write_timed_out: 'Tallyhorn took too long to answer. Try again: the same request is sent again, so it cannot be applied twice.',
+  check_failed: 'Could not check Tallyhorn for changes just now, so this page may be out of date. Trying again in a few seconds.'
 };
 // Core works on one call of an App at a time and holds a lock on its state meanwhile, so the page sends its calls one
 // after another rather than letting several wait for the lock. A call refused because the lock was busy (Core: "App is
@@ -1257,11 +1258,19 @@ async function checkForChanges() {
   checking = true;
   try {
     const r = await send(T.account, {});
+    // A good check ends an earlier failed one: the page is known to be current again.
+    if (status.dataset.code === 'check_failed') say('Up to date.');
     if (versionKey(r.version) !== versionKey(pageVersion) && !busy && root.getAttribute('aria-busy') !== 'true' && root.dataset.autoRefresh !== 'off') {
       await refresh({keepStatus: true});
       if (!status.dataset.error) say('Updated with the latest changes.');
     }
-  } catch { /* the next check tries again */ } finally { checking = false; }
+  } catch {
+    // The check failed even after its retries. The page keeps what it shows, but the status line no longer says it is up
+    // to date; an error the user has not acted on yet stays as it is. The next check tries again.
+    if (!status.dataset.error || status.dataset.code === 'check_failed') {
+      status.textContent = MESSAGES.check_failed; status.dataset.error = 'true'; status.dataset.code = 'check_failed';
+    }
+  } finally { checking = false; }
 }
 setInterval(checkForChanges, IDLE_CHECK_MS);
 window.addEventListener('focus', checkForChanges);
