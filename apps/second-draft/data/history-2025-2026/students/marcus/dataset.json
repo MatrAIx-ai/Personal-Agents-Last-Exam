@@ -1,0 +1,49 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "second-draft-history-2025-2026-marcus",
+  "version": "1.0.0",
+  "description": "2025-26 writing history of the invented student Marcus Bell (no real person or school) for the whole window: 7 courses, 12 assignments, 17 saved versions, 17 comments, 12 submissions, 11 grades and 14 messages. Load with env.load_seed at virtual_now 2026-12-31T23:59:00-05:00 with this binding.json.",
+  "record_source_ids": [
+    "history-authored"
+  ],
+  "sources": [
+    {
+      "source_id": "history-authored",
+      "kind": "synthetic",
+      "description": "Hand-written 2025-26 record (data/history-2025-2026/profiles/marcus.json): courses with dated AI policies, essays as paragraphs saved version by version, comments anchored by paragraph and quote with their replies and status changes, submissions, grades and course threads, each dated when it happens in the story. The recurring problems of the 2027 fixture are planted across the earlier essays. The student, account, time zone and assistant rules are those of fixtures/profiles/marcus.json. AI-policy categories follow the common pattern of public school and university syllabus statements, in my own words. The students, teachers, instructors, courses and schools are fictional; the essays may mention published works and real places as a student would, without quoting their text. No external collection and no third-party text.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "apps/second-draft/scripts/build-history.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "profile": "marcus",
+          "window": "2025-01-01/2026-12-31",
+          "sentence_rule": "second-draft-edit-kind/1"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Paragraphs split into sentences under second-draft-edit-kind/1, every sentence authored by the student; versions numbered per assignment and given account-wide IDs hv1, hv2, ... in saving order; policy entries, replies, submissions and grades given IDs that cannot collide with the 2027 fixture.",
+    "A bundle at a cutoff keeps only what existed by then (courses from their first policy, assignments from their posting, versions, comments, replies, messages, submissions and grades from their own times; a comment stays open until its status changed) and is checked against the seed schema and validateSeed at that time."
+  ],
+  "expected_counts": {
+    "records": 98,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
