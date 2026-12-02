@@ -1,6 +1,7 @@
 'use strict';
 // The page controller the Host serves (gui/src/app.js) is generated from the hand-written source and
-// the recipe pictures; it must match them, and every recipe of the reference household has a picture.
+// the names of the recipe pictures; it must match them, every recipe of the reference household has a
+// picture file, and the pictures are served from the App's declared static root.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
@@ -21,6 +22,16 @@ function jpegSize(b) {
 
 test('gui/src/app.js is generated from gui/src/controller.js and gui/pictures (npm run controller:check)', () => {
   assert.equal(fs.readFileSync(path.join(root, TARGET), 'utf8'), build(), TARGET + ' is out of date: run node scripts/build-controller.cjs');
+});
+
+test('the pictures are files under the declared static root, served as /pictures/<id>.jpg', () => {
+  const gui = require('../contribution/gui.json');
+  const web = gui.extensions.find(e => e.namespace === 'pale.web').data;
+  assert.equal(web.root, 'gui');
+  const controller = fs.readFileSync(path.join(root, TARGET), 'utf8');
+  assert.ok(controller.includes("'/pictures/'+key+'.jpg'"), 'the controller names pictures by their path under the root');
+  assert.ok(!/base64|atob\(|createObjectURL/.test(controller), 'no picture travels inside the controller');
+  for (const p of pictures()) assert.ok(fs.statSync(path.join(root, web.root, 'pictures', p.id + '.jpg')).isFile(), p.id);
 });
 
 test('every recipe of the reference household has a picture, and the pictures stay small', () => {

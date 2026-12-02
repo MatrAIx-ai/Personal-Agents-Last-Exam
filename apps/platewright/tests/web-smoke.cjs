@@ -45,6 +45,13 @@ test('Platewright through the shared Web Host: page, boundary, views, writes, re
     for (const route of ['/gui/src/view.js', '/gui/src/app.js', '/fixtures/reference.json', '/web.registry.json', '/tools.json', '/src/plan.cjs', '/.state/web-smoke/platewright.json', '/api/infra/platewright', '/api/snapshot'])
       assert.equal((await fetch(host.url + route, {headers: {Cookie: s.cookie}})).status, 404, route);
     assert.equal((await fetch(host.url + '/app.js?raw=1')).status, 403, 'query strings are refused');
+    // Recipe pictures are files under the App's declared static root (gui/), served as /pictures/<id>.jpg.
+    const picture = await fetch(host.url + '/pictures/rec-green-curry.jpg');
+    assert.equal(picture.status, 200, 'a recipe picture');
+    assert.match(picture.headers.get('content-type'), /^image\/jpeg/);
+    assert.deepEqual([...new Uint8Array(await picture.arrayBuffer()).slice(0, 2)], [0xff, 0xd8]);
+    for (const route of ['/pictures/../../tools.json', '/pictures/%2e%2e/%2e%2e/tools.json', '/pictures/rec-missing.jpg', '/pictures/rec-green-curry.jpg?v=1'])
+      assert.notEqual((await fetch(host.url + route)).status, 200, route);
     for (const name of ['env.snapshot', 'env.reset', 'env.load_seed', 'env.apply_event', 'env.advance_time', 'env.event_status'])
       assert.equal((await s.post('/api/call', {name, arguments: {}}, s.headers)).status, 403, name);
     assert.equal((await s.post('/api/call', {name: P + 'plan.get', arguments: {}, role: 'infra'}, s.headers)).status, 400, 'no client-selected role');

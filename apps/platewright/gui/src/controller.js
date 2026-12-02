@@ -144,7 +144,7 @@ body[data-pw-recipe=open] .collection{display:none}
 .pw-rhead{display:flex;gap:24px;align-items:flex-start;margin-bottom:8px}
 .pw-rhead .grow{flex:1;min-width:0}
 .pw-rhead h2{margin:0 0 8px}
-.pw-slot-detail .pw-rhead{flex-direction:column;gap:14px}.pw-slot-detail .pw-thumb.hero{width:100%;max-width:520px;height:190px}
+.pw-slot-detail .pw-rhead{gap:22px;align-items:flex-start}.pw-slot-detail .pw-thumb.hero{width:240px;height:180px}
 .pw-facts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .pw-facts span{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:12px;color:#596579}
 .pw-facts strong{display:block;font-size:15px;color:#253144}
@@ -202,8 +202,103 @@ body[data-pw-view=pantry] .workspace{grid-template-columns:minmax(0,1.8fr) minma
 .pw-swap label input{width:16px;height:16px;margin-top:2px}
 .pw-swap label small{grid-column:2;font-size:11px;color:var(--muted)}
 .pw-more{display:none!important}
-@media(max-width:1150px){body[data-app=platewright] .workspace{grid-template-columns:minmax(0,1fr)}body[data-app=platewright] .detail{border-top:1px solid var(--line)}.pw-prow{grid-template-columns:minmax(0,1fr) 90px 130px 80px 80px}}
+/* The frame: a full-width top bar (name, search, Refresh, the account and household), the side rail below it,
+   and one content column. A record's details open as their own page (a meal in a sheet over the week). */
+body[data-app=platewright] .app-shell{grid-template-columns:256px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+body[data-app=platewright] .toolbar{grid-column:1/-1;position:sticky;top:0;z-index:15;height:56px;padding:0 20px 0 16px;gap:14px;background:#2f7d5b;border-bottom:0;box-shadow:0 1px 4px #0f2a1d33;color:#fff}
+body[data-app=platewright] .toolbar .brand{padding:0;width:224px;flex:none;gap:10px}
+body[data-app=platewright] .toolbar .brand h1{font-size:19px;color:#fff}
+body[data-app=platewright] .toolbar .brand-mark{background:#fff;color:#2f7d5b;width:30px;height:30px;font-size:19px}
+body[data-app=platewright] .toolbar input{max-width:560px;background:#ffffff26;color:#fff;padding:8px 14px;border-radius:8px}
+body[data-app=platewright] .toolbar input::placeholder{color:#e3f1e9}
+body[data-app=platewright] .toolbar input:focus{background:#fff;color:#253144}
+body[data-app=platewright] .toolbar>button{margin-left:auto;color:#fff;background:transparent;border:1px solid #ffffff55;padding:6px 12px}
+body[data-app=platewright] .toolbar>button:hover{background:#ffffff1f}
+.pw-account{display:flex;align-items:center;gap:9px;flex:none;line-height:1.2}
+.pw-account strong{display:block;font-size:12px;color:#fff}.pw-account small{font-size:11px;color:#d7ebe0}
+.pw-account .pw-avatar{background:#fff;color:#2f7d5b}
+body[data-app=platewright] .sidebar{grid-row:2;position:sticky;top:56px;height:calc(100vh - 56px);overflow:auto;padding:18px 14px}
+body[data-app=platewright] .sidebar-foot{display:none}
+body[data-app=platewright] .sidebar>.actions:empty{display:none}
+body[data-app=platewright] .app-main{grid-row:2}
+body[data-app=platewright] .workspace,body[data-pw-view=pantry] .workspace{grid-template-columns:minmax(0,1fr);min-height:calc(100vh - 86px)}
+body[data-app=platewright] .collection{border-right:0}
+body[data-pw-detail=closed] .detail{display:none}
+body[data-pw-detail=open] .collection{display:none}
+.pw-page>.pw-back{display:block}
+/* This week: the first block of the current week, a row of summary cards. */
+.pw-panel{padding:0;max-width:none;margin:0 0 22px}
+.pw-panel>h2{font-size:19px;margin:0 0 12px}
+.pw-glance{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.pw-glance>section{margin:0;min-height:150px;background:#fbfcfb}
+.pw-glance>[data-panel=cooked]{grid-column:1/-1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 18px;align-items:center}
+.pw-glance>[data-panel=cooked]>h3,.pw-glance>[data-panel=cooked]>p{grid-column:1/-1}
+.pw-glance>[data-panel=cooked]>.pw-prow-mini{border-bottom:0}
+.pw-glance>[data-panel=cooked] .pw-thumb.s{width:56px;height:56px;border-radius:10px}
+/* The week: day cards two across, each meal with its picture. */
+.pw-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.pw-days>.pw-day{margin:0}
+.pw-day .pw-slot{grid-template-columns:100px minmax(0,1fr) auto;gap:12px;padding:10px 12px;align-items:center}
+.pw-thumb.m{width:100px;height:100px;border-radius:10px}.pw-thumb.m span{font-size:20px}.pw-thumb.m::before{width:70px;height:70px}
+/* A meal opens in a sheet over the week. */
+dialog.pw-sheet{max-width:760px;padding:0}
+dialog.pw-sheet>header{display:flex;justify-content:flex-end;padding:12px 14px 0}
+dialog.pw-sheet>header button{padding:5px 12px;font-size:12px}
+dialog.pw-sheet article{padding:4px 28px 26px}
+/* The recipe box: larger cards, three across at 1280 px. */
+.pw-rgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.pw-thumb.card{height:200px}.pw-thumb.card::before{width:120px;height:120px}
+.pw-rcard .body{padding:12px 14px 14px;gap:5px}.pw-rcard strong{font-size:15px}.pw-rcard small{font-size:12px}
+/* The recipe page: a larger picture; ingredients and nutrition beside the method. */
+.pw-thumb.hero{width:400px;height:300px}
+.pw-rcols{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:32px;margin-top:18px}
+.pw-rcols>section>h3{font-size:15px;margin-bottom:8px}
+/* The household: one table of members. */
+.pw-mtable{width:100%;border-collapse:collapse;font-size:13px}
+.pw-mtable th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+.pw-mtable td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.pw-mtable tbody tr{cursor:pointer}.pw-mtable tbody tr:hover{background:#f7faf8}
+.pw-mtable tr[aria-pressed=true]{background:var(--soft)}
+.pw-mtable .who{display:flex;align-items:center;gap:10px}.pw-mtable .who strong{font-size:14px}
+.pw-mtable button{font-size:12px;padding:4px 10px}
+/* Activity: one centred column of cards. */
+.pw-feed{max-width:520px;margin:0 auto}
+.pw-feed .pw-group{margin:22px 0 8px}
+.pw-act{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:#fff;box-shadow:0 1px 3px #1f3a2a0f}
+.pw-act strong{font-size:14px}.pw-act p{font-size:13px;color:#48556a;margin:2px 0 0}
+.pw-act>.pw-avatar{grid-row:1/span 2}.pw-act .when{grid-column:2;font-size:11px;color:var(--muted)}
+.pw-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* The cook form: a page of its own, one column. */
+body[data-pw-form] .workspace{display:none}
+.pw-formpage{padding:22px 28px 40px;max-width:680px}
+.pw-formpage>form>h2{font-size:22px;margin:6px 0 6px}
+.pw-formpage>form>.muted{margin-bottom:18px}
+.pw-formpage .form-actions{justify-content:flex-start}
+/* The plan form: wide, the dishes beside who is eating, the guests and the note. */
+dialog[data-operation="platewright.plan.slot.set"]{max-width:1040px}
+dialog[data-operation="platewright.plan.slot.set"] .fields{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:17px 28px;align-items:start}
+dialog[data-operation="platewright.plan.slot.set"] .fields>:nth-child(1){grid-column:1;grid-row:1}
+dialog[data-operation="platewright.plan.slot.set"] .fields>:nth-child(2){grid-column:1;grid-row:2/span 3}
+dialog[data-operation="platewright.plan.slot.set"] .fields>:nth-child(3){grid-column:2;grid-row:1}
+dialog[data-operation="platewright.plan.slot.set"] .fields>:nth-child(4){grid-column:2;grid-row:2}
+dialog[data-operation="platewright.plan.slot.set"] .fields>:nth-child(5){grid-column:2;grid-row:3}
+@media(max-width:1150px){body[data-app=platewright] .app-shell{grid-template-columns:200px minmax(0,1fr)}body[data-app=platewright] .toolbar .brand{width:170px}.pw-days{grid-template-columns:minmax(0,1fr)}.pw-prow{grid-template-columns:minmax(0,1fr) 90px 130px 80px 80px}.pw-thumb.hero{width:300px;height:225px}}
 @media(max-width:760px){body[data-app=platewright] #records{max-height:none}.pw-pane{padding:0 14px 18px}.pw-slot{grid-template-columns:40px minmax(0,1fr)}.pw-slot .pw-state{grid-column:2;justify-self:start}
+ body[data-app=platewright] .app-shell{display:block}
+ body[data-app=platewright] .toolbar{height:52px;padding:0 12px;gap:8px}
+ body[data-app=platewright] .toolbar .brand{width:auto}body[data-app=platewright] .toolbar .brand h1{display:none}
+ body[data-app=platewright] .toolbar input{font-size:13px;padding:7px 10px}
+ body[data-app=platewright] .toolbar>button{padding:5px 8px;font-size:11px}
+ .pw-account div{display:none}
+ body[data-app=platewright] .sidebar{position:static;height:auto;padding:0;border:0;gap:0;overflow:visible}
+ .pw-week{display:flex;flex-direction:column}.pw-week>.pw-panel{order:9;margin:12px 0 0}
+ .pw-days{grid-template-columns:minmax(0,1fr)}.pw-day .pw-slot{grid-template-columns:72px minmax(0,1fr);gap:10px}.pw-thumb.m{width:72px;height:72px}
+ .pw-glance{grid-template-columns:minmax(0,1fr)}.pw-glance>section{min-height:0}.pw-glance>[data-panel=cooked]{grid-template-columns:minmax(0,1fr)}
+ .pw-slot-detail .pw-rhead{flex-direction:column}.pw-slot-detail .pw-thumb.hero{width:100%;height:170px}
+ .pw-mtable th:nth-child(2),.pw-mtable td:nth-child(2){display:none}
+ dialog[data-operation="platewright.plan.slot.set"] .fields{grid-template-columns:minmax(0,1fr)}
+ dialog[data-operation="platewright.plan.slot.set"] .fields>*{grid-column:1!important;grid-row:auto!important}
+ dialog.pw-sheet article{padding:4px 18px 20px}.pw-formpage{padding:16px 16px 30px}
  body[data-app=platewright] .app-main{padding-bottom:76px}
  body[data-app=platewright] .sidebar nav{position:fixed;left:0;right:0;bottom:0;z-index:20;flex-direction:row;justify-content:space-around;gap:0;overflow:visible;background:#fbfcfb;border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 14px #0000000f}
  body[data-app=platewright] .sidebar nav button{flex:1 1 0;min-width:0;flex-direction:column;gap:1px;padding:5px 2px;font-size:10px;white-space:normal;text-align:center;line-height:1.15;border-radius:8px}
@@ -212,11 +307,10 @@ body[data-pw-view=pantry] .workspace{grid-template-columns:minmax(0,1.8fr) minma
  body[data-app=platewright] .pw-more{display:flex!important}
  body.pw-more-open .sidebar nav button.pw-extra{display:flex;position:fixed;right:8px;width:180px;flex-direction:row;gap:10px;justify-content:flex-start;padding:12px 14px;font-size:13px;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px #0000001f}
  body.pw-more-open .sidebar nav button.pw-extra.x1{bottom:70px}body.pw-more-open .sidebar nav button.pw-extra.x2{bottom:118px}body.pw-more-open .sidebar nav button.pw-extra.x3{bottom:166px}
- .pw-rgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 14px 14px}.pw-thumb.card{height:96px}
+ .pw-rgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 14px 14px}.pw-thumb.card{height:130px}
  .pw-inline[data-dish]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pw-inline[data-dish]>.pw-picker{grid-column:1/-1}.pw-inline[data-dish]>button{margin-top:0;grid-column:auto}
- .pw-rhead{flex-direction:column;gap:12px}.pw-thumb.hero{width:100%;height:140px}.pw-rcols{grid-template-columns:minmax(0,1fr);gap:4px}
- .pw-prow{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.pw-prow.head{display:none}.pw-prow .u{grid-column:1;font-size:11px;color:var(--muted)}.pw-prow .st{grid-column:2;grid-row:2;justify-self:end}.pw-prow .act{grid-column:1/-1;justify-self:start}
- .pw-panel{padding:18px 16px}}
+ .pw-rhead{flex-direction:column;gap:12px}.pw-thumb.hero{width:100%;height:220px}.pw-rcols{grid-template-columns:minmax(0,1fr);gap:4px}
+ .pw-prow{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.pw-prow.head{display:none}.pw-prow .u{grid-column:1;font-size:11px;color:var(--muted)}.pw-prow .st{grid-column:2;grid-row:2;justify-self:end}.pw-prow .act{grid-column:1/-1;justify-self:start}}
 `;
 try{const sheet=new CSSStyleSheet();sheet.replaceSync(CSS);document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];}catch(e){/* shared styles still apply */}
 
@@ -253,10 +347,17 @@ const learnMembers=members=>{for(const m of members||[]){memberNames.set(m.perso
 // The household's name cannot change through any tool either; it is kept from the last full household read.
 let holderName=null,householdName=null;
 const learnHousehold=h=>{if(h?.household?.name)householdName=h.household.name;learnMembers(h?.members);};
-// The sidebar foot names the account holder and the household, in place of the shared placeholder.
-function frameFoot(){
- const foot=document.querySelector('.sidebar-foot');if(!foot||!holderName)return;
- foot.replaceChildren(avatar(holderName),el('div',{},el('strong',{},holderName),el('small',{},householdName||'Household')));watchStatus();
+// The frame: the shared toolbar becomes a top bar across the whole page, with the App's name first, the
+// search, Refresh and, at the right, the account holder and the household; the side rail starts below it.
+function frameTop(){
+ const bar=document.querySelector('.toolbar'),shell=document.querySelector('.app-shell');if(!bar||!shell)return;
+ if(!bar.dataset.pwFramed){bar.dataset.pwFramed='1';shell.prepend(bar);const brand=document.querySelector('.sidebar .brand');if(brand)bar.prepend(brand);}
+ if(!holderName)return;
+ let account=bar.querySelector('.pw-account');
+ if(!account){account=el('div',{class:'pw-account'});bar.append(account);}
+ if(account.dataset.name!==holderName+'|'+householdName){account.dataset.name=holderName+'|'+householdName;
+  account.replaceChildren(avatar(holderName),el('div',{},el('strong',{},holderName),el('small',{},householdName||'Household')));}
+ watchStatus();
 }
 // The status line is shown only as a banner after a write or for an error; the routine lines the shared
 // client writes after every read ("All changes saved", "Connecting…") are not shown.
@@ -277,18 +378,15 @@ const dateInput=(value,attrs={})=>el('input',{type:'date',value:value||'',...att
 const numberInput=(value,attrs={})=>el('input',{type:'number',step:'any',value:value??'',...attrs});
 const textInput=(value,attrs={})=>el('input',{type:'text',value:value??'',...attrs});
 function checks(options,chosen){const box=el('div',{class:'pw-checks'});for(const [v,l] of options)box.append(el('label',{},el('input',{type:'checkbox',value:v,checked:chosen.includes(v)}),l));box.values=()=>[...box.querySelectorAll('input:checked')].map(i=>i.value);return box;}
-// Recipe pictures: page assets keyed by recipe ID (not business data; no tool returns them), embedded
-// by the build because the Host serves one controller file and allows images only from 'self' and
-// blob:. Each becomes a blob: URL the first time it is shown and is released when the page goes away.
-const PICTURES={},PICTURE_ALIASES={}; // filled in by scripts/build-controller.cjs
-const pictureUrls=new Map();
+// Recipe pictures: page assets keyed by recipe ID (not business data; no tool returns them), served by the
+// Host as same-origin files from the App's declared static root (gui/, so gui/pictures/<id>.jpg is
+// /pictures/<id>.jpg). The build lists which recipes have a picture and which variants show their base's.
+const PICTURES=new Set(),PICTURE_ALIASES={}; // filled in by scripts/build-controller.cjs
 // A variant shows its base recipe's picture when the record names its base (base).
 function pictureUrl(id,base){
- const key=PICTURES[id]?id:PICTURE_ALIASES[id]||(PICTURES[base]?base:null);if(!key)return null;
- if(!pictureUrls.has(key)){const raw=atob(PICTURES[key]),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);pictureUrls.set(key,URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})));}
- return pictureUrls.get(key);
+ const key=PICTURES.has(id)?id:PICTURE_ALIASES[id]||(PICTURES.has(base)?base:null);
+ return key?'/pictures/'+key+'.jpg':null;
 }
-addEventListener('pagehide',()=>{for(const u of pictureUrls.values())URL.revokeObjectURL(u);pictureUrls.clear();});
 // A recipe's picture, or for a recipe without one (a recipe a task adds) a designed tile: a plate on a
 // colour chosen from the recipe ID and the recipe's initials. Built from classes only (no data in CSS).
 const hashOf=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.codePointAt(0))>>>0;return h;};
@@ -398,25 +496,65 @@ function schemaProblem(s,v,key=''){
 // that is the version seen when it opened) and reuses the request ID when an unchanged form is
 // submitted again; Core decides. A refusal shows the App's message (its code is kept on the element
 // for tests) and nothing is assumed.
-function formDialog({title,tool,fields=[],build,submitLabel,note,after,danger}){
+function formDialog({title,tool,fields=[],build,submitLabel,note,after,danger,page}){
  if(!has(tool))throw Error('This operation is not allowed for the current account and policy.');
  const error=el('p',{role:'alert',class:'form-error'});
  const submit=el('button',{type:'submit',class:danger?'':'primary'},submitLabel||title);
- const d=el('dialog',{'aria-label':title,'data-operation':tool});
+ // A form page (page: true) takes the place of the view, one column, as a dialog takes the screen; Cancel or
+ // Escape goes back to the view as it was. It sends the same version a dialog would.
+ const d=page?el('section',{class:'pw-formpage','aria-label':title,'data-operation':tool,'data-section':UI.section}):el('dialog',{'aria-label':title,'data-operation':tool});
+ let saved=false;
  const form=el('form',{},el('h2',{},title),note?el('p',{class:'muted'},note):null,el('div',{class:'fields'},...fields),error,
   el('div',{class:'form-actions'},el('button',{type:'button',onclick:()=>d.close()},'Cancel'),submit));
  form.addEventListener('submit',async event=>{
   event.preventDefault();error.textContent='';delete error.dataset.code;submit.disabled=true;
   try{const args=await build();const problem=schemaProblem(schemas.get(tool),args);if(problem)throw Object.assign(Error(problem),{code:'form_check'});
-   const result=await UI.perform(tool,args);d.close();announce('Saved: '+(submitLabel||title).replace(/\?$/,'')+'.');await after?.(result);}
+   const result=await UI.perform(tool,args);saved=true;d.close();announce('Saved: '+(submitLabel||title).replace(/\?$/,'')+'.');await after?.(result);}
   catch(e){error.textContent=e.message;error.dataset.code=e.code||'request_failed';}
   finally{submit.disabled=false;}
  });
- d.append(form);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+ d.append(form);
+ if(page){
+  d.close=()=>{if(!d.isConnected)return;d.remove();if(!document.querySelector('.pw-formpage'))delete document.body.dataset.pwForm;if(!saved&&!d.dataset.left)rerender().catch(e=>UI.error(e));};
+  d.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();d.close();}});
+  sheetDone();for(const f of document.querySelectorAll('.pw-formpage')){f.dataset.left='1';f.close();}
+  const main=document.querySelector('.app-main');main.insertBefore(d,main.querySelector('.workspace'));document.body.dataset.pwForm='1';window.scrollTo(0,0);
+  d.querySelector('input:not([disabled]),select,textarea')?.focus();
+ }else{d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();}
  return d;
 }
 // A confirmation names the record in its title ("Archive Shakshuka?") and the action on its button.
 const confirmDialog=(title,tool,args,note,after,submitLabel)=>formDialog({title,tool,note,build:()=>args,after,submitLabel:submitLabel||title});
+
+// ---- What is open ----------------------------------------------------------------------------------
+// A record of a list (a shopping line, a pantry item, a member) opens on its own page in place of the list,
+// with a way back; a meal opens in a sheet over the week. Both are drawn from the reads of the view, so a
+// write from them sends the version those reads returned.
+let sheet=null,listScroll=0;
+// Called at the start of every draw: the sheet of the previous draw goes, and what is open stays open.
+function sheetDone(){if(!sheet)return;const d=sheet;sheet=null;d.dataset.replaced='1';if(d.open)d.close();d.remove();}
+function openSheet(label,content){
+ const d=el('dialog',{class:'pw-sheet','aria-label':label});
+ d.append(el('header',{},button('Close',()=>d.close())),content);
+ d.addEventListener('close',()=>{if(d.dataset.replaced)return;sheet=null;d.remove();focus.week=null;
+  for(const b of document.querySelectorAll('.pw-slot[aria-pressed=true]'))b.setAttribute('aria-pressed','false');});
+ document.body.append(d);sheet=d;d.showModal();
+}
+const backTo=(key,label)=>button('‹ '+label,()=>{focus[key]=null;return rerender();},{class:'pw-back'});
+const PAGE_KEYS={shopping:'shopping',pantry:'pantry',household:'household'};
+function pageOpen(ui){
+ const k=PAGE_KEYS[ui.section],a=ui.aux;if(!k||!focus[k]||!ready(ui))return false;
+ if(k==='shopping')return !!a.shopping?.list?.lines.some(x=>x.id===focus.shopping);
+ if(k==='pantry')return !!a.pantry?.items.some(x=>x.ingredient_id===focus.pantry);
+ return !!a.household?.members.some(x=>x.person_id===focus.household);
+}
+// The list and the page keep their own scroll position.
+function markPage(ui){
+ const was=document.body.dataset.pwDetail==='open',open=pageOpen(ui);
+ document.body.dataset.pwDetail=open?'open':'closed';
+ if(open&&!was){listScroll=window.scrollY;window.scrollTo(0,0);}
+ else if(!open&&was){const y=listScroll;setTimeout(()=>window.scrollTo(0,y),0);}
+}
 
 // ---- Meal plan --------------------------------------------------------------------------------------
 // A slot's history row in words: what was planned at that point and who the guests were, so a
@@ -444,10 +582,13 @@ function weekView(shown,ui){
  const move=n=>{weekStart=addDays(plan.start,n);focus.week=null;return ui.refresh();};
  const jump=dateInput('',{'aria-label':'Go to a date'});
  jump.addEventListener('change',()=>{if(!jump.value)return;weekStart=weekOf(jump.value,ui.aux.household?.household?.week_start);focus.week=null;ui.refresh().catch(ui.error);});
- const pane=el('div',{class:'pw-pane'},el('div',{class:'pw-bar'},el('h3',{},dayLabel(plan.start,{day:'numeric',month:'short'})+' – '+dayLabel(plan.end,{day:'numeric',month:'short',year:'numeric'})),
+ const pane=el('div',{class:'pw-pane pw-week'},el('div',{class:'pw-bar'},el('h3',{},dayLabel(plan.start,{day:'numeric',month:'short'})+' – '+dayLabel(plan.end,{day:'numeric',month:'short',year:'numeric'})),
   button('‹',()=>move(-7),{'aria-label':'Previous week'}),button('This week',()=>{weekStart=null;focus.week=null;return ui.refresh();}),button('›',()=>move(7),{'aria-label':'Next week'}),
   el('label',{class:'pw-jump'},'Go to',jump)));
  const days=[...Array(7)].map((_,i)=>addDays(plan.start,i));
+ // The current week opens with This week: today's meals, what comes next, the list, what expires, what was cooked most.
+ if(today>=plan.start&&today<=plan.end)pane.append(thisWeekPanel(ui));
+ const grid=el('div',{class:'pw-days'});
  // In the current week the page opens on today: the days before it fold into one line that opens them.
  const selectedDay=plan.slots.find(s=>s.id===focus.week)?.date;
  const earlier=today>plan.start&&today<=plan.end?days.filter(d=>d<today):[];
@@ -468,23 +609,24 @@ function weekView(shown,ui){
   for(const s of slots){
    const warn=s.flags.filter(f=>f.type!=='person'||f.verdict!=='ok'),first=s.dishes[0];
    box.append(el('button',{type:'button',class:'pw-slot '+s.state,'data-slot-id':s.id,'aria-pressed':String(focus.week===s.id),onclick:()=>show('week','week',s.id).catch(ui.error)},
-    first?thumb(first.recipe_id,first.title):el('span',{class:'pw-thumb pw-t0','aria-hidden':'true'}),
+    first?thumb(first.recipe_id,first.title,'m'):el('span',{class:'pw-thumb m pw-t0','aria-hidden':'true'}),
     el('span',{},mealChip(s.meal),el('strong',{},slotSummary(s)),el('small',{},people(s).join(', ')),s.dishes.length?el('span',{class:'serv'},servingsText(s)):null,warn.map(flagChip)),
     el('span',{class:'pw-state '+s.state},cap(s.state))));
   }
   if(!slots.length)box.append(el('p',{class:'pw-none'},'Nothing planned'));
-  pane.append(box);
+  grid.append(box);
  }
+ pane.append(grid);
  return pane;
 }
 const servingsText=s=>s.dishes.map(d=>d.kind==='leftovers'?'leftovers, '+plural(d.portions,'portion'):plural(d.servings,'serving')).join(' + ');
-// "This week": what the right half shows when nothing is selected. Its reads (the plan of the last four
+// "This week": the first block of the current week. Its reads (the plan of the last four
 // weeks and the next one, and the shopping list unless the view has just read it) are sent together
 // after the view is shown, every time the panel is drawn; nothing is kept for the next view.
 let panelTicket=0;
 function thisWeekPanel(ui){
  const today=ui.aux.today||lastToday,ticket=++panelTicket;
- const body=el('div',{}),box=el('article',{class:'pw-panel','aria-label':'This week','aria-busy':'true'},el('span',{class:'kicker'},'This week'),
+ const body=el('div',{class:'pw-glance'}),box=el('article',{class:'pw-panel','aria-label':'This week','aria-busy':'true'},el('span',{class:'kicker'},'This week'),
   el('h2',{},today?dayLabel(today,{weekday:'long',day:'numeric',month:'long'}):'This week'),body);
  const done=()=>box.setAttribute('aria-busy','false');
  if(!today){body.append(el('p',{class:'muted'},'Select an item to see its details.'));done();return box;}
@@ -538,12 +680,12 @@ async function openRecipe(id){
 }
 function slotDetail(ui){
  const s=ui.aux.plan?.slots.find(x=>x.id===focus.week);
- if(!s)return thisWeekPanel(ui);
+ if(!s)return null;
  const today=ui.aux.today,future=s.date>=today;
  const actions=el('div',{class:'pw-actions'});
  if(s.state!=='cooked'&&future&&has(TOOLS.slotSet))actions.append(button(s.state==='planned'?'Change meal':'Plan again',()=>slotEditor(s),{class:'primary'}));
- if(s.state==='planned'&&s.date<=today&&has(TOOLS.slotMark))actions.append(button('Mark cooked',()=>markDialog(s,'cooked')));
- if(s.state==='planned'&&has(TOOLS.slotMark))actions.append(button('Mark skipped',()=>markDialog(s,'skipped')));
+ if(s.state==='planned'&&s.date<=today&&has(TOOLS.slotMark))actions.append(button('Mark cooked',()=>markDialog(s,'cooked',ui)));
+ if(s.state==='planned'&&has(TOOLS.slotMark))actions.append(button('Mark skipped',()=>markDialog(s,'skipped',ui)));
  if(s.state==='planned'&&future&&has(TOOLS.slotSet))actions.append(button('Clear',()=>confirmDialog('Clear '+slotLabel(s.id)+' ('+slotSummary(s)+')?',TOOLS.slotSet,{id:s.id,dishes:[]},'The meal stays in the plan\'s history as cleared.',null,'Clear this meal')));
  const first=s.dishes[0];
  return el('article',{class:'pw-slot-detail'},el('div',{class:'pw-rhead'},first?thumb(first.recipe_id,first.title,'hero'):null,el('div',{class:'grow'},
@@ -656,14 +798,15 @@ async function slotEditor(slot){
   },
   after:r=>{focus.week=r.id;const shown=UI.aux.plan;if(!shown||r.id.slice(0,10)<shown.start||r.id.slice(0,10)>shown.end){const d=new Date(r.id.slice(0,10)+'T12:00:00Z');weekStart=addDays(r.id.slice(0,10),-((d.getUTCDay()+6)%7));}return UI.navigate('week');}});
 }
-function markDialog(s,status){
+function markDialog(s,status,ui){
  const recipesCooked=s.dishes.filter(d=>d.kind==='recipe');
  const rows=recipesCooked.map(d=>{const made=numberInput(d.servings,{min:0,'aria-label':'Portions made'}),eaten=numberInput('',{min:0,placeholder:'everyone at the table','aria-label':'Portions eaten'});
   return {d,made,eaten,node:el('div',{class:'pw-inline'},el('strong',{},d.title),el('label',{},'Made',made),el('label',{},'Eaten',eaten))};});
  const deduct=el('input',{type:'checkbox'});
- formDialog({title:status==='cooked'?'Mark as cooked':'Mark as skipped',tool:TOOLS.slotMark,submitLabel:status==='cooked'?'Mark cooked':'Mark skipped',
+ const meal=metadata('Meal',dayLabel(s.date,{weekday:'long',day:'numeric',month:'long'})+' '+s.meal+' · '+slotSummary(s));
+ formDialog({title:status==='cooked'?'Mark as cooked':'Mark as skipped',tool:TOOLS.slotMark,submitLabel:status==='cooked'?'Mark cooked':'Mark skipped',page:status==='cooked',
   note:status==='cooked'?'What is left over becomes available to later meals for a few days.':'The meal stays in the history as skipped.',
-  fields:status==='cooked'?[...rows.map(r=>r.node),el('label',{class:'pw-checks'},deduct,'Take the ingredients from the pantry')]:[],
+  fields:status==='cooked'?[meal,...rows.map(r=>r.node),el('label',{class:'pw-checks'},deduct,'Take the ingredients from the pantry')]:[],
   build:()=>status==='skipped'?{id:s.id,status}:{id:s.id,status,deduct_pantry:deduct.checked,
    ...(rows.length?{portions:rows.map(r=>({recipe_id:r.d.recipe_id,...(r.made.value!==''?{made:Number(r.made.value)}:{}),...(r.eaten.value!==''?{eaten:Number(r.eaten.value)}:{})}))}:{})},
   after:async r=>{if(!r.short?.length)return;await ensureIngredientNames(r.short);
@@ -739,11 +882,11 @@ function recipeView(r,ui){
    el('span',{class:'kicker'},courseOf(r)+' · '+(r.variant?'Variant · ':'')+(r.state==='archived'?'Archived · ':'')+'Revision '+r.revision),el('h2',{},r.title),
    el('div',{class:'tags'},r.tags.map(tag)),el('div',{class:'pw-facts'},facts.map(([k,v])=>el('span',{},el('strong',{},v),k))),actions)),
   el('div',{class:'pw-rcols'},
-   el('section',{},el('h3',{},'Ingredients'),el('div',{class:'pw-inline'},el('div',{class:'pw-stepper'},button('−',()=>step(-1),{'aria-label':'Fewer servings'}),servings,button('+',()=>step(1),{'aria-label':'More servings'})),el('span',{class:'muted'},'servings'),seg),ingredients),
+   el('section',{},el('h3',{},'Ingredients'),el('div',{class:'pw-inline'},el('div',{class:'pw-stepper'},button('−',()=>step(-1),{'aria-label':'Fewer servings'}),servings,button('+',()=>step(1),{'aria-label':'More servings'})),el('span',{class:'muted'},'servings'),seg),ingredients,
+    el('h3',{},'Nutrition'),nutrition,
+    metadata('Contains',r.contains.map(words).join(', ')||'None of the nine allergens'),r.may_contain.length?metadata('May contain',r.may_contain.map(words).join(', ')):null,
+    metadata('Flags',r.flags.map(words).join(', ')||'None')),
    el('section',{},el('h3',{},'Method'),el('ol',{class:'pw-stepcards'},r.steps.map((s,i)=>el('li',{},el('b',{},'Step '+(i+1)),s))))),
-  el('h3',{},'Nutrition'),nutrition,
-  metadata('Contains',r.contains.map(words).join(', ')||'None of the nine allergens'),r.may_contain.length?metadata('May contain',r.may_contain.map(words).join(', ')):null,
-  metadata('Flags',r.flags.map(words).join(', ')||'None'),
   r.variant?metadata('Variant of',r.variant.base_title+' (revision '+r.variant.base_revision+')'+(r.variant.stale_base?' · the base has changed since':'')+(r.variant.unverified?' · unverified swap':'')):null,
   el('h3',{},'Check for the table'),el('div',{class:'pw-subform'},who,el('div',{class:'pw-inline'},el('label',{},'On',on),button('Check',runCheck)),verdicts),
   el('h3',{},'Revisions'),history(r.history,x=>x.revision?'revision '+x.revision:'')].flat().filter(x=>x!=null));
@@ -852,14 +995,14 @@ function shoppingView(shown,ui){
 }
 function lineDetail(ui){
  const l=ui.aux.shopping?.list?.lines.find(x=>x.id===focus.shopping);
- if(!l)return thisWeekPanel(ui);
+ if(!l)return el('div',{});
  const actions=el('div',{class:'pw-actions'});
  if(has(TOOLS.lineSet)){
   if(l.kind==='derived')actions.append(...[l.state==='excluded'?button('Buy it after all',()=>confirmDialog('Put '+(l.name||l.text)+' back on the list?',TOOLS.lineSet,{id:l.id,excluded:false},null,null,'Put back on the list')):l.state==='needed'?button('Not buying',()=>excludeDialog(l)):null].filter(Boolean));
   else actions.append(button('Edit item',()=>lineDialog(l)));
  }
  if(l.kind==='manual'&&has(TOOLS.lineRemove))actions.append(button('Remove',()=>confirmDialog('Remove '+(l.name||l.text)+' from the list?',TOOLS.lineRemove,{id:l.id},null,()=>{focus.shopping=null;},'Remove item')));
- return el('article',{},el('span',{class:'kicker'},l.kind==='manual'?'Added by hand':'From the plan'),el('h2',{},l.name||l.text),el('div',{class:'tags'},tag(cap(l.state)),l.surplus?tag('Surplus'):null),actions,
+ return el('article',{class:'pw-page'},backTo('shopping','Shopping list'),el('span',{class:'kicker'},l.kind==='manual'?'Added by hand':'From the plan'),el('h2',{},l.name||l.text),el('div',{class:'tags'},tag(cap(l.state)),l.surplus?tag('Surplus'):null),actions,
   metadata('To buy',qty(l.quantity,l.unit)),l.kind==='derived'?[metadata('Needed in all',qty(l.needed_total,l.unit)),metadata('From the pantry',qty(l.from_pantry,l.unit)),metadata('For',l.slots.map(id=>{const t=ui.aux.listMeals?.get(id)?.dishes.filter(d=>d.kind==='recipe').map(d=>d.title).join(', ');return slotLabel(id)+(t?' ('+t+')':'');}).join(', ')),metadata('First needed',fullDate(l.first_needed))]:null,
   l.excluded_reason?metadata('Why not',l.excluded_reason):null,el('h3',{},'History'),history(l.history));
 }
@@ -919,10 +1062,10 @@ function pantryRow(i){
 }
 function pantryDetail(ui){
  const i=ui.aux.pantry?.items.find(x=>x.ingredient_id===focus.pantry);
- if(!i)return thisWeekPanel(ui);
+ if(!i)return el('div',{});
  const actions=el('div',{class:'pw-actions'});
  if(has(TOOLS.pantrySet)){actions.append(button('Update stock',()=>pantryDialog(i),{class:'primary'}));if(i.state==='in_stock')actions.append(button('Used up',()=>confirmDialog('Mark '+i.name+' used up?',TOOLS.pantrySet,{id:i.ingredient_id,quantity:0,unit:i.unit},'It stays in the pantry list as used up, with its history.',null,'Mark used up')));}
- return el('article',{},el('span',{class:'kicker'},'Pantry'),el('h2',{},i.name),el('div',{class:'tags'},tag(cap(i.freshness)),i.state==='out'?tag('Used up'):null),actions,
+ return el('article',{class:'pw-page'},backTo('pantry','Pantry'),el('span',{class:'kicker'},'Pantry'),el('h2',{},i.name),el('div',{class:'tags'},tag(cap(i.freshness)),i.state==='out'?tag('Used up'):null),actions,
   metadata('In stock',qty(i.quantity,i.unit)),metadata('Use by',i.use_by?fullDate(i.use_by):'No date'),metadata('Last changed',time(i.updated_at)),
   el('h3',{},'History'),history(i.history,r=>qty(r.quantity,r.unit)+(r.use_by?' · use by '+fullDate(r.use_by):'')+(r.slot_id?' · cooking '+slotLabel(r.slot_id):'')));
 }
@@ -949,24 +1092,30 @@ function householdView(shown,ui){
  const h=ui.aux.household,pane=el('div',{class:'pw-pane'});
  if(!h)return el('div',{class:'empty'},el('h3',{},'The household is not available'));
  pane.append(el('div',{class:'pw-bar'},el('h3',{},'Who eats here')));
+ // One table of members: portion factor and current needs; a row opens the member's needs on their own page.
+ const body=el('tbody',{});
  for(const m of h.members){
   const current=m.constraints.filter(c=>c.state==='active'),later=m.constraints.filter(c=>c.state==='scheduled');
-  pane.append(el('button',{type:'button',class:'pw-card','data-member-id':m.person_id,'aria-pressed':String(focus.household===m.person_id),onclick:()=>show('household','household',m.person_id).catch(ui.error)},
-   el('div',{class:'top'},avatar(m.display_name),el('div',{},el('h4',{},m.display_name+(m.account_holder?' (you)':'')),el('small',{},['Portion '+m.portion_factor,plural(current.length,'current need'),later.length?plural(later.length,'need')+' starting later':''].filter(Boolean).join(' · ')))),
-   el('div',{},[...current,...later].map(c=>el('span',{class:'pw-warn '+(c.kind==='allergy'?'unsafe':'')},constraintText(c)+(c.state==='scheduled'?' (from '+fullDate(c.effective_from)+')':''))))));
+  const open=()=>show('household','household',m.person_id).catch(ui.error);
+  body.append(el('tr',{'data-member-id':m.person_id,onclick:open},
+   el('td',{},el('div',{class:'who'},avatar(m.display_name),el('div',{},el('strong',{},m.display_name+(m.account_holder?' (you)':'')),el('small',{},[plural(current.length,'current need'),later.length?plural(later.length,'need')+' starting later':''].filter(Boolean).join(' · '))))),
+   el('td',{},String(m.portion_factor)),
+   el('td',{},[...current,...later].map(c=>el('span',{class:'pw-warn '+(c.kind==='allergy'?'unsafe':'')},constraintText(c)+(c.state==='scheduled'?' (from '+fullDate(c.effective_from)+')':'')))),
+   el('td',{},button('Open',open,{'aria-label':'Open '+m.display_name+'\u2019s needs'}))));
  }
+ pane.append(el('table',{class:'pw-mtable'},el('thead',{},el('tr',{},el('th',{},'Member'),el('th',{},'Portion'),el('th',{},'Dietary needs'),el('th',{},el('span',{class:'pw-sr'},'Open')))),body));
  return pane;
 }
 function memberDetail(ui){
  const m=ui.aux.household?.members.find(x=>x.person_id===focus.household);
- if(!m)return thisWeekPanel(ui);
+ if(!m)return el('div',{});
  const order={active:0,scheduled:1,expired:2,ended:3};
  const rows=[...m.constraints].sort((a,b)=>order[a.state]-order[b.state]).map(c=>el('section',{class:'pw-subform','data-constraint-id':c.id},
   el('div',{class:'pw-bar'},el('h3',{},constraintText(c)),tag(cap(c.state)),
    ['active','scheduled'].includes(c.state)&&has(TOOLS.constraintSet)?button('Change',()=>constraintDialog(m,c)):null,
    ['active','scheduled'].includes(c.state)&&has(TOOLS.constraintRemove)?button('End',()=>endDialog(m,c)):null),
   el('small',{},dates(c)||'No start or end date'),c.note?el('p',{},c.note):null,history(c.history,r=>r.note||'',3)));
- return el('article',{},el('span',{class:'kicker'},'Household member'),el('h2',{},m.display_name),
+ return el('article',{class:'pw-page'},backTo('household','Household'),el('span',{class:'kicker'},'Household member'),el('h2',{},m.display_name),
   el('div',{class:'pw-actions'},has(TOOLS.constraintSet)?button('Add a need',()=>constraintDialog(m),{class:'primary'}):null),
   metadata('Portion factor',String(m.portion_factor)),el('h3',{},'Dietary needs'),rows.length?rows:el('p',{class:'muted'},'No needs recorded: everything checks as OK.'));
 }
@@ -1004,20 +1153,22 @@ function activityView(shown,ui){
  const all=ui.aux.notifications?.notifications,pane=el('div',{class:'pw-pane'});
  if(!all)return el('div',{class:'empty'},el('h3',{},'Activity is not available'));
  const since=ui.aux.activitySince;
- pane.append(el('div',{class:'pw-bar'},el('h3',{},'What others changed'+(since?', last '+activityDays+' days':'')),button('Show older',()=>{activityDays+=180;return ui.refresh();})));
+ const feed=el('div',{class:'pw-feed'});pane.append(feed);
+ feed.append(el('div',{class:'pw-bar'},el('h3',{},'What others changed'+(since?', last '+activityDays+' days':'')),button('Show older',()=>{activityDays+=180;return ui.refresh();})));
  // Filters by person and by kind of change; they only narrow what this read returned.
  const people=[...new Set(all.map(x=>x.by).filter(Boolean))],kinds=[...new Set(all.map(x=>x.kind))];
  const who=select([['','Everyone'],...people.map(p=>[p,memberName(p)]),...(all.some(x=>!x.by)?[['none','Not a member']]:[])],activityWho,{'aria-label':'Who'});
  const kind=select([['','Every kind'],...kinds.map(k=>[k,KIND_WORDS[k]||cap(k)])],activityKind,{'aria-label':'Kind of change'});
  who.addEventListener('change',()=>{activityWho=who.value;rerender();});kind.addEventListener('change',()=>{activityKind=kind.value;rerender();});
- pane.append(el('div',{class:'pw-filter'},who,kind));
+ feed.append(el('div',{class:'pw-filter'},who,kind));
  const n=all.filter(x=>(!activityWho||(activityWho==='none'?!x.by:x.by===activityWho))&&(!activityKind||x.kind===activityKind));
  let day=null;
  for(const x of [...n].reverse()){
-  const d=x.at.slice(0,10);if(d!==day){day=d;pane.append(el('h4',{class:'pw-group'},dayLabel(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})));}
-  pane.append(el('div',{class:'pw-row','data-notification-id':x.id},avatar(x.by?memberName(x.by):'?',!x.by),el('span',{class:'grow'},el('strong',{},x.title),el('small',{},x.body)),el('small',{},(KIND_WORDS[x.kind]||'')+' · '+time(x.at))));
+  const d=x.at.slice(0,10);if(d!==day){day=d;feed.append(el('h4',{class:'pw-group'},dayLabel(d,{weekday:'long',day:'numeric',month:'long',year:'numeric'})));}
+  feed.append(el('article',{class:'pw-act','data-notification-id':x.id},avatar(x.by?memberName(x.by):'?',!x.by),el('div',{},el('strong',{},x.title),el('p',{},x.body)),
+   el('small',{class:'when'},(x.by?memberName(x.by):'Not a member')+' · '+(KIND_WORDS[x.kind]||cap(x.kind))+' · '+time(x.at))));
  }
- if(!n.length)pane.append(el('p',{class:'muted'},all.length?'Nothing matches these filters.':'Nothing in this period.'));
+ if(!n.length)feed.append(el('p',{class:'muted'},all.length?'Nothing matches these filters.':'Nothing in this period.'));
  return pane;
 }
 
@@ -1108,8 +1259,9 @@ const config={
  sort:(a,b)=>a.title.localeCompare(b.title),
  renderList:(shown,ui)=>{
   document.body.dataset.pwView=ui.section;
-  if(!['recipes','archived'].includes(ui.section))delete document.body.dataset.pwRecipe;
-  phoneNav(ui);frameFoot();
+  if(!['recipes','archived'].includes(ui.section)){delete document.body.dataset.pwRecipe;markPage(ui);}else delete document.body.dataset.pwDetail;
+  for(const f of document.querySelectorAll('.pw-formpage'))if(f.dataset.section!==ui.section){f.dataset.left='1';f.close();}
+  phoneNav(ui);frameTop();sheetDone();
   if(!ready(ui))return el('div',{class:'empty'},el('h3',{},'Loading…'));
   if(wantRecipe&&group(ui.section)==='recipes'){const id=wantRecipe;wantRecipe=null;setTimeout(()=>ui.select(id).then(()=>{document.body.dataset.pwRecipe='open';window.scrollTo(0,0);}).catch(ui.error),0);}
   return ({week:weekView,shopping:shoppingView,pantry:pantryView,household:householdView,activity:activityView}[ui.section]||recipeList)(shown,ui);
@@ -1133,6 +1285,9 @@ function phoneNav(ui){
 }
 function detailFor(ui){
  if(!ready(ui))return el('div',{class:'empty'},el('h3',{},'Loading…'));
- return ({week:slotDetail,shopping:lineDetail,pantry:pantryDetail,household:memberDetail,activity:thisWeekPanel}[ui.section]||(()=>el('div',{class:'empty'},el('h3',{},'No recipe selected'),el('p',{},'Choose a recipe from the box.'))))(ui);
+ if(ui.section==='week'){const art=slotDetail(ui);if(art)openSheet(slotLabel(focus.week),art);return el('div',{});}
+ if(ui.section==='activity')return el('div',{});
+ return ({shopping:lineDetail,pantry:pantryDetail,household:memberDetail}[ui.section]||(()=>el('div',{class:'empty'},el('h3',{},'No recipe selected'),el('p',{},'Choose a recipe from the box.'))))(ui);
 }
 mount(config);
+frameTop();
