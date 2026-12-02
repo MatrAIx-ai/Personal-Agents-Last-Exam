@@ -27,6 +27,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const revision = async () => (await infra.call('env.snapshot')).version.revision;
     const context = await browser.newContext({viewport: {width: 1280, height: 900}}), page = await context.newPage(); page.setDefaultTimeout(8000);
     const errors = []; page.on('pageerror', e => errors.push(e.message));
+    const consoleErrors = []; page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
     const settle = async () => { await page.waitForFunction(() => /^Account |Saved/.test(document.querySelector('#status').textContent)); await page.waitForTimeout(150); };
     const view = async id => { await page.click('[data-view=' + id + ']'); await settle(); };
     const open = async id => { await page.click('[data-record-id="' + id + '"]'); await settle(); };
@@ -36,7 +37,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const refusal = async code => { await page.click('dialog button[type=submit]'); await page.waitForFunction(c => document.querySelector('dialog [role=alert]').textContent.includes(c), code); };
     const closeForm = () => page.click('dialog button[type=button]');
     const row = async (profile, playable) => (await data()).progress.find(r => r.profile_id === profile && r.playable_id === playable);
-    const shot = async (name, what, full = false) => { const dialogOpen = await page.evaluate(() => document.querySelector('dialog').open); await page.screenshot({path: path.join(out, name + '.png'), fullPage: full && !dialogOpen}); shots.push({file: name + '.png', what, revision: await revision()}); };
+    const shot = async (name, what, full = false) => { const dialogOpen = await page.evaluate(() => document.querySelector('dialog').open); if (full && !dialogOpen) await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({path: path.join(out, name + '.png'), fullPage: full && !dialogOpen}); shots.push({file: name + '.png', what, revision: await revision()}); };
     await page.goto(host.accessUrl); await settle();
     check('The page opens on the catalog as the account holder and names the account', /Account lanternbox-okoro · Standard plan · active · App time Nov 18, 2026, 12:00 PM \(New York\)/.test(await page.textContent('#status')) && await page.inputValue('select[name=viewing-as]') === 'prof-sana');
     check('The access token is removed from the address bar', !page.url().includes('access='));
@@ -198,11 +199,34 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('The page offers no management control', await page.locator('text=/snapshot|load seed|reset|apply event|advance time/i').count() === 0);
 
     // Narrow layout.
+    // Addresses and the controls of the bar and the rails.
+    const base = page.url().split('#')[0], at = async address => { await page.goto(base + address); await page.waitForFunction(() => document.querySelector('#status').textContent === 'Loading…').catch(() => {}); await settle(); };
+    await at('#/title/ttl-harbor-lights');
+    check('A direct link opens that title’s page', (await page.textContent('.detail h2')).startsWith('Harbor Lights') && await page.locator('.lb-tabs a').count() === 3);
+    await page.click('.lb-tabs a[href="#episodes"]'); await page.waitForFunction(() => scrollY > 200);
+    check('The strip under the bar moves the page to the episodes', true);
+    await at('#/browse'); await as('');
+    const strip = page.locator('.lb-rail', {has: page.locator('h2', {hasText: 'Dramas'})}), before = await strip.locator('.lb-strip').evaluate(n => n.scrollLeft);
+    await strip.locator('.lb-arrow:not(.left)').click(); await page.waitForFunction(b => [...document.querySelectorAll('.lb-rail')].find(r => r.querySelector('h2').textContent === 'Dramas').querySelector('.lb-strip').scrollLeft > b + 100, before);
+    await strip.locator('.lb-arrow.left').click(); await page.waitForFunction(() => [...document.querySelectorAll('.lb-rail')].find(r => r.querySelector('h2').textContent === 'Dramas').querySelector('.lb-strip').scrollLeft < 5);
+    check('The arrows of a rail move its posters forward and back', true);
+    await page.selectOption('select[name=kind]', 'film'); await settle();
+    check('The kind filter is in the address and narrows the catalog', page.url().endsWith('#/browse?kind=film') && (await page.locator('.collection .record-subtitle').allTextContents()).every(t => t.startsWith('film · ')));
+    await page.click('.lb-hero-text .lb-button'); await settle(); const opened = page.url();
+    check('“More info” on the billboard opens the title', /#\/title\/ttl-/.test(opened));
+    await page.goBack(); await settle(); const wentBack = page.url().endsWith('#/browse?kind=film') && await page.locator('select[name=kind]').inputValue() === 'film';
+    await page.goForward(); await settle(); const wentForward = page.url() === opened;
+    await page.reload(); await settle();
+    check('Back, forward and reload return the same page', wentBack && wentForward && page.url() === opened && await page.locator('.detail h2[data-title-id]').count() === 1);
+    await at('#/nowhere');
+    check('An unknown address opens Home', await page.locator('[data-view=browse][aria-current=page]').count() === 1 && await page.locator('.lb-hero').count() === 1);
+    await page.click('.lb-brand'); await settle(); await as('prof-dele'); await view('account');
     await page.setViewportSize({width: 390, height: 800}); await page.click('#refresh'); await settle();
     check('At 390 px nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot('w1-07-narrow', 'W1: plan and billing at 390 px wide');
     await page.setViewportSize({width: 1280, height: 900}); await page.click('#refresh'); await settle();
     check('No JavaScript error was raised', errors.length === 0);
+    check('The browser console shows no error except the two this test causes on purpose', consoleErrors.length <= 2 && consoleErrors.filter(t => !/ERR_FAILED|403 \(Forbidden\)/.test(t)).length === 0);
 
     // A read-only profile: the same page shows no write control.
     readOnly = await start({app: APP, registry, stateDir, run: 'browser-readonly', profile: 'scenario'});
