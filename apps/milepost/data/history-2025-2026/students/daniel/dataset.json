@@ -1,0 +1,107 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "milepost-history-2025-2026-daniel",
+  "version": "1.0.0",
+  "description": "2025-26 history of the invented student Daniel Kim (no real person or school) for the whole window: 4 courses, 63 skills, 16 assessments, 16 results, 197 practice sessions and 15 study blocks. Load with env.load_seed at virtual_now 2026-12-31T23:59:00-05:00, with this binding.json and the package's fixtures/policies.json.",
+  "record_source_ids": [
+    "history-contents",
+    "history-catalog",
+    "history-profile",
+    "history-simulation"
+  ],
+  "sources": [
+    {
+      "source_id": "history-contents",
+      "kind": "collected",
+      "description": "Chapter and section numbers and titles of three OpenStax textbooks, read from openstax.org (archive contents files and their sha256 in data/history-2025-2026/catalog.json): Prealgebra 2e (Lynn Marecek, MaryAnne Anthony-Smith, Andrea Honeycutt Mathis; OpenStax, Rice University, 2020; CC BY-NC-SA 4.0; https://openstax.org/details/books/prealgebra-2e); Contemporary Mathematics (Donna Kirk; OpenStax, Rice University, 2023; CC BY-NC-SA 4.0; https://openstax.org/details/books/contemporary-mathematics); Chemistry 2e (Paul Flowers, Klaus Theopold, Richard Langley, William R. Robinson, PhD; OpenStax, Rice University, 2019; CC BY-NC-SA 4.0; https://openstax.org/details/books/chemistry-2e). Used only to choose and order topics and to cite sections; no titles, text or exercises are copied into the records.",
+      "uri": "https://openstax.org/apps/archive/20260604.144757/contents/",
+      "license": "CC BY-NC-SA 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "OpenStax CMS API (license, publication date, authors) and the OpenStax archive contents JSON (chapter and section numbers and titles), read once; only section numbers are kept here",
+        "collected_at": "2026-11-29T06:38:24Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "history-catalog",
+      "kind": "synthetic",
+      "description": "The 2025-26 terms and their courses, units, skills, prerequisites, unit start dates, assessments, targets and two rescheduled quizzes, written by hand for Milepost (data/history-2025-2026/catalog.json). Names are Milepost's own wording.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Milepost history authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "history-profile",
+      "kind": "synthetic",
+      "description": "Hand-written term profile data/history-2025-2026/profiles/daniel.json: dated study rules with reasons, weekly habits per term and break, plan weeks and starting strengths. The student, account, time zone and learner parameters are those of fixtures/profiles/daniel.json. Invented.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Milepost history authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "history-simulation",
+      "kind": "synthetic",
+      "description": "Starting levels, practice sessions, weekly plans and assessment results, simulated from the profile day by day with a seeded PRNG (mulberry32) and the learner rule. Every record is dated when it happened in the story, not when it was generated.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded simulation",
+        "tool": "apps/milepost/scripts/build-history.cjs",
+        "tool_version": "1.0.0",
+        "seed": 2225,
+        "parameters": {
+          "learner_rule": "milepost-learner/1",
+          "window": "2025-01-01/2026-12-31",
+          "depth_penalty": 0.03,
+          "baseline_noise": 0.05,
+          "result_noise": 0.05,
+          "stability_days": [
+            6,
+            20
+          ],
+          "exam_prep_days": 7,
+          "review_share": 0.3,
+          "break_report_share": 0.35
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Catalog and profile written by hand; the generator simulates every day of the window and keeps the time each record came to exist.",
+    "A bundle at a cutoff keeps only records that existed by then (practice by its recording time, results by posting, blocks by creation, assessments by the syllabus date) with the study rules and assessment dates in force then, and is checked against the seed schema and validateSeed at that time.",
+    "Results are the learner rule's level at each assessment plus seeded noise of at most 0.05, posted two days and two hours later."
+  ],
+  "expected_counts": {
+    "records": 328,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
