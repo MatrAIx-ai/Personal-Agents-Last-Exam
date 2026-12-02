@@ -28,6 +28,20 @@ const ACCOUNT_ZONE = data('dataset.json').sources.map(x => x.generation?.paramet
 const zoned = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short'});
 const shownTime = iso => { const p = Object.fromEntries(zoned.formatToParts(new Date(iso)).map(x => [x.type, x.value])); return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName; };
 const ZONE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) (PST|PDT)$/;
+// Cards write publication times as Google News does, measured from Dayline's clock (the as_of its reads
+// return), with the full account-zone time as the tooltip. The expected label for a time at a given clock:
+const RELATIVE = /^(Just now|\d+ minutes? ago|\d+ hours? ago|Yesterday|[A-Z][a-z]{2} \d{1,2}(, \d{4})?)$/;
+const zoneDay = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'numeric', day: 'numeric'});
+const dayNumber = t => { const p = Object.fromEntries(zoneDay.formatToParts(t).map(x => [x.type, x.value])); return {n: Date.UTC(+p.year, p.month - 1, +p.day) / 86400000, year: p.year}; };
+function relativeTime(iso, clock) {
+  const t = Date.parse(iso), now = Date.parse(clock), minutes = Math.floor((now - t) / 60000), plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  if (t > now) return shownTime(iso);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return plural(minutes, 'minute') + ' ago';
+  if (minutes < 1440) return plural(Math.floor(minutes / 60), 'hour') + ' ago';
+  if (dayNumber(now).n - dayNumber(t).n === 1) return 'Yesterday';
+  return new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, month: 'short', day: 'numeric', ...(dayNumber(t).year === dayNumber(now).year ? {} : {year: 'numeric'})}).format(t);
+}
 // Every ID in the run's data that could not pass for a word: edition, story, outlet, front page, account and
 // person IDs with a hyphen or digit. (The others are "local", "state", "national", "world", "sports" and
 // "tallywire", which the page shows only as ordinary words or as the outlet name "Tallywire".)
@@ -48,7 +62,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
-    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], core_interactions: [],
+    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], core_interactions: [], expected_failures: [],
     console: [], network: [], routes: [], controls: {routes: [], clicked: 0, seen: 0, disabled: [], lookalikes: []},
     visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, hits: []}, passed: false
   };
@@ -67,7 +81,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         for (const a of ['placeholder', 'aria-label', 'title', 'alt']) if (n.hasAttribute(a)) texts.push(n.getAttribute(a));
       for (const n of document.querySelectorAll('input,textarea')) texts.push(n.value);
       for (const n of document.querySelectorAll('option')) texts.push(n.textContent);
-      return {texts, times: [...document.querySelectorAll('time')].filter(shown).map(t => t.textContent.trim())};
+      return {texts, times: [...document.querySelectorAll('time')].filter(shown).map(t => ({text: t.textContent.trim(), title: t.getAttribute('title')}))};
     });
     const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
     for (const t of seen.texts) {
@@ -76,7 +90,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const id = ID_PATTERN.exec(t);
       if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
     }
-    for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
+    // Every shown time is the full account-zone time, or a card's relative time whose tooltip is the full time.
+    for (const t of seen.times) if (!(ZONE_TIME.test(t.text) || (RELATIVE.test(t.text) && ZONE_TIME.test(t.title || '')))) hit('time-format', t.text + (t.title ? ' [' + t.title + ']' : ''));
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
   }
   async function step(page, action, expected, observe, {shot = true} = {}) {
@@ -90,6 +105,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   // The ordered core interaction of a required workflow: the action, its visible result, the same result
   // after a reload, and the MCP readback that matches it, each pointing at its step.
   const core = (workflow, parts) => report.core_interactions.push({workflow, sequence: seq.id, ...parts});
+  // Each failure a sequence provokes on purpose, with what the page showed and how it recovered.
+  const expectedFailure = parts => report.expected_failures.push({sequence: seq.id, ...parts});
   const stepRef = n => seq.id + ' step ' + n;
   async function host(run, opts = {}) {
     const h = await startDayline({run, ...opts});
@@ -395,7 +412,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('S1 the open page shows the MCP write without a click, as MCP reads it back', h.entries[0].edition.edition_id === 'postal-wire-1' && shown.includes(shownTime(h.entries[0].read_at)) && (await page.locator('.detail [data-action=read][data-done]').count()) === 1);
       return 'MCP history.mark_read: ' + marked.status + ', version ' + JSON.stringify(marked.version) + '; page "' + shown + '", notice "' + (await text(page, '#status')) + '"';
     });
-    let crossing = null;
+    let crossing = null, staleNotice = '';
     await page.route('**/api/call', async r => {
       const body = r.request().postDataJSON();
       if (body.name === 'dayline.saved.add' && !crossing) {
@@ -408,12 +425,15 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       await page.click('[data-action=save]'); await page.waitForSelector('#status[data-code=stale_version]'); await settled(page);
       check('S1 the crossing write commits, and the page\'s save carried the version it showed before it', crossing?.result.status === 'committed' && same(crossing.sent, crossing.before));
       check('S1 a save that crosses a change elsewhere is refused and nothing is saved', !(await savedIds(a.agent)).includes('postal-wire-1'));
+      staleNotice = await text(page, '#status');
       return 'Notice "' + (await text(page, '#status')) + '"; the save carried version ' + JSON.stringify(crossing.sent) + ', the crossing write made it ' + JSON.stringify(crossing.result.version) + '; MCP saved.list unchanged';
     });
     await page.unroute('**/api/call');
     await step(page, 'Click "Save to reading list" again; then click the Valley tab.', 'The save succeeds on the current version; the Valley front page shows the crossing read.', async () => {
       await write(page, '[data-action=save]', 'Saved to your reading list.');
       check('S1 the second save commits', (await savedIds(a.agent)).includes('postal-wire-1'));
+      expectedFailure({provoked: 'A save is sent while an MCP write lands first (step 3)', failure: 'Dayline answers stale_version: nothing is saved',
+        message_shown: staleNotice, recovery: 'The page re-reads at once; the next Save commits on the current version (step 4; MCP saved.list has it)'});
       await tab(page, 'Valley');
       const tags = await page.locator('#records [data-record-id="rail-local-1"] .tag').allInnerTexts();
       check('S1 the crossing read is visible on the Valley page', tags.includes('Read'));
@@ -437,7 +457,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       await route(page, '#/edition/library-1', 'library-1');
       return await text(page, '[data-state=reader]');
     }, {shot: false});
-    let dropped = false, requestIds = [];
+    let dropped = false, requestIds = [], lostNotice = '';
     await page.route('**/api/call', async r => {
       const body = r.request().postDataJSON();
       if (body.name === 'dayline.saved.add') requestIds.push(body.arguments.request_id);
@@ -448,6 +468,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     await step(page, 'Click "Save to reading list" (the response is lost).', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
       await page.click('[data-action=save]'); await page.waitForSelector('#status[data-code=connection_lost]'); await settled(page);
       check('S2 the save committed although the page lost the response', (await savedIds(a.agent)).includes('library-1'));
+      lostNotice = await text(page, '#status');
       return 'Notice "' + (await text(page, '#status')) + '"; MCP shows the save committed';
     });
     await step(page, 'Click "Save to reading list" again.', 'The same request ID is resent; Dayline returns the original result; one save exists.', async () => {
@@ -455,6 +476,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       await write(page, '[data-action=save]', 'Saved to your reading list.');
       check('S2 the retry resends the same request ID', requestIds.length === 2 && requestIds[0] === requestIds[1]);
       check('S2 the retry does not save twice', (await savedIds(a.agent)).length === count);
+      expectedFailure({provoked: 'The reply to a committed save is dropped (step 2)', failure: 'net::ERR_CONNECTION_RESET on /api/call; the console logs the failed load',
+        message_shown: lostNotice, recovery: 'Save again (step 3): the same request ID is resent, Dayline returns the original result, and one save exists (MCP saved.list)'});
       return 'Request IDs ' + requestIds.join(' = ') + '; MCP saved.list still ' + count + ' entries';
     });
     await page.unroute('**/api/call');
@@ -519,6 +542,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     await step(pageD, 'Send a save directly to the Host from the page.', 'The Host refuses it; nothing is saved.', async () => {
       const r = await pageD.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'dayline.saved.add', arguments: {edition_id: 'library-1', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
       check('S4 the Host refuses a write tool outside the policy', r.status === 403 && !(await savedIds(d.agent)).includes('library-1'));
+      expectedFailure({provoked: 'A save is sent straight to the Host in a read-only run (bypassing the page, which offers no write control there)', failure: 'HTTP 403; the console logs the refused load',
+        message_shown: 'The Host answers "' + r.body.error + '"; the page itself shows no write control and its note "Read-only access: this account cannot mark editions read or save them."', recovery: 'None needed: nothing is saved (MCP saved.list unchanged)'});
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP saved.list unchanged';
     }, {shot: false});
     pageD.expected.pop(); pageD.expectedNet.pop();
@@ -566,29 +591,42 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('S5 every outlet card shows a mark file of its own', marks.length === (await a.agent.call('dayline.outlets.list')).outlets.length && distinctLoaded(marks));
       return marks.length + ' outlets: ' + (await page.locator('.outlet-card h3').allInnerTexts()).join(', ');
     });
-    await step(page, 'Open the Sports front page, an edition, History, the reading list and a search in a second browser whose time zone is Asia/Tokyo; this one runs in ' + TIMEZONE + '.', 'Both browsers show the same text, every time in the account zone: the browser\'s zone is never used.', async () => {
+    await step(page, 'Open the Sports front page, an edition, History, the reading list and a search in a second browser whose time zone is Asia/Tokyo; this one runs in ' + TIMEZONE + '.', 'Both browsers show the same text, every time in the account zone: the browser\'s zone is never used. Card times read "… ago", "Yesterday" or a date, measured from Dayline\'s clock (MCP as_of), with the full time as the tooltip.', async () => {
       const tokyo = await open(a, DESKTOP, 'Asia/Tokyo'), routes = ['#/front/sports', '#/edition/strike-faro-1', '#/history', '#/saved', '#/search/Gulls'], diff = [];
+      const clock = (await a.agent.call('dayline.front_pages.list')).as_of, wrong = [], labels = new Set();
+      const cardTimes = pg => pg.locator('#records time[title], .detail .more-coverage time[title]').evaluateAll(xs => xs.map(x => ({iso: x.getAttribute('datetime'), text: x.textContent.trim(), title: x.getAttribute('title')})));
       for (const hash of routes) {
         await route(page, hash); await route(tokyo, hash);
         const [x, y] = [await page.locator('main').innerText(), await tokyo.locator('main').innerText()];
         if (x !== y) diff.push(hash);
+        for (const pg of [page, tokyo]) for (const c of await cardTimes(pg)) {
+          labels.add(c.text);
+          if (c.text !== relativeTime(c.iso, clock) || c.title !== shownTime(c.iso)) wrong.push(hash + ': ' + c.text + ' for ' + c.iso);
+        }
       }
       await scan(tokyo, 's5-tokyo'); tokyo.leaving = true; await tokyo.context().close();
       check('S5 two browser time zones render the same text on five pages', diff.length === 0);
-      return routes.length + ' pages identical in ' + TIMEZONE + ' and Asia/Tokyo' + (diff.length ? '; differ: ' + diff.join(', ') : '');
+      check('S5 card times are relative to Dayline\'s clock (MCP as_of), with the full account-zone time as the tooltip, in both browser zones', wrong.length === 0 && labels.size > 1);
+      return routes.length + ' pages identical in ' + TIMEZONE + ' and Asia/Tokyo; card times measured from as_of ' + clock + ' (' + shownTime(clock) + '), e.g. ' + [...labels].slice(0, 5).map(x => '"' + x + '"').join(', ') + (diff.length ? '; differ: ' + diff.join(', ') : '') + (wrong.length ? '; wrong: ' + wrong.slice(0, 3).join('; ') : '');
     }, {shot: false});
-    await step(page, 'Infra moves Dayline\'s clock two days ahead (env.advance_time); then open an unsaved Valley edition, click "Save to reading list" and open the Reading list.', 'The new save is dated at the new clock time, shown in the account zone.', async () => {
+    await step(page, 'On the Valley front page, Infra moves Dayline\'s clock two days ahead (env.advance_time); reopen the page, then open an unsaved Valley edition, click "Save to reading list" and open the Reading list.', 'The cards\' "… ago" times follow the new clock; the new save is dated at the new clock time, shown in the account zone.', async () => {
       const infra = new Client('dayline', 'infra', a.run, a.stateDir, 'dayline-browser-clock', {registry: a.registry});
       await infra.initialize(); clients.push(infra);
       const later = '2026-10-16T09:30:00-07:00';
+      await route(page, '#/front/local');
+      const leadTime = () => page.locator('#records .story-card .record.lead time').first().evaluate(x => ({iso: x.getAttribute('datetime'), text: x.textContent.trim()}));
+      const beforeLabel = await leadTime();
       const moved = await infra.call('env.advance_time', {expected_version: (await a.agent.call('dayline.saved.list')).version, virtual_now: later, request_id: 'browser-clock-1'});
+      await route(page, '#/front/local');
+      const afterLabel = await leadTime(), clockAfter = (await a.agent.call('dayline.front_pages.list')).as_of;
+      check('S5 after Infra advances the clock, card times follow it (MCP as_of moves to the new clock)', Date.parse(clockAfter) === Date.parse(later) && afterLabel.text === relativeTime(afterLabel.iso, later) && afterLabel.text !== beforeLabel.text);
       const target = (await a.agent.call('dayline.front_page.get', {front_page_id: 'local'})).entries.find(e => !e.saved);
       await route(page, '#/edition/' + target.edition_id, target.edition_id);
       await write(page, '[data-action=save]', 'Saved to your reading list.');
       await tab(page, 'Reading list');
       const entry = (await a.agent.call('dayline.saved.list')).entries[0], shown = await text(page, '#records .saved-card .card-foot small');
       check('S5 a save after Infra advances the clock is dated at the new clock, as MCP reads it back', ['ready', 'committed', 'ok'].includes(moved.status) && entry.edition.edition_id === target.edition_id && Date.parse(entry.saved_at) === Date.parse(later) && shown === 'Saved ' + shownTime(entry.saved_at));
-      return 'env.advance_time: ' + moved.status + ' to ' + later + '; "' + target.headline + '" ' + shown + '; MCP saved_at ' + entry.saved_at;
+      return 'env.advance_time: ' + moved.status + ' to ' + later + '; the Valley lead\'s time went from "' + beforeLabel.text + '" to "' + afterLabel.text + '"; "' + target.headline + '" ' + shown + '; MCP saved_at ' + entry.saved_at;
     });
 
     // S6. Every route: a reload, Back and Forward, and a direct visit in a new tab give the same page and state.
@@ -778,6 +816,9 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     const failures = report.network.filter(x => !x.cancelled_by);
     check('No failed request and no HTTP error response, other than the lost response of S2 and the refused write of S4 (' + failures.length + ' recorded; ' + (report.network.length - failures.length) + ' cancelled by the test\'s own reloads)', failures.every(x => x.expected) && failures.length === failures.filter(x => ['s2', 's4'].includes(x.sequence)).length);
     check('Every required workflow has an ordered core interaction: action, visible result, the result after a reload, and the matching MCP readback', report.core_interactions.length === 4 && report.core_interactions.every(x => x.action && x.visible_result && x.after_reload && x.mcp_readback));
+    check('Every provoked failure is recorded with the message shown and the recovery, and the only failed requests and console errors are theirs',
+      report.expected_failures.length === 3 && report.expected_failures.every(x => x.message_shown && x.recovery)
+      && failures.every(x => report.expected_failures.some(f => f.sequence === x.sequence)) && report.console.filter(x => x.expected).every(x => ['browser-dayline-a', 'browser-dayline-read-only'].includes(x.run)));
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

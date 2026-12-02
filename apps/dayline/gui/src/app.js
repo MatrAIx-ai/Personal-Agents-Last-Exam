@@ -259,6 +259,27 @@ function when(iso) {
   return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + p.timeZoneName;
 }
 const timeEl = iso => el('time', {datetime: iso}, when(iso));
+// A publication time as Google News writes it on cards, measured from Dayline's clock (the as_of of the
+// last read), never the browser's: "Just now", "12 minutes ago", "3 hours ago", "Yesterday", then the date
+// in the account zone ("Oct 12", or "Mar 25, 2025" in an earlier year). The full time in the account zone
+// is the tooltip, and the edition page shows it in full.
+let clockNow = null;
+const dayParts = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, year: 'numeric', month: 'numeric', day: 'numeric'});
+const monthDay = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, month: 'short', day: 'numeric'});
+const fullDay = new Intl.DateTimeFormat('en-US', {timeZone: ACCOUNT_ZONE, month: 'short', day: 'numeric', year: 'numeric'});
+const dayNumber = t => { const p = fields(dayParts, t); return Date.UTC(+p.year, p.month - 1, +p.day) / 86400000; };
+function ago(iso) {
+  const t = Date.parse(iso || ''), now = Date.parse(clockNow || '');
+  if (Number.isNaN(t)) return '';
+  if (Number.isNaN(now) || t > now) return when(iso);
+  const minutes = Math.floor((now - t) / 60000);
+  if (minutes < 1) return 'Just now';
+  if (minutes < 60) return plural(minutes, 'minute') + ' ago';
+  if (minutes < 1440) return plural(Math.floor(minutes / 60), 'hour') + ' ago';
+  if (dayNumber(now) - dayNumber(t) === 1) return 'Yesterday';
+  return fields(dayParts, t).year === fields(dayParts, now).year ? monthDay.format(t) : fullDay.format(t);
+}
+const agoEl = iso => el('time', {datetime: iso, title: when(iso)}, ago(iso));
 // The instant a calendar day (YYYY-MM-DD) starts in the account zone, for the search date filters.
 function dayStart(date) {
   const [y, m, d] = date.split('-').map(Number), local = Date.UTC(y, m - 1, d);
@@ -318,6 +339,7 @@ const MESSAGES = {
 async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name, arguments: args});
   if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || r.message || r.status), {code: r.status});
+  if (r.as_of) clockNow = r.as_of; // Dayline's clock when it answered: the "now" of relative times
   return r;
 }
 const can = name => tools.has(name);
@@ -464,7 +486,7 @@ function edition(e, r, {kind = 'row', note = null, lead = false, omit = '', thum
     e.saved && omit !== 'saved' ? el('span', {class: 'tag', 'data-tag': 'saved'}, 'Saved') : null].filter(Boolean);
   const text = [el('span', {class: 'outlet-line'}, badge(e.outlet_id, e.outlet_name), el('span', {}, e.outlet_name)),
     el('span', {class: 'record-title'}, e.headline),
-    el('span', {class: 'record-meta'}, timeEl(e.published_at), [e.byline ? 'By ' + e.byline : null, label(e.section)].filter(Boolean).map(t => ' · ' + t).join('')),
+    el('span', {class: 'record-meta'}, agoEl(e.published_at), [e.byline ? 'By ' + e.byline : null, label(e.section)].filter(Boolean).map(t => ' · ' + t).join('')),
     note ? el('span', {class: 'record-note'}, note) : null,
     tags.length ? el('span', {class: 'tag-row'}, ...tags) : null];
   const body = kind === 'lead' ? [picture(e, 'lead'), el('span', {class: 'record-text'}, ...text)] : thumb ? [el('span', {class: 'record-text'}, ...text), picture(e, 'thumb', {lazy})] : text;

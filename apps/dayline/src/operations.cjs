@@ -78,9 +78,11 @@ function write(ctx, data, name, args) {
   }
 }
 
+// Every read also says when it was answered: as_of is the run's clock (Core's virtual time, with the
+// offset it was set in), so a client can show "3 hours ago" without its own clock.
 function handleTool(ctx, data, name, args) {
   const result = read(ctx, data, name, args);
-  if (result) return {data, result};
+  if (result) return {data, result: {as_of: ctx.virtual_now, ...result}};
   return {data, result: write(ctx, data, name, args)};
 }
 

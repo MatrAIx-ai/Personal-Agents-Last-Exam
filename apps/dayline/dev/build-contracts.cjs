@@ -60,7 +60,8 @@ const LIMIT = max => ({type: 'integer', minimum: 1, maximum: max});
 function tool(name, description, readOnly, input, output, required = Object.keys(input)) {
   const inputSchema = readOnly ? obj(input, required)
     : obj({...input, expected_version: VERSION, request_id: ID}, [...required, 'expected_version', 'request_id']);
-  const outputSchema = obj({status: {const: readOnly ? 'ok' : 'committed'}, app_id: {const: APP}, version: VERSION, ...output});
+  // Reads also return as_of: the run's clock when they answered.
+  const outputSchema = obj({status: {const: readOnly ? 'ok' : 'committed'}, app_id: {const: APP}, version: VERSION, ...(readOnly ? {as_of: TIME} : {}), ...output});
   return {name, description, read_only: readOnly, scope: name, resource_target: 'current account', inputSchema, outputSchema};
 }
 

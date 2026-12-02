@@ -16,6 +16,25 @@ function event(overrides = {}, payload = {}) {
   return e;
 }
 
+test('every read says when it answered: as_of is the run clock and follows the clock as Infra moves it', () => {
+  const f = fixture(), later = '2026-10-16T09:30:00-07:00';
+  const reads = [['dayline.outlets.list', {}], ['dayline.front_pages.list', {}], ['dayline.front_page.get', {front_page_id: 'world'}],
+    ['dayline.search', {query: 'rail'}], ['dayline.story.get', {story_id: 'rail-funding'}], ['dayline.edition.get', {edition_id: 'rail-local-1'}],
+    ['dayline.history.list', {}], ['dayline.saved.list', {}]];
+  for (const [name, args] of reads) assert.equal(f.call(name, args).as_of, f.ctx.virtual_now, name);
+  // An event moves the clock to its time, and the reads follow.
+  f.event(event());
+  for (const [name, args] of reads) assert.equal(f.call(name, args).as_of, scenario.at, name);
+  // env.advance_time sets Core's clock (ctx.virtual_now); the next reads answer at the new time, and a save made
+  // then is dated at that same time. Writes return no as_of.
+  f.ctx.virtual_now = later;
+  for (const [name, args] of reads) assert.equal(f.call(name, args).as_of, later, name);
+  const saved = f.call('dayline.saved.add', {edition_id: 'gulls-recap-1'});
+  assert.equal('as_of' in saved, false);
+  const list = f.call('dayline.saved.list', {});
+  assert.equal(list.entries[0].saved_at, list.as_of);
+});
+
 test('reads are side-effect free; opening an edition leaves the reading history intact', () => {
   const f = fixture(), before = f.data;
   for (const [name, args] of [['dayline.outlets.list', {}], ['dayline.front_pages.list', {}],
