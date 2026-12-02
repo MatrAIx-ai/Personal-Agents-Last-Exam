@@ -38,13 +38,13 @@ body{background:var(--page);color:var(--ink)}
 a{color:var(--pine-dark)}
 #app{min-height:100vh}
 .rl-header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
-.rl-top{display:flex;align-items:center;gap:18px;max-width:1280px;margin:0 auto;padding:10px 24px;min-height:64px}
+.rl-top{display:flex;align-items:center;gap:16px;max-width:1312px;margin:0 auto;padding:9px 24px;min-height:63px}
 .rl-brand{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;flex-shrink:0}
 .rl-mark{position:relative;display:block;width:34px;height:34px;border-radius:10px;background:var(--pine);overflow:hidden}
 .rl-mark::before{content:"";position:absolute;left:5px;bottom:7px;border-left:11px solid transparent;border-right:11px solid transparent;border-bottom:15px solid #f3ead7}
 .rl-mark::after{content:"";position:absolute;left:15px;bottom:7px;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:11px solid #c9dccf}
 .rl-brand h1{font-size:21px;font-weight:700;letter-spacing:-.03em}
-.rl-search{flex:1;max-width:520px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;background:#f0f1ee;border:1px solid transparent}
+.rl-search{flex:1 1 220px;min-width:180px;max-width:440px;display:flex;align-items:center;gap:8px;height:44px;padding:0 16px;border-radius:999px;background:#f0f1ee;border:1px solid transparent}
 .rl-search:focus-within{background:#fff;border-color:var(--pine)}
 .rl-search input{border:0;background:transparent;padding:0;height:100%}
 .rl-search input:focus-visible{outline:none}
@@ -52,7 +52,7 @@ a{color:var(--pine-dark)}
 .lens::after{content:"";position:absolute;right:-5px;bottom:-5px;width:2px;height:6px;background:#5d6862;transform:rotate(-45deg)}
 .rl-account{margin-left:auto;display:flex;align-items:center;gap:10px;flex-shrink:0}
 .rl-account .who{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
-.rl-account .who strong{font-size:13px}.rl-account .who small{font-size:11.5px}
+.rl-account .who strong{font-size:13px}.rl-account .who small{font-size:11.5px;max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .avatar-dot{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--moss);color:var(--pine-dark);font-weight:700;font-size:13px}
 .avatar-dot[class*=art-]{position:relative;overflow:hidden;display:block;flex:none}
 .avatar-dot[class*=art-]::before,.avatar-dot[class*=art-]::after{content:"";position:absolute}
@@ -69,15 +69,19 @@ a{color:var(--pine-dark)}
 .art-3::before{left:42%;top:21%;width:30%;height:30%;border-radius:50%;background:var(--art-b)}
 .art-3::after{left:24%;top:60%;width:68%;height:58%;border-radius:46% 54% 0 0;background:var(--art-b)}
 .rl-refresh{border-radius:999px;padding:7px 14px;font-weight:500}
-.rl-nav{display:flex;gap:2px;max-width:1280px;margin:0 auto;padding:0 18px;overflow-x:auto;scrollbar-width:none}
+.rl-nav{display:flex;align-self:stretch;margin:-9px 0;flex-shrink:0;overflow-x:auto;scrollbar-width:none}
 .rl-nav::-webkit-scrollbar{display:none}
-.rl-nav a{position:relative;flex-shrink:0;padding:10px 14px 12px;color:#46524b;text-decoration:none;font-weight:500;white-space:nowrap}
+.rl-nav a{position:relative;display:flex;align-items:center;flex-shrink:0;padding:0 9px;color:#46524b;text-decoration:none;font-weight:500;white-space:nowrap}
 .rl-nav a:hover{color:var(--pine-dark)}
 .rl-nav a[aria-current=page]{color:var(--pine-dark)}
-.rl-nav a[aria-current=page]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--pine)}
-#status{max-width:1280px;margin:0 auto;padding:3px 24px 5px;font-size:12px;color:var(--muted)}
-#status[data-error=true]{max-width:none;padding:9px 24px;color:var(--red);background:var(--red-soft);font-weight:500}
-.page{max-width:1280px;margin:0 auto;padding:18px 24px 64px}
+.rl-nav a[aria-current=page]::after{content:"";position:absolute;left:7px;right:7px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--pine)}
+#status{position:fixed;left:16px;bottom:16px;z-index:30;height:auto;max-width:min(560px,calc(100vw - 32px));margin:0;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:#fffffff2;box-shadow:0 4px 16px #1d272124;font-size:12.5px;color:var(--muted);pointer-events:none}
+#status[data-idle]{animation:rl-fade .4s ease 2.5s forwards}
+#status[data-inline]{opacity:0}
+@keyframes rl-fade{to{opacity:0}}
+#status[data-error=true]{border-radius:12px;border-color:#ecc9c6;color:var(--red);background:var(--red-soft);font-weight:500}
+.page{max-width:1168px;margin:0 auto;padding:18px 24px 88px}
+.page.wide{max-width:1280px}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 14px;font-size:13px;color:var(--muted)}
 .crumbs a{color:#3d4842}.crumbs a:first-child{font-weight:600;text-decoration:underline}
 .crumbs .sep{color:#a2aaa5}
@@ -201,9 +205,6 @@ a.btn.danger{color:var(--red);border-color:#ecc9c6}
 .area-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .area-tabs a{padding:6px 14px;border-radius:999px;border:1px solid #cfd6d1;text-decoration:none;color:#36413b;font-size:13.5px;font-weight:500}
 .area-tabs a[aria-current=page]{background:var(--ink);border-color:var(--ink);color:#fff}
-.cond-table{width:100%;border-collapse:collapse;font-size:14px}
-.cond-table th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
-.cond-table td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .tagset{display:flex;flex-wrap:wrap;gap:5px}
 .tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:500;background:#eef0ec;color:#36413b}
 .tag[data-tag=snow],.tag[data-tag=ice]{background:#e6eff9;color:#1f4f80}
@@ -316,8 +317,68 @@ a.btn.danger{color:var(--red);border-color:#ecc9c6}
 .notice:first-child{border-top:0}
 .lot-card{padding:18px 20px;margin-bottom:16px}
 .lot-card h3{font-size:18px;font-weight:650;margin-bottom:4px}
+.gallery{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px;aspect-ratio:1120/372;margin-top:20px;border-radius:14px;overflow:hidden}
+.gallery figure{position:relative;margin:0;min-width:0;min-height:0;background:#dfe7e1}
+.gallery .g-main{grid-row:1/3}
+.gallery canvas,.alert-map canvas{display:block;width:100%;height:100%}
+.gallery figcaption,.map-caption{position:absolute;left:12px;bottom:12px;padding:4px 11px;border-radius:999px;background:#1d2721b8;color:#fff;font-size:12px;font-weight:500}
+.ov-top{display:grid;grid-template-columns:minmax(0,1fr) 357px;gap:40px;align-items:start;margin-top:28px}
+.ov-top>aside>h3,.tsec>h3{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:12px}
+.waypoints{display:flex;flex-direction:column;gap:10px}
+.waypoint{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center;min-height:80px;padding:12px 14px 12px 12px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.waypoint strong{display:block;font-size:14.5px;line-height:1.3}
+.wp-icon{position:relative;width:56px;height:56px;border-radius:10px;overflow:hidden;background:linear-gradient(#cfe0e8,#e9efe6)}
+.wp-icon::before,.wp-icon::after{content:"";position:absolute}
+.wp-icon[data-kind=trailhead]{background:linear-gradient(#d8e7dc,#a9c7b3)}
+.wp-icon[data-kind=trailhead]::before{left:17px;top:14px;width:4px;height:30px;border-radius:2px;background:var(--pine-dark)}
+.wp-icon[data-kind=trailhead]::after{left:21px;top:15px;width:20px;height:12px;border-radius:0 3px 3px 0;background:var(--pine)}
+.wp-icon[data-kind=water]{background:linear-gradient(#d6e7f5,#9cc2e3)}
+.wp-icon[data-kind=water]::before{left:18px;top:14px;width:20px;height:20px;border-radius:0 50% 50% 50%;transform:rotate(45deg);background:#2f6fb0}
+.wp-icon[data-kind=water]::after{left:8px;right:8px;bottom:9px;height:4px;border-radius:2px;background:#ffffffb0}
+.wp-icon[data-kind=high]{background:linear-gradient(#bfd3e6,#eef2f4)}
+.wp-icon[data-kind=high]::before{left:6px;bottom:0;border-left:22px solid transparent;border-right:22px solid transparent;border-bottom:34px solid #6f7d84}
+.wp-icon[data-kind=high]::after{left:21px;bottom:23px;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:11px solid #fff}
+.tsec{margin-top:34px;padding-top:26px;border-top:1px solid var(--line)}
+.tsec .seg-list li{grid-template-columns:30px minmax(0,1fr) 120px}
+.th-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.th-grid>div{display:flex;flex-direction:column;gap:3px}
+.cond-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch;margin-top:8px}
+.cond-card{padding:20px 22px;background:#fff;border:1px solid var(--line);border-radius:16px}
+.cond-card>h3{font-size:18px;font-weight:650;margin-bottom:4px}
+.cond-card>p.muted{font-size:12.5px;margin-bottom:6px}
+.cond-list{list-style:none;margin:0;padding:0}
+.cond-list>li{display:flex;flex-direction:column;gap:4px;padding:11px 0;border-top:1px solid var(--line)}
+.cond-list>li:first-child{border-top:0}
+.cond-list .row{display:flex;justify-content:space-between;gap:10px}
+.cond-list time{white-space:nowrap}
+.area-band{background:var(--pine-dark);color:#fff}
+.band-in{max-width:1168px;margin:0 auto;padding:22px 24px 0}
+.band-name{display:block;font-size:30px;font-weight:700;letter-spacing:-.025em;line-height:1.2}
+.band-sub{color:#cfe0d6;font-size:14px;margin-top:2px}
+.band-nav{display:flex;gap:2px;margin-top:14px;overflow-x:auto;scrollbar-width:none}
+.band-nav a{flex-shrink:0;padding:12px 14px 11px;color:#e3eee7;text-decoration:none;font-weight:600;white-space:nowrap;border-bottom:3px solid transparent}
+.band-nav a:hover{color:#fff}
+.band-nav a[aria-current=page]{color:#fff;border-bottom-color:#9fd3b4}
+.alerts-band{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start;margin:4px 0 34px}
+.alerts-band h3{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:12px}
+.alert-map{position:relative;margin:0;aspect-ratio:752/400;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#eef1e6}
+.map-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12.5px;color:#3d4842}
+.map-key span{display:inline-flex;align-items:center;gap:7px}
+.map-key i{display:inline-block;width:22px;height:4px;border-radius:2px;background:var(--key)}
+@media (max-width:1240px){
+.rl-top{flex-wrap:wrap;row-gap:0}
+.rl-nav{order:5;flex-basis:100%;align-self:auto;margin:0 -9px}
+.rl-nav a{padding:9px 9px 12px}
+}
 @media (max-width:860px){
-.cols,.cols.wide-aside,.cols.reports-cols,.permit-hero,.route-builder{grid-template-columns:minmax(0,1fr)}
+.cols,.cols.wide-aside,.cols.reports-cols,.permit-hero,.route-builder,.ov-top,.cond-cards,.alerts-band{grid-template-columns:minmax(0,1fr)}
+.gallery{grid-template-columns:1fr 1fr;grid-template-rows:auto;aspect-ratio:auto}
+.gallery .g-main{grid-row:auto;grid-column:1/3;aspect-ratio:2/1}
+.gallery .g-side{aspect-ratio:2/1}
+.band-in{padding:16px 14px 0}
+.band-name{font-size:24px}
+.tsec .seg-list li{grid-template-columns:28px minmax(0,1fr)}
+.gallery .g-side figcaption{left:6px;bottom:6px;padding:2px 8px;font-size:10.5px}
 .avail{position:static}
 .rl-top{flex-wrap:wrap;gap:10px 12px;padding:10px 14px}
 .rl-search{order:3;max-width:none;flex-basis:100%}
@@ -329,9 +390,6 @@ a.btn.danger{color:var(--red);border-color:#ecc9c6}
 .stat strong{font-size:24px}
 .seg-list li{grid-template-columns:28px minmax(0,1fr)}
 .seg-dist{grid-column:2;text-align:left}
-.cond-table thead{display:none}
-.cond-table tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
-.cond-table td{display:block;border:0;padding:3px 0}
 .dates-table td:first-child{width:42%}
 }
 `;
@@ -414,6 +472,234 @@ function face(id) {
   node.style.setProperty('--art-c', 'hsl(' + (hue + 180) % 360 + ' 55% 88%)');
   return node;
 }
+// ---------- drawn pictures ----------
+// Ridgelog's tools return no photographs and no map coordinates. Where AllTrails and NPS show photos and maps, the
+// page draws pictures from the records, the same on every load: a landscape whose near ridge is the trail's
+// elevation profile, the profile itself, and schematic maps that lay segments out from the junctions they join and
+// their lengths (not to scale). Canvas text holds names, miles and feet only.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function picture(w, h, text, draw) {
+  const c = el('canvas', {width: w, height: h, role: 'img', 'aria-label': text});
+  draw(c.getContext('2d'), w, h);
+  return c;
+}
+// Elevation along the route: each junction at its mile, and a segment's high point midway where it tops both ends.
+function profileOf(trail) {
+  const pts = [[0, trail.segments[0].from_junction.elevation_ft]];
+  for (const s of trail.segments) {
+    if (s.high_point_ft > Math.max(s.from_junction.elevation_ft, s.to_junction.elevation_ft) + 20) pts.push([(s.start_mile + s.end_mile) / 2, s.high_point_ft]);
+    pts.push([s.end_mile, s.to_junction.elevation_ft]);
+  }
+  return pts;
+}
+function elevationAt(pts, m) {
+  const i = Math.max(0, pts.findIndex((p, k) => k > 0 && p[0] >= m) - 1), [a, b] = [pts[i], pts[i + 1] || pts[i]];
+  const t = b[0] > a[0] ? (m - a[0]) / (b[0] - a[0]) : 0, s = t * t * (3 - 2 * t);
+  return a[1] + (b[1] - a[1]) * s;
+}
+// A ridge line by midpoint displacement: n + 1 heights, n a power of two.
+function ridge(rand, n, rough) {
+  const ys = new Array(n + 1).fill(0);
+  ys[0] = rand(); ys[n] = rand();
+  for (let step = n, amp = 0.9; step > 1; step /= 2, amp *= rough)
+    for (let i = 0; i < n; i += step) ys[i + step / 2] = (ys[i] + ys[i + step]) / 2 + (rand() - 0.5) * amp;
+  return ys;
+}
+const SKIES = [['#8fb4d6', '#dce8ee', '#f8f1dc'], ['#e9b48c', '#f5d9c0', '#fbeedb'], ['#7187b5', '#c6b8cb', '#f4d0a8'], ['#9fc0d8', '#e6eef0', '#eef0e2']];
+function landscape(trail) {
+  return picture(1480, 744, 'Illustration of ' + trail.name + ': its near ridge follows the trail’s elevation profile', (g, W, H) => {
+    const rand = rng(hash(trail.trail_id)), sky = SKIES[Math.floor(rand() * SKIES.length)];
+    const air = g.createLinearGradient(0, 0, 0, H * 0.72);
+    air.addColorStop(0, sky[0]); air.addColorStop(0.65, sky[1]); air.addColorStop(1, sky[2]);
+    g.fillStyle = air; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#fffaf0d0'; g.beginPath(); g.arc(W * (0.12 + rand() * 0.76), H * (0.12 + rand() * 0.14), H * 0.055, 0, Math.PI * 2); g.fill();
+    const fill = (colour, ys) => { g.fillStyle = colour; g.beginPath(); g.moveTo(0, H); ys.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(W, H); g.closePath(); g.fill(); };
+    ['#bccad5', '#9aaebd', '#7790a0'].forEach((colour, k) => {
+      const ys = ridge(rand, 64, 0.56), base = H * (0.4 + k * 0.075), amp = H * (0.26 - k * 0.05);
+      const line = ys.map((y, i) => [i / 64 * W, base - y * amp]);
+      fill(colour, line);
+      if (k === 0) { // snow on the far range above a ragged snowline
+        const snow = Math.min(...line.map(p => p[1])) + amp * 0.32, edge = ridge(rand, 64, 0.7);
+        g.save(); g.beginPath(); g.moveTo(0, H); line.forEach(([x, y]) => g.lineTo(x, y)); g.lineTo(W, H); g.closePath(); g.clip();
+        g.fillStyle = '#f7f9fbd9'; g.beginPath(); g.moveTo(0, 0);
+        edge.forEach((e, i) => g.lineTo(i / 64 * W, snow + e * amp * 0.14)); g.lineTo(W, 0); g.closePath(); g.fill(); g.restore();
+      }
+    });
+    // The near ridge is the trail's own profile, from its first mile to its last, across the frame.
+    const pts = profileOf(trail), miles = pts.at(-1)[0] || 1, lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+    const span = Math.max(hi - lo, 500), wob = ridge(rand, 128, 0.62);
+    fill('#4d6b55', wob.map((w, i) => [i / 128 * W, H * 0.8 - (elevationAt(pts, i / 128 * miles) - lo) / span * H * 0.34 - w * H * 0.03]));
+    if (trail.water_sources.some(w => w.kind === 'lake')) {
+      const x = W * (0.25 + rand() * 0.5), y = H * 0.86;
+      g.fillStyle = '#86b4cf'; g.beginPath(); g.ellipse(x, y, W * 0.16, H * 0.045, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#e6f1f6'; g.lineWidth = 3;
+      for (let k = 0; k < 4; k++) { const yy = y - H * 0.02 + k * H * 0.012, half = W * (0.1 - k * 0.018); g.beginPath(); g.moveTo(x - half, yy); g.lineTo(x - half + W * 0.05, yy); g.stroke(); }
+    }
+    fill('#2f4a39', ridge(rand, 32, 0.5).map((y, i) => [i / 32 * W, H * 0.93 - y * H * 0.05]));
+    g.fillStyle = '#23392c';
+    for (let k = 0, n = 9 + Math.floor(rand() * 8); k < n; k++) {
+      const x = rand() * W, h = H * (0.1 + rand() * 0.16), base = H * (0.94 + rand() * 0.04), w = h * 0.36;
+      for (let tier = 0; tier < 3; tier++) {
+        const top = base - h + tier * h * 0.22, bottom = base - h * 0.3 + tier * h * 0.15, half = w * (0.45 + tier * 0.28);
+        g.beginPath(); g.moveTo(x, top); g.lineTo(x - half, bottom); g.lineTo(x + half, bottom); g.closePath(); g.fill();
+      }
+      g.fillRect(x - w * 0.06, base - h * 0.32, w * 0.12, h * 0.32);
+    }
+  });
+}
+const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+function elevationChart(trail) {
+  const pts = profileOf(trail), miles = pts.at(-1)[0], lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  return picture(740, 364, 'Elevation profile of ' + trail.name + ': ' + ft(lo) + ' to ' + ft(hi) + ' over ' + mi(miles), (g, W, H) => {
+    g.fillStyle = '#f7f8f3'; g.fillRect(0, 0, W, H);
+    const L = 34, R = W - 34, T = 92, B = H - 62, span = Math.max(hi - lo, 200), x = m => L + m / miles * (R - L), y = e => B - (e - lo) / span * (B - T);
+    g.strokeStyle = '#e1e5dc'; g.lineWidth = 2;
+    for (let k = 0; k <= 3; k++) { const yy = T + (B - T) * k / 3; g.beginPath(); g.moveTo(L, yy); g.lineTo(R, yy); g.stroke(); }
+    const line = [];
+    for (let i = 0; i <= 160; i++) { const m = i / 160 * miles; line.push([x(m), y(elevationAt(pts, m))]); }
+    const area = g.createLinearGradient(0, T, 0, B);
+    area.addColorStop(0, '#24564a99'); area.addColorStop(1, '#24564a14');
+    g.fillStyle = area; g.beginPath(); g.moveTo(L, B); line.forEach(([a, b]) => g.lineTo(a, b)); g.lineTo(R, B); g.closePath(); g.fill();
+    g.strokeStyle = '#173a31'; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); line.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.stroke();
+    g.fillStyle = '#1d2721'; g.font = '700 30px ' + FONT; g.fillText('Elevation', L, 50);
+    g.fillStyle = '#4b5650'; g.font = '500 22px ' + FONT;
+    g.fillText(ft(lo) + ' – ' + ft(hi), L, 80);
+    g.fillText('0 mi', L, H - 24);
+    g.textAlign = 'right'; g.fillText(mi(miles), R, H - 24);
+  });
+}
+// Junctions laid out from the segments that join them: springs about the square root of each segment's length and
+// nearby junctions pushing apart, seeded by the junctions' own keys. Each separate network of trails is laid out on
+// its own, and the networks are then set side by side in rows, largest first, to fill a frame of the given shape.
+function layout(edges, aspect = 2) {
+  const keys = [...new Set(edges.flatMap(e => [e.a, e.b]))], up = new Map(keys.map(k => [k, k]));
+  const root = k => { while (up.get(k) !== k) k = up.get(k); return k; };
+  for (const e of edges) up.set(root(e.a), root(e.b));
+  const unit = edges.reduce((s, e) => s + Math.sqrt(Math.max(e.len, 0.1)), 0) / Math.max(edges.length, 1), groups = new Map();
+  for (const e of edges) { const r = root(e.a); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(e); }
+  const parts = [...groups.values()].map(part => springs(part, unit)).sort((x, y) => y.w * y.h - x.w * x.h);
+  const gap = unit * 1.2, area = parts.reduce((s, p) => s + (p.w + gap) * (p.h + gap), 0);
+  const rowW = Math.max(...parts.map(p => p.w), Math.sqrt(area * aspect)), out = new Map();
+  let x = 0, y = 0, rowH = 0;
+  for (const p of parts) {
+    if (x > 0 && x + p.w > rowW) { x = 0; y += rowH + gap; rowH = 0; }
+    for (const [k, [px, py]] of p.pos) out.set(k, [x + px, y + py]);
+    x += p.w + gap; rowH = Math.max(rowH, p.h);
+  }
+  return out;
+}
+function springs(edges, unit) {
+  const keys = [...new Set(edges.flatMap(e => [e.a, e.b]))], at = new Map(keys.map((k, i) => [k, i])), n = keys.length;
+  const E = edges.map(e => [at.get(e.a), at.get(e.b), Math.sqrt(Math.max(e.len, 0.1))]), reach = (3 * unit) ** 2;
+  const P = keys.map(k => { const h = hash(k); return [((h & 1023) / 1023 - 0.5) * unit * Math.sqrt(n), (((h >>> 10) & 1023) / 1023 - 0.5) * unit * Math.sqrt(n)]; });
+  for (let it = 0, steps = 320; it < steps; it++) {
+    const temp = unit * (0.35 * (1 - it / steps) + 0.01), D = P.map(() => [0, 0]);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      const dx = P[i][0] - P[j][0], dy = P[i][1] - P[j][1], d2 = dx * dx + dy * dy;
+      if (d2 > reach) continue;
+      const f = unit * unit * 0.45 / Math.max(d2, unit * unit * 0.01);
+      D[i][0] += dx * f; D[i][1] += dy * f; D[j][0] -= dx * f; D[j][1] -= dy * f;
+    }
+    for (const [i, j, len] of E) {
+      const dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], d = Math.max(Math.hypot(dx, dy), 1e-3), f = (d - len) / d * 0.45;
+      D[i][0] += dx * f; D[i][1] += dy * f; D[j][0] -= dx * f; D[j][1] -= dy * f;
+    }
+    for (let i = 0; i < n; i++) {
+      const m = Math.hypot(D[i][0], D[i][1]), s = m > temp ? temp / m : 1;
+      P[i][0] += D[i][0] * s; P[i][1] += D[i][1] * s;
+    }
+  }
+  const x0 = Math.min(...P.map(p => p[0])), y0 = Math.min(...P.map(p => p[1]));
+  return {pos: new Map(keys.map((k, i) => [k, [P[i][0] - x0, P[i][1] - y0]])),
+    w: Math.max(...P.map(p => p[0])) - x0, h: Math.max(...P.map(p => p[1])) - y0};
+}
+// The layout scaled into a W×H frame with a margin, keeping its proportions.
+function fit(pos, W, H, pad) {
+  const xs = [...pos.values()].map(p => p[0]), ys = [...pos.values()].map(p => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const s = Math.min((W - 2 * pad) / Math.max(x1 - x0, 1e-6), (H - 2 * pad) / Math.max(y1 - y0, 1e-6));
+  const ox = (W - (x1 - x0) * s) / 2, oy = (H - (y1 - y0) * s) / 2;
+  return new Map([...pos].map(([k, [px, py]]) => [k, [ox + (px - x0) * s, oy + (py - y0) * s]]));
+}
+// A segment drawn as a trail: a seeded bend between its two junctions, so two segments between the same pair differ.
+function trailPath(key, a, b) {
+  const rand = rng(hash(key)), bend = (rand() - 0.5) * 0.36, wig = (rand() - 0.5) * 0.08, dx = b[0] - a[0], dy = b[1] - a[1], out = [];
+  for (let i = 0; i <= 16; i++) { const t = i / 16, k = bend * Math.sin(Math.PI * t) + wig * Math.sin(3 * Math.PI * t); out.push([a[0] + dx * t - dy * k, a[1] + dy * t + dx * k]); }
+  return out;
+}
+function along(path, t) { const i = Math.min(path.length - 2, Math.floor(t * (path.length - 1))), f = t * (path.length - 1) - i; return [path[i][0] + (path[i + 1][0] - path[i][0]) * f, path[i][1] + (path[i + 1][1] - path[i][1]) * f]; }
+function stroke(g, path, colour, width, dash) {
+  g.strokeStyle = colour; g.lineWidth = width; g.lineCap = 'round'; g.lineJoin = 'round'; g.setLineDash(dash || []);
+  g.beginPath(); path.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.setLineDash([]);
+}
+function dot(g, [x, y], r, fill, ring = '#fff') { g.fillStyle = ring; g.beginPath(); g.arc(x, y, r + 3, 0, Math.PI * 2); g.fill(); g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+function topo(g, W, H, rand) {
+  g.fillStyle = '#eef1e4'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#d5dcc5'; g.lineWidth = 1.5;
+  for (let k = 0; k < 4; k++) {
+    const cx = rand() * W, cy = rand() * H, r0 = (0.18 + rand() * 0.26) * Math.max(W, H), phase = rand() * 6.28, lobes = 2 + Math.floor(rand() * 3);
+    for (let ring = 1; ring <= 7; ring++) {
+      g.beginPath();
+      for (let a = 0; a <= 72; a++) {
+        const t = a / 72 * Math.PI * 2, rr = r0 * ring / 7 * (1 + 0.16 * Math.sin(lobes * t + phase + ring * 0.35));
+        a ? g.lineTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t)) : g.moveTo(cx + rr * Math.cos(t), cy + rr * Math.sin(t));
+      }
+      g.stroke();
+    }
+  }
+}
+const ALERT_COLOUR = {closure: '#a5231b', fire_restriction: '#a5231b', detour: '#c0650f', road: '#7b5a2e', advisory: '#235a8f'};
+const RANK = ['closure', 'fire_restriction', 'detour', 'road', 'advisory'];
+const worst = (a, b) => !a ? b : RANK.indexOf(b) < RANK.indexOf(a) ? b : a;
+function routeSketch(trail, current) {
+  const segs = uniqueSegments(trail), covered = new Map();
+  for (const a of current) for (const s of a.current.covers.segments) covered.set(s, worst(covered.get(s), a.current.type));
+  return picture(740, 364, 'Route sketch of ' + trail.name + ', not to scale', (g, W, H) => {
+    topo(g, W, H, rng(hash(trail.trail_id) ^ 0x51ed27));
+    const pos = fit(layout(segs.map(s => ({a: s.from_junction.junction_id, b: s.to_junction.junction_id, len: s.distance_mi})), W / (H - 40)), W, H - 40, 44);
+    const paths = new Map(segs.map(s => [s.segment_id, trailPath(s.segment_id, pos.get(s.from_junction.junction_id), pos.get(s.to_junction.junction_id))]));
+    for (const p of paths.values()) stroke(g, p, '#ffffff', 13);
+    for (const s of segs) stroke(g, paths.get(s.segment_id), covered.has(s.segment_id) ? ALERT_COLOUR[covered.get(s.segment_id)] : '#2f8a4c', 7, covered.has(s.segment_id) ? [14, 9] : null);
+    for (const w of trail.water_sources) {
+      const s = segs.find(x => x.segment_id === w.segment_id);
+      if (s) dot(g, along(paths.get(s.segment_id), Math.min(1, Math.max(0, (w.mile - s.start_mile) / (s.distance_mi || 1)))), 7, '#2f6fb0');
+    }
+    const top = trail.high_point_junction && pos.get(trail.high_point_junction.junction_id);
+    if (top) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(top[0], top[1] - 17); g.lineTo(top[0] - 15, top[1] + 11); g.lineTo(top[0] + 15, top[1] + 11); g.closePath(); g.fill();
+      g.fillStyle = '#4a5560'; g.beginPath(); g.moveTo(top[0], top[1] - 11); g.lineTo(top[0] - 10, top[1] + 7); g.lineTo(top[0] + 10, top[1] + 7); g.closePath(); g.fill(); }
+    dot(g, pos.get(segs[0].from_junction.junction_id), 10, '#173a31');
+  });
+}
+// Current Conditions' map: every segment of the area's trails, those covered by an alert drawn in the alert's colour
+// (dashed), detour routes dotted, and covered trailheads ringed. Zones have no place on it; each alert names them.
+function alertMap(area, nm, alerts) {
+  const segs = [...nm.segments.values()], covered = new Map(), via = new Set(), heads = new Map();
+  for (const a of alerts) {
+    const v = a.current;
+    for (const s of v.covers.segments) covered.set(s, worst(covered.get(s), v.type));
+    for (const t of v.covers.trailheads) heads.set(t, worst(heads.get(t), v.type));
+    for (const s of v.detour?.via_segments || []) via.add(s);
+  }
+  return picture(1504, 800, 'Schematic map of ' + area.name + ': trail segments and trailheads covered by its alerts, in each alert’s colour; not to scale', (g, W, H) => {
+    topo(g, W, H, rng(hash(area.area_id)));
+    if (!segs.length) return;
+    const pos = fit(layout(segs.map(s => ({a: s.from_junction.junction_id, b: s.to_junction.junction_id, len: s.distance_mi})), W / (H - 60)), W, H - 60, 60);
+    const paths = new Map(segs.map(s => [s.segment_id, trailPath(s.segment_id, pos.get(s.from_junction.junction_id), pos.get(s.to_junction.junction_id))]));
+    for (const p of paths.values()) stroke(g, p, '#ffffff', 10);
+    for (const p of paths.values()) stroke(g, p, '#7a8f80', 5);
+    for (const s of via) if (paths.has(s)) stroke(g, paths.get(s), '#e0a066', 7, [3, 10]);
+    for (const [s, type] of covered) if (paths.has(s)) { stroke(g, paths.get(s), '#ffffff', 16); stroke(g, paths.get(s), ALERT_COLOUR[type], 10, [18, 8]); }
+    for (const [id, j] of nm.thJunction) if (pos.has(j)) dot(g, pos.get(j), heads.has(id) ? 11 : 6, heads.has(id) ? ALERT_COLOUR[heads.get(id)] : '#33453a');
+  });
+}
 const tagEl = t => el('span', {class: 'tag', 'data-tag': t}, TAG_LABEL[t] || label(t));
 const statusBadge = (s, text) => el('span', {class: 'badge', 'data-status': s}, text || label(s));
 const personName = id => account?.household.find(p => p.person_id === id)?.name || label(String(id).replace(/^person-/, ''));
@@ -481,8 +767,12 @@ async function navigate(path) {
   await refresh({keepStatus: true});
 }
 
-// ---------- layout: header (name, search, account, Refresh), sections, status, then the page ----------
+// ---------- layout: one header row (name, search, sections, account, Refresh), a page band, the page ----------
+// The header is a single 64 px row, as on AllTrails. The status line floats at the bottom of the window, so a
+// write's outcome stays in sight wherever the page is scrolled. A page may put a full-width band under the header
+// (the area band of Current Conditions, as a park's name band on NPS).
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
+const band = el('div', {id: 'band'});
 const nav = el('nav', {class: 'rl-nav', 'aria-label': 'Ridgelog sections'});
 const searchBox = el('input', {type: 'search', name: 'query', placeholder: 'Search trails and areas', 'aria-label': 'Search trails'});
 const searchForm = el('form', {class: 'rl-search', role: 'search', onsubmit: e => { e.preventDefault(); location.hash = hashOf('explore', searchBox.value.trim()); }},
@@ -494,10 +784,9 @@ const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 const header = el('header', {class: 'rl-header'},
   el('div', {class: 'rl-top'},
     link(['explore'], {class: 'rl-brand', 'aria-label': 'Ridgelog home'}, el('span', {class: 'rl-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Ridgelog')),
-    searchForm, who,
-    el('button', {type: 'button', class: 'rl-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')),
-  nav, status);
-root.replaceChildren(header, page, dialog);
+    searchForm, nav, who,
+    el('button', {type: 'button', class: 'rl-refresh', 'data-action': 'refresh', onclick: () => refresh()}, '↻ Refresh')));
+root.replaceChildren(header, band, page, status, dialog);
 const SECTIONS = [['explore', 'Explore'], ['alerts', 'Alerts'], ['lists', 'Lists'], ['plans', 'Planned hikes'], ['permits', 'My permits'], ['lottery', 'Lottery'], ['notices', 'Notices']];
 const SECTION_OF = {trail: 'explore', report: 'explore', plan: 'plans', 'permit-type': 'permits', book: 'permits', permit: 'permits'};
 function renderHeader(r) {
@@ -513,9 +802,11 @@ function renderHeader(r) {
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
 }
 
-function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; }
+// "Up to date." fades from the window after a moment; a write's outcome and every refusal stay in sight. A refusal
+// shown in the form that caused it is not repeated over the page: the floating copy steps aside.
+function say(text, idle = false) { status.textContent = text; status.toggleAttribute('data-idle', idle); status.removeAttribute('data-inline'); delete status.dataset.error; delete status.dataset.code; }
 function fail(error, box) {
-  status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
+  status.textContent = error.message; status.removeAttribute('data-idle'); status.toggleAttribute('data-inline', !!box); status.dataset.error = 'true'; status.dataset.code = error.code || 'error';
   if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; }
 }
 function loading(on) {
@@ -590,17 +881,21 @@ const readOnlyNote = () => writable() ? null : el('div', {class: 'banner info', 
   el('p', {}, el('strong', {}, 'Read-only access'), 'This account can view Ridgelog but cannot save lists, plan hikes, post reports or book permits.'));
 // Catalog names for segments, trailheads and zones, read for the page being rendered (not kept between pages).
 async function names(areaIds) {
-  const out = {segments: new Map(), trailheads: new Map(), zones: new Map(), trails: new Map(), segTrail: new Map()};
+  const out = {segments: new Map(), trailheads: new Map(), zones: new Map(), trails: new Map(), segTrail: new Map(), thJunction: new Map(), permitTypes: []};
   const found = await Promise.all([...new Set(areaIds)].map(a => call(T.trails, {area_id: a, limit: 50})));
   const trails = found.flatMap(x => x.trails);
   const full = await Promise.all(trails.map(t => call(T.trail, {trail_id: t.trail_id})));
   for (const {trail} of full) {
     out.trails.set(trail.trail_id, trail);
     for (const s of trail.segments) { out.segments.set(s.segment_id, s); if (!out.segTrail.has(s.segment_id)) out.segTrail.set(s.segment_id, trail); }
-    for (const th of trail.trailheads) out.trailheads.set(th.trailhead_id, th);
+    // A trail starts at its first trailhead; a second one is at its far end. The maps place trailheads there.
+    trail.trailheads.forEach((th, i) => {
+      out.trailheads.set(th.trailhead_id, th);
+      if (!out.thJunction.has(th.trailhead_id)) out.thJunction.set(th.trailhead_id, (i ? trail.segments.at(-1).to_junction : trail.segments[0].from_junction).junction_id);
+    });
   }
   const rules = await Promise.all([...new Set(areaIds)].map(a => call(T.rules, {area_id: a})));
-  for (const r of rules) for (const t of r.permit_types) for (const z of t.zones) out.zones.set(z.zone_id, z);
+  for (const r of rules) for (const t of r.permit_types) { out.permitTypes.push(t); for (const z of t.zones) out.zones.set(z.zone_id, z); }
   return out;
 }
 for (let i = 0; i <= 100; i += 5) sheet.insertRule('.bar>i[data-w="' + i + '"]{width:' + i + '%}', sheet.cssRules.length);
@@ -747,7 +1042,12 @@ async function showTrail(r) {
         can(T.saveList) ? el('button', {type: 'button', class: 'round-btn' + (saved ? ' saved' : ''), 'data-action': 'save', 'data-saved': String(saved), onclick: () => saveDialog(trail, lists)},
           el('span', {class: 'bookmark', 'aria-hidden': 'true'}), saved ? 'Saved' : 'Save') : null,
         can(T.createPlan) ? link(['plan', 'new', id], {class: 'round-btn', 'data-action': 'plan'}, 'Plan a hike') : null,
-        can(T.createReport) ? link(['report', 'new', id], {class: 'round-btn', 'data-action': 'write-report'}, 'Write a report') : null))];
+        can(T.createReport) ? link(['report', 'new', id], {class: 'round-btn', 'data-action': 'write-report'}, 'Write a report') : null)),
+    // AllTrails' photo and map band, drawn: the landscape, the elevation profile and the route sketch.
+    el('div', {class: 'gallery', 'data-gallery': ''},
+      el('figure', {class: 'g-main'}, landscape(trail), el('figcaption', {}, 'Illustration')),
+      el('figure', {class: 'g-side'}, elevationChart(trail)),
+      el('figure', {class: 'g-side'}, routeSketch(trail, current), el('figcaption', {}, 'Route sketch · not to scale')))];
   const views = {overview: trailOverview, conditions: trailConditions, reports: trailReports, permits: trailPermits};
   const body = await (views[tab] || trailOverview)(trail, current, nm);
   paint(...head, readOnlyNote(), ...body);
@@ -755,31 +1055,43 @@ async function showTrail(r) {
 function trailOverview(trail) {
   const stat = (v, unit, text) => el('div', {class: 'stat'}, el('strong', {}, v, unit ? el('span', {}, unit) : null), el('small', {}, text));
   const segSum = trail.segments.reduce((n, s) => n + s.distance_mi, 0);
-  return [el('div', {class: 'cols'},
+  // As on AllTrails: the stats and description, with a short list of places along the trail beside them (the
+  // trailheads, water and the high point, by mile), then full-width sections.
+  return [el('div', {class: 'ov-top'},
     el('div', {},
       el('div', {class: 'stats', 'data-stats': ''},
         stat(trail.distance_mi.toLocaleString('en-US'), 'mi', 'Length'), stat(trail.elevation_gain_ft.toLocaleString('en-US'), 'ft', 'Elevation gain'),
-        stat(trail.high_point_ft.toLocaleString('en-US'), 'ft', 'High point · ' + trail.high_point_junction.name), stat(KIND_LABEL[trail.kind] || label(trail.kind), '', 'Route type')),
-      el('p', {class: 'prose'}, trail.description),
-      el('section', {class: 'section', 'aria-labelledby': 'segs'}, el('h3', {id: 'segs'}, 'Segments'),
-        el('p', {class: 'muted', 'data-segment-sum': (Math.round(segSum * 100) / 100).toString()}, plural(trail.segments.length, 'segment') + ' in order · ' + mi(segSum) + ' in all'),
-        el('ol', {class: 'seg-list'}, ...trail.segments.map(s => el('li', {'data-segment-id': s.segment_id},
-          el('div', {}, el('div', {class: 'seg-name'}, s.name),
-            el('div', {class: 'seg-meta'}, s.from_junction.name + ' → ' + s.to_junction.name),
-            el('div', {class: 'seg-meta'}, 'Mile ' + s.start_mile + '–' + s.end_mile + ' · +' + ft(s.elevation_gain_ft) + ' / −' + ft(s.elevation_loss_ft) + ' · faces ' + s.aspect + ' · high point ' + ft(s.high_point_ft))),
-          el('div', {class: 'seg-dist'}, mi(s.distance_mi))))))),
-    el('aside', {class: 'aside'},
-      el('h3', {}, 'Trailheads'),
-      el('div', {class: 'card pad aside-list'}, ...trail.trailheads.map(t => el('div', {'data-trailhead-id': t.trailhead_id},
-        el('strong', {}, t.name), el('small', {}, t.access_road + ' · ' + label(t.road_surface) + ' · ' + ft(t.elevation_ft)),
-        el('small', {}, t.parking_spaces + ' parking spaces. ' + (t.parking_note || '')),
-        el('span', {class: t.road_open ? 'road-open' : 'road-closed'}, t.road_open ? 'Road open' : 'Road closed')))),
-      el('h3', {}, 'Water'),
-      trail.water_sources.length ? el('div', {class: 'card pad aside-list'}, ...trail.water_sources.map(w => el('div', {},
-        el('strong', {}, w.name), el('small', {}, 'Mile ' + w.mile + ' · ' + label(w.kind) + ' · ' + label(w.reliability))))) : el('p', {class: 'muted'}, 'No water sources on this trail.'),
-      el('h3', {}, 'Permits'),
-      trail.permit_rules.length ? el('div', {class: 'card pad aside-list'}, ...trail.permit_rules.map(p => el('div', {},
-        link(['permit-type', p.permit_type_id], {}, el('strong', {}, p.permit_type_name)), el('small', {}, p.summary)))) : el('p', {class: 'muted'}, 'No permit is needed for this trail.')))];
+        // A trail whose high point is inside a segment, not at a junction, has no high-point junction to name.
+        stat(trail.high_point_ft.toLocaleString('en-US'), 'ft', 'High point' + (trail.high_point_junction ? ' · ' + trail.high_point_junction.name : '')), stat(KIND_LABEL[trail.kind] || label(trail.kind), '', 'Route type')),
+      el('p', {class: 'prose'}, trail.description)),
+    el('aside', {'aria-labelledby': 'along'}, el('h3', {id: 'along'}, 'Along the trail'),
+      el('div', {class: 'waypoints'}, ...waypoints(trail).map(w => el('div', {class: 'waypoint', 'data-kind': w.kind},
+        el('span', {class: 'wp-icon', 'data-kind': w.kind, 'aria-hidden': 'true'}), el('div', {}, el('strong', {}, w.name), el('small', {}, w.text))))))),
+  el('section', {class: 'tsec', 'aria-labelledby': 'segs'}, el('h3', {id: 'segs'}, 'Segments'),
+    el('p', {class: 'muted', 'data-segment-sum': (Math.round(segSum * 100) / 100).toString()}, plural(trail.segments.length, 'segment') + ' in order · ' + mi(segSum) + ' in all'),
+    el('ol', {class: 'seg-list'}, ...trail.segments.map(s => el('li', {'data-segment-id': s.segment_id},
+      el('div', {}, el('div', {class: 'seg-name'}, s.name),
+        el('div', {class: 'seg-meta'}, s.from_junction.name + ' → ' + s.to_junction.name),
+        el('div', {class: 'seg-meta'}, 'Mile ' + s.start_mile + '–' + s.end_mile + ' · +' + ft(s.elevation_gain_ft) + ' / −' + ft(s.elevation_loss_ft) + ' · faces ' + s.aspect + ' · high point ' + ft(s.high_point_ft))),
+      el('div', {class: 'seg-dist'}, mi(s.distance_mi)))))),
+  el('section', {class: 'tsec', 'aria-labelledby': 'getting'}, el('h3', {id: 'getting'}, 'Getting there'),
+    el('div', {class: 'th-grid'}, ...trail.trailheads.map(trailheadCard))),
+  el('section', {class: 'tsec', 'aria-labelledby': 'permits-h'}, el('h3', {id: 'permits-h'}, 'Permits'),
+    trail.permit_rules.length ? el('div', {class: 'card pad aside-list'}, ...trail.permit_rules.map(p => el('div', {},
+      link(['permit-type', p.permit_type_id], {}, el('strong', {}, p.permit_type_name)), el('small', {}, p.summary)))) : el('p', {class: 'muted'}, 'No permit is needed for this trail.'))];
+}
+const trailheadCard = t => el('div', {class: 'card pad', 'data-trailhead-id': t.trailhead_id},
+  el('strong', {}, t.name), el('small', {}, t.access_road + ' · ' + label(t.road_surface) + ' · ' + ft(t.elevation_ft)),
+  el('small', {}, t.parking_spaces + ' parking spaces. ' + (t.parking_note || '')),
+  el('span', {class: t.road_open ? 'road-open' : 'road-closed'}, t.road_open ? 'Road open' : 'Road closed'));
+// Places along the trail by mile: its trailheads (a second one is at the far end), water sources and high point.
+function waypoints(trail) {
+  const out = trail.trailheads.map((t, i) => ({kind: 'trailhead', mile: i ? trail.distance_mi : 0, name: t.name,
+    text: 'Mile ' + (i ? trail.distance_mi : 0) + ' · ' + ft(t.elevation_ft) + ' · ' + (t.road_open ? 'road open' : 'road closed')}));
+  for (const w of trail.water_sources) out.push({kind: 'water', mile: w.mile, name: w.name, text: 'Mile ' + w.mile + ' · ' + label(w.kind) + ' · ' + label(w.reliability)});
+  const top = trail.high_point_junction && trail.segments.find(s => s.to_junction.junction_id === trail.high_point_junction.junction_id);
+  if (top) out.push({kind: 'high', mile: top.end_mile, name: trail.high_point_junction.name, text: 'Mile ' + top.end_mile + ' · high point, ' + ft(trail.high_point_ft)});
+  return out.sort((a, b) => a.mile - b.mile);
 }
 async function trailConditions(trail, current, nm) {
   const {reports} = await call(T.reports, {trail_id: trail.trail_id, sort: 'hiked_on', limit: 100});
@@ -787,18 +1099,28 @@ async function trailConditions(trail, current, nm) {
   const rows = uniqueSegments(trail).map(s => {
     const latest = sorted.find(x => x.segments.some(y => y.segment_id === s.segment_id));
     const seg = latest?.segments.find(y => y.segment_id === s.segment_id);
-    return el('tr', {'data-segment-id': s.segment_id},
-      el('td', {}, el('strong', {}, s.name)),
-      el('td', {}, seg ? el('div', {class: 'tagset'}, ...seg.tags.map(tagEl)) : el('span', {class: 'muted'}, 'No reports yet'), seg?.note ? el('small', {}, seg.note) : null),
-      el('td', {}, latest ? [el('div', {}, 'Hiked ', dateEl(latest.hiked_on), ' · posted ', timeEl(latest.posted_at)), el('small', {}, latest.author.display_name)] : null));
+    return el('li', {'data-segment-id': s.segment_id},
+      el('strong', {}, s.name),
+      seg ? el('div', {class: 'tagset'}, ...seg.tags.map(tagEl)) : el('span', {class: 'muted'}, 'No reports yet'), seg?.note ? el('small', {}, seg.note) : null,
+      latest ? el('small', {}, 'Hiked ', dateEl(latest.hiked_on), ' · posted ', timeEl(latest.posted_at), ' · ', latest.author.display_name) : null);
   });
+  // The current alerts, then three cards across as in AllTrails' Conditions section (its weather, trail conditions
+  // and surface cards): each segment's latest reported conditions, water sources, and trailhead roads.
   return [el('h2', {class: 'title-l section'}, 'Conditions'),
     el('section', {class: 'section', 'aria-labelledby': 'cur'}, el('h3', {id: 'cur'}, 'Current alerts'),
       current.length ? el('div', {}, ...current.map(a => alertItem(a, nm))) : empty('No current alerts', 'No closure, detour, restriction or advisory covers this trail now.')),
-    el('section', {class: 'section', 'aria-labelledby': 'byseg'}, el('h3', {id: 'byseg'}, 'Latest report for each segment'),
-      el('p', {class: 'muted'}, 'From trip reports, newest hike first. A report can be posted days or weeks after the hike, so both dates are shown.'),
-      el('div', {class: 'card pad'}, el('table', {class: 'cond-table'},
-        el('thead', {}, el('tr', {}, el('th', {}, 'Segment'), el('th', {}, 'Latest conditions'), el('th', {}, 'Reported'))), el('tbody', {}, ...rows))))];
+    el('div', {class: 'cond-cards section'},
+      el('section', {class: 'cond-card', 'aria-labelledby': 'byseg'}, el('h3', {id: 'byseg'}, 'Latest conditions'),
+        el('p', {class: 'muted'}, 'Each segment’s latest trip report, newest hike first. A report can be posted days or weeks after the hike, so both dates are shown.'),
+        el('ol', {class: 'cond-list'}, ...rows)),
+      el('section', {class: 'cond-card', 'aria-labelledby': 'water'}, el('h3', {id: 'water'}, 'Water sources'),
+        trail.water_sources.length ? el('ul', {class: 'cond-list'}, ...trail.water_sources.map(w => el('li', {},
+          el('span', {class: 'row'}, el('strong', {}, w.name), el('span', {class: 'badge', 'data-status': w.reliability === 'perennial' ? 'open' : 'pending'}, label(w.reliability))),
+          el('small', {}, 'Mile ' + w.mile + ' · ' + label(w.kind))))) : el('p', {class: 'muted'}, 'No water sources on this trail.')),
+      el('section', {class: 'cond-card', 'aria-labelledby': 'roads'}, el('h3', {id: 'roads'}, 'Trailheads and roads'),
+        el('ul', {class: 'cond-list'}, ...trail.trailheads.map(t => el('li', {},
+          el('span', {class: 'row'}, el('strong', {}, t.name), el('span', {class: t.road_open ? 'road-open' : 'road-closed'}, t.road_open ? 'Road open' : 'Road closed')),
+          el('small', {}, t.access_road + ' · ' + label(t.road_surface)), el('small', {}, t.parking_spaces + ' parking spaces. ' + (t.parking_note || '')))))))];
 }
 function reportItem(x, {trail} = {}) {
   const tags = [...new Set(x.segments.flatMap(s => s.tags))];
@@ -921,6 +1243,18 @@ async function showAlerts(r) {
     const t = nm.segTrail.get(s);
     if (t) where.set(t.trail_id, {trail: t, n: (where.get(t.trail_id)?.n || 0) + 1});
   }
+  // The map shows what is in force: lifted and expired alerts, when included, stay in the list only.
+  const shown = list.alerts.filter(a => ['active', 'scheduled'].includes(a.status)), types = new Set(shown.map(a => a.current.type));
+  const key = (text, colour) => { const i = el('i', {'aria-hidden': 'true'}); i.style.setProperty('--key', colour); return el('span', {}, i, text); };
+  const explore = el('a', {href: hashOf('explore'), onclick: e => { e.preventDefault(); ui.explore = {area_id: areaId}; location.hash = hashOf('explore'); }}, 'Trails');
+  // As a park's band on NPS: the area's name and agency under the header, with its own sections.
+  pageBand = el('section', {class: 'area-band', 'aria-label': area.name},
+    el('div', {class: 'band-in'},
+      el('strong', {class: 'band-name'}, area.name),
+      el('p', {class: 'band-sub'}, label(area.kind) + ' · ' + area.agency + (area.closed ? ' · closed now' : '')),
+      el('nav', {class: 'band-nav', 'aria-label': area.name + ' sections'},
+        link(['alerts', areaId], {'aria-current': 'page'}, 'Current conditions'), explore,
+        nm.permitTypes.length ? link(['permit-type', nm.permitTypes[0].permit_type_id], {}, 'Permits') : null, link(['lottery'], {}, 'Lottery'))));
   paint(
     crumbs({text: 'Ridgelog', path: ['explore']}, {text: area.name, path: ['explore']}, {text: 'Current Conditions'}),
     el('h2', {class: 'title-xl'}, 'Current Conditions'),
@@ -928,14 +1262,18 @@ async function showAlerts(r) {
     el('p', {class: 'muted'}, area.agency + (area.closed ? ' · area closed now' : '') + ' · ' + plural(list.total, all ? 'alert' : 'current alert'),
       ' · ', el('button', {type: 'button', class: 'linkish', 'data-action': 'toggle-lifted', onclick: () => { ui.alertsAll = !all; refresh(); }}, all ? 'Show current alerts only' : 'Include lifted and expired alerts')),
     el('span', {class: 'alerts-label'}, 'Alerts'),
-    el('div', {class: 'cols'},
-      el('div', {}, ...(groups.length ? groups.map(([t, xs]) => el('section', {class: 'alert-group', 'data-type': t},
-        el('h3', {}, TYPE_LABEL[t] + (xs.length > 1 ? 's' : '')), ...xs.map(a => alertItem(a, nm)))) : [empty('No alerts', 'Nothing is closed, detoured or restricted in ' + area.name + '.')])),
-      el('aside', {class: 'aside'}, el('h3', {}, 'Alert locations'),
+    el('div', {class: 'alerts-band'},
+      el('div', {},
+        el('h3', {}, 'Alert locations'),
         where.size ? el('div', {class: 'card pad where-list'}, ...[...where.values()].sort((x, y) => y.n - x.n || x.trail.name.localeCompare(y.trail.name)).map(({trail, n}) =>
           link(['trail', trail.trail_id, 'conditions'], {}, el('span', {}, trail.name), el('small', {}, plural(n, 'alert'))))) : el('p', {class: 'muted'}, 'No trail segment is covered.'),
-        el('p', {class: 'muted section'}, 'Ridgelog has no maps; the covered segments, trailheads and zones are named in each alert.'))));
+        el('div', {class: 'map-key'}, ...TYPE_ORDER.filter(t => types.has(t)).map(t => key(TYPE_LABEL[t], ALERT_COLOUR[t])),
+          shown.some(a => a.current.detour) ? key('Detour route', '#e0a066') : null)),
+      el('figure', {class: 'alert-map', 'data-map': ''}, alertMap(area, nm, shown), el('figcaption', {class: 'map-caption'}, 'Schematic map · not to scale'))),
+    ...(groups.length ? groups.map(([t, xs]) => el('section', {class: 'alert-group', 'data-type': t},
+      el('h3', {}, xs.length > 1 ? TYPE_PLURAL[t] : TYPE_LABEL[t]), ...xs.map(a => alertItem(a, nm)))) : [empty('No alerts', 'Nothing is closed, detoured or restricted in ' + area.name + '.')]));
 }
+const TYPE_PLURAL = {closure: 'Closures', detour: 'Detours', fire_restriction: 'Fire restrictions', road: 'Roads', advisory: 'Advisories'};
 
 // ---------- Lists ----------
 async function showLists() {
@@ -1484,10 +1822,16 @@ const VIEWS = {explore: showExplore, trail: showTrail, report: showReportForm, a
 // ---------- refresh ----------
 // data-renders counts completed renders and data-rendered names the route shown, so tests and assistive tools
 // can tell when a navigation or write has finished.
-let ticket = 0, renders = 0;
+let ticket = 0, renders = 0, pageBand = null;
+const WIDE = new Set(['permit-type', 'book', 'permits', 'permit', 'lottery']);
 function rendered() {
   root.dataset.rendered = location.hash; root.dataset.renders = String(++renders);
-  if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+  if (scrollNext) {
+    scrollNext = false;
+    // A trail tab other than Overview opens at its tab bar, as AllTrails' tabs jump to their section.
+    const tab = route(), bar = tab.view === 'trail' && tab.args[1] && tab.args[1] !== 'overview' ? page.querySelector('.tabbar') : null;
+    window.scrollTo(0, bar ? Math.max(0, bar.getBoundingClientRect().top + window.scrollY - header.offsetHeight) : 0);
+  }
 }
 async function refresh({keepStatus = false} = {}) {
   const mine = ++ticket, r = route();
@@ -1501,14 +1845,20 @@ async function refresh({keepStatus = false} = {}) {
     renderHeader(r);
     root.dataset.view = VIEWS[r.view] ? r.view : 'explore';
     if (r.view !== 'explore') searchBox.value = '';
+    pageBand = null;
     try { await (VIEWS[r.view] || showExplore)(r); }
     catch (error) {
       if (error.code !== 'not_found') throw error;
+      pageBand = null;
       paint(el('h2', {class: 'title-l'}, 'Not found'), el('div', {'data-not-found': ''}, empty('Nothing here', error.message + ' Check the link, or start from Explore.')),
         el('p', {class: 'section'}, link(['explore'], {class: 'btn primary'}, 'Explore trails')));
     }
     if (mine !== ticket) return;
-    if (!keepStatus) say('Up to date.');
+    // The permit pages follow Recreation.gov's wider page; the trail, conditions and Ridgelog's own pages keep
+    // AllTrails' and NPS's 1120 px content column.
+    page.className = 'page' + (WIDE.has(root.dataset.view) && !page.querySelector('[data-not-found]') ? ' wide' : '');
+    band.replaceChildren(...(pageBand ? [pageBand] : []));
+    if (!keepStatus) say('Up to date.', true);
     rendered();
   } catch (error) { if (mine === ticket) fail(error); }
   finally { if (mine === ticket) loading(false); }

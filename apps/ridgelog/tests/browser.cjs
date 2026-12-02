@@ -98,11 +98,13 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
   }
-  async function step(page, action, expected, observe, {shot = true} = {}) {
+  // full: the whole page, for a step whose claim runs below the window (the trail page's drawn band comes first).
+  async function step(page, action, expected, observe, {shot = true, full = false} = {}) {
     const observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     await scan(page, seq.id + '-' + n);
-    if (shot) await page.screenshot({path: path.join(out, file)});
+    if (shot && full) await page.evaluate(() => window.scrollTo(0, 0)); // the sticky header belongs at the top of a whole-page picture
+    if (shot) await page.screenshot({path: path.join(out, file), fullPage: full});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
   }
   async function host(run, opts = {}) {
@@ -186,7 +188,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
       check('W1 the trail page shows the trail\'s length, gain, high point and route type', (await text(page, '[data-stats]')).includes('11.2') && (await text(page, '[data-stats]')).includes('2,490') && (await text(page, '[data-stats]')).includes('Loop'));
       check('W1 the segments are trails.get\'s, in order, and their distances sum to the trail\'s 11.2 mi', same(segs, trail.segments.map(s => s.segment_id)) && sum === 11.2 && trail.distance_mi === 11.2);
       return (await text(page, '.meta-line')) + '; stats ' + (await text(page, '[data-stats]')) + '; segments ' + segs.join(', ') + ' = ' + sum + ' mi';
-    });
+    }, {full: true});
     await step(page, 'Click the alerts chip under the name.', 'The Alerts dialog lists the trail\'s current alerts, each with its version and issue time.', async () => {
       await page.click('[data-action=alerts]'); await page.waitForSelector('dialog[open] .alert-item');
       const shown = await ids(page, 'dialog[open] .alert-item', 'data-alert-id');
@@ -541,11 +543,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:ridgelog|person|area|jct|seg|trail|th|w
     });
     await step(pageB, 'Click the Conditions tab.', 'The current alerts (Mill Creek now a detour) and, per segment, the latest report\'s conditions with its hike and posting dates.', async () => {
       await click(pageB, '.tabbar .tabs a:has-text("Conditions")');
-      const row = await text(pageB, 'tr[data-segment-id="seg-pass-north"]');
+      const row = await text(pageB, '.cond-list [data-segment-id="seg-pass-north"]');
       check('W2 Conditions shows the north side\'s latest report (snow, hiked Jul 14, posted Jul 14) and the version 2 detour', row.includes('Snow') && row.includes('Jul 14, 2026')
         && (await pageB.getAttribute('[data-alert-id="al-millcreek-bridge"]', 'data-version')) === '2');
       return 'Larkspur Pass, north side: ' + row;
-    });
+    }, {full: true});
 
     sequence('w4-lottery', 'Apply to the Labor Day lottery, accept the award; a lapsed award is refused', REF.lottery);
     const LOT = 'lot-larkspur-lakes-0905', lotCard = '[data-lottery-id="' + LOT + '"]';

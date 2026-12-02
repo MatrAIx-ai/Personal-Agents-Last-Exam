@@ -432,19 +432,22 @@ The dataset is loaded once, through Infra's `env.load_seed`, when the run is new
 
 Each page follows the product a hiker would use for that job (the same information in the same places), under Ridgelog's own name, mark and colours:
 
-- **Explore and the trail page (W1),** as on AllTrails:
+- **The header** is one 64 px row, as on AllTrails: the name, search, the sections, the account and Refresh. The status line floats at the bottom left of the window, so a write's outcome or refusal stays in sight wherever the page is scrolled; the idle "Up to date." fades after a moment.
+- **Explore and the trail page (W1),** as on AllTrails, in its 1120 px content column:
   - a breadcrumb, the trail name, and an alerts chip that opens an Alerts dialog;
   - the rating, difficulty and agency;
-  - tabs: Overview, Conditions, Reports and Permits, with Save, Plan a hike and Write a report beside them;
-  - Overview: a stats row (length, gain, high point, route type), the description, the segments in order (junctions, miles, gain and loss, aspect), trailheads (access road, parking, road open), water sources and the permit rule;
+  - tabs: Overview, Conditions, Reports and Permits, with Save, Plan a hike and Write a report beside them. A tab other than Overview opens at the tab bar, as AllTrails' tabs jump to their section;
+  - under the tabs, a drawn band where AllTrails shows photos and a map: an illustration whose near ridge follows the trail's elevation profile, the elevation profile itself, and a route sketch (not to scale) laid out from the segments' junctions and lengths, with alert-covered segments dashed in the alert's colour;
+  - Overview: a stats row (length, gain, high point, route type) and the description, with **Along the trail** beside them (the trailheads, water sources and high point, by mile), then full-width sections: the segments in order (junctions, miles, gain and loss, aspect), **Getting there** (trailheads: access road, parking, road open) and the permit rule;
   - closed areas and trails are marked and stay readable.
 - **Current Conditions (W2),** as on a park's conditions page:
-  - alerts grouped by type (Closure, Detour, Fire restriction, Road, Advisory);
+  - a band under the header with the area's name and agency and its sections (Current conditions, Trails, Permits, Lottery), as a park's band on NPS;
+  - **Alert locations:** the trails the alerts cover, with a schematic map beside them: the area's segments laid out from their junctions and lengths (not to scale), covered segments dashed in the alert's colour, detour routes dotted and covered trailheads ringed;
+  - alerts grouped by type: closures, detours, fire restrictions, roads and advisories;
   - each alert shows "Version N · Issued …", its window, what it covers (segments, trailheads, zones by name) and the detour with its added distance;
-  - "Earlier versions" expands the versions before it (`include_earlier_versions`);
-  - a list of alert locations, by trail, takes the place of the map.
+  - "Earlier versions" expands the versions before it (`include_earlier_versions`).
 - **Conditions and Reports tabs (W2),** as AllTrails's Conditions and Reviews:
-  - Conditions: the trail's current alerts, and the latest report's tags for each segment, with its hike and posting dates;
+  - Conditions: the trail's current alerts, then three cards across, as AllTrails' Conditions section: each segment's latest report's tags with its hike and posting dates, the water sources with their reliability, and the trailhead roads;
   - Reports: a rating summary, filters (segment, hiked from and to, condition, mine, sort) and each report with its author, stars, **Hiked** and **Posted** dates side by side, the text, segment chips and "Conditions:";
   - **Write a report** creates one; Edit and Delete appear only on the household's own reports.
 - **Lists and planned hikes (W3):**
@@ -529,7 +532,7 @@ node apps/ridgelog/tests/browser.cjs --out DIR     # browser acceptance (needs P
 
 ## Limitations
 
-- No photos, maps, GPS tracks, forecasts or navigation; distances, elevations and condition tags are numbers and text (`capabilities.resources: false`).
+- No photos, maps, GPS tracks, forecasts or navigation; distances, elevations and condition tags are numbers and text (`capabilities.resources: false`). The web page draws its pictures from these records (an illustration, the elevation profile and schematic maps laid out from junctions and segment lengths); they are not to scale and are not for navigation.
 - One Ridgelog account per App instance; an alternate leader's own account is tested in a separate run (A1), whose seed carries the permits it can see. Changes in one instance do not reach another.
 - No payments or external bookings; every record is synthetic. The web page is a local, single-account page for the loopback Web Host, with no sign-in, maps, photos or reviewer console. Its calendar opens on the month of the newest trail report, because the page cannot read the run's clock.
 - Search matches the start of words, case- and accent-insensitive, with no ranking or stemming.
