@@ -789,6 +789,29 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return 'The feed read was asked twice, ' + gap + ' ms apart; Home shows ' + plural(shownFeed, 'video') + '; ' + await message(page);
     });
     await page.unroute('**/api/call');
+    // The background check fails for a while (every account re-read is cut): the page says so once and keeps its data;
+    // the next good re-read clears the message. Nothing claims the page is up to date.
+    const feedBefore = await count(page, '[data-feed] [data-video]');
+    let blocked = true, blockedReads = 0;
+    await page.route('**/api/call', r => { if (blocked && r.request().postDataJSON()?.name === K('account.get')) { blockedReads++; return r.abort('connectionreset'); } return r.continue(); });
+    const failedShown = await page.waitForFunction(() => document.querySelector('#app').dataset.sync === 'failed' && document.querySelector('#toast')?.checkVisibility()
+      && document.querySelector('#toast').dataset.code === 'sync_failed', null, {timeout: 20000}).then(() => true, () => false);
+    const during = await page.evaluate(() => ({sync: document.querySelector('#app').dataset.sync, text: document.querySelector('#toast-text').textContent.trim(), upToDate: /up to date/i.test(document.body.innerText)}));
+    const feedDuring = await count(page, '[data-feed] [data-video]');
+    await step(page, 'With Home open, cut every background re-read of the account for a few seconds.', 'The page keeps what it shows and says once that it couldn’t check for changes; nothing says it is up to date.', async () => {
+      check('S2 a failed background check is shown once, the page keeps its data, and nothing claims it is up to date', failedShown && during.sync === 'failed'
+        && /couldn’t check for changes/i.test(during.text) && !during.upToDate && feedDuring === feedBefore && feedBefore > 0);
+      provoked('s2', 'Every background re-read of the account cut for a few seconds (connection reset, ' + blockedReads + ' reads)', 'Message "' + during.text + '"; the page kept its ' + plural(feedDuring, 'video'),
+        'The next good re-read clears the message (next step)');
+      return 'Message "' + during.text + '"; #app[data-sync=' + during.sync + ']; Home still shows ' + plural(feedDuring, 'video');
+    });
+    blocked = false; await page.unroute('**/api/call');
+    const cleared = await page.waitForFunction(() => document.querySelector('#app').dataset.sync === 'ok' && !document.querySelector('#toast')?.checkVisibility(), null, {timeout: 20000}).then(() => true, () => false);
+    await step(page, 'Let the background re-reads through again.', 'The next good re-read clears the message; the page still shows its data.', async () => {
+      const after_ = await page.evaluate(() => ({sync: document.querySelector('#app').dataset.sync, upToDate: /up to date/i.test(document.body.innerText)}));
+      check('S2 the next good background re-read clears the message', cleared && after_.sync === 'ok' && !after_.upToDate && (await count(page, '[data-feed] [data-video]')) === feedBefore);
+      return '#app[data-sync=' + after_.sync + ']; no message; Home shows ' + plural(await count(page, '[data-feed] [data-video]'), 'video');
+    });
 
     // ---------- S3: not found ----------
     sequence('s3', 'Links to records that do not exist', null);

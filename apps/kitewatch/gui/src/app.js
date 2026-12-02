@@ -605,6 +605,18 @@ function showToast(text, code) {
 }
 function hideToast() { clearTimeout(toastTimer); toast.hidden = true; }
 function say(text) { showToast(text, null); }
+// The background check (the 3-second re-read of the account): #app[data-sync] is "ok" after a good re-read and "failed"
+// after one that failed with its retries. A failure spell shows one message, never over an error the person has not
+// dismissed, and only a good re-read clears it; the page keeps the data it shows. Nothing claims the page is up to date.
+let syncFailed = false;
+function syncState(ok) {
+  root.dataset.sync = ok ? 'ok' : 'failed';
+  if (ok) { if (syncFailed && toast.dataset.code === 'sync_failed') hideToast(); syncFailed = false; return; }
+  if (syncFailed) return;
+  syncFailed = true;
+  if (!toast.hidden && toast.dataset.error && toast.dataset.code !== 'sync_failed') return;
+  showToast('Couldn’t check for changes. Trying again every few seconds.', 'sync_failed');
+}
 function fail(error, box) {
   showToast(error.message, error.code || 'error');
   if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; }
@@ -1363,8 +1375,10 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     // Another page, or Refresh, clears an error shown before it; a confirmation hides on its own.
     if (!keepStatus && toast.dataset.error && toastSeq === shown) hideToast();
     rendered(quiet);
+    syncState(true);
   } catch (error) {
-    if (mine !== ticket || quiet) return;
+    if (mine !== ticket) return;
+    if (quiet) { syncState(false); return; }
     fail(error);
     // In place of the placeholders (or of nothing, at the start); Retry shows them again and reads the page anew. The
     // guide marks the section of the address that failed, not the page before it.
@@ -1394,7 +1408,8 @@ async function poll() {
   try {
     const {version} = await call(T.account);
     if (!sameVersion(version, pageVersion) && idle()) await refresh({keepStatus: true, quiet: true});
-  } catch { /* the next poll, or the person's next action, reports a lost connection */ }
+    else syncState(true);
+  } catch { syncState(false); }
   finally { polling = false; }
 }
 setInterval(poll, POLL_MS);
