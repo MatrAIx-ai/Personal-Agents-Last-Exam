@@ -180,14 +180,21 @@ const query = placeholder => el('input', {type: 'search', name: 'query', placeho
 const sideSearch = query('Search Wirewalk'), headSearch = query('Search posts, link titles and image descriptions');
 const sideForm = searchForm(sideSearch, 'side'), headForm = searchForm(headSearch, 'head');
 const about = el('section', {class: 'ww-box', 'aria-labelledby': 'about-title'});
+// On Home and search, as on X, two more panels under the feed facts: the reader's latest bookmarks and the
+// accounts whose posts the page shows. Both come from reads the page already makes; nothing is ranked.
+const recent = el('section', {class: 'ww-box', 'aria-labelledby': 'recent-title', 'data-panel': 'bookmarks'});
+const people = el('section', {class: 'ww-box', 'aria-labelledby': 'people-title', 'data-panel': 'people'});
 const dialog = el('dialog', {class: 'ww-dialog', 'aria-label': 'Confirm'});
+// Two blocks across the window, as on X: the navigation column on the left, and the timeline with its
+// side column on the right; the space left over is shared between them.
 root.replaceChildren(el('div', {class: 'ww-shell'},
-  el('header', {class: 'ww-left'},
+  el('header', {class: 'ww-left'}, el('div', {class: 'ww-left-in'},
     el('h1', {class: 'ww-brand'}, el('a', {href: '#/feed', onclick: e => { e.preventDefault(); go('feed'); }},
       el('span', {class: 'ww-mark', 'aria-hidden': 'true'}, 'W'), el('span', {class: 'ww-wordmark'}, 'Wirewalk'))),
-    nav, me),
-  el('main', {class: 'ww-main'}, head, notes, list),
-  el('aside', {class: 'ww-side', 'aria-label': 'Search and about this feed'}, sideForm, about)),
+    nav, me)),
+  el('div', {class: 'ww-center'}, el('div', {class: 'ww-center-in'},
+    el('main', {class: 'ww-main'}, head, notes, list),
+    el('aside', {class: 'ww-side', 'aria-label': 'Search and about this feed'}, sideForm, about, recent, people)))),
 status, dialog);
 
 function say(text, tone = 'done') { status.textContent = text; status.dataset.tone = tone; delete status.dataset.error; delete status.dataset.code; }
@@ -223,7 +230,8 @@ function arriving(r) {
   else header({title: ARRIVING[onPost(r) ? 'post' : r.view], back: onPost(r) || r.view === 'account' ? back(r) : null});
   list.replaceChildren(el('div', {class: 'ww-loading'}, el('span', {class: 'ww-spinner', 'aria-hidden': 'true'}), 'Loading…'));
 }
-function frame(r, saved) {
+function frame(r, marks) {
+  const saved = marks.length;
   navigation(r);
   // Wirewalk's tools do not return the reader's own name or handle, so the account row shows what they do return.
   me.replaceChildren(picture('/img/default-avatar.svg', {class: 'ww-avatar', alt: 'Your account', width: 40, height: 40}),
@@ -235,6 +243,28 @@ function frame(r, saved) {
     el('dl', {}, ...fact('Public posts', count(feedTotal)), ...fact('As of', timeEl(clock)), ...fact('Your bookmarks', count(saved) + ', visible only to you')),
     el('p', {class: 'ww-fine'}, 'Times are in Pacific Time (PDT or PST), your account’s time zone, not your device’s.'));
   sideForm.hidden = r.view === 'search' && !r.sel; // the search page has the box in its header
+  const lists = (r.view === 'feed' || r.view === 'search') && !r.sel;
+  recent.hidden = people.hidden = !lists;
+  if (!lists) return;
+  const line = (id, name, text, href) => el('a', {class: 'ww-mini', href}, face(id, name, 'mini'),
+    el('span', {class: 'ww-mini-text'}, el('strong', {}, name), el('span', {}, text)));
+  recent.replaceChildren(el('h2', {id: 'recent-title'}, 'Recently bookmarked'),
+    ...marks.slice(0, 3).map(b => { const src = b.post.kind === 'repost' ? b.post.source : null;
+      return line(src ? src.author_id : b.post.author.id, src ? src.author_name : b.post.author.display_name, (src ? src.text : b.post.text) || KINDS[b.post.kind], hashOf('post', b.post.id)); }),
+    saved ? el('a', {class: 'ww-more-link', href: hashOf('bookmarks')}, 'Show all ' + plural(saved, 'bookmark', 'bookmarks'))
+      : el('p', {class: 'ww-fine'}, 'No bookmarks yet. Use ☆ on a post to keep it here.'));
+}
+// The accounts whose posts the list shows, in the order they first appear (filled once the list is drawn).
+function showPeople() {
+  const seen = new Map();
+  for (const a of list.querySelectorAll('[data-post-id] .ww-line .post-name')) {
+    const id = decodeURIComponent(a.getAttribute('href').split('/').pop());
+    if (!seen.has(id)) seen.set(id, a.textContent);
+  }
+  people.replaceChildren(el('h2', {id: 'people-title'}, 'On this page'),
+    ...[...seen].slice(0, 4).map(([id, name]) => el('a', {class: 'ww-mini', href: hashOf('account', id)}, face(id, name, 'mini'),
+      el('span', {class: 'ww-mini-text'}, el('strong', {}, name), el('span', {}, '@' + id)))),
+    seen.size ? el('p', {class: 'ww-fine'}, plural(seen.size, 'account', 'accounts') + ' in this list') : el('p', {class: 'ww-fine'}, 'No posts in this list.'));
 }
 
 // ---------- post cells ----------
@@ -588,8 +618,8 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
       reuse = new Map();
       for (const i of root.querySelectorAll('img')) { const src = i.getAttribute('src'); reuse.set(src, [...(reuse.get(src) || []), i]); }
     }
-    frame(r, ctx.saved.bookmarks.length);
-    try { await (onPost(r) ? showPost : VIEWS[r.view])(ctx, r); }
+    frame(r, ctx.saved.bookmarks);
+    try { await (onPost(r) ? showPost : VIEWS[r.view])(ctx, r); if (!people.hidden) showPeople(); }
     catch (error) {
       if (!['not_found', 'invalid_arguments'].includes(error.code) || mine !== ticket) throw error;
       viewVersion = ctx.version;
@@ -657,10 +687,13 @@ body{background:var(--ww-page);color:var(--ww-text);font-size:15px;line-height:1
 #records{max-height:none;overflow:visible}
 a{color:inherit}
 .ww-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
-.ww-shell{display:grid;grid-template-columns:275px 600px 380px;justify-content:center;min-height:100vh}
+.ww-shell{display:flex;min-height:100vh}
+.ww-left{flex:1 1 auto;display:flex;justify-content:flex-end;min-width:0}
+.ww-center{flex:1 1 auto;display:flex;justify-content:flex-start;min-width:0}
+.ww-center-in{display:flex;align-items:flex-start;width:990px;flex:none}
 
 /* left: wordmark, navigation, your account */
-.ww-left{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:flex-start;padding:6px 12px 16px;gap:4px}
+.ww-left-in{position:sticky;top:0;height:100vh;width:275px;flex:none;display:flex;flex-direction:column;align-items:flex-start;padding:6px 12px 16px;gap:4px}
 .ww-brand{margin:0 0 6px}
 .ww-brand a{display:inline-flex;align-items:center;gap:10px;padding:10px 12px;border-radius:999px;text-decoration:none;font-size:23px;font-weight:800;letter-spacing:-.03em;color:var(--ww-text)}
 .ww-brand a:hover{background:var(--ww-soft)}
@@ -680,7 +713,7 @@ a{color:inherit}
 .ww-me-text span{color:var(--ww-muted);font-size:14px}
 
 /* centre: the timeline column */
-.ww-main{min-width:0;min-height:100vh;background:#fff;border-left:1px solid var(--ww-line);border-right:1px solid var(--ww-line);padding-bottom:96px}
+.ww-main{width:600px;flex:none;min-width:0;min-height:100vh;background:#fff;border-left:1px solid var(--ww-line);border-right:1px solid var(--ww-line);padding-bottom:96px}
 .ww-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:20px;min-height:var(--ww-head);padding:4px 16px;background:#fffffff5;backdrop-filter:blur(12px);border-bottom:1px solid var(--ww-line)}
 .ww-titles{min-width:0;flex:1}
 .ww-head .section-title{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -833,7 +866,15 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
 .ww-fine{color:var(--ww-muted);font-size:13px}
 
 /* right: search and about this feed */
-.ww-side{position:sticky;top:0;align-self:start;display:flex;flex-direction:column;gap:16px;padding:6px 0 24px 30px;max-height:100vh}
+.ww-side{position:sticky;top:0;align-self:flex-start;flex:none;width:380px;display:flex;flex-direction:column;gap:16px;padding:6px 0 24px 30px}
+.ww-side [hidden]{display:none}
+.ww-mini{display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--ww-text);text-decoration:none}
+.ww-mini:hover .ww-mini-text strong{text-decoration:underline}
+.ww-mini .ww-avatar.mini{width:36px;height:36px}
+.ww-mini-text{display:flex;flex-direction:column;min-width:0}
+.ww-mini-text span{color:var(--ww-muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ww-more-link{display:inline-block;margin-top:6px;color:var(--ww-accent);text-decoration:none}
+.ww-more-link:hover{text-decoration:underline}
 .ww-side .ww-search{flex:none;padding:4px 0}
 .ww-box{border:1px solid var(--ww-line);border-radius:16px;background:#fff;padding:14px 16px}
 .ww-box h2{font-size:20px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
@@ -858,17 +899,19 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
 
 /* narrower windows: icon navigation, then no right column, then one column with a bottom bar */
 @media (max-width:1279px){
-  .ww-shell{grid-template-columns:88px 600px 320px}
-  .ww-left{align-items:center}
+  .ww-left-in{width:88px;align-items:center}
+  .ww-center-in{width:940px}
+  .ww-side{width:340px;padding-left:20px}
   .ww-wordmark,.ww-nav-label,.ww-me-text{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
   .ww-brand a,.ww-nav-item{padding:12px}
   .ww-me{width:auto}
-  .ww-side{padding-left:20px}
 }
-@media (max-width:1023px){.ww-shell{grid-template-columns:88px minmax(0,600px)}.ww-side{display:none}}
+@media (max-width:1023px){.ww-center-in{width:600px}.ww-side{display:none}}
 @media (max-width:699px){
-  .ww-shell{display:block}
-  .ww-left{position:fixed;inset:auto 0 0 0;z-index:20;height:auto;padding:0;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--ww-line)}
+  .ww-shell,.ww-center,.ww-center-in{display:block;width:auto}
+  .ww-main{width:auto}
+  .ww-left{position:fixed;inset:auto 0 0 0;z-index:20;display:block;background:#fffffff2;backdrop-filter:blur(12px);border-top:1px solid var(--ww-line)}
+  .ww-left-in{position:static;width:auto;height:auto;padding:0}
   .ww-brand,.ww-me{display:none}
   .ww-nav{flex-direction:row;justify-content:space-around;width:100%}
   .ww-nav-item{flex-direction:column;gap:2px;padding:6px 14px 8px;font-size:12px;border-radius:12px}

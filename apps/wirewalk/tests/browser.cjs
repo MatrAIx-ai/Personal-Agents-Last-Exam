@@ -222,6 +222,12 @@ function atOffset(iso, minutes) {
       check('W1 card times are short, from Wirewalk\'s clock, with the full time in the account zone as the tooltip, in a non-Pacific browser',
         (await text(page, card('p18') + ' .ww-time')) === 'now' && (await page.getAttribute(card('p18') + ' .ww-time time', 'title')) === 'Oct 10, 2026, 9:10 PM PDT' &&
         (await text(page, card('p10') + ' .ww-time')) === '3m');
+      const recent = await page.locator('.ww-side [data-panel=bookmarks] a.ww-mini').evaluateAll(a => a.map(x => decodeURIComponent(x.getAttribute('href').split('/').pop())));
+      const saved = (await a.agent.call('wirewalk.bookmarks.list')).bookmarks;
+      const authors = await page.locator('.ww-side [data-panel=people] a.ww-mini').evaluateAll(a => a.map(x => decodeURIComponent(x.getAttribute('href').split('/').pop())));
+      const order = [...new Set(feed.posts.map(p => p.kind === 'repost' ? p.source.author_id : p.author.id))].slice(0, 4);
+      check('W1 Home\'s side column shows the three latest bookmarks (as bookmarks.list orders them) and the first accounts whose posts the feed shows',
+        same(recent, saved.slice(0, 3).map(b => b.post.id)) && same(authors, order));
       check('W1 the Home header is the first thing in the timeline column and stays at the top while scrolling',
         (await page.$eval('.ww-main > .ww-head', h => getComputedStyle(h).position)) === 'sticky' && (await text(page, '.ww-head .section-title')) === 'Home');
       return (await text(page, '.collection-count')) + '; first ' + (await shown(page)).length + ' shown, newest ' + (await who(page, 'p18')) + ' at "' + (await text(page, card('p18') + ' .ww-time')) + '" (' + (await page.getAttribute(card('p18') + ' .ww-time time', 'title')) + ')';
