@@ -102,6 +102,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
     }
     for (const t of seen.page) for (const m of t.matchAll(/\b\d{1,2}:\d{2}\s?(?:AM|PM)\b(?! (?:PST|PDT)\b)/g)) hit('time-without-zone', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
+    // A value that never reached the page shows as a word of code ("null", "undefined", "NaN", "[object Object]").
+    for (const t of seen.page) for (const m of t.matchAll(/\b(?:null|undefined|NaN)\b|\[object Object\]/g)) hit('placeholder', m[0] + ' in "' + t.trim().slice(0, 80) + '"');
     for (const t of seen.times) if (!ZONE_TIME.test(t)) hit('time-format', t);
     // An age ("3 days ago") carries the full time in the account zone as its tooltip.
     for (const [t, title] of seen.ages) if (!AGE_TEXT.test(t) || !ZONE_TIME.test(title)) hit('age-format', t + ' / ' + title);
@@ -1110,6 +1112,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format', 'age-format']).length === 0);
     check('No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
+    check('No page state shows a word of code ("null", "undefined", "NaN", "[object Object]") where a value belongs', hits(['placeholder']).length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Each provoked failure is recorded with the message shown and the recovery (' + report.expected_failures.length + ')',

@@ -1265,7 +1265,7 @@ async function showSupervision(r) {
     const {videos, total} = await call(T.videos, {query: ui.childQuery, as_supervised_id: s.supervised_id, limit: want});
     childOut.replaceChildren(el('p', {class: 'muted', 'data-child-count': ''}, plural(total, 'video') + ' that ' + name + ' can see' + (total > videos.length ? '; showing ' + videos.length + '.' : '.')),
       ...videos.map(v => el('p', {'data-child-result': v.video_id}, link(['video', v.video_id], {}, v.title), ' · ', v.channel_name, ' · ', levelText(v))),
-      total > videos.length && want < 100 ? el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = Math.min(100, want + 10); runChildSearch().catch(error => fail(error)); }}, 'Show more') : null);
+      ...(total > videos.length && want < 100 ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = Math.min(100, want + 10); runChildSearch().catch(error => fail(error)); }}, 'Show more')] : []));
   };
   const days = new Map();
   for (const row of hist.rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
