@@ -449,7 +449,8 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
 
     // A stale form.
     await nav('Photos'); await select('it-2611-0934');
-    await detailButton('Edit details').click();
+    // The form is drawn once its own read has answered; the change elsewhere comes after that.
+    await detailButton('Edit details').click(); await dialog.locator('[data-field="patch.caption"]').waitFor();
     const v = (await infra.call('env.snapshot')).version;
     assert.equal((await mcp.call('fernshelf.items.update', {id: 'it-2611-0934', patch: {caption: 'Edited elsewhere'}, expected_version: v, request_id: 'outside-1'})).status, 'committed');
     await dialog.locator('[data-field="patch.caption"]').fill('Edited in the page'); await submit();
@@ -537,8 +538,9 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     const qNav = label => navIn(q, label);
     const qAlbum = async title => { await qNav('Albums'); await q.locator('.fs-album-card').filter({hasText: title}).click(); await qIdle(); };
     // Open a photo with its exposure read held, then the dialog.
-    // The viewer is closed again once the read is held: the dialog is opened from the page behind it.
-    const holdingPhoto = async id => { const h = holdNext(); await closeViewer(q); await q.locator('#records [data-record-id="' + id + '"]').first().click(); await q.locator('.detail[data-selected-id="' + id + '"]').waitFor({state: 'attached'}); await until('held read', () => h.taken); await closeViewer(q); return h; };
+    // Once the read is held, the viewer is closed again when the dialog is opened from the page (album
+    // pages, Trash); it stays open when the dialog is opened from the photo's info panel, which is the viewer's.
+    const holdingPhoto = async (id, inViewer = false) => { const h = holdNext(); await closeViewer(q); await q.locator('#records [data-record-id="' + id + '"]').first().click(); await q.locator('.detail[data-selected-id="' + id + '"]').waitFor({state: 'attached'}); await until('held read', () => h.taken); if (!inViewer) await closeViewer(q); return h; };
     // Release the held read and wait until the page has read its whole view again behind the dialog.
     const behind = async (h, what, shows) => {
       const n = sent.length; h.release();
@@ -583,7 +585,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await qAlbum('Reunion 2026');
     h = await holdingPhoto((await dalbum('al-reunion-2026')).entries[0].id);
     await share(q); await q.locator('.fs-sharing .fs-person', {hasText: 'Kofi Darrow'}).getByRole('button', {name: 'Remove'}).click();
-    check('Remove member: the confirmation replaces the Share dialog over the album page', await q.locator('dialog.fs-share').count() === 0 && await qDialog.count() === 1);
+    check('Remove member: the confirmation replaces the Share dialog over the album page', await q.locator('dialog.fs-share[open]').count() === 0 && await qDialog.count() === 1);
     assert.equal((await dm.call('fernshelf.albums.members.update', {id: 'al-reunion-2026', person_id: 'person-kofi', role: 'contributor', expected_version: await dversion(), request_id: 'dialog-remove-role'})).status, 'committed');
     await behind(h, 'Remove member: the album page behind the dialog shows the new role', async () => (await faces(q)).includes('Kofi Darrow, Contributor'));
     await qDialog.getByRole('button', {name: 'Remove member'}).click();
@@ -610,7 +612,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await qNav('Photos');
     const bestIds = new Set((await dalbum('al-best-2026')).entries.map(e => e.id));
     const loose = (await q.locator('#records .fs-tile').evaluateAll(n => n.map(x => x.dataset.recordId))).find(id => !bestIds.has(id));
-    h = await holdingPhoto(loose);
+    h = await holdingPhoto(loose, true);
     await q.locator('.detail').getByRole('button', {name: 'Add to album', exact: true}).click();
     assert.equal((await dm.call('fernshelf.albums.update', {id: 'al-best-2026', title: 'Best of 2026 (renamed elsewhere)', expected_version: await dversion(), request_id: 'dialog-choose-rename'})).status, 'committed');
     await behind(h, 'Add to album: the view behind the chooser was read again', async () => true);
@@ -620,7 +622,7 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     // Delete forever, drawn before the item is restored elsewhere.
     await qNav('Trash');
     const binned = await q.locator('#records .fs-tile').first().getAttribute('data-record-id');
-    h = await holdingPhoto(binned);
+    h = await holdingPhoto(binned, true);
     await q.locator('.detail').getByRole('button', {name: 'Delete forever', exact: true}).click();
     assert.equal((await dm.call('fernshelf.items.restore', {ids: [binned], expected_version: await dversion(), request_id: 'dialog-purge-restore'})).status, 'committed');
     await behind(h, 'Delete forever: the trash behind the dialog no longer lists the restored item', async () => await q.locator('#records [data-record-id="' + binned + '"]').count() === 0);
