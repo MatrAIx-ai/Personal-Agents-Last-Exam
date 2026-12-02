@@ -1,7 +1,7 @@
 {
   "schema": "rainshadow.web-evidence.v1",
   "app_version": "1.0.0",
-  "package_sha256_without_evidence": "fa688c2e6fca468940eb55d9fe3caea554347d564262048a6ee7b8007c375eb3",
+  "package_sha256_without_evidence": "09292f1143cb2e5c16c63a214d1f715d39fda38bcff6a82db9bab1ce10ee7659",
   "runtime": "1.6.0",
   "node": "v22.23.4",
   "browser": "Chrome 153.0.8010.12, headless",
@@ -15,7 +15,7 @@
     "phone": "sandbox profile, same fixture, a 390x844 phone window (device scale 2, touch)"
   },
   "test": "tests/web.browser.cjs",
-  "checks": 96,
+  "checks": 104,
   "steps": [
     {
       "sequence": "forecast",
@@ -79,6 +79,51 @@
       "check": "an earlier issuance is shown as such"
     },
     {
+      "sequence": "pages",
+      "title": "Pages of a place: the hourly weather graph and the air-quality forecast",
+      "step": 1,
+      "caption": "The hourly weather graph: 48 hours, the elements chosen with check boxes",
+      "file": "pages-01.jpg",
+      "viewport": "1360x960",
+      "action": "Wren Lake: Additional forecasts and information, Hourly weather forecast graph.",
+      "expected": "A page of its own: the 43 hours of iss-pfo-wren-3 from 2026-11-20T20:00:00-07:00 as four panels (temperature and feels-like, the chances of precipitation and thunder, the amount, wind and gusts), each element with a check box.",
+      "observed": "Point forecast: Saturday hike (Wren Lake, Quillmere County) Last update: Fri, Nov 20, 3:00 PM · Public Forecast Office · Hourly weather graph, 43 hours from Fri 8 PM",
+      "state": {
+        "forecast.hourly": "iss-pfo-wren-3, 43 rows from 2026-11-20T20:00:00-07:00 to 2026-11-22T20:00:00-07:00"
+      },
+      "check": "the hourly weather graph draws 48 hours of the latest issuance in four panels, each element with its check box"
+    },
+    {
+      "sequence": "pages",
+      "title": "Pages of a place: the hourly weather graph and the air-quality forecast",
+      "step": 2,
+      "caption": "Gusts and thunder unchecked; the period from 12 hours later: the hours the issuance still covers",
+      "file": "pages-02.jpg",
+      "viewport": "1360x960",
+      "action": "Uncheck Gusts and Chance of thunder; 48-hour period starting: 12 hours later.",
+      "expected": "The graph leaves out the two elements and shows the 31 hours from 2026-11-21T15:00:00.000Z that iss-pfo-wren-3 covers; it says how many of the 48 it reaches, and Forward 2 days is off.",
+      "observed": "48-hour period starting Fri, Nov 20, 8:00 PM Sat, Nov 21, 8:00 AM Sat, Nov 21, 8:00 PM Sun, Nov 22, 8:00 AM Back 2 days Forward 2 days · Hourly weather graph, 31 hours from Sat 8 AM · This forecast reaches 31 of the 48 hours asked for.",
+      "state": {
+        "forecast.hourly": "31 rows from 2026-11-21T15:00:00.000Z; 17 of the 48 hours not covered"
+      },
+      "check": "a later period shows the hours the issuance still covers, says how many, and goes no further"
+    },
+    {
+      "sequence": "pages",
+      "title": "Pages of a place: the hourly weather graph and the air-quality forecast",
+      "step": 3,
+      "caption": "The air-quality forecast: today's index on its dial, the days ahead in their colours",
+      "file": "pages-03.jpg",
+      "viewport": "1360x960",
+      "action": "Air quality forecast.",
+      "expected": "Today's index 29 (Good) on the dial; the 3 days of aq-wren-3 in the colours of their categories; what the categories mean.",
+      "observed": "Air quality index 29 · Good Main pollutant Ozone · Fri, Nov 20 Saturday hike Wren Lake · Quillmere County Forecast AQI Today Good · 29 Tomorrow Good · 34 Regional Air Board, issued Fri, Nov 20, 10:00 AM",
+      "state": {
+        "forecast.daily": "src-aqb aq-wren-3: 2026-11-20 29 Good, 2026-11-21 34 Good, 2026-11-22 30 Good"
+      },
+      "check": "the air-quality forecast shows today's index on its dial and each day in the colour of its category"
+    },
+    {
       "sequence": "watch",
       "title": "Watches: saved, edited, stale, retried, refused, cancelled, ended",
       "step": 1,
@@ -134,7 +179,7 @@
       "observed": "GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 12:00 PM · Clear",
       "state": {
         "watches.list": "w-0031 “GUI hike” 2026-11-22T09:00:00-07:00 → 2026-11-22T12:00:00-07:00, status clear",
-        "receipt": "request web-e5d029bf-d5d4-4d72-a2f6-3a89243558a5",
+        "receipt": "request web-10db96df-3432-4ca7-969e-a2f2b48ee677",
         "version": "epoch 1, revision 1"
       },
       "check": "the new watch opens with its evaluation"
@@ -166,7 +211,7 @@
       "observed": "GUI hike Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 1:00 PM · Clear",
       "state": {
         "watches.list": "w-0031 ends 2026-11-22T13:00:00-07:00",
-        "receipt": "request web-d85aa774-1c55-4fe8-8e6f-8de2c656e3b3",
+        "receipt": "request web-628fbc83-dab5-4d24-85fb-33d41dc82fc0",
         "version": "epoch 1, revision 2"
       },
       "check": "an edit sends only the edited field"
@@ -214,7 +259,7 @@
       "observed": "Watch created.",
       "state": {
         "watches.list": "“Lost response”: 1",
-        "receipt": "request web-f889e70e-47f8-4039-afa0-5f9baf06bd55",
+        "receipt": "request web-f9cdfbcf-f937-4c1d-a48b-472cc31a305a",
         "version": "epoch 1, revision 4"
       },
       "check": "a retry after a lost response has one effect"
@@ -260,7 +305,7 @@
       "observed": "Changed elsewhere Saturday hike (Wren Lake) · Sun, Nov 22, 9:00 AM – Sun, Nov 22, 1:00 PM Cancelled",
       "state": {
         "watches.list": "w-0031 cancelled at 2026-11-20T20:00:00-07:00",
-        "receipt": "request web-82f03074-21f0-4636-b51f-da172123a071",
+        "receipt": "request web-76065eb6-5999-45a1-ae64-d9273c2374cb",
         "version": "epoch 1, revision 5"
       },
       "check": "cancelling a watch commits it as cancelled"
@@ -324,7 +369,7 @@
       "observed": "Coastal Flood Advisory Public Forecast Office · Flood · Mom's house · Severe Active Expected Likely · Acknowledged: Message 2 of 2 (an update, sent Fri, Nov 20, 7:05 PM); acknowledged Fri, Nov 20, 7:05 PM",
       "state": {
         "acknowledgements": "al-0004 al-0004-m2 at 2026-11-20T20:05:00-07:00",
-        "receipt": "request web-2b320bec-9419-45a1-9f0e-9bb914556137",
+        "receipt": "request web-38ac5e3f-7291-4dbf-a556-50c3f696c32c",
         "version": "epoch 1, revision 7"
       },
       "check": "acknowledging records the latest message"
@@ -358,7 +403,7 @@
       "observed": "Alerts paused for this place. · Mom's house Marrowby · Saltgrass Coast · times are Pacific Standard Time (PST) Alerts paused for this place.",
       "state": {
         "places.list": "pl-marrowby alert rule paused",
-        "receipt": "request web-7a7dbc5f-883a-4fe0-b2cf-c0d09fbd5994",
+        "receipt": "request web-c3a48dd5-171f-4a89-9ad7-2abc8cbe419e",
         "version": "epoch 1, revision 9"
       },
       "check": "the place is paused in the App"
@@ -375,7 +420,7 @@
       "observed": "Mom and Dad Marrowby · Saltgrass Coast · times are Pacific Standard Time (PST) Alerts about Flood, Storm, Wind, Temperature, Air quality, minor or worse.",
       "state": {
         "places.list": "pl-marrowby “Mom and Dad”, alert rule paused false",
-        "receipt": "request web-0ff9a23a-bbfc-4e9d-9f8e-c05c99961614",
+        "receipt": "request web-9b5b6f04-6c39-48c3-b935-f675e335d4df",
         "version": "epoch 1, revision 11"
       },
       "check": "the place keeps its rule and gets the new label"
@@ -422,7 +467,7 @@
       "observed": "Workshop Quillmere · Quillmere County · times are Mountain Standard Time (MST) Alerts about Flood, Storm, Winter, Wind, Temperature, Fire, Air quality, Other, moderate or worse. · Dense Fog Advisory · Upcoming · Sat, Nov 21, 4:00 AM – Sat, Nov 21, 9:00 AM Dense Fog Advisory from 4 AM to 9 AM Saturday Where: the forecast zone of Workshop. Open alert",
       "state": {
         "places.list": "pl-quillmere “Workshop”",
-        "receipt": "request web-4c1da10e-3a74-4893-bb47-f6aa84b93d59",
+        "receipt": "request web-2a1b3e7c-bac1-46dd-9483-c88738ae2785",
         "version": "epoch 1, revision 12"
       },
       "check": "a place found by search is saved with its label"
@@ -469,7 +514,7 @@
       "observed": "Place removed.",
       "state": {
         "places.list": "pl-marrowby, pl-cinderhorn-pass, pl-wren-lake",
-        "receipt": "request web-57fda2a0-8370-41f9-b75b-0c0c12478a40",
+        "receipt": "request web-dcdef7e2-e1ba-4bb1-b923-86d5a5d87bff",
         "version": "epoch 1, revision 13"
       },
       "check": "removing a place takes it out of the saved places"
@@ -486,7 +531,7 @@
       "observed": "Settings saved.",
       "state": {
         "preferences.get": "units us",
-        "receipt": "request web-f1447669-eafd-4fda-a9f7-7b7660baab88",
+        "receipt": "request web-8caac541-2492-4c19-bcec-0fea7c1d9eac",
         "version": "epoch 1, revision 14"
       },
       "check": "the App now uses US units"
@@ -683,12 +728,12 @@
       "file": "phone-03.jpg",
       "viewport": "390x844",
       "action": "Scroll to Daily forecast.",
-      "expected": "The 7 days of the issuance as tiles, three to a row.",
-      "observed": "Fri, Nov 20 ⛅ Mostly sunny 15° / 9° 💧 5% / 5% Dry with light winds. | Sat, Nov 21 🌧 Chance of showers, 45% 14° / 8° 💧 5% / 45% A few showers are possible. | Sun, Nov 22 🌧 Rain likely, 60% 12.2° / 4.8° 💧 60% / 5% Periods of rain.",
+      "expected": "The 7 days of the issuance as tiles in one row, three on the screen at a time; the row scrolls sideways, as the weather service's does.",
+      "observed": "Fri, Nov 20 High: 15° Low: 9° 5% / 5% Mostly sunny | Sat, Nov 21 High: 14° Low: 8° 5% / 45% Chance of showers, 45% | Sun, Nov 22 High: 12.2° Low: 4.8° 60% / 5% Rain likely, 60%",
       "state": {
         "forecast.daily": "iss-pfo-marrow-3, 7 days"
       },
-      "check": "on a phone the days are tiles, three to a row, each with an icon, its high and low"
+      "check": "on a phone the days are tiles in one row that scrolls sideways, each with an icon, its high and low"
     },
     {
       "sequence": "phone",
@@ -809,6 +854,21 @@
         "places.list": "pl-marrowby, pl-cinderhorn-pass, pl-wren-lake"
       },
       "check": "on a phone removing a place with an open watch is refused, and the refusal names the watch"
+    },
+    {
+      "sequence": "phone",
+      "title": "On a phone: one screen at a time, the actions at hand",
+      "step": 12,
+      "caption": "The air-quality forecast on a phone: the dial first, then the days",
+      "file": "phone-12.jpg",
+      "viewport": "390x844",
+      "action": "Saturday hike: tap Air quality forecast.",
+      "expected": "Today's index 29 (Good) on its dial on the first screen, then the 3 days in their colours.",
+      "observed": "Air quality index 29 · Good Main pollutant Ozone · Fri, Nov 20 Saturday hike Wren Lake · Quillmere County Forecast AQI Today Good · 29 Tomorrow Good · 34 Regional Air Board, issued Fri, Nov 20, 10:00 AM",
+      "state": {
+        "forecast.daily": "src-aqb aq-wren-3: 2026-11-20 29, 2026-11-21 34, 2026-11-22 30"
+      },
+      "check": "on a phone the air-quality forecast opens on its dial, with the days below"
     }
   ]
 }

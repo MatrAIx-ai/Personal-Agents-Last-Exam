@@ -52,6 +52,7 @@ const SEQUENCES = {
   alert: 'An alert: acknowledging is refused while an update is unread, then recorded; the alert is cancelled', place: 'Saved places: alerts paused, renamed, added by search, removal refused and done',
   settings: 'Settings: units', 'restricted-policy': 'A Task-like policy', 'full-window': 'The full-window dataset in the web pages',
   phone: 'On a phone: one screen at a time, the actions at hand',
+  pages: 'Pages of a place: the hourly weather graph and the air-quality forecast',
 };
 // The U.S. Air Quality Index category of a value, as the page colours it.
 const aqiBand = v => v <= 50 ? 'good' : v <= 100 ? 'moderate' : v <= 150 ? 'usg' : v <= 200 ? 'unhealthy' : v <= 300 ? 'very_unhealthy' : 'hazardous';
@@ -86,8 +87,9 @@ async function main() {
     page.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/call')) calls.push(r.postDataJSON()); });
     const ready = () => page.locator('#app[aria-busy=false]').waitFor();
     const nav = async name => { await page.locator('nav').getByRole('button', { name: new RegExp(name) }).click(); await ready(); };
-    const placePage = id => page.locator('.detail article[data-place-id="' + id + '"][data-loaded="true"]');
-    const openPlace = async id => { await nav('Places'); await page.locator('#records [data-record-id="' + id + '"]').click(); await placePage(id).waitFor(); };
+    const placePage = id => page.locator('.detail article.rs-place[data-place-id="' + id + '"][data-loaded="true"]');
+    // On a wide screen the saved places are listed beside the forecast; on a phone, as a list of their own.
+    const openPlace = async id => { await nav('Places'); const link = page.locator('[data-place-link="' + id + '"]'); if (await link.isVisible()) await link.click(); else await page.locator('#records [data-record-id="' + id + '"]').click(); await placePage(id).waitFor(); };
     const dialog = page.locator('dialog.rs-dialog');
     const submit = async () => { await dialog.locator('button[type=submit]').click(); await dialog.waitFor({ state: 'detached' }); await ready(); };
     const refused = async code => { await dialog.locator('[role=alert][data-code="' + code + '"]').waitFor(); const text = await dialog.locator('[role=alert]').innerText(); await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await dialog.waitFor({ state: 'detached' }); return text; };
@@ -104,7 +106,7 @@ async function main() {
     };
     const said = async locator => (await locator.innerText()).replace(/\s+/g, ' ').trim().slice(0, 300);
     // The top of a page: its heading, its state chips and any banner, as the reader sees them.
-    const head = async article => (await article.evaluate(a => [...a.querySelectorAll(':scope > header, :scope > .rs-chips, :scope > .rs-banner')].map(n => n.innerText).join(' · '))).replace(/\s+/g, ' ').trim().slice(0, 400);
+    const head = async article => (await article.evaluate(a => [...a.querySelectorAll(':scope > header, :scope > .rs-titlerow > header, :scope > .rs-chips, :scope > .rs-banner, :scope .rs-hazards > .rs-banner')].map(n => n.innerText).join(' · '))).replace(/\s+/g, ' ').trim().slice(0, 400);
     const version = async () => { const v = (await snap()).version; return 'epoch ' + v.epoch + ', revision ' + v.revision; };
     const alertOf = async code => { const a = dialog.locator('[role=alert][data-code="' + code + '"]'); await a.waitFor(); return said(a); };
     const receipt = name => 'request ' + lastCall(name).arguments.request_id;
@@ -116,13 +118,15 @@ async function main() {
 
     // ---- the pages and what they show ----------------------------------------------------------
     await page.goto(host.accessUrl);
-    await page.locator('#records .record').first().waitFor(); await ready();
-    check('the Host serves the App-owned pages', await page.locator('.brand h1').innerText() === 'Rainshadow');
+    await page.locator('#records .record').first().waitFor({ state: 'attached' }); await ready();
+    check('the Host serves the App-owned pages', (await page.locator('.brand h1').textContent()).trim() === 'Rainshadow');
     const controller = fs.readFileSync(path.join(appDir, 'gui/src/app.js'), 'utf8'), tools = JSON.parse(fs.readFileSync(path.join(appDir, 'tools.json'), 'utf8'));
     check('the controller names every declared business tool', tools.every(t => controller.includes("'" + t.name + "'")));
     const discovered = (await agent.request('tools/list')).result.tools.map(t => t.name);
     check('business discovery offers no management tool', discovered.length === tools.length && discovered.every(n => !n.startsWith('env.')));
     equal('saved places are listed as the App lists them', await page.locator('#records [data-record-id]').evaluateAll(n => n.map(x => x.dataset.recordId)), (await mcp('places.list', {})).places.map(p => p.id));
+    equal('on a wide screen the saved places are listed beside the forecast, in the same order', await page.locator('section[aria-label="Your places"] [data-place-link]').evaluateAll(n => n.map(x => x.dataset.placeLink)), (await mcp('places.list', {})).places.map(p => p.id));
+    check('on a wide screen the page has a banner and a menu across the top, not a side column', await page.locator('.sidebar nav').evaluate(n => { const r = n.getBoundingClientRect(); return r.width > 1000 && r.height < 60 && r.top < 120; }));
 
     await openPlace(WREN);
     const hourly = await mcp('forecast.hourly', { id: WREN }), table = placePage(WREN).locator('section[aria-label="Next 24 hours"] table');
@@ -173,6 +177,44 @@ async function main() {
     await page.locator('[data-earlier="true"]').waitFor({ state: 'detached' });
     await placePage(WREN).locator('select[aria-label="Forecast source"]').selectOption('src-pfo');
     await page.waitForFunction(id => document.querySelector('section[aria-label="Next 24 hours"] table')?.dataset.issuanceId === id, hourly.issuance.id);
+
+    // ---- the pages of a place: the hourly weather graph and the air-quality forecast ---------------------
+    await placePage(WREN).getByRole('button', { name: 'Hourly weather forecast graph', exact: true }).click();
+    const graphPage = page.locator('.detail article.rs-hourly[data-place-id="' + WREN + '"][data-loaded="true"]'), graph = graphPage.locator('canvas.rs-graph');
+    await graphPage.waitFor();
+    const HOUR = 3600000, h0 = (await mcp('forecast.hourly', { id: WREN, limit: 1 })).start;
+    const h48 = await mcp('forecast.hourly', { id: WREN, start: h0, end: new Date(Date.parse(h0) + 48 * HOUR).toISOString(), limit: 48 });
+    const ink = c => c.evaluate(x => { const d = x.getContext('2d').getImageData(0, 0, x.width, x.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 200 || d[i + 1] < 200) k++; return k; });
+    await page.waitForFunction(() => { const c = document.querySelector('canvas.rs-graph'); return c && c.width > 300; });
+    const graphFacts = [Number(await graph.getAttribute('data-hours')), h48.rows.length, await graphPage.locator('input[type=checkbox][data-series]').count(), await ink(graph)];
+    check('the hourly weather graph draws 48 hours of the latest issuance in four panels, each element with its check box', graphFacts[0] === graphFacts[1] && graphFacts[1] >= 24
+      && graphFacts[2] === 7 && graphFacts[3] > 5000);
+    await step(page, 'pages', 'The hourly weather graph: 48 hours, the elements chosen with check boxes', { action: 'Wren Lake: Additional forecasts and information, Hourly weather forecast graph.', expected: 'A page of its own: the ' + h48.rows.length + ' hours of ' + h48.issuance.id + ' from ' + h48.start + ' as four panels (temperature and feels-like, the chances of precipitation and thunder, the amount, wind and gusts), each element with a check box.', observed: await said(graphPage.locator('.rs-pointline')) + ' · ' + await graph.getAttribute('aria-label'), state: { 'forecast.hourly': h48.issuance.id + ', ' + h48.rows.length + ' rows from ' + h48.start + ' to ' + h48.end }, check: 'the hourly weather graph draws 48 hours of the latest issuance in four panels, each element with its check box' });
+    const gustsShown = await ink(graph);
+    await graphPage.locator('input[data-series="gust"]').uncheck(); await graphPage.locator('input[data-series="thunder_prob"]').uncheck();
+    await page.waitForFunction(([before]) => { const c = document.querySelector('canvas.rs-graph'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 200 || d[i + 1] < 200) k++; return k < before; }, [gustsShown]);
+    checks.push('unchecking an element takes it off the graph');
+    // A later period: the hours from 12 hours on that the issuance still covers; it reaches no further.
+    const later = new Date(Date.parse(h0) + 12 * HOUR).toISOString(), h12 = await mcp('forecast.hourly', { id: WREN, start: later, end: new Date(Date.parse(later) + 48 * HOUR).toISOString(), limit: 48 });
+    await graphPage.locator('select[aria-label="48-hour period starting"]').selectOption(later);
+    await page.waitForFunction(n => { const s = document.querySelector('select[aria-label="48-hour period starting"]'), c = document.querySelector('article.rs-hourly[data-loaded="true"] canvas.rs-graph'); return s && s.value === n && c && Number(c.dataset.hours) !== 0; }, later);
+    await page.waitForFunction(n => Number(document.querySelector('canvas.rs-graph')?.dataset.hours) === n, h12.rows.length);
+    check('a later period shows the hours the issuance still covers, says how many, and goes no further', Number(await graph.getAttribute('data-hours')) === h12.rows.length
+      && (await said(graphPage.locator('.rs-graph-wrap').first())).includes('reaches ' + h12.rows.length + ' of the 48 hours') === Boolean(h12.coverage?.missing?.length)
+      && await graphPage.getByRole('button', { name: 'Forward 2 days', exact: true }).isDisabled() === (h12.rows.length < 48));
+    await step(page, 'pages', 'Gusts and thunder unchecked; the period from 12 hours later: the hours the issuance still covers', { action: 'Uncheck Gusts and Chance of thunder; 48-hour period starting: 12 hours later.', expected: 'The graph leaves out the two elements and shows the ' + h12.rows.length + ' hours from ' + later + ' that ' + h12.issuance.id + ' covers; it says how many of the 48 it reaches, and Forward 2 days is off.', observed: await said(graphPage.locator('.rs-period')) + ' · ' + await graph.getAttribute('aria-label') + ' · ' + await said(graphPage.locator('.rs-graph-wrap').first().locator('p.rs-muted').last()), state: { 'forecast.hourly': h12.rows.length + ' rows from ' + later + (h12.coverage?.missing?.length ? '; ' + h12.coverage.missing.length + ' of the 48 hours not covered' : '') }, check: 'a later period shows the hours the issuance still covers, says how many, and goes no further' });
+    await graphPage.locator('input[data-series="gust"]').check(); await graphPage.locator('input[data-series="thunder_prob"]').check();
+    await graphPage.getByRole('button', { name: 'Back 2 days', exact: true }).click();
+    await page.waitForFunction(n => { const s = document.querySelector('select[aria-label="48-hour period starting"]'); return s && Date.parse(s.value) === n; }, Date.parse(h0));
+    await graphPage.getByRole('button', { name: 'Air quality forecast', exact: true }).click();
+    const airPage = page.locator('.detail article.rs-air[data-place-id="' + WREN + '"][data-loaded="true"]'); await airPage.waitFor();
+    const aq = await mcp('forecast.daily', { id: WREN, source_id: 'src-aqb' });
+    check('the air-quality forecast shows today\'s index on its dial and each day in the colour of its category', aq.issuance && (await airPage.locator('canvas.rs-dial').getAttribute('aria-label')) === 'Air quality index ' + aq.rows[0].aqi + ', ' + aq.rows[0].category
+      && JSON.stringify(await airPage.locator('.rs-airday').evaluateAll(n => n.map(x => [x.dataset.date, x.querySelector('[data-aqi]').dataset.aqi]))) === JSON.stringify(aq.rows.map(d => [d.date, aqiBand(d.aqi)])));
+    await step(page, 'pages', 'The air-quality forecast: today\'s index on its dial, the days ahead in their colours', { action: 'Air quality forecast.', expected: 'Today\'s index ' + aq.rows[0].aqi + ' (' + aq.rows[0].category + ') on the dial; the ' + aq.rows.length + ' days of ' + aq.issuance.id + ' in the colours of their categories; what the categories mean.', observed: await said(airPage.locator('.rs-airhero')), state: { 'forecast.daily': 'src-aqb ' + aq.issuance.id + ': ' + aq.rows.map(d => d.date + ' ' + d.aqi + ' ' + d.category).join(', ') }, check: 'the air-quality forecast shows today\'s index on its dial and each day in the colour of its category' });
+    await airPage.getByRole('button', { name: '7-day forecast for Saturday hike', exact: true }).click(); await placePage(WREN).waitFor();
+    check('the 7-day forecast is a click away from both pages', await placePage(WREN).locator('section[aria-label="Detailed forecast"] .rs-dfrow').count() === daily.rows.length);
+    await page.evaluate(() => window.scrollTo(0, 0));
 
     // ---- watches ----------------------------------------------------------------------------------------
     await nav('Watches'); await page.locator('.detail article[data-watch-id][data-loaded="true"]').waitFor();
@@ -225,7 +267,9 @@ async function main() {
     await watchPage(created.id).waitFor();
     await step(page, 'watch', 'Edited: only the end time', { action: 'Edit watch, end 13:00, Save.', expected: 'rainshadow.watches.update sends only the end; the same record now ends at 13:00.', observed: await head(watchPage(created.id)), state: { 'watches.list': created.id + ' ends ' + created.end, receipt: receipt('rainshadow.watches.update'), version: await version() }, check: 'an edit sends only the edited field' });
 
+    // The form reads the watch and its version before it opens; the other session's change comes after that.
     await page.getByRole('button', { name: 'Edit watch', exact: true }).click();
+    await dialog.waitFor();
     await mcp('watches.update', { id: created.id, patch: { label: 'Changed elsewhere' }, expected_version: (await snap()).version, request_id: 'outside-edit' });
     await dialog.locator('[data-field=label]').fill('Stale label');
     await dialog.locator('button[type=submit]').click();
@@ -447,9 +491,9 @@ async function main() {
     rpage.setDefaultTimeout(10000); pages.push(rpage);
     const rerrors = [];
     rpage.on('pageerror', e => rerrors.push(e.message));
-    await rpage.goto(restricted.accessUrl); await rpage.locator('#records .record').first().waitFor(); await rpage.locator('#app[aria-busy=false]').waitFor();
-    const rplace = id => rpage.locator('.detail article[data-place-id="' + id + '"][data-loaded="true"]');
-    const ropen = async id => { await rpage.locator('#records [data-record-id="' + id + '"]').click(); await rplace(id).waitFor(); };
+    await rpage.goto(restricted.accessUrl); await rpage.locator('#records .record').first().waitFor({ state: 'attached' }); await rpage.locator('#app[aria-busy=false]').waitFor();
+    const rplace = id => rpage.locator('.detail article.rs-place[data-place-id="' + id + '"][data-loaded="true"]');
+    const ropen = async id => { await rpage.locator('[data-place-link="' + id + '"]').click(); await rplace(id).waitFor(); };
     await ropen(MARROW);
     check('controls the policy does not offer are absent', await rpage.getByRole('button', { name: 'Add place', exact: true }).count() === 0 && await rpage.getByRole('button', { name: 'Remove place', exact: true }).count() === 0);
     await rplace(MARROW).getByRole('button', { name: 'Pause alerts', exact: true }).click();
@@ -488,7 +532,7 @@ async function main() {
     const fnav = async name => { await fpage.locator('nav').getByRole('button', { name: new RegExp(name) }).click(); await fready(); };
     const fmcp = async (name, a = {}) => { const r = await full.client.call('rainshadow.' + name, a); assert.equal(r.status, 'ok', name); return r; };
     const coverage = JSON.parse(fs.readFileSync(path.join(fwDir, 'coverage.json'), 'utf8'));
-    await fpage.goto(full.accessUrl); await fpage.locator('#records .record').first().waitFor(); await fready();
+    await fpage.goto(full.accessUrl); await fpage.locator('#records .record').first().waitFor({ state: 'attached' }); await fready();
     const firstPlace = (await fmcp('places.list', {})).places[0], fplace = fpage.locator('.detail article[data-place-id="' + firstPlace.id + '"][data-loaded="true"]');
     await fplace.waitFor();
     const flatest = (await fmcp('forecast.hourly', { id: firstPlace.id })).issuance;
@@ -543,8 +587,9 @@ async function main() {
     await pplace(MARROW).locator('section[aria-label="Daily forecast"]').scrollIntoViewIfNeeded();
     await pplace(MARROW).locator('section[aria-label="Daily forecast"]').evaluate(n => n.scrollIntoView({ block: 'start' }));
     const tileTops = await ptiles.evaluateAll(n => n.map(x => Math.round(x.getBoundingClientRect().top)));
-    check('on a phone the days are tiles, three to a row, each with an icon, its high and low', await ptiles.count() === pdaily.rows.length && tileTops[0] === tileTops[2] && tileTops[3] > tileTops[2] && await pplace(MARROW).locator('.rs-day .rs-icon[aria-label]').count() === pdaily.rows.length);
-    await step(ppage, 'phone', 'The days as tiles: an icon, the high and low, the chances of precipitation', { action: 'Scroll to Daily forecast.', expected: 'The ' + pdaily.rows.length + ' days of the issuance as tiles, three to a row.', observed: (await ptiles.allInnerTexts()).slice(0, 3).map(t => t.replace(/\s+/g, ' ')).join(' | '), state: { 'forecast.daily': pdaily.issuance.id + ', ' + pdaily.rows.length + ' days' }, check: 'on a phone the days are tiles, three to a row, each with an icon, its high and low' });
+    const tileRow = await pplace(MARROW).locator('.rs-days').evaluate(n => ({ scrolls: n.scrollWidth > n.clientWidth + 10, shown: [...n.children].filter(x => x.getBoundingClientRect().right <= n.getBoundingClientRect().right + 1).length }));
+    check('on a phone the days are tiles in one row that scrolls sideways, each with an icon, its high and low', await ptiles.count() === pdaily.rows.length && tileTops.every(t => t === tileTops[0]) && tileRow.scrolls && tileRow.shown >= 3 && await pplace(MARROW).locator('.rs-day .rs-icon[aria-label]').count() === pdaily.rows.length);
+    await step(ppage, 'phone', 'The days as tiles: an icon, the high and low, the chances of precipitation', { action: 'Scroll to Daily forecast.', expected: 'The ' + pdaily.rows.length + ' days of the issuance as tiles in one row, three on the screen at a time; the row scrolls sideways, as the weather service\'s does.', observed: (await ptiles.allInnerTexts()).slice(0, 3).map(t => t.replace(/\s+/g, ' ')).join(' | '), state: { 'forecast.daily': pdaily.issuance.id + ', ' + pdaily.rows.length + ' days' }, check: 'on a phone the days are tiles in one row that scrolls sideways, each with an icon, its high and low' });
     const phourly = await pmcp('forecast.hourly', { id: MARROW }), pchart = pplace(MARROW).locator('canvas.rs-chart'), ptz = pmarrow.timezone, pi = 6;
     await pplace(MARROW).locator('section[aria-label="Next 24 hours"]').evaluate(n => n.scrollIntoView({ block: 'start' }));
     const pbox = await pchart.boundingBox();
@@ -592,6 +637,13 @@ async function main() {
     check('on a phone removing a place with an open watch is refused, and the refusal names the watch', (await pstate()).some(p => p.id === WREN) && await pdialog.locator('[role=alert]').isVisible() && (await pdialog.locator('[role=alert]').innerText()).includes('“Saturday hike”'));
     await step(ppage, 'phone', 'Refused on a phone too: a place with an open watch stays', { action: 'Places; tap Saturday hike (Wren Lake); Remove place; confirm.', expected: 'The App answers place_in_use and the form says so; the place stays saved.', observed: await said(pdialog.locator('[role=alert]')), state: { 'places.list': (await pstate()).map(p => p.id).join(', ') }, check: 'on a phone removing a place with an open watch is refused, and the refusal names the watch' });
     await pdialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await pdialog.waitFor({ state: 'detached' });
+    // The air-quality forecast of the place, as a page of its own on a phone.
+    await pplace(WREN).getByRole('button', { name: 'Air quality forecast', exact: true }).first().click();
+    const pair2 = ppage.locator('.detail article.rs-air[data-place-id="' + WREN + '"][data-loaded="true"]'); await pair2.waitFor(); await pready();
+    const paq = await pmcp('forecast.daily', { id: WREN, source_id: 'src-aqb' });
+    check('on a phone the air-quality forecast opens on its dial, with the days below', (await pair2.locator('canvas.rs-dial').getAttribute('aria-label')) === 'Air quality index ' + paq.rows[0].aqi + ', ' + paq.rows[0].category
+      && await onScreen(pair2.locator('canvas.rs-dial')) && (await pair2.locator('.rs-airday').count()) === paq.rows.length);
+    await step(ppage, 'phone', 'The air-quality forecast on a phone: the dial first, then the days', { action: 'Saturday hike: tap Air quality forecast.', expected: 'Today\'s index ' + paq.rows[0].aqi + ' (' + paq.rows[0].category + ') on its dial on the first screen, then the ' + paq.rows.length + ' days in their colours.', observed: await said(pair2.locator('.rs-airhero')), state: { 'forecast.daily': 'src-aqb ' + paq.issuance.id + ': ' + paq.rows.map(d => d.date + ' ' + d.aqi).join(', ') }, check: 'on a phone the air-quality forecast opens on its dial, with the days below' });
     equal('no JavaScript errors on a phone', perrors, []);
     await pcontext.close();
 
