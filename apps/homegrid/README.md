@@ -35,26 +35,35 @@ cd apps/homegrid && npm run integration
 
 The second covers four delivery cases, all from the proposal: a boil-water notice delivered to Mail during quiet hours, a duplicate republish, an ungranted recipient, and a quiet-hour release after `env.advance_time`.
 
-## Web page
+## Web site
 
-Homegrid has a business web page served by the shared Web Host (`runtime/web/server.cjs`), following the `apps/notes` convention: `contribution/gui.json` declares the `pale.web` extension, `gui/index.html` is the page and `gui/src/app.js` the controller. From the repository root:
+Homegrid has a business web site served by the shared Web Host (`runtime/web/server.cjs`). `contribution/gui.json` declares the `pale.web` extension with `root: gui` and `spa: true`, so every page has a real URL and reload, Back/Forward and direct links return the same page. `gui/index.html` is the page, `gui/src/app.js` the controller (it imports the modules in `gui/src/`), `gui/src/style.css` the stylesheet and `gui/img/` the pictures (Homegrid's own drawings; no provider logo or name). From the repository root:
 
 ```sh
 node runtime/web/server.cjs --app homegrid --registry <registry listing apps/homegrid> --run web-demo --profile sandbox
 ```
 
-The page is an account portal for one household, laid out like a utility and internet provider's account pages:
-- **Overview:** a greeting, then Balance (amount due, due date, last payment, Pay bill, autopay) beside Your plan (each service and plan by address), then alerts (outages, water advisories, a past-due bill, a booked installation, equipment to return), open orders and a 12-month electricity snapshot.
-- **Billing & payments:** the balance and an inline payment form (amount in dollars, method by name), the latest bill by line, payment plans, billing history newest first (12, then all) and payment activity. Each bill opens a statement (`bills.get`): account summary, usage beside the same month a year earlier, and charges by service.
-- **Usage:** electricity or water, 12 or 24 months, usage or cost, each month beside the same month a year earlier, with a monthly table.
-- **Services & moving:** service cards (plan, speed, last connection test; test, report a problem, stop, plans), a start/stop/move/hotspot form that shows only the fields for that order type and finds the new address with `premises.search`, a review of the preview in plain language (dates, lead times, gap and overlap, deposit, price, quote expiry), then the order; a window picker from `appointments.slots` for booking or changing an installation; open orders with their history; equipment and returns.
-- **Outages & alerts:** current outages and advisories with their estimates, an outage report form, and the outage and advisory history.
-- **Notices:** an inbox, unread first, filtered by type, with Mark as read.
-- **Account & settings:** account and addresses, payment methods, autopay, notification settings (only changed settings are sent) and an address lookup.
+It is laid out like a utility's customer site (the PG&E pages compared in [`evidence/layout/`](evidence/layout/)): a utility bar (search, Outages, phone, Refresh), the logo and main navigation, an account button, breadcrumbs, and a four-column footer. One page per workflow:
 
-Writes go through the shared versioned write, so a page opened before an event or another write gets `stale_version` and asks for a refresh; simple confirmations (cancel a window or order, change a date, arrange a return, request a payment plan, report from a card) use the shared form with readable choices instead of IDs. All data comes from the Agent MCP tools through the Host. Calendar dates are shown as written, and times in the account's time zone. Homegrid's styles are a constructed stylesheet inside `gui/src/app.js`, because the Host serves only the page and the controller under `style-src 'self'`.
+| Route | Page |
+| :--- | :--- |
+| `/` | Account home: greeting and service address, alerts, Amount due (Pay bill, autopay) beside Your services, 12-month electricity chart, four shortcuts, latest notices |
+| `/billing` | Billing & payment history: amount due, latest bill by line, payment plans, one history of bills and payments newest first (All / Bills / Payments, 12 then all) |
+| `/billing/bills/<bill>` | A bill (`bills.get`): account summary, amount due, 13-month usage charts like a paper bill, charges by service |
+| `/billing/pay` | Pay bill: a centred form (amount in dollars, saved method by name); `?paid=<payment>` is the confirmation |
+| `/usage` | Electricity or water, 12 or 24 months, usage or cost (`?service=&months=&view=`), each month beside the same month a year earlier, monthly table |
+| `/services` | Start, stop or move service: three request cards, then your services (connection test, report a problem, stop, plans), open orders, equipment (arrange a return) and history |
+| `/services/move`, `/start`, `/stop`, `/hotspot` | A guided request with steps on the left: what you will need, the request (`premises.search` for the address), the review of `orders.preview`, the confirmation |
+| `/services/orders/<order>` | An order: details, history, installation windows from `appointments.slots` (book, change, cancel), change a date, cancel the order (each destructive action asks first) |
+| `/outages` | Outage center: status by address, safety notice, current situation, crew picture with the latest outage, three cards (current outages, water advisories, restoration and credits), outage history and a map of the service area drawn from `premises.search` |
+| `/outages/report` | Report an outage |
+| `/notices`, `/notices/<notice>` | Inbox, unread first, filtered by type, Mark as read |
+| `/account` | Profile & alerts: addresses, payment methods, autopay, alert preferences (only changed settings are sent), address lookup |
+| `/search?q=` | Bills, notices and pages matching the header search |
 
-`npm run gui` (`tests/gui.browser.cjs`, which needs Playwright at the repository root) drives the page in Chromium workflow by workflow: overview, billing (statement, an invalid amount, a stale payment, a payment), usage, moving (a date inside the lead time, review, order, window), outages (a report, then the outage arrives and links it), notices, settings, and a 390 px layout. It checks every effect in MCP state through an Infra snapshot, reloads, and writes a numbered screenshot per step to `.artifacts/web/homegrid/` (or the directory given as its argument).
+Every page reads the account from the Agent MCP tools when it opens; nothing business-related is kept in the browser (half-filled forms are kept per tab in `sessionStorage` so a reload keeps them). Writes carry the version the page loaded with and a request ID that is reused on retry, so a page opened before an event or another write gets `stale_version`, keeps the form and asks for Refresh. Calendar dates are shown as written, and times in the account's time zone.
+
+`npm run gui` (`tests/gui.browser.cjs`, which needs Playwright at the repository root) drives every page in Chromium: each write is checked in MCP state through an Infra snapshot, with the invalid and stale cases; it follows every internal link on every page, checks reload, Back/Forward and a direct link, a 390 px layout, and fails on any console error or failed request. It writes a numbered screenshot per step to `.artifacts/web/homegrid/` (or the directory given as its argument).
 
 ## Package boundary
 
@@ -138,7 +147,7 @@ The data are declared in `contribution/dataset.json` (the core fixture, `homegri
 ## Scope against the proposal
 
 The proposal file is unchanged since approval; these differences were asked for in review on #170:
-- **Web page:** the proposal scoped the first version as MCP only. A GUI is now required of every Environment in the track (review, 2026-11-24), so Homegrid has the business web page described above. No business tool or schema changed for it.
+- **Web page:** the proposal scoped the first version as MCP only. A GUI is now required of every Environment in the track (review, 2026-11-24), so Homegrid has the business web site described above. No business tool or schema changed for it.
 - **15 reads, not 14:** `homegrid.premises.search` was added at review (see Implementation notes).
 - **History from 2025-01-01:** the proposal planned about 14 months of history. Review set the history window to 2025-01-01 onward (2026-11-24), so every seed starts in January 2025.
 - **Dates inside the 2026 task timeline:** the proposal's worked examples are dated January 2027. Review asked for the Environment's present to sit inside 2026 (2026-11-29), so the core examples were moved 35 days earlier, keeping each weekday: the present is Tue 2026-12-08 10:00 EST (was Tue Jan 12, 2027), the move is Fri Dec 11 (was Fri Jan 15), the first free Linden window is Tue Dec 15 08–12 (was Tue Jan 19), and the rebooked visit is Wed Dec 16. Billing follows month ends instead: the first Linden bill closes Dec 31 (was Jan 31) and is due Jan 21, 2027. December has no Monday holiday where the proposal had Mon Jan 18, so the Linden windows on Mon Dec 14 are full instead, and the earliest window is still the Tuesday; Christmas (Fri Dec 25) is the holiday the tests use. Because that first bill now has 16 days of internet in a 31-day December (was 12), its amounts change: $131.68 (was $123.94), a three-part plan of $43.89, $43.89 and $43.90, and a $1.98 late fee. The packs moved to October–December 2026 in the same way; the move-remote-worker outage credit is $3.33 for a 30-day November (was $3.23 for March), and tight-month has 23 bills (was 26).
@@ -175,5 +184,5 @@ Where the approved plan left a detail open, or review asked for a change:
 
 - No real customers, utilities, rates, outage maps or meter data; one account per App instance.
 - Gas, solar and net metering, energy-assistance programs and disconnection for non-payment are out of scope.
-- One business web page (see Web page); no reviewer console.
+- One business web site (see Web site); no reviewer console.
 - Automatic invocation of the outbound adapter belongs to the planned runner; the example and tests invoke it explicitly.
