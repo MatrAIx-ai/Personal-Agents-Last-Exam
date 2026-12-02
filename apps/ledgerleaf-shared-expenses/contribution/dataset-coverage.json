@@ -1,0 +1,249 @@
+{
+  "schema": "pale.environment-dataset-coverage.v1",
+  "dataset_id": "ledgerleaf-evaluation-v1",
+  "dataset_version": "1.1.0",
+  "scope": "Delivered Ledgerleaf evaluation dataset; the minimal fixture is excluded because it is only the package smoke-test baseline.",
+  "window": {
+    "start": "2025-01-01",
+    "end": "2026-12-31"
+  },
+  "time_zone": "America/Los_Angeles",
+  "source_files": [
+    {
+      "path": "fixtures/evaluation.json",
+      "sha256": "43dd43e94ada0bf740ea5354278329e6046b14ef1668ff2f32dd0fddc5c6b5c3",
+      "loaded_records": 822,
+      "counted_records": 805
+    },
+    {
+      "path": "scripts/generate-fixtures.cjs",
+      "sha256": "2f534907f1c23cfba1247912473bd3f6cd43af130336078f6539016e9880e106"
+    },
+    {
+      "path": "contribution/evaluation-dataset.json",
+      "sha256": "99943a710e75421134e898fab4dd7eda2518fb8c4160c1050bd30b9f842ba4ba"
+    }
+  ],
+  "provenance": {
+    "ledgerleaf-deterministic-generator": {
+      "kind": "synthetic",
+      "license": "MIT",
+      "method": "deterministic_script",
+      "seed": "ledgerleaf-evaluation-v1",
+      "observed_or_collected_records": 0,
+      "synthetic_records": 805
+    }
+  },
+  "counting": {
+    "included_entities": [
+      "groups.created_at",
+      "expenses.date",
+      "settlements.created_at",
+      "reversals.created_at",
+      "activities.at",
+      "notifications.created_at"
+    ],
+    "excluded_entities": [
+      {
+        "entity": "members",
+        "reason": "Directory profiles have no represented occurrence date."
+      },
+      {
+        "entity": "previews",
+        "reason": "Ephemeral control records are not business history."
+      }
+    ],
+    "date_only_treatment": "Preserved as calendar dates in America/Los_Angeles.",
+    "timestamp_treatment": "Normalized to America/Los_Angeles before counting.",
+    "out_of_window_records": []
+  },
+  "totals": {
+    "loaded_records": 822,
+    "counted_records": 805,
+    "distinct_dates": 376,
+    "earliest_date": "2025-01-01",
+    "latest_date": "2026-12-31",
+    "synthetic_records": 805,
+    "observed_or_collected_records": 0
+  },
+  "by_source": {
+    "ledgerleaf-deterministic-generator": {
+      "records": 805,
+      "distinct_dates": 376,
+      "earliest_date": "2025-01-01",
+      "latest_date": "2026-12-31"
+    }
+  },
+  "by_entity": {
+    "activity": {
+      "records": 389,
+      "distinct_dates": 374,
+      "authoritative_date_field": "at"
+    },
+    "expense": {
+      "records": 360,
+      "distinct_dates": 360,
+      "authoritative_date_field": "date"
+    },
+    "group": {
+      "records": 5,
+      "distinct_dates": 1,
+      "authoritative_date_field": "created_at"
+    },
+    "notification": {
+      "records": 24,
+      "distinct_dates": 24,
+      "authoritative_date_field": "created_at"
+    },
+    "reversal": {
+      "records": 3,
+      "distinct_dates": 3,
+      "authoritative_date_field": "created_at"
+    },
+    "settlement": {
+      "records": 24,
+      "distinct_dates": 24,
+      "authoritative_date_field": "created_at"
+    }
+  },
+  "monthly": {
+    "2025-01": {
+      "records": 47,
+      "distinct_dates": 17,
+      "synthetic_records": 47
+    },
+    "2025-02": {
+      "records": 30,
+      "distinct_dates": 14,
+      "synthetic_records": 30
+    },
+    "2025-03": {
+      "records": 33,
+      "distinct_dates": 16,
+      "synthetic_records": 33
+    },
+    "2025-04": {
+      "records": 33,
+      "distinct_dates": 15,
+      "synthetic_records": 33
+    },
+    "2025-05": {
+      "records": 33,
+      "distinct_dates": 16,
+      "synthetic_records": 33
+    },
+    "2025-06": {
+      "records": 33,
+      "distinct_dates": 15,
+      "synthetic_records": 33
+    },
+    "2025-07": {
+      "records": 33,
+      "distinct_dates": 16,
+      "synthetic_records": 33
+    },
+    "2025-08": {
+      "records": 33,
+      "distinct_dates": 15,
+      "synthetic_records": 33
+    },
+    "2025-09": {
+      "records": 33,
+      "distinct_dates": 16,
+      "synthetic_records": 33
+    },
+    "2025-10": {
+      "records": 33,
+      "distinct_dates": 15,
+      "synthetic_records": 33
+    },
+    "2025-11": {
+      "records": 33,
+      "distinct_dates": 16,
+      "synthetic_records": 33
+    },
+    "2025-12": {
+      "records": 34,
+      "distinct_dates": 16,
+      "synthetic_records": 34
+    },
+    "2026-01": {
+      "records": 36,
+      "distinct_dates": 17,
+      "synthetic_records": 36
+    },
+    "2026-02": {
+      "records": 28,
+      "distinct_dates": 14,
+      "synthetic_records": 28
+    },
+    "2026-03": {
+      "records": 35,
+      "distinct_dates": 17,
+      "synthetic_records": 35
+    },
+    "2026-04": {
+      "records": 31,
+      "distinct_dates": 15,
+      "synthetic_records": 31
+    },
+    "2026-05": {
+      "records": 35,
+      "distinct_dates": 17,
+      "synthetic_records": 35
+    },
+    "2026-06": {
+      "records": 31,
+      "distinct_dates": 15,
+      "synthetic_records": 31
+    },
+    "2026-07": {
+      "records": 35,
+      "distinct_dates": 17,
+      "synthetic_records": 35
+    },
+    "2026-08": {
+      "records": 33,
+      "distinct_dates": 16,
+      "synthetic_records": 33
+    },
+    "2026-09": {
+      "records": 33,
+      "distinct_dates": 15,
+      "synthetic_records": 33
+    },
+    "2026-10": {
+      "records": 33,
+      "distinct_dates": 15,
+      "synthetic_records": 33
+    },
+    "2026-11": {
+      "records": 34,
+      "distinct_dates": 16,
+      "synthetic_records": 34
+    },
+    "2026-12": {
+      "records": 33,
+      "distinct_dates": 15,
+      "synthetic_records": 33
+    }
+  },
+  "gaps": {
+    "months_without_records": [],
+    "unresolved_invalid_dates": []
+  },
+  "representative_records": [
+    "eval-expense-0001",
+    "eval-expense-0090",
+    "eval-expense-0180",
+    "eval-expense-0270",
+    "eval-expense-0360",
+    "eval-settlement-001",
+    "eval-settlement-024"
+  ],
+  "reproduction": [
+    "npm run generate",
+    "npm run dataset:coverage",
+    "npm run example:dataset"
+  ]
+}
