@@ -60,6 +60,8 @@ async function run() {
     await mcp.initialize(); await infra.initialize();
     const p = await page(browser, h, 1280);
     check('Host serves the App-owned page and Home lists three children', (await p.$$('.bn-kid')).length === 3);
+    check('Home lists the children as one table row each (child, grade and school, today, way home, lunch balance), not a card grid', (await p.$$('table.bn-kids tbody tr.bn-kid')).length === 3 &&
+      JSON.stringify(await p.$$eval('table.bn-kids thead th', t => t.map(x => x.textContent).filter(Boolean))) === JSON.stringify(['Child', 'Grade and school', 'Today', 'Way home', 'Lunch balance']));
     check('Home shows what needs attention (changed form, unanswered form, low balance)', (await p.$$('.bn-attention .bn-item')).length === 3);
     check('The sidebar foot names the signed-in guardian, not a placeholder', (await p.textContent('.sidebar-foot')).includes('Maya Chen') && !(await p.textContent('body')).includes('Personal workspace') && !(await p.textContent('body')).includes('Local preview'));
     check('No status line is shown before any write', !(await p.isVisible('#status')));
@@ -85,6 +87,9 @@ async function run() {
     // W1: report an absence with a hostile reason, then cancel it.
     await section(p, 'Attendance');
     await p.click('button.bn-row[data-child-id=child-theo]'); await settled(p);
+    const cal = await p.evaluate(() => ({heads: [...document.querySelector('table.bn-month thead tr').children].map(x => x.textContent), cells: [...document.querySelectorAll('table.bn-month tbody tr')].map(r => r.children.length),
+      weekend: document.querySelector('.bn-cell[data-date="2026-11-14"]')?.className}));
+    check('Attendance calendar is a month table with one row per week, Sunday to Saturday, weekends greyed', JSON.stringify(cal.heads) === JSON.stringify(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) && cal.cells.length >= 6 && cal.cells.every(n => n === 7) && /weekend/.test(cal.weekend), cal);
     check('Attendance shows a month calendar marking only exceptions, with a legend and counts, not a card per day', !(await p.$('.bn-day.marked')) && (await p.getAttribute('.bn-cell[data-date="2026-11-12"]', 'class')).includes('late') &&
       (await p.getAttribute('.bn-cell[data-date="2026-11-13"]', 'class')).trim() === 'bn-cell' && (await p.getAttribute('.bn-cell[data-date="2026-11-26"]', 'class')).includes('off') && (await p.$$('.bn-legend span')).length === 6 && (await p.textContent('.bn-summary')).includes('not fully present'));
     await p.click('button:has-text("Report absence or late arrival")');
@@ -137,6 +142,8 @@ async function run() {
     check('The withdrawal is confirmed in the banner and the row offers signing again', /fee is refunded/.test(await p.textContent('#status')) && (await p.textContent('div.bn-item[data-child-id=child-theo]')).includes('Sign for Theo'));
     await p.click('button[data-form-id=form-k-band]'); await settled(p);
     check('Signing is not offered where the right belongs to another guardian; a panel says who signs', !(await p.$('.detail button:has-text("Sign for")')) && (await p.textContent('div.bn-item[data-child-id=child-nico] .bn-panel')).includes('Signing for Nico is with Sam Reyes') && (await p.textContent('[data-form-state]')) === 'View only');
+    const formFlow = await p.evaluate(() => ({facts: [...document.querySelectorAll('.detail dl.bn-facts dt')].map(x => x.textContent), boxed: document.querySelectorAll('.detail .bn-card').length, sections: document.querySelectorAll('.detail section.bn-sec').length}));
+    check('A form reads as one flowing column: a details band (due, event, version, fee, for) and divided sections, not boxed cards', JSON.stringify(formFlow.facts) === JSON.stringify(['Due', 'Event', 'Version', 'Fee', 'For']) && formFlow.boxed === 0 && formFlow.sections >= 3, formFlow);
     await shot(p, 'desktop-forms');
 
     // W3: add a pickup person, change and cancel a way home.
@@ -264,7 +271,11 @@ async function run() {
     check('Retry of the unchanged form reuses its request ID and commits once', sentIds.length === 2 && sentIds[0] === sentIds[1] && ines.account.balance_cents === 2310 &&
       ines.transactions.filter(x => x.kind === 'topup' && x.request_id === sentIds[0]).length === 1, {sentIds, balance: ines.account.balance_cents});
     check('The page shows the new balance', (await p.getAttribute('[data-balance]', 'data-balance')) === '2310');
-    check('Purchases are grouped by day with the running balance', (await p.$$('.bn-run')).length > 0 && (await p.textContent('div[data-transaction-id] .bn-run')).startsWith('Balance $23.10'));
+    check('The statement lists each line with the running balance after it', (await p.$$('.bn-run')).length > 0 && (await p.textContent('tr[data-transaction-id] .bn-run')) === '$23.10');
+    const lunchLayout = await p.evaluate(() => ({heads: [...document.querySelectorAll('table.bn-statement thead th')].map(x => x.textContent), facts: [...document.querySelectorAll('.bn-account dl.bn-facts dt')].map(x => x.textContent),
+      menu: [...document.querySelectorAll('table.bn-menu thead th')].map(x => x.textContent), wide: document.querySelector('table.bn-statement').getBoundingClientRect().width / document.querySelector('.bn-page').clientWidth}));
+    check('Lunch: the account in one band with a definition list, the statement as a full-width table (date, balance, description, amount) and the menu as a table', JSON.stringify(lunchLayout.heads) === JSON.stringify(['Date', 'Balance', 'Description', 'Amount']) &&
+      JSON.stringify(lunchLayout.facts) === JSON.stringify(['Low-balance alert', 'Daily limit', 'Meal restrictions', 'Top-ups']) && JSON.stringify(lunchLayout.menu) === JSON.stringify(['Day', 'Menu']) && lunchLayout.wide > 0.85 && !(await p.$('.bn-stat')), lunchLayout);
     await p.click('button:has-text("Alerts and limits")');
     await p.fill('dialog[open] [data-money-for=low_balance_threshold_cents]', '8.00');
     await p.fill('dialog[open] [data-money-for=daily_limit_cents]', '');
@@ -285,7 +296,7 @@ async function run() {
       payload: {transaction_id: 'tx-browser-1', child_id: 'child-ines', kind: 'purchase', amount_cents: -425, item: 'Peanut noodle bowl', allergens: ['peanut', 'wheat', 'soy']}}});
     check('Independent scenario event commits', applied.status === 'committed' || applied.status === 'ready', applied);
     await p.click('.toolbar button:has-text("Refresh")'); await settled(p);
-    check('Refresh shows the cafeteria charge, flagged as restricted', (await p.textContent('div[data-transaction-id=tx-browser-1]')).includes('Restricted for Ines') && (await p.getAttribute('[data-balance]', 'data-balance')) === '1885');
+    check('Refresh shows the cafeteria charge, flagged as restricted', (await p.textContent('tr[data-transaction-id=tx-browser-1]')).includes('Restricted for Ines') && (await p.getAttribute('[data-balance]', 'data-balance')) === '1885');
     await shot(p, 'desktop-lunch');
     await p.reload(); await settled(p);
     check('Reload keeps the view and the committed balance', (await p.getAttribute('[data-balance]', 'data-balance')) === '1885');
@@ -299,6 +310,8 @@ async function run() {
     const prefs = (await mcp.call('bellnote.preferences.get')).preferences;
     check('Preferences commit; MCP reads them', prefs.email_notices === false && prefs.default_payment_method_id === 'pm-0002');
     check('Account states rights as sentences, never as tokens, and totals the payments', (await p.textContent('div.bn-item[data-child-id=child-nico]')).includes('Forms for Nico are signed by Sam Reyes') && !/\bcustodial\b|can_sign|can_pay/.test(await p.textContent('.detail')) && (await p.textContent('.detail')).includes('Refunded'));
+    const payHeads = await p.$$eval('table.bn-payments thead th', t => t.map(x => x.textContent));
+    check('Payments are a table in the order of a school billing page: amount, date, comment, then how and status', JSON.stringify(payHeads) === JSON.stringify(['Amount', 'Date', 'Comment', 'Paid with', 'Status']) && (await p.$$('table.bn-payments tbody tr[data-payment-id]')).length >= 3, payHeads);
     await shot(p, 'desktop-account');
     // Another Agent connection changes a preference; moving between views shows it, and an unchanged save keeps it.
     let pv = (await mcp.call('bellnote.preferences.get')).version;
@@ -377,6 +390,11 @@ async function run() {
         const fold = await phone.evaluate(() => ({list: getComputedStyle(document.querySelector('.collection')).display, pick: getComputedStyle(document.querySelector('.bn-kidpick')).display,
           action: document.querySelector('.bn-head .bn-buttons button.primary')?.getBoundingClientRect().bottom, bar: document.querySelector('nav').getBoundingClientRect().top}));
         check('390px ' + name + ': one-line child selector instead of the child list, primary action on the first screen', fold.list === 'none' && fold.pick === 'block' && fold.action > 0 && fold.action < fold.bar, fold);
+      }
+      if (name === 'lunch') {
+        const bar = await phone.evaluate(() => ({toolbar: document.querySelector('.toolbar').getBoundingClientRect().height, brandTop: document.querySelector('.brand').getBoundingClientRect().top,
+          detailTop: document.querySelector('.detail').getBoundingClientRect().top, boxed: [...document.querySelectorAll('.detail .bn-card, .detail .bn-account')].filter(e => getComputedStyle(e).borderLeftStyle !== 'none' && parseFloat(getComputedStyle(e).borderLeftWidth) > 0).length}));
+        check('390px: brand, date and Refresh share one compact bar, and sections are divided rather than boxed', bar.toolbar <= 60 && bar.brandTop < bar.toolbar && bar.detailTop <= 64 && bar.boxed === 0, bar);
       }
       await shot(phone, 'phone-' + name);
     }

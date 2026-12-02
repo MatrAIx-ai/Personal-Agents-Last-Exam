@@ -281,12 +281,12 @@ async function run() {
     check('Independent Infra event (cafeteria charge) commits', charge.status === 'committed', charge);
     await p.click('.toolbar button:has-text("Refresh")'); await settled(p);
     await reload(p);
-    check('W4 the charge shows flagged after Refresh and reload', (await p.textContent('div[data-transaction-id=tx-evidence-1]')).includes('Restricted for Ines') && (await p.getAttribute('[data-balance]', 'data-balance')) === '1885');
+    check('W4 the charge shows flagged after Refresh and reload', (await p.textContent('tr[data-transaction-id=tx-evidence-1]')).includes('Restricted for Ines') && (await p.getAttribute('[data-balance]', 'data-balance')) === '1885');
     const acct3 = await mcp.call('bellnote.lunch.account_get', {id: 'lunch-ines'}), tx = acct3.transactions.find(t => t.id === 'tx-evidence-1');
     await frame(p, 'w4-07-charge-after-reload', {workflow: 'W4 Lunch', step: 'independent update, after reload', action: 'Infra applies a cafeteria charge (lunch.charged, peanut item); Refresh, then reload',
       expected: 'Balance $18.85; the purchase flagged as restricted for Ines; alert $8.00 kept', observed: 'flagged; balance ' + (await p.getAttribute('[data-balance]', 'data-balance')) + ' cents; kept after reload', reload: 'kept',
       mcp: {tool: 'bellnote.lunch.account_get', args: {id: 'lunch-ines'}, record: tx.id, restricted_item: tx.restricted_item, balance_cents: acct3.account.balance_cents, threshold_cents: acct3.account.low_balance_threshold_cents, version: v(acct3.version)},
-      browser_test: ['Refresh shows the cafeteria charge, flagged as restricted', 'Reload keeps the view and the committed balance']}, 'div[data-transaction-id=tx-evidence-1]');
+      browser_test: ['Refresh shows the cafeteria charge, flagged as restricted', 'Reload keeps the view and the committed balance']}, 'tr[data-transaction-id=tx-evidence-1]');
     const menu = await mcp.call('bellnote.menu.list', {id: 'school-alder'}), excluded = menu.days.flatMap(d => d.items.filter(i => i.excluded_for.includes('child-ines')).map(i => d.date + ' ' + i.name));
     check('W4 the menu marks items excluded for Ines', excluded.length > 0 && /[Nn]ot for Ines|[Ee]xcluded|Ines/.test(await p.textContent('h3:has-text("Menu this week") + .bn-menu')), excluded);
     await frame(p, 'w4-08-menu', {workflow: 'W4 Lunch', step: 'read', action: 'Scroll to the week\'s menu', expected: 'Each day\'s items with allergen tags; items Ines\'s restrictions exclude are marked for her',

@@ -26,7 +26,7 @@ body[data-app=bellnote] .sidebar-foot{padding:14px 4px 0}
 .bn-me strong{display:block;font-size:12px}.bn-me small{font-size:11px}
 .bn-today{display:flex;flex-direction:column;min-width:0}.bn-today strong{font-size:15px;letter-spacing:-.01em}.bn-today small{font-size:11px}
 .bn-list{padding:0 14px 18px;display:grid;gap:8px}.bn-earlier>summary{cursor:pointer;list-style-position:inside}.bn-earlier[open]>summary{margin-bottom:8px}.bn-card .bn-earlier>summary{font-size:13px;color:#4f5d71;margin-top:10px;font-weight:600}.bn-list>h3,.bn-group{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 8px 2px}
-.bn-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px}
+.bn-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 12px}
 .bn-row[aria-pressed=true]{border-color:var(--accent);background:var(--soft);box-shadow:inset 3px 0 var(--accent)}
 .bn-row strong{display:block;font-size:13px}.bn-row small{font-size:11px}.bn-row .bn-right{text-align:right;font-size:12px;font-weight:600}
 .bn-avatar{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--accent);font-weight:700;font-size:12px;flex-shrink:0}
@@ -57,24 +57,22 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 .bn-item.lead{grid-template-columns:auto minmax(0,1fr) auto}.bn-item.lead .bn-sub,.bn-item.lead .bn-panel{grid-column:2/-1}
 .bn-balance{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.1}.bn-balance.low{color:var(--bad)}
 .bn-balance-state{font-size:13px;font-weight:600;margin:4px 0 12px}.bn-balance-state.low{color:var(--warn)}.bn-balance-state.ok{color:#1f7a45}
-.bn-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:6px 0 4px}
-.bn-stat{background:#f6f8fa;border-radius:10px;padding:10px 12px}.bn-stat small{font-size:11px}.bn-stat strong{font-size:14px}
+.bn-facts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 18px;margin:0;font-size:13px}.bn-facts dt{color:var(--muted);font-size:12px}.bn-facts dd{margin:0;font-weight:600}
+.bn-facts-row{grid-auto-flow:column;grid-template-rows:auto auto;grid-template-columns:none;grid-auto-columns:max-content;justify-content:start;gap:2px 34px;background:#f6f8fa;border-radius:10px;padding:10px 16px;margin:0 0 18px}.bn-facts-row dt{font-size:11px}
 .bn-amount{font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;text-align:right;min-width:70px}.bn-amount.credit{color:#1f7a45}
-.bn-run{font-variant-numeric:tabular-nums;font-size:11px;color:var(--muted);text-align:right;min-width:92px}
-.bn-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.bn-day{border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:11px;display:grid;gap:3px;align-content:start}.bn-day strong{font-size:12px}.bn-day.off{background:#f6f7fa;color:var(--muted)}
-.bn-menu .bn-day ul{margin:4px 0 0;padding-left:16px}.bn-menu li{margin:3px 0}.bn-menu li.excluded{color:var(--bad)}
+.bn-run{font-variant-numeric:tabular-nums;color:#5b687b}.bn-when{white-space:nowrap}.bn-when small{font-size:11px}
+.bn-account{display:grid;grid-template-columns:minmax(170px,auto) minmax(0,1fr);gap:10px 32px;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 2px;margin:0 0 18px}.bn-account .bn-facts{grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr);gap:8px 18px}.bn-account .bn-balance-state{margin:4px 0 0}
+.bn-sec{border-top:1px solid var(--line);padding:16px 0 6px;margin:0 0 10px}.bn-sec>h3{font-size:14px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:center}.bn-sec .body-text{margin:0 0 14px}.bn-sec>.bn-table{margin-top:0}.bn-account+.bn-sec,.bn-head+.bn-sec,.bn-facts-row+.bn-sec{border-top:0;padding-top:4px}
+.bn-menu ul{margin:0;padding-left:16px}.bn-menu li{margin:2px 0}.bn-menu li.excluded{color:var(--bad)}.bn-menu tr.off td{color:var(--muted)}
 .bn-question{padding:8px 0;border-bottom:1px solid #f0f2f6;font-size:13px}.bn-question:last-child{border:0}
 .bn-filter{margin:12px 14px 0;width:calc(100% - 28px)}
 .bn-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 14px 0}.bn-chips button{font-size:12px;padding:5px 11px;border-radius:999px}.bn-chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .bn-attention{display:grid;gap:8px}.bn-attention .bn-item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;grid-template-columns:auto minmax(0,1fr) auto}
 .bn-attention .bn-item button.primary{font-weight:600;padding:9px 14px;white-space:nowrap}
 .bn-due{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:#5b687b;background:#f0f2f6;border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap}.bn-due.soon{background:#fde8e6;color:var(--bad)}
-.bn-kids{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-bottom:16px}
-.bn-kid{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;background:#fff;align-content:start}
-.bn-kid header{display:flex;gap:10px;align-items:center}.bn-kid header strong{font-size:14px}
-.bn-kid dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:12px}.bn-kid dt{color:var(--muted)}.bn-kid dd{margin:0}.bn-kid dd.low{color:var(--bad);font-weight:600}
-.bn-kid .bn-buttons button{padding:5px 10px;font-size:11px}
+.bn-kids{margin:0 0 18px}.bn-kids td.low{color:var(--bad);font-weight:600}.bn-who{display:inline-flex;align-items:center;gap:10px}.bn-who .bn-avatar{width:30px;height:30px;font-size:11px}
+.bn-link{border:0;background:transparent;padding:2px 5px;color:var(--accent);font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:2px}.bn-link:hover{background:var(--soft)}.bn-links{white-space:nowrap;text-align:right}
+.bn-table th[scope=row]{text-align:left;font-size:13px;font-weight:inherit;color:inherit;background:none;padding:9px 10px;border-bottom:1px solid #f0f2f6}.bn-table td small{font-size:11px}.bn-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.bn-table td .bn-badge{margin-left:6px}.bn-table td,.bn-table th{vertical-align:top}
 .bn-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.bn-two>.bn-card{margin:0}
 .bn-section-title{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:6px 0 10px}
 .bn-dialog p.bn-lead{font-size:13px;color:#4f5d71;margin:-12px 0 18px}
@@ -86,13 +84,13 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 .bn-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}.bn-table th,.bn-table td{overflow-wrap:normal;word-break:normal}.bn-table th{font-size:11px;text-align:left;color:var(--muted);font-weight:600;background:#f6f7fa;padding:8px 10px}.bn-table td{padding:9px 10px;border-bottom:1px solid #f0f2f6}
 .bn-actionbar{display:flex;flex-wrap:wrap;gap:8px;margin:-6px 0 18px}.bn-actionbar button{font-weight:600;padding:10px 16px}
 .bn-cal{display:grid;gap:14px}.bn-month h4{font-size:13px;margin:0 0 6px}
-.bn-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-.bn-wd{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:center;padding:2px 0}
-.bn-cell{min-height:46px;border-radius:8px;background:#fff;border:1px solid #edf0f4;padding:4px 6px;font-size:11px;display:flex;flex-direction:column;gap:1px}
+.bn-month{width:100%;border-collapse:collapse;table-layout:fixed}.bn-month caption{text-align:left;font-size:13px;font-weight:650;padding:0 0 6px}
+.bn-month th.bn-wd{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:#fff;background:#3b4656;text-align:center;padding:5px 0;border:1px solid #3b4656}
+.bn-month td.bn-cell{height:58px;vertical-align:top;background:#fff;border:1px solid #e3e7ed;padding:4px 6px;font-size:11px}.bn-cell b{display:block}.bn-cell span{display:block}
 .bn-cell b{font-size:12px;font-weight:600}.bn-cell span{font-size:10px;line-height:1.2}
-.bn-cell.out{background:transparent;border-color:transparent}.bn-cell.nomark,.bn-cell.off{background:#f1f3f6;color:#8a94a3;border-color:#f1f3f6}
-.bn-cell.absent{background:#fbe1de;border-color:#f2b9b2;color:#8c2c21}.bn-cell.late{background:#fff0cf;border-color:#f1d48e;color:#6b4800}
-.bn-cell.reported{border:2px dashed #7d9fd6;color:#24426f}.bn-cell.today{box-shadow:0 0 0 2px var(--accent)}
+.bn-month td.bn-cell.out{background:#fafbfc}.bn-month td.bn-cell.weekend{background:#f3f4f7;color:#9aa3b0}.bn-month td.bn-cell.nomark,.bn-month td.bn-cell.off{background:#f1f3f6;color:#8a94a3}
+.bn-month td.bn-cell.absent{background:#fbe1de;color:#8c2c21}.bn-month td.bn-cell.late{background:#fff0cf;color:#6b4800}
+.bn-month td.bn-cell.reported{outline:2px dashed #7d9fd6;outline-offset:-3px;color:#24426f}.bn-month td.bn-cell.today{box-shadow:inset 0 0 0 2px var(--accent)}
 .bn-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:#5b687b;margin-top:8px}.bn-legend span{display:inline-flex;align-items:center;gap:5px}
 .bn-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid #dfe3ea;background:#fff}.bn-legend i.absent{background:#fbe1de;border-color:#f2b9b2}.bn-legend i.late{background:#fff0cf;border-color:#f1d48e}.bn-legend i.off{background:#f1f3f6}.bn-legend i.reported{border:2px dashed #7d9fd6}.bn-legend i.today{box-shadow:0 0 0 2px var(--accent)}
 .bn-summary{font-size:13px;margin:0 0 12px;color:#344257}.bn-summary strong{font-weight:700}
@@ -103,7 +101,8 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
 @media(max-width:760px){
  body[data-app=bellnote] #records{max-height:none}
  body[data-app=bellnote] .app-main{padding-bottom:72px}
- body[data-app=bellnote] .sidebar{flex-direction:row;align-items:center;padding:10px 16px;gap:10px}
+ body[data-app=bellnote] .app-shell{position:relative}
+ body[data-app=bellnote] .sidebar{position:absolute;top:0;left:0;z-index:5;height:56px;flex-direction:row;align-items:center;padding:0 16px;gap:10px;background:transparent;border:0}
  body[data-app=bellnote] .sidebar nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:#fff;border-top:1px solid var(--line);padding:4px 2px 6px;overflow:visible;box-shadow:0 -4px 14px #20364b12}
  body[data-app=bellnote] .sidebar nav button{flex-direction:column;gap:1px;padding:6px 2px;font-size:11px;white-space:normal;position:relative;border-radius:10px;line-height:1.2;text-align:center}
  body[data-app=bellnote] .sidebar nav button .bn-ic{width:21px;height:21px}
@@ -111,19 +110,23 @@ body[data-app=bellnote] .sidebar nav button[aria-current=page]{background:#dcebe
  body[data-app=bellnote] .sidebar nav button.bn-more-tab{display:flex}
  body[data-app=bellnote] .sidebar nav button small.bn-count{position:absolute;top:1px;left:calc(50% + 5px);margin:0;background:#c0392b;color:#fff;font-size:10px;line-height:16px;padding:0 5px}
  body[data-app=bellnote] .sidebar nav button small.bn-count.warn{background:#d98e04;color:#fff}
- body[data-app=bellnote] .toolbar{height:auto;min-height:54px;padding:8px 16px}
+ body[data-app=bellnote] .toolbar{height:56px;min-height:0;padding:6px 12px 6px 148px;gap:8px}
+ body[data-app=bellnote] .bn-today strong{font-size:13px;white-space:nowrap}
  body[data-app=bellnote] #status.bn-show,body[data-app=bellnote] #status[data-error=true]{margin:10px 16px 0}
  body[data-app=bellnote][data-bn-view=attendance] .collection,body[data-app=bellnote][data-bn-view=pickup] .collection,body[data-app=bellnote][data-bn-view=lunch] .collection{display:none}
  .bn-kidpick{display:block;margin-top:10px;font-weight:600;font-size:15px;padding:9px 12px}
  .bn-head{display:block;margin-bottom:16px}.bn-head .bn-buttons{margin-top:12px}.bn-head .bn-buttons button{flex:1 1 100%}
  .bn-head h2.bn-kidname{display:none}
- .bn-item>.bn-badge{justify-self:start}.bn-page{padding:18px 16px 36px}.bn-head h2{font-size:21px}.bn-card{padding:14px}.bn-item{grid-template-columns:minmax(0,1fr)}.bn-item .bn-buttons{justify-content:flex-start}
+ .bn-item>.bn-badge{justify-self:start}.bn-page{padding:18px 16px 36px}.bn-head h2{font-size:21px}.bn-card{border:0;border-top:1px solid var(--line);border-radius:0;padding:14px 0;margin:0 0 6px}.bn-two{gap:0}.bn-item{grid-template-columns:minmax(0,1fr)}.bn-item .bn-buttons{justify-content:flex-start}
  .bn-attention .bn-item{grid-template-columns:auto minmax(0,1fr)}.bn-attention .bn-item .bn-buttons{grid-column:1/-1}.bn-attention .bn-item .bn-buttons button{flex:1}
  .bn-item.lead{grid-template-columns:auto minmax(0,1fr)}.bn-item.lead .bn-buttons,.bn-item.lead>.bn-badge{grid-column:2/-1}
  .bn-table{font-size:12px}.bn-table th,.bn-table td{padding:7px 6px}
- .bn-today small{display:none}.bn-cell{min-height:40px;padding:3px 4px}.bn-nrow .bn-act{margin-left:0}
+ .bn-today small{display:none}.bn-month td.bn-cell{height:44px;padding:3px 4px}.bn-cell span{font-size:9px}.bn-nrow .bn-act{margin-left:0}
  .bn-actionbar button{flex:1 1 100%}
- .bn-item.bn-tx{grid-template-columns:minmax(0,1fr) auto}.bn-item.bn-tx .bn-buttons{flex-direction:column;align-items:flex-end;gap:2px}
+ .bn-kids thead{display:none}.bn-kids,.bn-kids tbody,.bn-kids tr,.bn-kids td,.bn-kids th[scope=row]{display:block;border:0;padding:0}.bn-kids tr{padding:10px 0;border-bottom:1px solid var(--line)}.bn-kids td{padding:2px 0 0 40px}.bn-kids td.bn-links{text-align:left;padding-left:34px}.bn-kids td[data-label]::before{content:attr(data-label) ": ";color:var(--muted)}
+ .bn-payments thead{display:none}.bn-payments,.bn-payments tbody{display:block}.bn-payments tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-bottom:1px solid #f0f2f6}.bn-payments td{display:block;border:0;padding:0;font-size:12px}.bn-payments td:nth-child(1){grid-column:2;grid-row:1}.bn-payments td:nth-child(2){grid-column:1;grid-row:2;color:var(--muted)}.bn-payments td:nth-child(3){grid-column:1;grid-row:1}.bn-payments td:nth-child(4){grid-column:1;grid-row:3;color:var(--muted)}.bn-payments td:nth-child(5){grid-column:2;grid-row:2/4;text-align:right}.bn-payments td .bn-badge{margin:0}
+ .bn-account{grid-template-columns:minmax(0,1fr)}.bn-account .bn-facts{grid-template-columns:max-content minmax(0,1fr)}
+ .bn-facts-row{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px}.bn-facts-row dt{font-size:12px}
 }
 `;
 try{const sheet=new CSSStyleSheet();sheet.replaceSync(STYLE);document.adoptedStyleSheets=[...document.adoptedStyleSheets,sheet];}catch{/* shared styles still apply */}
@@ -494,17 +497,20 @@ function homeView(ui){
  a.kids.forEach((k,i)=>{for(const d of a.pickups[i]?.days||[])if(d.plan?.source==='dismissal_change')changes.push(el('div',{class:'bn-item'},el('div',{},el('strong',{},day(d.date)+' · '+k.display_name),
   el('small',{},d.plan.mode==='pickup'?'Picked up by '+collector(a,a.pickups[i],d.plan.person_id):WAY[d.plan.mode])),badge('Changed','info')));});
  const notes=[...a.notices].reverse().slice(0,4);
- const kids=el('div',{class:'bn-kids'},a.kids.map((k,i)=>{
+ // One table row per child, as a school portal lists a family's students: today, the way home and lunch.
+ const link=(label,onclick)=>el('button',{type:'button',class:'bn-link',onclick},label);
+ const kids=el('table',{class:'bn-table bn-kids'},el('thead',{},el('tr',{},['Child','Grade and school','Today','Way home','Lunch balance',''].map(x=>el('th',{scope:'col'},x)))),el('tbody',{},a.kids.map((k,i)=>{
   const att=a.attendance.find(r=>r.child_id===k.id),acct=a.lunch[i],p=a.pickups[i];
   const plan=p?.days.find(d=>d.date===a.today)?.plan;
   const way=!can(k,'custodial')?'Shared with custodial guardians only':!plan?'No school today':plan.mode==='pickup'?'Picked up by '+collector(a,p,plan.person_id):WAY[plan.mode];
-  return el('div',{class:'bn-kid','data-child-id':k.id},
-   el('header',{},avatarFor(a,k),el('div',{},el('strong',{},k.display_name),el('small',{},'Grade '+k.grade+' · '+k.homeroom+' · '+k.school_name))),
-   el('dl',{},el('dt',{},'Today'),el('dd',{},att?ATT[att.status][0]+(att.time_local?' at '+clock(att.time_local):''):'Not marked yet'),
-    el('dt',{},'Way home'),el('dd',{},way),
-    el('dt',{},'Lunch'),el('dd',{class:acct?.below_threshold?'low':''},acct?money(acct.balance_cents)+(acct.below_threshold?' · below '+money(acct.low_balance_threshold_cents):''):'No lunch account')),
-   el('div',{class:'bn-buttons'},button('Attendance',()=>go(ui,'attendance',{child:k.id})),can(k,'custodial')?button('Pickup',()=>go(ui,'pickup',{child:k.id})):null,button('Lunch',()=>go(ui,'lunch',{child:k.id}))));
- }));
+  return el('tr',{class:'bn-kid','data-child-id':k.id},
+   el('th',{scope:'row'},el('span',{class:'bn-who'},avatarFor(a,k),el('strong',{},k.display_name))),
+   el('td',{},'Grade '+k.grade+' · '+k.homeroom,el('small',{},k.school_name)),
+   el('td',{'data-label':'Today'},att?ATT[att.status][0]+(att.time_local?' at '+clock(att.time_local):''):'Not marked yet'),
+   el('td',{'data-label':'Way home'},way),
+   el('td',{class:acct?.below_threshold?'low':'','data-label':'Lunch'},acct?money(acct.balance_cents)+(acct.below_threshold?' · below '+money(acct.low_balance_threshold_cents):''):'No lunch account'),
+   el('td',{class:'bn-links'},link('Attendance',()=>go(ui,'attendance',{child:k.id})),can(k,'custodial')?link('Pickup',()=>go(ui,'pickup',{child:k.id})):null,link('Lunch',()=>go(ui,'lunch',{child:k.id}))));
+ })));
  const schools=[...new Set(a.kids.map(k=>k.school_name))];
  return el('article',{class:'bn-page'},el('header',{class:'bn-head'},el('div',{},el('span',{class:'kicker'},longDay(a.today)),el('h2',{},'Hello, '+first(a.me.display_name||'there')),el('p',{},plural(a.kids.length,'child','children')+' at '+list(schools)))),
   el('section',{class:'bn-card'},el('h3',{},'Needs your attention',badge(String(items.length),items.length?'warn':'good')),items.length?el('div',{class:'bn-attention'},items):panel('good','check','Nothing is waiting for you.')),
@@ -522,13 +528,16 @@ function attendanceCalendar(a){
  const reported=new Map();for(const r of a.reports.filter(r=>r.state==='submitted'))for(const d of r.days)if(d.state==='reported')reported.set(d.date,REPORT[r.kind]);
  const months=[];
  for(let d=from;d<=last;d=addDays(d,1)){const m=d.slice(0,7);if(!months.includes(m))months.push(m);}
+ // A month table, one row per week from Sunday to Saturday; weekends are shown greyed.
  return el('div',{class:'bn-cal'},months.map(m=>{
-  const start=m+'-01',dow=(parseDay(start).getUTCDay()+6)%7,cells=[];
+  const start=m+'-01',dow=parseDay(start).getUTCDay(),weeks=[];
   let cur=addDays(start,-dow);
   while(cur.slice(0,7)<=m){
-   const week=[0,1,2,3,4].map(i=>addDays(cur,i));
-   if(week.some(d=>d.slice(0,7)===m&&d>=from&&d<=last))for(const d of week){const inRange=d.slice(0,7)===m&&d>=from&&d<=last;
-    if(!inRange){cells.push(el('div',{class:'bn-cell out','aria-hidden':'true'}));continue;}
+   const week=[0,1,2,3,4,5,6].map(i=>addDays(cur,i)),cells=[];
+   if(week.some(d=>d.slice(0,7)===m&&d>=from&&d<=last)){for(const d of week){const inRange=d.slice(0,7)===m&&d>=from&&d<=last;
+    if(!inRange){cells.push(el('td',{class:'bn-cell out','aria-hidden':'true'}));continue;}
+    const wd=parseDay(d).getUTCDay();
+    if(wd===0||wd===6){cells.push(el('td',{class:'bn-cell weekend','data-date':d,title:longDay(d)+': weekend'},el('b',{},String(Number(d.slice(8))))));continue;}
     const mark=marks.get(d),s=sched.get(d);let cls='',label='',title=longDay(d);
     if(mark&&mark.status!=='present'){cls=mark.status==='absent'?'absent':'late';label=ATT[mark.status][0]+(mark.time_local?' '+clock(mark.time_local):'');title+=': '+label+(mark.explanation?', '+mark.explanation:'');}
     else if(mark)title+=': present';
@@ -537,10 +546,11 @@ function attendanceCalendar(a){
     else if(d<today){cls='nomark';title+=': no school or not marked';}
     else if(s?.kind==='early_dismissal'){label='Early dismissal';title+=': early dismissal';}
     if(d===today)cls+=' today';
-    cells.push(el('div',{class:'bn-cell '+cls,'data-date':d,title,'aria-label':title},el('b',{},String(Number(d.slice(8)))),label?el('span',{},label):null));}
+    cells.push(el('td',{class:'bn-cell '+cls,'data-date':d,title,'aria-label':title},el('b',{},String(Number(d.slice(8)))),label?el('span',{},label):null));}
+    weeks.push(el('tr',{class:'bn-week'},cells));}
    const next=addDays(cur,7);if(next.slice(0,7)>m)break;cur=next;
   }
-  return el('div',{class:'bn-month'},el('h4',{},monthText(m)),el('div',{class:'bn-grid'},['Mon','Tue','Wed','Thu','Fri'].map(x=>el('div',{class:'bn-wd'},x)),cells));
+  return el('table',{class:'bn-month'},el('caption',{},monthText(m)),el('thead',{},el('tr',{},['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>el('th',{scope:'col',class:'bn-wd'},x)))),el('tbody',{},weeks));
  }),el('div',{class:'bn-legend'},el('span',{},el('i',{class:'absent'}),'Absent'),el('span',{},el('i',{class:'late'}),'Late or left early'),el('span',{},el('i',{class:'reported'}),'Reported ahead'),el('span',{},el('i',{class:'off'}),'No school or not marked'),el('span',{},el('i',{class:'today'}),'Today'),el('span',{},el('i',{}),'Present or coming school day')));
 }
 function attendanceView(ui){
@@ -630,18 +640,20 @@ function formView(ui){
     canWithdraw?button('Withdraw answer',()=>confirmWrite(ui,{title:'Withdraw your answer?',lead:'Your answer for '+k.display_name+' on “'+f.title+'” will no longer count'+(r.paid_cents?' and the '+money(r.paid_cents)+' fee is refunded':'')+'. You can answer again while the form is open.',tool:'bellnote.forms.withdraw',args:{id:r.id},submit:'Withdraw answer',done:'Answer withdrawn'+(r.paid_cents?'; the '+money(r.paid_cents)+' fee is refunded.':'.')})):null),
    shown||r?.paid_cents?el('div',{class:'bn-sub'},[shown,r?.paid_cents&&state!=='withdrawn'?'Paid '+money(r.paid_cents):null].filter(Boolean).join(' · ')):null,note);
  }));
- const fee=f.fee_cents>0?el('section',{class:'bn-card'},el('h3',{},'Payment'),el('div',{class:'bn-band due'},f.accepting_answers?'Please pay by '+when(f.due_at,{weekday:'long',month:'long'}):'Closed '+when(f.due_at,{weekday:'long',month:'long'})),
+ const fee=f.fee_cents>0?el('section',{class:'bn-sec'},el('h3',{},'Payment'),el('div',{class:'bn-band due'},f.accepting_answers?'Please pay by '+when(f.due_at,{weekday:'long',month:'long'}):'Closed '+when(f.due_at,{weekday:'long',month:'long'})),
   el('table',{class:'bn-table'},el('thead',{},el('tr',{},el('th',{},'Item'),el('th',{},'Price'),el('th',{},'Child'),el('th',{},'Status'))),
    el('tbody',{},rows.map(({k,r,state})=>el('tr',{},el('td',{},f.title+' fee'),el('td',{},money(f.fee_cents)),el('td',{},first(k.display_name)),el('td',{},r?.paid_cents&&state!=='withdrawn'?'Paid '+money(r.paid_cents):state==='withdrawn'&&r?.payment_ids?.length?'Refunded':'Charged when signed')))))):null;
  return el('article',{class:'bn-page','data-form-id':f.id},el('header',{class:'bn-head'},el('div',{},el('span',{class:'kicker'},FORM_KIND[f.kind]+' · '+(a.kids.find(k=>k.school_id===f.school_id)?.school_name||'School')),el('h2',{},f.title),
-   el('p',{},(f.accepting_answers?'Due '+when(f.due_at,{weekday:'short'}):'Closed '+when(f.due_at))+(f.event_date?' · event '+longDay(f.event_date):'')+' · version '+f.version)),el('span',{class:'bn-badge '+tag[1],'data-form-state':''},tag[0])),
+   ),el('span',{class:'bn-badge '+tag[1],'data-form-state':''},tag[0])),
+  el('dl',{class:'bn-facts bn-facts-row'},el('dt',{},f.accepting_answers?'Due':'Closed'),el('dd',{},when(f.due_at,{weekday:'short'})),f.event_date?el('dt',{},'Event'):null,f.event_date?el('dd',{},longDay(f.event_date)):null,
+   el('dt',{},'Version'),el('dd',{},String(f.version)),el('dt',{},'Fee'),el('dd',{},f.fee_cents?money(f.fee_cents):'None'),el('dt',{},'For'),el('dd',{},list(kids.map(k=>first(k.display_name))))),
   mineToDo.length?el('div',{class:'bn-actionbar'},mineToDo.map(x=>button(x.label,()=>answerSheet(ui,a,f,x.k,x.r),true))):null,
   !f.accepting_answers?panel('','lock','This form closed on '+when(f.due_at,{weekday:'long',month:'long'})+'. Answers can no longer be given or withdrawn.'):null,
   f.versions.length>1?panel('warn','alert','Changed by the school on '+when(last.at)+(last.reason?': '+last.reason:'')+'. A signature on an earlier version no longer counts.'):null,
   fee,
-  el('section',{class:'bn-card'},el('h3',{},'From the school'),textBlock(f.text),f.questions.length?el('div',{},f.questions.map(q=>el('div',{class:'bn-question'},el('strong',{},q.label),' ',el('small',{},words(q.type)+(q.options?': '+q.options.map(words).join(', '):'')+(q.required?' · required':' · optional'))))):null),
-  el('section',{class:'bn-card'},el('h3',{},'Answers'),answers),
-  f.versions.length>1?el('section',{class:'bn-card'},el('h3',{},'Version history'),el('ul',{class:'bn-history'},f.versions.map(v=>el('li',{},'Version '+v.version+' · '+when(v.at)+(v.reason?' · '+v.reason:'')+(v.event_date?' · event '+day(v.event_date):'')+' · '+(v.fee_cents?money(v.fee_cents):'no fee'))))):null);
+  el('section',{class:'bn-sec'},el('h3',{},'From the school'),textBlock(f.text),f.questions.length?el('div',{},f.questions.map(q=>el('div',{class:'bn-question'},el('strong',{},q.label),' ',el('small',{},words(q.type)+(q.options?': '+q.options.map(words).join(', '):'')+(q.required?' · required':' · optional'))))):null),
+  el('section',{class:'bn-sec'},el('h3',{},'Answers'),answers),
+  f.versions.length>1?el('section',{class:'bn-sec'},el('h3',{},'Version history'),el('ul',{class:'bn-history'},f.versions.map(v=>el('li',{},'Version '+v.version+' · '+when(v.at)+(v.reason?' · '+v.reason:'')+(v.event_date?' · event '+day(v.event_date):'')+' · '+(v.fee_cents?money(v.fee_cents):'no fee'))))):null);
 }
 
 // ---------- Pickup & dismissal ----------
@@ -673,9 +685,9 @@ function pickupView(ui){
  const history=p.dismissal_changes.filter(c=>c.status!=='active');
  return el('article',{class:'bn-page'},childHead(ui,'Pickup & dismissal',ui.has('bellnote.pickup.person_add')?button('Add pickup person',()=>act(ui,a,'bellnote.pickup.person_add',{id:k.id}),true):null,
    manage?button('Change a day’s way home',()=>act(ui,a,'bellnote.dismissal.set',{id:k.id})):null),
-  el('div',{class:'bn-stats'},el('div',{class:'bn-stat'},el('small',{},'Usual way home'),el('strong',{},WAY[p.default_dismissal]+(usual?' · '+clock(usual.dismissal_local):''))),
-   el('div',{class:'bn-stat'},el('small',{},'Changes on the day'),el('strong',{},usual?'until '+when(usual.cutoff_at,{month:undefined,day:undefined}):'—')),
-   el('div',{class:'bn-stat'},el('small',{},'People who may collect'),el('strong',{},String(k.guardians.filter(g=>g.can_pickup).length+p.pickup_people.filter(x=>x.status==='approved').length)))),
+  el('dl',{class:'bn-facts bn-facts-row'},el('dt',{},'Usual way home'),el('dd',{},WAY[p.default_dismissal]+(usual?' · '+clock(usual.dismissal_local):'')),
+   el('dt',{},'Changes on the day'),el('dd',{},usual?'until '+when(usual.cutoff_at,{month:undefined,day:undefined}):'—'),
+   el('dt',{},'People who may collect'),el('dd',{},String(k.guardians.filter(g=>g.can_pickup).length+p.pickup_people.filter(x=>x.status==='approved').length))),
   el('section',{class:'bn-card'},el('h3',{},'Way home, next two weeks'),el('div',{class:'bn-items'},shown.map(row)),
    rest.length?el('details',{class:'bn-earlier','data-group':'all-days'},el('summary',{},'Show '+plural(rest.length,'more day')+' (usual way home)'),el('div',{class:'bn-items'},rest.map(row))):null),
   el('section',{class:'bn-card'},el('h3',{},'Who may collect '+first(k.display_name)),el('div',{class:'bn-items'},current.map(personRow)),
@@ -695,19 +707,20 @@ function lunchView(ui){
  // Running balance: the balance after each line, counted back from the current balance.
  const tx=[...a.lunch.transactions].sort((x,y)=>Date.parse(x.at)-Date.parse(y.at));let after=acct.balance_cents;const bal=new Map();
  for(const t of [...tx].reverse()){bal.set(t.id,after);after-=t.amount_cents;}
- const byDay=new Map();for(const t of [...tx].reverse()){const d=localDate(t.at);if(!byDay.has(d))byDay.set(d,[]);byDay.get(d).push(t);}
  const menu=a.menu.filter(d=>d.school_id===k.school_id);
+ // The account in one band (balance, then its settings as a definition list), the statement as a table in the
+ // column order of a school food-service statement (date, balance, description, amount), the menu as a table.
  return el('article',{class:'bn-page'},head,pay?null:panel('','lock','Paying for '+first(k.display_name)+'’s lunch is with '+list(holders(k,'can_pay'))+'. You can see the balance and purchases.'),
-  el('section',{class:'bn-card'},el('small',{},'Balance'),el('div',{class:'bn-balance'+(acct.below_threshold?' low':''),'data-balance':String(acct.balance_cents)},money(acct.balance_cents)),
-   el('p',{class:'bn-balance-state '+(acct.below_threshold?'low':'ok')},acct.below_threshold?'Below your '+money(acct.low_balance_threshold_cents)+' alert':'Above your '+money(acct.low_balance_threshold_cents)+' alert'),
-   el('div',{class:'bn-stats'},el('div',{class:'bn-stat'},el('small',{},'Low-balance alert'),el('strong',{},money(acct.low_balance_threshold_cents))),el('div',{class:'bn-stat'},el('small',{},'Daily limit'),el('strong',{},acct.daily_limit_cents==null?'No limit':money(acct.daily_limit_cents))),
-    el('div',{class:'bn-stat'},el('small',{},'Meal restrictions'),el('strong',{},acct.meal_restrictions.length?acct.meal_restrictions.map(words).join(', '):'None')),
-    el('div',{class:'bn-stat'},el('small',{},'Top-ups'),el('strong',{},money(pol.topup_min_cents)+'–'+money(pol.topup_max_cents))))),
-  el('section',{class:'bn-card'},el('h3',{},'Last two weeks'),tx.length?el('div',{},[...byDay].map(([d,ts])=>el('div',{},el('div',{class:'bn-group'},day(d)),el('div',{class:'bn-items'},ts.map(t=>el('div',{class:'bn-item bn-tx','data-transaction-id':t.id},
-   el('div',{},el('strong',{},t.item||TX[t.kind]),el('small',{},when(t.at,{month:undefined,day:undefined})+(t.allergens.length?' · contains '+t.allergens.map(words).join(', '):'')+(t.note?' · '+t.note:''))),
-   el('div',{class:'bn-buttons'},t.restricted_item?badge('Restricted for '+first(k.display_name),'bad'):null,t.over_daily_limit?badge('Over daily limit','warn'):null,el('span',{class:'bn-amount'+(t.amount_cents>0?' credit':'')},(t.amount_cents>0?'+':'')+money(t.amount_cents)),el('span',{class:'bn-run'},'Balance '+money(bal.get(t.id)))))))))):el('p',{class:'bn-note'},'No purchases or top-ups in the last two weeks.')),
-  el('section',{class:'bn-card'},el('h3',{},'Menu this week at '+k.school_name),el('div',{class:'bn-menu'},menu.map(d=>el('div',{class:'bn-day'+(d.menu_published?'':' off')},el('strong',{},day(d.date)),
-   d.menu_published?el('ul',{},d.items.map(i=>el('li',{class:i.excluded_for.includes(k.id)?'excluded':''},i.name+(i.allergens.length?' ('+i.allergens.map(words).join(', ')+')':'')+(i.excluded_for.includes(k.id)?' · not for '+first(k.display_name):'')))):el('small',{},'Menu not published'))))));
+  el('section',{class:'bn-account','aria-label':'Account information'},el('div',{class:'bn-account-balance'},el('small',{},'Balance'),el('div',{class:'bn-balance'+(acct.below_threshold?' low':''),'data-balance':String(acct.balance_cents)},money(acct.balance_cents)),
+    el('p',{class:'bn-balance-state '+(acct.below_threshold?'low':'ok')},acct.below_threshold?'Below your '+money(acct.low_balance_threshold_cents)+' alert':'Above your '+money(acct.low_balance_threshold_cents)+' alert')),
+   el('dl',{class:'bn-facts'},el('dt',{},'Low-balance alert'),el('dd',{},money(acct.low_balance_threshold_cents)),el('dt',{},'Daily limit'),el('dd',{},acct.daily_limit_cents==null?'No limit':money(acct.daily_limit_cents)),
+    el('dt',{},'Meal restrictions'),el('dd',{},acct.meal_restrictions.length?acct.meal_restrictions.map(words).join(', '):'None'),el('dt',{},'Top-ups'),el('dd',{},money(pol.topup_min_cents)+'–'+money(pol.topup_max_cents)))),
+  el('section',{class:'bn-sec'},el('h3',{},'Statement, last two weeks'),tx.length?el('table',{class:'bn-table bn-statement'},el('thead',{},el('tr',{},el('th',{scope:'col'},'Date'),el('th',{scope:'col',class:'num'},'Balance'),el('th',{scope:'col'},'Description'),el('th',{scope:'col',class:'num'},'Amount'))),
+   el('tbody',{},[...tx].reverse().map(t=>el('tr',{class:'bn-tx','data-transaction-id':t.id},el('td',{class:'bn-when'},day(localDate(t.at)),el('small',{},when(t.at,{month:undefined,day:undefined}))),el('td',{class:'bn-run num'},money(bal.get(t.id))),
+    el('td',{},el('strong',{},t.item||TX[t.kind]),t.restricted_item?badge('Restricted for '+first(k.display_name),'bad'):null,t.over_daily_limit?badge('Over daily limit','warn'):null,t.allergens.length||t.note?el('small',{},[t.allergens.length?'contains '+t.allergens.map(words).join(', '):null,t.note||null].filter(Boolean).join(' · ')):null),
+    el('td',{class:'bn-amount num'+(t.amount_cents>0?' credit':'')},(t.amount_cents>0?'+':'')+money(t.amount_cents)))))):el('p',{class:'bn-note'},'No purchases or top-ups in the last two weeks.')),
+  el('section',{class:'bn-sec'},el('h3',{},'Menu this week at '+k.school_name),el('table',{class:'bn-table bn-menu'},el('thead',{},el('tr',{},el('th',{scope:'col'},'Day'),el('th',{scope:'col'},'Menu'))),el('tbody',{},menu.map(d=>el('tr',{class:'bn-day'+(d.menu_published?'':' off')},el('td',{class:'bn-when'},day(d.date)),
+   el('td',{},d.menu_published?el('ul',{},d.items.map(i=>el('li',{class:i.excluded_for.includes(k.id)?'excluded':''},i.name+(i.allergens.length?' ('+i.allergens.map(words).join(', ')+')':'')+(i.excluded_for.includes(k.id)?' · not for '+first(k.display_name):'')))):el('small',{},'Menu not published'))))))));
 }
 
 // ---------- Notifications ----------
@@ -761,7 +774,6 @@ function accountView(ui){
  const a=ui.aux,p=a.prefs,methods=new Map(p.payment_methods.map(m=>[m.id,m.label]));
  const pays=[...a.payments].sort((x,y)=>Date.parse(y.paid_at)-Date.parse(x.paid_at));
  const paid=pays.reduce((n,x)=>n+x.amount_cents,0),refunded=pays.filter(x=>x.status==='refunded').reduce((n,x)=>n+x.amount_cents,0);
- const months=new Map();for(const x of pays){const m=localDate(x.paid_at).slice(0,7);if(!months.has(m))months.set(m,[]);months.get(m).push(x);}
  return el('article',{class:'bn-page'},el('header',{class:'bn-head'},el('div',{},el('span',{class:'kicker'},'Account'),el('h2',{},a.me.display_name||'Your account'),el('p',{},'Guardian of '+list(a.kids.map(k=>first(k.display_name)))+' · family, rights and payments this school year'))),
   el('section',{class:'bn-card'},el('h3',{},'Family and rights'),el('div',{class:'bn-items'},a.kids.map(k=>el('div',{class:'bn-item lead','data-child-id':k.id},avatarFor(a,k),el('div',{},el('strong',{},k.display_name+' · Grade '+k.grade+', '+k.school_name),
    el('small',{},k.guardians.map(rightsLine).join(' ')),!can(k,'can_sign')||!can(k,'custodial')||!can(k,'can_pay')?el('small',{},[!can(k,'custodial')?'Pickup for '+first(k.display_name)+' is managed by '+list(holders(k,'custodial'))+'.':null,!can(k,'can_sign')?'Forms for '+first(k.display_name)+' are signed by '+list(holders(k,'can_sign'))+'.':null,!can(k,'can_pay')?'Payments for '+first(k.display_name)+' are made by '+list(holders(k,'can_pay'))+'.':null].filter(Boolean).join(' ')):null))))),
@@ -769,11 +781,13 @@ function accountView(ui){
    el('div',{class:'bn-item lead'},el('span',{class:'bn-avatar sq','aria-hidden':'true'},icon('bell')),el('div',{},el('strong',{},p.preferences.email_notices?'Email copies on':'Email copies off'),el('small',{},'Notifications always appear here; with email copies on, each one is also sent to your email. Default card: '+(methods.get(p.preferences.default_payment_method_id)||'none')+'.')))),
   el('section',{class:'bn-card'},el('h3',{},'Payment methods'),el('div',{class:'bn-items'},p.payment_methods.map(m=>el('div',{class:'bn-item lead','data-method-id':m.id},el('span',{class:'bn-avatar sq','aria-hidden':'true'},icon('lunch')),el('div',{},el('strong',{},m.label),el('small',{},(m.expiry_month?(m.expired?'Expired ':'Expires ')+monthText(m.expiry_month):'No expiry')+(m.id===p.preferences.default_payment_method_id?' · default':''))),
    badge(m.usable?'Usable':m.expired?'Expired':'Declined',m.usable?'good':'bad'))))),
+  // Payments as a school billing page lists them: amount, date, comment, then how it was paid and its status.
   el('section',{class:'bn-card'},el('h3',{},'Payments this school year'),pays.length?el('div',{},
-   el('div',{class:'bn-stats'},el('div',{class:'bn-stat'},el('small',{},'Paid'),el('strong',{},money(paid))),el('div',{class:'bn-stat'},el('small',{},'Refunded'),el('strong',{},money(refunded))),el('div',{class:'bn-stat'},el('small',{},'Net'),el('strong',{},money(paid-refunded)))),
-   [...months].map(([m,xs])=>el('div',{},el('div',{class:'bn-group'},monthText(m)),el('div',{class:'bn-items'},xs.map(x=>el('div',{class:'bn-item','data-payment-id':x.id},el('div',{},el('strong',{},(x.kind==='form_fee'?'Form fee':'Lunch top-up')+' · '+kidName(a,x.child_id)),
-    el('small',{},when(x.paid_at)+' · '+(methods.get(x.payment_method_id)||'a payment method no longer on file')+(x.refunded_at?' · refunded '+when(x.refunded_at)+(x.refund_reason?' ('+words(x.refund_reason)+')':''):''))),
-    el('div',{class:'bn-buttons'},badge(words(x.status),x.status==='paid'?'good':''),el('span',{class:'bn-amount'},money(x.amount_cents))))))))):el('p',{class:'bn-note'},'No payments this school year.')));
+   el('dl',{class:'bn-facts bn-facts-row'},el('dt',{},'Paid'),el('dd',{},money(paid)),el('dt',{},'Refunded'),el('dd',{},money(refunded)),el('dt',{},'Net'),el('dd',{},money(paid-refunded))),
+   el('table',{class:'bn-table bn-payments'},el('thead',{},el('tr',{},el('th',{scope:'col',class:'num'},'Amount'),el('th',{scope:'col'},'Date'),el('th',{scope:'col'},'Comment'),el('th',{scope:'col'},'Paid with'),el('th',{scope:'col'},'Status'))),
+    el('tbody',{},pays.map(x=>el('tr',{'data-payment-id':x.id},el('td',{class:'bn-amount num'},money(x.amount_cents)),el('td',{class:'bn-when'},when(x.paid_at)),
+     el('td',{},el('strong',{},(x.kind==='form_fee'?'Form fee':'Lunch top-up')+' · '+kidName(a,x.child_id)),x.refunded_at?el('small',{},'Refunded '+when(x.refunded_at)+(x.refund_reason?' ('+words(x.refund_reason)+')':'')):null),
+     el('td',{},methods.get(x.payment_method_id)||'a payment method no longer on file'),el('td',{},badge(words(x.status),x.status==='paid'?'good':''))))))):el('p',{class:'bn-note'},'No payments this school year.')));
 }
 
 // ---------- frame: navigation badges, phone tab bar, account footer ----------
