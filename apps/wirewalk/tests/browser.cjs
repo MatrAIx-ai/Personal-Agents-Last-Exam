@@ -63,7 +63,7 @@ function atOffset(iso, minutes) {
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
-    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [],
+    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [],
     account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [];
@@ -73,6 +73,9 @@ function atOffset(iso, minutes) {
   // The ordered core interaction of a required workflow, by step number: the action, its visible result,
   // a reload that shows it persisted, and the MCP read that matches what the page shows.
   const core = (...parts) => { seq.core_interaction = parts.map(([part, step, what]) => ({part, step, what})); };
+  // Each failure a step provokes on purpose (docs/gui-standard.md part 4: a denied operation, an interrupted
+  // request, a refused write), with what the page showed and how it recovered.
+  const provoked = (failure, cause, message, recovery) => report.expected_failures.push({sequence: seq.id, step: seq.steps.length + 1, failure, cause, message, recovery});
   // Each step's page state is scanned: its visible text, labels, placeholders, tooltips, options and
   // input values must hold no UTC or Z-suffixed or raw ISO time and no internal ID; every shown <time>
   // must be in the account zone's format (or, in lists, a short time whose tooltip is), and no clock time
@@ -152,6 +155,7 @@ function atOffset(iso, minutes) {
     if (!recording) return;
     const u = new URL(url), cut = page.navigating && why === 'net::ERR_ABORTED' && /^\/(api|img)\//.test(u.pathname);
     report.requests.push({run: h.run, route: routeOf(page), method, path: u.pathname, failure: why,
+      ...(cut ? {recovery: 'the reloaded page reads Wirewalk again'} : {}),
       expected: cut ? 'a read or picture cut off by the test\'s own reload' : page.expectedRequests.some(r => r.test(why)) ? 'caused on purpose by this step' : false});
   }
   // Opens the page in a new browser context with the access link, or, with {context, hash}, a new tab of
@@ -440,6 +444,8 @@ function atOffset(iso, minutes) {
       await page.click(card('p11') + ' [data-action=bookmark]'); await page.waitForSelector('#status[data-code=stale_version]'); await settled(page);
       const now = await marks(a.agent);
       check('S1 a stale bookmark is refused and nothing changes', held && !now.includes('p11') && now[0] === 'p12' && now.length === count + 1);
+      provoked('stale_version: wirewalk.bookmarks.add refused', 'a separate session committed a bookmark while the page\'s write was on its way', await text(page, '#status'),
+        'the page read Wirewalk again at once and offered ☆ again; the next step\'s retry commits on the version shown');
       check('S1 after the refusal the page shows the latest without a click: the other session\'s bookmark is counted and ☆ is offered again',
         (await text(page, '.ww-me-text span')) === now.length + ' private bookmarks' && !!(await page.$(card('p11') + ' [data-action=bookmark]')));
       return 'Status "' + (await text(page, '#status')) + '"; MCP bookmarks.list: ' + now.length + ' (only the other session\'s p12 added); account row "' + (await text(page, '.ww-me-text span')) + '"';
@@ -474,6 +480,8 @@ function atOffset(iso, minutes) {
     await step(page, 'Click "Bookmark" (the response is lost).', 'The page reports the dropped connection and that a retry cannot apply the bookmark twice; it waits for that retry instead of redrawing by itself.', async () => {
       await page.click(focal + ' [data-action=bookmark]'); await page.waitForSelector('#status[data-code=connection_lost]'); await settled(page);
       check('S2 the bookmark committed although the page lost the response', (await marks(a.agent)).includes('p16'));
+      provoked('net::ERR_CONNECTION_RESET on the response to wirewalk.bookmarks.add', 'the test dropped the response after Wirewalk committed the bookmark', await text(page, '#status'),
+        'the page kept the request ID and waited; the next step resends the same request and Wirewalk returns the original result, so the bookmark exists once');
       // The commit moved the state version, so a page that kept following would redraw within 3 seconds.
       const n = await renders(page);
       await page.waitForTimeout(3500);
@@ -498,6 +506,8 @@ function atOffset(iso, minutes) {
     await step(page, 'Open a link to a post that does not exist (#/post/no-such-post).', 'A not-found message; no post is open.', async () => {
       await route(page, '#/post/no-such-post'); await page.waitForSelector('#status[data-code=not_found]');
       check('S3 an unknown post shows a not-found message', (await text(page, '#records')).includes('Post not found') && !(await page.$(focal)));
+      provoked('not_found: wirewalk.thread.get and wirewalk.post.get for an unknown post', 'a link to a post that does not exist', await text(page, '#status'),
+        'the page shows "Post not found" with the way back to Home, search or Bookmarks; the navigation still works');
       return 'Status "' + (await text(page, '#status')) + '"; ' + (await text(page, '#records'));
     });
     await step(page, 'Search for "zzqx" in the search box at the top of the right column.', 'No posts found.', async () => {
@@ -536,6 +546,8 @@ function atOffset(iso, minutes) {
       const before = await marks(r.agent);
       const res = await pageR.evaluate(async () => { const {csrf} = await (await fetch('/session')).json(); const x = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'wirewalk.bookmarks.add', arguments: {id: 'p18', expected_version: {epoch: 2, revision: 0}, request_id: 'forbidden'}})}); return {status: x.status, body: await x.json()}; });
       check('S4 the Host refuses a write tool outside the policy', res.status === 403 && same(await marks(r.agent), before));
+      provoked('HTTP 403 for wirewalk.bookmarks.add in a read-only run', 'a bookmark sent directly to the Host, outside the run\'s policy', res.body.error + ' (the page itself shows: ' + (await text(pageR, '.ww-main [data-state=read-only]')) + ')',
+        'nothing changes, and the page offers no bookmark control in this run');
       return 'HTTP ' + res.status + ' "' + res.body.error + '"; MCP bookmarks.list unchanged';
     }, {shot: false});
 
@@ -623,7 +635,7 @@ function atOffset(iso, minutes) {
     });
 
     // R1. Every route: a direct visit, a reload, Back and Forward return the same page and state, with no
-    // console error or failed request (docs/gui-standard.md part 4, "Check that every control works", proposed in #348). A fresh run.
+    // console error or failed request (docs/gui-standard.md on main, part 4, "Check that every control works"). A fresh run.
     sequence('r1', 'Every route: direct visit, reload, Back and Forward', null,
       'A fresh run of the evaluation dataset (browser-wirewalk-routes). Each route is opened in a new tab of the signed-in browser by its address alone. What it shows (the route, the header, the posts in order, the post in focus, the bookmark toggles, the search filters and the feed facts) is compared after a reload, after leaving it for another page and stepping Back, and after Forward and Back again. Console errors and failed requests are recorded with the route they happened on.');
     const q = await host('browser-wirewalk-routes');
@@ -667,7 +679,7 @@ function atOffset(iso, minutes) {
       }, {shot: false});
     }
 
-    // C1. Every visible control responds (docs/gui-standard.md part 4, proposed in #348).
+    // C1. Every visible control responds (docs/gui-standard.md on main, part 4).
     sequence('c1', 'Every visible control responds', null,
       'The same run as R1. On each route the test lists every visible link, button, disclosure, field and clickable post cell; a control it cannot classify fails the check. It then operates one control per distinct effect (every distinct link target, and each kind of button, disclosure and field) and checks the named result: the route and page it opens, a fresh read, the confirmation, the dialog, the pressed state, the scroll position or the copied link. It returns to the route after each, and removes the bookmark it adds through the page.');
     const controlsOf = page => page.evaluate(() => {
@@ -829,6 +841,10 @@ function atOffset(iso, minutes) {
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('No failed request (' + report.requests.length + ' recorded, each caused on purpose or cut off by the test\'s own reload)', report.requests.every(x => x.expected));
+    const deliberate = report.requests.filter(x => x.expected === 'caused on purpose by this step');
+    check('Each failure a step provoked (' + report.expected_failures.length + ') is recorded with the message shown and the recovery, and covers every deliberate failed request',
+      report.expected_failures.length >= 4 && report.expected_failures.every(x => x.message && x.recovery) &&
+      deliberate.every(x => report.expected_failures.some(f => f.failure.includes(x.failure.replace(/^HTTP /, 'HTTP ')))));
     recording = false;
     report.passed = true;
   } catch (e) {
