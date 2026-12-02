@@ -490,15 +490,16 @@ test('optional diagnostics carry IDs only and cannot change business results', (
   assert.deepEqual(run(broken), off.data);
 });
 
-test('the Web page maps its actions to declared Agent tools', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8')
-    .replace(/^import .*$/m, 'const el=()=>null,date=String,time=String,tag=()=>null,textBlock=()=>null,metadata=()=>null,mount=()=>{};')
-    .replace('export const config', 'const config');
-  const config = new Function(source + '\nreturn config;')();
+test('the Web pages call only declared Agent tools, and pass versions from what they read', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../gui/site/app.js'), 'utf8');
   const tools = require('../tools.json').map(t => t.name);
-  for (const tool of [config.list, config.get, ...config.actions.map(a => a.tool)]) assert.ok(tools.includes(tool), tool);
-  for (const used of new Set(source.match(/visaslot\.[a-z_.]+[a-z]/g))) assert.ok(tools.includes(used), used);
-  assert.deepEqual(config.actions.find(a => a.tool === 'visaslot.cancel').prefill({id:'appt-0324', version:1}), {id:'appt-0324', appointment_version:1});
+  const used = [...new Set(source.match(/'visaslot\.[a-z_.]+[a-z]'/g).map(x => x.slice(1, -1)))];
+  for (const tool of used) assert.ok(tools.includes(tool), tool);
+  for (const tool of tools) assert.ok(used.includes(tool) || tool === 'visaslot.file.submit', tool + ' has no page'); // the file is registered over MCP only
+  assert.match(source, /write\('visaslot\.cancel', \{id:a\.id, appointment_version:a\.version\}/);
+  assert.match(source, /write\('visaslot\.book', \{consulate_id:center\.id, slot_at:slot\.slot_at, slot_version:slot\.version\}/);
+  const bridge = fs.readFileSync(path.join(__dirname, '../gui/site/bridge.js'), 'utf8');
+  assert.match(bridge, /expected_version:version, request_id/);
 });
 
 test('reviewer renderer escapes untrusted content', () => {
