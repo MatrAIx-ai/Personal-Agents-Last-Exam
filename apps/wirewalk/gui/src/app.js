@@ -100,8 +100,22 @@ async function call(name, args = {}) {
   return r;
 }
 // A read made while rendering a view. The first read of a render fixes the version its writes send.
+// A busy Wirewalk: the Host turns an MCP call that took longer than 6 seconds ("MCP request timed out") or that
+// met another write's lock ("App is locked; retry later") into HTTP 400. A read changes nothing, so it is asked
+// again, twice at most, after 0.4 and 1.2 seconds. Writes are not asked again here: each keeps its request ID
+// and its own retry (see bookmark()). When the retries are used up, the page says so and offers Retry.
+const BUSY = /MCP request timed out|App is locked; retry later/;
+const busyError = error => error.code === 'http_400' && BUSY.test(error.message);
+const pause = ms => new Promise(done => setTimeout(done, ms));
+async function again(read) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await read(); }
+    catch (error) { if (attempt === 2 || !busyError(error)) throw error; await pause(attempt ? 1200 : 400); }
+  }
+}
+const ask = (name, args = {}) => again(() => call(name, args));
 async function read(ctx, name, args = {}) {
-  const r = await call(name, args);
+  const r = await ask(name, args);
   ctx.version ??= r.version;
   if (r.as_of) clock = r.as_of;
   return r;
@@ -201,7 +215,7 @@ root.replaceChildren(el('div', {class: 'ww-shell'},
 status, dialog);
 
 function say(text, tone = 'done') { status.textContent = text; status.dataset.tone = tone; delete status.dataset.error; delete status.dataset.code; }
-function fail(error) { status.textContent = error.message; status.dataset.tone = 'error'; status.dataset.error = 'true'; status.dataset.code = error.code || 'error'; }
+function fail(error) { status.textContent = busyError(error) ? 'Wirewalk is busy and did not answer after three tries.' : error.message; status.dataset.tone = 'error'; status.dataset.error = 'true'; status.dataset.code = error.code || 'error'; }
 function loading(on) {
   root.setAttribute('aria-busy', String(on));
   for (const b of root.querySelectorAll('[data-action=bookmark],[data-action=unbookmark],[data-action=more]')) b.disabled = on;
@@ -272,6 +286,11 @@ function showPeople() {
 
 // ---------- post cells ----------
 function empty(title, ...text) { return el('div', {class: 'ww-empty'}, el('h3', {}, title), ...text.map(t => el('p', {}, t))); }
+// What the page shows when Wirewalk did not answer: the reason and Retry, in place of the list (or above it, when
+// the list on screen is still the one asked for).
+const trouble = error => el('div', {class: 'ww-empty ww-trouble', 'data-state': 'error'}, el('h3', {}, 'Wirewalk did not answer'),
+  el('p', {}, busyError(error) ? 'Wirewalk is busy: it did not answer after three tries.' : error.message),
+  el('button', {type: 'button', class: 'ww-retry', 'data-action': 'retry', onclick: () => refresh()}, 'Retry'));
 // Pictures: no profile photo is readable over the Agent connection, so the page shows original artwork
 // made for Wirewalk (dev/build-pictures.cjs writes gui/public): a portrait or emblem per account, a banner
 // per profile and a picture per link card. A post image is the post's own catalogued file (assets/).
@@ -492,7 +511,7 @@ function tail(page, shown, r, tool, args, end) {
     if (busy) return;
     busy = true; loading(true);
     try {
-      const key = more.key, next = await call(tool, {...args, limit: PAGE, cursor: page.next_cursor});
+      const key = more.key, next = await ask(tool, {...args, limit: PAGE, cursor: page.next_cursor});
       if (more.key === key) more.pages++;
       const total = shown + next.posts.length;
       holder.replaceWith(...next.posts.map(p => cell(p, r)), ...[tail(next, total, r, tool, args, end)].filter(Boolean));
@@ -605,13 +624,13 @@ const MISSING = {post: 'Post not found', account: 'Account not found', search: '
 // quiet (a re-read after a change made elsewhere) keeps the message shown and reports no failure.
 let ticket = 0, renders = 0, lastKey = '', reading = 0;
 function rendered() { root.dataset.rendered = location.hash; root.dataset.renders = String(++renders); }
-async function refresh({keepStatus = false, quiet = false} = {}) {
+async function refresh({keepStatus = false, quiet = false, background = false} = {}) {
   const mine = ++ticket, r = route(), ctx = {version: null}, key = [r.view, r.arg, r.sel].join('/'), moved = key !== lastKey;
   if (r.stray) history.replaceState(history.state, '', hashOf('feed')); // Back then skips the stray address
   loading(true); reading++;
   if (moved && !quiet) arriving(r);
   try {
-    tools = new Set((await request('/api/tools')).tools.map(t => t.name));
+    tools = new Set((await again(() => request('/api/tools'))).tools.map(t => t.name));
     feedTotal = (await read(ctx, T.feed, {limit: 1})).total; // Wirewalk's clock, for times and day filters
     ctx.saved = await read(ctx, T.bookmarks);
     if (mine !== ticket) return;
@@ -646,9 +665,10 @@ async function refresh({keepStatus = false, quiet = false} = {}) {
     rendered();
     return true;
   } catch (error) {
-    if (mine !== ticket || quiet) return false;
+    if (mine !== ticket) return false;
+    if (quiet) { if (background) throw error; return false; }
     fail(error);
-    if (moved) list.replaceChildren(empty('Wirewalk did not answer', error.message, 'Try Refresh in a moment.'));
+    if (moved) list.replaceChildren(trouble(error)); else notes.replaceChildren(trouble(error));
     return false;
   } finally { reuse = null; reading--; if (mine === ticket && !busy) loading(false); }
 }
@@ -669,14 +689,28 @@ function typing() {
 }
 const idle = () => !busy && !reading && !pending.size && !dialog.open && !document.hidden && viewVersion !== null && !typing();
 let checking = false;
+// A check that got no answer, even after asking again, leaves the page as it is but no longer lets the status line
+// say "Up to date": it says the check failed, until a later check gets an answer. A message the reader may not have
+// read yet (an error from their own action) is never replaced, by this or by "Up to date".
+const checkFailed = () => status.dataset.code === 'check_failed';
+function noAnswer() {
+  if (status.dataset.error && !checkFailed()) return;
+  status.textContent = 'Wirewalk did not answer the last check, so this page may be out of date. It will check again in a few seconds.';
+  status.dataset.tone = 'error'; status.dataset.error = 'true'; status.dataset.code = 'check_failed';
+}
 async function follow() {
   if (checking || !idle()) return;
   checking = true;
   try {
-    const now = await call(T.feed, {limit: 1});
-    if (!idle() || JSON.stringify(now.version) === JSON.stringify(viewVersion)) return;
-    if (await refresh({keepStatus: true, quiet: true}) && status.dataset.tone === 'quiet') say('Updated with a change made elsewhere. Up to date as of ' + when(clock) + '.', 'quiet');
-  } catch { /* the connection dropped: the next check tries again, and the page keeps its message */ }
+    const now = await ask(T.feed, {limit: 1});
+    if (!idle()) return;
+    if (JSON.stringify(now.version) === JSON.stringify(viewVersion)) {
+      if (checkFailed()) say('Up to date as of ' + when(now.as_of || clock) + '.', 'quiet');
+      return;
+    }
+    if (await refresh({keepStatus: true, quiet: true, background: true}) && (status.dataset.tone === 'quiet' || checkFailed()))
+      say('Updated with a change made elsewhere. Up to date as of ' + when(clock) + '.', 'quiet');
+  } catch { noAnswer(); }
   finally { checking = false; }
 }
 setInterval(follow, FOLLOW_MS);
@@ -848,6 +882,9 @@ button.ww-count:hover{background:transparent;text-decoration:underline}
 .ww-empty{max-width:420px;margin:0 auto;padding:40px 24px}
 .ww-empty h3{font-size:28px;font-weight:800;line-height:1.2;margin-bottom:8px;color:var(--ww-text)}
 .ww-empty p{color:var(--ww-muted)}
+.ww-retry{margin-top:16px;border:1px solid var(--ww-frame);border-radius:999px;background:#fff;padding:6px 18px;font-weight:700;font-size:15px;color:var(--ww-text)}
+.ww-retry:hover{background:var(--ww-soft)}
+.ww-notes .ww-trouble{max-width:none;padding:16px}
 .ww-empty p+p{margin-top:8px}
 .ww-end{text-align:center}
 .ww-end h3{font-size:20px}

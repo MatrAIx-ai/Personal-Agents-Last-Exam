@@ -159,6 +159,8 @@ python3 $S/layout_compare.py $L/reference.json $L/before/candidate.json --no-rep
 
 **Reproducible.** Running step 3 again on the committed files gives the same `layout-compare.txt` and `before/layout-compare.txt`, byte for byte. Every `shot` path in `reference.json` and `candidate.json` resolves to a picture in `shots/`. `report/index.html` loads nothing from elsewhere. The skill's scripts are used unchanged; `capture/publish.py` loads the skill's own `layout_facts.py` (its `load` and `FACTS`) to check each picture against the facts.
 
+**Re-checked on the final package; see the evidence index.** The candidate side was measured on `2854118`; later commits change the page only on its error paths and add tests and capture scripts, so the candidate facts are measured again on the final package and compared byte for byte, and the evidence index records the result.
+
 ## Files
 
 - `reference.json`, `candidate.json`: the measured facts of the five X pages and of Wirewalk, in pair order. With `shots/`, they are enough to rerun step 3 and rebuild the report.

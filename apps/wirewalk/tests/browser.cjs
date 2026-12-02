@@ -34,6 +34,10 @@ const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, T
 // (Bookmarks draws 127 posts and 171 pictures) waits instead of failing. FOLLOW_MS bounds the wait for the page to
 // pick up a change made elsewhere by itself; it checks every 3 seconds, and the time it took is recorded.
 const RENDER_MS = 180000, FOLLOW_MS = 30000, ACTION_MS = 60000;
+// The two answers that mean Wirewalk was busy, which the Host sends as HTTP 400: Core's write lock and the Host's own
+// 6-second limit on an MCP call (runtime/client.cjs).
+const LOCKED = /App is locked; retry later/, BUSY = /App is locked; retry later|MCP request timed out/;
+const HOST_TIMEOUT = {error: 'MCP request timed out: tools/call'}; // the Host's body for a timed-out call
 // Dario's task data ends at 17:02 on Oct. 12, 2026; the early run sits before the first bookmark of the dataset.
 const DARIO_CLOCK = '2026-10-12T18:00:00-07:00', EARLY_CLOCK = '2025-01-01T12:00:00-08:00';
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
@@ -71,7 +75,7 @@ function atOffset(iso, minutes) {
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     node: process.version, playwright: require('playwright/package.json').version, browser: (CHANNEL ? 'Google Chrome ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
-    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [],
+    reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [], test_call_retries: [],
     account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, targets_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [];
@@ -132,9 +136,23 @@ function atOffset(iso, minutes) {
   // width) is not in the window.
   const pictures = page => page.waitForFunction(() => [...document.images].every(i => { const b = i.getBoundingClientRect(); return !b.width || !b.height || b.bottom < 0 || b.top > innerHeight || i.complete; }), undefined, {timeout: RENDER_MS})
     .then(() => page.evaluate(() => [...document.images].filter(i => { const b = i.getBoundingClientRect(); return b.width && b.height && b.bottom >= 0 && b.top <= innerHeight && i.naturalWidth === 0; }).map(i => i.getAttribute('src'))));
+  // The test's own MCP and Infra calls ask again when Core answers that the App is locked by another write (it
+  // commits nothing then): up to 5 more times, after 0.25, 0.5, 1, 2 and 4 seconds. They are counted in the report.
   const mcp = async (role, run, stateDir, registry, name) => {
     const c = new Client('wirewalk', role, run, stateDir, name, {registry});
-    await c.initialize(); clients.push(c); return c;
+    await c.initialize(); clients.push(c);
+    const once = c.call.bind(c);
+    c.call = async (tool, args) => {
+      for (let attempt = 0; ; attempt++) {
+        try { return await once(tool, args); }
+        catch (e) {
+          if (attempt === 5 || !LOCKED.test(e.message)) throw e;
+          report.test_call_retries.push({run, tool, attempt: attempt + 1});
+          await new Promise(done => setTimeout(done, 250 * 2 ** attempt));
+        }
+      }
+    };
+    return c;
   };
   async function host(run, opts = {}) {
     const h = await startWirewalk({run, ...opts});
@@ -164,12 +182,41 @@ function atOffset(iso, minutes) {
   // A failed request is expected only when a step causes it on purpose (page.expectedRequests), or when it
   // is one of the page's own reads cut off by the test's own reload or visit (net::ERR_ABORTED while the
   // test is navigating the tab, see navigate()).
-  function failed(page, h, url, method, why) {
-    if (!recording) return;
+  function failed(page, h, url, method, why, call) {
+    if (!recording) return null;
     const u = new URL(url), cut = page.navigating && why === 'net::ERR_ABORTED' && /^\/(api|img)\//.test(u.pathname);
-    report.requests.push({run: h.run, route: routeOf(page), method, path: u.pathname, failure: why,
-      ...(cut ? {recovery: 'the reloaded page reads Wirewalk again'} : {}),
-      expected: cut ? 'a read or picture cut off by the test\'s own reload' : page.expectedRequests.some(r => r.test(why)) ? 'caused on purpose by this step' : false});
+    const entry = {run: h.run, route: routeOf(page), sequence: seq ? seq.id : null, step: seq ? seq.steps.length + 1 : null, method, path: u.pathname, failure: why,
+      ...(call ? {call} : {}), ...(cut ? {recovery: 'the reloaded page reads Wirewalk again'} : {}),
+      expected: cut ? 'a read or picture cut off by the test\'s own reload' : page.expectedRequests.some(r => r.test(why)) ? 'caused on purpose by this step' : false};
+    Object.defineProperty(entry, 'page', {value: page}); Object.defineProperty(entry, 'at', {value: page.calls.length});
+    report.requests.push(entry);
+    return entry;
+  }
+  // A page 400 is expected without being caused on purpose only when Wirewalk was busy (Core's lock or the Host's
+  // timeout, as the recorded body says), the page asked again with the identical call, and that call succeeded.
+  // Each such failure is then listed in expected_failures with its count. Every other failed request stays unexpected.
+  async function classifyBusy() {
+    await Promise.all(report.requests.map(x => x.bodyRead));
+    const busy = report.requests.filter(x => !x.expected && x.failure === 'HTTP 400' && BUSY.test(x.body || '') && x.call);
+    for (const x of busy) {
+      const retry = x.page.calls.slice(x.at).find(c => c.post === x.call && c.status === 200 && ['ok', 'committed'].includes(c.result));
+      if (!retry) continue;
+      x.expected = 'Wirewalk was busy; the page asked again with the same call, which succeeded';
+      x.recovery = 'the identical call, asked again by the page, succeeded';
+      const tool = JSON.parse(x.call).name, failure = 'HTTP 400 "' + JSON.parse(x.body).error + '" on ' + tool;
+      const known = report.expected_failures.find(f => f.failure === failure && f.retried);
+      if (known) known.count++;
+      else report.expected_failures.push({sequence: x.sequence, step: x.step, failure, cause: 'Wirewalk was busy (' + (LOCKED.test(x.body) ? 'another write held the lock' : 'the MCP call took longer than 6 seconds') + ')',
+        message: 'none: the page asked again at once', recovery: x.recovery, retried: true, count: 1});
+    }
+    // The browser logs each 400 as "Failed to load resource"; as many of those lines are the same, expected failures.
+    for (const run of new Set(report.requests.map(x => x.run))) {
+      const need = report.requests.filter(x => x.run === run && /^Wirewalk was busy/.test(String(x.expected))).length;
+      const have = report.console.filter(c => c.run === run && c.busy).length;
+      for (const c of report.console.filter(c => c.run === run && !c.expected && /status of 400/.test(c.text)).slice(0, Math.max(0, need - have))) {
+        c.expected = true; Object.defineProperty(c, 'busy', {value: true});
+      }
+    }
   }
   // Opens the page in a new browser context with the access link, or, with {context, hash}, a new tab of
   // that context (its session) directly at a route.
@@ -177,11 +224,18 @@ function atOffset(iso, minutes) {
     context ??= await browser.newContext({viewport, timezoneId});
     const page = await context.newPage();
     page.setDefaultTimeout(ACTION_MS);
-    page.expected = []; page.expectedRequests = [];
+    page.expected = []; page.expectedRequests = []; page.calls = [];
     page.on('console', m => { if (recording && ['error', 'warning'].includes(m.type())) report.console.push({run: h.run, route: routeOf(page), type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => { if (recording) report.console.push({run: h.run, route: routeOf(page), type: 'pageerror', text: e.message, expected: false}); });
     page.on('requestfailed', r => failed(page, h, r.url(), r.method(), r.failure()?.errorText || 'failed'));
-    page.on('response', r => { if (r.status() >= 400) failed(page, h, r.url(), r.request().method(), 'HTTP ' + r.status()); });
+    page.on('response', r => {
+      const call = new URL(r.url()).pathname === '/api/call' ? r.request().postData() : null;
+      if (call) { const c = {post: call, status: r.status(), result: null}; page.calls.push(c); r.json().then(b => { c.result = b.status || null; }, () => {}); }
+      if (r.status() >= 400) {
+        const entry = failed(page, h, r.url(), r.request().method(), 'HTTP ' + r.status(), call);
+        if (entry) Object.defineProperty(entry, 'bodyRead', {value: r.text().then(b => { entry.body = b.slice(0, 300); }, () => {})});
+      }
+    });
     await navigate(page, () => page.goto(hash ? h.url + '/' + hash : h.accessUrl));
     await after(page, 0);
     return page;
@@ -496,7 +550,7 @@ function atOffset(iso, minutes) {
 
     // S2. Lost response: the retry reuses the request, so the bookmark is applied once.
     sequence('s2', 'Retry after a lost response', null,
-      'Wirewalk offers Bookmark only on a post that is not bookmarked, so a repeated add can only come from a retry: bookmarking twice or removing a missing bookmark (changed: false) cannot be reached from the page. The test drops the response to the first add after Wirewalk commits it; the page keeps the request ID, and Wirewalk answers the identical retry with the original result.');
+      'Wirewalk offers Bookmark only on a post that is not bookmarked, so a repeated add can only come from a retry: bookmarking twice or removing a missing bookmark (changed: false) cannot be reached from the page. The test drops the response to the first add after Wirewalk commits it; the page keeps the request ID, and Wirewalk answers the identical retry with the original result. Steps 4–6: a busy Wirewalk. The Host answers a read whose MCP call took longer than 6 seconds with HTTP 400 "MCP request timed out"; the page asks such a read again, twice at most, and when it still gets no answer it shows "Wirewalk did not answer" with Retry.');
     await step(page, 'Open Hal Reyes\'s post "Anyone else at Quillfeather? Opening act ran long, main set just started."; the next response to a bookmark is dropped after Wirewalk commits it.', 'Not bookmarked.', async () => {
       await route(page, '#/post/p16', 'p16');
       return await text(page, focal + ' [data-state=bookmark]');
@@ -533,6 +587,81 @@ function atOffset(iso, minutes) {
     });
     await page.unroute('**/api/call');
     page.expected.splice(page.expected.indexOf(aborted), 1); page.expectedRequests.splice(page.expectedRequests.indexOf(aborted), 1);
+    // A busy Wirewalk: the Host answers a read whose MCP call took longer than 6 seconds with HTTP 400 "MCP request
+    // timed out". Here the test gives the page that answer for as many reads as a step says.
+    const READS = ['wirewalk.feed.list', 'wirewalk.search', 'wirewalk.post.get', 'wirewalk.thread.get', 'wirewalk.account.get', 'wirewalk.bookmarks.list'];
+    let busyFor = 0, answered = 0;
+    const slow = r => {
+      if (busyFor > 0 && READS.includes(r.request().postDataJSON()?.name)) {
+        busyFor--; answered++;
+        return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify(HOST_TIMEOUT)});
+      }
+      return r.continue();
+    };
+    await page.route('**/api/call', slow);
+    await step(page, 'Wirewalk is busy for a moment: the Host answers the page\'s next read with HTTP 400 "MCP request timed out". Open "Bookmarks" in the left navigation.',
+      'The page asks again by itself and shows Bookmarks, with no message and no Retry needed. The failed read is listed as expected only because the identical call, asked again, succeeded.', async () => {
+      busyFor = 1; answered = 0;
+      await act(page, () => page.click('nav a[href="#/bookmarks"]'));
+      const list = await shown(page), saved = await marks(a.agent);
+      await classifyBusy();
+      const mine = report.requests.filter(x => x.sequence === 's2' && x.step === seq.steps.length + 1 && x.failure === 'HTTP 400');
+      check('S2 a read the Host answers with its timeout is asked again by the page, which then shows Bookmarks as bookmarks.list returns them, with no error',
+        answered === 1 && same(list, saved) && (await page.getAttribute('#status', 'data-tone')) !== 'error' && !(await page.$('[data-state=error]')));
+      check('S2 the timed-out read is recorded with the Host\'s body, and is expected only because the identical call, asked again by the page, succeeded',
+        mine.length === 1 && BUSY.test(mine[0].body || '') && /asked again/.test(String(mine[0].expected)));
+      return '1 read answered HTTP 400 "' + HOST_TIMEOUT.error + '"; the page asked again with the same call, which succeeded; Bookmarks shows ' + list.length + ' posts as bookmarks.list returns them; no message';
+    });
+    const timedOut = /^HTTP 400$/, loadFailed = /status of 400/; // only this step's deliberate answers
+    page.expected.push(loadFailed); page.expectedRequests.push(timedOut);
+    await step(page, 'Wirewalk stays busy: the Host answers every read with HTTP 400 "MCP request timed out". Click "Refresh".',
+      'The page asks three times, then shows "Wirewalk did not answer" with Retry above the posts already shown; the page is neither blank nor stuck.', async () => {
+      busyFor = 1000; answered = 0;
+      await page.click('[data-action=refresh]');
+      await page.waitForSelector('[data-state=error] [data-action=retry]', {timeout: RENDER_MS}); await settled(page);
+      const tries = answered, left = (await shown(page)).length;
+      check('S2 when Wirewalk stays busy the page asks three times, then shows "Wirewalk did not answer" with Retry and keeps the posts on screen',
+        tries >= 3 && left > 0 && (await text(page, '[data-state=error] h3')) === 'Wirewalk did not answer' && (await page.getAttribute('#status', 'data-tone')) === 'error');
+      provoked('HTTP 400 "' + HOST_TIMEOUT.error + '" on every read', 'the test made the Host answer every read with its timeout', await text(page, '#status'),
+        'the page asked three times, then showed "Wirewalk did not answer" with Retry above the posts; the next step clicks Retry once Wirewalk answers');
+      return tries + ' reads answered HTTP 400; status "' + (await text(page, '#status')) + '"; "' + (await text(page, '[data-state=error] h3')) + '" with Retry above ' + left + ' posts';
+    });
+    await step(page, 'Wirewalk answers again. Wait for the page\'s next check (every 3 seconds), then click "Retry".',
+      'The error stays on the status line until it is acted on (an idle check does not replace it with "Up to date"); after Retry, Bookmarks as bookmarks.list returns it, without the error or Retry.', async () => {
+      busyFor = 0;
+      const before = await text(page, '#status'), checks = page.calls.length;
+      const t0 = Date.now();
+      while (Date.now() - t0 < FOLLOW_MS && !page.calls.slice(checks).some(c => c.status === 200)) await page.waitForTimeout(250);
+      await page.waitForTimeout(500);
+      check('S2 an error on the status line is not replaced by "Up to date" when an idle check succeeds',
+        page.calls.slice(checks).some(c => c.status === 200) && (await text(page, '#status')) === before && (await page.getAttribute('#status', 'data-tone')) === 'error');
+      await act(page, () => page.click('[data-state=error] [data-action=retry]'));
+      const list = await shown(page), saved = await marks(a.agent);
+      check('S2 Retry reads Wirewalk again and shows Bookmarks as bookmarks.list returns them, without the error',
+        same(list, saved) && !(await page.$('[data-state=error]')) && (await page.getAttribute('#status', 'data-tone')) !== 'error');
+      return 'Bookmarks: ' + list.length + ' posts, as bookmarks.list returns them; status "' + (await text(page, '#status')) + '"';
+    });
+    // The page's background checks (every 3 seconds while idle) get no answer: the status line must say so, and must
+    // not claim "Up to date", until a check gets an answer again.
+    await step(page, 'Wirewalk is busy while the page is idle: the Host answers the page\'s background checks with HTTP 400 "MCP request timed out". Wait.',
+      'The page keeps the posts it shows; the status line says the last check got no answer and will be tried again, never "Up to date".', async () => {
+      busyFor = 1000; answered = 0;
+      await page.waitForFunction(() => document.querySelector('#status')?.dataset.code === 'check_failed', null, {timeout: FOLLOW_MS});
+      const line = await text(page, '#status'), left = (await shown(page)).length;
+      check('S2 after a background check fails, after its retries, the status line says so, does not claim "Up to date", and the posts stay',
+        answered >= 3 && !/up to date/i.test(line) && /did not answer the last check/.test(line) && (await page.getAttribute('#status', 'data-tone')) === 'error' && left > 0);
+      provoked('HTTP 400 "' + HOST_TIMEOUT.error + '" on the page\'s background checks', 'the test made the Host answer every read with its timeout while the page was idle', line,
+        'the page kept its posts and said the check failed; the next step lets a check through, and the status line says "Up to date" again');
+      return answered + ' background reads answered HTTP 400; status "' + line + '"; ' + left + ' posts still shown';
+    });
+    await step(page, 'Wirewalk answers again. Wait for the next check.', 'The next check gets an answer, and the status line says "Up to date as of …" again.', async () => {
+      busyFor = 0;
+      await page.waitForFunction(() => !document.querySelector('#status')?.dataset.code && /^Up to date as of /.test(document.querySelector('#status').textContent), null, {timeout: FOLLOW_MS});
+      check('S2 once a check gets an answer, the status line says "Up to date" again', /^Up to date as of .* P[DS]T\.$/.test(await text(page, '#status')));
+      return 'Status "' + (await text(page, '#status')) + '"';
+    }, {shot: false});
+    await page.unroute('**/api/call', slow);
+    page.expected.splice(page.expected.indexOf(loadFailed), 1); page.expectedRequests.splice(page.expectedRequests.indexOf(timedOut), 1);
 
     // S3. Unknown post, no results and empty lists.
     sequence('s3', 'Unknown post, no results, no bookmarks and the end of the feed', null,
@@ -902,9 +1031,10 @@ function atOffset(iso, minutes) {
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows an internal ID (' + scanned.ids_watched + ' post, image, account and person IDs watched) in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     check('No page state shows an empty value ("null", "undefined", "NaN" or "[object Object]") in text, labels, placeholders, tooltips, alt text, options, inputs, or its ' + scanned.targets_seen + ' link targets and picture sources', scanned.states >= 30 && scanned.targets_seen > 0 && hits(['empty-value']).length === 0);
+    await classifyBusy();
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
-    check('No failed request (' + report.requests.length + ' recorded, each caused on purpose or cut off by the test\'s own reload)', report.requests.every(x => x.expected));
+    check('No failed request (' + report.requests.length + ' recorded with their bodies, each caused on purpose, cut off by the test\'s own reload, or a busy answer whose identical call the page asked again with success)', report.requests.every(x => x.expected));
     const deliberate = report.requests.filter(x => x.expected === 'caused on purpose by this step');
     check('Each failure a step provoked (' + report.expected_failures.length + ') is recorded with the message shown and the recovery, and covers every deliberate failed request',
       report.expected_failures.length >= 4 && report.expected_failures.every(x => x.message && x.recovery) &&
