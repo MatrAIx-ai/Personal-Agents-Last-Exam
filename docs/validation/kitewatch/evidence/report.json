@@ -1,8 +1,8 @@
 {
   "schema": "kitewatch.browser-acceptance.v1",
   "app_id": "kitewatch",
-  "package_sha256": "d395d4e4edc36c57d0c54360db71c95ae2c2b4df1b17a475abd42ef815523b22",
-  "package_commit": "07aa1190cf31067ffac2cd533fc783b5f3ba6d49",
+  "package_sha256": "6b57f1b0920c16b3462a818c7fe030fa4b3a5dbd0fb93e48ce5031ae1ed674de",
+  "package_commit": "ee0eeb7f4b14a57e75ad5822b46b510271aa77a2",
   "package_tree_clean": true,
   "runtime_version": "1.6.0",
   "host": "runtime/web/server.cjs (unmodified)",
@@ -26,38 +26,38 @@
     "ines": "kitewatch-ines",
     "joss": "kitewatch-joss"
   },
-  "started_at": "2026-12-03T06:18:55.465Z",
+  "started_at": "2026-12-03T09:23:47.817Z",
   "runs": {
     "browser-kitewatch-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-OniSOx"
+      "state_dir": "kitewatch-web-M2ElqY"
     },
     "browser-kitewatch-early": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2025-01-02T12:00:00-08:00",
-      "state_dir": "kitewatch-web-cP4wgB"
+      "state_dir": "kitewatch-web-ZjEgdn"
     },
     "browser-kitewatch-joss": {
       "account": "joss",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-g7tmT2"
+      "state_dir": "kitewatch-web-tIlN7N"
     },
     "browser-kitewatch-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-5Yld1c",
+      "state_dir": "kitewatch-web-Isy0Rl",
       "policy": "scenario profile limited to the 18 read tools (set through Infra env.load_seed)"
     },
     "browser-kitewatch-gui-checks": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-ETqfMH"
+      "state_dir": "kitewatch-web-P2meez"
     }
   },
   "checks": [
@@ -66,7 +66,8 @@
     "E1 the feed has the nephew’s channels and a gaming topic",
     "Layout: on Home the guide is a rail on the left from the top bar down, 240 px wide and the window's height below the bar",
     "The page declares its icon and the Host serves it",
-    "E1 a feed item’s ⋮ menu offers Not interested and Don’t recommend channel",
+    "E1 every ⋮ menu on Home's first screen, and one at the window's bottom edge, opens inside the window beside its ⋮, at 1360×900 and 390×844",
+    "E1 a feed item’s ⋮ menu offers Not interested and Don’t recommend channel, inside the window",
     "E1 Don’t recommend Grumblecart is recorded and its videos leave the feed",
     "E1 Don’t recommend Yetiframe is recorded and its videos leave the feed",
     "E1 Don’t recommend Wobblejaw Pranks is recorded and its videos leave the feed",
@@ -216,6 +217,7 @@
     "No topic chip or hashtag looks like a control without being one",
     "P2 the bell’s panel lists the notices in order with their pictures, and See all opens Notifications",
     "P2 a topic chip and a hashtag open a search with matching videos",
+    "P2 on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (1360×900)",
     "M Home fits a 390 px screen",
     "M a watch page fits a 390 px screen",
     "M a channel page fits a 390 px screen",
@@ -225,7 +227,8 @@
     "M Supervision fits a 390 px screen",
     "M Notifications fits a 390 px screen",
     "M search results fits a 390 px screen",
-    "Every page state (158 scanned, 5057 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "M on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (390×844)",
+    "Every page state (160 scanned, 5265 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs",
     "No page state shows a word of code (\"null\", \"undefined\", \"NaN\", \"[object Object]\") where a value belongs",
     "No unexpected console errors, CSP warnings or page errors",
@@ -252,8 +255,8 @@
         {
           "n": 2,
           "action": "Open the ⋮ menu on a Grumblecart video.",
-          "expected": "The menu offers “Not interested” and “Don’t recommend channel”.",
-          "observed": "Menu: Not interested — Don’t recommend channel",
+          "expected": "The menu offers “Not interested” and “Don’t recommend channel”, inside the window.",
+          "observed": "Menu: Not interested — Don’t recommend channel; inside the window: 13/13 menus at 1360×900 and 3/3 at 390×844 (the bottom-edge one opens upward)",
           "screenshot": "e1-02.jpg",
           "url_route": "#/home"
         },
@@ -325,7 +328,7 @@
           "n": 11,
           "action": "Open Feedback.",
           "expected": "The three Don’t recommend choices, each with Delete.",
-          "observed": "Don’t recommend Yetiframe — Recorded Just now — Delete",
+          "observed": "Don’t recommend Grumblecart — Recorded Just now — Delete",
           "screenshot": "e1-11.jpg",
           "url_route": "#/feedback"
         }
@@ -745,7 +748,7 @@
           "expected": "An empty playlist says how to add videos.",
           "observed": "No videos in this playlist yet — Use Save on a video’s page to add it here.",
           "screenshot": "w5-02.jpg",
-          "url_route": "#/playlist/pl-e3bb9460af5f"
+          "url_route": "#/playlist/pl-78caffa89b52"
         },
         {
           "n": 3,
@@ -753,7 +756,7 @@
           "expected": "The first two swap places.",
           "observed": "MCP order: 3 items, second is Card scraper basics",
           "screenshot": "w5-03.jpg",
-          "url_route": "#/playlist/pl-e3bb9460af5f"
+          "url_route": "#/playlist/pl-78caffa89b52"
         },
         {
           "n": 4,
@@ -761,7 +764,7 @@
           "expected": "Two items remain and the playlist is unlisted.",
           "observed": "MCP 2 items, unlisted",
           "screenshot": "w5-04.jpg",
-          "url_route": "#/playlist/pl-e3bb9460af5f"
+          "url_route": "#/playlist/pl-78caffa89b52"
         },
         {
           "n": 5,
@@ -769,7 +772,7 @@
           "expected": "The playlist stays.",
           "observed": "MCP playlist still listed",
           "screenshot": "w5-05.jpg",
-          "url_route": "#/playlist/pl-e3bb9460af5f"
+          "url_route": "#/playlist/pl-78caffa89b52"
         },
         {
           "n": 6,
@@ -895,7 +898,7 @@
           "n": 5,
           "action": "Open Home while the Host times out the first read of the feed (HTTP 400, \"MCP request timed out\").",
           "expected": "The page asks again after a short wait and shows the feed, with no message.",
-          "observed": "The feed read was asked twice, 404 ms apart; Home shows 15 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
+          "observed": "The feed read was asked twice, 405 ms apart; Home shows 15 videos; Last message (now hidden) \"The connection to Kitewatch dropped before it answered.\"",
           "screenshot": "s2-05.jpg",
           "url_route": "#/home"
         },
@@ -1394,7 +1397,7 @@
           "n": 2,
           "action": "A separate agent session changes Bargain Bin Workshop’s notices; the window then takes the focus.",
           "expected": "The page shows it at once.",
-          "observed": "Shown 0.4 s after the focus",
+          "observed": "Shown 0.5 s after the focus",
           "screenshot": "p4-02.jpg",
           "url_route": "#/subscriptions"
         }
@@ -1675,6 +1678,14 @@
           "observed": "Chip “woodworking”: 20 results; hashtag: #/search/woodworking, 20 results",
           "screenshot": null,
           "url_route": "#/search/woodworking"
+        },
+        {
+          "n": 14,
+          "action": "On every page at 1360×900, open the lowest ⋮ menu on the first screen, if the page has one, and the bell’s panel.",
+          "expected": "Each menu and the panel lie entirely inside the window.",
+          "observed": "#/home: 12 ⋮ on the first screen, the lowest one inside; no other page has a ⋮ menu; the bell panel inside the window on 12 of 12 pages",
+          "screenshot": null,
+          "url_route": "#/supervision"
         }
       ]
     },
@@ -1754,6 +1765,14 @@
           "observed": "Document width 390 px",
           "screenshot": "m1-09.jpg",
           "url_route": "#/search/card%20scraper"
+        },
+        {
+          "n": 10,
+          "action": "At 390×844, on every page, open the lowest ⋮ menu on the first screen, if the page has one, and the bell’s panel.",
+          "expected": "Each menu and the panel lie entirely inside the window.",
+          "observed": "#/home: 2 ⋮ on the first screen, the lowest one inside; no other page has a ⋮ menu; the bell panel inside the window on 12 of 12 pages",
+          "screenshot": null,
+          "url_route": "#/supervision"
         }
       ]
     }
@@ -1883,13 +1902,13 @@
     {
       "run": "browser-kitewatch-a",
       "error": "net::ERR_ABORTED",
-      "path": "/favicon.svg",
+      "path": "/api/tools",
       "expected": true
     },
     {
       "run": "browser-kitewatch-a",
       "error": "net::ERR_ABORTED",
-      "path": "/api/tools",
+      "path": "/favicon.svg",
       "expected": true
     },
     {
@@ -1920,96 +1939,6 @@
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
       "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-lag-0010.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-lagspire.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-prp-0009.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-respawn-rooster.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-rro-0007.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-starclips-7006.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-pocket-raccoon.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/api/call",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-respawn-rooster.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-lag-0010.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-pocket-raccoon.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-rro-0007.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-prp-0009.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/c/ch-lagspire.svg",
-      "expected": true
-    },
-    {
-      "run": "browser-kitewatch-gui-checks",
-      "error": "net::ERR_ABORTED",
-      "path": "/img/v/vid-starclips-7006.svg",
       "expected": true
     },
     {
@@ -2089,7 +2018,7 @@
     {
       "sequence": "s2",
       "failure": "One read times out at the Host (HTTP 400, \"MCP request timed out\")",
-      "shown": "Nothing: the page asked again 404 ms later and showed 15 videos",
+      "shown": "Nothing: the page asked again 405 ms later and showed 15 videos",
       "recovery": "Automatic: one retry of the read; a read that keeps failing ends in the in-page message with Retry (previous steps)"
     },
     {
@@ -2143,49 +2072,49 @@
   ],
   "limits": [
     {
-      "line": 553,
+      "line": 555,
       "limit": "20",
       "in": "async function toggleBell(open)",
       "handled": "Showing the "
     },
     {
-      "line": 754,
+      "line": 767,
       "limit": "30",
       "in": "async function showHome()",
       "handled": "the feed rule returns at most 30 items: limit 30 is the whole feed"
     },
     {
-      "line": 790,
+      "line": 803,
       "limit": "f === 'channels' ? 50 : 6",
       "in": "async function showSearch(r)",
       "handled": "Showing "
     },
     {
-      "line": 840,
+      "line": 853,
       "limit": "200",
       "in": "async function showChannel(r)",
       "handled": "Showing the "
     },
     {
-      "line": 1028,
+      "line": 1041,
       "limit": "1",
       "in": "async function showVideo(r)",
       "handled": "a lookup of one channel's video count, not a list"
     },
     {
-      "line": 1131,
+      "line": 1144,
       "limit": "5",
       "in": "async function showHistory(r)",
       "handled": "… and "
     },
     {
-      "line": 1241,
+      "line": 1254,
       "limit": "50",
       "in": "async function showSupervision(r)",
       "handled": "'The first '"
     },
     {
-      "line": 1270,
+      "line": 1283,
       "limit": "5",
       "in": "async function showSupervision(r)",
       "handled": "'The first '"
@@ -3379,8 +3308,8 @@
   },
   "account_time_zone": "America/Los_Angeles",
   "visible_scan": {
-    "states": 158,
-    "times_seen": 5057,
+    "states": 160,
+    "times_seen": 5265,
     "hits": [],
     "ages_seen": 1293
   },
@@ -3393,5 +3322,5 @@
       "count": 1
     }
   ],
-  "finished_at": "2026-12-03T06:27:42.955Z"
+  "finished_at": "2026-12-03T09:31:42.923Z"
 }
