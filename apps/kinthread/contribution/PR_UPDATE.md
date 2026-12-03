@@ -18,7 +18,7 @@ Title: `[Environment Proposal] [Social & communities + Health & care] Kinthread 
 
 ## Summary and dependencies
 
-**Summary (required):** Kinthread 1.0.0 is the group-governance and shared care vault beside the shared Messages App. Chat stays in Messages. Kinthread holds roles, member identity history, vault grants and reveals, the pinned care note, and the checklist. The Apps meet on `person_id` and `messages_conversation_id`. Kinthread does not call Messages, and it has no chat store. The package is MCP only. The optional reviewer renderer is not included.
+**Summary (required):** Kinthread 1.0.0 is the group-governance and shared care vault beside the shared Messages App. Chat stays in Messages. Kinthread holds roles, member identity history, vault grants and reveals, the pinned care note, and the checklist. The Apps meet on `person_id` and `messages_conversation_id`. Kinthread does not call Messages, and it has no chat store. The interactive Web GUI uses the same Agent tools.
 
 Head `<HEAD_SHA>`. `package_sha256` `<PACKAGE_SHA256>`. Verified against upstream main `<UPSTREAM_MAIN_SHA>` (public runtime 1.6.0, Core API 1.2.0). Messages 1.0.0 and Mail 1.3.0 are on that main. No unmerged dependency.
 
@@ -101,4 +101,4 @@ Task #72 should load the 13:40 baseline in `examples/task-data/family-care/` (`s
 
 ### Known limits
 
-MCP only. No reviewer renderer. Nothing publishes until the task runner calls the helper. Kinthread does not schedule messages and does not write into Messages. The family fixture includes its avatar bytes in `fixtures/a-family-care/bundle.json`. The package catalog is empty, and the Agent has no resource grant for those bytes.
+The Web GUI runs on the shared Host. Nothing publishes until the task runner calls the helper. Kinthread does not schedule messages and does not write into Messages. The family fixture includes its avatar bytes in `fixtures/a-family-care/bundle.json`. The package catalog is empty, and the Agent has no resource grant for those bytes.

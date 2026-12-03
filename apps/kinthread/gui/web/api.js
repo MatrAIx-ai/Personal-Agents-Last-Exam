@@ -1,0 +1,68 @@
+let csrf;
+let visibleTools;
+export let run;
+const errors = {
+  stale_version: 'This changed since you opened it. Reload to see the latest version before editing again.',
+  assistant_permission_denied: 'Your assistant does not have permission to make this change.',
+  vault_access_denied: 'You need an active reveal or manage grant for this item.',
+  grant_expired: 'Your access to this item has expired.',
+  owner_only: 'Only the group owner can transfer ownership.',
+  not_member: 'This action requires an active group membership.',
+  permission_denied: 'Your role does not allow this change.',
+  role_required: 'Your group role does not include this permission.',
+  grant_requires_manager: 'Your group role cannot manage vault access.'
+};
+
+async function request(url, payload) {
+  const response = await fetch(
+    url,
+    payload === undefined
+      ? {}
+      : {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf || '' },
+          body: JSON.stringify(payload)
+        }
+  );
+  const result = await response.json();
+  if (!response.ok) throw Error(result.error || 'The connection is unavailable.');
+  return result;
+}
+
+export async function connect() {
+  const token = new URLSearchParams(location.hash.slice(1)).get('access');
+  ({ csrf } = await request('/session', token ? { token } : undefined));
+  if (token) history.replaceState(null, '', location.pathname + location.search);
+  const catalog = await request('/api/tools');
+  run = catalog.run;
+  visibleTools = new Set(catalog.tools.map((t) => t.name));
+}
+export const has = (name) => visibleTools.has('kinthread.' + name);
+export async function call(name, args = {}) {
+  if (!has(name)) throw Error('Your connection does not allow this action.');
+  const result = await request('/api/call', { name: 'kinthread.' + name, arguments: args });
+  if (!['ok', 'committed'].includes(result.status)) {
+    throw Object.assign(Error(errors[result.status] || result.message || 'This change could not be saved.'), {
+      code: result.status
+    });
+  }
+  return result;
+}
+
+// Keep the same request ID when a response is lost and the submitted values are unchanged.
+export function writer(name, version) {
+  let last, id;
+  return (args) => {
+    const signature = JSON.stringify(args);
+    if (signature !== last) {
+      last = signature;
+      id = crypto.randomUUID();
+    }
+    return call(name, { ...args, expected_version: version, request_id: id }).catch((error) => {
+      if (error instanceof TypeError || error instanceof SyntaxError) {
+        throw Error('The response was interrupted. Try again with the same changes.');
+      }
+      throw error;
+    });
+  };
+}

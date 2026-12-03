@@ -2,9 +2,17 @@
 
 Kinthread is a resettable App for group roles, member identity history, a shared care vault, and a pinned care note. Chat stays in the shared Messages App. Kinthread stores `messages_conversation_id` and the same `person_id` values Messages uses. The two Apps do not call each other, and Kinthread has no chat store.
 
-This package is MCP only. The optional read-only reviewer renderer from the plan is not included. There is no business page.
-
 Public runtime 1.6.0 (Core API 1.2.0). Messages 1.0.0 and Mail 1.3.0 are used by tasks and by the Mail alert tests. They are not package dependencies, because Kinthread does not call them at run time.
+
+## Web GUI
+
+From the repository root, run `node apps/kinthread/gui/demo.cjs` and open the access link. The demo loads Osei Family Care through Infra, then opens the shared Web Host on a fresh temporary run. Daniel also belongs to Harbor School Parents and Friday Table for this demo. Each group keeps its owner, and the combined run uses the latest of the three fixture clocks. Stopping the demo removes its temporary state.
+
+Select a chat to see group activity. Open **Group info**, **Shared vault**, **Care note** or **Checklist** from the conversation header. **Settings** is in the left rail. The page uses the Host’s Agent connection for business reads and writes. Dates and form times use Pacific time. The member picker uses people visible in the group rosters.
+
+Settings shows label changes saved in the current tab and labels visible in group activity. The public tools expose connection actions and group role permissions. They have no account read for the full label history or the effective assistant permission list.
+
+For the small boot seed, run `node runtime/web/server.cjs --app kinthread --run kinthread-web --profile sandbox`. With the root Playwright dependency and Chromium installed, run `npm --prefix apps/kinthread run test:gui`. See the [browser evidence](evidence/README.md).
 
 ## Who acts
 
