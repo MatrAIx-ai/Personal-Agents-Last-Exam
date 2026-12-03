@@ -97,12 +97,16 @@ const tools = [
   ['keelcard.cards.list', true, 'List cards on this account. Closed cards stay hidden unless include_closed is true. Full numbers stay off this result.', readInput({ query: { type: 'string', maxLength: 80 }, include_closed: { type: 'boolean' } }), out('ok', { cards: { type: 'array', items: card } }, ['cards'])],
   ['keelcard.cards.get', true, 'Read one masked card.', readInput({ card_id: id }, ['card_id']), out('ok', { card }, ['card'])],
   ['keelcard.controls.get', true, 'Read limits, blocks, alerts and the verification mode. Codes are not included.', readInput({}), out('ok', {
+    account: { type: 'object', properties: { owner_name: nullable({ type: 'string' }), virtual_now: time }, required: ['owner_name', 'virtual_now'] },
+    merchants: { type: 'array', items: { type: 'object', properties: { merchant_id: id, name: { type: 'string' } }, required: ['merchant_id', 'name'] } },
     verification: { type: 'object' }, delegate: { type: 'object' }, alerts: { type: 'object' },
     category_blocks: { type: 'array', items: category }, merchant_blocks: { type: 'array', items: id }, cards: { type: 'array', items: card }
-  }, ['verification', 'delegate', 'alerts', 'category_blocks', 'merchant_blocks', 'cards'])],
+  }, ['account', 'merchants', 'verification', 'delegate', 'alerts', 'category_blocks', 'merchant_blocks', 'cards'])],
   ['keelcard.controls.requests.list', true, 'List change requests without verification codes.', readInput({ card_id: id }), out('ok', { requests: { type: 'array', items: request } }, ['requests'])],
   ['keelcard.transactions.list', true, 'List authorizations with effective status. Expired holds drop out of the effective status before settlement.', readInput({ card_id: id }), out('ok', { transactions: { type: 'array', items: transaction } }, ['transactions'])],
-  ['keelcard.transactions.get', true, 'Read one authorization.', readInput({ authorization_id: id }, ['authorization_id']), out('ok', { transaction }, ['transaction'])],
+  ['keelcard.transactions.get', true, 'Read one authorization.', readInput({ authorization_id: id }, ['authorization_id']), out('ok', {
+    transaction: { ...transaction, properties: { ...transaction.properties, limits_in_force: { type: 'object' } } }
+  }, ['transaction'])],
   ['keelcard.declines.list', true, 'List committed declines. A decline does not change limits, holds or balance.', readInput({ card_id: id }), out('ok', { declines: { type: 'array', items: { type: 'object' } } }, ['declines'])],
   ['keelcard.spend.summary', true, 'Spent amounts against each limit for the current day, month and lifetime.', readInput({ card_id: id }), out('ok', { summary: { type: 'object' } }, ['summary'])],
   ['keelcard.authorizations.lookup', true, 'Read the decision for an authorization key. Unknown keys return a null authorization and no card details.', readInput({ authorization_key: id }, ['authorization_key']), out('ok', { authorization: nullable({ type: 'object' }) }, ['authorization'])],

@@ -530,6 +530,48 @@
           ],
           "additionalProperties": false
         },
+        "account": {
+          "type": "object",
+          "properties": {
+            "owner_name": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "virtual_now": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "owner_name",
+            "virtual_now"
+          ]
+        },
+        "merchants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "merchant_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "merchant_id",
+              "name"
+            ]
+          }
+        },
         "verification": {
           "type": "object"
         },
@@ -764,6 +806,8 @@
         "status",
         "app_id",
         "version",
+        "account",
+        "merchants",
         "verification",
         "delegate",
         "alerts",
@@ -1424,6 +1468,9 @@
                   "type": "null"
                 }
               ]
+            },
+            "limits_in_force": {
+              "type": "object"
             }
           },
           "required": [

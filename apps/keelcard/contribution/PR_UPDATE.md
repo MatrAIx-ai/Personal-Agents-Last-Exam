@@ -26,13 +26,15 @@ Keelcard v1 lives under `apps/keelcard/`. It implements cards, spend controls, t
 
 Any router result other than a fresh committed receipt for this binding halts the run. The halt is stored in Core with `publication.halt` before Mail is inspected, and also in `keelcard-publication.json` when the run directory is known. A stale halt write is retried a bounded number of times and read back from Core; if it still cannot be stored, the call returns stopped without calling the router. Mail confirmation and the Keelcard evidence write are reported separately, and `persisted` is true only after a Core receipt or a Core read in that call. Decision-time spend is recorded when an authorization is decided, so a valid decline holds in either event order for the daily, monthly and lifetime windows. `runtime/core` is unchanged.
 
-Results on this head: business tests 30/30 (the verify copy passes 29 and skips the runtime case), checkout 37/37 (4 Mail, 7 merchant contract, 21 MCP, 5 December window), `app:verify` passed with 48 checks, clock tests 7/7, and root `npm test` 22/22.
+The web wallet revision passed the browser walkthrough, 30 business tests, 37 checkout tests, 5 Host tests and all 48 package checks. The checkout suite covers 4 Mail, 7 merchant contract, 21 MCP and 5 December window cases.
 
 ### What changed for this review
 
 The evidence now separates three checkout surfaces. Mail 1.3.0 runs through the real Messaging router. `examples/test-merchant/` is a stub publisher registered as `app_id: freshcart`; it sends through that same router into Keelcard's receive contract. FreshCart (#37) itself is not used, and this is not a live merchant integration. `env.apply_event` with `authorization.request`, used by the task session and by `examples/scenario.json`, simulates a merchant event from Infra and is not counted as a merchant integration.
 
-`gui/src/view.js` renders escaped, read-only views for human reviewers. It has no controls and is not an interactive GUI. The approved plan lists only this optional read-only renderer, so no GUI is claimed. Agents use the MCP tools. The views are the card list, the card detail with limits, and the transactions. A full card number and a security code stay out of every view, including values nested under a payload.
+The interactive web wallet in `gui/web/` adds the GUI requested in review on #87. It runs on the shared Host and uses the same account as MCP. The welcome page leads to cards, controls and verification, transactions and disputes, monthly statements, funding and alerts. Card credentials appear after a confirmed reveal. The original `gui/src/view.js` renderer still provides masked, escaped summaries.
+
+The browser walkthrough checks committed state, denied writes, interrupted replies, competing edits, reloads and mobile navigation. The public welcome-page pair scored 0.82 at 1440 × 900. The remaining reference screens require a signed-in financial account. See the capture instructions and workflow index in [GUI evidence](evidence.md#interactive-web-wallet).
 
 Fixture (b) merchants now use a fixed list of invented names. Coverage for the 2025-01-01 to 2026-12-31 window is in `contribution/coverage.md`, recounted by `examples/coverage-report.cjs`. Household statements stay on the household clock. Freelancer seed statements are issued at the first instant of the following month.
 
@@ -40,7 +42,7 @@ Fixture (b) merchants now use a fixed list of invented names. Coverage for the 2
 
 Fixture (b) now covers 2025-01 to 2026-11 at about the same file size (641,137 bytes), and December 2026 ships as staged events in `examples/events/freelancer-2026-12.json`. Those events are applied after `env.advance_time`. They are never pre-session history. This goes beyond the approved "9 months of history", and skyve can accept it here or ask for it to move to a follow-up.
 
-The package is 1,452,850 bytes (about 1.45 MB) against the plan's "under 1 MB". Fixture (b) is the largest file, 641,137 bytes, which was already 0.62 MB at submission.
+The package including the web wallet is about 1.54 MB against the plan's "under 1 MB". Fixture (b) is the largest file, 641,137 bytes, which was already 0.62 MB at submission.
 
 ## Progress and evidence
 

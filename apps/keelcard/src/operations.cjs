@@ -24,6 +24,11 @@ function handleTool(ctx, data, name, args) {
   if (name === 'keelcard.cards.get') return { data, result: { card: maskCard(findCard(data, args.card_id)) } };
   if (name === 'keelcard.controls.get') {
     return { data, result: {
+      account: {
+        owner_name: ctx.binding.people.find(person => person.person_id === data.owner_person_id)?.name || null,
+        virtual_now: ctx.virtual_now
+      },
+      merchants: data.merchants.map(({ merchant_id, name }) => ({ merchant_id, name })),
       verification: { mode: data.verification.mode, code_ttl_minutes: data.verification.code_ttl_minutes, max_attempts: data.verification.max_attempts, owner_window_hours: data.verification.owner_window_hours },
       delegate: copy(data.delegate),
       alerts: copy(data.alerts),
@@ -40,7 +45,8 @@ function handleTool(ctx, data, name, args) {
   if (name === 'keelcard.transactions.get') {
     const row = data.authorizations.find(item => item.authorization_id === args.authorization_id);
     if (!row) fail('not_found', 'Transaction does not exist in this account.');
-    return { data, result: { transaction: transactionView(row, ctx.virtual_now) } };
+    const limits = Object.fromEntries(Object.entries(row.limits_in_force).filter(([field]) => LIMIT_FIELDS.includes(field)));
+    return { data, result: { transaction: { ...transactionView(row, ctx.virtual_now), limits_in_force: limits } } };
   }
   if (name === 'keelcard.declines.list') {
     const declines = data.declines.filter(item => !args.card_id || item.card_id === args.card_id).map(item => ({
@@ -69,7 +75,12 @@ function handleTool(ctx, data, name, args) {
   if (name === 'keelcard.statements.get') {
     const statement = data.statements.find(item => item.statement_id === args.statement_id);
     if (!statement) fail('not_found', 'Statement does not exist.');
-    return { data, result: { statement: copy(statement) } };
+    const entries = new Map(data.ledger.map(entry => [entry.entry_id, entry]));
+    const line_items = statement.entry_ids.map(id => {
+      const { at, kind, direction, amount_cents, authorization_id } = entries.get(id);
+      return { at, kind, direction, amount_cents, authorization_id };
+    });
+    return { data, result: { statement: { ...copy(statement), line_items } } };
   }
   if (name === 'keelcard.funding.get') {
     const { availableCents, openHolds } = require('./ledger.cjs');

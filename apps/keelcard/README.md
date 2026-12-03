@@ -17,6 +17,26 @@ node runtime/cli.cjs verify --app apps/keelcard --output .artifacts/keelcard.jso
 
 With only this App folder, run `node --test tests/business.test.cjs` and `node examples/run.cjs` from inside it. The test harness uses a transaction-local asset stub and copied public schema validator. Full MCP, permissions, persistence and replay are checked by the public runtime when that runtime is present beside the package. `service.cjs` uses that runtime or `PALE_RUNTIME_ROOT`; it does not embed a second server.
 
+### Open the web wallet
+
+```sh
+node runtime/web/server.cjs --app keelcard --run kc-demo --profile sandbox
+```
+
+Open the access URL printed by the Host and select **Continue**. To keep the demo state under the system temporary directory, append `--state-dir /tmp/kc-demo-state`. Reuse the run name and directory to reopen the same wallet.
+
+**Cards** shows spending and limits. Select a card to pause it, reveal its details, change limits or manage blocks. **Transactions** includes holds, declines and disputes. **Statements** opens monthly ledger entries. **Account** shows funding, delegate access and alert preferences. The sandbox uses the account's delegate permissions. Grace Adeyemi's fixture uses email verification. An owner-approval account shows pending requests and allows the delegate to cancel them.
+
+The Host serves the source modules directly. It exchanges the access link for a session cookie and a CSRF token. Card and account records stay in Core. The tab remembers entry in session storage and checks for changes on focus and every five seconds while visible. Dates follow Core time in America/New_York.
+
+Run the browser walkthrough with the repository's Playwright installation and Chrome:
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome npm --prefix apps/keelcard run test:gui
+```
+
+The test prints its screenshot directory under `/tmp/kc-gui-*/.artifacts/keelcard/`. The ordered walkthrough and the public welcome-page comparison are in [GUI evidence](contribution/evidence.md#interactive-web-wallet).
+
 ## State and time
 
 `fixtures/minimal.json` is fixture (a): Grace Adeyemi's household. `fixtures/binding.json` binds people and the account. `fixtures/policies.json` grants local scenario and sandbox actions. `fixtures/clock.json` sets the package clock to `2026-11-18T09:00:00-08:00`, the same instant as the registry clock. Task authors replace fixtures through Infra's `env.load_seed`. Agents cannot load history, reset or inject events. Writes use the run's virtual time, `expected_version` and `request_id`. Core owns commit receipts and audit. The App owns business history.
@@ -71,7 +91,7 @@ v1 sends decline, receipt, code, card-created, card-closed and limit-changed not
 
 ## Known limits of this package
 
-v1 excludes real card networks, physical cards, credit, interest, rewards, currencies other than USD, chargeback law, fraud scoring, a link to an external funding account, shared cards and recurring-charge detection. When a merchant host is supplied, its allow list is `keelcard.authorizations.lookup`. The checkout case that narrows the scenario policy to that one tool is an instance-policy test. Until a trusted merchant host exists, the delivered path is Infra applying `authorization.request`, and the grader reads the snapshot. `gui/src/view.js` renders escaped, read-only views for human reviewers. It has no controls and is not an interactive GUI. The approved plan lists only this optional read-only renderer, so no GUI is claimed. Agents use the MCP tools. `renderCardList`, `renderCardDetail` and `renderTransactions` are the card list, the card detail with limits, and the transactions. `render` remains for compatibility. The views omit full numbers and security codes.
+v1 excludes real card networks, physical cards, credit, interest, rewards, currencies other than USD, chargeback law, fraud scoring, a link to an external funding account, shared cards and recurring-charge detection. When a merchant host is supplied, its allow list is `keelcard.authorizations.lookup`. The checkout case that narrows the scenario policy to that one tool is an instance-policy test. Until a trusted merchant host exists, the delivered path is Infra applying `authorization.request`, and the grader reads the snapshot.
 
 ## Workflow checks
 
@@ -101,6 +121,7 @@ contribution/coverage.md     Window counts and the load query
 examples/coverage-report.cjs Recount script for that coverage
 examples/task-data/          Binding, policies and the task session clock
 examples/mail-publisher.json Publisher grant from kc-adeyemi to mail-maya
-gui/src/view.js              Reviewer renderer
+gui/web/                     Web wallet served by the shared Host
+gui/src/view.js              Escaped read-only renderer
 tests/                       Business tests, harness and Mail integration
 ```

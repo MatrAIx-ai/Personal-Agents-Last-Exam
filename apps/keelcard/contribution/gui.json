@@ -1,6 +1,6 @@
 {
   "schema_version": "pale.gui.v1",
-  "status": "declared",
+  "status": "implemented",
   "surface_id": "keelcard-reviewer",
   "audience": [
     "reviewer"
@@ -14,8 +14,43 @@
   },
   "routes": [
     {
-      "route_id": "main",
+      "route_id": "home",
       "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "cards",
+      "path": "/cards",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "card",
+      "path": "/cards/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "transactions",
+      "path": "/transactions",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "transaction",
+      "path": "/transactions/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "statements",
+      "path": "/statements",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "statement",
+      "path": "/statements/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/account",
       "asset_bindings": []
     }
   ],
@@ -30,6 +65,27 @@
     "mechanism": "screen_observation",
     "payload_policy": "visible_surface_only"
   },
-  "extensions": [],
-  "renderer_ref": "gui/src/view.js"
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/web/index.html",
+        "controller": "gui/web/app.js",
+        "root": "gui/web",
+        "style": "gui/web/style.css",
+        "icon": "gui/web/favicon.svg",
+        "spa": true,
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
 }

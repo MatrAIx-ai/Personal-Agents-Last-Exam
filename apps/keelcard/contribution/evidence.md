@@ -1,6 +1,6 @@
 # Keelcard v1 evidence
 
-Commands were run from the repository root on Node v22.23.4. Public runtime 1.6.0, Core API 1.2.0. Mail used by the integration tests is the packaged Mail 1.3.0. The package hash is omitted here because this file is inside the package, so `app:verify` prints the hash of the tree that includes this report.
+The original checkout evidence used Node v22.23.4. The web wallet walkthrough and its regression checks ran from the repository root on Node v24.22.1. Public runtime 1.6.0, Core API 1.2.0. Mail used by the integration tests is the packaged Mail 1.3.0. The package hash is omitted here because this file is inside the package, so `app:verify` prints the hash of the tree that includes this report.
 
 ## Business tests and example
 
@@ -81,9 +81,46 @@ node apps/keelcard/examples/coverage-report.cjs --load
 
 Seeds alone have 424 distinct dates from 2025-01-01 to 2026-11-18. Seeds plus the December staged events have 442 distinct dates and cover 24 of 24 months. After those events, `keelcard.transactions.list` returns 531, `keelcard.declines.list` returns 38, and the last statements are `stmt-2026-10`, `stmt-2026-11` and `stmt-2026-12`.
 
-## Reviewer renderer
+## Interactive web wallet
 
-`gui/src/view.js` renders escaped, read-only views for human reviewers. It has no controls and is not an interactive GUI. The approved plan lists only this optional read-only renderer, so no GUI is claimed. Agents use the MCP tools. The views are `renderCardList`, `renderCardDetail` and `renderTransactions`. `render` remains for compatibility. A business test checks escaping and checks that a full card number and a security code stay out of every view. The transaction status cell uses `effective_status` when the list provides it. The same business test advances an authorization past its seven-day expiry and, before settlement, checks that the view shows expired.
+`contribution/gui.json` declares a `pale.web` entrypoint. The Host serves the welcome page and seven list, detail and account routes from `gui/web/`. The sandbox connects as a delegate. Grace Adeyemi owns the household account. Its 2 cards, 62 approved authorizations, historical decline and 14 issued statements come from the same Core run that the browser updates. The original escaped renderer in `gui/src/view.js` remains covered by the business tests.
+
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/google-chrome npm --prefix apps/keelcard run test:gui
+```
+
+The walkthrough starts an isolated Host, exchanges the access URL for a session, submits real forms and reads the results through a second call to MCP. Screenshots go to the temporary directory printed by the test. Card numbers, security codes and verification emails stay out of the screenshots.
+
+| Workflow | Screenshot or check | Result checked against Core |
+| --- | --- | --- |
+| Welcome and wallet | `01-welcome`, `02-cards` | Bound owner and seeded cards appear. An unmatched search clears back to the wallet. |
+| Issue and manage a card | `03-create-denied`, `04-created` | A $201 limit exceeds the $200 delegate ceiling. Correcting the form issues one category-locked card even when the first success reply is lost. Pause, resume and a confirmed reveal each reach Core. Hiding removes the number from the page. |
+| Change limits and blocks | `05-verification` | Lowering takes effect immediately. A wrong email code leaves two attempts. The correct code applies the increase. Merchant and category blocks can be added and removed through verification. |
+| Concurrent editing and close | `06-close-confirmation` | A stale rename retains the input. Reload preserves the resulting name. A separate write appears on focus. Escape keeps the card open and confirmation closes it. |
+| Activity and disputes | `07-dispute` | Search and filters lead to a captured charge, its original limits and its submitted dispute. Withdrawal updates the dispute history. A declined row explains the decision. |
+| Statements and account | `08-statement`, `09-account` | Line items reconcile opening and closing balances. Funding matches the balance read. Switching off receipts and raising the decline threshold require verification. |
+| Mobile and permissions | `10-mobile-cards`, `11-owner-approval` | Direct visits, reload, back and forward work. Nia Cole's fixture disables reveal and explains pending owner approval. A delegate confirmation is denied and cancellation succeeds. |
+| Empty and larger wallets | Browser assertions | A wallet with no cards offers creation. Empty activity and statement pages link back into the wallet. The freelancer fixture renders its cards and transaction history with read-only permissions. |
+
+The browser checks use 1440 × 900 and 390 × 844, with an additional 360px check on the freelancer wallet. They assert that the page fits the viewport and report console errors, script errors and failed network requests. The recovery case replaces a committed reply with unreadable JSON before the browser receives it. The repeat submission reuses the complete original request and receives the duplicate receipt.
+
+### Layout comparison
+
+The public sign-in page and Keelcard's welcome page were captured on 3 December 2026 at 1440 × 900 in Chrome 156.0.8078.47, with a 1200 ms settle time. The candidate used this working tree based on `80c9d95`, Host 1.6.0 and the `kc-demo` household sandbox. Both show a centered panel, wordmark, account entry action and secondary text. Keelcard shows the bound owner and delegate access in place of credential fields. The first-visit reference also has a cookie notice. The layout score was **0.82** against the 0.50 pass mark. Text width agreement was 95% and text start agreement was 63%. [Public sign-in reference](https://app.privacy.com/login)
+
+Reference pairs for cards, controls, activity, disputes, statements and account are N/A because they require a private signed-in account. The walkthrough above supplies the corresponding implementation captures.
+
+To reproduce the pair, start the Host as described in the App README. Set `KC_ACCESS_URL` to its printed access URL and `KC_ORIGIN` to its origin. With the repository layout scripts' Python Playwright dependency available, run from the repository root:
+
+```sh
+mkdir -p /tmp/kc-gui-layout
+KC_COMPARE=skills/env/skills/gui-layout-compare/scripts
+python3 "$KC_COMPARE/layout_facts.py" /tmp/kc-gui-layout/reference.json --width 1440 --height 900 --shots /tmp/kc-gui-layout/shots-ref home=https://app.privacy.com/login
+python3 "$KC_COMPARE/layout_facts.py" /tmp/kc-gui-layout/candidate.json --width 1440 --height 900 --shots /tmp/kc-gui-layout/shots-app --first "$KC_ACCESS_URL" "home=$KC_ORIGIN/"
+python3 "$KC_COMPARE/layout_compare.py" /tmp/kc-gui-layout/reference.json /tmp/kc-gui-layout/candidate.json --title "Keelcard welcome" > /tmp/kc-gui-layout/layout-compare.txt
+```
+
+Open `/tmp/kc-gui-layout/report/index.html` for the side-by-side screenshots and score. The working tree includes the numeric measurements so the score can also be inspected independently of the temporary screenshots. [Candidate facts](../evidence/layout/candidate.json) · [Reference facts](../evidence/layout/reference.json) · [Comparison](../evidence/layout/layout-compare.txt)
 
 ## App verification
 
