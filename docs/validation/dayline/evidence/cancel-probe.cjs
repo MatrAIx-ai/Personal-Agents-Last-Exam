@@ -1,6 +1,7 @@
 'use strict';
 // Checks the rule apps/dayline/tests/browser.cjs uses for requests the browser cancels when the test itself reloads a
-// page. No browser-suite run of this package cancelled one, so this probe exercises the rule on a local page instead.
+// page. The suite's own runs exercise it too (each report lists its cancelled requests); this probe checks it on a local
+// page, where the outcome of every request is known in advance.
 // It copies the suite's three handlers (framenavigated, request, requestfailed in watch()) and the leave counter of
 // reload(); it does not cover reload()'s recovery marking or the tab-close path. Two reloads:
 // - reload 1 cancels load 1's slow picture and fetches: accepted;
