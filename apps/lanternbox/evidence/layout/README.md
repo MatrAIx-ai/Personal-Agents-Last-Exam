@@ -4,7 +4,7 @@ Measured with `pale-env:gui-layout-compare` (`skills/env/skills/gui-layout-compa
 
 **Result: 0.97 on the two measured pairs, pass (mark 0.50).** Four planned pairs are N/A, with the reason below.
 
-| Pair | Reference (live page, measured 2026-12-02) | Lanternbox page | Score |
+| Pair | Reference (live page, measured 2026-12-03) | Lanternbox page | Score |
 | :--- | :--- | :--- | ---: |
 | `browse` | https://www.netflix.com/browse/genre/34399, signed out | Home, `#/browse` | 0.95 |
 | `title` | https://www.netflix.com/title/80057281, signed out | a series, `#/title/ttl-harbor-lights` | 0.99 |
@@ -22,7 +22,7 @@ The help articles listed in [`../README.md`](../README.md) describe those four. 
 
 - `reference.json`, `candidate.json`: the measured facts of each side.
 - `layout-compare.txt`: the scores and the structure tables.
-- `report/index.html`: the report page. Open it from a checkout. It shows Lanternbox's pictures. The reference side has no picture: its pages are third-party pages full of the service's artwork, so they were measured without `--shots` and are not copied into this repository. The first command below with `--shots shots-ref` added reproduces them.
+- `report/index.html`: the report page. Open it from a checkout. It shows each pair side by side: the original's picture and Lanternbox's, both at 1280 × 900. The two pictures of the original (`report/shots/ref-*.jpg`) are captures of its public pages, signed out; they are evidence only, and the App loads nothing from this folder.
 
 ## Commands
 
@@ -31,7 +31,7 @@ From the repository root, with Lanternbox served on the shared Web Host:
 ```sh
 node runtime/web/server.cjs --app lanternbox --registry apps/lanternbox/registry.json --run layout --profile sandbox --port 4615
 S=skills/env/skills/gui-layout-compare/scripts
-python3 $S/layout_facts.py reference.json --width 1280 --height 900 --browser chromium --settle-ms 5000 \
+python3 $S/layout_facts.py reference.json --width 1280 --height 900 --browser chromium --settle-ms 5000 --shots shots-ref \
   browse=https://www.netflix.com/browse/genre/34399 title=https://www.netflix.com/title/80057281
 python3 $S/layout_facts.py candidate.json --width 1280 --height 900 --browser chromium --settle-ms 1500 --shots shots-app \
   --first "<access link printed by the Host>" browse="http://127.0.0.1:4615/#/browse" title="http://127.0.0.1:4615/#/title/ttl-harbor-lights"
