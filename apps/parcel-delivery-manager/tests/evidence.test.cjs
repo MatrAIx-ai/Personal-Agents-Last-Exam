@@ -26,6 +26,7 @@ test('the GUI evidence index covers every workflow with ordered steps, their scr
       assert.ok(files.has(file) && fs.statSync(path.join(dir, s.screenshot)).size > 5000, s.screenshot);
       used.add(file);
       assert.ok(s.action && s.expected && s.observed.length >= 1 && s.state.length >= 1, w.id + '.' + s.n + ' states an action, an expectation, what the page showed and what was read independently');
+      assert.match(s.address, /^\/(\?|track\/|locations|$)/, w.id + '.' + s.n + ' records the address the page was at');
       assert.ok(index.includes('### ' + w.id + '.' + s.n + ' ' + s.title) && index.includes('](' + s.screenshot + ')'), w.id + '.' + s.n + ' is in the index');
       // Each cited acceptance check is a check that the browser acceptance really makes.
       for (const name of s.tests) assert.ok(acceptance.includes("record('" + name.replace(/'/g, "\\'") + "'"), w.id + '.' + s.n + ' cites an acceptance check that exists: ' + name);
@@ -45,7 +46,10 @@ test('the GUI evidence index covers every workflow with ordered steps, their scr
   const text = JSON.stringify(record);
   for (const code of ['deadline_passed', 'date_out_of_range', 'point_closed', 'stale_version', 'permission_denied', 'return_started']) assert.ok(text.includes(code), 'A step demonstrates ' + code);
   // The page structure a tracking page is expected to have is shown, not only described.
-  for (const shown of ['Estimated delivery', 'Progress bar', 'Arriving today', 'Left at: building mailroom', 'nearest first', 'There is no map']) assert.ok(text.includes(shown), 'A step shows: ' + shown);
+  for (const shown of ['Estimated delivery', 'Progress bar', 'Arriving today', 'Left at: building mailroom', 'nearest first', 'numbered pins', 'with nothing clicked']) assert.ok(text.includes(shown), 'A step shows: ' + shown);
+  // Every view a workflow passes through has an address of its own.
+  const addresses = new Set(record.workflows.flatMap(w => w.steps.map(s => s.address.replace(/S\d+/, ':id').replace(/\?.*/, ''))));
+  for (const address of ['/', '/track/:id', '/track/:id/change/date', '/track/:id/change/address', '/track/:id/change/hold', '/track/:id/change/pickup-point', '/track/:id/authorize', '/locations']) assert.ok(addresses.has(address), 'A step is at ' + address);
 });
 
 test('reference screenshots are recorded with their source, date and how they were taken; nothing is invented', () => {

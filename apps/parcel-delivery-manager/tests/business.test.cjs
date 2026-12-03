@@ -13,24 +13,55 @@ test('generated contracts match their source definitions', () => {
 test('Web App declaration, registry and controller are consistent with the package', () => {
   const fs = require('node:fs'), path = require('node:path'), root = path.resolve(__dirname, '..');
   const manifest = require('../app.json'), tools = require('../tools.json'), registry = require('../web.registry.json');
-  const web = require('../contribution/gui.json').extensions.find(e => e.namespace === 'pale.web').data;
+  const gui = require('../contribution/gui.json'), web = gui.extensions.find(e => e.namespace === 'pale.web').data;
   assert.equal(require('../contribution/contribution.json').gui_ref, 'gui.json');
-  assert.deepEqual([web.page, web.controller, web.host, web.status], ['gui/index.html', 'gui/src/app.js', 'runtime/web/server.cjs', 'implemented']);
+  // The page is this package's own document: the Host serves gui/site as a static folder and the controller as /app.js.
+  assert.deepEqual([web.page, web.controller, web.root, web.spa, web.host, web.status], ['gui/site/index.html', 'gui/src/app.js', 'gui/site', true, 'runtime/web/server.cjs', 'implemented']);
   for (const file of [web.page, web.controller]) assert.ok(fs.existsSync(path.join(root, file)), file);
   // The package-local registry starts the shared Web Host on this package at the fixture clock.
   assert.deepEqual(registry.apps, [{app_id: manifest.app_id, version: manifest.version, path: '.'}]);
   assert.equal(registry.initial_time, require('../fixtures/clock.json').initial_time);
   const controller = fs.readFileSync(path.join(root, web.controller), 'utf8');
   for (const tool of tools) assert.ok(controller.includes("'" + tool.name + "'"), 'Controller uses ' + tool.name);
-  // The Host allows no inline script or style; the controller builds text nodes only and writes no style attribute.
-  assert.doesNotMatch(controller, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|style\s*[:=]|setAttribute\('style'|cssText|<style/);
-  // The shared stylesheet is the only stylesheet. One element's width is set through its style property, and nothing else.
-  assert.deepEqual(controller.match(/\w+\.style\.[a-zA-Z]+ = [^;]+;/g), ["bar.style.width = '100%';"]);
+  // The Host allows no inline script or style; the controller builds text nodes only and never writes a style.
+  assert.doesNotMatch(controller, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|style\s*[:=]|\.style\b|setAttribute\('style'|cssText|<style/);
+  assert.doesNotMatch(controller, /\/shared\//, 'The page does not use the Host\'s shared client or stylesheet');
   assert.doesNotMatch(controller, /type: 'date'|datetime-local|type: 'time'/, 'Dates and times are chosen from worded lists, never typed');
   assert.doesNotMatch(controller, /Date\.now|new Date\(\)/, 'The page never uses the browser clock for business state');
   const policies = require('../fixtures/policies.json');
   assert.deepEqual(policies.sandbox.allow.slice().sort(), tools.map(t => t.name).sort());
   assert.deepEqual(policies.scenario.allow.slice().sort(), tools.filter(t => t.read_only).map(t => t.name).sort());
+});
+
+test('The page\'s own files are local, static and complete', () => {
+  const fs = require('node:fs'), path = require('node:path'), site = path.resolve(__dirname, '../gui/site');
+  const gui = require('../contribution/gui.json'), controller = fs.readFileSync(path.resolve(__dirname, '../gui/src/app.js'), 'utf8');
+  const files = [];
+  (function walk(dir) { for (const e of fs.readdirSync(dir, {withFileTypes: true})) e.isDirectory() ? walk(path.join(dir, e.name)) : files.push(path.relative(site, path.join(dir, e.name))); })(site);
+  const text = name => fs.readFileSync(path.join(site, name), 'utf8');
+  // The document loads its stylesheet, its icon and its controller by local path, with nothing inline.
+  const page = text('index.html');
+  assert.deepEqual([...page.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]), ['/favicon.svg', '/site.css', '/app.js']);
+  assert.doesNotMatch(page, /<style|style=|<script(?![^>]*\bsrc=)|\son[a-z]+=/i);
+  // Nothing is fetched from another origin: the only absolute addresses are XML namespaces.
+  for (const name of files) assert.deepEqual((text(name).match(/https?:\/\/[^"'\s)]+/g) || []).filter(u => !u.startsWith('http://www.w3.org/')), [], name);
+  assert.deepEqual((controller.match(/https?:\/\/[^"'\s)]+/g) || []).filter(u => !u.startsWith('http://www.w3.org/')), []);
+  // Pictures are plain drawings: no script, no event handler, no link out, no embedded document.
+  const pictures = files.filter(name => name.endsWith('.svg'));
+  for (const name of pictures) assert.doesNotMatch(text(name), /<script|<foreignObject|\son[a-z]+=|href=|<image|<use|url\(/i, name);
+  assert.deepEqual(files.filter(name => !/\.(html|css|svg|json)$/.test(name)), []);
+  // Every picture the controller or the stylesheet names exists, and every picture is used.
+  const stages = ['label', 'transit', 'hold', 'out', 'failed', 'pickup', 'counter', 'delivered', 'collected', 'return'], kinds = ['counter', 'locker'];
+  for (const stage of stages) assert.ok(controller.includes("'" + stage + "'"), 'Controller names the picture of ' + stage);
+  const named = ['favicon.svg', 'art/logo.svg', 'art/town.svg', 'art/town.json', ...stages.map(x => 'art/stage-' + x + '.svg'), ...kinds.map(x => 'art/kind-' + x + '.svg')];
+  assert.deepEqual(files.filter(name => !['index.html', 'site.css'].includes(name)).sort(), named.slice().sort());
+  for (const name of ['/art/logo.svg', '/art/town.svg', '/art/town.json', '/art/stage-', '/art/kind-']) assert.ok(controller.includes(name), name);
+  assert.doesNotMatch(text('site.css'), /url\(|@import/);
+  // The map picture is generated from the catalog's coordinates and is up to date.
+  assert.deepEqual(require('../scripts/build-town-map.cjs').build({check: true}), []);
+  // Each declared route is an address the controller answers.
+  assert.deepEqual(gui.routes.map(r => r.path), ['/', '/track', '/locations', '/requests', '/collectors', '/notices']);
+  for (const r of gui.routes.slice(1)) assert.ok(controller.includes(r.path), 'Controller answers ' + r.path);
 });
 
 test('fixture loads and reads are side-effect free', () => {
