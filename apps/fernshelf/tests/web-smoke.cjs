@@ -64,6 +64,35 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
       assert.equal((await s.post('/api/call', {name: 'fernshelf.account.get', arguments: {}, role: 'infra'})).status, 400, 'no client-selected role');
     });
 
+    await t.test('previews are served from the declared static root gui/public, and nothing else is', async () => {
+      // contribution/gui.json declares gui/public (it holds only previews/) as the page's static root.
+      const web = require('../contribution/gui.json').extensions.find(e => e.namespace === 'pale.web').data;
+      assert.equal(web.root, 'gui/public');
+      assert.equal(web.public, undefined, 'no second published directory');
+      assert.deepEqual(fs.readdirSync(path.join(pkg, 'gui/public')), ['previews']);
+      // A preview is a same-origin JPEG, the bytes of the file, with or without the session; an
+      // asset-backed preview is the asset file itself.
+      for (const [id, file] of [['it-2611-0931', 'gui/public/previews/it-2611-0931.jpg'], ['it-2401-0102', 'gui/public/previews/it-2401-0102.jpg'], ['ct-omar-0004', 'gui/public/previews/ct-omar-0004.jpg']])
+        for (const headers of [{}, {Cookie: s.cookie}]) {
+          const r = await s.get('/previews/' + id + '.jpg', headers);
+          assert.equal(r.status, 200, id);
+          assert.match(r.headers.get('content-type'), /^image\/jpeg/);
+          const bytes = Buffer.from(await r.arrayBuffer());
+          assert.deepEqual([...bytes.slice(0, 2)], [0xff, 0xd8], id + ' is a JPEG');
+          assert.ok(bytes.equals(fs.readFileSync(path.join(pkg, file))), id + ' is the file in ' + file);
+        }
+      assert.ok(fs.readFileSync(path.join(pkg, 'gui/public/previews/it-2611-0931.jpg')).equals(fs.readFileSync(path.join(pkg, 'assets/IMG_20261114_164110.jpg'))), 'the asset-backed preview is the asset file');
+      // Paths outside the root, sources, missing previews and query strings are refused.
+      for (const p of ['/previews/../../tools.json', '/previews/%2e%2e/%2e%2e/app.json', '/%2e%2e/src/app.js', '/previews/..%2f..%2fsrc%2fapp.js', '/previews/it-0000-0000.jpg',
+        '/public/previews/it-2611-0931.jpg', '/gui/public/previews/it-2611-0931.jpg', '/src/app.js', '/src/view.js', '/index.html', '/README.md', '/../gui/src/app.js',
+        '/previews/it-2611-0931.jpg?v=1', '/previews/', '/previews', '/contribution/gui.json', '/scripts/build-previews.cjs', '/assets/IMG_20261114_164110.jpg'])
+        for (const headers of [{}, {Cookie: s.cookie}]) {
+          const r = await s.get(p, headers);
+          assert.notEqual(r.status, 200, p + ' -> ' + r.status);
+          assert.doesNotMatch(await r.text(), /import \{mount|Fernshelf web page|"items":\[|filled in by scripts/, p);
+        }
+    });
+
     await t.test('session and CSRF are required', async () => {
       assert.equal((await s.get('/api/tools', {})).status, 401, 'discovery without the session cookie');
       const anon = await fetch(s.host.url + '/api/call', {method: 'POST', headers: {Origin: s.host.url, 'Content-Type': 'application/json', 'X-Pale-CSRF': s.csrf}, body: JSON.stringify({name: 'fernshelf.account.get', arguments: {}})});

@@ -67,25 +67,48 @@
     {
       "source_id": "generated",
       "kind": "synthetic",
-      "description": "Synthetic JPEG images (64 files, 923050 bytes) produced with an image-generation model from prompts built by dev/image-prompts.cjs out of each item's own fields (place, caption, month, time of day, labelled people, orientation; template in that file). No real photograph and no real person is depicted; the people are invented. Versions of one stack share one generated picture, reframed, recoloured or re-encoded. Images were checked by eye for text, watermarks, logos and a match with their record, scaled to a long edge of 400 pixels and stored under the phone file name. Only these 64 of the 428 item records carry a file: the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle.",
+      "description": "Synthetic JPEG images (64 files, 923050 bytes) produced with an image-generation model from prompts built by dev/image-prompts.cjs out of each item's own fields (place, caption, month, time of day, labelled people, orientation; template in that file). No real photograph and no real person is depicted; the people are invented. Versions of one stack share one generated picture, reframed, recoloured or re-encoded. Images were checked by eye for text, watermarks, logos and a match with their record, scaled to a long edge of 360 pixels and stored under the phone file name. Only these 64 of the 428 item records carry a file: the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
         "method": "generative_model",
-        "tool": "image generation model via a local agent CLI; prompts from dev/image-prompts.cjs",
+        "tool": "image generation model; prompts from dev/image-prompts.cjs",
         "tool_version": "2026-11-30",
         "seed": null,
         "parameters": {
           "files": 64,
-          "long_edge_px": 400,
+          "long_edge_px": 360,
           "format": "image/jpeg",
           "prompt_template": "A candid smartphone photo, {orientation}, taken {daypart} in {season}. Scene: {scene}. {people} {caption}Natural light and colour, slightly imperfect framing, realistic. No text, letters, signs with writing, watermark, logo or brand anywhere; the people are ordinary, invented and not recognisable as any real person.",
           "platform_cap": {
             "max_assets": 64,
             "max_bundle_bytes": 1048576
           }
+        }
+      }
+    },
+    {
+      "source_id": "previews",
+      "kind": "synthetic",
+      "description": "Preview pictures of the web page (434 JPEG files, 11905495 bytes, in gui/public/previews/): one per item that is not deleted for good and one per member contribution, served by the Web Host as page assets and never returned over MCP; they are not records and not in the asset catalogue. The 64 previews of items with an image file are those files. The others are synthetic images produced with an image-generation model, one per distinct scene of the library (dev/preview-scenes.cjs: the versions of a stack, exact copies and bursts share one scene), from prompts derived from each record's fields (place, people by appearance, caption, month and time of day, orientation and aspect ratio, kind); the other members of a scene are derived from its picture by a crop, a tone change or black and white. No real photograph and no real person is depicted. Every picture was checked by eye for text, watermarks, logos, malformed subjects and a match with its record. Built by scripts/build-previews.cjs.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "generative_model",
+        "tool": "image generation model; prompts from dev/preview-scenes.cjs",
+        "tool_version": "2026-12-02",
+        "seed": null,
+        "parameters": {
+          "files": 434,
+          "long_edge_px": 560,
+          "format": "image/jpeg",
+          "prompt_template": "A candid smartphone photo, {orientation}, taken {daypart} in {season}. Scene: {scene}. {people} {caption}Natural light and colour, slightly imperfect framing, realistic. No text, letters, signs with writing, watermark, logo or brand anywhere; the people are ordinary, invented and not recognisable as any real person.",
+          "graphic_prompt_template": "A flat digital image, {orientation}: {what}. Clean, simple and realistic for a phone. Absolutely no text, letters, numbers, words, watermark, logo or brand anywhere; where text would be, use plain grey rounded bars.",
+          "served_from": "gui/public/previews/<record id>.jpg"
         }
       }
     }

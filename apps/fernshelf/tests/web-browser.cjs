@@ -12,6 +12,7 @@ const {chromium} = require(require.resolve('playwright', {paths: [path.dirname(r
 const pkg = locate.packageDir, registry = path.join(pkg, 'web.registry.json');
 const out = locate.option('out') || path.join(path.dirname(runtime), '.artifacts/fernshelf-web');
 const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
+const {settle} = require('../scripts/page-settle.cjs');
 
 (async () => {
   fs.mkdirSync(out, {recursive: true});
@@ -58,7 +59,8 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     const albumMenu = async (p, name) => { await p.locator('.fs-album-head .fs-more summary').click(); await p.locator('.fs-album-head .fs-menu').getByRole('button', {name, exact: true}).click(); };
     const dialog = page.locator('dialog[open]:not(.fs-viewer)');
     const submit = async () => { await dialog.locator('button[type=submit]').click(); };
-    const shot = async (name, p = page, full = false) => { const file = path.join(out, name + '.png'); await p.screenshot({path: file, fullPage: full}); report.screenshots.push(path.basename(file)); };
+    // Every screenshot is taken after the page's pictures have loaded (scripts/page-settle.cjs).
+    const shot = async (name, p = page, full = false) => { await settle(p); const file = path.join(out, name + '.png'); await p.screenshot({path: file, fullPage: full}); report.screenshots.push(path.basename(file)); };
     // Clicking a tile opens the viewer, whose info column is the page's photo panel.
     const select = async id => { await closeViewer(); await page.locator('#records [data-record-id="' + id + '"]').first().click(); await viewerOpen(page).waitFor(); await page.locator('.detail[data-selected-id="' + id + '"]').waitFor(); await idle(); };
     // Holds every read the page sends (images, "who can see this", view reads) until released, so a
@@ -93,11 +95,16 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
 
     await page.goto(host.accessUrl); await idle(); await page.locator('#records .fs-tile').first().waitFor();
     await until('first thumbnails', () => page.locator('#records .fs-tile img').count());
-    check('Page opens from the access link and shows the photo grid with authorised thumbnails', await page.locator('#records .fs-tile img').count() > 0);
+    const firstTile = page.locator('#records .fs-tile').first();
+    check('Page opens from the access link and shows the photo grid; each tile shows its preview (/previews/<id>.jpg)',
+      await firstTile.locator('img').getAttribute('src') === '/previews/' + await firstTile.getAttribute('data-record-id') + '.jpg');
     check('Access token removed from the address bar', !page.url().includes('access='));
-    const sha = await page.locator('#records .fs-tile img').first().getAttribute('data-sha256');
+    // The viewer shows an item's image file through items.read: the bytes are the catalogued image.
     const catalog = require('../contribution/assets.catalog.json');
-    check('Thumbnail bytes are the catalogued image (items.read)', catalog.assets.some(a => a.integrity.sha256 === sha));
+    await page.locator('#records [data-record-id="it-2611-0931"]').first().click(); await viewerOpen(page).waitFor();
+    const sha = await viewerOpen(page).locator('.fs-stage img[data-sha256]').getAttribute('data-sha256');
+    check('Viewer: the picture of an item with an image file is its bytes from items.read (the catalogued image)', catalog.assets.find(a => a.subjects[0].object_id === 'it-2611-0931').integrity.sha256 === sha);
+    await closeViewer();
     // The library views are one column: the grid starts with the newest item and no photo panel sits beside it.
     const photos = (await mcp.call('fernshelf.items.search', {limit: 200})).rows.filter(r => r.state === 'active' && !r.archived);
     const gridBox = await page.locator('.workspace > .collection').boundingBox(), shellBox = await page.locator('.app-main').boundingBox();
@@ -679,6 +686,81 @@ const HOSTILE = '<img src=x onerror="window.injected=true"> Steps & "quotes"';
     await readable(z, 'Capture time refused');
     await zDialog.getByRole('button', {name: 'Cancel'}).click(); await zDialog.waitFor({state: 'hidden'});
     await zc.close();
+
+    // Pictures on every view, at 1280 x 900 and 390 x 844, on a fresh run of the reference library:
+    // after the page has loaded (scrolled through, every picture complete), every picture box holds a
+    // decoded picture, and no request for a preview failed.
+    const prun = 'browser-pictures', ph = await start({app: 'fernshelf', registry, run: prun, stateDir, profile: 'sandbox'}); hosts.push(ph);
+    const pm = patient(await open('agent', prun));
+    const noFile = (await pm.call('fernshelf.items.search', {limit: 200})).rows.find(x => x.kind === 'photo' && !x.has_file && !x.stack_id);
+    const stackCover = (await pm.call('fernshelf.items.search', {limit: 200})).rows.find(x => x.stack_id && !x.has_file);
+    const video = (await pm.call('fernshelf.items.search', {kind: 'video', limit: 50})).rows[0];
+    for (const [label, viewport, extra] of [['1280 px', {width: 1280, height: 900}, {}], ['390 px', {width: 390, height: 844}, {isMobile: true, hasTouch: true}]]) {
+      const pc = await browser.newContext({viewport, ...extra}), v = await pc.newPage(); v.setDefaultTimeout(45000);
+      const badPreviews = [];
+      v.on('requestfailed', rq => { if (rq.url().includes('/previews/')) badPreviews.push(rq.url()); });
+      v.on('response', rs => { if (rs.url().includes('/previews/') && rs.status() !== 200) badPreviews.push(rs.status() + ' ' + rs.url()); });
+      v.on('pageerror', e => errors.push(label + ' pictures pageerror: ' + e.message));
+      v.on('console', m => { if (m.type() === 'error' && !/status of 400/.test(m.text())) errors.push(label + ' pictures console: ' + m.text()); });
+      await v.goto(ph.accessUrl); await v.locator('#app[aria-busy=false]').waitFor(); await v.locator('#records .fs-tile').first().waitFor();
+      const vdialog = v.locator('dialog.fs-dialog[open]');
+      // `none`: a view that shows no picture box at all (text rows only) is allowed to have none.
+      const pictures = async (what, name, {none = false} = {}) => {
+        const r = await settle(v);
+        check(label + ' ' + what + ': every picture box shows a decoded picture (' + r.decoded + ' of ' + r.tiles + ') and no preview request failed',
+          (r.tiles > 0 || none) && r.decoded === r.tiles && r.failed === 0 && badPreviews.length === 0, {r, badPreviews});
+        report.pictures = report.pictures || [];
+        report.pictures.push({viewport: label, view: what, tiles: r.tiles, decoded: r.decoded, failed: r.failed + badPreviews.length});
+        const file = path.join(out, 'pictures-' + (label.startsWith('390') ? 'phone' : 'desktop') + '-' + name + '.png');
+        await v.screenshot({path: file, fullPage: !(await v.locator('dialog[open]').count())}); report.screenshots.push(path.basename(file));
+      };
+      for (const view of ['Photos', 'Favourites', 'Archive', 'Albums', 'Requests', 'Storage', 'Duplicates', 'Trash', 'Activity'])
+        { await navIn(v, view); await pictures(view, view.toLowerCase(), {none: view === 'Activity'}); }
+      await navIn(v, 'Sharing'); await pictures('Sharing (albums and members)', 'sharing');
+      await v.getByRole('button', {name: 'Shared links', exact: true}).click(); await v.locator('#app[aria-busy=false]').waitFor();
+      await pictures('Shared links', 'shared-links', {none: true});
+      await v.getByRole('button', {name: 'Albums and members', exact: true}).click(); await v.locator('#app[aria-busy=false]').waitFor();
+      // Search results.
+      const box = v.locator('.toolbar input[type=search]');
+      await navIn(v, 'Photos'); await box.fill('lake'); await v.waitForTimeout(700); await v.locator('#app[aria-busy=false]').waitFor();
+      await v.locator('#records .fs-tile').first().waitFor(); await pictures('Search results', 'search');
+      await box.fill(''); await v.waitForTimeout(700); await v.locator('#app[aria-busy=false]').waitFor();
+      // The viewer: an item without an image file shows its preview at its natural size, never enlarged.
+      await v.locator('#records [data-record-id="' + noFile.id + '"]').first().click(); await viewerOpen(v).waitFor(); await v.locator('#app[aria-busy=false]').waitFor();
+      await pictures('Viewer (item without an image file)', 'viewer-preview');
+      const stageImg = await viewerOpen(v).locator('.fs-stage img').evaluate(n => ({src: n.getAttribute('src'), nw: n.naturalWidth, nh: n.naturalHeight, w: n.getBoundingClientRect().width, h: n.getBoundingClientRect().height}));
+      check(label + ' Viewer: an item without an image file shows its preview, at no more than its natural size', stageImg.src === '/previews/' + noFile.id + '.jpg' && stageImg.w <= stageImg.nw + 0.5 && stageImg.h <= stageImg.nh + 0.5, stageImg);
+      await closeViewer(v);
+      // A stack's strip of versions.
+      await v.locator('#records [data-record-id="' + stackCover.id + '"]').first().click(); await viewerOpen(v).waitFor(); await v.locator('#app[aria-busy=false]').waitFor();
+      await viewerOpen(v).locator('.fs-strip .fs-strip-thumb').first().waitFor({state: 'attached'});
+      await pictures('Viewer with the stack strip', 'viewer-stack');
+      await closeViewer(v);
+      // A video: its cover still, and the duration and play mark on its tile.
+      await navIn(v, 'Photos');
+      const vt = v.locator('#records [data-record-id="' + video.id + '"]').first();
+      // items.search rows carry no duration, so the tile has the play mark; the viewer's details give the duration.
+      if (await vt.count()) check(label + ' a video tile shows its cover picture with the play mark', await vt.locator('img').count() === 1 && /▶/.test(await vt.locator('.fs-corner').innerText()), await vt.locator('.fs-corner').innerText());
+      // Add to album from a selection: the chooser with album covers.
+      if (label === '1280 px') {
+        const t0 = v.locator('#records .fs-tile').first();
+        await t0.hover(); await t0.locator('.fs-check').click(); await v.locator('.fs-bulk').getByRole('button', {name: 'Add to album', exact: true}).click(); await vdialog.waitFor();
+        await pictures('Add to album chooser (dialog)', 'add-to-album');
+        await v.keyboard.press('Escape'); await vdialog.waitFor({state: 'hidden'});
+        await v.reload(); await v.locator('#app[aria-busy=false]').waitFor();
+      }
+      // An album page with members' contributions, its Add items picker and a contribution's dialog.
+      await navIn(v, 'Albums'); await v.locator('[data-album-id="al-reunion-2026"]').click(); await v.locator('#app[aria-busy=false]').waitFor();
+      await v.locator('.fs-album-meta[data-album-title="Reunion 2026"]').waitFor(); await pictures('Album page (Reunion 2026, with contributions)', 'album');
+      await v.getByRole('button', {name: 'Add items', exact: true}).click(); await vdialog.waitFor(); await vdialog.locator('[data-pick-id]').first().waitFor();
+      await pictures('Add items picker (dialog)', 'add-items');
+      await v.keyboard.press('Escape'); await vdialog.waitFor({state: 'hidden'});
+      await v.locator('[data-contribution-id]').first().click(); await vdialog.waitFor();
+      await pictures('Contribution (dialog)', 'contribution');
+      await v.keyboard.press('Escape'); await vdialog.waitFor({state: 'hidden'});
+      await share(v); await pictures('Share dialog over the album page', 'share', {none: true});
+      await pc.close();
+    }
 
     // Restricted profile on a fresh run: no write controls, reads and images still work.
     const restricted = await start({app: 'fernshelf', registry, run: 'browser-restricted', stateDir, profile: 'scenario'}); hosts.push(restricted);

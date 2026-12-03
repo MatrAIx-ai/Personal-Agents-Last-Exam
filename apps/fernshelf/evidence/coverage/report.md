@@ -87,7 +87,8 @@ Hand-written and generated records: Not computed per record: the fixture stores 
 | `authored` | synthetic | manual | `scripts/build-reference-fixture.cjs` | none (written by hand) |
 | `procedural` | synthetic | procedural | `scripts/build-reference-fixture.cjs` | 20261122 |
 | `history` | synthetic | procedural | `scripts/reference-history.cjs` | 20250104 |
-| `generated` | synthetic | generative_model | `image generation model via a local agent CLI; prompts from dev/image-prompts.cjs` | none (deterministic; no random seed) |
+| `generated` | synthetic | generative_model | `image generation model; prompts from dev/image-prompts.cjs` | none (deterministic; no random seed) |
+| `previews` | synthetic | generative_model | `image generation model; prompts from dev/preview-scenes.cjs` | none (deterministic; no random seed) |
 
 What each source wrote is described in `contribution/dataset.json`.
 
@@ -123,9 +124,9 @@ Most common same-day gaps: 16 s (3), 319 s (3), 18 s (2). Edits by local hour (0
 | --- | --- |
 | `fixtures/reference.json` | `4d6618a6fe138357686b293fd6fb5a9448824165fc3ca9b6b7efb7617a4c5de3` |
 | `fixtures/clock.json` | `6e64b34c16186925c710004053efc0893792d60ade9a2b13dd791b8b02d79e0b` |
-| `contribution/dataset.json` | `2235fc871f1f75f960a81c48d6f8e7cb2997526f393634415e580170e0f9eff8` |
+| `contribution/dataset.json` | `081529789dfe6d9f76056fe36f13e725c2d30d5d9577268a232a122633ba2291` |
 | `contribution/assets.catalog.json` | `4c1145b4530d74a17b0007588df9971bb01693ff2c55a75180b41146cd8c2c2b` |
-| `scripts/build-reference-fixture.cjs` | `bbfc27dacb3eb5c6d984d5bb08925846083edcd04cf8294bccffa8b47db8fa57` |
+| `scripts/build-reference-fixture.cjs` | `d3e599898fdb57e1bebb8528816f35f8fbe73de1cd356c57cf6a75c6019c7813` |
 | `scripts/reference-history.cjs` | `abea0d6d888f7b72e52c72a2cfbca1ffadfacb2783f6b4920b2a4e56918a58ac` |
 | `scripts/pattern-audit.cjs` | `d40e5ac77752957640921125321a9182efd82d73b9419e82172e15c280b2e239` |
 | `dev/places.cjs` | `75230438e8fef163a0bc3d60be1b7aff95b9f66f06cf0dafecf2bd0f33634a65` |

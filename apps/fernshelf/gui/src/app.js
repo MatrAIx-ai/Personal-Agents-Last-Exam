@@ -114,10 +114,23 @@ function icon(kind){
  svg.append(path);return svg;
 }
 
-// Image bytes come only from fernshelf.items.read on the Agent connection, so a policy that
-// withholds the tool, or an item the App refuses (trash, no file), shows a placeholder.
+// Pictures. Every record of the reference library (each item not deleted for good, and each member
+// contribution) has a preview: a JPEG the Host serves as a page asset from the App's static root,
+// /previews/<record id>.jpg (gui/public/previews/, built by scripts/build-previews.cjs). Previews are
+// not App state and never come over MCP; they only say what a record looks like, and no write
+// changes a picture. Tiles, covers, pickers and thumbnails show the preview. The viewer shows the
+// image file that fernshelf.items.read returns for the 64 items that carry one (the preview is the
+// same file, so it is shown at once and replaced by the bytes when the read answers), and the
+// preview at its natural size for every other item. An item the reference library does not hold
+// (one an event adds during a task) has no preview and shows a placeholder tile with its type.
+const PREVIEWS=new Set(["ct-june-0001","ct-june-0002","ct-nico-0001","ct-nico-0002","ct-omar-0004","ct-omar-0005","ct-omar-0006","ct-omar-0007","ct-sam-0001","ct-sam-0002","ct-sam-0003","ct-sam-0004","ct-theo-0001","ct-theo-0002","it-2401-0101","it-2401-0102","it-2401-0103","it-2401-0104","it-2401-0105","it-2401-0106","it-2401-0107","it-2401-0108","it-2401-0109","it-2401-0110","it-2401-0111","it-2401-0112","it-2401-0113","it-2401-0114","it-2401-0115","it-2401-0116","it-2401-0396","it-2401-0410","it-2401-0424","it-2401-0461","it-2401-0462","it-2401-0463","it-2401-0464","it-2401-0465","it-2401-0466","it-2401-0467","it-2401-0468","it-2401-0469","it-2402-0117","it-2402-0118","it-2402-0119","it-2402-0120","it-2402-0121","it-2402-0122","it-2402-0123","it-2402-0470","it-2402-0471","it-2403-0124","it-2403-0125","it-2403-0126","it-2403-0127","it-2403-0128","it-2404-0129","it-2404-0130","it-2404-0131","it-2404-0132","it-2404-0133","it-2404-0134","it-2404-0135","it-2404-0136","it-2404-0397","it-2404-0411","it-2404-0425","it-2404-0472","it-2404-0473","it-2404-0474","it-2405-0137","it-2405-0138","it-2405-0139","it-2405-0475","it-2405-0476","it-2406-0140","it-2406-0141","it-2406-0142","it-2407-0143","it-2407-0144","it-2407-0145","it-2407-0146","it-2407-0147","it-2407-0148","it-2407-0149","it-2407-0150","it-2407-0151","it-2407-0152","it-2407-0398","it-2407-0412","it-2407-0426","it-2407-0477","it-2407-0478","it-2408-0153","it-2408-0154","it-2408-0155","it-2408-0156","it-2408-0157","it-2408-0158","it-2408-0159","it-2408-0160","it-2408-0479","it-2409-0161","it-2409-0162","it-2409-0163","it-2409-0164","it-2409-0165","it-2409-0166","it-2409-0167","it-2409-0168","it-2409-0169","it-2409-0170","it-2409-0171","it-2409-0172","it-2409-0173","it-2409-0174","it-2409-0399","it-2409-0413","it-2409-0427","it-2409-0480","it-2409-0481","it-2409-0482","it-2410-0175","it-2410-0176","it-2410-0177","it-2410-0178","it-2411-0179","it-2411-0180","it-2411-0181","it-2411-0182","it-2411-0183","it-2411-0184","it-2411-0185","it-2411-0186","it-2411-0483","it-2412-0187","it-2412-0188","it-2412-0189","it-2412-0190","it-2412-0191","it-2412-0192","it-2412-0193","it-2412-0194","it-2412-0195","it-2412-0196","it-2412-0197","it-2412-0198","it-2412-0199","it-2412-0200","it-2412-0201","it-2412-0400","it-2412-0414","it-2412-0428","it-2412-0484","it-2412-0485","it-2501-0202","it-2501-0203","it-2501-0204","it-2501-0205","it-2501-0206","it-2501-0207","it-2501-0208","it-2501-0486","it-2502-0209","it-2502-0210","it-2502-0211","it-2502-0212","it-2502-0213","it-2502-0214","it-2502-0215","it-2502-0216","it-2502-0217","it-2502-0401","it-2502-0415","it-2502-0429","it-2502-0453","it-2502-0487","it-2503-0218","it-2503-0219","it-2503-0220","it-2503-0221","it-2503-0222","it-2503-0223","it-2503-0224","it-2503-0225","it-2503-0226","it-2503-0227","it-2503-0228","it-2503-0229","it-2503-0230","it-2503-0231","it-2503-0232","it-2503-0402","it-2503-0416","it-2503-0430","it-2503-0454","it-2503-0488","it-2503-0489","it-2504-0233","it-2504-0234","it-2504-0235","it-2504-0236","it-2504-0237","it-2504-0455","it-2504-0490","it-2505-0238","it-2505-0239","it-2505-0240","it-2505-0241","it-2505-0242","it-2505-0456","it-2505-0491","it-2506-0243","it-2506-0244","it-2506-0245","it-2506-0246","it-2506-0247","it-2506-0248","it-2506-0457","it-2506-0492","it-2507-0249","it-2507-0250","it-2507-0251","it-2507-0252","it-2507-0253","it-2507-0254","it-2507-0255","it-2507-0256","it-2507-0257","it-2507-0258","it-2507-0259","it-2507-0260","it-2507-0403","it-2507-0417","it-2507-0431","it-2507-0458","it-2507-0493","it-2508-0261","it-2508-0262","it-2508-0263","it-2508-0264","it-2508-0265","it-2508-0266","it-2508-0459","it-2508-0494","it-2509-0267","it-2509-0268","it-2509-0269","it-2509-0460","it-2509-0495","it-2510-0270","it-2510-0271","it-2510-0272","it-2510-0273","it-2510-0404","it-2510-0418","it-2510-0432","it-2511-0274","it-2511-0275","it-2511-0276","it-2511-0277","it-2511-0496","it-2512-0278","it-2512-0279","it-2512-0280","it-2512-0281","it-2512-0282","it-2512-0283","it-2512-0284","it-2512-0285","it-2512-0405","it-2512-0419","it-2512-0433","it-2512-0497","it-2601-0286","it-2601-0287","it-2601-0288","it-2601-0289","it-2601-0290","it-2601-0291","it-2601-0292","it-2601-0293","it-2601-0294","it-2601-0295","it-2601-0296","it-2601-0297","it-2601-0435","it-2601-0445","it-2601-0498","it-2602-0298","it-2602-0299","it-2602-0300","it-2602-0301","it-2602-0302","it-2602-0303","it-2602-0304","it-2602-0305","it-2602-0306","it-2602-0406","it-2602-0420","it-2602-0434","it-2602-0436","it-2602-0446","it-2602-0499","it-2603-0307","it-2603-0308","it-2603-0309","it-2603-0310","it-2603-0437","it-2603-0447","it-2603-0500","it-2604-0311","it-2604-0312","it-2604-0313","it-2604-0314","it-2604-0315","it-2604-0316","it-2604-0317","it-2604-0318","it-2604-0319","it-2604-0320","it-2604-0321","it-2604-0322","it-2604-0323","it-2604-0324","it-2604-0325","it-2604-0326","it-2604-0438","it-2604-0448","it-2604-0501","it-2604-0502","it-2605-0327","it-2605-0328","it-2605-0329","it-2605-0330","it-2605-0407","it-2605-0421","it-2605-0439","it-2605-0449","it-2606-0331","it-2606-0332","it-2606-0333","it-2606-0334","it-2606-0335","it-2606-0336","it-2606-0337","it-2606-0338","it-2606-0339","it-2606-0340","it-2606-0341","it-2606-0440","it-2606-0450","it-2607-0342","it-2607-0343","it-2607-0344","it-2607-0345","it-2607-0346","it-2607-0347","it-2607-0348","it-2607-0349","it-2607-0350","it-2607-0351","it-2607-0408","it-2607-0422","it-2607-0441","it-2607-0451","it-2608-0352","it-2608-0353","it-2608-0354","it-2608-0355","it-2608-0356","it-2608-0357","it-2608-0358","it-2608-0359","it-2608-0360","it-2608-0361","it-2608-0362","it-2608-0363","it-2608-0364","it-2608-0365","it-2608-0366","it-2608-0367","it-2608-0368","it-2608-0369","it-2608-0370","it-2608-0371","it-2608-0372","it-2608-0373","it-2608-0374","it-2608-0375","it-2608-0376","it-2608-0377","it-2608-0378","it-2608-0442","it-2608-0452","it-2609-0379","it-2609-0380","it-2609-0381","it-2609-0382","it-2609-0383","it-2609-0384","it-2609-0443","it-2610-0385","it-2610-0386","it-2610-0387","it-2610-0388","it-2610-0389","it-2610-0390","it-2610-0391","it-2610-0392","it-2610-0393","it-2610-0394","it-2610-0395","it-2610-0409","it-2610-0423","it-2610-0444","it-2610-0949","it-2611-0931","it-2611-0932","it-2611-0933","it-2611-0934","it-2611-0935","it-2611-0936","it-2611-0937","it-2611-0940","it-2611-0941","it-2611-0942","it-2611-0943","it-2611-0950","it-2611-0952","it-2611-0955","it-2611-0957","it-2611-0958","it-2611-0960"]); // filled in by scripts/build-previews.cjs
+// A saved copy of a member's contribution shows that contribution's picture; search rows do not
+// carry saved_from, so it is read once with items.get (it never changes).
+const savedFrom=new Map();
+const previewId=item=>PREVIEWS.has(item.id)?item.id:item.saved_from?.contribution_id&&PREVIEWS.has(item.saved_from.contribution_id)?item.saved_from.contribution_id:savedFrom.get(item.id)||null;
 // Each MCP call costs a full state read in Core, and the Agent process answers one call at a time,
-// so image reads go through a short queue (two in flight) and never hold up a click for long.
+// so MCP reads made for pictures (image bytes, album covers, saved copies) go through a short queue
+// (two in flight) and never hold up a click for long.
 const queue=[];let inFlight=0;
 // An item's image file never changes (no write replaces it, and a purged item is never read again),
 // so its bytes are the one thing kept for the life of the page. Everything else is read again
@@ -151,29 +164,45 @@ function noticed(version){
 }
 // A read made after the view was drawn (images, "who can see this", album covers, form contents).
 const look=(name,args)=>read(name,args).then(r=>{noticed(r.version);return r;});
-function later(job,first=false){return new Promise((resolve,reject)=>{queue[first?'unshift':'push']({job,resolve,reject});pump();});}
+// The job runs on a later turn, so a picture box made just now is in the page by then.
+function later(job,first=false){return new Promise((resolve,reject)=>{queue[first?'unshift':'push']({job,resolve,reject});setTimeout(pump,0);});}
 function pump(){while(inFlight<2&&queue.length){const {job,resolve,reject}=queue.shift();inFlight++;job().then(resolve,reject).finally(()=>{inFlight--;pump();});}}
-const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);e.target.loadImage?.();}},{rootMargin:'200px'});
-// A tile without an image is a flat neutral square with a small type icon; with a file it is the
-// picture alone. Captions are never printed on a tile: they are its accessible name and tooltip.
+// Album covers are read when they come within 1500 px of the window, well before they are seen.
+const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);e.target.loadImage?.();}},{rootMargin:'1500px 0px'});
+// A tile is the picture alone; its box is sized from the record's width and height before the picture
+// arrives, and the browser fetches pictures well ahead of the window (lazy loading). Captions are
+// never printed on a tile: they are its accessible name and tooltip.
 const TYPE_ICON=i=>i.state==='trashed'?'trash':i.kind==='video'?'video':i.source==='screenshot'?'screenshot':'photo';
-function media(item,{large=false,known=true,onImage=null}={}){
+function picture(box,src,item,{large=false,natural=false,data={}}={}){
+ const img=el('img',{src,alt:item.caption||titleOf(item),decoding:'async',loading:large?'eager':'lazy',...data});
+ img.addEventListener('error',()=>{box.dataset.failed='true';});
+ box.replaceChildren(img);box.classList.remove('pending','none');box.classList.add('loaded');box.classList.toggle('natural',natural);
+ return img;
+}
+function media(item,{large=false,known=true,onImage=null,eager=false}={}){
  const box=el('div',{class:'fs-media'+(large?' large':''),'data-kind':item.kind});
  const note=item.state==='trashed'?'In the trash':item.backed_up===false?'Waiting to back up':item.kind==='video'?'Video · metadata only':'No image file';
- const hasFile=item.has_file??(item.file?true:!known),reading=hasFile&&item.state!=='trashed'&&item.state!=='purged'&&can(T.read);
- box.classList.add(reading?'pending':'none');
- box.append(icon(TYPE_ICON(item)));
- if(large)box.append(el('small',{},reading?'Loading image…':note));
+ const hasFile=item.has_file??(item.file?true:!known),reading=large&&hasFile&&item.state!=='trashed'&&item.state!=='purged'&&can(T.read);
+ const pid=previewId(item),src=pid?'/previews/'+pid+'.jpg':null;
+ if(src)picture(box,src,item,{large:large||eager,natural:large&&!reading});
+ else{box.classList.add(reading?'pending':'none');box.append(icon(TYPE_ICON(item)));if(large)box.append(el('small',{},reading?'Loading image…':note));}
+ // A saved copy of a contribution: find which contribution it came from, then show its preview.
+ if(!src&&item.source==='saved_from_share'&&!savedFrom.has(item.id)&&can(T.get)){
+  later(()=>box.isConnected?look(T.get,{id:item.id}):Promise.resolve(null)).then(r=>{
+   const c=r?.item?.saved_from?.contribution_id;if(!c||!PREVIEWS.has(c))return;savedFrom.set(item.id,c);
+   if(box.isConnected&&!box.querySelector('img'))picture(box,'/previews/'+c+'.jpg',item,{large:large||eager,natural:large&&!reading});
+  }).catch(()=>{});
+ }
  if(reading){
-  const show=img=>{box.replaceChildren(el('img',{src:img.url,alt:item.caption||titleOf(item),'data-sha256':img.sha256}));box.classList.remove('pending');box.classList.add('loaded');onImage?.(img);};
-  box.loadImage=()=>(images.has(item.id)?Promise.resolve(images.get(item.id)):later(()=>box.isConnected?look(T.read,{id:item.id}):Promise.resolve(null),large).then(r=>{
+  // The viewer: the image file through items.read on the Agent connection.
+  const show=img=>{picture(box,img.url,item,{large:true,data:{'data-sha256':img.sha256}});onImage?.(img);};
+  const load=()=>(images.has(item.id)?Promise.resolve(images.get(item.id)):later(()=>box.isConnected?look(T.read,{id:item.id}):Promise.resolve(null),true).then(r=>{
    if(!r)return null;
    const bytes=Uint8Array.from(atob(r.file.base64),c=>c.charCodeAt(0)),img={url:URL.createObjectURL(new Blob([bytes],{type:r.file.mime_type})),sha256:r.file.sha256,filename:r.file.filename};
    images.set(item.id,img);return img;
   })).then(img=>{if(img)show(img);})
-   .catch(e=>{box.dataset.refused=e.code||'unavailable';box.classList.remove('pending');box.classList.add('none');const small=box.querySelector('small');if(small)small.textContent=e.code==='no_file'?note:'Image not available';});
-  // Observe once the box is in the page; boxes observed before insertion were not reported.
-  if(large||images.has(item.id))box.loadImage();else requestAnimationFrame(()=>{if(box.isConnected)observer.observe(box);});
+   .catch(e=>{box.dataset.refused=e.code||'unavailable';if(box.querySelector('img'))return;box.classList.remove('pending');box.classList.add('none');const small=box.querySelector('small');if(small)small.textContent=e.code==='no_file'?note:'Image not available';});
+  load();
  }
  return box;
 }
@@ -547,19 +576,23 @@ function albumsView(){
 }
 const sessionGet=k=>{try{return sessionStorage.getItem(k);}catch{return null;}};
 const sessionSet=(k,v)=>{try{sessionStorage.setItem(k,v);}catch{}};
-// An album's cover is its first item that has an image; the album is read when the cover scrolls into
-// view, so opening a view costs no extra call up front. What is read is kept only until the view is
+// An album's cover is its first entry that has a picture (one of the account's items, or a member's
+// contribution); the album is read when the cover comes near the window, so opening a view costs no
+// extra call up front. What is read is kept only until the view is
 // read again. The same read gives the album's date range.
 const covers=new Map();
 const rangeText=(list)=>{const t=list.map(e=>Date.parse(e.taken_at)).filter(Number.isFinite);if(!t.length)return '';const lo=Math.min(...t),hi=Math.max(...t),a=new Date(lo).toISOString(),b=new Date(hi).toISOString();
  return monthShort(a)===monthShort(b)?(day(a)===day(b)?day(a):fmt(a,{month:'short',day:'numeric'})+' – '+day(b)):monthShort(a)+' – '+monthShort(b);};
 function cover(a,{small=false,range=null}={}){
  const box=el('div',{class:'fs-media none empty-album'+(small?' small':'')},icon('album'));
- if(!a.item_count||!can(T.album))return box;
- const put=c=>{if(range&&c)range.textContent=c.range;const r=c?.id&&record(c.id);if(r&&box.isConnected){const m=media(r);m.classList.add('empty-album');if(small)m.classList.add('small');box.replaceWith(m);}};
+ // An album with nothing in it has no picture to show (as in the reference product): an album icon.
+ if(!a.item_count){box.dataset.empty='true';return box;}
+ if(!can(T.album))return box;
+ const put=c=>{if(range&&c)range.textContent=c.range;const r=c?.rec;if(r&&box.isConnected){const m=media(r,{eager:true});m.classList.add('empty-album');if(small)m.classList.add('small');box.replaceWith(m);}};
  if(covers.has(a.id)){requestAnimationFrame(()=>put(covers.get(a.id)));return box;}
  box.loadImage=()=>later(()=>look(T.album,{id:a.id}).then(r=>r.album)).then(d=>{
-  const first=d.entries.find(e=>e.mine&&record(e.id)?.has_file),c={id:first?first.id:null,range:rangeText(d.entries)};covers.set(a.id,c);put(c);
+  const recs=d.entries.map(e=>e.mine?record(e.id)||{...e,state:'active'}:{...(d.contributions.find(x=>x.id===e.id)||e),kind:'photo'});
+  const c={rec:recs.find(r=>previewId(r))||null,range:rangeText(d.entries)};covers.set(a.id,c);put(c);
  }).catch(e=>{box.dataset.refused=e.code||'unavailable';box.title='Cover not available';});
  requestAnimationFrame(()=>{if(box.isConnected)observer.observe(box);});
  return box;
@@ -1222,6 +1255,8 @@ body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0
 .fs-media.pending{background:#eef1f4}
 .fs-media img{width:100%;height:100%;object-fit:cover;display:block}
 .fs-media.loaded{display:block}
+.fs-media.loaded.natural{display:grid;place-items:center}
+.fs-media.natural img{width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
 .fs-head select{width:auto;padding:6px 10px;font-size:12px}
 .fs-media.large{position:relative;aspect-ratio:4/3;border-radius:10px;margin:14px 0 18px}
 .fs-media.large img{object-fit:contain;background:#1b2229}

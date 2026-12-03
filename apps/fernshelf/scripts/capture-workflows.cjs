@@ -10,7 +10,7 @@
 // frames show the same content but their pixels can differ between runs.
 //   node scripts/capture-workflows.cjs [--runtime DIR] [--out DIR]
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), os = require('node:os');
-const locate = require('./locate.cjs');
+const locate = require('./locate.cjs'), {settle: pageSettle} = require('./page-settle.cjs');
 const runtime = locate.runtimeDir(), {start} = require(path.join(runtime, 'web/server.cjs')), {Client} = require(path.join(runtime, 'client.cjs'));
 const {chromium} = require(require.resolve('playwright', {paths: [path.dirname(runtime)]}));
 const pkg = locate.packageDir, registry = path.join(pkg, 'web.registry.json');
@@ -35,7 +35,8 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     run: 'capture', profile: 'sandbox', account: 'fernshelf-maya (Maya Fenwick, synthetic)', clock: JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures/clock.json'), 'utf8')).initial_time,
     viewports: {desktop: DESKTOP, phone: PHONE}, time_zone: 'America/Los_Angeles',
     library: {items: seed.items.length, items_with_image_file: seed.items.filter(i => i.file).length, active_items: seed.items.filter(i => i.state === 'active').length,
-      active_items_with_image_file: seed.items.filter(i => i.state === 'active' && i.file).length}, frames};
+      active_items_with_image_file: seed.items.filter(i => i.state === 'active' && i.file).length,
+      previews: fs.readdirSync(path.join(pkg, 'gui/public/previews')).filter(f => f.endsWith('.jpg')).length}, frames};
   try {
     const host = await start({app: 'fernshelf', registry, run: 'capture', stateDir, profile: 'sandbox'}); hosts.push(host);
     const open = async (role, run = 'capture') => { const c = new Client('fernshelf', role, run, stateDir, 'fernshelf-capture-check', {registry}); await c.initialize(); clients.push(c); return c; };
@@ -72,21 +73,20 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     const moreButton = async name => { await page.locator('.detail .fs-more summary').click(); await page.locator('.detail .fs-menu').getByRole('button', {name, exact: true}).click(); };
     const detailButton = name => page.locator('.detail').getByRole('button', {name, exact: true});
     const RAW = /\b(?:it|al|ln|rr|ct|vw|ntf|pl|st|img)-[a-z]*\d[\w-]*|\bundefined\b|\bnull\b|\{"|\b[a-z]+_[a-z_]+\b/;
-    // Thumbnails load lazily, two at a time, once their tile is in view: wait until no tile in view is
-    // still waiting for its image (a tile whose item has a readable file and is neither shown nor refused).
-    const pendingImages = p => p.evaluate(() => [...document.querySelectorAll('.fs-media')].filter(b => typeof b.loadImage === 'function' && !b.classList.contains('loaded') && !b.dataset.refused &&
-      (r => r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth)(b.getBoundingClientRect())).length);
+    // Pictures load as tiles come near the window and album covers after their read: before a frame,
+    // scroll through the page (and the open dialog), and wait until every picture is decoded
+    // (scripts/page-settle.cjs). A frame with a picture box that holds no picture is not taken.
     const settle = async p => { await p.waitForTimeout(350);
       for (let i = 0; i < 60 && /Loading image…|Checking who can see it…/.test(await p.evaluate(() => document.body.innerText)); i++) await p.waitForTimeout(200);
-      for (let i = 0; i < 100 && await pendingImages(p); i++) await p.waitForTimeout(200);
-      await p.evaluate(() => Promise.all([...document.images].filter(i => !i.complete).map(i => new Promise(r => { i.onload = i.onerror = r; })))); };
+      return pageSettle(p); };
     // One frame: the whole page (or the whole window while a dialog or the viewer is open), what was
     // done, what was expected and seen, and the MCP read that confirms it.
     const frame = async (workflow, slug, meta, p = page) => {
       const focus = meta.focus;
       for (const k of ['region', 'focus', 'keepScroll', 'union']) delete meta[k];
       if (focus) await p.locator(focus).first().scrollIntoViewIfNeeded();
-      await settle(p);
+      const pics = await settle(p);
+      assert.ok(pics.decoded === pics.tiles && pics.failed === 0, slug + ': a picture box without a decoded picture: ' + JSON.stringify(pics));
       const text = await p.evaluate(() => document.body.innerText), raw = RAW.exec(text);
       assert.ok(!raw, slug + ': visible text has a raw ID, null or Agent wording: ' + (raw && text.slice(Math.max(0, raw.index - 60), raw.index + 60)));
       const n = frames.filter(f => f.workflow === workflow).length + 1, file = workflow.toLowerCase() + '-' + String(n).padStart(2, '0') + '-' + slug + '.jpg';
@@ -94,17 +94,12 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       let shot, region;
       if (covered) { shot = await p.screenshot({type: 'jpeg', quality: QUALITY}); region = 'whole window (' + (await viewerOpen(p).count() && !(await p.locator('dialog[open]:not(.fs-viewer)').count()) ? 'viewer' : 'dialog') + ' open)'; }
       else {
-        // Images load as their tiles come into view: scroll through the part of the page the frame
-        // keeps, letting each screenful load, then go back to the top.
-        const full = await p.evaluate(() => document.documentElement.scrollHeight);
-        for (let y = vp.height; y < Math.min(full, MAX_HEIGHT); y += vp.height) { await p.evaluate(top => window.scrollTo(0, top), y); await settle(p); }
-        await p.evaluate(() => window.scrollTo(0, 0)); await settle(p);
         const height = await p.evaluate(() => document.documentElement.scrollHeight);
         shot = await p.screenshot({type: 'jpeg', quality: QUALITY, fullPage: true, clip: {x: 0, y: 0, width: vp.width, height: Math.min(height, MAX_HEIGHT)}});
         region = height > MAX_HEIGHT ? 'full page, top ' + MAX_HEIGHT + ' px' : 'full page';
       }
       fs.writeFileSync(path.join(out, file), shot);
-      frames.push({workflow, n, file, viewport: p === page ? 'desktop' : 'phone', region, ...meta});
+      frames.push({workflow, n, file, viewport: p === page ? 'desktop' : 'phone', region, pictures: pics.decoded + ' of ' + pics.tiles + ' picture boxes decoded', ...meta});
       console.log('frame ' + file + ' (' + shot.length + ' bytes)');
     };
 
@@ -535,9 +530,9 @@ function markdown(r) {
     '. After every step the script reads the record through a separate Agent MCP connection to the same run; that read and the version it answered are in the last columns. ' +
     'Every frame was checked by the script for raw record IDs, `null` and Agent wording in the visible text. ' + r.frames.length + ' frames' + (r.passed ? '.' : '; the run did not finish.'), '',
     'Frames are whole pages: the full page from its top (pages taller than ' + MAX_HEIGHT + ' px keep their top ' + MAX_HEIGHT + ' px), or the whole window while a dialog or the full-screen viewer is open. ' +
-    'Neutral tiles: ' + r.library.items_with_image_file + ' of the ' + r.library.items + ' items in the reference library (' + r.library.active_items_with_image_file + ' of the ' + r.library.active_items +
-    ' active ones) have an image file, a synthetic picture made with an image-generation model; the runtime profile allows at most 64 files and 1 MiB per bundle. The newest months of the grid are mostly pictures; older items, videos, screenshots and every photo another member adds to a shared album are metadata only and show a neutral tile with a type icon. ' +
-    'Frames about one photo use a photo with an image file and a caption, except W3 10–11 (a member\'s photo and its saved copy, which have no file) and W5 4 (an item in the trash, whose image the page does not read).', '',
+    'Pictures: every tile, cover and thumbnail shows a preview picture, a page asset served from the App\'s static root (' + r.library.previews + ' previews in `gui/public/previews/`: one per item that is not deleted for good and one per member contribution; synthetic pictures made with an image-generation model). ' +
+    'In the viewer, the ' + r.library.items_with_image_file + ' items that have an image file (the runtime profile allows at most 64 files and 1 MiB per bundle) show the bytes `fernshelf.items.read` returns, and every other item shows its preview at its natural size. ' +
+    'Before each frame the script scrolls through the page and the open dialog and waits until every picture is decoded; it refuses a frame in which a picture box holds no decoded picture (the count for each frame is in `sequences.json`).', '',
     'Reproducible: this file and `sequences.json` hold no wall-clock time, Node version or file size, and a re-run of the script writes them byte for byte; the frames show the same content, but their pixels can differ between runs.', ''];
   for (const wf of [...new Set(r.frames.map(f => f.workflow))]) {
     L.push('## ' + wf, '', '| # | Frame | Stage | Action | Expected | Observed | MCP confirmation | Version | Test or check |', '| ---: | --- | --- | --- | --- | --- | --- | --- | --- |');

@@ -16,9 +16,9 @@
   "files": {
     "fixtures/reference.json": "sha256:4d6618a6fe138357686b293fd6fb5a9448824165fc3ca9b6b7efb7617a4c5de3",
     "fixtures/clock.json": "sha256:6e64b34c16186925c710004053efc0893792d60ade9a2b13dd791b8b02d79e0b",
-    "contribution/dataset.json": "sha256:2235fc871f1f75f960a81c48d6f8e7cb2997526f393634415e580170e0f9eff8",
+    "contribution/dataset.json": "sha256:081529789dfe6d9f76056fe36f13e725c2d30d5d9577268a232a122633ba2291",
     "contribution/assets.catalog.json": "sha256:4c1145b4530d74a17b0007588df9971bb01693ff2c55a75180b41146cd8c2c2b",
-    "scripts/build-reference-fixture.cjs": "sha256:bbfc27dacb3eb5c6d984d5bb08925846083edcd04cf8294bccffa8b47db8fa57",
+    "scripts/build-reference-fixture.cjs": "sha256:d3e599898fdb57e1bebb8528816f35f8fbe73de1cd356c57cf6a75c6019c7813",
     "scripts/reference-history.cjs": "sha256:abea0d6d888f7b72e52c72a2cfbca1ffadfacb2783f6b4920b2a4e56918a58ac",
     "scripts/pattern-audit.cjs": "sha256:d40e5ac77752957640921125321a9182efd82d73b9419e82172e15c280b2e239",
     "dev/places.cjs": "sha256:75230438e8fef163a0bc3d60be1b7aff95b9f66f06cf0dafecf2bd0f33634a65",
@@ -3261,10 +3261,19 @@
         "source_id": "generated",
         "kind": "synthetic",
         "method": "generative_model",
-        "tool": "image generation model via a local agent CLI; prompts from dev/image-prompts.cjs",
+        "tool": "image generation model; prompts from dev/image-prompts.cjs",
         "seed": null,
         "seed_note": "deterministic; no random seed",
-        "description": "Synthetic JPEG images (64 files, 923050 bytes) produced with an image-generation model from prompts built by dev/image-prompts.cjs out of each item's own fields (place, caption, month, time of day, labelled people, orientation; template in that file). No real photograph and no real person is depicted; the people are invented. Versions of one stack share one generated picture, reframed, recoloured or re-encoded. Images were checked by eye for text, watermarks, logos and a match with their record, scaled to a long edge of 400 pixels and stored under the phone file name. Only these 64 of the 428 item records carry a file: the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle."
+        "description": "Synthetic JPEG images (64 files, 923050 bytes) produced with an image-generation model from prompts built by dev/image-prompts.cjs out of each item's own fields (place, caption, month, time of day, labelled people, orientation; template in that file). No real photograph and no real person is depicted; the people are invented. Versions of one stack share one generated picture, reframed, recoloured or re-encoded. Images were checked by eye for text, watermarks, logos and a match with their record, scaled to a long edge of 360 pixels and stored under the phone file name. Only these 64 of the 428 item records carry a file: the runtime reference profile (runtime/profiles/local-reference.json, enforced by runtime/core/assets.cjs) accepts at most 64 assets and 1,048,576 bytes per bundle."
+      },
+      {
+        "source_id": "previews",
+        "kind": "synthetic",
+        "method": "generative_model",
+        "tool": "image generation model; prompts from dev/preview-scenes.cjs",
+        "seed": null,
+        "seed_note": "deterministic; no random seed",
+        "description": "Preview pictures of the web page (434 JPEG files, 11905495 bytes, in gui/public/previews/): one per item that is not deleted for good and one per member contribution, served by the Web Host as page assets and never returned over MCP; they are not records and not in the asset catalogue. The 64 previews of items with an image file are those files. The others are synthetic images produced with an image-generation model, one per distinct scene of the library (dev/preview-scenes.cjs: the versions of a stack, exact copies and bursts share one scene), from prompts derived from each record's fields (place, people by appearance, caption, month and time of day, orientation and aspect ratio, kind); the other members of a scene are derived from its picture by a crop, a tone change or black and white. No real photograph and no real person is depicted. Every picture was checked by eye for text, watermarks, logos, malformed subjects and a match with its record. Built by scripts/build-previews.cjs."
       }
     ]
   },

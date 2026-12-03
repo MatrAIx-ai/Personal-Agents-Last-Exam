@@ -15,3 +15,4 @@ require('./schema-inline.test.cjs');
 require('./coverage.test.cjs');
 require('./pattern-audit.test.cjs');
 require('./evidence.test.cjs');
+require('./previews.test.cjs');

@@ -162,8 +162,28 @@ REF_PHONE = {
 
 
 # ---------------------------------------------------------------- candidate states (Fernshelf), as capture-workflows.cjs
-PENDING = """() => [...document.querySelectorAll('.fs-media')].filter(b => typeof b.loadImage === 'function' && !b.classList.contains('loaded') && !b.dataset.refused &&
-  (r => r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth)(b.getBoundingClientRect())).length"""
+# Pictures load as tiles come near the window and album covers after their read: scroll the window and every scroll
+# box of the open dialog (or of the page) through and back, then wait until each picture box holds a decoded
+# picture, as scripts/page-settle.cjs does for the capture script and the browser test.
+SCROLL_THROUGH = """async () => {
+  const scope = document.querySelector('dialog.fs-dialog[open]') || document.querySelector('dialog.fs-viewer[open]') || document;
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const boxes = [...(scope === document ? [document.scrollingElement] : []),
+    ...[...(scope === document ? [] : [scope]), ...scope.querySelectorAll('*')].filter(n => n.scrollHeight > n.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(n).overflowY))];
+  for (const box of boxes) {
+    const step = Math.max(200, Math.floor((box === document.scrollingElement ? innerHeight : box.clientHeight) * 0.8));
+    for (let y = 0; y < box.scrollHeight; y += step) { box.scrollTop = y; await pause(40); }
+    box.scrollTop = box.scrollHeight; await pause(80);
+  }
+  for (const box of boxes) box.scrollTop = 0;
+}"""
+PICTURES = """() => {
+  const scope = document.querySelector('dialog.fs-dialog[open]') || document.querySelector('dialog.fs-viewer[open]') || document;
+  const boxes = [...scope.querySelectorAll('.fs-media')].filter(b => !b.classList.contains('fs-plus') && b.dataset.empty !== 'true' && b.checkVisibility({checkVisibilityCSS: true}) && (r => r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth)(b.getBoundingClientRect()));
+  const decoded = boxes.filter(b => { const i = b.querySelector('img'); return i && i.complete && i.naturalWidth > 0; }).length;
+  const failed = boxes.filter(b => b.dataset.failed === 'true').length;
+  return {tiles: boxes.length, decoded, failed, pending: boxes.filter(b => { const i = b.querySelector('img'); return i && !i.complete; }).length};
+}"""
 
 
 async def idle(p):
@@ -176,23 +196,21 @@ async def img_settle(p):
         if 'Loading image…' not in await p.evaluate('document.body.innerText') and 'Checking who can see it…' not in await p.evaluate('document.body.innerText'):
             break
         await p.wait_for_timeout(200)
-    for _ in range(100):
-        if not await p.evaluate(PENDING):
+    await p.evaluate(SCROLL_THROUGH)
+    r = None
+    for _ in range(200):
+        r = await p.evaluate(PICTURES)
+        if r['decoded'] + r['failed'] == r['tiles'] and not r['pending']:
             break
-        await p.wait_for_timeout(200)
-    await p.evaluate("() => Promise.all([...document.images].filter(i => !i.complete).map(i => new Promise(r => { i.onload = i.onerror = r; })))")
+        await p.wait_for_timeout(150)
+    if r['decoded'] != r['tiles']:
+        raise RuntimeError('a picture box without a decoded picture: ' + json.dumps(r))
+    return r
 
 
 async def frame_settle(p):
-    """Like the capture script's frame(): without a dialog, scroll through the top 2400 px so lazy tiles load."""
-    await img_settle(p)
-    if not await p.locator('dialog[open]').count():
-        vh = p.viewport_size['height']
-        full = await p.evaluate('document.documentElement.scrollHeight')
-        y = vh
-        while y < min(full, 2400):
-            await p.evaluate(f'window.scrollTo(0, {y})'); await img_settle(p); y += vh
-        await p.evaluate('window.scrollTo(0, 0)'); await img_settle(p)
+    """Like the capture script's frame(): every picture of the page (or the open dialog) loaded and decoded."""
+    return await img_settle(p)
 
 
 def viewer(p):
