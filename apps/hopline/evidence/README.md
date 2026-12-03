@@ -11,23 +11,25 @@ This index follows [`docs/submission-evidence.md`](../../../docs/submission-evid
 
 ## GUI evidence: how it was made
 
-**The pages:** one page per workflow, each at its own address (`gui/`, served by the shared Web Host as a single-page App). They follow the layout of the MBTA rider site and MyCharlie with Hopline's own name, drawings and the fictional Ashford network; the App README lists them.
+**The pages:** one page per workflow, each at its own address (`gui/`, served by the shared Web Host as a single-page App). They follow the layout of the MBTA rider site and MyCharlie with Hopline's own name and the fictional Ashford network; the App README lists them.
 
-**Layout measurement:** [`layout/README.md`](layout/README.md) has the commands, the App commit, the Host and browser versions, the viewport, the synthetic state, each page's URL on both sides and the capture time. **Average 0.81 over 7 pairs (pass mark 0.50) → pass.** Per pair: home 0.90, trip planner 0.85, trip planner results 0.95, station 0.69, access alerts 0.85, line 0.69, line alerts 0.73. Pages with no MBTA page to measure are N/A there and below.
+**Pictures:** where MBTA shows photographs (the home page's top picture and banner, its two feature cards, the line pages), Hopline shows photographs of buses, trains, platforms, a station elevator and a ticket machine from Wikimedia Commons, used under CC BY and CC BY-SA. [`gui/assets/CREDITS.md`](../gui/assets/CREDITS.md) and `credits.json` give each one's author, licence, source and changes, and the footer links to a Photo credits page. Two pictures stay drawn because MBTA's are graphics too: the card pictures (MyCharlie draws its card as a flat illustration, R8b) and the phone in the alerts panel (mbta.com shows a phone graphic there, R4).
+
+**Layout measurement:** [`layout/README.md`](layout/README.md) has the commands, the App commit, the Host and browser versions, the viewport, the synthetic state, each page's URL on both sides and the capture time. **Average 0.82 over 7 pairs (pass mark 0.50) → pass.** Per pair: home 0.90, trip planner 0.85, trip planner results 0.95, station 0.70, access alerts 0.86, line 0.75, line alerts 0.73. The `line` and `station` warnings are explained in the layout README. Pages with no MBTA page to measure are N/A there and below.
 
 **Implementation run:**
 - **Source:** every screenshot in `gui/` is written by [`tests/gui.browser.cjs`](../tests/gui.browser.cjs) while it runs its checks. Each step's *observed* result in `gui/manifest.json` is the check that passed just before its screenshot, so a screenshot exists only for a passing step. The same run without `--evidence` is `npm run gui`.
-- **App commit:** `4333573bddda1f5f3e2f8cff427e5a05e3d0e08e`, with no local changes outside `evidence/` (recorded as `worktree_modified: false`).
+- **App commit:** `5019e4af7a6a6f7c582f84f4a7840b46d47653e6`, with no local changes outside `evidence/` (recorded as `worktree_modified: false`).
 - **Host and browser:** the shared Web Host (`runtime/web/server.cjs`), profile `sandbox`, in Chromium 141.0.7390.37 (Playwright, headless).
 - **Viewport:** 1280 × 900, then 390 × 844 for the narrow layout. Browser time zone `America/New_York`.
 - **Account:** the synthetic smoke fixture `hopline-dana` (Dana Brooks), with virtual time Mon Nov 16, 2026, 05:30 EST.
 - **State checks:** every write is checked in Core state through Infra `env.snapshot`. The outage and a service alert are applied through Infra `env.apply_event`, and the independent update is an Agent MCP call (`hopline.saved.add`) from a separate client.
-- **Every control:** the same run visits all 38 page addresses directly and reloads each one, opens every link found on them, checks that every button has a click handler or submits a form that has one, checks back and forward, and fails on any console error or warning, uncaught error, failed request or HTTP error in any tab. The counts are in `gui/manifest.json`.
+- **Every control:** the same run visits all 39 page addresses directly and reloads each one, opens every link found on them, checks that every button has a click handler or submits a form that has one, checks that every picture loads, checks back and forward, and fails on any console error or warning, uncaught error, failed request or HTTP error in any tab. The counts are in `gui/manifest.json`.
 
 **Reference captures:**
-- **Layout references:** the live MBTA pages measured in `layout/` on 2026-12-02 (pictures in `layout/report/shots/`).
+- **Layout references:** the live MBTA pages measured in `layout/` on 2026-12-03 (pictures in `layout/report/shots/`).
 - **Earlier screenshots:** public mbta.com, mycharlie.mbta.com and alerts.mbta.com pages in `reference/`, captured on 2026-12-01 at 1280 × 900. Two manual captures, R8b and R8c, are described below.
-- **Use:** they show the workflow and layout each Hopline page follows. Hopline uses its own name and pictures, and no MBTA logo or branding.
+- **Use:** they show the workflow and layout each Hopline page follows. Hopline uses its own name and no MBTA logo, photo or branding.
 
 ### Pages behind an account, and the substitutes proposed
 
@@ -75,9 +77,9 @@ Each row puts the MBTA page or state next to the Hopline step it follows. **Layo
 
 | MBTA reference | Hopline | Layout |
 | :---: | :---: | :---: |
-| <img src="reference/R3-station-page.png" width="400"><br>**R3** [Government Center](https://www.mbta.com/stops/place-gover): "Elevators 4 of 4 working" | <img src="gui/G2-1-station-before.png" width="400"><br>**G2-1** Central: departures by line beside the map, "Elevators 2 of 2 working" | 0.69 |
+| <img src="reference/R3-station-page.png" width="400"><br>**R3** [Government Center](https://www.mbta.com/stops/place-gover): "Elevators 4 of 4 working" | <img src="gui/G2-1-station-before.png" width="400"><br>**G2-1** Central: departures by line beside the map, "Elevators 2 of 2 working" | 0.70 |
 | R3 with a closure alert on top (as MBTA shows its Green Line suspension) | <img src="gui/G2-2-station-outage.png" width="400"><br>**G2-2** After the Infra event and Refresh: the closure alert, "1 of 2 working", EL-12 expected back Tue, Nov 17, 6:00 PM (estimate) | same page |
-| <img src="reference/R4-access-alerts.png" width="400"><br>**R4** [Alerts › Access](https://www.mbta.com/alerts/access) by station | <img src="gui/G2-3-access-alerts.png" width="400"><br>**G2-3** Alerts › Access: outages by station | 0.85 |
+| <img src="reference/R4-access-alerts.png" width="400"><br>**R4** [Alerts › Access](https://www.mbta.com/alerts/access) by station | <img src="gui/G2-3-access-alerts.png" width="400"><br>**G2-3** Alerts › Access: outages by station | 0.86 |
 | <img src="reference/R2-trip-planner-results.png" width="400"><br>**R2** MBTA: "accessible directions are not adjusted for temporary elevator outages" | <img src="gui/G2-4-plan-avoids-outage.png" width="400"><br>**G2-4** The commute planned again: Bus 40 only; "Avoided because of: EL-12 at Central is out of service, expected back … (estimate)" | same page as G1-2 |
 | T-Alerts sends text or email (R6); no web inbox | <img src="gui/G2-5-notice.png" width="400"><br>**G2-5** Notices: one notice for the affected commute | N/A: no MBTA web page |
 | — | <img src="gui/G2-6-notice-read.png" width="400"><br>**G2-6** "Mark as read" | N/A |
@@ -89,7 +91,7 @@ Each row puts the MBTA page or state next to the Hopline step it follows. **Layo
 | MBTA reference | Hopline | Layout |
 | :---: | :---: | :---: |
 | <img src="reference/R5-line-alerts.png" width="400"><br>**R5** [Blue Line alerts](https://www.mbta.com/schedules/Blue/alerts) | <img src="gui/L1-line-alerts.png" width="400"><br>**L1** Blue Line › Alerts after Infra publishes an alert: Service (with its versions) and Elevator & Escalator | 0.73 |
-| [Blue Line](https://www.mbta.com/schedules/Blue/line) (measured live) | `/schedules/rt-blue/line`: stations and departures, change direction, service hours, fares, alerts by message (measured; picture in the layout report) | 0.69 |
+| [Blue Line](https://www.mbta.com/schedules/Blue/line) (measured live) | `/schedules/rt-blue/line`: stations and departures, change direction, service hours, fares, alerts by message (measured; picture in the layout report) | 0.75 |
 
 ### G3 Add value · G4 Monthly pass · G5 Lost card · G6 Autoreload
 
@@ -145,8 +147,8 @@ MyCharlie's dashboard without a registered card (R8b) is MBTA's empty state for 
 
 | Workflow / requirement | Scope and pinned versions | Reference screenshots | Implemented sequence / actions | Business and MCP tests | Dependency result / files / receipts | Verdict and remaining gap |
 | --- | --- | --- | --- | --- | --- | --- |
-| G1 Plan a trip | Web pages delivered after approval (the approved plan was MCP only); App `4333573` | R1, R2, R2a; [layout planner 0.85, results 0.95 → pass](layout/report/index.html) | G1-1 … G1-3 | `W2 core example…`, `W2 planning rules…` (`npm test`); `hopline.trips.plan` in `npm run integration` | Read only; state unchanged (G1-3) | Passed |
-| G2 Elevator outage | as above | R2, R3, R4, R5; [layout station 0.69, access 0.85, line 0.69, line alerts 0.73 → pass](layout/report/index.html) | G2-1 … G2-6, L1 | `W2 core example: EL-12 out; step-free gives Bus 40 direct…`, `W3 core example: an estimate that passes…`, `W4 core example: the EL-12 outage…` | Mail delivery: `examples/mail-integration/run.cjs` (real Mail 1.3.0), see README "Mail delivery" | Passed |
+| G1 Plan a trip | Web pages delivered after approval (the approved plan was MCP only); App `5019e4a` | R1, R2, R2a; [layout planner 0.85, results 0.95 → pass](layout/report/index.html) | G1-1 … G1-3 | `W2 core example…`, `W2 planning rules…` (`npm test`); `hopline.trips.plan` in `npm run integration` | Read only; state unchanged (G1-3) | Passed |
+| G2 Elevator outage | as above | R2, R3, R4, R5; [layout station 0.70, access 0.86, line 0.75, line alerts 0.73 → pass](layout/report/index.html) | G2-1 … G2-6, L1 | `W2 core example: EL-12 out; step-free gives Bus 40 direct…`, `W3 core example: an estimate that passes…`, `W4 core example: the EL-12 outage…` | Mail delivery: `examples/mail-integration/run.cjs` (real Mail 1.3.0), see README "Mail delivery" | Passed |
 | G3 Add value | as above | R7, R8, R8b, R12, R13; layout N/A (card pages need a registered card) | G3-1 … G3-4 | `W5 core example: a load is pending until settled…` | pending load on `cd-lee` | Passed. Card pages not captured (need a registered card) |
 | G4 Monthly pass | as above | R9; R8b and R13 say passes are no longer loaded online; layout N/A | G4-1 | `W5 passes: month boundaries…insufficient_balance…` | no pass created | Passed |
 | G5 Lost card | as above | R8, R8b, R12, R13; layout N/A | G5-1, G5-2 | `W5 core example: report_lost moves $13.60…` | `cd-lee~r1`; pending load moved | Passed. Replacement page not captured (needs a registered card) |
@@ -154,5 +156,5 @@ MyCharlie's dashboard without a registered card (R8b) is MBTA's empty state for 
 | G7 Save a place | as above | N/A: no public equivalent | G7-1, G7-2 | `W4 core example: a saved place used by a commute…` | saved `Library` | Passed |
 | G8 Subscriptions, stale tab | as above | R5, R6, R11; T-Alerts source; layout N/A (needs an account) | G8-1 … G8-3 | `W4 subscriptions: create, pause (no notices), revisions…` | `sub-1` paused; stale click has no effect | Passed |
 | Home | as above | [layout home 0.90 → pass](layout/report/index.html) | H1 | `npm run gui` | — | Passed |
-| Every control, reload, independent update, narrow layout | as above | R8b for the empty state; otherwise N/A | E1, E2, R1, R2, M1; sweep of 38 pages in `gui/manifest.json` | `npm run gui` (81 checks) | Agent `hopline.saved.add` committed | Passed |
+| Every control, reload, independent update, narrow layout | as above | R8b for the empty state; otherwise N/A | E1, E2, R1, R2, M1; sweep of 39 pages in `gui/manifest.json` | `npm run gui` (84 checks) | Agent `hopline.saved.add` committed | Passed |
 | Environment dataset coverage | Packs `hopline-scenario-packs` (generator 1.2.0) | — | — | `npm run coverage`, `npm run check` | [`coverage.md`](coverage.md) | Passed |
