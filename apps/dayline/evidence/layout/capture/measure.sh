@@ -25,7 +25,8 @@ link() { node -p "require('$1').$2"; }
 (cd $L && rm -rf shots-ref shots-app report before/candidate.json before/shots sports/candidate.json sports/reference.json sports/shots saved-empty .part-*.json before/.part-*.json && mkdir -p before sports saved-empty)
 W="--width 1360 --height 900"
 
-# 1. The reference pages: the saved Google News pages, rendered by Chrome at 1360x900. The empty Saved stories page
+# 1. The reference pages: the Google News pages saved by hand in the contributor's Brave browser (Chromium), rendered
+#    by installed Google Chrome at 1360x900. The empty Saved stories page
 #    is measured on its own, in saved-empty/: the skill cannot score an empty page, so it is left out of both lists.
 facts . reference.json $W --shots shots-ref \
   section="file://$MHTML/section.mhtml" full-coverage="file://$MHTML/full-coverage.mhtml" save-menu="file://$MHTML/save-menu.mhtml" \

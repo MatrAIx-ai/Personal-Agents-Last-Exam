@@ -40,7 +40,7 @@ Open [report/index.html](report/index.html) from a checkout to see each pair sid
 - **Average per pair:** the four pairs count equally.
 - **Average per distinct page:** the two pairs on the section page are first averaged to that page's score (0.66), then averaged with Full Coverage (0.96) and Saved stories (0.86).
 
-**Same page, same state.** Each Google News page was rendered by Chrome from its saved file before measuring, and every pair was then checked in the report's pictures:
+**Same page, same state.** Each Google News page was rendered by installed Google Chrome from the file saved in Brave before measuring, and every pair was then checked in the report's pictures:
 - `section` shows a section page from the top on both sides.
 - `full-coverage` shows a story's full coverage on both sides.
 - `save-menu` shows the section page with an article's menu open on both sides. The saved Google News page kept the menu open in the render, with "Save for later" at its top. Dayline's menu has "Save to reading list" first.
@@ -64,7 +64,7 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 
 ## How the Google News pages were taken
 
-- **Saving, first round:** on 2026-12-02 between 06:29 and 06:31 UTC, the contributor saved the Sports section, Full Coverage and the save menu from their own Chrome with "Save as → Webpage, Single File". The browser was signed in to the contributor's Google account, with a window 1360 px wide (viewport 755 px high, the display's limit). For the save-menu page, the More menu of a lead-cluster article was opened first.
+- **Saving, first round:** on 2026-12-02 between 06:29 and 06:31 UTC, the contributor saved the Sports section, Full Coverage and the save menu by hand in their Brave browser (Chromium) with "Save as → Webpage, Single File". The browser was signed in to the contributor's Google account, with a window 1360 px wide (viewport 755 px high, the display's limit). For the save-menu page, the More menu of a lead-cluster article was opened first.
 - **Saving, Saved stories:** on 2026-12-02 between 19:26 and 19:33 UTC, the same way, the contributor saved the Saved stories page twice:
   - with three Sports stories saved for the capture (`saved.mhtml`), removed again afterwards;
   - empty (`saved-empty.mhtml`).
@@ -73,7 +73,7 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
 - **Not published:** the files hold the account, so they stay on the contributor's machine, outside the repository.
 - **Measuring:** `layout_facts.py` measured every page through its `file://` URL in Google Chrome at 1360×900, on 2026-12-02 at 19:45 UTC. `capture/prepare_reference.py` then replaced each URL in the facts with the file's name and the public page it was saved from.
 - **Render artifacts:** the saved pages render with two small differences from the live site. An icon font is missing, so the word "chevron_right" shows after each cluster heading. A few photos lower on the Sports page did not survive the save, but they keep their boxes on the page.
-- **Ads and extensions:** the saved files contain no ad frames and no browser-extension nodes, so nothing was removed before measuring.
+- **Ads and extensions:** the saved files contain no ad frames and no browser-extension nodes, so nothing was removed before measuring. Brave's built-in ad blocking (Shields) may have removed ad slots before the pages were saved, so the measured pages may lack ad slots that the live site shows in other browsers.
 
 ## Pictures and personal data
 

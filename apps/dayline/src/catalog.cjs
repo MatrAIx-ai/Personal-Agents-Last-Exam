@@ -50,6 +50,8 @@ function summary(idx, e) {
     outlet_name: idx.outlets.get(e.outlet_id).name, section: e.section, geography: e.geography,
     language: e.language, headline: e.headline, byline: e.byline, published_at: e.published_at,
     read: idx.read.has(e.edition_id), saved: idx.saved.has(e.edition_id),
+    // Only records collected from a public source (the real-news snapshot) carry a source.
+    ...(e.source ? {source: copy(e.source)} : {}),
   };
 }
 

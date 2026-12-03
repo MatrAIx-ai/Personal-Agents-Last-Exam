@@ -3,7 +3,7 @@
 
     python3 prepare_reference.py MHTML_DIR REGIONS.json REFERENCE.json [REFERENCE.json ...]
 
-The reference pages are MHTML files the contributor saved, signed in, from their own Chrome. They are never
+The reference pages are MHTML files saved by hand, signed in, in the contributor's Brave browser (Chromium). They are never
 published. This script does three things, and nothing else, so the facts stay exactly as layout_facts.py measured:
 
 1. It opens each MHTML again in installed Chrome at the measured viewport (1360x900) and finds what must not be

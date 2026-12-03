@@ -100,6 +100,26 @@ a{color:var(--ink)}
 .pic-lead{width:280px;height:168px;margin-bottom:10px}
 .pic-thumb{width:104px;height:104px}
 .pic-hero{width:100%;height:auto;aspect-ratio:400/240;margin:20px 0 6px}
+.pic-frame{position:relative;display:block;flex-shrink:0;width:fit-content}
+.pic-frame-hero{width:100%}
+.pic-label{position:absolute;top:8px;left:8px;padding:2px 7px;border-radius:6px;background:#141b26b8;color:#fff;font-size:11px;font-weight:600;line-height:1.5;pointer-events:none}
+.pic-frame-thumb .pic-label{top:4px;left:4px;padding:0 5px;font-size:10px}
+.pic-frame-hero .pic-label{top:28px;left:10px}
+.pic-credit{margin:0 0 10px;font-size:12px;color:var(--muted)}
+.run-line{margin:0;padding:6px 16px;border-top:1px solid var(--line);background:#f4f7fb;color:#44516a;font-size:13px;text-align:center}
+.run-line[hidden]{display:none}
+.source-tag{background:#eef3fb;color:#2c4f86}
+.outside-link{color:var(--accent);font-weight:500;text-decoration:none;white-space:nowrap}
+.outside-link:hover{text-decoration:underline}
+.row-actions .outside-link{display:inline-flex;align-items:center;height:30px;padding:0 8px;border-radius:8px;font-size:13px}
+.row-actions .outside-link:hover{background:#eef1f6;text-decoration:none}
+.source-block{margin:22px 0;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:#fafbfd;font-size:14px}
+.source-block h3{margin:0 0 8px;font-size:15px}
+.source-block p{margin:6px 0}
+.source-dates{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:10px 0}
+.source-dates dt{color:var(--muted)}
+.source-dates dd{margin:0}
+.fiction-note{margin:0 0 14px;color:#44516a}
 .with-thumb{display:grid!important;grid-template-columns:minmax(0,1fr) 104px;gap:0 16px;align-items:start}
 .outlet-line{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#2f3a4b}
 .outlet-mark{display:inline-block;flex-shrink:0;width:18px;height:18px;border-radius:4px;object-fit:cover}
@@ -216,6 +236,7 @@ dialog p{color:#475266}
 dialog .form-actions button{border-radius:999px;padding:8px 18px}
 @media(max-width:1180px){.dl-page,[data-view=story] .dl-page,[data-view=saved] .dl-page,[data-view=outlets] .dl-page{padding-left:16px;padding-right:16px}.saved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.dl-topbar{grid-template-columns:auto minmax(0,1fr) auto}}
 @media(max-width:760px){
+.pic-frame-lead{width:100%}
 .dl-header{position:static}
 .dl-topbar{height:auto;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand refresh" "search search";gap:10px;padding:10px 12px 8px}
 .dl-brand{grid-area:brand}.dl-refresh{grid-area:refresh;padding:7px 14px}.searchbar{grid-area:search;height:44px;padding:0 14px}
@@ -307,19 +328,64 @@ let pictures = {editions: {}, stories: {}, outlets: {}};
 async function loadPictures() {
   try { const r = await fetch('/img/pictures.json'); if (r.ok) pictures = await r.json(); } catch { /* the page works without pictures */ }
 }
+// The sections to show when Dayline has not answered: the last list this browser read from this Host, else the
+// static list of the evaluation dataset (the default run), or of the real-news snapshot when the address names one of
+// its sections. Static files load even when Dayline's reads fail.
+let savedKnown = false;
+const FRONTS_KEY = 'dayline.fronts';
+const fronts_ = res => res.ok ? res.json().then(x => x.fronts) : [];
+async function knownFronts(r) {
+  try { const cached = JSON.parse(localStorage.getItem(FRONTS_KEY) || 'null'); if (Array.isArray(cached) && cached.length) return cached; } catch { /* no storage */ }
+  const evaluation = await fetch('/fronts.json').then(fronts_, () => []);
+  if (r.view !== 'front' || !r.arg || evaluation.some(f => f.front_page_id === r.arg)) return evaluation;
+  const real = await fetch('/real/fronts.json').then(fronts_, () => []);
+  return real.some(f => f.front_page_id === r.arg) ? real : evaluation;
+}
 const SIZES = {lead: [280, 168], thumb: [104, 104], hero: [688, 300]};
+// A real edition's picture is its own file under /real/, with its credit and licence in its source; every picture says
+// what it is on the picture itself: "Photo: NASA" for an agency photo, "Illustration" for everything else.
 function picture(e, kind, {lazy = false} = {}) {
-  const own = pictures.editions[e.edition_id], file = own?.[0] || pictures.stories[e.story_id];
+  const real = e.source?.image, own = pictures.editions[e.edition_id];
+  const file = real ? real.file : own?.[0] ? 'img/' + own[0] : pictures.stories[e.story_id] ? 'img/' + pictures.stories[e.story_id] : null;
   if (!file) return null;
   const [width, height] = SIZES[kind];
-  return el('img', {class: 'pic pic-' + kind, src: '/img/' + file, width, height, loading: lazy ? 'lazy' : false, decoding: 'async',
-    alt: (own?.[1] || 'Illustration') + ' (illustration for “' + e.headline + '”)'});
+  const alt = real ? real.label + ' (for “' + e.headline + '”)' : (own?.[1] || 'Illustration') + ' (illustration for “' + e.headline + '”)';
+  return el('span', {class: 'pic-frame pic-frame-' + kind},
+    el('img', {class: 'pic pic-' + kind, src: '/' + file, width, height, loading: lazy ? 'lazy' : false, decoding: 'async', alt}),
+    el('span', {class: 'pic-label', 'data-pic-label': real?.kind === 'photo' ? 'photo' : 'illustration'}, real?.kind === 'photo' ? real.label : 'Illustration'));
 }
 // The outlet's mark, or its initial when the outlet has none.
 function badge(id, name, size = '') {
   const file = pictures.outlets[id], px = size ? 44 : 18;
   return file ? el('img', {class: 'outlet-mark' + (size ? ' large' : ''), src: '/img/' + file, width: px, height: px, alt: name + ' logo'})
     : el('span', {class: 'outlet-mark outlet-initial' + (size ? ' large' : ''), 'aria-hidden': 'true'}, initial(name));
+}
+
+// ---------- records collected from public sources (the real-news run) ----------
+// A real edition carries a source (written by dev/refresh-real-news.cjs): its publisher's original link, its dates,
+// what kind of material it is and the licence of its text and picture. The page shows them as given. It links outward
+// only through "Original" links, which open in a new tab.
+const MATERIAL = {reporting: 'Reporting', press_release: 'Press release', encyclopedia_summary: 'Wikipedia summary'};
+// A Wikipedia item is dated by its portal day, a calendar day in UTC: it is shown as that date, with no time.
+const utcDay = new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'});
+const dayEl = iso => el('time', {datetime: iso.slice(0, 10), 'data-precision': 'day'}, utcDay.format(Date.parse(iso)));
+// A real item's card shows its full time: the run's clock is the snapshot's, so "3 hours ago" would soon be wrong.
+const publishedEl = (e, card) => !e.source ? (card ? agoEl(e.published_at) : timeEl(e.published_at))
+  : e.source.date_precision === 'day' ? dayEl(e.published_at) : timeEl(e.published_at);
+const outside = (href, text, attrs = {}) => el('a', {href, target: '_blank', rel: 'noopener noreferrer external', class: 'outside-link', ...attrs},
+  text, el('span', {'aria-hidden': 'true'}, ' ↗'));
+function materialLabel(s) {
+  const cited = s.cited.map(c => c.publisher);
+  return MATERIAL[s.material] + (s.material === 'encyclopedia_summary' && cited.length ? ', citing ' + cited.slice(0, 2).join(' and ') + (cited.length > 2 ? ' and others' : '') : '');
+}
+// The run line names the snapshot's last refresh in the real-news run; the evaluation run has none.
+const runLine = el('p', {class: 'run-line', 'data-run': 'real-news', hidden: ''});
+function renderRunLine() {
+  const real = outlets.filter(o => o.source);
+  runLine.hidden = !real.length;
+  if (!real.length) { runLine.replaceChildren(); return; }
+  const latest = real.map(o => o.source.refreshed_at).sort().at(-1);
+  runLine.replaceChildren('Real news from public sources · snapshot last refreshed ', timeEl(latest), ' · ', link(['outlets'], {'data-action': 'sources'}, 'Sources and licences'));
 }
 
 // ---------- Host connection ----------
@@ -420,7 +486,7 @@ const header = el('header', {class: 'dl-header'},
     link(['front'], {class: 'dl-brand'}, el('span', {class: 'brand-mark', 'aria-hidden': 'true'}, 'D'), el('h1', {}, 'Dayline')),
     searchForm,
     el('button', {type: 'button', class: 'dl-refresh', 'data-action': 'refresh', onclick: () => { unresolved = false; refresh(); }}, glyph('↻'), 'Refresh')),
-  tabs);
+  tabs, runLine);
 root.replaceChildren(header,
   el('main', {class: 'dl-page'},
     el('section', {class: 'dl-content', 'aria-labelledby': 'page-title'},
@@ -453,7 +519,7 @@ function renderTabs(r) {
     text, count == null ? null : el('span', {class: 'tab-count'}, count));
   tabs.replaceChildren(...fronts.map(f => tab('front', f.front_page_id, f.title, f.front_page_id === front)),
     el('span', {class: 'tab-divider', 'aria-hidden': 'true'}),
-    tab('saved', '', 'Reading list', r.view === 'saved', savedIds.size),
+    tab('saved', '', 'Reading list', r.view === 'saved', savedKnown ? savedIds.size : null),
     tab('history', '', 'History', r.view === 'history'),
     tab('outlets', '', 'Outlets', r.view === 'outlets'));
   subTabs.hidden = !['saved', 'history'].includes(r.view);
@@ -484,7 +550,8 @@ function openMenu(button, e) {
     e.saved && can(T.unsave) ? item('Remove from reading list', 'menu-unsave', () => confirmRemove(e)) : null,
     !e.read && can(T.markRead) ? item('Mark as read', 'menu-read', () => write(T.markRead, e, 'Marked as read.', 'Already in your history.')) : null,
     item('Full coverage of this story', 'menu-coverage', () => go('story', e.story_id, e.edition_id)),
-    item('Latest from ' + e.outlet_name, 'menu-outlet', () => go('search', '*', new URLSearchParams({outlet_id: e.outlet_id}).toString()))
+    item('Latest from ' + e.outlet_name, 'menu-outlet', () => go('search', '*', new URLSearchParams({outlet_id: e.outlet_id}).toString())),
+    e.source ? item('Open the original at ' + e.outlet_name, 'menu-original', () => window.open(e.source.url, '_blank', 'noopener,noreferrer')) : null
   ].filter(Boolean);
   menu.replaceChildren(...items);
   button.after(menu); menu.hidden = false; menuFor = button; button.setAttribute('aria-expanded', 'true');
@@ -504,6 +571,8 @@ function rowActions(e) {
     'aria-label': 'Save “' + e.headline + '” to reading list', onclick: () => write(T.save, e, 'Saved to your reading list.', 'Already on your reading list.')}, 'Save'));
   if (e.saved && can(T.unsave)) box.append(el('button', {type: 'button', class: 'bookmark', 'data-action': 'card-unsave', 'aria-pressed': 'true', title: 'Remove from reading list',
     'aria-label': 'Remove “' + e.headline + '” from reading list', onclick: () => confirmRemove(e)}, 'Saved'));
+  if (e.source) box.append(outside(e.source.url, 'Original', {'data-action': 'original', title: 'Open the original at ' + e.outlet_name,
+    'aria-label': 'Open the original of “' + e.headline + '” at ' + e.outlet_name}));
   box.append(el('button', {type: 'button', class: 'more-button', 'data-action': 'menu', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'More actions',
     'aria-label': 'More actions for “' + e.headline + '”', onclick: ev => openMenu(ev.currentTarget, e)}));
   return box;
@@ -516,9 +585,12 @@ function edition(e, r, {kind = 'row', note = null, lead = false, omit = '', thum
   const tags = [lead ? el('span', {class: 'tag', 'data-tag': 'lead'}, 'Lead') : null,
     e.read && omit !== 'read' ? el('span', {class: 'tag', 'data-tag': 'read'}, 'Read') : null,
     e.saved && omit !== 'saved' ? el('span', {class: 'tag', 'data-tag': 'saved'}, 'Saved') : null].filter(Boolean);
-  const text = [el('span', {class: 'outlet-line'}, badge(e.outlet_id, e.outlet_name), el('span', {}, e.outlet_name)),
-    el('span', {class: 'record-title'}, e.headline),
-    el('span', {class: 'record-meta'}, agoEl(e.published_at), [e.byline ? 'By ' + e.byline : null, label(e.section)].filter(Boolean).map(t => ' · ' + t).join('')),
+  const s = e.source;
+  const text = [el('span', {class: 'outlet-line'}, badge(e.outlet_id, e.outlet_name), el('span', {}, e.outlet_name),
+      s ? el('span', {class: 'tag source-tag', 'data-material': s.material}, materialLabel(s)) : null),
+    el('span', {class: 'record-title', 'data-verbatim': s ? '' : false}, e.headline),
+    el('span', {class: 'record-meta'}, publishedEl(e, true), [e.byline ? 'By ' + e.byline : null, label(e.section)].filter(Boolean).map(t => ' · ' + t).join(''),
+      s && s.updated_at ? [' · Updated ', timeEl(s.updated_at)] : null, s && s.update_of ? el('span', {'data-revision': 'revised'}, ' · Revised by the source') : null),
     note ? el('span', {class: 'record-note'}, note) : null,
     tags.length ? el('span', {class: 'tag-row'}, ...tags) : null];
   const body = kind === 'lead' ? [picture(e, 'lead'), el('span', {class: 'record-text'}, ...text)] : thumb ? [el('span', {class: 'record-text'}, ...text), picture(e, 'thumb', {lazy})] : text;
@@ -530,7 +602,8 @@ const item = (e, r, opts = {}) => el('div', {class: 'item' + (opts.kind === 'lea
 function storyCard(storyId, entries, r) {
   const [lead, ...more] = entries, coverage = ['story', storyId];
   return el('article', {class: 'story-card', 'data-story-id': storyId},
-    el('h3', {class: 'story-heading'}, link(coverage, {class: 'story-link', title: 'Full coverage of this story'}, lead.headline, el('span', {class: 'chev', 'aria-hidden': 'true'}, '›'))),
+    el('h3', {class: 'story-heading'}, link(coverage, {class: 'story-link', title: 'Full coverage of this story'},
+      el('span', {'data-verbatim': lead.source ? '' : false}, lead.headline), el('span', {class: 'chev', 'aria-hidden': 'true'}, '›'))),
     el('div', {class: 'story-body' + (more.length ? '' : ' single')},
       item(lead, r, {kind: 'lead', lead: lead.position === 1}),
       more.length ? el('div', {class: 'story-more'}, ...more.map(e => item(e, r, {kind: 'compact'}))) : null),
@@ -557,22 +630,47 @@ async function renderEdition(id) {
   const credits = e.credits.length ? el('section', {class: 'credits', 'aria-label': 'Credits'}, el('h3', {}, 'Credited reporting'),
     ...e.credits.map(c => el('p', {}, link(['edition', c.edition_id], {'data-credit': c.edition_id}, c.credit)))) : null;
   const r = {view: 'edition', arg: e.edition_id};
+  const s = e.source;
+  // A revision names the earlier version it replaces; the earlier version names the revision that replaced it.
+  const first = s?.update_of ? (await call(T.edition, {edition_id: s.update_of})).edition : null;
+  const later = s ? story.editions.find(x => x.source?.update_of === e.edition_id) : null;
+  const img = s?.image;
+  const credit = img ? el('p', {class: 'pic-credit', 'data-pic-credit': ''}, img.label,
+    img.licence_url ? [' · ', outside(img.licence_url, img.licence, {'data-pic-licence': ''})] : img.credit === 'Dayline' ? null : [' · ', img.licence],
+    img.source_url ? [' · ', outside(img.source_url, 'Picture source', {'data-pic-source': ''})] : null) : null;
+  const sourceBlock = s ? el('section', {class: 'source-block', 'aria-label': 'Source', 'data-source': ''},
+    el('h3', {}, 'Source'),
+    el('p', {}, el('strong', {}, e.outlet_name), ' · ', materialLabel(s)),
+    el('p', {}, outside(s.url, 'Original at ' + e.outlet_name, {'data-action': 'source-original'})),
+    s.cited.length ? el('p', {'data-cited': ''}, 'Reports cited: ', ...s.cited.flatMap((c, i) => [i ? ', ' : null, outside(c.url, c.publisher)])) : null,
+    el('dl', {class: 'source-dates'},
+      el('dt', {}, 'Published'), el('dd', {}, publishedEl(e, false)),
+      s.updated_at ? [el('dt', {}, 'Updated'), el('dd', {}, timeEl(s.updated_at))] : null,
+      el('dt', {}, 'In this snapshot since'), el('dd', {}, timeEl(e.added_at)),
+      el('dt', {}, 'Last refreshed'), el('dd', {}, timeEl(s.refreshed_at))),
+    first ? el('p', {'data-revision': 'first'}, 'Revised by the source. ', link(['edition', first.edition_id], {'data-action': 'first-version'}, 'First version'),
+      ', in this snapshot since ', timeEl(first.added_at), '.') : null,
+    later ? el('p', {'data-revision': 'later'}, 'The source has revised this item. ', link(['edition', later.edition_id], {'data-action': 'revised-version'}, 'Revised version'), '.') : null,
+    el('p', {}, 'Licence: ', s.licence_url ? outside(s.licence_url, s.licence, {'data-licence': ''}) : s.licence),
+    el('p', {'data-attribution': ''}, s.attribution),
+    s.notice ? el('p', {'data-notice': ''}, s.notice) : null) : null;
   detail.replaceChildren(
     el('article', {'data-edition-id': e.edition_id},
       el('div', {class: 'reader-outlet'}, badge(e.outlet_id, e.outlet_name),
-        el('p', {class: 'kicker'}, [e.outlet_name, label(e.section), label(e.geography), e.language === 'en' ? null : e.language.toUpperCase()].filter(Boolean).join(' · '))),
-      el('h2', {}, e.headline),
-      el('p', {class: 'byline'}, 'By ', el('strong', {}, e.byline || 'Staff'), ' · ', timeEl(e.published_at)),
+        el('p', {class: 'kicker'}, [...new Set([e.outlet_name, label(e.section), label(e.geography), e.language === 'en' ? null : e.language.toUpperCase()])].filter(Boolean).join(' · '))),
+      el('h2', {'data-verbatim': s ? '' : false}, e.headline),
+      el('p', {class: 'byline'}, 'By ', el('strong', {}, e.byline || 'Staff'), ' · ', publishedEl(e, false)),
       outlet ? el('p', {class: 'outlet-about'}, outlet.name + ' — ' + label(outlet.kind) + ', ' + label(outlet.geography)) : null,
-      picture(e, 'hero'),
+      picture(e, 'hero'), credit,
       el('p', {class: 'reader-state', 'data-state': 'reader'}, el('span', {}, 'You'),
         el('strong', {}, e.read ? ['Read ', timeEl(e.read_at)] : 'Not read yet', e.saved ? [' · saved ', timeEl(e.saved_at)] : null)),
       actions,
-      el('div', {class: 'body-text'}, e.text),
+      el('div', {class: 'body-text', 'data-verbatim': s ? '' : false}, e.text),
+      sourceBlock,
       credits,
       el('section', {class: 'more-coverage', 'aria-label': 'Full coverage of this story'},
         el('h3', {}, 'Full coverage of this story'),
-        el('p', {class: 'story-title'}, story.story.title),
+        el('p', {class: 'story-title', 'data-verbatim': s ? '' : false}, story.story.title),
         others.length ? el('div', {}, ...others.map(x => item(x, r, {kind: 'compact'})))
           : el('p', {class: 'outlet-about'}, 'No other outlet has covered this story yet.'),
         el('button', {type: 'button', class: 'coverage-button', 'data-action': 'coverage', onclick: () => go('story', e.story_id, e.edition_id)},
@@ -712,10 +810,18 @@ async function showHistory(r) {
 }
 async function showOutlets() {
   head({symbol: '▦', title: 'Outlets', count: plural(outlets.length, 'outlet')});
-  list.replaceChildren(el('div', {class: 'outlet-grid'}, ...outlets.map(o => el('article', {class: 'outlet-card', 'data-outlet-id': o.outlet_id},
+  const real = outlets.some(o => o.source);
+  list.replaceChildren(...(real ? [] : [el('p', {class: 'fiction-note', 'data-note': 'fictional'}, 'The outlets, people and events in this run are fictional.')]),
+    el('div', {class: 'outlet-grid'}, ...outlets.map(o => el('article', {class: 'outlet-card', 'data-outlet-id': o.outlet_id},
     el('div', {class: 'outlet-card-head'}, badge(o.outlet_id, o.name, 'large'),
       el('div', {}, el('h3', {}, o.name), el('small', {}, label(o.kind) + ' · ' + label(o.geography) + ' · ' + language(o.language)))),
     el('p', {}, o.description),
+    o.source ? el('div', {class: 'outlet-source', 'data-outlet-source': ''},
+      el('p', {}, outside(o.source.homepage_url, o.name + ' website', {'data-action': 'outlet-home'})),
+      el('p', {}, 'Licence: ', o.source.licence_url ? outside(o.source.licence_url, o.source.licence, {'data-licence': ''}) : o.source.licence),
+      el('p', {'data-attribution': ''}, o.source.attribution),
+      o.source.notice ? el('p', {'data-notice': ''}, o.source.notice) : null,
+      el('p', {}, 'Last refreshed ', timeEl(o.source.refreshed_at))) : null,
     el('button', {type: 'button', 'data-action': 'outlet-latest', onclick: () => go('search', '*', new URLSearchParams({outlet_id: o.outlet_id}).toString())}, 'Latest from ' + o.name)))));
 }
 const VIEWS = {front: showFront, story: showStory, edition: showEdition, search: showSearch, saved: showSaved, history: showHistory, outlets: showOutlets};
@@ -748,12 +854,13 @@ async function refresh({keepStatus = false} = {}) {
     tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     [fronts, outlets] = await Promise.all([call(T.fronts).then(x => x.front_pages), call(T.outlets).then(x => x.outlets)]);
     const saved = await call(T.saved);
-    savedIds = new Set(saved.entries.map(x => x.edition.edition_id));
+    savedIds = new Set(saved.entries.map(x => x.edition.edition_id)); savedKnown = true;
+    try { localStorage.setItem(FRONTS_KEY, JSON.stringify(fronts.map(f => ({front_page_id: f.front_page_id, title: f.title})))); } catch { /* no storage */ }
     if (mine !== ticket) return;
     pageVersion = saved.version;
     const shown = () => { shownVersion = newer(pageVersion, saved.version) ? pageVersion : saved.version; };
     closeMenu();
-    renderTabs(r);
+    renderTabs(r); renderRunLine();
     root.dataset.view = VIEWS[r.view] ? r.view : 'front';
     if (r.view !== 'search') { filters.replaceChildren(); searchBox.value = ''; }
     if (r.view !== 'edition') { detail.removeAttribute('data-selected-id'); detail.replaceChildren(); }
@@ -777,6 +884,10 @@ async function refresh({keepStatus = false} = {}) {
     if (keepStatus) checkFailed();
     else {
       fail(error);
+      // The navigation needs no read: on a first load that failed, the sections come from static data (lesson 24).
+      if (!fronts.length) fronts = await knownFronts(r);
+      if (mine !== ticket) return;
+      renderTabs(r);
       closeMenu(); root.dataset.view = 'error'; delete root.dataset.loading;
       head({symbol: '!', title: 'Dayline did not answer'}); filters.replaceChildren();
       const box = empty('This page could not be loaded', error.message);

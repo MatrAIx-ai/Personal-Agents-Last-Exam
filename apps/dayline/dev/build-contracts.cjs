@@ -21,11 +21,25 @@ const editionFields = {
   headline: text(300), byline: text(200), text: text(20000),
   credits: arr(CREDIT, 20), published_at: TIME,
 };
-const OUTLET = obj({outlet_id: ID, name: text(200),
+// Provenance of a record collected from a public source (the real-news snapshot, data/real-news/). Optional: the
+// fixtures and the evaluation dataset carry none, and an edition.publish event cannot add one.
+const URL = {type: 'string', pattern: '^https://[^\\s]+$', maxLength: 2000};
+const MATERIAL = {enum: ['reporting', 'press_release', 'encyclopedia_summary']};
+const IMAGE = obj({file: {type: 'string', pattern: '^real/[a-z0-9-]+\\.(jpg|png|webp|svg)$'}, kind: {enum: ['photo', 'illustration']},
+  label: text(200), credit: text(500), licence: text(100), licence_url: nullable(URL), source_url: nullable(URL)});
+const SOURCE = obj({material: MATERIAL, url: URL, cited: arr(obj({publisher: text(200), url: URL}), 5),
+  date_precision: {enum: ['minute', 'day']}, updated_at: nullable(TIME), refreshed_at: TIME, update_of: nullable(ID),
+  licence: text(100), licence_url: nullable(URL), attribution: text(1000), notice: nullable(text(500)), image: nullable(IMAGE)});
+const OUTLET_SOURCE = obj({homepage_url: URL, feed_url: URL, material: MATERIAL, licence: text(100), licence_url: nullable(URL),
+  attribution: text(1000), notice: nullable(text(500)), refreshed_at: TIME});
+// Every object that may carry a source lists its required keys without it.
+const optionalSource = (fields, source = SOURCE) => obj({...fields, source}, Object.keys(fields));
+const outletFields = {outlet_id: ID, name: text(200),
   kind: {enum: ['wire', 'local', 'regional', 'state', 'national', 'international']},
-  language: LANG, geography: ID, description: text(1000, 0)});
+  language: LANG, geography: ID, description: text(1000, 0)};
+const OUTLET = optionalSource(outletFields, OUTLET_SOURCE);
 const STORY = obj({story_id: ID, title: text(200), created_at: TIME});
-const EDITION = obj({...editionFields, added_at: TIME});
+const EDITION = optionalSource({...editionFields, added_at: TIME});
 const FRONT_PAGE = obj({front_page_id: ID, title: text(100), kind: {enum: ['region', 'section']},
   entries: arr(ID, 200, {uniqueItems: true})});
 
@@ -52,8 +66,8 @@ const SUMMARY_FIELDS = {
   language: LANG, headline: text(300), byline: text(200), published_at: TIME,
   read: {type: 'boolean'}, saved: {type: 'boolean'},
 };
-const SUMMARY = obj(SUMMARY_FIELDS);
-const FULL = obj({...SUMMARY_FIELDS, text: text(20000), credits: arr(CREDIT, 20), added_at: TIME,
+const SUMMARY = optionalSource(SUMMARY_FIELDS);
+const FULL = optionalSource({...SUMMARY_FIELDS, text: text(20000), credits: arr(CREDIT, 20), added_at: TIME,
   read_at: nullable(TIME), saved_at: nullable(TIME)});
 const LIMIT = max => ({type: 'integer', minimum: 1, maximum: max});
 
@@ -76,7 +90,7 @@ const tools = [
     'Read one front page in editorial order (position 1 is the lead; all entries unless limit is given). Entries show headline, outlet, byline, story group and whether this reader has read or saved each edition. Does not mark anything read.',
     true, {front_page_id: ID, limit: LIMIT(200)},
     {front_page: obj({front_page_id: ID, title: text(100), kind: {enum: ['region', 'section']}}),
-      entries: arr(obj({position: {type: 'integer', minimum: 1}, ...SUMMARY_FIELDS}), 200)},
+      entries: arr(optionalSource({position: {type: 'integer', minimum: 1}, ...SUMMARY_FIELDS}), 200)},
     ['front_page_id']),
   tool('dayline.search',
     'Search published editions by words in the headline, text, byline, credits, outlet or story title (case- and accent-insensitive; every query word must match the start of a word, so "air" finds "airport" but not "repair"), with optional exact-match filters and an inclusive published_after/published_before window. Returns up to limit (default 20) editions, newest publication first; total counts every match. Does not mark anything read.',

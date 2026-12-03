@@ -25,6 +25,31 @@
         "licence": "MIT, as the package",
         "why_not_assets": "Runtime assets are capped at 64 files and 1 MiB per bundle, image/svg+xml is not among the runtime's MIME types, and Dayline declares no resources capability, so the pictures are page files, not catalog assets."
       }
+    },
+    {
+      "namespace": "dayline.real_news_pictures",
+      "version": "1",
+      "required": false,
+      "data": {
+        "description": "Pictures of the real-news snapshot (data/real-news/), shown only in the real-news run: agency photos, Wikimedia Commons files shown as illustrations of the topic, and Dayline drawings for every other edition. Each picture has a sidecar <name>.json beside it naming its kind, label, credit, licence, licence URL, source and sha256. The Web Host serves them from gui/public/real.",
+        "folder": "gui/public/real",
+        "sidecars": "gui/public/real/<name>.json",
+        "writer": "dev/refresh-real-news.cjs",
+        "mime_types": [
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+          "image/svg+xml"
+        ],
+        "provenance": "Agency photos are kept only when the agency's feed credits the agency (works of the U.S. government, public domain under 17 U.S.C. §105). Wikimedia Commons files are kept only when their licence is CC0, public domain, CC BY or CC BY-SA, their author is named plainly and they carry no restriction; each is credited to its author with its licence. Files declined in review are listed in dev/real-news-sources.json (blocked_commons_files). Every other edition gets an original Dayline drawing from dev/build-pictures.cjs, labelled as an illustration.",
+        "licence": "Per picture, as its sidecar states. The package's MIT licence covers the Dayline drawings only, not the downloaded pictures.",
+        "limits": {
+          "downloaded_pictures": 25,
+          "downloaded_bytes": 4194304
+        },
+        "review": "A person reads every new picture's sidecar, and looks at the picture, before a refresh is committed.",
+        "why_not_assets": "As for dayline.web_pictures: the pictures are page files served by the Web Host, not runtime catalog assets."
+      }
     }
   ]
 }

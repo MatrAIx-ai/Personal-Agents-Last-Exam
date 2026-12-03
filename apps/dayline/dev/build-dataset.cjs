@@ -1,8 +1,8 @@
 'use strict';
 // Maintainer script (not run by tests or the verifier). Builds the Dayline evaluation dataset in
 // data/evaluation/: one reader seed covering 2025-01-01 through 2026-12-31 that keeps the 25 fixture
-// editions, Ana's fixture history and the fixture front pages verbatim and adds two years of
-// coverage around them. Deterministic: the same script writes the same bytes.
+// editions, Ana's fixture history and the fixture front pages verbatim (the Sports page gains five later
+// entries, see SPORTS_RECENT) and adds two years of coverage around them. Deterministic: the same script writes the same bytes.
 // Usage, from the package directory: node dev/build-dataset.cjs
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const pkg = path.resolve(__dirname, '..');
@@ -749,9 +749,14 @@ for (const s of [...stories.values()]) {
   s.created_at = fx && Date.parse(fx.created_at) <= first ? fx.created_at : formatLA(first);
 }
 
+// The Sports front page also carries the season's last games before the clock, so it is as dense as a news section
+// (six story clusters, where the fixture's page has two); added at the reviewer's request to compare it with Google
+// News's Sports section (PR #213 comment 7384416565). The fixture's own page stays as approved.
+const SPORTS_RECENT = ['gulls-20261010-recap', 'gulls-20261007-recap', 'gulls-20261005-preview', 'gulls-20261003-recap', 'gulls-20261003-wire'];
+const front_pages = fixture.front_pages.map(p => p.front_page_id === 'sports' ? {...p, entries: [...p.entries, ...SPORTS_RECENT]} : p);
 const seed = {account_id: fixture.account_id, owner_person_id: fixture.owner_person_id, outlets: fixture.outlets,
   stories: [...stories.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.story_id.localeCompare(b.story_id)),
-  editions, front_pages: fixture.front_pages, reading_history, reading_list};
+  editions, front_pages, reading_history, reading_list};
 
 // One record per line keeps the file reviewable in a diff and compact enough for one env.load_seed call.
 function lines(value) {
@@ -768,9 +773,13 @@ write('clock.json', {initial_time: CLOCK});
 write('binding.json', JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures/binding.json'), 'utf8')));
 write('policies.json', JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures/policies.json'), 'utf8')));
 const base = JSON.parse(fs.readFileSync(path.join(pkg, 'contribution/dataset.json'), 'utf8'));
+// The front pages' names as a static file the page reads when Dayline cannot answer (gui/src/app.js, knownFronts).
+fs.writeFileSync(path.join(pkg, 'gui/public/fronts.json'), JSON.stringify({schema: 'dayline.fronts.v1',
+  note: 'The evaluation dataset\'s front pages, written by dev/build-dataset.cjs; the page shows them when Dayline cannot answer.',
+  fronts: seed.front_pages.map(p => ({front_page_id: p.front_page_id, title: p.title}))}, null, 1) + '\n');
 write('dataset.json', {
   ...base, dataset_id: 'dayline-evaluation-2025-2026', version: DATASET_VERSION,
-  description: 'Synthetic evaluation catalog and one reader history covering 2025-01-01 through 2026-12-31 (America/Los_Angeles). Editions from six fictional outlets in English and Spanish; the 25 fixture editions, front pages and Ana Torres\'s fixture history are included verbatim. Loadable with env.load_seed at any clock in the window; Dayline shows only records dated at or before the clock.',
+  description: 'Synthetic evaluation catalog and one reader history covering 2025-01-01 through 2026-12-31 (America/Los_Angeles). Editions from six fictional outlets in English and Spanish; the 25 fixture editions, front pages (the Sports page with five more entries) and Ana Torres\'s fixture history are included verbatim. Loadable with env.load_seed at any clock in the window; Dayline shows only records dated at or before the clock.',
   record_source_ids: ['authored', 'generated'],
   sources: [base.sources[0], {
     source_id: 'generated', kind: 'synthetic',
@@ -780,7 +789,8 @@ write('dataset.json', {
       parameters: {window: ['2025-01-01', '2026-12-31'], time_zone: 'America/Los_Angeles', clock: CLOCK,
         outputs: {'seed.json': {bytes: Buffer.byteLength(seedText), sha256: crypto.createHash('sha256').update(seedText).digest('hex')}}}},
   }],
-  transformations: ['Fixture editions, stories, front pages, reading history and reading list are copied verbatim; story groups that the fixture shares gain earlier and later editions and an earlier created_at.',
+  transformations: ['Fixture editions, stories, front pages (except the Sports page, below), reading history and reading list are copied verbatim; story groups that the fixture shares gain earlier and later editions and an earlier created_at.',
+    'The Sports front page gains five generated Gulls editions from the week before the clock (' + SPORTS_RECENT.join(', ') + '), after the fixture\'s four entries.',
     'Member papers republish some wire dispatches word for word, with a credit to the source edition.'],
   expected_counts: {records: editions.length, assets: 0},
 });

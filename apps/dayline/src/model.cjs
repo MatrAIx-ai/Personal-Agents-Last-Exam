@@ -36,6 +36,27 @@ function checkEdition(idx, e, code) {
     }
     credited.add(credit.edition_id);
   }
+  if (e.source) checkSource(idx, e, code);
+}
+
+// A record collected from a public source (the real-news snapshot): its links are https, its dates keep their order,
+// and a revision points to an earlier edition of the same story group, so revisions cannot form a cycle.
+const https = url => typeof url === 'string' && /^https:\/\/\S+$/.test(url);
+function checkSource(idx, e, code) {
+  const s = e.source, bad = reason => fail(code, 'Edition ' + e.edition_id + ' has an invalid source: ' + reason + '.');
+  if (!https(s.url) || s.cited.some(c => !https(c.url)) || (s.licence_url !== null && !https(s.licence_url))) bad('links must be https');
+  if (s.updated_at !== null && instant(s.updated_at) < instant(e.published_at)) bad('updated before it was published');
+  if (instant(s.refreshed_at) < instant(e.added_at)) bad('refreshed before it was added');
+  if (s.update_of !== null) {
+    const earlier = idx.editions.get(s.update_of);
+    if (!earlier || earlier.story_id !== e.story_id || instant(earlier.added_at) >= instant(e.added_at)) {
+      bad('update_of must name an earlier edition of the same story group');
+    }
+  }
+  if (s.image !== null) {
+    if (!/^real\/[a-z0-9-]+\.(jpg|png|webp|svg)$/.test(s.image.file)) bad('the image file must be under real/');
+    if ((s.image.licence_url !== null && !https(s.image.licence_url)) || (s.image.source_url !== null && !https(s.image.source_url))) bad('links must be https');
+  }
 }
 
 function validateSeed(ctx, data) {
@@ -50,6 +71,10 @@ function validateSeed(ctx, data) {
   const idx = index(data);
   for (const outlet of data.outlets) {
     if (!text(outlet.name, 200)) fail('invalid_seed', 'Outlet names cannot be blank.');
+    const s = outlet.source;
+    if (s && (!https(s.homepage_url) || !https(s.feed_url) || (s.licence_url !== null && !https(s.licence_url)))) {
+      fail('invalid_seed', 'Outlet ' + outlet.outlet_id + ' has an invalid source: links must be https.');
+    }
   }
   for (const story of data.stories) {
     if (!text(story.title, 200)) fail('invalid_seed', 'Story titles cannot be blank.');

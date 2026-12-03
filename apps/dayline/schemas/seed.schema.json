@@ -47,6 +47,77 @@
             "type": "string",
             "minLength": 0,
             "maxLength": 1000
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "homepage_url": {
+                "type": "string",
+                "pattern": "^https://[^\\s]+$",
+                "maxLength": 2000
+              },
+              "feed_url": {
+                "type": "string",
+                "pattern": "^https://[^\\s]+$",
+                "maxLength": 2000
+              },
+              "material": {
+                "enum": [
+                  "reporting",
+                  "press_release",
+                  "encyclopedia_summary"
+                ]
+              },
+              "licence": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "licence_url": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$",
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "attribution": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "notice": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "refreshed_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "homepage_url",
+              "feed_url",
+              "material",
+              "licence",
+              "licence_url",
+              "attribution",
+              "notice",
+              "refreshed_at"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -163,6 +234,199 @@
           "added_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "material": {
+                "enum": [
+                  "reporting",
+                  "press_release",
+                  "encyclopedia_summary"
+                ]
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://[^\\s]+$",
+                "maxLength": 2000
+              },
+              "cited": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "publisher": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "url": {
+                      "type": "string",
+                      "pattern": "^https://[^\\s]+$",
+                      "maxLength": 2000
+                    }
+                  },
+                  "required": [
+                    "publisher",
+                    "url"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 5
+              },
+              "date_precision": {
+                "enum": [
+                  "minute",
+                  "day"
+                ]
+              },
+              "updated_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "refreshed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "update_of": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "licence": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "licence_url": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^https://[^\\s]+$",
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "attribution": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "notice": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "image": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "pattern": "^real/[a-z0-9-]+\\.(jpg|png|webp|svg)$"
+                      },
+                      "kind": {
+                        "enum": [
+                          "photo",
+                          "illustration"
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "credit": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "licence": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "licence_url": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^https://[^\\s]+$",
+                            "maxLength": 2000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "source_url": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^https://[^\\s]+$",
+                            "maxLength": 2000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "file",
+                      "kind",
+                      "label",
+                      "credit",
+                      "licence",
+                      "licence_url",
+                      "source_url"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "material",
+              "url",
+              "cited",
+              "date_precision",
+              "updated_at",
+              "refreshed_at",
+              "update_of",
+              "licence",
+              "licence_url",
+              "attribution",
+              "notice",
+              "image"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

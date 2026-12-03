@@ -1,0 +1,259 @@
+'use strict';
+require('./no-network.cjs'); // refuses any connection that is not to this machine (see the file)
+// The real-news refresh (dev/refresh-real-news.cjs), run offline against hand-written payloads in each feed's format
+// (tests/fixtures/real-news/). A fake fetch serves them; nothing here reaches a network.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), crypto = require('node:crypto');
+const {refresh, rssItems, portalItems, stripHtml, CONFIG} = require('../dev/refresh-real-news.cjs');
+const {compile} = require('./schema-validator.cjs');
+const {validateSeed} = require('../src/model.cjs');
+
+const F = path.join(__dirname, 'fixtures/real-news'), read = name => fs.readFileSync(path.join(F, name));
+const commons = JSON.parse(read('commons.json'));
+const sha = data => crypto.createHash('sha256').update(data).digest('hex');
+const NOW = '2026-12-03T12:00:00Z', LATER = '2026-12-03T18:00:00Z';
+const DAY_PAGE = 'https://en.wikipedia.org/wiki/Portal:Current_events/2026_December_3';
+
+function fakeFetch({portal = 'portal-2026-12-03.wikitext', fail = []} = {}) {
+  const requests = [];
+  const respond = (status, body) => {
+    const b = Buffer.isBuffer(body) ? body : Buffer.from(body);
+    return {ok: status >= 200 && status < 300, status, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length)};
+  };
+  const images = {'https://upload.wikimedia.test/volcano.png': 'volcano.png', 'https://images.nasa.test/flyby.png': 'flyby.png',
+    'https://images.nasa.test/cluster.svg': 'cluster.svg', 'https://images.nasa.test/rover.jpg': 'rover.jpg', 'https://images.nasa.test/crew.png': 'flyby.png'};
+  const feeds = {nasa: 'nasa.rss', usgs: 'usgs.rss', federalreserve: 'federal-reserve.rss', bls: 'bls.rss', cdc: 'cdc.rss', globalvoices: 'global-voices.rss'};
+  async function fetch(url, options = {}) {
+    requests.push({url, agent: options.headers?.['User-Agent']});
+    const u = new URL(url), host = u.hostname.replace(/\./g, '');
+    if (fail.some(f => url.includes(f))) return respond(503, 'unavailable');
+    if (u.hostname === 'en.wikipedia.org' && u.searchParams.get('action') === 'parse') {
+      const page = u.searchParams.get('page');
+      if (page !== 'Portal:Current events/2026 December 3') return respond(200, JSON.stringify({error: {code: 'missingtitle'}}));
+      return respond(200, JSON.stringify({parse: {title: page, pageid: 1, revid: portal.includes('later') ? 1002 : 1001, wikitext: read(portal).toString()}}));
+    }
+    if (u.hostname === 'en.wikipedia.org' && u.searchParams.get('prop') === 'pageimages') {
+      const title = u.searchParams.get('titles'), file = commons.pageimages[title];
+      return respond(200, JSON.stringify({query: {pages: [{title, ...(file ? {pageimage: file} : {})}]}}));
+    }
+    if (u.hostname === 'commons.wikimedia.org') {
+      const name = u.searchParams.get('titles').replace(/^File:/, ''), c = commons.imageinfo[name];
+      if (!c) return respond(200, JSON.stringify({query: {pages: [{title: 'File:' + name, missing: true}]}}));
+      const extmetadata = Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'thumb').map(([k, value]) => [k, {value}]));
+      return respond(200, JSON.stringify({query: {pages: [{title: 'File:' + name, imageinfo: [{thumburl: c.thumb, url: c.thumb,
+        descriptionurl: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(name.replace(/ /g, '_')), mime: 'image/png', extmetadata}]}]}}));
+    }
+    if (images[url]) return respond(200, read(images[url]));
+    for (const [key, file] of Object.entries(feeds)) if (host.includes(key)) return respond(200, read(file));
+    return respond(404, 'not found');
+  }
+  return {fetch, requests};
+}
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'dayline-refresh-'));
+const outIn = dir => ({data: path.join(dir, 'data'), pictures: path.join(dir, 'real')});
+async function run({now = NOW, portal, fail, previous = null, out = null, dryRun = false} = {}) {
+  const f = fakeFetch({portal, fail});
+  const r = await refresh({fetch: f.fetch, now, days: 1, previous, out, dryRun, interval: 0, contact: 'https://example.org/contact'});
+  return {...r, requests: f.requests};
+}
+const files = dir => Object.fromEntries(fs.readdirSync(dir).sort().map(n => [n, sha(fs.readFileSync(path.join(dir, n)))]));
+const byHeadline = (seed, start) => seed.editions.find(e => e.headline.startsWith(start));
+
+test('normalises each source: fields, authors, citations, dates, and what it drops', async () => {
+  const {seed, report, requests} = await run();
+  const binding = require('../data/evaluation/binding.json');
+  assert.equal(seed.account_id, binding.accounts[0].account_id);
+  assert.ok(requests.every(r => r.agent === 'Dayline-refresh/1.0 (+https://example.org/contact)'));
+  const summit = byHeadline(seed, 'Delegates from two example states');
+  assert.equal(summit.headline, 'Delegates from two example states meet at the Example Summit to discuss a ceasefire.');
+  assert.equal(summit.text, 'Delegates from two example states meet at the Example Summit to discuss a ceasefire. Talks continue on Friday.');
+  assert.deepEqual(summit.source.cited, [{publisher: 'Example News', url: 'https://news.example.org/summit-talks'}, {publisher: 'Example Wire', url: 'https://wire.example.com/summit'}]);
+  assert.equal(summit.source.material, 'encyclopedia_summary');
+  assert.equal(summit.source.date_precision, 'day');
+  assert.equal(summit.published_at, '2026-12-03T00:00:00Z');
+  assert.equal(summit.source.url, DAY_PAGE);
+  assert.equal(summit.byline, 'Wikipedia contributors');
+  assert.equal(summit.section, 'world');
+  assert.equal(summit.story_id, 'wp-example-summit');
+  assert.match(summit.source.attribution, /revision 1001.*CC BY-SA 4\.0.*Changes:/);
+  // An italic topic bullet without a citation is a topic, not an item; "U.S." does not end the first sentence.
+  const bill = byHeadline(seed, 'The U.S. Senate');
+  assert.equal(bill.headline, 'The U.S. Senate passes the example bill by a vote of 60 to 40.');
+  assert.equal(bill.story_id, 'wp-example-bill-2026');
+  assert.equal(seed.editions.some(e => e.headline === 'Example Bill, 2026'), false);
+  // An http citation is left out; the https one is kept.
+  assert.deepEqual(byHeadline(seed, 'Researchers report').source.cited.map(c => c.url), ['https://science.example.org/ocean']);
+  const flyby = byHeadline(seed, 'Example probe completes');
+  assert.equal(flyby.text, 'The example probe passed 1,200 kilometers above an example moon on Tuesday & sent its first pictures.');
+  assert.equal(flyby.byline, 'Example Press Officer');
+  assert.equal(flyby.published_at, '2026-12-02T16:00:00Z');
+  assert.equal(flyby.source.date_precision, 'minute');
+  assert.equal(flyby.source.material, 'press_release');
+  assert.equal(byHeadline(seed, 'Example city residents').byline, 'Ana Example');
+  assert.equal(byHeadline(seed, 'Example season vaccination').source.notice, 'Reference to CDC material does not imply endorsement by CDC or the U.S. government.');
+  const reasons = report.dropped.map(d => d.reason);
+  for (const r of ['heading not mapped: culture', 'no author (required for the credit)', 'no https link']) assert.ok(reasons.includes(r), r);
+  // A source marked unavailable in dev/real-news-sources.json is not fetched, and the report says why.
+  assert.ok(report.dropped.some(d => d.source === 'bls' && /^not fetched: .*Access Denied/.test(d.reason)));
+  assert.equal(requests.some(r => r.url.includes('bls.gov')), false);
+  assert.deepEqual(seed.front_pages.map(p => p.front_page_id), ['world', 'politics', 'business', 'science', 'health', 'sports']);
+  assert.equal(seed.reading_history.length, 3);
+  assert.equal(seed.reading_list.length, 2);
+  assert.ok(seed.outlets.every(o => o.source.refreshed_at === NOW));
+});
+
+test('rejects non-free pictures and labels every illustration', async () => {
+  const {seed, report, files: out} = await run();
+  const reasons = report.images.rejected.map(r => r.reason);
+  for (const r of ['licence not allowed: Fair use', 'no licence URL', 'non-free', 'restricted: personality', 'credited to Getty Images, not NASA',
+    'not a JPEG, PNG or WebP file', 'over 1280 px', 'already shown with another edition']) assert.ok(reasons.includes(r), r);
+  assert.ok(reasons.some(r => r.startsWith('author or rights unclear: No machine-readable author')));
+  assert.equal(byHeadline(seed, 'Ash from the example volcano').source.image.label, 'Illustration (Dayline)');
+  assert.deepEqual(report.images.accepted.map(a => a.source_url).sort(), ['https://commons.wikimedia.org/wiki/File:Example_volcano.png', 'https://images.nasa.test/flyby.png']);
+  const volcano = byHeadline(seed, 'An eruption').source.image, flyby = byHeadline(seed, 'Example probe').source.image;
+  assert.equal(volcano.kind, 'illustration');
+  assert.equal(volcano.label, 'Illustration: Jane Example / Wikimedia Commons, CC BY-SA 4.0');
+  assert.equal(flyby.kind, 'photo');
+  assert.equal(flyby.label, 'Photo: NASA');
+  for (const start of ['Delegates', 'Voters in', 'Two countries', 'Example Athlete', 'Example crew', 'Example telescope', 'Example rover']) {
+    const image = byHeadline(seed, start).source.image;
+    assert.equal(image.label, 'Illustration (Dayline)', start);
+    assert.match(image.file, /^real\/illus-[a-z0-9-]+\.svg$/);
+  }
+  // Only the two accepted pictures were downloaded into the snapshot; every other file is a labelled illustration.
+  const names = [...out.pictures.keys()].filter(n => !n.endsWith('.json'));
+  assert.deepEqual(names.filter(n => !n.startsWith('illus-')).sort(), [byHeadline(seed, 'An eruption').edition_id + '.png', byHeadline(seed, 'Example probe').edition_id + '.png'].sort());
+  const drawn = names.filter(n => n.startsWith('illus-')).map(n => sha(out.pictures.get(n).bytes));
+  assert.equal(new Set(drawn).size, drawn.length, 'every illustration is different');
+  // A real item's illustration never shows the evaluation world's fictional team.
+  for (const n of names.filter(n => n.startsWith('illus-'))) assert.doesNotMatch(out.pictures.get(n).bytes.toString(), /gulls/i, n);
+  for (const n of names) assert.ok(out.pictures.has(n.replace(/\.[a-z]+$/, '.json')), 'sidecar for ' + n);
+});
+
+test('a blocked Commons file is never taken, and a carried one is replaced by a drawing', async () => {
+  const blocked = 'Example volcano.png';
+  CONFIG.blocked_commons_files.push({file: blocked, reason: 'declined in review (test)'});
+  try {
+    const dir = tmp(), out = outIn(dir);
+    // A fresh pick is refused, with the reason in the report.
+    const fresh = await run({out: outIn(tmp())});
+    assert.ok(fresh.report.images.rejected.some(r => r.reason === 'blocked: declined in review (test)'));
+    assert.equal(byHeadline(fresh.seed, 'An eruption').source.image.label, 'Illustration (Dayline)');
+    // A snapshot that still shows the file drops it at the next refresh.
+    CONFIG.blocked_commons_files.pop();
+    const first = await run({out});
+    assert.match(byHeadline(first.seed, 'An eruption').source.image.label, /^Illustration: Jane Example/);
+    CONFIG.blocked_commons_files.push({file: blocked, reason: 'declined in review (test)'});
+    const second = await run({now: LATER, previous: first.seed, out});
+    assert.equal(byHeadline(second.seed, 'An eruption').source.image.label, 'Illustration (Dayline)');
+    assert.ok(second.report.images.rejected.some(r => /Example_volcano\.png$/.test(r.source_url) && r.reason === 'blocked: declined in review (test)'));
+    fs.rmSync(dir, {recursive: true, force: true});
+  } finally { CONFIG.blocked_commons_files = CONFIG.blocked_commons_files.filter(b => b.file !== blocked); }
+});
+
+test('drops sources that are not on the allowlist', async () => {
+  const dir = tmp(), out = outIn(dir);
+  const first = await run({out});
+  const previous = structuredClone(first.seed);
+  previous.outlets.push({...structuredClone(previous.outlets[0]), outlet_id: 'example-blog', name: 'Example blog'});
+  previous.editions.push({...structuredClone(previous.editions[0]), edition_id: 'example-blog-1', outlet_id: 'example-blog', source: {...structuredClone(previous.editions[0].source), update_of: null}});
+  const {seed} = await run({now: LATER, previous, out});
+  assert.equal(seed.editions.some(e => e.outlet_id === 'example-blog'), false);
+  assert.equal(seed.outlets.some(o => o.outlet_id === 'example-blog'), false);
+  assert.ok(seed.editions.every(e => CONFIG.sources.find(s => s.id === e.outlet_id).licence === e.source.licence));
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
+test('marks a revision: changed text becomes a new edition that names the earlier one, which stays unchanged', async () => {
+  const dir = tmp(), out = outIn(dir);
+  const first = await run({out});
+  const second = await run({now: LATER, portal: 'portal-2026-12-03-later.wikitext', previous: first.seed, out});
+  const old = byHeadline(first.seed, 'An eruption'), revised = second.seed.editions.find(e => e.source.update_of === old.edition_id);
+  assert.ok(revised, 'a revision exists');
+  assert.equal(revised.edition_id, old.edition_id + '-r2');
+  assert.match(revised.text, /four villages/);
+  assert.equal(revised.story_id, old.story_id);
+  assert.equal(revised.added_at, LATER);
+  assert.deepEqual(second.seed.editions.find(e => e.edition_id === old.edition_id), old);
+  // Only the latest version is on the front page; an unchanged item keeps its edition and added_at, with the new refresh time.
+  assert.ok(second.seed.front_pages.find(p => p.front_page_id === 'world').entries.includes(revised.edition_id));
+  assert.equal(second.seed.front_pages.flatMap(p => p.entries).includes(old.edition_id), false);
+  const summit = byHeadline(second.seed, 'Delegates');
+  assert.deepEqual([summit.added_at, summit.source.refreshed_at], [NOW, LATER]);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(out.data, 'refresh-report.json'))).runs.length, 2);
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
+test('keeps a failed source\'s items with their earlier refresh time', async () => {
+  const dir = tmp(), out = outIn(dir);
+  const first = await run({out});
+  const second = await run({now: LATER, fail: ['www.nasa.gov'], previous: first.seed, out});
+  const nasa = second.seed.editions.filter(e => e.outlet_id === 'nasa');
+  assert.equal(nasa.length, first.seed.editions.filter(e => e.outlet_id === 'nasa').length);
+  assert.ok(nasa.every(e => e.source.refreshed_at === NOW));
+  assert.equal(second.seed.outlets.find(o => o.outlet_id === 'nasa').source.refreshed_at, NOW);
+  assert.equal(second.seed.outlets.find(o => o.outlet_id === 'usgs').source.refreshed_at, LATER);
+  assert.ok(second.report.dropped.some(d => d.source === 'nasa' && /^source failed: HTTP 503/.test(d.reason)));
+  // The kept photo travelled with its edition.
+  assert.ok(fs.existsSync(path.join(out.pictures, byHeadline(second.seed, 'Example probe').source.image.file.replace(/^real\//, ''))));
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
+test('writes nothing when the snapshot fails validation', async () => {
+  const dir = tmp(), out = outIn(dir);
+  const first = await run({out});
+  const before = {data: files(out.data), pictures: files(out.pictures)};
+  const previous = structuredClone(first.seed);
+  previous.editions.find(e => e.outlet_id === 'usgs').source.update_of = 'usgs-missing';
+  await assert.rejects(run({now: LATER, previous, out, fail: ['www.usgs.gov']}), /snapshot not valid[\s\S]*update_of/);
+  assert.deepEqual({data: files(out.data), pictures: files(out.pictures)}, before);
+  assert.deepEqual(fs.readdirSync(dir).sort(), ['data', 'real']);
+  fs.rmSync(dir, {recursive: true, force: true});
+});
+
+test('is deterministic: the same payloads and time give the same bytes', async () => {
+  const a = tmp(), b = tmp();
+  await run({out: outIn(a)}); await run({out: outIn(b)});
+  for (const sub of ['data', 'real']) assert.deepEqual(files(path.join(a, sub)), files(path.join(b, sub)), sub);
+  for (const d of [a, b]) fs.rmSync(d, {recursive: true, force: true});
+});
+
+test('INV-RN-01: every headline and text is the source\'s own words, with markup removed', async () => {
+  const {seed} = await run();
+  const own = [...portalItems(read('portal-2026-12-03.wikitext').toString(), CONFIG.sources[0].headings).map(i => i.text),
+    ...['nasa', 'usgs', 'federal-reserve', 'bls', 'cdc', 'global-voices'].flatMap(f => rssItems(read(f + '.rss').toString()).flatMap(i => [stripHtml(i.title || ''), stripHtml(i.description || '')]))];
+  for (const e of seed.editions) {
+    assert.ok(own.some(t => t.includes(e.headline)), e.edition_id + ' headline');
+    assert.ok(own.some(t => t.includes(e.text)), e.edition_id + ' text');
+  }
+});
+
+test('share-alike notice: ATTRIBUTION.md names the licence, its link, each day page and the changes', async () => {
+  const {files: out} = await run();
+  const text = out.data['ATTRIBUTION.md'];
+  for (const s of ['CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0/', DAY_PAGE + ' (revision 1001)', 'Changes: wiki markup and citation links removed',
+    'the MIT licence does not apply to them', 'Reference to CDC material does not imply endorsement']) assert.ok(text.includes(s), s);
+});
+
+test('the snapshot validates: seed schema, the App\'s own checks, dataset counts and hash, and every picture present', async () => {
+  const {seed, dataset, files: out} = await run();
+  assert.ok(compile(require('../schemas/seed.schema.json'), path.join(__dirname, '../schemas'))(seed));
+  validateSeed({app_id: 'dayline', binding: require('../data/evaluation/binding.json')}, seed);
+  assert.equal(dataset.expected_counts.records, seed.editions.length);
+  assert.ok(seed.editions.length <= CONFIG.limits.editions);
+  const generated = dataset.sources.find(s => s.source_id === 'reader-state').generation.parameters.outputs['seed.json'];
+  assert.equal(generated.sha256, sha(out.data['seed.json']));
+  assert.deepEqual(dataset.sources.filter(s => s.kind === 'collected').map(s => s.license).sort(),
+    ['CC-BY-3.0', 'CC-BY-SA-4.0', 'LicenseRef-US-Gov-PD', 'LicenseRef-US-Gov-PD', 'LicenseRef-US-Gov-PD', 'LicenseRef-US-Gov-PD']);
+  for (const e of seed.editions) assert.ok(out.pictures.has(e.source.image.file.replace(/^real\//, '')), e.edition_id);
+  assert.ok(JSON.parse(out.data['clock.json']).initial_time > NOW);
+});
+
+test('the maintainer script refuses to run without a contact for the User-Agent', () => {
+  const {spawnSync} = require('node:child_process');
+  const env = {...process.env}; delete env.DAYLINE_REFRESH_CONTACT;
+  const r = spawnSync(process.execPath, [path.join(__dirname, '../dev/refresh-real-news.cjs'), '--dry-run'], {env, encoding: 'utf8'});
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /Set DAYLINE_REFRESH_CONTACT/);
+});

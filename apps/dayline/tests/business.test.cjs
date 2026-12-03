@@ -1,4 +1,5 @@
 'use strict';
+require('./no-network.cjs'); // refuses any connection that is not to this machine (see the file)
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const plugin = require('../plugin.cjs');
@@ -417,4 +418,178 @@ test('the evaluation dataset has no fixed clock time or fixed delay, and its tim
   assert.ok(s.whole_minute.reads <= s.whole_minute.of_reads * 0.1 && s.whole_minute.saves <= s.whole_minute.of_saves * 0.1, JSON.stringify(s.whole_minute));
   assert.deepEqual(order(seed), []);
   assert.deepEqual(order(require('../fixtures/minimal.json')), []);
+});
+
+// ---------- records collected from a public source (the real-news snapshot) ----------
+// The fixtures and the evaluation dataset carry no source, so every tool answers them exactly as before.
+const KEYS = {
+  outlet: ['outlet_id', 'name', 'kind', 'language', 'geography', 'description'],
+  summary: ['edition_id', 'story_id', 'outlet_id', 'outlet_name', 'section', 'geography', 'language', 'headline', 'byline', 'published_at', 'read', 'saved'],
+};
+KEYS.full = [...KEYS.summary, 'text', 'credits', 'added_at', 'read_at', 'saved_at'];
+const sourceKeys = value => JSON.stringify(value).includes('"source"');
+
+test('seeds without a source return the same keys as before, from every read tool', () => {
+  const evaluation = {seed: require('../data/evaluation/seed.json'), binding: require('../data/evaluation/binding.json'),
+    virtual_now: require('../data/evaluation/clock.json').initial_time};
+  for (const options of [{}, evaluation]) {
+    const f = fixture({logging: false, ...options});
+    const outlets = f.call('dayline.outlets.list').outlets;
+    for (const o of outlets) assert.deepEqual(Object.keys(o), KEYS.outlet);
+    const front = f.call('dayline.front_page.get', {front_page_id: 'world'}).entries;
+    for (const e of front) assert.deepEqual(Object.keys(e), ['position', ...KEYS.summary]);
+    const lists = [f.call('dayline.search', {query: 'rail', limit: 50}).editions, f.call('dayline.story.get', {story_id: front[0].story_id}).editions,
+      f.call('dayline.history.list', {limit: 200}).entries.map(x => x.edition), f.call('dayline.saved.list').entries.map(x => x.edition)];
+    for (const list of lists) for (const e of list) assert.deepEqual(Object.keys(e), KEYS.summary);
+    assert.deepEqual(Object.keys(f.call('dayline.edition.get', {edition_id: front[0].edition_id}).edition), KEYS.full);
+    for (const value of [outlets, front, ...lists]) assert.equal(sourceKeys(value), false);
+  }
+});
+
+// A small seed with a collected outlet, an edition and its revision, built on the smoke fixture.
+function sourced() {
+  const seed = structuredClone(require('../fixtures/minimal.json'));
+  seed.outlets.push({outlet_id: 'agency', name: 'Example Agency', kind: 'national', language: 'en', geography: 'national', description: '',
+    source: {homepage_url: 'https://agency.example/', feed_url: 'https://agency.example/news.rss', material: 'press_release',
+      licence: 'Public domain', licence_url: null, attribution: 'Text by Example Agency, a public-domain work.', notice: null,
+      refreshed_at: '2026-10-14T06:00:00-07:00'}});
+  const source = (over = {}) => ({material: 'press_release', url: 'https://agency.example/news/1', cited: [], date_precision: 'minute',
+    updated_at: null, refreshed_at: '2026-10-14T06:00:00-07:00', update_of: null, licence: 'Public domain', licence_url: null,
+    attribution: 'Text by Example Agency.', notice: null, image: {file: 'real/agency-1.jpg', kind: 'photo', label: 'Photo: Example Agency',
+      credit: 'Example Agency', licence: 'Public domain', licence_url: null, source_url: 'https://agency.example/img/1.jpg'}, ...over});
+  const edition = (id, over) => ({edition_id: id, story_id: 'rail-funding', outlet_id: 'agency', section: 'transport', geography: 'valley',
+    language: 'en', headline: 'Agency notes the rail repair vote', byline: 'Example Agency', text: 'The agency noted the vote.', credits: [],
+    published_at: '2026-10-14T05:00:00-07:00', added_at: '2026-10-14T05:30:00-07:00', ...over});
+  seed.editions.push(edition('agency-1', {source: source()}),
+    edition('agency-2', {text: 'The agency noted the vote, revised.', added_at: '2026-10-14T06:00:00-07:00',
+      source: source({update_of: 'agency-1', updated_at: '2026-10-14T05:50:00-07:00'})}));
+  return seed;
+}
+
+test('a source is returned with its record, and checked', () => {
+  const f = fixture({logging: false, seed: sourced()});
+  const outlet = f.call('dayline.outlets.list').outlets.find(o => o.outlet_id === 'agency');
+  assert.equal(outlet.source.homepage_url, 'https://agency.example/');
+  const story = f.call('dayline.story.get', {story_id: 'rail-funding'}).editions;
+  assert.equal(story.find(e => e.edition_id === 'agency-2').source.update_of, 'agency-1');
+  assert.equal(story.find(e => e.edition_id === 'rail-wire-1').source, undefined);
+  assert.deepEqual(f.call('dayline.edition.get', {edition_id: 'agency-1'}).edition.source, sourced().editions.at(-2).source);
+  assert.equal(f.call('dayline.search', {query: 'agency notes'}).editions[0].source.material, 'press_release');
+  // A saved real edition stays on the list like any other.
+  f.call('dayline.saved.add', {edition_id: 'agency-2'});
+  assert.equal(f.call('dayline.saved.list').entries[0].edition.source.refreshed_at, '2026-10-14T06:00:00-07:00');
+  const reject = (mutate, pattern) => {const bad = sourced(); mutate(bad); assert.throws(() => plugin.validateSeed(f.ctx, bad), pattern);};
+  const last = s => s.editions.at(-1).source;
+  reject(s => {last(s).url = 'http://agency.example/news/1';}, /must be https/);
+  reject(s => {last(s).cited = [{publisher: 'AP', url: 'http://ap.example/1'}];}, /must be https/);
+  reject(s => {s.outlets.at(-1).source.feed_url = 'http://agency.example/news.rss';}, /must be https/);
+  reject(s => {last(s).updated_at = '2026-10-14T04:00:00-07:00';}, /updated before it was published/);
+  reject(s => {last(s).refreshed_at = '2026-10-14T05:45:00-07:00';}, /refreshed before it was added/);
+  reject(s => {last(s).update_of = 'library-1';}, /earlier edition of the same story group/);
+  reject(s => {s.editions.at(-1).added_at = '2026-10-14T05:30:00-07:00';}, /earlier edition of the same story group/);
+  reject(s => {last(s).update_of = 'agency-2';}, /earlier edition of the same story group/);
+  reject(s => {last(s).image.file = '../img/x.jpg';}, /under real\//);
+  // An edition.publish event cannot carry a source: the event schema has no such field.
+  assert.equal(JSON.stringify(require('../schemas/events.schema.json')).includes('"source"'), false);
+});
+
+// ---------- no network outside the maintainer refresh ----------
+test('the runtime code opens no connection: no network module, and fetch only from the page\'s own origin', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.resolve(__dirname, '..');
+  const files = [];
+  const walk = d => { for (const n of fs.readdirSync(d, {withFileTypes: true})) { const p = path.join(d, n.name);
+    if (n.isDirectory()) walk(p); else if (/\.(c?js|mjs)$/.test(n.name)) files.push(p); } };
+  for (const d of ['src', 'examples', 'gui/src']) walk(path.join(root, d));
+  files.push(path.join(root, 'service.cjs'), path.join(root, 'plugin.cjs'));
+  const NETWORK = /require\(\s*['"](?:node:)?(?:http|https|net|tls|dns|dgram|http2)['"]\s*\)|from\s+['"](?:node:)?(?:http|https|net|tls|dns|dgram|http2)['"]/;
+  for (const file of files) {
+    const src = fs.readFileSync(file, 'utf8'), rel = path.relative(root, file);
+    assert.doesNotMatch(src, NETWORK, rel + ' requires a network module');
+    for (const m of src.matchAll(/\bfetch\(\s*([^,)]*)/g)) {
+      const arg = m[1].trim();
+      // The page's one wrapper, requestOnce(url, …), passes on a URL that request() received; every call of either
+      // names a path on the page's own origin.
+      const ok = /^['"`]\/(?!\/)/.test(arg) || (rel === path.join('gui', 'src', 'app.js') && arg === 'url');
+      assert.ok(ok, rel + ' fetches ' + arg);
+    }
+    if (rel === path.join('gui', 'src', 'app.js')) for (const m of src.matchAll(/\brequest(?:Once)?\(\s*([^,)]*)/g)) {
+      const arg = m[1].trim();
+      assert.ok(/^['"`]\/(?!\/)/.test(arg) || arg === 'url', rel + ' requests ' + arg);
+    }
+  }
+  // Outside dev/ and tests/, nothing in the package loads the refresh script.
+  const all = [];
+  const skip = p => ['dev', 'tests'].map(d => path.join(root, d)).includes(p) || /node_modules$|gui[\\/]public$/.test(p);
+  const walkAll = d => { for (const n of fs.readdirSync(d, {withFileTypes: true})) { const p = path.join(d, n.name);
+    if (n.isDirectory()) { if (!skip(p)) walkAll(p); } else if (/\.(c?js|mjs)$/.test(n.name)) all.push(p); } };
+  walkAll(root);
+  for (const file of all) assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /require\([^)]*refresh-real-news/, path.relative(root, file) + ' loads the maintainer refresh script');
+});
+
+// ---------- the committed real-news snapshot (data/real-news/, gui/public/real/), read offline ----------
+const REAL = require('node:path').join(__dirname, '../data/real-news');
+const sources = require('../dev/real-news-sources.json');
+test('the real-news snapshot is valid and attributed', () => {
+  const fs = require('node:fs'), crypto = require('node:crypto'), path = require('node:path');
+  const seed = require('../data/real-news/seed.json'), dataset = require('../data/real-news/dataset.json');
+  const f = fixture({logging: false, seed, binding: require('../data/real-news/binding.json'), virtual_now: require('../data/real-news/clock.json').initial_time});
+  assert.equal(f.call('dayline.front_pages.list').front_pages.length, seed.front_pages.length);
+  const licence = new Map(sources.sources.map(s => [s.id, s.licence]));
+  for (const e of seed.editions) {
+    const s = e.source;
+    assert.ok(s, e.edition_id + ' has a source');
+    assert.equal(s.licence, licence.get(e.outlet_id), e.edition_id + ' licence');
+    assert.ok(s.attribution.trim() && /^https:\/\//.test(s.url), e.edition_id);
+    if (e.outlet_id === 'wikipedia-current-events') {
+      assert.match(s.url, /^https:\/\/en\.wikipedia\.org\/wiki\/Portal:Current_events\/\d{4}_[A-Z][a-z]+_\d{1,2}$/);
+      assert.equal(s.date_precision, 'day');
+      assert.match(s.attribution, /CC BY-SA 4\.0\. Changes: /);
+      assert.ok(s.cited.length > 0, e.edition_id + ' cites its reports');
+    }
+  }
+  for (const o of seed.outlets) assert.ok(o.source && licence.has(o.outlet_id), o.outlet_id);
+  const out = dataset.sources.find(s => s.source_id === 'reader-state').generation.parameters.outputs['seed.json'];
+  assert.equal(out.sha256, crypto.createHash('sha256').update(fs.readFileSync(path.join(REAL, 'seed.json'))).digest('hex'));
+  assert.equal(dataset.expected_counts.records, seed.editions.length);
+  assert.ok(seed.editions.length <= sources.limits.editions);
+  assert.ok(fs.readFileSync(path.join(REAL, 'ATTRIBUTION.md'), 'utf8').includes('the MIT licence does not apply to them'));
+  assert.deepEqual([seed.reading_history.length, seed.reading_list.length], [3, 2]);
+});
+
+test('every snapshot picture is local, free and labelled', () => {
+  const fs = require('node:fs'), path = require('node:path'), {sniff} = require('../dev/refresh-real-news.cjs');
+  const dir = path.join(__dirname, '../gui/public/real'), seed = require('../data/real-news/seed.json');
+  const blocked = new Set(sources.blocked_commons_files.map(b => b.file));
+  let downloaded = 0, bytes = 0;
+  for (const e of seed.editions) {
+    const img = e.source.image, file = path.join(dir, img.file.replace(/^real\//, '')), side = JSON.parse(fs.readFileSync(file.replace(/\.[a-z]+$/, '.json'), 'utf8'));
+    const data = fs.readFileSync(file);
+    assert.deepEqual([side.file, side.kind, side.label, side.licence], [img.file, img.kind, img.label, img.licence], e.edition_id + ' sidecar');
+    if (img.credit === 'Dayline') {
+      assert.deepEqual([img.kind, img.label, path.extname(file)], ['illustration', 'Illustration (Dayline)', '.svg'], e.edition_id);
+      assert.match(data.toString(), /^<svg /);
+      continue;
+    }
+    const kind = sniff(data);
+    assert.ok(kind && '.' + kind.ext === path.extname(file), e.edition_id + ': the file is the image its name says');
+    assert.ok(data.length <= sources.limits.image_bytes && Math.max(kind.width, kind.height) <= sources.limits.image_side, e.edition_id + ' limits');
+    assert.ok(img.kind === 'photo' ? /^Photo: / .test(img.label) : /^Illustration: .+ \/ Wikimedia Commons, /.test(img.label), e.edition_id + ' label');
+    assert.ok(img.licence && img.credit && /^https:\/\//.test(img.source_url), e.edition_id + ' licence fields');
+    assert.equal(blocked.has(decodeURIComponent(img.source_url.split('/File:')[1] || '').replace(/_/g, ' ')), false, e.edition_id + ' blocked file');
+    downloaded++; bytes += data.length;
+  }
+  assert.ok(downloaded <= sources.limits.images && bytes <= sources.limits.images_bytes_total);
+  // Every file in the folder belongs to an edition.
+  const named = new Set(seed.editions.flatMap(e => [e.source.image.file.replace(/^real\//, ''), e.source.image.file.replace(/^real\//, '').replace(/\.[a-z]+$/, '.json')]));
+  // Every file in the folder belongs to an edition, except the sections' names (fronts.json, read when Dayline cannot answer).
+  assert.deepEqual(fs.readdirSync(dir).filter(n => !named.has(n) && n !== 'fronts.json'), []);
+});
+
+test('the evaluation dataset holds no real record, and no CC BY-SA text leaves the snapshot', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  assert.equal(fs.readFileSync(path.join(__dirname, '../data/evaluation/seed.json'), 'utf8').includes('"source"'), false);
+  for (const f of ['fixtures/minimal.json', 'examples/task-data/seed.json']) assert.equal(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').includes('"source"'), false, f);
+  const r = require('../dev/check-share-alike.cjs').check(path.join(__dirname, '..'));
+  assert.ok(r.windows > 0 && r.files > 0);
+  assert.deepEqual(r.hits, []);
 });

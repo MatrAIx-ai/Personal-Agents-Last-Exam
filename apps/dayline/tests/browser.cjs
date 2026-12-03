@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+require('./no-network.cjs'); // refuses any connection that is not to this machine (see the file)
 // Browser acceptance for Dayline's business page on the public Web Host, with the evaluation dataset.
 // Drives the real controls in Chromium and checks each outcome through a separate Agent MCP client on
 // the same run. Writes an ordered, annotated sequence per workflow, screenshots and report.json, with
@@ -23,6 +24,9 @@ const outIndex = process.argv.indexOf('--out');
 const channelIndex = process.argv.indexOf('--channel'), CHANNEL = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/dayline-web'));
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
+// The real-news snapshot (data/real-news/, written by dev/refresh-real-news.cjs), loaded by the R sequences' run.
+const realData = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/real-news', file), 'utf8'));
+const REAL = realData('seed.json');
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
 // Dayline's reads carry no time zone; the evaluation dataset declares its reader's, and the page shows
@@ -49,9 +53,9 @@ function relativeTime(iso, clock) {
 // person IDs with a hyphen or digit. (The others are "local", "state", "national", "world", "sports" and
 // "tallywire", which the page shows only as ordinary words or as the outlet name "Tallywire".)
 const IDS = (() => {
-  const seed = data('seed.json'), binding = data('binding.json');
-  return [...new Set([seed.account_id, seed.owner_person_id, ...seed.outlets.map(o => o.outlet_id), ...seed.stories.map(x => x.story_id),
-    ...seed.editions.map(e => e.edition_id), ...seed.front_pages.map(f => f.front_page_id),
+  const binding = data('binding.json');
+  return [...new Set([...[data('seed.json'), REAL].flatMap(seed => [seed.account_id, seed.owner_person_id, ...seed.outlets.map(o => o.outlet_id),
+    ...seed.stories.map(x => x.story_id), ...seed.editions.map(e => e.edition_id), ...seed.front_pages.map(f => f.front_page_id)]),
     ...binding.people.map(x => x.person_id), ...binding.accounts.map(x => x.account_id)])].filter(id => /[-0-9]/.test(id));
 })();
 const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[.]/g, '\\.')).sort((x, y) => y.length - x.length).join('|') + ')(?![A-Za-z0-9-])');
@@ -61,6 +65,20 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   for (const f of fs.readdirSync(out)) if (/^(w|s|m)\d.*\.png$/.test(f)) fs.rmSync(path.join(out, f));
   const browser = await chromium.launch({headless: true, ...(CHANNEL ? {channel: CHANNEL} : {})});
   const PW = require('playwright/package.json').version;
+  // Network boundary: in every browser context, a request to anything but the loopback Host is recorded and answered
+  // here by a stub page, so nothing leaves the machine. The final checks allow only top-level navigations to outside
+  // links the test clicked (the original items, their licences and sources).
+  const LOOPBACK = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?\//;
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (...args) => {
+    const context = await newContext(...args);
+    await context.route(url => /^https?:$/.test(url.protocol) && !LOOPBACK.test(url.href), route => {
+      const r = route.request();
+      report.external_requests.push({url: r.url(), resource_type: r.resourceType(), navigation: r.isNavigationRequest()});
+      return route.fulfill({status: 200, contentType: 'text/html', body: '<!doctype html><title>Outside link</title><p>Outside link, not followed by the test.</p>'});
+    });
+    return context;
+  };
   const browserName = CHANNEL === 'chrome' ? 'Google Chrome ' + browser.version() : CHANNEL ? CHANNEL + ' ' + browser.version() : 'Chromium ' + browser.version() + ' (Playwright ' + PW + ')';
   const report = {
     schema: 'dayline.browser-acceptance.v1', app_id: 'dayline', package_sha256: digestTree(pkg),
@@ -69,7 +87,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
     reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], core_interactions: [], expected_failures: [],
     console: [], network: [], test_client_lock_retries: 0, routes: [], controls: {routes: [], clicked: 0, seen: 0, disabled: [], lookalikes: []},
-    visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, hits: []}, passed: false
+    visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, verbatim_exempt: 0, hits: []}, external_requests: [], passed: false
   };
   const hosts = [], clients = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
@@ -80,16 +98,21 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   // Dayline ID; every shown <time> must be in the account zone's format. No text, attribute, link or picture
   // address may show "null", "undefined", "NaN" or "[object Object]" where a value belongs.
   const EMPTY_VALUE = /\b(?:null|undefined|NaN)\b|\[object Object\]/g;
+  // A real edition's own words ([data-verbatim]) are exempt from the time rules only: an agency may write "2 p.m. EST"
+  // or "UTC". They are still scanned for Dayline IDs and empty values, and the exemptions are counted.
   async function scan(page, where) {
     const seen = await page.evaluate(() => {
       const shown = n => n.getClientRects().length > 0;
-      const texts = [document.body.innerText];
+      const verbatim = [...document.querySelectorAll('[data-verbatim]')].filter(shown).map(n => n.innerText);
+      // The source's words are taken out wherever they appear: in the text, and quoted in labels and alt text.
+      const without = t => verbatim.reduce((x, v) => x.split(v).join(' '), t);
+      const texts = [without(document.body.innerText)];
       for (const n of document.querySelectorAll('[placeholder],[aria-label],[title],[alt]'))
-        for (const a of ['placeholder', 'aria-label', 'title', 'alt']) if (n.hasAttribute(a)) texts.push(n.getAttribute(a));
+        for (const a of ['placeholder', 'aria-label', 'title', 'alt']) if (n.hasAttribute(a)) texts.push(without(n.getAttribute(a)));
       for (const n of document.querySelectorAll('input,textarea')) texts.push(n.value);
       for (const n of document.querySelectorAll('option')) texts.push(n.textContent);
       const addresses = [...document.querySelectorAll('a[href],img[src]')].map(n => n.getAttribute('href') ?? n.getAttribute('src'));
-      return {texts, addresses, times: [...document.querySelectorAll('time')].filter(shown).map(t => ({text: t.textContent.trim(), title: t.getAttribute('title')}))};
+      return {texts, verbatim, addresses, times: [...document.querySelectorAll('time')].filter(shown).map(t => ({text: t.textContent.trim(), title: t.getAttribute('title'), precision: t.getAttribute('data-precision')}))};
     });
     const hit = (kind, value) => report.visible_scan.hits.push({where, kind, value});
     for (const t of seen.texts) {
@@ -98,10 +121,17 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const id = ID_PATTERN.exec(t);
       if (id) hit('id', id[1] + ' in "' + t.slice(Math.max(0, id.index - 30), id.index + id[1].length + 30).replace(/\s+/g, ' ') + '"');
     }
-    for (const t of [...seen.texts, ...seen.addresses])
+    for (const t of seen.verbatim) {
+      if (/\bUTC\b|\bGMT\b|\d{1,2}:\d{2}|\d{4}-\d{2}-\d{2}T/.test(t)) report.visible_scan.verbatim_exempt++;
+      const id = ID_PATTERN.exec(t);
+      if (id) hit('id', id[1] + ' in source text');
+    }
+    for (const t of [...seen.texts, ...seen.verbatim, ...seen.addresses])
       for (const m of t.matchAll(EMPTY_VALUE)) hit('empty-value', m[0] + ' in "' + t.slice(Math.max(0, m.index - 30), m.index + m[0].length + 30).replace(/\s+/g, ' ') + '"');
     // Every shown time is the full account-zone time, or a card's relative time whose tooltip is the full time.
-    for (const t of seen.times) if (!(ZONE_TIME.test(t.text) || (RELATIVE.test(t.text) && ZONE_TIME.test(t.title || '')))) hit('time-format', t.text + (t.title ? ' [' + t.title + ']' : ''));
+    // A Wikipedia item is dated by a calendar day, shown as that date with no time ("Dec 1, 2026").
+    for (const t of seen.times) if (!(t.precision === 'day' ? /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/.test(t.text)
+      : ZONE_TIME.test(t.text) || (RELATIVE.test(t.text) && ZONE_TIME.test(t.title || '')))) hit('time-format', t.text + (t.title ? ' [' + t.title + ']' : ''));
     report.visible_scan.states++; report.visible_scan.times_seen += seen.times.length;
   }
   async function step(page, action, expected, observe, {shot = true} = {}) {
@@ -139,7 +169,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     hosts.push(h);
     const agent = steady(new Client('dayline', 'agent', run, h.stateDir, 'dayline-browser-independent-reader', {registry: h.registry}));
     await agent.initialize(); clients.push(agent);
-    report.runs[run] = {profile: opts.profile || 'sandbox', state_dir: path.basename(h.stateDir)};
+    report.runs[run] = {profile: opts.profile || 'sandbox', data: opts.data || 'evaluation', state_dir: path.basename(h.stateDir)};
     return {...h, agent};
   }
   // Every console message of type error or warning, every page error, every failed request and every
@@ -229,6 +259,34 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     if (!leaveOpen) { await page.keyboard.press('Escape'); await page.waitForSelector('.menu', {state: 'hidden'}); }
     return {route: hash, button_bottom: at.bottom, ...m};
   }
+  // Lesson 24: the other custom popups lie wholly inside the window, or their last control scrolls into view within it:
+  // the Remove dialog (from the bottom-most Remove of the reading list's first screen), the notice it leaves when
+  // cancelled, and the search Filters panel.
+  const BOX = e => { const r = e.getBoundingClientRect();
+    return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), inside: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth}; };
+  const lastInView = b => { b.scrollIntoView({block: 'nearest'}); const r = b.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
+  async function popupBoxes(page) {
+    const out = [];
+    await route(page, '#/saved'); await page.evaluate(() => scrollTo(0, 0));
+    const at = await page.evaluate(() => [...document.querySelectorAll('[data-action=remove-saved]')].map(b => b.getBoundingClientRect())
+      .filter(r => r.height > 0 && r.top >= 0 && r.bottom <= innerHeight).sort((p, q) => q.bottom - p.bottom).map(r => ({x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2}))[0]);
+    if (at) {
+      await page.mouse.click(at.x, at.y);
+      const dialogBox = await (await page.waitForSelector('dialog[open]')).evaluate(BOX);
+      out.push({popup: 'the Remove dialog', ...dialogBox, last_control_in_view: await page.locator('dialog[open] button').last().evaluate(lastInView)});
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.querySelector('#status').classList.contains('show'));
+      out.push({popup: 'the notice "' + (await page.locator('#status').textContent()) + '"', ...(await page.locator('#status').evaluate(BOX))});
+    }
+    await route(page, '#/search/rail'); await page.evaluate(() => scrollTo(0, 0));
+    await page.click('.filter-bar > summary'); await page.waitForSelector('.filter-bar[open] form');
+    out.push({popup: 'the search Filters panel', ...(await page.locator('.filter-bar form').evaluate(BOX)),
+      last_control_in_view: await page.locator('.filter-bar form [type=submit]').evaluate(lastInView)});
+    await page.click('.filter-bar > summary');
+    return out;
+  }
+  const boxesOk = list => list.length === 3 && list.every(x => x.inside || x.last_control_in_view === true);
+  const boxNote = list => list.map(x => x.popup + ': ' + x.top + '–' + x.bottom + ' px × ' + x.left + '–' + x.right + ' px' + (x.inside ? ', inside' : x.last_control_in_view ? ', last control scrolls into view' : ' OUT OF VIEW')).join('; ');
   const menuRoutes = page => page.evaluate(() => [...document.querySelectorAll('.dl-tabs a[href^="#/front/"]')].map(a => a.getAttribute('href')))
     .then(fronts => [...fronts, '#/story/gulls-owls', '#/search/rail', '#/saved', '#/history']);
   const menuNote = list => list.map(x => x.route + ': ' + (x.button_bottom === undefined ? 'no menu in the first screen' : 'button at ' + x.button_bottom + ' px, menu ' + x.top + '–' + x.bottom + ' px' + (x.up ? ', opened above' : '') + (x.inside ? '' : ' OUT OF VIEW'))).join('; ');
@@ -882,7 +940,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       return [...document.querySelectorAll(scope + ' :is(a[href], button, summary, select, input, [role=menuitem])')].filter(vis).map(n => {
         const key = keyOf(n), label = labelOf(n), id = key + '|' + label, nth = seen.get(id) || 0;
         seen.set(id, nth + 1); n.setAttribute('data-sweep', id + '#' + nth);
-        return {key, sweep: id + '#' + nth, label, disabled: n.disabled === true, tag: n.tagName.toLowerCase(), type: n.type || ''};
+        return {key, sweep: id + '#' + nth, label, disabled: n.disabled === true, tag: n.tagName.toLowerCase(), type: n.type || '',
+          outside: n.tagName === 'A' && /^https:\/\//.test(n.getAttribute('href') || '') && n.target === '_blank' ? n.href : null};
       });
     }, scope);
     const SWEEP = [
@@ -892,6 +951,10 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       ['#/search/Valdora', 'body', null, 'search results'], ['#/search/Valdora', '.filter-bar', pg => pg.click('.filter-bar summary'), 'the search filters'],
       ['#/saved', 'body', null, 'the reading list'], ['#/saved', 'dialog', pg => pg.click('[data-action=remove-saved]').then(() => pg.waitForSelector('dialog[open]')), 'the remove dialog'],
       ['#/history', 'body', null, 'History'], ['#/outlets', 'body', null, 'Outlets']];
+    // One sweep over routes and panels on one page; the real-news run (R1) reuses it. An outside link (an "Original"
+    // link, a licence) responds when a new tab opens at exactly its address; that tab, and any other a click opened
+    // (the menu's "Open the original"), is closed at once.
+    async function sweepAll(pageK, SWEEP, prefix) {
     for (const [hash, scope, prep, what] of SWEEP) {
       // The route is reopened (and redrawn) before a click unless the page is still on it with no dialog or
       // menu open: a click that only redrew the same route, or opened something now closed, leaves it as is.
@@ -910,6 +973,14 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         const target = pageK.locator('[data-sweep="' + ctl.sweep.replace(/["\\]/g, '\\$&') + '"]');
         if ((await target.count()) !== 1) { gone.push(ctl.label); continue; }
         const b = await pageK.evaluate(probe, null), t0 = Date.now();
+        if (ctl.outside) {
+          const [tab] = await Promise.all([pageK.context().waitForEvent('page', {timeout: 20000}).catch(() => null), target.click()]);
+          if (tab) await tab.waitForLoadState('domcontentloaded').catch(() => {});
+          if (!tab || tab.url() !== ctl.outside) dead.push(ctl.label);
+          for (const other of pageK.context().pages()) if (other !== pageK) await other.close().catch(() => {});
+          times.push(Date.now() - t0); clicked.push(ctl.label);
+          continue;
+        }
         if (ctl.tag === 'select') await target.selectOption({index: 1});
         else if (ctl.tag === 'input' && ctl.type === 'date') await target.fill('2026-10-13');
         else if (ctl.tag === 'input') await target.fill('harbor');
@@ -917,6 +988,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         if (!(await pageK.waitForFunction(probe, b, {timeout: 20000}).then(() => true, () => false))) dead.push(ctl.label);
         times.push(Date.now() - t0);
         clicked.push(ctl.label);
+        for (const other of pageK.context().pages()) if (other !== pageK) await other.close().catch(() => {});
         await pageK.keyboard.press('Escape');
         await settled(pageK);
       }
@@ -924,7 +996,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       report.controls.routes.push({route: hash, scope, what, seen: found.length, kinds: perKind.size, clicked: clicked.length, dead, gone,
         response_ms: times.length ? {median: times[Math.floor(times.length / 2)], max: times.at(-1)} : null});
       report.controls.seen += found.length; report.controls.clicked += clicked.length;
-      check('S7 ' + what + ': every visible control responds (' + clicked.length + ' clicked of ' + found.length + ' visible, ' + perKind.size + ' kinds)', dead.length === 0 && gone.length === 0 && clicked.length + found.filter(x => x.disabled).length === found.length);
+      check(prefix + ' ' + what + ': every visible control responds (' + clicked.length + ' clicked of ' + found.length + ' visible, ' + perKind.size + ' kinds)', dead.length === 0 && gone.length === 0 && clicked.length + found.filter(x => x.disabled).length === found.length);
       if (scope !== 'body') continue;
       // What may look clickable but is not a control: anything outside every control with a pointer cursor, a
       // pill or badge (rounded, filled, short text), a picture, or a button or tab role. Each is listed and
@@ -974,8 +1046,10 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         if (r.changed) Object.assign(lookalikes[i], {changed_fields: r.fields, changed_route: r.route});
       }
       report.controls.lookalikes.push({route: hash, what, items: lookalikes});
-      check('S7 ' + what + ': nothing that looks clickable but is not a control changes the page (' + lookalikes.length + ' found)', lookalikes.every(x => !x.changed));
+      check(prefix + ' ' + what + ': nothing that looks clickable but is not a control changes the page (' + lookalikes.length + ' found)', lookalikes.every(x => !x.changed));
     }
+    }
+    await sweepAll(pageK, SWEEP, 'S7');
     await step(pageK, 'On each route, and in the story menu, the search filters and the remove dialog, click every visible control, reopening the route before each click that needs it; then click everything on each route that looks clickable but is not a control.', 'Each control changes the page within 20 seconds (the median and slowest times per route are in report.json): it navigates, redraws, opens a dialog or menu, opens a section, shows a notice or takes a value. Disabled controls say why.', async () => {
       check('S7 every disabled control is labelled with its state', report.controls.disabled.every(x => x.label));
       const looks = report.controls.lookalikes.flatMap(x => x.items), kinds = [...new Set(looks.map(x => x.kind))];
@@ -988,6 +1062,12 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       check('S7 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 1360×900 window, on every front page, a story group, search results, the reading list and History',
         menus.filter(x => x.button_bottom !== undefined).length >= 5 && menus.every(x => x.button_bottom === undefined || x.inside));
       return menuNote(menus);
+    }, {shot: false});
+    await step(pageK, 'At 1360×900, open the Remove dialog from the bottom-most Remove of the reading list\'s first screen and cancel it (Escape), then open the search Filters.', 'The dialog, the notice it leaves and the Filters panel each lie wholly inside the window, or their last control scrolls into view.', async () => {
+      const boxes = await popupBoxes(pageK);
+      report.popups_in_view = {desktop: boxes};
+      check('S7 the Remove dialog, its notice and the search Filters panel lie wholly inside the 1360×900 window, or their last control scrolls into view', boxesOk(boxes));
+      return boxNote(boxes);
     }, {shot: false});
 
     // M. Small screen.
@@ -1018,6 +1098,206 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       return menuNote(menus);
     });
     await phone.keyboard.press('Escape');
+    await step(phone, 'At 390×844, open the Remove dialog from the bottom-most Remove of the reading list\'s first screen and cancel it, then open the search Filters.', 'The dialog, the notice and the Filters panel each lie wholly inside the window, or their last control scrolls into view.', async () => {
+      const boxes = await popupBoxes(phone);
+      report.popups_in_view.phone = boxes;
+      check('M the Remove dialog, its notice and the search Filters panel lie wholly inside the 390×844 window, or their last control scrolls into view', boxesOk(boxes));
+      return boxNote(boxes);
+    }, {shot: false});
+
+    // The real-news run (data/real-news/), used by S8 and the R sequences.
+    const rn = await host('browser-dayline-real', {data: 'real-news'});
+
+    // S8. A first load while Dayline does not answer (lesson 24): the navigation needs no read.
+    sequence('s8', 'A first load while Dayline does not answer', null);
+    const FRESH = ['#/front/sports', '#/saved', '#/search/rail', '#/edition/gulls-recap-1', '#/nonsense'];
+    let freshPanel = '';
+    const navOf = pg => pg.evaluate(() => ({header: Boolean(document.querySelector('.dl-header .dl-brand') && document.querySelector('.dl-header input[type=search]')),
+      tabs: [...document.querySelectorAll('.dl-tabs a')].map(x => x.firstChild.textContent.trim()),
+      current: document.querySelector('.dl-tabs [aria-current=page]')?.firstChild.textContent.trim() || null,
+      error: Boolean(document.querySelector('[data-state=load-error] [data-action=retry]'))}));
+    async function freshLoads(viewport, h = a, routes = FRESH) {
+      const pg = await open(h, viewport), results = [];
+      const fail = r => { pg.provoked.add(r.request());
+        return r.fulfill({status: r.request().url().endsWith('/api/tools') ? 503 : 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})}); };
+      pg.expected.push(/status of (400|503)/);
+      for (const hash of routes) {
+        // A normal first load of the address, then the same first load while every read fails, in a fresh document
+        // with nothing remembered from the earlier load.
+        await pg.evaluate(h => { location.hash = h; }, hash); await reload(pg);
+        const normal = await navOf(pg);
+        await pg.evaluate(() => localStorage.clear());
+        await pg.route(/\/api\/(call|tools)$/, fail);
+        await reload(pg);
+        await pg.waitForSelector('[data-state=load-error] [data-action=retry]');
+        const failing = await navOf(pg);
+        freshPanel = await pg.locator('[data-state=load-error]').innerText();
+        await pg.unroute(/\/api\/(call|tools)$/, fail);
+        results.push({route: hash, normal, failing, same: failing.header && failing.error && JSON.stringify(failing.tabs) === JSON.stringify(normal.tabs) && failing.current === normal.current});
+      }
+      pg.expected.pop();
+      await leave(pg, () => pg.context().close());
+      return results;
+    }
+    const freshNote = list => list.map(x => x.route + ': ' + x.failing.tabs.length + ' tabs' + (x.failing.current ? ', "' + x.failing.current + '" current' : ', none current') + (x.same ? '' : ' (normal: ' + x.normal.tabs.length + ' tabs, ' + x.normal.current + ')')).join('; ');
+    for (const [viewport, size] of [[DESKTOP, '1360×900'], [PHONE, '390×844']]) {
+      await step(page, 'At ' + size + ', open ' + FRESH.join(', ') + ' as a first load while the Host answers every read with its timeout reply (and /api/tools with 503).', 'Each shows the header and all section tabs, with the requested page\'s tab current as on a normal load, over the in-page error with Retry.', async () => {
+        const results = await freshLoads(viewport);
+        check('S8 at ' + size + ', a first load with every read failing still shows the header and all section tabs, with the requested page\'s tab current as on a normal load', results.every(x => x.same));
+        return freshNote(results);
+      }, {shot: false});
+    }
+    // In the real-news run, an address that names a section only that run has finds its list (gui/public/real/fronts.json).
+    // An address that names no section (#/saved), or one both runs have (World, Sports), falls back to the evaluation
+    // dataset's sections until Dayline answers: the page cannot tell the runs apart without a read. A limit the README states.
+    const OWN = ['#/front/science', '#/front/politics'], SHARED = ['#/front/world', '#/saved'];
+    await step(page, 'At 1360×900, in the real-news run, open ' + [...OWN, ...SHARED].join(', ') + ' as a first load while every read fails.', 'A section only the real-news run has shows the real-news section tabs, with it current; World and #/saved show the evaluation sections (a stated limit).', async () => {
+      const results = await freshLoads(DESKTOP, rn, [...OWN, ...SHARED]);
+      check('S8 in the real-news run, a first load of an address naming one of its own sections with every read failing shows the real-news section tabs, with that section current',
+        results.filter(x => OWN.includes(x.route)).every(x => x.same));
+      return freshNote(results.filter(x => OWN.includes(x.route))) + '; the stated limit: ' + results.filter(x => SHARED.includes(x.route))
+        .map(x => x.route + ' shows ' + x.failing.tabs.slice(0, 5).join(', ') + (x.failing.current ? ', "' + x.failing.current + '" current' : '')).join('; ');
+    }, {shot: false});
+    expectedFailure({provoked: 'The test answers every read of a first page load with the Host\'s timeout reply (HTTP 400), and /api/tools with 503 (steps 1 to 3)',
+      failure: 'HTTP 400 on /api/call and 503 on /api/tools; the console logs the failed loads', message_shown: freshPanel.replace(/\n+/g, ' — '),
+      recovery: 'The header and section tabs stay, from static data; Retry draws the page once Dayline answers (S2 step 6)'});
+
+    // R. Real news from public sources: the real-news snapshot (data/real-news/), in a run of its own.
+    sequence('r1', 'Real news: publisher, original link, dates and licence (1360×900)', null);
+    const pageR = await open(rn), baseR = new URL(pageR.url()).origin + '/';
+    const utcDate = iso => new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'}).format(Date.parse(iso));
+    const realFronts = (await rn.agent.call('dayline.front_pages.list')).front_pages;
+    await step(pageR, 'Open the real-news run\'s first front page.', 'A line under the tabs names the snapshot\'s last refresh, as MCP reports it, and links to the sources and licences.', async () => {
+      await route(pageR, '#/front/' + realFronts[0].front_page_id);
+      const outletsNow = (await rn.agent.call('dayline.outlets.list')).outlets, latest = outletsNow.map(o => o.source.refreshed_at).sort().at(-1);
+      const line = await pageR.evaluate(() => { const l = document.querySelector('.run-line'); return l && !l.hidden ? {text: l.textContent, time: l.querySelector('time')?.textContent, link: l.querySelector('a')?.getAttribute('href')} : null; });
+      check('R1 the run line names the snapshot\'s last refresh (the latest outlet refresh in MCP) in the account zone, and links to the sources and licences',
+        Boolean(line) && line.time === shownTime(latest) && line.link === '#/outlets' && /^Real news from public sources/.test(line.text));
+      return line ? line.text : 'no run line';
+    });
+    await step(pageR, 'Open every front page of the real-news run in turn.', 'Every card shows its publisher, material, a new-tab "Original" link, its published time (or day) and picture label as MCP returns them.', async () => {
+      let cards = 0; const wrong = [];
+      for (const f of realFronts) {
+        await route(pageR, '#/front/' + f.front_page_id);
+        const shown = await pageR.evaluate(() => [...document.querySelectorAll('#records .item')].map(it => {
+          const a = it.querySelector('[data-record-id]'), o = it.querySelector('[data-action=original]'), t = a.querySelector('.record-meta time'), chip = a.querySelector('[data-material]');
+          return {id: a.dataset.recordId, lead: it.classList.contains('lead-item'), outlet: a.querySelector('.outlet-line > span:not(.tag):not(.outlet-mark)')?.textContent,
+            material: chip?.dataset.material, original: o?.getAttribute('href'), target: o?.getAttribute('target'), rel: o?.getAttribute('rel'), time: t?.textContent,
+            precision: t?.getAttribute('data-precision') || null, updated: /Updated/.test(a.querySelector('.record-meta').textContent), label: it.querySelector('.pic-label')?.textContent ?? null};
+        }));
+        const entries = (await rn.agent.call('dayline.front_page.get', {front_page_id: f.front_page_id})).entries;
+        for (const x of shown) {
+          const e = entries.find(y => y.edition_id === x.id); cards++;
+          const time = e && (e.source.date_precision === 'day' ? utcDate(e.published_at) : shownTime(e.published_at));
+          const label = e && (e.source.image.kind === 'photo' ? e.source.image.label : 'Illustration');
+          if (!e || x.outlet !== e.outlet_name || x.material !== e.source.material || x.original !== e.source.url || x.target !== '_blank' || !/noopener/.test(x.rel || '')
+            || x.time !== time || (x.precision === 'day') !== (e.source.date_precision === 'day') || x.updated !== Boolean(e.source.updated_at) || (x.lead ? x.label !== label : x.label !== null)) wrong.push(x.id);
+        }
+      }
+      check('R1 on every real front page, each card\'s publisher, material, Original link (new tab, noopener), published time or day, "Updated" mark and picture label match MCP', cards > 0 && wrong.length === 0);
+      return cards + ' cards on ' + realFronts.length + ' front pages' + (wrong.length ? '; differ: ' + wrong.join(', ') : ', each matching MCP');
+    });
+    const cited = REAL.editions.find(e => e.source.cited.length && e.source.image.kind === 'illustration' && e.source.image.credit !== 'Dayline') || REAL.editions.find(e => e.source.cited.length);
+    await step(pageR, 'Open an edition that cites the reports it rests on.', 'Its Source block shows the original link, each cited report, the licence link, the attribution and any notice, and the picture credit, as MCP returns them.', async () => {
+      await route(pageR, '#/edition/' + cited.edition_id, cited.edition_id);
+      const src = await pageR.evaluate(() => { const b = document.querySelector('[data-source]');
+        return b && {original: b.querySelector('[data-action=source-original]')?.getAttribute('href'), licence: b.querySelector('[data-licence]')?.getAttribute('href') ?? null,
+          attribution: b.querySelector('[data-attribution]')?.textContent, notice: b.querySelector('[data-notice]')?.textContent ?? null,
+          cited: [...b.querySelectorAll('[data-cited] a')].map(x => x.getAttribute('href')), credit: document.querySelector('[data-pic-credit]')?.textContent ?? null}; });
+      const e = (await rn.agent.call('dayline.edition.get', {edition_id: cited.edition_id})).edition;
+      check('R1 an edition\'s Source block shows its original link, cited reports, licence link, attribution, notice and picture credit as MCP returns them',
+        Boolean(src) && src.original === e.source.url && src.licence === e.source.licence_url && src.attribution === e.source.attribution && src.notice === e.source.notice
+        && JSON.stringify(src.cited) === JSON.stringify(e.source.cited.map(c => c.url)) && Boolean(src.credit) && src.credit.startsWith(e.source.image.label));
+      return 'Source block: ' + src.cited.length + ' cited reports, licence ' + e.source.licence + '; picture "' + e.source.image.label + '"';
+    });
+    const revised = REAL.editions.find(e => e.source.update_of);
+    await step(pageR, revised ? 'Open an edition the source revised, then click "First version".' : 'Look for an edition the source revised.', revised ? 'The earlier version opens; it says the source revised it and links back; MCP reads it unchanged.' : 'This snapshot holds no revision.', async () => {
+      if (!revised) return 'This snapshot holds no revision: no source changed an item over its ' + realData('refresh-report.json').runs.length + ' refreshes. The revision path is covered by tests/refresh.test.cjs.';
+      await route(pageR, '#/edition/' + revised.edition_id, revised.edition_id);
+      await click(pageR, '[data-action=first-version]'); await selected(pageR, revised.source.update_of);
+      const back = await pageR.locator('[data-action=revised-version]').getAttribute('href');
+      await reload(pageR); const after = await pageState(pageR);
+      const e = (await rn.agent.call('dayline.edition.get', {edition_id: revised.source.update_of})).edition;
+      check('R1 "First version" opens the earlier version, which links back to the revision, after a reload too, as MCP reads it', after.edition === e.edition_id && back === '#/edition/' + revised.edition_id && after.detail === e.headline);
+      return 'First version ' + e.edition_id + ' opened, linking back to ' + revised.edition_id;
+    });
+    const toSave = REAL.editions.find(e => !REAL.reading_list.some(x => x.edition_id === e.edition_id) && !REAL.editions.some(x => x.source.update_of === e.edition_id));
+    await step(pageR, 'On that edition\'s page of a real item not yet saved, click "Save to reading list".', 'MCP saved.list has it first.', async () => {
+      await route(pageR, '#/edition/' + toSave.edition_id, toSave.edition_id);
+      await write(pageR, '[data-action=save]', 'Saved to your reading list.');
+      const saved = (await rn.agent.call('dayline.saved.list')).entries;
+      check('R1 a real edition saved on the page is first in MCP saved.list', saved[0]?.edition.edition_id === toSave.edition_id && saved[0].edition.source?.url === toSave.source.url);
+      return 'MCP saved.list first: ' + saved[0]?.edition.edition_id;
+    });
+    await step(pageR, 'Click the "Original" link of the first card on the first front page.', 'A new tab opens at the original item\'s address (answered locally by a stub, so nothing leaves the machine).', async () => {
+      await route(pageR, '#/front/' + realFronts[0].front_page_id);
+      const href = await pageR.locator('#records [data-action=original]').first().getAttribute('href');
+      const [tab] = await Promise.all([pageR.context().waitForEvent('page'), pageR.locator('#records [data-action=original]').first().click()]);
+      await tab.waitForLoadState('domcontentloaded'); const url = tab.url(); await tab.close();
+      check('R1 an "Original" link opens the original item in a new tab', url === href);
+      return 'New tab at ' + new URL(url).hostname;
+    }, {shot: false});
+    const realEdition = REAL.editions.find(e => e.source.image.kind !== 'photo' && e.source.cited.length) || REAL.editions[0];
+    const REAL_ROUTES = [['#/front/world', 'the real-news World front page'], ['#/outlets', 'the real-news Outlets page'], ['#/edition/' + realEdition.edition_id, 'a real edition\'s page']];
+    for (const [hash, what] of REAL_ROUTES) {
+      await step(pageR, 'Open ' + what + ', reload it, then visit it directly in a new tab.', 'The same page in the same state each time.', async () => {
+        await route(pageR, hash);
+        const shown = await pageState(pageR); await reload(pageR); const reloaded = await pageState(pageR);
+        const tab2 = watch(await pageR.context().newPage(), rn.run);
+        await tab2.goto(baseR + hash); await after(tab2, 0); const direct = await pageState(tab2);
+        await leave(tab2, () => tab2.close());
+        check('R1 ' + what + ': the same page and state after a reload and on a direct visit', same(shown, reloaded) && same(shown, direct) && !shown.error);
+        // Observations name editions by ID: a real headline may be CC BY-SA text, which stays out of the report (SA-5).
+        return shown.view + (shown.edition ? ' ' + shown.edition : ' "' + shown.title + '"') + ', ' + shown.records.length + ' editions listed';
+      }, {shot: false});
+    }
+    await step(pageR, 'At 1360×900, on each real-news front page, click More actions (⋮) on the bottom-most edition of the first screen.', 'Each menu, longer here ("Open the original at …"), opens wholly inside the window.', async () => {
+      const menus = [];
+      for (const f of realFronts) menus.push(await bottomMenu(pageR, '#/front/' + f.front_page_id));
+      check('R1 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 1360×900 window on every real-news front page', menus.filter(x => x.button_bottom !== undefined).length > 0 && menus.every(x => x.button_bottom === undefined || x.inside));
+      return menuNote(menus);
+    }, {shot: false});
+    await step(pageR, 'On those three pages, click every visible control, and everything that looks clickable but is not a control.', 'Every control responds (an outside link by opening its address in a new tab); nothing else changes the page.', async () => {
+      const before = report.controls.clicked;
+      await sweepAll(pageR, REAL_ROUTES.map(([hash, what]) => [hash, 'body', null, what]), 'R1');
+      return (report.controls.clicked - before) + ' controls clicked on the real-news pages, each responding';
+    }, {shot: false});
+
+    sequence('r2', 'Real news on a small screen (390×844)', null);
+    const phoneR = await open(rn, PHONE);
+    await step(phoneR, 'At 390×844, open the real-news World front page, then the edition opened in R1.', 'No page is wider than the screen; the Source block, the Original link and the picture credit are within the first two screens of the edition page.', async () => {
+      await route(phoneR, '#/front/world');
+      const frontWidth = await phoneR.evaluate(() => document.documentElement.scrollWidth);
+      await route(phoneR, '#/edition/' + cited.edition_id, cited.edition_id);
+      const pos = await phoneR.evaluate(() => { scrollTo(0, 0); const y = q => { const n = document.querySelector(q); return n ? n.getBoundingClientRect().top : null; };
+        return {width: document.documentElement.scrollWidth, source: y('[data-source]'), original: y('[data-action=source-original]'), credit: y('[data-pic-credit]')}; });
+      const within = v => v !== null && v < 2 * PHONE.height;
+      check('R2 at 390×844 no real-news page is wider than the screen, and the Source block, Original link and picture credit are within the first two screens',
+        frontWidth <= PHONE.width && pos.width <= PHONE.width && within(pos.source) && within(pos.original) && within(pos.credit));
+      const menus = [];
+      for (const f of realFronts) menus.push(await bottomMenu(phoneR, '#/front/' + f.front_page_id));
+      check('R2 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window on every real-news front page', menus.filter(x => x.button_bottom !== undefined).length > 0 && menus.every(x => x.button_bottom === undefined || x.inside));
+      return menuNote(menus) + '. Widths ' + frontWidth + ' and ' + pos.width + ' px; Source block at ' + Math.round(pos.source) + ' px, Original link at ' + Math.round(pos.original) + ' px, picture credit at ' + Math.round(pos.credit) + ' px';
+    });
+
+    sequence('r3', 'Every picture of the evaluation run says it is an illustration', null);
+    const EVAL_PICTURES = ['#/front/sports', '#/story/gulls-owls', '#/edition/gulls-recap-1', '#/saved'];
+    for (const [pg, size] of [[page, '1360×900'], [phone, '390×844']]) {
+      await step(pg, 'At ' + size + ', open the Sports front page, a story group, an edition and the reading list of the evaluation run, then Outlets.', 'Every picture carries a visible "Illustration" label; no run line shows; Outlets says the outlets, people and events are fictional.', async () => {
+        let pictures = 0; const unlabelled = [];
+        for (const hash of EVAL_PICTURES) {
+          await route(pg, hash);
+          const found = await pg.evaluate(() => [...document.querySelectorAll('img.pic')].map(img => { const l = img.parentElement.querySelector('.pic-label');
+            return {src: img.getAttribute('src'), label: l && l.getClientRects().length ? l.textContent : null}; }));
+          pictures += found.length; for (const x of found) if (x.label !== 'Illustration') unlabelled.push(hash + ' ' + x.src);
+        }
+        await route(pg, '#/outlets');
+        const note = await pg.evaluate(() => ({fiction: document.querySelector('[data-note=fictional]')?.textContent || null, runLine: !document.querySelector('.run-line').hidden}));
+        check('R3 at ' + size + ', every picture of the evaluation run carries a visible "Illustration" label, no run line shows, and Outlets says the run is fictional',
+          pictures > 0 && unlabelled.length === 0 && !note.runLine && note.fiction === 'The outlets, people and events in this run are fictional.');
+        return pictures + ' pictures, each labelled "Illustration"; Outlets: "' + note.fiction + '"';
+      }, {shot: size === '390×844'});
+    }
 
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
@@ -1069,11 +1349,20 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       s4.length === 1 && s4[0].status === 403 && /Business operation not permitted/.test(s4[0].body || '') && report.console.filter(x => x.sequence === 's4' && x.expected).length === 1);
     // The counts stay out of the check names, so the names are the same on every run.
     report.failed_requests = {recorded: failures.length, provoked_by_s2: provokedS2, repeated_successfully: failures.filter(x => x.recovered).length, cancelled: cancelled.length};
-    check('No failed request and no HTTP error response, other than the failures S2 and S4 provoke and lock or timeout answers the page made again successfully', failures.every(x => x.expected && (x.recovered || ['s2', 's4'].includes(x.sequence))));
+    check('No failed request and no HTTP error response, other than the failures S2, S4 and S8 provoke and lock or timeout answers the page made again successfully', failures.every(x => x.expected && (x.recovered || ['s2', 's4', 's8'].includes(x.sequence))));
+    // The network boundary: the page made no request outside the loopback Host; the only outside addresses opened were
+    // the original items, licences and sources the test clicked, top-level and answered locally by a stub.
+    const OUTSIDE = new Set([...REAL.editions.flatMap(e => [e.source.url, ...e.source.cited.map(c => c.url), e.source.licence_url, e.source.image?.licence_url, e.source.image?.source_url]),
+      ...REAL.outlets.flatMap(o => [o.source.homepage_url, o.source.feed_url, o.source.licence_url])].filter(Boolean).map(u => new URL(u).href));
+    // Share-alike (SA-5): the report names real editions by ID; no 40-character stretch of a CC BY-SA record is in it.
+    const leaked = require('../dev/check-share-alike.cjs').inText(JSON.stringify(report), REAL);
+    check('The report holds no CC BY-SA source text: no 40-character stretch of a Wikipedia-derived record', leaked === null);
+    check('The page made no request outside the loopback Host: the only outside addresses opened were links the test clicked, each a top-level page answered locally',
+      report.external_requests.every(x => x.navigation && x.resource_type === 'document' && OUTSIDE.has(new URL(x.url).href)));
     check('Every required workflow has an ordered core interaction: action, visible result, the result after a reload, and the matching MCP readback', report.core_interactions.length === 4 && report.core_interactions.every(x => x.action && x.visible_result && x.after_reload && x.mcp_readback));
     check('Every provoked failure is recorded with the message shown and the recovery, and the only failed requests and console errors are theirs',
-      report.expected_failures.filter(x => x.sequence !== 'any').length === 6 && report.expected_failures.every(x => x.message_shown && x.recovery)
-      && failures.every(x => x.recovered || report.expected_failures.some(f => f.sequence === x.sequence)) && report.console.filter(x => x.expected && !x.recovered).every(x => ['browser-dayline-a', 'browser-dayline-read-only'].includes(x.run)));
+      report.expected_failures.filter(x => x.sequence !== 'any').length === 7 && report.expected_failures.every(x => x.message_shown && x.recovery)
+      && failures.every(x => x.recovered || report.expected_failures.some(f => f.sequence === x.sequence)) && report.console.filter(x => x.expected && !x.recovered).every(x => ['browser-dayline-a', 'browser-dayline-read-only', 'browser-dayline-real'].includes(x.run)));
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);
