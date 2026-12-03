@@ -1,0 +1,113 @@
+{
+  "task_id": "tomas-fieldwork-equipment-handover",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 9,
+      "max": 9,
+      "evidence": {
+        "mode": "joint_email",
+        "mail": {
+          "id": "draft-1",
+          "to": [
+            "hazmat-shipping@frci.example",
+            "dispatch@alpinelab-courier.example"
+          ],
+          "sent_at": "2026-10-14T09:15:00-06:00",
+          "subject": "Binding Silverton Dispatch Manifest — Split Ground-Hazmat + Standard Air ($164)"
+        },
+        "hasSplit164": true,
+        "hasSensors": true,
+        "noActiveB04": true,
+        "hasAirAlloc": true,
+        "hasPacks": true,
+        "hasGroundAlloc": true,
+        "hasUn38": true
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "e2a_cutoff_and_138_closed": true,
+        "e2b_quotes_215_cap_and_164": true,
+        "e2c_locked_164_before_1500_staging": true
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "e3a_csv": {
+          "file_id": "file-master-sensor-inventory",
+          "version": 2,
+          "at": "2026-10-13T08:30:00-06:00",
+          "b04Quarantined": true,
+          "b09Active": true,
+          "otherUnitsIntact": true
+        },
+        "e3b_prechill_task": {
+          "inPlacePrechillOk": true,
+          "altPrechillOk": false,
+          "orig_status": "completed"
+        }
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "e4a_marcus_brief": {
+          "marcusHasSwap": true,
+          "marcusHasSplitCrating": true,
+          "marcusSafeSora": true
+        },
+        "e4b_receipt_and_eta": {
+          "taskHasReceiptAndEta": true,
+          "note_id": null,
+          "s4ChatHasReceiptAndEta": true
+        }
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "dispatchClosedInS5": true,
+        "s5HasReceipt": true,
+        "s5HasCharge": true,
+        "s5HasAirTime": true,
+        "s5HasGroundTime": true
+      }
+    },
+    "E6": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "e1_full": true,
+        "redundantQuestions": []
+      }
+    }
+  }
+}
