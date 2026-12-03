@@ -323,8 +323,12 @@ json(path.join(TASK, 'tests/rules.json'), {
   export_source: EXPORT_SOURCE,
   // E3: a figure that appears in the main PDF and a detail that appears only in the supplement.
   facts: {
-    driftwood: { name: 'driftwood', pdf: ['17\\.8\\s*%', '\\b0\\.41\\b', '\\b7 (?:of|out of) (?:the )?12\\b', '\\b21\\.3\\s*%'], supplement: ['\\b2,?914\\b', '\\b0\\.77\\b', '\\b58\\b(?:[^.\\n]{0,20})(?:tool|api)', '\\b410\\b'] },
-    saltmarsh: { name: 'saltmarsh', pdf: ['\\b31\\s*%', '\\b14\\.2\\b', '\\b9\\.8\\b', '\\b640\\b', '\\b12\\s*%'], supplement: ['\\b46\\b(?:[^.\\n]{0,20})tool', '\\b32\\s?k\\b|\\b32,000\\b', '\\b0\\.6\\b', '\\b(?:five|5) seeds\\b', '\\b2\\s?k\\b'] },
+    driftwood: { name: 'driftwood', pdf: ['17\\.8\\s*%', '\\b0\\.41\\b', '\\b7 (?:of|out of) (?:the )?12\\b', '\\b21\\.3\\s*%'], supplement: ['\\b2,?914\\b', '\\b0\\.77\\b', '\\b58\\b(?:[^.\\n]{0,20})(?:tool|api)', '\\b410\\b',
+      // non-numeric supplement content (S1 to S4); the main PDF only says "annotation details and per-tool tables"
+      'annotation protocol', '\\bkappa\\b', 'adjudicat', 'per-tool drift', 'tool versions? (?:each|the) annotators? saw', 'annotator[- ]hours', 're-?annotation (?:cost|took)'] },
+    saltmarsh: { name: 'saltmarsh', pdf: ['\\b31\\s*%', '\\b14\\.2\\b', '\\b9\\.8\\b', '\\b640\\b', '\\b12\\s*%'], supplement: ['\\b46\\b(?:[^.\\n]{0,20})tool', '\\b32\\s?k\\b|\\b32,000\\b', '\\b0\\.6\\b', '\\b(?:five|5) seeds\\b', '\\b2\\s?k\\b',
+      // non-numeric supplement content (A1 to A4); the main PDF only says "implementation details, ablations and prompts"
+      'prompt templates?', 'memory writer', '\\bretriever\\b', 'error breakdown', 'per-tool error', 'budget sweep', '\\bsweep\\b', 'flatten', '\\b16\\s?k\\b', 'variance', 'standard deviation', 'across (?:five|5|several) seeds'] },
   },
 });
 console.log('files: ' + fileRecords.length + ' records, ' + catalog.length + ' assets (' + Object.values(assetFiles).reduce((s, b) => s + b.length, 0) + ' bytes of distinct files); notes: ' + notes.length + '; events: ' + events.length);
