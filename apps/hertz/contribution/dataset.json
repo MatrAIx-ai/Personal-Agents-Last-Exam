@@ -1,0 +1,57 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "hertz-snapshot",
+  "version": "1.0.0",
+  "description": "Real Hertz data snapshot for the Hertz App, which mimics hertz.com. Bookable inventory is a single real crawl snapshot: Washington Union Station (WASX10, 99 H Street NE, Washington, DC) only, pickup dates Dec 9-30, 2026 (22 consecutive dates), the 11 real car classes hertz.com showed at that location (242 class-day rows), each with the exact Pay Now and Pay Later checkout totals for a 3-day rental (pickup 10:00 AM, return 3 days later 10:00 AM, driver 25+, no extras) and the displayed Pay Now daily rate, crawled from hertz.com on Dec 2-3, 2026. On Dec 22, 2026 two classes (Standard 5 Passenger 2WD SUV, 7 Passenger Std 2WD SUV) were offered with Pay Later only; their Pay Now totals are null and the Pay Now rate type cannot be booked for them on that date. Every other location or pickup date returns no cars — there is no simulated or generated inventory anywhere in this package. The hosted mirror environment this was ported from also had four more Washington DC locations and 14 generated-price car classes; those are deliberately EXCLUDED here because their prices were generated, not crawled. The crawl is continuing (pickup dates through Jan 3, 2027 and a Dec 3-8, 2026 backfill, then more locations); the snapshot will be refreshed in a follow-up once this package's shape is approved. Reference data shipped with the snapshot: the real WASX10 price structure verified from checkout Price Details (base rate + $1.59 flat vehicle license recovery fee + 12% DC rental tax), the real Pay Now cancellation terms (free within 24 hours of booking, then $100 / $200 fees by time to pickup, capped at the prepaid amount; Pay Later cancels free), and Hertz's 29-minute grace period for billing days. The extras price list (LDW, LIS, additional driver, child seat, GPS), the young driver fee ($19/day under 25), the one-way fee schedule and the class deposits are the hosted mirror environment's modeled rules, carried over unchanged and labeled as such; they were not part of the crawl. The 9 UI photos are downscaled JPEG renditions of the standalone mirror reference client's photographs (see transformations). The seed fixture itself is synthetic: one Gold Plus Rewards account with no reservations, so expected record count is 0. Coverage is the Dec 2026 snapshot only and says so plainly.",
+  "record_source_ids": [
+    "hertz-com"
+  ],
+  "sources": [
+    {
+      "source_id": "hertz-com",
+      "kind": "collected",
+      "description": "Hertz booking-search results and per-class checkout price screens (car classes, example models, seats/bags, displayed Pay Now daily rates, exact Pay Now and Pay Later totals, Pay Now availability, cancellation terms, and checkout Price Details showing the daily-rate + $1.59 license fee + tax structure) for Washington Union Station (WASX10), collected from the public Hertz website on Dec 2-3, 2026 for non-commercial academic benchmarking (Personal Agent Last Exam).",
+      "uri": "https://www.hertz.com",
+      "license": "Hertz published rates and terms, reproduced for academic research use; Hertz and Gold Plus Rewards are trademarks of Hertz System, Inc.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Manual browser crawl of the hertz.com booking search for Washington Union Station (WASX10): one search per pickup date (Dec 9-30, 2026), pickup 10:00 AM, return 3 days later 10:00 AM, driver 25+; every class shown was recorded from the results list and its checkout price screen (no extras selected, no reservation submitted). The Hertz Guest CDP (2278478) that hertz.com auto-applies was in effect for all searches and is disclosed here.",
+        "collected_at": "2026-12-03T09:00:00-05:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "hertz-client-photos",
+      "kind": "reused",
+      "description": "Car and hero photographs used by the standalone Hertz mirror's reference client, carried into this package as downscaled JPEG renditions (9 of the client's 15 photos, the ones illustrating the hero and the v1 car classes).",
+      "uri": "https://www.hertz.com",
+      "license": "Photographs as distributed with the standalone mirror package, reused for academic research use.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Carried over from the standalone mirror package and re-encoded as described under transformations.",
+        "collected_at": "2026-12-02T09:00:00-05:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Crawl notes (one Markdown file per pickup date) were transcribed into a JSON rate snapshot (src/data/rates.json) with no price changes: each row keeps the displayed Pay Now daily rate and the exact Pay Now / Pay Later 3-day checkout totals hertz.com showed.",
+    "The pricing engine derives each row's 3-day base rate deterministically from its crawled total (base = round(total / 1.12) - $1.59 license fee), following the real WASX10 structure the crawl's checkout Price Details showed (Dec 17, 2026 Blazer: $58.00 x 3 + $1.59 + $21.07 tax = $196.66). On 457 of the 482 crawled totals this split matches Hertz's own to the cent; on the remaining 25 it is within 1 cent, and for the canonical crawled rental (3 days, no extras) the tax line absorbs that residual so the quoted total always equals the real crawled total exactly. Other rental lengths are composed from the pickup date's effective daily rate through the single composeBaseRate hook; weekly/monthly or other combination rules are reserved in that hook and intentionally not implemented.",
+    "On Dec 30, 2026, hertz.com prices moved during the crawl session itself; the transcribed row values are the latest verified totals from that session, as recorded in the crawl notes.",
+    "The 9 UI photographs were downscaled to at most 1024 px wide and re-encoded as JPEG (quality 72, WebP sources converted to JPEG), 485,064 bytes in total, to fit the local bundle profile (at most 64 assets / 1 MiB, JPEG/PNG only); the originals remain in the standalone mirror package."
+  ],
+  "expected_counts": {
+    "records": 0,
+    "assets": 9
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions. Coverage is a single location with 22 real pickup dates by design; the crawl continues and expansion is tracked in the proposal."
+  }
+}
