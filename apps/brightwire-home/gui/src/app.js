@@ -1,390 +1,366 @@
-import {el} from '/shared/client.js';
-
-export const config = {
-  id: 'brightwire-home',
-  title: 'Brightwire Home',
-  list: 'brightwire-home.devices.list',
-  get: 'brightwire-home.devices.get',
-  tools: [
-    'brightwire-home.devices.command',
-    'brightwire-home.scenes.run',
-    'brightwire-home.routines.run_now',
-    'brightwire-home.routines.enable',
-    'brightwire-home.routines.disable',
-    'brightwire-home.modes.set',
-    'brightwire-home.confirmations.cancel',
-    'brightwire-home.access_codes.create',
-    'brightwire-home.camera.share.start',
-    'brightwire-home.camera.share.stop'
-  ]
-};
+import {el, box, icon, btn, action, link, empty, count} from '/src/ui.js';
+import {state, owner, cap, dateText, deviceName, room, roomName, errorText} from '/src/household.js';
+import {roomsPage, devicesPage, detailPage, deviceBreadcrumb} from '/src/devices.js';
+import {homePage} from '/src/home.js';
+import {scenesPage} from '/src/scenes.js';
+import {activityPage, confirmationsPage, receiptView} from '/src/records.js';
 
 const root = document.querySelector('#app');
-const writes = new Map();
+const pages = {
+  home: ['Home', 'Home overview', homePage],
+  rooms: ['Rooms', 'Rooms', roomsPage],
+  devices: ['Devices', 'Devices', devicesPage],
+  scenes: ['Scenes & routines', 'Scenes & routines', scenesPage],
+  activity: ['Activity', 'Activity', activityPage],
+  confirmations: ['Confirmations', 'Confirmations', confirmationsPage]
+};
+let journal;
+let writes = new Map();
+function savePending() {
+  const pending = [...writes].map(([key, entry]) => {
+    const stored = {...entry};
+    if (stored.result?.digits) {
+      stored.result = {...stored.result};
+      delete stored.result.digits;
+    }
+    return [key, stored];
+  });
+  if (pending.length) sessionStorage.setItem(journal, JSON.stringify(pending));
+  else sessionStorage.removeItem(journal);
+}
 let csrf = '';
-let version = null;
-let devices = [];
-let scenes = [];
-let routines = [];
-let confirmations = [];
-let selected = null;
-let section = 'rooms';
+let version;
+let generation = 0;
 let busy = false;
-let receipt = null;
-
-function observedText(device) {
-  const observed = device.observed || {};
-  const parts = [device.type, device.room_id];
-  if (observed.power) parts.push(observed.power);
-  if (observed.brightness != null) parts.push('brightness ' + observed.brightness);
-  if (observed.lock) parts.push(observed.lock);
-  if (observed.garage) parts.push(observed.garage);
-  if (observed.position != null) parts.push('position ' + observed.position);
-  if (observed.setpoint != null) parts.push('setpoint ' + observed.setpoint);
-  if (observed.thermo_mode) parts.push(observed.thermo_mode);
-  if (observed.privacy) parts.push(observed.privacy);
-  if (observed.sensor) parts.push(observed.sensor);
-  if (!device.online) parts.push('offline');
-  return parts.join(' · ');
+function route() {
+  const parts = location.pathname.split('/').filter(Boolean);
+  if (parts.length === 2 && parts[0] === 'devices')
+    return {section: 'devices', id: decodeURIComponent(parts[1])};
+  return {section: parts.length > 1 ? 'missing' : parts[0] || 'home'};
 }
-
-function showStatus(message, error) {
-  const status = document.querySelector('#status');
-  if (!status) return;
-  status.textContent = message;
-  if (error) status.dataset.error = 'true';
-  else delete status.dataset.error;
-  status.dataset.outcome = message;
+async function request(path, body) {
+  const response = await fetch(
+    path,
+    body
+      ? {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf},
+          body: JSON.stringify(body)
+        }
+      : {}
+  );
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || 'The household could not be reached.');
+  return data;
 }
-
-function actionRows(result) {
-  if (!Array.isArray(result.results)) return [];
-  return result.results.map(item => {
-    const bad = Boolean(item.outcome && item.outcome !== 'applied');
-    const text = [item.device_id || item.mode || 'action', item.command, item.outcome, item.confirmation_id].filter(Boolean).join(' ');
-    return {text, outcome: item.outcome || '', bad, device_id: item.device_id || ''};
-  });
-}
-
-function describe(result) {
-  const rows = actionRows(result);
-  if (rows.length) return [result.outcome || 'Saved'].concat(rows.map(row => row.text)).join('\n');
-  if (result.outcome === 'confirmation_required') {
-    const id = result.confirmation_id ? ' ' + result.confirmation_id : '';
-    const digits = result.digits ? '. Digits ' + result.digits : '';
-    return 'confirmation_required' + id + digits;
-  }
-  if (result.digits) return 'Code created. Digits ' + result.digits;
-  return result.outcome || 'Saved';
-}
-
-function receiptError(result) {
-  if (Array.isArray(result.results) && result.results.some(item => item.outcome && item.outcome !== 'applied')) return true;
-  return Boolean(result.outcome && result.outcome !== 'applied' && result.outcome !== 'partial');
-}
-
-function showReceipt() {
-  if (!receipt) return;
-  showStatus(receipt.message, receipt.error);
-  const box = document.querySelector('#results');
-  if (!box) return;
-  box.replaceChildren(...receipt.rows.map(row => el('p', {
-    'data-result': row.device_id || 'action',
-    'data-outcome': row.outcome,
-    ...(row.bad ? {'data-error': 'true', class: 'form-error'} : {})
-  }, row.text)));
-}
-
-async function request(url, method, value) {
-  const response = await fetch(url, {
-    method,
-    headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
-    ...(method === 'POST' ? {body: JSON.stringify(value)} : {})
-  });
-  const out = await response.json();
-  if (!response.ok) throw Object.assign(Error(out.error || 'Request failed'), {status: response.status});
-  return out;
-}
-
-async function call(name, args) {
-  const result = await request('/api/call', 'POST', {name, arguments: args});
-  if (!['ok', 'committed', 'ready'].includes(result.status)) {
+async function call(name, args = {}) {
+  const result = await request('/api/call', {name: 'brightwire-home.' + name, arguments: args});
+  if (!['ok', 'committed', 'ready'].includes(result.status))
     throw Object.assign(Error(result.message || result.status), {code: result.status});
-  }
   return result;
 }
-
-function writeKey(name, args) {
-  return name + '\n' + JSON.stringify(args);
+function description(section) {
+  const s = state;
+  return {
+    home: dateText(s.local_now, 'day'),
+    rooms: count(s.rooms.length, 'room') + ' · ' + count(s.devices.length, 'device'),
+    devices: count(s.devices.length, 'device') + ' across ' + count(s.rooms.length, 'room'),
+    scenes:
+      count(s.scenes.filter((scene) => !scene.deleted).length, 'scene') +
+      ' · ' +
+      count(s.routines.filter((routine) => !routine.deleted).length, 'routine'),
+    activity: 'Household history through ' + dateText(s.local_now),
+    confirmations: count(
+      s.confirmations.filter((item) => item.status === 'pending').length,
+      'pending request'
+    )
+  }[section];
 }
-
-async function write(name, args) {
-  if (busy) throw Error('An operation is already in progress.');
+function pageNotFound() {
+  document.title = 'Page not found · Brightwire';
+  root.replaceChildren(el('main', {class: 'not-found', 'data-page': 'missing'},
+    el('h1', {}, 'Page not found'),
+    el('p', {}, 'This address does not match a page in Brightwire.'),
+    link('/home', 'Back to Home')
+  ));
+}
+function render() {
+  const {section, id} = route();
+  const person = owner();
+  const pending = state.confirmations.filter((c) => c.status === 'pending').length;
+  const connected = state.devices.filter((d) => d.online).length;
+  const brand = el(
+    'a',
+    {class: 'brand', href: '/home'},
+    el('img', {src: '/ui/brand.png', alt: ''}),
+    'Brightwire'
+  );
+  const header = el(
+    'header',
+    {class: 'topbar'},
+    brand,
+    box(
+      'location',
+      icon('pin'),
+      el('b', {}, state.household_name + ' home'),
+      el('span', {class: 'mode-pill'}, cap(state.mode.home_mode))
+    ),
+    box(
+      'account',
+      el(
+        'a',
+        {class: 'notification', href: '/confirmations', 'aria-label': count(pending, 'pending confirmation')},
+        icon('bell'),
+        el('span', {}, pending)
+      ),
+      box(
+        'avatar',
+        person?.name
+          .split(' ')
+          .slice(0, 2)
+          .map((x) => x[0])
+          .join('') || '?'
+      ),
+      el('strong', {}, person?.name)
+    )
+  );
+  const nav = el(
+    'nav',
+    {'aria-label': 'Household navigation'},
+    Object.entries(pages).map(([key, [label]]) =>
+      el(
+        'a',
+        {
+          href: '/' + key,
+          'aria-label': key === 'confirmations' ? label + ', ' + count(pending, 'pending request') : label,
+          'data-section': key,
+          'aria-current': section === key ? 'page' : null
+        },
+        icon(key),
+        el('span', {class: 'nav-label'}, label),
+        el('span', {class: 'nav-short'}, {scenes: 'Scenes', confirmations: 'Requests'}[key] || label),
+        key === 'confirmations' ? el('span', {class: 'nav-count'}, pending) : null
+      )
+    )
+  );
+  const rail = el(
+    'aside',
+    {class: 'rail'},
+    box(
+      'rail-inner',
+      nav,
+      box(
+        'rail-foot',
+        box('signal-icon', icon('signal')),
+        box(
+          '',
+          el('strong', {}, connected === state.devices.length ? 'Home connected' : 'Device connections'),
+          el('small', {}, connected + ' of ' + count(state.devices.length, 'device') + ' online')
+        )
+      )
+    )
+  );
+  const refresh = action('Refresh', 'refresh', () => state.refresh(true), {'data-action': 'refresh'});
+  const content = id ? detailPage() : pages[section][2]();
+  const title = pages[section][1];
+  let pageTitle = pages[section][0];
+  if (id) pageTitle = deviceName(state.detail);
+  if (section === 'rooms') {
+    const selected = room(new URLSearchParams(location.search).get('room'));
+    if (selected) pageTitle = roomName(selected) + ' · Rooms';
+  }
+  document.title = pageTitle + ' · Brightwire';
+  const heading = id
+    ? box('detail-toolbar', deviceBreadcrumb(state.detail), refresh)
+    : box('page-heading', box('', el('h1', {}, title), el('p', {}, description(section))), refresh);
+  const main = el(
+    'main',
+    {id: 'main', tabindex: -1, 'data-page': id ? 'device' : section},
+    heading,
+    receiptView(state.receipt),
+    ...content
+  );
+  root.replaceChildren(header, rail, main);
+  document.body.dataset.app = 'brightwire-home';
+}
+async function readPage() {
+  const serial = ++generation;
+  const oldMain = document.querySelector('main');
+  if (oldMain) {
+    oldMain.inert = true;
+    oldMain.setAttribute('aria-busy', 'true');
+  }
+  try {
+    await readRoute(serial);
+  } finally {
+    if (serial === generation && oldMain?.isConnected) {
+      oldMain.inert = false;
+      oldMain.removeAttribute('aria-busy');
+    }
+  }
+}
+async function readRoute(serial) {
+  const {section, id} = route();
+  if (!Object.hasOwn(pages, section)) return pageNotFound();
+  const requests = {
+    'devices.list': 'devices',
+    'rooms.list': 'rooms',
+    'members.list': 'members',
+    'modes.get': 'mode',
+    'confirmations.list': 'confirmations'
+  };
+  if (['home', 'scenes'].includes(section)) requests['scenes.list'] = 'scenes';
+  if (['scenes', 'activity'].includes(section) || id) requests['routines.list'] = 'routines';
+  if (section === 'home') Object.assign(requests, {'access_codes.list': 'codes', 'alerts.list': 'alerts'});
+  if (section === 'activity') requests['activity.list'] = 'entries';
+  const next = {};
+  await Promise.all(
+    Object.entries(requests).map(async ([tool, key]) => {
+      const result = await call(tool);
+      if (key === 'devices') next.version = result.version;
+      if (key === 'rooms')
+        Object.assign(next, {
+          household_name: result.household_name,
+          utc_offset: result.utc_offset,
+          local_now: result.local_now
+        });
+      next[key] = key === 'mode' ? result : result[key];
+    })
+  );
+  if (serial !== generation) return;
+  if (id) {
+    if (!next.devices.some((d) => d.device_id === id)) return pageNotFound();
+    const [details, history] = await Promise.all([
+      call('devices.get', {device_id: id}),
+      call('devices.history', {device_id: id})
+    ]);
+    next.detail = details.device;
+    next.history = history.entries;
+  }
+  if (section === 'activity') {
+    const end = next.local_now;
+    next.energy = await call('energy.summary', {
+      start: new Date(Date.parse(end) - 7 * 86400000).toISOString(),
+      end
+    });
+  }
+  if (serial !== generation) return;
+  version = next.version;
+  Object.assign(state, next);
+  render();
+  if (location.hash.startsWith('#request-'))
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({block: 'center'});
+  if (section === 'rooms' && location.hash.startsWith('#room-'))
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+function showReceipt(scroll = false) {
+  if (root.querySelector('.not-found')) return;
+  const current = document.querySelector('#status');
+  const status = receiptView(state.receipt);
+  if (current) current.replaceWith(status);
+  else
+    root.replaceChildren(
+      status,
+      btn('Refresh', () => state.refresh())
+    );
+  if (scroll && !document.querySelector('dialog[open]')) status.scrollIntoView({block: 'nearest'});
+}
+state.refresh = async (manual = false) => {
+  try {
+    state.receipt = null;
+    await readPage();
+    if (manual) {
+      for (const [key, entry] of writes) if (entry.result) writes.delete(key);
+      savePending();
+    }
+  } catch (error) {
+    state.receipt = {error: {message: errorText(error), code: error.code}};
+    showReceipt();
+  }
+};
+state.write = async (name, args) => {
+  if (busy) return false;
   busy = true;
   document.body.dataset.busy = 'true';
-  const key = writeKey(name, args);
+  const source = document.querySelector('dialog[open] form') || document.querySelector('main');
+  source.inert = true;
+  const key = JSON.stringify([version.epoch, name, args]);
   let pending = writes.get(key);
+  if (!pending) {
+    pending = {expected_version: version, request_id: 'web-' + crypto.randomUUID()};
+    writes.set(key, pending);
+    savePending();
+  }
   try {
-    if (pending && pending.done) {
-      receipt = pending.receipt;
-      try {
-        await refresh(selected && selected.device_id);
-      } catch (error) {
-        showStatus(pending.receipt.message + ' The list could not be refreshed.', pending.receipt.error);
-        throw error;
-      }
-      showReceipt();
-      writes.delete(key);
-      return pending.result;
+    if (!pending.result) {
+      pending.result = await call(name, {
+        ...args,
+        expected_version: pending.expected_version,
+        request_id: pending.request_id
+      });
+      version = pending.result.version;
+      savePending();
     }
-    if (!pending) {
-      pending = {
-        request_id: 'web-' + crypto.randomUUID(),
-        version: structuredClone(version),
-        done: false
-      };
-      writes.set(key, pending);
-    }
-    const result = await call(name, {...args, expected_version: pending.version, request_id: pending.request_id});
-    version = result.version || version;
-    pending.done = true;
-    pending.result = result;
-    pending.message = describe(result);
-    pending.error = receiptError(result);
-    pending.receipt = {message: pending.message, error: pending.error, rows: actionRows(result)};
-    receipt = pending.receipt;
-    showReceipt();
+    state.receipt = {result: pending.result};
     try {
-      await refresh(selected && selected.device_id);
-    } catch (error) {
-      showStatus(pending.message + ' The list could not be refreshed.', pending.error);
-      throw error;
+      await readPage();
+      writes.delete(key);
+    } catch {
+      state.receipt.refreshFailed = true;
     }
-    showReceipt();
-    writes.delete(key);
-    return result;
+    showReceipt(true);
+    return true;
   } catch (error) {
-    if (pending && !pending.done && error && error.code) writes.delete(key);
-    if (!pending || !pending.done) showStatus(error && error.code ? error.code : error.message, true);
-    throw error;
+    if (error.code) writes.delete(key);
+    state.receipt = {error: {code: error.code, message: errorText(error)}};
+    if (route().id && state.detail && args.command?.startsWith('set_')) render();
+    showReceipt(true);
+    return false;
   } finally {
+    savePending();
     busy = false;
+    if (source.isConnected && !source.hasAttribute('aria-busy')) source.inert = false;
     delete document.body.dataset.busy;
   }
+};
+async function navigate() {
+  state.receipt = null;
+  for (const dlg of document.querySelectorAll('dialog[open]')) dlg.close();
+  await state.refresh();
+  if (!location.hash) window.scrollTo(0, 0);
 }
-
-function button(label, action, attrs = {}) {
-  return el('button', {type: 'button', ...attrs, onclick: () => action().catch(() => {})}, label);
-}
-
-function deviceButtons(device) {
-  const id = device.device_id;
-  const type = device.type;
-  const row = [];
-  if (type === 'light' || type === 'switch') {
-    row.push(button('Turn on', () => write('brightwire-home.devices.command', {device_id: id, command: 'turn_on', args: {}}), {'data-action': 'turn-on'}));
-    row.push(button('Turn off', () => write('brightwire-home.devices.command', {device_id: id, command: 'turn_off', args: {}}), {'data-action': 'turn-off'}));
-  }
-  if (type === 'light') {
-    const brightness = el('input', {type: 'number', min: '1', max: '100', value: String(device.observed.brightness || 40), 'data-field': 'brightness', 'aria-label': 'Brightness'});
-    row.push(brightness);
-    row.push(button('Set brightness', () => write('brightwire-home.devices.command', {
-      device_id: id, command: 'set_brightness', args: {brightness: Number(brightness.value)}
-    }), {'data-action': 'set-brightness', class: 'primary'}));
-  }
-  if (type === 'lock') {
-    row.push(button('Lock', () => write('brightwire-home.devices.command', {device_id: id, command: 'lock', args: {}}), {'data-action': 'lock'}));
-    row.push(button('Unlock', () => write('brightwire-home.devices.command', {device_id: id, command: 'unlock', args: {}}), {'data-action': 'unlock'}));
-  }
-  if (type === 'thermostat') {
-    const setpoint = el('input', {type: 'number', min: '40', max: '95', value: String(device.observed.setpoint || 70), 'data-field': 'setpoint', 'aria-label': 'Setpoint'});
-    row.push(setpoint);
-    row.push(button('Set temperature', () => write('brightwire-home.devices.command', {
-      device_id: id, command: 'set_setpoint', args: {setpoint: Number(setpoint.value)}
-    }), {'data-action': 'set-setpoint'}));
-  }
-  if (type === 'blind') {
-    row.push(button('Open blind', () => write('brightwire-home.devices.command', {device_id: id, command: 'open', args: {}}), {'data-action': 'open-blind'}));
-    row.push(button('Close blind', () => write('brightwire-home.devices.command', {device_id: id, command: 'close', args: {}}), {'data-action': 'close-blind'}));
-  }
-  if (type === 'garage') {
-    row.push(button('Open garage', () => write('brightwire-home.devices.command', {device_id: id, command: 'open', args: {}}), {'data-action': 'open-garage'}));
-    row.push(button('Close garage', () => write('brightwire-home.devices.command', {device_id: id, command: 'close', args: {}}), {'data-action': 'close-garage'}));
-  }
-  if (type === 'camera') {
-    const recipient = el('input', {type: 'text', value: 'guest@example.test', 'data-field': 'recipient', 'aria-label': 'Share recipient'});
-    const minutes = el('input', {type: 'number', min: '1', max: '1440', value: '15', 'data-field': 'duration', 'aria-label': 'Share minutes'});
-    row.push(recipient, minutes);
-    row.push(button('Share camera', () => write('brightwire-home.camera.share.start', {
-      device_id: id, recipient: recipient.value, duration_minutes: Number(minutes.value)
-    }), {'data-action': 'share-camera'}));
-    for (const session of (device.sessions || []).filter(item => item.status === 'active')) {
-      row.push(button('Stop share', () => write('brightwire-home.camera.share.stop', {session_id: session.session_id}), {
-        'data-action': 'stop-share',
-        'data-session-id': session.session_id
-      }));
-    }
-  }
-  return row;
-}
-
-function detail(device) {
-  const panel = el('article', {'data-device-id': device.device_id});
-  panel.append(
-    el('p', {class: 'kicker'}, device.room_id + ' · ' + device.type),
-    el('h2', {}, device.name),
-    el('p', {'data-device-state': device.device_id}, observedText(device)),
-    el('div', {class: 'actions'}, ...deviceButtons(device))
-  );
-  return panel;
-}
-
-function deviceRecord(device) {
-  return el('button', {
-    type: 'button',
-    class: 'record',
-    'data-device-id': device.device_id,
-    'aria-pressed': selected && selected.device_id === device.device_id,
-    onclick: () => { selected = device; render(); }
-  }, el('span', {class: 'record-title'}, device.name), el('span', {class: 'record-subtitle'}, observedText(device)));
-}
-
-function groupedDevices(key) {
-  const list = el('div', {class: 'records', id: 'records'});
-  const names = [...new Set(devices.map(device => device[key]))].sort();
-  for (const name of names) {
-    list.append(el('h3', {class: 'section-title'}, name));
-    for (const device of devices.filter(device => device[key] === name)) list.append(deviceRecord(device));
-  }
-  return list;
-}
-
-function sideList() {
-  if (section === 'rooms') return groupedDevices('room_id');
-  if (section === 'types') return groupedDevices('type');
-  const list = el('div', {class: 'records', id: 'records'});
-  if (section === 'scenes') {
-    for (const scene of scenes.filter(item => !item.deleted)) {
-      list.append(el('div', {class: 'record'}, el('strong', {class: 'record-title'}, scene.name), button('Run scene', () => write('brightwire-home.scenes.run', {scene_id: scene.scene_id}), {'data-scene-id': scene.scene_id})));
-    }
-    return list;
-  }
-  if (section === 'routines') {
-    for (const routine of routines.filter(item => !item.deleted)) {
-      list.append(el('div', {class: 'record'},
-        el('strong', {class: 'record-title'}, routine.name),
-        el('span', {class: 'record-subtitle'}, routine.enabled ? 'Enabled' : 'Disabled'),
-        button(routine.enabled ? 'Disable' : 'Enable', () => write(routine.enabled ? 'brightwire-home.routines.disable' : 'brightwire-home.routines.enable', {routine_id: routine.routine_id}), {'data-routine-id': routine.routine_id}),
-        button('Run now', () => write('brightwire-home.routines.run_now', {routine_id: routine.routine_id}), {'data-run-routine': routine.routine_id})
-      ));
-    }
-    return list;
-  }
-  if (section === 'confirmations') {
-    const pending = confirmations.filter(item => item.status === 'pending');
-    if (!pending.length) list.append(el('div', {class: 'empty'}, el('p', {}, 'No confirmation is waiting.')));
-    for (const item of pending) {
-      list.append(el('div', {class: 'record', 'data-confirmation-id': item.confirmation_id},
-        el('strong', {class: 'record-title'}, item.summary || item.confirmation_id),
-        button('Cancel confirmation', () => write('brightwire-home.confirmations.cancel', {confirmation_id: item.confirmation_id}))
-      ));
-    }
-    return list;
-  }
-  return list;
-}
-
-function extraPanel() {
-  const holder = el('input', {type: 'text', value: 'Guest', 'data-field': 'holder', 'aria-label': 'Code holder'});
-  const start = el('input', {type: 'text', value: '2026-11-20T08:00:00-06:00', 'data-field': 'window-start', 'aria-label': 'Window start'});
-  const end = el('input', {type: 'text', value: '2026-11-20T18:00:00-06:00', 'data-field': 'window-end', 'aria-label': 'Window end'});
-  const locks = devices.filter(device => device.type === 'lock');
-  const lock = el('select', {'data-field': 'lock', 'aria-label': 'Lock'});
-  for (const item of locks) lock.append(el('option', {value: item.device_id}, item.name));
-  return el('section', {'data-panel': 'home'},
-    el('h3', {}, 'Home mode'),
-    el('div', {class: 'actions'},
-      button('Home', () => write('brightwire-home.modes.set', {mode: 'home'}), {'data-mode': 'home'}),
-      button('Away', () => write('brightwire-home.modes.set', {mode: 'away'}), {'data-mode': 'away'}),
-      button('Night', () => write('brightwire-home.modes.set', {mode: 'night'}), {'data-mode': 'night'})
-    ),
-    el('h3', {}, 'Guest code'),
-    el('div', {class: 'fields'},
-      el('label', {class: 'field'}, 'Holder', holder),
-      el('label', {class: 'field'}, 'Lock', lock),
-      el('label', {class: 'field'}, 'Starts', start),
-      el('label', {class: 'field'}, 'Ends', end),
-      button('Create guest code', () => write('brightwire-home.access_codes.create', {
-        name: holder.value,
-        holder_name: holder.value,
-        locks: [lock.value],
-        schedule: {kind: 'window', start: start.value, end: end.value}
-      }), {'data-action': 'create-code', class: 'primary'})
-    )
-  );
-}
-
-function render() {
-  const nav = el('nav', {'aria-label': 'Brightwire'});
-  const sections = [
-    ['rooms', 'Rooms'],
-    ['types', 'Types'],
-    ['scenes', 'Scenes'],
-    ['routines', 'Routines'],
-    ['confirmations', 'Confirmations'],
-    ['home', 'Home']
-  ];
-  for (const [id, label] of sections) {
-    nav.append(el('button', {type: 'button', 'aria-current': section === id ? 'page' : false, 'data-section': id, onclick: () => { section = id; render(); }}, label));
-  }
-  const detailPane = el('section', {class: 'detail', 'aria-label': 'Selected device'});
-  if (section === 'home') detailPane.append(extraPanel());
-  else if (selected && section !== 'scenes' && section !== 'routines' && section !== 'confirmations') detailPane.append(detail(selected));
-  else detailPane.append(el('div', {class: 'empty'}, el('p', {}, 'Choose a device, scene, or routine.')));
-  root.replaceChildren(el('div', {class: 'app-shell'},
-    el('aside', {class: 'sidebar'},
-      el('div', {class: 'brand'}, el('span', {class: 'brand-mark', 'aria-hidden': 'true'}, 'B'), el('h1', {}, 'Brightwire')),
-      nav
-    ),
-    el('main', {class: 'app-main'},
-      el('header', {class: 'toolbar'}, el('h2', {class: 'section-title'}, 'Household'), button('Refresh', () => refresh(selected && selected.device_id), {'data-action': 'refresh'})),
-      el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Ready'),
-      el('div', {id: 'results'}),
-      el('div', {class: 'workspace'}, el('section', {class: 'collection'}, sideList()), detailPane)
-    )
-  ));
-  document.body.dataset.app = config.id;
-  showReceipt();
-}
-
-async function refresh(preferredId) {
-  const listed = await call(config.list, {});
-  version = listed.version;
-  devices = listed.devices || [];
-  const sceneList = await call('brightwire-home.scenes.list', {});
-  const routineList = await call('brightwire-home.routines.list', {});
-  const pending = await call('brightwire-home.confirmations.list', {});
-  scenes = sceneList.scenes || [];
-  routines = routineList.routines || [];
-  confirmations = pending.confirmations || [];
-  selected = devices.find(device => device.device_id === preferredId) || devices.find(device => device.device_id === 'light-living') || devices[0] || null;
-  render();
-}
-
+document.addEventListener('click', (event) => {
+  const a = event.target.closest('a[href]');
+  if (
+    !a ||
+    !csrf ||
+    a.origin !== location.origin ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  event.preventDefault();
+  if (a.href !== location.href) history.pushState(null, '', a.href);
+  navigate();
+});
+window.addEventListener('popstate', navigate);
 async function start() {
+  const token = new URLSearchParams(location.hash.slice(1)).get('access');
+  if (!token && !Object.hasOwn(pages, route().section)) return pageNotFound();
   try {
-    const token = new URLSearchParams(location.hash.slice(1)).get('access');
     if (token) {
-      history.replaceState(null, '', location.pathname);
-      ({csrf} = await request('/session', 'POST', {token}));
-    } else {
-      ({csrf} = await request('/session'));
-    }
-    await refresh();
-    showStatus('Ready');
+      history.replaceState(null, '', location.pathname + location.search);
+      ({csrf} = await request('/session', {token}));
+    } else ({csrf} = await request('/session'));
+    const fingerprint = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(csrf));
+    journal = 'brightwire.pending.' + Array.from(new Uint8Array(fingerprint).slice(0, 8)).join('.');
+    writes = new Map(JSON.parse(sessionStorage.getItem(journal) || '[]'));
+    await state.refresh();
   } catch (error) {
-    root.replaceChildren(el('p', {id: 'status', 'data-error': 'true'}, error.message));
+    root.replaceChildren(empty('lock', 'Household access required', error.message));
   }
 }
-
 start();

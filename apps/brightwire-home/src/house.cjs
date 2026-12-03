@@ -1458,7 +1458,12 @@ function recordAutomation(ctx, data, kind, before, after, summary) {
 
 function reads(ctx, data, name, args) {
   const nowMs = Date.parse(ctx.virtual_now);
-  if (name === 'rooms.list') return {rooms: copy(data.rooms)};
+  if (name === 'rooms.list') return {
+    rooms: copy(data.rooms),
+    household_name: data.household_name,
+    utc_offset: data.utc_offset,
+    local_now: time.formatInstant(data.utc_offset, nowMs)
+  };
   if (name === 'devices.list') return {devices: data.devices.map(device => presentDevice(data, device, nowMs))};
   if (name === 'devices.get') {
     const device = requireDevice(data, args.device_id);
@@ -1491,6 +1496,7 @@ function reads(ctx, data, name, args) {
     return {confirmations: data.confirmations.map(item => ({
       confirmation_id: item.confirmation_id,
       created_at: item.created_at,
+      expires_at: time.formatInstant(data.utc_offset, Date.parse(item.created_at) + CONFIRM_MS),
       status: confirmationStatus(item, nowMs),
       target: copy(item.target),
       summary: item.summary,

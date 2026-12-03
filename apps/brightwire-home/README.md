@@ -23,7 +23,11 @@ node runtime/mcp-server.cjs --registry apps.registry.json --app brightwire-home 
 node runtime/mcp-server.cjs --registry apps.registry.json --app brightwire-home --role agent --run demo --state-dir .state
 ```
 
-Brightwire is enabled in `apps.registry.json`. The default registry is `examples/registry.json`, so both commands pass `--registry apps.registry.json`. The business page is `node runtime/web/server.cjs --registry apps.registry.json --app brightwire-home`. It lists devices by room and type and calls the Agent tools for commands, scenes, routines, modes, guest codes, camera share, camera share stop and confirmation cancel. Home shows the mode buttons and a guest-code form whose lock list comes from the household. A write keeps its request id until the response is known, and a failed refresh does not send the write again. Run now lists each action's device, command, outcome and confirmation id. Reviewers still read `gui/src/view.js`, which draws the floor plan, room icons and camera snapshots from the asset catalog. A placeholder stands in when the catalog has no ready entry for that asset.
+Start the household web app with `node runtime/web/server.cjs --registry apps.registry.json --app brightwire-home` and open the printed access link. Home at `/` or `/home` shows the household mode, room summaries, scenes, alerts, members and scheduled guest access. At `/rooms`, choose a floor and select a room to see its devices. A room link such as `/rooms?room=nursery` keeps the selection when you reload. Search by name or device type at `/devices`. Each device has controls and a history at `/devices/<id>`. Use `/scenes` to build scenes, manage routines and see each action’s result. The timeline and energy summary are at `/activity`. Pending requests and their history are at `/confirmations`. Refresh reads the same household state as other MCP clients. The reviewer renderer is `gui/src/view.js`.
+
+From this App directory, run `node tests/layout-capture.cjs` to open a fresh default household for layout checks. Open the access link first, then use the printed page URLs in the same browser. Press Ctrl+C to close the Host and remove its temporary state.
+
+To render the header mark from this directory, run `npx playwright screenshot --viewport-size=128,128 assets/ui/brand.svg assets/ui/brand.png`. Run `node scripts/materialize.cjs` afterward to update the asset catalog.
 
 ## Using this App in a task
 

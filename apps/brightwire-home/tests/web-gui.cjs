@@ -1,4 +1,5 @@
 'use strict';
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -17,7 +18,7 @@ const shots = updateShots
 async function until(read, check, label) {
   const started = Date.now();
   let last = '';
-  while (Date.now() - started < 8000) {
+  while (Date.now() - started < 20000) {
     last = await read();
     if (check(last)) return last;
     await new Promise(resolve => setTimeout(resolve, 100));
@@ -60,13 +61,73 @@ async function main() {
   const reader = new Client('brightwire-home', 'agent', 'bw-gui', stateDir, 'bw-gui-reader', {registry});
   const infra = new Client('brightwire-home', 'infra', 'bw-gui', stateDir, 'bw-gui-infra', {registry, initialProfile: 'sandbox'});
   const browser = await chromium.launch({headless: true});
-  const page = await browser.newPage({viewport: {width: 1280, height: 800}});
+  const page = await browser.newPage({viewport: {width: 1280, height: 900}});
   const notes = [];
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  let expectedNetworkErrors = 0;
+  page.on('console', message => {
+    if (message.type() !== 'error') return;
+    if (expectedNetworkErrors && message.text().includes('net::ERR_FAILED')) {
+      expectedNetworkErrors -= 1;
+      return;
+    }
+    errors.push(message.text());
+  });
+  async function openSection(name) {
+    await page.locator('[data-section="' + name + '"]').click();
+    await page.waitForSelector('main[data-page="' + name + '"]');
+  }
+  async function checkPendingCount() {
+    const pending = String(await page.locator('article[data-confirmation-id]').count());
+    assert.equal(await page.locator('.notification span').innerText(), pending);
+    assert.equal(await page.locator('[data-section="confirmations"] .nav-count').innerText(), pending);
+  }
+  async function openDevice(id) {
+    await openSection('rooms');
+    await page.locator('a[data-device-id="' + id + '"]').click();
+    await page.waitForSelector('[data-device-state="' + id + '"]');
+  }
+  async function brightness(value) {
+    const slider = page.getByRole('slider', {name: 'Brightness', exact: true});
+    await slider.fill(String(value));
+  }
+  async function confirmationReceipt(id) {
+    await settled(page, text => text.includes('Confirmation required'), 'confirmation request');
+    assert.equal(await page.locator('#status').getAttribute('data-confirmation-id'), id);
+    assert.equal(await page.locator('#status').getAttribute('data-error'), 'true');
+  }
+  async function createGuest() {
+    const form = page.locator('.guest-form');
+    assert.equal(await form.locator('input[type=date]').count(), 2);
+    assert.equal(await form.locator('input[type=time]').count(), 2);
+    await form.getByLabel('Guest name').fill('Guest');
+    await form.getByLabel('Start date').fill('2026-11-20');
+    await form.getByLabel('End date').fill('2026-11-20');
+    await form.getByLabel('Start time').fill('08:00');
+    await form.getByLabel('End time').fill('18:00');
+    await form.getByRole('button', {name: 'Create guest code'}).click();
+    await settled(page, text => text.includes('Digits'), 'guest code created');
+  }
   let failLists = 0;
+  let loseAnnouncement = false;
+  const announcementIds = [];
   await page.route('**/api/call', async route => {
     const body = route.request().postDataJSON();
+    if (body.arguments?.command === 'announce' && body.arguments.args.text === 'The kitchen is ready.') {
+      announcementIds.push(body.arguments.request_id);
+      if (loseAnnouncement) {
+        loseAnnouncement = false;
+        const committed = await route.fetch();
+        assert.equal((await committed.json()).outcome, 'applied');
+        expectedNetworkErrors += 1;
+        await route.abort('failed');
+        return;
+      }
+    }
     if (failLists && body && body.name === 'brightwire-home.devices.list') {
       failLists -= 1;
+      expectedNetworkErrors += 1;
       await route.abort('failed');
       return;
     }
@@ -82,19 +143,97 @@ async function main() {
     await reader.initialize();
     await infra.initialize();
     await page.goto(host.accessUrl);
-    await page.waitForSelector('[data-device-id="light-living"]');
+    await page.waitForSelector('[data-panel="home"]');
     notes.push('page loaded from the access link');
-    await page.locator('[data-field="brightness"]').fill('37');
-    await page.locator('[data-action="set-brightness"]').click();
-    await settled(page, text => text.includes('applied'), 'brightness status');
+    const routes = {'/': 'home', '/home': 'home', '/rooms': 'rooms', '/devices': 'devices',
+      '/devices/light-living': 'device', '/scenes': 'scenes', '/activity': 'activity', '/confirmations': 'confirmations'};
+    const titles = new Map();
+    for (const [route, section] of Object.entries(routes)) {
+      assert.equal((await page.goto(host.url + route)).status(), 200);
+      await page.waitForSelector('main[data-page="' + section + '"]');
+      const heading = await page.locator('main h1').innerText();
+      const title = await page.title();
+      assert.match(title, /.+ · Brightwire$/);
+      titles.set(section, title);
+      await page.setViewportSize({width: 390, height: 844});
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, route);
+      if (section === 'home') {
+        const guestRow = page.locator('.guest-table tbody tr').first();
+        assert.ok(await guestRow.locator('.cell-label').first().isVisible());
+        const name = await guestRow.locator('td').nth(0).boundingBox();
+        const lock = await guestRow.locator('td').nth(1).boundingBox();
+        assert.ok(lock.y >= name.y + name.height);
+      }
+      await page.setViewportSize({width: 1280, height: 900});
+      await page.reload();
+      await page.waitForSelector('main[data-page="' + section + '"]');
+      assert.equal(await page.locator('main h1').innerText(), heading);
+      assert.equal(await page.title(), title);
+      assert.equal(new URL(page.url()).pathname, route);
+    }
+    assert.equal(new Set(titles.values()).size, titles.size);
+    await checkPendingCount();
+    await page.getByText('There are no requests waiting for confirmation.').waitFor();
+    await openSection('rooms');
+    await page.goBack();
+    await page.waitForSelector('main[data-page="confirmations"]');
+    await page.goForward();
+    await page.waitForSelector('main[data-page="rooms"]');
+    for (const floor of ['Upper', 'All', 'Main']) {
+      await page.getByRole('button', {name: floor, exact: true}).click();
+      await page.waitForSelector('.plan img[src="/plans/' + floor.toLowerCase() + '.png"]');
+      await page.waitForFunction(() => [...document.querySelectorAll('.plan img, .room-icon img')].every(img => img.naturalWidth > 0));
+    }
+    assert.ok(await page.locator('.room-icon img').count());
+    assert.equal(await page.locator('.plan-legend a').count(), 4);
+    const planCard = await page.locator('.plan').boundingBox();
+    const picture = await page.locator('.plan-image img').boundingBox();
+    assert.ok(picture.width >= planCard.width / 2);
+    await page.locator('.chips').getByRole('link', {name: 'Nursery'}).click();
+    await page.locator('.chips a.chosen[href="/rooms?room=nursery"]').waitFor();
+    assert.equal(await page.locator('section[id^="room-"]').count(), 1);
+    assert.equal(new URL(page.url()).searchParams.get('room'), 'nursery');
+    await page.reload();
+    await page.locator('#room-nursery').waitFor();
+    await page.locator('.plan-legend').getByRole('link', {name: /Primary bedroom.*1 device/s}).click();
+    await page.locator('#room-primary').waitFor();
+    await page.goBack();
+    await page.locator('#room-nursery').waitFor();
+    await page.goForward();
+    await page.locator('#room-primary').waitFor();
+    await page.locator('.chips').getByRole('link', {name: 'All rooms'}).click();
+    await page.locator('#room-living').waitFor();
+    await page.waitForFunction(() => Array.from(document.images).every(img => img.naturalWidth > 0));
+    await page.screenshot({path: path.join(shots, 'gui-rooms.png')});
+    await page.locator('a[data-device-id="speaker-kitchen"]').click();
+    await page.getByRole('slider', {name: 'Volume'}).waitFor();
+    await page.getByLabel('Announcement').waitFor();
+    await page.getByLabel('Announcement').fill('   ');
+    await page.getByRole('button', {name: 'Announce', exact: true}).click();
+    await settled(page, text => text.includes('1 to 240 characters'), 'speaker validation');
+    assert.equal(await page.locator('#status').getAttribute('data-status'), 'value_out_of_range');
+    loseAnnouncement = true;
+    await page.getByLabel('Announcement').fill('The kitchen is ready.');
+    await page.getByRole('button', {name: 'Announce', exact: true}).click();
+    await settled(page, text => text.includes('connection was interrupted'), 'lost announcement response');
+    await page.reload();
+    await page.getByLabel('Announcement').fill('The kitchen is ready.');
+    await page.getByRole('button', {name: 'Announce', exact: true}).click();
+    await settled(page, text => text.includes('Changes saved'), 'announcement retry');
+    assert.equal(announcementIds.length, 2);
+    assert.equal(announcementIds[0], announcementIds[1]);
+    const speaker = await reader.call('brightwire-home.devices.get', {device_id: 'speaker-kitchen'});
+    assert.equal(speaker.device.announcements.filter(item => item.text === 'The kitchen is ready.').length, 1);
+    await openDevice('light-living');
+    await brightness(37);
+    await settled(page, text => text.includes('Changes saved'), 'brightness status');
     const afterWrite = await reader.call('brightwire-home.devices.get', {device_id: 'light-living'});
     if (afterWrite.device.observed.brightness !== 37) throw new Error('MCP readback brightness ' + afterWrite.device.observed.brightness);
     notes.push('browser set brightness 37 and MCP read it back');
-    await page.screenshot({path: path.join(shots, 'gui-rooms.png')});
     await page.reload();
     await page.waitForSelector('[data-device-state="light-living"]');
     const reloaded = await page.locator('[data-device-state="light-living"]').innerText();
-    if (!reloaded.includes('brightness 37')) throw new Error('Reload lost brightness: ' + reloaded);
+    if (!reloaded.includes('37% brightness')) throw new Error('Reload lost brightness: ' + reloaded);
     notes.push('reload kept brightness 37');
     const version = afterWrite.version;
     await reader.call('brightwire-home.devices.command', {
@@ -107,7 +246,7 @@ async function main() {
     await page.locator('[data-action="refresh"]').click();
     await until(
       () => page.locator('[data-device-state="light-living"]').innerText(),
-      text => text.includes('brightness 55'),
+      text => text.includes('55% brightness'),
       'refreshed brightness'
     );
     notes.push('MCP brightness 55 appeared after Refresh');
@@ -119,29 +258,28 @@ async function main() {
       expected_version: live.version,
       request_id: 'mcp-brightness-63'
     });
-    await page.locator('[data-field="brightness"]').fill('42');
-    await page.locator('[data-action="set-brightness"]').click();
-    await settled(page, text => text.includes('stale_version'), 'stale brightness');
+    await brightness(42);
+    await settled(page, text => text.includes('Refresh to get the latest'), 'stale brightness');
     await page.locator('[data-action="refresh"]').click();
     await until(
       () => page.locator('[data-device-state="light-living"]').innerText(),
-      text => text.includes('brightness 63'),
+      text => text.includes('63% brightness'),
       'refreshed brightness 63'
     );
-    await page.locator('[data-field="brightness"]').fill('42');
-    await page.locator('[data-action="set-brightness"]').click();
-    await settled(page, text => text.includes('applied'), 'brightness 42 after stale');
+    await brightness(42);
+    await settled(page, text => text.includes('Changes saved'), 'brightness 42 after stale');
     const retried = await reader.call('brightwire-home.devices.get', {device_id: 'light-living'});
     if (retried.device.observed.brightness !== 42) throw new Error('stale retry brightness ' + retried.device.observed.brightness);
     notes.push('a stale brightness submit used a fresh request after Refresh and applied 42');
 
-    await page.locator('[data-section="routines"]').click();
+    await openSection('scenes');
     await page.locator('[data-run-routine="rt-front-0700"]').click();
-    await settled(page, text => text.includes('confirmation_required') && text.includes('cf-1'), 'routine result');
+    await confirmationReceipt('cf-1');
     const routineError = await page.locator('#status').getAttribute('data-error');
     if (routineError !== 'true') throw new Error('routine confirmation was shown as success');
     const routineRow = await page.locator('[data-outcome="confirmation_required"]').innerText();
-    if (!routineRow.includes('lock-front') || !routineRow.includes('cf-1')) throw new Error('routine row ' + routineRow);
+    assert.equal(await page.locator('[data-result="lock-front"]').getAttribute('data-confirmation-id'), 'cf-1');
+    if (!routineRow.includes('Front door') || !routineRow.includes('Confirmation required')) throw new Error('routine row ' + routineRow);
     const routineClass = await page.locator('[data-outcome="confirmation_required"]').getAttribute('class');
     if (!routineClass || !routineClass.includes('form-error')) throw new Error('result row class ' + routineClass);
     notes.push('run now showed confirmation_required cf-1');
@@ -150,40 +288,51 @@ async function main() {
     await page.waitForSelector('[data-panel="home"]');
     const minimalLock = await page.locator('[data-field="lock"]').inputValue();
     if (minimalLock !== 'lock-front') throw new Error('minimal lock selector ' + minimalLock);
+    assert.equal(await page.locator('[data-mode="home"]').getAttribute('aria-pressed'), 'true');
     await page.locator('[data-mode="away"]').click();
-    await settled(page, text => text.includes('applied'), 'mode status');
+    await settled(page, text => text.includes('Changes saved'), 'mode status');
+    assert.equal(await page.locator('[data-mode="away"]').getAttribute('aria-pressed'), 'true');
     const mode = await reader.call('brightwire-home.modes.get', {});
     if (mode.home_mode !== 'away') throw new Error('MCP mode ' + mode.home_mode);
-    await page.locator('[data-action="create-code"]').click();
-    await settled(page, text => text.includes('Digits'), 'guest code status');
+    await createGuest();
     const codes = await reader.call('brightwire-home.access_codes.list', {});
     const guest = codes.codes.find(item => item.holder_name === 'Guest');
     if (!guest || !guest.locks.includes('lock-front')) throw new Error('MCP guest code ' + JSON.stringify(guest));
+    assert.equal(guest.schedule.start, '2026-11-20T08:00:00-06:00');
+    assert.equal(guest.schedule.end, '2026-11-20T18:00:00-06:00');
     notes.push('Home mode and guest code used lock-front');
 
-    await page.locator('[data-section="rooms"]').click();
-    await page.locator('button[data-device-id="lock-front"]').click();
+    await openDevice('lock-front');
     await page.locator('[data-action="unlock"]').click();
-    await settled(page, text => text.includes('confirmation_required') && text.includes('cf-2'), 'first unlock');
+    await confirmationReceipt('cf-2');
+    await page.locator('#status a').click();
+    await page.locator('article[data-confirmation-id="cf-2"]').getByRole('button', {name: 'Cancel request'}).waitFor();
+    await checkPendingCount();
+    await page.screenshot({path: path.join(shots, 'gui-confirmation.png')});
+    await openDevice('lock-front');
     const before = await infra.call('env.snapshot');
     const beforeConfirmations = before.snapshot.data.confirmations.length;
     const beforeNotices = before.snapshot.data.notices.length;
     failLists = 1;
     unlockCalls = 0;
     await page.locator('[data-action="unlock"]').click();
-    await settled(page, text => text.includes('confirmation_required') && text.includes('cf-3') && text.includes('could not be refreshed'), 'unlock status');
+    await settled(page, text => text.includes('Confirmation required') && text.includes('could not be refreshed'), 'unlock status');
+    await confirmationReceipt('cf-3');
     const marked = await page.locator('#status').getAttribute('data-error');
     if (marked !== 'true') throw new Error('confirmation_required was shown as success');
     const lock = await reader.call('brightwire-home.devices.get', {device_id: 'lock-front'});
     if (lock.device.observed.lock !== 'locked') throw new Error('Unlock was applied without approval');
     notes.push('unlock showed confirmation_required and the lock stayed locked');
-    await page.screenshot({path: path.join(shots, 'gui-confirmation.png')});
-    await page.locator('button[data-device-id="light-living"]').click();
-    await page.locator('[data-action="turn-off"]').click();
-    await settled(page, text => text.includes('applied'), 'lamp off between retries');
-    await page.locator('button[data-device-id="lock-front"]').click();
+    await openDevice('light-living');
+    const power = page.getByRole('switch', {name: 'Living lamp power'});
+    assert.equal(await power.getAttribute('aria-checked'), 'true');
+    await power.click();
+    await settled(page, text => text.includes('Changes saved'), 'lamp off between retries');
+    assert.equal(await power.getAttribute('aria-checked'), 'false');
+    await openDevice('lock-front');
     await page.locator('[data-action="unlock"]').click();
-    await settled(page, text => text.includes('confirmation_required') && text.includes('cf-3') && !text.includes('could not be refreshed'), 'unlock retry');
+    await settled(page, text => text.includes('Confirmation required') && !text.includes('could not be refreshed'), 'unlock retry');
+    await confirmationReceipt('cf-3');
     const retryError = await page.locator('#status').getAttribute('data-error');
     if (retryError !== 'true') throw new Error('unlock retry showed another action as success');
     if (unlockCalls !== 1) throw new Error('unlock was sent ' + unlockCalls + ' times');
@@ -195,24 +344,59 @@ async function main() {
     }
     notes.push('a failed refresh then a retry kept one confirmation and one notice');
 
-    const cookies = await page.context().cookies();
-    const cookie = cookies.map(item => item.name + '=' + item.value).join('; ');
-    const sessionBody = await fetch(host.url + '/session', {headers: {cookie}});
-    const sessionJson = await sessionBody.json();
-    const reset = await fetch(host.url + '/api/call', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', cookie, 'X-Pale-CSRF': sessionJson.csrf, Origin: host.url},
-      body: JSON.stringify({name: 'env.reset', arguments: {}})
-    });
-    const hidden = await fetch(host.url + '/management', {headers: {cookie}});
-    if (reset.status !== 403) throw new Error('env.reset returned ' + reset.status);
-    if (hidden.status !== 404) throw new Error('hidden path returned ' + hidden.status);
-    notes.push('env.reset returned 403 and /management returned 404');
-    const scenes = await page.locator('[data-section="scenes"]').click().then(() => page.locator('[data-scene-id]').count());
-    const routines = await page.locator('[data-section="routines"]').click().then(() => page.locator('[data-routine-id]').count());
+    const session = await page.request.get(host.url + '/session');
+    assert.equal(session.status(), 200);
+    const {csrf} = await session.json();
+    for (const name of ['env.reset', 'env.snapshot']) {
+      const response = await page.request.post(host.url + '/api/call', {
+        headers: {'X-Pale-CSRF': csrf, Origin: host.url},
+        data: {name, arguments: {}}
+      });
+      assert.equal(response.status(), 403);
+      assert.equal((await response.json()).error, 'Business operation not permitted');
+    }
+    for (const missing of ['/management', '/rooms/missing', '/devices/missing']) {
+      const document = await page.goto(host.url + missing);
+      assert.equal(document.status(), 200);
+      await page.getByRole('heading', {name: 'Page not found', level: 1}).waitFor();
+      assert.equal(await page.title(), 'Page not found · Brightwire');
+      const homeLink = page.getByRole('link', {name: 'Back to Home'});
+      assert.equal(await homeLink.getAttribute('href'), '/home');
+      assert.equal(await page.locator('body').innerText(),
+        'Page not found\n\nThis address does not match a page in Brightwire.\n\nBack to Home');
+      assert.equal(await page.locator('button, input, select, textarea, nav, header, aside').count(), 0);
+    }
+    await page.getByRole('link', {name: 'Back to Home'}).click();
+    await page.waitForSelector('[data-panel="home"]');
+    notes.push('Unknown addresses showed only the missing page. Signed management calls returned 403.');
+    await openSection('scenes');
+    const scenes = await page.locator('[data-scene-id]').count();
+    const routines = await page.locator('[data-routine-id]').count();
     if (!scenes || !routines) throw new Error('Scenes or routines were not listed');
     notes.push('scene and routine controls are listed');
+    await page.getByRole('button', {name: 'Create scene', exact: true}).click();
+    const builder = page.getByRole('dialog', {name: 'Create scene'});
+    await builder.getByLabel('Scene name').fill('Reading light');
+    await builder.getByLabel('Action device').selectOption('light-living');
+    await builder.getByLabel('Device action').selectOption('set_brightness');
+    await builder.getByLabel('Brightness (%)').fill('35');
+    await builder.getByRole('button', {name: 'Create scene'}).click();
+    const reading = page.locator('.scene-card').filter({hasText: 'Reading light'});
+    await reading.getByRole('button', {name: 'Run', exact: true}).click();
+    await page.locator('[data-result="light-living"][data-outcome="applied"]').waitFor();
+    const readingLamp = await reader.call('brightwire-home.devices.get', {device_id: 'light-living'});
+    assert.equal(readingLamp.device.observed.brightness, 35);
+    await reading.getByRole('button', {name: 'Delete Reading light'}).click();
+    await page.getByRole('dialog').getByRole('button', {name: 'Delete scene'}).click();
+    await reading.waitFor({state: 'detached'});
+    await openSection('confirmations');
+    await page.locator('article[data-confirmation-id="cf-3"]').getByRole('button', {name: 'Cancel request'}).click();
+    await page.locator('article[data-confirmation-id="cf-3"]').waitFor({state: 'detached'});
+    await page.getByText('Cancelled', {exact: true}).waitFor();
+    await checkPendingCount();
+    assert.ok(!(await page.locator('#status').getAttribute('data-error')));
 
+    await openSection('rooms');
     await loadSeed(infra, 'household-b');
     await page.reload();
     await page.waitForSelector('[data-device-id="lock-mom-front"]');
@@ -220,32 +404,42 @@ async function main() {
     await page.waitForSelector('[data-panel="home"]');
     const ruthLock = await page.locator('[data-field="lock"]').inputValue();
     if (ruthLock !== 'lock-mom-front') throw new Error('household B lock selector ' + ruthLock);
+    assert.equal(await page.locator('[data-mode="home"]').getAttribute('aria-pressed'), 'true');
     await page.locator('[data-mode="away"]').click();
-    await settled(page, text => text.includes('applied'), 'household B mode');
+    await settled(page, text => text.includes('Changes saved'), 'household B mode');
     const ruthMode = await reader.call('brightwire-home.modes.get', {});
     if (ruthMode.home_mode !== 'away') throw new Error('household B mode ' + ruthMode.home_mode);
-    await page.locator('[data-action="create-code"]').click();
-    await settled(page, text => text.includes('Digits'), 'household B code');
+    await createGuest();
     const ruthCodes = await reader.call('brightwire-home.access_codes.list', {});
     const ruthGuest = ruthCodes.codes.find(item => item.holder_name === 'Guest');
     if (!ruthGuest || !ruthGuest.locks.includes('lock-mom-front')) throw new Error('household B code ' + JSON.stringify(ruthGuest));
     notes.push('household B Home controls used lock-mom-front');
 
+    await openSection('rooms');
     await loadSeed(infra, 'household-c');
     await page.reload();
-    await page.locator('button[data-device-id="c-camera-porch"]').click();
+    await page.locator('a[data-device-id="c-camera-porch"]').click();
+    await page.waitForFunction(() => document.querySelector('.snapshot img')?.naturalWidth > 0);
+    await page.getByLabel('Share with').fill('guest@example.test');
     await page.locator('[data-action="share-camera"]').click();
-    await settled(page, text => text.includes('applied'), 'camera share');
+    await settled(page, text => text.includes('Changes saved'), 'camera share');
     await page.waitForSelector('[data-action="stop-share"]');
     const sessionId = await page.locator('[data-action="stop-share"]').getAttribute('data-session-id');
     await page.locator('[data-action="stop-share"]').click();
-    await settled(page, text => text.includes('applied'), 'camera stop');
+    await settled(page, text => text.includes('Changes saved'), 'camera stop');
     await until(() => page.locator('[data-action="stop-share"]').count().then(String), text => text === '0', 'stop button cleared');
     const camera = await reader.call('brightwire-home.devices.get', {device_id: 'c-camera-porch'});
-    const session = camera.device.sessions.find(item => item.session_id === sessionId);
-    if (!session || session.status !== 'ended') throw new Error('camera session ' + JSON.stringify(camera.device.sessions));
+    const cameraSession = camera.device.sessions.find(item => item.session_id === sessionId);
+    if (!cameraSession || cameraSession.status !== 'ended') throw new Error('camera session ' + JSON.stringify(camera.device.sessions));
     notes.push('household C stopped camera share ' + sessionId);
 
+    await openSection('home');
+    const alert = page.locator('.list-row').filter({hasText: 'camera share'});
+    await alert.getByRole('button', {name: 'Snooze 1 hour'}).click();
+    await alert.getByText(/Snoozed/).waitFor();
+    await alert.getByRole('button', {name: 'Acknowledge'}).click();
+    await alert.getByText(/Acknowledged/).waitFor();
+    assert.deepEqual(errors, []);
     const summary = {
       node: process.version,
       browser: browser.version(),

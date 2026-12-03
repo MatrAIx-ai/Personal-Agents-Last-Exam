@@ -996,7 +996,9 @@ function tool(name, description, readOnly, inputProperties, inputRequired, outpu
 const loose = {type: 'object'};
 const looseList = arr(loose);
 const tools = [
-  tool('rooms.list', 'List rooms in the household.', true, {}, [], {rooms: looseList}),
+  tool('rooms.list', 'List rooms in the household.', true, {}, [], {
+    rooms: looseList, household_name: {type: 'string'}, utc_offset: {type: 'string'}, local_now: {type: 'string'}
+  }),
   tool('devices.list', 'List devices, including observed lock state.', true, {}, [], {devices: looseList}),
   tool('devices.get', 'Read one device. A snapshot id that is not in available_snapshots is reported as asset_missing.', true, {device_id: id()}, ['device_id'], {device: loose}),
   tool('devices.history', 'Activity rows for one device, oldest first.', true, {device_id: id()}, ['device_id'], {entries: looseList}),
@@ -1100,6 +1102,10 @@ function images() {
       subjects: [{app_id: 'brightwire-home', account_id: 'bw-household-morales', object_type: 'household', object_id: 'bw-household-morales'}]
     });
   }
+  made.push({
+    asset_id: 'brightwire-brand', role: 'ui.logo', file: path.join(root, 'assets/ui/brand.png'),
+    mime: 'image/png', width: 128, height: 128, alt: 'Brightwire'
+  });
   return made;
 }
 
