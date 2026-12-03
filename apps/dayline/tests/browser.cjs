@@ -214,6 +214,24 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   }
   // Closing a tab or its browser context: requests it still has in flight are cancelled, and nothing needs recovering.
   async function leave(page, close) { page.leaves = (page.leaves || 0) + 1; page.leaving = 'old'; page.closing = true; await close(); }
+  // Menus open where they can be seen: on a route scrolled to the top, open the More actions menu of the bottom-most
+  // edition whose button is wholly in the first screen, by a click at the button (no scrolling), and measure the menu
+  // against the window. With leaveOpen the menu stays open (for the step's screenshot).
+  async function bottomMenu(page, hash, leaveOpen = false) {
+    await route(page, hash);
+    await page.evaluate(() => scrollTo(0, 0));
+    const at = await page.evaluate(() => [...document.querySelectorAll('[data-action=menu]')].map(b => b.getBoundingClientRect())
+      .filter(r => r.height > 0 && r.top >= 0 && r.bottom <= innerHeight).sort((p, q) => q.bottom - p.bottom).map(r => ({x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, bottom: Math.round(r.bottom)}))[0]);
+    if (!at) return {route: hash, button: null};
+    await page.mouse.click(at.x, at.y);
+    const m = await (await page.waitForSelector('.menu:not([hidden])')).evaluate(e => { const r = e.getBoundingClientRect();
+      return {top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), up: e.classList.contains('up'), inside: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth}; });
+    if (!leaveOpen) { await page.keyboard.press('Escape'); await page.waitForSelector('.menu', {state: 'hidden'}); }
+    return {route: hash, button_bottom: at.bottom, ...m};
+  }
+  const menuRoutes = page => page.evaluate(() => [...document.querySelectorAll('.dl-tabs a[href^="#/front/"]')].map(a => a.getAttribute('href')))
+    .then(fronts => [...fronts, '#/story/gulls-owls', '#/search/rail', '#/saved', '#/history']);
+  const menuNote = list => list.map(x => x.route + ': ' + (x.button_bottom === undefined ? 'no menu in the first screen' : 'button at ' + x.button_bottom + ' px, menu ' + x.top + '–' + x.bottom + ' px' + (x.up ? ', opened above' : '') + (x.inside ? '' : ' OUT OF VIEW'))).join('; ');
   // A section tab in the header (the front pages, then Reading list, History and Outlets).
   async function tab(page, name, id) {
     await click(page, '.dl-tabs a:has-text("' + name + '")');
@@ -963,6 +981,14 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const looks = report.controls.lookalikes.flatMap(x => x.items), kinds = [...new Set(looks.map(x => x.kind))];
       return report.controls.clicked + ' controls clicked of ' + report.controls.seen + ' seen on ' + report.controls.routes.length + ' routes and panels, each responding; ' + report.controls.disabled.length + ' disabled' + (report.controls.disabled.length ? ' (' + [...new Set(report.controls.disabled.map(x => x.label))].join(', ') + ')' : '') + '; ' + looks.length + ' clickable-looking non-controls (' + kinds.join(', ') + '), none changing the page';
     }, {shot: false});
+    await step(pageK, 'At 1360×900, on each front page, a story group, search results, the reading list and History, click More actions (⋮) on the bottom-most edition of the first screen.', 'Each menu opens wholly inside the window, above its button when there is no room below.', async () => {
+      const menus = [];
+      for (const hash of await menuRoutes(pageK)) menus.push(await bottomMenu(pageK, hash));
+      report.menus_in_view = {desktop: menus};
+      check('S7 the More actions menu of the bottom-most edition in the first screen opens wholly inside the 1360×900 window, on every front page, a story group, search results, the reading list and History',
+        menus.filter(x => x.button_bottom !== undefined).length >= 5 && menus.every(x => x.button_bottom === undefined || x.inside));
+      return menuNote(menus);
+    }, {shot: false});
 
     // M. Small screen.
     sequence('m1', 'Small-screen pass', null);
@@ -982,6 +1008,16 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         return 'Page width ' + width + ' px' + (layout.headlineTop !== null ? '; headline at ' + layout.headlineTop + ' px' : '');
       });
     }
+    await step(phone, 'At 390×844, on each front page, a story group, search results, the reading list and History, click More actions (⋮) on the bottom-most edition of the first screen.', 'Each menu opens wholly inside the window, above its button when there is no room below (the screenshot: the Sports front page).', async () => {
+      const menus = [];
+      for (const hash of (await menuRoutes(phone)).filter(h => h !== '#/front/sports')) menus.push(await bottomMenu(phone, hash));
+      menus.push(await bottomMenu(phone, '#/front/sports', true));
+      report.menus_in_view.phone = menus;
+      check('M the More actions menu of the bottom-most edition in the first screen opens wholly inside the 390×844 window, on every front page, a story group, search results, the reading list and History',
+        menus.filter(x => x.button_bottom !== undefined).length >= 5 && menus.every(x => x.button_bottom === undefined || x.inside));
+      return menuNote(menus);
+    });
+    await phone.keyboard.press('Escape');
 
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);

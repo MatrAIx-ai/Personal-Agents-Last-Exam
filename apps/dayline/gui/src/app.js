@@ -125,6 +125,7 @@ a{color:var(--ink)}
 .more-button::before{content:"⋮"}
 .menu{position:absolute;top:34px;right:0;z-index:10;display:flex;flex-direction:column;min-width:250px;padding:8px 0;border-radius:8px;background:#fff;box-shadow:0 2px 6px #3c40434d,0 6px 20px #3c404326}
 .menu[hidden]{display:none}
+.menu.up{top:auto;bottom:calc(100% - 4px)}
 .lead-item .menu{left:0;right:auto}
 .menu button{display:block;width:100%;height:auto;padding:10px 20px;border:0;border-radius:0;background:transparent;color:var(--text);font-size:14px;font-weight:400;text-align:left}
 .menu button:hover,.menu button:focus-visible{background:#f1f3f6;outline:none}
@@ -487,7 +488,13 @@ function openMenu(button, e) {
   ].filter(Boolean);
   menu.replaceChildren(...items);
   button.after(menu); menu.hidden = false; menuFor = button; button.setAttribute('aria-expanded', 'true');
-  items[0].focus();
+  // The menu opens below its button. When the window has no room for it there, as for an edition low on the
+  // first screen, it opens above the button; a window too short for either is scrolled until the menu is in view.
+  menu.classList.remove('up');
+  if (menu.getBoundingClientRect().bottom > innerHeight && button.getBoundingClientRect().top - menu.offsetHeight >= 0) menu.classList.add('up');
+  const shown = menu.getBoundingClientRect();
+  if (shown.top < 0 || shown.bottom > innerHeight) menu.scrollIntoView({block: 'nearest'});
+  items[0].focus({preventScroll: true});
 }
 document.addEventListener('click', ev => { if (!menu.hidden && !menu.contains(ev.target) && !menuFor?.contains(ev.target)) closeMenu(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeMenu(true); });
