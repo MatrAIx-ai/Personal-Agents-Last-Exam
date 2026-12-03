@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "app_id": "wrenboard",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Nobin Sarwar (@smsnobin77); repository issue / PR tagged app:wrenboard"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "wrenboard.posting.published",
+    "wrenboard.posting.changed",
+    "wrenboard.application.updated",
+    "wrenboard.interview.updated",
+    "wrenboard.offer.updated",
+    "wrenboard.message.received"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "business web page and reviewer renderer",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One account per App instance; the Agent acts as the bound candidate and nobody else.",
+    "Employers and recruiters act only through task-supplied events; nothing is sent outside the App.",
+    "Federal postings (source usajobs) are a dated copy kept for reference; they take no application in the App.",
+    "The visibility rule and the 24-hour change limit are Wrenboard's own rules, not a description of any real service.",
+    "No messaging: notifications are an in-App log."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

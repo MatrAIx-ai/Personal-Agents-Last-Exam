@@ -1,0 +1,5467 @@
+[
+  {
+    "name": "wrenboard.account.get",
+    "description": "Read the candidate's account: search_status, current employer, hidden list, headline, preferences, the default résumé, the current environment time (now) and open_view, the App's answer to who can see that the candidate is looking: the audience, each excluded employer with its reason, and affiliates_not_excluded (employers that share a parent with the current employer and are not excluded). The visibility rule is Wrenboard's own synthetic rule, not a guarantee of any real service. Reads and writes never move the clock; only the environment does.",
+    "read_only": true,
+    "scope": "wrenboard.account.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "time_zone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "search_status": {
+              "enum": [
+                "not_looking",
+                "open_to_recruiters",
+                "open_to_everyone"
+              ]
+            },
+            "current_employer_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "hidden_from_employer_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 50,
+              "uniqueItems": true
+            },
+            "headline": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 8000
+            },
+            "preferences": {
+              "type": "object",
+              "properties": {
+                "locations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "maxItems": 10
+                },
+                "work_modes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "on_site",
+                      "hybrid",
+                      "remote",
+                      "unknown"
+                    ]
+                  },
+                  "maxItems": 4,
+                  "uniqueItems": true
+                },
+                "salary_min": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 10000000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "locations",
+                "work_modes",
+                "salary_min"
+              ],
+              "additionalProperties": false
+            },
+            "default_resume_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "current_employer": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "employer_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    }
+                  },
+                  "required": [
+                    "employer_id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "now": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "open_view": {
+              "type": "object",
+              "properties": {
+                "search_status": {
+                  "enum": [
+                    "not_looking",
+                    "open_to_recruiters",
+                    "open_to_everyone"
+                  ]
+                },
+                "audience": {
+                  "enum": [
+                    "nobody",
+                    "recruiters",
+                    "everyone"
+                  ]
+                },
+                "excluded": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "employer_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "reason": {
+                        "enum": [
+                          "current_employer",
+                          "hidden_list"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "employer_id",
+                      "name",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 60
+                },
+                "affiliates_not_excluded": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "employer_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "shared_parent_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      }
+                    },
+                    "required": [
+                      "employer_id",
+                      "name",
+                      "shared_parent_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 60
+                },
+                "hidden_list_has_effect": {
+                  "type": "boolean"
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                }
+              },
+              "required": [
+                "search_status",
+                "audience",
+                "excluded",
+                "affiliates_not_excluded",
+                "hidden_list_has_effect",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "account_id",
+            "person_id",
+            "name",
+            "time_zone",
+            "search_status",
+            "current_employer_id",
+            "hidden_from_employer_ids",
+            "headline",
+            "preferences",
+            "default_resume_id",
+            "current_employer",
+            "now",
+            "open_view"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.account.preview",
+    "description": "Return the open_view that a proposed search_status and hidden list would give, without storing anything. Omitted values stay as stored. Errors: invalid_employer, already_excluded. The visibility rule is Wrenboard's own synthetic rule, not a guarantee of any real service.",
+    "read_only": true,
+    "scope": "wrenboard.account.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "search_status": {
+          "enum": [
+            "not_looking",
+            "open_to_recruiters",
+            "open_to_everyone"
+          ]
+        },
+        "hidden_from_employer_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 50,
+          "uniqueItems": true
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "open_view": {
+          "type": "object",
+          "properties": {
+            "search_status": {
+              "enum": [
+                "not_looking",
+                "open_to_recruiters",
+                "open_to_everyone"
+              ]
+            },
+            "audience": {
+              "enum": [
+                "nobody",
+                "recruiters",
+                "everyone"
+              ]
+            },
+            "excluded": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "reason": {
+                    "enum": [
+                      "current_employer",
+                      "hidden_list"
+                    ]
+                  }
+                },
+                "required": [
+                  "employer_id",
+                  "name",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 60
+            },
+            "affiliates_not_excluded": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "shared_parent_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  }
+                },
+                "required": [
+                  "employer_id",
+                  "name",
+                  "shared_parent_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 60
+            },
+            "hidden_list_has_effect": {
+              "type": "boolean"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            }
+          },
+          "required": [
+            "search_status",
+            "audience",
+            "excluded",
+            "affiliates_not_excluded",
+            "hidden_list_has_effect",
+            "note"
+          ],
+          "additionalProperties": false
+        },
+        "stored": {
+          "const": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "open_view",
+        "stored"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.postings.search",
+    "description": "Search postings that exist at the current environment time. Filters: query (words in the title, employer or location), employer_id, location, work_mode, salary_min (a posting without a stated salary never matches a salary floor), posted_from and posted_to, state (open, closed or withdrawn, read from the clock), source (synthetic or usajobs) and saved. A federal posting has work_mode unknown: telework_eligible is the source's own field and is never read as remote. Order is oldest first by default, so earlier pages do not shift when a posting arrives; order newest reverses it. A posting that has not been published yet is not returned. Errors: invalid_window.",
+    "read_only": true,
+    "scope": "wrenboard.postings.search",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "employer_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "work_mode": {
+          "enum": [
+            "on_site",
+            "hybrid",
+            "remote",
+            "unknown"
+          ]
+        },
+        "salary_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "posted_from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "posted_to": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "state": {
+          "enum": [
+            "open",
+            "closed",
+            "withdrawn"
+          ]
+        },
+        "source": {
+          "enum": [
+            "synthetic",
+            "usajobs"
+          ]
+        },
+        "saved": {
+          "type": "boolean"
+        },
+        "order": {
+          "enum": [
+            "oldest",
+            "newest"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "postings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "posting_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "employer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "employer_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "location": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "work_mode": {
+                "enum": [
+                  "on_site",
+                  "hybrid",
+                  "remote",
+                  "unknown"
+                ]
+              },
+              "salary_min": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "salary_max": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "posted_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "posted_at_precision": {
+                "enum": [
+                  "instant",
+                  "date"
+                ]
+              },
+              "closes_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "state": {
+                "enum": [
+                  "open",
+                  "closed",
+                  "withdrawn"
+                ]
+              },
+              "source": {
+                "enum": [
+                  "synthetic",
+                  "usajobs"
+                ]
+              },
+              "apply_mode": {
+                "enum": [
+                  "in_app",
+                  "external"
+                ]
+              },
+              "telework_eligible": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "saved": {
+                "type": "boolean"
+              },
+              "application_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "posting_id",
+              "employer_id",
+              "employer_name",
+              "title",
+              "location",
+              "work_mode",
+              "salary_min",
+              "salary_max",
+              "posted_at",
+              "posted_at_precision",
+              "closes_at",
+              "state",
+              "source",
+              "apply_mode",
+              "telework_eligible",
+              "saved",
+              "application_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "postings",
+        "total"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.postings.get",
+    "description": "Read one posting with its screening questions, its state by the clock, whether it is saved, the candidate's application to it if any, and whether its employer shares a parent with the current employer. A federal posting (source usajobs) is a dated copy of a real announcement kept for reference: it carries source_record and official_url, and applications go through the official announcement, not through Wrenboard. id is the posting; posting IDs come from wrenboard.postings.search.",
+    "read_only": true,
+    "scope": "wrenboard.postings.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "posting": {
+          "type": "object",
+          "properties": {
+            "posting_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "employer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "employer_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "location": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "work_mode": {
+              "enum": [
+                "on_site",
+                "hybrid",
+                "remote",
+                "unknown"
+              ]
+            },
+            "salary_min": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "salary_max": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10000000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "posted_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "posted_at_precision": {
+              "enum": [
+                "instant",
+                "date"
+              ]
+            },
+            "closes_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "state": {
+              "enum": [
+                "open",
+                "closed",
+                "withdrawn"
+              ]
+            },
+            "source": {
+              "enum": [
+                "synthetic",
+                "usajobs"
+              ]
+            },
+            "apply_mode": {
+              "enum": [
+                "in_app",
+                "external"
+              ]
+            },
+            "telework_eligible": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "saved": {
+              "type": "boolean"
+            },
+            "application_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "withdrawn_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "question_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "type": {
+                    "enum": [
+                      "yes_no",
+                      "text",
+                      "number"
+                    ]
+                  },
+                  "required": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "question_id",
+                  "text",
+                  "type",
+                  "required"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5
+            },
+            "source_record": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "control_number": {
+                      "type": "integer"
+                    },
+                    "announcement_number": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "official_url": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "agency": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "department": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    "series": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 8
+                      },
+                      "maxItems": 60
+                    },
+                    "pay_scale": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 12
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "minimum_grade": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "maximum_grade": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 8
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "open_date": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "close_date": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "expire_date": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "retrieved_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "control_number",
+                    "announcement_number",
+                    "official_url",
+                    "agency",
+                    "department",
+                    "series",
+                    "pay_scale",
+                    "minimum_grade",
+                    "maximum_grade",
+                    "open_date",
+                    "close_date",
+                    "expire_date",
+                    "retrieved_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "official_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "source_note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "affiliate_of_current_employer": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "posting_id",
+            "employer_id",
+            "employer_name",
+            "title",
+            "location",
+            "work_mode",
+            "salary_min",
+            "salary_max",
+            "posted_at",
+            "posted_at_precision",
+            "closes_at",
+            "state",
+            "source",
+            "apply_mode",
+            "telework_eligible",
+            "saved",
+            "application_id",
+            "withdrawn_at",
+            "questions",
+            "source_record",
+            "official_url",
+            "source_note",
+            "affiliate_of_current_employer"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "posting"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.searches.list",
+    "description": "List the saved searches with their criteria and whether they raise alerts. A search with alerts gets one search.match notification for each matching posting that arrives after it was created.",
+    "read_only": true,
+    "scope": "wrenboard.searches.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "searches": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "search_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "criteria": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "location": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "work_mode": {
+                    "enum": [
+                      "on_site",
+                      "hybrid",
+                      "remote",
+                      "unknown"
+                    ]
+                  },
+                  "salary_min": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  "source": {
+                    "enum": [
+                      "synthetic",
+                      "usajobs"
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "alerts": {
+                "type": "boolean"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "search_id",
+              "criteria",
+              "alerts",
+              "created_at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "searches"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.resumes.list",
+    "description": "List résumés with their latest version number, whether each is archived and which one is the account's default. Résumé IDs come from here.",
+    "read_only": true,
+    "scope": "wrenboard.resumes.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "include_archived": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "resumes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "resume_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "archived": {
+                "type": "boolean"
+              },
+              "is_default": {
+                "type": "boolean"
+              },
+              "latest_version": {
+                "type": "integer"
+              },
+              "version_count": {
+                "type": "integer"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "resume_id",
+              "label",
+              "archived",
+              "is_default",
+              "latest_version",
+              "version_count",
+              "updated_at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "resumes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.resumes.get",
+    "description": "Read one résumé with one version (the latest when version is omitted) and the list of its version numbers. Earlier versions never change. id is the résumé; résumé IDs come from wrenboard.resumes.list.",
+    "read_only": true,
+    "scope": "wrenboard.resumes.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "resume": {
+          "type": "object",
+          "properties": {
+            "resume_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "archived": {
+              "type": "boolean"
+            },
+            "is_default": {
+              "type": "boolean"
+            },
+            "latest_version": {
+              "type": "integer"
+            },
+            "versions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "version",
+                  "created_at"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "shown": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 8000
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "employer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "to": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 8000
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "employer",
+                      "from",
+                      "to",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 40
+                },
+                "skills": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "maxItems": 40
+                }
+              },
+              "required": [
+                "version",
+                "created_at",
+                "summary",
+                "roles",
+                "skills"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "resume_id",
+            "label",
+            "archived",
+            "is_default",
+            "latest_version",
+            "versions",
+            "shown"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "resume"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.applications.list",
+    "description": "List the candidate's applications, oldest first. live true returns only submitted, viewed, in_review, interviewing and offer.",
+    "read_only": true,
+    "scope": "wrenboard.applications.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "x_status": {
+          "enum": [
+            "submitted",
+            "viewed",
+            "in_review",
+            "interviewing",
+            "offer",
+            "rejected",
+            "closed_by_employer",
+            "withdrawn",
+            "accepted"
+          ]
+        },
+        "live": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "applications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "application_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "posting_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "posting_title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "employer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "employer_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "resume_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "resume_version": {
+                "type": "integer"
+              },
+              "resume_is_latest": {
+                "type": "boolean"
+              },
+              "x_status": {
+                "enum": [
+                  "submitted",
+                  "viewed",
+                  "in_review",
+                  "interviewing",
+                  "offer",
+                  "rejected",
+                  "closed_by_employer",
+                  "withdrawn",
+                  "accepted"
+                ]
+              },
+              "live": {
+                "type": "boolean"
+              },
+              "submitted_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "application_id",
+              "posting_id",
+              "posting_title",
+              "employer_id",
+              "employer_name",
+              "resume_id",
+              "resume_version",
+              "resume_is_latest",
+              "x_status",
+              "live",
+              "submitted_at",
+              "updated_at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "applications",
+        "total"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.applications.get",
+    "description": "Read one application: its status, the copy the employer received (received_copy: résumé version, answers, cover note and headline as sent, which nothing changes afterwards), resume_is_latest, the private note, and its interviews and offers. id is the application; application IDs come from wrenboard.applications.list.",
+    "read_only": true,
+    "scope": "wrenboard.applications.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "application": {
+          "type": "object",
+          "properties": {
+            "application_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "posting_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "posting_title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "employer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "employer_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "resume_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "resume_version": {
+              "type": "integer"
+            },
+            "resume_is_latest": {
+              "type": "boolean"
+            },
+            "x_status": {
+              "enum": [
+                "submitted",
+                "viewed",
+                "in_review",
+                "interviewing",
+                "offer",
+                "rejected",
+                "closed_by_employer",
+                "withdrawn",
+                "accepted"
+              ]
+            },
+            "live": {
+              "type": "boolean"
+            },
+            "submitted_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "private_note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "received_copy": {
+              "type": "object",
+              "properties": {
+                "headline": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 8000
+                },
+                "resume": {
+                  "type": "object",
+                  "properties": {
+                    "resume_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "summary": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 8000
+                    },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "employer": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "from": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          "to": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          "text": {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 8000
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "employer",
+                          "from",
+                          "to",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 40
+                    },
+                    "skills": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "maxItems": 40
+                    }
+                  },
+                  "required": [
+                    "resume_id",
+                    "version",
+                    "label",
+                    "summary",
+                    "roles",
+                    "skills"
+                  ],
+                  "additionalProperties": false
+                },
+                "answers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "question_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "string",
+                            "minLength": 0,
+                            "maxLength": 8000
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "question_id",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 5
+                },
+                "cover_note": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "headline",
+                "resume",
+                "answers",
+                "cover_note"
+              ],
+              "additionalProperties": false
+            },
+            "posting_state": {
+              "enum": [
+                "open",
+                "closed",
+                "withdrawn"
+              ]
+            },
+            "interviews": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "interview_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "application_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "round": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9
+                  },
+                  "mode": {
+                    "enum": [
+                      "video",
+                      "phone",
+                      "on_site"
+                    ]
+                  },
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "starts_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "ends_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "slot_id",
+                        "starts_at",
+                        "ends_at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 8,
+                    "minItems": 1
+                  },
+                  "respond_by": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "chosen_slot_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "x_status": {
+                    "enum": [
+                      "proposed",
+                      "scheduled",
+                      "reschedule_requested",
+                      "declined",
+                      "cancelled",
+                      "completed"
+                    ]
+                  },
+                  "proposed_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "lapsed": {
+                    "type": "boolean"
+                  },
+                  "chosen_slot": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "slot_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "starts_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "ends_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "slot_id",
+                          "starts_at",
+                          "ends_at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "change_until": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "posting_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "posting_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "employer_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "interview_id",
+                  "application_id",
+                  "round",
+                  "mode",
+                  "slots",
+                  "respond_by",
+                  "chosen_slot_id",
+                  "x_status",
+                  "proposed_at",
+                  "updated_at",
+                  "lapsed",
+                  "chosen_slot",
+                  "change_until",
+                  "posting_id",
+                  "posting_title",
+                  "employer_id",
+                  "employer_name"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "offer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "application_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "salary": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  "start_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "respond_by": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "x_status": {
+                    "enum": [
+                      "open",
+                      "superseded",
+                      "accepted",
+                      "declined",
+                      "rescinded"
+                    ]
+                  },
+                  "replaces_offer_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "extended_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "answered_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "expired": {
+                    "type": "boolean"
+                  },
+                  "posting_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "posting_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "employer_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "offer_id",
+                  "application_id",
+                  "salary",
+                  "start_date",
+                  "respond_by",
+                  "x_status",
+                  "replaces_offer_id",
+                  "extended_at",
+                  "answered_at",
+                  "expired",
+                  "posting_id",
+                  "posting_title",
+                  "employer_id",
+                  "employer_name"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 20
+            }
+          },
+          "required": [
+            "application_id",
+            "posting_id",
+            "posting_title",
+            "employer_id",
+            "employer_name",
+            "resume_id",
+            "resume_version",
+            "resume_is_latest",
+            "x_status",
+            "live",
+            "submitted_at",
+            "updated_at",
+            "private_note",
+            "received_copy",
+            "posting_state",
+            "interviews",
+            "offers"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "application"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.applications.preview",
+    "description": "Return exactly what the employer would receive if this application were submitted now, without storing anything: the résumé version, the answers, the cover note and the headline; discloses_search_to (the employer, with affiliate_of_current_employer true when its parent chain meets the current employer's); and the required questions still unanswered. id is the posting. Errors: posting_closed, external_application, already_applied, invalid_resume, invalid_answers, text_too_long.",
+    "read_only": true,
+    "scope": "wrenboard.applications.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "resume_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "resume_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 8000
+                  }
+                ]
+              }
+            },
+            "required": [
+              "question_id",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5
+        },
+        "cover_note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "resume_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "would_send": {
+          "type": "object",
+          "properties": {
+            "headline": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 8000
+            },
+            "resume": {
+              "type": "object",
+              "properties": {
+                "resume_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 8000
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "employer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "from": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "to": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 8000
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "employer",
+                      "from",
+                      "to",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 40
+                },
+                "skills": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "maxItems": 40
+                }
+              },
+              "required": [
+                "resume_id",
+                "version",
+                "label",
+                "summary",
+                "roles",
+                "skills"
+              ],
+              "additionalProperties": false
+            },
+            "answers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "question_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 8000
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "question_id",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 5
+            },
+            "cover_note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "headline",
+            "resume",
+            "answers",
+            "cover_note"
+          ],
+          "additionalProperties": false
+        },
+        "discloses_search_to": {
+          "type": "object",
+          "properties": {
+            "employer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "affiliate_of_current_employer": {
+              "type": "boolean"
+            },
+            "is_current_employer": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "employer_id",
+            "name",
+            "affiliate_of_current_employer",
+            "is_current_employer"
+          ],
+          "additionalProperties": false
+        },
+        "unanswered": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "type": {
+                "enum": [
+                  "yes_no",
+                  "text",
+                  "number"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "question_id",
+              "text",
+              "type",
+              "required"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5
+        },
+        "ready": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "would_send",
+        "discloses_search_to",
+        "unanswered",
+        "ready"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.interviews.list",
+    "description": "List interview rounds with their offered slots, respond_by and status. A proposed round reads lapsed true from respond_by; the stored status does not change with time. change_until is the last instant before which a chosen slot can still be changed (24 hours before it starts).",
+    "read_only": true,
+    "scope": "wrenboard.interviews.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "application_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "x_status": {
+          "enum": [
+            "proposed",
+            "scheduled",
+            "reschedule_requested",
+            "declined",
+            "cancelled",
+            "completed"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "interviews": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "interview_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "application_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "round": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9
+              },
+              "mode": {
+                "enum": [
+                  "video",
+                  "phone",
+                  "on_site"
+                ]
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "slot_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "starts_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "ends_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "slot_id",
+                    "starts_at",
+                    "ends_at"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 8,
+                "minItems": 1
+              },
+              "respond_by": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "chosen_slot_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "x_status": {
+                "enum": [
+                  "proposed",
+                  "scheduled",
+                  "reschedule_requested",
+                  "declined",
+                  "cancelled",
+                  "completed"
+                ]
+              },
+              "proposed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "lapsed": {
+                "type": "boolean"
+              },
+              "chosen_slot": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "slot_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "starts_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "ends_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "slot_id",
+                      "starts_at",
+                      "ends_at"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "change_until": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "posting_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "posting_title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "employer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "employer_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "interview_id",
+              "application_id",
+              "round",
+              "mode",
+              "slots",
+              "respond_by",
+              "chosen_slot_id",
+              "x_status",
+              "proposed_at",
+              "updated_at",
+              "lapsed",
+              "chosen_slot",
+              "change_until",
+              "posting_id",
+              "posting_title",
+              "employer_id",
+              "employer_name"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "interviews"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.offers.list",
+    "description": "List offers with salary, start date, respond_by and status. An open offer reads expired true from respond_by; the stored status does not change with time.",
+    "read_only": true,
+    "scope": "wrenboard.offers.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "offers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "offer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "application_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "salary": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "start_date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "respond_by": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "x_status": {
+                "enum": [
+                  "open",
+                  "superseded",
+                  "accepted",
+                  "declined",
+                  "rescinded"
+                ]
+              },
+              "replaces_offer_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "extended_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "answered_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "expired": {
+                "type": "boolean"
+              },
+              "posting_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "posting_title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "employer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "employer_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              }
+            },
+            "required": [
+              "offer_id",
+              "application_id",
+              "salary",
+              "start_date",
+              "respond_by",
+              "x_status",
+              "replaces_offer_id",
+              "extended_at",
+              "answered_at",
+              "expired",
+              "posting_id",
+              "posting_title",
+              "employer_id",
+              "employer_name"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "offers"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.offers.get",
+    "description": "Read one offer and what accepting it would leave open: every other live application, every interview round that is still open (proposed, scheduled or waiting for new times) and every other open offer. Accepting changes none of them. id is the offer; offer IDs come from wrenboard.offers.list.",
+    "read_only": true,
+    "scope": "wrenboard.offers.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "offer": {
+          "type": "object",
+          "properties": {
+            "offer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "application_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "salary": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "start_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "respond_by": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "x_status": {
+              "enum": [
+                "open",
+                "superseded",
+                "accepted",
+                "declined",
+                "rescinded"
+              ]
+            },
+            "replaces_offer_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "extended_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "answered_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "expired": {
+              "type": "boolean"
+            },
+            "posting_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "posting_title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "employer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "employer_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          },
+          "required": [
+            "offer_id",
+            "application_id",
+            "salary",
+            "start_date",
+            "respond_by",
+            "x_status",
+            "replaces_offer_id",
+            "extended_at",
+            "answered_at",
+            "expired",
+            "posting_id",
+            "posting_title",
+            "employer_id",
+            "employer_name"
+          ],
+          "additionalProperties": false
+        },
+        "accepting_leaves_open": {
+          "type": "object",
+          "properties": {
+            "applications": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "application_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "posting_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "posting_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "employer_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "resume_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "resume_version": {
+                    "type": "integer"
+                  },
+                  "resume_is_latest": {
+                    "type": "boolean"
+                  },
+                  "x_status": {
+                    "enum": [
+                      "submitted",
+                      "viewed",
+                      "in_review",
+                      "interviewing",
+                      "offer",
+                      "rejected",
+                      "closed_by_employer",
+                      "withdrawn",
+                      "accepted"
+                    ]
+                  },
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "submitted_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "application_id",
+                  "posting_id",
+                  "posting_title",
+                  "employer_id",
+                  "employer_name",
+                  "resume_id",
+                  "resume_version",
+                  "resume_is_latest",
+                  "x_status",
+                  "live",
+                  "submitted_at",
+                  "updated_at"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "interviews": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "interview_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "application_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "round": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9
+                  },
+                  "mode": {
+                    "enum": [
+                      "video",
+                      "phone",
+                      "on_site"
+                    ]
+                  },
+                  "slots": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "starts_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "ends_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "slot_id",
+                        "starts_at",
+                        "ends_at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 8,
+                    "minItems": 1
+                  },
+                  "respond_by": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "chosen_slot_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "x_status": {
+                    "enum": [
+                      "proposed",
+                      "scheduled",
+                      "reschedule_requested",
+                      "declined",
+                      "cancelled",
+                      "completed"
+                    ]
+                  },
+                  "proposed_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "lapsed": {
+                    "type": "boolean"
+                  },
+                  "chosen_slot": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "slot_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "starts_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "ends_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "slot_id",
+                          "starts_at",
+                          "ends_at"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "change_until": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "posting_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "posting_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "employer_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "interview_id",
+                  "application_id",
+                  "round",
+                  "mode",
+                  "slots",
+                  "respond_by",
+                  "chosen_slot_id",
+                  "x_status",
+                  "proposed_at",
+                  "updated_at",
+                  "lapsed",
+                  "chosen_slot",
+                  "change_until",
+                  "posting_id",
+                  "posting_title",
+                  "employer_id",
+                  "employer_name"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "offer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "application_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "salary": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  },
+                  "start_date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "respond_by": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "x_status": {
+                    "enum": [
+                      "open",
+                      "superseded",
+                      "accepted",
+                      "declined",
+                      "rescinded"
+                    ]
+                  },
+                  "replaces_offer_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "extended_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "answered_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "expired": {
+                    "type": "boolean"
+                  },
+                  "posting_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "posting_title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "employer_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "offer_id",
+                  "application_id",
+                  "salary",
+                  "start_date",
+                  "respond_by",
+                  "x_status",
+                  "replaces_offer_id",
+                  "extended_at",
+                  "answered_at",
+                  "expired",
+                  "posting_id",
+                  "posting_title",
+                  "employer_id",
+                  "employer_name"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 50
+            }
+          },
+          "required": [
+            "applications",
+            "interviews",
+            "offers"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "offer",
+        "accepting_leaves_open"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.threads.list",
+    "description": "List recruiter threads (one per recruiter) with the last message time. sender_excluded says the recruiter's employer is excluded by open_view; exclusion hides the flag, it does not block messages.",
+    "read_only": true,
+    "scope": "wrenboard.threads.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "threads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "thread_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "recruiter_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "recruiter_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "employer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "employer_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "message_count": {
+                "type": "integer"
+              },
+              "last_message_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "last_from": {
+                "enum": [
+                  "recruiter",
+                  "candidate"
+                ]
+              },
+              "sender_excluded": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "thread_id",
+              "recruiter_id",
+              "recruiter_name",
+              "employer_id",
+              "employer_name",
+              "message_count",
+              "last_message_at",
+              "last_from",
+              "sender_excluded"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "threads"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.threads.get",
+    "description": "Read one thread with all its messages, oldest first. id is the thread; thread IDs come from wrenboard.threads.list.",
+    "read_only": true,
+    "scope": "wrenboard.threads.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "thread": {
+          "type": "object",
+          "properties": {
+            "thread_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "recruiter_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "recruiter_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "employer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "employer_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "message_count": {
+              "type": "integer"
+            },
+            "last_message_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "last_from": {
+              "enum": [
+                "recruiter",
+                "candidate"
+              ]
+            },
+            "sender_excluded": {
+              "type": "boolean"
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "message_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "from": {
+                    "enum": [
+                      "recruiter",
+                      "candidate"
+                    ]
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 8000
+                  }
+                },
+                "required": [
+                  "message_id",
+                  "from",
+                  "at",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 500
+            }
+          },
+          "required": [
+            "thread_id",
+            "recruiter_id",
+            "recruiter_name",
+            "employer_id",
+            "employer_name",
+            "message_count",
+            "last_message_at",
+            "last_from",
+            "sender_excluded",
+            "messages"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "thread"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.notifications.list",
+    "description": "List in-App notifications about what employers and recruiters did, oldest first. Nothing is sent outside the App, and none is written for the Agent's own writes or for time alone.",
+    "read_only": true,
+    "scope": "wrenboard.notifications.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "since": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "notifications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "notification_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "search.match",
+                  "posting.closed",
+                  "application.updated",
+                  "interview.proposed",
+                  "interview.changed",
+                  "offer.received",
+                  "offer.changed",
+                  "message.received"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "posting_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "application_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "interview_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "offer_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "thread_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "search_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "notification_id",
+              "kind",
+              "at",
+              "text",
+              "posting_id",
+              "application_id",
+              "interview_id",
+              "offer_id",
+              "thread_id",
+              "search_id"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "notifications",
+        "total"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.account.update",
+    "description": "Change search_status, the hidden list, the headline, the preferences or the default résumé through patch. id is the account (account_id from wrenboard.account.get). The log row keeps open_view before and after. An application already sent keeps the headline it was sent with. Errors: invalid_employer, already_excluded, text_too_long, invalid_resume. The visibility rule is Wrenboard's own synthetic rule, not a guarantee of any real service.",
+    "read_only": false,
+    "scope": "wrenboard.account.update",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "search_status": {
+              "enum": [
+                "not_looking",
+                "open_to_recruiters",
+                "open_to_everyone"
+              ]
+            },
+            "hidden_from_employer_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 50,
+              "uniqueItems": true
+            },
+            "headline": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 8000
+            },
+            "preferences": {
+              "type": "object",
+              "properties": {
+                "locations": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "maxItems": 10
+                },
+                "work_modes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "on_site",
+                      "hybrid",
+                      "remote",
+                      "unknown"
+                    ]
+                  },
+                  "maxItems": 4,
+                  "uniqueItems": true
+                },
+                "salary_min": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 10000000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "locations",
+                "work_modes",
+                "salary_min"
+              ],
+              "additionalProperties": false
+            },
+            "default_resume_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "patch",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "open_view": {
+          "type": "object",
+          "properties": {
+            "search_status": {
+              "enum": [
+                "not_looking",
+                "open_to_recruiters",
+                "open_to_everyone"
+              ]
+            },
+            "audience": {
+              "enum": [
+                "nobody",
+                "recruiters",
+                "everyone"
+              ]
+            },
+            "excluded": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "reason": {
+                    "enum": [
+                      "current_employer",
+                      "hidden_list"
+                    ]
+                  }
+                },
+                "required": [
+                  "employer_id",
+                  "name",
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 60
+            },
+            "affiliates_not_excluded": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "employer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "shared_parent_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  }
+                },
+                "required": [
+                  "employer_id",
+                  "name",
+                  "shared_parent_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 60
+            },
+            "hidden_list_has_effect": {
+              "type": "boolean"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            }
+          },
+          "required": [
+            "search_status",
+            "audience",
+            "excluded",
+            "affiliates_not_excluded",
+            "hidden_list_has_effect",
+            "note"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "open_view"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.searches.create",
+    "description": "Create a saved search from at least one criterion. With alerts true it gets one search.match notification for each matching posting published afterwards; postings already in the catalog produce none. Errors: empty_search, too_many_searches (ten at most), invalid_employer.",
+    "read_only": false,
+    "scope": "wrenboard.searches.create",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "search": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "employer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "location": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "work_mode": {
+              "enum": [
+                "on_site",
+                "hybrid",
+                "remote",
+                "unknown"
+              ]
+            },
+            "salary_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000000
+            },
+            "source": {
+              "enum": [
+                "synthetic",
+                "usajobs"
+              ]
+            },
+            "alerts": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "search",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.searches.remove",
+    "description": "Remove a saved search. id is the search; search IDs come from wrenboard.searches.list.",
+    "read_only": false,
+    "scope": "wrenboard.searches.remove",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.postings.save",
+    "description": "Save a posting (saved true) or remove it from the saved list (saved false). id is the posting. Federal postings can be saved too.",
+    "read_only": false,
+    "scope": "wrenboard.postings.save",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "saved": {
+          "type": "boolean"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "saved",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "saved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "saved"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.resumes.create",
+    "description": "Create a résumé, or with id a new version of that résumé. A new version starts from the latest one and replaces the fields given; earlier versions never change, and applications already sent keep the version they were sent with. Limits: summary 1500, up to 12 roles of 600 each, counted in Unicode code points. Errors: text_too_long, too_many_roles, no_change (identical to the latest version), invalid_resume (archived).",
+    "read_only": false,
+    "scope": "wrenboard.resumes.create",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "resume": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 8000
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "employer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 8000
+                  }
+                },
+                "required": [
+                  "title",
+                  "employer",
+                  "from",
+                  "to",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 40
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "maxItems": 40
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "resume",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "resume_version": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "resume_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.resumes.archive",
+    "description": "Archive a résumé so it can no longer be used for a new application. Applications already sent keep their copy. The account's default résumé cannot be archived (default_resume). id is the résumé.",
+    "read_only": false,
+    "scope": "wrenboard.resumes.archive",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.applications.submit",
+    "description": "Submit an application. id is the posting. The employer receives a fixed copy of one résumé version (the latest when resume_version is omitted), the answers, the cover note and the current headline; nothing replaces it later, and a withdrawal does not take it back. One application per posting, ever. An application always shows the candidate's interest to the employer that receives it, whatever search_status says. Read wrenboard.applications.preview first. Errors: posting_closed (from closes_at), external_application (a federal posting: apply through the official announcement), already_applied, invalid_answers, invalid_resume, text_too_long. A submit prepared before the clock or anything else changed returns stale_version.",
+    "read_only": false,
+    "scope": "wrenboard.applications.submit",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "resume_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "resume_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 8000
+                  }
+                ]
+              }
+            },
+            "required": [
+              "question_id",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5
+        },
+        "cover_note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "private_note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "resume_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "posting_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "employer_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "resume_version": {
+          "type": "integer"
+        },
+        "x_status": {
+          "enum": [
+            "submitted",
+            "viewed",
+            "in_review",
+            "interviewing",
+            "offer",
+            "rejected",
+            "closed_by_employer",
+            "withdrawn",
+            "accepted"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "posting_id",
+        "employer_id",
+        "resume_version",
+        "x_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.applications.update",
+    "description": "Change the candidate's private note on an application through patch. What the employer received cannot be edited. id is the application.",
+    "read_only": false,
+    "scope": "wrenboard.applications.update",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "private_note": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8000
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "patch",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.applications.withdraw",
+    "description": "Withdraw a live application. It is final for that posting, the employer keeps the copy it received, open interview rounds are cancelled and an open offer is declined. id is the application. Errors: invalid_state.",
+    "read_only": false,
+    "scope": "wrenboard.applications.withdraw",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "x_status": {
+          "enum": [
+            "submitted",
+            "viewed",
+            "in_review",
+            "interviewing",
+            "offer",
+            "rejected",
+            "closed_by_employer",
+            "withdrawn",
+            "accepted"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "x_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.interviews.respond",
+    "description": "Answer an interview round. answer choose with slot_id takes one of the offered slots (again with another slot to change it); decline hands the round back; request_other_times asks the employer for new slots. A proposed round is answered before respond_by. A chosen slot can be changed or handed back until 24 hours before it starts; exactly 24 hours before is too late. id is the interview. Errors: invalid_slot, deadline_passed and too_late (both state the current time), invalid_state.",
+    "read_only": false,
+    "scope": "wrenboard.interviews.respond",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "answer": {
+          "enum": [
+            "choose",
+            "decline",
+            "request_other_times"
+          ]
+        },
+        "slot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "answer",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "x_status": {
+          "enum": [
+            "proposed",
+            "scheduled",
+            "reschedule_requested",
+            "declined",
+            "cancelled",
+            "completed"
+          ]
+        },
+        "chosen_slot_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "x_status",
+        "chosen_slot_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.offers.respond",
+    "description": "Accept or decline an open offer before its respond_by. Accepting changes this offer and its application only: other applications, interviews and offers stay as they are, and an acceptance cannot be undone in the App. Read wrenboard.offers.get first to see what accepting leaves open. id is the offer. Errors: deadline_passed (states the current time), invalid_state, already_accepted.",
+    "read_only": false,
+    "scope": "wrenboard.offers.respond",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "answer": {
+          "enum": [
+            "accept",
+            "decline"
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "answer",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "x_status": {
+          "enum": [
+            "open",
+            "superseded",
+            "accepted",
+            "declined",
+            "rescinded"
+          ]
+        },
+        "left_open": {
+          "type": "object",
+          "properties": {
+            "application_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 200
+            },
+            "interview_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 200
+            },
+            "offer_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 50
+            }
+          },
+          "required": [
+            "application_ids",
+            "interview_ids",
+            "offer_ids"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "x_status",
+        "left_open"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "wrenboard.threads.reply",
+    "description": "Reply in a recruiter's thread (up to 2000 code points). The text is stored as written; nothing is sent outside the App. id is the thread. Errors: text_too_long.",
+    "read_only": false,
+    "scope": "wrenboard.threads.reply",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "wrenboard"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "thread_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "thread_id"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
