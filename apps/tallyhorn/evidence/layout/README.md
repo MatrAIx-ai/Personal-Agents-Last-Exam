@@ -97,6 +97,7 @@ LAYOUT_SCRIPTS=$S python3 capture/measure.py picture NAME <picture>.jpg --mhtml 
   - The public references were captured live on 2026-12-02, the final capture with the blur at 12:46 UTC.
   - The ESPN Fantasy pages were saved by hand in the contributor's Brave browser (Chromium) on 2026-12-03 between 06:01 and 06:03 UTC, as MHTML ("Save as, Webpage, Single File"), and measured from those files at 06:28 UTC. The saved pages stay outside the repository.
   - Tallyhorn's side of the public pairs was measured on 2026-12-02 at 14:19 UTC, at `d11000b`. Its side of the ESPN Fantasy pairs was measured on 2026-12-03 at about 06:55 UTC, at `ab1fe81`, with only this folder differing.
+  - `fantasy-team` and `fantasy-players` were measured again on 2026-12-03 at 20:45 UTC, at `fdd6fc0`. The re-check of the package had found their content width 1–4 px off (1107 → 1108 and 824 → 820), and `1f0f05d`'s code gave the same new values. In today's render the native drop-down in each of their rows (Move to…, 101 px wide; Choose a player to drop…, 414 px) is 3–4 px wider than in the morning's pictures; the cause is not identified. No score, average or flag changes at two decimals.
   - The before package was measured on 2026-12-02, and for the ESPN Fantasy pairs on 2026-12-03.
   - NBA League Pass's page was saved by hand only to read it; it is not published and not measured.
 - **`--json`:** every run reports `complete: true`.
