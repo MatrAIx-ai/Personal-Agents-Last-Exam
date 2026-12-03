@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Make the Google News reference facts and pictures publishable, after layout_facts.py has measured them.
 
-    python3 prepare_reference.py MHTML_DIR REGIONS.json REFERENCE.json [REFERENCE.json ...]
+    python3 prepare_reference.py MHTML_DIRS REGIONS.json REFERENCE.json [REFERENCE.json ...]
+
+MHTML_DIRS is one folder, or several joined by ":", searched in order for each saved file.
 
 The reference pages are MHTML files saved by hand, signed in, in the contributor's Brave browser (Chromium). They are never
 published. This script does three things, and nothing else, so the facts stay exactly as layout_facts.py measured:
 
-1. It opens each MHTML again in installed Chrome at the measured viewport (1360x900) and finds what must not be
-   published:
+1. It opens each MHTML again in installed Chrome at the measured viewport (1360x900, or 390x844 for the phone pages)
+   and finds what must not be published:
    - the Google account button and avatar in the header, on every page;
    - on Full Coverage, the "Posts on X" block: other people's names, handles, avatars and post text;
    - every journalist's byline ("By ..."), and the open menu's items that name a byline's journalist ("Go to ...");
@@ -26,14 +28,22 @@ published. This script does three things, and nothing else, so the facts stay ex
    so no local path is published.
 
 Run it with the same Python and Playwright as layout_facts.py (Playwright 1.56, Google Chrome). It needs the MHTML
-files, which stay on the contributor's machine; the committed REGIONS.json records what was blurred, page by page,
-with the facts file each page belongs to.
+files, which stay on the contributor's machine; the committed REGIONS.json records what was blurred, under each
+facts file and page name (the desktop and phone pages share their names).
 """
 import asyncio, base64, json, os, sys
 from playwright.async_api import async_playwright
 
 # The public address each saved file came from (see the README).
+STORY_2026_12_03 = "https://news.google.com/stories/CAAqNggKIjBDQklTSGpvSmMzUnZjbmt0TXpZd1NoRUtEd2ozNFBlLUVoR2ZFMGc5OXhSQmVDZ0FQAQ?hl=en-US&gl=US&ceid=US%3Aen"
+SPORTS = "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen"
+SAVED = "https://news.google.com/my/bookmarks?hl=en-US&gl=US&ceid=US%3Aen"
 SOURCES = {
+    # Saved 2026-12-03 (folder 2026-12-03/), desktop and phone (DevTools device toolbar, iPhone 12 Pro).
+    "sports-desktop.mhtml": SPORTS, "sports-phone.mhtml": SPORTS, "sports-menu-desktop.mhtml": SPORTS, "sports-menu-phone.mhtml": SPORTS,
+    "full-coverage-desktop.mhtml": STORY_2026_12_03, "full-coverage-phone.mhtml": STORY_2026_12_03,
+    "saved-4-desktop.mhtml": SAVED, "saved-4-phone.mhtml": SAVED, "saved-3-desktop.mhtml": SAVED, "saved-3-phone.mhtml": SAVED,
+    # Saved 2026-12-02.
     "section.mhtml": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen",
     "save-menu.mhtml": "https://news.google.com/topics/CAAqJggKIiBDQkFTRWdvSUwyMHZNRFp1ZEdvU0FtVnVHZ0pWVXlnQVAB?hl=en-US&gl=US&ceid=US%3Aen",
     "full-coverage.mhtml": "https://news.google.com/stories/CAAqNggKIjBDQklTSGpvSmMzUnZjbmt0TXpZd1NoRUtEd2o5eU5mQ0VoRXVfd1FNbWdadXJ5Z0FQAQ?hl=en-US&gl=US&ceid=US%3Aen",
@@ -41,6 +51,7 @@ SOURCES = {
     "saved-empty.mhtml": "https://news.google.com/my/bookmarks?hl=en-US&gl=US&ceid=US%3Aen",
 }
 BLUR_PX, SHRINK, QUALITY, PAD = 24, 16, 0.8, 6
+HEIGHT = {1360: 900, 390: 844}  # the measured viewports: the facts record the width
 
 FIND = r"""() => {
   const box = n => { const r = n.getBoundingClientRect(); return {x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height}; };
@@ -127,8 +138,9 @@ async def prepare(browser, ref_path, mhtml_dir, facts_name, regions):
     base = os.path.dirname(os.path.abspath(ref_path))
     for name, f in facts.items():
         fname = os.path.basename(f["url"].split("?")[0]) if f["url"].startswith("file://") else f["url"].split(" ")[0]
-        page = await browser.new_page(viewport={"width": f["viewport"], "height": 900}, device_scale_factor=1)
-        await page.goto("file://" + os.path.join(mhtml_dir, fname), wait_until="load", timeout=90000)
+        page = await browser.new_page(viewport={"width": f["viewport"], "height": HEIGHT[f["viewport"]]}, device_scale_factor=1)
+        found_in = next(d for d in mhtml_dir.split(":") if os.path.exists(os.path.join(d, fname)))
+        await page.goto("file://" + os.path.join(found_in, fname), wait_until="load", timeout=90000)
         await page.wait_for_timeout(1500)
         found = await page.evaluate(FIND)
         rects = []
@@ -140,7 +152,7 @@ async def prepare(browser, ref_path, mhtml_dir, facts_name, regions):
                         w = max(0, min(x + w, round(m["x"])) - x)  # keep the part left of the menu
             if w > 0:
                 rects.append({"what": r["what"], "x": x, "y": y, "w": w, "h": h})
-        regions[name] = {"facts": facts_name, "file": fname, "rectangles": rects}
+        regions.setdefault(facts_name, {})[name] = {"file": fname, "rectangles": rects}
         shot = os.path.join(base, f["shot"])
         data = "data:image/jpeg;base64," + base64.b64encode(open(shot, "rb").read()).decode()
         blank = await browser.new_page()
