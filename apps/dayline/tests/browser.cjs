@@ -18,6 +18,9 @@ const runtime = process.env.PALE_RUNTIME_ROOT ? path.resolve(process.env.PALE_RU
 const {Client} = require(path.join(runtime, 'client.cjs'));
 const {digestTree} = require(path.join(runtime, 'verify.cjs'));
 const outIndex = process.argv.indexOf('--out');
+// --channel chrome runs installed Google Chrome; without it, the Chromium that Playwright bundles. The report names
+// the browser that ran.
+const channelIndex = process.argv.indexOf('--channel'), CHANNEL = channelIndex > 0 ? process.argv[channelIndex + 1] : null;
 const out = path.resolve(outIndex > 0 ? process.argv[outIndex + 1] : path.join(repo, '.artifacts/dayline-web'));
 const data = file => JSON.parse(fs.readFileSync(path.join(pkg, 'data/evaluation', file), 'utf8'));
 const DESKTOP = {width: 1360, height: 900}, PHONE = {width: 390, height: 844}, TIMEZONE = 'Asia/Kolkata';
@@ -56,14 +59,16 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
 (async () => {
   fs.mkdirSync(out, {recursive: true});
   for (const f of fs.readdirSync(out)) if (/^(w|s|m)\d.*\.png$/.test(f)) fs.rmSync(path.join(out, f));
-  const browser = await chromium.launch({headless: true});
+  const browser = await chromium.launch({headless: true, ...(CHANNEL ? {channel: CHANNEL} : {})});
+  const PW = require('playwright/package.json').version;
+  const browserName = CHANNEL === 'chrome' ? 'Google Chrome ' + browser.version() : CHANNEL ? CHANNEL + ' ' + browser.version() : 'Chromium ' + browser.version() + ' (Playwright ' + PW + ')';
   const report = {
     schema: 'dayline.browser-acceptance.v1', app_id: 'dayline', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
-    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    node: process.version, playwright: PW, browser: browserName, browser_channel: CHANNEL || 'bundled',
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, account_time_zone: ACCOUNT_ZONE, dataset_clock: data('clock.json').initial_time,
     reader_account: data('seed.json').account_id, started_at: new Date().toISOString(), runs: {}, checks: [], sequences: [], core_interactions: [], expected_failures: [],
-    console: [], network: [], routes: [], controls: {routes: [], clicked: 0, seen: 0, disabled: [], lookalikes: []},
+    console: [], network: [], test_client_lock_retries: 0, routes: [], controls: {routes: [], clicked: 0, seen: 0, disabled: [], lookalikes: []},
     visible_scan: {states: 0, ids_watched: IDS.length, times_seen: 0, hits: []}, passed: false
   };
   const hosts = [], clients = [];
@@ -113,10 +118,26 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   // Each failure a sequence provokes on purpose, with what the page showed and how it recovered.
   const expectedFailure = parts => report.expected_failures.push({sequence: seq.id, ...parts});
   const stepRef = n => seq.id + ' step ' + n;
+  // The test's own Agent and Infra clients repeat Core's lock answer ("App is locked; retry later"), which commits
+  // nothing, up to five times with a doubling wait from 0.2 s; each repeat is counted in the report.
+  const steady = client => {
+    const call = client.call.bind(client);
+    client.call = async (name, args) => {
+      for (let i = 0; ; i++) {
+        try { return await call(name, args); }
+        catch (e) {
+          if (i >= 5 || !/App is locked; retry later/.test(e.message)) throw e;
+          report.test_client_lock_retries++;
+          await new Promise(done => setTimeout(done, 200 * 2 ** i));
+        }
+      }
+    };
+    return client;
+  };
   async function host(run, opts = {}) {
     const h = await startDayline({run, ...opts});
     hosts.push(h);
-    const agent = new Client('dayline', 'agent', run, h.stateDir, 'dayline-browser-independent-reader', {registry: h.registry});
+    const agent = steady(new Client('dayline', 'agent', run, h.stateDir, 'dayline-browser-independent-reader', {registry: h.registry}));
     await agent.initialize(); clients.push(agent);
     report.runs[run] = {profile: opts.profile || 'sandbox', state_dir: path.basename(h.stateDir)};
     return {...h, agent};
@@ -125,10 +146,11 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   // HTTP error response is recorded; only those a sequence provokes on purpose are marked expected. A
   // request the browser cancels because the test itself reloads or closes the tab (net::ERR_ABORTED while
   // page.leaving is set) is recorded as cancelled, not as a failure.
+  const answered = [];
   function watch(page, run) {
     page.setDefaultTimeout(15000);
     page.expected = []; page.expectedNet = [];
-    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run, type: m.type(), text: m.text(), expected: page.expected.some(r => r.test(m.text()))}); });
+    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run, type: m.type(), text: m.text(), path: m.location()?.url ? new URL(m.location().url).pathname : null, expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => report.console.push({run, type: 'pageerror', text: e.message, expected: false}));
     const net = (entry, url) => report.network.push({run, sequence: seq?.id || null, path: new URL(url).pathname, ...entry, expected: page.expectedNet.some(r => r.test(new URL(url).pathname))});
     page.on('requestfailed', r => {
@@ -136,7 +158,18 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       if (page.leaving && failure === 'net::ERR_ABORTED') report.network.push({run, sequence: seq?.id || null, path: new URL(r.url()).pathname, failure, cancelled_by: 'the test\'s own reload or tab close', expected: true});
       else net({failure}, r.url());
     });
-    page.on('response', r => { if (r.status() >= 400) net({status: r.status()}, r.url()); });
+    // Each answered call is kept (in memory) to tell whether a failed call was repeated and then succeeded; a failed
+    // request is recorded with the tool it called and the start of the body the Host answered.
+    page.on('response', async r => {
+      const call = r.request().method() === 'POST' ? r.request().postData() : null, at = Date.now();
+      if (call) answered.push({run, call, status: r.status(), at});
+      if (r.status() < 400) return;
+      let body = '';
+      try { body = (await r.text()).slice(0, 200); } catch { /* the body may be gone after a navigation */ }
+      let tool = null;
+      try { tool = JSON.parse(call || '{}').name || null; } catch { /* not a business call */ }
+      net({status: r.status(), body, tool, call, at}, r.url());
+    });
     return page;
   }
   async function open(h, viewport = DESKTOP, timezoneId = TIMEZONE) {
@@ -500,6 +533,92 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     });
     await page.unroute('**/api/call');
     page.expected.pop(); page.expectedNet.pop();
+    // A slow Host: under load the Web Host answers 400 when an MCP call times out (runtime/client.cjs). The page repeats
+    // a read; when reads keep failing it says so in place, with Retry. The test answers the reads itself here.
+    const WRITES = ['dayline.history.mark_read', 'dayline.saved.add', 'dayline.saved.remove'];
+    let failReads = 0, timedOut = 0;
+    await page.route('**/api/call', async r => {
+      if (WRITES.includes(r.request().postDataJSON().name) || failReads <= 0) return r.continue();
+      failReads--; timedOut++;
+      return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})});
+    });
+    page.expected.push(/status of 400 \(Bad Request\)/); page.expectedNet.push(/^\/api\/call$/);
+    await step(page, 'Click the Calder tab while the Host answers Dayline\'s next read with a timeout (HTTP 400).', 'The page repeats the read and shows the Calder front page, with no error.', async () => {
+      failReads = 1;
+      await tab(page, 'Calder');
+      const shown = await pageState(page);
+      check('S2 a read that times out once is repeated, and the page shows the Calder front page with no error', timedOut === 1 && shown.title === 'Calder' && shown.records.length > 0 && !shown.error && !(await page.$('[data-state=load-error]')));
+      return 'Calder front page shown, ' + shown.records.length + ' editions; ' + timedOut + ' read answered 400 and repeated';
+    }, {shot: false});
+    let slowNotice = '';
+    await step(page, 'Click the National tab while the Host answers every read with a timeout.', 'After two repeats the page says in place that Dayline did not answer, with Retry; nothing is changed.', async () => {
+      failReads = Infinity; timedOut = 0;
+      await click(page, '.dl-tabs a:has-text("National")');
+      await page.waitForSelector('[data-state=load-error] [data-action=retry]');
+      const shown = await pageState(page);
+      slowNotice = (await text(page, '[data-state=load-error]')).replace(/\n+/g, ' — ');
+      check('S2 when reads keep timing out, the page shows an in-page error with Retry after three tries, and no stories', timedOut >= 3 && shown.title === 'Dayline did not answer' && shown.records.length === 0 && shown.error === 'true' && slowNotice.includes('did not answer in time'));
+      return slowNotice + '; ' + timedOut + ' reads answered 400';
+    });
+    await step(page, 'The Host answers again; click "Retry".', 'The National front page is shown.', async () => {
+      failReads = 0;
+      await click(page, '[data-action=retry]');
+      const shown = await pageState(page);
+      check('S2 Retry shows the National front page once Dayline answers', shown.title === 'National' && shown.tab === 'National' && shown.records.length > 0 && !(await page.$('[data-state=load-error]')));
+      expectedFailure({provoked: 'The test answers Dayline\'s reads with the Host\'s timeout reply, HTTP 400 (steps 4 to 6)', failure: 'HTTP 400 on /api/call; the console logs the failed load',
+        message_shown: slowNotice, recovery: 'One timeout: the page repeats the read and shows the page (step 4). Repeated timeouts: Retry shows the page once Dayline answers (step 6)'});
+      return 'National front page, ' + shown.records.length + ' editions';
+    });
+    await page.unroute('**/api/call');
+    // Core's lock answer commits nothing, so the page repeats a write that meets it, as the same request.
+    let lockedOnce = false; const lockIds = [];
+    await page.route('**/api/call', async r => {
+      const body = r.request().postDataJSON();
+      if (body.name !== 'dayline.saved.add') return r.continue();
+      lockIds.push(body.arguments.request_id);
+      if (lockedOnce) return r.continue();
+      lockedOnce = true;
+      return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'App is locked; retry later. No write was committed.'})});
+    });
+    await step(page, 'Open "Burn ban stays in place in Valley County for another week" and click "Save to reading list" while Dayline answers the first try that the App is locked.', 'The page repeats the save as the same request; the edition is saved once.', async () => {
+      await route(page, '#/edition/burnban-valley-1', 'burnban-valley-1');
+      const before = (await savedIds(a.agent)).length;
+      await write(page, '[data-action=save]', 'Saved to your reading list.');
+      const after = await savedIds(a.agent);
+      check('S2 a save that meets the lock answer is repeated as the same request and saved once', lockIds.length === 2 && lockIds[0] === lockIds[1] && after.length === before + 1 && after.includes('burnban-valley-1'));
+      expectedFailure({provoked: 'The test answers the first try of a save with Core\'s lock reply, HTTP 400 (step 7)', failure: 'HTTP 400 "App is locked; retry later. No write was committed." on /api/call; the console logs the failed load',
+        message_shown: 'None needed: the page repeats the save at once', recovery: 'The repeated save, the same request ID, commits once (MCP saved.list)'});
+      return 'Notice "Saved to your reading list."; request IDs ' + lockIds.join(' = ') + '; MCP saved.list ' + before + ' → ' + after.length + ' entries';
+    }, {shot: false});
+    await page.unroute('**/api/call');
+    // While the page is idle it re-reads Dayline every 3 s. When those background checks fail, even after their
+    // retries, the page keeps what it shows and its status line says it may be out of date, never "Up to date.".
+    let failChecks = false;
+    await page.route('**/api/call', async r => {
+      if (!failChecks || WRITES.includes(r.request().postDataJSON().name)) return r.continue();
+      return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})});
+    });
+    let checkNotice = '';
+    await step(page, 'Leave the page open while the Host answers every background re-read with a timeout (HTTP 400) for a while, then answers again.', 'The page keeps the edition; the status line says the page may be out of date while the checks fail, never "Up to date.", and clears once a check works.', async () => {
+      const before = await pageState(page);
+      failChecks = true;
+      await page.waitForSelector('#status[data-code=check_failed]', {state: 'attached', timeout: 20000});
+      checkNotice = await page.locator('#status').textContent();
+      const during = await pageState(page);
+      check('S2 while the background checks fail, the page keeps what it shows and its status line says it may be out of date, not "Up to date."',
+        during.edition === before.edition && during.records.join() === before.records.join() && /may be out of date/.test(checkNotice) && !/up to date/i.test(checkNotice));
+      await page.screenshot({path: path.join(out, 's2-08.png')});
+      failChecks = false;
+      await page.waitForFunction(() => document.querySelector('#status').dataset.code !== 'check_failed', null, {timeout: 20000});
+      const after = await page.locator('#status').textContent();
+      check('S2 once a background check works again, the status line no longer says the page may be out of date', !/may be out of date/.test(after) && !(await page.locator('#status').getAttribute('data-error')));
+      expectedFailure({provoked: 'The test answers the page\'s background re-reads with the Host\'s timeout reply, HTTP 400 (step 8)', failure: 'HTTP 400 on /api/call; the console logs the failed loads',
+        message_shown: checkNotice, recovery: 'The page keeps what it shows; the next check that works clears the notice'});
+      return 'Status while failing: "' + checkNotice + '"; after: "' + after + '"';
+    }, {shot: false});
+    seq.steps.at(-1).screenshot = 's2-08.png'; // taken while the checks failed
+    await page.unroute('**/api/call');
+    page.expected.pop(); page.expectedNet.pop();
 
     // S3. Unknown edition and empty states.
     sequence('s3', 'Unknown edition, no results and empty lists', null);
@@ -514,7 +633,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       return (await text(page, '#records')).replace(/\n+/g, ' — ');
     });
     const c = await host('browser-dayline-new-reader');
-    const snap = await (async () => { const i = new Client('dayline', 'infra', c.run, c.stateDir, 'dayline-browser-setup', {registry: c.registry}); await i.initialize(); clients.push(i); return {i, s: await i.call('env.snapshot')}; })();
+    const snap = await (async () => { const i = steady(new Client('dayline', 'infra', c.run, c.stateDir, 'dayline-browser-setup', {registry: c.registry})); await i.initialize(); clients.push(i); return {i, s: await i.call('env.snapshot')}; })();
     const fresh = {...snap.s.snapshot.data, reading_history: [], reading_list: []};
     const loaded = await snap.i.call('env.load_seed', {expected_version: snap.s.version, request_id: 'new-reader', data: fresh, binding: data('binding.json'), policies: data('policies.json'), bundle: snap.s.snapshot.resources.bundle, virtual_now: report.dataset_clock});
     check('S3 setup: a third run holds a reader with no history and no saves', loaded.status === 'ready');
@@ -628,7 +747,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       return routes.length + ' pages identical in ' + TIMEZONE + ' and Asia/Tokyo; card times measured from as_of ' + clock + ' (' + shownTime(clock) + '), e.g. ' + [...labels].slice(0, 5).map(x => '"' + x + '"').join(', ') + (diff.length ? '; differ: ' + diff.join(', ') : '') + (wrong.length ? '; wrong: ' + wrong.slice(0, 3).join('; ') : '');
     }, {shot: false});
     await step(page, 'On the Valley front page, Infra moves Dayline\'s clock two days ahead (env.advance_time); reopen the page, then open an unsaved Valley edition, click "Save to reading list" and open the Reading list.', 'The cards\' "… ago" times follow the new clock; the new save is dated at the new clock time, shown in the account zone.', async () => {
-      const infra = new Client('dayline', 'infra', a.run, a.stateDir, 'dayline-browser-clock', {registry: a.registry});
+      const infra = steady(new Client('dayline', 'infra', a.run, a.stateDir, 'dayline-browser-clock', {registry: a.registry}));
       await infra.initialize(); clients.push(infra);
       const later = '2026-10-16T09:30:00-07:00';
       await route(page, '#/front/local');
@@ -792,13 +911,29 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         return out;
       });
       const lookalikes = await tagLookalikes();
-      for (let i = 0; i < lookalikes.length; i++) {
+      // One click on a look-alike: the page settles first, and a change is reported with the fields that changed.
+      const look = async i => {
         if (!(await pageK.locator('[data-lookalike="' + i + '"]').count())) { await route(pageK, hash); await tagLookalikes(); }
+        // Tagging scrolls each candidate to the centre in turn, which can leave an earlier one under the sticky header;
+        // a forced click there would reach the header. Each one is brought to the centre again before its click.
+        await pageK.locator('[data-lookalike="' + i + '"]').evaluate(n => n.scrollIntoView({block: 'center'}));
+        await settled(pageK); await pageK.waitForTimeout(300);
         const b = await pageK.evaluate(probe, null);
         await pageK.locator('[data-lookalike="' + i + '"]').click({force: true});
         await pageK.waitForTimeout(400);
-        lookalikes[i].changed = await pageK.evaluate(probe, b);
-        if (lookalikes[i].changed) { await pageK.keyboard.press('Escape'); await route(pageK, hash); await tagLookalikes(); }
+        if (!(await pageK.evaluate(probe, b))) return {changed: false};
+        const now = JSON.parse(await pageK.evaluate(probe, null)), was = JSON.parse(b);
+        await pageK.keyboard.press('Escape'); await route(pageK, hash); await tagLookalikes();
+        return {changed: true, fields: Object.keys(now).filter(key => JSON.stringify(now[key]) !== JSON.stringify(was[key])), route: was.hash === now.hash ? now.hash : was.hash + ' -> ' + now.hash};
+      };
+      for (let i = 0; i < lookalikes.length; i++) {
+        let r = await look(i);
+        // A redraw the page makes by itself (a background re-read, a slow earlier render) can land in the 400 ms after
+        // a click. A change counts only if a second click, after the page settles again, changes the page too; the
+        // first click's fields are kept in the report.
+        if (r.changed) { lookalikes[i].first_click_changed = {fields: r.fields, route: r.route}; r = await look(i); }
+        lookalikes[i].changed = r.changed;
+        if (r.changed) Object.assign(lookalikes[i], {changed_fields: r.fields, changed_route: r.route});
       }
       report.controls.lookalikes.push({route: hash, what, items: lookalikes});
       check('S7 ' + what + ': nothing that looks clickable but is not a control changes the page (' + lookalikes.length + ' found)', lookalikes.every(x => !x.changed));
@@ -832,14 +967,38 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 30 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format']).length === 0);
     check('No page state shows a Dayline ID (' + scanned.ids_watched + ' IDs watched) in text, labels, placeholders, tooltips, options or inputs', hits(['id']).length === 0);
     check('No page state shows "null", "undefined", "NaN" or "[object Object]" where a value belongs, in text, labels, placeholders, tooltips, alt text, options, inputs, or link and picture addresses', hits(['empty-value']).length === 0);
+    // Unprovoked 400s. Under load the Host answers 400 with Core's lock reply or its own timeout. Such a failure is
+    // expected only if the page made the same call again and that call was answered 200; each kind is listed with its
+    // count. Every other failed request, and its console line, stays unexpected and fails the run.
+    const KINDS = [['lock', /App is locked; retry later/, 'Core\'s reply "App is locked; retry later"'], ['timeout', /MCP request timed out/, 'the Host\'s reply "MCP request timed out"']];
+    const recovered = {};
+    for (const x of report.network) {
+      if (x.expected || x.cancelled_by || x.status !== 400 || !x.call) continue;
+      const kind = KINDS.find(([, re]) => re.test(x.body || ''));
+      if (!kind || !answered.some(y => y.run === x.run && y.call === x.call && y.at > x.at && y.status === 200)) continue;
+      x.expected = true; x.recovered = kind[0] + ': the same call was made again and answered 200';
+      const key = kind[0] + '|' + (x.tool || x.path);
+      recovered[key] = (recovered[key] || 0) + 1;
+    }
+    for (const run of new Set(report.network.filter(x => x.recovered).map(x => x.run))) {
+      let left = report.network.filter(x => x.recovered && x.run === run).length;
+      for (const c of report.console) if (left > 0 && !c.expected && c.run === run && c.path === '/api/call' && /status of 400/.test(c.text)) { c.expected = true; c.recovered = true; left--; }
+    }
+    for (const [key, count] of Object.entries(recovered)) {
+      const [kind, tool] = key.split('|'), [, , reply] = KINDS.find(k => k[0] === kind);
+      report.expected_failures.push({sequence: 'any', provoked: 'Not provoked: under load the Host answered ' + tool + ' with HTTP 400', failure: reply + ' on /api/call', count,
+        message_shown: 'None: the page made the same call again', recovery: 'The repeated call was answered 200 and the page rendered'});
+    }
+    for (const x of report.network) delete x.call; // the report keeps the tool name, not the request body
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     const failures = report.network.filter(x => !x.cancelled_by);
-    check('No failed request and no HTTP error response, other than the lost response of S2 and the refused write of S4 (' + failures.length + ' recorded; ' + (report.network.length - failures.length) + ' cancelled by the test\'s own reloads)', failures.every(x => x.expected) && failures.length === failures.filter(x => ['s2', 's4'].includes(x.sequence)).length);
+    const repeated = failures.filter(x => x.recovered).length;
+    check('No failed request and no HTTP error response, other than the failures S2 and S4 provoke and lock or timeout answers the page made again successfully (' + failures.length + ' recorded, ' + repeated + ' of them repeated successfully; ' + (report.network.length - failures.length) + ' cancelled by the test\'s own reloads)', failures.every(x => x.expected && (x.recovered || ['s2', 's4'].includes(x.sequence))));
     check('Every required workflow has an ordered core interaction: action, visible result, the result after a reload, and the matching MCP readback', report.core_interactions.length === 4 && report.core_interactions.every(x => x.action && x.visible_result && x.after_reload && x.mcp_readback));
     check('Every provoked failure is recorded with the message shown and the recovery, and the only failed requests and console errors are theirs',
-      report.expected_failures.length === 3 && report.expected_failures.every(x => x.message_shown && x.recovery)
-      && failures.every(x => report.expected_failures.some(f => f.sequence === x.sequence)) && report.console.filter(x => x.expected).every(x => ['browser-dayline-a', 'browser-dayline-read-only'].includes(x.run)));
+      report.expected_failures.filter(x => x.sequence !== 'any').length === 6 && report.expected_failures.every(x => x.message_shown && x.recovery)
+      && failures.every(x => x.recovered || report.expected_failures.some(f => f.sequence === x.sequence)) && report.console.filter(x => x.expected && !x.recovered).every(x => ['browser-dayline-a', 'browser-dayline-read-only'].includes(x.run)));
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

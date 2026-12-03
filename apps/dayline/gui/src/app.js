@@ -181,6 +181,7 @@ a{color:var(--ink)}
 .empty{padding:44px 24px;text-align:center;color:var(--muted);background:#fff;border-radius:16px}
 .empty h3{margin-bottom:8px;color:#475266;font-size:17px;font-weight:500}
 .empty p{font-size:13px}
+.empty .primary{margin-top:16px}
 .detail{min-width:0}
 .detail article{max-width:none;margin:0;padding:28px 36px 30px}
 .reader-outlet{display:flex;align-items:center;gap:9px}
@@ -321,7 +322,31 @@ function badge(id, name, size = '') {
 }
 
 // ---------- Host connection ----------
+// The Host answers 400 with the reason when Dayline did not answer in time (an MCP call times out) or when Core
+// answers that the App is locked. Reads are safe to repeat: after a timeout, a lock answer, a 5xx or a dropped
+// connection, a read is repeated twice, after 0.3 and 0.9 seconds. Core's lock answer commits nothing, so a write
+// meeting it is repeated the same way, as the same request. Any other failed write is left to the reader, who
+// repeats it with the same request ID when its outcome is unknown (see write()).
+const READS = new Set([T.fronts, T.front, T.outlets, T.search, T.story, T.edition, T.history, T.saved]);
+const SLOW = 'Dayline did not answer in time. Nothing was changed; try again.';
+const BUSY = 'Dayline is busy. Nothing was changed; try again.';
+// A background check that failed, even after its retries: the page keeps what it shows and says so until a check works.
+const CHECK_FAILED = 'Dayline did not answer, so this page may be out of date. It is checked again every few seconds.';
+const checkFailed = () => { if (!status.dataset.error || status.dataset.code === 'check_failed') fail(Object.assign(Error(CHECK_FAILED), {code: 'check_failed'})); };
+const locked = e => e.code === 'http_400' && /App is locked; retry later/.test(e.message);
+const noAnswer = e => e.code === 'connection_lost' || /^http_5\d\d$/.test(e.code) || (e.code === 'http_400' && /timed out|unavailable/i.test(e.message));
 async function request(url, method = 'GET', value) {
+  const idempotent = method === 'GET' || (url === '/api/call' && READS.has(value?.name));
+  for (const wait of [300, 900, null]) {
+    try { return await requestOnce(url, method, value); }
+    catch (e) {
+      if (!(locked(e) || (idempotent && noAnswer(e)))) throw e;
+      if (wait === null) { e.message = locked(e) ? BUSY : SLOW; throw e; }
+      await new Promise(done => setTimeout(done, wait));
+    }
+  }
+}
+async function requestOnce(url, method, value) {
   let r;
   try {
     r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
@@ -563,9 +588,10 @@ async function write(tool, e, done, unchanged) {
     // A lost response keeps its request ID: the retry is the same request, so Dayline cannot apply it
     // twice. An answered failure needs a fresh read and a new request: a refused stale write re-reads at
     // once, so the next click writes against what the page now shows.
-    if (error.code === 'connection_lost') {
+    if (noAnswer(error)) {
       unresolved = true; // its outcome is unknown until the retry: no tick redraws the page underneath it
-      fail(Object.assign(Error('The connection dropped before Dayline answered. Try again: the same request is resent, so it cannot be applied twice.'), {code: error.code}));
+      fail(Object.assign(Error((error.code === 'connection_lost' ? 'The connection dropped before Dayline answered.' : 'Dayline did not answer in time.')
+        + ' Try again: the same request is resent, so it cannot be applied twice.'), {code: error.code}));
     }
     else {
       pending.delete(signature);
@@ -736,7 +762,24 @@ async function refresh({keepStatus = false} = {}) {
     if (!keepStatus) say('Up to date.', {quiet: true});
     drawnPage = pageOf(r); delete root.dataset.loading;
     shown(); rendered();
-  } catch (error) { if (mine === ticket) fail(error); }
+  } catch (error) {
+    if (mine !== ticket) return;
+    // A background re-read that fails keeps the page as it is and says it may be out of date (without covering an
+    // error the reader has not seen yet); the next one tries again. A page that could not load says so in place, with
+    // Retry, instead of staying blank or half drawn.
+    if (keepStatus) checkFailed();
+    else {
+      fail(error);
+      closeMenu(); root.dataset.view = 'error'; delete root.dataset.loading;
+      head({symbol: '!', title: 'Dayline did not answer'}); filters.replaceChildren();
+      const box = empty('This page could not be loaded', error.message);
+      box.dataset.state = 'load-error';
+      box.append(el('button', {type: 'button', class: 'primary', 'data-action': 'retry', onclick: () => { unresolved = false; refresh(); }}, 'Retry'));
+      list.replaceChildren(box);
+      detail.removeAttribute('data-selected-id'); detail.replaceChildren();
+      drawnPage = null; rendered();
+    }
+  }
   finally { if (mine === ticket) { loading(false); refreshing = false; } }
 }
 
@@ -757,10 +800,11 @@ async function poll() {
   polling = true;
   try {
     const mark = ticket, {version} = await call(T.fronts);
+    if (status.dataset.code === 'check_failed') say('Up to date.', {quiet: true}); // the check works again
     if (mark !== ticket || !idle() || !newer(version, shownVersion)) return;
     await refresh({keepStatus: true});
     if (ticket === mark + 1 && !status.dataset.error) say('Updated with a change made elsewhere.');
-  } catch { /* a failed tick is retried at the next one */ } finally { polling = false; }
+  } catch { checkFailed(); } finally { polling = false; }
 }
 setInterval(poll, POLL_MS);
 window.addEventListener('focus', poll);
