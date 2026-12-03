@@ -149,14 +149,15 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
   const answered = [];
   function watch(page, run) {
     page.setDefaultTimeout(15000);
-    page.expected = []; page.expectedNet = [];
-    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run, type: m.type(), text: m.text(), path: m.location()?.url ? new URL(m.location().url).pathname : null, expected: page.expected.some(r => r.test(m.text()))}); });
+    page.expected = []; page.expectedNet = []; page.provoked = new Set(); // requests the test itself answers or aborts
+    page.on('console', m => { if (['error', 'warning'].includes(m.type())) report.console.push({run, sequence: seq?.id || null, type: m.type(), text: m.text(), path: m.location()?.url ? new URL(m.location().url).pathname : null, expected: page.expected.some(r => r.test(m.text()))}); });
     page.on('pageerror', e => report.console.push({run, type: 'pageerror', text: e.message, expected: false}));
-    const net = (entry, url) => report.network.push({run, sequence: seq?.id || null, path: new URL(url).pathname, ...entry, expected: page.expectedNet.some(r => r.test(new URL(url).pathname))});
+    const net = (entry, url, request) => report.network.push({run, sequence: seq?.id || null, path: new URL(url).pathname, ...entry,
+      expected: page.provoked.has(request) || page.expectedNet.some(r => r.test(new URL(url).pathname))});
     page.on('requestfailed', r => {
       const failure = r.failure()?.errorText || 'failed';
       if (page.leaving && failure === 'net::ERR_ABORTED') report.network.push({run, sequence: seq?.id || null, path: new URL(r.url()).pathname, failure, cancelled_by: 'the test\'s own reload or tab close', expected: true});
-      else net({failure}, r.url());
+      else net({failure}, r.url(), r);
     });
     // Each answered call is kept (in memory) to tell whether a failed call was repeated and then succeeded; a failed
     // request is recorded with the tool it called and the start of the body the Host answered.
@@ -168,7 +169,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       try { body = (await r.text()).slice(0, 200); } catch { /* the body may be gone after a navigation */ }
       let tool = null;
       try { tool = JSON.parse(call || '{}').name || null; } catch { /* not a business call */ }
-      net({status: r.status(), body, tool, call, at}, r.url());
+      net({status: r.status(), body, tool, call, at}, r.url(), r.request());
     });
     return page;
   }
@@ -508,14 +509,14 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       await route(page, '#/edition/library-1', 'library-1');
       return await text(page, '[data-state=reader]');
     }, {shot: false});
-    let dropped = false, requestIds = [], lostNotice = '';
+    let dropped = false, requestIds = [], lostNotice = '', provokedS2 = 0; // S2's provoked failures, counted
     await page.route('**/api/call', async r => {
       const body = r.request().postDataJSON();
       if (body.name === 'dayline.saved.add') requestIds.push(body.arguments.request_id);
-      if (body.name === 'dayline.saved.add' && !dropped) { dropped = true; await r.fetch(); return r.abort('connectionreset'); }
+      if (body.name === 'dayline.saved.add' && !dropped) { dropped = true; page.provoked.add(r.request()); provokedS2++; await r.fetch(); return r.abort('connectionreset'); }
       return r.continue();
     });
-    page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/); page.expectedNet.push(/^\/api\/call$/);
+    page.expected.push(/ERR_CONNECTION_RESET|Failed to load resource/);
     await step(page, 'Click "Save to reading list" (the response is lost).', 'The page reports the dropped connection and that a retry cannot apply the save twice.', async () => {
       await page.click('[data-action=save]'); await page.waitForSelector('#status[data-code=connection_lost]'); await settled(page);
       check('S2 the save committed although the page lost the response', (await savedIds(a.agent)).includes('library-1'));
@@ -532,17 +533,17 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       return 'Request IDs ' + requestIds.join(' = ') + '; MCP saved.list still ' + count + ' entries';
     });
     await page.unroute('**/api/call');
-    page.expected.pop(); page.expectedNet.pop();
+    page.expected.pop();
     // A slow Host: under load the Web Host answers 400 when an MCP call times out (runtime/client.cjs). The page repeats
     // a read; when reads keep failing it says so in place, with Retry. The test answers the reads itself here.
     const WRITES = ['dayline.history.mark_read', 'dayline.saved.add', 'dayline.saved.remove'];
     let failReads = 0, timedOut = 0;
     await page.route('**/api/call', async r => {
       if (WRITES.includes(r.request().postDataJSON().name) || failReads <= 0) return r.continue();
-      failReads--; timedOut++;
+      failReads--; timedOut++; page.provoked.add(r.request()); provokedS2++;
       return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})});
     });
-    page.expected.push(/status of 400 \(Bad Request\)/); page.expectedNet.push(/^\/api\/call$/);
+    page.expected.push(/status of 400 \(Bad Request\)/);
     await step(page, 'Click the Calder tab while the Host answers Dayline\'s next read with a timeout (HTTP 400).', 'The page repeats the read and shows the Calder front page, with no error.', async () => {
       failReads = 1;
       await tab(page, 'Calder');
@@ -577,7 +578,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       if (body.name !== 'dayline.saved.add') return r.continue();
       lockIds.push(body.arguments.request_id);
       if (lockedOnce) return r.continue();
-      lockedOnce = true;
+      lockedOnce = true; page.provoked.add(r.request()); provokedS2++;
       return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'App is locked; retry later. No write was committed.'})});
     });
     await step(page, 'Open "Burn ban stays in place in Valley County for another week" and click "Save to reading list" while Dayline answers the first try that the App is locked.', 'The page repeats the save as the same request; the edition is saved once.', async () => {
@@ -596,6 +597,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     let failChecks = false;
     await page.route('**/api/call', async r => {
       if (!failChecks || WRITES.includes(r.request().postDataJSON().name)) return r.continue();
+      page.provoked.add(r.request()); provokedS2++;
       return r.fulfill({status: 400, contentType: 'application/json', body: JSON.stringify({error: 'MCP request timed out: tools/call'})});
     });
     let checkNotice = '';
@@ -618,7 +620,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     }, {shot: false});
     seq.steps.at(-1).screenshot = 's2-08.png'; // taken while the checks failed
     await page.unroute('**/api/call');
-    page.expected.pop(); page.expectedNet.pop();
+    page.expected.pop();
 
     // S3. Unknown edition and empty states.
     sequence('s3', 'Unknown edition, no results and empty lists', null);
@@ -993,6 +995,18 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     const failures = report.network.filter(x => !x.cancelled_by);
+    // S2 and S4 fail only as the test makes them fail: S2's failed requests are exactly the ones its route handlers
+    // aborted or answered (each with the provoked reply, and one console line each), and S4's only one is its 403.
+    const PROVOKED_REPLY = /^\{"error":"(MCP request timed out: tools\/call|App is locked; retry later\. No write was committed\.)"\}$/;
+    // (An unprovoked lock or timeout reply that the page recovered from is classified above and left out of the count.)
+    const s2 = failures.filter(x => x.sequence === 's2' && !x.recovered), s4 = failures.filter(x => x.sequence === 's4' && !x.recovered);
+    const s2Recovered = failures.filter(x => x.sequence === 's2' && x.recovered).length;
+    check('S2\'s failed requests are exactly the ' + provokedS2 + ' it provoked: one dropped connection, and timeout or lock replies',
+      s2.length === provokedS2 && s2.filter(x => x.failure).length === 1 && s2.filter(x => x.failure).every(x => x.failure === 'net::ERR_CONNECTION_RESET')
+      && s2.filter(x => x.status).every(x => x.status === 400 && PROVOKED_REPLY.test(x.body || ''))
+      && report.console.filter(x => x.sequence === 's2' && x.expected).length === provokedS2 + s2Recovered);
+    check('S4\'s only failed request is its refused write (HTTP 403 "Business operation not permitted")',
+      s4.length === 1 && s4[0].status === 403 && /Business operation not permitted/.test(s4[0].body || '') && report.console.filter(x => x.sequence === 's4' && x.expected).length === 1);
     const repeated = failures.filter(x => x.recovered).length;
     check('No failed request and no HTTP error response, other than the failures S2 and S4 provoke and lock or timeout answers the page made again successfully (' + failures.length + ' recorded, ' + repeated + ' of them repeated successfully; ' + (report.network.length - failures.length) + ' cancelled by the test\'s own reloads)', failures.every(x => x.expected && (x.recovered || ['s2', 's4'].includes(x.sequence))));
     check('Every required workflow has an ordered core interaction: action, visible result, the result after a reload, and the matching MCP readback', report.core_interactions.length === 4 && report.core_interactions.every(x => x.action && x.visible_result && x.after_reload && x.mcp_readback));

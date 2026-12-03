@@ -5,10 +5,11 @@ Dayline's pages are measured against Google News's pages in a real browser with 
 **Result: pass, 0.78, complete: all four expected pairs are scored.**
 - **Scored pairs:** `section`, `full-coverage`, `save-menu` and `saved`, with an average of **0.78** against the default pass mark of 0.50. `layout_compare.py --json` reports `complete: true`, `status: pass` and `expected_pairs: 4`.
 - **Before this round** (package `69c0e26`), the same pages scored **0.44** against the same references.
-- **The empty Saved stories page is a justified N/A:**
-  - **Why:** measured, the skill reports "unscored: the reference shows no content column, card grid or list". An empty page holds nothing it scores, so the pair is left out of both lists.
-  - **Evidence:** its facts and that verdict are kept in [saved-empty/](saved-empty/layout-compare.txt).
-  - **Alternative:** it stays a side-by-side picture in the GUI evidence index, at the same viewport and state.
+- **Also measured, outside the expected pairs: the empty Saved stories page.**
+  - **Which page:** W3's main page is Saved stories with stories (`saved`); the empty list is Dayline's S3 empty state.
+  - **Result:** measured as context, the skill leaves it unscored ("the reference shows no content column, card grid or list").
+  - **Where:** its facts and that output are kept in [saved-empty/](saved-empty/layout-compare.txt), beside the run and in neither list.
+  - **Side-by-side:** it stays in the GUI evidence index.
 
 Open [report/index.html](report/index.html) from a checkout to see each pair side by side; GitHub shows HTML files as source.
 
@@ -23,7 +24,7 @@ Open [report/index.html](report/index.html) from a checkout to see each pair sid
 | **Average per pair** (4 pairs) | | | | 0.44 | **0.78** |
 | **Average per distinct page** (3 Google News pages) | | | | 0.46 | **0.82** |
 
-**Measured package.** Dayline was measured on package `4e8b6c1`. The commit that adds this folder changes only `apps/dayline/evidence/layout/`, so the measured page is the page of the package that holds this folder.
+**Measured package.** Dayline was measured on package `4e8b6c1` and re-checked on the final package; see the GUI evidence index.
 
 **Why the Valley front page.**
 - **Two section pages in W1:** workflow W1, story discovery from two sections, opens two of Dayline's section front pages: Valley in step 1 (w1-01) and Sports in step 4 (w1-04). Either one is a counterpart of Google News's section page.
@@ -93,13 +94,13 @@ These are the worst rows of each structure table in [layout-compare.txt](layout-
   - The Dayline facts files: the local Host's addresses (`http://127.0.0.1:…`).
   - `report/index.html`: names the pages by file name and public URL, and loads nothing from elsewhere.
 
-## Expected pairs not scored
+## Evidence rows without a scored pair
 
 Each row of the GUI evidence index (`docs/validation/dayline/evidence/README.md`) that is not a scored pair:
 
 | Evidence row | Status |
 | --- | --- |
-| W3 empty Saved stories (s3-03) | N/A for scoring. Measured, the skill reports "unscored: the reference shows no content column, card grid or list", so the pair is left out of both lists. Its facts and that verdict are in [saved-empty/](saved-empty/layout-compare.txt). It stays a side-by-side in the evidence index: the empty page rendered at 1360×900 against Dayline's empty reading list. |
+| W3 empty Saved stories (s3-03) | Context, not an expected pair. Measured, the skill leaves it unscored, so it is kept in [saved-empty/](saved-empty/layout-compare.txt) and in neither list. The side-by-side stays in the evidence index. |
 | W3 remove and its notice (w3-05, w3-07) | Not measured: these are moments within the page, a menu item and then a short-lived notice, and no saved file holds them. They stay screenshot references in the evidence index (older captures of 2026-11-30, 1360×706). |
 | W2 trace a credited edition | N/A: Google News has no matching page, as the evidence index records. |
 | W4 private reading lists in two account instances | N/A: Google News has no matching page, as the evidence index records. |
@@ -179,7 +180,7 @@ python3 $S/layout_compare.py saved-empty/reference.json saved-empty/candidate.js
 - `report/`: the report page and its own copies of the pictures, so it opens alone.
 - `before/`: `candidate.json`, `shots/` and `layout-compare.txt`, the facts, pictures and scores of package `69c0e26` against the same references.
 - `sports/`: `reference.json` (the `section` and `save-menu` facts of `reference.json`), `candidate.json`, `shots/` and `layout-compare.txt`: Dayline's Sports front page in those two pairs, kept as context.
-- `saved-empty/`: `reference.json`, `candidate.json`, `shots-ref/` (blurred), `shots-app/` and `layout-compare.txt`: the empty Saved stories pair, measured and not scored.
+- `saved-empty/`: `reference.json`, `candidate.json`, `shots-ref/` (blurred), `shots-app/` and `layout-compare.txt`: the empty Saved stories page, an empty state measured as context and left unscored by the skill, outside the expected pairs.
 - `capture/`:
   - `measure.sh`: the whole run;
   - `dayline-hosts.cjs`: starts the runs;
