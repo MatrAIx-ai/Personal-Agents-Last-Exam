@@ -143,9 +143,12 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     return {...h, agent};
   }
   // Every console message of type error or warning, every page error, every failed request and every
-  // HTTP error response is recorded; only those a sequence provokes on purpose are marked expected. A
-  // request the browser cancels because the test itself reloads or closes the tab (net::ERR_ABORTED while
-  // page.leaving is set) is recorded as cancelled, not as a failure.
+  // HTTP error response is recorded; only those a sequence provokes on purpose are marked expected. When the test
+  // itself reloads or closes the tab (page.leaving is 'old'), the browser cancels the requests the old page still has
+  // in flight (net::ERR_ABORTED). Such a request is recorded as cancelled, not as a failure, only if it belongs to
+  // the page being left: once the new document has committed (page.leaving is 'new'), every request is tagged with
+  // the number of this leave (page.leaves), and a request of the new page that fails is a failure. A request tagged
+  // at an earlier reload belongs to the page a later reload or close leaves.
   const answered = [];
   function watch(page, run) {
     page.setDefaultTimeout(15000);
@@ -154,9 +157,14 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     page.on('pageerror', e => report.console.push({run, type: 'pageerror', text: e.message, expected: false}));
     const net = (entry, url, request) => report.network.push({run, sequence: seq?.id || null, path: new URL(url).pathname, ...entry,
       expected: page.provoked.has(request) || page.expectedNet.some(r => r.test(new URL(url).pathname))});
+    page.on('framenavigated', f => { if (f === page.mainFrame() && page.leaving === 'old') page.leaving = 'new'; });
+    page.on('request', r => { if (page.leaving === 'new') r.newPageOf = page.leaves; });
     page.on('requestfailed', r => {
       const failure = r.failure()?.errorText || 'failed';
-      if (page.leaving && failure === 'net::ERR_ABORTED') report.network.push({run, sequence: seq?.id || null, path: new URL(r.url()).pathname, failure, cancelled_by: 'the test\'s own reload or tab close', expected: true});
+      if (page.leaving && failure === 'net::ERR_ABORTED' && r.newPageOf !== page.leaves && r.resourceType() !== 'document')
+        report.network.push({run, sequence: seq?.id || null, path: new URL(r.url()).pathname, resource_type: r.resourceType(), failure,
+          cancelled_by: 'the test\'s own reload or tab close (a request of the page being left)', expected: true,
+          ...(page.closing ? {recovered: 'none needed: the tab was closed'} : {})});
       else net({failure}, r.url(), r);
     });
     // Each answered call is kept (in memory) to tell whether a failed call was repeated and then succeeded; a failed
@@ -195,7 +203,17 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     if (id) await selected(page, id);
   }
   const click = (page, selector) => act(page, () => page.click(selector));
-  async function reload(page) { page.leaving = true; try { await page.reload(); } finally { page.leaving = false; } await after(page, 0); }
+  // A reload: the old page's cancelled requests count as recovered once the reloaded page has rendered with no broken
+  // picture (a picture still loading is not complete, so it does not count as broken).
+  async function reload(page) {
+    page.leaves = (page.leaves || 0) + 1; page.leaving = 'old'; const from = report.network.length;
+    try { await page.reload(); } finally { page.leaving = false; }
+    await after(page, 0);
+    const broken = await page.evaluate(() => [...document.images].filter(i => i.complete && i.naturalWidth === 0).length);
+    for (const x of report.network.slice(from)) if (x.cancelled_by && !x.recovered) x.recovered = broken === 0 ? 'the reloaded page rendered, 0 broken pictures' : null;
+  }
+  // Closing a tab or its browser context: requests it still has in flight are cancelled, and nothing needs recovering.
+  async function leave(page, close) { page.leaves = (page.leaves || 0) + 1; page.leaving = 'old'; page.closing = true; await close(); }
   // A section tab in the header (the front pages, then Reading list, History and Outlets).
   async function tab(page, name, id) {
     await click(page, '.dl-tabs a:has-text("' + name + '")');
@@ -743,7 +761,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
           if (c.text !== relativeTime(c.iso, clock) || c.title !== shownTime(c.iso)) wrong.push(hash + ': ' + c.text + ' for ' + c.iso);
         }
       }
-      await scan(tokyo, 's5-tokyo'); tokyo.leaving = true; await tokyo.context().close();
+      await scan(tokyo, 's5-tokyo'); await leave(tokyo, () => tokyo.context().close());
       check('S5 two browser time zones render the same text on five pages', diff.length === 0);
       check('S5 card times are relative to Dayline\'s clock (MCP as_of), with the full account-zone time as the tooltip, in both browser zones', wrong.length === 0 && labels.size > 1);
       return routes.length + ' pages identical in ' + TIMEZONE + ' and Asia/Tokyo; card times measured from as_of ' + clock + ' (' + shownTime(clock) + '), e.g. ' + [...labels].slice(0, 5).map(x => '"' + x + '"').join(', ') + (diff.length ? '; differ: ' + diff.join(', ') : '') + (wrong.length ? '; wrong: ' + wrong.slice(0, 3).join('; ') : '');
@@ -785,7 +803,7 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
         const tab2 = watch(await page.context().newPage(), a.run);
         await tab2.goto(base + hash); await after(tab2, 0);
         const direct = await pageState(tab2);
-        tab2.leaving = true; await tab2.close();
+        await leave(tab2, () => tab2.close());
         states.push(shown);
         const media = await page.evaluate(() => ({images: document.querySelectorAll('main img').length, broken: [...document.querySelectorAll('main img')].filter(i => i.complete && i.naturalWidth === 0).length,
           note: document.querySelector('[data-note=truncated]')?.textContent || null}));
@@ -982,8 +1000,8 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       const key = kind[0] + '|' + (x.tool || x.path);
       recovered[key] = (recovered[key] || 0) + 1;
     }
-    for (const run of new Set(report.network.filter(x => x.recovered).map(x => x.run))) {
-      let left = report.network.filter(x => x.recovered && x.run === run).length;
+    for (const run of new Set(report.network.filter(x => x.recovered && !x.cancelled_by).map(x => x.run))) {
+      let left = report.network.filter(x => x.recovered && !x.cancelled_by && x.run === run).length;
       for (const c of report.console) if (left > 0 && !c.expected && c.run === run && c.path === '/api/call' && /status of 400/.test(c.text)) { c.expected = true; c.recovered = true; left--; }
     }
     for (const [key, count] of Object.entries(recovered)) {
@@ -991,6 +1009,12 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
       report.expected_failures.push({sequence: 'any', provoked: 'Not provoked: under load the Host answered ' + tool + ' with HTTP 400', failure: reply + ' on /api/call', count,
         message_shown: 'None: the page made the same call again', recovery: 'The repeated call was answered 200 and the page rendered'});
     }
+    // Requests the browser cancelled because the test itself reloaded or closed the tab: one row, with their count.
+    const cancelled = report.network.filter(x => x.cancelled_by);
+    if (cancelled.length) report.expected_failures.push({sequence: 'any', provoked: 'The test reloads or closes a tab while the old page still has requests in flight',
+      failure: 'net::ERR_ABORTED: the browser cancels the old page\'s requests', count: cancelled.length, message_shown: 'None: the old page is gone',
+      recovery: 'The reloaded page rendered with 0 broken pictures; a closed tab needs none'});
+    check('Every request the browser cancelled belonged to the page the test was leaving, and the page recovered', cancelled.every(x => x.recovered));
     for (const x of report.network) delete x.call; // the report keeps the tool name, not the request body
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
@@ -1001,14 +1025,15 @@ const ID_PATTERN = new RegExp('(?<![A-Za-z0-9-])(' + IDS.map(id => id.replace(/[
     // (An unprovoked lock or timeout reply that the page recovered from is classified above and left out of the count.)
     const s2 = failures.filter(x => x.sequence === 's2' && !x.recovered), s4 = failures.filter(x => x.sequence === 's4' && !x.recovered);
     const s2Recovered = failures.filter(x => x.sequence === 's2' && x.recovered).length;
-    check('S2\'s failed requests are exactly the ' + provokedS2 + ' it provoked: one dropped connection, and timeout or lock replies',
+    check('S2\'s failed requests are exactly the ones it provoked: one dropped connection, and timeout or lock replies',
       s2.length === provokedS2 && s2.filter(x => x.failure).length === 1 && s2.filter(x => x.failure).every(x => x.failure === 'net::ERR_CONNECTION_RESET')
       && s2.filter(x => x.status).every(x => x.status === 400 && PROVOKED_REPLY.test(x.body || ''))
       && report.console.filter(x => x.sequence === 's2' && x.expected).length === provokedS2 + s2Recovered);
     check('S4\'s only failed request is its refused write (HTTP 403 "Business operation not permitted")',
       s4.length === 1 && s4[0].status === 403 && /Business operation not permitted/.test(s4[0].body || '') && report.console.filter(x => x.sequence === 's4' && x.expected).length === 1);
-    const repeated = failures.filter(x => x.recovered).length;
-    check('No failed request and no HTTP error response, other than the failures S2 and S4 provoke and lock or timeout answers the page made again successfully (' + failures.length + ' recorded, ' + repeated + ' of them repeated successfully; ' + (report.network.length - failures.length) + ' cancelled by the test\'s own reloads)', failures.every(x => x.expected && (x.recovered || ['s2', 's4'].includes(x.sequence))));
+    // The counts stay out of the check names, so the names are the same on every run.
+    report.failed_requests = {recorded: failures.length, provoked_by_s2: provokedS2, repeated_successfully: failures.filter(x => x.recovered).length, cancelled: cancelled.length};
+    check('No failed request and no HTTP error response, other than the failures S2 and S4 provoke and lock or timeout answers the page made again successfully', failures.every(x => x.expected && (x.recovered || ['s2', 's4'].includes(x.sequence))));
     check('Every required workflow has an ordered core interaction: action, visible result, the result after a reload, and the matching MCP readback', report.core_interactions.length === 4 && report.core_interactions.every(x => x.action && x.visible_result && x.after_reload && x.mcp_readback));
     check('Every provoked failure is recorded with the message shown and the recovery, and the only failed requests and console errors are theirs',
       report.expected_failures.filter(x => x.sequence !== 'any').length === 6 && report.expected_failures.every(x => x.message_shown && x.recovery)
