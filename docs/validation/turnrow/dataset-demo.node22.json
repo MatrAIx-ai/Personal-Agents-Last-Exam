@@ -1,0 +1,571 @@
+{
+  "schema": "turnrow.dataset-demo.v1",
+  "app_id": "turnrow",
+  "package_sha256": "8c786aabba3c8392e94b714a6ae08e0e2009b064951564b0cf0c220426fe3215",
+  "runtime_version": "1.6.0",
+  "node": "v22.23.2",
+  "passed": true,
+  "checks": 16,
+  "check_labels": [
+    "The whole dataset loads with one env.load_seed",
+    "The env.load_seed request line is under the 2 MiB limit of runtime/core/mcp.cjs:90",
+    "Early clock: only records dated by 15 June 2025 exist (shows, tickets, listings, sales, purchases, alerts, notices)",
+    "Early clock: the Sable Coast show (announced 19 August 2026) does not exist yet",
+    "Advancing the clock wrote nothing",
+    "Dataset clock: last season's resales (March to December 2025) are all listed, with their payouts",
+    "Dataset clock: example 3's Glass Orchard purchase reads late, undelivered",
+    "Example 2: each example listing's all-in price recomputes to the cent",
+    "Example 2 on the dataset: of every listing for the game, only lst-sj-124b is side by side, at most $75.00 all-in and delivered before the flight",
+    "Advancing to the end of the window wrote nothing",
+    "Clock rule on the dataset: seed A loads",
+    "Clock rule on the dataset: seed B loads",
+    "Clock rule on the dataset: identical tools/call results before, for and after the write, at two clocks",
+    "Clock rule on the dataset: identical stored data after the write",
+    "The 2026-01-01 slice loads in its own run",
+    "The slice holds no show before 2026-01-01"
+  ],
+  "seed": {
+    "records": 1924,
+    "bytes": 1750342,
+    "load_seed_request_bytes": 1159472,
+    "line_limit_bytes": 2097152,
+    "line_limit_source": "runtime/core/mcp.cjs:90",
+    "share_of_limit": 0.553
+  },
+  "timings_ms": {
+    "validate_seed": [
+      35.3,
+      23.7,
+      17.7
+    ],
+    "load_seed": [
+      151.9,
+      120.7,
+      127.7,
+      102
+    ],
+    "mcp_calls": 72,
+    "slowest_mcp_call": {
+      "run": "dataset",
+      "tool": "turnrow.listings.get",
+      "ms": 1812.4
+    },
+    "median_mcp_call": 153,
+    "calls_over_500_ms": 1,
+    "every_call": [
+      {
+        "run": "dataset",
+        "tool": "env.load_seed",
+        "ms": 151.9
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.shows.search",
+        "ms": 327.7
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.wallet.list",
+        "ms": 170.3
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.my_listings.list",
+        "ms": 168.3
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.sales.list",
+        "ms": 204
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.purchases.list",
+        "ms": 151.9
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.alerts.list",
+        "ms": 161.2
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.notices.list",
+        "ms": 161.8
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.shows.get",
+        "ms": 106.6
+      },
+      {
+        "run": "dataset",
+        "tool": "env.advance_time",
+        "ms": 155.7
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.sales.list",
+        "ms": 158.2
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.purchases.list",
+        "ms": 165.9
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.sales.list",
+        "ms": 173
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.purchases.list",
+        "ms": 175.1
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.claims.list",
+        "ms": 164.7
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.alerts.list",
+        "ms": 204.2
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.ledger.list",
+        "ms": 246.2
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.notices.list",
+        "ms": 287.1
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.shows.search",
+        "ms": 241.7
+      },
+      {
+        "run": "dataset",
+        "tool": "env.advance_time",
+        "ms": 147.6
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.listings.get",
+        "ms": 174.1
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.listings.get",
+        "ms": 178.1
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.listings.get",
+        "ms": 177.1
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.listings.get",
+        "ms": 1812.4
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.listings.get",
+        "ms": 386.1
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.listings.get",
+        "ms": 208.4
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.listings.search",
+        "ms": 251.9
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.shows.get",
+        "ms": 182.4
+      },
+      {
+        "run": "dataset",
+        "tool": "env.advance_time",
+        "ms": 136.2
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.sales.list",
+        "ms": 140.3
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.ledger.list",
+        "ms": 139.1
+      },
+      {
+        "run": "dataset",
+        "tool": "turnrow.shows.search",
+        "ms": 167.9
+      },
+      {
+        "run": "later-a",
+        "tool": "env.load_seed",
+        "ms": 120.7
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.wallet.list",
+        "ms": 174.9
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.my_listings.list",
+        "ms": 178
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.sales.list",
+        "ms": 173.9
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.ledger.list",
+        "ms": 160
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.notices.list",
+        "ms": 134
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.listings.search",
+        "ms": 143
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.listings.create",
+        "ms": 154.9
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.wallet.list",
+        "ms": 148.9
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.my_listings.list",
+        "ms": 171.3
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.sales.list",
+        "ms": 149.7
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.ledger.list",
+        "ms": 140
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.notices.list",
+        "ms": 143
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.listings.search",
+        "ms": 148
+      },
+      {
+        "run": "later-a",
+        "tool": "env.advance_time",
+        "ms": 113
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.wallet.list",
+        "ms": 153
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.my_listings.list",
+        "ms": 140.6
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.sales.list",
+        "ms": 167.5
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.ledger.list",
+        "ms": 142.9
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.notices.list",
+        "ms": 147.1
+      },
+      {
+        "run": "later-a",
+        "tool": "turnrow.listings.search",
+        "ms": 141.2
+      },
+      {
+        "run": "later-b",
+        "tool": "env.load_seed",
+        "ms": 127.7
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.wallet.list",
+        "ms": 167.7
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.my_listings.list",
+        "ms": 146.3
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.sales.list",
+        "ms": 139.4
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.ledger.list",
+        "ms": 174.5
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.notices.list",
+        "ms": 145
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.listings.search",
+        "ms": 139.1
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.listings.create",
+        "ms": 150.1
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.wallet.list",
+        "ms": 141.1
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.my_listings.list",
+        "ms": 147.9
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.sales.list",
+        "ms": 136.1
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.ledger.list",
+        "ms": 143
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.notices.list",
+        "ms": 170
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.listings.search",
+        "ms": 138
+      },
+      {
+        "run": "later-b",
+        "tool": "env.advance_time",
+        "ms": 110.3
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.wallet.list",
+        "ms": 133.5
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.my_listings.list",
+        "ms": 144.7
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.sales.list",
+        "ms": 137.7
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.ledger.list",
+        "ms": 143
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.notices.list",
+        "ms": 134.1
+      },
+      {
+        "run": "later-b",
+        "tool": "turnrow.listings.search",
+        "ms": 134.4
+      },
+      {
+        "run": "from-2026",
+        "tool": "env.load_seed",
+        "ms": 102
+      },
+      {
+        "run": "from-2026",
+        "tool": "turnrow.shows.search",
+        "ms": 138.9
+      }
+    ],
+    "client_timeout": 6000
+  },
+  "clocks": {
+    "early": {
+      "at": "2025-06-15T12:00:00-07:00",
+      "shows": 29,
+      "wallet": 58,
+      "listings": 5,
+      "sales": 5,
+      "purchases": 2,
+      "alerts": 7,
+      "notices": 13
+    },
+    "dataset_clock": {
+      "at": "2026-12-03T09:00:00-08:00",
+      "sales": 30,
+      "purchases": 14,
+      "claims": 2,
+      "alerts": 26,
+      "ledger": 47,
+      "notices": 65,
+      "upcoming_shows": 6,
+      "last_season_resales": {
+        "sales": 14,
+        "season_games": 12,
+        "payouts_cents": 96570,
+        "statuses": [
+          "delivered",
+          "failed"
+        ],
+        "payout_statuses": [
+          "cancelled",
+          "paid"
+        ]
+      }
+    },
+    "end": {
+      "at": "2026-12-31T12:00:00-08:00",
+      "sales": {
+        "delivered": 28,
+        "delivered_late": 1,
+        "failed": 1
+      },
+      "payouts": {
+        "paid": 29,
+        "cancelled": 1
+      },
+      "shows_ended": 65
+    }
+  },
+  "example_2": {
+    "at": "2026-12-08T20:10:00-08:00",
+    "six_listings": [
+      {
+        "listing_id": "lst-sj-110a",
+        "section_row": "110 A",
+        "price_cents": 6600,
+        "all_in_cents": 7642,
+        "recomputed_all_in_cents": 7642,
+        "sells_two": true,
+        "adjacent": true,
+        "deliver_by": "2026-12-10T12:00:00-08:00"
+      },
+      {
+        "listing_id": "lst-sj-112k",
+        "section_row": "112 K",
+        "price_cents": 5200,
+        "all_in_cents": 6074,
+        "recomputed_all_in_cents": 6074,
+        "sells_two": true,
+        "adjacent": false,
+        "deliver_by": "2026-12-09T20:10:00-08:00"
+      },
+      {
+        "listing_id": "lst-sj-118d",
+        "section_row": "118 D",
+        "price_cents": 6200,
+        "all_in_cents": 7194,
+        "recomputed_all_in_cents": 7194,
+        "sells_two": true,
+        "adjacent": true,
+        "deliver_by": "2026-12-18T12:00:00-08:00"
+      },
+      {
+        "listing_id": "lst-sj-121h",
+        "section_row": "121 H",
+        "price_cents": 5700,
+        "all_in_cents": 6634,
+        "recomputed_all_in_cents": 6634,
+        "sells_two": false,
+        "adjacent": null,
+        "deliver_by": null
+      },
+      {
+        "listing_id": "lst-sj-130m",
+        "section_row": "130 M",
+        "price_cents": 6000,
+        "all_in_cents": 6970,
+        "recomputed_all_in_cents": 6970,
+        "sells_two": false,
+        "adjacent": null,
+        "deliver_by": null
+      },
+      {
+        "listing_id": "lst-sj-124b",
+        "section_row": "124 B",
+        "price_cents": 6400,
+        "all_in_cents": 7418,
+        "recomputed_all_in_cents": 7418,
+        "sells_two": true,
+        "adjacent": true,
+        "deliver_by": "2026-12-15T12:00:00-08:00"
+      }
+    ],
+    "qualifying": [
+      "lst-sj-124b"
+    ],
+    "listings_for_the_game": 116
+  },
+  "clock_rule": {
+    "later_listing": "lst-5777f99ffcfa",
+    "later_sales": [
+      "sale-saltjacks-250712"
+    ],
+    "write_at": "2025-06-15T12:00:00-07:00",
+    "identical": true
+  },
+  "slice": {
+    "from": "2026-01-01",
+    "records": 1349,
+    "shows": 32,
+    "load_seed_request_bytes": 826259,
+    "compact_json_bytes": 821054
+  }
+}
