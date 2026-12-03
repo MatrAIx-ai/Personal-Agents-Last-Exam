@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-03T00:48:16Z",
+ "recorded_at": "2026-12-03T07:42:17Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -23,7 +23,7 @@
    "Q2": "a game postponed after its start time with no start event releases its players' locks",
    "Q3": "the account cannot see other managers' pending waiver claims; they enter only through the tallyhorn.fantasy.waivers.process payload"
   },
-  "line_114": "the approval accepted ESPN Fantasy help pages in place of the fantasy screens; the implementation review of 2026-12-02 asked that help pages not stand in as originals, so they are now labelled context only, and the pages with no original are N/A with their reasons (evidence/README.md)",
+  "line_114": "the approval accepted ESPN Fantasy help pages in place of the fantasy screens; the implementation review of 2026-12-02 asked that help pages not stand in as originals. The contributor then joined an ESPN public league, so six ESPN Fantasy pages are measured as layout pairs, saved signed in and blurred; the help pages are labelled context only, and the pages still without a measurable original are N/A with their reasons (evidence/README.md)",
   "decisions": {
    "D6_2": "fully synthetic data accepted"
   },
@@ -56,11 +56,11 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "app_package_commit": "cbb7ddca931517f83eee147848d26db6a7c2beca",
- "app_package_sha256": "01a18f6d2921eeb1647d98e6f12d048212a825eb2e1dacbee594d7507561d605",
- "app_package_git_tree": "26917323f829218c203b3de4c2cd9a9746c3bd26",
- "app_package_bytes": 8887539,
- "app_package_files": 297,
+ "app_package_commit": "be4710083da4d42ef810d3d4e577f0bf84c12d3f",
+ "app_package_sha256": "5e86ff54f4bdda12110d8a3ae0084d64b198731f332518e46fe5597cdb0331fd",
+ "app_package_git_tree": "623bdd3812e1fc904879c32a78d05d85c898ef65",
+ "app_package_bytes": 10482624,
+ "app_package_files": 311,
  "package_hash_agrees_in": [
   "public-runtime.node22.json",
   "public-runtime.node18.json (not committed)",
@@ -68,13 +68,18 @@
   "mcp-walkthrough.node22.json",
   "mcp-walkthrough.node18.json (not committed)",
   "dataset-demo.node22.json",
-  "dataset-demo.node18.json (not committed)",
-  "evidence/report.json",
-  "Node 18 browser report (not committed)"
+  "dataset-demo.node18.json (not committed)"
  ],
  "tested_node": {
   "18": "v18.20.8",
   "22": "v22.23.2"
+ },
+ "browser_runs_package": {
+  "commit": "ab1fe8179eb47ab4e7e9865c4662c14cafcb7d22",
+  "sha256": "0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128",
+  "report_package_commit": "cbb7ddca931517f83eee147848d26db6a7c2beca",
+  "carried_to": "be4710083da4d42ef810d3d4e577f0bf84c12d3f",
+  "line": "The browser runs ran on package `ab1fe81` (SHA-256 `0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128`) before it was committed, so `report.json` names the package commit before it, `cbb7ddc`, with uncommitted changes (`package_tree_clean: false`); its `package_sha256` is that of `ab1fe81`. The package commit `be47100` differs from `ab1fe81` only in the App README (1 line) and `apps/tallyhorn/evidence/layout/`, which no test reads (`git diff --stat ab1fe81 be47100 -- apps/tallyhorn`: 25 files changed, 1225 insertions(+), 70 deletions(-)), so the runs carry forward to it."
  },
  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
  "interface": {
@@ -155,42 +160,42 @@
     "checks": 92,
     "passed": true,
     "load_request_bytes": 1208599,
-    "validate_seed_median_ms": 15.6,
+    "validate_seed_median_ms": 18.9,
     "agent_calls": 213,
-    "agent_call_median_ms": 155.9,
-    "agent_call_p95_ms": 191,
-    "agent_call_max_ms": 237.6,
+    "agent_call_median_ms": 160.9,
+    "agent_call_p95_ms": 250.2,
+    "agent_call_max_ms": 449.4,
     "calls_over_500_ms": 0,
     "slowest_call": {
-     "run": "timing",
-     "tool": "tallyhorn.players.get",
-     "ms": 237.6
+     "run": "lesson1-without",
+     "tool": "env.snapshot",
+     "ms": 536.8
     },
     "load_average": [
-     5.38,
-     6.66,
-     5.81
+     9.93,
+     9.65,
+     12.63
     ]
    },
    "node18": {
     "checks": 92,
     "passed": true,
     "load_request_bytes": 1208599,
-    "validate_seed_median_ms": 17.8,
+    "validate_seed_median_ms": 26.1,
     "agent_calls": 213,
-    "agent_call_median_ms": 208.7,
-    "agent_call_p95_ms": 473.7,
-    "agent_call_max_ms": 1259.8,
-    "calls_over_500_ms": 9,
+    "agent_call_median_ms": 232.1,
+    "agent_call_p95_ms": 347.8,
+    "agent_call_max_ms": 678.2,
+    "calls_over_500_ms": 2,
     "slowest_call": {
      "run": "timing",
-     "tool": "tallyhorn.alerts.list",
-     "ms": 1259.8
+     "tool": "tallyhorn.players.get",
+     "ms": 678.2
     },
     "load_average": [
-     14.91,
-     8.31,
-     6.5
+     11.78,
+     12.94,
+     13.6
     ]
    }
   },
@@ -211,34 +216,58 @@
    "months_with_records": 20
   },
   "browser_acceptance": {
+   "carried_from": {
+    "package_commit": "ab1fe8179eb47ab4e7e9865c4662c14cafcb7d22",
+    "package_sha256": "0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128",
+    "report_package_commit": "cbb7ddca931517f83eee147848d26db6a7c2beca",
+    "changed_since": "25 files changed, 1225 insertions(+), 70 deletions(-)",
+    "line": "The browser runs ran on package `ab1fe81` (SHA-256 `0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128`) before it was committed, so `report.json` names the package commit before it, `cbb7ddc`, with uncommitted changes (`package_tree_clean: false`); its `package_sha256` is that of `ab1fe81`. The package commit `be47100` differs from `ab1fe81` only in the App README (1 line) and `apps/tallyhorn/evidence/layout/`, which no test reads (`git diff --stat ab1fe81 be47100 -- apps/tallyhorn`: 25 files changed, 1225 insertions(+), 70 deletions(-)), so the runs carry forward to it."
+   },
    "node22": {
-    "checks": 120,
-    "steps": 93,
+    "checks": 129,
+    "steps": 98,
     "sequences": 26,
     "passed": true,
     "core_interactions": 5,
     "dead_controls": 0,
     "unexpected_console": 0,
-    "expected_console": 24,
+    "expected_console": 36,
     "cancelled_when_page_moved_on": {
-     "fetch": 5
+     "fetch": 2
     },
     "visible_scan_hits": 0
    },
    "node18": {
-    "checks": 120,
-    "steps": 93,
+    "checks": 129,
+    "steps": 98,
     "sequences": 26,
     "passed": true,
     "core_interactions": 5,
     "dead_controls": 0,
     "unexpected_console": 0,
-    "expected_console": 24,
+    "expected_console": 36,
+    "cancelled_when_page_moved_on": {
+     "fetch": 5
+    },
+    "visible_scan_hits": 0,
+    "report": "not committed; the committed evidence/report.json is the Node 22 run"
+   },
+   "installed_chrome": {
+    "checks": 129,
+    "steps": 98,
+    "sequences": 26,
+    "passed": true,
+    "core_interactions": 5,
+    "dead_controls": 0,
+    "unexpected_console": 0,
+    "expected_console": 36,
     "cancelled_when_page_moved_on": {
      "fetch": 4
     },
     "visible_scan_hits": 0,
-    "report": "not committed; the committed evidence/report.json is the Node 22 run"
+    "browser": "Google Chrome 158.0.8127.107",
+    "node": "v22.23.2",
+    "report": "not committed"
    },
    "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
    "playwright": "1.56.1",
@@ -248,8 +277,8 @@
    "skill": "pale-env:gui-layout-compare, skills/env/skills/gui-layout-compare at main a53babc, unmodified",
    "files": "apps/tallyhorn/evidence/layout/",
    "measured": {
-    "app": "Tallyhorn's pages were measured at d11000b; measured again on the package commit cbb7ddc (without pictures), their candidate facts are byte-identical, desktop and phone (cmp).",
-    "references": "live ESPN pages, signed out, 2026-12-02, final capture 12:46 UTC",
+    "app": "Tallyhorn's pages were measured at d11000b (the 7 public pairs and the 3 phone pairs) and ab1fe81 (the 6 ESPN Fantasy pairs); measured again on the package commit be47100 (without pictures), their candidate facts are byte-identical, desktop and phone (cmp).",
+    "references": "ESPN's public NBA pages, captured live and signed out on 2026-12-02 (final capture 12:46 UTC); six ESPN Fantasy pages saved by hand in the contributor's Google Chrome, signed in, on 2026-12-03 between 06:01 and 06:03 UTC, and measured from those files",
     "playwright": "1.56.0",
     "browser": "Google Chrome 158.0.8127.107 (channel chrome, headless)",
     "facts_version": 9
@@ -257,10 +286,16 @@
    "desktop_1360x900": {
     "status": "pass",
     "complete": true,
-    "expected_pairs": 7,
-    "scored_pairs": 7,
-    "average": 0.7553,
+    "expected_pairs": 13,
+    "scored_pairs": 13,
+    "average": 0.6829,
     "scores": {
+     "fantasy-claims": 0.3568,
+     "fantasy-matchup": 0.6268,
+     "fantasy-players": 0.4465,
+     "fantasy-standings": 0.7175,
+     "fantasy-team": 0.5185,
+     "fantasy-trade": 0.9248,
      "game": 0.7932,
      "injuries": 0.8857,
      "player": 0.5075,
@@ -273,8 +308,14 @@
     "before": {
      "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
      "status": "pass",
-     "average": 0.6281,
+     "average": 0.5725,
      "scores": {
+      "fantasy-claims": 0.3736,
+      "fantasy-matchup": 0.6155,
+      "fantasy-players": 0.4715,
+      "fantasy-standings": 0.7175,
+      "fantasy-team": 0.3773,
+      "fantasy-trade": 0.4896,
       "game": 0.5604,
       "injuries": 0.6091,
       "player": 0.3108,
@@ -284,7 +325,33 @@
       "watch": 0.7489
      }
     },
-    "not_applicable": "NBA League Pass's blackout guide (planned as watch-blackout): NBA League Pass's blackout guide is no longer a page of its own: signed out, `nba.com/watch/league-pass-stream` redirects to the League Pass purchase page, whose only blackout content is a location-specific block (and nba.com refuses a scripted browser)."
+    "not_applicable": [
+     {
+      "tallyhorn": "Settings (`#/settings`), favourite teams",
+      "original": "espn.com's favourites editor (\"Following\")",
+      "reason": "The editor is not a page: it is a 720 × 440 dialog in its own frame over the signed-in homepage. Measuring the top page measures the homepage behind the dialog, and the skill measures both sides of a pair at one viewport, which the dialog's frame is not. Instead, the editor is shown beside Settings as a reference picture (see below), with the ESPN app's Manage Following screen."
+     },
+     {
+      "tallyhorn": "Trades (`#/trades`), an incoming offer",
+      "original": "ESPN Fantasy's screen for reviewing an offer",
+      "reason": "No trade offer has been received in the contributor's league; the propose-trade screen is paired (`fantasy-trade`)."
+     },
+     {
+      "tallyhorn": "Trades (`#/trades`)",
+      "original": "NFL Fantasy's trade offer screen",
+      "reason": "The contributor's league is basketball; ESPN Fantasy's trade screens are the same across sports, and the basketball propose-trade screen is paired (`fantasy-trade`)."
+     },
+     {
+      "tallyhorn": "Notices (`#/notices`)",
+      "original": "A list of past ESPN alerts",
+      "reason": "ESPN sends alerts as push notifications from its app; no ESPN web page lists them"
+     },
+     {
+      "tallyhorn": "Where to watch on the game page, with a blackout (`#/game/g-20261202-rsb-pah`)",
+      "original": "NBA League Pass's blackout guide",
+      "reason": "NBA League Pass's blackout guide is no longer a page of its own: signed out, `nba.com/watch/league-pass-stream` redirects to the League Pass purchase page, whose only blackout content is a location-specific block (and nba.com refuses a scripted browser). Instead, ESPN's Where to Watch is measured for the channels of a day (`watch`, 0.75); the blackout itself is shown in sequence E2 and covered by business tests T03 and T04."
+     }
+    ]
    },
    "phone_390x844": {
     "status": "pass",
@@ -311,9 +378,97 @@
    },
    "pass_mark": 0.5,
    "note": "the scores support layout review; they are not App acceptance"
+  },
+  "reference_pictures": {
+   "note": "ESPN screens with no measurable original, shown beside Tallyhorn's screens in evidence/README.md; not pairs and not scored",
+   "files": [
+    {
+     "file": "reference-app-trending-alerts.jpg",
+     "espn_screen": "ESPN app: Settings, Trending Alerts",
+     "tallyhorn_screen": "Alerts (#/alerts)",
+     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
+     "blurred": [
+      "the top strip"
+     ],
+     "bytes": 36237
+    },
+    {
+     "file": "reference-app-manage-following.jpg",
+     "espn_screen": "ESPN app: Settings, Manage Following",
+     "tallyhorn_screen": "Settings (#/settings), favourite teams",
+     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
+     "blurred": [
+      "the top strip",
+      "followed team (account data)"
+     ],
+     "bytes": 37332
+    },
+    {
+     "file": "reference-app-spoiler-settings.jpg",
+     "espn_screen": "ESPN app: Settings, Video Settings, Spoiler Settings",
+     "tallyhorn_screen": "Spoiler mode (Settings, and the game page's Show result)",
+     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
+     "blurred": [
+      "the top strip",
+      "watch region (the contributor's location)"
+     ],
+     "bytes": 65382
+    },
+    {
+     "file": "reference-app-where-to-watch.jpg",
+     "espn_screen": "ESPN app: Where to Watch",
+     "tallyhorn_screen": "Where to watch (#/watch/<day>)",
+     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
+     "blurred": [
+      "the top strip",
+      "team logo 1",
+      "team logo 2",
+      "team logo 3",
+      "team logo 4"
+     ],
+     "bytes": 52395
+    },
+    {
+     "file": "reference-app-game-watch-options.jpg",
+     "espn_screen": "ESPN app: one NBA game's Watch Options",
+     "tallyhorn_screen": "Where to watch on the game page",
+     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
+     "blurred": [
+      "the top strip",
+      "team logo 1",
+      "team logo 2",
+      "channel logo",
+      "league logo"
+     ],
+     "bytes": 53096
+    },
+    {
+     "file": "reference-web-favorites-editor.jpg",
+     "espn_screen": "espn.com, signed in: the favourites editor (\"Following\")",
+     "tallyhorn_screen": "Settings (#/settings), favourite teams",
+     "captured": "saved by hand by the contributor in Google Chrome 158.0.8127.107, signed in, on 2026-12-03 at 06:06 UTC (Save as, Webpage, Single File)",
+     "made_by": "apps/tallyhorn/evidence/layout/capture/measure.py picture espn-favorites (the first window at 1360x900, JPEG quality 70)",
+     "blurred": "every fantasy team and manager name, the league name, the account's name and avatar, and everything built from the account's follows, including the editor's own lists row by row",
+     "bytes": 77353
+    },
+    {
+     "file": "reference-web-fantasy-claim.jpg",
+     "espn_screen": "ESPN Fantasy, signed in: the claim screen for one player on waivers (\"Adjust Roster\", /basketball/rosterfix), nothing submitted",
+     "tallyhorn_screen": "Players (#/players, On waivers), the claim step",
+     "captured": "saved by hand by the contributor in Google Chrome 158.0.8127.107, signed in, on 2026-12-03 at 07:06 UTC (Save as, Webpage, Single File)",
+     "made_by": "apps/tallyhorn/evidence/layout/capture/measure.py picture fantasy-claim-screen (the first window at 1360x900, JPEG quality 70)",
+     "blurred": "every fantasy team and manager name, the league name, the account's name and avatar, and the team header with the matchups",
+     "bytes": 77522
+    }
+   ]
   }
  },
- "node18_reports": "not committed (review Should fix 8): the Node 18 verifier, walkthrough, dataset demo and suite reports and the Node 18 browser report gave the results recorded under checks, with the same package hash; only the Node 22 copies are committed",
+ "node18_reports": "not committed (review Should fix 8): the Node 18 verifier, walkthrough, dataset demo and suite reports gave the results recorded under checks, with the same package hash, and the Node 18 browser report those under checks.browser_acceptance, with the hash of the browser runs' package; only the Node 22 copies are committed",
  "reports": [
   "base-runtime.json",
   "coverage.json",
@@ -333,7 +488,7 @@
    "a derived line_score output field on tallyhorn.games.get and tallyhorn.games.list, built only from the recorded quarter scores (no new stored data; overtime games have none)",
    "a league-wide injuries page (#/injuries)",
    "phone layouts for the scoreboard, the game page and the standings",
-   "the layout comparison in apps/tallyhorn/evidence/layout/, with its capture scripts",
+   "the layout comparison in apps/tallyhorn/evidence/layout/, with its capture scripts: ESPN's public NBA pages and six signed-in ESPN Fantasy pages, and seven reference pictures of ESPN screens (five ESPN app screens and two signed-in web screens) in docs/validation/tallyhorn/evidence/",
    "the GUI points of the review: pagination with \"Showing N of M\" on Players and Notices, a loading state, sortable standings, My Team data columns, a side-by-side trade form, right rails on the game and team pages, Lyra-style shared state and a not-found page for unknown addresses"
   ]
  },
@@ -358,8 +513,8 @@
    "note": "layout update before review: scores strip, right rail on Scores and Standings, fuller standings and one-line schedule rows"
   },
   {
-   "package": "cbb7ddca931517f83eee147848d26db6a7c2beca",
-   "note": "answers the implementation review of 2026-12-02 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894): pictures, line score, injuries page, pagination, loading state, rails, My Team columns, trade form, phone layouts, not-found page, layout comparison in apps/tallyhorn/evidence/layout/ (desktop 0.76, pass, 7 of 7 pairs; phone 0.58, pass; NBA League Pass's blackout guide N/A)"
+   "package": "be4710083da4d42ef810d3d4e577f0bf84c12d3f",
+   "note": "answers the implementation review of 2026-12-02 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894): pictures, line score, injuries page, pagination, loading state, rails, My Team columns, trade form, phone layouts, not-found page, layout comparison in apps/tallyhorn/evidence/layout/ (desktop 0.68, pass, 13 of 13 pairs, six of them ESPN Fantasy pages saved signed in; phone 0.58, pass; seven reference pictures of ESPN screens; 5 pages N/A with their reasons)"
   }
  ]
 }
