@@ -6,6 +6,7 @@ import {icon,avatar} from '/src/icons.js';
 
 const main = document.querySelector('main');
 let generation = 0;
+let renderedRoute;
 function header(ctx) {
   const menu = ctx.viewer && ctx.tools.has('people.get') && h('details',{class:'account-menu'},h('summary',{'aria-label':'Account menu'},avatar(ctx.viewer.account_id),icon('down')),
     box('dropdown',h('strong',{},ctx.viewer.handle),link('/'+enc(ctx.viewer.handle),'Your profile'),link('/'+enc(ctx.viewer.handle)+'?tab=repositories','Your repositories'),link('/notifications','Notifications')));
@@ -15,6 +16,7 @@ function header(ctx) {
 }
 async function render(message) {
   const ticket = ++generation;
+  renderedRoute = location.pathname+location.search;
   main.setAttribute('aria-busy','true');
   notify('');
   try {
@@ -41,6 +43,7 @@ async function render(message) {
     if (ticket!==generation) return;
     header(ctx);
     main.replaceChildren(content);
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     document.title = (ctx.repo || main.querySelector('h1,h3')?.textContent || 'Dashboard')+' · Forkyard';
     if (message) notify(message);
   } catch (e) {
@@ -67,7 +70,9 @@ document.addEventListener('keydown',e=>{
     document.querySelector('.compact input')?.focus();
   }
 });
-window.addEventListener('popstate',()=>render());
+window.addEventListener('popstate',()=>{
+  if (location.pathname+location.search!==renderedRoute) render();
+});
 connect().then(()=>render()).catch(e=>{
   main.replaceChildren(h('h1',{},'Open your Forkyard access link'),h('p',{},e.message));
   main.setAttribute('aria-busy','false');

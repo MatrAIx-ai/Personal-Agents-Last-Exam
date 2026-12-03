@@ -2,7 +2,7 @@ import {call} from './api.js';
 import {h,box,link,enc,pathOf,tabs,count,empty} from './ui.js';
 import {dashboard,search,profile,notifications,ownerPage} from './account.js';
 import {tree,blob,branches,refPath,forkButton,historyPage,commitPage} from './code.js';
-import {topic,topicList,compare} from './threads.js';
+import {topic,issueList,pullList,compare} from './threads.js';
 import {tags,releases,releasePage} from './publishing.js';
 import {icon} from './icons.js';
 
@@ -54,8 +54,8 @@ export async function route(ctx) {
       ['pulls',base+'/pulls','Pull requests','pull',ctx.pulls.filter(p=>['draft','open'].includes(p.state)).length],['releases',base+'/releases','Releases','tag']],active));
   let body;
   if (!area) body = await tree(ctx,ref);
-  else if (area==='issues' && !tail.length) body=topicList(ctx,true);
-  else if (area==='pulls' && !tail.length) body=topicList(ctx,false);
+  else if (area==='issues' && !tail.length) body=await issueList(ctx);
+  else if (area==='pulls' && !tail.length) body=pullList(ctx);
   else if (['issues','pull'].includes(area) && /^[1-9]\d*$/.test(tail[0]) && (tail.length===1 || (area==='pull'&&tail.length===2&&['commits','files'].includes(tail[1])))) body=await topic(ctx,area==='issues',Number(tail[0]),tail[1]);
   else if (['blob','tree'].includes(area) && tail.length) {
     const spec=refPath(ctx,tail);

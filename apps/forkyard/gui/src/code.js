@@ -1,4 +1,6 @@
 import {call,pages} from './api.js';
+import {railLayout,railNav,fileTree,searchInput} from './rail.js';
+import {commitFile,diffView} from './diff.js';
 import {icon,avatar} from './icons.js';
 import {h,box,link,muted,person,field,action,disclose,markdown,date,enc,pathOf,canPush,pushReason,empty,title,count,human} from './ui.js';
 
@@ -59,12 +61,31 @@ export async function tree(ctx,ref,path='') {
       h('h2',{},'Contributors ',count(contributors.length)),box('contributors',contributors.map(id=>{const a=ctx.people.find(p=>p.account_id===id);return a && h('a',{href:'/'+enc(a.handle),title:a.display_name,'aria-label':a.handle},avatar(id));}))));
 }
 export async function blob(ctx,ref,path) {
-  let data;
-  try { data = await call('repos.files.read',{repo:ctx.repo,ref,path}); }
-  catch (error) {
-    if (error.code!=='binary_not_served') throw error;
-    return box('wide',breadcrumbs(ctx,ref,path),empty('file','Binary file','This file has no text preview.',link(fileUrl(ctx.repo,'tree',ref,path.split('/').slice(0,-1).join('/')),'Back to directory','button')));
+  const args = {repo:ctx.repo,ref};
+  const [data,list] = await Promise.all([
+    call('repos.files.read',{...args,path}).catch(error=>{
+      if (error.code==='binary_not_served') return null;
+      throw error;
+    }),
+    ctx.tools.has('repos.files.list') ? call('repos.files.list',args) : {files:[]}
+  ]);
+  const paths = list.files.map(f=>f.path);
+  const tree = box('tree-list');
+  function filter(query) {
+    const visible = paths.filter(p=>p.toLowerCase().includes(query));
+    tree.replaceChildren(visible.length ? fileTree(visible,(p,name)=>{
+      const item = link(fileUrl(ctx.repo,'blob',ref,p),name,'tree-file','file');
+      if (p===path) item.setAttribute('aria-current','page');
+      return item;
+    },dir=>!!query || path.startsWith(dir+'/')) : muted('No matching files.'));
   }
+  filter('');
+  function layout(...content) {
+    const body = [breadcrumbs(ctx,ref,path),...content];
+    return paths.length ? railLayout('blob-layout','Files',[branchPicker(ctx,ref),searchInput('Find a file',filter),tree],body) :
+      box('wide',branchPicker(ctx,ref),body);
+  }
+  if (!data) return layout(empty('file','Binary file','This file has no text preview.',link(fileUrl(ctx.repo,'tree',ref,path.split('/').slice(0,-1).join('/')),'Back to directory','button')));
   ctx.version = data.version;
   const rows = data.content.split('\n');
   if (rows.at(-1)==='') rows.pop();
@@ -85,8 +106,8 @@ export async function blob(ctx,ref,path) {
       return {repo:dest.repo,branch:v.branch,create_branch:true,message:v.message,files:[{path,content:v.content}]};
     },success:'Changes committed.',to:(_,p)=>fileUrl(dest.repo,'blob',p.branch,path)+(dest.repo===ctx.repo?'':'?upstream='+enc(ctx.repo))})) :
     box('toolbar',muted('Fork this repository to edit the file.'),forkButton(ctx)));
-  return box('wide',box('toolbar',branchPicker(ctx,ref),breadcrumbs(ctx,ref,path)),box('panel',box('panel-head',icon('file'),h('strong',{},path.split('/').at(-1)),muted(rows.length+' lines')),
-    edit,box('source',rows.map((line,i)=>box('source-line',h('span',{'aria-hidden':'true'},i+1),h('code',{},line || ' '))))),
+  return layout(box('panel',box('panel-head source-head',icon('code'),h('strong',{},'Code'),muted(rows.length+' lines'),edit),
+    box('source',rows.map((line,i)=>box('source-line',h('span',{'aria-hidden':'true'},i+1),h('code',{},line || ' '))))),
     dest && dest.repo===ctx.repo && ref!==ctx.repository.default_branch && link(pathOf(baseRepo.repo)+'/compare/'+enc(baseRepo.default_branch)+'...'+enc(head),'Compare changes','button','pull'));
 }
 export function commitRows(commits,ctx,repo=ctx.repo) {
@@ -100,45 +121,61 @@ export async function historyPage(ctx,ref) {
 export function checks(rows) {
   return rows.length ? box('panel',rows.map(c=>box('listrow',icon(c.conclusion==='success'?'check':'graph'),h('strong',{},c.name),muted(human(c.conclusion || c.status)),date(c.completed_at)))) : muted('No checks reported.');
 }
-function fileDelta(before,after) {
-  const left = before.match(/[^\n]*\n|[^\n]+$/g) || [];
-  const right = after.match(/[^\n]*\n|[^\n]+$/g) || [];
-  if (left.length*right.length>400000) {
-    const bytes = text=>new TextEncoder().encode(text).length;
-    const delta = bytes(after)-bytes(before);
-    return (delta>=0?'+':'')+delta+' bytes';
-  }
-  const lengths = new Uint32Array(right.length+1);
-  for (const line of left) {
-    let diagonal = 0;
-    for (let i=1;i<=right.length;i++) {
-      const previous = lengths[i];
-      lengths[i] = line===right[i-1] ? diagonal+1 : Math.max(previous,lengths[i-1]);
-      diagonal = previous;
-    }
-  }
-  const shared = lengths[right.length];
-  return '+'+(right.length-shared)+' / −'+(left.length-shared)+' lines';
-}
 export async function commitPage(ctx,sha) {
   const repo = ctx.repo;
   const [{commit:c},{checks:runs}] = await Promise.all([call('commits.get',{repo,sha}),call('checks.list',{repo,sha})]);
-  const parentFiles = c.parents.length ? (await call('repos.files.list',{repo,ref:c.parents[0]})).files : [];
+  const parent = c.parents[0];
+  const parentFiles = parent ? (await call('repos.files.list',{repo,ref:parent})).files : [];
+  const previous = new Map(parentFiles.map(f=>[f.path,f]));
   const changes = await Promise.all(c.files.map(async f=>{
-    const old = parentFiles.find(p=>p.path===f.path);
-    let summary = 'Binary file';
-    if (!old?.binary && !f.binary) {
-      const previous = old ? (await call('repos.files.read',{repo,ref:c.parents[0],path:f.path})).content : '';
-      summary = fileDelta(previous,f.content || '');
-    }
-    return box('listrow',icon('file'),link(fileUrl(repo,'blob',f.content===null&&!f.binary?c.parents[0]:sha,f.path),f.path,'grow'),muted(summary));
+    const old = previous.get(f.path);
+    const binary = old?.binary || f.binary;
+    const before = old && !binary ? (await call('repos.files.read',{repo,ref:parent,path:f.path})).content : old?'':null;
+    const file = commitFile(f.path,before,f.binary?'':f.content,binary);
+    file.url = fileUrl(repo,'blob',file.status==='Deleted'?parent:sha,f.path);
+    return file;
   }));
-  return box('wide',box('eyeline',icon('commit'),'Commit ',c.sha),title(c.message.split('\n')[0]),markdown(c.message.split('\n').slice(1).join('\n')),
-    box('metadata',person(ctx,c.author_account_id),'committed ',date(c.committed_at)),box('metadata',c.parents.length?'Parents':'Initial commit',c.parents.map(p=>link(pathOf(repo)+'/commit/'+enc(p),p,'sha'))),
-    h('h2',{},'Changed files ',count(changes.length)),muted(c.changed_lines+' changed lines'),box('panel',changes),h('h2',{},'Checks'),checks(runs));
+  const [subject,...body] = c.message.split('\n');
+  return box('wide commit-detail',box('section-heading',title('Commit '+sha.slice(0,8)),link(fileUrl(repo,'tree',sha),'Browse files','button','folder')),
+    box('metadata',person(ctx,c.author_account_id),'committed ',date(c.committed_at)),
+    box('panel commit-box',box('commit-message',h('h2',{},subject),body.some(Boolean) && markdown(body.join('\n'))),
+      box('metadata',icon('commit'),parent?'Parents':'Initial commit',c.parents.map(p=>link(pathOf(repo)+'/commit/'+enc(p),p.slice(0,8),'sha')),
+        h('code',{class:'push-right'},sha))),
+    diffView(changes,c.changed_lines),h('h2',{},'Checks'),checks(runs));
 }
+
 export function branches(ctx) {
-  return box('wide',title('Branches'),box('panel',ctx.branches.map(b=>box('listrow',icon('branch'),link(fileUrl(ctx.repo,'tree',b.name),b.name,'strong'),
-    b.name===ctx.repository.default_branch && h('span',{class:'pill'},'Default'),b.sha && link(pathOf(ctx.repo)+'/commit/'+enc(b.sha),b.sha,'sha'),date(b.updated_at),
-    link(pathOf(ctx.repo)+'/compare/'+enc(ctx.repository.default_branch)+'...'+enc(b.name),'Compare','button push-right')))));
+  const url = pathOf(ctx.repo)+'/branches';
+  const views = ['Overview','Active','Stale','All'];
+  const param = new URLSearchParams(location.search).get('view');
+  const current = views.find(v=>v.toLowerCase()===param) || 'Overview';
+  const nav = railNav('Branch views',views.map((v,i)=>[url+(i?'?view='+v.toLowerCase():''),v,['branch','graph','time','grid'][i],current===v]));
+  const sorted = [...ctx.branches].sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));
+  const cutoff = Date.parse(sorted[0]?.updated_at)-90*86400000;
+  const groups = {
+    Default:sorted.filter(b=>b.name===ctx.repository.default_branch),
+    Active:sorted.filter(b=>Date.parse(b.updated_at)>=cutoff && b.name!==ctx.repository.default_branch),
+    Stale:sorted.filter(b=>Date.parse(b.updated_at)<cutoff && b.name!==ctx.repository.default_branch),
+    All:sorted
+  };
+  const results = box('branch-results');
+  function filter(query) {
+    const sections = current==='Overview'?['Default','Active','Stale']:[current];
+    results.replaceChildren();
+    for (const section of sections) {
+      const rows = groups[section].filter(b=>b.name.toLowerCase().includes(query));
+      if (!rows.length) continue;
+      const body = rows.map(b=>h('tr',{},
+        h('td',{},link(fileUrl(ctx.repo,'tree',b.name),b.name,'branch-name'),b.name===ctx.repository.default_branch && h('span',{class:'pill'},'Default')),
+        h('td',{},date(b.updated_at)),h('td',{},b.sha && link(pathOf(ctx.repo)+'/commit/'+enc(b.sha),b.sha.slice(0,8),'sha')),
+        h('td',{},link(pathOf(ctx.repo)+'/compare/'+enc(ctx.repository.default_branch)+'...'+enc(b.name),'Compare'))));
+      results.append(h('section',{},h('h2',{},section==='Default'?'Default':section+' branches'),
+        box('panel branch-table',h('table',{},h('thead',{},h('tr',{},['Branch','Updated','Commit','Compare'].map(t=>h('th',{},t)))),h('tbody',{},body)))));
+    }
+    if (!results.children.length) results.append(muted('No matching branches.'));
+  }
+  filter('');
+  return railLayout('branches-layout','Branches',nav,[title('Branches'),searchInput('Search branches',filter),
+    current!=='All' && Number.isFinite(cutoff) && h('small',{class:'branch-help'},'Active branches were updated within 90 days of the latest branch update.'),
+    results]);
 }

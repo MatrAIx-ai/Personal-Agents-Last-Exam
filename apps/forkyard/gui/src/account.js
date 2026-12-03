@@ -1,4 +1,5 @@
 import {call,pages} from './api.js';
+import {searchInput} from './rail.js';
 import {icon,avatar} from './icons.js';
 import {h,box,pathOf,link,title,muted,empty,count,date,enc,person,action,field,disclose,tabs,human} from './ui.js';
 
@@ -22,14 +23,14 @@ export function ownerPage(ctx,owner) {
   if (!repos.length) throw ctx.missing();
   return box('wide',title(owner),h('h2',{},'Repositories ',count(repos.length)),repositories(repos,ctx));
 }
-function activityFeed(ctx, rows) {
+function activityFeed(ctx, rows, compact = false) {
   if (!rows.length) return empty('graph','No contribution activity','Contributions appear here after this account participates in a repository.',link('/search','Explore repositories','button'));
   return box('feed',rows.map(a=>{
     const repo = pathOf(a.repo);
     const target = a.type==='commit' ? repo+'/commit/'+enc(a.sha) : ['pull','review'].includes(a.type) ? repo+'/pull/'+a.number : repo;
     return h('article',{class:'feedrow'},avatar(a.account_id),box('grow',
-      box('byline',person(ctx,a.account_id,false),muted(activityVerb[a.type]),link(repo,a.repo,'strong')),
-      date(a.at),box('feedcontent',icon(glyph[a.type]),link(target,(a.type==='commit'?a.text.split('\n')[0]:a.text) || human(a.type),'strong'))));
+      box('byline',person(ctx,a.account_id,false),muted(activityVerb[a.type]),link(repo,a.repo,'strong'),compact && date(a.at)),
+      !compact && date(a.at),box('feedcontent',icon(glyph[a.type]),link(target,(a.type==='commit'?a.text.split('\n')[0]:a.text) || human(a.type),'strong'))));
   }));
 }
 function contributions(rows) {
@@ -80,6 +81,27 @@ export function notifications(ctx) {
       n.unread ? action(ctx,{tool:'notifications.mark_read',label:'Mark as read',args:{notification_id:n.notification_id},success:'Notification marked as read.'}) : muted('Read')))) :
     empty('bell',only?'No unread notifications':'No notifications',only?'You have read every notification.':'Updates on your repositories will appear here.',link(only?'/notifications':'/',only?'View all notifications':'Back to dashboard','button')));
 }
+function profileRepositories(ctx,repos,tab,activity) {
+  if (!repos.length) return repositories(repos,ctx);
+  const totals = new Map();
+  for (const entry of activity) totals.set(entry.repo,(totals.get(entry.repo) || 0)+1);
+  const overview = tab==='overview';
+  const sorted = [...repos].sort((a,b)=>(totals.get(b.repo)||0)-(totals.get(a.repo)||0) || Date.parse(b.updated_at)-Date.parse(a.updated_at));
+  const list = box(overview?'popular-grid':'profile-repolist');
+  function render(query) {
+    list.replaceChildren();
+    const visible = sorted.filter(r=>(r.repo+' '+r.description).toLowerCase().includes(query));
+    for (const r of overview?visible.slice(0,6):visible) {
+      const total = totals.get(r.repo) || 0;
+      list.append(h('article',{class:overview?'popular-card':'profile-repo'},box('repo-card-title',icon('repo'),link(pathOf(r.repo),r.repo),r.status==='archived' && h('span',{class:'pill'},'Archived')),
+        h('p',{},r.description),box('metadata',icon('branch'),r.default_branch,
+          overview ? [icon('graph'),total+' contribution'+(total===1?'':'s')] : [' · Updated ',date(r.updated_at)])));
+    }
+    if (!visible.length) list.append(muted('No matching repositories.'));
+  }
+  render('');
+  return overview ? [h('h2',{},'Popular repositories'),list] : [searchInput('Find a repository',render),list];
+}
 export async function profile(ctx,result,tab) {
   ctx.version = result.version;
   ctx.viewer = result.viewer;
@@ -98,12 +120,12 @@ export async function profile(ctx,result,tab) {
       return patch;
     },success:'Profile updated.'}));
   const social = (key,on,off,state) => action(ctx,{tool:'people.'+(state?off:on),label:human(state?off:on),args:{account_id:a.account_id},success:key+' updated.'});
-  return box('profile layout',h('aside',{class:'profile-id'},avatar(a.account_id,true),title(a.display_name),h('p',{class:'handle'},a.handle),h('p',{},a.bio),
+  return box('profile',h('aside',{class:'profile-id'},avatar(a.account_id,true),title(a.display_name),h('p',{class:'handle'},a.handle),h('p',{},a.bio),
     edit,ctx.viewer && typeof result.viewer_follows==='boolean' && box('actions',social('Following','follow','unfollow',result.viewer_follows),social('Block settings','block','unblock',result.viewer_blocks)),
     typeof result.follower_count==='number' && box('metadata',icon('people'),result.follower_count+' followers · '+result.following_count+' following'),
     a.location && box('metadata',icon('location'),a.location),a.links.map(value=>{
       try { const u = new URL(value); if (['http:','https:'].includes(u.protocol)) return link(u.href,value,'profile-link','link'); } catch {}
       return h('p',{},value);
     })),box('grow',tabs([['overview',url,'Overview','book'],['repositories',url+'?tab=repositories','Repositories','repo',repos.length]],tab),
-      h('h2',{},'Repositories'),repositories(repos,ctx),tab==='overview' && [h('h2',{},'Contribution activity'),activityFeed(ctx,activity)]));
+      profileRepositories(ctx,repos,tab,activity),tab==='overview' && [h('h2',{},'Contribution activity'),activityFeed(ctx,activity,true)]));
 }

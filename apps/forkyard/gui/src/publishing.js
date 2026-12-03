@@ -1,10 +1,11 @@
 import {call,pages} from './api.js';
+import {railLayout,railNav,searchInput} from './rail.js';
 import {icon} from './icons.js';
-import {h,box,title,muted,link,person,empty,date,action,badge,field,disclose,pathOf,enc,markdown,pushReason,tabs} from './ui.js';
+import {h,box,title,muted,link,person,empty,date,action,badge,field,disclose,pathOf,enc,markdown,pushReason,count} from './ui.js';
 
 function navigation(ctx,current) {
   const base = pathOf(ctx.repo);
-  return tabs([['releases',base+'/releases','Releases','release'],['tags',base+'/tags','Tags','tag']],current);
+  return railNav('Publishing',[[base+'/releases','Releases','release',current==='releases'],[base+'/tags','Tags','tag',current==='tags']]);
 }
 export async function tags(ctx) {
   const {tags} = await call('tags.list',{repo:ctx.repo});
@@ -15,10 +16,10 @@ export async function tags(ctx) {
   const base = pathOf(ctx.repo);
   const createMenu = disclose('New tag',create);
   if (createMenu) createMenu.id = 'new-tag';
-  return box('wide',title('Tags'),navigation(ctx,'tags'),box('section-heading',h('h2',{},'Repository tags'),createMenu),
-    tags.length ? box('panel',[...tags].reverse().map(t=>box('listrow',icon('tag'),box('grow',link(base+'/tree/'+enc(t.name),t.name,'strong'),
-      h('p',{},t.message),box('metadata',person(ctx,t.tagger_account_id),date(t.created_at))),link(base+'/commit/'+enc(t.target_sha),t.target_sha,'sha')))) :
-    empty('tag','No tags','Tags mark a specific commit in this repository.',create&&!pushReason(ctx)?h('button',{onclick:()=>{createMenu.open=true;createMenu.querySelector('input').focus();}},'Create the first tag'):link(base+'/commits/'+enc(ctx.repository.default_branch),'Browse commits','button')));
+  return railLayout('publishing-layout','Publishing',navigation(ctx,'tags'),[box('section-heading',title('Tags'),createMenu),
+    tags.length ? box('panel',box('panel-head',icon('tag'),h('strong',{},'Tags')),[...tags].reverse().map(t=>box('tag-row',link(base+'/tree/'+enc(t.name),t.name,'strong'),
+      t.message && h('p',{},t.message),box('metadata',person(ctx,t.tagger_account_id),date(t.created_at),icon('commit'),link(base+'/commit/'+enc(t.target_sha),t.target_sha.slice(0,8),'sha'))))) :
+    empty('tag','No tags','Tags mark a specific commit in this repository.',create&&!pushReason(ctx)?h('button',{onclick:()=>{createMenu.open=true;createMenu.querySelector('input').focus();}},'Create the first tag'):link(base+'/commits/'+enc(ctx.repository.default_branch),'Browse commits','button'))]);
 }
 function draftLink(ctx) {
   if (!ctx.viewer) return null;
@@ -30,10 +31,39 @@ function releaseLink(ctx,r) {
 }
 export async function releases(ctx) {
   const {releases} = await call('releases.list',{repo:ctx.repo});
-  return box('wide',box('section-heading',title('Releases'),draftLink(ctx)),navigation(ctx,'releases'),
-    releases.length ? [...releases].reverse().map(r=>box('release-row',box('release-meta',icon('tag'),r.tag,date(r.published_at||r.created_at)),
-      box('panel release-body',box('toolbar',link(releaseLink(ctx,r),r.title,'release-title'),badge(r.status)),markdown(r.notes)))) :
-    empty('release','No releases','A release pairs a repository tag with notes about the changes.',ctx.viewer && !pushReason(ctx)?draftLink(ctx):link(pathOf(ctx.repo)+'/tags','Browse tags','button')));
+  const ordered = [...releases].reverse();
+  const toc = box('release-toc');
+  const list = box('release-list');
+  function filter(query) {
+    const visible = ordered.filter(r=>(r.title+' '+r.tag).toLowerCase().includes(query));
+    toc.replaceChildren();
+    list.replaceChildren();
+    for (const r of visible) {
+      const id = 'release-'+ordered.indexOf(r);
+      toc.append(link('#'+id,r.tag,'toc-item','tag'));
+      list.append(h('article',{class:'panel release-body',id},
+        box('release-heading',link(releaseLink(ctx,r),r.title,'release-title'),badge(r.status)),
+        releaseMeta(ctx,r),markdown(r.notes),assets(r,false)));
+    }
+    if (!visible.length) list.append(muted('No matching releases.'));
+  }
+  filter('');
+  return railLayout('publishing-layout','Publishing',[navigation(ctx,'releases'),
+    releases.length>0 && [h('h3',{class:'rail-label'},'On this page'),toc]],[
+    box('section-heading',title('Releases'),draftLink(ctx)),
+    releases.length ? [searchInput('Find a release',filter),list] :
+      empty('release','No releases','A release pairs a repository tag with notes about the changes.',ctx.viewer && !pushReason(ctx)?draftLink(ctx):link(pathOf(ctx.repo)+'/tags','Browse tags','button'))]);
+}
+function releaseMeta(ctx,r) {
+  return box('metadata release-meta',r.status==='draft'?'Created':'Published',date(r.published_at || r.created_at),
+    link(pathOf(ctx.repo)+'/tree/'+enc(r.tag),r.tag,'meta-link','tag'),
+    r.prerelease && h('span',{class:'pill'},'Pre-release'),r.latest && h('span',{class:'pill'},'Latest'));
+}
+function assets(r,open) {
+  if (!r.assets.length) return null;
+  return h('details',{class:'release-assets',open},h('summary',{},icon('down'),'Assets ',count(r.assets.length)),
+    box('panel',r.assets.map(a=>box('asset-row',icon('file'),box('grow',h('strong',{},a.name),
+      box('metadata','SHA-256 ',h('code',{},a.sha256))),muted(a.size_bytes+' bytes')))));
 }
 export async function releasePage(ctx,kind,value) {
   const base = pathOf(ctx.repo);
@@ -54,9 +84,9 @@ export async function releasePage(ctx,kind,value) {
   const args = r && {release_id:r.release_id,expected_revision:r.revision};
   if (kind==='tag') {
     const draft = r.status==='draft';
-    return box('narrow',link(base+'/releases','Releases','subtle','release'),box('section-heading',title(r.title),badge(r.status)),
-      box('metadata',icon('tag'),r.tag,date(r.published_at || r.created_at),r.prerelease && h('span',{class:'pill'},'Pre-release'),r.latest && h('span',{class:'pill'},'Latest')),
-      markdown(r.notes),r.assets.length>0 && [h('h2',{},'Assets'),box('panel',r.assets.map(a=>box('listrow',icon('file'),box('grow',h('strong',{},a.name),box('metadata','SHA-256 ',h('code',{},a.sha256))),muted(a.size_bytes+' bytes'))))],
+    return box('wide release-detail',box('breadcrumbs',link(base+'/releases','Releases'),' / ',r.tag),
+      box('panel release-body',box('release-heading',title(r.title),badge(r.status)),releaseMeta(ctx,r),
+      markdown(r.notes),assets(r,true),
       !draft && r.receipt && box('receipt',icon('check'),box('',h('strong',{},'Publication receipt'),h('p',{},'Revision '+r.receipt.revision+' published ',date(r.receipt.published_at)),
         h('button',{type:'button',onclick:()=>{
           const url = URL.createObjectURL(new Blob([JSON.stringify(r.receipt,null,2)],{type:'application/json'}));
@@ -68,7 +98,7 @@ export async function releasePage(ctx,kind,value) {
         }},'Download receipt'))),
       draft && ctx.viewer && box('actions',!reason && ctx.tools.has('releases.update_draft') && link(base+'/releases/edit/'+enc(r.release_id),'Edit draft','button'),
         action(ctx,{tool:'releases.publish',label:'Publish release',args,reason,primary:true,success:'Release published.'}),
-        disclose('Delete draft',action(ctx,{tool:'releases.delete_draft',label:'Confirm deletion',args,reason,success:'Draft deleted.',to:()=>base+'/releases'}))));
+        disclose('Delete draft',action(ctx,{tool:'releases.delete_draft',label:'Confirm deletion',args,reason,success:'Draft deleted.',to:()=>base+'/releases'})))));
   }
   const {tags} = await call('tags.list',{repo:ctx.repo});
   const choices = tags.map(t=>[t.name,t.name]);

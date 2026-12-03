@@ -1,21 +1,73 @@
 import {call,pages} from './api.js';
 import {icon} from './icons.js';
 import {h,box,link,muted,title,person,empty,date,badge,count,enc,pathOf,action,field,tabs,disclose,human,markdown,role,canPush,blocked,archived} from './ui.js';
+import {railLayout,railNav} from './rail.js';
+import {diffView,pullFiles} from './diff.js';
 import {checks,commitRows} from './code.js';
 
-export function topicList(ctx,issue) {
-  const name = issue?'Issues':'Pull requests';
-  const rows = issue?ctx.issues:ctx.pulls;
+export async function issueList(ctx) {
+  const url = pathOf(ctx.repo)+'/issues';
+  const params = new URLSearchParams(location.search);
+  const state = ['open','closed'].includes(params.get('state')) ? params.get('state') : 'all';
+  const views = [['all','All issues','issue']];
+  if (ctx.viewer) {
+    views.push(['created','Created by me','people']);
+    if (ctx.tools.has('issues.get')) views.push(['mentioned','Mentioning me','chat']);
+  }
+  const view = views.find(([key])=>key===params.get('view'))?.[0] || 'all';
+  const query = params.get('q') || '';
+  const href = (v,s,q=query)=>{
+    const values = new URLSearchParams();
+    if (v!=='all') values.set('view',v);
+    if (s!=='all') values.set('state',s);
+    if (q) values.set('q',q);
+    return url+(values.size?'?'+values:'');
+  };
+  let rows = [...ctx.issues].sort((a,b)=>b.number-a.number);
+  if (view==='created') rows = rows.filter(r=>r.author_account_id===ctx.viewer.account_id);
+  if (view==='mentioned') {
+    const mentions = text=>Array.from((text || '').matchAll(/(?:^|[^a-z0-9_])@([a-z0-9][a-z0-9-]*)/gi),
+      match=>match[1].toLowerCase()).includes(ctx.viewer.handle.toLowerCase());
+    const found = [];
+    for (let i=0;i<rows.length;i+=4) {
+      const batch = await Promise.all(rows.slice(i,i+4).map(async r=>{
+        if (mentions(r.body) || mentions(r.title)) return r;
+        const {comments} = await call('issues.get',{repo:ctx.repo,number:r.number});
+        return comments.some(c=>!c.deleted && mentions(c.body)) && r;
+      }));
+      found.push(...batch.filter(Boolean));
+    }
+    rows = found;
+  }
+  const search = h('input',{type:'search',name:'q',value:query,placeholder:'Search issues','aria-label':'Search issues'});
+  const form = h('form',{class:'search issue-search',role:'search',onsubmit:e=>{
+    e.preventDefault();
+    ctx.go(href(view,state,search.value.trim()));
+  }},icon('search'),search,h('button',{type:'submit'},'Search'));
+  const rail = views.map(([key,label,glyph])=>[href(key,'all'),label,glyph,view===key]);
+  const filtered = rows.filter(r=>(r.title+' '+r.body+' #'+r.number).toLowerCase().includes(query.toLowerCase()));
+  const visible = filtered.filter(r=>state==='all' || r.state===state);
+  const switches = ['all','open','closed'].map(s=>[href(view,s),[human(s),' ',count(s==='all'?filtered.length:filtered.filter(r=>r.state===s).length)],s==='closed'?'check':'issue',state===s]);
+  return railLayout('issue-list','Issues',railNav('Issue views',rail),[
+    title('Issues'),form,box('panel',railNav('Issue state',switches),
+      visible.length ? visible.map(r=>box('issue-row',h('span',{class:'state-icon '+r.state,title:human(r.state)},icon(r.state==='closed'?'check':'issue')),
+        box('grow',link(url+'/'+r.number,r.title,'strong'),box('metadata','#'+r.number,person(ctx,r.author_account_id,false),'opened ',date(r.created_at))),
+        h('span',{class:'pill'},human(r.state)))) :
+      empty('issue','No issues',ctx.issues.length?'There are no matching issues.':'Reported issues will appear here.',
+        ctx.issues.length?link(url,'View all issues','button'):link(pathOf(ctx.repo),'Browse code','button')))]);
+}
+export function pullList(ctx) {
+  const rows = ctx.pulls;
   const base = pathOf(ctx.repo);
   const current = new URLSearchParams(location.search).get('state') || 'all';
   const visible = rows.filter(row=>current==='all'||(current==='open'?['open','draft']:['closed','merged']).includes(row.state)).sort((a,b)=>b.number-a.number);
-  const url = base+(issue?'/issues':'/pulls');
+  const url = base+'/pulls';
   const compare = link(base+'/compare/'+enc(ctx.repository.default_branch)+'...'+enc(ctx.repository.default_branch),'New pull request','button primary','pull');
-  return box('wide',box('section-heading',title(name),!issue && ctx.viewer && compare),
-    tabs([['all',url,'All',issue?'issue':'pull',rows.length],['open',url+'?state=open','Open','issue'],['closed',url+'?state=closed','Closed','check']],current),
-    visible.length ? box('panel',visible.map(row=>box('listrow',h('span',{class:'state-icon '+row.state},icon(issue?'issue':'pull')),box('grow',
-      link(base+(issue?'/issues/':'/pull/')+row.number,row.title,'strong'),box('metadata','#'+row.number,'opened ',date(row.created_at),'by ',person(ctx,row.author_account_id,false))),badge(row.state)))) :
-    empty(issue?'issue':'pull','No '+name.toLowerCase(),current==='all'?(issue?'Reported issues will appear here.':'Compare branches to start a discussion about changes.'):'There are no matching discussions.',current!=='all'?link(url,'View all','button'):issue?link(base,'Browse code','button'):ctx.viewer ? compare : link(base,'Browse code','button')));
+  return box('wide',box('section-heading',title('Pull requests'),ctx.viewer && compare),
+    tabs([['all',url,'All','pull',rows.length],['open',url+'?state=open','Open','issue'],['closed',url+'?state=closed','Closed','check']],current),
+    visible.length ? box('panel',visible.map(row=>box('listrow',h('span',{class:'state-icon '+row.state},icon('pull')),box('grow',
+      link(base+'/pull/'+row.number,row.title,'strong'),box('metadata','#'+row.number,'opened ',date(row.created_at),'by ',person(ctx,row.author_account_id,false))),badge(row.state)))) :
+    empty('pull','No pull requests',current==='all'?'Compare branches to start a discussion about changes.':'There are no matching discussions.',current!=='all'?link(url,'View all','button'):ctx.viewer ? compare : link(base,'Browse code','button')));
 }
 function threadCard(ctx,author,at,body,tail,label='commented') {
   return h('article',{class:'thread-card panel'},box('panel-head',person(ctx,author),muted(label),date(at)),markdown(body),tail);
@@ -61,8 +113,7 @@ export async function topic(ctx,issue,number,section='conversation') {
   const nav = !issue && tabs([['conversation',url,'Conversation','chat',result.comments.filter(c=>!c.deleted).length],['commits',url+'/commits','Commits','commit'],['files',url+'/files','Files changed','file',row.paths.length]],section);
   if (section==='files') {
     const diff = await call('pulls.diff',args);
-    return box('wide',heading,nav,box('section-heading',h('h2',{},diff.paths.length+' changed files'),muted(diff.changed_lines+' changed lines')),
-      box('diff',diff.text.split('\n').map(line=>h('pre',{class:line.startsWith('diff --')?'diffhead':line.startsWith('+')?'added':line.startsWith('-')?'removed':line.startsWith('@@')?'hunk':''},line || ' '))));
+    return box('wide pull-files',heading,nav,diffView(pullFiles(diff),diff.changed_lines));
   }
   if (section==='commits') {
     const {commits} = await histories(ctx.repo,row.base_sha,row.head_repo,row.head_sha);
@@ -76,7 +127,15 @@ export async function topic(ctx,issue,number,section='conversation') {
   const edit = !issue && own && active && disclose('Edit pull request',action(ctx,{tool:'pulls.update',label:'Save pull request',primary:true,
     fields:[field('Title','title',row.title,{required:true}),field('Description','body',row.body,{area:true})],args:v=>({...rev,...v}),success:'Pull request updated.'}));
   const toggle = !issue && own && active && action(ctx,{tool:'pulls.update',label:row.state==='draft'?'Ready for review':'Convert to draft',args:{...rev,draft:row.state!=='draft'},success:'Review status updated.'});
-  const entries = result.comments.map(c=>({at:c.created_at,render:()=>comment(ctx,c,issue,reason)}));
+  const entries = result.comments.map(c=>({at:c.deleted?c.updated_at:c.created_at,render:()=>comment(ctx,c,issue,reason)}));
+  if (issue) {
+    for (const c of result.comments) {
+      for (const rev of (c.revisions || []).slice(1)) {
+        if (!rev.deleted) entries.push({at:rev.at,render:()=>box('event',icon('edit'),person(ctx,c.author_account_id,false),'edited a comment',date(rev.at))});
+      }
+    }
+  }
+  if (issue && row.closed_at) entries.push({at:row.closed_at,render:()=>box('event',icon('check'),'Closed this issue',date(row.closed_at))});
   let checkRows = [];
   if (!issue) {
     const [timeline,status] = await Promise.all([ctx.tools.has('pulls.timeline') ? call('pulls.timeline',args) : {entries:[]},
@@ -98,12 +157,13 @@ export async function topic(ctx,issue,number,section='conversation') {
     box('pad',ctx.tools.has('checks.list') && [h('h3',{},'Checks'),checks(checkRows)],box('actions',toggle,
       own && active && disclose('Close pull request',action(ctx,{tool:'pulls.close',label:'Confirm close',fields:[field('Closing comment (optional)','comment','',{area:true})],args:v=>({...args,...v}),success:'Pull request closed.'})),
       row.state==='closed' && action(ctx,{tool:'pulls.reopen',label:'Reopen pull request',reason:reopenReason,args,success:'Pull request reopened.'}))));
-  return box('wide',heading,nav,box('repo-layout',box('grow',threadCard(ctx,row.author_account_id,row.created_at,row.body,edit,'opened this discussion'),
+  return box(issue?'wide issue-thread':'wide',heading,nav,box('repo-layout',box('grow',threadCard(ctx,row.author_account_id,row.created_at,row.body,edit,'opened this discussion'),
     entries.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).map(e=>e.render()),controls,
     ctx.viewer && box('panel compose',box('panel-head',icon('chat'),h('strong',{},'Add a comment')),action(ctx,{tool:issue?'issues.comment':'pulls.comment',label:'Comment',primary:true,reason,
       fields:[field('Comment','text','',{area:true,required:true})],args:v=>({...args,...v}),success:'Comment posted.'}))),
     h('aside',{class:'repo-side'},!issue && [h('h3',{},'Reviewers'),row.reviewers.length?row.reviewers.map(id=>box('side-link',person(ctx,id))):muted('No reviewers assigned'),review,h('hr')],
-      h('h3',{},'Labels'),row.labels?.length?row.labels.map(l=>h('span',{class:'pill'},l)):muted('None yet'))));
+      h('h3',{},'Labels'),row.labels?.length?row.labels.map(l=>h('span',{class:'pill'},l)):muted('None yet'),
+      issue && [h('hr'),h('h3',{},'Participants'),...Array.from(new Set([row.author_account_id,...result.comments.filter(c=>!c.deleted).map(c=>c.author_account_id)]),id=>box('side-link',person(ctx,id))) ])));
 }
 
 export async function compare(ctx,spec) {

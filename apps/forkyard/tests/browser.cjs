@@ -364,7 +364,7 @@ async function minimal({page,body,read,visit,btn,txt,saved,ready}) {
     await txt('Open for review').waitFor();
   });
 }
-async function guiDemo({body,txt,a,visit,navigate,saved}) {
+async function guiDemo({page,body,txt,a,btn,label,visit,navigate,saved,read}) {
   await check('Tidewater demo code, issue discussion and reviewed fork pull',async()=>{
     await navigate(a('tidewater/tidewater').first());
     await txt('Read a watch entry').waitFor();
@@ -405,6 +405,61 @@ async function guiDemo({body,txt,a,visit,navigate,saved}) {
     await a('tomasreyes/notebook').waitFor();
     await visit('/notifications?unread=1');
     assert.equal(await body.locator('.listrow').count(),3);
+  });
+  await check('issue rail combines author, state, search and comment mentions',async()=>{
+    await visit(upstream+'/issues');
+    await navigate(a('Created by me'));
+    await navigate(body.getByRole('navigation',{name:'Issue state'}).getByRole('link',{name:/Closed/}));
+    const {issues}=await read('issues.list',{repo,state:'closed'});
+    const {viewer}=await read('repos.get',{repo});
+    const mine=issues.filter(i=>i.author_account_id===viewer.account_id);
+    assert.deepEqual(await body.locator('.issue-row .strong').allTextContents(),mine.map(i=>i.title));
+    await label('Search issues').fill('#'+mine[0].number);
+    await navigate(btn('Search'));
+    await a(mine[0].title).waitFor();
+    await visit(upstream+'/issues/12');
+    await body.getByRole('textbox',{name:'Comment',exact:true}).fill('Please check this date, @'+viewer.handle+'.');
+    await saved('Comment','Comment posted.');
+    await visit(upstream+'/issues');
+    await navigate(a('Mentioning me'));
+    await a('Keep the station date when a UTC conversion crosses midnight').waitFor();
+  });
+  await check('branch views, file tree and mobile disclosure',async()=>{
+    await visit(upstream+'/branches');
+    await navigate(a('Active'));
+    await a('text-input').waitFor();
+    assert.equal(await a('trim-clock').count(),0);
+    await navigate(a('Stale'));
+    await a('trim-clock').waitFor();
+    await navigate(a('All'));
+    await label('Search branches').fill('station-corpus');
+    assert.deepEqual(await body.locator('.branch-name').allTextContents(),['station-corpus']);
+    await visit(upstream+'/blob/main/src/parse_tz.js');
+    await label('Find a file').fill('offsets.js');
+    await navigate(a('offsets.js'));
+    assert.equal(await body.locator('.tree-file[aria-current]').textContent(),'offsets.js');
+    await page.setViewportSize({width:390,height:844});
+    await body.locator('.rail:not([open])').waitFor();
+    await body.locator('.rail>summary').click();
+    await a('clock.js').waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await page.setViewportSize({width:1440,height:960});
+  });
+  await check('pull and commit diff cards retain line numbers and file navigation',async()=>{
+    await visit(upstream+'/pull/40/files');
+    const {pull}=await read('pulls.get',{repo,number:40});
+    const paths=await body.locator('.diff-card summary strong').allTextContents();
+    assert.deepEqual(paths,pull.paths);
+    const firstEdit=await body.locator('.diff-card').first().locator('.added').first().locator('td').allTextContents();
+    assert.deepEqual(firstEdit.slice(0,2),['','5']);
+    await label('Filter changed files').fill('test/');
+    assert.equal(await body.locator('.diff-card:visible').count(),1);
+    await btn('Collapse diffs').click();
+    await a('parse_tz.test.js').click();
+    await body.locator('.diff-card[open]:visible').waitFor();
+    assert.equal(await label('Filter changed files').inputValue(),'test/');
+    await visit(upstream+'/commit/'+pull.head_sha);
+    assert.deepEqual(await body.locator('.diff-card').first().locator('.added').first().locator('td').allTextContents(),firstEdit);
   });
 }
 

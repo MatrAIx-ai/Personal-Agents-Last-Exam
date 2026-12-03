@@ -1,4 +1,5 @@
 const paths = {
+  sidebar: 'M2 3h16v14H2z M8 3v14',
   repo: 'M4 3h11v14H5c-2 0-2-3 0-3h10M4 3v13m3-9h5',
   code: 'm6 5-5 5 5 5m8-10 5 5-5 5m-3-12-3 16',
   file: 'M4 2h8l4 4v12H4z M12 2v5h4',
