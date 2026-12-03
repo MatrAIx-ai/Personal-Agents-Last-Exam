@@ -1,0 +1,102 @@
+{
+ "schema": "mochadillo.drafting-kind-rules.v1",
+ "note": "Per-kind task, context and rules that the drafting step put into brief-template.txt ({{task}}, {{context}}, {{kind_rules}}). The offer group covers the offer_title and offer_description briefs of the same offers.",
+ "groups": {
+  "store_description": {
+   "kinds": [
+    "store_description"
+   ],
+   "task": "Write the description on each store's page in the app: what the store is like and what to expect when you pick up an order there.",
+   "context": "Mochadillo customers order ahead in the app and pick up in store, at a drive-thru or at the curb, depending on the store.",
+   "rules": [
+    "Build the picture from \"setting\" (use most of its details, in your own words) and work the street address into a sentence about where the store is, exactly as \"address\" writes it (at least the number and street).",
+    "Name each pickup mode in \"pickup_modes\" (in store, drive-thru, curbside). Never mention a drive-thru or curbside pickup the store does not list. When \"curbside_spots\" is above 0, say how many numbered curbside spots there are; a curbside customer checks in with the spot number.",
+    "When \"on_arrival\" is true, explain on-arrival orders: paid ahead in the app and only started once you check in at the store. When it is false, do not mention on-arrival orders or an order that starts when you arrive.",
+    "Do not state opening hours, wait or preparation times, how long orders are held, prices, menu items, staff, seating, wifi, parking or other amenities unless \"setting\" names them.",
+    "End on a concrete detail of the place or of picking up there, not on a general remark about how convenient it is."
+   ]
+  },
+  "item_description": {
+   "kinds": [
+    "item_description"
+   ],
+   "task": "Write the menu description of each item: what is in it and how it tastes.",
+   "context": "",
+   "rules": [
+    "Name what is in it with the words of \"recipe\" (and of the item name), and describe taste, texture, aroma and temperature (\"served\": hot, iced, or none for food and packaged goods).",
+    "Open with the drink or food itself, not with its name used as a definition (\"Green Tea is brewed green tea ...\") or a bare list of the recipe, and say hot or iced the way a menu would (\"a hot cup\", \"poured over ice\"), never as a tacked-on tag such as \", served iced\".",
+    "Never mention an ingredient, topping, garnish, filling, bread, cheese, nut, origin, farm, roaster or brand that is not in the name or the recipe, and do not mention customization options or other menu items.",
+    "For a seasonal item (\"season\" set), say it is a seasonal item of that season (for example \"a Fall 2025 seasonal drink\"); you may give its dates exactly as \"season_text\" writes them.",
+    "No prices, sizes, calories or nutrition, and no allergen, diet or health claims (no \"dairy-free\", \"vegan\", \"gluten-free\", \"nut-free\", \"plant-based\", \"healthy\"): the app shows allergens and calories separately."
+   ]
+  },
+  "offer": {
+   "kinds": [
+    "offer_title",
+    "offer_description"
+   ],
+   "task": "Write each offer's title (the headline in Rewards) and its description (shown when the offer is opened). Every offer has a title entry and a description entry; keep the two consistent.",
+   "context": "Offers come from the Mochadillo Rewards program. A customer activates an offer in Rewards, and checkout then applies it to an order placed in the app.",
+   "rules": [
+    "Title: 4-10 words that state the value (\"value\") and what it applies to (\"applies_to\"), plus the store when \"store\" is set and the time of day when \"hours\" is set. Every title is worded differently from every other title, including the titles listed as already used; never reuse a title pattern with only the number or the item changed. For bonus points on any item, the title says \"any order\", not \"any item\".",
+    "Description: say what the offer gives and what it applies to (with \"sizes\", \"store\" and \"hours\" when set; the hours are the time the order is placed), that it must be activated in Rewards before checkout, when it ends (\"valid_until\"), when it starts if \"starts_text\" is given, how many uses it has in all (\"uses\") and, when \"per_day\" is 1, that it can be used at most once per day. Bonus points are added once to an order that qualifies, not per item: say that the order earns them (for example \"an order with any item earns 10 bonus points\"), never that each item or any item earns them.",
+    "Optional terms (all true; use at most one in a description, and leave them out of most): activation is free and stays on; one offer per order; an amount or percent off applies to one item line of the order; a fixed price applies to one of that item; bonus points are added to what the order earns; one line cannot carry both a reward and an offer. State no other term: no minimum spend, no \"while supplies last\", no exclusions, nothing about cash value, tax, gift cards, membership or other ways to order.",
+    "Vary the build from offer to offer: the parts (what it gives, the activation step, the conditions, the end and the uses) can come in any order and share sentences, and descriptions must not open or close the same way (for example, not every one ends on \"one offer per order\"). Reach the word range with a short lead-in that sets the scene from the offer's own facts (the item, the time of year of its dates, the store, the time of day), not with extra terms. A time-of-year lead-in must fit the whole window from its start to its end: an offer that starts in July is not \"August's\", and one that starts in February does not \"arrive in mid-March\"."
+   ]
+  },
+  "calendar_note": {
+   "kinds": [
+    "calendar_note"
+   ],
+   "task": "Write the notice shown with special store hours on a calendar date.",
+   "context": "",
+   "rules": [
+    "Say which stores it covers (\"all stores\" means every Mochadillo store; otherwise name the store exactly), the hours exactly as \"hours_text\" writes them (both times) or that it is closed all day, and the occasion by the name in \"occasion\". For a single store, also give the reason in \"reason\" in your own words.",
+    "You may give the date as \"date_text\" writes it. No other dates, times, events, promotions or menu items."
+   ]
+  },
+  "menu_change_note": {
+   "kinds": [
+    "menu_change_note"
+   ],
+   "task": "Write the one-line menu notice for each dated menu change.",
+   "context": "",
+   "rules": [
+    "Name the item or option exactly as \"name\" writes it and give the date as \"effective_text\" writes it. For \"introduce\", say it is new or arrives on that date; for \"discontinue\", say it is no longer offered from that date on (the date is its first day off the menu: never \"last day\", \"final day\", \"until\" or \"through\").",
+    "Each note stands alone (no \"also\" and no reference to other notes) and has its own wording; no prices, seasons, ingredients, reasons or descriptions beyond that."
+   ]
+  },
+  "closure_reason": {
+   "kinds": [
+    "closure_reason"
+   ],
+   "task": "Write the reason each store gave for closing during these hours, as the app records it with the closure.",
+   "context": "",
+   "rules": [
+    "Keep the cause in \"cause\" (in your own words, keeping its place names); you may add the times as \"from_text\" and \"until_text\" write them. A short, factual report in the store's voice; no apologies and no other details."
+   ]
+  },
+  "egift_message": {
+   "kinds": [
+    "egift_message"
+   ],
+   "task": "Write the short personal message each sender typed when sending Maren an eGift.",
+   "context": "Maren Holt is an office manager; the senders are her colleagues.",
+   "rules": [
+    "First person, from the sender to Maren, about the occasion in \"occasion\", warm and natural like a note between colleagues; end with \" - \" and the sender's first name (as in \"For the Thursday coffee runs - Elise\"). Do not mention the amount, the app or any rules."
+   ]
+  },
+  "report_note": {
+   "kinds": [
+    "report_note"
+   ],
+   "task": "Write the note Maren typed when she reported a problem with one line of an order she had picked up.",
+   "context": "Maren Holt is an office manager who orders coffee for her team; an order line can carry a colleague's first name as its label.",
+   "rules": [
+    "Write the note as Maren typed it into the report form right after pickup: first person, one or two short sentences about the drink or item itself. Describe the problem in \"issue\" for this item (missing: it was not in the order at pickup; wrong_item: a different item came instead; wrongly_made: it was prepared wrong) with one plausible concrete detail that fits the item, its \"options\" and its \"item_recipe\".",
+    "Do not narrate the reporting (no \"I reported\", \"I flagged\", \"I asked for\", \"I received\", \"I got a credit\") and do not echo the form's own words (\"wrongly made\", \"line\"). You may end with a short request that matches \"resolution\" (for a refund: \"Please refund it.\"; for a credit: \"A replacement credit is fine.\").",
+    "When \"for\" is not Maren, say whose it was (first name). Never mention amounts, times, dates, staff names, or anyone's diet, allergy or health."
+   ]
+  }
+ }
+}

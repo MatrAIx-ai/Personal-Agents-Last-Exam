@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "app_id": "mochadillo",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:mochadillo (environment proposal #299)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "mochadillo.store.hours_changed",
+    "mochadillo.store.availability_changed",
+    "mochadillo.order.progress",
+    "mochadillo.order.cancelled_by_store",
+    "mochadillo.order.timeout",
+    "mochadillo.user.acted",
+    "mochadillo.offer.issued",
+    "mochadillo.points.adjusted",
+    "mochadillo.in_store.purchase",
+    "mochadillo.gift_card.received"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "App-owned pale.web pages (gui/, contribution/gui.json) in a phone layout: Stores and menu, Item customization, Cart and checkout, Order status, Rewards and offers, Gift cards and payment, Order history and saved orders",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One customer per instance; stores, the loyalty program, gift senders and register purchases act only through events.",
+    "Nothing fires when the clock moves: kitchen release and points, offer and credit expiry are stored by the next write or event (reads compute them); unclaimed orders and check-in expiry come only from the store's order.timeout event.",
+    "Notices to Mail are not stored: the host-run publisher src/publisher.cjs builds them from public tool views and sends them through Messaging when the scenario script runs it after an event (no platform hook yet, issue #135). The App never hears back and stores no notice status."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

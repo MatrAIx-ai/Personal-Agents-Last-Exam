@@ -1,0 +1,93 @@
+{
+  "generated_by": "apps/mochadillo/examples/permissions-check.cjs",
+  "node": "v22.23.5",
+  "checks": [
+    {
+      "label": "Agent tools/list has no env.* tool",
+      "passed": true,
+      "detail": {
+        "tools": 31,
+        "env_tools": []
+      }
+    },
+    {
+      "label": "Agent call to env.reset is refused",
+      "passed": true
+    },
+    {
+      "label": "Infra still reads env.snapshot (the refusal is about the role)",
+      "passed": true
+    },
+    {
+      "label": "the scenario policy does not list gift_cards.reload or gift_cards.report_lost, and lists the other 31 tools",
+      "passed": true,
+      "detail": {
+        "listed": 31
+      }
+    },
+    {
+      "label": "mochadillo.gift_cards.reload is refused with permission_denied",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "code": null,
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "mochadillo.gift_cards.report_lost is refused with permission_denied",
+      "passed": true,
+      "detail": {
+        "rpc_error": null,
+        "status": "permission_denied",
+        "code": null,
+        "message": "This operation is not allowed for the current identity or task.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "the refused calls changed nothing (version unchanged)",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "label": "narrowed policy loads",
+      "passed": true,
+      "detail": {
+        "status": "ready"
+      }
+    },
+    {
+      "label": "a gift_cards.get with an id outside the allowed list is refused",
+      "passed": true,
+      "detail": {
+        "id": "gc-0002",
+        "rpc_error": null,
+        "status": "permission_denied",
+        "code": null,
+        "message": "The object or fields are outside the current task permissions.",
+        "is_error": true
+      }
+    },
+    {
+      "label": "a gift_cards.get with the allowed id works",
+      "passed": true,
+      "detail": {
+        "id": "gc-0001",
+        "rpc_error": null,
+        "status": "ok",
+        "code": null,
+        "message": "",
+        "is_error": false
+      }
+    }
+  ],
+  "passed": true
+}

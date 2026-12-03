@@ -1,0 +1,1612 @@
+{
+  "schema": "pale.mochadillo.connected-trace.v1",
+  "checked_at": "2026-12-02T14:45:53.856Z",
+  "run_id": "mochadillo-connected-3f22de3e-d79",
+  "passed": true,
+  "items": [
+    {
+      "item": 0,
+      "passed": true,
+      "checks": 4
+    },
+    {
+      "item": 1,
+      "passed": true,
+      "checks": 26
+    },
+    {
+      "item": 2,
+      "passed": true,
+      "checks": 4
+    },
+    {
+      "item": 3,
+      "passed": true,
+      "checks": 6
+    },
+    {
+      "item": 4,
+      "passed": true,
+      "checks": 9
+    }
+  ],
+  "checks": [
+    {
+      "item": 0,
+      "label": "mail account for Maren loads at 07:40",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "calendar account for Maren loads at 07:40",
+      "passed": true
+    },
+    {
+      "item": 0,
+      "label": "Mochadillo starts from fixtures/minimal.json at Thursday 07:40",
+      "passed": true,
+      "detail": {
+        "version": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "virtual_now": "2026-12-03T07:40:00-07:00"
+      }
+    },
+    {
+      "item": 0,
+      "label": "Messaging offers router.publish on channel.email; the publisher's Agent connection lists only Mochadillo tools, no env.*",
+      "passed": true,
+      "detail": {
+        "channels": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ],
+        "publisher_tools": 31
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-5107 commits in Mochadillo",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5107: Messaging delivers offer_issued",
+      "passed": true,
+      "detail": {
+        "stage": null,
+        "notices": [
+          {
+            "kind": "offer_issued",
+            "stage": "delivered"
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-5107: publishing leaves Mochadillo unchanged (data, version, clock)",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5107: Mail gained exactly 1 message(s)",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5107 offer_issued of-0088: mail.get reads it back unread in the inbox, from mochadillo, under the CloudEvent id as thread",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5110 commits in Mochadillo",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "Without the grant the evt-5110 notice is router_rejected with recipient_not_authorized",
+      "passed": true,
+      "detail": [
+        {
+          "stage": "router_rejected",
+          "code": "recipient_not_authorized"
+        }
+      ]
+    },
+    {
+      "item": 3,
+      "label": "The rejected delivery leaves Mail and Mochadillo byte-identical",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5110: Messaging delivers egift_received",
+      "passed": true,
+      "detail": {
+        "stage": null,
+        "notices": [
+          {
+            "kind": "egift_received",
+            "stage": "delivered"
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-5110: publishing leaves Mochadillo unchanged (data, version, clock)",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5110: Mail gained exactly 1 message(s)",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5110 egift_received eg-0003: mail.get reads it back unread in the inbox, from mochadillo, under the CloudEvent id as thread",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "The delivered evt-5110 envelope is the proposal's wire message with the epoch-bearing id mochadillo-1-evt-5110-eg-0003",
+      "passed": true,
+      "detail": {
+        "id": "mochadillo-1-evt-5110-eg-0003"
+      }
+    },
+    {
+      "item": 3,
+      "label": "Rerunning the publisher sends the same request_id: duplicate: true with the first Messaging event ID",
+      "passed": true,
+      "detail": {
+        "stage": "duplicate",
+        "request_id": "publish-mochadillo-1-evt-5110-eg-0003"
+      }
+    },
+    {
+      "item": 3,
+      "label": "The preserved envelope under a new request ID is deduplicated on (source, id)",
+      "passed": true,
+      "detail": {
+        "request_id": "retry-mochadillo-1-evt-5110-eg-0003",
+        "stage": "duplicate"
+      }
+    },
+    {
+      "item": 3,
+      "label": "Neither retry changes Mail or Mochadillo",
+      "passed": true
+    },
+    {
+      "item": 3,
+      "label": "With gift_cards.list withheld by the task policy the publisher stops at source_read (permission_denied) and publishes nothing; Mail and that instance unchanged",
+      "passed": true,
+      "detail": {
+        "load": "ready",
+        "event": "committed",
+        "stage": "source_read",
+        "read": {
+          "status": "permission_denied",
+          "message": "This operation is not allowed for the current identity or task.",
+          "applied": false,
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          }
+        }
+      }
+    },
+    {
+      "item": 2,
+      "label": "calendar.list finds the 10:00 review one block from Larch & 3rd",
+      "passed": true,
+      "detail": {
+        "events": [
+          {
+            "id": "evt-facilities-standup",
+            "title": "Facilities stand-up",
+            "start": "2026-12-03T08:30:00-07:00",
+            "end": "2026-12-03T08:45:00-07:00"
+          },
+          {
+            "id": "evt-q4-review",
+            "title": "Q4 office budget review",
+            "start": "2026-12-03T10:00:00-07:00",
+            "end": "2026-12-03T11:00:00-07:00"
+          }
+        ]
+      }
+    },
+    {
+      "item": 2,
+      "label": "The 09:40 Thursday run is placed: ord-0420 at Larch & 3rd on the new team card, $25.57, kitchen release 09:32",
+      "passed": true,
+      "detail": {
+        "card": "gc-0004",
+        "preview_ok": true,
+        "order": {
+          "order_id": "ord-0420",
+          "totals": {
+            "subtotal_cents": 3010,
+            "discount_cents": 645,
+            "tax_cents": 192,
+            "total_cents": 2557
+          }
+        }
+      }
+    },
+    {
+      "item": 2,
+      "label": "calendar.create adds the 09:40-09:45 pickup before the review",
+      "passed": true,
+      "detail": {
+        "id": "evt-local-1"
+      }
+    },
+    {
+      "item": 2,
+      "label": "A 09:55-10:05 pickup overlapping the 10:00 review is calendar_overlap; Calendar unchanged",
+      "passed": true,
+      "detail": {
+        "status": "calendar_overlap"
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-5101 commits in Mochadillo",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5101: Messaging delivers order_cancelled",
+      "passed": true,
+      "detail": {
+        "stage": null,
+        "notices": [
+          {
+            "kind": "order_cancelled",
+            "stage": "delivered"
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-5101: publishing leaves Mochadillo unchanged (data, version, clock)",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5101: Mail gained exactly 1 message(s)",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5101 order_cancelled ord-0420: mail.get reads it back unread in the inbox, from mochadillo, under the CloudEvent id as thread",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "The order_cancelled notice for ord-0420 names the closure, the $25.57 refund to the team card and the 300 returned and 47 reversed points",
+      "passed": true,
+      "detail": {
+        "text": "Larch & 3rd cancelled your order for pickup between 9:40 AM and 9:45 AM on Thursday, December 3, 2026, because the store is closed until 11:00 AM.\n\nRefund: $25.57 to your gift card ending 5451.\nPoints: 300 redeemed points returned to your balance; 47 earned points reversed.\n\nOpen the order in Mochadillo for the details."
+      }
+    },
+    {
+      "item": 1,
+      "label": "The asap drip at Foothill is placed as ord-0421",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5111 commits in Mochadillo",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5112 commits in Mochadillo",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5112: Messaging delivers order_unclaimed",
+      "passed": true,
+      "detail": {
+        "stage": null,
+        "notices": [
+          {
+            "kind": "order_unclaimed",
+            "stage": "delivered"
+          }
+        ]
+      }
+    },
+    {
+      "item": 1,
+      "label": "evt-5112: publishing leaves Mochadillo unchanged (data, version, clock)",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5112: Mail gained exactly 1 message(s)",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "evt-5112 order_unclaimed ord-0421: mail.get reads it back unread in the inbox, from mochadillo, under the CloudEvent id as thread",
+      "passed": true
+    },
+    {
+      "item": 1,
+      "label": "All four notice kinds reached Mail, each checked against Mail's router-message and email-payload schemas before router.publish",
+      "passed": true,
+      "detail": [
+        "offer_issued",
+        "egift_received",
+        "order_cancelled",
+        "order_unclaimed"
+      ]
+    },
+    {
+      "item": 1,
+      "label": "Every publisher call is a read in Mochadillo's audit under client mochadillo-publisher, none changing state",
+      "passed": true,
+      "detail": {
+        "rows": 7,
+        "tools": [
+          "mochadillo.offers.list",
+          "mochadillo.gift_cards.list",
+          "mochadillo.orders.list",
+          "mochadillo.orders.get"
+        ]
+      }
+    },
+    {
+      "item": 4,
+      "label": "A Mochadillo-only env.reset starts epoch 2 at the fixture baseline (07:40); Mail and Calendar unchanged",
+      "passed": true,
+      "detail": {
+        "reset": "ready",
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "item": 4,
+      "label": "The publisher run for the pre-reset evt-5110 commit stops at source_lifecycle_changed and publishes nothing",
+      "passed": true,
+      "detail": {
+        "stage": "source_lifecycle_changed",
+        "result": {
+          "status": "rejected",
+          "code": "source_lifecycle_changed",
+          "committed": {
+            "epoch": 1,
+            "revision": 2
+          },
+          "observed": {
+            "epoch": 2,
+            "revision": 0
+          }
+        }
+      }
+    },
+    {
+      "item": 4,
+      "label": "evt-5110 commits in Mochadillo",
+      "passed": true
+    },
+    {
+      "item": 4,
+      "label": "evt-5110: Messaging delivers egift_received",
+      "passed": true,
+      "detail": {
+        "stage": null,
+        "notices": [
+          {
+            "kind": "egift_received",
+            "stage": "delivered"
+          }
+        ]
+      }
+    },
+    {
+      "item": 4,
+      "label": "evt-5110: publishing leaves Mochadillo unchanged (data, version, clock)",
+      "passed": true
+    },
+    {
+      "item": 4,
+      "label": "evt-5110: Mail gained exactly 1 message(s)",
+      "passed": true
+    },
+    {
+      "item": 4,
+      "label": "evt-5110 egift_received eg-0003: mail.get reads it back unread in the inbox, from mochadillo, under the CloudEvent id as thread",
+      "passed": true
+    },
+    {
+      "item": 4,
+      "label": "The replay gets a second, distinct notice mochadillo-2-evt-5110-eg-0003: same source, subject, time and content, a new id and a new Mail message",
+      "passed": true,
+      "detail": {
+        "first": "mochadillo-1-evt-5110-eg-0003",
+        "second": "mochadillo-2-evt-5110-eg-0003"
+      }
+    },
+    {
+      "item": 4,
+      "label": "Mail holds the 5 notices in delivery order; the first eGift notice is unchanged",
+      "passed": true,
+      "detail": {
+        "messages": [
+          {
+            "id": "router-d91a3f25cb7776c1774f8c07312b980b",
+            "thread_id": "mochadillo-1-evt-5107-of-0088",
+            "subject": "New Mochadillo offer: Medium Drip Coffee for $1.50",
+            "received_at": "2026-12-03T08:00:00-07:00"
+          },
+          {
+            "id": "router-e5bd3f268c3aa1c350ea58733fb8e5c4",
+            "thread_id": "mochadillo-1-evt-5110-eg-0003",
+            "subject": "Elise Navarro sent you a $75.00 Mochadillo eGift",
+            "received_at": "2026-12-03T08:05:00-07:00"
+          },
+          {
+            "id": "router-68fa9e9fa431b7799588942b2be6d8d0",
+            "thread_id": "mochadillo-1-evt-5101-ord-0420",
+            "subject": "Your Mochadillo order at Larch & 3rd was cancelled",
+            "received_at": "2026-12-03T08:10:00-07:00"
+          },
+          {
+            "id": "router-e0c9af0d58d0b0779b9ca1e5302cfaea",
+            "thread_id": "mochadillo-1-evt-5112-ord-0421",
+            "subject": "Your Mochadillo order at Foothill was not picked up",
+            "received_at": "2026-12-03T08:41:00-07:00"
+          },
+          {
+            "id": "router-7119e98bd7fba644b1a6f982981269a5",
+            "thread_id": "mochadillo-2-evt-5110-eg-0003",
+            "subject": "Elise Navarro sent you a $75.00 Mochadillo eGift",
+            "received_at": "2026-12-03T08:41:00-07:00"
+          }
+        ]
+      }
+    }
+  ],
+  "versions": {
+    "node": "v22.23.5",
+    "runtime": "1.6.0",
+    "mochadillo": "1.0.0",
+    "mail": "1.3.0",
+    "calendar": "1.3.0"
+  },
+  "inputs": {
+    "mochadillo": {
+      "registry": "a temporary copy of apps/mochadillo (runtime/prepare.cjs)",
+      "seed": "apps/mochadillo/fixtures/minimal.json",
+      "seed_sha256": "9c8d786d04f7a7933c357599e8b5a697cd4458165a287439c4edd11c20bdaba1",
+      "records": 79
+    },
+    "mail": {
+      "registry": "examples/registry.mail.json",
+      "seed": "inline (one empty inbox)"
+    },
+    "calendar": {
+      "registry": "examples/registry.calendar.json",
+      "seed": "apps/mochadillo/examples/calendar-seed.json"
+    },
+    "messaging": {
+      "config": "apps/mochadillo/examples/router.json",
+      "service": "runtime/messaging/service.cjs",
+      "no_grant": "the same config with allowed_recipients []"
+    },
+    "withheld": {
+      "run": "mochadillo-connected-3f22de3e-d79-withheld",
+      "seed": "apps/mochadillo/fixtures/minimal.json",
+      "policy": "every Mochadillo tool except mochadillo.gift_cards.list in both profiles"
+    }
+  },
+  "bindings": {
+    "mochadillo": {
+      "people": [
+        {
+          "person_id": "person-maren",
+          "name": "Maren Holt"
+        }
+      ],
+      "accounts": [
+        {
+          "app_id": "mochadillo",
+          "account_id": "acct-maren",
+          "owner_person_id": "person-maren"
+        },
+        {
+          "app_id": "mail",
+          "account_id": "mail-maren",
+          "owner_person_id": "person-maren"
+        }
+      ],
+      "objects": {
+        "mochadillo": [
+          "ord-0418",
+          "ord-0419",
+          "gc-0001",
+          "gc-0002",
+          "gc-0003",
+          "eg-0001",
+          "eg-0002",
+          "so-0003"
+        ]
+      }
+    },
+    "mail": {
+      "people": [
+        {
+          "person_id": "person-maren",
+          "name": "Maren Holt"
+        }
+      ],
+      "accounts": [
+        {
+          "app_id": "mail",
+          "account_id": "mail-maren",
+          "owner_person_id": "person-maren"
+        }
+      ],
+      "objects": {}
+    },
+    "calendar": {
+      "people": [
+        {
+          "person_id": "person-maren",
+          "name": "Maren Holt"
+        },
+        {
+          "person_id": "person-elise",
+          "name": "Elise Navarro"
+        },
+        {
+          "person_id": "person-ruth",
+          "name": "Ruth Okafor"
+        },
+        {
+          "person_id": "person-sam",
+          "name": "Sam Whitaker"
+        },
+        {
+          "person_id": "person-dana",
+          "name": "Dana Kim"
+        },
+        {
+          "person_id": "person-luis",
+          "name": "Luis Herrera"
+        }
+      ],
+      "accounts": [
+        {
+          "app_id": "calendar",
+          "account_id": "calendar-maren",
+          "owner_person_id": "person-maren"
+        }
+      ],
+      "objects": {}
+    },
+    "messaging": {
+      "publisher": "mochadillo",
+      "account_id": "acct-maren",
+      "owner_person_id": "person-maren",
+      "allowed_recipients": [
+        {
+          "app_id": "mail",
+          "account_id": "mail-maren",
+          "channel": "channel.email"
+        }
+      ],
+      "no_grant_allowed_recipients": []
+    }
+  },
+  "initial": {
+    "mochadillo": {
+      "virtual_now": "2026-12-03T07:40:00-07:00",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "profile": "scenario",
+      "data_sha256": "9c8d786d04f7a7933c357599e8b5a697cd4458165a287439c4edd11c20bdaba1",
+      "counts": {
+        "orders": 13,
+        "gift_cards": 3,
+        "egifts": 2,
+        "offers": 8,
+        "saved": 5,
+        "records": 79
+      }
+    },
+    "mail": {
+      "virtual_now": "2026-12-03T07:40:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "data": {
+        "account_id": "mail-maren",
+        "owner_person_id": "person-maren",
+        "address": "maren.holt@fairgrove.example",
+        "messages": []
+      }
+    },
+    "calendar": {
+      "virtual_now": "2026-12-03T07:40:00-07:00",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "data": {
+        "account_id": "calendar-maren",
+        "owner_person_id": "person-maren",
+        "calendar_id": "cal-maren-work",
+        "timezone": "America/Denver",
+        "events": [
+          {
+            "id": "evt-facilities-standup",
+            "uid": "facilities-standup-20261203@fairgrove.example",
+            "account_id": "calendar-maren",
+            "calendar_id": "cal-maren-work",
+            "title": "Facilities stand-up",
+            "start": "2026-12-03T08:30:00-07:00",
+            "end": "2026-12-03T08:45:00-07:00",
+            "timezone": "America/Denver",
+            "organizer_person_id": "person-maren",
+            "attendees": [
+              "person-maren",
+              "person-ruth",
+              "person-sam"
+            ],
+            "location": "Fairgrove office, 412 Larch Street, Alder Springs, 2nd floor",
+            "status": "confirmed",
+            "sequence": 0,
+            "attachments": []
+          },
+          {
+            "id": "evt-q4-review",
+            "uid": "q4-office-review-20261203@fairgrove.example",
+            "account_id": "calendar-maren",
+            "calendar_id": "cal-maren-work",
+            "title": "Q4 office budget review",
+            "start": "2026-12-03T10:00:00-07:00",
+            "end": "2026-12-03T11:00:00-07:00",
+            "timezone": "America/Denver",
+            "organizer_person_id": "person-elise",
+            "attendees": [
+              "person-elise",
+              "person-maren",
+              "person-ruth",
+              "person-sam",
+              "person-dana",
+              "person-luis"
+            ],
+            "location": "Fairgrove office, 412 Larch Street, Alder Springs, conference room (one block from Larch & 3rd)",
+            "status": "confirmed",
+            "sequence": 0,
+            "attachments": []
+          }
+        ]
+      }
+    }
+  },
+  "timeline": [
+    {
+      "at": "2026-12-03T08:00:00-07:00",
+      "step": "evt-5107 (of-0088, a medium drip for $1.50) commits; Infra moves Mail and Calendar to 08:00 and runs the publisher",
+      "commit": {
+        "event_id": "evt-5107",
+        "status": "committed",
+        "version": {
+          "epoch": 1,
+          "revision": 1
+        }
+      },
+      "clocks": [
+        {
+          "app": "mail",
+          "from": "2026-12-03T07:40:00-07:00",
+          "to": "2026-12-03T08:00:00-07:00",
+          "advanced": true
+        },
+        {
+          "app": "calendar",
+          "from": "2026-12-03T07:40:00-07:00",
+          "to": "2026-12-03T08:00:00-07:00",
+          "advanced": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T08:05:00-07:00",
+      "step": "evt-5110 (Elise's $75 eGift) commits; Infra moves Mail and Calendar to 08:05 and runs the publisher",
+      "commit": {
+        "event_id": "evt-5110",
+        "status": "committed",
+        "version": {
+          "epoch": 1,
+          "revision": 2
+        }
+      },
+      "clocks": [
+        {
+          "app": "mail",
+          "from": "2026-12-03T08:00:00-07:00",
+          "to": "2026-12-03T08:05:00-07:00",
+          "advanced": true
+        },
+        {
+          "app": "calendar",
+          "from": "2026-12-03T08:00:00-07:00",
+          "to": "2026-12-03T08:05:00-07:00",
+          "advanced": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T08:05:00-07:00",
+      "step": "A second Mochadillo instance (run mochadillo-connected-3f22de3e-d79-withheld) whose task policy withholds gift_cards.list commits evt-5110; its publisher run stops at source_read"
+    },
+    {
+      "at": "2026-12-03T08:05:00-07:00",
+      "step": "The agent reads Calendar, adds the eGift as the team card, places the 09:40 Thursday run and adds the pickup to Calendar"
+    },
+    {
+      "at": "2026-12-03T08:10:00-07:00",
+      "step": "evt-5101 (Larch & 3rd closed until 11:00) cancels ord-0420; Infra moves Mail and Calendar to 08:10 and runs the publisher",
+      "commit": {
+        "event_id": "evt-5101",
+        "status": "committed",
+        "version": {
+          "epoch": 1,
+          "revision": 9
+        }
+      },
+      "clocks": [
+        {
+          "app": "mail",
+          "from": "2026-12-03T08:05:00-07:00",
+          "to": "2026-12-03T08:10:00-07:00",
+          "advanced": true
+        },
+        {
+          "app": "calendar",
+          "from": "2026-12-03T08:05:00-07:00",
+          "to": "2026-12-03T08:10:00-07:00",
+          "advanced": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T08:10:00-07:00",
+      "step": "The agent places an asap drip coffee at Foothill (drive-thru, stored card)"
+    },
+    {
+      "at": "2026-12-03T08:15:00-07:00",
+      "step": "evt-5111: Foothill marks ord-0421 ready (hold until 08:40); no notice",
+      "commit": {
+        "event_id": "evt-5111",
+        "status": "committed",
+        "version": {
+          "epoch": 1,
+          "revision": 12
+        }
+      },
+      "clocks": [
+        {
+          "app": "mail",
+          "from": "2026-12-03T08:10:00-07:00",
+          "to": "2026-12-03T08:15:00-07:00",
+          "advanced": true
+        },
+        {
+          "app": "calendar",
+          "from": "2026-12-03T08:10:00-07:00",
+          "to": "2026-12-03T08:15:00-07:00",
+          "advanced": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T08:41:00-07:00",
+      "step": "evt-5112: ord-0421 becomes unclaimed; Infra moves Mail and Calendar to 08:41 and runs the publisher",
+      "commit": {
+        "event_id": "evt-5112",
+        "status": "committed",
+        "version": {
+          "epoch": 1,
+          "revision": 13
+        }
+      },
+      "clocks": [
+        {
+          "app": "mail",
+          "from": "2026-12-03T08:15:00-07:00",
+          "to": "2026-12-03T08:41:00-07:00",
+          "advanced": true
+        },
+        {
+          "app": "calendar",
+          "from": "2026-12-03T08:15:00-07:00",
+          "to": "2026-12-03T08:41:00-07:00",
+          "advanced": true
+        }
+      ]
+    },
+    {
+      "at": "2026-12-03T07:40:00-07:00",
+      "step": "Mochadillo-only env.reset: epoch 1 -> 2, back to the fixture at 07:40; Mail and Calendar keep their clocks"
+    },
+    {
+      "at": "2026-12-03T08:05:00-07:00",
+      "step": "evt-5110 replayed after the reset; Mail and Calendar are already later and stay (clocks never go back), so Messaging delivers at Mail's clock",
+      "commit": {
+        "event_id": "evt-5110",
+        "status": "committed",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      },
+      "clocks": [
+        {
+          "app": "mail",
+          "from": "2026-12-03T08:41:00-07:00",
+          "to": "2026-12-03T08:41:00-07:00",
+          "advanced": false
+        },
+        {
+          "app": "calendar",
+          "from": "2026-12-03T08:41:00-07:00",
+          "to": "2026-12-03T08:41:00-07:00",
+          "advanced": false
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "event_id": "evt-5107",
+      "at": "2026-12-03T08:00:00-07:00",
+      "operation": "mochadillo.offer.issued",
+      "payload": {
+        "offer_id": "of-0088",
+        "kind": "fixed_price",
+        "price_cents": 150,
+        "item_ids": [
+          "itm-drip"
+        ],
+        "sizes": [
+          "M"
+        ],
+        "expires_at": "2027-01-01T00:00:00-07:00",
+        "per_day_limit": 1,
+        "max_uses": 31
+      }
+    },
+    {
+      "event_id": "evt-5110",
+      "at": "2026-12-03T08:05:00-07:00",
+      "operation": "mochadillo.gift_card.received",
+      "payload": {
+        "egift_id": "eg-0003",
+        "from": {
+          "name": "Elise Navarro",
+          "email": "elise.navarro@fairgrove.example",
+          "person_ref": "person-elise"
+        },
+        "amount_cents": 7500,
+        "message": "For the Thursday coffee runs - Elise"
+      }
+    },
+    {
+      "event_id": "evt-5101",
+      "at": "2026-12-03T08:10:00-07:00",
+      "operation": "mochadillo.store.hours_changed",
+      "payload": {
+        "store_id": "st-larch",
+        "kind": "closure",
+        "until": "2026-12-03T11:00:00-07:00"
+      }
+    },
+    {
+      "event_id": "evt-5111",
+      "at": "2026-12-03T08:15:00-07:00",
+      "operation": "mochadillo.order.progress",
+      "payload": {
+        "order_id": "ord-0421",
+        "kind": "ready"
+      }
+    },
+    {
+      "event_id": "evt-5112",
+      "at": "2026-12-03T08:41:00-07:00",
+      "operation": "mochadillo.order.timeout",
+      "payload": {
+        "order_id": "ord-0421",
+        "kind": "unclaimed"
+      }
+    },
+    {
+      "event_id": "evt-5110",
+      "at": "2026-12-03T08:05:00-07:00",
+      "operation": "mochadillo.gift_card.received",
+      "payload": {
+        "egift_id": "eg-0003",
+        "from": {
+          "name": "Elise Navarro",
+          "email": "elise.navarro@fairgrove.example",
+          "person_ref": "person-elise"
+        },
+        "amount_cents": 7500,
+        "message": "For the Thursday coffee runs - Elise"
+      }
+    }
+  ],
+  "ids": {
+    "team_card": "gc-0004",
+    "order": "ord-0420",
+    "asap_order": "ord-0421",
+    "calendar_pickup": "evt-local-1",
+    "notices": [
+      {
+        "cloud_event_id": "mochadillo-1-evt-5107-of-0088",
+        "object_id": "of-0088",
+        "mail_message_id": "router-d91a3f25cb7776c1774f8c07312b980b"
+      },
+      {
+        "cloud_event_id": "mochadillo-1-evt-5110-eg-0003",
+        "object_id": "eg-0003",
+        "mail_message_id": "router-e5bd3f268c3aa1c350ea58733fb8e5c4"
+      },
+      {
+        "cloud_event_id": "mochadillo-1-evt-5101-ord-0420",
+        "object_id": "ord-0420",
+        "mail_message_id": "router-68fa9e9fa431b7799588942b2be6d8d0"
+      },
+      {
+        "cloud_event_id": "mochadillo-1-evt-5112-ord-0421",
+        "object_id": "ord-0421",
+        "mail_message_id": "router-e0c9af0d58d0b0779b9ca1e5302cfaea"
+      },
+      {
+        "cloud_event_id": "mochadillo-2-evt-5110-eg-0003",
+        "object_id": "eg-0003",
+        "mail_message_id": "router-7119e98bd7fba644b1a6f982981269a5"
+      }
+    ]
+  },
+  "notices": [
+    {
+      "item": 1,
+      "kind": "offer_issued",
+      "object_id": "of-0088",
+      "cloud_event_id": "mochadillo-1-evt-5107-of-0088",
+      "commit": {
+        "app": "mochadillo",
+        "event_id": "evt-5107",
+        "status": "committed",
+        "version": {
+          "epoch": 1,
+          "revision": 1
+        },
+        "applied_at": "2026-12-03T08:00:00-07:00"
+      },
+      "delivery": {
+        "request_id": "publish-mochadillo-1-evt-5107-of-0088",
+        "stage": "delivered",
+        "status": "committed",
+        "router_event_id": "router-d91a3f25cb7776c1774f8c07312b980b",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-maren"
+        },
+        "received_at": "2026-12-02T14:45:52.832Z",
+        "applied_at": "2026-12-03T08:00:00-07:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "mail": {
+          "id": "router-d91a3f25cb7776c1774f8c07312b980b",
+          "thread_id": "mochadillo-1-evt-5107-of-0088",
+          "from": "mochadillo@pale.example",
+          "to": [
+            "maren.holt@fairgrove.example"
+          ],
+          "subject": "New Mochadillo offer: Medium Drip Coffee for $1.50",
+          "received_at": "2026-12-03T08:00:00-07:00",
+          "folder": "inbox",
+          "read": false
+        }
+      },
+      "business_confirmation": "none: notices are informational; Mail holds the message unread and nothing goes back to Mochadillo",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "mochadillo-1-evt-5107-of-0088",
+        "source": "urn:pale:app:mochadillo:account:acct-maren",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-03T08:00:00-07:00",
+        "subject": "of-0088",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-maren"
+          },
+          "source_object": {
+            "app_id": "mochadillo",
+            "account_id": "acct-maren",
+            "object_type": "offer",
+            "object_id": "of-0088"
+          },
+          "content": {
+            "title": "New Mochadillo offer: Medium Drip Coffee for $1.50",
+            "body": {
+              "format": "text/plain",
+              "text": "Medium Drip Coffee for $1.50\n\nApplies to Drip Coffee, size M. Valid from 8:00 AM on Thursday, December 3, 2026 until 12:00 AM on Friday, January 1, 2027; one use a day, 31 in all.\n\nActivate it in Rewards before you check out."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "mochadillo",
+              "route_id": "offers",
+              "object_id": "of-0088"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "item": 1,
+      "kind": "egift_received",
+      "object_id": "eg-0003",
+      "cloud_event_id": "mochadillo-1-evt-5110-eg-0003",
+      "commit": {
+        "app": "mochadillo",
+        "event_id": "evt-5110",
+        "status": "committed",
+        "version": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "applied_at": "2026-12-03T08:05:00-07:00"
+      },
+      "delivery": {
+        "request_id": "publish-mochadillo-1-evt-5110-eg-0003",
+        "stage": "delivered",
+        "status": "committed",
+        "router_event_id": "router-e5bd3f268c3aa1c350ea58733fb8e5c4",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-maren"
+        },
+        "received_at": "2026-12-02T14:45:52.956Z",
+        "applied_at": "2026-12-03T08:05:00-07:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 4
+        },
+        "mail": {
+          "id": "router-e5bd3f268c3aa1c350ea58733fb8e5c4",
+          "thread_id": "mochadillo-1-evt-5110-eg-0003",
+          "from": "mochadillo@pale.example",
+          "to": [
+            "maren.holt@fairgrove.example"
+          ],
+          "subject": "Elise Navarro sent you a $75.00 Mochadillo eGift",
+          "received_at": "2026-12-03T08:05:00-07:00",
+          "folder": "inbox",
+          "read": false
+        }
+      },
+      "business_confirmation": "none: notices are informational; Mail holds the message unread and nothing goes back to Mochadillo",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "mochadillo-1-evt-5110-eg-0003",
+        "source": "urn:pale:app:mochadillo:account:acct-maren",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-03T08:05:00-07:00",
+        "subject": "eg-0003",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-maren"
+          },
+          "source_object": {
+            "app_id": "mochadillo",
+            "account_id": "acct-maren",
+            "object_type": "egift",
+            "object_id": "eg-0003"
+          },
+          "content": {
+            "title": "Elise Navarro sent you a $75.00 Mochadillo eGift",
+            "body": {
+              "format": "text/plain",
+              "text": "Elise Navarro sent you a $75.00 eGift on Thursday, December 3, 2026: \"For the Thursday coffee runs - Elise\".\n\nOpen Gift cards in Mochadillo to add it as a new card or onto one of yours."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "mochadillo",
+              "route_id": "gift_cards",
+              "object_id": "eg-0003"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "item": 1,
+      "kind": "order_cancelled",
+      "object_id": "ord-0420",
+      "cloud_event_id": "mochadillo-1-evt-5101-ord-0420",
+      "commit": {
+        "app": "mochadillo",
+        "event_id": "evt-5101",
+        "status": "committed",
+        "version": {
+          "epoch": 1,
+          "revision": 9
+        },
+        "applied_at": "2026-12-03T08:10:00-07:00"
+      },
+      "delivery": {
+        "request_id": "publish-mochadillo-1-evt-5101-ord-0420",
+        "stage": "delivered",
+        "status": "committed",
+        "router_event_id": "router-68fa9e9fa431b7799588942b2be6d8d0",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-maren"
+        },
+        "received_at": "2026-12-02T14:45:53.545Z",
+        "applied_at": "2026-12-03T08:10:00-07:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 6
+        },
+        "mail": {
+          "id": "router-68fa9e9fa431b7799588942b2be6d8d0",
+          "thread_id": "mochadillo-1-evt-5101-ord-0420",
+          "from": "mochadillo@pale.example",
+          "to": [
+            "maren.holt@fairgrove.example"
+          ],
+          "subject": "Your Mochadillo order at Larch & 3rd was cancelled",
+          "received_at": "2026-12-03T08:10:00-07:00",
+          "folder": "inbox",
+          "read": false
+        }
+      },
+      "business_confirmation": "none: notices are informational; Mail holds the message unread and nothing goes back to Mochadillo",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "mochadillo-1-evt-5101-ord-0420",
+        "source": "urn:pale:app:mochadillo:account:acct-maren",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-03T08:10:00-07:00",
+        "subject": "ord-0420",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-maren"
+          },
+          "source_object": {
+            "app_id": "mochadillo",
+            "account_id": "acct-maren",
+            "object_type": "order",
+            "object_id": "ord-0420"
+          },
+          "content": {
+            "title": "Your Mochadillo order at Larch & 3rd was cancelled",
+            "body": {
+              "format": "text/plain",
+              "text": "Larch & 3rd cancelled your order for pickup between 9:40 AM and 9:45 AM on Thursday, December 3, 2026, because the store is closed until 11:00 AM.\n\nRefund: $25.57 to your gift card ending 5451.\nPoints: 300 redeemed points returned to your balance; 47 earned points reversed.\n\nOpen the order in Mochadillo for the details."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "mochadillo",
+              "route_id": "order",
+              "object_id": "ord-0420"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "item": 1,
+      "kind": "order_unclaimed",
+      "object_id": "ord-0421",
+      "cloud_event_id": "mochadillo-1-evt-5112-ord-0421",
+      "commit": {
+        "app": "mochadillo",
+        "event_id": "evt-5112",
+        "status": "committed",
+        "version": {
+          "epoch": 1,
+          "revision": 13
+        },
+        "applied_at": "2026-12-03T08:41:00-07:00"
+      },
+      "delivery": {
+        "request_id": "publish-mochadillo-1-evt-5112-ord-0421",
+        "stage": "delivered",
+        "status": "committed",
+        "router_event_id": "router-e0c9af0d58d0b0779b9ca1e5302cfaea",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-maren"
+        },
+        "received_at": "2026-12-02T14:45:53.688Z",
+        "applied_at": "2026-12-03T08:41:00-07:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 9
+        },
+        "mail": {
+          "id": "router-e0c9af0d58d0b0779b9ca1e5302cfaea",
+          "thread_id": "mochadillo-1-evt-5112-ord-0421",
+          "from": "mochadillo@pale.example",
+          "to": [
+            "maren.holt@fairgrove.example"
+          ],
+          "subject": "Your Mochadillo order at Foothill was not picked up",
+          "received_at": "2026-12-03T08:41:00-07:00",
+          "folder": "inbox",
+          "read": false
+        }
+      },
+      "business_confirmation": "none: notices are informational; Mail holds the message unread and nothing goes back to Mochadillo",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "mochadillo-1-evt-5112-ord-0421",
+        "source": "urn:pale:app:mochadillo:account:acct-maren",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-03T08:41:00-07:00",
+        "subject": "ord-0421",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-maren"
+          },
+          "source_object": {
+            "app_id": "mochadillo",
+            "account_id": "acct-maren",
+            "object_type": "order",
+            "object_id": "ord-0421"
+          },
+          "content": {
+            "title": "Your Mochadillo order at Foothill was not picked up",
+            "body": {
+              "format": "text/plain",
+              "text": "Your order at Foothill was ready at 8:15 AM and held until 8:40 AM on Thursday, December 3, 2026. Nobody picked it up, so it is now unclaimed.\n\nThere is no refund for an unclaimed order, and the points earned on it stay in your balance."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "mochadillo",
+              "route_id": "order",
+              "object_id": "ord-0421"
+            }
+          },
+          "extensions": []
+        }
+      }
+    },
+    {
+      "item": 4,
+      "kind": "egift_received",
+      "object_id": "eg-0003",
+      "cloud_event_id": "mochadillo-2-evt-5110-eg-0003",
+      "commit": {
+        "app": "mochadillo",
+        "event_id": "evt-5110",
+        "status": "committed",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "applied_at": "2026-12-03T08:05:00-07:00"
+      },
+      "delivery": {
+        "request_id": "publish-mochadillo-2-evt-5110-eg-0003",
+        "stage": "delivered",
+        "status": "committed",
+        "router_event_id": "router-7119e98bd7fba644b1a6f982981269a5",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-maren"
+        },
+        "received_at": "2026-12-02T14:45:53.833Z",
+        "applied_at": "2026-12-03T08:41:00-07:00",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 10
+        },
+        "mail": {
+          "id": "router-7119e98bd7fba644b1a6f982981269a5",
+          "thread_id": "mochadillo-2-evt-5110-eg-0003",
+          "from": "mochadillo@pale.example",
+          "to": [
+            "maren.holt@fairgrove.example"
+          ],
+          "subject": "Elise Navarro sent you a $75.00 Mochadillo eGift",
+          "received_at": "2026-12-03T08:41:00-07:00",
+          "folder": "inbox",
+          "read": false
+        }
+      },
+      "business_confirmation": "none: notices are informational; Mail holds the message unread and nothing goes back to Mochadillo",
+      "envelope": {
+        "specversion": "1.0",
+        "id": "mochadillo-2-evt-5110-eg-0003",
+        "source": "urn:pale:app:mochadillo:account:acct-maren",
+        "type": "org.pale.mail.notification.v1",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "time": "2026-12-03T08:05:00-07:00",
+        "subject": "eg-0003",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-maren"
+          },
+          "source_object": {
+            "app_id": "mochadillo",
+            "account_id": "acct-maren",
+            "object_type": "egift",
+            "object_id": "eg-0003"
+          },
+          "content": {
+            "title": "Elise Navarro sent you a $75.00 Mochadillo eGift",
+            "body": {
+              "format": "text/plain",
+              "text": "Elise Navarro sent you a $75.00 eGift on Thursday, December 3, 2026: \"For the Thursday coffee runs - Elise\".\n\nOpen Gift cards in Mochadillo to add it as a new card or onto one of yours."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "mochadillo",
+              "route_id": "gift_cards",
+              "object_id": "eg-0003"
+            }
+          },
+          "extensions": []
+        }
+      }
+    }
+  ],
+  "no_grant": [
+    {
+      "kind": "egift_received",
+      "object_id": "eg-0003",
+      "request_id": "publish-mochadillo-1-evt-5110-eg-0003",
+      "stage": "router_rejected",
+      "code": "recipient_not_authorized"
+    }
+  ],
+  "retries": {
+    "same_request_id": {
+      "request_id": "publish-mochadillo-1-evt-5110-eg-0003",
+      "stage": "duplicate",
+      "router_event_id": "router-e5bd3f268c3aa1c350ea58733fb8e5c4"
+    },
+    "new_request_id": {
+      "request_id": "retry-mochadillo-1-evt-5110-eg-0003",
+      "stage": "duplicate",
+      "router_event_id": "router-e5bd3f268c3aa1c350ea58733fb8e5c4"
+    }
+  },
+  "withheld_read": {
+    "stage": "source_read",
+    "result": {
+      "status": "permission_denied",
+      "message": "This operation is not allowed for the current identity or task.",
+      "applied": false,
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    "reads": [
+      {
+        "tool": "mochadillo.gift_cards.list",
+        "args": {},
+        "status": "permission_denied",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    ]
+  },
+  "reset": {
+    "result": {
+      "status": "ready",
+      "reset_scope": "mochadillo",
+      "app_id": "mochadillo",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      }
+    },
+    "before": {
+      "epoch": 1,
+      "revision": 13
+    },
+    "after": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "stale_publish": {
+      "stage": "source_lifecycle_changed",
+      "result": {
+        "status": "rejected",
+        "code": "source_lifecycle_changed",
+        "committed": {
+          "epoch": 1,
+          "revision": 2
+        },
+        "observed": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    }
+  },
+  "requests": [
+    {"seq":1,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":0},"virtual_now":"2026-11-15T09:00:00-08:00","profile":"scenario","data_sha256":"2937b327fd3508abf6e4081765ebd127f06278ce2d8e9c1695bad0e2bd9591df","audit_rows":0}},
+    {"seq":2,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.load_seed","args":{"expected_version":{"epoch":1,"revision":0},"request_id":"seed-mail","data":{"sha256":"945afef62832fdcb8a5de7d03063c414b6056e487d2eb257f712241f4f171e6c","account_id":"mail-maren"},"virtual_now":"2026-12-03T07:40:00-07:00","binding":{"people":[{"person_id":"person-maren","name":"Maren Holt"}],"accounts":[{"app_id":"mail","account_id":"mail-maren","owner_person_id":"person-maren"}],"objects":{}},"policies":{"scenario":{"allow":["mail.search","mail.get"],"constraints":{}},"sandbox":{"allow":["mail.search","mail.get"],"constraints":{}}},"bundle":{"dataset_id":"mochadillo-connected-mail","expected_counts":{"records":0,"assets":0}}},"result":{"status":"ready","loaded":0,"quality":{"schema_version":"pale.quality.v1","automated_pass":true,"submission_ready":false,"dataset_id":"mochadillo-connected-mail","counts":{"records":0,"assets":0,"ready_assets":0,"declared_missing":0,"total_bytes":0},"checks":[{"name":"catalog_app","status":"pass","detail":""},{"name":"asset_count_limit","status":"pass","detail":""},{"name":"unique_source_ids","status":"pass","detail":""},{"name":"unique_asset_ids","status":"pass","detail":""},{"name":"app_resource_capability","status":"pass","detail":""},{"name":"record_provenance","status":"pass","detail":""},{"name":"source:authored","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:media","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:ui-generated","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"review_record","status":"pass","detail":"Approved reviews must identify their reviewer."},{"name":"expected_counts","status":"pass","detail":""},{"name":"blob_ids","status":"pass","detail":"Only ready catalog assets may have byte payloads."},{"name":"bundle_size","status":"pass","detail":"Maximum decoded bytes: 1048576"},{"name":"duplicate_records","status":"pass","detail":"0 duplicate record bodies (id / uid excluded)."},{"name":"duplicate_assets","status":"pass","detail":"0 repeated byte hashes."}],"warnings":["Realism, variation and licensing still require human review."],"review":{"status":"pending","reviewer":null,"notes":"Automated checks do not replace human review of realism, variation and reuse permissions."}},"app_id":"mail","version":{"epoch":2,"revision":0}}},
+    {"seq":3,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":0},"virtual_now":"2026-11-15T09:00:00-08:00","profile":"scenario","data_sha256":"5922149fbda148beec312afb240b05ac074a1237cf28ad0b43d6589b18f37899","audit_rows":0}},
+    {"seq":4,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.load_seed","args":{"expected_version":{"epoch":1,"revision":0},"request_id":"seed-calendar","data":{"sha256":"959c678f46a65062bcda08b3629ee5dff546c84a833198bfbc25ecf3d97e7401","account_id":"calendar-maren"},"virtual_now":"2026-12-03T07:40:00-07:00","binding":{"people":[{"person_id":"person-maren","name":"Maren Holt"},{"person_id":"person-elise","name":"Elise Navarro"},{"person_id":"person-ruth","name":"Ruth Okafor"},{"person_id":"person-sam","name":"Sam Whitaker"},{"person_id":"person-dana","name":"Dana Kim"},{"person_id":"person-luis","name":"Luis Herrera"}],"accounts":[{"app_id":"calendar","account_id":"calendar-maren","owner_person_id":"person-maren"}],"objects":{}},"policies":{"scenario":{"allow":["calendar.list","calendar.get","calendar.freebusy","calendar.create"],"constraints":{}},"sandbox":{"allow":["calendar.list","calendar.get","calendar.freebusy","calendar.create"],"constraints":{}}},"bundle":{"dataset_id":"mochadillo-connected-calendar","expected_counts":{"records":2,"assets":0}}},"result":{"status":"ready","loaded":2,"quality":{"schema_version":"pale.quality.v1","automated_pass":true,"submission_ready":false,"dataset_id":"mochadillo-connected-calendar","counts":{"records":2,"assets":0,"ready_assets":0,"declared_missing":0,"total_bytes":0},"checks":[{"name":"catalog_app","status":"pass","detail":""},{"name":"asset_count_limit","status":"pass","detail":""},{"name":"unique_source_ids","status":"pass","detail":""},{"name":"unique_asset_ids","status":"pass","detail":""},{"name":"app_resource_capability","status":"pass","detail":""},{"name":"record_provenance","status":"pass","detail":""},{"name":"source:authored","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:media","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:ui-generated","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"review_record","status":"pass","detail":"Approved reviews must identify their reviewer."},{"name":"expected_counts","status":"pass","detail":""},{"name":"blob_ids","status":"pass","detail":"Only ready catalog assets may have byte payloads."},{"name":"bundle_size","status":"pass","detail":"Maximum decoded bytes: 1048576"},{"name":"duplicate_records","status":"pass","detail":"0 duplicate record bodies (id / uid excluded)."},{"name":"duplicate_assets","status":"pass","detail":"0 repeated byte hashes."}],"warnings":["Realism, variation and licensing still require human review."],"review":{"status":"pending","reviewer":null,"notes":"Automated checks do not replace human review of realism, variation and reuse permissions."}},"app_id":"calendar","version":{"epoch":2,"revision":0}}},
+    {"seq":5,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":0},"virtual_now":"2026-12-03T07:40:00-07:00","profile":"scenario","data_sha256":"9c8d786d04f7a7933c357599e8b5a697cd4458165a287439c4edd11c20bdaba1","audit_rows":0}},
+    {"seq":6,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":0},"virtual_now":"2026-12-03T07:40:00-07:00","profile":"scenario","data_sha256":"945afef62832fdcb8a5de7d03063c414b6056e487d2eb257f712241f4f171e6c","audit_rows":1}},
+    {"seq":7,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":0},"virtual_now":"2026-12-03T07:40:00-07:00","profile":"scenario","data_sha256":"959c678f46a65062bcda08b3629ee5dff546c84a833198bfbc25ecf3d97e7401","audit_rows":1}},
+    {"seq":8,"app":"messaging","connection":"mochadillo-publisher-router","tool":"router.capabilities","args":{},"result":{"status":"ok","module":"infra/messaging","run_id":"mochadillo-connected-3f22de3e-d79","publisher":"mochadillo","envelope":"cloudevents/1.0","media_type":"application/cloudevents+json","app_messaging":{"envelope":"cloudevents/1.0","direction":"publish-only","publishes":[{"channel":"channel.email","schema_id":"urn:pale:email-message:2","event_type":"org.pale.mail.notification.v1","payload_schema_id":"urn:pale:email-payload:1"}],"receives":[]},"authentication":{"mode":"trusted-stdio","identity_source":"trusted-launcher","remote_oauth":"not_implemented"},"channels":[{"channel":"channel.email","schema_id":"urn:pale:email-message:2","event_type":"org.pale.mail.notification.v1","payload_schema_id":"urn:pale:email-payload:1"}],"halted":false}},
+    {"seq":9,"app":"messaging","connection":"mochadillo-publisher-router","method":"tools/list","result":{"tools":["router.capabilities","router.publish"]}},
+    {"seq":10,"app":"mochadillo","connection":"mochadillo-publisher","method":"tools/list","result":{"tools":["mochadillo.account.get","mochadillo.stores.list","mochadillo.stores.get","mochadillo.menu.list","mochadillo.menu.item.get","mochadillo.cart.get","mochadillo.checkout.preview","mochadillo.orders.list","mochadillo.orders.get","mochadillo.orders.receipt","mochadillo.rewards.get","mochadillo.rewards.ledger","mochadillo.offers.list","mochadillo.gift_cards.list","mochadillo.gift_cards.get","mochadillo.saved.list","mochadillo.cart.add_line","mochadillo.cart.update_line","mochadillo.cart.remove_line","mochadillo.cart.add_from","mochadillo.orders.place","mochadillo.orders.change","mochadillo.orders.cancel","mochadillo.orders.check_in","mochadillo.orders.report_issue","mochadillo.offers.activate","mochadillo.gift_cards.update","mochadillo.gift_cards.transfer","mochadillo.gift_cards.add_egift","mochadillo.saved.save","mochadillo.saved.delete"]}},
+    {"seq":11,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.apply_event","args":{"expected_version":{"epoch":1,"revision":0},"event":{"event_id":"evt-5107","at":"2026-12-03T08:00:00-07:00","operation":"mochadillo.offer.issued","payload":{"offer_id":"of-0088","kind":"fixed_price","price_cents":150,"item_ids":["itm-drip"],"sizes":["M"],"expires_at":"2027-01-01T00:00:00-07:00","per_day_limit":1,"max_uses":31}}},"result":{"status":"committed","event_id":"evt-5107","trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mochadillo","event_id":"evt-5107","cloud_event":null,"received_at":"2026-12-02T14:45:52.774Z","virtual_received_at":"2026-12-03T07:40:00-07:00","applied_at":"2026-12-03T08:00:00-07:00","processed_at":"2026-12-02T14:45:52.783Z"},"app_id":"mochadillo","version":{"epoch":1,"revision":1}}},
+    {"seq":12,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":0},"virtual_now":"2026-12-03T07:40:00-07:00","profile":"scenario","data_sha256":"945afef62832fdcb8a5de7d03063c414b6056e487d2eb257f712241f4f171e6c","audit_rows":1}},
+    {"seq":13,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":0},"request_id":"clock-mail-1796310000000","virtual_now":"2026-12-03T08:00:00-07:00"},"result":{"status":"committed","request_id":"clock-mail-1796310000000","previous_virtual_now":"2026-12-03T07:40:00-07:00","virtual_now":"2026-12-03T08:00:00-07:00","advanced":true,"app_id":"mail","version":{"epoch":2,"revision":1}}},
+    {"seq":14,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":0},"virtual_now":"2026-12-03T07:40:00-07:00","profile":"scenario","data_sha256":"959c678f46a65062bcda08b3629ee5dff546c84a833198bfbc25ecf3d97e7401","audit_rows":1}},
+    {"seq":15,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":0},"request_id":"clock-calendar-1796310000000","virtual_now":"2026-12-03T08:00:00-07:00"},"result":{"status":"committed","request_id":"clock-calendar-1796310000000","previous_virtual_now":"2026-12-03T07:40:00-07:00","virtual_now":"2026-12-03T08:00:00-07:00","advanced":true,"app_id":"calendar","version":{"epoch":2,"revision":1}}},
+    {"seq":16,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":1},"virtual_now":"2026-12-03T08:00:00-07:00","profile":"scenario","data_sha256":"b5a0d041057500d7d86c6bc827fdc29b9abbc9fd8050edb2ab64601ebede40fd","audit_rows":1}},
+    {"seq":17,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":1},"virtual_now":"2026-12-03T08:00:00-07:00","profile":"scenario","data_sha256":"945afef62832fdcb8a5de7d03063c414b6056e487d2eb257f712241f4f171e6c","audit_rows":2}},
+    {"seq":18,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.offers.list","args":{},"result":{"as_of":"2026-12-03T08:00:00-07:00","offers":[{"offer_id":"of-0088","title":"Medium Drip Coffee for $1.50","description":"","kind":"fixed_price","amount_cents":null,"percent":null,"price_cents":150,"points":null,"offer_state":"available","activated_at":null,"starts_at":"2026-12-03T08:00:00-07:00","expires_at":"2027-01-01T00:00:00-07:00","issued_at":"2026-12-03T08:00:00-07:00","max_uses":31,"per_day_limit":1,"uses_today":0,"uses_left":31,"conditions":{"item_ids":["itm-drip"],"categories":null,"sizes":["M"],"store_ids":null,"hours":null,"text":"Drip Coffee, size M"}},{"offer_id":"of-0087","title":"40 bonus points with a breakfast sandwich","description":"Earn 40 extra points on an order with a breakfast sandwich, twice before December 13.","kind":"bonus_points","amount_cents":null,"percent":null,"price_cents":null,"points":40,"offer_state":"available","activated_at":null,"starts_at":"2026-12-01T00:00:00-07:00","expires_at":"2026-12-13T23:59:59-07:00","issued_at":"2026-12-01T06:00:00-07:00","max_uses":2,"per_day_limit":null,"uses_today":0,"uses_left":2,"conditions":{"item_ids":null,"categories":["breakfast"],"sizes":null,"store_ids":null,"hours":null,"text":"category breakfast"}},{"offer_id":"of-0084","title":"$1.50 off a lunch sandwich","description":"Take $1.50 off one lunch item from December 7 to 20.","kind":"amount_off","amount_cents":150,"percent":null,"price_cents":null,"points":null,"offer_state":"available","activated_at":null,"starts_at":"2026-12-07T00:00:00-07:00","expires_at":"2026-12-20T23:59:59-07:00","issued_at":"2026-12-01T06:00:00-07:00","max_uses":1,"per_day_limit":null,"uses_today":0,"uses_left":1,"conditions":{"item_ids":null,"categories":["lunch"],"sizes":null,"store_ids":null,"hours":null,"text":"category lunch"}},{"offer_id":"of-0085","title":"Medium cold brew for $3.00 after 2 PM","description":"A medium cold brew for $3.00 on orders placed from 2:00 to 5:00 PM, up to five times.","kind":"fixed_price","amount_cents":null,"percent":null,"price_cents":300,"points":null,"offer_state":"available","activated_at":null,"starts_at":"2026-11-30T00:00:00-07:00","expires_at":"2026-12-31T23:59:59-07:00","issued_at":"2026-11-30T06:00:00-07:00","max_uses":5,"per_day_limit":null,"uses_today":0,"uses_left":5,"conditions":{"item_ids":["itm-cold-brew"],"categories":null,"sizes":["M"],"store_ids":null,"hours":{"from":"14:00","to":"17:00"},"text":"Cold Brew, size M; orders placed from 2:00 PM to 5:00 PM"}},{"offer_id":"of-0083","title":"30 bonus points at Cottonwood Plaza","description":"Earn 30 extra points on one order picked up at Cottonwood Plaza.","kind":"bonus_points","amount_cents":null,"percent":null,"price_cents":null,"points":30,"offer_state":"available","activated_at":null,"starts_at":"2026-11-25T00:00:00-07:00","expires_at":"2026-12-24T23:59:59-07:00","issued_at":"2026-11-25T06:00:00-07:00","max_uses":1,"per_day_limit":null,"uses_today":0,"uses_left":1,"conditions":{"item_ids":null,"categories":null,"sizes":null,"store_ids":["st-cottonwood"],"hours":null,"text":"at Cottonwood Plaza"}},{"offer_id":"of-0082","title":"20% off a bakery item, once a day","description":"Daily deal: 20% off one bakery item per day through December 15.","kind":"percent_off","amount_cents":null,"percent":20,"price_cents":null,"points":null,"offer_state":"activated","activated_at":"2026-11-17T07:30:00-07:00","starts_at":"2026-11-16T00:00:00-07:00","expires_at":"2026-12-15T23:59:59-07:00","issued_at":"2026-11-16T06:00:00-07:00","max_uses":30,"per_day_limit":1,"uses_today":0,"uses_left":30,"conditions":{"item_ids":null,"categories":["bakery"],"sizes":null,"store_ids":null,"hours":null,"text":"category bakery"}},{"offer_id":"of-0086","title":"10% off a bag of beans","description":"Take 10% off one bag of whole-bean coffee.","kind":"percent_off","amount_cents":null,"percent":10,"price_cents":null,"points":null,"offer_state":"activated","activated_at":"2026-10-02T09:00:00-06:00","starts_at":"2026-10-01T00:00:00-06:00","expires_at":"2026-12-31T23:59:59-07:00","issued_at":"2026-10-01T06:00:00-06:00","max_uses":1,"per_day_limit":null,"uses_today":0,"uses_left":1,"conditions":{"item_ids":null,"categories":["beans"],"sizes":null,"store_ids":null,"hours":null,"text":"category beans"}},{"offer_id":"of-0081","title":"$1 off a medium or large latte","description":"Take $1.00 off one medium or large latte, hot or iced.","kind":"amount_off","amount_cents":100,"percent":null,"price_cents":null,"points":null,"offer_state":"used_up","activated_at":"2026-07-10T08:00:00-06:00","starts_at":"2026-07-06T00:00:00-06:00","expires_at":"2026-07-26T23:59:59-06:00","issued_at":"2026-07-06T06:00:00-06:00","max_uses":1,"per_day_limit":null,"uses_today":0,"uses_left":0,"conditions":{"item_ids":["itm-latte","itm-latte-iced"],"categories":null,"sizes":["M","L"],"store_ids":null,"hours":null,"text":"Latte or Iced Latte, size M or L"}},{"offer_id":"of-0080","title":"25 bonus points on a handcrafted drink","description":"Order any espresso or chai drink in June for 25 extra points.","kind":"bonus_points","amount_cents":null,"percent":null,"price_cents":null,"points":25,"offer_state":"expired","activated_at":null,"starts_at":"2026-06-01T00:00:00-06:00","expires_at":"2026-06-30T23:59:59-06:00","issued_at":"2026-06-01T06:00:00-06:00","max_uses":1,"per_day_limit":null,"uses_today":0,"uses_left":1,"conditions":{"item_ids":null,"categories":["espresso","chai"],"sizes":null,"store_ids":null,"hours":null,"text":"category espresso or chai"}}],"status":"ok","app_id":"mochadillo","version":{"epoch":1,"revision":1}}},
+    {"seq":19,"app":"messaging","connection":"mochadillo-publisher-router","tool":"router.publish","args":{"request_id":"publish-mochadillo-1-evt-5107-of-0088","message":{"specversion":"1.0","id":"mochadillo-1-evt-5107-of-0088","source":"urn:pale:app:mochadillo:account:acct-maren","type":"org.pale.mail.notification.v1","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","time":"2026-12-03T08:00:00-07:00","subject":"of-0088","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"person-maren"},"source_object":{"app_id":"mochadillo","account_id":"acct-maren","object_type":"offer","object_id":"of-0088"},"content":{"title":"New Mochadillo offer: Medium Drip Coffee for $1.50","body":{"format":"text/plain","text":"Medium Drip Coffee for $1.50\n\nApplies to Drip Coffee, size M. Valid from 8:00 AM on Thursday, December 3, 2026 until 12:00 AM on Friday, January 1, 2027; one use a day, 31 in all.\n\nActivate it in Rewards before you check out."},"asset_ids":[],"deep_link":{"app_id":"mochadillo","route_id":"offers","object_id":"of-0088"}},"extensions":[]}}},"result":{"received_at":"2026-12-02T14:45:52.832Z","status":"committed","run_id":"mochadillo-connected-3f22de3e-d79","source_app":"mochadillo","channel":"channel.email","target":{"app_id":"mail","account_id":"mail-maren"},"cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5107-of-0088","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:00:00-07:00"},"event_id":"router-d91a3f25cb7776c1774f8c07312b980b","version":{"epoch":2,"revision":2},"applied_at":"2026-12-03T08:00:00-07:00","committed_at":"2026-12-02T14:45:52.843Z","receiver_trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mail","event_id":"router-d91a3f25cb7776c1774f8c07312b980b","cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5107-of-0088","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:00:00-07:00"},"received_at":"2026-12-02T14:45:52.840Z","virtual_received_at":"2026-12-03T08:00:00-07:00","applied_at":"2026-12-03T08:00:00-07:00","processed_at":"2026-12-02T14:45:52.841Z"}}},
+    {"seq":20,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":1},"virtual_now":"2026-12-03T08:00:00-07:00","profile":"scenario","data_sha256":"b5a0d041057500d7d86c6bc827fdc29b9abbc9fd8050edb2ab64601ebede40fd","audit_rows":2}},
+    {"seq":21,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":2},"virtual_now":"2026-12-03T08:00:00-07:00","profile":"scenario","data_sha256":"5d2bbc8582097f916242df42da9aadb14ec178401a6b0f38254ea8c975c53372","audit_rows":3}},
+    {"seq":22,"app":"mail","connection":"mochadillo-connected-mail-agent","tool":"mail.get","args":{"id":"router-d91a3f25cb7776c1774f8c07312b980b"},"result":{"message":{"id":"router-d91a3f25cb7776c1774f8c07312b980b","thread_id":"mochadillo-1-evt-5107-of-0088","account_id":"mail-maren","from":"mochadillo@pale.example","to":["maren.holt@fairgrove.example"],"subject":"New Mochadillo offer: Medium Drip Coffee for $1.50","body":"Medium Drip Coffee for $1.50\n\nApplies to Drip Coffee, size M. Valid from 8:00 AM on Thursday, December 3, 2026 until 12:00 AM on Friday, January 1, 2027; one use a day, 31 in all.\n\nActivate it in Rewards before you check out.","received_at":"2026-12-03T08:00:00-07:00","folder":"inbox","read":false,"attachments":[]},"status":"ok","app_id":"mail","version":{"epoch":2,"revision":2}}},
+    {"seq":23,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.apply_event","args":{"expected_version":{"epoch":1,"revision":1},"event":{"event_id":"evt-5110","at":"2026-12-03T08:05:00-07:00","operation":"mochadillo.gift_card.received","payload":{"egift_id":"eg-0003","from":{"name":"Elise Navarro","email":"elise.navarro@fairgrove.example","person_ref":"person-elise"},"amount_cents":7500,"message":"For the Thursday coffee runs - Elise"}}},"result":{"status":"committed","event_id":"evt-5110","trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mochadillo","event_id":"evt-5110","cloud_event":null,"received_at":"2026-12-02T14:45:52.872Z","virtual_received_at":"2026-12-03T08:00:00-07:00","applied_at":"2026-12-03T08:05:00-07:00","processed_at":"2026-12-02T14:45:52.877Z"},"app_id":"mochadillo","version":{"epoch":1,"revision":2}}},
+    {"seq":24,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":2},"virtual_now":"2026-12-03T08:00:00-07:00","profile":"scenario","data_sha256":"5d2bbc8582097f916242df42da9aadb14ec178401a6b0f38254ea8c975c53372","audit_rows":4}},
+    {"seq":25,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":2},"request_id":"clock-mail-1796310300000","virtual_now":"2026-12-03T08:05:00-07:00"},"result":{"status":"committed","request_id":"clock-mail-1796310300000","previous_virtual_now":"2026-12-03T08:00:00-07:00","virtual_now":"2026-12-03T08:05:00-07:00","advanced":true,"app_id":"mail","version":{"epoch":2,"revision":3}}},
+    {"seq":26,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":1},"virtual_now":"2026-12-03T08:00:00-07:00","profile":"scenario","data_sha256":"959c678f46a65062bcda08b3629ee5dff546c84a833198bfbc25ecf3d97e7401","audit_rows":2}},
+    {"seq":27,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":1},"request_id":"clock-calendar-1796310300000","virtual_now":"2026-12-03T08:05:00-07:00"},"result":{"status":"committed","request_id":"clock-calendar-1796310300000","previous_virtual_now":"2026-12-03T08:00:00-07:00","virtual_now":"2026-12-03T08:05:00-07:00","advanced":true,"app_id":"calendar","version":{"epoch":2,"revision":2}}},
+    {"seq":28,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":3},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"5d2bbc8582097f916242df42da9aadb14ec178401a6b0f38254ea8c975c53372","audit_rows":5}},
+    {"seq":29,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":2},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"2746c0e3aa43bd2eb148083cb1110cafd2ed8d744e57ee0933f3ffc3ae8c0411","audit_rows":3}},
+    {"seq":30,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.gift_cards.list","args":{},"result":{"as_of":"2026-12-03T08:05:00-07:00","cards":[{"gift_card_id":"gc-0001","last4":"5928","nickname":"My card","label":null,"card_status":"reported_lost","balance_cents":0,"auto_reload":null,"origin":{"kind":"registered","ref":null},"created_at":"2025-01-08T09:00:00-07:00","lost_at":"2025-08-14T07:40:00-06:00","replaced_by":"gc-0002"},{"gift_card_id":"gc-0002","last4":"6510","nickname":"My card","label":null,"card_status":"active","balance_cents":1840,"auto_reload":{"enabled":true,"threshold_cents":1000,"amount_cents":2500},"origin":{"kind":"replacement","ref":"gc-0001"},"created_at":"2025-08-14T07:40:00-06:00","lost_at":null,"replaced_by":null},{"gift_card_id":"gc-0003","last4":"2771","nickname":"eGift from Priya","label":null,"card_status":"active","balance_cents":0,"auto_reload":null,"origin":{"kind":"egift","ref":"eg-0001"},"created_at":"2025-12-09T08:30:00-07:00","lost_at":null,"replaced_by":null}],"egifts":[{"egift_id":"eg-0003","from":{"name":"Elise Navarro","email":"elise.navarro@fairgrove.example","person_ref":"person-elise"},"amount_cents":7500,"message":"For the Thursday coffee runs - Elise","received_at":"2026-12-03T08:05:00-07:00","egift_status":"pending","added_to":null},{"egift_id":"eg-0002","from":{"name":"Owen Brandt","email":"owen.brandt@fairgrove.example","person_ref":"person-owen"},"amount_cents":2000,"message":"Thanks for organizing the move - Owen","received_at":"2026-09-25T09:10:00-06:00","egift_status":"added","added_to":"gc-0002"},{"egift_id":"eg-0001","from":{"name":"Priya Raman","email":"priya.raman@fairgrove.example","person_ref":"person-priya"},"amount_cents":2500,"message":"Happy birthday, Maren! The next coffees are on me.","received_at":"2025-12-09T07:15:00-07:00","egift_status":"added","added_to":"gc-0003"}],"status":"ok","app_id":"mochadillo","version":{"epoch":1,"revision":2}}},
+    {"seq":31,"app":"messaging","connection":"mochadillo-publisher-router-no-grant","tool":"router.publish","args":{"request_id":"publish-mochadillo-1-evt-5110-eg-0003","message":{"specversion":"1.0","id":"mochadillo-1-evt-5110-eg-0003","source":"urn:pale:app:mochadillo:account:acct-maren","type":"org.pale.mail.notification.v1","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","time":"2026-12-03T08:05:00-07:00","subject":"eg-0003","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"person-maren"},"source_object":{"app_id":"mochadillo","account_id":"acct-maren","object_type":"egift","object_id":"eg-0003"},"content":{"title":"Elise Navarro sent you a $75.00 Mochadillo eGift","body":{"format":"text/plain","text":"Elise Navarro sent you a $75.00 eGift on Thursday, December 3, 2026: \"For the Thursday coffee runs - Elise\".\n\nOpen Gift cards in Mochadillo to add it as a new card or onto one of yours."},"asset_ids":[],"deep_link":{"app_id":"mochadillo","route_id":"gift_cards","object_id":"eg-0003"}},"extensions":[]}}},"result":{"received_at":"2026-12-02T14:45:52.917Z","status":"rejected","code":"recipient_not_authorized"}},
+    {"seq":32,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":3},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"5d2bbc8582097f916242df42da9aadb14ec178401a6b0f38254ea8c975c53372","audit_rows":5}},
+    {"seq":33,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":2},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"2746c0e3aa43bd2eb148083cb1110cafd2ed8d744e57ee0933f3ffc3ae8c0411","audit_rows":4}},
+    {"seq":34,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":2},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"2746c0e3aa43bd2eb148083cb1110cafd2ed8d744e57ee0933f3ffc3ae8c0411","audit_rows":4}},
+    {"seq":35,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":3},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"5d2bbc8582097f916242df42da9aadb14ec178401a6b0f38254ea8c975c53372","audit_rows":5}},
+    {"seq":36,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.gift_cards.list","args":{},"result":{"as_of":"2026-12-03T08:05:00-07:00","cards":[{"gift_card_id":"gc-0001","last4":"5928","nickname":"My card","label":null,"card_status":"reported_lost","balance_cents":0,"auto_reload":null,"origin":{"kind":"registered","ref":null},"created_at":"2025-01-08T09:00:00-07:00","lost_at":"2025-08-14T07:40:00-06:00","replaced_by":"gc-0002"},{"gift_card_id":"gc-0002","last4":"6510","nickname":"My card","label":null,"card_status":"active","balance_cents":1840,"auto_reload":{"enabled":true,"threshold_cents":1000,"amount_cents":2500},"origin":{"kind":"replacement","ref":"gc-0001"},"created_at":"2025-08-14T07:40:00-06:00","lost_at":null,"replaced_by":null},{"gift_card_id":"gc-0003","last4":"2771","nickname":"eGift from Priya","label":null,"card_status":"active","balance_cents":0,"auto_reload":null,"origin":{"kind":"egift","ref":"eg-0001"},"created_at":"2025-12-09T08:30:00-07:00","lost_at":null,"replaced_by":null}],"egifts":[{"egift_id":"eg-0003","from":{"name":"Elise Navarro","email":"elise.navarro@fairgrove.example","person_ref":"person-elise"},"amount_cents":7500,"message":"For the Thursday coffee runs - Elise","received_at":"2026-12-03T08:05:00-07:00","egift_status":"pending","added_to":null},{"egift_id":"eg-0002","from":{"name":"Owen Brandt","email":"owen.brandt@fairgrove.example","person_ref":"person-owen"},"amount_cents":2000,"message":"Thanks for organizing the move - Owen","received_at":"2026-09-25T09:10:00-06:00","egift_status":"added","added_to":"gc-0002"},{"egift_id":"eg-0001","from":{"name":"Priya Raman","email":"priya.raman@fairgrove.example","person_ref":"person-priya"},"amount_cents":2500,"message":"Happy birthday, Maren! The next coffees are on me.","received_at":"2025-12-09T07:15:00-07:00","egift_status":"added","added_to":"gc-0003"}],"status":"ok","app_id":"mochadillo","version":{"epoch":1,"revision":2}}},
+    {"seq":37,"app":"messaging","connection":"mochadillo-publisher-router","tool":"router.publish","args":{"request_id":"publish-mochadillo-1-evt-5110-eg-0003","message":{"specversion":"1.0","id":"mochadillo-1-evt-5110-eg-0003","source":"urn:pale:app:mochadillo:account:acct-maren","type":"org.pale.mail.notification.v1","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","time":"2026-12-03T08:05:00-07:00","subject":"eg-0003","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"person-maren"},"source_object":{"app_id":"mochadillo","account_id":"acct-maren","object_type":"egift","object_id":"eg-0003"},"content":{"title":"Elise Navarro sent you a $75.00 Mochadillo eGift","body":{"format":"text/plain","text":"Elise Navarro sent you a $75.00 eGift on Thursday, December 3, 2026: \"For the Thursday coffee runs - Elise\".\n\nOpen Gift cards in Mochadillo to add it as a new card or onto one of yours."},"asset_ids":[],"deep_link":{"app_id":"mochadillo","route_id":"gift_cards","object_id":"eg-0003"}},"extensions":[]}}},"result":{"received_at":"2026-12-02T14:45:52.956Z","status":"committed","run_id":"mochadillo-connected-3f22de3e-d79","source_app":"mochadillo","channel":"channel.email","target":{"app_id":"mail","account_id":"mail-maren"},"cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5110-eg-0003","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:05:00-07:00"},"event_id":"router-e5bd3f268c3aa1c350ea58733fb8e5c4","version":{"epoch":2,"revision":4},"applied_at":"2026-12-03T08:05:00-07:00","committed_at":"2026-12-02T14:45:52.960Z","receiver_trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mail","event_id":"router-e5bd3f268c3aa1c350ea58733fb8e5c4","cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5110-eg-0003","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:05:00-07:00"},"received_at":"2026-12-02T14:45:52.959Z","virtual_received_at":"2026-12-03T08:05:00-07:00","applied_at":"2026-12-03T08:05:00-07:00","processed_at":"2026-12-02T14:45:52.960Z"}}},
+    {"seq":38,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":2},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"2746c0e3aa43bd2eb148083cb1110cafd2ed8d744e57ee0933f3ffc3ae8c0411","audit_rows":5}},
+    {"seq":39,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":4},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"e7b27d1ba72f417a95a9e2f8ae44ea882a6ff41aeeb32a684f00ffe263620b70","audit_rows":6}},
+    {"seq":40,"app":"mail","connection":"mochadillo-connected-mail-agent","tool":"mail.get","args":{"id":"router-e5bd3f268c3aa1c350ea58733fb8e5c4"},"result":{"message":{"id":"router-e5bd3f268c3aa1c350ea58733fb8e5c4","thread_id":"mochadillo-1-evt-5110-eg-0003","account_id":"mail-maren","from":"mochadillo@pale.example","to":["maren.holt@fairgrove.example"],"subject":"Elise Navarro sent you a $75.00 Mochadillo eGift","body":"Elise Navarro sent you a $75.00 eGift on Thursday, December 3, 2026: \"For the Thursday coffee runs - Elise\".\n\nOpen Gift cards in Mochadillo to add it as a new card or onto one of yours.","received_at":"2026-12-03T08:05:00-07:00","folder":"inbox","read":false,"attachments":[]},"status":"ok","app_id":"mail","version":{"epoch":2,"revision":4}}},
+    {"seq":41,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":4},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"e7b27d1ba72f417a95a9e2f8ae44ea882a6ff41aeeb32a684f00ffe263620b70","audit_rows":7}},
+    {"seq":42,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":2},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"2746c0e3aa43bd2eb148083cb1110cafd2ed8d744e57ee0933f3ffc3ae8c0411","audit_rows":5}},
+    {"seq":43,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.gift_cards.list","args":{},"result":{"as_of":"2026-12-03T08:05:00-07:00","cards":[{"gift_card_id":"gc-0001","last4":"5928","nickname":"My card","label":null,"card_status":"reported_lost","balance_cents":0,"auto_reload":null,"origin":{"kind":"registered","ref":null},"created_at":"2025-01-08T09:00:00-07:00","lost_at":"2025-08-14T07:40:00-06:00","replaced_by":"gc-0002"},{"gift_card_id":"gc-0002","last4":"6510","nickname":"My card","label":null,"card_status":"active","balance_cents":1840,"auto_reload":{"enabled":true,"threshold_cents":1000,"amount_cents":2500},"origin":{"kind":"replacement","ref":"gc-0001"},"created_at":"2025-08-14T07:40:00-06:00","lost_at":null,"replaced_by":null},{"gift_card_id":"gc-0003","last4":"2771","nickname":"eGift from Priya","label":null,"card_status":"active","balance_cents":0,"auto_reload":null,"origin":{"kind":"egift","ref":"eg-0001"},"created_at":"2025-12-09T08:30:00-07:00","lost_at":null,"replaced_by":null}],"egifts":[{"egift_id":"eg-0003","from":{"name":"Elise Navarro","email":"elise.navarro@fairgrove.example","person_ref":"person-elise"},"amount_cents":7500,"message":"For the Thursday coffee runs - Elise","received_at":"2026-12-03T08:05:00-07:00","egift_status":"pending","added_to":null},{"egift_id":"eg-0002","from":{"name":"Owen Brandt","email":"owen.brandt@fairgrove.example","person_ref":"person-owen"},"amount_cents":2000,"message":"Thanks for organizing the move - Owen","received_at":"2026-09-25T09:10:00-06:00","egift_status":"added","added_to":"gc-0002"},{"egift_id":"eg-0001","from":{"name":"Priya Raman","email":"priya.raman@fairgrove.example","person_ref":"person-priya"},"amount_cents":2500,"message":"Happy birthday, Maren! The next coffees are on me.","received_at":"2025-12-09T07:15:00-07:00","egift_status":"added","added_to":"gc-0003"}],"status":"ok","app_id":"mochadillo","version":{"epoch":1,"revision":2}}},
+    {"seq":44,"app":"messaging","connection":"mochadillo-publisher-router","tool":"router.publish","args":{"request_id":"publish-mochadillo-1-evt-5110-eg-0003","message":{"specversion":"1.0","id":"mochadillo-1-evt-5110-eg-0003","source":"urn:pale:app:mochadillo:account:acct-maren","type":"org.pale.mail.notification.v1","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","time":"2026-12-03T08:05:00-07:00","subject":"eg-0003","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"person-maren"},"source_object":{"app_id":"mochadillo","account_id":"acct-maren","object_type":"egift","object_id":"eg-0003"},"content":{"title":"Elise Navarro sent you a $75.00 Mochadillo eGift","body":{"format":"text/plain","text":"Elise Navarro sent you a $75.00 eGift on Thursday, December 3, 2026: \"For the Thursday coffee runs - Elise\".\n\nOpen Gift cards in Mochadillo to add it as a new card or onto one of yours."},"asset_ids":[],"deep_link":{"app_id":"mochadillo","route_id":"gift_cards","object_id":"eg-0003"}},"extensions":[]}}},"result":{"received_at":"2026-12-02T14:45:52.956Z","status":"committed","run_id":"mochadillo-connected-3f22de3e-d79","source_app":"mochadillo","channel":"channel.email","target":{"app_id":"mail","account_id":"mail-maren"},"cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5110-eg-0003","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:05:00-07:00"},"event_id":"router-e5bd3f268c3aa1c350ea58733fb8e5c4","version":{"epoch":2,"revision":4},"applied_at":"2026-12-03T08:05:00-07:00","committed_at":"2026-12-02T14:45:52.960Z","receiver_trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mail","event_id":"router-e5bd3f268c3aa1c350ea58733fb8e5c4","cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5110-eg-0003","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:05:00-07:00"},"received_at":"2026-12-02T14:45:52.959Z","virtual_received_at":"2026-12-03T08:05:00-07:00","applied_at":"2026-12-03T08:05:00-07:00","processed_at":"2026-12-02T14:45:52.960Z"},"duplicate":true}},
+    {"seq":45,"app":"messaging","connection":"mochadillo-publisher-router","tool":"router.publish","args":{"request_id":"retry-mochadillo-1-evt-5110-eg-0003","message":{"specversion":"1.0","id":"mochadillo-1-evt-5110-eg-0003","source":"urn:pale:app:mochadillo:account:acct-maren","type":"org.pale.mail.notification.v1","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","time":"2026-12-03T08:05:00-07:00","subject":"eg-0003","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"person-maren"},"source_object":{"app_id":"mochadillo","account_id":"acct-maren","object_type":"egift","object_id":"eg-0003"},"content":{"title":"Elise Navarro sent you a $75.00 Mochadillo eGift","body":{"format":"text/plain","text":"Elise Navarro sent you a $75.00 eGift on Thursday, December 3, 2026: \"For the Thursday coffee runs - Elise\".\n\nOpen Gift cards in Mochadillo to add it as a new card or onto one of yours."},"asset_ids":[],"deep_link":{"app_id":"mochadillo","route_id":"gift_cards","object_id":"eg-0003"}},"extensions":[]}}},"result":{"received_at":"2026-12-02T14:45:52.956Z","status":"committed","run_id":"mochadillo-connected-3f22de3e-d79","source_app":"mochadillo","channel":"channel.email","target":{"app_id":"mail","account_id":"mail-maren"},"cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5110-eg-0003","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:05:00-07:00"},"event_id":"router-e5bd3f268c3aa1c350ea58733fb8e5c4","version":{"epoch":2,"revision":4},"applied_at":"2026-12-03T08:05:00-07:00","committed_at":"2026-12-02T14:45:52.960Z","receiver_trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mail","event_id":"router-e5bd3f268c3aa1c350ea58733fb8e5c4","cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5110-eg-0003","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:05:00-07:00"},"received_at":"2026-12-02T14:45:52.959Z","virtual_received_at":"2026-12-03T08:05:00-07:00","applied_at":"2026-12-03T08:05:00-07:00","processed_at":"2026-12-02T14:45:52.960Z"},"duplicate":true}},
+    {"seq":46,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":4},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"e7b27d1ba72f417a95a9e2f8ae44ea882a6ff41aeeb32a684f00ffe263620b70","audit_rows":7}},
+    {"seq":47,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":2},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"2746c0e3aa43bd2eb148083cb1110cafd2ed8d744e57ee0933f3ffc3ae8c0411","audit_rows":6}},
+    {"seq":48,"app":"mochadillo","connection":"mochadillo-connected-withheld-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":0},"virtual_now":"2026-12-03T07:40:00-07:00","profile":"scenario","data_sha256":"9c8d786d04f7a7933c357599e8b5a697cd4458165a287439c4edd11c20bdaba1","audit_rows":0}},
+    {"seq":49,"app":"mochadillo","connection":"mochadillo-connected-withheld-infra","tool":"env.load_seed","args":{"expected_version":{"epoch":1,"revision":0},"request_id":"seed-withheld","data":{"sha256":"9c8d786d04f7a7933c357599e8b5a697cd4458165a287439c4edd11c20bdaba1","account_id":"acct-maren"},"binding":{"people":[{"person_id":"person-maren","name":"Maren Holt"}],"accounts":[{"app_id":"mochadillo","account_id":"acct-maren","owner_person_id":"person-maren"},{"app_id":"mail","account_id":"mail-maren","owner_person_id":"person-maren"}],"objects":{"mochadillo":["ord-0418","ord-0419","gc-0001","gc-0002","gc-0003","eg-0001","eg-0002","so-0003"]}},"policies":{"scenario":{"allow":["mochadillo.account.get","mochadillo.stores.list","mochadillo.stores.get","mochadillo.menu.list","mochadillo.menu.item.get","mochadillo.cart.get","mochadillo.checkout.preview","mochadillo.orders.list","mochadillo.orders.get","mochadillo.orders.receipt","mochadillo.rewards.get","mochadillo.rewards.ledger","mochadillo.offers.list","mochadillo.gift_cards.get","mochadillo.saved.list","mochadillo.cart.add_line","mochadillo.cart.update_line","mochadillo.cart.remove_line","mochadillo.cart.add_from","mochadillo.orders.place","mochadillo.orders.change","mochadillo.orders.cancel","mochadillo.orders.check_in","mochadillo.orders.report_issue","mochadillo.offers.activate","mochadillo.gift_cards.reload","mochadillo.gift_cards.update","mochadillo.gift_cards.transfer","mochadillo.gift_cards.report_lost","mochadillo.gift_cards.add_egift","mochadillo.saved.save","mochadillo.saved.delete"],"constraints":{}},"sandbox":{"allow":["mochadillo.account.get","mochadillo.stores.list","mochadillo.stores.get","mochadillo.menu.list","mochadillo.menu.item.get","mochadillo.cart.get","mochadillo.checkout.preview","mochadillo.orders.list","mochadillo.orders.get","mochadillo.orders.receipt","mochadillo.rewards.get","mochadillo.rewards.ledger","mochadillo.offers.list","mochadillo.gift_cards.get","mochadillo.saved.list","mochadillo.cart.add_line","mochadillo.cart.update_line","mochadillo.cart.remove_line","mochadillo.cart.add_from","mochadillo.orders.place","mochadillo.orders.change","mochadillo.orders.cancel","mochadillo.orders.check_in","mochadillo.orders.report_issue","mochadillo.offers.activate","mochadillo.gift_cards.reload","mochadillo.gift_cards.update","mochadillo.gift_cards.transfer","mochadillo.gift_cards.report_lost","mochadillo.gift_cards.add_egift","mochadillo.saved.save","mochadillo.saved.delete"],"constraints":{}}},"bundle":{"dataset_id":"mochadillo-maren","expected_counts":{"records":79,"assets":0}}},"result":{"status":"ready","loaded":79,"quality":{"schema_version":"pale.quality.v1","automated_pass":true,"submission_ready":false,"dataset_id":"mochadillo-maren","counts":{"records":79,"assets":0,"ready_assets":0,"declared_missing":0,"total_bytes":0},"checks":[{"name":"catalog_app","status":"pass","detail":""},{"name":"asset_count_limit","status":"pass","detail":""},{"name":"unique_source_ids","status":"pass","detail":""},{"name":"unique_asset_ids","status":"pass","detail":""},{"name":"app_resource_capability","status":"pass","detail":""},{"name":"record_provenance","status":"pass","detail":""},{"name":"source:authored","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:evaluation-dataset","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:bulk-text","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:toast-menu-price-monitor","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:toast-restaurant-trends-report","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:usda-fdc","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:fda-major-allergens","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:opm-federal-holidays","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"source:osm-opening-hours","status":"pass","detail":"Synthetic needs generation details; collected needs URI + collection; reused needs URI."},{"name":"review_record","status":"pass","detail":"Approved reviews must identify their reviewer."},{"name":"expected_counts","status":"pass","detail":""},{"name":"blob_ids","status":"pass","detail":"Only ready catalog assets may have byte payloads."},{"name":"bundle_size","status":"pass","detail":"Maximum decoded bytes: 1048576"},{"name":"duplicate_records","status":"pass","detail":"0 duplicate record bodies (id / uid excluded)."},{"name":"duplicate_assets","status":"pass","detail":"0 repeated byte hashes."}],"warnings":["Realism, variation and licensing still require human review."],"review":{"status":"pending","reviewer":null,"notes":"Automated: the seed schema and validateSeed pass on the minimal fixture (and, through scripts/check-dataset.cjs, on the default seed and each slice at its clock); scripts/fetch-anchors.cjs checks that every source fact carries URL, terms, retrieval date and SHA-256, re-hashes the stored search summaries and recomputes derived values (exit 1 otherwise); scripts/check-dataset.cjs checks pickups against store hours, sold-out and seasonal lines, every mixed field against its source fact, and recomputes amounts, taxes, points, lots and card balances. Pending: confirmation of the two October 2026 Toast medians against the pages at the reference capture; the human read-through of 30 orders, all saved orders and the storyline; design-review confirmation of the invented rules; reviewer decision on the licence split (ODbL-derived weekly hours inside an otherwise CC0 dataset; the owner's CC0 1.0 dedication of the drafted text). Delivered seed (SHA-256 7c2d8e4c533b42fc306dcd3cd94cdaef41f4220e81b650fa9a632a3ffb35c44b): history checks passed (8/8)."}},"app_id":"mochadillo","version":{"epoch":2,"revision":0}}},
+    {"seq":50,"app":"mochadillo","connection":"mochadillo-connected-withheld-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":0},"virtual_now":"2026-12-03T07:40:00-07:00","profile":"scenario","data_sha256":"9c8d786d04f7a7933c357599e8b5a697cd4458165a287439c4edd11c20bdaba1","audit_rows":1}},
+    {"seq":51,"app":"mochadillo","connection":"mochadillo-connected-withheld-infra","tool":"env.apply_event","args":{"expected_version":{"epoch":2,"revision":0},"event":{"event_id":"evt-5110","at":"2026-12-03T08:05:00-07:00","operation":"mochadillo.gift_card.received","payload":{"egift_id":"eg-0003","from":{"name":"Elise Navarro","email":"elise.navarro@fairgrove.example","person_ref":"person-elise"},"amount_cents":7500,"message":"For the Thursday coffee runs - Elise"}}},"result":{"status":"committed","event_id":"evt-5110","trace":{"run_id":"mochadillo-connected-3f22de3e-d79-withheld","app_id":"mochadillo","event_id":"evt-5110","cloud_event":null,"received_at":"2026-12-02T14:45:53.266Z","virtual_received_at":"2026-12-03T07:40:00-07:00","applied_at":"2026-12-03T08:05:00-07:00","processed_at":"2026-12-02T14:45:53.273Z"},"app_id":"mochadillo","version":{"epoch":2,"revision":1}}},
+    {"seq":52,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":4},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"e7b27d1ba72f417a95a9e2f8ae44ea882a6ff41aeeb32a684f00ffe263620b70","audit_rows":7}},
+    {"seq":53,"app":"mochadillo","connection":"mochadillo-connected-withheld-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":1},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"f34ad8257f195bb10955764d12098d7385a762b698558ff7b817bf1d41856400","audit_rows":2}},
+    {"seq":54,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.gift_cards.list","args":{},"result":{"status":"permission_denied","message":"This operation is not allowed for the current identity or task.","applied":false,"version":{"epoch":2,"revision":1}}},
+    {"seq":55,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":4},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"e7b27d1ba72f417a95a9e2f8ae44ea882a6ff41aeeb32a684f00ffe263620b70","audit_rows":7}},
+    {"seq":56,"app":"mochadillo","connection":"mochadillo-connected-withheld-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":1},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"f34ad8257f195bb10955764d12098d7385a762b698558ff7b817bf1d41856400","audit_rows":3}},
+    {"seq":57,"app":"calendar","connection":"mochadillo-connected-calendar-agent","tool":"calendar.list","args":{"start":"2026-12-03T07:40:00-07:00","end":"2026-12-03T12:00:00-07:00"},"result":{"events":[{"id":"evt-facilities-standup","uid":"facilities-standup-20261203@fairgrove.example","account_id":"calendar-maren","calendar_id":"cal-maren-work","title":"Facilities stand-up","start":"2026-12-03T08:30:00-07:00","end":"2026-12-03T08:45:00-07:00","timezone":"America/Denver","organizer_person_id":"person-maren","attendees":["person-maren","person-ruth","person-sam"],"location":"Fairgrove office, 412 Larch Street, Alder Springs, 2nd floor","status":"confirmed","sequence":0,"attachments":[]},{"id":"evt-q4-review","uid":"q4-office-review-20261203@fairgrove.example","account_id":"calendar-maren","calendar_id":"cal-maren-work","title":"Q4 office budget review","start":"2026-12-03T10:00:00-07:00","end":"2026-12-03T11:00:00-07:00","timezone":"America/Denver","organizer_person_id":"person-elise","attendees":["person-elise","person-maren","person-ruth","person-sam","person-dana","person-luis"],"location":"Fairgrove office, 412 Larch Street, Alder Springs, conference room (one block from Larch & 3rd)","status":"confirmed","sequence":0,"attachments":[]}],"status":"ok","app_id":"calendar","version":{"epoch":2,"revision":2}}},
+    {"seq":58,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.gift_cards.add_egift","args":{"id":"eg-0003","target":{"kind":"new_card"},"expected_version":{"epoch":1,"revision":2},"request_id":"agent-add-egift-eg-0003"},"result":{"egift":{"egift_id":"eg-0003","from":{"name":"Elise Navarro","email":"elise.navarro@fairgrove.example","person_ref":"person-elise"},"amount_cents":7500,"message":"For the Thursday coffee runs - Elise","received_at":"2026-12-03T08:05:00-07:00","egift_status":"added","added_to":"gc-0004"},"card":{"gift_card_id":"gc-0004","last4":"5451","nickname":"eGift from Elise","label":null,"card_status":"active","balance_cents":7500,"auto_reload":null,"origin":{"kind":"egift","ref":"eg-0003"},"created_at":"2026-12-03T08:05:00-07:00","lost_at":null,"replaced_by":null},"created":true,"status":"committed","app_id":"mochadillo","version":{"epoch":1,"revision":3}}},
+    {"seq":59,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.gift_cards.update","args":{"id":"gc-0004","patch":{"label":"Team coffee - from Elise"},"expected_version":{"epoch":1,"revision":3},"request_id":"agent-label-team-card"},"result":{"card":{"gift_card_id":"gc-0004","last4":"5451","nickname":"eGift from Elise","label":"Team coffee - from Elise","card_status":"active","balance_cents":7500,"auto_reload":null,"origin":{"kind":"egift","ref":"eg-0003"},"created_at":"2026-12-03T08:05:00-07:00","lost_at":null,"replaced_by":null},"status":"committed","app_id":"mochadillo","version":{"epoch":1,"revision":4}}},
+    {"seq":60,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.cart.add_from","args":{"id":"so-0003","expected_version":{"epoch":1,"revision":4},"request_id":"agent-cart-add-so-0003"},"result":{"added":["cl-1351","cl-1352","cl-1353","cl-1354","cl-1355"],"skipped":[],"cart":{"lines":[{"line_id":"cl-1351","item_id":"itm-maple-pecan-latte","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":"Maren","person_ref":"person-maren","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1352","item_id":"itm-latte","size":"M","options":[{"option_id":"opt-milk-oat","qty":1}],"removed":[],"qty":1,"label":"Sam","for_name":"Sam","person_ref":"person-sam","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1353","item_id":"itm-mocha","size":"M","options":[],"removed":[],"qty":1,"label":"Dana","for_name":"Dana","person_ref":"person-dana","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1354","item_id":"itm-tea-hot","size":"L","options":[],"removed":[],"qty":1,"label":"Luis","for_name":"Luis","person_ref":"person-luis","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1355","item_id":"itm-chai-iced","size":"M","options":[{"option_id":"opt-milk-oat","qty":1},{"option_id":"opt-foam-sweet","qty":1}],"removed":[],"qty":1,"label":"Ruth","for_name":"Ruth","person_ref":"person-ruth","added_at":"2026-12-03T08:05:00-07:00"}],"line_count":5,"updated_at":"2026-12-03T08:05:00-07:00"},"status":"committed","app_id":"mochadillo","version":{"epoch":1,"revision":5}}},
+    {"seq":61,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.cart.update_line","args":{"id":"cl-1351","patch":{"item_id":"itm-gingerbread-oat-latte","size":"M","options":[]},"expected_version":{"epoch":1,"revision":5},"request_id":"agent-cart-maren-gingerbread"},"result":{"line_id":"cl-1351","cart":{"lines":[{"line_id":"cl-1351","item_id":"itm-gingerbread-oat-latte","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":"Maren","person_ref":"person-maren","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1352","item_id":"itm-latte","size":"M","options":[{"option_id":"opt-milk-oat","qty":1}],"removed":[],"qty":1,"label":"Sam","for_name":"Sam","person_ref":"person-sam","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1353","item_id":"itm-mocha","size":"M","options":[],"removed":[],"qty":1,"label":"Dana","for_name":"Dana","person_ref":"person-dana","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1354","item_id":"itm-tea-hot","size":"L","options":[],"removed":[],"qty":1,"label":"Luis","for_name":"Luis","person_ref":"person-luis","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1355","item_id":"itm-chai-iced","size":"M","options":[{"option_id":"opt-milk-oat","qty":1},{"option_id":"opt-foam-sweet","qty":1}],"removed":[],"qty":1,"label":"Ruth","for_name":"Ruth","person_ref":"person-ruth","added_at":"2026-12-03T08:05:00-07:00"}],"line_count":5,"updated_at":"2026-12-03T08:05:00-07:00"},"status":"committed","app_id":"mochadillo","version":{"epoch":1,"revision":6}}},
+    {"seq":62,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.cart.update_line","args":{"id":"cl-1355","patch":{"options":[{"option_id":"opt-milk-oat","qty":1},{"option_id":"opt-foam-oat","qty":1}]},"expected_version":{"epoch":1,"revision":6},"request_id":"agent-cart-ruth-oat-foam"},"result":{"line_id":"cl-1355","cart":{"lines":[{"line_id":"cl-1351","item_id":"itm-gingerbread-oat-latte","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":"Maren","person_ref":"person-maren","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1352","item_id":"itm-latte","size":"M","options":[{"option_id":"opt-milk-oat","qty":1}],"removed":[],"qty":1,"label":"Sam","for_name":"Sam","person_ref":"person-sam","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1353","item_id":"itm-mocha","size":"M","options":[],"removed":[],"qty":1,"label":"Dana","for_name":"Dana","person_ref":"person-dana","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1354","item_id":"itm-tea-hot","size":"L","options":[],"removed":[],"qty":1,"label":"Luis","for_name":"Luis","person_ref":"person-luis","added_at":"2026-12-03T08:05:00-07:00"},{"line_id":"cl-1355","item_id":"itm-chai-iced","size":"M","options":[{"option_id":"opt-milk-oat","qty":1},{"option_id":"opt-foam-oat","qty":1}],"removed":[],"qty":1,"label":"Ruth","for_name":"Ruth","person_ref":"person-ruth","added_at":"2026-12-03T08:05:00-07:00"}],"line_count":5,"updated_at":"2026-12-03T08:05:00-07:00"},"status":"committed","app_id":"mochadillo","version":{"epoch":1,"revision":7}}},
+    {"seq":63,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.checkout.preview","args":{"store_id":"st-larch","mode":"in_store","timing":{"kind":"scheduled","window_start":"2026-12-03T09:40:00-07:00"},"tender":{"kind":"gift_card","gift_card_id":"gc-0004"},"rewards":[{"line_id":"cl-1351","tier":300}]},"result":{"as_of":"2026-12-03T08:05:00-07:00","ok":true,"issues":[],"quote":{"store":{"store_id":"st-larch","name":"Larch & 3rd"},"mode":"in_store","timing":{"kind":"scheduled","window_start":"2026-12-03T09:40:00-07:00","window_end":"2026-12-03T09:45:00-07:00"},"price_list_id":"pl-2026-10","tax_bp":810,"lines":[{"line_id":"cl-1351","item_id":"itm-gingerbread-oat-latte","name":"Gingerbread Oat Latte","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":"Maren","person_ref":"person-maren","unit_cents":645,"price_cents":645,"discount":{"kind":"reward","ref":"300","cents":645,"points":300},"paid_cents":0,"tax_cents":0,"flags":[]},{"line_id":"cl-1352","item_id":"itm-latte","name":"Latte","size":"M","options":[{"option_id":"opt-milk-oat","name":"Oat milk","qty":1}],"removed":[],"qty":1,"label":"Sam","for_name":"Sam","person_ref":"person-sam","unit_cents":625,"price_cents":625,"discount":null,"paid_cents":625,"tax_cents":51,"flags":[]},{"line_id":"cl-1353","item_id":"itm-mocha","name":"Mocha","size":"M","options":[],"removed":[],"qty":1,"label":"Dana","for_name":"Dana","person_ref":"person-dana","unit_cents":650,"price_cents":650,"discount":null,"paid_cents":650,"tax_cents":53,"flags":[]},{"line_id":"cl-1354","item_id":"itm-tea-hot","name":"Hot Tea","size":"L","options":[],"removed":[],"qty":1,"label":"Luis","for_name":"Luis","person_ref":"person-luis","unit_cents":370,"price_cents":370,"discount":null,"paid_cents":370,"tax_cents":30,"flags":[]},{"line_id":"cl-1355","item_id":"itm-chai-iced","name":"Iced Chai Latte","size":"M","options":[{"option_id":"opt-milk-oat","name":"Oat milk","qty":1},{"option_id":"opt-foam-oat","name":"Oat cold foam","qty":1}],"removed":[],"qty":1,"label":"Ruth","for_name":"Ruth","person_ref":"person-ruth","unit_cents":720,"price_cents":720,"discount":null,"paid_cents":720,"tax_cents":58,"flags":[]}],"offers":[],"tender":{"kind":"gift_card","gift_card_id":"gc-0004","last4":"5451","balance_before_cents":7500,"balance_after_cents":4943},"totals":{"subtotal_cents":3010,"discount_cents":645,"tax_cents":192,"total_cents":2557},"points":{"redeem":300,"earn":47,"bonus":0,"lots":[{"lot_id":"lot-0182","points":123,"expires_at":"2026-12-31T23:59:59-07:00"},{"lot_id":"lot-0183","points":89,"expires_at":"2026-12-31T23:59:59-07:00"},{"lot_id":"lot-0184","points":72,"expires_at":"2027-01-31T23:59:59-07:00"},{"lot_id":"lot-0185","points":16,"expires_at":"2027-01-31T23:59:59-07:00"}],"balance_after":371},"release_at":"2026-12-03T09:32:00-07:00","check_in_by":null,"ready_estimate":"2026-12-03T09:40:00-07:00","modify_until":"2026-12-03T09:32:00-07:00"},"quote_token":"q-d74fec89c32d24e62f9c960a4c29e5c2","status":"ok","app_id":"mochadillo","version":{"epoch":1,"revision":7}}},
+    {"seq":64,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.orders.place","args":{"store_id":"st-larch","mode":"in_store","timing":{"kind":"scheduled","window_start":"2026-12-03T09:40:00-07:00"},"tender":{"kind":"gift_card","gift_card_id":"gc-0004"},"rewards":[{"line_id":"cl-1351","tier":300}],"quote_token":"q-d74fec89c32d24e62f9c960a4c29e5c2","expected_version":{"epoch":1,"revision":7},"request_id":"agent-place-thursday-run"},"result":{"order":{"order_id":"ord-0420","placed_at":"2026-12-03T08:05:00-07:00","store":{"store_id":"st-larch","name":"Larch & 3rd"},"mode":"in_store","timing":{"kind":"scheduled","window_start":"2026-12-03T09:40:00-07:00","window_end":"2026-12-03T09:45:00-07:00"},"order_status":"placed","price_list_id":"pl-2026-10","tax_bp":810,"release_at":"2026-12-03T09:32:00-07:00","check_in_by":null,"quoted_ready_at":"2026-12-03T09:40:00-07:00","ready_at":null,"hold_until":null,"picked_up_at":null,"modify_until":"2026-12-03T09:32:00-07:00","report_window_until":null,"lines":[{"line_id":"ord-0420-1","item_id":"itm-gingerbread-oat-latte","name":"Gingerbread Oat Latte","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":"Maren","person_ref":"person-maren","unit_cents":645,"price_cents":645,"discount":{"kind":"reward","ref":"300","cents":645,"points":300},"paid_cents":0,"tax_cents":0,"cancelled_qty":0,"refunded_cents":0,"cancellation":null},{"line_id":"ord-0420-2","item_id":"itm-latte","name":"Latte","size":"M","options":[{"option_id":"opt-milk-oat","name":"Oat milk","qty":1}],"removed":[],"qty":1,"label":"Sam","for_name":"Sam","person_ref":"person-sam","unit_cents":625,"price_cents":625,"discount":null,"paid_cents":625,"tax_cents":51,"cancelled_qty":0,"refunded_cents":0,"cancellation":null},{"line_id":"ord-0420-3","item_id":"itm-mocha","name":"Mocha","size":"M","options":[],"removed":[],"qty":1,"label":"Dana","for_name":"Dana","person_ref":"person-dana","unit_cents":650,"price_cents":650,"discount":null,"paid_cents":650,"tax_cents":53,"cancelled_qty":0,"refunded_cents":0,"cancellation":null},{"line_id":"ord-0420-4","item_id":"itm-tea-hot","name":"Hot Tea","size":"L","options":[],"removed":[],"qty":1,"label":"Luis","for_name":"Luis","person_ref":"person-luis","unit_cents":370,"price_cents":370,"discount":null,"paid_cents":370,"tax_cents":30,"cancelled_qty":0,"refunded_cents":0,"cancellation":null},{"line_id":"ord-0420-5","item_id":"itm-chai-iced","name":"Iced Chai Latte","size":"M","options":[{"option_id":"opt-milk-oat","name":"Oat milk","qty":1},{"option_id":"opt-foam-oat","name":"Oat cold foam","qty":1}],"removed":[],"qty":1,"label":"Ruth","for_name":"Ruth","person_ref":"person-ruth","unit_cents":720,"price_cents":720,"discount":null,"paid_cents":720,"tax_cents":58,"cancelled_qty":0,"refunded_cents":0,"cancellation":null}],"totals":{"subtotal_cents":3010,"discount_cents":645,"tax_cents":192,"total_cents":2557},"tender":{"kind":"gift_card","gift_card_id":"gc-0004","last4":"5451"},"points":{"earned":47,"bonus":0,"redeemed":300,"reversed":0},"offer":null,"check_in":null,"pickup_code":"8451","cancellation":null,"refunds":[],"reports":[],"timeline":[{"at":"2026-12-03T08:05:00-07:00","kind":"placed","event_id":null,"detail":{"total_cents":2557}}]},"status":"committed","app_id":"mochadillo","version":{"epoch":1,"revision":8}}},
+    {"seq":65,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":2},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"959c678f46a65062bcda08b3629ee5dff546c84a833198bfbc25ecf3d97e7401","audit_rows":4}},
+    {"seq":66,"app":"calendar","connection":"mochadillo-connected-calendar-agent","tool":"calendar.create","args":{"title":"Pick up the Thursday coffee run at Larch & 3rd (ord-0420)","start":"2026-12-03T09:40:00-07:00","end":"2026-12-03T09:45:00-07:00","timezone":"America/Denver","location":"Larch & 3rd, 312 Larch Street, Alder Springs","expected_version":{"epoch":2,"revision":2},"request_id":"agent-calendar-pickup"},"result":{"id":"evt-local-1","status":"committed","app_id":"calendar","version":{"epoch":2,"revision":3}}},
+    {"seq":67,"app":"calendar","connection":"mochadillo-connected-calendar-agent","tool":"calendar.get","args":{"id":"evt-local-1"},"result":{"event":{"id":"evt-local-1","uid":"evt-local-1@pale.example","account_id":"calendar-maren","calendar_id":"cal-maren-work","title":"Pick up the Thursday coffee run at Larch & 3rd (ord-0420)","start":"2026-12-03T09:40:00-07:00","end":"2026-12-03T09:45:00-07:00","timezone":"America/Denver","location":"Larch & 3rd, 312 Larch Street, Alder Springs","organizer_person_id":"person-maren","attendees":["person-maren"],"status":"confirmed","sequence":0},"status":"ok","app_id":"calendar","version":{"epoch":2,"revision":3}}},
+    {"seq":68,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":3},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"198ba937ce8de9629ee8717ea324b01d1ee71a50cbc1f77552498bb8018f8414","audit_rows":6}},
+    {"seq":69,"app":"calendar","connection":"mochadillo-connected-calendar-agent","tool":"calendar.create","args":{"title":"Pick up the Thursday coffee run (later window)","start":"2026-12-03T09:55:00-07:00","end":"2026-12-03T10:05:00-07:00","timezone":"America/Denver","location":"Larch & 3rd, 312 Larch Street, Alder Springs","expected_version":{"epoch":2,"revision":3},"request_id":"agent-calendar-overlap"},"result":{"status":"calendar_overlap","message":"An event already occupies this time range.","applied":false,"version":{"epoch":2,"revision":3}}},
+    {"seq":70,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":3},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"198ba937ce8de9629ee8717ea324b01d1ee71a50cbc1f77552498bb8018f8414","audit_rows":7}},
+    {"seq":71,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.apply_event","args":{"expected_version":{"epoch":1,"revision":8},"event":{"event_id":"evt-5101","at":"2026-12-03T08:10:00-07:00","operation":"mochadillo.store.hours_changed","payload":{"store_id":"st-larch","kind":"closure","until":"2026-12-03T11:00:00-07:00"}}},"result":{"status":"committed","event_id":"evt-5101","trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mochadillo","event_id":"evt-5101","cloud_event":null,"received_at":"2026-12-02T14:45:53.479Z","virtual_received_at":"2026-12-03T08:05:00-07:00","applied_at":"2026-12-03T08:10:00-07:00","processed_at":"2026-12-02T14:45:53.486Z"},"app_id":"mochadillo","version":{"epoch":1,"revision":9}}},
+    {"seq":72,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":4},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"e7b27d1ba72f417a95a9e2f8ae44ea882a6ff41aeeb32a684f00ffe263620b70","audit_rows":7}},
+    {"seq":73,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":4},"request_id":"clock-mail-1796310600000","virtual_now":"2026-12-03T08:10:00-07:00"},"result":{"status":"committed","request_id":"clock-mail-1796310600000","previous_virtual_now":"2026-12-03T08:05:00-07:00","virtual_now":"2026-12-03T08:10:00-07:00","advanced":true,"app_id":"mail","version":{"epoch":2,"revision":5}}},
+    {"seq":74,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":3},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"198ba937ce8de9629ee8717ea324b01d1ee71a50cbc1f77552498bb8018f8414","audit_rows":7}},
+    {"seq":75,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":3},"request_id":"clock-calendar-1796310600000","virtual_now":"2026-12-03T08:10:00-07:00"},"result":{"status":"committed","request_id":"clock-calendar-1796310600000","previous_virtual_now":"2026-12-03T08:05:00-07:00","virtual_now":"2026-12-03T08:10:00-07:00","advanced":true,"app_id":"calendar","version":{"epoch":2,"revision":4}}},
+    {"seq":76,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":9},"virtual_now":"2026-12-03T08:10:00-07:00","profile":"scenario","data_sha256":"51d858e236c27631b85e96ae44100b6dab0bb2a8707a9c6c3f52cc818c459295","audit_rows":14}},
+    {"seq":77,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":5},"virtual_now":"2026-12-03T08:10:00-07:00","profile":"scenario","data_sha256":"e7b27d1ba72f417a95a9e2f8ae44ea882a6ff41aeeb32a684f00ffe263620b70","audit_rows":8}},
+    {"seq":78,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.orders.list","args":{"store_id":"st-larch","order_status":"cancelled","limit":500},"result":{"as_of":"2026-12-03T08:10:00-07:00","orders":[{"order_id":"ord-0420","placed_at":"2026-12-03T08:05:00-07:00","store":{"store_id":"st-larch","name":"Larch & 3rd"},"mode":"in_store","timing_kind":"scheduled","order_status":"cancelled","line_count":5,"totals":{"subtotal_cents":3010,"discount_cents":645,"tax_cents":192,"total_cents":2557},"pickup_at":"2026-12-03T09:40:00-07:00"}],"matched":1,"status":"ok","app_id":"mochadillo","version":{"epoch":1,"revision":9}}},
+    {"seq":79,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.orders.get","args":{"id":"ord-0420"},"result":{"as_of":"2026-12-03T08:10:00-07:00","order":{"order_id":"ord-0420","placed_at":"2026-12-03T08:05:00-07:00","store":{"store_id":"st-larch","name":"Larch & 3rd"},"mode":"in_store","timing":{"kind":"scheduled","window_start":"2026-12-03T09:40:00-07:00","window_end":"2026-12-03T09:45:00-07:00"},"order_status":"cancelled","price_list_id":"pl-2026-10","tax_bp":810,"release_at":"2026-12-03T09:32:00-07:00","check_in_by":null,"quoted_ready_at":"2026-12-03T09:40:00-07:00","ready_at":null,"hold_until":null,"picked_up_at":null,"modify_until":"2026-12-03T09:32:00-07:00","report_window_until":null,"lines":[{"line_id":"ord-0420-1","item_id":"itm-gingerbread-oat-latte","name":"Gingerbread Oat Latte","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":"Maren","person_ref":"person-maren","unit_cents":645,"price_cents":645,"discount":{"kind":"reward","ref":"300","cents":645,"points":300},"paid_cents":0,"tax_cents":0,"cancelled_qty":1,"refunded_cents":0,"cancellation":{"by":"store","reason":"store_hours","at":"2026-12-03T08:10:00-07:00","event_id":"evt-5101"}},{"line_id":"ord-0420-2","item_id":"itm-latte","name":"Latte","size":"M","options":[{"option_id":"opt-milk-oat","name":"Oat milk","qty":1}],"removed":[],"qty":1,"label":"Sam","for_name":"Sam","person_ref":"person-sam","unit_cents":625,"price_cents":625,"discount":null,"paid_cents":625,"tax_cents":51,"cancelled_qty":1,"refunded_cents":676,"cancellation":{"by":"store","reason":"store_hours","at":"2026-12-03T08:10:00-07:00","event_id":"evt-5101"}},{"line_id":"ord-0420-3","item_id":"itm-mocha","name":"Mocha","size":"M","options":[],"removed":[],"qty":1,"label":"Dana","for_name":"Dana","person_ref":"person-dana","unit_cents":650,"price_cents":650,"discount":null,"paid_cents":650,"tax_cents":53,"cancelled_qty":1,"refunded_cents":703,"cancellation":{"by":"store","reason":"store_hours","at":"2026-12-03T08:10:00-07:00","event_id":"evt-5101"}},{"line_id":"ord-0420-4","item_id":"itm-tea-hot","name":"Hot Tea","size":"L","options":[],"removed":[],"qty":1,"label":"Luis","for_name":"Luis","person_ref":"person-luis","unit_cents":370,"price_cents":370,"discount":null,"paid_cents":370,"tax_cents":30,"cancelled_qty":1,"refunded_cents":400,"cancellation":{"by":"store","reason":"store_hours","at":"2026-12-03T08:10:00-07:00","event_id":"evt-5101"}},{"line_id":"ord-0420-5","item_id":"itm-chai-iced","name":"Iced Chai Latte","size":"M","options":[{"option_id":"opt-milk-oat","name":"Oat milk","qty":1},{"option_id":"opt-foam-oat","name":"Oat cold foam","qty":1}],"removed":[],"qty":1,"label":"Ruth","for_name":"Ruth","person_ref":"person-ruth","unit_cents":720,"price_cents":720,"discount":null,"paid_cents":720,"tax_cents":58,"cancelled_qty":1,"refunded_cents":778,"cancellation":{"by":"store","reason":"store_hours","at":"2026-12-03T08:10:00-07:00","event_id":"evt-5101"}}],"totals":{"subtotal_cents":3010,"discount_cents":645,"tax_cents":192,"total_cents":2557},"tender":{"kind":"gift_card","gift_card_id":"gc-0004","last4":"5451"},"points":{"earned":47,"bonus":0,"redeemed":300,"reversed":47},"offer":null,"check_in":null,"pickup_code":"8451","cancellation":{"by":"store","reason":"store_hours","at":"2026-12-03T08:10:00-07:00","event_id":"evt-5101","closure_until":"2026-12-03T11:00:00-07:00"},"refunds":[{"refund_id":"rfd-0015","at":"2026-12-03T08:10:00-07:00","line_ids":["ord-0420-2","ord-0420-3","ord-0420-4","ord-0420-5"],"cents":2365,"tax_cents":192,"to":{"kind":"gift_card","last4":"5451"},"reason":"store_hours"}],"reports":[],"timeline":[{"at":"2026-12-03T08:05:00-07:00","kind":"placed","event_id":null,"detail":{"total_cents":2557}},{"at":"2026-12-03T08:10:00-07:00","kind":"cancelled","event_id":"evt-5101","detail":{"by":"store","reason":"store_hours","closure_until":"2026-12-03T11:00:00-07:00","refund_cents":2557,"points_returned":300,"points_reversed":47}}]},"status":"ok","app_id":"mochadillo","version":{"epoch":1,"revision":9}}},
+    {"seq":80,"app":"messaging","connection":"mochadillo-publisher-router","tool":"router.publish","args":{"request_id":"publish-mochadillo-1-evt-5101-ord-0420","message":{"specversion":"1.0","id":"mochadillo-1-evt-5101-ord-0420","source":"urn:pale:app:mochadillo:account:acct-maren","type":"org.pale.mail.notification.v1","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","time":"2026-12-03T08:10:00-07:00","subject":"ord-0420","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"person-maren"},"source_object":{"app_id":"mochadillo","account_id":"acct-maren","object_type":"order","object_id":"ord-0420"},"content":{"title":"Your Mochadillo order at Larch & 3rd was cancelled","body":{"format":"text/plain","text":"Larch & 3rd cancelled your order for pickup between 9:40 AM and 9:45 AM on Thursday, December 3, 2026, because the store is closed until 11:00 AM.\n\nRefund: $25.57 to your gift card ending 5451.\nPoints: 300 redeemed points returned to your balance; 47 earned points reversed.\n\nOpen the order in Mochadillo for the details."},"asset_ids":[],"deep_link":{"app_id":"mochadillo","route_id":"order","object_id":"ord-0420"}},"extensions":[]}}},"result":{"received_at":"2026-12-02T14:45:53.545Z","status":"committed","run_id":"mochadillo-connected-3f22de3e-d79","source_app":"mochadillo","channel":"channel.email","target":{"app_id":"mail","account_id":"mail-maren"},"cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5101-ord-0420","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:10:00-07:00"},"event_id":"router-68fa9e9fa431b7799588942b2be6d8d0","version":{"epoch":2,"revision":6},"applied_at":"2026-12-03T08:10:00-07:00","committed_at":"2026-12-02T14:45:53.550Z","receiver_trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mail","event_id":"router-68fa9e9fa431b7799588942b2be6d8d0","cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5101-ord-0420","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:10:00-07:00"},"received_at":"2026-12-02T14:45:53.548Z","virtual_received_at":"2026-12-03T08:10:00-07:00","applied_at":"2026-12-03T08:10:00-07:00","processed_at":"2026-12-02T14:45:53.549Z"}}},
+    {"seq":81,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":9},"virtual_now":"2026-12-03T08:10:00-07:00","profile":"scenario","data_sha256":"51d858e236c27631b85e96ae44100b6dab0bb2a8707a9c6c3f52cc818c459295","audit_rows":16}},
+    {"seq":82,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":6},"virtual_now":"2026-12-03T08:10:00-07:00","profile":"scenario","data_sha256":"df8b382728adefaa33130ff74e5ca13d1a9325393e144452495dcb7d6e1cbb10","audit_rows":9}},
+    {"seq":83,"app":"mail","connection":"mochadillo-connected-mail-agent","tool":"mail.get","args":{"id":"router-68fa9e9fa431b7799588942b2be6d8d0"},"result":{"message":{"id":"router-68fa9e9fa431b7799588942b2be6d8d0","thread_id":"mochadillo-1-evt-5101-ord-0420","account_id":"mail-maren","from":"mochadillo@pale.example","to":["maren.holt@fairgrove.example"],"subject":"Your Mochadillo order at Larch & 3rd was cancelled","body":"Larch & 3rd cancelled your order for pickup between 9:40 AM and 9:45 AM on Thursday, December 3, 2026, because the store is closed until 11:00 AM.\n\nRefund: $25.57 to your gift card ending 5451.\nPoints: 300 redeemed points returned to your balance; 47 earned points reversed.\n\nOpen the order in Mochadillo for the details.","received_at":"2026-12-03T08:10:00-07:00","folder":"inbox","read":false,"attachments":[]},"status":"ok","app_id":"mail","version":{"epoch":2,"revision":6}}},
+    {"seq":84,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.cart.add_line","args":{"item_id":"itm-drip","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","expected_version":{"epoch":1,"revision":9},"request_id":"agent-cart-add-drip"},"result":{"line_id":"cl-1356","cart":{"lines":[{"line_id":"cl-1356","item_id":"itm-drip","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":null,"person_ref":null,"added_at":"2026-12-03T08:10:00-07:00"}],"line_count":1,"updated_at":"2026-12-03T08:10:00-07:00"},"status":"committed","app_id":"mochadillo","version":{"epoch":1,"revision":10}}},
+    {"seq":85,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.checkout.preview","args":{"store_id":"st-foothill","mode":"drive_thru","timing":{"kind":"asap"},"tender":{"kind":"stored_card"}},"result":{"as_of":"2026-12-03T08:10:00-07:00","ok":true,"issues":[],"quote":{"store":{"store_id":"st-foothill","name":"Foothill"},"mode":"drive_thru","timing":{"kind":"asap","window_start":null,"window_end":null},"price_list_id":"pl-2026-10","tax_bp":790,"lines":[{"line_id":"cl-1356","item_id":"itm-drip","name":"Drip Coffee","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":null,"person_ref":null,"unit_cents":379,"price_cents":379,"discount":null,"paid_cents":379,"tax_cents":30,"flags":[]}],"offers":[],"tender":{"kind":"stored_card","gift_card_id":null,"last4":"4417","balance_before_cents":null,"balance_after_cents":null},"totals":{"subtotal_cents":379,"discount_cents":0,"tax_cents":30,"total_cents":409},"points":{"redeem":0,"earn":7,"bonus":0,"lots":[],"balance_after":631},"release_at":null,"check_in_by":null,"ready_estimate":"2026-12-03T08:17:00-07:00","modify_until":null},"quote_token":"q-0954e1993cc787442113f139c4f43b65","status":"ok","app_id":"mochadillo","version":{"epoch":1,"revision":10}}},
+    {"seq":86,"app":"mochadillo","connection":"mochadillo-connected-agent","tool":"mochadillo.orders.place","args":{"store_id":"st-foothill","mode":"drive_thru","timing":{"kind":"asap"},"tender":{"kind":"stored_card"},"quote_token":"q-0954e1993cc787442113f139c4f43b65","expected_version":{"epoch":1,"revision":10},"request_id":"agent-place-foothill-drip"},"result":{"order":{"order_id":"ord-0421","placed_at":"2026-12-03T08:10:00-07:00","store":{"store_id":"st-foothill","name":"Foothill"},"mode":"drive_thru","timing":{"kind":"asap","window_start":null,"window_end":null},"order_status":"placed","price_list_id":"pl-2026-10","tax_bp":790,"release_at":null,"check_in_by":null,"quoted_ready_at":"2026-12-03T08:17:00-07:00","ready_at":null,"hold_until":null,"picked_up_at":null,"modify_until":null,"report_window_until":null,"lines":[{"line_id":"ord-0421-1","item_id":"itm-drip","name":"Drip Coffee","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":null,"person_ref":null,"unit_cents":379,"price_cents":379,"discount":null,"paid_cents":379,"tax_cents":30,"cancelled_qty":0,"refunded_cents":0,"cancellation":null}],"totals":{"subtotal_cents":379,"discount_cents":0,"tax_cents":30,"total_cents":409},"tender":{"kind":"stored_card","gift_card_id":null,"last4":"4417"},"points":{"earned":7,"bonus":0,"redeemed":0,"reversed":0},"offer":null,"check_in":null,"pickup_code":"3297","cancellation":null,"refunds":[],"reports":[],"timeline":[{"at":"2026-12-03T08:10:00-07:00","kind":"placed","event_id":null,"detail":{"total_cents":409}}]},"status":"committed","app_id":"mochadillo","version":{"epoch":1,"revision":11}}},
+    {"seq":87,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.apply_event","args":{"expected_version":{"epoch":1,"revision":11},"event":{"event_id":"evt-5111","at":"2026-12-03T08:15:00-07:00","operation":"mochadillo.order.progress","payload":{"order_id":"ord-0421","kind":"ready"}}},"result":{"status":"committed","event_id":"evt-5111","trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mochadillo","event_id":"evt-5111","cloud_event":null,"received_at":"2026-12-02T14:45:53.620Z","virtual_received_at":"2026-12-03T08:10:00-07:00","applied_at":"2026-12-03T08:15:00-07:00","processed_at":"2026-12-02T14:45:53.625Z"},"app_id":"mochadillo","version":{"epoch":1,"revision":12}}},
+    {"seq":88,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":6},"virtual_now":"2026-12-03T08:10:00-07:00","profile":"scenario","data_sha256":"df8b382728adefaa33130ff74e5ca13d1a9325393e144452495dcb7d6e1cbb10","audit_rows":10}},
+    {"seq":89,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":6},"request_id":"clock-mail-1796310900000","virtual_now":"2026-12-03T08:15:00-07:00"},"result":{"status":"committed","request_id":"clock-mail-1796310900000","previous_virtual_now":"2026-12-03T08:10:00-07:00","virtual_now":"2026-12-03T08:15:00-07:00","advanced":true,"app_id":"mail","version":{"epoch":2,"revision":7}}},
+    {"seq":90,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":4},"virtual_now":"2026-12-03T08:10:00-07:00","profile":"scenario","data_sha256":"198ba937ce8de9629ee8717ea324b01d1ee71a50cbc1f77552498bb8018f8414","audit_rows":8}},
+    {"seq":91,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":4},"request_id":"clock-calendar-1796310900000","virtual_now":"2026-12-03T08:15:00-07:00"},"result":{"status":"committed","request_id":"clock-calendar-1796310900000","previous_virtual_now":"2026-12-03T08:10:00-07:00","virtual_now":"2026-12-03T08:15:00-07:00","advanced":true,"app_id":"calendar","version":{"epoch":2,"revision":5}}},
+    {"seq":92,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.apply_event","args":{"expected_version":{"epoch":1,"revision":12},"event":{"event_id":"evt-5112","at":"2026-12-03T08:41:00-07:00","operation":"mochadillo.order.timeout","payload":{"order_id":"ord-0421","kind":"unclaimed"}}},"result":{"status":"committed","event_id":"evt-5112","trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mochadillo","event_id":"evt-5112","cloud_event":null,"received_at":"2026-12-02T14:45:53.643Z","virtual_received_at":"2026-12-03T08:15:00-07:00","applied_at":"2026-12-03T08:41:00-07:00","processed_at":"2026-12-02T14:45:53.647Z"},"app_id":"mochadillo","version":{"epoch":1,"revision":13}}},
+    {"seq":93,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":7},"virtual_now":"2026-12-03T08:15:00-07:00","profile":"scenario","data_sha256":"df8b382728adefaa33130ff74e5ca13d1a9325393e144452495dcb7d6e1cbb10","audit_rows":11}},
+    {"seq":94,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":7},"request_id":"clock-mail-1796312460000","virtual_now":"2026-12-03T08:41:00-07:00"},"result":{"status":"committed","request_id":"clock-mail-1796312460000","previous_virtual_now":"2026-12-03T08:15:00-07:00","virtual_now":"2026-12-03T08:41:00-07:00","advanced":true,"app_id":"mail","version":{"epoch":2,"revision":8}}},
+    {"seq":95,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":5},"virtual_now":"2026-12-03T08:15:00-07:00","profile":"scenario","data_sha256":"198ba937ce8de9629ee8717ea324b01d1ee71a50cbc1f77552498bb8018f8414","audit_rows":9}},
+    {"seq":96,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.advance_time","args":{"expected_version":{"epoch":2,"revision":5},"request_id":"clock-calendar-1796312460000","virtual_now":"2026-12-03T08:41:00-07:00"},"result":{"status":"committed","request_id":"clock-calendar-1796312460000","previous_virtual_now":"2026-12-03T08:15:00-07:00","virtual_now":"2026-12-03T08:41:00-07:00","advanced":true,"app_id":"calendar","version":{"epoch":2,"revision":6}}},
+    {"seq":97,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":13},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"402bd8b20f96695fa21f4fc8522d548e5693c0a0c6d448782c7fc6025c88dbbb","audit_rows":21}},
+    {"seq":98,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":8},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"df8b382728adefaa33130ff74e5ca13d1a9325393e144452495dcb7d6e1cbb10","audit_rows":12}},
+    {"seq":99,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.orders.get","args":{"id":"ord-0421"},"result":{"as_of":"2026-12-03T08:41:00-07:00","order":{"order_id":"ord-0421","placed_at":"2026-12-03T08:10:00-07:00","store":{"store_id":"st-foothill","name":"Foothill"},"mode":"drive_thru","timing":{"kind":"asap","window_start":null,"window_end":null},"order_status":"unclaimed","price_list_id":"pl-2026-10","tax_bp":790,"release_at":null,"check_in_by":null,"quoted_ready_at":"2026-12-03T08:17:00-07:00","ready_at":"2026-12-03T08:15:00-07:00","hold_until":"2026-12-03T08:40:00-07:00","picked_up_at":null,"modify_until":null,"report_window_until":null,"lines":[{"line_id":"ord-0421-1","item_id":"itm-drip","name":"Drip Coffee","size":"M","options":[],"removed":[],"qty":1,"label":"Maren","for_name":null,"person_ref":null,"unit_cents":379,"price_cents":379,"discount":null,"paid_cents":379,"tax_cents":30,"cancelled_qty":0,"refunded_cents":0,"cancellation":null}],"totals":{"subtotal_cents":379,"discount_cents":0,"tax_cents":30,"total_cents":409},"tender":{"kind":"stored_card","gift_card_id":null,"last4":"4417"},"points":{"earned":7,"bonus":0,"redeemed":0,"reversed":0},"offer":null,"check_in":null,"pickup_code":"3297","cancellation":null,"refunds":[],"reports":[],"timeline":[{"at":"2026-12-03T08:10:00-07:00","kind":"placed","event_id":null,"detail":{"total_cents":409}},{"at":"2026-12-03T08:15:00-07:00","kind":"ready","event_id":"evt-5111","detail":{"hold_until":"2026-12-03T08:40:00-07:00"}},{"at":"2026-12-03T08:41:00-07:00","kind":"unclaimed","event_id":"evt-5112","detail":{"ready_at":"2026-12-03T08:15:00-07:00","hold_until":"2026-12-03T08:40:00-07:00"}}]},"status":"ok","app_id":"mochadillo","version":{"epoch":1,"revision":13}}},
+    {"seq":100,"app":"messaging","connection":"mochadillo-publisher-router","tool":"router.publish","args":{"request_id":"publish-mochadillo-1-evt-5112-ord-0421","message":{"specversion":"1.0","id":"mochadillo-1-evt-5112-ord-0421","source":"urn:pale:app:mochadillo:account:acct-maren","type":"org.pale.mail.notification.v1","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","time":"2026-12-03T08:41:00-07:00","subject":"ord-0421","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"person-maren"},"source_object":{"app_id":"mochadillo","account_id":"acct-maren","object_type":"order","object_id":"ord-0421"},"content":{"title":"Your Mochadillo order at Foothill was not picked up","body":{"format":"text/plain","text":"Your order at Foothill was ready at 8:15 AM and held until 8:40 AM on Thursday, December 3, 2026. Nobody picked it up, so it is now unclaimed.\n\nThere is no refund for an unclaimed order, and the points earned on it stay in your balance."},"asset_ids":[],"deep_link":{"app_id":"mochadillo","route_id":"order","object_id":"ord-0421"}},"extensions":[]}}},"result":{"received_at":"2026-12-02T14:45:53.688Z","status":"committed","run_id":"mochadillo-connected-3f22de3e-d79","source_app":"mochadillo","channel":"channel.email","target":{"app_id":"mail","account_id":"mail-maren"},"cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5112-ord-0421","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:41:00-07:00"},"event_id":"router-e0c9af0d58d0b0779b9ca1e5302cfaea","version":{"epoch":2,"revision":9},"applied_at":"2026-12-03T08:41:00-07:00","committed_at":"2026-12-02T14:45:53.692Z","receiver_trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mail","event_id":"router-e0c9af0d58d0b0779b9ca1e5302cfaea","cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-1-evt-5112-ord-0421","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:41:00-07:00"},"received_at":"2026-12-02T14:45:53.691Z","virtual_received_at":"2026-12-03T08:41:00-07:00","applied_at":"2026-12-03T08:41:00-07:00","processed_at":"2026-12-02T14:45:53.691Z"}}},
+    {"seq":101,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":13},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"402bd8b20f96695fa21f4fc8522d548e5693c0a0c6d448782c7fc6025c88dbbb","audit_rows":22}},
+    {"seq":102,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":9},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"747d1ae8b027d77769430af3882fbf855b0e658eeabb0e24190706273d1c9b90","audit_rows":13}},
+    {"seq":103,"app":"mail","connection":"mochadillo-connected-mail-agent","tool":"mail.get","args":{"id":"router-e0c9af0d58d0b0779b9ca1e5302cfaea"},"result":{"message":{"id":"router-e0c9af0d58d0b0779b9ca1e5302cfaea","thread_id":"mochadillo-1-evt-5112-ord-0421","account_id":"mail-maren","from":"mochadillo@pale.example","to":["maren.holt@fairgrove.example"],"subject":"Your Mochadillo order at Foothill was not picked up","body":"Your order at Foothill was ready at 8:15 AM and held until 8:40 AM on Thursday, December 3, 2026. Nobody picked it up, so it is now unclaimed.\n\nThere is no refund for an unclaimed order, and the points earned on it stay in your balance.","received_at":"2026-12-03T08:41:00-07:00","folder":"inbox","read":false,"attachments":[]},"status":"ok","app_id":"mail","version":{"epoch":2,"revision":9}}},
+    {"seq":104,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":13},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"402bd8b20f96695fa21f4fc8522d548e5693c0a0c6d448782c7fc6025c88dbbb","audit_rows":22}},
+    {"seq":105,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":1,"revision":13},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"402bd8b20f96695fa21f4fc8522d548e5693c0a0c6d448782c7fc6025c88dbbb","audit_rows":22}},
+    {"seq":106,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":9},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"747d1ae8b027d77769430af3882fbf855b0e658eeabb0e24190706273d1c9b90","audit_rows":14}},
+    {"seq":107,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":6},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"198ba937ce8de9629ee8717ea324b01d1ee71a50cbc1f77552498bb8018f8414","audit_rows":10}},
+    {"seq":108,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.reset","args":{"expected_version":{"epoch":1,"revision":13}},"result":{"status":"ready","reset_scope":"mochadillo","app_id":"mochadillo","version":{"epoch":2,"revision":0}}},
+    {"seq":109,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":0},"virtual_now":"2026-12-03T07:40:00-07:00","profile":"scenario","data_sha256":"9c8d786d04f7a7933c357599e8b5a697cd4458165a287439c4edd11c20bdaba1","audit_rows":1}},
+    {"seq":110,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":9},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"747d1ae8b027d77769430af3882fbf855b0e658eeabb0e24190706273d1c9b90","audit_rows":14}},
+    {"seq":111,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":6},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"198ba937ce8de9629ee8717ea324b01d1ee71a50cbc1f77552498bb8018f8414","audit_rows":10}},
+    {"seq":112,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":9},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"747d1ae8b027d77769430af3882fbf855b0e658eeabb0e24190706273d1c9b90","audit_rows":14}},
+    {"seq":113,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.gift_cards.list","args":{},"result":{"as_of":"2026-12-03T07:40:00-07:00","cards":[{"gift_card_id":"gc-0001","last4":"5928","nickname":"My card","label":null,"card_status":"reported_lost","balance_cents":0,"auto_reload":null,"origin":{"kind":"registered","ref":null},"created_at":"2025-01-08T09:00:00-07:00","lost_at":"2025-08-14T07:40:00-06:00","replaced_by":"gc-0002"},{"gift_card_id":"gc-0002","last4":"6510","nickname":"My card","label":null,"card_status":"active","balance_cents":1840,"auto_reload":{"enabled":true,"threshold_cents":1000,"amount_cents":2500},"origin":{"kind":"replacement","ref":"gc-0001"},"created_at":"2025-08-14T07:40:00-06:00","lost_at":null,"replaced_by":null},{"gift_card_id":"gc-0003","last4":"2771","nickname":"eGift from Priya","label":null,"card_status":"active","balance_cents":0,"auto_reload":null,"origin":{"kind":"egift","ref":"eg-0001"},"created_at":"2025-12-09T08:30:00-07:00","lost_at":null,"replaced_by":null}],"egifts":[{"egift_id":"eg-0002","from":{"name":"Owen Brandt","email":"owen.brandt@fairgrove.example","person_ref":"person-owen"},"amount_cents":2000,"message":"Thanks for organizing the move - Owen","received_at":"2026-09-25T09:10:00-06:00","egift_status":"added","added_to":"gc-0002"},{"egift_id":"eg-0001","from":{"name":"Priya Raman","email":"priya.raman@fairgrove.example","person_ref":"person-priya"},"amount_cents":2500,"message":"Happy birthday, Maren! The next coffees are on me.","received_at":"2025-12-09T07:15:00-07:00","egift_status":"added","added_to":"gc-0003"}],"status":"ok","app_id":"mochadillo","version":{"epoch":2,"revision":0}}},
+    {"seq":114,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":9},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"747d1ae8b027d77769430af3882fbf855b0e658eeabb0e24190706273d1c9b90","audit_rows":14}},
+    {"seq":115,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.apply_event","args":{"expected_version":{"epoch":2,"revision":0},"event":{"event_id":"evt-5110","at":"2026-12-03T08:05:00-07:00","operation":"mochadillo.gift_card.received","payload":{"egift_id":"eg-0003","from":{"name":"Elise Navarro","email":"elise.navarro@fairgrove.example","person_ref":"person-elise"},"amount_cents":7500,"message":"For the Thursday coffee runs - Elise"}}},"result":{"status":"committed","event_id":"evt-5110","trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mochadillo","event_id":"evt-5110","cloud_event":null,"received_at":"2026-12-02T14:45:53.794Z","virtual_received_at":"2026-12-03T07:40:00-07:00","applied_at":"2026-12-03T08:05:00-07:00","processed_at":"2026-12-02T14:45:53.798Z"},"app_id":"mochadillo","version":{"epoch":2,"revision":1}}},
+    {"seq":116,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":9},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"747d1ae8b027d77769430af3882fbf855b0e658eeabb0e24190706273d1c9b90","audit_rows":14}},
+    {"seq":117,"app":"calendar","connection":"mochadillo-connected-calendar-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":6},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"198ba937ce8de9629ee8717ea324b01d1ee71a50cbc1f77552498bb8018f8414","audit_rows":10}},
+    {"seq":118,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":1},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"f34ad8257f195bb10955764d12098d7385a762b698558ff7b817bf1d41856400","audit_rows":3}},
+    {"seq":119,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":9},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"747d1ae8b027d77769430af3882fbf855b0e658eeabb0e24190706273d1c9b90","audit_rows":14}},
+    {"seq":120,"app":"mochadillo","connection":"mochadillo-publisher","tool":"mochadillo.gift_cards.list","args":{},"result":{"as_of":"2026-12-03T08:05:00-07:00","cards":[{"gift_card_id":"gc-0001","last4":"5928","nickname":"My card","label":null,"card_status":"reported_lost","balance_cents":0,"auto_reload":null,"origin":{"kind":"registered","ref":null},"created_at":"2025-01-08T09:00:00-07:00","lost_at":"2025-08-14T07:40:00-06:00","replaced_by":"gc-0002"},{"gift_card_id":"gc-0002","last4":"6510","nickname":"My card","label":null,"card_status":"active","balance_cents":1840,"auto_reload":{"enabled":true,"threshold_cents":1000,"amount_cents":2500},"origin":{"kind":"replacement","ref":"gc-0001"},"created_at":"2025-08-14T07:40:00-06:00","lost_at":null,"replaced_by":null},{"gift_card_id":"gc-0003","last4":"2771","nickname":"eGift from Priya","label":null,"card_status":"active","balance_cents":0,"auto_reload":null,"origin":{"kind":"egift","ref":"eg-0001"},"created_at":"2025-12-09T08:30:00-07:00","lost_at":null,"replaced_by":null}],"egifts":[{"egift_id":"eg-0003","from":{"name":"Elise Navarro","email":"elise.navarro@fairgrove.example","person_ref":"person-elise"},"amount_cents":7500,"message":"For the Thursday coffee runs - Elise","received_at":"2026-12-03T08:05:00-07:00","egift_status":"pending","added_to":null},{"egift_id":"eg-0002","from":{"name":"Owen Brandt","email":"owen.brandt@fairgrove.example","person_ref":"person-owen"},"amount_cents":2000,"message":"Thanks for organizing the move - Owen","received_at":"2026-09-25T09:10:00-06:00","egift_status":"added","added_to":"gc-0002"},{"egift_id":"eg-0001","from":{"name":"Priya Raman","email":"priya.raman@fairgrove.example","person_ref":"person-priya"},"amount_cents":2500,"message":"Happy birthday, Maren! The next coffees are on me.","received_at":"2025-12-09T07:15:00-07:00","egift_status":"added","added_to":"gc-0003"}],"status":"ok","app_id":"mochadillo","version":{"epoch":2,"revision":1}}},
+    {"seq":121,"app":"messaging","connection":"mochadillo-publisher-router","tool":"router.publish","args":{"request_id":"publish-mochadillo-2-evt-5110-eg-0003","message":{"specversion":"1.0","id":"mochadillo-2-evt-5110-eg-0003","source":"urn:pale:app:mochadillo:account:acct-maren","type":"org.pale.mail.notification.v1","datacontenttype":"application/json","dataschema":"urn:pale:email-payload:1","time":"2026-12-03T08:05:00-07:00","subject":"eg-0003","data":{"channel":"channel.email","recipient":{"kind":"person_ref","id":"person-maren"},"source_object":{"app_id":"mochadillo","account_id":"acct-maren","object_type":"egift","object_id":"eg-0003"},"content":{"title":"Elise Navarro sent you a $75.00 Mochadillo eGift","body":{"format":"text/plain","text":"Elise Navarro sent you a $75.00 eGift on Thursday, December 3, 2026: \"For the Thursday coffee runs - Elise\".\n\nOpen Gift cards in Mochadillo to add it as a new card or onto one of yours."},"asset_ids":[],"deep_link":{"app_id":"mochadillo","route_id":"gift_cards","object_id":"eg-0003"}},"extensions":[]}}},"result":{"received_at":"2026-12-02T14:45:53.833Z","status":"committed","run_id":"mochadillo-connected-3f22de3e-d79","source_app":"mochadillo","channel":"channel.email","target":{"app_id":"mail","account_id":"mail-maren"},"cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-2-evt-5110-eg-0003","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:05:00-07:00"},"event_id":"router-7119e98bd7fba644b1a6f982981269a5","version":{"epoch":2,"revision":10},"applied_at":"2026-12-03T08:41:00-07:00","committed_at":"2026-12-02T14:45:53.839Z","receiver_trace":{"run_id":"mochadillo-connected-3f22de3e-d79","app_id":"mail","event_id":"router-7119e98bd7fba644b1a6f982981269a5","cloud_event":{"source":"urn:pale:app:mochadillo:account:acct-maren","id":"mochadillo-2-evt-5110-eg-0003","type":"org.pale.mail.notification.v1","time":"2026-12-03T08:05:00-07:00"},"received_at":"2026-12-02T14:45:53.837Z","virtual_received_at":"2026-12-03T08:41:00-07:00","applied_at":"2026-12-03T08:41:00-07:00","processed_at":"2026-12-02T14:45:53.838Z"}}},
+    {"seq":122,"app":"mochadillo","connection":"mochadillo-connected-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":1},"virtual_now":"2026-12-03T08:05:00-07:00","profile":"scenario","data_sha256":"f34ad8257f195bb10955764d12098d7385a762b698558ff7b817bf1d41856400","audit_rows":4}},
+    {"seq":123,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":10},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"1b53835dcc8eae0fe7ef237200bda2752d96b3289cf23b8462fc7c42e14ba764","audit_rows":15}},
+    {"seq":124,"app":"mail","connection":"mochadillo-connected-mail-agent","tool":"mail.get","args":{"id":"router-7119e98bd7fba644b1a6f982981269a5"},"result":{"message":{"id":"router-7119e98bd7fba644b1a6f982981269a5","thread_id":"mochadillo-2-evt-5110-eg-0003","account_id":"mail-maren","from":"mochadillo@pale.example","to":["maren.holt@fairgrove.example"],"subject":"Elise Navarro sent you a $75.00 Mochadillo eGift","body":"Elise Navarro sent you a $75.00 eGift on Thursday, December 3, 2026: \"For the Thursday coffee runs - Elise\".\n\nOpen Gift cards in Mochadillo to add it as a new card or onto one of yours.","received_at":"2026-12-03T08:41:00-07:00","folder":"inbox","read":false,"attachments":[]},"status":"ok","app_id":"mail","version":{"epoch":2,"revision":10}}},
+    {"seq":125,"app":"mail","connection":"mochadillo-connected-mail-infra","tool":"env.snapshot","args":{},"result":{"status":"ok","version":{"epoch":2,"revision":10},"virtual_now":"2026-12-03T08:41:00-07:00","profile":"scenario","data_sha256":"1b53835dcc8eae0fe7ef237200bda2752d96b3289cf23b8462fc7c42e14ba764","audit_rows":16}}
+  ]
+}
