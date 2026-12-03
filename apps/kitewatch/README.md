@@ -582,6 +582,7 @@ How the page behaves:
   - every Kitewatch error code is shown in plain words.
 - **Read-only runs:** a run whose policy allows reads only hides every write control and shows a short note.
 - **Phone:** on a 390-pixel screen, the watch page's player is pinned under the top bar, edge to edge, as YouTube's is, while the description, chapters and comments scroll under it.
+- **Top bar:** as on YouTube, ☰, the mark, the search box and the bell. Two things YouTube does not have: ↻ Refresh, which reads the account and the page again at once (the proposal's stale state: "Refresh recovers"), and the account's name with "Supervising Tali" (or "Your account") as text beside its picture, because a run holds one account and there is no sign-in or account menu.
 - **Layout:** as on YouTube, the guide (Home, Subscriptions, Notifications, History, Playlists, Feedback and Supervision) is a full-height rail on the left under the top bar. Watch pages hide it, so the player and the comments take the width, and the ☰ button opens it over the page. The page fits a 390-pixel phone screen without horizontal scrolling.
 
 `tests/browser.cjs` checks this in Chromium. It covers:
@@ -594,7 +595,7 @@ How the page behaves:
 Every step is confirmed through a separate Agent MCP client, and every page state is scanned for UTC times, Kitewatch IDs and words of code ("null", "undefined", "NaN") where a value belongs. In a fresh run it also checks the GUI standard's part 4 (`docs/gui-standard.md` on `main` at `4d815e7`):
 
 - **Core interactions:** for each workflow, one action, its visible result, a reload that shows it persisted, and the MCP read-back (sequences C1–C7).
-- **Routes:** 17 routes, each by a direct visit and a reload, then Back and Forward through all of them, return the same page and state. Tali's 215 rows and Ines's rows past the 500-row read limit all show, each once, as many as the MCP total (P1).
+- **Routes:** 19 routes, each by a direct visit and a reload, then Back and Forward through all of them, return the same page and state. Tali's 215 rows and Ines's rows past the 500-row read limit all show, each once, as many as the MCP total (P1).
 - **Dates:** every age on Home equals the one computed from the run clock, with the full time on hover; seven pages read the same with the browser in `Asia/Kolkata` and in `America/New_York` (P3).
 - **Shared state:** a change made over MCP appears on the open page without a click, within the 3-second re-read and at once on window focus (P4).
 - **Controls:** on 11 routes, each kind of visible control is used once and must react; disabled controls must give a reason (P2).

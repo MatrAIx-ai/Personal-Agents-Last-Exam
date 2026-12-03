@@ -4,6 +4,8 @@ so every scripted state is measured exactly as layout_facts.py measures a page."
 import os
 import sys
 
+sys.dont_write_bytecode = True   # no __pycache__ beside the package's scripts (it would change the package hash)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 # capture -> layout -> evidence -> kitewatch -> apps -> the repository root
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))

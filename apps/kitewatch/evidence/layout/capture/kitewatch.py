@@ -13,7 +13,8 @@ is never written anywhere). Every page is then measured in that session, in the 
   Subscriptions, the bell's notifications panel open over Home (as YouTube's opens over the page below it; a package
   without the bell, such as 2d18a4c, is measured on its Notifications page), History, Playlists, Watch Later and the
   public playlist Hand-tool joinery;
-- phone (390x844, --phone): search results, the watch page, the channel page and the playlist.
+- phone (390x844, --phone): search results, the watch page, the channel page and the playlist, and the pages paired with
+  the signed-in phone pages: Home, Subscriptions, History, Playlists and Watch Later.
 Each page is scrolled through the measured 2400 px and back before the facts, so its lazy pictures load, as YouTube's
 lists are (YouTube's watch page is measured as it opens; scrolling it loads more videos and the comments, the comments state).
 The same recipe measures the package before this round (--root pointing at a checkout of it): the transcript state is
@@ -29,6 +30,8 @@ import re
 import shutil
 import subprocess
 import sys
+
+sys.dont_write_bytecode = True   # no __pycache__ in the package: it would change the package hash
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -43,7 +46,11 @@ DESKTOP_PAGES = [("home", "#/home", None), ("search", "#/search/card%20scraper",
                  ("subscriptions", "#/subscriptions", None), ("notifications", "#/home", "bell"), ("history", "#/history", None),
                  ("playlists", "#/playlists", None), ("watch-later", "#/playlist/pl-ines-watch-later", None), ("playlist", "#/playlist/pl-ines-joinery", None)]
 PHONE_PAGES = [("search", "#/search/card%20scraper", None), ("channel", "#/channel/ch-hollow-bench", None), ("watch", "#/video/" + CARD, None),
-               ("playlist", "#/playlist/pl-ines-joinery", None)]
+               ("playlist", "#/playlist/pl-ines-joinery", None),
+               # the signed-in pages, paired with the phone-site pages the contributor saved (YouTube's phone site has no bell,
+               # and its notifications address opens an empty page, so #/notices has no phone pair)
+               ("home", "#/home", None), ("subscriptions", "#/subscriptions", None), ("history", "#/history", None),
+               ("playlists", "#/playlists", None), ("watch-later", "#/playlist/pl-ines-watch-later", None)]
 READY = ("() => { const a = document.querySelector('#app'); return !!a && !!a.dataset.renders && a.getAttribute('aria-busy') === 'false'"
          " && !document.querySelector('[data-loading]'); }")
 # packages from A3 on confirm a write in a toast that hides itself after 4 s; earlier packages have none
@@ -113,6 +120,7 @@ async def main():
     ap.add_argument("--phone", action="store_true")
     ap.add_argument("--root", default=ROOT, help="repository root to run Kitewatch from")
     ap.add_argument("--port", type=int, default=4540)
+    ap.add_argument("--only", help="measure only these pages (names, comma-separated)")
     a = ap.parse_args()
     if a.shots:
         os.makedirs(a.shots, exist_ok=True)
@@ -131,7 +139,10 @@ async def main():
             await ready(first)
             await first.close()
             print(f"opened the access link of run {run}", flush=True)
+            only = set(a.only.split(",")) if a.only else None
             for name, route, how in (PHONE_PAGES if a.phone else DESKTOP_PAGES):
+                if only is not None and name not in only:
+                    continue
                 url = origin + "/" + route
                 page = await context.new_page()
                 try:

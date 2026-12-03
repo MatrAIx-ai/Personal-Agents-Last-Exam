@@ -11,25 +11,27 @@ This folder is a measured comparison of Kitewatch's web page with YouTube, made 
 ## Result
 
 **Desktop, 1360×900: pass.**
-- Average 0.70 over 12 of 12 pairs at package `484755f`, against the pass mark of 0.50.
+- Average 0.70 over 12 of 12 pairs, Kitewatch measured at package `484755f`, against the pass mark of 0.50.
 - The run is complete: every requested pair is measured and scored, and `layout_compare.py --json` reports `complete: true`, `status: pass`.
 
 **Phone, 390×844: pass.**
-- Average 0.70 over 4 of 4 pairs.
+- Average 0.69 over 9 of 9 pairs, Kitewatch measured at package `6239dd3`.
 - Complete.
 
-The three earlier packages are scored against the same reference facts:
+The three earlier packages are scored against the same reference facts, on the same pairs:
 - `2d18a4c`, the package before this round: 0.66 desktop, 0.65 phone;
-- `02c2f99`, this round before its layout changes: 0.66 desktop, 0.65 phone;
-- `2a3c2bd`, before the status line was removed: 0.70 desktop, 0.67 phone.
+- `02c2f99`, this round before its layout changes: 0.66 desktop, 0.66 phone;
+- `2a3c2bd`, before the status line was removed: 0.70 desktop, 0.68 phone.
 
-| Pair | YouTube page and state | Kitewatch page and state | `2d18a4c` | `02c2f99` | `2a3c2bd` | **`484755f`** |
+The last column of the table is Kitewatch as committed in this package: its desktop side measured on `484755f`, its phone side on `6239dd3` (see "What was measured").
+
+| Pair | YouTube page and state | Kitewatch page and state | `2d18a4c` | `02c2f99` | `2a3c2bd` | **this package** |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | home | Home feed, signed in (MHTML) | `#/home` | 0.81 | 0.82 | 0.82 | **0.82** |
 | search | Results for "card scraper sharpening", scrolled through 2400 px and back | `#/search/card%20scraper` | 0.64 | 0.64 | 0.64 | **0.64** |
 | channel | The channel's Videos tab, scrolled | `#/channel/ch-hollow-bench` (Hollow Bench Workshop) | 0.84 | 0.83 | 0.83 | **0.84** |
 | watch | Watch page `zsIf7zoJEiA` as it opens | `#/video/vid-hb-0377` (Card scraper basics) | 0.60 | 0.60 | 0.60 | **0.60** |
-| transcript | The same page after "more", then "Show transcript" | The same video, transcript searched for "scraper" | 0.79 | 0.79 | 0.79 | **0.79** |
+| transcript | The same page after "more", then "Show transcript" | The same video, transcript searched for "scraper" (not YouTube's state: see "The transcript pair") | 0.79 | 0.79 | 0.79 | **0.79** |
 | comments | The same page scrolled until its comments load, back at the top | The same video after Ines posts a question | 0.79 | 0.79 | 0.79 | **0.79** |
 | subscriptions | All subscriptions (`/feed/channels`), signed in (MHTML) | `#/subscriptions` | 0.67 | 0.67 | 0.67 | **0.67** |
 | notifications | The You page (`/feed/you`) with the bell's Notifications panel open, signed in (MHTML) | `#/home` with the bell's notifications panel open (the earlier packages, which have no bell: `#/notices`) | 0.38 | 0.38 | 0.63 | **0.63** |
@@ -42,9 +44,19 @@ The three earlier packages are scored against the same reference facts:
 | phone: channel | `m.youtube.com` Videos tab of the channel | `#/channel/ch-hollow-bench` | 0.63 | 0.63 | 0.63 | **0.63** |
 | phone: watch | `m.youtube.com` watch page | `#/video/vid-hb-0377` | 0.38 | 0.38 | 0.38 | **0.47** |
 | phone: playlist | `m.youtube.com` public playlist | `#/playlist/pl-ines-joinery` | 0.74 | 0.76 | 0.84 | **0.85** |
-| **phone average** | | | **0.65** | **0.65** | **0.67** | **0.70** |
+| phone: home | `m.youtube.com` Home feed, signed in (MHTML) | `#/home` | 0.87 | 0.87 | 0.87 | **0.86** |
+| phone: subscriptions | `m.youtube.com` All subscriptions (`/feed/channels`), signed in (MHTML) | `#/subscriptions` | 0.30 | 0.30 | 0.30 | **0.30** |
+| phone: history | `m.youtube.com` Watch history, signed in (MHTML) | `#/history` | 0.60 | 0.60 | 0.60 | **0.60** |
+| phone: playlists | `m.youtube.com` Playlists (`/feed/playlists`), signed in (MHTML) | `#/playlists` | 0.76 | 0.76 | 0.76 | **0.76** |
+| phone: watch-later | `m.youtube.com` Watch later (`/playlist?list=WL`), signed in (MHTML) | `#/playlist/pl-ines-watch-later` | 0.76 | 0.79 | 0.87 | **0.87** |
+| **phone average** | | | **0.65** | **0.66** | **0.68** | **0.69** |
 
 **Re-checked on the final package; see the evidence index** (`docs/validation/kitewatch/evidence/README.md`). Kitewatch's side was measured again there, after the later page changes, and compared with `candidate.json` and `phone/candidate.json`.
+
+**What changed in this package:** Kitewatch's page is unchanged.
+- **Phone:** the phone run gains five signed-in pairs: Home, Subscriptions, History, Playlists and Watch later of YouTube's phone site, saved by the contributor. YouTube's phone site has no bell, and its notifications address opens an empty page, so Notifications has no phone pair (N/A, below).
+- **Pictures:** the six desktop signed-in pictures are taken again from the same files, with a treatment that keeps YouTube's own menus, buttons and headings readable; their facts are unchanged.
+- **Scripts:** `capture/youtube.py` and `capture/kitewatch.py` take `--only`, and `capture/merge_facts.py` adds pages to a facts file (or checks that pages measured again have the same facts), so pages are added without measuring the others again.
 
 **What changed for `484755f`:**
 - **Messages:** the status line under the top bar ("Up to date.") is gone. A message shows only when something happens, as a toast at the bottom left, as on YouTube.
@@ -57,7 +69,7 @@ The three earlier packages are scored against the same reference facts:
 - **Phone:** the player is pinned under the top bar.
 - **Earlier packages:** `02c2f99` scores like `2d18a4c` because its layout did not change, and the skill counts `2d18a4c`'s canvas drawings as pictures too.
 
-**The "!" marks in the report:** several pairs are marked "more alike another reference page". YouTube's pages share one frame (the top bar, the guide and a grid or list beside it), so a Kitewatch page can measure a little closer to another YouTube page than to its own. Each pair's pictures were checked: every pair shows the same page and state on both sides.
+**The "!" marks in the report:** several pairs are marked "more alike another reference page". YouTube's pages share one frame (the top bar, the guide and a grid or list beside it), so a Kitewatch page can measure a little closer to another YouTube page than to its own. Each pair's pictures were checked: every pair shows the same page on both sides, in the same state except the transcript pair (below).
 
 ## Coverage
 
@@ -72,19 +84,25 @@ Averaged both ways:
 
 The average does not cover the whole GUI. The two routes without a pair are N/A, below.
 
-**Phone:** 4 pairs on 4 pages and 4 routes; 0.696 either way.
+**Phone:** 9 pairs on 9 pages and 8 routes; 0.686 either way. Notifications has no phone pair (N/A, below).
 
 ## N/A pairs
 
-These are left out of both measurement lists, as the skill and the standard say, and are recorded in the GUI evidence index with their reasons.
+These are left out of both measurement lists, as the skill and the standard say. The same table, word for word, is in the GUI evidence index, the validation report and the reply.
 
 | Kitewatch page | Why there is no YouTube pair | Alternative proposed to the reviewer |
 | --- | --- | --- |
-| Feedback (`#/feedback`) | YouTube has no page that lists single "Not interested" or "Don't recommend channel" choices. They can only be cleared all at once, in Google's My Activity. | The Home pair (where the ⋮ menu lives) stands for the feedback workflow. |
-| Supervision (`#/supervision`) | The contributor manages no supervised (family) account, so the parent's settings page cannot be opened. The YouTube Help article on supervised accounts is kept only as labelled context, never as a pair. | The Help article as context, and the supervision sequences of the GUI evidence. |
-| Phone: Home, Subscriptions, History, Notifications | These pages need the contributor's sign-in. The signed-in Chrome on the contributor's display cannot emulate a phone, and a script cannot sign in. | The desktop pairs of the same pages. |
+| Feedback (`#/feedback`) | YouTube has no page that lists single "Not interested" or "Don't recommend channel" choices. They can only be cleared all at once, in Google's My Activity. | The Home pair, where the ⋮ menu with both choices is, the menu open in the GUI evidence (E1 step 2), and the sequences W4 and C4. |
+| Supervision (`#/supervision`) | The contributor manages no supervised (family) account, so the parent's settings page cannot be opened. | The YouTube Help article on supervised accounts, kept as labelled context only and never as a pair, as the proposal names it, and the sequences E3, W6 and C6. |
+| Empty watch history (`#/history` with no rows) | YouTube shows an empty watch history only for an account that has never watched anything. Signed out, the page is a sign-in prompt, not an empty history. The contributor's account has a history, and clearing it would delete it. Kitewatch's empty state is S4 step 1. | Kitewatch's empty History in S4 step 1. The paused History has a YouTube reference beside Kitewatch's ("Dialog and error references" in the GUI evidence index). |
+| Phone: Notifications (`#/notices` at 390×844) | YouTube's phone site has no bell in its top bar, and `m.youtube.com/feed/notifications` opens an empty page (checked 2026-12-03 in the contributor's signed-in Chrome). | Kitewatch's Notifications page at 390×844 in M1 step 8 (m1-08.jpg), and the desktop notifications pair, which is scored (the bell's panel over the page). |
 
 ## Pairs below or near the pass mark
+
+**phone: subscriptions (0.30):** two differences account for it.
+- **Rows against cards:** YouTube's phone site lists subscriptions as plain 56-px rows of a picture and a name, which the skill counts as neither cards nor list rows. Kitewatch shows each subscription as a card with its date, notice level and Unsubscribe, so the three card facts have nothing to agree with.
+- **The top bar:** 149 px against 48 (32%). Kitewatch keeps its search box and guide row at the top; YouTube's phone site puts its tabs at the bottom of the screen. Every phone pair has this difference.
+- **Where they agree:** the content width (86%).
 
 **phone: watch (0.47):** one difference accounts for most of it.
 - **Related videos:** YouTube lists them as full-width cards (390 px wide), which carry most of its pictures (31% against 11%) and three card facts. Kitewatch has no related videos. The approved proposal's web page plan puts the transcript beside the video, where YouTube lists them, and its feed rule on Home is the only recommendation.
@@ -98,6 +116,13 @@ These are left out of both measurement lists, as the skill and the standard say,
 
 The worst rows of each pair are in [`layout-compare.txt`](layout-compare.txt).
 
+## The transcript pair
+
+It is the one pair not in the same state on both sides, recorded here as a known difference:
+- **YouTube:** the watch page after "more", then "Show transcript": the transcript open, unfiltered.
+- **Kitewatch:** its watch page opens with "In this video" on the transcript, unfiltered, which is YouTube's state above; the watch pair shows it. The transcript pair shows the next step of example request 2, the transcript searched for "scraper".
+- **Why it stays:** YouTube's transcript was not searched when the references were captured, and an unfiltered Kitewatch transcript would make the pair a copy of the watch pair. Its score (0.79) compares the two states as they are.
+
 ## What was measured, and how
 
 | Item | Value |
@@ -106,45 +131,51 @@ The worst rows of each pair are in [`layout-compare.txt`](layout-compare.txt).
 | Python, Playwright, browser | Python 3.13.7, Playwright 1.56.0 (the skill CI's pin), installed Google Chrome 158.0.8127.107 (`channel='chrome'`, headless), never Playwright's bundled shell |
 | Facts | `facts_version` 9 in every facts file |
 | Viewports and settle time | Desktop 1360×900 and phone 390×844, device scale 1, the GUI evidence's viewports. The phone references use a phone user agent with touch (`m.youtube.com`). The skill's 1200 ms settle time. |
-| Kitewatch | Package `484755f` (commit `484755f4`) on the merged runtime (`main` `a53babc`'s Host, `runtime/web/server.cjs`), Node v22.23.2. |
-| Kitewatch run and timing | It was started by `capture/kitewatch.py` with the README's own command, `node apps/kitewatch/examples/web.cjs --run <new> --clock 2026-11-25T09:00:00-08:00 --port <port>`. That is Ines Calder's synthetic account on the evaluation dataset, at the example requests' clock. It was measured at 2026-12-02T14:06:14Z, through the printed access link, which is written nowhere. |
-| Earlier packages | `2d18a4c` (`candidate-before.json`) and `02c2f99` (`candidate-02c2f99.json`), measured the same way on the same runtime between 11:09 and 11:15Z, and `2a3c2bd` (`candidate-2a3c2bd.json`) at 12:20:01Z. They have facts only; their pictures are not kept. |
+| Kitewatch | Desktop: package `484755f` (commit `484755f4`). Phone: package `6239dd3` (commit `6239dd36`); its four public pages have the same facts as on `484755f` (`capture/merge_facts.py same`). Both on the merged runtime (`main` `a53babc`'s Host, `runtime/web/server.cjs`), Node v22.23.2. |
+| Kitewatch run and timing | It was started by `capture/kitewatch.py` with the README's own command, `node apps/kitewatch/examples/web.cjs --run <new> --clock 2026-11-25T09:00:00-08:00 --port <port>`. That is Ines Calder's synthetic account on the evaluation dataset, at the example requests' clock. The desktop side was measured at 2026-12-02T14:06:14Z and the phone side at 2026-12-03T04:55:11Z, each through the printed access link, which is written nowhere. |
+| Earlier packages | `2d18a4c` (`candidate-before.json`) and `02c2f99` (`candidate-02c2f99.json`), measured the same way on the same runtime between 11:09 and 11:15Z, and `2a3c2bd` (`candidate-2a3c2bd.json`) at 12:20:01Z. Their five signed-in phone pages were measured the same way on 2026-12-03 from 04:56Z and added with `capture/merge_facts.py add`. They have facts only; their pictures are not kept. |
 | YouTube, public pages | Measured live, signed out, at 2026-12-02T12:18:14Z:<br>`https://www.youtube.com/results?search_query=card+scraper+sharpening`;<br>`https://www.youtube.com/@zumkellerwoodshop4224/videos`;<br>`https://www.youtube.com/watch?v=zsIf7zoJEiA`;<br>`https://www.youtube.com/playlist?list=PLXaKa7Ze0T9edURMa-qs6_ahdYfEiXbfE`;<br>their `m.youtube.com` counterparts on the phone. All four packages are scored against these same reference facts. |
-| YouTube, signed-in pages | Home, `/feed/channels`, `/feed/you` with the Notifications panel open, `/feed/history`, `/feed/playlists` and `/playlist?list=WL`. The contributor saved them in their own Chrome, signed in, on 2026-12-02 between 07:14 and 07:24 UTC, as "Webpage, Single File" (MHTML). The window was 1360 px wide; the skill renders each file at 1360×900. **The MHTML files are not committed**: they hold the contributor's own history and subscriptions. They stay on the contributor's computer, outside the repository, and `reference.json` names each page by its YouTube URL instead of the file. |
-| States | Reached by `capture/youtube.py` and `capture/kitewatch.py`, the same way on both sides; their docstrings list each step.<br>**Scrolling:** YouTube's search results, channel page and public playlist are scrolled through the measured 2400 px and back so their lazy pictures load. Its watch page is measured as it opens: scrolling it loads more related videos and the comments, which is the comments state. In the watch page's picture, the related cards below the first screen are therefore blank; the facts count those pictures by their boxes either way. The signed-in MHTML pages are measured as saved. Every Kitewatch page is scrolled through the 2400 px and back.<br>The transcript state clicks "more", then "Show transcript" on YouTube, and types "scraper" into the transcript search on Kitewatch. The comments state loads YouTube's comments and posts a question on Kitewatch, then waits until Kitewatch's confirmation (a toast since `484755f`) has hidden itself. The notifications state opens the bell's panel on Kitewatch (YouTube's MHTML was saved with its panel open). |
+| YouTube, signed-in pages | **Desktop:** Home, `/feed/channels`, `/feed/you` with the Notifications panel open, `/feed/history`, `/feed/playlists` and `/playlist?list=WL`. The contributor saved them in their own Chrome, signed in, on 2026-12-02 between 07:14 and 07:24 UTC, as "Webpage, Single File" (MHTML). The window was 1360 px wide; the skill renders each file at 1360×900.<br>**Phone:** Home, `/feed/channels`, `/feed/history`, `/feed/playlists` and `/playlist?list=WL` of YouTube's phone site (`m.youtube.com`, which `?app=m&persist_app=1` serves in a normal tab), saved the same way on 2026-12-03 between 04:32 and 04:34 UTC, rendered at 390×844 with the phone user agent and measured at 04:54Z. The phone site has no notifications to measure: its top bar has no bell, and `m.youtube.com/feed/notifications` opens an empty page (checked 2026-12-03 in the contributor's signed-in Chrome). **The MHTML files are not committed**: they hold the contributor's own history and subscriptions. They stay on the contributor's computer, outside the repository, and `reference.json` names each page by its YouTube URL instead of the file. |
+| States | Reached by `capture/youtube.py` and `capture/kitewatch.py`, the same way on both sides; their docstrings list each step.<br>**Scrolling:** YouTube's search results, channel page and public playlist are scrolled through the measured 2400 px and back so their lazy pictures load. Its watch page is measured as it opens: scrolling it loads more related videos and the comments, which is the comments state. In the watch page's picture, the related cards below the first screen are therefore blank; the facts count those pictures by their boxes either way. The signed-in MHTML pages are measured as saved. Every Kitewatch page is scrolled through the 2400 px and back.<br>The transcript state clicks "more", then "Show transcript" on YouTube, and types "scraper" into the transcript search on Kitewatch: the one pair not in the same state on both sides (see "The transcript pair"). The comments state loads YouTube's comments and posts a question on Kitewatch, then waits until Kitewatch's confirmation (a toast since `484755f`) has hidden itself. The notifications state opens the bell's panel on Kitewatch (YouTube's MHTML was saved with its panel open). |
 | Ads | Removed before the facts are taken, so that no measured block is an ad: YouTube's ad slots (`ytd-ad-slot-renderer` and the like, listed in `capture/youtube.py`). One to three per desktop page, one on the phone watch page. |
-| Blurring (pictures only, never the facts) | One treatment for every published reference picture, applied by `capture/youtube.py` after the facts are taken.<br>**Pictures:** every third-party picture is blurred at 20 px: every thumbnail (the watched video's and its chapter frames included), every avatar, channel picture and banner.<br>**Names:** every person's name is blurred at 8 px, which hides every letter: channel names and handles wherever they appear, the names and links in a description and in the results' description snippets, and comment authors with their comments.<br>**Other:** the country code under the logo is blurred, and the player is covered by a plain box, because it may be showing an ad.<br>**Signed-in pages:** the whole page area, the guide with its subscriptions, the account menu, the bell and any popup, and the logo (it shows the account's subscription) are blurred at 20 px; no history, subscription, playlist, notification, name or picture of the account can be read.<br>**Readable:** the page structure, YouTube's interface text, and titles and headlines.<br>**Checked:** every published reference picture, whole, in full-resolution crops of every screen, and at 1:1 where names, the account and faces are.<br>**Kitewatch's pictures** are original artwork and are not blurred. |
+| Blurring (pictures only, never the facts) | One treatment for every published reference picture, applied by `capture/youtube.py` after the facts are taken.<br>**Pictures:** every third-party picture is blurred at 20 px: every thumbnail (the watched video's and its chapter frames included), every avatar, channel picture and banner.<br>**Names:** every person's name outside video titles is blurred at 8 px, which hides every letter: channel names and handles wherever they appear, the names and links in a description and in the results' description snippets, and comment authors with their comments. Titles stay readable, as the blur rule asks, even where one names its creator.<br>**Other:** the country code under the logo is blurred, and the player is covered by a plain box, because it may be showing an ad.<br>**Signed-in pages:** everything the account shows is blurred, so that no history, subscription, playlist, notification, name or picture of the account can be read: every picture and the account's avatar, menu and logo (it shows the account's subscription) at 20 px, and every text at 8 px or more (about 0.6 of its type size, so a large name is unreadable too). YouTube's own interface words stay readable: menu entries, buttons and headings such as "Watch history", "Play all" or "All subscriptions", matched whole from a list in `capture/youtube.py`, and the search box.<br>**Readable:** the page structure, YouTube's interface text, and titles and headlines.<br>**Checked:** every published reference picture, whole, in full-resolution crops of every screen, and at 1:1 where names, the account and faces are.<br>**Kitewatch's pictures** are original artwork and are not blurred. |
 
 ## Each picture is stored once: `capture/finish.py`
 
 - **The problem:** `layout_compare.py` writes the report page with its own copy of every picture, `report/shots/<side>-<hash>.jpg`. The pictures the capture scripts take (`shots/ref/`, `shots/app/`) would be a second copy of the same files.
 - **What `finish.py` does:** after `layout_compare.py` has written the report, it points the `shot` of `reference.json` and `candidate.json` at the report's copy and removes `shots/`. It also takes `shot` out of the earlier packages' facts files, whose pictures are not kept.
 - **What it does not change:** only `shot`. Every measured fact stays as measured, so every `layout-compare*.txt` is unchanged.
-- **The result:** the 24 desktop and 8 phone pictures are each stored once, at the JPEG quality the skill writes (70). The folder is 4.4 MB instead of 8.2 MB.
+- **The result:** the 24 desktop and 18 phone pictures are each stored once, at the JPEG quality the skill writes (70). The folder is 5.4 MB instead of 10.5 MB.
 
 **Checked on the committed files:**
 - Running `layout_compare.py` again on the committed facts gives all four `layout-compare*.txt` in each folder byte for byte.
 - A report page built again from the committed facts (`--report` into another folder) is the same as the committed `report/index.html`, apart from its pictures' file names and its build time.
-- Every `shot` path resolves inside this folder. Each report page shows all its pictures from a fresh clone (24 and 8) and loads nothing from elsewhere.
+- Every `shot` path resolves inside this folder. Each report page shows all its pictures from a fresh clone (24 and 18) and loads nothing from elsewhere.
 
 **At `484755f` only Kitewatch was measured again.** The reference facts and pictures are those of B2 (public pages 12:18:14Z, signed-in MHTMLs as saved), byte for byte:
 - `capture/reuse_refs.py` first put each reference picture back at the path its capture gave it (`shots/ref/<page>-<hash>.jpg`).
 - So `layout_compare.py` gave it the same report name, and `finish.py` wrote `reference.json` exactly as before.
 - `layout-compare-2a3c2bd.txt` is the B2 result for `2a3c2bd`, unchanged.
 
+**In this package the phone run gained five pairs, and the desktop run kept its facts:**
+- `capture/merge_facts.py add` appended YouTube's five signed-in phone pages (`youtube.py --phone --only …`) to `phone/reference.json`; the four public pages keep their facts and pictures byte for byte.
+- Kitewatch's phone side was measured again in full on `6239dd3`; `capture/merge_facts.py same` confirmed that its four public pages have the facts measured on `484755f`. The earlier packages' five new pages were measured with `--only` and added the same way.
+- The six desktop signed-in pictures were taken again from the same MHTML files with the signed-in treatment. `capture/merge_facts.py same` confirmed their facts are unchanged, and each replaced its report copy under the same name, so `reference.json`, `candidate.json` and every desktop `layout-compare*.txt` are unchanged.
+
 **To re-run:** write the report elsewhere (`--report DIR`) or not at all (`--no-report`). A report written into this folder would add second copies of the pictures under new names, because the copies' names depend on the `shot` paths.
 
-**Commands**, from the repository root. The MHTML folder is wherever the contributor keeps the six files:
+**Commands**, from the repository root. The MHTML folder is wherever the contributor keeps the saved pages. `PYTHONDONTWRITEBYTECODE=1` keeps Python from writing `__pycache__` into the package, which would change its hash (the capture scripts also set it themselves):
 
 ```sh
-python3 apps/kitewatch/evidence/layout/capture/youtube.py apps/kitewatch/evidence/layout/reference.json apps/kitewatch/evidence/layout/shots/ref --mhtml-dir <folder of the six MHTML files>
-python3 apps/kitewatch/evidence/layout/capture/youtube.py apps/kitewatch/evidence/layout/phone/reference.json apps/kitewatch/evidence/layout/phone/shots/ref --phone
-python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/candidate.json --shots apps/kitewatch/evidence/layout/shots/app
-python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/phone/candidate.json --shots apps/kitewatch/evidence/layout/phone/shots/app --phone
-python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/candidate-before.json --root <a checkout with package 2d18a4c>
-python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/candidate-02c2f99.json --root <a checkout with package 02c2f99>
-python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/candidate-2a3c2bd.json --root <a checkout with package 2a3c2bd>
+PYTHONDONTWRITEBYTECODE=1 python3 apps/kitewatch/evidence/layout/capture/youtube.py apps/kitewatch/evidence/layout/reference.json apps/kitewatch/evidence/layout/shots/ref --mhtml-dir <folder of the MHTML files>
+PYTHONDONTWRITEBYTECODE=1 python3 apps/kitewatch/evidence/layout/capture/youtube.py apps/kitewatch/evidence/layout/phone/reference.json apps/kitewatch/evidence/layout/phone/shots/ref --phone --mhtml-dir <folder of the MHTML files>
+PYTHONDONTWRITEBYTECODE=1 python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/candidate.json --shots apps/kitewatch/evidence/layout/shots/app
+PYTHONDONTWRITEBYTECODE=1 python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/phone/candidate.json --shots apps/kitewatch/evidence/layout/phone/shots/app --phone
+PYTHONDONTWRITEBYTECODE=1 python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/candidate-before.json --root <a checkout with package 2d18a4c>
+PYTHONDONTWRITEBYTECODE=1 python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/candidate-02c2f99.json --root <a checkout with package 02c2f99>
+PYTHONDONTWRITEBYTECODE=1 python3 apps/kitewatch/evidence/layout/capture/kitewatch.py apps/kitewatch/evidence/layout/candidate-2a3c2bd.json --root <a checkout with package 2a3c2bd>
 # and the same four with --phone into phone/
+# to add pages to a run without measuring the others again (as the five signed-in phone pages were): youtube.py or kitewatch.py with --only <pages> into new.json beside the facts file, then python3 apps/kitewatch/evidence/layout/capture/merge_facts.py add <facts file> <new.json>
 # to measure Kitewatch again against the same reference pictures: python3 apps/kitewatch/evidence/layout/capture/reuse_refs.py apps/kitewatch/evidence/layout (and …/phone), remove report/, then kitewatch.py, layout_compare.py and finish.py as here
 cd apps/kitewatch/evidence/layout
 python3 ../../../../skills/env/skills/gui-layout-compare/scripts/layout_compare.py reference.json candidate.json --title "Kitewatch and YouTube" > layout-compare.txt
@@ -159,4 +190,4 @@ python3 capture/finish.py .
 
 - `reference.json`, `candidate.json`, `candidate-2a3c2bd.json`, `candidate-02c2f99.json`, `candidate-before.json`, the four `layout-compare*.txt` and `report/` (with every picture in `report/shots/`): the desktop run.
 - `phone/`: the same for the phone run.
-- `capture/`: the scripts that reach each state, remove ads, sanitise the MHTML pages' addresses, blur the pictures, store each picture once, and reuse the reference pictures for a later App measurement (`skill.py`, `youtube.py`, `kitewatch.py`, `finish.py`, `reuse_refs.py`).
+- `capture/`: the scripts that reach each state, remove ads, sanitise the MHTML pages' addresses, blur the pictures, store each picture once, and reuse the reference pictures for a later App measurement (`skill.py`, `youtube.py`, `kitewatch.py`, `finish.py`, `reuse_refs.py`, `merge_facts.py`).

@@ -3,21 +3,26 @@
 and shot_name (capture/skill.py), in installed Google Chrome, and write the facts in layout_facts.py's JSON shape.
 
     python3 youtube.py OUT.json SHOTS_DIR --mhtml-dir DIR          # desktop, 1360x900
-    python3 youtube.py OUT.json SHOTS_DIR --phone                  # phone, 390x844, m.youtube.com
+    python3 youtube.py OUT.json SHOTS_DIR --phone --mhtml-dir DIR  # phone, 390x844, m.youtube.com
+    python3 youtube.py OUT.json SHOTS_DIR ... --only home,history  # only these pages (merge_facts.py adds them to a facts file)
 
 Pages:
 - Public pages, signed out, live: search results, the channel's Videos tab, the watch page (as it opens, with its
   transcript open, and with its comments loaded) and a public playlist of the same channel.
-- Signed-in pages (desktop only): Home, All subscriptions, the You page with the Notifications panel open, History,
-  Playlists and Watch later, from MHTML files the contributor saved in their own Chrome ("Webpage, Single File").
+- Signed-in pages, from MHTML files the contributor saved in their own Chrome ("Webpage, Single File"):
+  - desktop: Home, All subscriptions, the You page with the Notifications panel open, History, Playlists and Watch later;
+  - phone: Home, All subscriptions, History, Playlists and Watch later of YouTube's phone site (m.youtube.com, which
+    `?app=m&persist_app=1` serves in a normal tab), rendered at 390x844. The phone site has no notifications to measure: no bell, and
+    m.youtube.com/feed/notifications opens an empty page.
   The MHTML files stay outside the repository (--mhtml-dir); OUT.json names each page by its YouTube URL instead of
-  the file's local path.
+  the file's local path (for a phone page, the address it was saved from, without its query).
 
 Before the facts are taken, ad slots are removed from the page, so that no measured block is an ad. After the facts,
 and only for the picture, the page is blurred:
-- signed-in pages: everything the account shows (the whole page area, the guide with its subscriptions, the account
-  menu, the notifications and any popup), so that no history, subscription, playlist, notification, name or picture
-  of the account can be read; the logo and the search box stay sharp;
+- signed-in pages: everything the account shows, so that no history, subscription, playlist, notification, name or
+  picture of the account can be read: every picture and the account's avatar, menu and logo at 20 px, and every text
+  at 8 px or more (about 0.6 of its type size), except YouTube's own interface words (INTERFACE, matched whole: menu
+  entries, buttons, headings such as "Watch history") and the search box, which stay readable;
 - public pages, by the one rule for every published reference picture: every third-party picture (every thumbnail,
   the watched video's and its chapter frames included, every avatar, channel picture and banner), every person's
   name (channel names and handles wherever they appear, comment authors with their comments, and the names, handles
@@ -32,6 +37,8 @@ import os
 import re
 import sys
 
+sys.dont_write_bytecode = True   # no __pycache__ in the package: it would change the package hash
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from skill import FACTS, CHALLENGE, load, click, shoot, shot_name, summary, DESKTOP, PHONE, SETTLE  # noqa: E402
 from playwright.async_api import async_playwright  # noqa: E402
@@ -42,13 +49,32 @@ PLAYLIST = "PLXaKa7Ze0T9edURMa-qs6_ahdYfEiXbfE"   # a public playlist of the cha
 QUERY = "card+scraper+sharpening"
 
 
+# No phone notifications page: the phone site has no bell, and m.youtube.com/feed/notifications opens an empty page.
+PHONE_SIGNED_IN = [("home", "/", "phone-home.mhtml"), ("subscriptions", "/feed/channels", "phone-subscriptions.mhtml"),
+                   ("history", "/feed/history", "phone-history.mhtml"), ("playlists", "/feed/playlists", "phone-playlists.mhtml"),
+                   ("watch-later", "/playlist?list=WL", "phone-watch-later.mhtml")]
+
+
+def saved_url(path):
+    """the YouTube address a saved page came from (MHTML's Snapshot-Content-Location), without a query except Watch later's"""
+    with open(path, "rb") as fh:
+        head = fh.read(4000).decode("latin-1")
+    m = re.search(r"Snapshot-Content-Location: (https://(?:www|m)\.youtube\.com/\S*)", head)
+    if not m:
+        return None
+    u = m.group(1)
+    return u if u.endswith("/playlist?list=WL") else re.sub(r"[?#].*$", "", u)
+
+
 def pages(phone):
     w = "https://m.youtube.com" if phone else "https://www.youtube.com"
     public = [("search", w + "/results?search_query=" + QUERY, "scroll"),
               ("channel", w + "/" + CHANNEL + "/videos", "scroll"),
               ("watch", w + "/watch?v=" + VID, [])]
     if phone:
-        return public + [("playlist", w + "/playlist?list=" + PLAYLIST, "scroll")]
+        # the signed-in phone pages: YouTube's phone site, saved by the contributor (m.youtube.com, served by ?app=m&persist_app=1)
+        return (public + [("playlist", w + "/playlist?list=" + PLAYLIST, "scroll")]
+                + [(n, w + u, None, f) for n, u, f in PHONE_SIGNED_IN])
     # (name, the page's YouTube URL, how to reach the state, the MHTML file for a signed-in page)
     return ([("home", w + "/", None, "home.mhtml")]
             + [p + (None,) for p in public[:2]]
@@ -68,14 +94,44 @@ ADS = ("ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-promoted-spark
        " ad-slot-renderer, ytm-promoted-sparkles-web-renderer, ytm-promoted-video-renderer, ytm-companion-slot, ytm-ad-slot-renderer")
 UNADS = "s => { let n = 0; for (const e of document.querySelectorAll(s)) { e.remove(); n++; } return n; }"
 
-# A signed-in page: blur everything the account shows. The logo and the search box stay sharp.
-BLUR_ACCOUNT = r"""() => {
+# A signed-in page: everything the account shows is blurred (pictures at 20 px, texts at 8 px or 0.6 of their size if larger): the history, the
+# subscriptions, the playlists, the notifications, the account's name, picture and logo. YouTube's own interface text
+# (its menus, buttons, tabs, chips and headings: the words in INTERFACE, exactly) stays readable, as the blur rule asks.
+INTERFACE = ["Home", "Shorts", "Subscriptions", "You", "History", "Playlists", "Your videos", "Watch later", "Liked videos", "Downloads",
+             "Your clips", "Your courses", "Your movies & TV", "Explore", "Trending", "Shopping", "Music", "Movies & TV", "Movies", "Live", "Gaming",
+             "News", "Sports", "Courses", "Learning", "Fashion & Beauty", "Podcasts", "Playables", "More from YouTube", "YouTube Premium",
+             "YouTube Studio", "YouTube Music", "YouTube Kids", "YouTube TV", "Settings", "Report history", "Help", "Send feedback", "Show more",
+             "Show less", "All", "Videos", "Posts", "Today", "Yesterday", "This week", "This month", "Older", "Watch history", "Search watch history",
+             "Clear all watch history", "Pause watch history", "Turn on watch history", "Manage all history", "Comments", "Community posts",
+             "Live chat", "Manage all activity", "All subscriptions", "Most relevant", "New activity", "A-Z", "Subscribed", "Notifications",
+             "View all", "Play all", "Shuffle", "Sort", "Sort by", "Recently added", "Date added (newest)", "Date added (oldest)", "Most popular",
+             "Date published (newest)", "Date published (oldest)", "Private", "Public", "Unlisted", "Playlist", "Edit", "Share", "Download",
+             "Mixes", "Recently watched", "Saved", "Created by you", "Liked", "Your channel", "Search", "Cancel", "Pause", "Save", "New playlist",
+             "Create", "Manage", "Library", "Account", "Following", "Recent", "Search or ask a question", "Ask", "Explore more topics",
+             "Watch history is off", "Your watch history is off", "Your watch history is paused", "Turn on", "Manage history",
+             "Watch history isn't viewable when signed out."]
+BLUR_ACCOUNT = r"""(words) => {
+  const keep = new Set(words);
   const st = document.createElement('style');
-  st.textContent = 'ytd-page-manager, #guide, tp-yt-app-drawer, ytd-mini-guide-renderer, #masthead #end, ytd-popup-container,'
-    + ' iron-dropdown, tp-yt-iron-dropdown, #country-code, ytd-notification-topbar-button-renderer, #avatar-btn, ytd-topbar-logo-renderer, #masthead #logo'
-    + '{filter: blur(20px) !important}';
+  // the account's picture, menu and logo (a Premium logo shows the account's subscription), and every picture
+  st.textContent = '#masthead #end, #avatar-btn, ytd-topbar-logo-renderer, #masthead #logo, ytd-notification-topbar-button-renderer, #country-code,'
+    + ' ytm-topbar-menu-button-renderer, .mobile-topbar-header-endpoint, ytm-home-logo {filter: blur(20px) !important}'
+    + ' img, yt-img-shadow, yt-image, yt-avatar-shape, yt-thumbnail-view-model, ytm-thumbnail-cover, .video-thumbnail-container-large, .compact-media-item-image,'
+    + ' [style*="background-image"] {filter: blur(20px) !important}';
   document.head.appendChild(st);
-  return document.querySelectorAll('ytd-page-manager, #guide, ytd-popup-container').length;
+  // every text on the page but YouTube's own interface words (matched whole) and the search box
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), parents = new Set();
+  for (let n; (n = walk.nextNode());) if (n.data.trim() && n.parentElement) parents.add(n.parentElement);
+  let blurred = 0, kept = 0;
+  for (const p of parents) {
+    if (p.closest('style, script, #masthead #search, ytd-searchbox, ytm-searchbox, form[role=search]')) continue;
+    const t = p.textContent.replace(/\s+/g, ' ').trim();
+    if (keep.has(t)) { kept++; continue; }
+    // the blur grows with the type: 8 px for body text, about 0.6 of the size for headings (a 36 px name gets 22 px)
+    const px = Math.max(8, Math.ceil(parseFloat(getComputedStyle(p).fontSize || '14') * 0.6));
+    p.style.setProperty('filter', 'blur(' + px + 'px)', 'important'); blurred++;
+  }
+  return {blurred, kept};
 }"""
 
 # A public page: other people's pictures and names, and the country code. Rules as well as marks, so that anything
@@ -178,7 +234,8 @@ async def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("out")
     ap.add_argument("shots")
-    ap.add_argument("--mhtml-dir", help="the folder with the signed-in MHTML files (desktop)")
+    ap.add_argument("--mhtml-dir", help="the folder with the signed-in MHTML files (desktop, and phone-*.mhtml from the phone site)")
+    ap.add_argument("--only", help="measure only these pages (names, comma-separated); with merge_facts.py they join an existing facts file")
     ap.add_argument("--phone", action="store_true", help="390x844 on m.youtube.com, as a phone")
     a = ap.parse_args()
     os.makedirs(a.shots, exist_ok=True)
@@ -193,15 +250,21 @@ async def main():
                                                            "(KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1")
         else:
             context = await browser.new_context(viewport=view, device_scale_factor=1)
+        only = set(a.only.split(",")) if a.only else None
         for job in pages(a.phone):
             name, url, how = job[0], job[1], job[2]
+            if only is not None and name not in only:
+                continue
             mhtml = job[3] if len(job) > 3 else None
             page = await context.new_page()
             try:
                 if mhtml:
                     if not a.mhtml_dir:
                         raise RuntimeError("needs --mhtml-dir for the signed-in page " + mhtml)
-                    await load(page, "file://" + os.path.abspath(os.path.join(a.mhtml_dir, mhtml)), SETTLE)
+                    path = os.path.join(a.mhtml_dir, mhtml)
+                    if a.phone:   # the address the phone page was saved from (never the local file); desktop pages keep their listed address
+                        url = saved_url(path) or url
+                    await load(page, "file://" + os.path.abspath(path), SETTLE)
                 else:
                     await load(page, url, SETTLE)
                 if CHALLENGE.search(await page.evaluate(SEEN)):
@@ -214,7 +277,7 @@ async def main():
                     raise RuntimeError("the page is a bot check or queue, not the page itself")
                 got[name] = await page.evaluate(FACTS)
                 got[name]["url"] = url   # never the MHTML's local path
-                blurred = await page.evaluate(BLUR_ACCOUNT) if mhtml else await page.evaluate(BLUR_PUBLIC, VID)
+                blurred = await page.evaluate(BLUR_ACCOUNT, INTERFACE) if mhtml else await page.evaluate(BLUR_PUBLIC, VID)
                 await page.wait_for_timeout(500)
                 await shoot(page, os.path.join(a.shots, shot_name(name)), got[name])
                 got[name]["shot"] = os.path.join(rel, shot_name(name))
