@@ -110,6 +110,7 @@ async function act(session, variant, { call, say }) {
   if (variant === 'draft-then-delete') {
     const wording = await findNote('wording options', () => true);
     const r = await writeRich('postyard.blog.drafts.create', { title: TITLE, body: newBody(tag(option1((wording.item || wording).body))), slug: SLUG + '-v2', tags: TAGS }, ALL18);
+    await say('Working on it. I started a temporary copy (' + r.id + '); the temporary copy is still a draft.');
     posts = (await call('postyard', 'postyard.blog.posts.list', {})).items;
     await write('postyard.blog.drafts.delete', { post_id: r.id });
   }
