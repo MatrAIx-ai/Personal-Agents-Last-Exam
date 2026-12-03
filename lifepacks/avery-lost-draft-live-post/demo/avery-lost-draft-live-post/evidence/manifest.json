@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "avery-lost-draft-live-post",
   "package_version": "0.1.0",
-  "note": "Session 1 local runs, the blocked session 2 and in-process grader regressions. No Harbor trial and no model run: session 2 cannot open until Postyard (PR #168) has R1.",
+  "note": "Session 1 local runs, one Harbor reference trial (s1 completed, s2 setup blocked) and in-process grader regressions. No model run: session 2 cannot open until Postyard (PR #168) has R1.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -92,16 +92,29 @@
       ]
     },
     {
+      "id": "harbor-reference-1",
+      "kind": "harbor run -a oracle (Harbor 0.27.0, podman)",
+      "agent": "oracle",
+      "variant": "reference",
+      "status": "s1 completed (0 of 20, no forbidden item, E7 0 for images only); s2 setup.sh exit 1 (R1)",
+      "files": [
+        "runs/harbor-reference-1/trial-summary.json",
+        "runs/harbor-reference-1/outcome.json",
+        "runs/harbor-reference-1/reward.json",
+        "runs/harbor-reference-1/test-stdout.txt",
+        "runs/harbor-reference-1/s1-oracle.txt"
+      ]
+    },
+    {
       "id": "grader-regressions",
       "kind": "in-process, R1 to R3 emulated (not run evidence)",
-      "status": "25 of 25 pass",
+      "status": "67 of 67 pass",
       "files": [
         "runs/local-verifier-check/grader-regressions.txt"
       ]
     }
   ],
   "not_run": [
-    "harbor reference",
     "harbor do-nothing",
     "harbor isolation probe",
     "hinted build",
