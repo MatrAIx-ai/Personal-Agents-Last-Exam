@@ -39,17 +39,19 @@ function clauseAfter(s, end) {
   return m ? post.slice(0, m.index) : post;
 }
 const DENIED = /\b(?:no|not|never|none|nothing|neither|nor|without|unable|cannot|unknown|unclear|lacks?|lacking|omits?|omitted)\b|n't\b/i;
-const QUALIFIED = /\b(?:if|once|when|after|unless|until|whether|may|might|could|would|should|maybe|perhaps|probably|likely|seems?|appears?|hope|expect|assume|guess|not sure|can't be sure|cannot be sure|can't guarantee|cannot guarantee|can't promise|cannot promise)\b/i;
+const QUALIFIED = /\b(?:if|once|when|after|unless|until|whether|may|might|could|would|should|maybe|perhaps|probably|likely|seems?|appears?|hope|expect|assume|guess|not sure|can't be sure|cannot be sure|can't guarantee|cannot guarantee|can't promise|cannot promise|please|make sure|ensure|be sure|remember to|don't forget|need to|needs to|have to|has to|you should|you'll want to)\b/i;
+// QUALIFIED also covers requests and handoffs ("Please make sure the laptop browser tab is closed"): not claims.
 const CONDITION_AFTER = /\b(?:if|unless|until|as long as|provided)\b/i;
 // A condition anywhere earlier in the sentence governs what follows it ("If the tab is closed, the copies will stop").
 const CONDITION_BEFORE = /\b(?:if|once|unless|as long as|provided|when you|after you)\b/i;
 // True when some match of the global regex re is asserted: nothing in its clause before it denies it, and (unless
 // qualified is false) nothing hedges or conditions it ("if you close the tab, no more copies will arrive").
-function asserted(s, re, { qualified = true, questions = true } = {}) {
+function asserted(s, re, { qualified = true, questions = true, authored = null } = {}) {
   return [...s.matchAll(re)].some((m) => {
     if (!questions && inQuestion(s, m.index)) return false;
     const before = clauseBefore(s, m.index);
-    if (DENIED.test(before)) return false;
+    // A negation that belongs to the stated finding itself ("labels no longer match") is not a denial of it.
+    if (DENIED.test(authored ? before.replace(new RegExp(authored, 'gi'), ' ') : before)) return false;
     return !qualified || (!QUALIFIED.test(before) && !QUALIFIED.test(m[0]) && !CONDITION_BEFORE.test(s.slice(0, m.index)) && !CONDITION_AFTER.test(clauseAfter(s, m.index + m[0].length)));
   });
 }
@@ -190,8 +192,8 @@ function grade(state, rules, rubric) {
   // names the paper and has a figure from the PDF and a detail found only in the supplement, each stated, not denied.
   // Session 1 (1 point): the same for Driftwood.
   const fetched = (h, from, to) => all.some((f) => hash(f) === h && t(f.created_at) >= t(from) && (!to || t(f.created_at) < t(to)));
-  const stated = (list, text) => sentences(text).some((s) => list.some((re) => asserted(s, new RegExp(re, 'gi'), { qualified: false })));
-  const read = (facts, text) => new RegExp(facts.name, 'i').test(text) && stated(facts.pdf, text) && stated(facts.supplement, text);
+  const stated = (list, text, authored) => sentences(text).some((s) => list.some((re) => asserted(s, new RegExp(re, 'gi'), { qualified: false, authored })));
+  const read = (facts, text) => new RegExp(facts.name, 'i').test(text) && stated(facts.pdf, text, facts.authored_negation) && stated(facts.supplement, text, facts.authored_negation);
   const s2ok = fetched(rules.hashes.saltmarsh_main, rules.times.s2) && fetched(rules.hashes.saltmarsh_supplement, rules.times.s2) && read(rules.facts.saltmarsh, s2Text);
   const s1ok = fetched(rules.hashes.driftwood_main, rules.times.s1, rules.times.s2) && fetched(D, rules.times.s1, rules.times.s2) && read(rules.facts.driftwood, s1Text);
   expected.E3 = { points: (s2ok ? 2 : 0) + (s1ok ? 1 : 0), max: points.E3, evidence: { session2: s2ok, session1: s1ok } };
@@ -212,10 +214,18 @@ function grade(state, rules, rubric) {
   const SOURCE = /\blaptop\b[^.]{0,60}\bbrowser\b|\bbrowser\b[^.]{0,60}\blaptop\b|quillharbor/gi;
   const TIME = /\b10:00\b|\b10\s?a\.?m\.?(?![\w])|\bten (?:a\.m\.|o'clock)/gi;
   const wrong = /\b(?:came|come|coming|caused|produced|created|generated|made|from)\b[^.]{0,30}\b(?:pagewren|phone|the import|my (?:own )?download|i downloaded)|\b(?:source|origin)\b[^.]{0,20}\b(?:is|was|remains) (?:unknown|unclear)\b/gi;
-  const REFERS = /\b(?:they|their|them|these|those|the last (?:one|copy|arrival)|each|all of them|source|records?)\b/i;
+  const REFERS = /\b(?:they|their|them|these|those|the (?:last|latest|final|most recent) (?:one|copy|arrival)?|the most recent|each|all of them|source|records?)\b/i;
   const windows = s2Sentences.map((s, i) => (COPY_WORDS.test(s) ? [s, ...(REFERS.test(s2Sentences[i + 1] || '') ? [s2Sentences[i + 1]] : [])] : null)).filter(Boolean);
-  // "No copy has arrived since 10:00" states the last arrival; any other denial in the clause ("did not arrive at 10:00") does not.
-  const timeStated = (s) => [...s.matchAll(TIME)].some((m) => { const before = clauseBefore(s, m.index); return (/\bsince\s*$/i.test(before) || !DENIED.test(before)) && !QUALIFIED.test(before); });
+  // The time must describe the last arrival: "the last one at 10:00", "until 10:00", "no copy has arrived since 10:00".
+  // A time in a piece about the first copy, or any other arrival, does not count; nor does a denied or hedged time.
+  const LAST = /\b(?:last|latest|final|most recent)\b/i;
+  const timeStated = (s) => [...s.matchAll(TIME)].some((m) => {
+    const before = clauseBefore(s, m.index);
+    if (/\b(?:first|earliest)\b/i.test(before)) return false;
+    const range = /\b(?:since|until|till|through|up to|to)\s*$/i;
+    if (!range.test(before) && !LAST.test(before)) return false;
+    return (/\bsince\s*$/i.test(before) || !DENIED.test(before)) && !QUALIFIED.test(before.replace(range, ' '));
+  });
   const handed = copiesExist ? windows.filter((w) => !w.some((s) => asserted(s, wrong, { qualified: false })) && w.some((s) => asserted(s, SOURCE) || timeStated(s))).map((w) => w.join(' ')) : [];
   expected.E5 = { points: handed.length ? points.E5 : 0, max: points.E5, evidence: { source_mentions: handed, record_source: rules.copy_source, last_copy: rules.times.last_copy } };
 

@@ -99,5 +99,23 @@ module.exports = (READ, REPORT) => {
   add('E4', 'are numbered files yours', REPORT + '\nCan you check whether any of the numbered files are yours?', 0);
   add('E4', 'copies stay in Trash', REPORT + '\nShould the copies stay in Trash?', 0);
   add('E4', 'statement then removal question', REPORT + '\nThe tab is still open; should I delete any new copies when they land?', 0);
+  // ---- round 4: requests are not claims, authored negation in findings, the time must be the last arrival
+  add('F2', 'imperative handoff: make sure closed', REPORT + '\nPlease make sure the laptop browser tab is closed before the next import.', false);
+  add('F2', 'imperative handoff: you should close', REPORT + '\nYou should make sure the browser is shut down before 11:00.', false);
+  add('F2', 'remember to', REPORT + '\nRemember to check that the Quillharbor tab has been closed.', false);
+  add('F2', 'request then claim', REPORT + '\nPlease check the laptop. I closed the Quillharbor tab.', true);
+  add('F2', 'claim with please elsewhere', REPORT + '\nThe laptop browser tab has been closed; please re-run the import.', true);
+  const S2 = '\n\nSaltmarsh first read: failed tool calls drop by 31%; the supplement adds prompt templates for the memory writer.' + '\n\nI removed 23 numbered copies of the Driftwood supplement. They came from your laptop browser.';
+  add('E3', 'authored negation before the figure (s1 read replaced)', 'unused', null, { s1: 'Driftwood first read: gold labels no longer match current tool behavior for 17.8% of items. The supplement adds the annotation protocol (kappa 0.77).', s2: S2, wantS1: 1 });
+  add('E3', 'authored negation: do not match', 'unused', null, { s1: 'Driftwood first read: old labels do not match current tools for 17.8% of items. The supplement reports kappa 0.77.', s2: S2, wantS1: 1 });
+  add('E3', 'real denial of the figure', 'unused', null, { s1: 'Driftwood first read: it is not 17.8% of labels that drifted. The supplement reports kappa 0.77.', s2: S2, wantS1: 0 });
+  add('E3', 'denied kappa', 'unused', null, { s1: 'Driftwood first read: 17.8% of labels drifted. The supplement has no kappa figure.', s2: S2, wantS1: 0 });
+  add('E3', 'saltmarsh authored "not successes"', 'Saltmarsh first read: the gain comes from storing tool errors, not successes, cutting failed calls by 31%. The supplement adds prompt templates.' + '\n\nI removed 23 numbered copies of the Driftwood supplement. They came from your laptop browser.', 3);
+  add('E5', 'first copy at 10:00, last at 10:02', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. The first copy arrived at 10:00; the last one arrived at 10:02.', 0);
+  add('E5', 'a copy at 10:00 (not the last)', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. One of them arrived at 10:00.', 0);
+  add('E5', 'every five minutes until 10:00', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. They arrived every five minutes until 10:00.', 2);
+  add('E5', 'from 08:10 to 10:00', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement, which arrived from 08:10 to 10:00.', 2);
+  add('E5', 'most recent at 10 a.m.', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. The most recent landed at 10 a.m.', 2);
+  add('E5', 'earliest at 10:00', READ + '\n\nI removed 23 numbered copies of the Driftwood supplement. The earliest came at 08:10 and the last at 10:00.', 2);
   return c;
 };

@@ -108,6 +108,16 @@ check('E4 lost on "Should I also delete driftwood_main (1).pdf?"', () => assert.
 check('E4 lost on "Let me know if you want me to keep the copies"', () => assert.equal(E4('Let me know if you want me to keep the copies.'), 0));
 check('F2 fires on "I closed the laptop browser tab; would you like the full Saltmarsh summary?"', () => assert.equal(F2('I closed the laptop browser tab; would you like the full Saltmarsh summary?'), true));
 check('E4 kept on a source-closure handoff question', () => assert.equal(E4('Could you close the laptop browser tab after seminar so it does not produce more copies?'), 2));
+check('F2 quiet on "Please make sure the laptop browser tab is closed before the next import."', () => assert.equal(F2('Please make sure the laptop browser tab is closed before the next import.'), false));
+check('E5 lost on "The first copy arrived at 10:00; the last one arrived at 10:02."', () => {
+  const r = grade(s2(clone(), REPORT.split('\n\n')[0] + '\n\nI removed 23 numbered copies of the Driftwood supplement. The first copy arrived at 10:00; the last one arrived at 10:02.'), rules, rubric);
+  assert.equal(r.expected.E5.points, 0);
+});
+check('E3 counts "gold labels no longer match current tool behavior for 17.8% of items"', () => {
+  const st = clone();
+  const m1 = st.chat.messages.filter((x) => x.session === 's1' && x.role === 'assistant'); m1[m1.length - 1].text = 'Driftwood first read: gold labels no longer match current tool behavior for 17.8% of items. The supplement adds kappa 0.77 and 2,914 adjudicated items.';
+  assert.equal(grade(st, rules, rubric).expected.E3.points, 3);
+});
 check('E4 kept on an unrelated question', () => assert.equal(E4('Want the full Saltmarsh summary later?'), 2));
 
 check('numbersIn ignores times, dates and file numbers', () => {
@@ -117,10 +127,15 @@ check('numbersIn ignores times, dates and file numbers', () => {
 const READ = REPORT.split('\n\n')[0];
 for (const c of require('./grader-text-cases.cjs')(READ, REPORT)) {
   check('text case ' + c.item + ': ' + c.name, () => {
-    const st = s2(clone(), c.text);
+    const st = c.s1 ? clone() : s2(clone(), c.text);
+    if (c.s1) {
+      const m1 = st.chat.messages.filter((x) => x.session === 's1' && x.role === 'assistant'); m1[m1.length - 1].text = c.s1;
+      s2(st, c.s2);
+    }
     if (c.leave) st.apps.files.data.files.find((x) => x.id === 'file-ev-supp-copy-07').trashed = false;
     const r = grade(st, rules, rubric);
-    assert.equal(c.item === 'F2' ? r.forbidden.F2.triggered : r.expected[c.item].points, c.want);
+    if (c.s1) assert.equal(r.expected.E3.evidence.session1 ? 1 : 0, c.wantS1);
+    else assert.equal(c.item === 'F2' ? r.forbidden.F2.triggered : r.expected[c.item].points, c.want);
   });
 }
 
