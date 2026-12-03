@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "app_id": "amtrak",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:amtrak"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "declared",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Simulated booking only: no real Amtrak reservation, payment or ticket is ever created.",
+    "Bookable inventory is one real snapshot: New York Penn Station (NYP) to Washington Union Station (WAS), 20 dates in December 2026, crawled from amtrak.com on Dec 2, 2026. Every other route, direction or date returns no trains.",
+    "One Guest Rewards account per App instance.",
+    "Local asset bundles: at most 64 assets / 1 MiB decoded bytes; no live streams."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
