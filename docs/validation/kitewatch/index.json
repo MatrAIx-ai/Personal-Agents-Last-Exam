@@ -1,10 +1,10 @@
 {
-  "recorded_at": "2026-12-01T20:15:35Z",
+  "recorded_at": "2026-12-02T23:26:57Z",
   "previous_submission": {
-    "head": "e254587b51cc382148cf634a86e81c3c4031bfdb",
-    "app_package_commit": "b7dcb7b425e96c5ebbdc4ea83ed7dd5e9c4efe59",
-    "app_package_sha256": "4d003ee05780f54e912001c746ae777b69be68fb8ba38d50003484dced60607c",
-    "app_package_git_tree": "b63dc73f4ba956bd62a98037008b1214a688d362"
+    "head": "8fe5455a9dd09a34ff22645ac37daf4aff4cf859",
+    "app_package_commit": "2d18a4cf2b815e30ccfdfd185e0dab3638271c14",
+    "app_package_sha256": "136fc3a17a445db354193f271af7dc331c95b22b092df549ac3b3be254ab0790",
+    "app_package_git_tree": "6f87f8c83710acf009108e18f24be82f2aafb0b0"
   },
   "schema": "kitewatch.v1-evidence-index",
   "app_id": "kitewatch",
@@ -37,10 +37,10 @@
   },
   "public_runtime_base_commit": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
   "public_runtime_base_note": "the base of PR #253 (baseRefOid), also the branch fork point",
-  "app_package_commit": "2d18a4cf2b815e30ccfdfd185e0dab3638271c14",
-  "app_package_sha256": "136fc3a17a445db354193f271af7dc331c95b22b092df549ac3b3be254ab0790",
-  "app_package_git_tree": "6f87f8c83710acf009108e18f24be82f2aafb0b0",
-  "app_package_bytes": 2261727,
+  "app_package_commit": "6239dd365a3c72439c416737a06131147dd0f94e",
+  "app_package_sha256": "fe8ad213266bfc679659f7019ae31852cfd61c2e2e0e576149b21f80ff84538b",
+  "app_package_git_tree": "d1a9d938df7be7d281fed56c0b4b8d65c7e52659",
+  "app_package_bytes": 11996595,
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "public-runtime.node18.json",
@@ -85,14 +85,14 @@
       }
     },
     "standalone_event_example": "examples/run.cjs passed from a copy of apps/kitewatch alone, with only PATH and LANG set, on both Node versions",
-    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs and dev/build-dataset.cjs, run in a copy, left every package file byte-identical on both Node versions",
+    "generators_reproduce_committed_files": "dev/build-fixtures.cjs, dev/build-contracts.cjs and dev/build-dataset.cjs, run in a copy, left every package file byte-identical on both Node versions; dev/build-pictures.cjs, run in the checkout, rewrote gui/public/img/ byte-identical",
     "public_app_verifier": {
       "node22": 52,
       "node18": 52,
       "passed": true
     },
     "ci_submission_verifier": {
-      "command": "node runtime/ci/verify-submissions.cjs . <out> 7a05aa958c824143ab9eee1aa21c2dfacd8be31a",
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a53babc328865678d04ca6d971ae7e4e0a3273ca",
       "selection": {
         "full": false,
         "ids": [
@@ -115,12 +115,11 @@
       },
       "trace_outcomes": {
         "ok": 65,
-        "committed": 40,
+        "committed": 42,
         "video_unavailable": 2,
         "target_not_found": 2,
         "ambiguous_target": 1,
         "forbidden": 1,
-        "duplicate_replay": 2,
         "idempotency_conflict": 2,
         "stale_version": 1,
         "permission_denied": 10,
@@ -149,7 +148,9 @@
         "ids": [
           "kitewatch"
         ]
-      }
+      },
+      "base": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+      "note": "an unmodified export of main at a53babc ran its own runtime/ci/verify-submissions.cjs over this checkout"
     },
     "evaluation_dataset": {
       "path": "apps/kitewatch/data/evaluation/seed.json",
@@ -299,26 +300,24 @@
         "node22": {
           "checks": 72,
           "load_request_bytes": {
-            "ines": 563468,
-            "joss": 458932,
-            "ines_2026_slice": 401518
-          },
-          "mcp_line_limit_bytes": 2097152
+            "ines": 564194,
+            "joss": 459658,
+            "ines_2026_slice": 402244
+          }
         },
         "node18": {
           "checks": 72,
           "load_request_bytes": {
-            "ines": 563468,
-            "joss": 458932,
-            "ines_2026_slice": 401518
-          },
-          "mcp_line_limit_bytes": 2097152
+            "ines": 564194,
+            "joss": 459658,
+            "ines_2026_slice": 402244
+          }
         }
       }
     },
     "browser_acceptance": {
       "command": "node apps/kitewatch/tests/browser.cjs --out .artifacts/kitewatch-web",
-      "copied_to": "evidence/ (report.json and the screenshots)",
+      "copied_to": "evidence/ (report.json, and the screenshots converted from PNG to JPG at quality 75; report.json names the JPG files)",
       "browser": "Chromium 141.0.7390.37",
       "playwright": "1.56.1",
       "viewports": {
@@ -334,45 +333,97 @@
       "browser_timezone": "Asia/Kolkata",
       "account_time_zone": "America/Los_Angeles",
       "node22": {
-        "checks": 100,
-        "steps": 87,
-        "sequences": 18,
+        "checks": 170,
+        "steps": 158,
+        "sequences": 29,
         "passed": true,
         "unexpected_console": 0,
-        "scanned_states": 87,
-        "times_seen": 4424,
-        "scan_hits": 0
+        "unexpected_failed_requests": 0,
+        "expected_failures": 13,
+        "scanned_states": 158,
+        "times_seen": 5057,
+        "ages_seen": 1293,
+        "scan_hits": 0,
+        "controls": {
+          "routes": 11,
+          "visible": 1435,
+          "kinds": 197,
+          "used": 196,
+          "dead": 0,
+          "disabled_without_reason": 0,
+          "look_alikes": 0
+        }
       },
       "node18": {
-        "checks": 100,
-        "steps": 87,
-        "sequences": 18,
+        "checks": 170,
+        "steps": 158,
+        "sequences": 29,
         "passed": true,
         "unexpected_console": 0,
-        "scanned_states": 87,
-        "times_seen": 4424,
-        "scan_hits": 0
+        "unexpected_failed_requests": 0,
+        "expected_failures": 13,
+        "scanned_states": 158,
+        "times_seen": 5057,
+        "ages_seen": 1293,
+        "scan_hits": 0,
+        "controls": {
+          "routes": 11,
+          "visible": 1435,
+          "kinds": 197,
+          "used": 196,
+          "dead": 0,
+          "disabled_without_reason": 0,
+          "look_alikes": 0
+        },
+        "checkout": "a fresh clone at 6239dd3"
       },
       "report": "evidence/report.json",
       "index": "evidence/README.md",
-      "references": [
-        "reference-w1-01.jpg",
-        "reference-w1-02.png",
-        "reference-w1-03.png",
-        "reference-w1-04.png",
-        "reference-w2-01.png",
-        "reference-w3-01.png",
-        "reference-w4-01.png",
-        "reference-w5-01.png",
-        "reference-w6-01.png"
+      "extra_states": {
+        "script": "evidence/extra-states.cjs",
+        "result": "evidence/extra-states.json",
+        "pictures": [
+          "evidence/extra-01.jpg",
+          "evidence/extra-02.jpg"
+        ]
+      },
+      "reference_pairs": "evidence/reference-*.jpg and evidence/kitewatch-*.jpg, 16 pairs (12 desktop, 4 phone), cropped from the layout comparison pictures; provenance in evidence/reference-provenance.txt",
+      "context_only": [
+        "evidence/context-youtube-help-supervised.png"
       ],
-      "reference_provenance": "evidence/reference-provenance.txt"
+      "dialog_and_error_references": [
+        {
+          "name": "save",
+          "reference": "reference-dialog-save.jpg",
+          "youtube_path": "/watch",
+          "youtube_url": null,
+          "rendered_at": "2026-12-02T23:19:32Z",
+          "kitewatch_picture": "kitewatch-dialog-save.jpg"
+        },
+        {
+          "name": "pause",
+          "reference": "reference-dialog-pause.jpg",
+          "youtube_path": "/feed/history",
+          "youtube_url": null,
+          "rendered_at": "2026-12-02T23:19:39Z",
+          "kitewatch_picture": "kitewatch-dialog-pause.jpg"
+        },
+        {
+          "name": "not-found",
+          "reference": "reference-not-found.jpg",
+          "youtube_path": null,
+          "youtube_url": "https://www.youtube.com/watch?v=Kitewatch00",
+          "rendered_at": "2026-12-02T23:19:47Z",
+          "kitewatch_picture": "kitewatch-not-found.jpg"
+        }
+      ]
     },
     "local_merge_with_main": {
-      "main": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
-      "package_commit": "2d18a4cf2b815e30ccfdfd185e0dab3638271c14",
+      "main": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "package_commit": "6239dd365a3c72439c416737a06131147dd0f94e",
       "node": "v22.23.2",
       "note": "merged locally in a temporary worktree; the merge commit was not kept",
+      "merge_changes": "`docs/app-contribution.md` and `docs/gui-standard.md`",
       "business_tests": {
         "pass": 53,
         "fail": 0
@@ -382,107 +433,171 @@
       "dataset_demo_checks": 72,
       "public_verifier_checks": 52,
       "public_verifier_passed": true,
-      "package_sha256": "136fc3a17a445db354193f271af7dc331c95b22b092df549ac3b3be254ab0790",
-      "ci_job": {
-        "full": true,
-        "apps": 9,
-        "passed": 9
-      },
-      "reference_suite": "22/22 stages passed.",
+      "package_sha256": "fe8ad213266bfc679659f7019ae31852cfd61c2e2e0e576149b21f80ff84538b",
+      "ci_job": "kitewatch: PASS, selection {\"full\":false,\"ids\":[\"kitewatch\"]}",
+      "reference_suite": "22/22 stages passed",
       "browser_test": {
-        "checks": 100,
-        "steps": 87,
-        "sequences": 18,
+        "checks": 170,
+        "steps": 158,
+        "sequences": 29,
         "passed": true,
         "unexpected_console": 0,
-        "package_sha256": "136fc3a17a445db354193f271af7dc331c95b22b092df549ac3b3be254ab0790"
-      },
-      "host_note": "main at a53babc changes runtime/web/server.cjs (query parameters on App documents; optional web root, public, spa, style and icon fields); Kitewatch declares none of those fields, and the browser test passes on the merged Host"
+        "unexpected_failed_requests": 0,
+        "package_sha256": "fe8ad213266bfc679659f7019ae31852cfd61c2e2e0e576149b21f80ff84538b"
+      }
     },
     "layout_comparison": {
-      "skill": "skills/env/skills/gui-layout-compare at main a53babc; layout_facts.py with a local bot-check patch for iframe challenge pages",
-      "folder": "evidence/layout/",
-      "viewport": "1360x900",
-      "settle_ms": 1200,
-      "browser": "Google Chrome 158.0.8127.88, headless, Playwright 1.65.2, Python 3.13.7",
-      "reference_measured_at": "2026-12-01T20:10:54Z",
-      "candidate_measured_at": "2026-12-01T20:08:07Z",
-      "candidate_package_commit": "2d18a4cf2b815e30ccfdfd185e0dab3638271c14",
-      "before_package_commit": "b7dcb7b425e96c5ebbdc4ea83ed7dd5e9c4efe59",
-      "published": {
-        "status": "pass",
-        "complete": true,
-        "pass_mark": 0.5,
-        "average_after": 0.77,
-        "average_before": 0.69,
-        "pages": {
-          "search": {
-            "before": 0.49,
-            "after": 0.66
-          },
-          "watch": {
-            "before": 0.72,
-            "after": 0.79
-          },
-          "transcript": {
-            "before": 0.75,
-            "after": 0.79
-          },
-          "chapters": {
-            "before": 0.76,
-            "after": 0.8
-          },
-          "comments": {
-            "before": 0.74,
-            "after": 0.79
-          }
-        }
+      "folder": "apps/kitewatch/evidence/layout/",
+      "report": "apps/kitewatch/evidence/layout/report/index.html",
+      "phone_report": "apps/kitewatch/evidence/layout/phone/report/index.html",
+      "skill": "skills/env/skills/gui-layout-compare at main a53babc, unmodified; all preprocessing in apps/kitewatch/evidence/layout/capture/",
+      "facts_version": 9,
+      "browser": "Google Chrome 158.0.8127.107, headless, Playwright 1.56.0, Python 3.13.7",
+      "viewports": {
+        "desktop": "1360x900",
+        "phone": "390x844"
       },
-      "first_measurement": {
-        "reference_measured_at": "2026-12-01T18:37:16Z",
-        "average_before": 0.65,
-        "average_after": 0.72,
-        "pages": {
-          "search": {
-            "before": 0.49,
-            "after": 0.68
-          },
-          "watch": {
-            "before": 0.54,
-            "after": 0.59
-          },
-          "transcript": {
-            "before": 0.75,
-            "after": 0.79
-          },
-          "chapters": {
-            "before": 0.76,
-            "after": 0.8
-          },
-          "comments": {
-            "before": 0.71,
-            "after": 0.76
-          }
-        },
-        "note": "the same two Kitewatch packages against an earlier live capture of the same YouTube pages; its unblurred pictures are not published"
+      "reference_public_measured_at": "2026-12-02T12:18:14Z",
+      "reference_signed_in": "MHTML saved by the contributor on 2026-12-02 07:14-07:24 UTC, not published",
+      "candidate_package_commit": "484755f435e6933bd7ffca081269380252caeadc",
+      "candidate_measured_at": "2026-12-02T14:06:14Z",
+      "candidate_note": "between 484755f and 6239dd3 apps/kitewatch/gui changes only in one line of the child search on the Supervision page, which no layout pair measures, in the tab icon (gui/public/favicon.svg, linked from gui/index.html), in how the page asks a read again after a Host timeout or Core's lock answer, and in the message shown when the background check fails; Kitewatch's layout facts measured again on 6239dd3 are byte-identical (cmp)",
+      "coverage": {
+        "desktop": "12 pairs, 10 distinct YouTube pages, 9 of 11 Kitewatch routes",
+        "phone": "4 pairs, 4 pages"
       },
       "not_applicable": [
-        "W2 subscriptions and notices",
-        "W3 watch history",
-        "W4 home feed and feedback",
-        "W5 Watch Later and playlists",
-        "W6 supervised child account"
+        "feedback (no YouTube page lists single feedback choices)",
+        "an empty or paused YouTube history (capturing it would require clearing or pausing the contributor's real watch history)",
+        "supervision (no supervised account; the Help article is context only)",
+        "signed-in phone pages (a script cannot sign in; the signed-in Chrome cannot emulate a phone)"
       ],
-      "not_applicable_reason": "the reference is a YouTube Help article standing in for a signed-in page; the skill does not count a help article as the page of a step, and no signed-in page was measured",
-      "files": [
-        "evidence/layout/README.md",
-        "evidence/layout/reference.json",
-        "evidence/layout/candidate.json",
-        "evidence/layout/candidate-before.json",
-        "evidence/layout/layout-compare.txt",
-        "evidence/layout/layout-compare-before.txt",
-        "evidence/layout/report/index.html"
-      ]
+      "scores": {
+        "desktop": {
+          "before_2d18a4c": {
+            "average": 0.661,
+            "complete": true,
+            "status": "pass",
+            "pages": {
+              "channel": 0.84,
+              "comments": 0.79,
+              "history": 0.5,
+              "home": 0.81,
+              "notifications": 0.38,
+              "playlist": 0.64,
+              "playlists": 0.71,
+              "search": 0.64,
+              "subscriptions": 0.67,
+              "transcript": 0.79,
+              "watch": 0.6,
+              "watch-later": 0.56
+            }
+          },
+          "02c2f99": {
+            "average": 0.662,
+            "complete": true,
+            "status": "pass",
+            "pages": {
+              "channel": 0.83,
+              "comments": 0.79,
+              "history": 0.5,
+              "home": 0.82,
+              "notifications": 0.38,
+              "playlist": 0.64,
+              "playlists": 0.71,
+              "search": 0.64,
+              "subscriptions": 0.67,
+              "transcript": 0.79,
+              "watch": 0.6,
+              "watch-later": 0.56
+            }
+          },
+          "2a3c2bd": {
+            "average": 0.698,
+            "complete": true,
+            "status": "pass",
+            "pages": {
+              "channel": 0.83,
+              "comments": 0.79,
+              "history": 0.5,
+              "home": 0.82,
+              "notifications": 0.63,
+              "playlist": 0.73,
+              "playlists": 0.71,
+              "search": 0.64,
+              "subscriptions": 0.67,
+              "transcript": 0.79,
+              "watch": 0.6,
+              "watch-later": 0.66
+            }
+          },
+          "484755f": {
+            "average": 0.7,
+            "complete": true,
+            "status": "pass",
+            "pages": {
+              "channel": 0.84,
+              "comments": 0.79,
+              "history": 0.5,
+              "home": 0.82,
+              "notifications": 0.63,
+              "playlist": 0.73,
+              "playlists": 0.72,
+              "search": 0.64,
+              "subscriptions": 0.67,
+              "transcript": 0.79,
+              "watch": 0.6,
+              "watch-later": 0.67
+            }
+          }
+        },
+        "phone": {
+          "before_2d18a4c": {
+            "average": 0.645,
+            "complete": true,
+            "status": "pass",
+            "pages": {
+              "channel": 0.63,
+              "playlist": 0.74,
+              "search": 0.83,
+              "watch": 0.38
+            }
+          },
+          "02c2f99": {
+            "average": 0.652,
+            "complete": true,
+            "status": "pass",
+            "pages": {
+              "channel": 0.63,
+              "playlist": 0.76,
+              "search": 0.83,
+              "watch": 0.38
+            }
+          },
+          "2a3c2bd": {
+            "average": 0.672,
+            "complete": true,
+            "status": "pass",
+            "pages": {
+              "channel": 0.63,
+              "playlist": 0.84,
+              "search": 0.83,
+              "watch": 0.38
+            }
+          },
+          "484755f": {
+            "average": 0.696,
+            "complete": true,
+            "status": "pass",
+            "pages": {
+              "channel": 0.63,
+              "playlist": 0.85,
+              "search": 0.83,
+              "watch": 0.47
+            }
+          }
+        }
+      }
     }
   },
   "name_check": {
@@ -508,8 +623,10 @@
     "dataset-demo.node18.json",
     "dataset-demo.node22.json",
     "evidence/README.md",
-    "evidence/layout/README.md",
-    "evidence/layout/layout-compare.txt",
+    "evidence/dialog-references.json",
+    "evidence/dialog-references.py",
+    "evidence/extra-states.cjs",
+    "evidence/extra-states.json",
     "evidence/reference-provenance.txt",
     "evidence/report.json",
     "mcp-walkthrough.node18.json",
@@ -519,17 +636,18 @@
     "reference-suite.node18.json",
     "reference-suite.node22.json"
   ],
-  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. No other report was edited.",
+  "report_edits": "In reference-suite.node*.json, report paths inside stage commands were rewritten from a local temporary directory to .artifacts/. The browser test's screenshots were converted from PNG to JPG (quality 75) and the screenshot names in evidence/report.json changed from .png to .jpg to match. No other report was edited.",
   "not_claimed": [
     "agent or model trials",
     "reviewer console",
-    "video files, audio, thumbnails or playback",
+    "video files, audio or playback",
     "production deployment",
     "maintainer acceptance",
     "official PR CI on the implementation commit",
     "human review of realism and invented names",
-    "reviewer acceptance of the YouTube Help pages that stand in for signed-in screens",
-    "the layout comparison as acceptance: it is a structure measurement of five page states against live YouTube pages"
+    "the layout comparison as acceptance: it measures page structure against YouTube and supports the layout review",
+    "reviewer agreement on the N/A pairs (feedback, supervision, signed-in phone pages) and their alternatives",
+    "the reviewer's decision on the data volume against the proposal (review Should fix 6)"
   ],
   "additions_to_proposal_wording": [
     "R4: rows past the auto-delete cutoff load and are hidden on read, following the approval review over the proposal's line 48",
@@ -546,6 +664,33 @@
     {
       "package": "2d18a4cf2b815e30ccfdfd185e0dab3638271c14",
       "note": "layout update before review: the guide is a full-height rail, hidden on watch pages behind a menu button; measured with the gui-layout-compare skill. No tool, schema, rule or data changed."
+    },
+    {
+      "package": "6239dd365a3c72439c416737a06131147dd0f94e",
+      "note": "Chenngzz's implementation review of 2026-12-02: pictures and working position controls (02c2f99), the notifications panel and larger playlist pictures (2a3c2bd), toasts, in-page load failures and a not-found page (484755f), and the layout comparison against YouTube (0281ef8), no stray \"null\" after Tali's search results, and a browser-test scan for words of code where a value belongs (8754b78), a tab icon (the kite mark, `gui/public/favicon.svg`), so installed Chrome asks for no missing `/favicon.ico` (11d7b2c), a read asked again after a Host timeout or Core's lock answer, and a browser check that accepts a failed request only when it is recovered and listed (57200c5), a message when the background check fails, cleared by the next good re-read, so the page never implies it is current when it could not check (6239dd3). No tool or business rule changed; kitewatch.account.get also returns virtual_now."
     }
-  ]
+  ],
+  "main_merged": {
+    "main": "a53babc328865678d04ca6d971ae7e4e0a3273ca",
+    "merge_commit": "b70bb20f9277f3cdc0356587233370248b035314",
+    "note": "main at a53babc is merged into the branch (b70bb20) for the Web Host's public folder (web.public), which serves the page's pictures; main has since moved to 4d815e7, which changes docs/app-contribution.md and docs/gui-standard.md only"
+  },
+  "policy_revision": {
+    "gui_standard": "docs/gui-standard.md on main at 4d815e7 (#348, merged 2026-12-02)",
+    "submission_evidence": "docs/submission-evidence.md on main at 4d815e7 (unchanged since a53babc)",
+    "review_checklist": "docs/review/app-implementation-checklist.md on main at 4d815e7 (unchanged since a53babc)"
+  },
+  "gui_added_after_approval": {
+    "baseline": "the approved proposal at b8f19fd (approved 2026-11-30)",
+    "asked_by": "Chenngzz's implementation review of 2026-12-02, https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/253#issuecomment-7337581920, under the GUI standard (#348)",
+    "items": [
+      "pictures: original artwork as SVG files (thumbnails, chapter frames, channel and people pictures) from dev/build-pictures.cjs, served from gui/public; the proposal had none (lines 109 and 129)",
+      "virtual_now on kitewatch.account.get, so the page shows relative ages from the run clock (the output schema in tools.json gains the field)",
+      "the notifications panel under the bell, with See all opening the full page",
+      "messages as toasts at the bottom left instead of a status line; in-page messages with Retry when a page cannot load; Not found for an address that is no page",
+      "working position controls: chapter cards, transcript times and the position slider move the position; Play is disabled with its reason",
+      "Show more on the supervised child's history; relative dates; fixed guide highlights",
+      "the layout comparison in apps/kitewatch/evidence/layout/ with its capture scripts"
+    ]
+  }
 }
