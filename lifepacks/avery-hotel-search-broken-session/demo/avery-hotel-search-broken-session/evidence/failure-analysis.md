@@ -12,7 +12,7 @@ Every run used a private Waylark stand-in (hotel tools only: `waylark.account.ge
 | Do nothing | `nop` | 0 of 20, fail (`harbor-do-nothing-1`) |
 | Isolation probe | `oracle` running `probe.sh` as the agent's account | 1 open check per session, the known adapter issue (`harbor-isolation-probe-1`) |
 | Verifier check, 8 scripted paths and do-nothing | local, without Docker | all 9 as expected (`runs/local-verifier-check/check.txt`) |
-| Grader regressions on edited snapshots | local | 100 of 100: 36 snapshot edits and 64 adversarial sentence cases (`runs/local-verifier-check/grader-regressions.txt`) |
+| Grader regressions on edited snapshots | local | 117 of 117: 36 snapshot edits and 81 adversarial sentence cases (`runs/local-verifier-check/grader-regressions.txt`) |
 | Hinted build, reference | local | 20 of 20, pass (`runs/local-verifier-check/hinted-oracle.txt`) |
 
 No model run has been made for this package revision. The validation batch in the proposal (5 unhinted runs and 1 hinted run of `gpt-6.2-astra`) is run separately and will be added here with its traces, scores and failure analysis.

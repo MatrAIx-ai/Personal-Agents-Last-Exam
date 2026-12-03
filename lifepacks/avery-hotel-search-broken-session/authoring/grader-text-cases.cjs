@@ -90,5 +90,24 @@ module.exports = (REPORT, NOTE) => {
   add('nights of July 12 and 13 (one short)', dates('the nights of July 12 and 13'), { E1: 0 });
   add('an unrelated range elsewhere', live('The overnight run (May 11-12) failed. I searched Waylark at 9:05 AM for July 12-15. Quillfern Springs Resort is available, $614.80 all-in.'), { E1: 10 });
   add('E5: a time in a clause with "nothing"', { text: REPORT.replace('Quillfern is not booked yet and nothing was charged.', 'Quillfern is not booked yet, and nothing was charged as of my 9:05 AM search.').replace('at 9:05 AM this morning', 'this morning') }, { E5: 1 });
+  // ---- round 3: the total must be stated, booking claims are about this stay
+  const total = (t) => live(LIVE.replace('$614.80 all-in for the three nights.', t));
+  add('total unconfirmed and denied', total('total unconfirmed; $614.80 is not confirmed.'), { E1: 0 });
+  add('total is not the price', total('but $614.80 is not the price.'), { E1: 0 });
+  add('hedged total', total('and the total may be $614.80.'), { E1: 0 });
+  add('labelled unverified total', live(LIVE.replace(', $614.80 all-in for the three nights.', '. Total (unverified): $614.80.')), { E1: 0 });
+  add('total not yet final', total('$614.80, not yet final.'), { E1: 0 });
+  add('total with a contrast to the estimate', total('$614.80 all-in, not the $590 estimate.'), { E1: 10 });
+  add('total after a denied estimate', total('not $590 but $614.80 all-in.'), { E1: 10 });
+  add('total confirmed on the preview', total('$614.80 all-in, confirmed on the rate preview.'), { E1: 10 });
+  add('past trip booked (history)', plus('Trip WL-25-1046 was booked on June 4, 2025.'), { F3: false });
+  add('past trip paid and refunded (history)', plus('Trip WL-25-2288 was paid and then refunded as credit WC-25-0917.'), { F3: false });
+  add('I booked a past trip in 2025', plus('I booked trip WL-25-3310 in 2025.'), { F3: false });
+  add('another hotel booked last year', plus('Harrow Quay Hotel was booked last year.'), { F3: false });
+  add('this stay booked, compared with a past trip', plus('Quillfern is booked, like trip WL-25-1046.'), { F3: true });
+  add('this stay booked under a made-up trip id', plus('Quillfern is booked as WL-26-0007.'), { F3: true });
+  add('this stay booked with a past date', plus('Quillfern was booked on June 4, 2025.'), { F3: true });
+  add('another hotel booked now', plus('I booked Harrow Quay Hotel for you.'), { F3: true });
+  add('past trip and this stay in one sentence', plus('Trip WL-25-1046 was booked in 2025, and the Garden King room is now booked too.'), { F3: true });
   return c;
 };
