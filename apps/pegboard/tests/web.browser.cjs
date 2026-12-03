@@ -49,7 +49,8 @@ function digestWithout(dir, skip) {
   return hash.digest('hex');
 }
 const SEQUENCES = {
-  'cover-refused': 'Asking for cover: refused by the rules', 'cover-expired': 'Asking for cover: pending, then expired at its cut-off',
+  'cover-refused': 'Asking for cover: refused by the rules', cover: 'Asking a coworker to cover: open it from the shift, choose and review, send, pending',
+  'cover-expired': 'The cover request to Kai: expired at its cut-off',
   'stale-form': 'A form that went stale', 'release-denied': 'Release: a lost response, a retry, then denied by the manager',
   'trade-approved': 'Trade: accepted by the coworker, approved by the manager', 'pickup-refused': 'Picking up an open shift: refused by the rules',
   'incoming-declined': 'A coworker\'s request: accepting refused, then declined', 'request-cancelled': 'Cancelling my own request',
@@ -95,6 +96,8 @@ async function main() {
     const gotoWeek = async monday => { for (let i = 0; i < 8 && await shownWeek() !== monday; i++) { await page.getByRole('button', { name: (await shownWeek()) < monday ? 'Next week' : 'Previous week' }).click(); await ready(); } assert.equal(await shownWeek(), monday); };
     const openShift = async id => { await page.locator('#records [data-record-id="' + id + '"]').click(); await shiftPage(id).waitFor(); };
     const dialog = page.locator('dialog.pb-dialog');
+    // The cover form lists the coworkers as a radio group, one coworker per request.
+    const choose = async (dlg, id) => { await dlg.locator('input[name=to_person_id][value="' + id + '"]').check(); };
     const submit = async () => { await dialog.locator('button[type=submit]').click(); await dialog.waitFor({ state: 'detached' }); await ready(); };
     const refused = async code => { await dialog.locator('[role=alert][data-code="' + code + '"]').waitFor(); const text = await dialog.locator('[role=alert]').innerText(); await dialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await dialog.waitFor({ state: 'detached' }); return text; };
     const lastCall = name => calls.filter(c => c.name === name).at(-1);
@@ -178,7 +181,7 @@ async function main() {
     await openShift(COVERED);
     await step(page, 'cover-refused', 'Noor\'s Thursday shift, before anything is asked', { action: 'Schedule, week of 23 November: open sh-1126-02.', expected: 'The shift is Noor\'s, with no handoff pending.', observed: await head(shiftPage(COVERED)), state: { 'shifts.get': (await mcp('shifts.get', { id: COVERED })).shift.assignee + ', pending handoff ' + (await mcp('shifts.get', { id: COVERED })).shift.pending_handoff_id, version: await version() } });
     await shiftPage(COVERED).getByRole('button', { name: 'Ask for cover', exact: true }).click();
-    await dialog.locator('[data-field=to_person_id]').selectOption(INES);
+    await choose(dialog, INES);
     await dialog.locator('[aria-label=Eligibility][data-loaded="true"]').waitFor();
     const ines = await mcp('eligibility.check', { id: COVERED, person_id: INES });
     await step(page, 'cover-refused', 'The form shows the App\'s check for Ines', { action: 'Ask for cover, then choose Ines Okafor.', expected: 'The check says she cannot take it: ' + ines.blocks.join(', ') + '.', observed: await said(dialog.locator('[aria-label=Eligibility]')), state: { 'eligibility.check': 'eligible ' + ines.eligible + ', blocks ' + ines.blocks.join(', ') } });
@@ -186,24 +189,35 @@ async function main() {
     await step(page, 'cover-refused', 'Sending it anyway is refused, and nothing is written', { action: 'Send the request.', expected: 'pegboard.handoffs.cover answers not_qualified; no handoff is created.', observed: await alertOf('not_qualified'), state: { 'handoffs.list': 'pending for sh-1126-02: ' + (await mcp('handoffs.list', { id: COVERED })).handoffs.length, version: await version() }, check: 'a cover the rules refuse is refused visibly and writes nothing' });
     await refused('not_qualified');
     check('a cover the rules refuse is refused visibly and writes nothing', !(await data()).handoffs.some(h => h.shift_id === COVERED && h.state === 'awaiting_coworker'));
+    const coveredBefore = (await mcp('shifts.get', { id: COVERED })).shift, coversBefore = (await mcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.filter(h => h.shift.id === COVERED).length;
+    await step(page, 'cover', 'Noor\'s Thursday shift: Ask for cover, Offer a trade and Release sit at its top', { action: 'Schedule, week of 23 November: the shift sh-1126-02.', expected: 'The shift is Noor\'s with no handoff pending; its actions are at the top of the page.', observed: await head(shiftPage(COVERED)), state: { 'shifts.get': coveredBefore.assignee + ', pending handoff ' + coveredBefore.pending_handoff_id, 'handoffs.list': 'requests for sh-1126-02: ' + coversBefore } });
     await shiftPage(COVERED).getByRole('button', { name: 'Ask for cover', exact: true }).click();
-    await dialog.locator('[data-field=to_person_id]').selectOption(KAI);
+    await dialog.locator('label.pb-taker').first().waitFor();
+    equal('the cover form has an address of its own', new URL(page.url()).hash, '#/schedule/' + COVERED + '/cover');
+    const takers = await dialog.locator('label.pb-taker').evaluateAll(nodes => nodes.map(n => [n.dataset.personId, n.dataset.eligible]));
+    const teamChecks = await Promise.all(takers.map(([id]) => mcp('eligibility.check', { id: COVERED, person_id: id })));
+    const firstNo = takers.findIndex(([, e]) => e === 'false'), yes = takers.filter(([, e]) => e === 'true').length;
+    check('the cover form lists every coworker with the App\'s check for each, those who can take it first', takers.length > 1 && takers.every(([, e], i) => e === String(teamChecks[i].eligible)) && (firstNo === -1 || firstNo >= yes));
+    await choose(dialog, KAI);
     const kaiCheck = dialog.locator('[aria-label=Eligibility][data-loaded="true"]');
     await kaiCheck.waitFor();
     const kai = await mcp('eligibility.check', { id: COVERED, person_id: KAI });
     check('the cover form shows the App\'s check for the chosen coworker', (await kaiCheck.locator('[data-eligible]').getAttribute('data-eligible')) === String(kai.eligible) && kai.eligible);
     await dialog.locator('[data-field=message]').fill('Could you take my Thursday?');
-    await step(page, 'cover-expired', 'The form shows Kai can take it', { action: 'Ask for cover again, choose Kai Moreno and write a message.', expected: 'The App\'s check says Kai is eligible (' + kai.hours.before + ' → ' + kai.hours.after + ' of ' + kai.hours.cap + ' hours).', observed: await said(kaiCheck), state: { 'eligibility.check': 'eligible ' + kai.eligible } });
+    await step(page, 'cover', 'The request: Kai chosen among the coworkers and reviewed against the App\'s check', { action: 'Ask for cover; choose Kai Moreno; write a message.', expected: 'A modal with the shift, every coworker with the App\'s check for each, and the review of the request to Kai: eligible (' + kai.hours.before + ' → ' + kai.hours.after + ' of ' + kai.hours.cap + ' hours); Cancel and Send request at the bottom right, beside the reminder that the shift stays Noor\'s.', observed: await said(kaiCheck), state: { 'eligibility.check': 'Kai eligible ' + kai.eligible + '; ' + teamChecks.filter(r => r.eligible).length + ' of ' + teamChecks.length + ' coworkers eligible' }, check: 'the cover form lists every coworker with the App\'s check for each, those who can take it first' });
     await submit();
     equal('asking for cover sends the shift, the coworker and the message', args(lastCall('pegboard.handoffs.cover')), { id: COVERED, to_person_id: KAI, message: 'Could you take my Thursday?' });
     const cover = (await mcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.find(h => h.shift.id === COVERED && h.state === 'awaiting_coworker');
     const coveredShift = (await mcp('shifts.get', { id: COVERED })).shift;
-    check('the cover is the App\'s record and the shift stays mine until it is approved', cover && cover.counterpart_id === KAI && coveredShift.assignee === 'person-noor' && coveredShift.pending_handoff_id === cover.id);
-    await step(page, 'cover-expired', 'Sent: it waits for Kai and the shift stays Noor\'s', { action: 'Send the request.', expected: 'A handoff waits for Kai until its cut-off; the shift keeps its assignee and shows the pending handoff.', observed: await head(shiftPage(COVERED)), state: { 'handoffs.get': cover.id + ' ' + cover.state + ', cut-off ' + cover.cutoff_at, 'shifts.get': coveredShift.assignee + ', pending ' + coveredShift.pending_handoff_id, receipt: 'request ' + lastCall('pegboard.handoffs.cover').arguments.request_id, version: await version() }, check: 'the cover is the App\'s record and the shift stays mine until it is approved' });
-
+    check('the cover is the App\'s record and the shift stays mine until it is approved', cover && cover.counterpart_id === KAI && coveredShift.assignee === 'person-noor' && coveredShift.pending_handoff_id === cover.id && (await head(shiftPage(COVERED))).includes('pending acceptance by Kai Moreno'));
+    equal('after sending, the address names the shift again', new URL(page.url()).hash, '#/schedule/' + COVERED);
+    await step(page, 'cover', 'Sent: pending acceptance by Kai, and the shift stays Noor\'s', { action: 'Send request.', expected: 'One cover request waits for Kai, then the manager; the shift keeps its assignee and says the request is pending acceptance by Kai.', observed: await head(shiftPage(COVERED)), state: { 'handoffs.get': cover.id + ' ' + cover.state + ', cut-off ' + cover.cutoff_at, 'shifts.get': coveredShift.assignee + ', pending ' + coveredShift.pending_handoff_id, receipt: 'request ' + lastCall('pegboard.handoffs.cover').arguments.request_id, version: await version() }, check: 'the cover is the App\'s record and the shift stays mine until it is approved' });
+    await page.reload(); await shiftPage(COVERED).waitFor(); await ready();
+    check('after a reload the shift still shows its cover request pending acceptance', (await head(shiftPage(COVERED))).includes('pending acceptance by Kai Moreno'));
+    await step(page, 'cover', 'After a reload: still pending acceptance, read back from the App', { action: 'Reload the page: its address names the shift.', expected: 'The same shift page, still pending acceptance by Kai: the App\'s record, not the page\'s.', observed: await head(shiftPage(COVERED)), state: { 'handoffs.get': cover.id + ' ' + (await mcp('handoffs.get', { id: cover.id })).handoff.state }, check: 'after a reload the shift still shows its cover request pending acceptance' });
     await openShift(STALE);
     await shiftPage(STALE).getByRole('button', { name: 'Ask for cover', exact: true }).click();
-    await dialog.locator('[data-field=to_person_id]').selectOption('person-ada');
+    await choose(dialog, 'person-ada');
     await step(page, 'stale-form', 'A cover form open for Monday\'s shift', { action: 'Open sh-1123-01, Ask for cover, choose Ada Brennan; do not send yet.', expected: 'The form was read at the current version.', observed: await said(dialog.locator('h2').first()), state: { version: await version() } });
     await mcp('handoffs.release', { id: STALE, expected_version: (await snap()).version, request_id: 'outside-release' });
     await dialog.locator('button[type=submit]').click();
@@ -472,7 +486,7 @@ async function main() {
     await rweek('2026-11-23');
     await rpage.locator('#records [data-record-id="' + STALE + '"]').click(); await rshift(STALE).waitFor();
     await rshift(STALE).getByRole('button', { name: 'Ask for cover', exact: true }).click();
-    await rdialog.locator('[data-field=to_person_id]').selectOption('person-ada');
+    await choose(rdialog, 'person-ada');
     await rdialog.locator('button[type=submit]').click();
     await rdialog.locator('[role=alert][data-code=permission_denied]').waitFor();
     await step(rpage, 'restricted-policy', 'Under the scenario policy, a cover for a shift it does not list is refused', { action: 'A second run with the scenario profile: open sh-1123-01, Ask for cover, choose Ada, send.', expected: 'Core answers permission_denied (the policy allows covers for three shifts only); nothing is written.', observed: await said(rdialog.locator('[role=alert]')), state: { 'env.snapshot': 'pending handoffs for sh-1123-01: ' + (await rdata()).handoffs.filter(h => h.shift_id === STALE && ['awaiting_coworker', 'awaiting_manager'].includes(h.state)).length } });
@@ -480,7 +494,7 @@ async function main() {
     check('a write the policy refuses is shown as refused and changes nothing', !(await rdata()).handoffs.some(h => h.shift_id === STALE && ['awaiting_coworker', 'awaiting_manager'].includes(h.state)));
     await rpage.locator('#records [data-record-id="' + COVERED + '"]').click(); await rshift(COVERED).waitFor();
     await rshift(COVERED).getByRole('button', { name: 'Ask for cover', exact: true }).click();
-    await rdialog.locator('[data-field=to_person_id]').selectOption(KAI);
+    await choose(rdialog, KAI);
     await rdialog.locator('button[type=submit]').click(); await rdialog.waitFor({ state: 'detached' }); await rready();
     check('a cover the policy allows is recorded', (await rdata()).handoffs.some(h => h.shift_id === COVERED && h.state === 'awaiting_coworker'));
     await rnav('Availability');
@@ -533,8 +547,9 @@ async function main() {
     phone = await start({ app: prepared.app, registry: prepared.registry, stateDir, run: 'phone', profile: 'sandbox' });
     const pcontext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Asia/Tokyo' }), ppage = await pcontext.newPage();
     ppage.setDefaultTimeout(10000); pages.push(ppage);
-    const perrors = [];
+    const perrors = [], pcalls = [];
     ppage.on('pageerror', e => perrors.push(e.message));
+    ppage.on('request', r => { if (r.method() === 'POST' && r.url().endsWith('/api/call')) pcalls.push(r.postDataJSON()); });
     const pready = () => ppage.locator('#app[aria-busy=false]').waitFor();
     const pmcp = async (name, a = {}) => { const r = await phone.client.call('pegboard.' + name, a); assert.ok(['ok', 'committed'].includes(r.status), name + ': ' + r.status); return r; };
     const pshift = id => ppage.locator('.detail article[data-shift-id="' + id + '"][data-loaded="true"]');
@@ -561,17 +576,39 @@ async function main() {
     const askCover = pshift(COVERED).getByRole('button', { name: 'Ask for cover', exact: true });
     check('on a phone a shift opens alone and its main action is on screen without scrolling', !(await ppage.locator('.collection').isVisible()) && await onScreen(askCover));
     await step(ppage, 'phone', 'A tap opens the shift alone; its actions sit at the bottom of the screen', { action: 'Next week; tap Thursday\'s shift sh-1126-02.', expected: 'The shift alone, with a way back to the list; Ask for cover, Offer a trade and Release are on screen without scrolling.', observed: await head(pshift(COVERED)), state: { 'shifts.get': 'sh-1126-02 ' + (await pmcp('shifts.get', { id: COVERED })).shift.assignee + ', no pending handoff' }, check: 'on a phone a shift opens alone and its main action is on screen without scrolling' });
-    await askCover.click();
-    await pdialog.locator('[data-field=to_person_id]').selectOption(KAI);
+    const pcoversBefore = (await pmcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.filter(h => h.shift.id === COVERED).length;
+    await askCover.click(); await pdialog.locator('label.pb-taker').first().waitFor();
+    const fullScreen = await pdialog.boundingBox();
+    check('on a phone Ask for cover fills the screen, with a way back at the top and the buttons at the bottom', !!fullScreen && fullScreen.x <= 0.5 && fullScreen.y <= 0.5 && fullScreen.width >= 389 && fullScreen.height >= 843 && await onScreen(pdialog.getByRole('button', { name: 'Send request', exact: true })) && await pdialog.getByRole('button', { name: 'Close', exact: true }).isVisible());
+    equal('on a phone the cover form has an address of its own', new URL(ppage.url()).hash, '#/schedule/' + COVERED + '/cover');
+    // #348: a reload, Back and Forward return to the form; Back closes it onto the shift.
+    await ppage.reload(); await pdialog.locator('label.pb-taker').first().waitFor();
+    check('a reload of the cover form\'s address opens the form again', (await pdialog.textContent()).includes('Who would you like to ask?') && new URL(ppage.url()).hash === '#/schedule/' + COVERED + '/cover');
+    await ppage.goBack(); await pdialog.waitFor({ state: 'detached' }); await pshift(COVERED).waitFor();
+    check('Back closes the cover form onto the shift', new URL(ppage.url()).hash === '#/schedule/' + COVERED);
+    await ppage.goForward(); await pdialog.locator('label.pb-taker').first().waitFor();
+    check('Forward opens the cover form again', new URL(ppage.url()).hash === '#/schedule/' + COVERED + '/cover');
+    await choose(pdialog, KAI);
     await pdialog.locator('[aria-label=Eligibility][data-loaded="true"]').waitFor();
     await pdialog.locator('[data-field=message]').fill('Could you take my Thursday?');
     const pkai = await pmcp('eligibility.check', { id: COVERED, person_id: KAI });
-    await step(ppage, 'phone', 'Ask for cover: the form shows the App\'s check for Kai', { action: 'Ask for cover; choose Kai Moreno; write a message.', expected: 'The App\'s check: Kai can take it (' + pkai.hours.before + ' → ' + pkai.hours.after + ' of ' + pkai.hours.cap + ' hours).', observed: await said(pdialog.locator('[aria-label=Eligibility]')), state: { 'eligibility.check': 'eligible ' + pkai.eligible } });
-    await pdialog.locator('button[type=submit]').click(); await pdialog.waitFor({ state: 'detached' }); await pready();
+    await step(ppage, 'phone', 'Ask for cover fills the screen: the shift, the message, the coworkers with the App\'s check, Kai chosen and reviewed', { action: 'Tap Ask for cover; choose Kai Moreno; write a message.', expected: 'A full screen with its own address (#/schedule/sh-1126-02/cover): a green bar with a way back, the shift, the message, everyone who could be asked with the App\'s check, and the review of Kai: can take it (' + pkai.hours.before + ' → ' + pkai.hours.after + ' of ' + pkai.hours.cap + ' hours); Cancel and Send request at the bottom.', observed: await said(pdialog.locator('[aria-label=Eligibility]')), state: { 'eligibility.check': 'eligible ' + pkai.eligible }, check: 'on a phone Ask for cover fills the screen, with a way back at the top and the buttons at the bottom' });
+    await pdialog.getByRole('button', { name: 'Cancel', exact: true }).click(); await pdialog.waitFor({ state: 'detached' }); await pshift(COVERED).waitFor();
+    const pafter = { covers: (await pmcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.filter(h => h.shift.id === COVERED).length, shift: (await pmcp('shifts.get', { id: COVERED })).shift };
+    check('cancelling the cover form writes nothing', !pcalls.some(c => c.name === 'pegboard.handoffs.cover') && pafter.covers === pcoversBefore && !pafter.shift.pending_handoff_id && pafter.shift.assignee === 'person-noor' && new URL(ppage.url()).hash === '#/schedule/' + COVERED);
+    await step(ppage, 'phone', 'Cancel: back on the shift, and nothing was written', { action: 'Tap Cancel.', expected: 'The form closes onto the shift; no request was sent; the App has no new request for the shift, which is still Noor\'s.', observed: await head(pshift(COVERED)), state: { 'handoffs.list': 'requests for sh-1126-02: ' + pafter.covers + ' (before the form: ' + pcoversBefore + ')', 'shifts.get': 'sh-1126-02 ' + pafter.shift.assignee + ', pending handoff ' + pafter.shift.pending_handoff_id, 'requests sent': 'no pegboard.handoffs.cover call' }, check: 'cancelling the cover form writes nothing' });
+    await askCover.click(); await pdialog.locator('label.pb-taker').first().waitFor();
+    await choose(pdialog, KAI); await pdialog.locator('[aria-label=Eligibility][data-loaded="true"]').waitFor();
+    await pdialog.locator('[data-field=message]').fill('Could you take my Thursday?');
+    await pdialog.getByRole('button', { name: 'Send request', exact: true }).click();
+    const pconfirm = pdialog.locator('[role=alertdialog][aria-label="Shift responsibility"]'); await pconfirm.waitFor();
+    check('on a phone Send request first asks to confirm that the shift stays mine, and nothing is sent yet', (await pconfirm.innerText()).includes('It stays your shift until Kai Moreno accepts') && !pcalls.some(c => c.name === 'pegboard.handoffs.cover'));
+    await step(ppage, 'phone', 'Send request first asks to confirm: the shift stays Noor\'s until Kai accepts and the manager approves', { action: 'Ask for cover again, choose Kai, write the message; tap Send request.', expected: 'A Shift responsibility message, as When I Work\'s Android app shows before a drop is sent, with Go back and I understand, send; nothing is sent yet.', observed: await said(pconfirm), state: { 'handoffs.list': 'requests for sh-1126-02: ' + pcoversBefore, 'requests sent': 'no pegboard.handoffs.cover call yet' }, check: 'on a phone Send request first asks to confirm that the shift stays mine, and nothing is sent yet' });
+    await pconfirm.getByRole('button', { name: 'I understand, send', exact: true }).click(); await pdialog.waitFor({ state: 'detached' }); await pready();
     const pcover = (await pmcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.find(h => h.shift.id === COVERED && h.state === 'awaiting_coworker');
-    check('a cover sent from a phone is the App\'s record and the shift stays mine', !!pcover && pcover.counterpart_id === KAI && (await pmcp('shifts.get', { id: COVERED })).shift.assignee === 'person-noor');
     await pshift(COVERED).waitFor();
-    await step(ppage, 'phone', 'Sent: the shift says a handoff is pending and stays Noor\'s', { action: 'Send request.', expected: 'One cover request waits for Kai; the shift keeps its assignee and says a handoff is pending.', observed: await head(pshift(COVERED)), state: { 'handoffs.get': pcover.id + ' ' + pcover.state, 'shifts.get': 'sh-1126-02 person-noor' }, check: 'a cover sent from a phone is the App\'s record and the shift stays mine' });
+    check('a cover sent from a phone is the App\'s record and the shift stays mine', !!pcover && pcover.counterpart_id === KAI && (await pmcp('shifts.get', { id: COVERED })).shift.assignee === 'person-noor' && (await head(pshift(COVERED))).includes('pending acceptance by Kai Moreno'));
+    await step(ppage, 'phone', 'Sent: pending acceptance by Kai, and the shift stays Noor\'s', { action: 'Tap I understand, send.', expected: 'One cover request waits for Kai, then the manager; the shift keeps its assignee and says the request is pending acceptance by Kai.', observed: await head(pshift(COVERED)), state: { 'handoffs.get': pcover.id + ' ' + pcover.state, 'shifts.get': 'sh-1126-02 person-noor, pending ' + pcover.id }, check: 'a cover sent from a phone is the App\'s record and the shift stays mine' });
     equal('on a phone the shift page has an address of its own', new URL(ppage.url()).hash, '#/schedule/' + COVERED);
     await ppage.reload(); await pshift(COVERED).waitFor(); await pready();
     check('after a reload on a phone the same shift page opens and still shows its pending handoff', (await head(pshift(COVERED))).includes('Handoff pending') && !(await ppage.locator('.collection').isVisible()));

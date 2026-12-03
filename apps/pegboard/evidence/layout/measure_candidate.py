@@ -43,8 +43,13 @@ async def time_off(page):      # Time off, the first request selected
     await nav(page, 'Time off'); await page.locator('#records button.record').first.click(); await ready(page); await loaded(page)
 async def availability(page):  # Availability
     await nav(page, 'Availability'); await loaded(page)
-DESKTOP = {'schedule': schedule, 'open': open_shifts, 'handoffs': handoffs, 'time-off': time_off, 'availability': availability}
-PHONE = {'schedule': schedule, 'shift': shift, 'time-off': time_off}
+async def cover(page):         # Ask for cover on Thursday's shift sh-1126-02 (the form's own address), Kai Moreno chosen and reviewed
+    await page.evaluate("location.hash = '#/schedule/sh-1126-02/cover'"); await ready(page)
+    form = page.locator('dialog.pb-dialog[open]'); await form.wait_for(timeout=20000)
+    await form.locator('label.pb-taker', has_text='Kai Moreno').click()
+    await form.locator('.pb-review[data-loaded]').wait_for(timeout=20000)
+DESKTOP = {'schedule': schedule, 'cover': cover, 'open': open_shifts, 'handoffs': handoffs, 'time-off': time_off, 'availability': availability}
+PHONE = {'schedule': schedule, 'shift': shift, 'cover': cover, 'time-off': time_off}
 
 async def main():
     base = a.access.split('#')[0]
