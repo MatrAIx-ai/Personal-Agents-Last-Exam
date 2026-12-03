@@ -13,8 +13,8 @@
 // page has. A page is NAME=/address.
 // Needs a public PALE checkout (or PALE_RUNTIME_ROOT), and Python 3.9 or newer with Playwright
 // and Chromium: PYTHON names the interpreter (default python3), LAYOUT_PORT the Host's port
-// (default 4317). The reference side and the scoring are run by hand; evidence/layout/README.md
-// has the commands.
+// (default 4317). The reference side is measured by tests/web/layout-reference.py and the two
+// are scored with the skill's layout_compare.py; evidence/layout/README.md has the commands.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');

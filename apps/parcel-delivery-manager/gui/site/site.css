@@ -31,7 +31,7 @@ button,input,select{font:inherit;color:inherit}
 .primary .count{display:inline-block;margin-left:6px;min-width:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:#3b2a00;font-size:12px;text-align:center}
 #status{min-height:24px;font-size:13px;color:var(--muted);padding:6px 0}
 #status[data-error=true]{color:var(--bad);font-weight:600}
-main{min-height:60vh;padding:8px 0 48px}
+main{min-height:60vh;max-width:1160px;margin:0 auto;padding:8px 24px 48px}
 footer{border-top:1px solid var(--line);background:var(--card);color:var(--muted);font-size:13px}
 footer .wrap{padding-top:18px;padding-bottom:22px}
 
@@ -160,25 +160,32 @@ dialog{border:1px solid var(--line);border-radius:14px;padding:24px;max-width:52
 dialog::backdrop{background:#0b243366}
 dialog h2{font-size:20px;margin-bottom:10px}
 
-/* ---------- pickup points: cards beside a map ---------- */
+/* ---------- pickup points: a card for each point, and the map of the town ---------- */
 .finder-layout{display:grid;grid-template-columns:420px minmax(0,1fr);gap:20px;align-items:start}
-.filters{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
-.filters a{padding:6px 11px;font-size:13.5px}
 .places{display:grid;gap:10px}
-.place{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:left;width:100%;cursor:default}
+.place{display:grid;grid-template-columns:auto minmax(0,1fr) 48px;gap:12px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;text-align:left;width:100%;cursor:default}
 button.place{cursor:pointer}
 a.place{cursor:pointer;color:var(--ink)}
 a.place:hover,button.place:hover{text-decoration:none;border-color:var(--brand-2)}
 .place[aria-pressed=true],.place[data-on=true]{border-color:var(--brand);box-shadow:inset 4px 0 var(--brand)}
+.place .n{width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;font-size:12px;font-weight:700;line-height:24px;text-align:center;margin-top:1px}
+.place[aria-pressed=true] .n,.place[data-on=true] .n{background:var(--accent);color:#3b2a00}
 .place img{width:48px;height:48px}
 .place .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .place .name{font-size:16px}
 .place .distance{font-weight:700;white-space:nowrap}
 .place .address,.place .hours{display:block;color:var(--muted);font-size:14px}
 .place .tags{margin:6px 0}
-.map{position:sticky;top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.place .show{grid-column:2/-1;color:var(--brand);font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.map{position:sticky;top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#eef1ea}
 .map svg{display:block;width:100%;height:auto}
-.map figcaption{padding:8px 12px;font-size:13px;color:var(--muted)}
+.map figcaption{padding:8px 12px;font-size:13px;color:var(--muted);background:var(--card)}
+.map .key{display:flex;gap:4px 16px;flex-wrap:wrap;padding:8px 12px 0;font-size:13px;font-weight:600;background:var(--card)}
+.key li{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.key i{width:12px;height:12px;border-radius:50%;background:var(--brand)}
+.key [data-key=closed] i{background:#8a9aa2}
+.key [data-key=chosen] i{background:var(--accent)}
+.key [data-key=home] i{border-radius:2px;background:var(--bad)}
 .pin circle{fill:var(--brand);stroke:#fff;stroke-width:4}
 .pin text{fill:#fff;font-size:20px;font-weight:700;text-anchor:middle}
 .pin[data-open=false] circle{fill:#8a9aa2}
@@ -187,6 +194,38 @@ a.place:hover,button.place:hover{text-decoration:none;border-color:var(--brand-2
 .pin{cursor:pointer}
 .home-pin path{fill:var(--bad);stroke:#fff;stroke-width:3}
 
+/* ---------- the pickup points page: laid out as a carrier's location finder is. The map fills the
+   page from edge to edge; the list of points lies over its left side and scrolls there; the
+   filters are a bar over its top; what the marks mean is in its corner. ---------- */
+main[data-view=locations]{max-width:none;padding:0}
+.locator-head{max-width:1160px;margin:0 auto;padding:22px 24px 34px;text-align:center}
+.locator-head h1{font-size:36px;font-weight:400;line-height:1.2;letter-spacing:-.01em}
+.locator-head p{margin-top:10px;color:var(--muted)}
+.stage{position:relative;aspect-ratio:2179/1040;background:#eef1ea;border-top:1px solid var(--line)}
+.stage .map{position:absolute;inset:0;border:0;border-radius:0}
+.stage .map svg{height:100%}
+.stage .map .key{position:absolute;right:15px;bottom:54px;padding:7px 12px;border-radius:4px;box-shadow:0 1px 4px #0b243340}
+.stage .map figcaption{position:absolute;left:481px;right:0;bottom:0;padding:3px 15px;font-size:11.5px;text-align:right;background:#ffffffd9}
+.stage .results,.stage .filters{position:absolute;z-index:1;background:var(--card);box-shadow:0 2px 10px #0b243340}
+.stage .results{left:15px;top:15px;bottom:15px;width:450px;display:flex;flex-direction:column}
+.stage .results .field{padding:15px 15px 16px;background:var(--page)}
+.stage .results .field select{max-width:none}
+.stage .results .count{padding:22px 25px 20px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.stage .results .places{display:block;flex:1;min-height:0;overflow-y:auto}
+.stage .results .empty{flex:1}
+.stage .place{grid-template-columns:24px minmax(0,1fr) 40px;gap:8px 19px;padding:20px 25px 18px;border:0;border-bottom:1px solid var(--line);border-radius:0}
+.stage .place:hover{background:var(--page)}
+.stage .place[data-on=true]{box-shadow:inset 4px 0 var(--accent)}
+.stage .place img{width:40px;height:40px}
+.stage .place .name{font-size:19px;font-weight:400;line-height:1.3}
+.stage .place .address{margin-top:4px}
+.stage .place .tags{margin:10px 0 8px}
+.stage .place .show{margin-top:8px}
+.stage .filters{left:481px;right:15px;top:15px;align-items:center;gap:8px;margin:0;padding:11px 20px}
+.stage .filters span{margin-right:6px;font-weight:700}
+.stage .filters a{padding:6px 12px;font-size:14px}
+.stage .filters a[data-filter=all]{order:1;margin-left:auto}
+
 /* ---------- lists: requests, collectors, notices ---------- */
 .rows{display:grid;gap:8px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink)}
@@ -194,6 +233,28 @@ a.row:hover{border-color:var(--brand-2);text-decoration:none}
 .row h3{font-size:15.5px}
 .row p{grid-column:1/-1;color:var(--muted);font-size:14px}
 .row time{color:var(--muted);font-size:13px;white-space:nowrap}
+
+/* ---------- the pickup points page where the window is too narrow for a list over the map:
+   one column, the filters, the list, then the town's part of the map ---------- */
+@media (max-width:1100px){
+  main[data-view=locations]{padding:0 0 48px}
+  .locator-head{padding:10px 24px 18px;text-align:left}
+  .locator-head h1{font-size:28px;font-weight:700}
+  .stage{aspect-ratio:auto;background:none;border-top:0;padding:0 24px}
+  .stage .results,.stage .filters,.stage .map,.stage .map .key,.stage .map figcaption{position:static;box-shadow:none}
+  .stage .results{width:auto;background:none}
+  .stage .results .field{padding:0 0 12px;background:none}
+  .stage .results .field select{max-width:460px}
+  .stage .results .count{padding:4px 0 10px}
+  .stage .results .places{overflow:visible}
+  .stage .place{padding:18px 4px}
+  .stage .filters{padding:0 0 14px;background:none}
+  .stage .filters a[data-filter=all]{order:0;margin-left:0}
+  .stage .map{max-width:640px;margin:16px auto 0;border:1px solid var(--line);border-radius:12px}
+  .stage .map svg{width:217.9%;max-width:none;height:auto;margin-left:-117.9%}
+  .stage .map .key{border-radius:0}
+  .stage .map figcaption{text-align:left}
+}
 
 /* ---------- small screens ---------- */
 @media (max-width:860px){
@@ -207,6 +268,11 @@ a.row:hover{border-color:var(--brand-2);text-decoration:none}
   .hero .headline{font-size:21px}
   .columns,.finder-layout{grid-template-columns:minmax(0,1fr)}
   .map{position:static}
+  main{padding:8px 14px 48px}
+  main[data-view=locations]{padding:0 0 32px}
+  .locator-head{padding:14px 14px 18px}
+  .locator-head h1{font-size:23px}
+  .stage{padding:0 14px}
   .parcel{grid-template-columns:auto minmax(0,1fr)}
   .parcel .side{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}
   .facts{grid-template-columns:120px minmax(0,1fr)}

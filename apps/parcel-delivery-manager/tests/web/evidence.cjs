@@ -317,7 +317,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       await w.nav('locations');
       await page.locator('[data-pin=P03]').click(); await w.settle();
       await step(w, {title: 'Start: find a pickup point', action: 'Go to "Pickup points" and choose pin 2 on the map.',
-        expected: 'The points are cards, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on a map of the town, and a pin and its card mark each other.',
+        expected: 'The points are a list of cards over the left of a map of the town, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on the map, and a pin and its card mark each other.',
         highlight: [page.locator('[data-point=P03]'), page.locator('[data-pin=P03]')], tests: ['Pickup-point directory lists hours, access and status',
           'The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town', 'Pins are placed from the App\'s coordinates', 'A pin and its card choose each other, and the choice is in the address']}, async ({see, read}) => {
         const listed = (await agent.call(T('points.list'), {near_address_id: 'addr-maya-home'})).items;
@@ -325,7 +325,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         see(JSON.stringify(shown.map(x => x.split(' ')[0])) === JSON.stringify(listed.map(p => p.id)), shown.length + ' cards, nearest first: ' + shown.join(', '));
         see(await page.locator('[data-pin]').count() === listed.length && await page.locator('[data-home]').count() === 1, 'The map shows the same ' + listed.length + ' points as numbered pins, and a house where Home (418 Larchmere Row) is');
         see(await page.locator('[data-point=P03]').getAttribute('data-on') === 'true' && await page.locator('[data-pin=P03]').getAttribute('data-on') === 'true' && w.where() === '/locations?point=P03',
-          'Pin 2 and the card "2. Quay Street depot counter" are both marked; the address is "/locations?point=P03"');
+          'Pin 2 and card 2, "Quay Street depot counter", are both marked; the address is "/locations?point=P03"');
         see(/30 Quay Street, Harlow Bay/.test(await page.locator('[data-point=P03]').innerText()) && /Mon–Sat 08:00–18:00 \(Toronto time\)/.test(await page.locator('[data-point=P03]').innerText()), 'The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Toronto time)"');
         read(JSON.stringify(listed.slice(0, 3).map(p => p.id + ' ' + p.distance_m)) === JSON.stringify(['P01 180', 'P03 870', 'P02 1480']), 'Agent MCP points.list (near_address_id addr-maya-home): P01 180 m, P03 870 m, P02 1480 m first, in that order');
         read(listed.every(p => typeof p.location.lat === 'number' && typeof p.location.lon === 'number'), 'Each point carries the coordinates the pins are placed from');
@@ -339,7 +339,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         expected: 'Only points this parcel\'s policy allows are offered, as cards nearest first, with the same points as pins on the map beside them. The chosen card and its pin are marked.',
         highlight: [flow.locator('[data-choice=point_id] button[data-value=P03]'), page.locator('[data-pin=P03]')], tests: ['Pickup points are chosen from cards, nearest first, each with its address, distance, kind, access, hours and whether it is open',
           'The same points are numbered pins on the map beside the cards', 'One card is chosen at a time and the choice is marked on the card and on the map', 'A pin chooses the same pickup point as its card']}, async ({see, read}) => {
-        const shown = await cards.evaluateAll(list => list.map(b => b.querySelector('.name').textContent + ' ' + b.querySelector('[data-distance]').textContent));
+        const shown = await cards.evaluateAll(list => list.map(b => b.querySelector('.n').textContent + '. ' + b.querySelector('.name').textContent + ' ' + b.querySelector('[data-distance]').textContent));
         see(JSON.stringify(shown) === JSON.stringify(['1. Larchmere Pharmacy counter 180 m', '2. Quay Street depot counter 870 m', '3. Foundry Lane parcel locker 1.5 km']), 'Three cards, nearest first: ' + shown.join('; '));
         see(await cards.nth(1).getAttribute('aria-pressed') === 'true' && await page.locator('[data-pin=P03]').getAttribute('data-on') === 'true' && await page.locator('[data-pin]').count() === 3, 'The chosen card is marked, and so is pin 2 of the three on the map');
         see(/Nearest first\. Distances are straight-line from Home \(418 Larchmere Row\)\./.test(await flow.innerText()) && w.where() === '/track/S001/change/pickup-point', 'Note: "Nearest first. Distances are straight-line from Home (418 Larchmere Row)."; address "/track/S001/change/pickup-point"');

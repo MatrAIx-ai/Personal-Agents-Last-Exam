@@ -378,7 +378,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
       !(await w.snapshot()).changes.some(c => c.shipment_id === 'S002' && c.status === 'pending'));
     await w.cancel();
 
-    // ---- Pickup points: cards beside a map of the town ----
+    // ---- Pickup points: the list of cards lies over a map of the town, as on a carrier's location finder ----
     await w.nav('locations');
     const places = page.locator('[data-point]'), pins = page.locator('[data-map] [data-pin]');
     record('Pickup-point directory lists hours, access and status', await places.count() === 3 && /Mon–Sat 08:00–18:00 \(Toronto time\)/.test(await page.locator('[data-point=P03]').innerText()));
@@ -392,6 +392,19 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     const spot = id => page.locator('[data-map] [data-' + id + ']').evaluate(x => { const b = x.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
     const [homeAt, p01, p02] = [await spot('home'), await spot('pin=P01'), await spot('pin=P02')];
     record('Pins are placed from the App\'s coordinates', p01[0] > homeAt[0] && Math.abs(p01[1] - homeAt[1]) < 30 && p02[0] > p01[0] && p02[1] < p01[1] - 100);
+    // The list and the bar of filters lie over the map; the picture runs on west of the town so that neither covers a mark.
+    const laid = await page.evaluate(() => {
+      const box = q => document.querySelector(q).getBoundingClientRect(), [stage, map, list, bar] = ['.stage', '[data-map]', '.stage .results', '.stage .filters'].map(box);
+      const marks = [...document.querySelectorAll('[data-map] [data-pin], [data-map] [data-home]')].map(x => x.getBoundingClientRect());
+      const under = (m, b) => m.right > b.left && m.left < b.right && m.bottom > b.top && m.top < b.bottom;
+      const scroller = document.querySelector('.stage .places');
+      return {edge: stage.left === 0 && Math.round(stage.width) === document.documentElement.clientWidth && map.left === 0 && Math.round(map.width) === Math.round(stage.width) && Math.abs(map.height - stage.height) <= 2,
+        over: list.left > map.left && list.right < map.right && list.top > map.top && list.bottom < map.bottom && bar.left >= list.right && bar.top > map.top && bar.right < map.right,
+        clear: marks.length === 4 && marks.every(m => !under(m, list) && !under(m, bar) && m.left >= map.left && m.right <= map.right && m.top >= map.top && m.bottom <= map.bottom),
+        scrolls: getComputedStyle(scroller).overflowY === 'auto' && scroller.getBoundingClientRect().bottom <= list.bottom + 1, key: [...document.querySelectorAll('[data-map] .key li')].map(x => x.textContent)};
+    });
+    record('The list and the filters lie over a map that fills the page from edge to edge, no mark is under them, and the map says what its marks mean',
+      laid.edge && laid.over && laid.clear && laid.scrolls && same(laid.key, ['Open', 'Closed', 'Chosen', 'Home']));
     await w.shot('7-pickup-points');
     await pins.nth(1).click(); await w.settle();
     record('A pin and its card choose each other, and the choice is in the address', w.where() === '/locations?point=P03' && await page.locator('[data-point=P03]').getAttribute('data-on') === 'true' &&
@@ -474,10 +487,15 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
       return {inView: current.left >= nav.left - 1 && current.right <= nav.right + 1, scrolls: document.querySelector('nav.primary').scrollWidth > document.querySelector('nav.primary').clientWidth, wide: document.documentElement.scrollWidth}; });
     record('On a 390px screen the navigation is a strip that keeps the current section in view', strip.scrolls && strip.inView && strip.wide <= 390 && await page.locator('#view h1').innerText() === 'Notices');
     await w.nav('locations');
-    record('On a 390px screen the map goes under the cards', await page.evaluate(() => document.querySelector('[data-map]').getBoundingClientRect().top > document.querySelector('.places').getBoundingClientRect().bottom - 1 &&
-      document.documentElement.scrollWidth <= 390));
+    record('On a 390px screen the map goes under the cards and shows the town, with every mark inside it', await page.evaluate(() => {
+      const map = document.querySelector('[data-map]').getBoundingClientRect(), marks = [...document.querySelectorAll('[data-map] [data-pin], [data-map] [data-home]')].map(x => x.getBoundingClientRect());
+      return map.top > document.querySelector('.places').getBoundingClientRect().bottom - 1 && document.documentElement.scrollWidth <= 390 && marks.length === 4 && marks.every(m => m.left >= map.left && m.right <= map.right);
+    }));
+    await page.setViewportSize({width: 1000, height: 800}); await w.settle();
+    record('Between the two, at 1000px, the page is one column and nothing runs off its side', await page.evaluate(() => document.documentElement.scrollWidth <= 1000 &&
+      document.querySelector('[data-map]').getBoundingClientRect().top > document.querySelector('.places').getBoundingClientRect().bottom - 1));
     await page.setViewportSize({width: 1360, height: 900});
-    await page.waitForFunction(() => document.querySelector('[data-map]').getBoundingClientRect().left > 400); await w.settle();
+    await page.waitForFunction(() => document.querySelector('[data-map]').getBoundingClientRect().top < document.querySelector('.places').getBoundingClientRect().top); await w.settle();
 
     // ---- Untrusted text is rendered as text ----
     const hostile = structuredClone(await w.snapshot());

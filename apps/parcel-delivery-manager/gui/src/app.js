@@ -213,7 +213,7 @@ function frame() {
     el('div', {class: 'strip'}, el('div', {class: 'wrap'}, el('span', {}, 'Sample data for a fictional carrier. No real parcel is moved.'),
       el('button', {type: 'button', 'data-refresh': 'true', onclick: () => refresh().catch(showError)}, 'Refresh'), who)),
     el('header', {class: 'banner'}, el('div', {class: 'wrap'}, link('/', {class: 'logo', 'aria-label': 'Northline Parcel, my deliveries'}, el('img', {src: '/art/logo.svg', alt: 'Northline Parcel', width: 202, height: 44})), nav)),
-    el('div', {class: 'wrap'}, status, view),
+    el('div', {class: 'wrap'}, status), view,
     el('footer', {}, el('div', {class: 'wrap'}, el('p', {}, 'Northline Parcel is a fictional carrier in a fictional town. Names, addresses, tracking numbers and the map are invented.'))));
 }
 function chrome(r) {
@@ -589,27 +589,35 @@ const measuredFrom = s => state.addresses.find(a => a.id === s.plan?.address_id)
 
 // ---------- pickup points: cards and a map ----------
 const pointCard = (p, n) => [
-  el('img', {src: '/art/kind-' + p.kind + '.svg', alt: p.kind === 'locker' ? 'Locker' : 'Counter', width: 48, height: 48}),
-  el('span', {}, el('span', {class: 'top'}, el('strong', {class: 'name'}, (n ? n + '. ' : '') + p.name), p.distance_m === null ? null : el('span', {class: 'distance', 'data-distance': p.distance_m}, metres(p.distance_m))),
+  n ? el('span', {class: 'n'}, n) : null,
+  el('span', {class: 'about'}, el('span', {class: 'top'}, el('strong', {class: 'name'}, p.name), p.distance_m === null ? null : el('span', {class: 'distance', 'data-distance': p.distance_m}, metres(p.distance_m))),
     el('span', {class: 'address'}, p.address_text),
     el('span', {class: 'tags'}, tag(p.kind === 'locker' ? 'Locker' : 'Counter'), tag(p.accessible ? 'Step-free' : 'Not step-free', p.accessible ? null : 'warn'),
       tag(p.status === 'closed' ? 'Closed' : p.open_now ? 'Open now' : 'Closed at this hour', p.status === 'closed' ? 'bad' : p.open_now ? 'good' : 'warn'), p.accepts_redirects ? null : tag('No redirects', 'warn')),
-    el('span', {class: 'hours'}, hoursText(p) + (p.status_note ? ' — ' + p.status_note : '')))];
+    el('span', {class: 'hours'}, hoursText(p) + (p.status_note ? ' — ' + p.status_note : ''))),
+  el('img', {src: '/art/kind-' + p.kind + '.svg', alt: p.kind === 'locker' ? 'Locker' : 'Counter', width: 48, height: 48})];
 // The town is a picture; the pins are placed on it from the coordinates the App gives. How a
 // coordinate maps onto the picture is read once, from the file generated with the picture.
 async function town() { if (!state.town) state.town = await (await fetch('/art/town.json')).json(); }
-function townMap(points, {from, chosen, onPick}) {
-  const {bounds: b, width, height} = state.town;
+function townMap(points, {from, chosen, onPick, wide = false}) {
+  const {bounds: b, width, height, town: t} = state.town;
+  // The picture runs on west of the town. The pickup points page shows all of it and lays its list
+  // over that part; any other page shows the town's window.
+  const left = wide ? 0 : t.x, shown = wide ? width : t.width, west = b.west + left / width * (b.east - b.west);
   const at = ({lat, lon}) => [Math.round((lon - b.west) / (b.east - b.west) * width), Math.round((b.north - lat) / (b.north - b.south) * height)];
-  const inside = ({lat, lon}) => lat > b.south && lat < b.north && lon > b.west && lon < b.east;
+  const inside = ({lat, lon}) => lat > b.south && lat < b.north && lon > west && lon < b.east;
   const pins = points.map((p, i) => svg('g', {class: 'pin', 'data-pin': p.id, 'data-open': String(p.status === 'open'), 'data-on': String(p.id === chosen), tabindex: 0, role: 'button',
     'aria-label': (i + 1) + '. ' + p.name, transform: 'translate(' + at(p.location).join(' ') + ')', onclick: () => onPick(p.id), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(p.id); } }},
     svg('title', {}, p.name), svg('circle', {r: 24}), svg('text', {y: 7}, i + 1)));
   const home = from && inside(from.location) ? svg('g', {class: 'home-pin', 'data-home': from.id, transform: 'translate(' + at(from.location).join(' ') + ')'}, svg('title', {}, from.label), svg('path', {d: 'M0 -26 L22 -6 H14 V18 H-14 V-6 H-22 Z'})) : null;
-  return el('figure', {class: 'map', 'data-map': 'true'},
-    svg('svg', {viewBox: '0 0 ' + width + ' ' + height, role: 'group', 'aria-label': 'Map of Harlow Bay with ' + points.length + ' pickup points'}, svg('image', {href: '/art/town.svg', width, height}), home, pins),
+  const key = (mark, label) => el('li', {'data-key': mark}, el('i', {}), label);
+  return el('figure', {class: 'map', 'data-map': 'true', 'data-wide': String(wide)},
+    svg('svg', {viewBox: left + ' 0 ' + shown + ' ' + height, role: 'group', 'aria-label': 'Map of Harlow Bay with ' + points.length + ' pickup points'}, svg('image', {href: '/art/town.svg', width, height}), home, pins),
+    el('ul', {class: 'key', 'aria-label': 'What the marks mean'}, key('open', 'Open'), key('closed', 'Closed'), key('chosen', 'Chosen'), home ? key('home', from.label) : null),
     el('figcaption', {'data-points-note': 'true'}, (from ? (home ? 'The house marks ' : 'Outside this map: ') + from.label + ' (' + from.line1 + '). Distances are straight-line from there. ' : '') + 'Harlow Bay is a fictional town; the map is a drawing, not a navigation map.'));
 }
+// Laid out as a carrier's location finder is: the map fills the page from edge to edge, the list
+// of points lies over its left side and scrolls there, and the filters are a bar over its top.
 async function locations(r) {
   await town();
   const from = state.addresses.find(a => a.id === r.from) || state.home;
@@ -617,18 +625,21 @@ async function locations(r) {
   const shown = listed.filter(p => (!r.kind || p.kind === r.kind) && (!r.open || p.open_now));
   const here = extra => url('/locations', {kind: r.kind, stepfree: r.stepfree, open: r.open, from: r.from, point: r.point, ...extra});
   const chip = (label, on, to, id) => link(to, {'aria-current': String(on), 'data-filter': id}, label);
-  return el('div', {'data-title': 'Pickup points', 'data-list': 'points'},
-    el('div', {class: 'page-head'}, el('h1', {}, 'Pickup points'), el('p', {}, 'Counters and lockers where a parcel can wait for you. A parcel can be collected only while its point is open and before its pickup deadline.')),
-    el('div', {class: 'finder-layout'}, el('div', {},
-      state.addresses.length > 1 ? el('label', {class: 'field'}, el('span', {}, 'Distances from'), el('select', {'data-from': 'true', onchange: e => go(here({from: e.target.value, point: null})).catch(showError)},
-        state.addresses.map(a => el('option', {value: a.id, selected: a.id === from?.id}, a.label + ' — ' + a.line1 + ', ' + a.city)))) : null,
-      el('nav', {class: 'tabs filters', 'aria-label': 'Which pickup points'}, chip('All', !r.kind && !r.stepfree && !r.open, url('/locations', {from: r.from}), 'all'),
+  const place = (p, i) => link(here({point: p.id === r.point ? null : p.id}), {class: 'place', 'data-point': p.id, 'data-on': String(p.id === r.point)}, pointCard(p, i + 1),
+    el('span', {class: 'show'}, p.id === r.point ? 'Shown on the map' : 'Show on the map'));
+  return el('div', {class: 'locator', 'data-title': 'Pickup points', 'data-list': 'points'},
+    el('div', {class: 'locator-head'}, el('h1', {}, 'Pickup points'), el('p', {}, 'Counters and lockers where a parcel can wait for you. A parcel can be collected only while its point is open and before its pickup deadline.')),
+    el('div', {class: 'stage'},
+      el('nav', {class: 'tabs filters', 'aria-label': 'Which pickup points'}, el('span', {}, 'Show'), chip('All', !r.kind && !r.stepfree && !r.open, url('/locations', {from: r.from}), 'all'),
         chip('Counters', r.kind === 'counter', here({kind: r.kind === 'counter' ? null : 'counter', point: null}), 'counter'), chip('Lockers', r.kind === 'locker', here({kind: r.kind === 'locker' ? null : 'locker', point: null}), 'locker'),
         chip('Step-free', r.stepfree, here({stepfree: !r.stepfree, point: null}), 'stepfree'), chip('Open now', r.open, here({open: !r.open, point: null}), 'open')),
-      el('p', {class: 'muted small', 'data-count': shown.length}, shown.length + ' of ' + listed.length + (from ? ', nearest first.' : '.')),
-      shown.length ? el('div', {class: 'places'}, shown.map((p, i) => link(here({point: p.id === r.point ? null : p.id}), {class: 'place', 'data-point': p.id, 'data-on': String(p.id === r.point)}, pointCard(p, i + 1))))
-        : el('div', {class: 'card empty'}, el('h2', {}, 'No pickup point matches'), el('p', {}, 'Remove a filter to see more.'))),
-      townMap(shown, {from, chosen: r.point, onPick: id => go(here({point: id})).catch(showError)})));
+      el('div', {class: 'results'},
+        state.addresses.length > 1 ? el('label', {class: 'field'}, el('span', {}, 'Distances from'), el('select', {'data-from': 'true', onchange: e => go(here({from: e.target.value, point: null})).catch(showError)},
+          state.addresses.map(a => el('option', {value: a.id, selected: a.id === from?.id}, a.label + ' — ' + a.line1 + ', ' + a.city)))) : null,
+        el('p', {class: 'count', 'data-count': shown.length}, shown.length + ' of ' + listed.length + ' pickup points' + (from ? ', nearest first' : '')),
+        shown.length ? el('div', {class: 'places'}, shown.map(place))
+          : el('div', {class: 'empty'}, el('h2', {}, 'No pickup point matches'), el('p', {}, 'Remove a filter to see more.'))),
+      townMap(shown, {from, chosen: r.point, onPick: id => go(here({point: id})).catch(showError), wide: true})));
 }
 
 // ---------- change the delivery ----------

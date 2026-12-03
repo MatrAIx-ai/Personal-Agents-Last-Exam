@@ -73,7 +73,37 @@ test('reference screenshots are recorded with their source, date and how they we
     assert.ok(references.automated.results.some(r => r.url === url && r.observed), 'What an automated session got from ' + url + ' is recorded');
   }
   const images = fs.readdirSync(path.join(dir, 'reference')).filter(f => !f.endsWith('.json'));
-  assert.deepEqual(images.sort(), captures.map(c => c.file).sort(), 'No reference image without a record, and no record without its image');
+  const published = references.in_use.screens.filter(x => x.kind === 'published');
+  assert.deepEqual(images.sort(), [...captures, ...published].map(c => c.file).sort(), 'No reference image without a record, and no record without its image');
+});
+
+test('screens of the products in use are recorded with their address, date, capturer, masking and matched workflow, beside an implemented step', () => {
+  const use = references.in_use, steps = new Set(record.workflows.flatMap(w => w.steps.map(s => w.id + '.' + s.n)));
+  assert.match(use.captured_on, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(use.captured_by && use.browser && index.includes(use.captured_by) && index.includes('### The products in use'));
+  assert.deepEqual([...new Set(use.screens.map(x => x.kind))].sort(), ['live', 'published']);
+  for (const x of use.screens) {
+    assert.match(x.url, /^https:\/\//, x.id);
+    assert.ok(x.screen && x.product && x.shows && x.alike && x.differs && x.masking, x.id + ' says what it shows, what is alike, what differs and what is masked');
+    assert.ok(x.workflows.length && x.workflows.every(id => ['W1', 'W2', 'W3', 'W4'].includes(id)), x.id + ' is matched with a workflow');
+    assert.ok(x.implemented.length && x.implemented.every(([id, n]) => steps.has(id + '.' + n) && x.workflows.includes(id)), x.id + ' is beside implemented steps of its workflows');
+    for (const text of [x.url, x.masking, x.shows, '#### ' + x.screen]) assert.ok(index.includes(text), x.id + ' is in the index with: ' + text.slice(0, 40));
+    // What an automated session got from the page it was captured from is on record, and it opened.
+    assert.ok(references.automated.also.some(r => r.url === x.url && /^HTTP 200/.test(r.observed)), x.id + ' was captured from a page that opened');
+    if (x.kind === 'published') {
+      assert.match(x.published_picture, /^https:\/\//);
+      assert.ok(fs.statSync(path.join(dir, 'reference', x.file)).size > 5000 && index.includes('](reference/' + x.file + ')') && index.includes(x.published_picture), x.file);
+    } else {
+      // A live page is the reference side of a layout pair, and its picture is the one the report keeps.
+      const pair = references.layout.pairs.find(p => p.name === x.layout_pair);
+      assert.ok(pair && pair.source === x.url && pair.captured_on === use.captured_on, x.id + ' is the page measured as `' + x.layout_pair + '`');
+      const shot = JSON.parse(fs.readFileSync(path.join(dir, 'layout/reference.json'), 'utf8'))[pair.name].shot;
+      const copy = 'layout/report/shots/ref-' + crypto.createHash('sha256').update(pair.name + '\0' + shot).digest('hex') + path.extname(shot);
+      assert.ok(fs.statSync(path.join(dir, copy)).size > 5000 && index.includes('](' + copy + ')'), x.id + ' has its picture in the report and in the index');
+    }
+  }
+  // The screens still missing are named, not imitated.
+  assert.ok(references.pending.screens.length && references.pending.screens.every(x => index.includes('- ' + x)) && index.includes('### Not yet captured'));
 });
 
 test('the layout comparison measures the pages the index names, and claims a score only for a measured pair', () => {

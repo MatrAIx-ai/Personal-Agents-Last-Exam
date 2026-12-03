@@ -1,5 +1,5 @@
 {
-  "schema": "parcel-delivery-manager.reference-captures.v3",
+  "schema": "parcel-delivery-manager.reference-captures.v4",
   "manual": {
     "captured_by": "The author, by hand in an ordinary browser window, not signed in.",
     "captured_on": "2026-11-29",
@@ -96,16 +96,133 @@
       }
     ]
   },
+  "in_use": {
+    "captured_by": "An automated browser session of this revision, not signed in",
+    "captured_on": "2026-12-03",
+    "browser": "Chromium 158.0.8127.36, headless, driven by Playwright; window 1280 px wide",
+    "screens": [
+      {
+        "id": "fedex-location-finder",
+        "screen": "Choosing a pickup location",
+        "product": "FedEx location finder, \"Find FedEx locations\", with its results for Hartford, CT",
+        "kind": "live",
+        "url": "https://local.fedex.com/en/search?q=Hartford%2C+CT",
+        "layout_pair": "locations",
+        "workflows": [
+          "W2"
+        ],
+        "implemented": [
+          [
+            "W2",
+            1
+          ]
+        ],
+        "shows": "A heading, then a map from edge to edge of the page with a numbered pin for each location. Over the map's left side, a panel with the search box, the number of locations found and a scrolling list of cards, each with its number, name, distance, address and a link for directions. Over its top, a bar of filters: drop off, shipping assistance, hold or pick up.",
+        "masking": "Nothing is masked: the page lists the carrier's own locations and names no person. The cookie notice was answered with \"Reject optional cookies\" before the picture was taken.",
+        "note": "In this session the requests for the site's shared header (to www.fedex.com) and for some map tiles (to maps.googleapis.com) failed. The picture has blank space where the header is, and some grey tiles.",
+        "alike": "The same structure, measured: the map fills the page, the list of numbered cards lies over its left side and scrolls there, a bar of filters lies over its top, and a card has its number, name, distance and address. A card and its pin mark each other.",
+        "differs": "The map is a drawing of a town that does not exist, with no search by place, zoom or directions: distances are straight-line from one of the person's own saved addresses, chosen where the reference has its search box. A card also says whether the point is a counter or a locker, whether it is step-free, whether it is open at this hour, and its hours, because those decide whether a parcel can be collected there. The filters are by kind, step-free access and open now. The header, colours and wording are this App's own."
+      },
+      {
+        "id": "fedex-mobile-shipment-list",
+        "screen": "The signed-in list of parcels",
+        "product": "FedEx Mobile, the carrier's app for the same account: the shipment list",
+        "kind": "published",
+        "url": "https://apps.apple.com/us/app/fedex-mobile/id1010729050",
+        "published_picture": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource112/v4/57/4c/2f/574c2fae-117b-5490-e0c6-ac009a674eef/2f72a500-9f46-4772-ad20-e2f5d396ac02_6.5-inch_Screenshot_3.png/314x680bb.webp",
+        "file": "fedex-mobile-listing-1-shipment-list.webp",
+        "workflows": [
+          "W1"
+        ],
+        "implemented": [
+          [
+            "W1",
+            1
+          ],
+          [
+            "W1",
+            13
+          ],
+          [
+            "W1",
+            15
+          ]
+        ],
+        "shows": "The third picture of the app's App Store listing: a search box, the tabs All, To Me, From Me and Watch, and one row per shipment with the sender, the tracking number, the route, \"Estimated Delivery\" or \"Actual Delivery\" with its day and hour, and a mark for the stage.",
+        "masking": "The four tracking numbers are covered with grey bars. The senders are companies; no person is named.",
+        "alike": "One row per parcel with who sent it, when it is expected or when it was delivered, and a mark for its stage. A search box above the list, and tabs that narrow it.",
+        "differs": "Rows are grouped by what is happening (needs your attention, arriving today, on the way) and the tabs are by state (active, needs action, waiting for carrier, delivered and closed): this App lists only parcels coming to the person. A row of a delivered parcel says where it was left. The reference is a phone screen; this is a wide page."
+      },
+      {
+        "id": "fedex-mobile-delivery-options",
+        "screen": "Tracking detail, and the changes a delivery allows",
+        "product": "FedEx Mobile, the carrier's app for the same account: one shipment",
+        "kind": "published",
+        "url": "https://apps.apple.com/us/app/fedex-mobile/id1010729050",
+        "published_picture": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource122/v4/52/b6/44/52b644d2-7cd9-a35b-3ff3-1a27a51734fa/0abe4c1e-ce13-4a5a-a8c6-952f2ceb00c7_6.5-inch_Screenshot_4.png/314x680bb.webp",
+        "file": "fedex-mobile-listing-2-delivery-options.webp",
+        "workflows": [
+          "W1",
+          "W2"
+        ],
+        "implemented": [
+          [
+            "W1",
+            2
+          ],
+          [
+            "W2",
+            2
+          ]
+        ],
+        "shows": "The fourth picture of the listing, drawn tilted: \"Scheduled Delivery\" with its day and hour, a progress line with the current stage marked, the route, and what can be done with this shipment: Notifications, Hold at Location, Sign for a Package, Request Vacation Hold, Provide Delivery Instructions, Send Status Updates, Add Nickname & Notes.",
+        "masking": "The visible part of the tracking number is covered with a grey bar.",
+        "alike": "The parcel's page leads with the delivery date and a progress line with the current stage marked, and lists what can be changed, each opening a page of its own. \"Hold at Location\" is \"Send to a pickup point\" here; \"Request Vacation Hold\" is \"Hold the parcel\".",
+        "differs": "Only changes to the delivery are listed, and one that the parcel's policy does not allow is shown with the reason. There is no signing in advance, no delivery instructions and no notification settings: the approved scope has none."
+      },
+      {
+        "id": "ups-app-tracking-detail",
+        "screen": "Tracking detail of a parcel in transit, with its progress and estimated delivery",
+        "product": "UPS, the carrier's app: one package",
+        "kind": "published",
+        "url": "https://apps.apple.com/us/app/ups-mobile/id336377331",
+        "published_picture": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/4b/1b/2f/4b1b2f19-a95e-876b-abb5-fdebda6d60c9/iOS-EN-3.png/314x680bb.webp",
+        "file": "ups-app-listing-1-tracking-detail.webp",
+        "workflows": [
+          "W1",
+          "W4"
+        ],
+        "implemented": [
+          [
+            "W1",
+            2
+          ],
+          [
+            "W1",
+            14
+          ],
+          [
+            "W4",
+            1
+          ]
+        ],
+        "shows": "The third picture of the app's App Store listing: the sender and the tracking number at the top, \"Estimated Delivery\" with a time window, a progress line with the stage \"In Your Area\" marked, a \"Change Delivery Options\" card, \"Tracking Details\", and \"Last Scanned\" with dated scans and their places.",
+        "masking": "The tracking number is covered in both places, and so is the first name on the account tab.",
+        "alike": "The same order: the estimated delivery first, then the progress line with its stage named, then the way to change the delivery, then the dated history with the place of each scan.",
+        "differs": "The estimate is a day, not a time window. The changes are listed on the parcel's page instead of behind one card. The history is a table grouped by day. A failed attempt adds what went wrong and the deadline for choosing what happens next, which this picture does not show."
+      }
+    ]
+  },
   "not_captured": [
     {
       "url": "https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html",
       "product": "FedEx, when and where to pick up a package",
       "cited_in": "approved proposal",
-      "reason": "Not captured. Its subject, collecting a package at a pickup location and who may collect it, is shown on the FedEx Delivery Manager captures."
+      "reason": "Not captured. The author's captures of 2026-11-29 do not include it, and an automated session gets the site's \"no permission\" page instead (see below). The substitute is two captures of the FedEx Delivery Manager page that state the same subject, collecting a package at a pickup location and who may collect it: `fedex-delivery-manager-2-redirect-and-collection` and `fedex-delivery-manager-6-included-options`. Where a package can be picked up is the screen the location finder shows, which is captured live below."
     }
   ],
   "automated": {
-    "tried_on": "2026-11-29",
+    "tried_on": "2026-12-03",
     "browser": "Chromium 158.0.8127.36 (Playwright, headless)",
     "results": [
       {
@@ -116,12 +233,44 @@
       {
         "url": "https://www.fedex.com/en-us/delivery-manager.html",
         "product": "FedEx Delivery Manager",
-        "observed": "HTTP 200, page text begins: \"We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.865d1ab8.17959298\""
+        "observed": "HTTP 200, page text begins: \"We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.48a4c017.17962859\""
       },
       {
         "url": "https://www.fedex.com/en-us/customer-support/faqs/receiving/delivery/when-where-pickup-my-package.html",
         "product": "FedEx, when and where to pick up a package",
-        "observed": "HTTP 200, page text begins: \"We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.4a18d017.17959298\""
+        "observed": "HTTP 200, page text begins: \"We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.4fa4c017.17962859\""
+      }
+    ],
+    "also": [
+      {
+        "url": "https://www.fedex.com/fedextrack/",
+        "product": "FedEx tracking",
+        "observed": "HTTP 200, page text begins: \"We're sorry, we can't process your request right now. It appears you don't have permission to view this webpage. Incident Number: 18.48a4c017.17962859\""
+      },
+      {
+        "url": "https://www.ups.com/track?loc=en_US",
+        "product": "UPS tracking",
+        "observed": "The browser reported: page.goto: Download is starting"
+      },
+      {
+        "url": "https://www.ups.com/dropoff",
+        "product": "UPS location finder",
+        "observed": "The browser reported: page.goto: Download is starting"
+      },
+      {
+        "url": "https://local.fedex.com/en/search?q=Hartford%2C+CT",
+        "product": "FedEx location finder",
+        "observed": "HTTP 200, page text begins: \"Skip to content Return to Nav Find FedEx locations Sorry, we have no imagery here. Sorry, we have no imagery here. Sorry, we have no imagery here. Sor\""
+      },
+      {
+        "url": "https://apps.apple.com/us/app/fedex-mobile/id1010729050",
+        "product": "FedEx Mobile, the listing in the App Store",
+        "observed": "HTTP 200, page text begins: \"for iPhone Search Today Games Apps Arcade Categories Categories Photo & Video Health & Fitness Productivity Entertainment Action Adventure Puzzle Indi\""
+      },
+      {
+        "url": "https://apps.apple.com/us/app/ups-mobile/id336377331",
+        "product": "UPS app, the listing in the App Store",
+        "observed": "HTTP 200, page text begins: \"for iPhone Search Today Games Apps Arcade Categories Categories Photo & Video Health & Fitness Productivity Entertainment Action Adventure Puzzle Indi\""
       }
     ]
   },
@@ -131,41 +280,27 @@
     "seed": "history",
     "pairs": [
       {
-        "name": "tracking",
-        "workflows": [
-          "W1",
-          "W4"
-        ],
-        "app_page": "/track/S1230",
-        "app_state": "A parcel on its way to a home address, with its estimated delivery date, progress and four days of tracking history",
-        "reference": "A carrier's public tracking page for a parcel that is on its way",
-        "source": null,
-        "captured_on": null
-      },
-      {
-        "name": "tracking-delivered",
-        "workflows": [
-          "W1"
-        ],
-        "app_page": "/track/S1215",
-        "app_state": "A delivered parcel, with where it was left and seven entries of tracking history",
-        "reference": "A carrier's public tracking page for a delivered parcel",
-        "source": null,
-        "captured_on": null
-      },
-      {
         "name": "locations",
         "workflows": [
           "W2"
         ],
         "app_page": "/locations",
-        "app_state": "Pickup points: six cards with address, distance and opening hours beside the map with a numbered pin for each",
-        "reference": "A carrier's public location finder showing its results for one place",
-        "source": null,
-        "captured_on": null
+        "app_state": "Pickup points: six cards with address, distance and opening hours in a list over the left of the map, which fills the page and has a numbered pin for each",
+        "reference": "FedEx location finder, \"Find FedEx locations\", with its results for Hartford, CT",
+        "source": "https://local.fedex.com/en/search?q=Hartford%2C+CT",
+        "captured_on": "2026-12-03"
       }
     ],
     "not_applicable": [
+      {
+        "page": "A parcel's tracking page, `/track/:id`",
+        "workflows": [
+          "W1",
+          "W4"
+        ],
+        "counterpart": "The tracking page of one shipment at FedEx or UPS",
+        "reason": "It shows one real shipment, found by its tracking number: a private record. Both carriers' tracking pages also refuse an automated browser. The carriers' published pictures of this screen are compared by eye above; a picture cannot be measured."
+      },
       {
         "page": "My deliveries, `/`",
         "workflows": [
@@ -175,7 +310,7 @@
           "W4"
         ],
         "counterpart": "The list of incoming parcels in UPS My Choice or FedEx Delivery Manager",
-        "reason": "Behind a sign-in, and it lists the account holder's own parcels and address: a private record."
+        "reason": "Behind a sign-in, and it lists the account holder's own parcels and address: a private record. The carrier's published picture of this screen is compared by eye above."
       },
       {
         "page": "The change pages, `/track/:id/change/date`, `/address`, `/hold` and `/home-delivery`",
@@ -217,15 +352,13 @@
   },
   "pending": {
     "asked_in": "Review of 2026-11-30, must fix 1",
-    "what": "Screens of the two products in use, beside the service pages captured so far.",
+    "what": "Screens of the two products in use, beside the service pages.",
     "screens": [
-      "Tracking detail of a parcel in transit, with its progress and estimated delivery",
-      "The change-delivery form",
-      "Choosing a pickup location",
+      "The change-delivery form: choosing another day, another address or a hold",
       "A failed delivery attempt and its options",
-      "The signed-in list of parcels"
+      "The signed-in web pages of UPS My Choice and FedEx Delivery Manager for the list of parcels and the tracking detail: the pictures above are of the carriers' phone apps"
     ],
-    "why_not_yet": "Each needs a signed-in account with a real parcel in transit. They are to be captured by hand by the author, with personal data masked, or replaced by the carriers' own published help or demo screens, labelled as such. None is included or imitated here.",
-    "implemented_side": "The implemented page for each of these screens is in the sequences below: tracking detail W1.2, W1.14 and W1.16; change form W1.3 and W1.4; pickup point choice W2.1 and W2.2; failed delivery W4.1; parcel list W1.1, W1.13, W1.15 and D1.1."
+    "why_not_yet": "Each needs a signed-in account with a real parcel on its way, and no picture of them was found that the carriers publish where this revision could open it. They can be added by the author by hand, with personal data masked. None is included or imitated here.",
+    "implemented_side": "The implemented page for each is in the sequences below: change form W1.3 and W1.4; failed delivery W4.1; parcel list W1.1, W1.13, W1.15 and D1.1; tracking detail W1.2, W1.14 and W1.16."
   }
 }
