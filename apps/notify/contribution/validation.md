@@ -8,15 +8,16 @@ Notify 1.0.0, public runtime 1.6.0, Core API 1.2.0, Calendar 1.3.0 (reference Ap
 
 | Command | Result |
 | --- | --- |
-| `node --test apps/notify/tests/business.test.cjs` | 23/23 tests pass |
+| `node --test apps/notify/tests/business.test.cjs` | 24/24 tests pass |
 | `node apps/notify/examples/run.cjs` | Two due reminders fired in order: 17:30 delivered, 23:00 silenced by Sleep focus |
 | `node runtime/cli.cjs verify --app apps/notify --output .artifacts/notify.json` | `passed: true`, 38 checks, business and event-example stages passed |
 | `npm run example:calendar-reminder` | `passed: true`, 26 checks over real MCP and Messaging |
 | `node apps/notify/build/schemas.cjs --check`, `node runtime/sdk/sync.cjs --check`, `node runtime/build-contracts.cjs --check` | No drift |
 | `npm test` | 22/22 stages pass (Notify does not change any existing App or the runtime) |
-| `npm run test:web` | 4/4 pass |
+| `npm run test:web` | 5/5 pass |
+| `node apps/notify/tests/browser.cjs` (Chrome 158 through the pinned Playwright 1.56.1) | 36/36 checks pass: every page and control, read back over MCP; no script error or failed request |
 
-The Web Host page was exercised by hand (`node runtime/web/server.cjs --app notify --registry registry.notify.json`): create, edit, cancel, the lock-screen feed with Mark read, a silenced reminder, a rejected past time, a reload and phone width. Screenshots, in order, and side-by-side comparisons with the reference products are in [`evidence/README.md`](../evidence/README.md).
+The pages are exercised by `apps/notify/tests/browser.cjs` on a dataset phone (see the [GUI evidence](../evidence/README.md)); the table's results were rerun on 2026-12-02 after merging `main`.
 
 ## Approved deliverables → evidence
 
@@ -45,13 +46,14 @@ Scope and workflows are as approved. Two interface details in the plan could not
 
 `docs/submission-evidence.md` was added to `main` after this plan was approved. Where #191 stands on each section:
 
-1. **GUI.** [`evidence/README.md`](../evidence/README.md): the reference products side by side with Notify (crops of Apple's public support pages for the reminder list, New Reminder and Lock Screen notifications; Google Calendar's help page has no screenshot and is compared by description), the implementation run (commit, browser, viewport, time zones, synthetic account), and a 14-step ordered demonstration with screenshots, including an edit that keeps the time, a cancel confirmation, a rejected input, a reload and two screens at phone width.
+1. **GUI.** Rebuilt on 2026-12-02 to the [GUI standard](../../../docs/gui-standard.md) (#348), as the review asked. Notify now has its own routed site (`gui/site/`) instead of the shared list-and-detail shell: a phone's Reminders, Notification Centre and Focus, with a page per workflow, drawn app icons and a dataset phone's two years of history. [`evidence/README.md`](../evidence/README.md) has Apple's own pictures of the same screens beside Notify at phone size (375×812), the implementation run, and an ordered demonstration with a screenshot, what persists after a reload and an MCP readback per step. The demonstration is `tests/browser.cjs` (36 checks in Chrome: every page and control, refusals, an edit that keeps the time and the Calendar event, cancel with its way back, mark read, Focus and a fired reminder appearing without a reload, a write after the phone changed, direct addresses, Back and Forward, phone and desktop width, the read-only profile; it fails on a script error or failed request). **Layout (`gui-layout-compare`, #319): N/A for every page**, with the reasons in the evidence index: Reminders and the Lock Screen are native, the web version of Reminders shows only a sign-in page, and ntfy's web feed is empty for a guest. `notify.focus.get` gained `now`, the phone's current time, which the pages need.
 2. **Declared dependencies.** `npm run example:calendar-reminder` runs Calendar 1.3.0 (read-only) and Messaging over real MCP: the reminder's time comes from the Calendar event that `calendar.get` returns; a Calendar event whose ID Notify's own ID rule would refuse (`Team sync #7 / Room B (Thu 19 Nov) – équipe`) is anchored, read back with the exact ID and fired; the push lands as a feed item with its router receipt; an unknown account gets `recipient_unavailable`; an unbound sender gets `permission_denied` with the feed unchanged; and the Calendar snapshot is unchanged at the end. Its output lists each check (26, `passed: true`).
-3. **Environment data coverage (2025-01-01 to 2026-12-31).** Not part of v1. The approved plan's data is a small synthetic example seed (row "Synthetic data and assets": 5 reminders and 6 feed items), dated 2026-11-12 to 2026-11-18. It stays as the smoke fixture. A 2025–2026 synthetic corpus is tracked as a separate addition pending scope agreement (review on 2026-11-27). If agreed, it will come with provenance, monthly counts by source, and evidence that it loads and can be queried through the public interfaces.
+3. **Environment data coverage (2025-01-01 to 2026-12-31).** Delivered as added work for the approved plan: [`data/`](../data/README.md) has six phones (2,739 records: 939 reminders and 1,800 notifications) generated by playing each history through Notify's own tools and events, with provenance; 712 of the 730 days and all 24 months have records. The counts by month, type and source, read back from Core after loading every seed, are in [`docs/validation/notify-dataset-coverage.md`](../../../docs/validation/notify-dataset-coverage.md), and a query transcript over the public interfaces is in [`query-demo.md`](../../../examples/workflows/calendar-reminder/dataset/query-demo.md). The 5-reminder example seed stays as the smoke fixture.
 4. **Task history depth.** Not applicable to an Environment.
 
 ## Not covered yet
 
 - The runner hook that starts a user session when an actionable reminder is delivered belongs to the planned runner, not this App. The workflow shows the data it would use.
-- The pinned Playwright browser test (`npm run test:web:browser`) runs only the Apps in `apps.registry.json`, so it does not cover this page.
+- The repository's own browser test (`npm run test:web:browser`) runs only the Apps in `apps.registry.json`. Notify's pages are covered by `apps/notify/tests/browser.cjs`, which is run by hand with the same pinned Playwright and is not part of `npm test` or the package verifier.
+- No layout score: no page of the reference products can be opened without an account (see the evidence index).
 - Human review of fixture realism.

@@ -27,7 +27,7 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     infra = new Client('notify', 'infra', 'browser-test', stateDir, 'notify-browser-test', {registry}); await infra.initialize();
     browser = await chromium.launch({headless:true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});
     // The browser sits in another time zone than the phone: every time on the page must still be the phone's.
-    const context = await browser.newContext({viewport:{width:375, height:812}, timezoneId:'Asia/Tokyo'});
+    const context = await browser.newContext({viewport:{width:375, height:812}, deviceScaleFactor:2, timezoneId:'Asia/Tokyo'});
     const page = await context.newPage(); page.setDefaultTimeout(10000);
     const errors = [], failed = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -111,12 +111,12 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
 
     // 5. Details and Edit.
     await page.getByRole('link', {name:/Renew the library books/}).click();
-    await heading('Renew the library books').waitFor();
+    await heading('Renew the library books').waitFor(); await shot('05-details');
     check('Details show the date and time on the phone\'s clock', (await page.locator('.detail-page').textContent()).includes('Thursday, January 7, 2027') &&
       (await page.locator('.detail-page').textContent()).includes('7:15 PM'));
     await page.getByRole('link', {name:'Edit'}).click();
     await page.getByRole('button', {name:'Done'}).click();
-    await page.getByText('Nothing was changed.').waitFor();
+    await page.getByText('Nothing was changed.').waitFor(); await shot('06-edit-nothing-changed');
     check('Done without a change says so and sends nothing', (await byTitle('Renew the library books')).history.length === 1);
     await page.getByLabel('Title').fill('Renew the library books online');
     await page.getByRole('button', {name:'Done'}).click();
@@ -139,9 +139,9 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     await page.getByRole('button', {name:'Keep Reminder'}).click();
     check('Keep Reminder closes the confirmation and changes nothing', (await byTitle('Renew the library books online')).status === 'scheduled');
     await page.getByRole('button', {name:'Cancel Reminder'}).first().click();
-    await shot('05-cancel-confirm');
+    await shot('07-cancel-confirm');
     await page.locator('dialog').getByRole('button', {name:'Cancel Reminder'}).click();
-    await heading('Cancelled').waitFor();
+    await heading('Cancelled').waitFor(); await shot('08-cancelled');
     check('Cancel Reminder commits notify.reminder.cancel and the reminder moves to Cancelled',
       (await byTitle('Renew the library books online')).status === 'cancelled' && await page.getByText('Renew the library books online').isVisible());
     await page.goto(host.url + '/reminder/' + edited.id + '/edit');
@@ -153,9 +153,9 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     const feed = (await mcp('notify.feed.list', {include_dismissed:true})).items, unread = feed.filter(f => !f.read_at && !f.dismissed_at).length;
     check('The unread count equals the MCP feed', (await page.locator('.lock-count').textContent()) === unread + ' unread');
     check('A push that arrived during Sleep is marked as silent', (await page.locator('.notice', {hasText:'Deposit received'}).textContent()).includes('Arrived silently'));
-    await shot('06-notification-centre');
+    await shot('09-notification-centre');
     await page.locator('.notice', {hasText:'Your order shipped'}).first().getByRole('button', {name:'Mark as Read'}).click();
-    await page.waitForFunction(n => document.querySelector('.lock-count').textContent === n + ' unread', unread - 1);
+    await page.waitForFunction(n => document.querySelector('.lock-count').textContent === n + ' unread', unread - 1); await shot('10-marked-read');
     const shipped = (await mcp('notify.feed.list', {})).items.find(f => f.title === 'Your order shipped');
     check('Mark as Read commits notify.feed.mark_read', shipped.read_at === plan.now);
     await page.reload(); await heading('Notification Centre').waitFor();
@@ -167,7 +167,7 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     check('Cleared lists what the owner cleared', (await page.locator('.notice').first().textContent()).includes('Cleared'));
     await page.getByRole('link', {name:/^All/}).click(); await page.waitForURL('**/notifications');
     await page.locator('.notice', {hasText:'Take the recycling out'}).first().click();
-    await heading('Take the recycling out').waitFor();
+    await heading('Take the recycling out').waitFor(); await shot('11-notification');
     await page.getByRole('link', {name:'Open the reminder'}).click();
     await page.getByText('Show in Notification Centre').waitFor();
     await page.goBack(); await page.getByRole('link', {name:'Open the reminder'}).waitFor();
@@ -184,11 +184,11 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     await infra.call('env.apply_event', {expected_version:await version(), event:{event_id:'browser-silence', at:plan.now, operation:'notify.device.silence', payload:{until:'2027-01-04T10:30:00-08:00'}}});
     await page.getByText('Until Monday, January 4, 10:30 AM').waitFor();
     check('Silence applied by the owner appears without a reload', await page.locator('.status-focus').count() === 1);
-    await shot('07-focus-silenced');
+    await shot('12-focus-silenced');
     const lab2 = await byTitle('Lab meeting');
     assert.equal((await infra.call('env.advance_time', {expected_version:await version(), virtual_now:lab2.fire_at, request_id:'browser-clock'})).status, 'committed');
     assert.equal((await infra.call('env.apply_event', {expected_version:await version(), event:{event_id:'browser-fire', at:lab2.fire_at, operation:'notify.reminder.fire', payload:{reminder_id:lab2.id}}})).status, 'committed');
-    await page.goto(host.url + '/notifications'); await page.locator('.notice', {hasText:'Lab meeting'}).first().waitFor();
+    await page.goto(host.url + '/notifications'); await page.locator('.notice', {hasText:'Lab meeting'}).first().waitFor(); await shot('13-fired-silently');
     check('A reminder that fires while the phone is silenced until 10:30 arrives silently, at the new clock time',
       (await page.locator('.notice', {hasText:'Lab meeting'}).first().textContent()).includes('Arrived silently') && (await page.locator('.lock-clock').textContent()) === '9:45');
     // The page last read an older version; its next write re-reads once and still commits.
@@ -207,7 +207,7 @@ const {prepare, plan} = require('../examples/gui-demo.cjs');
     check('The phone layout never scrolls sideways', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await page.setViewportSize({width:1280, height:800}); await page.goto(host.url + '/list/scheduled'); await heading('Scheduled').waitFor();
     check('On a wide window the lists stay beside the open list', await page.locator('.tiles').isVisible() && await page.locator('.list-page').isVisible());
-    await shot('08-desktop');
+    await shot('14-desktop');
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

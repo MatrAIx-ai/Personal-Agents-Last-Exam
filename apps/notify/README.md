@@ -22,7 +22,7 @@ With only this folder, run `node --test tests/business.test.cjs` and `node examp
 | Timed reminders | `notify.reminder.create` takes either `fire_at` or a Calendar anchor (`calendar_account_id`, `calendar_event_id`, `event_start` as read with `calendar.get`, `minutes_before`). Calendar's account and event IDs are opaque: Notify accepts any nonempty string up to 100 characters, as Calendar does, and stores it exactly as `calendar.get` returned it; Notify's own IDs keep their stricter pattern. The fire time keeps the event start's UTC offset and fractional seconds. The time must be in the future. A reminder moves `scheduled → delivered \| silenced \| cancelled`. Update and cancel work only while it is `scheduled`. |
 | Delivery | Infra applies `notify.reminder.fire` at the reminder's time. Firing early returns `not_due`; firing a reminder that already fired returns `already_fired`; firing a cancelled one is a recorded no-op; retrying the same event ID returns Core's original receipt. The reminder and its feed item are written in the same commit. |
 | Notification feed | Other Apps publish to `channel.push` with the receiver-owned contract `urn:pale:push-payload:1` (wire schema `urn:pale:push-message:1`, type `org.pale.notify.push.v1`). Messaging applies it as `notify.receive`. The sender must be an App account bound to the device owner. The feed item keeps the source object, CloudEvent ID, producer time (not invented when missing) and arrival time. |
-| Quiet hours | The device has an IANA time zone, focus windows in local wall-clock time (a window whose end is not after its start runs past midnight) and an optional `silence_until`. Anything that arrives while the phone is quiet is stored as `silenced` instead of `delivered`. `notify.focus.get` tells the Agent whether the phone is quiet now and why. |
+| Quiet hours | The device has an IANA time zone, focus windows in local wall-clock time (a window whose end is not after its start runs past midnight) and an optional `silence_until`. Anything that arrives while the phone is quiet is stored as `silenced` instead of `delivered`. `notify.focus.get` tells the Agent the phone's current time, whether the phone is quiet now and why. |
 
 ## Who can do what
 
@@ -55,7 +55,26 @@ All writes use the run's virtual time, `expected_version` and `request_id`. Ever
 
 ## GUI
 
-`gui/src/app.js` is a business page for the public Web Host: upcoming, fired and cancelled reminders, a lock-screen view of the feed with the current quiet state, and create, edit, cancel and mark-read actions. The forms take a time: a Calendar anchor needs the event's IDs, which a person does not see, so the four anchor fields are hidden on the page and anchored reminders are set by the assistant over MCP (the page shows them as "N min before an event"). Focus, silence and dismissal are shown but not editable because the Host connects as the Agent. Start it with `node runtime/web/server.cjs --app notify --registry registry.notify.json --profile sandbox`. `gui/src/view.js` is the escaped reviewer renderer.
+`gui/site/` is Notify's own site, served by the unmodified public Web Host (`runtime/web/server.cjs`): a phone's Reminders, Notification Centre and Focus settings, laid out for a phone first (from 900 px the lists sit beside the open list). Each workflow has its own address, so reload, Back and a direct link return the same page.
+
+| Page | Address | What it does |
+| --- | --- | --- |
+| Lists | `/` | Search, and the lists with their counts: Today, Scheduled, All, Needs Action, Fired, Cancelled; At a Set Time, Before Calendar Events |
+| A list | `/list/<name>`, `/search?q=` | Reminders under their day (history under its month, 30 at a time), each with its time, notes, a flag for Needs Action and its Calendar event |
+| A reminder | `/reminder/<id>` | Details, status, history; Edit and Cancel Reminder while it is scheduled |
+| New Reminder, Edit | `/reminder/new`, `/reminder/<id>/edit` | Title, notes, a date and a time on the phone's clock, Needs Action (`notify.reminder.create`, `notify.reminder.update`). Edit sends only what changed, so a text-only edit keeps the exact time and any Calendar event |
+| Notification Centre | `/notifications`, `/notifications/unread`, `/notifications/cleared` | The phone's date and clock, then the notifications by day with the sending App's icon, when each arrived and whether silently; Mark as Read (`notify.feed.mark_read`) |
+| A notification | `/notification/<id>` | When and how it arrived, whether it was read or cleared, and its reminder |
+| Focus | `/focus` | The Focus windows and silence, and whether the phone is quiet now |
+
+Every time is the phone's, in the device time zone, whatever the browser's zone is; `notify.focus.get` returns the phone's current time (`now`) for this. A reminder that follows a Calendar event is set by the assistant over MCP, because the event is chosen by IDs a person does not see; the pages show it with its event's time. Focus, silence and clearing a notification are the owner's actions, applied as Infra events: the pages show their results, without a reload, and have no control for them.
+
+```sh
+node apps/notify/examples/gui-demo.cjs            # a dataset phone, the Monday after the dataset ends
+node apps/notify/tests/browser.cjs                # every page and control in a real browser, read back over MCP
+```
+
+The second command needs the repository's pinned Playwright (`npm ci --ignore-scripts` at the root; `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an installed Chrome). See [`gui/README.md`](gui/README.md). The reference screens beside these and the ordered demonstration are in [`evidence/README.md`](evidence/README.md). `gui/src/view.js` is the escaped reviewer renderer.
 
 ## Limitations
 

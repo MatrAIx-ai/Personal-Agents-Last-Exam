@@ -98,6 +98,7 @@ env.load_seed: ready, 374 objects, clock 2026-12-31T23:00:00-05:00 (the end of t
 
 ```json
 {
+ "now": "2026-12-31T23:00:00-05:00",
  "device": {
   "timezone": "America/New_York",
   "focus": [
