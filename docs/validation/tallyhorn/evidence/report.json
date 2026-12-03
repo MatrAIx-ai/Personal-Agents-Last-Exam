@@ -1,9 +1,9 @@
 {
   "schema": "tallyhorn.browser-acceptance.v1",
   "app_id": "tallyhorn",
-  "package_sha256": "0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128",
-  "package_commit": "cbb7ddca931517f83eee147848d26db6a7c2beca",
-  "package_tree_clean": false,
+  "package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
+  "package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
+  "package_tree_clean": true,
   "node": "v22.23.2",
   "playwright": "1.56.1",
   "browser": "Chromium 141.0.7390.37 (Playwright 1.56.1)",
@@ -24,32 +24,32 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-03T05:21:48.817Z",
+  "started_at": "2026-12-03T21:22:45.032Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-9kD3Zn"
+      "state_dir": "tallyhorn-web-Cfydlz"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-8gSprl"
+      "state_dir": "tallyhorn-web-QxbTUr"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-WSARDU",
+      "state_dir": "tallyhorn-web-hbgntZ",
       "policy": "scenario profile of data/evaluation/policies.json: the 17 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-tPXecC"
+      "state_dir": "tallyhorn-web-YNC0Uf"
     }
   },
   "checks": [
@@ -176,12 +176,17 @@
     "P4 after a reload, Try again loads the page once Tallyhorn answers",
     "P4 open standings by its address in the same tab while every read times out shows \"This page could not be loaded\", a plain sentence and Try again",
     "P4 after a direct visit, Try again loads the page once Tallyhorn answers",
-    "P4-SLOW: every 400 in its tab is a timeout the test planted (16), and only those are counted as provoked there",
-    "Every page state (157 scanned, 2053 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "P4 at 1360×900, a fresh load with every read timing out (the tool list included) still shows the top bar and all 13 section tabs, with the requested section marked and none for an unknown address",
+    "P4 at 1360×900, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again",
+    "P4 at 390×844, a fresh load with every read timing out (the tool list included) still shows the top bar and all 13 section tabs, with the requested section marked and none for an unknown address",
+    "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again",
+    "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
+    "P4-SLOW: every 400 in its tab is a timeout the test planted (40), and only those are counted as provoked there",
+    "Every page state (160 scanned, 2059 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (157 states, every route included)",
-    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 18 provoked by a step; 0 lock and 0 timeout answers that the page retried and recovered from)"
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (160 states, every route included)",
+    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 42 provoked by a step; 0 lock and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
     {
@@ -1125,7 +1130,7 @@
     },
     {
       "id": "p4-slow",
-      "title": "A slow Host: a timed-out read is sent again; when every attempt times out (on a navigation, a reload or a direct visit), an in-page error with Try again; failed background checks shown",
+      "title": "A slow Host: a timed-out read is sent again; when every attempt times out (on a navigation, a reload or a direct visit), an in-page error with Try again, under the section tabs even on a fresh load; failed background checks shown",
       "reference": null,
       "steps": [
         {
@@ -1198,6 +1203,30 @@
           "expected": "The page shows.",
           "observed": "Corvane League standings",
           "screenshot": null,
+          "url_route": "#/standings"
+        },
+        {
+          "n": 10,
+          "action": "At 1360×900, open an unknown address, My Team, a game and Standings by their addresses, each a fresh load of the tab, while every read times out, the tool list included.",
+          "expected": "Each time the top bar and the section tabs show, with the requested section marked (none for the unknown address), above \"This page could not be loaded\" in a sentence with Try again.",
+          "observed": "#/nonsense: 13 tabs, none marked; #/team: 13 tabs, My Team marked; #/game/g-20261120-grs-cbl: 13 tabs, Scores marked; #/standings: 13 tabs, Standings marked",
+          "screenshot": "p4-slow-10.jpg",
+          "url_route": "#/standings"
+        },
+        {
+          "n": 11,
+          "action": "At 390×844, open an unknown address, My Team, a game and Standings by their addresses, each a fresh load of the tab, while every read times out, the tool list included.",
+          "expected": "Each time the top bar and the section tabs show, with the requested section marked (none for the unknown address), above \"This page could not be loaded\" in a sentence with Try again.",
+          "observed": "#/nonsense: 13 tabs, none marked; #/team: 13 tabs, My Team marked; #/game/g-20261120-grs-cbl: 13 tabs, Scores marked; #/standings: 13 tabs, Standings marked",
+          "screenshot": "p4-slow-11.jpg",
+          "url_route": "#/standings"
+        },
+        {
+          "n": 12,
+          "action": "Tallyhorn answers again; click Try again on Standings.",
+          "expected": "Standings shows, with Standings marked.",
+          "observed": "Corvane League standings",
+          "screenshot": "p4-slow-12.jpg",
           "url_route": "#/standings"
         }
       ]
@@ -1451,23 +1480,359 @@
       "text": "the server responded with a status of 400 (Bad Request) at POST /api/call: {\"error\":\"MCP request timed out: tools/call\"}",
       "expected": true,
       "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "the browser's console line for a planted or recovered call"
+    },
+    {
+      "run": "browser-tallyhorn-sweep",
+      "type": "http",
+      "text": "the server responded with a status of 400 (Bad Request) at GET /api/tools: {\"error\":\"MCP request timed out: tools/list\"}",
+      "expected": true,
+      "expected_as": "a timeout planted by the test"
     }
   ],
   "visible_scan": {
-    "states": 157,
-    "times_seen": 2053,
+    "states": 160,
+    "times_seen": 2059,
     "hits": []
   },
   "harness_lock_retries": 0,
   "expected_failures": {
-    "provoked": 18,
+    "provoked": 42,
     "recovered": [],
-    "planted_timeouts": 16
+    "planted_timeouts": 40
   },
   "passed": true,
   "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 2
+    "fetch": 4
   },
   "core_interactions": [
     {
@@ -1511,5 +1876,5 @@
       "passed": true
     }
   ],
-  "finished_at": "2026-12-03T05:30:34.534Z"
+  "finished_at": "2026-12-03T21:32:10.777Z"
 }

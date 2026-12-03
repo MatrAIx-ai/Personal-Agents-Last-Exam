@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-03T08:50:32Z",
+ "recorded_at": "2026-12-03T21:53:16Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -56,10 +56,10 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "app_package_commit": "1f0f05dae9c1b4c2c38f2ab6e4946965d74928aa",
- "app_package_sha256": "606551197c34108c96ba3a21296497a7707f050029d73fe6918141c7add3646e",
- "app_package_git_tree": "17f727f9878b8ecfda69f9792a0e5d16784ad73d",
- "app_package_bytes": 10484235,
+ "app_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
+ "app_package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
+ "app_package_git_tree": "a4174a22a2e3e42559e5e061799349dc9ca6fcf3",
+ "app_package_bytes": 10492937,
  "app_package_files": 311,
  "package_hash_agrees_in": [
   "public-runtime.node22.json",
@@ -75,11 +75,9 @@
   "22": "v22.23.2"
  },
  "browser_runs_package": {
-  "commit": "ab1fe8179eb47ab4e7e9865c4662c14cafcb7d22",
-  "sha256": "0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128",
-  "report_package_commit": "cbb7ddca931517f83eee147848d26db6a7c2beca",
-  "carried_to": "1f0f05dae9c1b4c2c38f2ab6e4946965d74928aa",
-  "line": "The browser runs ran on package `ab1fe81` (SHA-256 `0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128`) before it was committed, so `report.json` names the package commit before it, `cbb7ddc`, with uncommitted changes (`package_tree_clean: false`); its `package_sha256` is that of `ab1fe81`. The package commit `1f0f05d` (SHA-256 `606551197c34108c96ba3a21296497a7707f050029d73fe6918141c7add3646e`) differs from `ab1fe81` only in the App README (1 line) and `apps/tallyhorn/evidence/layout/`, which no test reads (`git diff --stat ab1fe81 1f0f05d -- apps/tallyhorn`: 25 files changed, 1231 insertions(+), 70 deletions(-)), so the runs carry forward to it."
+  "commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
+  "sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
+  "report_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df"
  },
  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
  "interface": {
@@ -160,42 +158,42 @@
     "checks": 92,
     "passed": true,
     "load_request_bytes": 1208599,
-    "validate_seed_median_ms": 17.7,
+    "validate_seed_median_ms": 33,
     "agent_calls": 213,
-    "agent_call_median_ms": 188.3,
-    "agent_call_p95_ms": 272.9,
-    "agent_call_max_ms": 530.3,
+    "agent_call_median_ms": 179.9,
+    "agent_call_p95_ms": 258.5,
+    "agent_call_max_ms": 1235.6,
     "calls_over_500_ms": 2,
     "slowest_call": {
-     "run": "timing",
-     "tool": "tallyhorn.watch.options",
-     "ms": 530.3
+     "run": "dataset",
+     "tool": "tallyhorn.league.get",
+     "ms": 1235.6
     },
     "load_average": [
-     17.1,
-     17.06,
-     15.11
+     11.58,
+     16.98,
+     17.02
     ]
    },
    "node18": {
     "checks": 92,
     "passed": true,
     "load_request_bytes": 1208599,
-    "validate_seed_median_ms": 22.4,
+    "validate_seed_median_ms": 18,
     "agent_calls": 213,
-    "agent_call_median_ms": 196.9,
-    "agent_call_p95_ms": 275.6,
-    "agent_call_max_ms": 525.3,
-    "calls_over_500_ms": 1,
+    "agent_call_median_ms": 206.7,
+    "agent_call_p95_ms": 295.6,
+    "agent_call_max_ms": 1269.3,
+    "calls_over_500_ms": 4,
     "slowest_call": {
-     "run": "timing",
-     "tool": "tallyhorn.alerts.list",
-     "ms": 525.3
+     "run": "lesson1-with",
+     "tool": "tallyhorn.fantasy.roster.get",
+     "ms": 1269.3
     },
     "load_average": [
-     13.71,
-     15.83,
-     14.98
+     10.25,
+     14.13,
+     15.83
     ]
    }
   },
@@ -216,51 +214,49 @@
    "months_with_records": 20
   },
   "browser_acceptance": {
-   "carried_from": {
-    "package_commit": "ab1fe8179eb47ab4e7e9865c4662c14cafcb7d22",
-    "package_sha256": "0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128",
-    "report_package_commit": "cbb7ddca931517f83eee147848d26db6a7c2beca",
-    "changed_since": "25 files changed, 1231 insertions(+), 70 deletions(-)",
-    "line": "The browser runs ran on package `ab1fe81` (SHA-256 `0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128`) before it was committed, so `report.json` names the package commit before it, `cbb7ddc`, with uncommitted changes (`package_tree_clean: false`); its `package_sha256` is that of `ab1fe81`. The package commit `1f0f05d` (SHA-256 `606551197c34108c96ba3a21296497a7707f050029d73fe6918141c7add3646e`) differs from `ab1fe81` only in the App README (1 line) and `apps/tallyhorn/evidence/layout/`, which no test reads (`git diff --stat ab1fe81 1f0f05d -- apps/tallyhorn`: 25 files changed, 1231 insertions(+), 70 deletions(-)), so the runs carry forward to it."
+   "ran_on": {
+    "package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
+    "package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
+    "report_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df"
    },
    "node22": {
-    "checks": 129,
-    "steps": 98,
+    "checks": 134,
+    "steps": 101,
     "sequences": 26,
     "passed": true,
     "core_interactions": 5,
     "dead_controls": 0,
     "unexpected_console": 0,
-    "expected_console": 36,
+    "expected_console": 84,
     "cancelled_when_page_moved_on": {
-     "fetch": 2
+     "fetch": 4
     },
     "visible_scan_hits": 0
    },
    "node18": {
-    "checks": 129,
-    "steps": 98,
+    "checks": 134,
+    "steps": 101,
     "sequences": 26,
     "passed": true,
     "core_interactions": 5,
     "dead_controls": 0,
     "unexpected_console": 0,
-    "expected_console": 36,
+    "expected_console": 84,
     "cancelled_when_page_moved_on": {
-     "fetch": 5
+     "fetch": 4
     },
     "visible_scan_hits": 0,
     "report": "not committed; the committed evidence/report.json is the Node 22 run"
    },
    "installed_chrome": {
-    "checks": 129,
-    "steps": 98,
+    "checks": 134,
+    "steps": 101,
     "sequences": 26,
     "passed": true,
     "core_interactions": 5,
     "dead_controls": 0,
     "unexpected_console": 0,
-    "expected_console": 36,
+    "expected_console": 84,
     "cancelled_when_page_moved_on": {
      "fetch": 4
     },
@@ -277,8 +273,8 @@
    "skill": "pale-env:gui-layout-compare, skills/env/skills/gui-layout-compare at main a53babc, unmodified",
    "files": "apps/tallyhorn/evidence/layout/",
    "measured": {
-    "app": "Tallyhorn's pages were measured at d11000b (the 7 public pairs and the 3 phone pairs) and ab1fe81 (the 6 ESPN Fantasy pairs); measured again, without pictures, on be47100, whose App code is that of the package commit 1f0f05d (they differ only in apps/tallyhorn/evidence/layout/; git diff --stat be47100 1f0f05d -- apps/tallyhorn: 4 files changed, 20 insertions(+), 14 deletions(-)), their candidate facts are byte-identical, desktop and phone (cmp).",
-    "references": "ESPN's public NBA pages, captured live and signed out on 2026-12-02 (final capture 12:46 UTC); six ESPN Fantasy pages saved by hand in the contributor's Google Chrome, signed in, on 2026-12-03 between 06:01 and 06:03 UTC, and measured from those files",
+    "app": "Tallyhorn's pages were measured at d11000b (the 7 public pairs and the 3 phone pairs), ab1fe81 (4 of the ESPN Fantasy pairs) and fdd6fc0 (fantasy-team and fantasy-players again); measured again, without pictures, on the package commit 9925354, their candidate facts are byte-identical, desktop and phone (cmp).",
+    "references": "ESPN's public NBA pages, captured live and signed out on 2026-12-02 (final capture 12:46 UTC); six ESPN Fantasy pages saved by hand in the contributor's Brave browser (Chromium), signed in, on 2026-12-03 between 06:01 and 06:03 UTC, and measured from those files",
     "playwright": "1.56.0",
     "browser": "Google Chrome 158.0.8127.107 (channel chrome, headless)",
     "facts_version": 9
@@ -292,9 +288,9 @@
     "scores": {
      "fantasy-claims": 0.3568,
      "fantasy-matchup": 0.6268,
-     "fantasy-players": 0.4465,
+     "fantasy-players": 0.446,
      "fantasy-standings": 0.7175,
-     "fantasy-team": 0.5185,
+     "fantasy-team": 0.5186,
      "fantasy-trade": 0.9248,
      "game": 0.7932,
      "injuries": 0.8857,
@@ -463,7 +459,7 @@
      "file": "reference-web-favorites-editor.jpg",
      "espn_screen": "espn.com, signed in: the favourites editor (\"Following\")",
      "tallyhorn_screen": "Settings (#/settings), favourite teams",
-     "captured": "saved by hand by the contributor in Google Chrome 158.0.8127.107, signed in, on 2026-12-03 at 06:06 UTC (Save as, Webpage, Single File)",
+     "captured": "saved by hand in the contributor's Brave browser (Chromium), signed in, on 2026-12-03 at 06:06 UTC (Save as, Webpage, Single File)",
      "made_by": "apps/tallyhorn/evidence/layout/capture/measure.py picture espn-favorites (the first window at 1360x900, JPEG quality 70)",
      "blurred": "every fantasy team and manager name, the league name, the account's name and avatar, everything built from the account's follows, including the editor's own lists row by row, and the homepage's game card behind the editor, whole; rendered from the saved page, where ESPN's icon font did not load (the empty boxes)",
      "bytes": 73998
@@ -472,7 +468,7 @@
      "file": "reference-web-fantasy-claim.jpg",
      "espn_screen": "ESPN Fantasy, signed in: the claim screen for one player on waivers (\"Adjust Roster\", /basketball/rosterfix), nothing submitted",
      "tallyhorn_screen": "Players (#/players, On waivers), the claim step",
-     "captured": "saved by hand by the contributor in Google Chrome 158.0.8127.107, signed in, on 2026-12-03 at 07:06 UTC (Save as, Webpage, Single File)",
+     "captured": "saved by hand in the contributor's Brave browser (Chromium), signed in, on 2026-12-03 at 07:06 UTC (Save as, Webpage, Single File)",
      "made_by": "apps/tallyhorn/evidence/layout/capture/measure.py picture fantasy-claim-screen (the first window at 1360x900, JPEG quality 70)",
      "blurred": "every fantasy team and manager name, the league name, the account's name and avatar, and the team header with the matchups",
      "bytes": 77522
@@ -525,7 +521,7 @@
    "note": "layout update before review: scores strip, right rail on Scores and Standings, fuller standings and one-line schedule rows"
   },
   {
-   "package": "1f0f05dae9c1b4c2c38f2ab6e4946965d74928aa",
+   "package": "9925354cc3f03663d3066d2c42d8adfca9c266df",
    "note": "answers the implementation review of 2026-12-02 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894): pictures, line score, injuries page, pagination, loading state, rails, My Team columns, trade form, phone layouts, not-found page, layout comparison in apps/tallyhorn/evidence/layout/ (desktop 0.68, pass, 13 of 13 pairs, six of them ESPN Fantasy pages saved signed in; phone 0.58, pass; 8 reference pictures of ESPN screens; 5 pages N/A with their reasons)"
   }
  ]
