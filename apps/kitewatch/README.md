@@ -526,7 +526,7 @@ Each page follows the YouTube page for the same job (the proposal's "Web page pl
 
 - **Home (W4):**
   - the feed as a grid in feed order (the whole feed: the rule returns at most 30 videos), each with its picture, the duration, title, channel and its picture, content level, publication time and a reason line built from `reason` and `reason_detail`;
-  - each video's ⋮ menu: Not interested and Don't recommend channel.
+  - each video's ⋮ menu: Not interested and Don't recommend channel. Like YouTube's, the menu opens below ⋮, or above it when the window has no room below, so it is always inside the window.
 - **Feedback (W4):** the recorded choices, with Delete behind a confirmation.
 - **Search (W1):**
   - filter chips (All, Videos, Channels);
@@ -585,7 +585,7 @@ How the page behaves:
 - **Top bar:** as on YouTube, ☰, the mark, the search box and the bell. Two things YouTube does not have: ↻ Refresh, which reads the account and the page again at once (the proposal's stale state: "Refresh recovers"), and the account's name with "Supervising Tali" (or "Your account") as text beside its picture, because a run holds one account and there is no sign-in or account menu.
 - **Layout:** as on YouTube, the guide (Home, Subscriptions, Notifications, History, Playlists, Feedback and Supervision) is a full-height rail on the left under the top bar. Watch pages hide it, so the player and the comments take the width, and the ☰ button opens it over the page. The page fits a 390-pixel phone screen without horizontal scrolling.
 
-`tests/browser.cjs` checks this in Chromium. It covers:
+`tests/browser.cjs` checks this in Playwright's Chromium, or with `--chrome` in installed Google Chrome. It covers:
 
 - W1–W7 and the three example requests;
 - the example events applied through Infra;

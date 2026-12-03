@@ -95,6 +95,8 @@ h3{margin:0}
 .menu-btn{flex:none;border:0;background:none;font-size:18px;line-height:1;cursor:pointer;border-radius:50%;width:32px;height:32px;color:var(--kw-ink)}
 .menu-btn:hover{background:var(--kw-chip)}
 .popup{position:absolute;right:0;top:100%;z-index:4;background:#fff;border:1px solid var(--kw-line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.12);padding:6px 0;min-width:230px}
+.popup.up{top:auto;bottom:100%}
+.popup.left{right:auto;left:0}
 .popup button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 16px;font:inherit;cursor:pointer}
 .popup button:hover{background:var(--kw-chip)}
 .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--kw-line);background:#fff;border-radius:18px;padding:7px 14px;font:inherit;cursor:pointer;text-decoration:none;color:var(--kw-ink)}
@@ -289,7 +291,7 @@ input[type=checkbox]{width:18px;height:18px;flex:none;margin:0;padding:0;accent-
 .pchap strong{display:block;font-size:14px;font-weight:500}
 .pill{display:inline-block;background:var(--kw-chip);border-radius:4px;padding:1px 6px;font-size:12px;margin-top:4px;color:var(--kw-brand)}
 .transcript .note{padding:12px 16px}
-.menu-wrap{position:relative}
+.menu-wrap{position:relative;align-self:start}
 @media (max-width:900px){
   .watch,.with-side,.pl-head{grid-template-columns:minmax(0,1fr)}
   .controls{position:static}
@@ -727,15 +729,26 @@ function videoRow(v, lines, actions, attrs = {}) {
     el('div', {}, el('h3', {}, link(['video', v.video_id], {}, v.title)), el('p', {}, link(['channel', v.channel_id], {}, v.channel_name)), ...lines.map(l => el('p', {}, ...[l].flat()))),
     actions ? el('div', {class: 'acts'}, ...[actions].flat()) : null);
 }
-// A small menu behind ⋮, closed by any click elsewhere.
+// A small menu behind ⋮, closed by any click elsewhere. Like YouTube's, it opens right under ⋮, or above it when the
+// window has no room below, and it never runs past the window's left edge; a window too short for either side scrolls to it.
+function placePopup(wrap, box) {
+  box.classList.remove('up', 'left');
+  const w = wrap.getBoundingClientRect(), h = box.offsetHeight, below = innerHeight - w.bottom, above = w.top;
+  if (h > below && (h <= above || above > below)) box.classList.add('up');
+  if (w.right - box.offsetWidth < 0) box.classList.add('left');
+  const r = box.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight) box.scrollIntoView({block: 'nearest'});
+}
 function popupMenu(labelText, items) {
   const box = el('div', {class: 'popup', hidden: ''}, ...items.map(([text, attrs, onclick]) => el('button', {type: 'button', 'data-write': '', ...attrs, onclick: () => { box.hidden = true; onclick(); }}, text)));
   const btn = el('button', {type: 'button', class: 'menu-btn', 'aria-label': labelText, 'aria-haspopup': 'menu', 'data-action': 'menu', onclick: e => {
     e.stopPropagation();
     for (const p of page.querySelectorAll('.popup')) if (p !== box) p.hidden = true;
     box.hidden = !box.hidden;
+    if (!box.hidden) placePopup(wrap, box);
   }}, '⋮');
-  return el('div', {class: 'menu-wrap'}, btn, box);
+  const wrap = el('div', {class: 'menu-wrap'}, btn, box);
+  return wrap;
 }
 document.addEventListener('click', () => { for (const p of page.querySelectorAll('.popup')) p.hidden = true; });
 

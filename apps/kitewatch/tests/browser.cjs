@@ -9,6 +9,7 @@
 // `npx playwright install chromium`). Not part of `npm test`, which needs no install.
 // Usage, from the repository root: node apps/kitewatch/tests/browser.cjs [--out DIR] [--port FIRST]
 // --port gives the first loopback port; each run's Host takes the next one (default: any free port).
+// --chrome runs in installed Google Chrome (channel 'chrome', which reviewers use) instead of Playwright's Chromium.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), {execFileSync} = require('node:child_process');
 const {chromium} = require('playwright');
@@ -62,12 +63,13 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
 (async () => {
   fs.mkdirSync(out, {recursive: true});
   for (const f of fs.readdirSync(out)) if (/\.png$/.test(f)) fs.rmSync(path.join(out, f));
-  const browser = await chromium.launch({headless: true});
+  const CHROME = process.argv.includes('--chrome');
+  const browser = await chromium.launch(CHROME ? {headless: true, channel: 'chrome'} : {headless: true});
   const report = {
     schema: 'kitewatch.browser-acceptance.v1', app_id: 'kitewatch', package_sha256: digestTree(pkg),
     package_commit: git(['log', '-1', '--format=%H', '--', '.']), package_tree_clean: git(['status', '--porcelain', '--', '.']) === '',
     runtime_version: require(path.join(runtime, 'package.json')).version, host: 'runtime/web/server.cjs (unmodified)',
-    node: process.version, playwright: require('playwright/package.json').version, browser: 'Chromium ' + browser.version(),
+    node: process.version, playwright: require('playwright/package.json').version, browser: (CHROME ? 'Google Chrome ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time, example_clock: EXAMPLE_CLOCK,
     accounts: {ines: data('seed.json').account_id, joss: data('joss/seed.json').account_id}, started_at: new Date().toISOString(),
     runs: {}, checks: [], sequences: [], console: [], requests: [], expected_failures: [], limits: [], controls: {routes: 0, visible: 0, kinds: 0, clicked: [], dead: [], disabled_without_reason: [], look_alikes: []}, account_time_zone: ACCOUNT_ZONE, visible_scan: {states: 0, times_seen: 0, hits: []}, passed: false
@@ -241,12 +243,43 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return plural(feed.length, 'item') + '; first reason "' + await text(page, '[data-feed] [data-reason]') + '"';
     });
     const grumble = (await a.read('feed.get', {limit: 30})).items.find(i => i.video.channel_name === 'Grumblecart');
-    await step(page, 'Open the ⋮ menu on a Grumblecart video.', 'The menu offers “Not interested” and “Don’t recommend channel”.', async () => {
+    // The whole ⋮ menu is inside the window and beside its ⋮, as YouTube's is: right under ⋮, or above it with no room below.
+    const menuBox = (page, card) => page.locator(card + ' .popup').evaluate(p => {
+      const r = p.getBoundingClientRect(), b = p.parentElement.querySelector('[data-action=menu]').getBoundingClientRect(), up = p.classList.contains('up');
+      return {shown: !p.hidden && r.height > 0, inside: r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth, up,
+              beside: up ? Math.abs(r.bottom - b.top) <= 12 : Math.abs(r.top - b.bottom) <= 12}; });
+    const closeMenus = page => page.evaluate(() => document.body.click());
+    // every ⋮ on Home's first screen, then a ⋮ scrolled to 8 px above the window's bottom edge
+    const menusInWindow = async (page, edgeId) => {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      const ids = await page.evaluate(() => [...document.querySelectorAll('[data-feed] [data-video]')]
+        .filter(c => { const b = c.querySelector('[data-action=menu]').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }).map(c => c.dataset.video));
+      const boxes = [];
+      for (const [id, scroll] of [...ids.map(x => [x, false]), [edgeId, true]]) {
+        const card = '[data-feed] [data-video="' + id + '"]';
+        if (scroll) await page.evaluate(sel => { const b = document.querySelector(sel).getBoundingClientRect(); window.scrollBy(0, b.bottom - (innerHeight - 8)); }, card + ' [data-action=menu]');
+        await page.click(card + ' [data-action=menu]'); await page.locator(card + ' .popup:not([hidden])').waitFor();
+        boxes.push({...await menuBox(page, card), edge: scroll});
+        await closeMenus(page);
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+      return boxes;
+    };
+    await step(page, 'Open the ⋮ menu on a Grumblecart video.', 'The menu offers “Not interested” and “Don’t recommend channel”, inside the window.', async () => {
+      const feedNow = (await a.read('feed.get', {limit: 30})).items, edge = feedNow[Math.min(16, feedNow.length - 1)].video.video_id;   // below the first screen
+      const desk = await menusInWindow(page, edge);
+      await page.setViewportSize({width: 390, height: 844}); await page.waitForTimeout(300);
+      const phone = await menusInWindow(page, edge);
+      await page.setViewportSize({width: 1360, height: 900}); await page.waitForTimeout(300);
+      const ok = xs => xs.length >= 2 && xs.every(x => x.shown && x.inside && x.beside) && xs.find(x => x.edge).up;
+      check('E1 every ⋮ menu on Home\'s first screen, and one at the window\'s bottom edge, opens inside the window beside its ⋮, at 1360×900 and 390×844',
+        ok(desk) && ok(phone));
+      await page.evaluate(() => window.scrollTo(0, 0));
       const card = '[data-feed] [data-video="' + grumble.video.video_id + '"]';
       await page.click(card + ' [data-action=menu]'); await page.locator(card + ' [data-action=dont-recommend]').waitFor();
-      check('E1 a feed item’s ⋮ menu offers Not interested and Don’t recommend channel',
-        (await page.locator(card + ' [data-action=not-interested]').isVisible()) && (await page.locator(card + ' [data-action=dont-recommend]').isVisible()));
-      return 'Menu: ' + await text(page, card + ' .popup');
+      check('E1 a feed item’s ⋮ menu offers Not interested and Don’t recommend channel, inside the window',
+        (await page.locator(card + ' [data-action=not-interested]').isVisible()) && (await page.locator(card + ' [data-action=dont-recommend]').isVisible()) && (await menuBox(page, card)).inside);
+      return 'Menu: ' + await text(page, card + ' .popup') + '; inside the window: ' + desk.filter(x => x.inside).length + '/' + desk.length + ' menus at 1360×900 and ' + phone.filter(x => x.inside).length + '/' + phone.length + ' at 390×844 (the bottom-edge one opens upward)';
     });
     for (const name of ['Grumblecart', 'Yetiframe', 'Wobblejaw Pranks']) {
       await step(page, (name === 'Grumblecart' ? 'Choose' : 'Open the ⋮ menu on a ' + name + ' video and choose') + ' “Don’t recommend channel”.', 'The feedback is recorded and the channel’s videos leave the feed.', async () => {
