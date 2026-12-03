@@ -1,19 +1,19 @@
 # Passage Web App
 
-`index.html` and `src/app.js` own this App's interface. The shared `runtime/web/client.js` provides forms and the connection; `runtime/web/server.cjs` serves the page and forwards only permitted Agent MCP tools. `src/view.js` is the escaped reviewer renderer.
+`site/` is Passage's own international student office portal: `index.html`, `app.js` (the routes and pages), `bridge.js` (the connection to the Host), `passage.css` and `img/` (the school crest, the I-20 illustration and the service icons, all drawn for this App). The public Web Host (`runtime/web/server.cjs`) serves these files as they are, signs the browser in with the access link and forwards only the Agent's permitted MCP tools; nothing under `runtime/` is changed. `src/view.js` is the escaped reviewer renderer.
 
-From the repository root, with a registry that includes Passage (for example the integrator's trip-paperwork registry):
+From the repository root:
 
 ```sh
-node runtime/web/server.cjs --app passage --registry registry.paperwork.json --run web-demo --profile sandbox
+node apps/passage/examples/gui-demo.cjs --port 4544
 ```
 
-Open the access link the Host prints. Use `--profile scenario` on a fresh run for the read-only view.
+Open the access link it prints. It loads an account from the evaluation dataset through Core (see [`../examples/gui-demo.json`](../examples/gui-demo.json)), so the pages show that account's real history. `node runtime/web/server.cjs --app passage --registry registry.paperwork.json --run web-demo --profile sandbox` serves the same pages on the small shipped fixture; `--profile scenario` on a fresh run is the read-only view, where the controls that change anything are not offered.
 
-## Product interface
+## How the pages work
 
-- **I-20 & signature**: the student, school, today's date at the office, the current travel signature (signing date, valid until, valid or lapsed, days left), any request in processing, and every signature on file.
-- **My requests**: Travel Signature Requests, newest first, with submission time, the business-day count, the expected date or the signature produced.
-- **Request travel signature**: opens an e-form in the main column, as in the offices' portals: the student and I-20, two required statements, Submit (`passage.travel_signature.request`). The result shows as "Form submitted" (received and expected dates, the emailed receipt) or, while a request is in processing, "Request already in processing" with nothing new sent.
-
-Processing is an Infra event. The Host connects as the Agent, so the page shows the result but cannot trigger it. The page renders its own panels and does not open a record detail, so it needs no per-record read tool. Only committed data comes from MCP; navigation is transient UI state.
+- **One state.** Each page reads through the Agent's MCP tools: `passage.documents.status` and `passage.requests.list`. The one write is `passage.travel_signature.request`, sent by the e-form's Submit. A write carries the version the page last read and a request ID; if something else changed the App first, the page reads again and sends the same request once more, so the answer shown is the business one.
+- **Addresses.** Every page has its own address (see the table in the [App README](../README.md#gui)) and the Host returns the site for any of them, so a reload, Back, Forward and a direct link open the same page in the same state. Choices that a page needs to redraw itself are in the address; nothing is kept in browser storage.
+- **Changes from outside.** The pages read the App again every few seconds and when the window comes back into view, and redraw only when its version changed and nothing is being typed or confirmed. Results of Infra events therefore appear without a reload.
+- **Refusals.** A business refusal is shown in the App's own words beside the control that caused it, and the page then shows the current state.
+- **Checks.** [`../tests/browser.cjs`](../tests/browser.cjs) clicks through every page and control in a real browser on the dataset account, reads each result back over MCP, and fails on any script error or failed request.

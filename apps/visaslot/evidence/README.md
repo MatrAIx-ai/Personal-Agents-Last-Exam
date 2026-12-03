@@ -1,59 +1,70 @@
 # VisaSlot GUI evidence
 
-Review evidence for [#192](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/192), following [submission evidence](../../../docs/submission-evidence.md) section 1. These files are not runtime assets and are not part of the App's media bundle. ConfDesk and Passage have their own: [ConfDesk](../../confdesk/evidence/README.md), [Passage](../../passage/evidence/README.md).
+Review evidence for [#192](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/192), following [submission evidence](../../../docs/submission-evidence.md) section 1 and the [GUI standard](../../../docs/gui-standard.md). These files are not runtime assets and are not part of the App's media bundle. ConfDesk and Passage have their own: [ConfDesk](../../confdesk/evidence/README.md), [Passage](../../passage/evidence/README.md).
 
-## Reference and implementation side by side
+## Original pages and VisaSlot side by side
 
-The booking reference is the German missions' real appointment system in the U.S.: BLS International's public booking page, captured on 2026-11-30 in the browser pane without an account. Only the choices before personal data were used: application center Chicago, service Schengen, applicant Individual, then the date picker, an available date and the free "Normal Time" type. Nothing was typed, no terms were accepted (the page's payment-terms notice was closed with ×) and nothing was submitted. Only layout and information are compared.
+The originals are the German missions' pages in the United States: the appointment booking page of their visa centers (BLS International) and the missions' own visa pages on germany.info. All were opened on 2026-12-02 without an account. Nothing was typed into them and nothing was submitted; the booking page's payment notice was closed with its ×, not accepted. Only layout and information are compared; no text, artwork or code of theirs is in VisaSlot.
 
-![BLS booking calendar and VisaSlot's calendar](compare-1-calendar.jpg)
-![BLS booking form with a time slot and VisaSlot's chosen appointment](compare-2-time.jpg)
-![German Missions Schengen checklist and VisaSlot's Documents to bring](compare-3-documents.jpg)
-![German Missions competence rule and VisaSlot's refused appointment](compare-4-competence.jpg)
+![BLS booking calendar and VisaSlot's Book an Appointment](compare-1-calendar.jpg)
+![BLS booking page after a date and VisaSlot with a date and time chosen](compare-2-time.jpg)
+![German Missions short-stay visa page and VisaSlot's Documents to Bring](compare-3-documents.jpg)
+![German Missions competence rule and VisaSlot's Where to Apply](compare-4-where-to-apply.jpg)
 
-| Reference | What it shows | VisaSlot counterpart |
-| --- | --- | --- |
-| [BLS International, Germany visa appointment (USA)](https://software.blsgermanyvisa.com/bls_appmnt/bls-appointment-usa/), 2026-11-30 | Appointment schedule: application center, service type, applicant type, then a month date picker with a legend (available, all appointments booked, selected day, weekly off, holiday); for Chicago, Veterans Day and Thanksgiving marked as holidays and 1-4 December 2026 available | Book an appointment: consulate, then a month calendar with available days, weekdays with no appointments, the selected day and weekends (steps 2-3) |
-| Same page after a date (2026-12-01) | Appointment type (Normal / paid Prime Time), nationality, visa service, a time-slot list of 20-minute slots 09:00-14:00, then the applicant's name and phone (left empty) | The day's times and a confirmation panel on the right (step 3) |
-| [German Missions, Schengen visa checklist (April 2025)](https://www.germany.info/resource/blob/2632242/723806b2c445c1d3623f5e6ed3ae7ece/2023-schengen-data.pdf), page 1 | The documents to bring, in order | Documents to bring (step 13) |
-| [German Missions, business visa](https://www.germany.info/us-en/service/visa/business-visa-963542), 2026-11-29 | Which country's mission is competent (sole or main destination) | The refused check names the competent country (step 11) |
+| Workflow | Original page (2026-12-02, 1280×800) | VisaSlot page, same viewport | Layout | Worst rows, and why |
+| --- | --- | --- | --- | --- |
+| Choose a date | [BLS International, Germany visa appointment (USA)](https://software.blsgermanyvisa.com/bls_appmnt/bls-appointment-usa/): Los Angeles, Schengen, Individual, date picker open | `/book?center=de-losangeles` ([step 2](02-book-calendar.jpg)) | **0.83** | Cells per row 2 against 1 (50%): a VisaSlot row is measured as a label cell and a control cell, a BLS row as one cell. Picture share 18% against 28%: the banner is 310 px tall on both, and VisaSlot's page is longer because its calendar is on the page, not in a pop-up. |
+| Choose a time | The same page after a date is chosen | `/book?center=de-losangeles&date=2027-01-12&time=09:00` ([step 3](03-book-chosen.jpg)) | **0.77** | Picture share 17% against 52%: after a date BLS shows a shorter page, so its banner is a larger share. Content width 772 against 1094. |
+| Read the documents to bring | [German Missions in the U.S., short-stay Schengen visas](https://www.germany.info/us-en/service/visa/business-visa-963542) | `/documents` ([step 12](12-documents.jpg)) | **0.70** | Picture share 16% against none: VisaSlot keeps its banner on every page, germany.info has none here. Top bar 101 against 186 px. List row height 117 against 52: each VisaSlot item also says what is checked at the appointment. |
+| Find the competent consulate | The main-destination rule on the same germany.info page (text) | `/where-to-apply` ([step 13](13-where-to-apply.jpg)) | N/A | The original is a paragraph of the page already measured above, not a page of its own; compared by its content. |
+| Manage, reschedule and cancel an appointment; the appointment's page | BLS's own "manage appointment" pages | `/appointments`, `/appointments/<id>`, `/appointments/<id>/reschedule` (steps 5-11) | N/A | These original pages exist only after a real booking with a real applicant's personal data and a paid service fee, so they were not opened. Reviewed by the ordered demonstration below. |
 
-The booking reference replaces the "flow description" of the first submission, which the review did not accept: the booking calendar itself is public before sign-in.
+Layout run: [`layout/report/index.html`](layout/report/index.html) (open it from a checkout), **average 0.77 over the 3 measured pairs, pass mark 0.50, pass**. Commands, versions and every page's address are in [`layout/README.md`](layout/README.md); the structure tables are in [`layout/layout-compare.txt`](layout/layout-compare.txt).
 
 ## Implementation run
 
-- App: VisaSlot 1.0.0 at commit `88bf6ed980dcd8165c6c20fdea1aacec2560cd82`, served by `node runtime/web/server.cjs --app visaslot --registry registry.paperwork.json --run visaslot-evidence-v4 --state-dir <new dir> --profile sandbox` on the unmodified public Web Host, with the shipped `fixtures/` (account `visaslot-mingyu`, passport name `ZHAO Mingyu`, synthetic). The run starts at 2027-02-08 20:30 Chicago. Three page fixes were made during the run (the booking message moved to the top, missing items listed compactly, countries and dates in words); every screenshot that shows those parts was taken after them.
-- Browser: the Chromium browser pane of the Claude desktop app on macOS, viewport 1280×800 (steps 1-13, saved at 800×500) and 375×812 (step 14), time zone America/Chicago.
-- Infra steps (another applicant taking a slot, clock moves, the holds) were applied on the same run with [`gui-evidence.cjs`](../../../examples/workflows/trip-paperwork/gui-evidence.cjs); the page was then refreshed or reloaded. The visa files were registered with the same script as one Agent call to `visaslot.file.submit` each, with the documents of the [trip-paperwork workflow](../../../examples/workflows/trip-paperwork/README.md) (ConfDesk letters `letter-0388` and `letter-0388-c1`, Passage signature `sig-0142`, the hotel stays of task #49). The page has no form for it on purpose (see the [README](../README.md#gui)).
+- App: VisaSlot 1.0.0 at the commit that adds this file, served by `node apps/visaslot/examples/gui-demo.cjs` on the unmodified public Web Host (`runtime/web/server.cjs`).
+- State: the dataset account `visaslot-p09` (LI Haoran, synthetic) loaded through Core at 2026-12-18 09:00 Pacific, the morning after he booked the German Consulate General Los Angeles for WSS 2027 in Berlin. His visa file was registered with one Agent call to `visaslot.file.submit`, citing the records the same dataset holds in ConfDesk (`letter-0919`) and Passage (`sig-0002`).
+- Browser: Google Chrome 158.0.8127.89 (headless) driven by Playwright 1.56.1, viewport 1280×800 (steps 1-13) and 375×812 (step 14), browser time zone Asia/Tokyo, so every time on the pages is the consulate's and not the browser's. Desktop screenshots are saved at 960 px wide.
+- The whole sequence is [`tests/browser.cjs`](../tests/browser.cjs): `node apps/visaslot/tests/browser.cjs` repeats it and writes its 36 checks to `.artifacts/visaslot/report.json`. Each step below reads its result back through the Agent's MCP tools; Infra steps are applied by the test through Core on the same run.
 
 ## Ordered demonstration
 
-| Step | Action | Expected | Observed |
+| Step | Action on the page | Visible result | MCP readback |
 | --- | --- | --- | --- |
-| 1 | Open the page ([01](01-booked.jpg)) | The booked French appointment of the fixture, no visa file; versions and IDs not shown | As expected |
-| 2 | Book an appointment, German Consulate General Chicago, Show available dates ([02](02-calendar.jpg)) | Month calendar with open days and a legend | 4, 9, 16, 17 and 31 March and 6 April open |
-| 3 | 16 March, 9:00 AM ([03](03-slot-picked.jpg)) | The appointment summarised on the right before booking | As expected. 17 March shows no appointments: in a first attempt of this run another applicant took its only time, before the message was moved to the top and the step was redone |
-| — | Infra: `visaslot.slot.taken` for 16 March 9:00 (another applicant) | | |
-| 4 | Book this appointment ([04](04-slot-taken.jpg)) | `slot_unavailable` in words; dates searched again; nothing booked | "The slot on Tuesday, March 16, 2027 at 9:00 AM is no longer available. Search again."; 16 March no longer open |
-| 5 | 9 March, 10:30 AM, Book ([05](05-booked-mar9.jpg)) | `visaslot.book` commits | Booked, Tue, Mar 9, 2027, 10:30 AM |
-| 6 | Move to another time, 31 March 9:00 AM ([06](06-move-pick.jpg)) | The current time is kept until the new one is booked | "Replaces Tue, Mar 9, 2027, 10:30 AM" |
-| 7 | Move appointment here ([07](07-moved.jpg)) | `visaslot.reschedule`; history shows the move | Booked, then Rescheduled for Wed, Mar 31, 2027, 9:00 AM |
-| 8 | Book 4 March, then Cancel appointment ([08](08-cancel-confirm.jpg)) | A confirmation naming the consulate and time; no version field | As expected |
-| 9 | Cancel appointment ([09](09-cancelled.jpg)) | `visaslot.cancel`; moved to Cancelled with its history | "Cancelled by You" |
-| — | Infra: clock to 2027-03-10 18:00; `visaslot.file.submit` for the French appointment with the uncorrected letter | | |
-| 10 | Reload, the French appointment ([10](10-visa-file-missing.jpg)) | The file's documents and what would be missing if held now | "Competent consulate: expected Germany, found France"; "Name on the letter matches the passport: expected ZHAO Mingyu, found ZHOU Mingyu" |
-| — | Infra: `visaslot.appointment.held` for the French appointment at 2027-03-24 09:05 | | |
-| 11 | Reload, Held, the French appointment ([11](11-held-refused.jpg)) | Refused, with the missing items; the file locked | "Refused: documents missing", the two items |
-| — | Infra: clock to 2027-03-26 19:00, `visaslot.file.submit` for the German appointment with the corrected letter; held at 2027-03-31 09:04 | | |
-| 12 | Reload, Held, the German appointment ([12](12-held-complete-after-reload.jpg)) | Complete; the file locked; its documents | "Complete", "Checked at the appointment: Complete" |
-| 13 | Documents to bring ([13](13-documents-to-bring.jpg)) | The checklist, with the items the check compares | As expected |
-| 14 | Phone width, Book an appointment ([14](14-mobile-calendar.jpg)) | Calendar readable without sideways scrolling | Page width 375 = viewport |
+| 1 | Open the access link ([01](01-home.jpg)) | Home: "Your next appointment: German Consulate General Los Angeles, Thursday, January 14, 2027 at 9:00 AM"; two application centers | `visaslot.appointments`: the booked `appt-0114`; the two consulates come from `visaslot.competence` |
+| — | Each menu item, home card, the logo and the breadcrumb | Each opens its own page and address | — |
+| 2 | Book an Appointment, choose German Consulate General Los Angeles ([02](02-book-calendar.jpg)) | The calendar opens on December 2026 with exactly the open days; the Italian consulate instead says "There are no open appointments at this consulate right now." | `visaslot.slots` for both consulates |
+| 3 | Next month, Thursday 14 January, 12:00 PM ([03](03-book-chosen.jpg)) | The times are 8:00 AM and 12:00 PM; the appointment is summarised before booking. A reload keeps the center, date and time (they are in the address) | No appointment yet: still 6 |
+| 4 | Choose 8:00 AM; Infra: another applicant takes that slot (`visaslot.slot.taken`); Book Appointment ([04](04-slot-taken.jpg)) | Refused in words: the slot is no longer available. Nothing is booked, the date is kept, 8:00 AM is gone from the list | Still 6 appointments |
+| 5 | Choose 12:00 PM, Book Appointment ([05](05-booked.jpg)) | "Your appointment is booked for Thu, Jan 14, 2027, 12:00 PM." on the appointment's own page; still there after a reload | `visaslot.book` committed: a new `booked` appointment at 2027-01-14T12:00:00-08:00 |
+| 6 | Reschedule: Keep the current time, then Reschedule again, Friday 22 January, 1:00 PM, Move Appointment ([06](06-moved.jpg)) | The consulate is fixed; Keep changes nothing; then "Your appointment was moved to Fri, Jan 22, 2027, 1:00 PM." and the history shows Moved | `visaslot.reschedule` committed; the old 12:00 PM slot is open again |
+| 7 | Cancel Appointment, Keep Appointment; Cancel Appointment again ([07](07-cancel-confirm.jpg)) | A confirmation naming the consulate and time; Keep closes it and changes nothing | Status still `booked` |
+| 8 | Cancel Appointment in the confirmation ([08](08-cancelled.jpg)) | "… was cancelled and its slot released."; the Cancelled tab; the appointment's reschedule address now says it can no longer be moved | `visaslot.cancel` committed; the slot is open again |
+| 9 | Manage Appointments: Upcoming, Held, Cancelled ([09](09-held-list.jpg)) | The three tabs count what MCP lists; Held shows each check result; a consulate-cancelled appointment shows who cancelled and why. Back and Forward return to the same pages | `visaslot.appointments` |
+| 10 | Open the booked appointment of 14 January 9:00 AM ([10](10-visa-file-missing.jpg)) | The visa file's four documents and "Missing if the appointment were today: Travel signature valid through the return: expected Thu, Feb 25, 2027, found Sat, Dec 26, 2026" | `visaslot.file.get`: one item in `missing_if_held_now` |
+| 11 | Infra: clock to the appointment, `visaslot.appointment.held` ([11](11-held-refused.jpg)) | Without a reload: Held, "Refused: documents missing", the file locked, Reschedule and Cancel gone | The appointment's `check.result` is `refused` |
+| 12 | Documents ([12](12-documents.jpg)) | The checklist in order, with what is checked at the appointment | `visaslot.checklist`: the same number of items |
+| 13 | Where to Apply: Find My Consulate with nothing, then with a stay missing its check-out, then Germany 21-25 Feb and France 25-27 Feb ([13](13-where-to-apply.jpg)) | Two refusals on the page; then "Your main destination is Germany … most nights of your 6-night trip" with the consulate to book; a reload keeps it; Remove leaves France, which has no consulate here | `visaslot.competence` |
+| 14 | Phone width, every page ([14](14-phone-book.jpg)) | No page scrolls sideways | — |
+| — | Direct addresses of every route; an unknown address; an address with a time that is gone | Each opens its page; "Page Not Available"; "That time … is no longer available." | — |
+| — | The read-only profile on a fresh run | No Book, Reschedule or Cancel | — |
 
-The same transitions are covered without a browser by `tests/business.test.cjs` and by the trip-paperwork workflow (the hold with the uncorrected letter refused on `name_matches_passport` in a separate run).
+No script errors and no failed requests occurred during the run (the test fails on either). The same transitions are covered without a browser by `tests/business.test.cjs` and by the verifier's real-MCP stages.
 
-## Differences from the references
+## Delivery evidence index
 
-- Slot changes by other applicants, consulate cancellations and the holds are Infra events; the page shows their results.
-- No applicant details, nationality, payment or paid "Prime Time": the approved scope books a slot for the account's applicant; times are offered as start times.
-- Holidays are not drawn separately: a weekday with no open time shows "No appointments", whatever the reason.
-- The visa file is registered over MCP with each document's source record, and shown on the page; there is no upload of documents.
+| Workflow / requirement | Scope | Reference screenshots | Implemented sequence | Business and MCP tests | Verdict and remaining gap |
+| --- | --- | --- | --- | --- | --- |
+| Book an appointment | Required | [compare-1](compare-1-calendar.jpg), [compare-2](compare-2-time.jpg); [layout 0.83, 0.77 -> pass](layout/report/index.html) | Steps 2-5 | `tests/browser.cjs`, `tests/business.test.cjs`, `node runtime/cli.cjs verify --app apps/visaslot` | Passed |
+| Reschedule and cancel | Required | N/A: the original pages exist only after a real, paid booking | Steps 6-9 | Same | Passed |
+| Visa file and the check at the appointment | Required | N/A: as above | Steps 10-11 | Same | Passed. The file is registered over MCP only (see the [README](../README.md#gui)) |
+| Documents to bring | Required | [compare-3](compare-3-documents.jpg); [layout 0.70 -> pass](layout/report/index.html) | Step 12 | Same | Passed |
+| Where to apply | Required | [compare-4](compare-4-where-to-apply.jpg), N/A for layout (a paragraph, not a page) | Step 13 | Same | Passed |
+
+## Differences from the originals
+
+- BLS opens the date picker as a pop-up on the date field; VisaSlot shows the same month calendar and legend on the page, so the open days can be read without a pointer.
+- BLS asks for the appointment type, nationality, visa service and the applicant's personal data, and takes a service fee. VisaSlot's approved scope is the appointment itself: a consulate, a date and a time. It has no applicant form and takes no payment.
+- BLS serves the German missions only. VisaSlot lists the consulates of every country that serves the account, and Where to Apply turns the missions' main-destination rule into a form.
+- Slot changes by other applicants, consulate cancellations and the check at the appointment are Infra events, because the Web Host connects as the Agent. The pages show their results and have no control for them.

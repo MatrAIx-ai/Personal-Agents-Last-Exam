@@ -56,10 +56,10 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     await page.locator('.crumbs').getByRole('link', {name:'Overview'}).click(); await title('Welcome, Haoran Li').waitFor();
     await page.getByRole('navigation', {name:'Desk'}).getByRole('link', {name:/Haoran Li/}).click(); await title('User Account Details').waitFor();
     check('Every option, the bar links and the breadcrumb lead to their pages and back');
-    await page.goto(host.url + '/submission'); await title('Your Submission').waitFor();
+    await page.goto(host.url + '/submission'); await title('Your Submission').waitFor(); await shot('02-submission');
     check('Your Submission shows the paper awaiting an author registration', (await page.locator('.page').textContent()).includes('Constant-Time Checks for High-Level Synthesis Outputs') &&
       (await page.locator('.page').textContent()).includes('Accepted, awaiting an author registration') && (await mcp('confdesk.paper.status')).registered === false);
-    await page.getByRole('link', {name:'Register as Participant'}).click(); await title(/Step 1 of 4/).waitFor();
+    await page.getByRole('link', {name:'Register as Participant'}).click(); await title(/Step 1 of 4/).waitFor(); await shot('03-step1');
 
     // 2. The four registration steps.
     await page.getByRole('link', {name:/Proceed to Step 2/}).click(); await title(/Step 2 of 4: Event and Item Selection/).waitFor();
@@ -67,24 +67,24 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     check('Step 2 shows the fee MCP previews: the later author rate', preview.rate.amount_cents === 66000 && (await page.locator('.fees tfoot').textContent()).includes('EUR 660.00'));
     await page.reload(); await title(/Step 2 of 4/).waitFor();
     check('A reload stays on step 2', new URL(page.url()).search === '?step=2');
-    await shot('02-step2');
+    await shot('04-step2');
     await page.getByRole('link', {name:/Return to Step 1/}).click(); await title(/Step 1 of 4/).waitFor();
     await page.goBack(); await title(/Step 2 of 4/).waitFor();
     await page.getByRole('link', {name:/Proceed to Step 3/}).click(); await title(/Step 3 of 4: Payment Details/).waitFor();
-    await page.getByRole('button', {name:/Proceed to Step 4/}).click(); await page.getByText('Choose a payment method.').waitFor();
+    await page.getByRole('button', {name:/Proceed to Step 4/}).click(); await page.getByText('Choose a payment method.').waitFor(); await shot('05-step3');
     check('Step 3 does not go on without a payment method', new URL(page.url()).search === '?step=3');
     await page.getByRole('radio', {name:/Sierra Credit Union Visa ending 7746/}).check();
     await page.getByRole('button', {name:/Proceed to Step 4/}).click(); await title(/Step 4 of 4: Confirm Registration/).waitFor();
     await page.getByRole('button', {name:'Confirm Purchase'}).click(); await page.getByText('Please confirm the registration terms.').waitFor();
     check('Confirm Purchase does nothing until the terms are ticked', (await mcp('confdesk.registration.get')).registration === null);
-    await shot('03-step4');
+    await shot('06-step4');
     // The price is held for 30 minutes. Past that, the desk refuses and the page starts again from the items.
     await clock('2026-12-09T13:45:00-08:00', 'browser-clock-1');
     await page.getByRole('checkbox').check(); await page.getByRole('button', {name:'Confirm Purchase'}).click();
     await title(/Step 2 of 4/).waitFor(); await page.getByRole('alert').waitFor();
     check('An expired price is refused in words, nothing is charged, and the page returns to step 2 with a new price',
       (await mcp('confdesk.registration.get')).registration === null && (await page.getByRole('alert').textContent()).length > 20 && (await page.locator('.block', {hasText:'Registration date'}).first().textContent()).includes('10:45pm'));
-    await shot('04-price-expired');
+    await shot('07-price-expired');
     await page.getByRole('link', {name:/Proceed to Step 3/}).click(); await title(/Step 3 of 4/).waitFor();
     check('The payment method chosen earlier is still chosen', await page.getByRole('radio', {name:/Sierra Credit Union/}).isChecked());
     await page.getByRole('button', {name:/Proceed to Step 4/}).click(); await title(/Step 4 of 4/).waitFor();
@@ -95,27 +95,27 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
       reg.registration.id === 'WSS27-R-0919' && reg.registration.rate.amount_cents === 66000 && reg.payments.length === 1 && (await mcp('confdesk.paper.status')).paper.status === 'in_program');
     await page.reload(); await title('Your Registration').waitFor();
     check('The registration is still shown after a reload', (await page.locator('.page').textContent()).includes('WSS27-R-0919'));
-    await shot('05-registration');
+    await shot('08-registration');
     await page.goto(host.url + '/register?step=4&pay=x'); await page.getByText(/You are registered: WSS27-R-0919/).waitFor();
     check('A second registration cannot be started: the register address shows the existing one');
     await page.goto(host.url + '/'); await page.locator('.options').getByRole('link', {name:'Your Registration'}).waitFor();
     check('Overview now offers Your Registration instead of Register as Participant', await page.locator('.options').getByRole('link', {name:'Register as Participant'}).count() === 0);
 
     // 3. The letter is issued by the desk five business days later.
-    await page.goto(host.url + '/letters'); await page.getByText(/Your invitation letter is due on 16 December 2026/).waitFor();
+    await page.goto(host.url + '/letters'); await page.getByText(/Your invitation letter is due on 16 December 2026/).waitFor(); await shot('09-letter-due');
     check('Before the letter exists the page gives its due date and offers no correction', await page.getByRole('link', {name:'Request Letter Correction'}).count() === 0);
     const data = (await snapshot()).snapshot.data, from = desk.businessDate(data, data.registration.completed_at);
     await clock('2026-12-16T13:33:00+01:00', 'browser-clock-2');
     await event({event_id:'browser-letter', at:'2026-12-16T13:33:00+01:00', operation:'confdesk.letter.issue', payload:{registration_id:'WSS27-R-0919', ...desk.computation(data, from, data.conference.letter_business_days)}});
-    await page.getByRole('link', {name:'Show Letter'}).waitFor();
+    await page.getByRole('link', {name:'Show Letter'}).waitFor(); await shot('10-letter-issued');
     check('The issued letter appears without a reload', (await mcp('confdesk.letter.get')).current.id === 'letter-0919');
     await page.getByRole('link', {name:'Show Letter'}).click(); await title('Invitation letter').waitFor();
     check('The letter is shown as printed', (await page.locator('.sheet').textContent()).includes('This letter confirms that Mr. Haoran LI, born 14 March 1998'));
-    await shot('06-letter');
+    await shot('11-letter');
     await page.getByRole('link', {name:'Return to Invitation Letter'}).click(); await title('Invitation Letter').waitFor();
 
     // 4. A correction request.
-    await page.getByRole('link', {name:'Request Letter Correction'}).click(); await title('Request Letter Correction').waitFor();
+    await page.getByRole('link', {name:'Request Letter Correction'}).click(); await title('Request Letter Correction').waitFor(); await shot('12-correction-form');
     await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Nothing was changed.').waitFor();
     await page.getByLabel('Given names').fill(''); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Given names cannot be empty.').waitFor();
     check('An unchanged or empty correction is refused on the page and nothing is sent', (await mcp('confdesk.letter.get')).correction_requests.length === 0);
@@ -125,7 +125,7 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     check('Request Correction commits confdesk.letter.request_correction with only the changed field', JSON.stringify(requested.fields) === '{"given_names":"Hao Ran"}' && requested.status === 'pending' &&
       (await page.locator('.note.ok').textContent()).includes(new Intl.DateTimeFormat('en-GB', {timeZone:'UTC', day:'numeric', month:'long', year:'numeric'}).format(new Date(requested.expected_on + 'T00:00:00Z'))));
     check('While a correction is in progress the page shows it and offers no second one', (await page.locator('.list').last().textContent()).includes('In progress') && await page.getByRole('link', {name:'Request Letter Correction'}).count() === 0);
-    await shot('07-correction-pending');
+    await shot('13-correction-pending');
     const d2 = (await snapshot()).snapshot.data, due = requested.expected_on + 'T10:00:00+01:00';
     await clock(due, 'browser-clock-3');
     await event({event_id:'browser-correction', at:due, operation:'confdesk.correction.issue', payload:{registration_id:'WSS27-R-0919', ...desk.computation(d2, requested.counted_from, d2.conference.correction_business_days)}});
@@ -135,10 +135,10 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     await page.goto(host.url + '/letters/letter-0919'); await page.getByText('This letter was superseded by a corrected letter.').waitFor();
     await page.getByRole('link', {name:'Show the current letter'}).click(); await title('Corrected invitation letter').waitFor();
     check('A superseded letter says so and links to the current one', (await page.locator('.sheet').textContent()).includes('Mr. Hao Ran LI'));
-    await shot('08-corrected-letter');
+    await shot('14-corrected-letter');
     await page.goto(host.url + '/account'); await title('User Account Details').waitFor();
     check('The account shows the corrected details on file', (await page.locator('.page').textContent()).includes('Hao Ran') && (await page.locator('.bar').textContent()).includes('Hao Ran Li'));
-    await page.goto(host.url + '/conference'); await title(/^WSS 2027/).waitFor();
+    await page.goto(host.url + '/conference'); await title(/^WSS 2027/).waitFor(); await shot('15-conference');
     check('Conference Information lists the author rates with the current one marked, and the desk\'s holidays',
       (await page.locator('tr', {hasText:'EUR 660.00'}).textContent()).includes('Current rate') && (await page.locator('.cols').textContent()).includes('25 December 2026: 1. Weihnachtstag'));
 
@@ -156,7 +156,7 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
       await page.goto(host.url + route); await page.locator('h1').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }
-    check('At phone width no page scrolls sideways'); await page.goto(host.url + '/letters'); await title('Invitation Letter').waitFor(); await shot('09-phone-letters');
+    check('At phone width no page scrolls sideways'); await page.goto(host.url + '/letters'); await title('Invitation Letter').waitFor(); await shot('16-phone-letters');
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

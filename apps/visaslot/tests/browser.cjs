@@ -68,7 +68,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByLabel('Application Center').selectOption(IT);
     await page.getByText('There are no open appointments at this consulate right now.').waitFor();
     check('A consulate with nothing open says so', (await slots(IT)).length === 0);
-    await page.getByLabel('Application Center').selectOption(DE); await page.locator('.cal').waitFor();
+    await page.getByLabel('Application Center').selectOption(DE); await page.locator('.cal').waitFor(); await shot('02-book-calendar');
     const open = await slots(DE), december = [...new Set(open.filter(s => s.slot_at.startsWith('2026-12')).map(s => s.slot_at.slice(0, 10)))];
     check('The calendar opens on the first month with open days and marks exactly the MCP slots\' days',
       (await page.locator('.cal-top strong').textContent()) === 'December 2026' && await page.locator('.cal-day.open').count() === december.length);
@@ -82,7 +82,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     check('The chosen appointment is summarised before anything is booked', (await page.locator('.confirm').textContent()).includes('Thursday, January 14, 2027 at 12:00 PM') && (await appointments()).length === 6);
     await page.reload(); await page.locator('.confirm').waitFor();
     check('A reload keeps the center, date and time', await page.getByLabel('Time Slot').inputValue() === '12:00');
-    await shot('02-book-chosen');
+    await shot('03-book-chosen');
     await page.getByRole('link', {name:'Choose Another Time'}).click(); await page.waitForFunction(() => !document.querySelector('.confirm'));
     check('Choose Another Time clears the time and keeps the date', page.url().includes('date=2027-01-14') && !page.url().includes('time='));
 
@@ -93,14 +93,14 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('alert').filter({hasText:'no longer available'}).waitFor();
     check('A slot taken meanwhile is refused in words, nothing is booked, and the time is gone from the list', (await appointments()).length === 6 &&
       JSON.stringify(await page.getByLabel('Time Slot').locator('option').allTextContents()) === JSON.stringify(['- Select -', '12:00 PM']));
-    await shot('03-slot-taken');
+    await shot('04-slot-taken');
     await page.getByLabel('Time Slot').selectOption('12:00'); await page.getByRole('button', {name:'Book Appointment'}).click();
     await title('Your Appointment').waitFor(); await page.getByText('Your appointment is booked for Thu, Jan 14, 2027, 12:00 PM.').waitFor();
     const booked = (await appointments()).find(a => a.slot_at === '2027-01-14T12:00:00-08:00');
     check('Book Appointment commits visaslot.book and opens the new appointment', booked && booked.status === 'booked' && page.url().endsWith('/appointments/' + booked.id));
     await page.reload(); await title('Your Appointment').waitFor();
     check('The appointment is still there after a reload, with no visa file yet', (await page.locator('.two').textContent()).includes('No visa file is registered for this appointment yet.'));
-    await shot('04-booked');
+    await shot('05-booked');
 
     // 4. Reschedule, keeping the current time until the new one is booked.
     await page.getByRole('link', {name:'Reschedule'}).click(); await title('Reschedule an Appointment').waitFor();
@@ -112,7 +112,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('link', {name:/^Friday, January 22, 2027/}).click(); await page.waitForURL(/date=2027-01-22/); await page.locator('.cal-day.picked', {hasText:'22'}).waitFor();
     await page.getByLabel('Time Slot').selectOption('13:00');
     await page.getByRole('button', {name:'Move Appointment'}).click();
-    await page.getByText('Your appointment was moved to Fri, Jan 22, 2027, 1:00 PM.').waitFor();
+    await page.getByText('Your appointment was moved to Fri, Jan 22, 2027, 1:00 PM.').waitFor(); await shot('06-moved');
     const moved = (await appointments()).find(a => a.id === booked.id);
     check('Move Appointment commits visaslot.reschedule, releases the old time and the history shows the move',
       moved.slot_at === '2027-01-22T13:00:00-08:00' && (await slots(DE)).some(s => s.slot_at === '2027-01-14T12:00:00-08:00') && (await page.locator('.history').textContent()).includes('Moved'));
@@ -121,9 +121,9 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('button', {name:'Cancel Appointment'}).click();
     await page.getByRole('button', {name:'Keep Appointment'}).click();
     check('Keep Appointment closes the confirmation and changes nothing', (await appointments()).find(a => a.id === booked.id).status === 'booked');
-    await page.getByRole('button', {name:'Cancel Appointment'}).click(); await shot('05-cancel-confirm');
+    await page.getByRole('button', {name:'Cancel Appointment'}).click(); await shot('07-cancel-confirm');
     await page.locator('dialog').getByRole('button', {name:'Cancel Appointment'}).click();
-    await page.getByText(/was cancelled and its slot released/).waitFor();
+    await page.getByText(/was cancelled and its slot released/).waitFor(); await shot('08-cancelled');
     check('Cancel Appointment commits visaslot.cancel, releases the slot and the appointment moves to Cancelled',
       (await appointments()).find(a => a.id === booked.id).status === 'cancelled' && (await slots(DE)).some(s => s.slot_at === '2027-01-22T13:00:00-08:00') && page.url().endsWith('/appointments?show=cancelled'));
     await page.goto(host.url + '/appointments/' + booked.id + '/reschedule'); await page.getByText('is cancelled, so it can no longer be moved').waitFor();
@@ -133,7 +133,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.goto(host.url + '/appointments'); await title('Manage Appointments').waitFor();
     const all = await appointments(), count = s => all.filter(a => a.status === s).length;
     check('The three tabs count what MCP lists', (await page.locator('.tabs').textContent()) === 'Upcoming (' + count('booked') + ')Held (' + count('held') + ')Cancelled (' + count('cancelled') + ')');
-    await page.getByRole('link', {name:/^Held/}).click(); await page.waitForURL(/show=held/);
+    await page.getByRole('link', {name:/^Held/}).click(); await page.waitForURL(/show=held/); await shot('09-held-list');
     check('Held lists the held appointments with their check result', await page.locator('tbody tr').count() === count('held') && (await page.locator('tbody tr').first().textContent()).includes('Documents complete'));
     await page.getByRole('link', {name:/^Cancelled/}).click(); await page.waitForURL(/show=cancelled/);
     await page.locator('tbody tr', {hasText:'By the consulate'}).getByRole('link', {name:'View'}).click(); await title('Your Appointment').waitFor();
@@ -146,16 +146,16 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     const file = await mcp('visaslot.file.get', {id:'appt-0114'});
     check('The visa file shows its documents and what would be missing today, as MCP reports it', file.missing_if_held_now.length === 1 &&
       (await page.locator('.panel .notice.bad').first().textContent()).includes('Travel signature valid through the return') && await page.locator('.doc').count() === 4);
-    await shot('06-visa-file-missing');
+    await shot('10-visa-file-missing');
     await infra.call('env.advance_time', {expected_version:await version(), virtual_now:'2027-01-14T09:00:00-08:00', request_id:'browser-clock'});
     await event({event_id:'browser-held', at:'2027-01-14T09:00:00-08:00', operation:'visaslot.appointment.held', payload:{consulate_id:DE, slot_at:'2027-01-14T09:00:00-08:00'}});
     await page.getByText('Refused: documents missing').first().waitFor();
     check('When the consulate holds the appointment the page shows the refusal without a reload, and the actions are gone',
       (await appointments()).find(a => a.id === 'appt-0114').check.result === 'refused' && await page.getByRole('link', {name:'Reschedule'}).count() === 0);
-    await shot('07-held-refused');
+    await shot('11-held-refused');
 
     // 8. Documents and Where to Apply.
-    await page.goto(host.url + '/documents'); await title('Documents to Bring').waitFor();
+    await page.goto(host.url + '/documents'); await title('Documents to Bring').waitFor(); await shot('12-documents');
     check('Documents lists the checklist MCP returns', await page.locator('.checklist > li').count() === (await mcp('visaslot.checklist', {category:'business'})).items.length);
     await page.goto(host.url + '/where-to-apply'); await title('Where to Apply').waitFor();
     await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByText('Add at least one stay.').waitFor();
@@ -170,7 +170,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       await page.locator('.result .center', {hasText:'German Consulate General Los Angeles'}).count() === 1);
     await page.reload(); await page.getByRole('heading', {name:'Your main destination is Germany'}).waitFor();
     check('The answer and the stays survive a reload', await page.getByLabel('Country').count() === 2);
-    await shot('08-where-to-apply');
+    await shot('13-where-to-apply');
     await page.getByRole('button', {name:'Remove'}).first().click();
     await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByRole('heading', {name:'Your main destination is France'}).waitFor();
     check('Remove takes a stay out; a country with no consulate here says so', (await page.locator('.result').textContent()).includes('No consulate of France takes appointments here.'));
@@ -190,7 +190,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       await page.goto(host.url + route); await page.locator('.hero h1').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }
-    check('At phone width no page scrolls sideways'); await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-19'); await page.locator('.cal').waitFor(); await shot('09-phone-book');
+    check('At phone width no page scrolls sideways'); await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-19'); await page.locator('.cal').waitFor(); await shot('14-phone-book');
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

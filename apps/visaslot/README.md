@@ -105,13 +105,28 @@ Dates in documents and checklists are calendar dates; "today" for the submission
 
 ## GUI
 
-`gui/src/app.js` is a business page for the unmodified public Web Host on `main`. Book an appointment works like a consulate booking calendar: choose the consulate from a list, then a highlighted date in a month calendar of open days, then a time; the right side shows the appointment to confirm before Book this appointment. Booked, Held and Cancelled list the appointments; a selected one shows its time, history, check result and its visa file (document cards and what would be missing if the appointment were today), with Move to another time (the same calendar, then Move appointment here) and Cancel appointment (a confirmation that names the consulate and time). Documents to bring shows the checklist. Times are the consulate's local time; slot and appointment versions are passed by the page and never shown. If a slot was taken or changed meanwhile, the page says so and shows what is open now.
+`gui/site/` is VisaSlot's own site, served by the unmodified public Web Host (`runtime/web/server.cjs`): a visa center's appointment pages, laid out like the German missions' booking site. Each workflow has its own address, and the booking choices are in the address, so reload, Back and a direct link return the same state.
 
-The visa file has no form on purpose: each document in `visaslot.file.submit` records the App record it was read from (`source`), which is what a task grades and which a person typing into a form cannot supply. Consulates take the documents themselves in person at the appointment, so the page shows the registered file and the checklist, and the file is registered over MCP. `gui/src/view.js` is the escaped reviewer renderer. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
+| Page | Address | What it does |
+| --- | --- | --- |
+| Home | `/` | Your next appointment and the application centers that serve you |
+| Book an Appointment | `/book` | Application center, then a month calendar of open days with its legend, then a time slot; the appointment is summarised before Book Appointment (`visaslot.book`). If the slot was taken meanwhile the page says so and shows what is open now |
+| Manage Appointments | `/appointments` | Upcoming, Held and Cancelled, with each check result |
+| An appointment | `/appointments/<id>` | Its confirmation, history, and visa file (the documents and what would be missing if the appointment were today); Reschedule and Cancel Appointment while it is booked |
+| Reschedule | `/appointments/<id>/reschedule` | The same calendar with the consulate fixed (`visaslot.reschedule`); the current time is kept until the new one is booked |
+| Documents to Bring | `/documents` | The checklist, with what is checked at the appointment |
+| Where to Apply | `/where-to-apply` | The main-destination rule applied to the stays you enter (`visaslot.competence`), with the consulate to book |
+
+Times are the consulate's local time; slot and appointment versions are passed by the pages and never shown. Slot changes by other applicants, consulate cancellations and the check at the appointment are Infra events: the pages show their results, without a reload, and have no control for them.
+
+The visa file has no form on purpose: each document in `visaslot.file.submit` records the App record it was read from (`source`), which is what a task grades and which a person typing into a form cannot supply. Consulates take the documents themselves in person at the appointment, so the pages show the registered file and the checklist, and the file is registered over MCP.
 
 ```sh
-node runtime/web/server.cjs --app visaslot --registry <registry including apps/visaslot> --run web-demo --profile sandbox
+node apps/visaslot/examples/gui-demo.cjs          # a dataset account, with its visa file registered over MCP
+node apps/visaslot/tests/browser.cjs              # every page and control in a real browser, read back over MCP
 ```
+
+The second command needs the repository's pinned Playwright (`npm ci --ignore-scripts` at the root; `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an installed Chrome). See [`gui/README.md`](gui/README.md). The original pages beside these, the layout comparison and the ordered demonstration are in [`evidence/README.md`](evidence/README.md). `gui/src/view.js` is the escaped reviewer renderer.
 
 ## Limitations
 

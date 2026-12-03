@@ -52,8 +52,10 @@ async def bls(page, state):
         await page.wait_for_timeout(SETTLE)
         await page.evaluate("() => { const x = document.querySelector('#myModal .close'); if (x && x.offsetParent) x.click(); }")
         await page.wait_for_timeout(800)
-    # For the picture only, after measuring: bring the form into the window.
-    return "() => document.querySelector('#valAppointmentDate').scrollIntoView({block:'center'})"
+    # For the picture only, after measuring: bring the form into the window (and, in the calendar
+    # state, let the date picker place itself again where the field now is).
+    again = "f.blur(); f.focus({preventScroll:true});" if state == "calendar" else ""
+    return "() => { const f = document.querySelector('#valAppointmentDate'); f.scrollIntoView({block:'center'}); " + again + " }"
 
 
 async def plain(page, url, reject=None):

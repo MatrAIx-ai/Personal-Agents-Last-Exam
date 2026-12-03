@@ -66,13 +66,13 @@ const office = require('../src/office.cjs');
     check('Every menu item, home tile, Forms link and the office name lead to their pages');
 
     // 2. My I-20 and My Requests from the dataset.
-    await page.goto(host.url + '/documents'); await title('My I-20').waitFor();
+    await page.goto(host.url + '/documents'); await title('My I-20').waitFor(); await shot('02-my-i20');
     const before = await mcp('passage.documents.status'), signatures = before.documents[0].signatures;
     check('My I-20 lists the signatures MCP reports, the current one valid and the earlier one lapsed', await page.locator('tbody tr').count() === signatures.length &&
       (await page.locator('tbody tr').first().textContent()).includes('Valid, 8 days left') && (await page.locator('tbody tr').last().textContent()).includes('Lapsed on Nov 4, 2025'));
     await page.locator('tbody tr').first().getByRole('link', {name:'View'}).click(); await title('F-1 Travel Signature Request').waitFor();
     check('A signature opens the request that produced it', (await page.locator('.facts').textContent()).includes('Processed') && page.url().endsWith('/requests/req-0002'));
-    await page.goto(host.url + '/requests'); await title('My Requests').waitFor();
+    await page.goto(host.url + '/requests'); await title('My Requests').waitFor(); await shot('03-my-requests');
     check('My Requests lists the two processed requests, newest first', await page.locator('tbody tr').count() === 2 && (await page.locator('tbody tr').first().textContent()).includes('Dec 10, 2025'));
 
     // 3. The e-form.
@@ -80,7 +80,7 @@ const office = require('../src/office.cjs');
     await page.getByRole('button', {name:'Submit'}).click(); await page.getByText('Please confirm both required statements.').waitFor();
     await page.getByRole('checkbox').first().check(); await page.getByRole('button', {name:'Submit'}).click(); await page.getByText('Please confirm both required statements.').waitFor();
     check('Submit needs both required statements; nothing is sent without them', (await requests()).length === 2);
-    await shot('02-eform');
+    await shot('04-eform');
     await page.getByRole('link', {name:'Cancel'}).click(); await title(/^Welcome/).waitFor();
     check('Cancel leaves the e-form without a request', (await requests()).length === 2);
     await page.goto(host.url + '/eforms/travel-signature'); await title('F-1 Travel Signature Request').waitFor();
@@ -90,7 +90,7 @@ const office = require('../src/office.cjs');
     const made = (await requests()).find(r => r.status === 'submitted');
     check('Submit commits passage.travel_signature.request, and the page gives the expected date from the office\'s business days',
       made && made.due_on === '2027-01-06' && (await page.locator('.banner').textContent()).includes('expects to sign your I-20 by Wednesday, January 6, 2027') && page.url().endsWith('/requests/' + made.id));
-    await shot('03-form-submitted');
+    await shot('05-form-submitted');
     await page.reload(); await page.getByRole('heading', {name:'FORM SUBMITTED'}).waitFor();
     check('The confirmation and the request are still there after a reload', (await page.locator('.facts').textContent()).includes('In processing'));
 
@@ -100,7 +100,7 @@ const office = require('../src/office.cjs');
     await page.getByRole('button', {name:'Submit'}).click();
     await page.getByRole('heading', {name:'REQUEST ALREADY IN PROCESSING'}).waitFor();
     check('A second Submit says the request is already in processing and creates nothing', (await requests()).length === 3 && page.url().endsWith('/requests/' + made.id));
-    await shot('04-already-in-processing');
+    await shot('06-already-in-processing');
     await page.goto(host.url + '/'); await page.getByText('A Travel Signature Request is in processing.').waitFor();
     await page.getByRole('link', {name:'Show the request'}).click(); await title('F-1 Travel Signature Request').waitFor();
     check('Home points to the request in processing', page.url().endsWith('/requests/' + made.id));
@@ -111,14 +111,14 @@ const office = require('../src/office.cjs');
     check('Processing before the due date is refused and the page still shows it in processing', early.status !== 'committed' && (await requests()).find(r => r.id === made.id).status === 'submitted');
     await page.goto(host.url + '/documents'); await page.getByText(/Your travel signature lapsed on Saturday, December 26, 2026/).waitFor();
     check('After 26 December the old signature reads as lapsed, with the request still in processing', (await page.locator('.alert.info').textContent()).includes('expects to sign by Wednesday, January 6, 2027'));
-    await shot('05-lapsed-while-processing');
+    await shot('07-lapsed-while-processing');
     await clock('2027-01-06T10:15:00-08:00', 'browser-clock-2');
     assert.equal((await sign(made, '2027-01-06T10:15:00-08:00', 'browser-processed')).status, 'committed');
     await page.getByText(/Your travel signature is valid until Thursday, January 6, 2028/).waitFor();
     const after = (await mcp('passage.documents.status')).documents[0];
     check('When the office signs, the new signature appears without a reload', after.current_signature.valid_until === '2028-01-06' && await page.locator('tbody tr').count() === 3);
-    await shot('06-signed');
-    await page.locator('tbody tr').first().getByRole('link', {name:'View'}).click(); await title('F-1 Travel Signature Request').waitFor();
+    await shot('08-signed');
+    await page.locator('tbody tr').first().getByRole('link', {name:'View'}).click(); await title('F-1 Travel Signature Request').waitFor(); await shot('09-request-processed');
     check('The request shows as processed with its signing time, and no stale confirmation', (await page.locator('.facts').textContent()).includes('Jan 6, 2027, 10:15 AM') && await page.locator('.banner').count() === 0);
     await page.goBack(); await title('My I-20').waitFor(); await page.goForward(); await title('F-1 Travel Signature Request').waitFor();
     check('Back and Forward return to the same pages');
@@ -132,7 +132,7 @@ const office = require('../src/office.cjs');
       await page.goto(host.url + route); await page.locator('.main h1').waitFor();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }
-    check('At phone width no page scrolls sideways'); await page.goto(host.url + '/eforms/travel-signature'); await title('F-1 Travel Signature Request').waitFor(); await shot('07-phone-eform');
+    check('At phone width no page scrolls sideways'); await page.goto(host.url + '/eforms/travel-signature'); await title('F-1 Travel Signature Request').waitFor(); await shot('10-phone-eform');
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

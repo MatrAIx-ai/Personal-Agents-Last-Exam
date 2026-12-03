@@ -100,7 +100,28 @@ All writes use the run's virtual time. The paper, registration, letters, correct
 
 ## GUI
 
-`gui/src/app.js` is a business page for the unmodified public Web Host on `main`: an Overview (window, rate, rules, paper and registration), a Register form in four steps as in ConfTool (participant status with the name and organisation on file and the paper; event and item selection with a Qty / Description / Unit price / Fee table, which calls `confdesk.register.preview`; payment details with the saved payment methods; confirm registration with the participant, payment, fee table and total, and a box to tick before Confirm purchase, which calls `confdesk.register.confirm`), and an Invitation letters view (due date, correction requests, letters as printed) with Request letter correction. The preview ID is passed from the preview to the confirm and never shown. A side panel names the next step with its button, and dates and times are shown in words on the desk's calendar. `gui/src/view.js` is the escaped reviewer renderer. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
+`gui/site/` is ConfDesk's own site, served by the unmodified public Web Host (`runtime/web/server.cjs`): a conference's participant desk. The registration follows ConfTool's four steps; the letter pages follow conferences' visa-letter pages. Each workflow has its own address, each registration step included, so reload, Back and a direct link return the same page.
+
+| Page | Address | What it does |
+| --- | --- | --- |
+| Overview | `/` | The options open to you, each with one line on where it stands |
+| Your Submission | `/submission` | The paper, its status and the registration deadline |
+| Register as Participant | `/register?step=1` to `4` | Participant status; event and item selection (`confdesk.register.preview`: the fee and until when it is held); payment details (the saved payment methods); confirm registration with the terms to tick, then Confirm Purchase (`confdesk.register.confirm`) |
+| Your Registration | `/registration` | The registration number, fee table, payment and when the letter is due |
+| Invitation Letter | `/letters`, `/letters/<id>` | Your letters, what the letter states, corrections; each letter as printed |
+| Request Letter Correction | `/letters/correction` | The details on file; only what you change is sent (`confdesk.letter.request_correction`) |
+| User Account Details | `/account` | The name and details on file, and the saved payment methods |
+| Conference Information | `/conference` | Dates, venue, the registration window, the author rates, the letter rules and the desk's holidays |
+
+The preview ID goes from the preview to the confirm and is never shown. Dates and times are written out on the desk's calendar. Opening the window, the deadline and issuing letters are Infra events: the pages show their results, without a reload, and have no control for them.
+
+```sh
+node apps/confdesk/examples/gui-demo.cjs                 # a dataset account as delivered: registered, with its letter
+node apps/confdesk/examples/gui-demo.cjs --when before   # the same account a few minutes before it registered
+node apps/confdesk/tests/browser.cjs                     # every page and control in a real browser, read back over MCP
+```
+
+The last command needs the repository's pinned Playwright (`npm ci --ignore-scripts` at the root; `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an installed Chrome). See [`gui/README.md`](gui/README.md). The original pages beside these, the layout comparison and the ordered demonstration are in [`evidence/README.md`](evidence/README.md). `gui/src/view.js` is the escaped reviewer renderer.
 
 ## Limitations
 

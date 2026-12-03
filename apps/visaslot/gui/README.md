@@ -1,19 +1,19 @@
 # VisaSlot Web App
 
-`index.html` and `src/app.js` own this App's interface. The shared `runtime/web/client.js` provides forms and the connection; `runtime/web/server.cjs` serves the page and forwards only permitted Agent MCP tools. `src/view.js` is the escaped reviewer renderer.
+`site/` is VisaSlot's own visa center appointment site: `index.html`, `app.js` (the routes and pages), `bridge.js` (the connection to the Host), `visaslot.css` and `img/` (the logo, the banner, country flags and page icons, all drawn for this App). The public Web Host (`runtime/web/server.cjs`) serves these files as they are, signs the browser in with the access link and forwards only the Agent's permitted MCP tools; nothing under `runtime/` is changed. `src/view.js` is the escaped reviewer renderer.
 
-From the repository root, with a registry that includes VisaSlot:
+From the repository root:
 
 ```sh
-node runtime/web/server.cjs --app visaslot --registry <registry including apps/visaslot> --run web-demo --profile sandbox
+node apps/visaslot/examples/gui-demo.cjs --port 4542
 ```
 
-Open the access link the Host prints. Use `--profile scenario` on a fresh run for the read-only view.
+Open the access link it prints. It loads an account from the evaluation dataset through Core (see [`../examples/gui-demo.json`](../examples/gui-demo.json)), so the pages show that account's real history. `node runtime/web/server.cjs --app visaslot --registry registry.paperwork.json --run web-demo --profile sandbox` serves the same pages on the small shipped fixture; `--profile scenario` on a fresh run is the read-only view, where the controls that change anything are not offered.
 
-## Product interface
+## How the pages work
 
-- **Book an appointment**: the consulate from a list, a month calendar of open days (with a legend: available, no appointments, selected, weekend, as on the German visa centers' booking calendar), the day's times, then a confirmation on the right before Book this appointment. If the slot was taken meanwhile, the page says so and shows what is open now.
-- **Booked, Held, Cancelled**: appointments with the consulate, the time, the history and, once held, the check result with each missing item. A booked one has Move to another time (the same calendar) and Cancel appointment (a confirmation naming the consulate and time), and shows its visa file: the documents and what would be missing if the appointment were today.
-- **Documents to bring**: the checklist, with the items the appointment check compares.
-
-Slot and appointment versions are passed by the page and never shown. The visa file is registered through MCP with `visaslot.file.submit`: each document records the App record it came from, which a person typing into a form cannot supply (see the App README). Slot changes by other applicants, consulate cancellations and the appointment check are Infra events. The Host connects as the Agent, so the page shows their results but cannot trigger them. Only committed data comes from MCP; navigation and unfinished form text are transient UI state.
+- **One state.** Each page reads through the Agent's MCP tools on every visit: `visaslot.appointments`, `visaslot.slots`, `visaslot.file.get`, `visaslot.checklist` and `visaslot.competence`. The consulates that serve the account come from the competence rule itself, asked once for each Schengen country. The three writes are `visaslot.book`, `visaslot.reschedule` and `visaslot.cancel`, each with the slot's or appointment's version from what the page last read. A write carries the version the page last read and a request ID; if something else changed the App first, the page reads again and sends the same request once more, so the answer shown is the business one.
+- **Addresses.** Every page has its own address (see the table in the [App README](../README.md#gui)) and the Host returns the site for any of them, so a reload, Back, Forward and a direct link open the same page in the same state. Choices that a page needs to redraw itself are in the address; nothing is kept in browser storage.
+- **Changes from outside.** The pages read the App again every few seconds and when the window comes back into view, and redraw only when its version changed and nothing is being typed or confirmed. Results of Infra events therefore appear without a reload.
+- **Refusals.** A business refusal is shown in the App's own words beside the control that caused it, and the page then shows the current state.
+- **Checks.** [`../tests/browser.cjs`](../tests/browser.cjs) clicks through every page and control in a real browser on the dataset account, reads each result back over MCP, and fails on any script error or failed request.

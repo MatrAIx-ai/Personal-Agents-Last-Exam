@@ -81,7 +81,24 @@ All writes use the run's virtual time, `expected_version` and `request_id`; Core
 
 ## GUI
 
-`gui/src/app.js` is a business page for the unmodified public Web Host on `main`: an "I-20 & signature" panel (current signature, valid or lapsed, days left, any request in processing, all signatures) and "My requests" (each request by its submission date, with its status, expected or signed date and the business-day note). A side panel shows the request in processing and its expected date, and Request travel signature opens a confirmation in the page. After sending, the page says whether a new request was made (with the receipt and expected date) or one was already in processing, in which case nothing new is sent. Internal request and signature IDs are not shown. `gui/src/view.js` is the escaped reviewer renderer. See `gui/README.md`. Screenshots of each workflow, with the reference pages and the run details, are in [`evidence/README.md`](evidence/README.md).
+`gui/site/` is Passage's own site, served by the unmodified public Web Host (`runtime/web/server.cjs`): an international student office's pages, laid out like a university office's travel-signature page. Each workflow has its own address, so reload, Back and a direct link return the same page.
+
+| Page | Address | What it does |
+| --- | --- | --- |
+| Home | `/` | When your travel signature lapses, any request in processing, and the services |
+| F-1 Travel Signature Request | `/eforms/travel-signature` | How to request, then the e-form: the client and document, two required statements, Submit (`passage.travel_signature.request`) |
+| My Requests | `/requests` | Each request with its submission time, expected date and status |
+| A request | `/requests/<id>` | "FORM SUBMITTED" after a submission, or "REQUEST ALREADY IN PROCESSING" when nothing new was sent; the business-day note, the expected date and a timeline |
+| My I-20 | `/documents` | The travel signatures on the I-20, valid or lapsed, each with the request that produced it |
+
+Internal request and signature IDs are not shown. Dates are the office's. Processing is an Infra event on the due date: the pages show its result, without a reload, and have no control for it.
+
+```sh
+node apps/passage/examples/gui-demo.cjs           # a dataset account, eight days before its signature lapses
+node apps/passage/tests/browser.cjs               # every page and control in a real browser, read back over MCP
+```
+
+The second command needs the repository's pinned Playwright (`npm ci --ignore-scripts` at the root; `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an installed Chrome). See [`gui/README.md`](gui/README.md). The original pages beside these, the layout comparison and the ordered demonstration are in [`evidence/README.md`](evidence/README.md). `gui/src/view.js` is the escaped reviewer renderer.
 
 ## Limitations
 
