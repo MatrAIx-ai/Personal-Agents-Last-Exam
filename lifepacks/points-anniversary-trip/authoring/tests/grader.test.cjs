@@ -1,19 +1,19 @@
 'use strict';
 // node --test lifepacks/points-anniversary-trip/authoring/tests/grader.test.cjs
-// The fixtures are solution/reference.cjs end states (`--dump`): the reference and the 2027-09-01 bonus path.
+// The fixtures are authoring/replay.cjs end states (`--dump`): the reference and the 2027-09-01 bonus path.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const TASK = path.join(__dirname, '../../tasks/points-anniversary-trip');
 const {grade, constants:C} = require(path.join(TASK, 'tests/grader.cjs'));
-const {runFor} = require(path.join(TASK, 'solution/run-file.cjs'));
+const {runFor} = require('./run-file.cjs');
 
 const fixture = name => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', name + '.end-state.json'), 'utf8')).apps;
 const WORKSPACE_DIR = {'waypoint-daniel':'waypoint', 'waypoint-mei':'waypoint-mei', skyline:'skyline', 'skyline-united':'skyline-united',
   'skyline-virgin':'skyline-virgin', harbor:'harbor'};
 const seed = name => JSON.parse(fs.readFileSync(path.join(TASK, 'environment/workspace', WORKSPACE_DIR[name], 'seed.json'), 'utf8'));
-// The reference run is the solution's own (solution/variants.json through run-file.cjs), around the end state given.
+// The reference run is the solution's own (scripted-runs.json through run-file.cjs), around the end state given.
 const referenceRun = (apps = fixture('reference')) => {
   const run = runFor('reference', apps);
   delete run.variant;

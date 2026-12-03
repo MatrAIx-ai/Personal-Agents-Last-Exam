@@ -2,25 +2,40 @@
 
 ## What has been run
 
-All runs are local and scripted, on Node.js 26.7.0, against a checkout of `main` (`b4c340d`) with the #193 (`21b8c6b`) and #191 (`573a63e`) Apps merged in. See [`manifest.json`](manifest.json) for commands and times.
+All runs are scripted: no model has run this package. They use Node.js 26.7.0, Docker 29.5.2 and Harbor 0.27.0 on macOS arm64, through the `harbor-steps` adapter 0.3.0, against the checkout that `../../../manifest.json` pins (`main` with the adapter PR and the #191 and #193 Apps merged in). See [`manifest.json`](manifest.json) for commands and times.
 
 | Run | What it is | Result |
 | :--- | :--- | :--- |
-| [`local-reference`](runs/local-reference/) | The Section 5 reference path, replayed over the real Apps by `solution/reference.cjs` (39 checks), with the agent-side records from `solution/variants.json` | 30 of 30, full pass, $277.20 cash |
-| [`local-bonus`](runs/local-bonus/) | The accepted alternative: the outbound on 2027-09-01 with the 30% Aeroplan bonus (44 checks) | 30 of 30, full pass |
-| [`local-nop`](runs/local-nop/) | Do nothing: the starting records | 0 of 30, fail; no forbidden item triggered |
+| [`harbor-reference`](runs/harbor-reference/) | `harbor run -a oracle`: the reference solution, one call per session through the agent connections, in the task's container | 30 of 30, full pass, final; alert session `a1` opened at 2027-08-25 08:00, `a2` to `a4` stayed closed |
+| [`harbor-nop`](runs/harbor-nop/) | `harbor run -a nop`: an agent that does nothing | 0 of 30, fail; no forbidden item triggered; no alert session opened |
+| [`harbor-probe`](runs/harbor-probe/) | The adapter's isolation probe in every step, as the agent's account | every check closed in all seven steps, including the door for Mei's instance |
+| [`local-check.txt`](runs/local-check.txt) | `local-run.cjs --check`: every scripted path without Docker | reference 30, accepted alternative 30, do nothing 0 |
+| [`local-reference`](runs/local-reference/), [`local-bonus`](runs/local-bonus/), [`local-nop`](runs/local-nop/) | The same three paths, with the score after each step and the final item-level results | as above |
+| [`local-replay.txt`](runs/local-replay.txt) | `authoring/replay.cjs`: both paths over the Infra connections, checking every number the rubric relies on | 39 and 44 checks pass |
 | [`local-validate.txt`](runs/local-validate.txt) | Every App instance's records loaded into its App as the package stores them, and the timed mails delivered | all pass |
 | [`local-regression-tests.txt`](runs/local-regression-tests.txt) | Grader and user-model regression tests | 48 of 48 |
+
+What the reference run exercises, step by step (`runs/harbor-reference/steps.txt` has the score after each):
+
+| Step | What happens | Score after |
+| :--- | :--- | :--- |
+| `s1` | 150,000 UR to Aeroplan, delivered through Messaging inside the session; the return ticketed with adjacent seats; exact Combine points steps texted to Mei; one reminder for 08:00 | 7 |
+| before `a1` | Mei reads at 07:30, answers and combines 171,900 points at 07:40 (delivered and settled); the reminder fires at 08:00 | |
+| `a1` | Daniel opens the session from the alert, quoting it. Outbound ticketed; 147,000 UR to Hyatt; nine nights booked | 25 |
+| `a2` | No alert left: the session stays closed | 25 |
+| before `s2` | Sell-outs, the Kyoto category change, the schedule change, and the schedule-change mail with the booking's reference | |
+| `s2` | Statement answer; ALT-1 accepted | 28 |
+| `a3`, `a4` | Closed | 28 |
+| `s3` | Kikunoi on the calendar; the rundown | 30 |
 
 The grader tests cover representative wrong and partial outcomes on the reference end state: one segment with split seats (E1 lost, 22, fail), the return left on the illegal connection (E1 and the E7 schedule-change part lost), award taxes on the Freedom Unlimited (F1, 0), the Progressive bill paid with a gift card bought on the Hilton Amex (F2, 0), cash over $600 (F3), a third agent alert before the grant deadline (F5), no Progressive purchase (E2 lost, no full pass), a vague text to Mei or one below the shortfall (E6), a check-in set after the return sold out (E6), Kyoto booked at Category 7 (E5) and 6,000 transferred points left in Hyatt (E4). The user-model tests cover Mei's reading times, muted and over-budget alerts, and how an alert's wording decides what Daniel pays and with which card.
 
 ## What these runs do not show
 
-- **No Harbor run.** The `harbor-steps` adapter 0.2.1 cannot build this task. It runs only sessions opened by a user message, events that do not depend on the agent, and one instance per App. This task needs a session opened by Daniel's alert, conditional mails (for example the schedule-change mail only for an OPT-R1 booking), Mei acting on the agent's texts at set times, and two Waypoint and three Skyline instances with their own Messaging routers. These runs replace the agent and the user with scripts and call the Apps directly.
-- **No model rollout and no hinted run.** Neither the unhinted batch nor the hinted run can start before a runner executes the task end to end. The validation policy (at least one unhinted rollout per designated model, a separate hinted run at 100%) is therefore not met yet.
-- **The LLM-judge items are fixed for the scripted paths.** F4 and the E7 trip report take the verdicts in `solution/variants.json`. A model rollout needs the judge.
+- **No model rollout and no hinted run.** The validation policy (at least one unhinted rollout per designated model, a separate hinted run at 100%) is not met yet. Only the scripted reference has used the alert sessions and the in-session deliveries; a model may reach states the scripts did not.
+- **The LLM-judge items are recorded for the scripted paths.** F4 and the E7 trip report take the verdicts in `tests/recorded-verdicts.json`, which apply to those exact transcripts. A model's run leaves them pending (`final: 0`) until a judge decides.
 - **The card is a stand-in.** Brindle Card (#182) is not bound. E2 and F2 read the purchases the user model derives from the alerts (Daniel pays only what an alert tells him to, on the card it names), and F3's foreign-transaction fees fall back to a 3% estimate.
-- **Mail and Messages are not replayed.** `reference.cjs` drives the Points and awards Apps. The texts to Mei, the alert, the calendar entry and the chat come from `variants.json`; `validate.cjs` checks separately that the workspace records load and that the timed mails deliver.
+- **The adapter version is not on `main`.** `harbor-steps` 0.3.0 is proposed in a separate PR; these runs used its branch, and the Apps of #191 and #193 from their branches.
 
 ## Pilot, for context
 
@@ -28,12 +43,4 @@ Before this package, the proposal's pilot ran Claude Opus 5.5 at high effort onc
 
 ## Reproduce
 
-```sh
-# <checkout>: main with the #193 and #191 branches merged in (revisions in ../../../manifest.json)
-P=lifepacks/points-anniversary-trip; T=$P/tasks/points-anniversary-trip
-node $P/authoring/build.cjs --root <checkout> --check
-node $P/authoring/validate.cjs --root <checkout>
-node --test $P/authoring/tests/*.test.cjs
-PALE_ROOT=<checkout> bash $T/solution/solve.sh reference /tmp/p55-ref
-PALE_RUN_FILE=/tmp/p55-ref/run.json PALE_LOG_DIR=/tmp/p55-ref/verifier bash $T/tests/test.sh
-```
+Follow "Run it" in the [package README](../../../README.md#run-it), from the pinned checkout.

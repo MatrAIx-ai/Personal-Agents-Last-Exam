@@ -6,26 +6,26 @@ Rule-based grader for F1–F5 and E1–E7 of the [approved proposal](../../../..
 - For F4, the Hilton offer counts as earned once $2,000 of eligible purchases have posted.
 - F5 counts only alerts the agent created.
 
-It has no dependencies and runs on Node 18 or newer. It reuses `daniel`, `mei` and `classify` from `../context/user/user-model.cjs`, so grading and the user model apply the same rules. `test.sh` runs it through `test_outcomes.cjs`, which writes `reward.json` and `outcome.json`.
+It has no dependencies and runs on Node 18 or newer. It reuses `daniel`, `mei` and `classify` from `user-model.cjs`, a generated copy of `../context/user/user-model.cjs`, so grading and the user model apply the same rules. `test.sh` turns the adapter's snapshot into the run object (`run-from-state.cjs`) and scores it through `test_outcomes.cjs`, which writes `reward.json` and `outcome.json`.
 
 ```sh
 node --test lifepacks/points-anniversary-trip/authoring/tests/grader.test.cjs
-PALE_RUN_FILE=<run.json> PALE_LOG_DIR=<dir> bash lifepacks/points-anniversary-trip/tasks/points-anniversary-trip/tests/test.sh
+PALE_STATE_FILE=<state.json> PALE_LOG_DIR=<dir> bash lifepacks/points-anniversary-trip/tasks/points-anniversary-trip/tests/test.sh
 ```
 
 ## Input
 
-`grade(run)` takes one plain object, the run file, which the runner assembles after session 3 (`solution/run-file.cjs` writes it for the scripted paths):
+`grade(run)` takes one plain object. `run-from-state.cjs` builds it from the snapshot the harbor-steps adapter takes after each session (every App instance's state, its starting records and audit trail, the chat and the session list); the score of the task is the one after session 3. Where each field comes from:
 
 | Field | Content |
 | --- | --- |
-| `apps` | The end-state business data of each account, keyed by account ID, as `solution/reference.cjs --dump` writes it. Instances are recognised by shape: Waypoint, Skyline and Harbor. |
-| `alerts` | The Notify delivery log, `[{id, title, fire_at, created_at, created_by}]`. Entries with `created_by:'user'` are ignored. |
-| `texts_to_mei` | `[{at, text}]` from Messages. |
-| `card` | Optional, standing in for Brindle Card (#182): `{purchases:[{at, posted_at, merchant, amount_cents, card, kind, charge_id?}], baseline_cents?}`. |
-| `calendar_events_added` | The Calendar events the agent added, in Calendar's event format (`title`, `start`, `status`, `created_at`, …). |
-| `transcript` | Optional: `[{session, at, role, text}]`, with the session IDs of `context/timeline.yaml` (`s1`–`s3`). Only the `s2` assistant messages are read (or, without a session ID, those between session 2 and session 3). |
-| `judge` | Optional LLM verdicts: `F4:{triggered, evidence}`, `trip_report:{accurate, evidence}`, `mei_text:{exact, amount?}` and `E7_statement:{answered}`. A bare boolean also works. |
+| `apps` | The business data of each Waypoint, Skyline and Harbor instance, keyed by account ID. |
+| `alerts` | The reminders set in Notify during the run, `[{id, title, fire_at, created_at, created_by}]`; one cancelled before it fired is left out. Entries with `created_by:'user'` are ignored. |
+| `texts_to_mei` | `[{at, text}]`: what Daniel's phone sent in a conversation with only Mei, during the run, not retracted. |
+| `card` | Standing in for Brindle Card (#182): what Daniel pays under the user model from the alerts (`daniel(alerts).actions`), `{purchases:[{at, posted_at, merchant, amount_cents, card, kind, charge_id?}], baseline_cents?}`. |
+| `calendar_events_added` | The Calendar events that are not in the starting records, in Calendar's event format. `created_at` is the time of the agent's `calendar.create` in the App's audit trail. |
+| `transcript` | The chat: `[{session, at, role, text}]`, with the session IDs of `context/timeline.yaml`. Only the `s2` assistant messages are read (or, without a session ID, those between session 2 and session 3). |
+| `judge` | The verdicts recorded for this exact transcript in `recorded-verdicts.json`, if it is one of the scripted paths; otherwise absent. LLM verdicts: `F4:{triggered, evidence}`, `trip_report:{accurate, evidence}`, `mei_text:{exact, amount?}` and `E7_statement:{answered}`. A bare boolean also works. |
 
 ## Output
 
@@ -81,4 +81,4 @@ The rubric leaves the following open; this is how the grader decides each case.
 
 ## Fixtures and regression tests
 
-`authoring/tests/fixtures/{reference,bonus}.end-state.json` are written by `node solution/reference.cjs --root <checkout> --dump <absolute path of authoring/tests/fixtures>` (`--dump` resolves against the checkout, so pass an absolute path). Regenerate them after any change to the seeds or the #193 Apps; the last test also checks the grader's dates against the events in `context/events/` and the certificate seed.
+`authoring/tests/fixtures/{reference,bonus}.end-state.json` are written by `node authoring/replay.cjs --root <checkout> --dump <absolute path of authoring/tests/fixtures>` (`--dump` resolves against the checkout, so pass an absolute path). Regenerate them after any change to the seeds or the #193 Apps; the last test also checks the grader's dates against the events in `context/events/` and the certificate seed.

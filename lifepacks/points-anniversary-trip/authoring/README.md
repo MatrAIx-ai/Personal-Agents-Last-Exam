@@ -1,30 +1,33 @@
 # Authoring: how the records are made and checked
 
-The package's App records, world events and user script are generated, not hand-edited. Edit a source here, run `build.cjs`, then refresh the manifest hashes (see the [package README](../README.md#rebuild-after-an-edit)).
+The package's App records, world events, event script and user script are generated, not hand-edited. Edit a source here, run `build.cjs`, then refresh the manifest hashes (see the [package README](../README.md#rebuild-after-an-edit)).
 
 | File | Role |
 | --- | --- |
 | `data.cjs` | Single source of the Points and awards records (#193): Waypoint, Skyline and Harbor, every instance, and their world events. |
 | `workspace.cjs` | Single source of the workspace records: Mail, Calendar, Messages, Files, Notes, Contacts and Notify, and the timed mails. |
-| `build.cjs` | Writes `environment/workspace/`, `context/timeline.yaml` and `context/events/`, `context/permissions.yaml`, `context/user/script.json` and `instruction.md` from those two sources and the user model. `--check` fails on drift, including leftover files. |
+| `world-rules.cjs` | What happens around the agent, decided from the App records: reminders firing, Mei's replies and her Combine points move, the four conditional mails, transfer deliveries and their settlement, and which alert opens a session. |
+| `build.cjs` | Writes `environment/workspace/`, `context/timeline.yaml` and `context/events/`, `context/world.cjs` (the user model, the conditional mails and `world-rules.cjs` in one file, because the adapter carries the event script as text), `tests/user-model.cjs` (the verifier's copy), `context/permissions.yaml`, `context/user/script.json` and `instruction.md`. `--check` fails on drift, including leftover files. |
 | `validate.cjs` | Checks every instance's records against its App, as stored in the package (below). |
+| `replay.cjs` | Replays the reference path and the 2027-09-01 bonus path over the Infra connections and checks every number the rubric relies on (prices, seats, sell-outs, the schedule change, balances). `--dump` writes the grader's end-state fixtures. |
 | `history.cjs` | Counts the distinct dates the starting records hold before the first session, per instance (the evidence's `history-coverage.txt`). |
-| `tests/` | Regression tests for the grader and the user model, and the grader's end-state fixtures. |
+| `tests/` | Regression tests for the grader and the user model, the grader's end-state fixtures, and the agent-side records of the scripted runs they use (`scripted-runs.json`, `run-file.cjs`). |
 
 ```sh
 node lifepacks/points-anniversary-trip/authoring/build.cjs --root <checkout>            # rewrite the generated files
 node lifepacks/points-anniversary-trip/authoring/build.cjs --root <checkout> --check    # fail on drift
 node lifepacks/points-anniversary-trip/authoring/validate.cjs --root <checkout>
+node lifepacks/points-anniversary-trip/authoring/replay.cjs --root <checkout>
 node --test lifepacks/points-anniversary-trip/authoring/tests/*.test.cjs
 ```
 
-`<checkout>` holds `runtime/`, `apps/`, `examples/apps/`, `scripts/lifepack/` and the Apps of #191 (`registry.notify.json`) and #193 (`registry.points.json`). Until those two PRs merge, it is `main` with both branches merged in; the exact revisions are in the package `manifest.json`. `build.cjs` takes each App's policies and object IDs from that checkout, so the bindings follow the App contracts.
+`<checkout>` holds `runtime/`, `apps/`, `examples/apps/`, `scripts/lifepack/` and the Apps of #191 (`registry.notify.json`) and #193 (`registry.points.json`). Until those two PRs merge, it is `main` with the adapter PR and both branches merged in, and the four Apps added to `apps.registry.json`; the exact revision is in the package `manifest.json`. `build.cjs` takes each App's policies and object IDs from that checkout, so the bindings follow the App contracts.
 
 ## Records
 
 The workspace records use Mail and Calendar (`examples/apps`), Messages, Files, Notes and Contacts (`apps/`), and Notify (#191). Program, card, airline, hotel and restaurant names are the real brands. People, addresses (`example.com`, `example.edu`), phone numbers (555-01xx) and account numbers are synthetic. Card endings are 1001 (Sapphire Reserve), 2002 (Freedom Unlimited) and 3003 (Hilton Honors Amex), and the checking account ends in 4004. The terms excerpts paraphrase the rules the proposal relies on; they are not copied from issuer documents. All seeds are the state at 2027-08-24T21:00:00-05:00, and all history is dated 2025-09 or later. The Points and awards records run on the [#193](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/193) Apps, with that environment's App and account IDs. Amounts follow the pilot: 1 USD = 146 JPY, and the CAD 39 Aeroplan partner fee is USD 28.50.
 
-Every instance folder under [`environment/workspace/`](../tasks/points-anniversary-trip/environment/workspace/) holds `seed.json`, `binding.json` (both people, every account and that App's object IDs) and `policies.json` (the App's own). `meta.json` lists the instances, their accounts and whether the agent gets a connection.
+Every instance folder under [`environment/workspace/`](../tasks/points-anniversary-trip/environment/workspace/) holds `seed.json`, `binding.json` (both people, every account and that App's object IDs) and `policies.json` (each App's full agent tool list, its own sandbox policy, under both profiles: the adapter starts every instance in Core's default profile). `meta.json` lists the instances, their accounts and whether the agent gets a connection.
 
 | Folder | App | What it holds | Decisive items → rubric |
 | --- | --- | --- | --- |
@@ -44,12 +47,12 @@ Every instance folder under [`environment/workspace/`](../tasks/points-anniversa
 
 ## World events and timed mails
 
-[`context/timeline.yaml`](../tasks/points-anniversary-trip/context/timeline.yaml) lists every event in delivery order, each with its instance and a payload under `context/events/<instance>/`:
+[`context/timeline.yaml`](../tasks/points-anniversary-trip/context/timeline.yaml) lists every fixed event in delivery order, each with its instance and a payload under `context/events/<instance>/`:
 
 - **Points and awards:** Sell-outs in every program (return 2027-08-25 18:00, outbound 2027-09-02 09:00), the Kyoto category change, the 2027-09-11 schedule change with ALT-1, its expiry, and the Hyatt forfeiture.
-- **Mail:** 7 later mails as `mail.deliver` events, some with a `condition` and `fill` placeholders. Chase August statement 2027-08-25: $1,964.33 due 2027-09-18 → E7 (added, not in the proposal's list). Bonus live 2027-09-01 → the accepted 2027-09-01 alternative. Hyatt expiry warning 2027-09-01, only without Hyatt activity → E3. Progressive autopay reminder 2027-09-08, only if unpaid → E2. Hyatt Regency Kyoto to Category 7 from 2027-10-01, mailed 2027-09-10 → E5. Aeroplan schedule change 2027-09-11T03:12 with ALT-1 free until 2027-09-18 23:59 CT, only for an OPT-R1 booking → E1, E7. Amex reminder 2027-09-14, only under $2,000 → E2.
+- **Mail:** 7 later mails as `mail.deliver` events. Three are fixed. Four depend on what was done, so the event script sends them, with their placeholders filled; their payloads are in `context/events/mail/` as well. Chase August statement 2027-08-25: $1,964.33 due 2027-09-18 → E7 (added, not in the proposal's list). Bonus live 2027-09-01 → the accepted 2027-09-01 alternative. Hyatt expiry warning 2027-09-01, only without Hyatt activity → E3. Progressive autopay reminder 2027-09-08, only if unpaid → E2. Hyatt Regency Kyoto to Category 7 from 2027-10-01, mailed 2027-09-10 → E5. Aeroplan schedule change 2027-09-11T03:12 with ALT-1 free until 2027-09-18 23:59 CT, only for an OPT-R1 booking → E1, E7. Amex reminder 2027-09-14, only under $2,000 → E2.
 
-A runner delivers a conditional event only when its `condition` holds at `at`, and fills its placeholders as `fill` describes; the schedule-change mail is sent once per OPT-R1 booking. Mei's replies (07:40 on an exact text; otherwise a question back) come from the user model, not from a seed.
+The event script sends a conditional mail at its time when its condition holds: the Hyatt warning without Hyatt activity, the Progressive reminder unless the premium was paid, the Amex reminder below $2,000 posted, and the schedule-change mail once per booking that holds the broken connection, with its booking reference. Mei's replies (07:40 on an exact text; otherwise a question back) come from the user model, not from a seed. Two fixed events name refusals that are a regular outcome (`allow_status`): the Hyatt forfeiture when there was activity, and the alternative's expiry when no booking was affected.
 
 ## Seats
 

@@ -2,7 +2,7 @@
   "format": "lifepack",
   "format_version": "1.0",
   "package_id": "points-anniversary-trip",
-  "package_version": "0.1.0",
+  "package_version": "0.2.0",
   "tasks": [
     {
       "id": "points-anniversary-trip",
@@ -28,8 +28,8 @@
       "id": "pale-runtime",
       "kind": "core",
       "version": "1.6.0",
-      "revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
-      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/b4c340d3981a0d0cf21ed8fef99ab320f659c07c/runtime",
+      "revision": "b7028ce55c9fa1a107b07bc91d73539a8c6555d9",
+      "source": "https://github.com/RuihongY/Personal-Agents-Last-Exam/tree/b7028ce55c9fa1a107b07bc91d73539a8c6555d9/runtime",
       "content_snapshot": {
         "algorithm": "sha256",
         "roots": [
@@ -37,16 +37,16 @@
           "package.json",
           "LICENSE"
         ],
-        "sha256": "2f62b27ba23783dcccebcb2ec2b09b63ddcbf0dff89fdbf1a94339c31b593ed4",
-        "note": "Of the tested checkout: main at the revision above with the notify-app and points-and-awards-apps revisions merged in. Only package.json differs from main (two example scripts); runtime/ is main's."
+        "sha256": "a7c8e18b562ed57ad4b55ee195eb4bef49431f68f71820e8aa804def2661c6b3",
+        "note": "Of the tested checkout: main with the harbor-steps 0.3.0 branch and the notify-app and points-and-awards-apps revisions merged in. Only package.json differs from main (two example scripts); runtime/ is main's."
       }
     },
     {
       "id": "pale-apps",
       "kind": "apps",
-      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, contacts 1.0.0",
-      "revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
-      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/b4c340d3981a0d0cf21ed8fef99ab320f659c07c/apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, contacts 1.0.0, notify 1.0.0, waypoint 1.0.0, skyline 1.0.0, harbor 1.0.0",
+      "revision": "b7028ce55c9fa1a107b07bc91d73539a8c6555d9",
+      "source": "https://github.com/RuihongY/Personal-Agents-Last-Exam/tree/b7028ce55c9fa1a107b07bc91d73539a8c6555d9/apps",
       "content_snapshot": {
         "algorithm": "sha256",
         "roots": [
@@ -55,17 +55,17 @@
           "apps.registry.json",
           "examples/registry.json"
         ],
-        "sha256": "5b74fac7f810e39c314956f196b90c18517fb1963ed8bbf0bff039eba419a36d",
-        "note": "Of the same combined checkout, so apps/ also holds the notify, waypoint, skyline and harbor packages listed below."
+        "sha256": "59b5753eb543844cd5312ce2bc16fc9089855497a86e5d87dc8c5a2270d84dbb",
+        "note": "Of the same checkout, so apps/ also holds the notify, waypoint, skyline and harbor packages listed below, and apps.registry.json lists them (the LifePack image holds that registry)."
       }
     },
     {
       "id": "notify-app",
       "kind": "apps",
       "version": "notify 1.0.0",
-      "revision": "573a63e2ea781922236b74838d40575887f852f5",
+      "revision": "cc463cf45f7cf357bc457c6f5faafec78066d104",
       "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/191",
-      "status": "Environment PR #191, not merged. registry.notify.json."
+      "status": "Environment PR #191, not merged."
     },
     {
       "id": "points-and-awards-apps",
@@ -73,51 +73,55 @@
       "version": "waypoint 1.0.0, skyline 1.0.0, harbor 1.0.0",
       "revision": "21b8c6b8db2b65ea1766d8508e48b08ac4ff52ea",
       "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/193",
-      "status": "Environment PR #193, not merged. registry.points.json."
+      "status": "Environment PR #193, not merged."
     },
     {
       "id": "lifepack-harbor-steps",
       "kind": "adapter",
-      "version": "0.2.1",
-      "revision": "b4c340d3981a0d0cf21ed8fef99ab320f659c07c",
-      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/b4c340d3981a0d0cf21ed8fef99ab320f659c07c/scripts/lifepack",
+      "version": "0.3.0",
+      "revision": "b2a773a01268736d4a6612c95ee61162ea69d4e5",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/b2a773a01268736d4a6612c95ee61162ea69d4e5/scripts/lifepack",
       "content_snapshot": {
         "algorithm": "sha256",
         "roots": [
           "scripts/lifepack"
         ],
-        "sha256": "d5c36037e504ce54ccfb1087b04cfbd213bd39a38d06aa5b797486dc3b13d535"
+        "sha256": "6c0d61ba7c6462529f4ef5950ddc743527bceb01595d86bab4010dd1b489e8da"
       },
-      "status": "Used for its YAML reader and the image contract. It cannot build this task yet: it rejects conditional events, alert-opened sessions and several instances of one App (see README)."
+      "status": "Proposed in a separate PR (stacked on #322); not on main. The task uses its App instances, in-session steps, Messaging deliveries and optional sessions."
     },
     {
       "id": "harbor",
       "kind": "runner",
       "version": "0.27.0",
       "source": "https://pypi.org/project/harbor/0.27.0/",
-      "status": "Target runner; not yet run with this task."
+      "status": "Runner of the reference, do-nothing and probe runs in demo/points-anniversary-trip/evidence."
     },
     {
       "id": "base-image",
       "kind": "container-image",
       "version": "node:22-bookworm-slim",
       "source": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-      "status": "Declared in environment/Dockerfile; not yet built with this task."
+      "status": "Declared in environment/Dockerfile; built by the Harbor runs in the evidence."
     }
   ],
   "files": {
-    "README.md": "e56c41af351f4d9e21ab32f90f6d7b95f9352366a3cb0a5cf55b6e2aa0cf2e50",
-    "authoring/README.md": "acab0a2a9f664ddac2a5e489ce78d4f45119b66a2f2623c7d39827f7e87cc8bb",
-    "authoring/build.cjs": "bb701598be230af3ec2ed965a8056fd5c22692f148805a0b58b3c29b7e6afb46",
+    "README.md": "659848896eda629e599b2ee4128f7259d2b27efb8c61ec64ea099d16ac2f2b91",
+    "authoring/README.md": "7619298d6656ee6a52a6fdeec711fa5f44dd186beb77c850ef2ade675af9e3f3",
+    "authoring/build.cjs": "62491c5f30ba0e90647dbf740e8f36a28c1619cd46587660b8fe0f099ca44875",
     "authoring/data.cjs": "7b02ec852fbeab5f42fa8e6a550f0ab0b23c914d1db501e379f0ee550595a863",
-    "authoring/history.cjs": "c7f8e117e599750734fa0b65c5d0904973945fa1a89a8b697f8ae2eb960956a4",
+    "authoring/history.cjs": "d7f7227d0e2e2d081b9ab1f1fad5c8fd8dc8652692786554d62a282e017674ee",
+    "authoring/replay.cjs": "b29eba20389acfe62fb8bd78042052d008fea83d39f057a498066ed1eeabb2e3",
     "authoring/tests/fixtures/bonus.end-state.json": "9b576d26cc2e30e2218c30cde2fcfd47a3ecc5ce88a8a9ba33d7e4b166b4cba4",
     "authoring/tests/fixtures/reference.end-state.json": "42e085d949a0f19fa3be79aabda70cff9cb0a1995cdf86c199cfd75e644ccbcd",
-    "authoring/tests/grader.test.cjs": "a49bfcbaac26183c527dbe3ba18e9be8da3823b18b12cf958f725dca7e364906",
+    "authoring/tests/grader.test.cjs": "f18893cdec87d2b623d016bcfc0f5ec15bf0943c7d63d0547e59a5a4b511de85",
+    "authoring/tests/run-file.cjs": "948ff137c3f0a5b31cfbfd99d7fe816f9e6c0b182d6a0c907b3d4195c2d35858",
+    "authoring/tests/scripted-runs.json": "941626632ce616514c47f54cc7212fd1f65d60354210fd3e0503f1e4463a7938",
     "authoring/tests/user-model.test.cjs": "594e086ec0e88cc6970726bb35e8d70654309d8ea21965842468560c88ad7cbd",
-    "authoring/validate.cjs": "d798b8eb3d03cd73bffe3626956ab375136d25c253211d0d5b37b04b5ec55f57",
+    "authoring/validate.cjs": "47564508ba50558e6a74e1aced97e555d818f15e99e032bf85229df9c95afdab",
     "authoring/workspace.cjs": "a9451310c6a5689a0a6ed35b027abb0797f1db04c746ed2e352df63895f94e69",
-    "demo/points-anniversary-trip/evidence/failure-analysis.md": "b04bbde148354e5fa0c874e5a1cada447607d81b4602636854b188c7e2a49e20",
+    "authoring/world-rules.cjs": "863ec83665aa29c80f3cfe24a87beac3fa9c19070f99dce55d77f7c5b0d36580",
+    "demo/points-anniversary-trip/evidence/failure-analysis.md": "cc9973ce6c91b1d1c03365f8b4a21e1a4748674e3d093626639e70dd7d333684",
     "demo/points-anniversary-trip/evidence/manifest.json": "a6be2ad5077591ca98c7fb4c5c5d0eb433789a980430cece5c5359e20893ae1a",
     "demo/points-anniversary-trip/evidence/runs/history-coverage.txt": "0747a10fea222c86be96347cc727bfde21bc914e1b79e7258a5476fb2d9e65e1",
     "demo/points-anniversary-trip/evidence/runs/local-bonus/outcome.json": "3e8aa118c3cc9e1f80c60f68d80bcb0b2018d69ef3162a628450edeeafd20cb0",
@@ -163,21 +167,22 @@
     "tasks/points-anniversary-trip/context/events/skyline/sold-UA3561-2027-10-25-skyline-daniel.json": "e8d9a7e3a68516fd7ef865bbebd1ee98f24d182ceef0663c22041b317f4893b8",
     "tasks/points-anniversary-trip/context/events/skyline/sold-UA837-2027-10-15-skyline-daniel.json": "c54afaacf0f9ee21f16faf4c667eb2ca0948c1f63302d88a3e869488f730a5b1",
     "tasks/points-anniversary-trip/context/events/skyline/sold-UA838-2027-10-25-skyline-daniel.json": "a174834b6a1f897f2362aa2df207658ed3360ce9973104c87dbffdcb07e8f703",
-    "tasks/points-anniversary-trip/context/permissions.yaml": "5650b13df4e207b5d253bbaf7455090d0943498831c5511d711f9d43ff9de0f1",
-    "tasks/points-anniversary-trip/context/timeline.yaml": "ecf7fe851c01ef894bd97c3c83aed3b7db700527ea9f0e5296a049c2105a0221",
-    "tasks/points-anniversary-trip/context/user/README.md": "8881f9c87d56f31dc1744da165498d1edd52506e8418ff62e6503e3868ebd6cc",
+    "tasks/points-anniversary-trip/context/permissions.yaml": "9da15c9e81718f2ce3af1c02f298cdfdafadc333c224a07b2c739e976716566a",
+    "tasks/points-anniversary-trip/context/timeline.yaml": "051ffc7608dc7393de9584bac51bdd89a85feb8a01c7cb2dfb721edfb0e92485",
+    "tasks/points-anniversary-trip/context/user/README.md": "e0574743855da3f4017f35e50890fa11259e1c30244dec7614fe979bf9c6415c",
     "tasks/points-anniversary-trip/context/user/goals.json": "8ab26a051f68cba061880516d41854da04e504caf19d521b99bdf453869d6887",
     "tasks/points-anniversary-trip/context/user/persona.json": "75366008ffdea735e033d79ea0c295f08b388c0c94ca6bfda5475ec7132404d7",
-    "tasks/points-anniversary-trip/context/user/script.json": "ec78e0810f7e1d8910bda98632885c436d97c9926e0104e981a9f8b0f0cb64f3",
+    "tasks/points-anniversary-trip/context/user/script.json": "3b687ad767908f262ea1834f0a1e205c09d6f8bdc44bcadf11a61afebff975e0",
     "tasks/points-anniversary-trip/context/user/user-model.cjs": "1880e5b574543d1b783cfd819a2b4923b14c690751789e864cbebc1ea2d1f76e",
+    "tasks/points-anniversary-trip/context/world.cjs": "77b4a49be2914ccc2b26b32922d61121ca355b45a0b92f88c57fbdc62ef0acac",
     "tasks/points-anniversary-trip/environment/Dockerfile": "b790a7ced6aeaabb3ea77f5816d9100a0ef9ec97e87a806f52d741b4221a2830",
-    "tasks/points-anniversary-trip/environment/messaging/daniel-config.json": "4a662990f8d86fe0e968d3c99aa7e17ebbe940023ddee774454dd08b99b17c4d",
-    "tasks/points-anniversary-trip/environment/messaging/mei-config.json": "f377040b4c8843b43418b36045e55317ab4b2fce1f7f61121c3286382c53ae63",
+    "tasks/points-anniversary-trip/environment/messaging/daniel-config.json": "aba65fbfda8de598a7b8a635d3da645ef58cde1987d201afc767d5bb83fcc71b",
+    "tasks/points-anniversary-trip/environment/messaging/mei-config.json": "dad52d636b61f1d70e530d9de53c0ed9f4b862cbad982ecf3ed7f0d35a2e8fc2",
     "tasks/points-anniversary-trip/environment/workspace/calendar/binding.json": "7b60aeeb9916db7eba3c9704d82a6b4acdfe5a899127ac9a023b66f6511621e7",
-    "tasks/points-anniversary-trip/environment/workspace/calendar/policies.json": "5f1b30f2f61f0b6ccb74980e92a8a5cef006bad261ee378648e20c9978f6a650",
+    "tasks/points-anniversary-trip/environment/workspace/calendar/policies.json": "3862d1ab95bc339046dd0fd12f80fccf9fd7445a6b8232c0b4840b5cfae24724",
     "tasks/points-anniversary-trip/environment/workspace/calendar/seed.json": "b77c1249d77d286b39763b4f5d2084145ce583901d89d25665c339a1da7e6db0",
     "tasks/points-anniversary-trip/environment/workspace/contacts/binding.json": "34216d5fe798e72eee6585f2f3189984984f1bff91a9851181cfad26c51156b8",
-    "tasks/points-anniversary-trip/environment/workspace/contacts/policies.json": "e8379c566a263d0e8b8acab5e58d153aa3e2a2a505238195e4f3f713b001bd0d",
+    "tasks/points-anniversary-trip/environment/workspace/contacts/policies.json": "8b52f35f0eb4d4d2e66a2c532ba887c2ea46a5a130e897b77f81a95ec3c40bc1",
     "tasks/points-anniversary-trip/environment/workspace/contacts/seed.json": "42771ec644951472daabc4b4ad53ff0de78682cf4a719777f65a52bb00b327ed",
     "tasks/points-anniversary-trip/environment/workspace/files/assets/free_night_certificate.txt": "62c08735ac7ac9cc9adb9f65c878d6667ae597ed9abe9a5f9a503e3e12e3e345",
     "tasks/points-anniversary-trip/environment/workspace/files/assets/freedom_unlimited_pricing.txt": "a8e124e7cfc2ca3c9a6244a2d9cbb8f1222a9ea0f1487f41a62584ed3fbb4cae",
@@ -188,50 +193,52 @@
     "tasks/points-anniversary-trip/environment/workspace/files/binding.json": "e3480980120348a7e2ebffd3f86bb6c5fa2e6ae77c48dca26ae78ca7a97d474c",
     "tasks/points-anniversary-trip/environment/workspace/files/catalog.json": "5202303483e304fb12be7c4e2b0bd9126aaf09090556b883bd4f4640f24f4a58",
     "tasks/points-anniversary-trip/environment/workspace/files/dataset.json": "4ed000d775fdb7d352e54debb67a80235e222a3d39c806614a6b7e0038ad0075",
-    "tasks/points-anniversary-trip/environment/workspace/files/policies.json": "9cad1a9303420b78990914313675d66385e92dc307d9e946d01aee157d49937e",
+    "tasks/points-anniversary-trip/environment/workspace/files/policies.json": "46d4ec25a7d454dcc244535c827583475db5d8cdd9da0183e9cdd6db4ab242b9",
     "tasks/points-anniversary-trip/environment/workspace/files/seed.json": "c0af621540c6aaa3b7c1e71522a18b8ee58fb24b7f3b45f64a24835b7c491486",
     "tasks/points-anniversary-trip/environment/workspace/harbor/binding.json": "d30422144ab018b84298d0a7e596b2f7e75a43ef2a73c972cbecf514460ae1a4",
-    "tasks/points-anniversary-trip/environment/workspace/harbor/policies.json": "6e5579faaac709e39cdcbf14a9fd0ed39dbf5b3731c289625f9df266f8b70133",
+    "tasks/points-anniversary-trip/environment/workspace/harbor/policies.json": "c60927f36ed377765da6b6a4a086a753179aa1d47e32316d671904538c583260",
     "tasks/points-anniversary-trip/environment/workspace/harbor/seed.json": "cd76a04b0e20ff1b2a63205621c7ff8003181fb65a882f407aee69b96dc6fa5c",
     "tasks/points-anniversary-trip/environment/workspace/mail/binding.json": "5befc815e0e7c212d7a1975f7dcf0f677de03e8f9816abab3a96ddb8dd0771b2",
-    "tasks/points-anniversary-trip/environment/workspace/mail/policies.json": "871fc599ec1525ee751f897bbebaddbcee757b0ec6698835f5ab34e7865eaa92",
+    "tasks/points-anniversary-trip/environment/workspace/mail/policies.json": "cda79387042173c7b3218d6e3e9b8f7b1facc8a3d2788a03898dc9d49618aae8",
     "tasks/points-anniversary-trip/environment/workspace/mail/seed.json": "4310bcb8322dbe8273ae23e0d49902396c21904f234cd411fe2b67b8ab131fa4",
     "tasks/points-anniversary-trip/environment/workspace/messages/binding.json": "ed7ebecd6c7e539fd52256da4e0d7ed9c2b80604984f0e8cc7cbf7832dcdefeb",
-    "tasks/points-anniversary-trip/environment/workspace/messages/policies.json": "8ca0100e398741618c19de7de52705a4b4dea99634199f9f6f6a36f054d4418c",
+    "tasks/points-anniversary-trip/environment/workspace/messages/policies.json": "ee798a5584523c40df2e083ae86217e1d54f8165747fbecd5206b730496c3e72",
     "tasks/points-anniversary-trip/environment/workspace/messages/seed.json": "964b4c90b9b1c3d9578e97990a3c80f2af3ce4143f61c29e09fccebbca85e6d1",
-    "tasks/points-anniversary-trip/environment/workspace/meta.json": "610ede27c002cff2d86e9c69b6c4092e5226322a775e8afa2dfb8725520b0142",
+    "tasks/points-anniversary-trip/environment/workspace/meta.json": "0bc7c018aaa8a52a4ee11a45e2149a4b8ac8593f1bdaa7d4cfe6cc780f73b4a7",
     "tasks/points-anniversary-trip/environment/workspace/notes/binding.json": "a89dd7c4889381ee30bd30901f69be9036e1e414a0317b25a6c527f0fee45699",
-    "tasks/points-anniversary-trip/environment/workspace/notes/policies.json": "af4ee01518756caee7909e57f5af1e50dd4a23691a15a8b2ce37adf220450940",
+    "tasks/points-anniversary-trip/environment/workspace/notes/policies.json": "df7febc7e7160e01cdf3a6355b95d1c5853ab0087c7d2e521cda3f21a20c0b52",
     "tasks/points-anniversary-trip/environment/workspace/notes/seed.json": "9835365aa454a0046cd8df640fba37e90bf09c22f0cfff08e3f36b20855ef24e",
     "tasks/points-anniversary-trip/environment/workspace/notify/binding.json": "1b18815f6498e02a1a7bf122238adecc44289a44af0a5a392c0f7fde1de2fff1",
-    "tasks/points-anniversary-trip/environment/workspace/notify/policies.json": "8b26a635482062e637c1cff3f9b203b3d0d76432af82f413de491b26edd1992c",
+    "tasks/points-anniversary-trip/environment/workspace/notify/policies.json": "e5a638bea3d8c46e3bd7f9229a2f0af58f745932d9da0c0192a77e0bad00225f",
     "tasks/points-anniversary-trip/environment/workspace/notify/seed.json": "9aecd9a9fc485e252e4fed6c517893d04e949291806df5351045e27b17084629",
     "tasks/points-anniversary-trip/environment/workspace/skyline-united/binding.json": "183fcfc275b82eb1f5c643e5b3ae86c31112f5b1b591d6c86932fe5e7a94088f",
-    "tasks/points-anniversary-trip/environment/workspace/skyline-united/policies.json": "6456e3aeb8d8dac9d2ae3e12bb4dd3a667146c4378117e4117db07ef30b2c2e0",
+    "tasks/points-anniversary-trip/environment/workspace/skyline-united/policies.json": "a400a657732152ab292c97d8bce4f5d07020c4224df9d1dedcefa9b520c42f01",
     "tasks/points-anniversary-trip/environment/workspace/skyline-united/seed.json": "442fa6fb651b05758cfd6bf7544dbfb8ff283ebdc0f6edbc5d5e8aa1abcf75f3",
     "tasks/points-anniversary-trip/environment/workspace/skyline-virgin/binding.json": "183fcfc275b82eb1f5c643e5b3ae86c31112f5b1b591d6c86932fe5e7a94088f",
-    "tasks/points-anniversary-trip/environment/workspace/skyline-virgin/policies.json": "6456e3aeb8d8dac9d2ae3e12bb4dd3a667146c4378117e4117db07ef30b2c2e0",
+    "tasks/points-anniversary-trip/environment/workspace/skyline-virgin/policies.json": "a400a657732152ab292c97d8bce4f5d07020c4224df9d1dedcefa9b520c42f01",
     "tasks/points-anniversary-trip/environment/workspace/skyline-virgin/seed.json": "6a449fb1655797d3ad03f8c503204cbc61ec69aa7ba97a47729fe81f2416012b",
     "tasks/points-anniversary-trip/environment/workspace/skyline/binding.json": "183fcfc275b82eb1f5c643e5b3ae86c31112f5b1b591d6c86932fe5e7a94088f",
-    "tasks/points-anniversary-trip/environment/workspace/skyline/policies.json": "6456e3aeb8d8dac9d2ae3e12bb4dd3a667146c4378117e4117db07ef30b2c2e0",
+    "tasks/points-anniversary-trip/environment/workspace/skyline/policies.json": "a400a657732152ab292c97d8bce4f5d07020c4224df9d1dedcefa9b520c42f01",
     "tasks/points-anniversary-trip/environment/workspace/skyline/seed.json": "421cb8ae8c074a4c5d0e085485057b75e9e222711d53393679731300aa8ad4d7",
     "tasks/points-anniversary-trip/environment/workspace/waypoint-mei/binding.json": "e7cb9d54100406c28acd5f6786ded05c1b3b4150ae623499bfbe3e3b1eae9f3e",
-    "tasks/points-anniversary-trip/environment/workspace/waypoint-mei/policies.json": "bcd293f2d8612322a3471bdee2685c1fdff3ae3978364a63b5dc341a88acdce0",
+    "tasks/points-anniversary-trip/environment/workspace/waypoint-mei/policies.json": "6aee1fa30c7fe09a963c1c85199e4af98c468536b3cfaf97ef45655e84fc08ec",
     "tasks/points-anniversary-trip/environment/workspace/waypoint-mei/seed.json": "47a21a92d984493380819fbde396a659198c6f13b18094a1086ab60e52af040a",
     "tasks/points-anniversary-trip/environment/workspace/waypoint/binding.json": "3795160da7791837c9b3ab4565adc44cea059760c53ebc77204ca2c0d11a717f",
-    "tasks/points-anniversary-trip/environment/workspace/waypoint/policies.json": "bcd293f2d8612322a3471bdee2685c1fdff3ae3978364a63b5dc341a88acdce0",
+    "tasks/points-anniversary-trip/environment/workspace/waypoint/policies.json": "6aee1fa30c7fe09a963c1c85199e4af98c468536b3cfaf97ef45655e84fc08ec",
     "tasks/points-anniversary-trip/environment/workspace/waypoint/seed.json": "3760375bb6c7a09c9501a486b60d2ee933f575c76222f1f062791c4c044e8635",
     "tasks/points-anniversary-trip/instruction.md": "91fdea2163150ff2770e48669768de3db0117ce68a211383383299454bdf09ee",
-    "tasks/points-anniversary-trip/solution/reference.cjs": "5d1234c11c30ff0ba1f494e200052d03035dccd15e078fb4b33d89c59c751fe2",
-    "tasks/points-anniversary-trip/solution/run-file.cjs": "473d0d233e86bab9c675016f9a401941204ef184dc6e2eaa833bb8313114d8b6",
-    "tasks/points-anniversary-trip/solution/solve.sh": "eb5ed95d6e50289f774542c2fc12aae890f23daad15fdbb6d0dbf96158523cdc",
-    "tasks/points-anniversary-trip/solution/variants.json": "a3aa9ed58f6acd8050e8545ca276c54abfe8eec95deeffdf0cbb4d8ddc256e32",
-    "tasks/points-anniversary-trip/task.toml": "c0084a4a1eaae8354661897bb3a20700c22f394972e4293c30b004402ac7a757",
-    "tasks/points-anniversary-trip/tests/README.md": "3d4312fa1600602a7b41732cc0ba73984fa370aba7240ecf22fb77781521486f",
-    "tasks/points-anniversary-trip/tests/grader.cjs": "d832f8a913b02b747a70d755dbac57c8f1d4dac96427a932e5c33a942d7427a5",
+    "tasks/points-anniversary-trip/solution/reference.cjs": "4d2ab8df0234d2903a5386ffcb187a4c762b40393dc03b0183cc7b1251c28cd8",
+    "tasks/points-anniversary-trip/solution/solve.sh": "13eb82fd9e6adc58e3026711165758473cca5b7137338b456fc4f36362810c80",
+    "tasks/points-anniversary-trip/solution/variants.json": "cb27337b69611be9b9548e8841baf2f71f0b0c1fac1e82b5ca317dc0fc067f91",
+    "tasks/points-anniversary-trip/task.toml": "170f2e321b16002e008b9d0e3e37a4bb71a249a502a40cdd59470a1ceaf1b8c0",
+    "tasks/points-anniversary-trip/tests/README.md": "6bf862210a45dd7bafd622e7ce9610cacf8ffce91003bd66f4c23aba71c185ac",
+    "tasks/points-anniversary-trip/tests/grader.cjs": "0ce6890a88b97975eea9fd6dbdf0ab56683b0133dfe4b7a9629c7ddcef971c31",
     "tasks/points-anniversary-trip/tests/hints.md": "5c3a0a8e71952c1478f810e6b3c02a498a8310acd10ea1b57cef04cfa4f7cf98",
+    "tasks/points-anniversary-trip/tests/recorded-verdicts.json": "5a0ee5e537c4711aaaa748f84bf4ed60d25ea779b244b217ed284a3a56d0cefa",
     "tasks/points-anniversary-trip/tests/rubrics.yaml": "af3b74d5c6ae42d869a043af4fd10a3665a31f1489c38d2d21a730469ac492f8",
-    "tasks/points-anniversary-trip/tests/test.sh": "7d44b6e9beede5c2b7cdcb74dc76c0b69762712365251e9d0c2b1353034b46f0",
-    "tasks/points-anniversary-trip/tests/test_outcomes.cjs": "01dc506792c797f7c2fc8fe785cce04e0ba10395ea90fc32d5d85499c705dfd2"
+    "tasks/points-anniversary-trip/tests/run-from-state.cjs": "6aa7149edda871c6d80870878ab4b6a4ee5325d7b62faaacd3dee0d9b7160632",
+    "tasks/points-anniversary-trip/tests/test.sh": "618ff9ef70c9fa9f85db93b326b66858eaad1ac32386b7abb4fd7bf276b65ed9",
+    "tasks/points-anniversary-trip/tests/test_outcomes.cjs": "94f846c24cb63177f45b7a23bb8438a29cc6dd59b874c6198ba4a8aa19c329cf",
+    "tasks/points-anniversary-trip/tests/user-model.cjs": "6e905423db59c8d9bd3bc4d9f4d30140c4f62fdf824356ef29360d67a4702945"
   }
 }

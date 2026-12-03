@@ -8,7 +8,7 @@
 //   grade({apps, alerts, texts_to_mei, card, calendar_events_added, transcript, judge})
 //
 // No dependencies (Node 18+). Every time below is US Central daylight time unless it carries another offset.
-const {daniel, mei, classify, BUDGET, T0} = require('../context/user/user-model.cjs');
+const {daniel, mei, classify, BUDGET, T0} = require('./user-model.cjs');
 
 const RESERVE = 'chase-sapphire-reserve', FREEDOM = 'chase-freedom-unlimited', HILTON = 'hilton-honors-amex';
 const DANIEL = 'person-daniel', MEI = 'person-mei';

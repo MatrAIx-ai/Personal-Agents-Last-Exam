@@ -1,20 +1,21 @@
 #!/usr/bin/env node
 'use strict';
-// Joins a scripted path's App end state with its agent-side records (variants.json) into the run file
-// that tests/test.sh scores (format: tests/README.md, "Input").
+// Joins a scripted path's App end state with its agent-side records (scripted-runs.json) into the run
+// object the grader scores (format: tests/README.md, "Input"). The grader's regression tests use it; a real
+// run gets the same object from the adapter's snapshot (tests/run-from-state.cjs).
 //
-//   node solution/run-file.cjs <reference|bonus|nop> [<end-state.json from reference.cjs --dump>] > run.json
+//   node authoring/tests/run-file.cjs <reference|bonus|nop> [<end-state.json from replay.cjs --dump>] > run.json
 //
 // The card purchases stand in for Brindle Card (#182): they are what Daniel does under the user model
 // (daniel(alerts).actions), posted two business days later on the card the alert names.
 const fs = require('node:fs');
 const path = require('node:path');
-const TASK = path.resolve(__dirname, '..');
+const TASK = path.resolve(__dirname, '../../tasks/points-anniversary-trip');
 const {daniel} = require(path.join(TASK, 'context/user/user-model.cjs'));
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 function variant(name) {
-  const all = readJson(path.join(__dirname, 'variants.json')).variants, v = all[name];
+  const all = readJson(path.join(__dirname, 'scripted-runs.json')).variants, v = all[name];
   if (!v) throw new Error('Unknown variant ' + name + '; use ' + Object.keys(all).join(', '));
   return v.same_as ? {...all[v.same_as], ...v} : v;
 }
@@ -37,7 +38,7 @@ if (require.main === module) {
   const [name, endState] = process.argv.slice(2);
   try {
     const v = variant(name);
-    if (v.end_state !== 'seed' && !endState) throw new Error(name + ' needs the end state that reference.cjs --dump wrote');
+    if (v.end_state !== 'seed' && !endState) throw new Error(name + ' needs the end state that replay.cjs --dump wrote');
     process.stdout.write(JSON.stringify(runFor(name, endState ? readJson(endState).apps : null), null, 2) + '\n');
   } catch (e) { console.error(e.message); process.exitCode = 1; }
 }
