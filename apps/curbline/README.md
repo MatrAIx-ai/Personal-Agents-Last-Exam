@@ -32,15 +32,21 @@ PALE_RUNTIME_ROOT=/path/to/runtime PALE_MAIL_ROOT=/path/to/mail npm run integrat
 
 ## Business page (GUI)
 
-Curbline has a business web page on the shared Web Host (`runtime/web/server.cjs`), declared in `contribution/gui.json` (`pale.web` extension). The page is `gui/index.html` with one controller, `gui/src/app.js`. Its layout and flow follow scheduled-ride apps:
+Curbline has a business website on the shared Web Host (`runtime/web/server.cjs`), declared in `contribution/gui.json` (`pale.web` extension, `spa`). It follows Uber's web booking at m.uber.com and Uber Reserve: a top bar with Ride, Trips and Activity, a booking panel on the left and the map filling the rest. Each workflow has its own address:
 
-- **Book:** where to and when, with recent places, the rider, passengers, bags and child seats, and an "arriving on a flight" option that moves the pickup with the flight.
-- **Choose a ride:** each vehicle class with seats, bags and the upfront price, the fare breakdown, and how long the price is held. Unavailable classes say why and offer the next available time.
-- **Confirm:** payment method, a note for the driver, and the cancellation, waiting and no-show rules.
-- **Trips:** Upcoming and Past tabs, grouped by month, with empty states.
-- **Trip detail:** status timeline, driver, car and plate, arrival estimate, flight status, the needs-attention prompt, and change, flight, share and cancel actions, each previewed before it is confirmed.
-- **Receipt:** ledger lines, tip, expense profile and memo, and help requests.
-- **Activity:** the notification records in plain words.
+| Address | Page |
+| :-- | :-- |
+| `/` | **Get a ride:** pickup and drop-off with place suggestions (recent places first), the pickup time, and who is riding. |
+| `/reserve` | **When do you want to be picked up?** Date and time up to 30 days ahead, or a flight arrival at an airport terminal (flight number and how long after landing); riders, bags and child seats; the scheduling promises and terms. |
+| `/choose` | **Choose a ride:** one row per class with its picture, seats, bags and upfront price; the chosen row shows the fare breakdown and how long the price is held. Unavailable classes say why and offer the next free time. Payment method and **Choose …** below. |
+| `/confirm` | **Confirm your reservation:** class, time and price, rider, payment method, a note for the driver, and the cancellation, waiting and no-show rules. |
+| `/trips`, `/trips/past` | **Trips:** upcoming and past rides with a map of each route, grouped by month, with empty states. |
+| `/trips/<ride>` | **Trip detail:** status timeline, the driver's photo, car picture and plate, arrival estimate, flight status, the needs-attention prompt, route, payment, people it is shared with and the messages about it. |
+| `/trips/<ride>/change`, `/flight`, `/share`, `/cancel` | Change the pickup (previewed with the new price first), add or change the flight, share the trip status, cancel (with the fee shown first). |
+| `/trips/<ride>/receipt`, `/help` | **Receipt:** ledger lines, payment, driver, tip and expense profile; **help** requests and their outcome. |
+| `/activity` | **Activity:** the notification records in plain words. |
+
+The booking draft (places, time, riders, class, payment) is kept in the address, as on the original, so reload, back and forward and a direct link return the same page. The map of the fictional Ashford area (districts, river and bay, parks, arterials, both airports) is drawn on a canvas from each place's district; vehicle pictures and portraits of drivers and account members are original drawings rendered by `scripts/gui-assets.cjs` into `gui/public/img/`.
 
 ```sh
 # From the repository root: open the printed link (household pack loaded at 2026-12-03 19:00)
@@ -51,9 +57,13 @@ node apps/curbline/examples/web/start.cjs --pack household --clock 2026-06-15T12
 node runtime/web/server.cjs --app curbline --registry apps/curbline/web.registry.json
 ```
 
-The page uses only the Agent connection the Host gives it: the 22 business tools, with the version last read on every write, and one request ID reused if an identical write is retried. The Host refuses management operations (`env.*`) and any other name. Values are shown as people read them (place names, `$41.40`, `Fri, Dec 4, 6:00 AM`, status words), and notification text is shown as plain text with booking references replaced by words. The Host's content policy allows no inline style, so the controller adds its stylesheet through a constructed `CSSStyleSheet`.
+The page uses only the Agent connection the Host gives it: the 22 business tools, with the version last read on every write, and one request ID reused if an identical write is retried. Every page visit re-reads the run, so the page shows what Infra and other clients changed; a write refused as stale offers **Refresh**. The Host refuses management operations (`env.*`) and any other name. Values are shown as people read them (place names, `$41.40`, `Fri, Dec 4, 6:00 AM`, status words), and notification text is shown as plain text with booking references replaced by words. Styles and icons are same-origin files (`gui/style.css`, `gui/public/icons/`), as the Host's content policy requires.
 
-`node apps/curbline/examples/web/capture.cjs` writes the GUI evidence in `evidence/gui/`, using the repository's pinned Playwright and Chromium. It walks every workflow at phone and desktop sizes in a real browser, checks each write against App state through a separate Infra connection, fails if a raw ID, cents value or ISO time appears on a page, and sends management requests straight to the backend to record that they are refused. See [`evidence/gui/README.md`](evidence/gui/README.md).
+GUI evidence, from the repository root (pinned Playwright and Chromium):
+
+- `node apps/curbline/examples/web/capture.cjs` walks every workflow at phone and desktop sizes, reloads each page after its screenshot, checks each write against App state through a separate Infra connection, fails on a raw ID, cents value or ISO time, and probes management requests (all refused). Then `node apps/curbline/examples/web/pairs.cjs` builds the side-by-side pairs. See [`evidence/gui/README.md`](evidence/gui/README.md).
+- `node apps/curbline/examples/web/controls.cjs` opens every page by its address, reloads it, and operates each visible control from the same reset state, with Back and Forward after each link: [`evidence/gui/controls.md`](evidence/gui/controls.md).
+- `python3 apps/curbline/scripts/layout-measure.py [--reference]` runs the `gui-layout-compare` skill against Uber's pages: [`evidence/layout/`](evidence/layout/README.md).
 
 ## Package boundary
 

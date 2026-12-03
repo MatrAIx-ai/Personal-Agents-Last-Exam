@@ -41,128 +41,148 @@ async function walk(browser, vp) {
   const page = await ctx.newPage(), errors = [];
   page.setDefaultTimeout(10000);
   page.on('pageerror', e => errors.push(e.message));
-  const idle = () => page.locator('#app[aria-busy=false]').waitFor();
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+  const idle = async () => { await page.locator('#app[aria-busy=false]').waitFor(); await page.waitForTimeout(150); };
   let n = 0;
-  const shot = async (workflow, step, state, description, check = null) => {
+  const shot = async (workflow, step, state, description, check = null, {reload = true} = {}) => {
     await idle();
-    // The header and the phone bottom bar stay on screen while scrolling; a full-page capture draws them once, at the top and the end.
-    await page.evaluate(() => { for (const sel of ['.cb-top', '.cb-bottom']) { const b = document.querySelector(sel); if (b) b.style.position = 'static'; } });
+    // Pages with a map keep the panel beside the map at window height; for a full capture the panel is laid
+    // out at its full length, and the header and phone bottom bar are drawn once instead of following the scroll.
+    await page.evaluate(() => {
+      for (const sel of ['.cb-top', '.cb-bottom', '.cb-choosebar']) { const b = document.querySelector(sel); if (b) b.style.position = 'static'; }
+      for (const e of document.querySelectorAll('.cb-split')) e.style.height = 'auto';
+      for (const e of document.querySelectorAll('.cb-panelcol')) e.style.overflow = 'visible';
+      window.dispatchEvent(new Event('resize'));
+    });
     const file = `${String(++n).padStart(2, '0')}-${step}.jpg`;
     await page.screenshot({path: path.join(out, vp.id, file), fullPage: true, type: 'jpeg', quality: 72});
     const text = await page.locator('#app').innerText();
-    const leaks = text.match(/\b(bk-\d+|person-[a-z]+|pl-[a-z0-9-]+|wheelchair_accessible|rider_no_show|fare_cents|curbline-fares-\d{4}-\d|\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/g) || [];
+    const leaks = text.match(/\b(bk-\d+|person-[a-z]+|pl-[a-z0-9-]+|pm-[a-z]+|wheelchair_accessible|rider_no_show|fare_cents|curbline-fares-\d{4}-\d|\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/g) || [];
     if (leaks.length) throw Error(`${file}: raw values on the page: ${[...new Set(leaks)].join(', ')}`);
-    shots.push({file: `${vp.id}/${file}`, workflow, step, state, description, ...(check ? {check} : {})});
+    shots.push({file: `${vp.id}/${file}`, workflow, step, state, url: new URL(page.url()).pathname + new URL(page.url()).search, description, ...(check ? {check} : {})});
+    if (reload) { await page.reload(); await idle(); } // the same address shows the same page again
   };
-  const click = async (name, opts = {}) => { await page.getByRole('button', {name, exact: !!opts.exact}).first().click(); await idle(); };
+  const button = (name, exact = false) => page.getByRole('button', {name, exact}).first();
+  const click = async (name, exact = false) => { await button(name, exact).click(); await idle(); };
+  const follow = async (name, exact = false) => { await page.getByRole('link', {name, exact}).first().click(); await idle(); };
   const pickPlace = async (field, query, name) => { const i = page.locator(`input[data-field=${field}]`); await i.click(); await i.fill(query); await page.getByRole('option', {name: new RegExp(name)}).first().click(); await idle(); };
-  const tripByText = async text => { await page.locator('.cb-trip', {hasText: text}).first().click(); await idle(); };
+  const tripByText = async text => { await page.locator('.cb-triprow', {hasText: text}).first().click(); await idle(); };
   const newest = async () => (await snap()).bookings.slice(-1)[0];
-  const go = async tab => { await page.locator(vp.id === 'phone' ? '.cb-bottom' : '.cb-top').getByRole('button', {name: tab, exact: true}).click(); await idle(); };
+  const go = async tab => { await page.locator(vp.id === 'phone' ? '.cb-bottom' : '.cb-top').getByRole('link', {name: tab, exact: true}).click(); await idle(); };
+  const choose = async (field, value) => { await page.locator(`select[data-field=${field}]`).selectOption(value); await idle(); };
 
   try {
     await page.goto(host.accessUrl); await idle();
     // W1: book a scheduled ride
-    await shot('W1 Book a ride', 'home', 'start', 'Booking entry: where to, date and time, rider and counts; recent places; upcoming rides.');
-    await page.locator('input[data-field=pickup]').click(); await page.locator('input[data-field=pickup]').fill('Lin');
-    await shot('W1 Book a ride', 'pickup-search', 'action', 'Typing a pickup searches places (curbline.places.search).');
+    await shot('W1 Book a ride', 'home', 'start', 'Get a ride: pickup, drop-off, pickup time and rider, with the map; the next upcoming rides below.');
+    await page.locator('input[data-field=from]').click(); await page.locator('input[data-field=from]').fill('Lin'); await page.waitForTimeout(300);
+    await page.screenshot({path: path.join(out, vp.id, `${String(++n).padStart(2, '0')}-pickup-search.jpg`), type: 'jpeg', quality: 72});
+    shots.push({file: `${vp.id}/${String(n).padStart(2, '0')}-pickup-search.jpg`, workflow: 'W1 Book a ride', step: 'pickup-search', state: 'action', url: '/', description: 'Typing a pickup lists matching places (curbline.places.search); window capture, as the list closes when the page is laid out again.'});
     await page.getByRole('option', {name: /14 Linden Court/}).first().click(); await idle();
-    await pickPlace('dropoff', 'Northgate', 'Terminal 2');
-    await page.locator('input[data-field=date]').fill('2026-12-04'); await page.locator('input[data-field=time]').fill('06:00');
-    await page.getByRole('button', {name: 'More bags'}).click();
-    await shot('W1 Book a ride', 'trip-filled', 'action', 'Pickup, drop-off, date and time filled in; one bag.');
-    await click('See prices');
-    await shot('W1 Book a ride', 'vehicle-classes', 'intermediate', 'One row per class with seats, bags and upfront price; fare breakdown and the time the price is held.');
-    await page.locator('[data-option=comfort]').click();
+    await pickPlace('to', 'Northgate', 'Terminal 2');
+    await shot('W1 Book a ride', 'trip-filled', 'action', 'Pickup and drop-off chosen; the map shows the route. The draft is in the address.');
+    await click('Search', true);
+    await choose('date', '2026-12-04'); await choose('time', '06:00');
+    await click('More bags');
+    await shot('W1 Book a ride', 'when', 'action', 'When to be picked up: date, time, riders, bags and child seats; the scheduling promises and terms.');
+    await click('Next', true);
+    await shot('W1 Book a ride', 'vehicle-classes', 'intermediate', 'Choose a ride: one row per class with its picture, seats, bags and upfront price; the selected class shows its fare breakdown and how long the price is held.');
+    await page.locator('[data-option=comfort]').click(); await idle();
     await shot('W1 Book a ride', 'class-selected', 'intermediate', 'Comfort selected; its breakdown is shown.');
-    await page.locator('[data-option=standard]').click();
-    await click('Choose Standard', {});
-    await page.locator('select[data-field=payment]').selectOption({index: 2}); // Old Mastercard, which declines
-    await shot('W1 Book a ride', 'confirm', 'confirmation', 'Confirm page: trip summary, rider, payment method, note, cancellation and waiting rules, held price.');
+    await page.locator('[data-option=standard]').click(); await idle();
+    await click('Choose Standard');
+    await choose('payment', {index: 2}); // Old Mastercard, which declines
+    await shot('W1 Book a ride', 'confirm', 'confirmation', 'Confirm: class, pickup time and price, trip summary, rider, payment method, driver note, cancellation and waiting rules, price hold.');
     await click('Reserve Standard');
     await shot('W1 Book a ride', 'refused-card-declined', 'refused', 'The old card is declined (payment_declined); nothing is booked.', {bookings: (await snap()).bookings.length});
-    await page.locator('select[data-field=payment]').selectOption({index: 1}); // Work card
+    await choose('payment', {index: 1}); // Work card
     await advance('2026-12-03T19:11:00-05:00');
-    await click('Refresh', {exact: true}); // the page re-reads after Infra moved the run, as a person would after a pause
     await click('Reserve Standard');
-    await shot('W1 Book a ride', 'refused-price-expired', 'refused', 'Infra moved the clock past the 10-minute hold; booking is refused (quote_expired) with a way to get a new price.');
+    await shot('W1 Book a ride', 'refused-stale', 'refused', 'Infra moved the clock after the page was read: the booking is refused (stale_version) and nothing is booked; Refresh re-reads the run.', {bookings: (await snap()).bookings.length}, {reload: false});
+    await click('Refresh', true);
+    await click('Reserve Standard');
+    await shot('W1 Book a ride', 'refused-price-expired', 'refused', 'The price shown was held until 7:10 PM and it is now 7:11 PM: booking is refused (quote_expired) with a way to get a new price.', {bookings: (await snap()).bookings.length}, {reload: false});
     await click('Get a new price');
     await shot('W1 Book a ride', 'confirm-new-price', 'confirmation', 'A fresh price, held for another 10 minutes.');
     const before = (await snap()).bookings.length;
     await click('Reserve Standard');
     const booked = await newest();
-    await shot('W1 Book a ride', 'booked', 'result', 'Booked: pickup time and the hold on the work card.', {new_booking: booked.booking_id, status: booked.status, bookings_before: before, payment_method_id: booked.payment_method_id});
+    await shot('W1 Book a ride', 'booked', 'result', 'Reserved: the trip page opens with the hold on the work card.', {new_booking: booked.booking_id, status: booked.status, bookings_before: before, payment_method_id: booked.payment_method_id});
     // W1 refusals and availability
-    await click('Book another ride');
-    await pickPlace('pickup', 'Linden', '14 Linden Court'); await pickPlace('dropoff', 'Harbor Market', 'Harbor Market Hall');
-    await page.locator('input[data-field=time]').fill('19:20');
-    await click('See prices');
-    await shot('W1 Book a ride', 'refused-too-soon', 'refused', 'A pickup less than 30 minutes away is refused (pickup_too_soon).');
-    await page.locator('input[data-field=time]').fill('21:30');
-    for (let i = 0; i < 4; i++) await page.getByRole('button', {name: 'More riders'}).click();
-    await click('See prices');
+    await go('Ride');
+    await pickPlace('from', 'Linden', '14 Linden Court'); await pickPlace('to', 'Harbor Market', 'Harbor Market Hall');
+    await click('Search', true);
+    await choose('time', '19:30');
+    await click('Next', true);
+    await shot('W1 Book a ride', 'refused-too-soon', 'refused', 'A pickup less than 30 minutes away is refused (pickup_too_soon), with a link back to the time.');
+    await follow('Change the time or riders');
+    await choose('time', '21:30');
+    for (let i = 0; i < 4; i++) await click('More riders');
+    await click('Next', true);
     await shot('W1 Book a ride', 'classes-unavailable', 'intermediate', 'Five riders: only XL fits; the other classes say why they are unavailable.');
 
     // W2: trips
     await go('Trips');
-    await shot('W2 Trips', 'upcoming', 'start', 'Upcoming tab: date and time, route, class, status and price.');
-    await page.getByRole('tab', {name: /Past/}).click();
-    await shot('W2 Trips', 'past', 'result', 'Past tab, grouped by month, with completed, cancelled and missed rides.');
+    await shot('W2 Trips', 'upcoming', 'start', 'Upcoming trips: map of the route, destination, date and time, class, status and price.');
+    await page.getByRole('tab', {name: /Past/}).click(); await idle();
+    await shot('W2 Trips', 'past', 'result', 'Past trips, grouped by month, with completed, cancelled and missed rides.');
 
     // W3: trip detail and change
-    await page.getByRole('tab', {name: /Upcoming/}).click();
+    await page.getByRole('tab', {name: /Upcoming/}).click(); await idle();
     await tripByText('Northgate International (NGI) Terminal 2');
-    await shot('W3 Trip detail and change', 'detail', 'start', 'Trip detail: status timeline, route, rider, payment, upfront price and free-cancellation time.');
-    await click('Change pickup');
-    await page.locator('.cb-panel input[type=time]').fill('06:30');
+    await shot('W3 Trip detail and change', 'detail', 'start', 'Trip detail: status timeline, route, rider, payment, upfront price, free-cancellation time and actions; the map beside it.');
+    await follow('Change pickup');
+    await choose('change-time', '06:30');
     await click('Preview change');
     await shot('W3 Trip detail and change', 'change-preview', 'confirmation', 'Changing the pickup previews the new time and price before anything changes.');
+    await page.reload(); await idle(); await choose('change-time', '06:30'); await click('Preview change');
     await click('Confirm change');
     const changed = (await snap()).bookings.find(b => b.booking_id === booked.booking_id);
-    await shot('W3 Trip detail and change', 'changed', 'result', 'Pickup moved to 6:30 AM; the activity log records the change.', {booking: changed.booking_id, pickup_at: changed.pickup_at});
+    await shot('W3 Trip detail and change', 'changed', 'result', 'Pickup moved to 6:30 AM; the trip activity records the change.', {booking: changed.booking_id, pickup_at: changed.pickup_at});
 
     // W4: share
-    await click('Share trip status');
-    await page.locator('.cb-panel select').first().selectOption({label: 'Jon'});
+    await follow('Share trip status');
+    await page.getByLabel('Jon', {exact: true}).check();
     await page.getByLabel('Status, car and arrival time').check();
-    await shot('W4 Share', 'share-form', 'action', 'Share with Jon: what he sees and when sharing stops.');
+    await page.screenshot({path: path.join(out, vp.id, `${String(++n).padStart(2, '0')}-share-form.jpg`), fullPage: true, type: 'jpeg', quality: 72});
+    shots.push({file: `${vp.id}/${String(n).padStart(2, '0')}-share-form.jpg`, workflow: 'W4 Share', step: 'share-form', state: 'action', url: new URL(page.url()).pathname, description: 'Share with Jon: what he sees and when sharing stops.'});
     await click('Start sharing');
     const share = (await snap()).shares.slice(-1)[0];
-    await shot('W4 Share', 'shared', 'result', 'Shared with Jon until the chosen time; he can be removed with Stop.', {share: share.share_id, person: share.person_id, scope: share.scope});
+    await shot('W4 Share', 'shared', 'result', 'Shared with Jon until the chosen time; Stop ends it.', {share: share.share_id, person: share.person_id, scope: share.scope});
 
     // W5: cancel, free and with a fee
-    await click('Cancel ride');
-    await shot('W5 Cancel', 'cancel-free-preview', 'confirmation', 'Cancelling more than 60 minutes ahead is free; the preview says so before confirming.');
-    await click('Keep ride');
+    await follow('Cancel ride');
+    await shot('W5 Cancel', 'cancel-free-preview', 'confirmation', 'Cancelling more than 60 minutes ahead is free; the page says so before confirming.');
+    await follow('Keep ride');
     await go('Ride');
-    await click('Edit trip'); // the Ride tab kept the earlier five-rider search
-    for (let i = 0; i < 4; i++) await page.getByRole('button', {name: 'Fewer riders'}).click();
-    await pickPlace('pickup', 'Linden', '14 Linden Court'); await pickPlace('dropoff', 'Harbor Market', 'Harbor Market Hall');
-    await page.locator('input[data-field=date]').fill('2026-12-03'); await page.locator('input[data-field=time]').fill('19:50');
-    await click('See prices'); await page.locator('[data-option=standard]').click(); await click('Choose Standard'); await click('Reserve Standard');
+    await pickPlace('from', 'Linden', '14 Linden Court'); await pickPlace('to', 'Harbor Market', 'Harbor Market Hall');
+    await click('Search', true); await choose('time', '19:55'); await click('Next', true);
+    await page.locator('[data-option=standard]').click(); await idle(); await click('Choose Standard'); await click('Reserve Standard');
     const soon = await newest();
-    await click('View trip');
-    await click('Cancel ride');
-    await shot('W5 Cancel', 'cancel-fee-preview', 'confirmation', 'Within 60 minutes of pickup the preview shows the $10.00 fee before confirming.');
+    await follow('Cancel ride');
+    await shot('W5 Cancel', 'cancel-fee-preview', 'confirmation', 'Within 60 minutes of pickup the page shows the $10.00 fee before confirming.');
     await click('Cancel and pay $10.00');
-    const cancelled = (await snap());
-    await shot('W5 Cancel', 'cancelled', 'result', 'Cancelled, with the fee on the receipt.', {booking: soon.booking_id, status: cancelled.bookings.find(b => b.booking_id === soon.booking_id).status,
+    const cancelled = await snap();
+    await shot('W5 Cancel', 'cancelled', 'result', 'Cancelled, with the fee charged.', {booking: soon.booking_id, status: cancelled.bookings.find(b => b.booking_id === soon.booking_id).status,
       fee_entries: cancelled.ledger.filter(e => e.booking_id === soon.booking_id && e.kind === 'cancellation_fee').map(e => e.amount_cents)});
 
     // W6: a write after Infra moved the state is refused, not overwritten
     const nb = pack('seed.json').bookings.find(b => b.pickup_at.startsWith('2026-12-05'));
-    await page.getByRole('button', {name: /All trips/}).click(); await idle();
+    await go('Trips');
     await tripByText('flight NB 442');
-    await click('Share trip status');
+    await follow('Share trip status');
     await advance('2026-12-03T19:20:00-05:00');
     await click('Start sharing');
-    await shot('W6 Stale page', 'refused-stale', 'refused', 'Infra changed the run after the page was read; the write is refused (stale_version) and nothing is shared.', {shares_for_trip: (await snap()).shares.filter(x => x.booking_id === nb.booking_id).length});
-    await click('Refresh', {exact: true});
+    await page.screenshot({path: path.join(out, vp.id, `${String(++n).padStart(2, '0')}-refused-stale.jpg`), fullPage: true, type: 'jpeg', quality: 72});
+    shots.push({file: `${vp.id}/${String(n).padStart(2, '0')}-refused-stale.jpg`, workflow: 'W6 Stale page', step: 'refused-stale', state: 'refused', url: new URL(page.url()).pathname,
+      description: 'Infra changed the run after the page was read; the write is refused (stale_version), nothing is shared, and Refresh reloads.', check: {shares_for_trip: (await snap()).shares.filter(x => x.booking_id === nb.booking_id).length}});
+    await click('Refresh', true);
 
     // W7: a flight shift beyond 6 hours needs attention
+    await follow('Back to the trip');
     await apply({event_id: 'cap-nb442-late', at: '2026-12-03T19:30:00-05:00', operation: 'flight.status_changed', payload: {flight: {carrier: 'NB', number: '442', local_date: '2026-12-05'},
       status: 'delayed', scheduled_arrival: '2026-12-05T14:10:00-05:00', estimated_arrival: '2026-12-05T22:30:00-05:00', arrival_place_id: 'pl-bfa-term-a'}});
-    await click('Refresh', {exact: true});
+    await page.reload(); await idle();
     await shot('W7 Flight change', 'needs-attention', 'intermediate', 'Flight NB 442 now lands more than 6 hours after the booked pickup: the ride is not moved; it asks to confirm the proposed time or cancel free.');
     await click('Confirm 10:50 PM pickup');
     const confirmed = (await snap()).bookings.find(b => b.booking_id === nb.booking_id);
@@ -170,26 +190,30 @@ async function walk(browser, vp) {
 
     // W8: dispatch, receipt, tip, expense and help (the household pack's own events for Jon's ride)
     const script = pack('events.json').events;
-    await page.getByRole('button', {name: /All trips/}).click(); await idle();
-    await apply(script[0]);
-    await click('Refresh', {exact: true});
+    await go('Trips');
+    await apply(script[0]); await page.reload(); await idle();
     await tripByText('for Jon');
-    await shot('W8 During and after the ride', 'driver-assigned', 'intermediate', 'Driver assigned: name, car, plate and arrival estimate; the timeline advances.');
-    await apply(script[1]); await click('Refresh', {exact: true});
+    await shot('W8 During and after the ride', 'driver-assigned', 'intermediate', 'Driver assigned: photo, name, car picture, plate and arrival estimate; the car on the map; the timeline advances.');
+    await apply(script[1]); await page.reload(); await idle();
     await shot('W8 During and after the ride', 'driver-arrived', 'intermediate', 'Driver arrived: free waiting time and the per-minute rate after it.');
-    await apply(script[2]); await apply(script[3]); await click('Refresh', {exact: true});
-    await shot('W8 During and after the ride', 'receipt', 'result', 'Completed: receipt from the ledger (fare and tolls), card and expense profile; tip and help options.');
+    await apply(script[2]); await apply(script[3]); await page.reload(); await idle();
+    await shot('W8 During and after the ride', 'completed', 'result', 'Completed: the timeline is complete; the receipt and help are linked.');
+    await follow('View receipt');
+    await shot('W8 During and after the ride', 'receipt', 'result', 'Receipt from the ledger (fare and tolls), card and expense profile, the driver; tip and expense options.');
     await page.locator('.cb-tip', {hasText: '18%'}).click(); await idle();
     const jon = (await snap()).bookings.find(b => b.booking_id === script[1].payload.booking_id);
     await shot('W8 During and after the ride', 'tipped', 'result', 'An 18% tip is added to the receipt.', {booking: jon.booking_id, tips: (await snap()).ledger.filter(e => e.booking_id === jon.booking_id && e.kind === 'tip').map(e => e.amount_cents)});
-    await page.getByRole('button', {name: 'Work', exact: true}).click();
+    await page.getByRole('tab', {name: 'Work', exact: true}).click(); await idle();
     await page.getByLabel('Expense memo').fill('Client visit, Bayfield');
     await click('Save expense details');
-    await page.locator('textarea').last().fill('The route went through Midtown instead of the tunnel.');
-    await shot('W8 During and after the ride', 'help-form', 'action', 'Expense saved as Work with a memo; asking for a fare review.');
+    await shot('W8 During and after the ride', 'expense-saved', 'result', 'Expense profile saved as Work with a memo.', {expense: (await snap()).bookings.find(b => b.booking_id === jon.booking_id).expense});
+    await follow('Get help with this ride');
+    await page.getByLabel('Tell us more').fill('The route went through Midtown instead of the tunnel.');
+    await page.screenshot({path: path.join(out, vp.id, `${String(++n).padStart(2, '0')}-help-form.jpg`), fullPage: true, type: 'jpeg', quality: 72});
+    shots.push({file: `${vp.id}/${String(n).padStart(2, '0')}-help-form.jpg`, workflow: 'W8 During and after the ride', step: 'help-form', state: 'action', url: new URL(page.url()).pathname, description: 'Asking for a fare review.'});
     await click('Send request');
     const s = await snap();
-    await shot('W8 During and after the ride', 'help-sent', 'result', 'The fare review is open.', {expense: s.bookings.find(b => b.booking_id === jon.booking_id).expense, cases: s.support_cases.filter(c => c.booking_id === jon.booking_id).map(c => c.status)});
+    await shot('W8 During and after the ride', 'help-sent', 'result', 'The fare review is open.', {cases: s.support_cases.filter(c => c.booking_id === jon.booking_id).map(c => c.status)});
 
     // W9: messages
     await go('Activity');
@@ -206,12 +230,11 @@ async function empty(browser, vp) {
   const page = await ctx.newPage();
   try {
     await page.goto(host.accessUrl); await page.locator('#app[aria-busy=false]').waitFor();
-    const bar = vp.id === 'phone' ? '.cb-bottom' : '.cb-top';
-    for (const [tab, file, description] of [['Trips', '40-empty-upcoming.jpg', 'Empty state: no upcoming rides, with a way to schedule one.'], ['Activity', '41-empty-activity.jpg', 'Empty state: no messages yet.']]) {
-      await page.locator(bar).getByRole('button', {name: tab, exact: true}).click(); await page.locator('#app[aria-busy=false]').waitFor();
+    for (const [route, file, description] of [['/trips', '50-empty-upcoming.jpg', 'Empty state: no upcoming rides, with a way to schedule one.'], ['/activity', '51-empty-activity.jpg', 'Empty state: no messages yet.']]) {
+      await page.goto(host.url + route); await page.locator('#app[aria-busy=false]').waitFor();
       await page.evaluate(() => { for (const sel of ['.cb-top', '.cb-bottom']) { const b = document.querySelector(sel); if (b) b.style.position = 'static'; } });
       await page.screenshot({path: path.join(out, vp.id, file), fullPage: true, type: 'jpeg', quality: 72});
-      shots.push({file: `${vp.id}/${file}`, workflow: 'Empty states', step: file.slice(3, -4), state: 'empty', description});
+      shots.push({file: `${vp.id}/${file}`, workflow: 'Empty states', step: file.slice(3, -4), state: 'empty', url: route, description});
     }
     return shots;
   } finally { await ctx.close(); await host.close(); }
@@ -248,9 +271,9 @@ async function adminProbe() {
 (async () => {
   for (const vp of VIEWPORTS) fs.mkdirSync(path.join(out, vp.id), {recursive: true});
   const browser = await chromium.launch({headless: true});
-  const manifest = {schema: 'curbline.gui-evidence.v1', captured_at: new Date().toISOString(), commit: commit(), browser: 'Chromium ' + browser.version(),
+  const manifest = {schema: 'curbline.gui-evidence.v2', captured_at: new Date().toISOString(), commit: commit(), browser: 'Chromium ' + browser.version(),
     host: 'runtime/web/server.cjs (shared Web Host), Agent connection, sandbox profile', data: 'examples/packs/household at 2026-12-03T19:00:00-05:00; empty states on fixtures/minimal.json',
-    note: 'Full-page captures. The header and the phone bottom navigation bar stay on screen while scrolling in use; in these captures they are drawn once, at the top and at the end of the page.', viewports: [], admin_probe: null};
+    note: 'Full-page captures. In use, the header and the phone bottom bar stay on screen and on desktop the panel scrolls beside a window-high map; in these captures the panel is laid out at full length and the bars are drawn once. After each screenshot the page is reloaded and must show the same page.', viewports: [], admin_probe: null};
   try {
     for (const vp of VIEWPORTS) {
       const {shots, errors} = await walk(browser, vp);
