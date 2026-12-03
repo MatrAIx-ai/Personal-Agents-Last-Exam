@@ -6,7 +6,7 @@ Measured with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-comp
 
 | Pair | Homegrid page | Reference page (live, signed out) | Score | Worst rows and why |
 | :--- | :--- | :--- | ---: | :--- |
-| `outages` | `/outages` | PG&E Outage Center, `https://pgealerts.alerts.pge.com/` | 0.99 | Picture share 9% vs 6% (67%): the area map is drawn from Homegrid's own addresses and is larger than PG&E's wildfire-map thumbnail. Card height 478 vs 456. |
+| `outages` | `/outages` | PG&E Outage Center, `https://pgealerts.alerts.pge.com/` | 0.99 | Picture share 9% vs 6% (67%): the photograph beside the latest outage is the same size as PG&E's (527 × 300), but the area map is drawn from Homegrid's own addresses and is larger than PG&E's wildfire-map thumbnail. Card height 478 vs 456. |
 | `outage-report` | `/outages/report` | PG&E Report an Outage, `https://pgealerts.alerts.pge.com/outage-tools/report-an-outage/` | 0.72 | Content start 240 vs 80 (33%): PG&E's footer is not a `<footer>` element, so its full-width footer text at x = 80 counts as page content; Homegrid's footer is a `<footer>` and is left out, so only the centred 800 px form counts. The form, notice card and link card sit in the same places. The comparison notes this page is slightly more alike `start-service` (0.76): both are a centred single column under the header. |
 | `service-requests` | `/services` | PG&E Start/Stop/Transfer Service, `https://www.pge.com/en/account/service-requests/start-stop-transfer-service.html` | 0.97 | List row height 36 vs 28: Homegrid's open-order rows carry a status chip. Card width 307 vs 363: three request cards in a 1000 px column instead of 1040 px. |
 | `start-service` | `/services/start` (step 1 of a request) | PG&E Start Service, `https://myaccount.pge.com/myaccount/s/start-service-start-page?language=en_US` | 0.98 | Top bar 111 vs 124. |
@@ -23,7 +23,7 @@ Homegrid has thirteen routes. The reference has to be the live page or an MHTML 
 
 ## How it was measured
 
-- **App commit:** `41b92e9bdc0f5323167c4b2783f0f0683bf85b64` (the GUI; this evidence is committed after it and changes no App file).
+- **App commit:** `553ca5075c1a073af5375400bbf3096f19c7a800` (the GUI with its real photograph; this evidence is committed after it and changes no App file). The first measurement, at `41b92e9` with a drawn picture, gave the same scores.
 - **Host:** `runtime/web/server.cjs` from `main` at `4d815e7` (runtime 1.6.0, Core API 1.2.0), Node 22.23.2, run `look`, sandbox profile, seed `fixtures/minimal.json` (account `homegrid-sam`, virtual now 2026-12-08 10:00 EST), fresh state.
 - **Browser:** Playwright 1.56.0 (Python) with its Chromium 141.0.7390.37 headless (`--browser chromium`; Google Chrome is not installed here). The reference captures use Playwright 1.56.1 (Node) with the same Chromium build and a desktop Chrome 141 user agent.
 - **Viewport:** 1280 × 900, device scale 1, the viewport of the GUI evidence. Settle time 1200 ms for Homegrid, 1500 ms for the MHTML files.
@@ -61,4 +61,4 @@ node $L/capture-reference.cjs $M outages=https://pgealerts.alerts.pge.com/ \
 - `shots-ref/`, `shots-app/`: the pictures the facts files point to.
 - `reference-captures.json`, `capture-reference.cjs`, `attach-shots.cjs`: how the references were captured.
 
-Branding is not copied: Homegrid uses its own name, logo, drawings and phone numbers, and no PG&E or Xfinity logo, name or image appears on its pages. The reference pictures here are evidence for review only and are not served by the App.
+Branding is not copied: Homegrid uses its own name, logo, icons and phone numbers, and no PG&E or Xfinity logo, name or image appears on its pages. Where PG&E shows a photograph (the line crew beside the outage information), Homegrid shows a real, freely licensed photograph credited in [`../../gui/assets/CREDITS.md`](../../gui/assets/CREDITS.md). The reference pictures here are evidence for review only and are not served by the App.
