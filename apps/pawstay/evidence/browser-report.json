@@ -1,0 +1,216 @@
+{
+  "passed": true,
+  "app_version": "1.0.0",
+  "host_revision": "2e8678e52e00e6aa83ee8c5a6b1d5e37885ea9d2",
+  "source_state": "Exact implementation source identified by normalized source hash; see evidence/manifest.json for commit correlation.",
+  "app_source_sha256": "aa16511f6f9e44d486aadb6b87c1b9cc7072fdf8e275e1f239d4cc2ec3c6de00",
+  "browser": "141.0.7390.37",
+  "playwright": "1.56.1",
+  "node": "v24.18.1",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "run": "browser-workflows",
+  "account": "household-01",
+  "checks": [
+    {
+      "name": "GUI profile write agrees with real MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "Reload retains the GUI profile write",
+      "status": "passed"
+    },
+    {
+      "name": "Profile write preserves previously accepted care",
+      "status": "passed"
+    },
+    {
+      "name": "GUI request has no premature reservation",
+      "status": "passed"
+    },
+    {
+      "name": "GUI confirmation creates an authoritative reservation",
+      "status": "passed"
+    },
+    {
+      "name": "Confirmation does not fake provider arrival",
+      "status": "passed"
+    },
+    {
+      "name": "GUI publication does not accept on behalf of provider",
+      "status": "passed"
+    },
+    {
+      "name": "Pending GUI extension preserves original end date",
+      "status": "passed"
+    },
+    {
+      "name": "Confirmation dialog never renders a missing value as literal null",
+      "status": "passed"
+    },
+    {
+      "name": "Abandoning cancellation preview has no effect",
+      "status": "passed"
+    },
+    {
+      "name": "GUI stale write cannot overwrite newer MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "GUI service completion agrees with provider MCP state",
+      "status": "passed"
+    },
+    {
+      "name": "Browser backend denies a directly guessed management call",
+      "status": "passed"
+    },
+    {
+      "name": "No horizontal overflow on mobile",
+      "status": "passed"
+    },
+    {
+      "name": "Read-only GUI cannot change business records",
+      "status": "passed"
+    },
+    {
+      "name": "Browser JavaScript errors",
+      "status": "passed"
+    }
+  ],
+  "steps": [
+    {
+      "file": "screenshots/01-profile-start.png",
+      "action": "Open My pets",
+      "observed": "Maple’s current non-clinical profile is visible."
+    },
+    {
+      "file": "screenshots/02-profile-edit.png",
+      "action": "Edit Feeding instructions",
+      "observed": "Editable household profile; stay care remains separate."
+    },
+    {
+      "file": "screenshots/03-profile-preview.png",
+      "action": "Review changes",
+      "observed": "Target, instructions and no-effect-on-stays warning shown before confirmation."
+    },
+    {
+      "file": "screenshots/04-profile-saved.png",
+      "action": "Confirm profile edit",
+      "observed": "Updated feeding instructions are visible."
+    },
+    {
+      "file": "screenshots/05-search-provider.png",
+      "action": "Search dates and select Fern Cottage",
+      "observed": "Availability, capabilities, per-night and stay prices are visible."
+    },
+    {
+      "file": "screenshots/06-request-preview.png",
+      "action": "Request this stay",
+      "observed": "Request preview explicitly says it is not a reservation or charge."
+    },
+    {
+      "file": "screenshots/07-request-pending.png",
+      "action": "Confirm the request",
+      "observed": "Pending request shown; provider decision is still required."
+    },
+    {
+      "file": "screenshots/08-provider-offer.png",
+      "action": "Refresh after trusted provider offer",
+      "observed": "Offer amount and expiry are visible; no booking yet."
+    },
+    {
+      "file": "screenshots/09-confirm-offer-preview.png",
+      "action": "Confirm offer",
+      "observed": "Exact instruction revision and full simulated charge reviewed."
+    },
+    {
+      "file": "screenshots/10-reservation-confirmed.png",
+      "action": "Confirm the provider offer",
+      "observed": "Reservation is confirmed; actual arrival remains unrecorded."
+    },
+    {
+      "file": "screenshots/11-care-start.png",
+      "action": "Select the original Maple reservation",
+      "observed": "Accepted revision is distinct from the editable profile."
+    },
+    {
+      "file": "screenshots/12-care-preview.png",
+      "action": "Review revised stay instructions",
+      "observed": "Publication warning preserves previous accepted instructions."
+    },
+    {
+      "file": "screenshots/13-care-unresolved.png",
+      "action": "Confirm publication",
+      "observed": "Reservation still confirmed; latest care revision is pending and unresolved."
+    },
+    {
+      "file": "screenshots/14-care-accepted.png",
+      "action": "Refresh after provider acknowledgment",
+      "observed": "Exact new revision is accepted."
+    },
+    {
+      "file": "screenshots/15-extension-preview.png",
+      "action": "Request two additional nights",
+      "observed": "Only the added interval and cost are shown; existing stay is preserved."
+    },
+    {
+      "file": "screenshots/16-extension-pending.png",
+      "action": "Confirm extension request",
+      "observed": "Waiting for the provider; original checkout remains unchanged."
+    },
+    {
+      "file": "screenshots/17-extension-rejected.png",
+      "action": "Refresh after provider rejection",
+      "observed": "Rejection is visible without cancelling or extending the original stay."
+    },
+    {
+      "file": "screenshots/18-cancel-preview.png",
+      "action": "Cancel reservation",
+      "observed": "Synthetic fee, refund and uncovered interval are visible."
+    },
+    {
+      "file": "screenshots/19-cancelled.png",
+      "action": "Confirm cancellation",
+      "observed": "Cancelled reservation with original and reversing charge entries."
+    },
+    {
+      "file": "screenshots/20-stale-error.png",
+      "action": "Submit an already-previewed form after an independent MCP write",
+      "observed": "Backend stale-version error is visible; newer state is retained."
+    },
+    {
+      "file": "screenshots/21-invalid-error.png",
+      "action": "Try an out-of-contract exercise amount",
+      "observed": "Validation error stays visible without false success."
+    },
+    {
+      "file": "screenshots/22-provider-service.png",
+      "action": "Refresh after provider arrival and care events",
+      "observed": "Actual service now comes from provider-recorded events."
+    },
+    {
+      "file": "screenshots/23-timeline.png",
+      "action": "Open the latest provider care update",
+      "observed": "Provider assertion, occurrence time and care note are inspectable."
+    },
+    {
+      "file": "screenshots/26-provider-checkout.png",
+      "action": "Refresh after actual provider checkout",
+      "observed": "Completed stay retains its provider-recorded arrival and departure."
+    },
+    {
+      "file": "screenshots/24-mobile-profile.png",
+      "action": "Open My pets at a narrow viewport",
+      "observed": "Navigation and care details remain usable."
+    },
+    {
+      "file": "screenshots/25-denied-write.png",
+      "action": "Try profile confirmation in the scenario read-only policy",
+      "observed": "Backend denial is visible; hidden management access is never granted."
+    }
+  ],
+  "errors": [],
+  "app_source_commit": "809b906ce367973464288205242c116c92883cc3"
+}

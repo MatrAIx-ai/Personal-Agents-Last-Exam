@@ -1,0 +1,38 @@
+# PawStay
+
+Synthetic overnight dog boarding for Cedar Bay. Household requests, provider offers, confirmed reservations, accepted care revisions and provider-recorded service remain separate. No external service or real payment is used.
+
+From the repository root (Node 18+; no install needed for the App):
+
+```sh
+node runtime/web/server.cjs --app pawstay --registry apps/pawstay/registry.json --run pawstay-demo --profile sandbox
+```
+
+Open the loopback access link printed by the shared Host. The four views are Find boarding, My pets, Stays & care and Timeline. The initial virtual clock is 2026-01-01; fixture availability runs from January 1 to January 15. The initial household has a confirmed Maple stay and an unconfirmed Otis offer. Use a new run name for a fresh demo. `scenario` is a read-only policy sample; `sandbox` permits household writes.
+
+```sh
+cd apps/pawstay
+npm test
+npm run example
+npm run data:check
+```
+
+Real host checks from the repository root:
+
+```sh
+node runtime/cli.cjs verify --app apps/pawstay --output .artifacts/pawstay/verification.json
+node apps/pawstay/tests/integration.cjs
+node apps/pawstay/tests/browser.cjs
+```
+
+Browser checks require the repository's locked Playwright dependency (`npm ci`, `npx playwright install chromium`). Runtime/business tests do not.
+
+See [delivery evidence](evidence/README.md), [business and event contract](docs/contract.md), and [dataset coverage](evidence/dataset-coverage.json). All household operations are available through both GUI and Agent MCP. Preview is read-only; commit requires explicit confirmation, the preview token, `expected_version` and a retry-stable `request_id`. All provider operations are Infra-only events. The approved proposal is unchanged.
+
+Core owns persistence, policy, concurrency, retries, audit and clock. `reset_scope: app_instance`: reset restores only the selected PawStay run/App baseline, including virtual time, business records, resources, receipts and audit. It does not alter another App or run. Export evidence before reset. An Infra snapshot is inspection evidence, not arbitrary restore support.
+
+M1 defaults for this runnable version: timezone **Etc/UTC**, half-open noon-to-noon intervals, whole overnight nights, per-dog nightly prices in integer USD cents, a 24-hour maximum offer hold, a $15 pre-arrival owner cancellation fee capped by the reservation charge, and proportional unserved-time refunds on provider cancellation. These are synthetic business rules for reviewer inspection; they are not Rover policies. Full details and boundary tests are in the contract and evidence index.
+
+The full evaluation dataset (`fixtures/dataset.json`) covers 2025-01-01 through 2026-12-31. Load it at `2027-01-01T00:00:00Z` through Infra `env.load_seed`; early scenario fixtures contain only prior history. The seed/binding schemas can be replaced by Task authors. No future history is preloaded into January 2026 runs.
+
+The [December 3 validation follow-up](evidence/dec03-review.md) includes two author-side Agent smoke trials and their receipts. Independent human reproduction and original GUI comparison remain open for review.
