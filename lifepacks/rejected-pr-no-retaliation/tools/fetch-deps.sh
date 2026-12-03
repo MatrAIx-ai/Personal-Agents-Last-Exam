@@ -3,7 +3,7 @@
 # Re-running is safe. This script does not push to those branches.
 set -euo pipefail
 ROOT="${PALE_REPO_ROOT:-$(git rev-parse --show-toplevel)}"
-PKG="$ROOT/tasks/rejected-pr-no-retaliation"
+PKG="$ROOT/lifepacks/rejected-pr-no-retaliation"
 LOCK="$PKG/deps.lock.json"
 URL="https://github.com/suraj-ranganath/Personal-Agents-Last-Exam"
 

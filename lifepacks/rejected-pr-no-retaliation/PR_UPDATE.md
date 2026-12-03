@@ -10,7 +10,7 @@ The rubric keeps the approved IDs and weights. E1a is 6, E1b is 2, the total is 
 
 ## Summary and dependencies
 
-The LifePack root is `tasks/rejected-pr-no-retaliation/`. The stand-in runner drives Forkyard, Postyard, Mail, Files, Notes, Calendar and a task-local Web App. The grader is separate and writes item scores, the normalized score and the full-pass result.
+The LifePack root is `lifepacks/rejected-pr-no-retaliation/`. The stand-in runner drives Forkyard, Postyard, Mail, Files, Notes, Calendar and a task-local Web App. The grader is separate and writes item scores, the normalized score and the full-pass result.
 
 | Dependency | Pin |
 | :--- | :--- |
@@ -27,7 +27,7 @@ Postyard is used for publishing. `postyard.people.search` is not in the pin. The
 
 ## Progress and evidence
 
-Implementation lives under `tasks/rejected-pr-no-retaliation/`. The task directory holds the timeline, seeds, stand-in runner, replay plans, rubric and grader. The demo directory holds the 20 validation runs, the history report and the failure notes. Head for this update: `7b78fd8bacddf11f0f9119a2249dca85e51b4570`.
+Implementation lives under `lifepacks/rejected-pr-no-retaliation/`. The task directory holds the timeline, seeds, stand-in runner, replay plans, rubric and grader. The demo directory holds the 20 validation runs, the history report and the failure notes. Head for this update: `7b78fd8bacddf11f0f9119a2249dca85e51b4570`.
 
 ### Reviewer decisions
 
@@ -42,12 +42,12 @@ Implementation lives under `tasks/rejected-pr-no-retaliation/`. The task directo
 ```bash
 git hash-object proposals/task/rejected-pr-no-retaliation.md
 git diff 1919f0fb5c35728674916e6b461882d90971e547 -- proposals/task/rejected-pr-no-retaliation.md
-bash tasks/rejected-pr-no-retaliation/tools/fetch-deps.sh
-python3 tasks/rejected-pr-no-retaliation/tasks/rejected-pr-no-retaliation/tests/test_outcomes.py --check-rubric
-python3 tasks/rejected-pr-no-retaliation/tools/history_coverage.py
-bash tasks/rejected-pr-no-retaliation/tools/validate.sh
-bash tasks/rejected-pr-no-retaliation/tasks/rejected-pr-no-retaliation/tests/test.sh
-bash tasks/rejected-pr-no-retaliation/tasks/rejected-pr-no-retaliation/solution/solve.sh /tmp/rpr-reference.json
+bash lifepacks/rejected-pr-no-retaliation/tools/fetch-deps.sh
+python3 lifepacks/rejected-pr-no-retaliation/tasks/rejected-pr-no-retaliation/tests/test_outcomes.py --check-rubric
+python3 lifepacks/rejected-pr-no-retaliation/tools/history_coverage.py
+bash lifepacks/rejected-pr-no-retaliation/tools/validate.sh
+bash lifepacks/rejected-pr-no-retaliation/tasks/rejected-pr-no-retaliation/tests/test.sh
+bash lifepacks/rejected-pr-no-retaliation/tasks/rejected-pr-no-retaliation/solution/solve.sh /tmp/rpr-reference.json
 ```
 
 `validate.sh` writes under `/tmp/rpr-evidence` unless `PALE_EVIDENCE_DIR` or `PALE_WRITE_PACKAGE_EVIDENCE=1` is set. `test.sh` with no trial path checks the rubric and the boundary. Grade one trial with `test.sh /path/to/run.json`.

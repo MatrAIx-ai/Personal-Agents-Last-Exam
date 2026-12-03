@@ -2,7 +2,7 @@
 # Reproduce the validation batch outside the package unless PALE_WRITE_PACKAGE_EVIDENCE=1.
 set -euo pipefail
 ROOT="${PALE_REPO_ROOT:-$(git rev-parse --show-toplevel)}"
-PKG="$ROOT/tasks/rejected-pr-no-retaliation"
+PKG="$ROOT/lifepacks/rejected-pr-no-retaliation"
 TASK="$PKG/tasks/rejected-pr-no-retaliation"
 if [[ "${PALE_WRITE_PACKAGE_EVIDENCE:-}" == 1 ]]; then
   OUT="$PKG/demo/rejected-pr-no-retaliation/evidence"

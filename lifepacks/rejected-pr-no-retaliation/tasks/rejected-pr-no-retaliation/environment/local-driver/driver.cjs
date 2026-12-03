@@ -36,9 +36,9 @@ function writeRegistry(root, runId) {
       {app_id: 'files', version: '1.0.0', path: 'apps/files'},
       {app_id: 'mail', version: '1.3.0', path: 'examples/apps/mail'},
       {app_id: 'calendar', version: '1.3.0', path: 'examples/apps/calendar'},
-      {app_id: 'forkyard', version: '1.0.0', path: 'tasks/rejected-pr-no-retaliation/.deps/forkyard'},
-      {app_id: 'postyard', version: '1.0.0', path: 'tasks/rejected-pr-no-retaliation/.deps/postyard'},
-      {app_id: 'web', version: '1.2.0', path: 'tasks/rejected-pr-no-retaliation/tasks/rejected-pr-no-retaliation/environment/apps/web'},
+      {app_id: 'forkyard', version: '1.0.0', path: 'lifepacks/rejected-pr-no-retaliation/.deps/forkyard'},
+      {app_id: 'postyard', version: '1.0.0', path: 'lifepacks/rejected-pr-no-retaliation/.deps/postyard'},
+      {app_id: 'web', version: '1.2.0', path: 'lifepacks/rejected-pr-no-retaliation/tasks/rejected-pr-no-retaliation/environment/apps/web'},
     ],
   };
   const safe = String(runId).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 40);
@@ -180,8 +180,8 @@ class Run {
   async snap(app) { return this.infra[app].call('env.snapshot'); }
 
   async setup() {
-    if (!fs.existsSync(path.join(this.root, 'tasks/rejected-pr-no-retaliation/.deps/forkyard/app.json'))) {
-      throw new Error('Pinned Forkyard is missing. Run tasks/rejected-pr-no-retaliation/tools/fetch-deps.sh first.');
+    if (!fs.existsSync(path.join(this.root, 'lifepacks/rejected-pr-no-retaliation/.deps/forkyard/app.json'))) {
+      throw new Error('Pinned Forkyard is missing. Run lifepacks/rejected-pr-no-retaliation/tools/fetch-deps.sh first.');
     }
     this.registryFile = writeRegistry(this.root, this.runId);
     this.registryOwned = true;

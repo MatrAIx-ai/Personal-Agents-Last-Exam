@@ -4,7 +4,7 @@ set -euo pipefail
 TASK="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="${PALE_REPO_ROOT:-$(git rev-parse --show-toplevel)}"
 OUT="${1:-$TASK/../../demo/rejected-pr-no-retaliation/evidence/runs/reference-a/run.json}"
-bash "$ROOT/tasks/rejected-pr-no-retaliation/tools/fetch-deps.sh"
+bash "$ROOT/lifepacks/rejected-pr-no-retaliation/tools/fetch-deps.sh"
 mkdir -p "$(dirname "$OUT")"
 node "$TASK/environment/local-driver/run.cjs" \
   --plan "$TASK/solution/plans/reference-a.json" \
