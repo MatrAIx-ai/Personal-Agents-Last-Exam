@@ -14,7 +14,7 @@ The dialogs:
          signed out, with the public pages' treatment of capture/youtube.py (BLUR_PUBLIC); Kitewatch's Not found for a
          video that does not exist.
 
-The MHTML files are pages the contributor saved in their own Chrome, signed in ("Webpage, Single File"). They stay
+The MHTML files are pages saved by hand in the contributor's Brave browser (Chromium), signed in ("Webpage, Single File"). They stay
 outside the repository (--mhtml-dir); the result names each page by its YouTube path only, never the local file.
 A missing file leaves its reference "pending capture"; Kitewatch's dialog is still taken.
 

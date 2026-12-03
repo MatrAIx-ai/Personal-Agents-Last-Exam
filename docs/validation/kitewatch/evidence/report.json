@@ -1,8 +1,8 @@
 {
   "schema": "kitewatch.browser-acceptance.v1",
   "app_id": "kitewatch",
-  "package_sha256": "1d894e4ee3c887089a185aaa6bfd266baedfb332e81074bf547ebc26d12e812f",
-  "package_commit": "7c4cfc33e64f240988fa4bda36829eec65ce0795",
+  "package_sha256": "d8e362a92549620f34005c44a20532618d16aa5caa882d8298cbeae476d9087b",
+  "package_commit": "13490c6add267e42d09fab68878545e263b92bfc",
   "package_tree_clean": true,
   "runtime_version": "1.6.0",
   "host": "runtime/web/server.cjs (unmodified)",
@@ -26,38 +26,38 @@
     "ines": "kitewatch-ines",
     "joss": "kitewatch-joss"
   },
-  "started_at": "2026-12-03T18:47:26.839Z",
+  "started_at": "2026-12-03T20:47:11.545Z",
   "runs": {
     "browser-kitewatch-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-Dkqqyb"
+      "state_dir": "kitewatch-web-DpTJ69"
     },
     "browser-kitewatch-early": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2025-01-02T12:00:00-08:00",
-      "state_dir": "kitewatch-web-VPMpAT"
+      "state_dir": "kitewatch-web-3lQspc"
     },
     "browser-kitewatch-joss": {
       "account": "joss",
       "profile": "sandbox",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-S4iz1g"
+      "state_dir": "kitewatch-web-DYRcFc"
     },
     "browser-kitewatch-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-24T19:00:00-08:00",
-      "state_dir": "kitewatch-web-dzp7AC",
+      "state_dir": "kitewatch-web-8pGxI3",
       "policy": "scenario profile limited to the 18 read tools (set through Infra env.load_seed)"
     },
     "browser-kitewatch-gui-checks": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-25T09:00:00-08:00",
-      "state_dir": "kitewatch-web-pgwP8R"
+      "state_dir": "kitewatch-web-e1R2JT"
     }
   },
   "checks": [
@@ -142,6 +142,7 @@
     "S2 a read that times out at the Host is asked again after a short wait, and the page shows it with no error",
     "S2 a failed background check is shown once, the page keeps its data, and nothing claims it is up to date",
     "S2 the next good background re-read clears the message",
+    "S2 a fresh load with every read cut still shows the top bar and the guide with the requested section marked, at 1360×900 and 390×844",
     "S3 an unknown video shows a not-found message",
     "S3 an unknown playlist shows a not-found message",
     "S3 an unknown channel shows a not-found message",
@@ -228,11 +229,11 @@
     "M Notifications fits a 390 px screen",
     "M search results fits a 390 px screen",
     "M on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (390×844)",
-    "Every page state (160 scanned, 5265 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
+    "Every page state (161 scanned, 5265 times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time",
     "No page state shows a Kitewatch ID in text, labels, placeholders, tooltips, options or inputs",
     "No page state shows a word of code (\"null\", \"undefined\", \"NaN\", \"[object Object]\") where a value belongs",
     "No unexpected console errors, CSP warnings or page errors",
-    "Each provoked failure is recorded with the message shown and the recovery (13)",
+    "Each provoked failure is recorded with the message shown and the recovery (14)",
     "No failed requests (HTTP errors or network failures) on any route, apart from those provoked on purpose and lock or timeout answers the page recovered from by asking again"
   ],
   "sequences": [
@@ -328,7 +329,7 @@
           "n": 11,
           "action": "Open Feedback.",
           "expected": "The three Don’t recommend choices, each with Delete.",
-          "observed": "Don’t recommend Grumblecart — Recorded Just now — Delete",
+          "observed": "Don’t recommend Yetiframe — Recorded Just now — Delete",
           "screenshot": "e1-11.jpg",
           "url_route": "#/feedback"
         }
@@ -748,7 +749,7 @@
           "expected": "An empty playlist says how to add videos.",
           "observed": "No videos in this playlist yet — Use Save on a video’s page to add it here.",
           "screenshot": "w5-02.jpg",
-          "url_route": "#/playlist/pl-9ed8955f2f5b"
+          "url_route": "#/playlist/pl-d56aa521a3a6"
         },
         {
           "n": 3,
@@ -756,7 +757,7 @@
           "expected": "The first two swap places.",
           "observed": "MCP order: 3 items, second is Card scraper basics",
           "screenshot": "w5-03.jpg",
-          "url_route": "#/playlist/pl-9ed8955f2f5b"
+          "url_route": "#/playlist/pl-d56aa521a3a6"
         },
         {
           "n": 4,
@@ -764,7 +765,7 @@
           "expected": "Two items remain and the playlist is unlisted.",
           "observed": "MCP 2 items, unlisted",
           "screenshot": "w5-04.jpg",
-          "url_route": "#/playlist/pl-9ed8955f2f5b"
+          "url_route": "#/playlist/pl-d56aa521a3a6"
         },
         {
           "n": 5,
@@ -772,7 +773,7 @@
           "expected": "The playlist stays.",
           "observed": "MCP playlist still listed",
           "screenshot": "w5-05.jpg",
-          "url_route": "#/playlist/pl-9ed8955f2f5b"
+          "url_route": "#/playlist/pl-d56aa521a3a6"
         },
         {
           "n": 6,
@@ -916,6 +917,14 @@
           "expected": "The next good re-read clears the message; the page still shows its data.",
           "observed": "#app[data-sync=ok]; no message; Home shows 15 videos",
           "screenshot": "s2-07.jpg",
+          "url_route": "#/home"
+        },
+        {
+          "n": 8,
+          "action": "Load Home, History, a playlist, Notifications and an address that is no page, each fresh, with every read cut, at 1360×900 and 390×844.",
+          "expected": "Each says it couldn’t load, with Retry, and still shows the top bar and the guide with its section marked.",
+          "observed": "1360×900 #/home: guide 6 items, marked home, top bar; 1360×900 #/history: guide 6 items, marked history, top bar; 1360×900 #/playlist/pl-ines-joinery: guide 6 items, marked playlists, top bar; 1360×900 #/notices: guide 6 items, marked notices, top bar; 1360×900 #/nonsense: guide 6 items, marked none, top bar; 390×844 #/home: guide 6 items, marked home, top bar; 390×844 #/history: guide 6 items, marked history, top bar; 390×844 #/playlist/pl-ines-joinery: guide 6 items, marked playlists, top bar; 390×844 #/notices: guide 6 items, marked notices, top bar; 390×844 #/nonsense: guide 6 items, marked none, top bar",
+          "screenshot": null,
           "url_route": "#/home"
         }
       ]
@@ -1389,7 +1398,7 @@
           "n": 1,
           "action": "With Subscriptions open, a separate agent session sets Axe and Spoon’s notices to None.",
           "expected": "Within a few seconds the open page shows None, with no click.",
-          "observed": "Shown after 3.1 s without a click",
+          "observed": "Shown after 3.0 s without a click",
           "screenshot": "p4-01.jpg",
           "url_route": "#/subscriptions"
         },
@@ -1397,7 +1406,7 @@
           "n": 2,
           "action": "A separate agent session changes Bargain Bin Workshop’s notices; the window then takes the focus.",
           "expected": "The page shows it at once.",
-          "observed": "Shown 0.3 s after the focus",
+          "observed": "Shown 0.5 s after the focus",
           "screenshot": "p4-02.jpg",
           "url_route": "#/subscriptions"
         }
@@ -1835,8 +1844,218 @@
       "expected": true
     },
     {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 2,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "page": 3,
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "expected": true
+    },
+    {
       "run": "browser-kitewatch-read-only",
-      "page": 4,
+      "page": 6,
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "expected": true
@@ -1902,13 +2121,343 @@
     {
       "run": "browser-kitewatch-a",
       "error": "net::ERR_ABORTED",
-      "path": "/api/tools",
+      "path": "/img/v/vid-starclips-0088.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lantern-ledger.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-aba-0008.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lld-0017.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-0086.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-7006.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-orbit-kettle.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starclips.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-mitre-moss.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ok-0013.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starcrumb.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mw-7019.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7014.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sc-7020.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-orbit-kettle.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-7008.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-quarter-sawn.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-mapleward.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-aba-0008.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-tool-drawer.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-hollow-bench.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-0377.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0025.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
       "expected": true
     },
     {
       "run": "browser-kitewatch-a",
       "error": "net::ERR_ABORTED",
       "path": "/favicon.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-a",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/tools",
       "expected": true
     },
     {
@@ -1938,7 +2487,271 @@
     {
       "run": "browser-kitewatch-gui-checks",
       "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-ll-0003.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-0193.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0007.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0005.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0006.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-0181.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-bbb-0004.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-bargain-bench.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7002.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-7002.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-qsq-0008.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-7003.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-mm-7004.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-hb-7003.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-sh-0186.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
       "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-prp-0009.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-pp-0310.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lld-0017.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-0086.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lantern-ledger.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-starclips.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-0088.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pixel-pantry.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-abacus-alley.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-7006.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-pocket-raccoon.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-respawn-rooster.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-starclips-7006.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-rro-0007.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/v/vid-lag-0010.svg",
+      "expected": true
+    },
+    {
+      "run": "browser-kitewatch-gui-checks",
+      "error": "net::ERR_ABORTED",
+      "path": "/img/c/ch-lagspire.svg",
       "expected": true
     },
     {
@@ -2004,6 +2817,12 @@
       "recovery": "The next good re-read clears the message (next step)"
     },
     {
+      "sequence": "s2",
+      "failure": "A fresh load of five addresses with every read cut (connection reset, 30 reads), at 1360×900 and 390×844",
+      "shown": "This page couldn’t load, with Retry; the top bar and the guide, with the requested section marked",
+      "recovery": "Retry once the connection is back, as above"
+    },
+    {
       "sequence": "s3",
       "failure": "A link to a video that does not exist (Kitewatch: not_found)",
       "shown": "This page isn’t available — Kitewatch has no such video, channel, playlist or comment. Check the link, or go back to Home. — Go to Home",
@@ -2054,43 +2873,43 @@
       "handled": "Showing the "
     },
     {
-      "line": 767,
+      "line": 772,
       "limit": "30",
       "in": "async function showHome()",
       "handled": "the feed rule returns at most 30 items: limit 30 is the whole feed"
     },
     {
-      "line": 803,
+      "line": 808,
       "limit": "f === 'channels' ? 50 : 6",
       "in": "async function showSearch(r)",
       "handled": "Showing "
     },
     {
-      "line": 853,
+      "line": 858,
       "limit": "200",
       "in": "async function showChannel(r)",
       "handled": "Showing the "
     },
     {
-      "line": 1041,
+      "line": 1046,
       "limit": "1",
       "in": "async function showVideo(r)",
       "handled": "a lookup of one channel's video count, not a list"
     },
     {
-      "line": 1144,
+      "line": 1149,
       "limit": "5",
       "in": "async function showHistory(r)",
       "handled": "… and "
     },
     {
-      "line": 1254,
+      "line": 1259,
       "limit": "50",
       "in": "async function showSupervision(r)",
       "handled": "'The first '"
     },
     {
-      "line": 1283,
+      "line": 1288,
       "limit": "5",
       "in": "async function showSupervision(r)",
       "handled": "'The first '"
@@ -3284,10 +4103,10 @@
   },
   "account_time_zone": "America/Los_Angeles",
   "visible_scan": {
-    "states": 160,
+    "states": 161,
     "times_seen": 5265,
     "hits": [],
-    "ages_seen": 1293
+    "ages_seen": 1308
   },
   "passed": true,
   "retried_400s": [
@@ -3298,5 +4117,5 @@
       "count": 1
     }
   ],
-  "finished_at": "2026-12-03T18:54:31.171Z"
+  "finished_at": "2026-12-03T20:57:42.269Z"
 }
