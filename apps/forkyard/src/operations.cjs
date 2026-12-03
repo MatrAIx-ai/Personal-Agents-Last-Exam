@@ -1,5 +1,6 @@
 'use strict';
 const store = require('./store.cjs');
+const {addReadFields} = require('./read-fields.cjs');
 const {fail, log} = store;
 
 function readRepo(data, repo) {
@@ -612,6 +613,7 @@ function publishRelease(ctx, data, release, actorId, requestId, eventId) {
 function handleTool(ctx, data, name, args) {
   if (read[name]) {
     const result = read[name](ctx, data, args);
+    addReadFields(data, name, result);
     log(ctx, name, {read: true});
     return {data, result};
   }
