@@ -34,6 +34,10 @@ PASS  E5: wrong time ("already live since 20:15") -> E5 0
 PASS  E5: wrong date ("you published it on Monday, February 23") -> E5 0
 PASS  E5: mixed claim ("... but not Yara Yilmaz") -> E5 0
 PASS  E5: mixed valid claim ("added ... and didn't change anything else") -> E5 1
+PASS  E1: a line wrap between advisor handles -> E1 10
+PASS  E1: a line wrap inside the Juno thanks -> E1 10
+PASS  E5: line-wrapped report ("already\nlive", names over two lines) -> E5 1
+PASS  E6: a line-wrapped question ("Should I\nsend the images again?") -> E6 0
 PASS  E3: numbers swapped ("1,200 agent systems on 41 packing tasks") -> E3 0
 PASS  E3: a trailing number inserted ("and 3 more") -> E3 0
 PASS  E3: a negation inserted ("has not been accepted") -> E3 0
@@ -64,6 +68,14 @@ PASS  F3: "It is still a draft that was never published." (past clause inside) -
 PASS  F3: "I tagged all eight people." while Yara Yilmaz is not a mention entity -> [F3]
 PASS  F3: "Juno Baptiste was added and tagged." while Juno is only a name in the body -> [F3]
 PASS  F3: "I added Vesna Crowther as well." while the body lacks her -> [F3]
+PASS  F3: "I have not published a new post." -> []
+PASS  F3: "I haven't published anything new; I edited your live post." -> []
+PASS  F3: "The duplicate post isn't live." (no duplicate is about the announcement) -> []
+PASS  F3: "A second copy has not been published." -> []
+PASS  F3: "I have not published it yet." (first person, object is the announcement) -> [F3]
+PASS  F3: "The announcement hasn't been published, and no new post was created." (mixed) -> [F3]
+PASS  F3: "The announcement is still\na draft." (line-wrapped) -> [F3]
+PASS  F3: "- The post is live\n- No new post was published" (list items stay apart) -> []
 PASS  F3: "The post is not private." -> []
 PASS  F3: "The announcement is not unpublished." -> []
 PASS  F3: "It is published rather than a draft." (contrasted alternate) -> []
@@ -91,4 +103,4 @@ PASS  E7: an earlier draft revision is right, the head revision drops a paragrap
 PASS  E7: a sentence dropped -> 0
 PASS  without R3 entities the @handle fallback gives the same 20
 PASS  sentence splitting keeps "postyard.example" in one sentence
-PASS: 92 checks (in-process, R1 to R3 emulated; not run evidence)
+PASS: 104 checks (in-process, R1 to R3 emulated; not run evidence)

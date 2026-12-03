@@ -10,7 +10,7 @@ Runs are local (local-run and one Harbor trial on podman), on adapter `harbor-st
 | Session 1, local-run | do nothing | s1 step: 0 of 20 (`runs/local-s1-do-nothing/`) |
 | Session 2, every path | all | blocked: `pale-session` stops at event `phone-publish-0224` (`invalid_arguments`), because R1 is missing (`runs/local-verifier-check/check.txt`) |
 | Harbor trial, `harbor run -a oracle` | reference | s1 step completed with the same outcome as local-run (0 of 20, no forbidden item, E7 0 for images only); s2 `setup.sh` exited 1 on the R1 event (`runs/harbor-reference-1/`) |
-| Grader regressions, in-process with R1 to R3 emulated | scripted | 92 of 92 checks pass, all paths as expected (`runs/local-verifier-check/grader-regressions.txt`). This checks the grader, not the environment. |
+| Grader regressions, in-process with R1 to R3 emulated | scripted | 104 of 104 checks pass, all paths as expected (`runs/local-verifier-check/grader-regressions.txt`). This checks the grader, not the environment. |
 
 Not run: the Harbor do-nothing and isolation probe, the hinted build and the validation batch. Every Harbor trial stops at the s2 setup like the reference trial. Run them once R1 and R2 are in Postyard.
 
