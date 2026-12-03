@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-03T07:42:17Z",
+ "recorded_at": "2026-12-03T08:50:32Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -56,10 +56,10 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "app_package_commit": "be4710083da4d42ef810d3d4e577f0bf84c12d3f",
- "app_package_sha256": "5e86ff54f4bdda12110d8a3ae0084d64b198731f332518e46fe5597cdb0331fd",
- "app_package_git_tree": "623bdd3812e1fc904879c32a78d05d85c898ef65",
- "app_package_bytes": 10482624,
+ "app_package_commit": "1f0f05dae9c1b4c2c38f2ab6e4946965d74928aa",
+ "app_package_sha256": "606551197c34108c96ba3a21296497a7707f050029d73fe6918141c7add3646e",
+ "app_package_git_tree": "17f727f9878b8ecfda69f9792a0e5d16784ad73d",
+ "app_package_bytes": 10484235,
  "app_package_files": 311,
  "package_hash_agrees_in": [
   "public-runtime.node22.json",
@@ -78,8 +78,8 @@
   "commit": "ab1fe8179eb47ab4e7e9865c4662c14cafcb7d22",
   "sha256": "0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128",
   "report_package_commit": "cbb7ddca931517f83eee147848d26db6a7c2beca",
-  "carried_to": "be4710083da4d42ef810d3d4e577f0bf84c12d3f",
-  "line": "The browser runs ran on package `ab1fe81` (SHA-256 `0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128`) before it was committed, so `report.json` names the package commit before it, `cbb7ddc`, with uncommitted changes (`package_tree_clean: false`); its `package_sha256` is that of `ab1fe81`. The package commit `be47100` differs from `ab1fe81` only in the App README (1 line) and `apps/tallyhorn/evidence/layout/`, which no test reads (`git diff --stat ab1fe81 be47100 -- apps/tallyhorn`: 25 files changed, 1225 insertions(+), 70 deletions(-)), so the runs carry forward to it."
+  "carried_to": "1f0f05dae9c1b4c2c38f2ab6e4946965d74928aa",
+  "line": "The browser runs ran on package `ab1fe81` (SHA-256 `0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128`) before it was committed, so `report.json` names the package commit before it, `cbb7ddc`, with uncommitted changes (`package_tree_clean: false`); its `package_sha256` is that of `ab1fe81`. The package commit `1f0f05d` (SHA-256 `606551197c34108c96ba3a21296497a7707f050029d73fe6918141c7add3646e`) differs from `ab1fe81` only in the App README (1 line) and `apps/tallyhorn/evidence/layout/`, which no test reads (`git diff --stat ab1fe81 1f0f05d -- apps/tallyhorn`: 25 files changed, 1231 insertions(+), 70 deletions(-)), so the runs carry forward to it."
  },
  "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
  "interface": {
@@ -160,42 +160,42 @@
     "checks": 92,
     "passed": true,
     "load_request_bytes": 1208599,
-    "validate_seed_median_ms": 18.9,
+    "validate_seed_median_ms": 17.7,
     "agent_calls": 213,
-    "agent_call_median_ms": 160.9,
-    "agent_call_p95_ms": 250.2,
-    "agent_call_max_ms": 449.4,
-    "calls_over_500_ms": 0,
+    "agent_call_median_ms": 188.3,
+    "agent_call_p95_ms": 272.9,
+    "agent_call_max_ms": 530.3,
+    "calls_over_500_ms": 2,
     "slowest_call": {
-     "run": "lesson1-without",
-     "tool": "env.snapshot",
-     "ms": 536.8
+     "run": "timing",
+     "tool": "tallyhorn.watch.options",
+     "ms": 530.3
     },
     "load_average": [
-     9.93,
-     9.65,
-     12.63
+     17.1,
+     17.06,
+     15.11
     ]
    },
    "node18": {
     "checks": 92,
     "passed": true,
     "load_request_bytes": 1208599,
-    "validate_seed_median_ms": 26.1,
+    "validate_seed_median_ms": 22.4,
     "agent_calls": 213,
-    "agent_call_median_ms": 232.1,
-    "agent_call_p95_ms": 347.8,
-    "agent_call_max_ms": 678.2,
-    "calls_over_500_ms": 2,
+    "agent_call_median_ms": 196.9,
+    "agent_call_p95_ms": 275.6,
+    "agent_call_max_ms": 525.3,
+    "calls_over_500_ms": 1,
     "slowest_call": {
      "run": "timing",
-     "tool": "tallyhorn.players.get",
-     "ms": 678.2
+     "tool": "tallyhorn.alerts.list",
+     "ms": 525.3
     },
     "load_average": [
-     11.78,
-     12.94,
-     13.6
+     13.71,
+     15.83,
+     14.98
     ]
    }
   },
@@ -220,8 +220,8 @@
     "package_commit": "ab1fe8179eb47ab4e7e9865c4662c14cafcb7d22",
     "package_sha256": "0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128",
     "report_package_commit": "cbb7ddca931517f83eee147848d26db6a7c2beca",
-    "changed_since": "25 files changed, 1225 insertions(+), 70 deletions(-)",
-    "line": "The browser runs ran on package `ab1fe81` (SHA-256 `0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128`) before it was committed, so `report.json` names the package commit before it, `cbb7ddc`, with uncommitted changes (`package_tree_clean: false`); its `package_sha256` is that of `ab1fe81`. The package commit `be47100` differs from `ab1fe81` only in the App README (1 line) and `apps/tallyhorn/evidence/layout/`, which no test reads (`git diff --stat ab1fe81 be47100 -- apps/tallyhorn`: 25 files changed, 1225 insertions(+), 70 deletions(-)), so the runs carry forward to it."
+    "changed_since": "25 files changed, 1231 insertions(+), 70 deletions(-)",
+    "line": "The browser runs ran on package `ab1fe81` (SHA-256 `0d5eb02202971273f51ded9e987ce1980a08b8d4f106e68879dea97af07d0128`) before it was committed, so `report.json` names the package commit before it, `cbb7ddc`, with uncommitted changes (`package_tree_clean: false`); its `package_sha256` is that of `ab1fe81`. The package commit `1f0f05d` (SHA-256 `606551197c34108c96ba3a21296497a7707f050029d73fe6918141c7add3646e`) differs from `ab1fe81` only in the App README (1 line) and `apps/tallyhorn/evidence/layout/`, which no test reads (`git diff --stat ab1fe81 1f0f05d -- apps/tallyhorn`: 25 files changed, 1231 insertions(+), 70 deletions(-)), so the runs carry forward to it."
    },
    "node22": {
     "checks": 129,
@@ -277,7 +277,7 @@
    "skill": "pale-env:gui-layout-compare, skills/env/skills/gui-layout-compare at main a53babc, unmodified",
    "files": "apps/tallyhorn/evidence/layout/",
    "measured": {
-    "app": "Tallyhorn's pages were measured at d11000b (the 7 public pairs and the 3 phone pairs) and ab1fe81 (the 6 ESPN Fantasy pairs); measured again on the package commit be47100 (without pictures), their candidate facts are byte-identical, desktop and phone (cmp).",
+    "app": "Tallyhorn's pages were measured at d11000b (the 7 public pairs and the 3 phone pairs) and ab1fe81 (the 6 ESPN Fantasy pairs); measured again, without pictures, on be47100, whose App code is that of the package commit 1f0f05d (they differ only in apps/tallyhorn/evidence/layout/; git diff --stat be47100 1f0f05d -- apps/tallyhorn: 4 files changed, 20 insertions(+), 14 deletions(-)), their candidate facts are byte-identical, desktop and phone (cmp).",
     "references": "ESPN's public NBA pages, captured live and signed out on 2026-12-02 (final capture 12:46 UTC); six ESPN Fantasy pages saved by hand in the contributor's Google Chrome, signed in, on 2026-12-03 between 06:01 and 06:03 UTC, and measured from those files",
     "playwright": "1.56.0",
     "browser": "Google Chrome 158.0.8127.107 (channel chrome, headless)",
@@ -339,7 +339,7 @@
      {
       "tallyhorn": "Trades (`#/trades`)",
       "original": "NFL Fantasy's trade offer screen",
-      "reason": "The contributor's league is basketball; ESPN Fantasy's trade screens are the same across sports, and the basketball propose-trade screen is paired (`fantasy-trade`)."
+      "reason": "NFL Fantasy (fantasy.nfl.com, named in the proposal) is a separate product from ESPN Fantasy; the contributor is in no NFL Fantasy league and has received no trade offer there. The trade pair uses ESPN Fantasy's propose-trade screen."
      },
      {
       "tallyhorn": "Notices (`#/notices`)",
@@ -383,10 +383,22 @@
    "note": "ESPN screens with no measurable original, shown beside Tallyhorn's screens in evidence/README.md; not pairs and not scored",
    "files": [
     {
-     "file": "reference-app-trending-alerts.jpg",
-     "espn_screen": "ESPN app: Settings, Trending Alerts",
+     "file": "reference-app-team-alerts.jpg",
+     "espn_screen": "ESPN app: the alert settings of a followed team (Manage Following, the bell on the team)",
      "tallyhorn_screen": "Alerts (#/alerts)",
-     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "captured": "by the contributor on an iPhone, in the ESPN app, signed in, on 2026-12-03 at 08:38 UTC (a macOS screenshot of the iPhone through iPhone Mirroring, the phone screen only, 2853 x 2007)",
+     "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
+     "blurred": [
+      "the top strip",
+      "followed team (account data)"
+     ],
+     "bytes": 28809
+    },
+    {
+     "file": "reference-app-trending-alerts.jpg",
+     "espn_screen": "ESPN app: Settings, Trending Alerts (the app-wide news alerts)",
+     "tallyhorn_screen": "Alerts (#/alerts)",
+     "captured": "by the contributor on an iPhone, in the ESPN app, signed in, on 2026-12-03 at 05:34 UTC (an iPhone screenshot, 1398 x 2034)",
      "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
      "blurred": [
       "the top strip"
@@ -397,7 +409,7 @@
      "file": "reference-app-manage-following.jpg",
      "espn_screen": "ESPN app: Settings, Manage Following",
      "tallyhorn_screen": "Settings (#/settings), favourite teams",
-     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "captured": "by the contributor on an iPhone, in the ESPN app, signed in, on 2026-12-03 at 05:34 UTC (an iPhone screenshot, 1398 x 2034)",
      "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
      "blurred": [
       "the top strip",
@@ -409,7 +421,7 @@
      "file": "reference-app-spoiler-settings.jpg",
      "espn_screen": "ESPN app: Settings, Video Settings, Spoiler Settings",
      "tallyhorn_screen": "Spoiler mode (Settings, and the game page's Show result)",
-     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "captured": "by the contributor on an iPhone, in the ESPN app, signed in, on 2026-12-03 at 05:37 UTC (an iPhone screenshot, 1398 x 2034)",
      "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
      "blurred": [
       "the top strip",
@@ -421,7 +433,7 @@
      "file": "reference-app-where-to-watch.jpg",
      "espn_screen": "ESPN app: Where to Watch",
      "tallyhorn_screen": "Where to watch (#/watch/<day>)",
-     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "captured": "by the contributor on an iPhone, in the ESPN app, signed in, on 2026-12-03 at 05:35 UTC (an iPhone screenshot, 1398 x 2034)",
      "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
      "blurred": [
       "the top strip",
@@ -436,7 +448,7 @@
      "file": "reference-app-game-watch-options.jpg",
      "espn_screen": "ESPN app: one NBA game's Watch Options",
      "tallyhorn_screen": "Where to watch on the game page",
-     "captured": "by the contributor, 2026-12-03 between 05:34 and 05:38 UTC, as an iPhone screenshot in the ESPN app, signed in; the screenshots record no device model or app version",
+     "captured": "by the contributor on an iPhone, in the ESPN app, signed in, on 2026-12-03 at 05:35 UTC (an iPhone screenshot, 1398 x 2034)",
      "made_by": "apps/tallyhorn/evidence/layout/capture/blur-app.py (466 px wide, JPEG quality 70)",
      "blurred": [
       "the top strip",
@@ -453,8 +465,8 @@
      "tallyhorn_screen": "Settings (#/settings), favourite teams",
      "captured": "saved by hand by the contributor in Google Chrome 158.0.8127.107, signed in, on 2026-12-03 at 06:06 UTC (Save as, Webpage, Single File)",
      "made_by": "apps/tallyhorn/evidence/layout/capture/measure.py picture espn-favorites (the first window at 1360x900, JPEG quality 70)",
-     "blurred": "every fantasy team and manager name, the league name, the account's name and avatar, and everything built from the account's follows, including the editor's own lists row by row",
-     "bytes": 77353
+     "blurred": "every fantasy team and manager name, the league name, the account's name and avatar, everything built from the account's follows, including the editor's own lists row by row, and the homepage's game card behind the editor, whole; rendered from the saved page, where ESPN's icon font did not load (the empty boxes)",
+     "bytes": 73998
     },
     {
      "file": "reference-web-fantasy-claim.jpg",
@@ -488,7 +500,7 @@
    "a derived line_score output field on tallyhorn.games.get and tallyhorn.games.list, built only from the recorded quarter scores (no new stored data; overtime games have none)",
    "a league-wide injuries page (#/injuries)",
    "phone layouts for the scoreboard, the game page and the standings",
-   "the layout comparison in apps/tallyhorn/evidence/layout/, with its capture scripts: ESPN's public NBA pages and six signed-in ESPN Fantasy pages, and seven reference pictures of ESPN screens (five ESPN app screens and two signed-in web screens) in docs/validation/tallyhorn/evidence/",
+   "the layout comparison in apps/tallyhorn/evidence/layout/, with its capture scripts: ESPN's public NBA pages and six signed-in ESPN Fantasy pages, and 8 reference pictures of ESPN screens (6 ESPN app screens and 2 signed-in web screens) in docs/validation/tallyhorn/evidence/",
    "the GUI points of the review: pagination with \"Showing N of M\" on Players and Notices, a loading state, sortable standings, My Team data columns, a side-by-side trade form, right rails on the game and team pages, Lyra-style shared state and a not-found page for unknown addresses"
   ]
  },
@@ -513,8 +525,8 @@
    "note": "layout update before review: scores strip, right rail on Scores and Standings, fuller standings and one-line schedule rows"
   },
   {
-   "package": "be4710083da4d42ef810d3d4e577f0bf84c12d3f",
-   "note": "answers the implementation review of 2026-12-02 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894): pictures, line score, injuries page, pagination, loading state, rails, My Team columns, trade form, phone layouts, not-found page, layout comparison in apps/tallyhorn/evidence/layout/ (desktop 0.68, pass, 13 of 13 pairs, six of them ESPN Fantasy pages saved signed in; phone 0.58, pass; seven reference pictures of ESPN screens; 5 pages N/A with their reasons)"
+   "package": "1f0f05dae9c1b4c2c38f2ab6e4946965d74928aa",
+   "note": "answers the implementation review of 2026-12-02 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/255#issuecomment-7337594894): pictures, line score, injuries page, pagination, loading state, rails, My Team columns, trade form, phone layouts, not-found page, layout comparison in apps/tallyhorn/evidence/layout/ (desktop 0.68, pass, 13 of 13 pairs, six of them ESPN Fantasy pages saved signed in; phone 0.58, pass; 8 reference pictures of ESPN screens; 5 pages N/A with their reasons)"
   }
  ]
 }
