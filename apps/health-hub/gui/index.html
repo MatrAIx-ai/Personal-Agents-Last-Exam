@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Personal Health &amp; Life Hub · PALE</title>
+  <link rel="stylesheet" href="/shared/style.css">
+</head>
+<body>
+  <div id="hub-root">
+    <header id="topbar">
+      <div id="topbar-inner">
+        <div class="brand" id="topbar-brand">
+          <span class="brand-mark" aria-hidden="true">♥</span>
+          <h1>Health Hub</h1>
+        </div>
+        <nav id="topnav" aria-label="Health Hub navigation">
+          <button type="button" class="nav-btn" data-tab="tab-overview" aria-current="page">Overview</button>
+          <button type="button" class="nav-btn" data-tab="tab-recovery">Recovery &amp; Sleep</button>
+          <button type="button" class="nav-btn" data-tab="tab-workouts">Workouts</button>
+          <button type="button" class="nav-btn" data-tab="tab-goals">Goals</button>
+          <button type="button" class="nav-btn" data-tab="tab-routines">Routines</button>
+        </nav>
+        <div id="topbar-right">
+          <span id="status" role="status" aria-live="polite">Connecting…</span>
+          <button type="button" id="refresh-btn">Refresh</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="hub-main">
+      <!-- Overview Tab: 3-column companion dashboard -->
+      <section id="tab-overview" class="view-panel">
+        <div id="overview-3col">
+          <!-- Left column: Profile & Snapshot -->
+          <div id="col-left" class="col-profile">
+            <div class="card metric-card" id="profile-card">
+              <div class="profile-head">
+                <span class="avatar" aria-hidden="true">E</span>
+                <div>
+                  <strong id="user-badge">Personal Health</strong>
+                  <small id="virtual-clock">PALE MCP Bridge</small>
+                </div>
+              </div>
+              <div class="profile-stats">
+                <div><small>Body Weight</small><strong id="val-weight">-- kg</strong></div>
+                <div><small>Latest Sync</small><strong id="val-latest-date">--</strong></div>
+              </div>
+            </div>
+            <div class="card metric-card">
+              <h3>Recovery Score</h3>
+              <div class="metric-val" id="val-recovery">--%</div>
+              <p class="subtext" id="val-rhr">RHR: -- bpm | HRV: -- ms</p>
+            </div>
+            <div class="card metric-card">
+              <h3>Sleep Quality</h3>
+              <div class="metric-val" id="val-sleep">--h --m</div>
+              <p class="subtext" id="val-sleep-score">Sleep Score: --</p>
+            </div>
+          </div>
+
+          <!-- Center column: Strain, Planned Workouts & Biometric Feed -->
+          <div id="col-center" class="col-feed">
+            <div class="card metric-card">
+              <h3>Daily Strain &amp; Readiness</h3>
+              <div class="metric-val" id="val-strain">--</div>
+              <p class="subtext">Scale: 0.0 – 21.0 · Wearable Aggregate</p>
+            </div>
+            <div class="card section-card">
+              <h3>Upcoming Planned Workouts</h3>
+              <ul id="recent-workouts-list" class="styled-list">
+                <li class="empty-state">Loading workouts...</li>
+              </ul>
+            </div>
+            <div class="card section-card">
+              <h3>Active Goals Snapshot</h3>
+              <ul id="overview-goals-list" class="styled-list">
+                <li class="empty-state">Loading goals...</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Right column: Notifications & Routines -->
+          <div id="col-right" class="col-aside">
+            <div class="card section-card">
+              <h3>Recent Notifications</h3>
+              <ul id="notification-list" class="styled-list">
+                <li class="empty-state">No active notifications</li>
+              </ul>
+            </div>
+            <div class="card section-card">
+              <h3>Active Routines</h3>
+              <ul id="overview-routines-list" class="styled-list">
+                <li class="empty-state">Loading routines...</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Recovery Tab -->
+      <section id="tab-recovery" class="view-panel" hidden>
+        <div class="card section-card">
+          <div class="card-head">
+            <h2>Biometric Trends &amp; Gap Inspection</h2>
+            <form id="metrics-filter-form" class="inline-form">
+              <label><span>From</span> <input type="date" id="metrics-start" value="2025-10-10"></label>
+              <label><span>To</span> <input type="date" id="metrics-end" value="2026-12-31"></label>
+              <button type="submit" class="primary">Load</button>
+            </form>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="biometrics-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Recovery</th>
+                  <th>Sleep</th>
+                  <th>RHR</th>
+                  <th>HRV</th>
+                  <th>Strain</th>
+                  <th>Weight</th>
+                </tr>
+              </thead>
+              <tbody id="biometrics-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Workouts Tab -->
+      <section id="tab-workouts" class="view-panel" hidden>
+        <div class="card section-card" id="workout-forms">
+          <h2>Plan Workout</h2>
+          <form id="plan-workout-form" class="inline-form">
+            <label><span>Activity</span>
+              <select id="wkt-activity" required>
+                <option value="running">Running</option>
+                <option value="tempo_run">Tempo Run</option>
+                <option value="long_run">Long Run</option>
+                <option value="cycling">Cycling</option>
+                <option value="swimming">Swimming</option>
+                <option value="strength_mobility">Strength &amp; Mobility</option>
+                <option value="walking">Walking</option>
+                <option value="pilates">Pilates</option>
+                <option value="rehab_pt">Rehab / PT</option>
+                <option value="zone2_rowing">Rowing</option>
+              </select>
+            </label>
+            <label><span>Scheduled At (UTC)</span><input type="datetime-local" id="wkt-scheduled" value="2026-01-03T07:00" required></label>
+            <label><span>Duration (min)</span><input type="number" id="wkt-duration" min="1" value="45" required></label>
+            <button type="submit" class="primary">Plan Workout</button>
+          </form>
+        </div>
+        <div class="card section-card">
+          <div class="card-head">
+            <h3>Workout History &amp; Planned Sessions</h3>
+            <div class="inline-form">
+              <label><span>Status</span>
+                <select id="workout-status-filter">
+                  <option value="">All</option>
+                  <option value="planned">Planned</option>
+                  <option value="completed">Completed</option>
+                  <option value="skipped">Skipped</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Workout ID</th>
+                  <th>Activity</th>
+                  <th>Status</th>
+                  <th>Scheduled / Logged</th>
+                  <th>Duration</th>
+                  <th>Avg HR</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="workouts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Goals Tab -->
+      <section id="tab-goals" class="view-panel" hidden>
+        <div class="card section-card">
+          <h2>Create Wellness Goal</h2>
+          <form id="create-goal-form" class="inline-form">
+            <label><span>Title</span><input type="text" id="goal-title" placeholder="e.g. Sleep 8h" required></label>
+            <label><span>Metric</span>
+              <select id="goal-metric" required>
+                <option value="sleep_duration_minutes">Sleep Duration (minutes)</option>
+                <option value="running_distance_km">Running Distance (km)</option>
+                <option value="step_count">Daily Steps</option>
+                <option value="body_weight_kg">Body Weight (kg)</option>
+                <option value="recovery_score">Recovery Score (%)</option>
+                <option value="day_strain">Day Strain (0–21)</option>
+                <option value="rehab_sessions">Rehab Sessions (per week)</option>
+              </select>
+            </label>
+            <label><span>Target</span><input type="number" id="goal-target" placeholder="480" min="1" step="any" required></label>
+            <label><span>Due Date (optional)</span><input type="date" id="goal-due"></label>
+            <button type="submit" class="primary">Create Goal</button>
+          </form>
+        </div>
+        <div class="card section-card">
+          <h3>Wellness Goals &amp; Habits</h3>
+          <ul id="goals-list" class="styled-list"></ul>
+        </div>
+      </section>
+
+      <!-- Routines Tab -->
+      <section id="tab-routines" class="view-panel" hidden>
+        <div class="card section-card">
+          <h2>Create Routine Template</h2>
+          <form id="create-routine-form" class="inline-form">
+            <label><span>Title</span><input type="text" id="rtn-title" placeholder="Morning Mobility" required></label>
+            <label><span>First Block</span><input type="text" id="rtn-block-name" placeholder="Foam Rolling" required></label>
+            <label><span>Minutes</span><input type="number" id="rtn-block-duration" min="1" value="20" required></label>
+            <button type="submit" class="primary">Create Draft</button>
+          </form>
+        </div>
+        <div class="card section-card">
+          <h3>Routine Templates</h3>
+          <div id="routines-container" class="cards-flow"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
