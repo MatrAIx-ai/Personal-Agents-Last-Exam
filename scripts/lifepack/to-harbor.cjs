@@ -26,7 +26,7 @@ const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.3.0', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -107,10 +107,64 @@ function plan(task) {
   need(meta.simulated_time === timeline.start, `environment/workspace/meta.json: simulated_time (${meta.simulated_time}) must equal the timeline start (${timeline.start})`);
   const apps = (meta.apps || []).map((a) => a.app_id);
   need(apps.length > 0, 'environment/workspace/meta.json: apps is empty');
+  const seenApps = new Set();
   for (const app of meta.apps || []) {
     need(isId(app.app_id), `invalid App ID: ${app.app_id}`);
+    need(!seenApps.has(app.app_id), `environment/workspace/meta.json: duplicate App ID ${app.app_id}`);
+    seenApps.add(app.app_id);
+    need(/^\d+\.\d+\.\d+$/.test(app.version || ''), `environment/workspace/meta.json: App ${app.app_id} needs an exact semantic version`);
     const dir = confined(path.join(task.dir, 'environment/workspace'), app.dir || app.app_id);
     need(fs.existsSync(path.join(dir, 'seed.json')), `environment/workspace/${app.dir || app.app_id}/seed.json is missing`);
+    if (app.package_dir !== undefined) {
+      if (app.package_dir !== `task-apps/${app.app_id}`) {
+        problems.push(`environment/workspace/meta.json: package_dir for ${app.app_id} must be task-apps/${app.app_id}`);
+        continue;
+      }
+      const packageDir = confined(path.join(task.dir, 'environment'), app.package_dir);
+      const manifestFile = path.join(packageDir, 'app.json');
+      if (!need(fs.existsSync(manifestFile), `environment/${app.package_dir}/app.json is missing`)) continue;
+      try {
+        const appManifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+        need(appManifest.schema_version === 1 && appManifest.app_id === app.app_id && appManifest.version === app.version,
+          `environment/${app.package_dir}/app.json identity/version must match meta.json (${app.app_id}@${app.version})`);
+        need(appManifest.capabilities && appManifest.capabilities.real_delivery === false
+          && Array.isArray(appManifest.capabilities.modes) && appManifest.capabilities.modes.length > 0
+          && appManifest.capabilities.modes.every((mode) => mode === 'synthetic'),
+          `environment/${app.package_dir}/app.json must declare synthetic-only, non-delivery capabilities`);
+        const required = [
+          'README.md', 'LICENSE', appManifest.entrypoint, appManifest.service, appManifest.tools,
+          appManifest.schemas && appManifest.schemas.seed, appManifest.schemas && appManifest.schemas.state,
+          appManifest.schemas && appManifest.schemas.events, appManifest.fixtures && appManifest.fixtures.seed,
+          appManifest.fixtures && appManifest.fixtures.binding, appManifest.fixtures && appManifest.fixtures.policies,
+          appManifest.dataset, appManifest.contribution,
+          ...(appManifest.resources ? [appManifest.resources.catalog, appManifest.resources.directory] : []),
+        ];
+        for (const relative of required) {
+          if (typeof relative !== 'string' || !relative) {
+            problems.push(`environment/${app.package_dir}/app.json has a missing package path`);
+            continue;
+          }
+          const absolute = confined(packageDir, relative);
+          need(fs.existsSync(absolute), `environment/${app.package_dir}/${relative} is missing`);
+        }
+      } catch (error) {
+        problems.push(`environment/${app.package_dir}/app.json: ${error.message}`);
+      }
+    }
+  }
+  need(!meta.runtime || !meta.runtime.registry || meta.runtime.registry === 'apps.registry.json',
+    'environment/workspace/meta.json: the runtime registry must be apps.registry.json');
+  const baseRegistry = JSON.parse(fs.readFileSync(path.join(REPO, 'apps.registry.json'), 'utf8'));
+  const registeredApps = new Map((baseRegistry.apps || []).map((item) => [item.app_id, item]));
+  for (const app of meta.apps || []) {
+    if (app.package_dir) {
+      need(!registeredApps.has(app.app_id), `task App ${app.app_id} would shadow a registered App`);
+    } else {
+      const entry = registeredApps.get(app.app_id);
+      need(Boolean(entry), `App ${app.app_id} is not registered; use package_dir for a task-local App`);
+      if (entry) need(entry.version === app.version,
+        `App ${app.app_id} version ${app.version} does not match registry version ${entry.version}`);
+    }
   }
   for (const entry of permissions.apps || []) {
     need(apps.includes(entry.app), `context/permissions.yaml: App "${entry.app}" is not in meta.json`);
@@ -207,12 +261,41 @@ function build(task, sessions, opts, integrity) {
   const taskSrc = (rel) => path.join(task.dir, rel);
 
   // ---- environment/: the author's files, the runtime at this checkout, and the task's load payloads.
-  copyDir(taskSrc('environment'), path.join(out, 'environment'), (p) => p === taskSrc('environment/workspace'));
+  const environmentOut = path.join(out, 'environment');
+  copyDir(taskSrc('environment'), environmentOut, (p) => p === taskSrc('environment/workspace') || p === taskSrc('environment/task-apps'));
   const junk = (p, entry) => IGNORED.has(entry.name);
   for (const dir of ['runtime', 'apps', 'examples/apps']) copyDir(path.join(REPO, dir), path.join(out, 'environment/pale', dir), junk);
   for (const f of ['apps.registry.json', 'examples/registry.json', 'package.json', 'LICENSE']) {
     if (fs.existsSync(path.join(REPO, f))) write(path.join(out, 'environment/pale', f), fs.readFileSync(path.join(REPO, f)));
   }
+
+  // Task-local Apps are complete, manifest-checked App packages. They use the same Core loader and
+  // tool/state contracts as repository Apps; they cannot shadow a registered App or opt into delivery.
+  const registryFile = path.join(out, 'environment/pale/apps.registry.json');
+  const registry = JSON.parse(fs.readFileSync(registryFile, 'utf8'));
+  const registered = new Map((registry.apps || []).map((item) => [item.app_id, item]));
+  const taskApps = [];
+  for (const app of task.meta.apps) {
+    if (app.package_dir) {
+      if (registered.has(app.app_id)) throw new Error(`task App ${app.app_id} would shadow a registered App`);
+      const source = confined(path.join(task.dir, 'environment'), app.package_dir);
+      const appManifest = JSON.parse(fs.readFileSync(path.join(source, 'app.json'), 'utf8'));
+      if (appManifest.app_id !== app.app_id || appManifest.version !== app.version) {
+        throw new Error(`task App ${app.app_id} package identity/version changed after planning`);
+      }
+      const relative = `task-apps/${app.app_id}`;
+      copyDir(source, path.join(out, 'environment/pale', relative), junk);
+      const entry = { app_id: app.app_id, version: app.version, path: relative };
+      registry.apps.push(entry);
+      registered.set(app.app_id, entry);
+      taskApps.push({ app_id: app.app_id, version: app.version, package_dir: app.package_dir, registry_path: relative });
+    } else {
+      const entry = registered.get(app.app_id);
+      if (!entry) throw new Error(`App ${app.app_id} is not registered; include a task package_dir under environment/task-apps/${app.app_id}`);
+      if (entry.version !== app.version) throw new Error(`App ${app.app_id} version ${app.version} does not match registry version ${entry.version}`);
+    }
+  }
+  write(registryFile, JSON.stringify(registry, null, 2) + '\n');
   const assets = require(path.join(REPO, 'runtime/core/assets.cjs'));
   const { inside } = require(path.join(REPO, 'runtime/core/registry.cjs'));
   for (const app of task.meta.apps) {
@@ -326,7 +409,7 @@ function build(task, sessions, opts, integrity) {
     format: 'lifepack', format_version: '1.0', adapter: ADAPTER, task_id: task.id, hinted: opts.hinted, probe: opts.probe,
     source: path.relative(REPO, task.dir), checkout_revision: revision, runtime_modified: dirty,
     runtime_revision: integrity.dependencies['pale-runtime'].revision, integrity,
-    agent_user: AGENT_USER, verifier: 'separate container', apps, steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
+    agent_user: AGENT_USER, verifier: 'separate container', apps, task_apps: taskApps, steps: sessions.map((s) => ({ id: s.id, at: s.at, events: s.events.map((e) => e.id), replies: s.replies.map((r) => r.id) })),
   }, null, 2) + '\n');
   return out;
 }
