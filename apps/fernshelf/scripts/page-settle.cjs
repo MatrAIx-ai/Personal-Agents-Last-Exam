@@ -10,10 +10,11 @@
 // the closed phone drawer; the "New album" plus sign and the cover of an album with no items are not picture boxes);
 // decoded: picture boxes holding a decoded <img>; failed: boxes whose picture request failed;
 // waiting: picture boxes without a picture (a record that has none, or one not loaded in time).
+// minTiles: wait (up to the timeout) for at least this many picture boxes, for a view drawn in two steps.
 // Used by tests/web-browser.cjs, scripts/capture-workflows.cjs; scripts/layout_states.py does the same.
 const SCOPE = () => document.querySelector('dialog.fs-dialog[open]') || document.querySelector('dialog.fs-viewer[open]') || document;
 
-async function settle(page, {timeout = 30000} = {}) {
+async function settle(page, {timeout = 30000, minTiles = 0} = {}) {
   await page.evaluate(async scopeSource => {
     const scope = (0, eval)('(' + scopeSource + ')')();
     const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -31,7 +32,7 @@ async function settle(page, {timeout = 30000} = {}) {
   let r;
   for (;;) {
     r = await count(page);
-    if ((r.decoded + r.failed === r.tiles && r.pendingImages === 0) || Date.now() > end) break;
+    if ((r.tiles >= minTiles && r.decoded + r.failed === r.tiles && r.pendingImages === 0) || Date.now() > end) break;
     await page.waitForTimeout(150);
   }
   delete r.pendingImages;

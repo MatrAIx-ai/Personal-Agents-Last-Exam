@@ -706,7 +706,8 @@ const {settle} = require('../scripts/page-settle.cjs');
       const vdialog = v.locator('dialog.fs-dialog[open]');
       // `none`: a view that shows no picture box at all (text rows only) is allowed to have none.
       const pictures = async (what, name, {none = false} = {}) => {
-        const r = await settle(v);
+        // A view drawn in two steps (the Duplicates page reads its copies after the view) is counted once it shows a picture box.
+        const r = await settle(v, {minTiles: none ? 0 : 1});
         check(label + ' ' + what + ': every picture box shows a decoded picture (' + r.decoded + ' of ' + r.tiles + ') and no preview request failed',
           (r.tiles > 0 || none) && r.decoded === r.tiles && r.failed === 0 && badPreviews.length === 0, {r, badPreviews});
         report.pictures = report.pictures || [];
