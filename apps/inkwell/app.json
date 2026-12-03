@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "app_id": "inkwell",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:inkwell (@zhaihaotian)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "inkwell.envelopes.receive",
+    "inkwell.envelopes.correct",
+    "inkwell.envelopes.remind",
+    "inkwell.envelopes.extend",
+    "inkwell.envelopes.void",
+    "inkwell.counterparty.sign",
+    "inkwell.counterparty.decline",
+    "inkwell.permissions.set",
+    "inkwell.owner.act"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "account holder web pages (pale.web) and reviewer renderer",
+    "real_delivery": false
+  },
+  "limitations": [
+    "The web pages (gui/, on the shared local Web Host) are the account holder's side only, connected as the Agent. Senders, other signers and the account holder acting elsewhere act through Infra events and have no screens.",
+    "Documents are UTF-8 structured text. No PDFs, images, drawn signatures or attachments; the asset catalog is empty.",
+    "The account holder only receives envelopes. Sending envelopes, templates, identity checks, witnesses, notaries and payments are out of scope.",
+    "Standing permissions are recorded, not enforced.",
+    "Mail delivery is done by the Infra-run adapter in src/publisher.cjs after an Inkwell commit. The two commits are separate; there is no atomic outbox or crash recovery."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
